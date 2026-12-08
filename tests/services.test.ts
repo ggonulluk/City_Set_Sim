@@ -36,7 +36,7 @@ describe('hizmet binaları', () => {
   it('evler okul ve hastane olmadan 2. seviyeye çıkmaz; konunca çıkar', () => {
     const grow = (services: boolean) => {
       const w = town();
-      if (services) { w.placeService(20, 28, 'okul'); w.placeService(30, 28, 'hastane'); }
+      if (services) { w.placeService(20, 28, 'okul'); w.placeService(30, 28, 'hastane'); w.placeService(17, 29, 'sukulesi'); w.placeService(18, 29, 'ruzgar'); }
       for (let k = 0; k < 4000; k++) w.step();
       const homes = [...w.buildings.values()].filter((b) => b.zone === Zone.Residential);
       return { w, homes, up: homes.filter((b) => b.level > 1).length };

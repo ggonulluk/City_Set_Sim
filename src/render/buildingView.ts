@@ -201,6 +201,51 @@ const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     tree(g, -0.65, 0.65); tree(g, -0.25, 0.75, 0.8);
     return g.build();
   },
+  'hizmet-sukulesi': () => {
+    const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, BASE).box(0.94, 0.02, 0.94, 0, 0, 0, '#c9d4c0');
+    for (const [x, z] of [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]]) g.cylinder(0.035, 1.1, x, 0.02, z, '#8c949c', 6);
+    g.box(0.5, 0.03, 0.03, 0, 0.55, -0.22, '#8c949c').box(0.5, 0.03, 0.03, 0, 0.55, 0.22, '#8c949c');
+    g.add(new THREE.SphereGeometry(0.36, 14, 8).scale(1, 0.75, 1).translate(0, 1.38, 0), '#6fb6e0'); // depo
+    g.cylinder(0.3, 0.04, 0, 1.1, 0, '#4f8fb8', 14);
+    g.add(new THREE.ConeGeometry(0.06, 0.12, 8).translate(0, 1.7, 0), '#4f8fb8');
+    return g.panel(0.3, 0.1, 0, 1.3, 0.36, '#ffffff').build();
+  },
+  'hizmet-aritma': () => {
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#b8c2b0');
+    // Arıtma havuzları (yuvarlak) ve bina
+    g.cylinder(0.42, 0.14, -0.45, 0.02, -0.45, '#c9ccc8', 16).cylinder(0.36, 0.02, -0.45, 0.15, -0.45, '#3fa9e8', 16);
+    g.cylinder(0.42, 0.14, 0.45, 0.02, -0.45, '#c9ccc8', 16).cylinder(0.36, 0.02, 0.45, 0.15, -0.45, '#58b8c9', 16);
+    g.box(0.95, 0.5, 0.55, -0.35, 0.02, 0.5, '#e3e7ea').box(1.0, 0.04, 0.6, -0.35, 0.52, 0.5, '#7da2b8');
+    for (let k = 0; k < 4; k++) if (k !== 1) g.panel(0.14, 0.12, -0.35 - 0.36 + k * 0.24, 0.28, 0.781, GLASS, 1);
+    g.panel(0.18, 0.24, -0.35, 0.02, 0.776, DARK);
+    g.cylinder(0.14, 0.7, 0.55, 0.02, 0.5, '#d9dee2', 10).cylinder(0.15, 0.03, 0.55, 0.72, 0.5, '#7da2b8', 10);
+    return g.build();
+  },
+  'hizmet-ruzgar': () => {
+    const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, BASE).box(0.94, 0.02, 0.94, 0, 0, 0, '#a9cf8a');
+    g.add(new THREE.CylinderGeometry(0.035, 0.07, 1.9, 8).translate(0, 0.97, 0), '#f4f4f2'); // kule
+    g.box(0.12, 0.12, 0.26, 0, 1.86, 0.02, '#f4f4f2'); // gövde
+    g.add(new THREE.SphereGeometry(0.05, 8, 6).translate(0, 1.92, 0.17), '#e8412c');
+    // Üç kanat (kanat ön yüze dik düzlemde, Y biçiminde)
+    for (let k = 0; k < 3; k++) {
+      const a = (k * 2 * Math.PI) / 3;
+      g.add(new THREE.BoxGeometry(0.05, 0.62, 0.015).translate(0, 0.33, 0).rotateZ(a).translate(0, 1.92, 0.18), '#f4f4f2');
+    }
+    return g.build();
+  },
+  'hizmet-gunes': () => {
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#a9cf8a');
+    // Eğik panel sıraları (güneşe dönük)
+    for (let r = 0; r < 3; r++) {
+      const z = -0.6 + r * 0.55;
+      for (const x of [-0.45, 0.45]) {
+        g.box(0.04, 0.18, 0.04, x - 0.3, 0.02, z, '#8c949c').box(0.04, 0.18, 0.04, x + 0.3, 0.02, z, '#8c949c');
+        g.add(new THREE.BoxGeometry(0.78, 0.025, 0.4).rotateX(-0.45).translate(x, 0.3, z), '#2f4f86');
+        g.add(new THREE.BoxGeometry(0.8, 0.012, 0.42).rotateX(-0.45).translate(x, 0.285, z), '#d0d4d8');
+      }
+    }
+    return g.box(0.3, 0.3, 0.25, 0.75, 0.02, 0.8, '#e3e7ea').build(); // inverter kulübesi
+  },
   'hizmet-kilise': () => {
     const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#cfe3b4');
     g.box(0.8, 0.6, 1.3, -0.1, 0.02, -0.25, '#e9e1d0');

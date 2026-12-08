@@ -216,7 +216,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
    Plan: oyun saati, gece-gündüz ışığı, amaçlı yayalar (sabah işe ve okula, akşam eve). Trafik saate göre dalgalanır. Hane başı araç oranı, şehir dışı bağlantısı, fabrikalardan kamyon ve tır.
 2. ✅ **Çok kareli bina altyapısı** (bina `w`×`d`, kare doluluğu `buildingAt`), **garaj çıkışları** (binadan araç yoluna beton giriş, `roadAccess` 4 yönde arar), **🚶 Patika aracı** (araç giremez, suda ahşap yaya köprüsü; yalnızca patikaya bakan evler de büyür ama arabası olmaz, yürür). Kayıt biçimi v2 (v1 okunur).
 3. ✅ **Hizmet binaları ve kapsama:** 🏛️ Hizmet aracı, 11 bina (`src/data/hizmetler.ts`: park, ilkokul, lise, üniversite, hastane, itfaiye, karakol, belediye, banka, cami, kilise). Her biri çevresine kapsam yayar (eğitim, sağlık, güvenlik, yangın, mutluluk, ekonomi). Seviye atlamak için ihtiyaç gerekir (`IHTIYACLAR`, eşik 0.25); eksikse binanın üstünde simge çıkar (her 3×3 alanda ihtiyaç başına bir tane). Hizmet aracı seçiliyken binalar kapsama göre boyanır (gri = yok). Meslekler sayı olarak tutulur (`world.meslekler`); bina paneli sonra.
-4. **Basit altyapı:** su, elektrik (sonra gaz, yakıt). Boru ve kablo yok; tesis kapsama veya kapasite sağlar, eksikse binada ikon çıkar (💧⚡).
+4. ✅ **Basit altyapı:** su ve elektrik (sonra gaz, yakıt). Boru ve kablo yok; kapasite: tesisler bütün şehre üretir (💧 su kulesi 1200, 🚰 arıtma 5000, 🌬️ rüzgâr gülü 1000, ☀️ güneş paneli 4000), binalar kapasite × çarpan tüketir (`TUKETIM`). Üretim yetmezse eksik oran kadar bina (kimliğinden, hep aynıları) büyüyemez, üstünde 💧/⚡ çıkar. HUD'da iki gösterge (kırmızı = yetmiyor). Her bölgede 2. seviye için su ve elektrik gerekir. Simgeler artık 4×4 alanda bir tane (en yaygın eksik).
 5. **Olaylar ve hizmet araçları:** yangın, hafif deprem, hastalık, çocuklara uygun suçlar, kesintiler. Araçlar olaya kendiliğinden trafikte gider; çocuk olaya dokunup "hızlandır" veya "ek ekip gönder" diyebilir. Okul servisi, belediye otobüsü, ambulans, çöp kamyonu, inşaat makineleri.
 6. Sona doğru: şehirlerarası otobüs (otogar), lunapark ve stadyum.
 - **Bitti sayılır:** Şehir günün saatine göre canlı görünüyor; her olayın görünür bir nedeni ve çocuğun anlayabileceği bir çözümü var.
@@ -329,7 +329,9 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-08 | Güneşin yönü gün boyu sabit, yalnızca renk ve şiddet değişir | Gölge haritası her karede yeniden çizilmesin (performans). Çocuk için fark edilmez |
 | 2026-12-08 | Pencere ışıkları gölgelendiricide (shader), ek nesne yok | Binlerce ışık için çizim çağrısı ve üçgen artmıyor |
 | 2026-12-08 | Hizmet eksikse bina küçülmez, yalnızca seviye atlamaz | Çocuk cezalandırılmaz; neden-sonuç simgeyle görünür, çözüm bina kurmak |
-| 2026-12-08 | Eksik simgeleri 3×3 alanda tekilleştirilir | Yüzlerce simge ekranı boğuyordu; "ekranda örnek" ilkesi |
+| 2026-12-08 | Su ve elektrik kapasiteyle, kapsama yarıçapıyla değil | Çocuk "şehir büyüdü, yeni tesis gerek" ilişkisini öğrenir (arz-talep); boru döşemek bu yaş için angarya |
+| 2026-12-08 | Elektrik yalnızca temiz kaynaklardan (rüzgâr, güneş) | Tasarım ilkesi; santral ve kirlilik sonra düşünülebilir |
+| 2026-12-08 | Eksik simgeleri alan başına teke indirilir (4×4, en yaygın eksik) | Yüzlerce simge ekranı boğuyordu; "ekranda örnek" ilkesi |
 
 ---
 

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { World, TICKS_PER_SECOND } from './sim/world';
+import { World, TICKS_PER_SECOND, type Building } from './sim/world';
 import { tileAt, tileSlope, isBuildable } from './sim/terrain';
 import { Stage } from './render/stage';
 import { CameraRig } from './render/camera';
@@ -20,7 +20,7 @@ import { T } from './data/metinler';
 import { HARITALAR, HARITA_TURLERI, type MapType } from './data/haritalar';
 import { Menu } from './ui/menu';
 import { buildDemoCity } from './sim/demo';
-import { HIZMETLER, KAPSAMLAR, KAPSAM_BILGI, type Kapsam } from './data/hizmetler';
+import { HIZMETLER, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
 import { deleteSave, readSave, writeSave, type SlotId } from './ui/storage';
 
 const params = new URLSearchParams(location.search);
@@ -49,7 +49,7 @@ let junctionView: JunctionView;
 let iconView: IconView;
 let seenNeeds = -1;
 /** Simge atlası: eksik hizmetler + ileride altyapı ve olaylar. */
-const ICONS = [...KAPSAMLAR.map((k) => KAPSAM_BILGI[k].ikon), '💧', '⚡', '🔥', '🤒', '🐱', '⚠️'];
+const ICONS = [...IHTIYAC_LISTESI.map((k) => IHTIYAC_BILGI[k].ikon), '🔥', '🤒', '🐱', '⚠️'];
 
 function pickTile(ndc: THREE.Vector2) {
   raycaster.setFromCamera(ndc, rig.camera);
@@ -165,7 +165,7 @@ hud.setService('okul');
 setSpeed(1);
 /** Hizmet aracı seçiliyken seçili binanın kapsamını haritada göster. */
 function syncCoverage(): void {
-  const kind = tools.tool === 'hizmet' ? (Object.keys(HIZMETLER[tools.service].kapsam)[0] as Kapsam) : null;
+  const kind = tools.tool === 'hizmet' ? ((Object.keys(HIZMETLER[tools.service].kapsam)[0] as Kapsam | undefined) ?? null) : null;
   cityView.setCoverage(kind);
   buildingView.setCoverage(kind);
 }
@@ -229,16 +229,20 @@ stage.renderer.setAnimationLoop((now: number) => {
   carView.update(acc / TICK, TICK);
   if (world.version.needs !== seenNeeds) {
     seenNeeds = world.version.needs;
-    // Ekranda örnek: her 3×3 alanda aynı eksik için tek simge (yüzlerce simge çocuğu boğmasın).
-    const spots = [];
-    const used = new Set<string>();
+    // Ekranda örnek: her 4×4 alanda tek simge, o alandaki en yaygın eksik (yüzlerce simge çocuğu boğmasın).
+    const cells = new Map<number, { counts: Map<string, number>; b: Building }>();
     for (const [key, need] of world.blocked) {
       const b = world.buildings.get(key);
       if (!b) continue;
-      const cell = `${Math.floor(b.i / 3)},${Math.floor(b.j / 3)},${need}`;
-      if (used.has(cell)) continue;
-      used.add(cell);
-      spots.push({ x: b.i + 0.5, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.05 : 1.35), z: b.j + 0.5, icon: KAPSAM_BILGI[need].ikon });
+      const cell = Math.floor(b.i / 4) * 1000 + Math.floor(b.j / 4);
+      let c = cells.get(cell);
+      if (!c) cells.set(cell, (c = { counts: new Map(), b }));
+      c.counts.set(need, (c.counts.get(need) ?? 0) + 1);
+    }
+    const spots = [];
+    for (const { counts, b } of cells.values()) {
+      const need = [...counts].sort((x, y) => y[1] - x[1])[0][0] as Ihtiyac;
+      spots.push({ x: b.i + 0.5, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.05 : 1.35), z: b.j + 0.5, icon: IHTIYAC_BILGI[need].ikon });
     }
     iconView.set(spots);
   }
@@ -275,6 +279,7 @@ stage.renderer.setAnimationLoop((now: number) => {
     hud.setClock(world.hour, world.day, clockIcon(world.hour));
     document.body.style.background = `radial-gradient(ellipse at 50% 35%, #${day.skyTop.getHexString()} 0%, #${day.skyBottom.getHexString()} 100%)`;
     hud.setStats(world.population, world.demand, world.traffic.score, world.traffic.cars.length);
+    hud.setSupply(world.supply);
     cityView.updateTraffic();
   }
 

@@ -76,6 +76,12 @@ html, body {
 }
 
 .tface { font-size: 18px; }
+.util { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 14px; line-height: 1; }
+.util i { display: block; width: 26px; height: 6px; border-radius: 3px; background: rgba(0,0,0,.12); overflow: hidden; }
+.util b { display: block; height: 100%; width: 100%; background: #4cc38a; transition: width .4s; }
+.util.short b { background: #ef5b5b; }
+.util.short span { animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(1.25); } }
 .roadbar {
   position: absolute; left: 50%; transform: translateX(-50%);
   bottom: calc(max(16px, env(safe-area-inset-bottom)) + 130px);

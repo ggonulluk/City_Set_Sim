@@ -1,5 +1,5 @@
 import { clearTrees, generateFlatTerrain, generateTerrain, isBuildable, Tile, tileAt, tileSlope, type Terrain } from './terrain';
-import { Rng } from './rng';
+import { hash2, Rng } from './rng';
 import { clamp } from './math';
 import { BINALAR, BUYUME } from '../data/binalar';
 import { RoadType } from '../data/yollar';
@@ -7,7 +7,7 @@ import { Traffic } from './traffic';
 import type { MapType } from '../data/haritalar';
 import { GUN } from '../data/zaman';
 import { DIS } from '../data/araclar';
-import { HIZMETLER, IHTIYACLAR, KAPSAMLAR, YETERLI, type HizmetId, type Kapsam } from '../data/hizmetler';
+import { HIZMETLER, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
@@ -72,7 +72,9 @@ export class World {
   /** Meslek → çalışan sayısı (hizmet binalarından). */
   meslekler: Record<string, number> = {};
   /** Seviye atlamak için hizmet bekleyen binalar: bina anahtarı → eksik hizmet (simge gösterilir). */
-  readonly blocked = new Map<number, Kapsam>();
+  readonly blocked = new Map<number, Ihtiyac>();
+  /** Su ve elektrik: bütün şehrin üretimi ve tüketimi. */
+  readonly supply: Record<Kaynak, { uretim: number; tuketim: number }> = { su: { uretim: 0, tuketim: 0 }, elektrik: { uretim: 0, tuketim: 0 } };
   /** Görüntü katmanı neyin yeniden çizileceğini bu sayaçlardan anlar. */
   readonly version = { roads: 0, zones: 0, buildings: 0, trees: 0, terrain: 0, junctions: 0, paths: 0, needs: 0 };
   /** Yaya yolu (patika): araç giremez, yayalar kullanır. Suda yaya köprüsü olur. */
@@ -419,11 +421,23 @@ export class World {
   }
 
   /** Binanın bir üst seviyeye çıkması için eksik olan ilk hizmet; yoksa null. */
-  missingNeed(b: Building): Kapsam | null {
+  missingNeed(b: Building): Ihtiyac | null {
     if (!b.zone || b.level >= 3) return null;
-    for (const kind of IHTIYACLAR[b.zone][(b.level + 1) as 2 | 3])
-      if (this.coverageAt(b.i, b.j, kind) < YETERLI) return kind;
+    for (const kind of IHTIYACLAR[b.zone][(b.level + 1) as 2 | 3]) {
+      if (kind === 'su' || kind === 'elektrik') { if (!this.hasSupply(b, kind)) return kind; }
+      else if (this.coverageAt(b.i, b.j, kind) < YETERLI) return kind;
+    }
     return null;
+  }
+
+  /**
+   * Üretim tüketimi karşılamıyorsa eksik oran kadar bina kaynaksız kalır.
+   * Hangi binanın kalacağı kimliğinden belirlenir: her seferinde aynı binalar (titreme olmaz).
+   */
+  hasSupply(b: Building, kind: Kaynak): boolean {
+    const s = this.supply[kind];
+    if (s.uretim >= s.tuketim) return true;
+    return hash2(b.id, kind === 'su' ? 1 : 2, 31) >= 1 - s.uretim / s.tuketim;
   }
 
   /** Simge gösterilecek binaları güncelle: büyümeye hazır ama hizmet bekleyenler. */
@@ -433,7 +447,7 @@ export class World {
     for (const [key, b] of this.buildings) {
       if (!b.zone || b.level >= 3 || this.tick - b.bornTick < BUYUME.seviyeIcinYas) continue;
       const miss = this.missingNeed(b);
-      if (miss) { this.blocked.set(key, miss); sig += key * (KAPSAMLAR.indexOf(miss) + 1); }
+      if (miss) { this.blocked.set(key, miss); sig += key * (IHTIYAC_LISTESI.indexOf(miss) + 1); }
     }
     if (sig !== this.blockedSig) { this.blockedSig = sig; this.version.needs++; }
   }
@@ -518,15 +532,19 @@ export class World {
     let pop = 0, jobsC = 0, jobsI = 0;
     const meslek: Record<string, number> = {};
     let jobsS = 0;
+    for (const k of KAYNAKLAR) this.supply[k].uretim = this.supply[k].tuketim = 0;
     for (const b of this.buildings.values()) {
       if (b.service) {
         const def = HIZMETLER[b.service];
         jobsS += def.calisan;
         meslek[def.meslek] = (meslek[def.meslek] ?? 0) + def.calisan;
+        if (def.uretim) for (const k of KAYNAKLAR) this.supply[k].uretim += def.uretim[k] ?? 0;
+        for (const k of KAYNAKLAR) this.supply[k].tuketim += def.calisan;
         continue;
       }
       if (!b.zone) continue;
       const cap = BINALAR[b.zone][b.level - 1].kapasite;
+      for (const k of KAYNAKLAR) this.supply[k].tuketim += cap * TUKETIM[b.zone][k];
       if (b.zone === Zone.Residential) pop += cap;
       else if (b.zone === Zone.Commercial) jobsC += cap;
       else jobsI += cap;

@@ -15,7 +15,29 @@ export const KAPSAM_BILGI: Record<Kapsam, { ad: string; ikon: string; renk: stri
   ekonomi: { ad: 'Ekonomi', ikon: '🏦', renk: '#9b6ae2' },
 };
 
-export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise';
+/**
+ * Altyapı kaynakları: kapsama değil kapasite. Tesisler bütün şehre üretir, binalar tüketir
+ * (boru ve kablo yok). Üretim yetmezse binaların bir kısmı eksik kalır ve büyüyemez.
+ */
+export type Kaynak = 'su' | 'elektrik';
+export const KAYNAKLAR: Kaynak[] = ['su', 'elektrik'];
+export const KAYNAK_BILGI: Record<Kaynak, { ad: string; ikon: string; renk: string }> = {
+  su: { ad: 'Su', ikon: '💧', renk: '#3fa9e8' },
+  elektrik: { ad: 'Elektrik', ikon: '⚡', renk: '#f5c518' },
+};
+/** Bina başına tüketim: kapasite (kişi/iş) × çarpan. Hizmet binaları çalışan sayısı kadar. */
+export const TUKETIM: Record<1 | 2 | 3, Record<Kaynak, number>> = {
+  1: { su: 1, elektrik: 1 },
+  2: { su: 0.8, elektrik: 1.2 },
+  3: { su: 1.5, elektrik: 1.5 },
+};
+
+/** Seviye atlamayı engelleyebilen her şey: hizmet kapsamı ya da altyapı kaynağı. */
+export type Ihtiyac = Kapsam | Kaynak;
+export const IHTIYAC_LISTESI: Ihtiyac[] = [...KAPSAMLAR, ...KAYNAKLAR];
+export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: string }> = { ...KAPSAM_BILGI, ...KAYNAK_BILGI };
+
+export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes';
 
 export interface HizmetTanimi {
   ad: string;
@@ -24,6 +46,8 @@ export interface HizmetTanimi {
   boyut: 1 | 2 | 3;
   /** Sağladığı hizmetler: tür → [yarıçap (kare), güç 0..1]. */
   kapsam: Partial<Record<Kapsam, [number, number]>>;
+  /** Altyapı tesisi: bütün şehre üretim (kişi başı birim). */
+  uretim?: Partial<Record<Kaynak, number>>;
   calisan: number;
   meslek: string;
   ipucu: string;
@@ -40,10 +64,14 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   belediye: { ad: 'Belediye', ikon: '🏛️', boyut: 2, kapsam: { mutluluk: [16, 0.5], ekonomi: [10, 0.4] }, calisan: 20, meslek: 'Memur', ipucu: 'Belediye: şehrin yönetimi, çevresini canlandırır' },
   banka: { ad: 'Banka', ikon: '🏦', boyut: 1, kapsam: { ekonomi: [8, 1] }, calisan: 8, meslek: 'Bankacı', ipucu: 'Banka: dükkânların büyümesine yardım eder' },
   cami: { ad: 'Cami', ikon: '🕌', boyut: 2, kapsam: { mutluluk: [9, 0.8] }, calisan: 3, meslek: 'Din görevlisi', ipucu: 'Cami: mahalleye huzur verir' },
+  sukulesi: { ad: 'Su kulesi', ikon: '💧', boyut: 1, kapsam: {}, uretim: { su: 1200 }, calisan: 2, meslek: 'Su teknisyeni', ipucu: 'Su kulesi: binaların büyümesi için su gerekir' },
+  aritma: { ad: 'Su arıtma', ikon: '🚰', boyut: 2, kapsam: {}, uretim: { su: 5000 }, calisan: 8, meslek: 'Su teknisyeni', ipucu: 'Su arıtma: çok büyük şehre yetecek kadar temiz su' },
+  ruzgar: { ad: 'Rüzgâr gülü', ikon: '🌬️', boyut: 1, kapsam: {}, uretim: { elektrik: 1000 }, calisan: 1, meslek: 'Elektrikçi', ipucu: 'Rüzgâr gülü: rüzgârdan temiz elektrik üretir' },
+  gunes: { ad: 'Güneş paneli', ikon: '☀️', boyut: 2, kapsam: {}, uretim: { elektrik: 4000 }, calisan: 3, meslek: 'Elektrikçi', ipucu: 'Güneş panelleri: güneşten temiz elektrik üretir' },
   kilise: { ad: 'Kilise', ikon: '⛪', boyut: 2, kapsam: { mutluluk: [9, 0.8] }, calisan: 3, meslek: 'Din görevlisi', ipucu: 'Kilise: mahalleye huzur verir' },
 };
 
-export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'cami', 'kilise'];
+export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes'];
 
 /** Bu kapsam değerinin altı "yok" sayılır. */
 export const YETERLI = 0.25;
@@ -52,8 +80,8 @@ export const YETERLI = 0.25;
  * Seviye atlamak için gereken hizmetler: [bölge][hedef seviye].
  * 1. seviye her zaman çıkar (çocuk hemen bir şey görsün); büyümek için hizmet gerekir.
  */
-export const IHTIYACLAR: Record<1 | 2 | 3, Record<2 | 3, Kapsam[]>> = {
-  1: { 2: ['egitim', 'saglik'], 3: ['egitim', 'saglik', 'guvenlik', 'yangin', 'mutluluk'] },
-  2: { 2: ['guvenlik'], 3: ['guvenlik', 'yangin', 'ekonomi'] },
-  3: { 2: ['yangin'], 3: ['yangin', 'guvenlik'] },
+export const IHTIYACLAR: Record<1 | 2 | 3, Record<2 | 3, Ihtiyac[]>> = {
+  1: { 2: ['su', 'elektrik', 'egitim', 'saglik'], 3: ['su', 'elektrik', 'egitim', 'saglik', 'guvenlik', 'yangin', 'mutluluk'] },
+  2: { 2: ['su', 'elektrik', 'guvenlik'], 3: ['su', 'elektrik', 'guvenlik', 'yangin', 'ekonomi'] },
+  3: { 2: ['su', 'elektrik', 'yangin'], 3: ['su', 'elektrik', 'yangin', 'guvenlik'] },
 };

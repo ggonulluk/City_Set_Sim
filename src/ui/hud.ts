@@ -54,13 +54,15 @@ export class Hud {
   private tool: ToolId = 'gez';
   private road = 1;
 
-  constructor(root: HTMLElement, a: HudActions) {
+  constructor(private root: HTMLElement, a: HudActions) {
     root.innerHTML = `
       <div class="title"><span class="name">${T.baslik}</span><span class="seed"></span></div>
       <div class="stats" title="${T.talep}">
         <div class="clock" title="${T.saat}"><span class="ci">☀️</span><b>07:00</b><small></small></div>
         <div class="speed">${[0, 1, 3].map((v) => `<button data-speed="${v}" aria-label="${T.hiz[v]}" title="${T.hiz[v]}">${['⏸', '▶', '⏩'][[0, 1, 3].indexOf(v)]}</button>`).join('')}</div>
         <div class="pop">👥 <b>0</b></div>
+        <div class="util" data-k="su"><span>💧</span><i><b></b></i></div>
+        <div class="util" data-k="elektrik"><span>⚡</span><i><b></b></i></div>
         <div class="tface" title="${T.trafik}">🚗 <span>🙂</span></div>
         <div class="demand">
           <div class="bar z1"><i></i></div><div class="bar z2"><i></i></div><div class="bar z3"><i></i></div>
@@ -172,6 +174,18 @@ export class Hud {
       this.bars[k].style.height = `${Math.max(6, h)}%`;
       this.bars[k].style.opacity = v > 0 ? '1' : '0.35';
     });
+  }
+
+  /** Su ve elektrik göstergesi: dolu = yetiyor, kırmızı = yetmiyor (yeni tesis kur). */
+  setSupply(supply: Record<string, { uretim: number; tuketim: number }>): void {
+    for (const el of this.root.querySelectorAll<HTMLElement>('.util')) {
+      const s = supply[el.dataset.k!];
+      const r = s.tuketim > 0 ? s.uretim / s.tuketim : 1;
+      const bar = el.querySelector('b')!;
+      bar.style.width = `${Math.round(Math.min(1, r) * 100)}%`;
+      el.classList.toggle('short', r < 1);
+      el.title = `${el.dataset.k === 'su' ? T.su : T.elektrik}: ${Math.round(s.uretim).toLocaleString('tr-TR')} / ${Math.round(s.tuketim).toLocaleString('tr-TR')}`;
+    }
   }
 
   setDebug(text: string | null): void {

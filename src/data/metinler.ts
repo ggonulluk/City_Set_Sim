@@ -36,6 +36,8 @@ export const T = {
   nufus: 'Nüfus',
   talep: 'Ne istiyorlar?',
   trafik: 'Trafik',
+  su: 'Su (üretim / tüketim)',
+  elektrik: 'Elektrik (üretim / tüketim)',
   trafikHaritasi: 'Trafik haritası',
   kavsakTurleri: { 0: 'Yol ver', 1: 'Işık', 2: 'Göbek' } as Record<number, string>,
   kavsakIpucu: {
