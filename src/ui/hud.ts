@@ -7,7 +7,7 @@ export interface HudActions {
   rotateRight(): void;
   zoomIn(): void;
   zoomOut(): void;
-  newMap(): void;
+  openMenu(): void;
   selectTool(tool: ToolId): void;
   selectRoad(type: number): void;
   selectJunction(type: number): void;
@@ -69,7 +69,7 @@ export class Hud {
         <button data-a="zoomIn" aria-label="${T.yakinlas}" title="${T.yakinlas}">＋</button>
         <button data-a="zoomOut" aria-label="${T.uzaklas}" title="${T.uzaklas}">－</button>
         <button data-a="toggleTraffic" class="traffic" aria-label="${T.trafikHaritasi}" title="${T.trafikHaritasi}">🗺️</button>
-        <button data-a="newMap" aria-label="${T.yeniHarita}" title="${T.yeniHarita}">🎲</button>
+        <button data-a="openMenu" class="menubtn" aria-label="${T.sehrim}" title="${T.sehrim}">📁</button>
       </div>`;
     root.querySelectorAll<HTMLButtonElement>('button[data-a]').forEach((b) => {
       b.addEventListener('click', () => (a as unknown as Record<string, () => void>)[b.dataset.a!]());
@@ -116,8 +116,8 @@ export class Hud {
     this.trafficBtn.classList.toggle('on', on);
   }
 
-  setSeed(seed: number): void {
-    this.seedEl.textContent = `${T.harita} #${seed}`;
+  setMap(name: string, seed: number): void {
+    this.seedEl.textContent = `${name} #${seed}`;
   }
 
   setStats(population: number, d: Demand, trafficScore = 1, cars = 0): void {

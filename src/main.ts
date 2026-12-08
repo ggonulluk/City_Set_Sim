@@ -9,10 +9,13 @@ import { CityView } from './render/cityView';
 import { BuildingView } from './render/buildingView';
 import { CarView } from './render/carView';
 import { JunctionView } from './render/junctionView';
-import { detectQuality } from './render/quality';
+import { AutoQuality, detectQuality } from './render/quality';
 import { Hud } from './ui/hud';
 import { ToolController, type ToolId } from './ui/tools';
 import { T } from './data/metinler';
+import { HARITALAR, HARITA_TURLERI, type MapType } from './data/haritalar';
+import { Menu } from './ui/menu';
+import { deleteSave, readSave, writeSave, type SlotId } from './ui/storage';
 
 const params = new URLSearchParams(location.search);
 let debug = params.has('debug');
@@ -25,6 +28,11 @@ const stage = new Stage(document.getElementById('game')!, quality);
 const rig = new CameraRig();
 const input = new InputController(stage.renderer.domElement, rig);
 const raycaster = new THREE.Raycaster();
+// ?kalite=yuksek otomatik düşürmeyi kapatır (ekran görüntüsü testleri için).
+const autoQuality = new AutoQuality((level) => {
+  stage.renderer.setPixelRatio(level >= 2 ? quality.pixelRatio : 1);
+  stage.sun.castShadow = level >= 1;
+}, 28, params.get('kalite') === 'yuksek');
 
 let world: World;
 let terrainView: TerrainView;
@@ -38,16 +46,19 @@ function pickTile(ndc: THREE.Vector2) {
   return terrainView.pick(raycaster);
 }
 
-const tools = new ToolController(() => world, () => cityView, pickTile, () => {});
+/** Bir yuvaya kaydedilmemiş değişiklik var mı (yeni harita uyarısı için). */
+let dirty = false;
+const tools = new ToolController(() => world, () => cityView, pickTile, (_t, n) => { if (n) dirty = true; });
 input.tool = tools;
 
-function loadWorld(seed: number): void {
+/** Görünümleri verilen şehre göre yeniden kur. */
+function showWorld(w: World): void {
   if (terrainView) {
     for (const v of [terrainView, cityView, buildingView, junctionView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
   }
-  world = new World(seed);
+  world = w;
   world.traffic.maxCars = quality.isTouch ? 150 : 300;
   world.traffic.maxWalkers = quality.isTouch ? 100 : 200;
   terrainView = new TerrainView(world.terrain);
@@ -59,24 +70,77 @@ function loadWorld(seed: number): void {
   stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group);
   stage.fitSunToMap(world.terrain.size);
   rig.setMapSize(world.terrain.size);
-  hud.setSeed(seed);
-  const url = new URL(location.href);
-  url.searchParams.set('harita', String(seed));
-  history.replaceState(null, '', url);
+  hud.setMap(HARITALAR[world.map].ad, world.seed);
+  autosaveTime = 0;
+  lastShadowKey = '';
+  autoQuality.reset();
 }
+
+function newWorld(map: MapType, seed = randomSeed()): void {
+  showWorld(new World(seed, 64, { map }));
+  dirty = false;
+}
+
+// ---------- Kayıt ----------
+/** Kayıt bir sonraki çizimden hemen sonra yapılır: o anki ekran küçük resim olarak saklanır. */
+let pendingSave: SlotId | null = null;
+let autosaveTime = 0;
+const AUTOSAVE_SECONDS = 30;
+const thumbCanvas = document.createElement('canvas');
+thumbCanvas.width = 192; thumbCanvas.height = 120;
+
+function thumbnail(): string | undefined {
+  try {
+    const src = stage.renderer.domElement;
+    const ctx = thumbCanvas.getContext('2d')!;
+    // Ortadan 16:10 kırp
+    const ar = 192 / 120;
+    let w = src.width, h = src.height;
+    if (w / h > ar) w = h * ar; else h = w / ar;
+    ctx.fillStyle = '#bfe3f2';
+    ctx.fillRect(0, 0, 192, 120);
+    ctx.drawImage(src, (src.width - w) / 2, (src.height - h) / 2, w, h, 0, 0, 192, 120);
+    return thumbCanvas.toDataURL('image/jpeg', 0.7);
+  } catch { return undefined; }
+}
+
+function saveTo(slot: SlotId, withThumb: boolean): boolean {
+  const ok = writeSave(slot, world.toSave(), {
+    map: world.map, seed: world.seed, population: world.population, savedAt: Date.now(),
+    thumb: withThumb ? thumbnail() : undefined,
+  });
+  if (slot !== 'oto' && ok) dirty = false;
+  return ok;
+}
+
+function loadFrom(slot: SlotId): boolean {
+  const d = readSave(slot);
+  if (!d) return false;
+  try { showWorld(World.fromSave(d)); } catch { return false; }
+  dirty = slot === 'oto'; // otomatik kayıt kalıcı yuva sayılmaz
+  return true;
+}
+
 
 const hud = new Hud(document.getElementById('hud')!, {
   rotateLeft: () => rig.rotateStep(-1),
   rotateRight: () => rig.rotateStep(1),
   zoomIn: () => rig.zoomBy(0.7),
   zoomOut: () => rig.zoomBy(1.4),
-  newMap: () => loadWorld(randomSeed()),
+  openMenu: () => menu.open(),
   selectTool: (t: ToolId) => { tools.tool = t; hud.setTool(t); },
   selectRoad: (r: number) => { tools.roadType = r; hud.setRoad(r); },
   selectJunction: (r: number) => { tools.junctionType = r; hud.setJunction(r); },
   toggleTraffic: () => { trafficMode = !trafficMode; cityView.setTrafficVisible(trafficMode); hud.setTrafficMode(trafficMode); },
 });
 let trafficMode = false;
+const menu = new Menu(document.getElementById('hud')!, {
+  save: (slot) => { pendingSave = slot; },
+  load: (slot) => loadFrom(slot),
+  remove: (slot) => deleteSave(slot),
+  newMap: (map) => newWorld(map),
+  dirty: () => dirty,
+});
 hud.setRoad(1);
 hud.setJunction(1);
 
@@ -88,13 +152,22 @@ function resize(): void {
 window.addEventListener('resize', resize);
 window.addEventListener('keydown', (e) => { if (e.key === '`') debug = !debug; });
 
-loadWorld(Number(params.get('harita')) || randomSeed());
+// Açılış: adreste ?harita=tohum (&tur=ada) varsa o harita; yoksa son şehir; o da yoksa yeni vadi.
+const urlMap = params.get('tur') as MapType | null;
+if (params.has('harita')) newWorld(urlMap && HARITA_TURLERI.includes(urlMap) ? urlMap : 'vadi', Number(params.get('harita')) || randomSeed());
+else if (!loadFrom('oto')) newWorld('vadi');
+// Sekme kapanırken ya da arka plana geçerken kaydet (tablette uygulama değiştirmek gibi).
+if (params.has('harita')) { const u = new URL(location.href); u.searchParams.delete('harita'); u.searchParams.delete('tur'); history.replaceState(null, '', u); }
+const saveNow = () => { saveTo('oto', false); };
+window.addEventListener('pagehide', saveNow);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); else autoQuality.reset(); });
 resize();
 
 // Oyun döngüsü: simülasyon sabit aralıklarla (tik), görüntü her karede.
 const TICK = 1 / TICKS_PER_SECOND;
 let acc = 0;
 let last = performance.now();
+let lastShadowKey = '';
 let fpsFrames = 0, fpsTime = 0, fps = 0, statsTime = 0;
 
 stage.renderer.setAnimationLoop((now: number) => {
@@ -127,7 +200,21 @@ stage.renderer.setAnimationLoop((now: number) => {
     tileInfo = `kare ${tile.i},${tile.j}  ${T.kare[tileAt(t, tile.i, tile.j)]}  eğim ${tileSlope(t, tile.i, tile.j).toFixed(2)}  ${isBuildable(t, tile.i, tile.j) ? 'kurulabilir' : '—'}`;
   }
 
+  // Gölge haritası yalnızca şehir değişince ya da bina büyürken yenilenir: tablette en büyük tasarruf.
+  const v = world.version;
+  const shadowKey = `${v.roads}.${v.buildings}.${v.trees}.${v.terrain}.${v.junctions}.${autoQuality.level}`;
+  if (shadowKey !== lastShadowKey || buildingView.animating) { stage.renderer.shadowMap.needsUpdate = true; lastShadowKey = shadowKey; }
   stage.renderer.render(stage.scene, rig.camera);
+
+  // Kayıt: çizimin hemen ardından (çizim tamponu henüz temizlenmeden) küçük resim alınır.
+  autosaveTime += dt;
+  if (autosaveTime > AUTOSAVE_SECONDS) { autosaveTime = 0; pendingSave ??= 'oto'; }
+  if (pendingSave) {
+    const slot = pendingSave;
+    pendingSave = null;
+    const ok = saveTo(slot, true);
+    if (slot !== 'oto') { menu.toast(ok ? T.menu.kaydedildi : T.menu.kaydedilemedi); menu.refresh(); }
+  }
 
   statsTime += dt;
   if (statsTime > 0.5) {
@@ -136,11 +223,12 @@ stage.renderer.setAnimationLoop((now: number) => {
     cityView.updateTraffic();
   }
 
+  autoQuality.frame(dt);
   fpsFrames++; fpsTime += dt;
   if (fpsTime >= 0.5) { fps = fpsFrames / fpsTime; fpsFrames = 0; fpsTime = 0; }
   if (debug) {
     const info = stage.renderer.info.render;
-    hud.setDebug(`FPS ${fps.toFixed(0)}  çizim ${info.calls}  üçgen ${(info.triangles / 1000).toFixed(1)}k\ntik ${world.tick}  bina ${world.buildings.size}  araç ${world.traffic.cars.length}  yaya ${world.traffic.walkers.length}  gecikme x${world.traffic.delayRatio.toFixed(2)}  iş ${world.jobs}\n${tileInfo}`);
+    hud.setDebug(`FPS ${fps.toFixed(0)}  kalite ${autoQuality.level}  çizim ${info.calls}  üçgen ${(info.triangles / 1000).toFixed(1)}k\ntik ${world.tick}  bina ${world.buildings.size}  araç ${world.traffic.cars.length}  yaya ${world.traffic.walkers.length}  gecikme x${world.traffic.delayRatio.toFixed(2)}  iş ${world.jobs}\n${tileInfo}`);
   } else hud.setDebug(null);
 });
 
@@ -148,7 +236,11 @@ stage.renderer.setAnimationLoop((now: number) => {
 (window as unknown as Record<string, unknown>).oyun = {
   get world() { return world; },
   rig,
+  scene: stage.scene,
   tools,
+  menu,
+  save: (slot: SlotId) => saveTo(slot, true),
+  load: loadFrom,
   /** Bir karenin ekrandaki konumu (piksel). */
   screenOf(i: number, j: number) {
     const v = new THREE.Vector3(i + 0.5, world.terrain.heights[j * (world.size + 1) + i], j + 0.5).project(rig.camera);

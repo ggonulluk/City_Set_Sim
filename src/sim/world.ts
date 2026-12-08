@@ -4,6 +4,8 @@ import { clamp } from './math';
 import { BINALAR, BUYUME } from '../data/binalar';
 import { RoadType } from '../data/yollar';
 import { Traffic } from './traffic';
+import type { MapType } from '../data/haritalar';
+import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
 export const TICKS_PER_SECOND = 10;
@@ -68,8 +70,11 @@ export class World {
   private zonedDirty = true;
   private roadCount = 0;
 
-  constructor(readonly seed: number, size = 64, opts: { flat?: boolean } = {}) {
-    this.terrain = opts.flat ? generateFlatTerrain(size) : generateTerrain(seed, size);
+  readonly map: MapType;
+
+  constructor(readonly seed: number, size = 64, opts: { flat?: boolean; map?: MapType } = {}) {
+    this.map = opts.map ?? 'vadi';
+    this.terrain = opts.flat ? generateFlatTerrain(size) : generateTerrain(seed, size, this.map);
     this.size = size;
     /** Kare başına yol türü (0 = yol yok). */
     this.roads = new Uint8Array(size * size);
@@ -78,6 +83,50 @@ export class World {
     this.rng = new Rng(seed ^ 0x9e3779b9);
     this.traffic = new Traffic(this, new Rng(seed ^ 0x51ed270b));
     this.traffic.maxCars = BUYUME.azamiArac;
+  }
+
+  // ---------- Kayıt ----------
+
+  /** Şehrin kaydı. Yoldaki araçlar kaydedilmez; yüklenince yeniden çıkarlar. */
+  toSave(): SaveData {
+    const t = this.terrain;
+    const treeTiles = new Array<boolean>(this.size * this.size).fill(false);
+    for (const tr of t.trees) treeTiles[Math.floor(tr.z) * this.size + Math.floor(tr.x)] = true;
+    return {
+      v: SAVE_VERSION, seed: this.seed, map: this.map, size: this.size,
+      tick: this.tick, nextId: this.nextId, rng: this.rng.state,
+      heights: bytesToB64(new Uint8Array(t.heights.buffer, t.heights.byteOffset, t.heights.byteLength)),
+      tiles: bytesToB64(t.tiles),
+      trees: bytesToB64(packBits(treeTiles)),
+      roads: bytesToB64(this.roads),
+      zones: bytesToB64(this.zones),
+      junctions: bytesToB64(this.junctions),
+      buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick]),
+    };
+  }
+
+  /** Kayıttan şehri kur. Arazi tohumdan üretilir, sonra oyuncunun değişiklikleri uygulanır. */
+  static fromSave(d: SaveData): World {
+    if (d.v !== SAVE_VERSION) throw new Error(`Kayıt sürümü desteklenmiyor: ${d.v}`);
+    const w = new World(d.seed, d.size, { map: d.map });
+    const t = w.terrain;
+    t.heights.set(new Float32Array(b64ToBytes(d.heights).buffer));
+    t.tiles.set(b64ToBytes(d.tiles));
+    const trees = b64ToBytes(d.trees);
+    t.trees = t.trees.filter((tr) => bit(trees, Math.floor(tr.z) * w.size + Math.floor(tr.x)));
+    w.roads.set(b64ToBytes(d.roads));
+    w.zones.set(b64ToBytes(d.zones));
+    w.junctions.set(b64ToBytes(d.junctions));
+    for (const [id, i, j, zone, level, facing, variant, bornTick] of d.buildings)
+      w.buildings.set(w.idx(i, j), { id, i, j, zone: zone as 1 | 2 | 3, level: level as 1 | 2 | 3, facing, variant, bornTick });
+    w.tick = d.tick;
+    w.nextId = d.nextId;
+    w.rng.state = d.rng;
+    w.roadCount = w.roads.reduce((n, r) => n + (r ? 1 : 0), 0);
+    w.zonedDirty = true;
+    for (const k of Object.keys(w.version) as (keyof typeof w.version)[]) w.version[k]++;
+    w.updateStats();
+    return w;
   }
 
   idx(i: number, j: number): number {

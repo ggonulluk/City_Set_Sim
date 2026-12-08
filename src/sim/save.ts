@@ -1,0 +1,62 @@
+import type { MapType } from '../data/haritalar';
+
+/**
+ * Kayıt biçimi. Arazi kaydedilmez, tohum ve harita türünden yeniden üretilir;
+ * yalnızca oyuncunun değiştirdikleri (yükseklik düzlemesi, kesilen ağaçlar, yollar, bölgeler, binalar) saklanır.
+ * Biçim değişirse SAVE_VERSION artırılır ve eski kayıtlar için dönüştürücü yazılır.
+ */
+export const SAVE_VERSION = 1;
+
+export interface SaveData {
+  v: number;
+  seed: number;
+  map: MapType;
+  size: number;
+  tick: number;
+  nextId: number;
+  rng: number;
+  /** Köşe yükseklikleri (Float32, base64). */
+  heights: string;
+  /** Kare türleri (orman kesilince çayıra döner). */
+  tiles: string;
+  /** Ağacı kalan karelerin bit kümesi. */
+  trees: string;
+  roads: string;
+  zones: string;
+  junctions: string;
+  /** [id, i, j, zone, level, facing, variant, bornTick] */
+  buildings: number[][];
+}
+
+/** Kayıt yuvasında listede gösterilen özet. */
+export interface SaveMeta {
+  map: MapType;
+  seed: number;
+  population: number;
+  savedAt: number;
+  /** Küçük ekran görüntüsü (data URL), olmayabilir. */
+  thumb?: string;
+}
+
+export function bytesToB64(bytes: Uint8Array): string {
+  let s = '';
+  for (let k = 0; k < bytes.length; k += 0x8000) s += String.fromCharCode(...bytes.subarray(k, k + 0x8000));
+  return btoa(s);
+}
+
+export function b64ToBytes(b64: string): Uint8Array {
+  const s = atob(b64);
+  const out = new Uint8Array(s.length);
+  for (let k = 0; k < s.length; k++) out[k] = s.charCodeAt(k);
+  return out;
+}
+
+export function packBits(flags: boolean[]): Uint8Array {
+  const out = new Uint8Array(Math.ceil(flags.length / 8));
+  flags.forEach((f, k) => { if (f) out[k >> 3] |= 1 << (k & 7); });
+  return out;
+}
+
+export function bit(bytes: Uint8Array, k: number): boolean {
+  return ((bytes[k >> 3] >> (k & 7)) & 1) === 1;
+}

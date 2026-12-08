@@ -59,6 +59,8 @@
 - Haritalar tohum (seed) ile üretilir. Aynı tohum her zaman aynı haritayı verir.
 - Kurulum kuralları: suya ve dik eğime bina kurulmaz. Nehrin üzerinden köprü ile geçilir. Ağaç kesilerek yer açılır.
 
+**Harita türleri** (`src/data/haritalar.ts`): Nehir vadisi 🏞️ (dengeli), Geniş ova 🌾 (en kolay), Ada 🏝️ (az yer, çok köprü), Dağ köyü ⛰️ (yüksek dağ, çok orman). Hepsi aynı üreticinin farklı ayarlarıdır; `tests/terrain.test.ts` her türün oynanabilirliğini denetler.
+
 ### 4.2 Yollar
 - Sürükleyerek yol çizme. Kavşaklar otomatik oluşur.
 - Yol türleri (zamanla açılır): **sokak** (düşük kapasite), **cadde** (orta), **bulvar** (yüksek), köprü.
@@ -177,6 +179,14 @@ minik-sehir/
 | Ekranda yaya | ≤ 300 | ≤ 100 |
 | İlk yükleme | < 5 sn | < 8 sn |
 
+**Ölçülen (2026-12-08, tamamen dolu 64×64 şehir, ~2100 bina, 300 araç, 200 yaya):** simülasyon adımı ~0.25 ms (bilgisayar); kayıt ~100 KB, kaydetme 3 ms, yükleme 45 ms; ekranda 21 çizim çağrısı, ~274 bin üçgen.
+
+Uygulananlar:
+- Gölge haritası her karede değil, yalnızca şehir değişince ya da bina büyürken çizilir; araçlar gölge vermez. Bu, durgun karelerde üçgen yükünü yarıya indirdi.
+- Pencere ve kapılar kutu yerine düz levha (12 yerine 2 üçgen).
+- **Otomatik kalite:** kare hızı 3 sn boyunca 28'in altında kalırsa önce çözünürlük 1×'e, sonra gölgeler kapanır. Yalnızca aşağı iner. `?kalite=yuksek` kapatır.
+- `tests/perf.test.ts` dolu şehirde adım süresini bekçi olarak denetler.
+
 Teknikler: **instancing** (aynı modelin binlerce kopyası tek çizimde), tablette düşük gölge çözünürlüğü, uzak nesnelerde basitleştirilmiş modeller (LOD), harita parçalarının gerektiğinde güncellenmesi, otomatik kalite ayarı.
 
 ---
@@ -210,9 +220,14 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 6. Sona doğru: şehirlerarası otobüs (otogar), lunapark ve stadyum.
 - **Bitti sayılır:** Şehir günün saatine göre canlı görünüyor; her olayın görünür bir nedeni ve çocuğun anlayabileceği bir çözümü var.
 
+### Ara adım (2026-12-08): Kayıt, harita türleri, performans (tamam)
+- 3 kayıt yuvası + otomatik kayıt (30 sn'de bir ve sekme kapanırken), küçük resimli kartlar, "📁 Şehrim" paneli.
+- Açılışta son şehir otomatik açılır. Kayıt cihazın tarayıcı deposundadır (hesap yok).
+- 4 harita türü, yeni şehir kurarken seçilir. Kaydedilmemiş şehir varsa uyarı çıkar.
+
 ### Aşama 4: Ekonomi ve Simülasyon Modu
 - Bütçe, vergi, bakım ücretleri, kilit açma, görevler
-- Serbest ve Simülasyon modu seçimi, kayıt yuvaları
+- Serbest ve Simülasyon modu seçimi
 - **Bitti sayılır:** 20-30 dakikalık bir oturumda belirgin ilerleme hissi var ve bütçe dengesi test edilmiş.
 
 ### Aşama 4b: Çağlar (öneri, Aşama 4'ten sonra)
@@ -229,7 +244,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Komşu şehirlerle ticaret bu aşamada değerlendirilir.
 
 ### Aşama 5: Cilalama
-- Mevsimler, sesler ve müzik
+- Mevsimler ve **mevsim olayları** (kar, bayram, hasat şenliği): ayarlardan açılıp kapatılabilir (isteğe bağlı), sesler ve müzik
 - Sesli yönlendirme, öğretici ilk oturum
 - Çocuklarla oyun testi ve denge ayarları, performans iyileştirme
 
@@ -268,10 +283,10 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 ## 11. Sonra (fikir deposu)
 Şimdilik yapılmayacak ama kaybolmasın diye not edilen fikirler:
 - Otobüs/tramvay hatları
-- Mevsimlik etkinlikler (bayram, kar tatili)
 - Şehrin fotoğrafını çekip kaydetme
 - Komşu şehirlerle ticaret
 - Ebeveyn paneli (süre sınırı)
+- Kaydı dosyaya indirme ve dosyadan yükleme (cihazlar arası taşıma)
 
 ---
 
@@ -296,6 +311,11 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-08 | Hizmet araçları otomatik gider, çocuk isterse yardım eder | Etkileşim sağlar ama kaçırılan olay şehri cezalandırmaz |
 | 2026-12-08 | Tren, gemi, havalimanı ve liman ayrı "Ulaşım ve ticaret" aşamasında; harita o zaman büyür | 64×64 haritada yer yok; büyütmenin tablet maliyeti o zaman ölçülür |
 | 2026-12-08 | "Hesapta herkes, ekranda örnek" ilkesi | Tablet performansı: sayılarla simülasyon, temsili görüntü |
+| 2026-12-08 | Kayıt Aşama 4'ten öne alındı; tarayıcı deposunda, arazi tohumdan yeniden üretilir | Çocuk yaptığını kaybetmemeli. Yalnızca değişiklikler saklanınca kayıt küçük (dolu şehir ~100 KB) |
+| 2026-12-08 | Yoldaki araçlar kaydedilmez | Yüklenince birkaç saniyede yeniden çıkıyorlar; kayıt küçük ve basit kalıyor |
+| 2026-12-08 | 4 harita türü: vadi, ova, ada, dağ (boyut 64 sabit) | Kullanıcı isteği. Zorluk ve çeşitlilik harita türüyle geliyor |
+| 2026-12-08 | Gölge yalnızca değişince, otomatik kalite yalnızca aşağı | Kullanıcı önceliği performans; tablet henüz denenmedi, güvenlik ağı gerekli |
+| 2026-12-08 | Mevsim olayları isteğe bağlı (ayarla açılır) | Kullanıcı isteği |
 
 ---
 

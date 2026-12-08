@@ -17,20 +17,20 @@ const BASE = '#9a968d';
 
 function windowsRow(g: GeoBuilder, y: number, w: number, d: number, n: number, color = GLASS) {
   const gap = w / n;
-  for (let k = 0; k < n; k++) g.box(gap * 0.5, 0.12, 0.02, -w / 2 + gap * (k + 0.5), y, d / 2 + 0.005, color);
+  for (let k = 0; k < n; k++) g.panel(gap * 0.5, 0.12, -w / 2 + gap * (k + 0.5), y, d / 2 + 0.006, color);
 }
 
 const MODELS: Record<string, () => THREE.BufferGeometry> = {
   'konut-1': () => {
     const g = new GeoBuilder().box(0.62, 0.6, 0.55, 0, -0.55, 0, BASE);
     g.box(0.56, 0.36, 0.5, 0, 0.05, 0, WALL).roof(0.68, 0.3, 0.62, 0, 0.41, 0, '#c4553b');
-    g.box(0.12, 0.2, 0.02, 0.12, 0.05, 0.255, DARK).box(0.12, 0.1, 0.02, -0.13, 0.17, 0.255, GLASS);
+    g.panel(0.12, 0.2, 0.12, 0.05, 0.266, DARK).panel(0.12, 0.1, -0.13, 0.17, 0.266, GLASS);
     return g.box(0.07, 0.18, 0.07, 0.15, 0.5, -0.1, '#8c4a3a').build();
   },
   'konut-2': () => {
     const g = new GeoBuilder().box(0.7, 0.6, 0.62, 0, -0.55, 0, BASE);
     g.box(0.64, 0.66, 0.56, 0, 0.05, 0, WALL).roof(0.76, 0.32, 0.68, 0, 0.71, 0, '#9c4a3c');
-    g.box(0.12, 0.22, 0.02, 0, 0.05, 0.285, DARK);
+    g.panel(0.12, 0.22, 0, 0.05, 0.296, DARK);
     windowsRow(g, 0.2, 0.64, 0.56, 3); windowsRow(g, 0.45, 0.64, 0.56, 3);
     return g.build();
   },
@@ -38,19 +38,19 @@ const MODELS: Record<string, () => THREE.BufferGeometry> = {
     const g = new GeoBuilder().box(0.84, 0.6, 0.84, 0, -0.55, 0, BASE);
     g.box(0.78, 1.5, 0.78, 0, 0.05, 0, WALL).box(0.82, 0.05, 0.82, 0, 1.55, 0, '#d8d2c6').box(0.24, 0.14, 0.24, 0.15, 1.6, -0.1, '#b9b3a6');
     for (let f = 0; f < 5; f++) windowsRow(g, 0.2 + f * 0.27, 0.78, 0.78, 4);
-    return g.box(0.2, 0.22, 0.02, 0, 0.05, 0.395, DARK).build();
+    return g.panel(0.2, 0.22, 0, 0.05, 0.406, DARK).build();
   },
   'ticaret-1': () => {
     const g = new GeoBuilder().box(0.72, 0.6, 0.66, 0, -0.55, 0, BASE);
     g.box(0.66, 0.42, 0.6, 0, 0.05, 0, WALL).box(0.7, 0.04, 0.64, 0, 0.47, 0, '#d9d4c9');
-    g.box(0.5, 0.2, 0.02, 0, 0.08, 0.305, '#86b7d6');
+    g.panel(0.5, 0.2, 0, 0.08, 0.316, '#86b7d6');
     g.add(new THREE.BoxGeometry(0.66, 0.03, 0.2).rotateX(0.35).translate(0, 0.34, 0.38), '#e8574a');
     return g.box(0.4, 0.09, 0.03, 0, 0.5, 0.25, '#f6c945').build();
   },
   'ticaret-2': () => {
     const g = new GeoBuilder().box(0.86, 0.6, 0.8, 0, -0.55, 0, BASE);
     g.box(0.8, 0.8, 0.74, 0, 0.05, 0, WALL).box(0.84, 0.05, 0.78, 0, 0.85, 0, '#d0cbc0');
-    g.box(0.72, 0.24, 0.02, 0, 0.1, 0.375, '#86b7d6');
+    g.panel(0.72, 0.24, 0, 0.1, 0.386, '#86b7d6');
     windowsRow(g, 0.55, 0.8, 0.74, 4, '#6f9fc4');
     return g.box(0.5, 0.1, 0.03, 0, 0.72, 0.39, '#3fa36b').build();
   },
@@ -65,20 +65,20 @@ const MODELS: Record<string, () => THREE.BufferGeometry> = {
     const g = new GeoBuilder().box(0.8, 0.6, 0.72, 0, -0.55, 0, BASE);
     g.box(0.74, 0.36, 0.66, 0, 0.05, 0, WALL);
     for (let k = 0; k < 3; k++) g.add(new THREE.BoxGeometry(0.25, 0.04, 0.66).rotateZ(0.45).translate(-0.24 + k * 0.245, 0.48, 0), '#7c8893');
-    return g.box(0.24, 0.24, 0.02, -0.15, 0.05, 0.335, '#6b5d4f').build();
+    return g.panel(0.24, 0.24, -0.15, 0.05, 0.346, '#6b5d4f').build();
   },
   'sanayi-2': () => {
     const g = new GeoBuilder().box(0.86, 0.6, 0.8, 0, -0.55, 0, BASE);
     g.box(0.8, 0.55, 0.74, 0, 0.05, 0, WALL).box(0.84, 0.05, 0.78, 0, 0.6, 0, '#8a949c');
     g.cylinder(0.07, 0.75, 0.25, 0.6, -0.2, '#c8553f').cylinder(0.075, 0.08, 0.25, 1.25, -0.2, '#f1f1f1');
-    return g.box(0.3, 0.3, 0.02, -0.12, 0.05, 0.375, '#6b5d4f').build();
+    return g.panel(0.3, 0.3, -0.12, 0.05, 0.386, '#6b5d4f').build();
   },
   'sanayi-3': () => {
     const g = new GeoBuilder().box(0.92, 0.6, 0.9, 0, -0.55, 0, BASE);
     g.box(0.6, 0.7, 0.84, -0.14, 0.05, 0, WALL).box(0.64, 0.05, 0.88, -0.14, 0.75, 0, '#8a949c');
     g.cylinder(0.12, 0.95, 0.3, 0.05, -0.2, '#d9d6cf', 10).cylinder(0.12, 0.95, 0.3, 0.05, 0.15, '#d9d6cf', 10);
     g.cylinder(0.06, 0.6, -0.3, 0.8, -0.25, '#c8553f');
-    return g.box(0.34, 0.32, 0.02, -0.14, 0.05, 0.425, '#6b5d4f').build();
+    return g.panel(0.34, 0.32, -0.14, 0.05, 0.436, '#6b5d4f').build();
   },
 };
 
@@ -102,7 +102,8 @@ export class BuildingView {
   /** Binanın görünmeye başladığı an (yeni ya da seviye atlamış). */
   private born = new Map<string, number>();
   private lists = new Map<string, Building[]>();
-  private animating = false;
+  /** Büyüme animasyonu sürüyor mu (gölgeler her karede yenilenmeli). */
+  animating = false;
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
   private s = new THREE.Vector3();

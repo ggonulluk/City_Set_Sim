@@ -28,7 +28,6 @@ html, body {
   transition: transform .12s ease, background .12s ease;
 }
 .controls button:active { transform: scale(.92); background: #fff; }
-.controls button[data-a="newMap"] { grid-column: span 2; width: 100%; }
 .debug {
   position: absolute; top: 90px; left: 16px; white-space: pre;
   font: 12px/1.4 ui-monospace, monospace; color: #fff; background: rgba(0,0,0,.45);
@@ -95,7 +94,44 @@ html, body {
 .roadbar .r3 i { height: 20px; background-image: linear-gradient(#6fbf4f, #6fbf4f); background-size: 100% 4px; background-position: center; background-repeat: no-repeat; background-color: #50565d; }
 .controls button.traffic.on { background: #ffe9a8; box-shadow: 0 0 0 3px #f2c230 inset; }
 .controls { grid-template-rows: auto; }
-.controls button[data-a="newMap"] { grid-column: auto; width: 56px; }
+
 .roadbar[hidden], [hidden] { display: none !important; }
 .junctionbar button span { font-size: 22px; line-height: 1; }
 @media (max-width: 820px) { .toolbar { gap: 5px; padding: 6px; } .toolbar button { width: 50px; } }
+
+/* Şehrim paneli */
+.menu { position: fixed; inset: 0; background: rgba(20,45,60,.35); display: flex; align-items: center; justify-content: center; z-index: 10; }
+.menu .panel {
+  position: relative; width: min(720px, 94vw); max-height: 88vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: #fbfdfe; border-radius: 24px; padding: 16px 20px 20px; box-shadow: 0 16px 40px rgba(20,45,60,.3); color: #24506a;
+}
+.menu header { display: flex; align-items: center; justify-content: space-between; }
+.menu h2 { margin: 0; font-size: 22px; }
+.menu h3 { margin: 14px 0 8px; font-size: 16px; color: #5b7d90; }
+.menu .close { width: 48px; height: 48px; border: none; border-radius: 14px; background: #eef4f7; font-size: 22px; color: #24506a; cursor: pointer; }
+.menu .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.menu .slot { display: grid; grid-template-columns: 96px 1fr; grid-template-rows: auto auto; gap: 6px 10px; background: #eef4f7; border-radius: 16px; padding: 8px; }
+.menu .slot img, .menu .slot .noimg { width: 96px; height: 60px; border-radius: 10px; object-fit: cover; background: #d8e8ef; display: flex; align-items: center; justify-content: center; font-size: 26px; grid-row: span 1; }
+.menu .slot .info { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.menu .slot .info small { color: #5b7d90; font-size: 12px; }
+.menu .slot .btns { grid-column: span 2; display: flex; gap: 6px; }
+.menu button { font: inherit; }
+.menu .slot .btns button, .menu .confirm button {
+  flex: 1; min-height: 44px; border: none; border-radius: 12px; background: #fff; color: #24506a; font-weight: 600; font-size: 14px; cursor: pointer;
+  box-shadow: 0 2px 6px rgba(30,60,80,.12);
+}
+.menu .slot .btns button.go { background: #3fbf55; color: #fff; }
+.menu .slot .btns button.icon { flex: 0 0 44px; }
+.menu button.warn { background: #ffe2d6; color: #8a3418; }
+.menu .maps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.menu .map {
+  border: 3px solid transparent; border-radius: 16px; background: #eef4f7; color: #24506a; padding: 10px 8px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+}
+.menu .map:active, .menu .slot .btns button:active { transform: scale(.96); }
+.menu .map span { font-size: 34px; }
+.menu .map small { font-size: 11px; color: #5b7d90; }
+.menu .confirm { background: #fff4e6; border-radius: 14px; padding: 10px; margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+.menu .confirm p { margin: 0 0 4px; width: 100%; font-size: 14px; }
+.menu .toast { position: sticky; bottom: 0; margin-top: 10px; background: #24506a; color: #fff; padding: 8px 12px; border-radius: 12px; text-align: center; }
+@media (max-width: 620px) { .menu .slots { grid-template-columns: 1fr; } .menu .maps { grid-template-columns: 1fr 1fr; } }

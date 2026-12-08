@@ -1,0 +1,92 @@
+import { T } from '../data/metinler';
+import { HARITALAR, HARITA_TURLERI, type MapType } from '../data/haritalar';
+import { readMeta, SLOTS, type SlotId } from './storage';
+
+export interface MenuActions {
+  save(slot: SlotId): void;
+  load(slot: SlotId): boolean;
+  remove(slot: SlotId): void;
+  newMap(type: MapType): void;
+  /** Şimdiki şehir bir yuvaya kaydedilmemiş değişiklik içeriyor mu? */
+  dirty(): boolean;
+}
+
+const M = T.menu;
+
+/** "Şehrim" paneli: kayıt yuvaları ve yeni harita seçimi. Büyük kartlar, az yazı. */
+export class Menu {
+  private el: HTMLElement;
+  private body: HTMLElement;
+  private toastTimer = 0;
+
+  constructor(root: HTMLElement, private a: MenuActions) {
+    this.el = document.createElement('div');
+    this.el.className = 'menu';
+    this.el.hidden = true;
+    this.el.innerHTML = `<div class="panel" role="dialog" aria-label="${M.baslik}">
+      <header><h2>📁 ${M.baslik}</h2><button class="close" aria-label="${M.kapat}">✕</button></header>
+      <div class="body"></div><div class="toast" hidden></div></div>`;
+    root.appendChild(this.el);
+    this.body = this.el.querySelector('.body')!;
+    this.el.querySelector('.close')!.addEventListener('click', () => this.close());
+    this.el.addEventListener('pointerdown', (e) => { if (e.target === this.el) this.close(); });
+    this.body.addEventListener('click', (e) => this.onClick(e));
+  }
+
+  get isOpen(): boolean { return !this.el.hidden; }
+
+  open(): void {
+    this.render();
+    this.el.hidden = false;
+  }
+
+  close(): void { this.el.hidden = true; }
+
+  toast(text: string): void {
+    const t = this.el.querySelector<HTMLElement>('.toast')!;
+    t.textContent = text;
+    t.hidden = false;
+    clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => { t.hidden = true; }, 1800);
+  }
+
+  /** Kayıt bittikten sonra kartları tazele (görüntü yeni). */
+  refresh(): void { if (this.isOpen) this.render(); }
+
+  private render(confirm: MapType | null = null, askDelete: SlotId | null = null): void {
+    const date = (ms: number) => new Date(ms).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const slots = SLOTS.map((id) => {
+      const m = readMeta(id);
+      const name = id === 'oto' ? M.oto : `${M.yuva} ${id}`;
+      const thumb = m?.thumb ? `<img src="${m.thumb}" alt="">` : `<div class="noimg">${m ? HARITALAR[m.map].ikon : '＋'}</div>`;
+      const info = m ? `<b>${name}</b><small>${HARITALAR[m.map].ikon} 👥 ${m.population.toLocaleString('tr-TR')}</small><small>${date(m.savedAt)}</small>` : `<b>${name}</b><small>${M.bos}</small>`;
+      const buttons = askDelete === id
+        ? `<button data-del-yes="${id}" class="warn">${M.evet}</button><button data-cancel>${M.vazgec}</button>`
+        : [id !== 'oto' ? `<button data-save="${id}">${M.kaydet}</button>` : '',
+           m ? `<button data-load="${id}" class="go">${M.ac}</button>` : '',
+           m && id !== 'oto' ? `<button data-del="${id}" class="icon" aria-label="sil">${M.sil}</button>` : ''].join('');
+      return `<div class="slot${m ? '' : ' empty'}">${thumb}<div class="info">${info}${askDelete === id ? `<small>${M.silSor}</small>` : ''}</div><div class="btns">${buttons}</div></div>`;
+    }).join('');
+    const maps = HARITA_TURLERI.map((t) => {
+      const h = HARITALAR[t];
+      return `<button class="map" data-map="${t}"><span>${h.ikon}</span><b>${h.ad}</b><small>${h.aciklama}</small></button>`;
+    }).join('');
+    const warn = confirm ? `<div class="confirm"><p>⚠️ ${M.uyari}</p><button data-map-yes="${confirm}" class="warn">${HARITALAR[confirm].ikon} ${M.yineDe}</button><button data-cancel>${M.vazgec}</button></div>` : '';
+    this.body.innerHTML = `<h3>${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.yeni}</h3>${warn}<div class="maps">${maps}</div>`;
+  }
+
+  private onClick(e: Event): void {
+    const b = (e.target as HTMLElement).closest('button');
+    if (!b) return;
+    const d = b.dataset;
+    if (d.save) { this.a.save(d.save as SlotId); }
+    else if (d.load) { if (this.a.load(d.load as SlotId)) this.close(); else this.toast(M.acilamadi); }
+    else if (d.del) this.render(null, d.del as SlotId);
+    else if (d.delYes) { this.a.remove(d.delYes as SlotId); this.render(); }
+    else if (d.map) {
+      if (this.a.dirty()) this.render(d.map as MapType);
+      else { this.a.newMap(d.map as MapType); this.close(); }
+    } else if (d.mapYes) { this.a.newMap(d.mapYes as MapType); this.close(); }
+    else if ('cancel' in d) this.render();
+  }
+}

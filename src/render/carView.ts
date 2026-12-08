@@ -36,7 +36,7 @@ export class CarView {
     this.cars = new THREE.InstancedMesh(car, mat(), carCapacity);
     this.walkers = new THREE.InstancedMesh(person, mat(), walkerCapacity);
     for (const m of [this.cars, this.walkers]) {
-      m.castShadow = true;
+      m.castShadow = false; // küçük araçların gölgesi görünmez; gölge haritası yalnızca şehir değişince yenilenir
       m.frustumCulled = false;
       m.count = 0;
       this.group.add(m);

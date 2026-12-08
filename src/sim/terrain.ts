@@ -1,6 +1,7 @@
 import { Rng } from './rng';
 import { createNoise2D, fbm } from './noise';
 import { clamp, lerp, smoothstep } from './math';
+import { HARITALAR, type MapType } from '../data/haritalar';
 
 /** Kare (tile) türleri. Sayı olarak saklanır, böylece büyük haritalar az yer kaplar. */
 export const Tile = {
@@ -127,7 +128,8 @@ function meanderPath(points: Vec2[], rng: Rng): Vec2[] {
   return out;
 }
 
-export function generateTerrain(seed: number, size = 64): Terrain {
+export function generateTerrain(seed: number, size = 64, type: MapType = 'vadi'): Terrain {
+  const set = HARITALAR[type];
   const rng = new Rng(seed);
   const nBase = createNoise2D(rng);
   const nMask = createNoise2D(rng);
@@ -140,7 +142,8 @@ export function generateTerrain(seed: number, size = 64): Terrain {
   // Dağlar haritanın bir kenarına yaslanır; göl karşı tarafa yakın, nehir dağdan göle, gölden kenara akar.
   const a = rng.range(0, Math.PI * 2);
   const dir = { x: Math.cos(a), z: Math.sin(a) };
-  const M: Vec2 = { x: C.x + dir.x * size * 0.46, z: C.z + dir.z * size * 0.46 };
+  const mDist = set.ada ? 0.2 : 0.46; // adada dağ denize düşmesin
+  const M: Vec2 = { x: C.x + dir.x * size * mDist, z: C.z + dir.z * size * mDist };
   const side = rng.chance(0.5) ? 1 : -1;
   const la = a + Math.PI + side * rng.range(0.5, 0.9);
   const L: Vec2 = { x: C.x + Math.cos(la) * size * 0.2, z: C.z + Math.sin(la) * size * 0.2 };
@@ -148,7 +151,7 @@ export function generateTerrain(seed: number, size = 64): Terrain {
   const E: Vec2 = { x: C.x + Math.cos(ea) * size * 0.75, z: C.z + Math.sin(ea) * size * 0.75 };
   const source: Vec2 = { x: lerp(M.x, C.x, 0.3), z: lerp(M.z, C.z, 0.3) };
   const river = meanderPath([source, L, E], rng);
-  const lakeR = size * rng.range(0.08, 0.11);
+  const lakeR = size * rng.range(0.08, 0.11) * set.gol;
 
   const s = size + 1;
   const heights = new Float32Array(s * s);
@@ -166,14 +169,22 @@ export function generateTerrain(seed: number, size = 64): Terrain {
 
       // Dağ: maskeyle sınırlanan sırtlı gürültü; nehir vadisinde alçalır.
       const dm = dist(p, M) / size + fbm(nMask, i * 0.06, j * 0.06, 3) * 0.12;
-      const mask = smoothstep(0.42, 0.1, dm);
+      const mask = smoothstep(set.dagYaricap, 0.1, dm);
       let ridge = 1 - Math.abs(fbm(nRidge, i * 0.07, j * 0.07, 4));
       ridge *= ridge;
-      h += mask * mask * (2.2 + ridge * 6.5) * smoothstep(1.5, 7, dr);
+      h += mask * mask * (2.2 + ridge * 6.5) * set.dagYukseklik * smoothstep(1.5, 7, dr);
+
+      // Ada: kenarlar denize iner, kıyı çizgisi gürültüyle kıvrılır.
+      if (set.ada) {
+        const de = dist(p, C) / (size / 2) + fbm(nMask, i * 0.08 + 40, j * 0.08, 3) * 0.18;
+        h = lerp(h, W - 1.2, smoothstep(0.8, 1.0, de));
+      }
 
       // Göl çanağı.
-      const dl = dist(p, L) + fbm(nLake, i * 0.15, j * 0.15, 2) * 3;
-      h = Math.min(h, lerp(W - 0.9, h, smoothstep(lakeR * 0.5, lakeR * 1.5, dl)));
+      if (lakeR > 0) {
+        const dl = dist(p, L) + fbm(nLake, i * 0.15, j * 0.15, 2) * 3;
+        h = Math.min(h, lerp(W - 0.9, h, smoothstep(lakeR * 0.5, lakeR * 1.5, dl)));
+      }
 
       // Nehir yatağı.
       h = Math.min(h, lerp(W - 0.45, h, smoothstep(0.7, 2.6, dr)));
@@ -199,7 +210,7 @@ export function generateTerrain(seed: number, size = 64): Terrain {
       else if (avg > 6.4) type = Tile.Snow;
       else if (slope > 1.2 || avg > 4.3) type = Tile.Rock;
       else if (avg > 2.0 && slope < 1.0 && forest > -0.25) type = Tile.Forest; // dağ eteği ormanı
-      else if (forest > 0.18 && slope < 0.9) type = Tile.Forest;
+      else if (forest > set.orman && slope < 0.9) type = Tile.Forest;
       else type = Tile.Grass;
       t.tiles[j * size + i] = type;
 

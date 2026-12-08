@@ -22,6 +22,14 @@ export class GeoBuilder {
     return this.add(new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z), color);
   }
 
+  /**
+   * Ön yüze (+z) bakan düz levha: pencere, kapı, tabela. Kutu 12 üçgen, levha 2 üçgen.
+   * (x, z) taban merkezi, y taban yüksekliği.
+   */
+  panel(w: number, h: number, x: number, y: number, z: number, color: THREE.ColorRepresentation): this {
+    return this.add(new THREE.PlaneGeometry(w, h).translate(x, y + h / 2, z), color);
+  }
+
   /** Dört yüzlü (piramit) çatı. */
   roof(w: number, h: number, d: number, x: number, y: number, z: number, color: THREE.ColorRepresentation): this {
     const g = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4).scale(w, h, d).translate(x, y + h / 2, z);

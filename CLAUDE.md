@@ -43,11 +43,17 @@ Aşama 2, 2. parça tamam (kavşaklar ve eğim):
 - Test ölçütü: aynı sürede tamamlanan yolculuk sayısı (`tripsDone`). Yoğun kavşakta ışık ≈ 2.3×, göbek ≈ 1.9× dur-bak-geç.
 - Tek yön ertelendi (şimdiki modelde oyuna katkısı az).
 
+Ara adım tamam (kayıt, harita türleri, performans):
+- `World.toSave()` / `World.fromSave()` (`src/sim/save.ts` biçim, `SAVE_VERSION`). Arazi tohum + harita türünden üretilir, üzerine değişiklikler uygulanır. Biçim değişirse sürümü artır ve dönüştürücü yaz.
+- `src/ui/storage.ts` (localStorage yuvaları: oto, 1-3), `src/ui/menu.ts` (📁 Şehrim paneli). Açılışta otomatik kayıt yüklenir.
+- Harita türleri `src/data/haritalar.ts`. Adres: `?harita=42&tur=ada` (sonra adresten silinir).
+- Performans: gölge haritası yalnızca değişince (`shadowKey`, main.ts); `AutoQuality` (render/quality.ts); `?kalite=yuksek` ekran görüntüsü testleri için. `tests/perf.test.ts` bekçi.
+
 Sıradaki: Aşama 3 (şehir yaşamı, hizmetler ve olaylar). Notlar 3-5 kullanıcıyla değerlendirildi (docs/SORULAR.md). Sıra TASARIM.md'de: önce saat, gün döngüsü ve amaçlı yayalar.
 
 ## Kaldığımız yer (2026-12-08)
 - Oyun: https://ggonulluk.github.io/City_Set_Sim/
-- Kullanıcının tablette denemesi bekleniyor: yol çizerken yanlışlıkla kaydırma oluyor mu, iki parmak kurmayı temiz iptal ediyor mu, FPS (`?debug`).
+- Kullanıcı şu an tablette deneyemiyor (sonra). Beklenen: yol çizerken yanlışlıkla kaydırma oluyor mu, iki parmak kurmayı temiz iptal ediyor mu, FPS (`?debug`).
 - Bir sonraki oturumda önce bu geri bildirimi sor, sonra Aşama 3/1'e (gün döngüsü) başla.
 - Kullanıcı ara ara ekran görüntüsü görmek istiyor: Playwright ile görüntü alıp gönder (oyun konsolundaki `oyun.screenOf` ile fare sürüklemesi yapılabilir).
 - Çağ sistemi (1900 → günümüz → gelecek) Aşama 4b olarak planlandı (TASARIM.md).

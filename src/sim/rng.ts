@@ -9,6 +9,15 @@ export class Rng {
     this.s = seed >>> 0;
   }
 
+  /** İç durum: kayıt dosyasına yazılır, yüklenince aynı diziden devam edilir. */
+  get state(): number {
+    return this.s;
+  }
+
+  set state(v: number) {
+    this.s = v >>> 0;
+  }
+
   /** [0, 1) aralığında sayı. */
   next(): number {
     let t = (this.s = (this.s + 0x6d2b79f5) >>> 0);

@@ -12,6 +12,9 @@ export class Stage {
     this.renderer.setPixelRatio(q.pixelRatio);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    // Gölgeler her karede değil, yalnızca şehir değişince çizilir (main.ts). Hareketli araçlar gölge vermez.
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.needsUpdate = true;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     container.appendChild(this.renderer.domElement);
