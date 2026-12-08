@@ -8,6 +8,7 @@ import { TerrainView } from './render/terrainView';
 import { CityView } from './render/cityView';
 import { BuildingView } from './render/buildingView';
 import { CarView } from './render/carView';
+import { JunctionView } from './render/junctionView';
 import { detectQuality } from './render/quality';
 import { Hud } from './ui/hud';
 import { ToolController, type ToolId } from './ui/tools';
@@ -30,6 +31,7 @@ let terrainView: TerrainView;
 let cityView: CityView;
 let buildingView: BuildingView;
 let carView: CarView;
+let junctionView: JunctionView;
 
 function pickTile(ndc: THREE.Vector2) {
   raycaster.setFromCamera(ndc, rig.camera);
@@ -41,7 +43,7 @@ input.tool = tools;
 
 function loadWorld(seed: number): void {
   if (terrainView) {
-    for (const v of [terrainView, cityView, buildingView]) { stage.scene.remove(v.group); v.dispose(); }
+    for (const v of [terrainView, cityView, buildingView, junctionView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
   }
@@ -53,7 +55,8 @@ function loadWorld(seed: number): void {
   cityView.setTrafficVisible(trafficMode);
   buildingView = new BuildingView(world);
   carView = new CarView(world, world.traffic.maxCars, world.traffic.maxWalkers);
-  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group);
+  junctionView = new JunctionView(world);
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group);
   stage.fitSunToMap(world.terrain.size);
   rig.setMapSize(world.terrain.size);
   hud.setSeed(seed);
@@ -70,10 +73,12 @@ const hud = new Hud(document.getElementById('hud')!, {
   newMap: () => loadWorld(randomSeed()),
   selectTool: (t: ToolId) => { tools.tool = t; hud.setTool(t); },
   selectRoad: (r: number) => { tools.roadType = r; hud.setRoad(r); },
+  selectJunction: (r: number) => { tools.junctionType = r; hud.setJunction(r); },
   toggleTraffic: () => { trafficMode = !trafficMode; cityView.setTrafficVisible(trafficMode); hud.setTrafficMode(trafficMode); },
 });
 let trafficMode = false;
 hud.setRoad(1);
+hud.setJunction(1);
 
 function resize(): void {
   const w = window.innerWidth, h = window.innerHeight;
@@ -106,7 +111,9 @@ stage.renderer.setAnimationLoop((now: number) => {
   input.update(dt);
   rig.update(dt);
   terrainView.update(time);
+  terrainView.syncTerrain(world.version.terrain);
   terrainView.syncTrees(world.version.trees);
+  junctionView.update();
   cityView.update();
   buildingView.update(time);
   carView.update(acc / TICK, TICK);

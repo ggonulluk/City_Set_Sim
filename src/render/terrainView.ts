@@ -169,6 +169,9 @@ export class TerrainView {
   private treeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true });
   private trees: THREE.InstancedMesh[] = [];
   private treeVersion = 0;
+  private terrainVersion = 0;
+  private soil!: THREE.Mesh;
+  private waterSide!: THREE.Mesh;
 
   constructor(private t: Terrain) {
     const landMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
@@ -177,7 +180,7 @@ export class TerrainView {
     this.surface.castShadow = true;
 
     const sides = buildSides(t);
-    const soil = new THREE.Mesh(sides.soil, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true, side: THREE.DoubleSide }));
+    const soil = this.soil = new THREE.Mesh(sides.soil, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true, side: THREE.DoubleSide }));
 
     const waterMat = new THREE.MeshStandardMaterial({
       color: C.water, transparent: true, opacity: 0.82, roughness: 0.15, metalness: 0.05, flatShading: true, side: THREE.DoubleSide,
@@ -186,7 +189,7 @@ export class TerrainView {
     this.waterBase = (wg.getAttribute('position').array as Float32Array).slice();
     this.waterSurface = new THREE.Mesh(wg, waterMat);
     this.waterSurface.receiveShadow = true;
-    const waterSide = new THREE.Mesh(sides.water, waterMat);
+    const waterSide = this.waterSide = new THREE.Mesh(sides.water, waterMat);
 
 
     this.hover = new THREE.Mesh(
@@ -201,6 +204,19 @@ export class TerrainView {
   }
 
   /** Ağaçlar kesildiyse (yol, bina) yeniden kur. */
+  /** Arazi yükseklikleri değiştiyse (yol düzleme) yüzeyi ve kenarları yeniden kur. */
+  syncTerrain(version: number): void {
+    if (version === this.terrainVersion) return;
+    this.terrainVersion = version;
+    this.surface.geometry.dispose();
+    this.surface.geometry = buildSurface(this.t);
+    const sides = buildSides(this.t);
+    this.soil.geometry.dispose();
+    this.soil.geometry = sides.soil;
+    this.waterSide.geometry.dispose();
+    this.waterSide.geometry = sides.water;
+  }
+
   syncTrees(version: number): void {
     if (version === this.treeVersion) return;
     this.treeVersion = version;

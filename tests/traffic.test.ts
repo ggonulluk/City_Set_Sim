@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { World, Zone, type Building } from '../src/sim/world';
+import { Junction, World, Zone, type Building } from '../src/sim/world';
 import { RoadType } from '../src/data/yollar';
 import { pose } from '../src/sim/traffic';
 
@@ -77,6 +77,14 @@ describe('rota bulma', () => {
     expect(w.roadType(5, 5)).toBe(RoadType.Cadde);
     expect(w.placeRoads(line(2, 5, 10, 5), RoadType.Cadde)).toBe(0);
   });
+
+  it('her yol türü yıkılabilir', () => {
+    const w = new World(1, 32, { flat: true });
+    w.placeRoads(line(2, 5, 4, 5), RoadType.Bulvar);
+    w.placeRoads(line(2, 7, 4, 7), RoadType.Cadde);
+    expect(w.bulldoze([...line(2, 5, 4, 5), ...line(2, 7, 4, 7)])).toBe(6);
+    expect(w.roads.every((r) => r === 0)).toBe(true);
+  });
 });
 
 describe('trafik', () => {
@@ -85,17 +93,18 @@ describe('trafik', () => {
     expect(tr.delayRatio).toBeGreaterThan(1.5);
   });
 
+  // Karşılaştırma ölçütü: aynı sürede tamamlanan yolculuk sayısı.
+  // (Ortalama süre yalnızca varabilenleri sayar; sıkışmada kalanlar görünmez.)
   it('alternatif yol eklenince trafik rahatlar', () => {
-    const tek = run(corridor('tek'), 1500).avgTripTime;
-    const alt = run(corridor('alternatif'), 1500).avgTripTime;
-    expect(alt).toBeLessThan(tek * 0.8);
+    const tek = run(corridor('tek'), 1500).tripsDone;
+    const alt = run(corridor('alternatif'), 1500).tripsDone;
+    expect(alt).toBeGreaterThan(tek * 3);
   });
 
   it('yolu bulvara çevirmek trafiği rahatlatır', () => {
-    // Karşılaştırma gerçek yolculuk süresiyle (bulvar ideal süreyi de kısaltır).
-    const tek = run(corridor('tek'), 1500).avgTripTime;
-    const bul = run(corridor('bulvar'), 1500).avgTripTime;
-    expect(bul).toBeLessThan(tek * 0.8);
+    const tek = run(corridor('tek'), 1500).tripsDone;
+    const bul = run(corridor('bulvar'), 1500).tripsDone;
+    expect(bul).toBeGreaterThan(tek * 3);
   });
 
   it('araçlar kuyrukta birbirinin içinden geçmez', () => {
@@ -119,6 +128,62 @@ describe('trafik', () => {
     }
     expect(pairs).toBeGreaterThan(50);
     expect(overlaps / pairs).toBeLessThan(0.02);
+  });
+});
+
+/** Artı biçimli iki cadde; batıda ve kuzeyde evler, doğuda ve güneyde iş. Tek merkez kavşak. */
+function cross(junction: number, level: 1 | 2 | 3) {
+  const w = new World(1, 48, { flat: true });
+  w.placeRoads(line(4, 24, 44, 24), RoadType.Cadde);
+  w.placeRoads(line(24, 4, 24, 44), RoadType.Cadde);
+  for (let k = 4; k <= 18; k++) {
+    put(w, k, 23, Zone.Residential, level); put(w, 23, k, Zone.Residential, level);
+    put(w, 48 - k, 25, Zone.Industrial, level); put(w, 25, 48 - k, Zone.Industrial, level);
+  }
+  w.zones.fill(0);
+  w.setJunctions([[24, 24]], junction);
+  return w;
+}
+
+describe('kavşaklar', () => {
+  it('kavşak düzeni yalnızca kavşak karelerine konur', () => {
+    const w = cross(Junction.Yield, 1);
+    expect(w.isJunction(24, 24)).toBe(true);
+    expect(w.setJunctions([[24, 24], [10, 24]], Junction.Light)).toBe(1);
+    expect(w.junctions[w.idx(24, 24)]).toBe(Junction.Light);
+  });
+
+  it('yoğun kavşakta ışık ve göbek, dur-bak-geçten çok daha fazla araç geçirir', () => {
+    const yieldDone = run(cross(Junction.Yield, 3), 2000).tripsDone;
+    const light = run(cross(Junction.Light, 3), 2000).tripsDone;
+    const round = run(cross(Junction.Roundabout, 3), 2000).tripsDone;
+    expect(light).toBeGreaterThan(yieldDone * 1.6);
+    expect(round).toBeGreaterThan(yieldDone * 1.4);
+  });
+
+  it('sakin kavşakta düzen fark yaratmaz', () => {
+    const a = run(cross(Junction.Yield, 1), 2000).tripsDone;
+    const b = run(cross(Junction.Light, 1), 2000).tripsDone;
+    expect(Math.abs(a - b)).toBeLessThan(a * 0.1);
+  });
+
+  it('ışık iki ekseni sırayla yeşil yapar, arada herkese kırmızı yanar', () => {
+    const w = cross(Junction.Light, 1);
+    const seen = new Set<number>();
+    for (let t = 0; t < 8; t += 0.1) seen.add(w.traffic.lightAxis(w.idx(24, 24), t));
+    expect([...seen].sort()).toEqual([-1, 0, 1]);
+  });
+});
+
+describe('eğimli yol', () => {
+  it('yamaçtaki yolun enine eğimi düzlenir', () => {
+    const w = new World(1, 16, { flat: true });
+    const h = w.terrain.heights, s = 17;
+    // Kuzey-güney yönünde eğimli arazi: z arttıkça yükselir
+    for (let j = 0; j <= 16; j++) for (let i = 0; i <= 16; i++) h[j * s + i] = 1 + j * 0.3 + i * 0.1;
+    w.placeRoads(line(3, 5, 10, 5)); // doğu-batı yol
+    for (let i = 3; i <= 11; i++) expect(h[5 * s + i]).toBeCloseTo(h[6 * s + i]);
+    expect(w.version.terrain).toBeGreaterThan(0);
   });
 });
 

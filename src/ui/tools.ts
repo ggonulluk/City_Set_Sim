@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Zone, type World } from '../sim/world';
 import { CityView } from '../render/cityView';
 
-export type ToolId = 'gez' | 'yol' | 'konut' | 'ticaret' | 'sanayi' | 'yik';
+export type ToolId = 'gez' | 'yol' | 'kavsak' | 'konut' | 'ticaret' | 'sanayi' | 'yik';
 
 const ZONE_OF: Partial<Record<ToolId, 1 | 2 | 3>> = { konut: Zone.Residential, ticaret: Zone.Commercial, sanayi: Zone.Industrial };
 
@@ -16,6 +16,8 @@ export class ToolController {
   tool: ToolId = 'gez';
   /** Yol aracının çizdiği tür: 1 Sokak, 2 Cadde, 3 Bulvar. */
   roadType = 1;
+  /** Kavşak aracının koyduğu düzen: 0 Yol ver, 1 Işık, 2 Göbek. */
+  junctionType = 1;
   private start: Tile | null = null;
   private current: Tile | null = null;
 
@@ -51,6 +53,7 @@ export class ToolController {
       let n = 0;
       if (this.tool === 'yol') n = w.placeRoads(tiles, this.roadType);
       else if (this.tool === 'yik') n = w.bulldoze(tiles);
+      else if (this.tool === 'kavsak') n = w.setJunctions(tiles, this.junctionType);
       else if (ZONE_OF[this.tool]) n = w.zoneTiles(tiles, ZONE_OF[this.tool]!);
       this.onCommit(this.tool, n);
     }
@@ -85,8 +88,9 @@ export class ToolController {
       ...t,
       ok: this.tool === 'yol' ? w.canRoad(t.i, t.j, this.roadType) || w.roadType(t.i, t.j) === this.roadType
         : this.tool === 'yik' ? w.canBulldoze(t.i, t.j)
+        : this.tool === 'kavsak' ? w.isJunction(t.i, t.j)
         : zone ? w.canZone(t.i, t.j, zone) || w.zones[w.idx(t.i, t.j)] === zone : false,
-    })).filter((t) => this.tool !== 'yik' || t.ok);
+    })).filter((t) => (this.tool !== 'yik' && this.tool !== 'kavsak') || t.ok);
     this.getCity().setPreview(tiles, zone ? CityView.zoneColor(zone) : this.tool === 'yik' ? new THREE.Color('#ffb199') : undefined);
   }
 }

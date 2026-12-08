@@ -98,6 +98,7 @@ export class BuildingView {
   private meshes = new Map<string, THREE.InstancedMesh>();
   private material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true });
   private seen = -1;
+  private seenTerrain = 0;
   /** Binanın görünmeye başladığı an (yeni ya da seviye atlamış). */
   private born = new Map<string, number>();
   private lists = new Map<string, Building[]>();
@@ -123,7 +124,8 @@ export class BuildingView {
     if (this.world.version.buildings !== this.seen) {
       this.seen = this.world.version.buildings;
       this.rebuild(time);
-    } else if (this.animating) {
+    } else if (this.animating || this.world.version.terrain !== this.seenTerrain) {
+      this.seenTerrain = this.world.version.terrain;
       this.writeMatrices(time);
     }
   }

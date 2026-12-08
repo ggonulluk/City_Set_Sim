@@ -36,7 +36,14 @@ Aşama 2, 1. parça tamam (trafik):
 - Test: tek sokak sıkışır; alternatif yol ve bulvar yolculuk süresini belirgin düşürür (tests/traffic.test.ts).
 - Arayüz: yol türü seçici, 🚦 trafik haritası, trafik yüzü (🙂😐😣).
 
-Sıradaki: Aşama 2, 2. parça: kavşaklar (ışık, göbek), tek yön, eğimli yol / arazi düzleştirme.
+Aşama 2, 2. parça tamam (kavşaklar ve eğim):
+- Kavşak düzeni `world.junctions`: Yol ver (varsayılan, çapraz yön boşsa geç), Işık (8 sn döngü, arada herkese kırmızı), Göbek (aynı anda 3 araç). Ayarlar `KAVSAK` (data/yollar.ts).
+- Kavşak aracı (🚦) + alt seçici; trafik haritası düğmesi 🗺️ oldu. Görsel: `render/junctionView.ts`.
+- Yol yapılınca enine eğim düzlenir (`levelRoads`), `version.terrain` artar, arazi/yol/bina yeniden çizilir.
+- Test ölçütü: aynı sürede tamamlanan yolculuk sayısı (`tripsDone`). Yoğun kavşakta ışık ≈ 2.3×, göbek ≈ 1.9× dur-bak-geç.
+- Tek yön ertelendi (şimdiki modelde oyuna katkısı az).
+
+Sıradaki: Aşama 3 (hizmetler ve olaylar). Notlar 3-5 (docs/SORULAR.md) bu aşamayla ilişkili; başlamadan kullanıcıyla toplu bakılabilir.
 
 ## Kaldığımız yer (2026-12-08)
 - Oyun: https://ggonulluk.github.io/City_Set_Sim/

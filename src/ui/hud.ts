@@ -10,12 +10,14 @@ export interface HudActions {
   newMap(): void;
   selectTool(tool: ToolId): void;
   selectRoad(type: number): void;
+  selectJunction(type: number): void;
   toggleTraffic(): void;
 }
 
 const TOOLS: { id: ToolId; icon: string; cls?: string }[] = [
   { id: 'gez', icon: '✋' },
   { id: 'yol', icon: '🛣️' },
+  { id: 'kavsak', icon: '🚦' },
   { id: 'konut', icon: '🏠', cls: 'z1' },
   { id: 'ticaret', icon: '🏪', cls: 'z2' },
   { id: 'sanayi', icon: '🏭', cls: 'z3' },
@@ -32,6 +34,9 @@ export class Hud {
   private toolBtns: HTMLButtonElement[];
   private roadBtns: HTMLButtonElement[];
   private roadBar: HTMLElement;
+  private junctionBar: HTMLElement;
+  private junctionBtns: HTMLButtonElement[];
+  private junction = 1;
   private faceEl: HTMLElement;
   private trafficBtn: HTMLElement;
   private tool: ToolId = 'gez';
@@ -52,6 +57,9 @@ export class Hud {
       <div class="roadbar" hidden>
         ${[1, 2, 3].map((r) => `<button data-road="${r}" class="r${r}"><i></i><small>${T.yolTurleri[r]}</small></button>`).join('')}
       </div>
+      <div class="roadbar junctionbar" hidden>
+        ${[0, 1, 2].map((r) => `<button data-junction="${r}"><span>${['⚠️', '🚦', '⭕'][r]}</span><small>${T.kavsakTurleri[r]}</small></button>`).join('')}
+      </div>
       <div class="toolbar">
         ${TOOLS.map((t) => `<button data-tool="${t.id}" class="${t.cls ?? ''}" aria-label="${T.araclar[t.id]}"><span>${t.icon}</span><small>${T.araclar[t.id]}</small></button>`).join('')}
       </div>
@@ -60,7 +68,7 @@ export class Hud {
         <button data-a="rotateRight" aria-label="${T.sagaDondur}" title="${T.sagaDondur}">⟳</button>
         <button data-a="zoomIn" aria-label="${T.yakinlas}" title="${T.yakinlas}">＋</button>
         <button data-a="zoomOut" aria-label="${T.uzaklas}" title="${T.uzaklas}">－</button>
-        <button data-a="toggleTraffic" class="traffic" aria-label="${T.trafikHaritasi}" title="${T.trafikHaritasi}">🚦</button>
+        <button data-a="toggleTraffic" class="traffic" aria-label="${T.trafikHaritasi}" title="${T.trafikHaritasi}">🗺️</button>
         <button data-a="newMap" aria-label="${T.yeniHarita}" title="${T.yeniHarita}">🎲</button>
       </div>`;
     root.querySelectorAll<HTMLButtonElement>('button[data-a]').forEach((b) => {
@@ -70,7 +78,10 @@ export class Hud {
     this.toolBtns.forEach((b) => b.addEventListener('click', () => a.selectTool(b.dataset.tool as ToolId)));
     this.roadBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-road]')];
     this.roadBtns.forEach((b) => b.addEventListener('click', () => a.selectRoad(Number(b.dataset.road))));
-    this.roadBar = root.querySelector('.roadbar')!;
+    this.roadBar = root.querySelector('.roadbar:not(.junctionbar)')!;
+    this.junctionBar = root.querySelector('.junctionbar')!;
+    this.junctionBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-junction]')];
+    this.junctionBtns.forEach((b) => b.addEventListener('click', () => a.selectJunction(Number(b.dataset.junction))));
     this.faceEl = root.querySelector('.tface span')!;
     this.trafficBtn = root.querySelector('.controls .traffic')!;
     this.seedEl = root.querySelector('.seed')!;
@@ -85,12 +96,19 @@ export class Hud {
     this.tool = tool;
     this.toolBtns.forEach((b) => b.classList.toggle('active', b.dataset.tool === tool));
     this.roadBar.hidden = tool !== 'yol';
-    this.hintEl.textContent = tool === 'yol' ? T.yolIpucu[this.road] : T.ipucu[tool];
+    this.junctionBar.hidden = tool !== 'kavsak';
+    this.hintEl.textContent = tool === 'yol' ? T.yolIpucu[this.road] : tool === 'kavsak' ? T.kavsakIpucu[this.junction] : T.ipucu[tool];
   }
 
   setRoad(type: number): void {
     this.road = type;
     this.roadBtns.forEach((b) => b.classList.toggle('active', Number(b.dataset.road) === type));
+    this.setTool(this.tool);
+  }
+
+  setJunction(type: number): void {
+    this.junction = type;
+    this.junctionBtns.forEach((b) => b.classList.toggle('active', Number(b.dataset.junction) === type));
     this.setTool(this.tool);
   }
 

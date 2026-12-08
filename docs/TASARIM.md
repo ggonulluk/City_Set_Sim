@@ -279,6 +279,8 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-08 | Arazi: 64×64, köşeli (low-poly) yüzey, ağaçlar instancing ile | İlk ölçümde 11 çizim çağrısı, performans bütçesinin çok altında |
 | 2026-12-08 | Bina modelleri şimdilik kodla üretiliyor (hazır paket yerine) | Dış dosya gerektirmez, tutarlı stil, çağ sistemine uygun. Kenney paketleri ileride değerlendirilir |
 | 2026-12-08 | Trafik karşılaştırması gerçek yolculuk süresiyle yapılır; oyuncuya gösterilen puan gecikme oranından gelir | Bulvar ideal süreyi de kısalttığı için oran tek başına yanıltıcıydı |
+| 2026-12-08 | Trafik iyileştirmeleri "aynı sürede tamamlanan yolculuk sayısı" ile karşılaştırılır | Ortalama süre yalnızca varabilen araçları sayıyor, sıkışmada kalanları gizliyordu |
+| 2026-12-08 | Kavşak düzeni: yol ver / ışık / göbek; tek yön ertelendi | Kalabalık kavşakta ışık, ortada göbek işe yarıyor; tek yönün şimdiki modelde katkısı az |
 | 2026-12-08 | Kişi başı yolculuk oranı 0.01/sn | 0.012'de 200 kişilik kasaba tek sokakta fazla sert kilitleniyordu |
 | 2026-12-08 | Bölge kareleri yola 3 kare uzaklığa kadar bina alır | Çocuk geniş alan boyadığında arka sıraların boş kalması kafa karıştırıyordu |
 

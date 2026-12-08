@@ -8,6 +8,9 @@ import { Traffic } from './traffic';
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
 export const TICKS_PER_SECOND = 10;
 
+/** Kavşak düzeni: 0 = dur-bak-geç (yol ver), 1 = trafik ışığı, 2 = göbek (döner kavşak). */
+export const Junction = { Yield: 0, Light: 1, Roundabout: 2 } as const;
+
 export const Zone = { None: 0, Residential: 1, Commercial: 2, Industrial: 3 } as const;
 export type ZoneType = (typeof Zone)[keyof typeof Zone];
 
@@ -48,6 +51,8 @@ export class World {
   readonly size: number;
   readonly roads: Uint8Array;
   readonly zones: Uint8Array;
+  /** Kavşak düzeni (yalnızca 3+ bağlantılı yol karelerinde anlamlı). */
+  readonly junctions: Uint8Array;
   readonly buildings = new Map<number, Building>();
   readonly traffic: Traffic;
   tick = 0;
@@ -55,7 +60,7 @@ export class World {
   jobs = 0;
   demand: Demand = { r: 0.5, c: 0, i: 0 };
   /** Görüntü katmanı neyin yeniden çizileceğini bu sayaçlardan anlar. */
-  readonly version = { roads: 0, zones: 0, buildings: 0, trees: 0 };
+  readonly version = { roads: 0, zones: 0, buildings: 0, trees: 0, terrain: 0, junctions: 0 };
 
   private rng: Rng;
   private nextId = 1;
@@ -69,6 +74,7 @@ export class World {
     /** Kare başına yol türü (0 = yol yok). */
     this.roads = new Uint8Array(size * size);
     this.zones = new Uint8Array(size * size);
+    this.junctions = new Uint8Array(size * size);
     this.rng = new Rng(seed ^ 0x9e3779b9);
     this.traffic = new Traffic(this, new Rng(seed ^ 0x51ed270b));
     this.traffic.maxCars = BUYUME.azamiArac;
@@ -92,6 +98,16 @@ export class World {
 
   buildingAt(i: number, j: number): Building | undefined {
     return this.buildings.get(this.idx(i, j));
+  }
+
+  /** Kaç yöne bağlı (kavşak: 3 ya da 4). */
+  roadLinks(i: number, j: number): number {
+    const m = this.roadMask(i, j);
+    return (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1) + ((m >> 3) & 1);
+  }
+
+  isJunction(i: number, j: number): boolean {
+    return this.isRoad(i, j) && this.roadLinks(i, j) >= 3;
   }
 
   /** Yol bağlantı maskesi: bit 0..3 = DIRS yönlerinde yol var mı. */
@@ -126,7 +142,50 @@ export class World {
       if (clearTrees(this.terrain, i, j)) this.version.trees++;
       this.roadCount++;
     }
-    if (n) this.version.roads++;
+    if (n) {
+      this.version.roads++;
+      this.levelRoads(tiles);
+    }
+    return n;
+  }
+
+  /**
+   * Yolun enine eğimini düzle: doğu-batı yolda kuzey ve güney köşeleri eşitlenir,
+   * kuzey-güney yolda doğu ve batı köşeleri; kavşakta dört köşe. Böylece yol yamaçta rampa gibi durur.
+   */
+  private levelRoads(tiles: [number, number][]): void {
+    const t = this.terrain, s = this.size + 1, h = t.heights, W = t.waterLevel;
+    let changed = false;
+    const avg = (...ks: number[]) => {
+      if (ks.some((k) => h[k] < W + 0.05)) return; // kıyı ve köprü kenarına dokunma
+      const v = ks.reduce((a, k) => a + h[k], 0) / ks.length;
+      for (const k of ks) if (Math.abs(h[k] - v) > 1e-4) { h[k] = v; changed = true; }
+    };
+    for (const [i, j] of tiles) {
+      if (!this.isRoad(i, j) || tileAt(t, i, j) === Tile.Water) continue;
+      const m = this.roadMask(i, j);
+      const c00 = j * s + i, c10 = c00 + 1, c01 = c00 + s, c11 = c01 + 1;
+      const ew = (m & 0b1010) !== 0, ns = (m & 0b0101) !== 0;
+      if (ew && !ns) { avg(c00, c01); avg(c10, c11); }
+      else if (ns && !ew) { avg(c00, c10); avg(c01, c11); }
+      else avg(c00, c10, c01, c11);
+    }
+    if (changed) { this.version.terrain++; this.version.trees++; }
+  }
+
+  /** Kavşak düzeni koy. Yalnızca kavşak karelerinde geçerli. */
+  canSetJunction(i: number, j: number, type: number): boolean {
+    return this.isJunction(i, j) && this.junctions[this.idx(i, j)] !== type;
+  }
+
+  setJunctions(tiles: [number, number][], type: number): number {
+    let n = 0;
+    for (const [i, j] of tiles) {
+      if (!this.canSetJunction(i, j, type)) continue;
+      this.junctions[this.idx(i, j)] = type;
+      n++;
+    }
+    if (n) this.version.junctions++;
     return n;
   }
 
@@ -152,7 +211,7 @@ export class World {
   canBulldoze(i: number, j: number): boolean {
     if (!this.inBounds(i, j)) return false;
     const k = this.idx(i, j);
-    return this.roads[k] === 1 || this.zones[k] !== 0 || this.buildings.has(k);
+    return this.roads[k] !== 0 || this.zones[k] !== 0 || this.buildings.has(k);
   }
 
   /** Yık: yol, bina ve bölgeyi kaldırır. */
@@ -161,7 +220,7 @@ export class World {
     for (const [i, j] of tiles) {
       if (!this.canBulldoze(i, j)) continue;
       const k = this.idx(i, j);
-      if (this.roads[k]) { this.roads[k] = 0; this.roadCount--; this.version.roads++; }
+      if (this.roads[k]) { this.roads[k] = 0; this.junctions[k] = 0; this.roadCount--; this.version.roads++; this.version.junctions++; }
       if (this.zones[k]) { this.zones[k] = 0; this.zonedDirty = true; this.version.zones++; }
       if (this.buildings.delete(k)) this.version.buildings++;
       n++;

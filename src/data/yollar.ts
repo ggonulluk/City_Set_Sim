@@ -32,6 +32,20 @@ export const TRAFIK = {
   yayaOfset: 0.43,
 };
 
+/** Kavşak ayarları. */
+export const KAVSAK = {
+  /** Işık döngüsü (saniye): yarısı bir yöne, yarısı öbürüne yeşil. */
+  isikDongu: 8,
+  /** Her yarı döngünün sonunda herkese kırmızı (saniye): kavşak boşalsın. */
+  tumKirmizi: 0.6,
+  /** Kavşak içinde hız çarpanı. */
+  hizYolVer: 0.6,
+  hizIsik: 1,
+  hizGobek: 0.8,
+  /** Göbekte aynı anda bulunabilecek araç sayısı. */
+  gobekKapasite: 3,
+};
+
 /** Doluluk (0..∞) → hız çarpanı. Yarıya kadar serbest, sonra yavaşlar. */
 export function speedFactor(load: number): number {
   return load < 0.5 ? 1 : Math.max(0.2, 1 - (load - 0.5) * 0.9);

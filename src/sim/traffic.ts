@@ -1,15 +1,17 @@
 import type { Rng } from './rng';
 import { findPath } from './pathfind';
 import { clamp } from './math';
-import { speedFactor, TRAFIK, YOLLAR } from '../data/yollar';
+import { KAVSAK, speedFactor, TRAFIK, YOLLAR } from '../data/yollar';
+import { hash2 } from './rng';
 import type { Building } from './world';
 
 /** Trafiğin dünyadan ihtiyaç duyduğu kısım (döngüsel bağımlılığı önlemek için arayüz). */
 export interface TrafficWorld {
   readonly size: number;
   readonly roads: Uint8Array;
+  readonly junctions: Uint8Array;
   readonly buildings: Map<number, Building>;
-  readonly version: { buildings: number };
+  readonly version: { buildings: number; roads: number };
   population: number;
   roadAccess(b: Building): number;
 }
@@ -103,7 +105,13 @@ export class Traffic {
   maxWalkers = 200;
 
   private occ: Uint16Array;
-  private time = 0;
+  /** Kare başına yol bağlantı sayısı (3+ = kavşak). */
+  private links: Uint8Array;
+  private seenRoads = -1;
+  /** Kavşakta bulunan araçların eksenleri: bit0 = kuzey-güney, bit1 = doğu-batı. */
+  private axisOcc = new Map<number, number>();
+  private junctionCount = new Map<number, number>();
+  time = 0;
   private spawnAcc = 0;
   private homes: Building[] = [];
   private jobs: Building[] = [];
@@ -113,6 +121,51 @@ export class Traffic {
   constructor(private w: TrafficWorld, private rng: Rng) {
     this.load = new Float32Array(w.size * w.size);
     this.occ = new Uint16Array(w.size * w.size);
+    this.links = new Uint8Array(w.size * w.size);
+  }
+
+  private refreshLinks(): void {
+    if (this.seenRoads === this.w.version.roads) return;
+    this.seenRoads = this.w.version.roads;
+    const N = this.w.size, r = this.w.roads;
+    for (let k = 0; k < N * N; k++) {
+      if (!r[k]) { this.links[k] = 0; continue; }
+      const i = k % N, j = Math.floor(k / N);
+      this.links[k] = (j + 1 < N && r[k + N] ? 1 : 0) + (i + 1 < N && r[k + 1] ? 1 : 0) + (j > 0 && r[k - N] ? 1 : 0) + (i > 0 && r[k - 1] ? 1 : 0);
+    }
+  }
+
+  isJunctionTile(k: number): boolean {
+    return this.links[k] >= 3;
+  }
+
+  /**
+   * Işıklı kavşakta hangi eksen yeşil: 0 = kuzey-güney, 1 = doğu-batı, -1 = herkese kırmızı.
+   * Her kavşağın döngüsü biraz kaydırılır, hepsi aynı anda değişmesin.
+   */
+  lightAxis(k: number, time = this.time): number {
+    const T = KAVSAK.isikDongu;
+    const ph = (time + hash2(k, 7) * T) % T;
+    const half = T / 2;
+    const inHalf = ph % half;
+    if (inHalf > half - KAVSAK.tumKirmizi) return -1;
+    return ph < half ? 0 : 1;
+  }
+
+  /** Bir aracın kavşağa girişi uygun mu? axis: aracın hareket ekseni. */
+  private junctionAllows(k: number, axis: number): boolean {
+    const type = this.w.junctions[k];
+    const occ = this.axisOcc.get(k) ?? 0;
+    const other = occ & (axis === 0 ? 2 : 1);
+    if (type === 1) return this.lightAxis(k) === axis && !other;
+    if (type === 2) return (this.junctionCount.get(k) ?? 0) < KAVSAK.gobekKapasite;
+    return !other; // yol ver: çapraz yönden gelen varsa bekle
+  }
+
+  private junctionSpeed(k: number): number {
+    if (!this.isJunctionTile(k)) return 1;
+    const type = this.w.junctions[k];
+    return type === 1 ? KAVSAK.hizIsik : type === 2 ? KAVSAK.hizGobek : KAVSAK.hizYolVer;
   }
 
   /** 0..1: trafik ne kadar akıcı (1 = çok iyi). */
@@ -147,6 +200,7 @@ export class Traffic {
 
   step(dt: number, roadCount: number): void {
     this.time += dt;
+    this.refreshLinks();
     this.refreshBuildings();
     this.spawnTrips(dt);
     this.moveCars(dt);
@@ -211,6 +265,19 @@ export class Traffic {
       this.load[k] += (this.occ[k] / cap - this.load[k]) * a;
     }
 
+    // Kavşaktaki araçların eksenleri
+    this.axisOcc.clear();
+    this.junctionCount.clear();
+    const N = this.w.size;
+    for (const c of this.cars) {
+      const tile = c.path[c.k];
+      if (!this.isJunctionTile(tile)) continue;
+      const a = c.k > 0 ? c.path[c.k - 1] : c.path[c.k + 1];
+      const axis = Math.abs(tile - a) === N ? 0 : 1;
+      this.axisOcc.set(tile, (this.axisOcc.get(tile) ?? 0) | (1 << axis));
+      this.junctionCount.set(tile, (this.junctionCount.get(tile) ?? 0) + 1);
+    }
+
     // Kuyruklar: önde olandan arkadakine
     const groups = new Map<number, Car[]>();
     for (const c of this.cars) {
@@ -230,7 +297,7 @@ export class Traffic {
       let ahead = Infinity;
       for (const c of g) {
         const tile = c.path[c.k];
-        const speed = YOLLAR[this.w.roads[tile] as 1 | 2 | 3].hiz * speedFactor(this.load[tile]);
+        const speed = YOLLAR[this.w.roads[tile] as 1 | 2 | 3].hiz * speedFactor(this.load[tile]) * this.junctionSpeed(tile);
         const t0 = c.t;
         let t = c.t + speed * dt;
         if (ahead !== Infinity) t = Math.min(t, ahead - gap);
@@ -238,7 +305,14 @@ export class Traffic {
           if (c.k + 1 >= c.path.length) { arrived.add(c); continue; }
           const nk = this.laneKey(c, c.k + 1);
           const free = (tail.get(nk) ?? Infinity) - gap;
-          if (t - 1 <= free || c.waited > TRAFIK.azamiBekleme) {
+          const next = c.path[c.k + 1];
+          const axis = Math.abs(next - tile) === N ? 0 : 1;
+          const junctionOk = !this.isJunctionTile(next) || this.junctionAllows(next, axis);
+          if ((t - 1 <= free && junctionOk) || c.waited > TRAFIK.azamiBekleme) {
+            if (this.isJunctionTile(next)) {
+              this.axisOcc.set(next, (this.axisOcc.get(next) ?? 0) | (1 << axis));
+              this.junctionCount.set(next, (this.junctionCount.get(next) ?? 0) + 1);
+            }
             c.k++;
             c.t = Math.max(0, Math.min(t - 1, free));
             c.waited = 0;

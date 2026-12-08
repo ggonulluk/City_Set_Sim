@@ -33,7 +33,7 @@ export class CityView {
   private zones: THREE.Mesh;
   private preview: THREE.Mesh;
   private traffic: THREE.Mesh;
-  private seen = { roads: -1, zones: -1, buildings: -1 };
+  private seen = { roads: -1, zones: -1, buildings: -1, terrain: -1 };
 
   constructor(private world: World) {
     const roadMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
@@ -54,8 +54,10 @@ export class CityView {
 
   update(): void {
     const v = this.world.version;
-    if (v.roads !== this.seen.roads) { this.seen.roads = v.roads; this.buildRoads(); }
-    if (v.zones !== this.seen.zones || v.buildings !== this.seen.buildings) {
+    const terrainChanged = v.terrain !== this.seen.terrain;
+    this.seen.terrain = v.terrain;
+    if (v.roads !== this.seen.roads || terrainChanged) { this.seen.roads = v.roads; this.buildRoads(); }
+    if (v.zones !== this.seen.zones || v.buildings !== this.seen.buildings || terrainChanged) {
       this.seen.zones = v.zones; this.seen.buildings = v.buildings; this.buildZones();
     }
   }

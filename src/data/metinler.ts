@@ -11,6 +11,12 @@ export const T = {
   talep: 'Ne istiyorlar?',
   trafik: 'Trafik',
   trafikHaritasi: 'Trafik haritası',
+  kavsakTurleri: { 0: 'Yol ver', 1: 'Işık', 2: 'Göbek' } as Record<number, string>,
+  kavsakIpucu: {
+    0: 'Yol ver: araçlar yavaşlar, çapraz yönden gelen varsa bekler',
+    1: 'Trafik ışığı: kalabalık kavşaklar için, yönler sırayla geçer',
+    2: 'Göbek: araçlar durmadan döner, orta yoğunlukta iyi çalışır',
+  } as Record<number, string>,
   yolTurleri: { 1: 'Sokak', 2: 'Cadde', 3: 'Bulvar' } as Record<number, string>,
   yolIpucu: {
     1: 'Sokak: dar ve yavaş, mahalle içi için',
@@ -20,6 +26,7 @@ export const T = {
   araclar: {
     gez: 'Gez',
     yol: 'Yol',
+    kavsak: 'Kavşak',
     konut: 'Ev',
     ticaret: 'Dükkân',
     sanayi: 'Fabrika',
@@ -28,6 +35,7 @@ export const T = {
   ipucu: {
     gez: 'Haritayı sürükleyerek gez',
     yol: 'Yol çizmek için sürükle',
+    kavsak: 'Kavşağa dokun ya da birkaç kavşağı seç',
     konut: 'Evler için alan boya (yolun yanına)',
     ticaret: 'Dükkânlar için alan boya (yolun yanına)',
     sanayi: 'Fabrikalar için alan boya (yolun yanına)',
