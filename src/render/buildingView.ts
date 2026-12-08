@@ -4,6 +4,7 @@ import type { Building, World } from '../sim/world';
 import { BINALAR } from '../data/binalar';
 import { hash2 } from '../sim/rng';
 import { GeoBuilder } from './geo';
+import { KAPSAM_BILGI, type Kapsam } from '../data/hizmetler';
 
 /*
  * Bina modelleri: şimdilik kodla üretilen low-poly modeller.
@@ -82,6 +83,139 @@ const MODELS: Record<string, () => THREE.BufferGeometry> = {
   },
 };
 
+/** Ön yüze n sıra pencere (gece yanar). */
+function floors(g: GeoBuilder, w: number, d: number, from: number, step: number, count: number, per: number, color = GLASS, z = 0) {
+  for (let f = 0; f < count; f++) {
+    const gap = w / per;
+    for (let k = 0; k < per; k++) g.panel(gap * 0.5, 0.11, -w / 2 + gap * (k + 0.5), from + f * step, z + d / 2 + 0.006, color, 1);
+  }
+}
+const tree = (g: GeoBuilder, x: number, z: number, s = 1) => {
+  g.cylinder(0.025 * s, 0.12 * s, x, 0, z, '#7a5534', 5);
+  g.add(new THREE.IcosahedronGeometry(0.11 * s, 0).translate(x, 0.2 * s, z), '#4f9a3c');
+};
+const dome = (g: GeoBuilder, r: number, x: number, y: number, z: number, color: string) =>
+  g.add(new THREE.SphereGeometry(r, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(x, y, z), color);
+
+/**
+ * Hizmet binası modelleri. Ölçüler kare cinsinden; n×n alanın ortası orijindir, ön yüz +z (yola dönük).
+ * Ayırt edici biçimler: çocuk binayı simgesinden önce şeklinden tanısın.
+ */
+const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
+  'hizmet-park': () => {
+    const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, '#8fbf6a');
+    g.box(0.96, 0.02, 0.14, 0, 0.02, 0, '#e3d6b4').box(0.14, 0.02, 0.96, 0, 0.02, 0, '#e3d6b4');
+    tree(g, -0.28, -0.28, 1.2); tree(g, 0.28, -0.3); tree(g, -0.3, 0.28); tree(g, 0.3, 0.3, 1.1);
+    g.cylinder(0.1, 0.05, 0, 0.02, 0, '#9fb8c8', 10).cylinder(0.08, 0.02, 0, 0.07, 0, '#6fb6e0', 10); // havuz
+    return g.box(0.18, 0.04, 0.05, 0.2, 0.05, 0.12, '#8a5a3a').build(); // bank
+  },
+  'hizmet-okul': () => {
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0.0, 0, '#cfe3b4');
+    g.box(1.3, 0.62, 0.55, -0.2, 0.02, -0.45, '#f2b65a').box(1.36, 0.05, 0.6, -0.2, 0.64, -0.45, '#c9583a');
+    g.box(0.5, 0.62, 0.9, 0.55, 0.02, -0.1, '#f2b65a').box(0.56, 0.05, 0.96, 0.55, 0.64, -0.1, '#c9583a');
+    floors(g, 1.3, 0.55, 0.12, 0.27, 2, 6, GLASS, -0.45);
+    g.panel(0.22, 0.26, -0.2, 0.02, -0.165, DARK);
+    g.box(0.9, 0.015, 0.55, -0.35, 0.02, 0.45, '#e07a3f'); // oyun alanı
+    g.cylinder(0.012, 0.9, -0.85, 0.02, 0.75, '#dcdcdc', 5).box(0.22, 0.13, 0.01, -0.74, 0.76, 0.75, '#e8412c'); // bayrak
+    tree(g, 0.6, 0.65); tree(g, 0.25, 0.75, 0.9);
+    return g.build();
+  },
+  'hizmet-lise': () => {
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#cfe3b4');
+    g.box(1.6, 0.9, 0.7, 0, 0.02, -0.35, '#b8674d').box(1.66, 0.05, 0.76, 0, 0.92, -0.35, '#7d3f2f');
+    floors(g, 1.6, 0.7, 0.12, 0.27, 3, 8, GLASS, -0.35);
+    g.box(0.3, 0.3, 0.1, 0, 0.92, -0.05, '#e8e1d3').cylinder(0.08, 0.02, 0, 1.06, 0.0, '#ffffff', 12);
+    g.panel(0.26, 0.28, 0, 0.02, 0.006, DARK);
+    g.box(1.2, 0.015, 0.6, 0, 0.02, 0.55, '#3f9e5f').box(1.2, 0.016, 0.03, 0, 0.022, 0.55, '#ffffff'); // spor sahası
+    return g.build();
+  },
+  'hizmet-universite': () => {
+    const g = new GeoBuilder().box(2.9, 0.6, 2.9, 0, -0.58, 0, BASE).box(2.88, 0.02, 2.88, 0, 0, 0, '#b9d99a');
+    g.box(1.4, 1.0, 0.9, 0, 0.02, -0.6, '#ece4d2').roof(1.5, 0.35, 1.0, 0, 1.02, -0.6, '#8a8577');
+    for (let k = 0; k < 6; k++) g.cylinder(0.05, 0.8, -0.55 + k * 0.22, 0.02, -0.1, '#f7f2e6', 8);
+    g.box(1.4, 0.08, 0.18, 0, 0.82, -0.1, '#f7f2e6');
+    g.box(0.6, 0.7, 1.6, -1.05, 0.02, 0.2, '#ece4d2').box(0.6, 0.7, 1.6, 1.05, 0.02, 0.2, '#ece4d2');
+    g.box(0.64, 0.05, 1.64, -1.05, 0.72, 0.2, '#8a8577').box(0.64, 0.05, 1.64, 1.05, 0.72, 0.2, '#8a8577');
+    floors(g, 1.4, 0.9, 0.15, 0.3, 2, 6, GLASS, -0.6);
+    dome(g, 0.3, 0, 1.2, -0.6, '#7fa7b8');
+    g.box(1.0, 0.02, 1.0, 0, 0.02, 0.85, '#e3d6b4');
+    tree(g, -0.5, 1.1); tree(g, 0.5, 1.1); tree(g, -1.1, 1.2, 1.2); tree(g, 1.1, 1.2, 1.2);
+    return g.build();
+  },
+  'hizmet-hastane': () => {
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#cfd6d9');
+    g.box(1.5, 1.3, 0.9, 0, 0.02, -0.3, '#f7f7f4').box(1.54, 0.04, 0.94, 0, 1.32, -0.3, '#d9dde0');
+    floors(g, 1.5, 0.9, 0.15, 0.27, 4, 7, '#7fb3d5', -0.3);
+    g.box(0.6, 0.45, 0.4, 0, 0.02, 0.35, '#f7f7f4').box(0.7, 0.04, 0.5, 0, 0.47, 0.35, '#e8412c'); // acil girişi
+    g.panel(0.3, 0.25, 0, 0.02, 0.556, '#86b7d6', 1);
+    // Çatıda kırmızı haç
+    g.box(0.4, 0.06, 0.12, 0, 1.36, -0.3, '#e8412c').box(0.12, 0.06, 0.4, 0, 1.36, -0.3, '#e8412c');
+    return g.build();
+  },
+  'hizmet-itfaiye': () => {
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#b8b4ab');
+    g.box(1.3, 0.7, 1.0, -0.15, 0.02, -0.25, '#d64532').box(1.36, 0.05, 1.06, -0.15, 0.72, -0.25, '#8f2a1f');
+    for (let k = 0; k < 3; k++) g.panel(0.32, 0.4, -0.55 + k * 0.4, 0.02, 0.256, '#e8e4da'); // garaj kapıları
+    g.panel(1.1, 0.1, -0.15, 0.52, 0.256, '#ffffff');
+    g.box(0.35, 1.4, 0.35, 0.7, 0.02, -0.55, '#d64532').box(0.42, 0.06, 0.42, 0.7, 1.42, -0.55, '#8f2a1f'); // kule
+    return g.build();
+  },
+  'hizmet-polis': () => {
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#b8b4ab');
+    g.box(1.4, 0.75, 0.9, 0, 0.02, -0.3, '#e9edf2').box(1.44, 0.05, 0.94, 0, 0.77, -0.3, '#2c4f8a');
+    g.box(1.41, 0.1, 0.91, 0, 0.5, -0.3, '#2f6fd0');
+    floors(g, 1.4, 0.9, 0.14, 0.3, 2, 6, GLASS, -0.3);
+    g.panel(0.26, 0.3, 0, 0.02, 0.156, DARK);
+    g.box(0.16, 0.08, 0.1, 0.45, 0.82, -0.3, '#3f8cff').box(0.16, 0.08, 0.1, 0.62, 0.82, -0.3, '#ff3b2f'); // tepe lambası
+    g.box(1.2, 0.015, 0.5, 0, 0.02, 0.55, '#6b7178'); // otopark
+    return g.build();
+  },
+  'hizmet-belediye': () => {
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#e3d6b4');
+    g.box(1.5, 0.85, 1.0, 0, 0.02, -0.3, '#efe6d2').box(1.56, 0.06, 1.06, 0, 0.87, -0.3, '#b9ad94');
+    for (let k = 0; k < 5; k++) g.cylinder(0.05, 0.7, -0.5 + k * 0.25, 0.02, 0.25, '#faf6ec', 8);
+    g.box(1.3, 0.1, 0.2, 0, 0.72, 0.25, '#faf6ec').roof(1.3, 0.2, 0.25, 0, 0.82, 0.25, '#b9ad94');
+    g.box(0.36, 0.5, 0.36, 0, 0.93, -0.35, '#efe6d2').cylinder(0.1, 0.02, 0, 1.15, -0.165, '#ffffff', 12); // saat kulesi
+    dome(g, 0.2, 0, 1.43, -0.35, '#7d9a8a');
+    g.cylinder(0.012, 0.7, 0.8, 0.02, 0.75, '#dcdcdc', 5).box(0.2, 0.12, 0.01, 0.9, 0.58, 0.75, '#e8412c');
+    return g.build();
+  },
+  'hizmet-banka': () => {
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE);
+    g.box(0.8, 0.7, 0.7, 0, 0.02, -0.06, '#d9d2c2').roof(0.86, 0.18, 0.76, 0, 0.72, -0.06, '#9e9584');
+    for (let k = 0; k < 4; k++) g.cylinder(0.035, 0.55, -0.27 + k * 0.18, 0.02, 0.33, '#f4efe3', 8);
+    g.box(0.8, 0.07, 0.12, 0, 0.57, 0.33, '#f4efe3');
+    g.panel(0.2, 0.3, 0, 0.02, 0.296, '#86b7d6', 1);
+    return g.build();
+  },
+  'hizmet-cami': () => {
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#e3dccb');
+    g.box(1.1, 0.6, 1.1, 0, 0.02, -0.2, '#f1ece0');
+    dome(g, 0.5, 0, 0.62, -0.2, '#8fa9b8');
+    g.cylinder(0.04, 0.12, 0, 1.1, -0.2, '#c9b26a', 6);
+    for (const [x, z] of [[-0.55, -0.75], [0.55, -0.75]]) dome(g, 0.12, x, 0.62, z, '#8fa9b8');
+    // Minare
+    g.cylinder(0.07, 1.7, 0.75, 0.02, 0.4, '#f6f2e8', 10).cylinder(0.1, 0.05, 0.75, 1.3, 0.4, '#e2dccc', 10);
+    g.add(new THREE.ConeGeometry(0.08, 0.3, 10).translate(0.75, 1.87, 0.4), '#8fa9b8');
+    g.panel(0.26, 0.35, 0, 0.02, 0.356, '#6a8a9a');
+    tree(g, -0.65, 0.65); tree(g, -0.25, 0.75, 0.8);
+    return g.build();
+  },
+  'hizmet-kilise': () => {
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#cfe3b4');
+    g.box(0.8, 0.6, 1.3, -0.1, 0.02, -0.25, '#e9e1d0');
+    g.roof(0.95, 0.45, 1.45, -0.1, 0.62, -0.25, '#8a4a3a');
+    // Çan kulesi
+    g.box(0.36, 1.3, 0.36, -0.1, 0.02, 0.55, '#e9e1d0');
+    g.add(new THREE.ConeGeometry(0.28, 0.6, 4).rotateY(Math.PI / 4).translate(-0.1, 1.62, 0.55), '#8a4a3a');
+    g.box(0.03, 0.22, 0.03, -0.1, 1.92, 0.55, '#c9b26a').box(0.14, 0.03, 0.03, -0.1, 2.05, 0.55, '#c9b26a');
+    g.panel(0.16, 0.28, -0.1, 0.02, 0.736, DARK);
+    g.panel(0.12, 0.2, -0.1, 0.9, 0.736, '#c96f5a', 1);
+    tree(g, 0.65, 0.65); tree(g, 0.6, -0.6, 1.1);
+    return g.build();
+  },
+};
+
 /** Duvar renkleri (zone'a göre palet). */
 const PALETTE: Record<number, string[]> = {
   1: ['#fff4dc', '#ffe1d6', '#e4f1ff', '#e6f7e1', '#fff9f0', '#f7e6ff', '#fde9b8', '#ffffff'],
@@ -90,6 +224,7 @@ const PALETTE: Record<number, string[]> = {
 };
 
 const GROW_TIME = 0.6;
+const coverColor = new THREE.Color();
 const easeOutBack = (x: number) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
 
 /** Her model için bir InstancedMesh: binlerce bina birkaç çizim çağrısında. */
@@ -99,6 +234,14 @@ export class BuildingView {
   private material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true });
   /** 0 gündüz .. 1 gece. Pencerelerin ışığı (main.ts saatten ayarlar). */
   readonly night = { value: 0 };
+  /** Kapsam görünümü: binalar hizmet düzeyine göre boyanır (gri = yok, renkli = var). */
+  private coverKind: Kapsam | null = null;
+
+  setCoverage(kind: Kapsam | null): void {
+    if (kind === this.coverKind) return;
+    this.coverKind = kind;
+    this.writeMatrices(performance.now() / 1000);
+  }
   private seen = -1;
   private seenTerrain = 0;
   /** Binanın görünmeye başladığı an (yeni ya da seviye atlamış). */
@@ -127,8 +270,8 @@ export class BuildingView {
         .replace('#include <common>', '#include <common>\nuniform float uNight;\nvarying float vGlow;')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.78, 0.42) * vGlow * uNight * 1.4;');
     };
-    for (const [key, make] of Object.entries(MODELS)) {
-      const mesh = new THREE.InstancedMesh(make(), this.material, 256);
+    for (const [key, make] of [...Object.entries(MODELS), ...Object.entries(SERVICE_MODELS)]) {
+      const mesh = new THREE.InstancedMesh(make(), this.material, key.startsWith('hizmet') ? 16 : 256);
       mesh.count = 0;
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.frustumCulled = false;
@@ -151,7 +294,7 @@ export class BuildingView {
     this.lists.clear();
     const alive = new Set<string>();
     for (const b of this.world.buildings.values()) {
-      const key = BINALAR[b.zone][b.level - 1].model;
+      const key = b.service ? `hizmet-${b.service}` : BINALAR[b.zone as 1 | 2 | 3][b.level - 1].model;
       if (!this.lists.has(key)) this.lists.set(key, []);
       this.lists.get(key)!.push(b);
       const bk = `${b.id}:${b.level}`;
@@ -184,16 +327,21 @@ export class BuildingView {
       const list = this.lists.get(key) ?? [];
       mesh.count = list.length;
       list.forEach((b, k) => {
-        const h = Math.max(cornerHeight(t, b.i, b.j), cornerHeight(t, b.i + 1, b.j), cornerHeight(t, b.i, b.j + 1), cornerHeight(t, b.i + 1, b.j + 1));
+        const n = b.w ?? 1;
+        let h = -Infinity;
+        for (let dj = 0; dj <= n; dj++) for (let di = 0; di <= n; di++) h = Math.max(h, cornerHeight(t, b.i + di, b.j + dj));
         const age = (time - (this.born.get(`${b.id}:${b.level}`) ?? 0)) / GROW_TIME;
         const g = age >= 1 ? 1 : Math.max(0.01, easeOutBack(Math.max(0, age)));
         if (age < 1) this.animating = true;
-        const jitter = 0.97 + hash2(b.id, 3) * 0.06;
-        this.p.set(b.i + 0.5, h, b.j + 0.5);
+        const jitter = b.service ? 1 : 0.97 + hash2(b.id, 3) * 0.06;
+        this.p.set(b.i + n / 2, h, b.j + n / 2);
         this.q.setFromAxisAngle(this.up, Math.atan2(DIR_X[b.facing], DIR_Z[b.facing]));
         this.s.set(jitter * (0.6 + 0.4 * g), jitter * g, jitter * (0.6 + 0.4 * g));
         mesh.setMatrixAt(k, this.m.compose(this.p, this.q, this.s));
-        tint.set(PALETTE[b.zone][b.variant % 8]);
+        if (this.coverKind && !b.service) {
+          const v = Math.min(1, this.world.coverageAt(b.i, b.j, this.coverKind) * 1.4);
+          tint.set('#8d949b').lerp(coverColor.set(KAPSAM_BILGI[this.coverKind].renk), v);
+        } else tint.set(b.service ? '#ffffff' : PALETTE[b.zone][b.variant % 8]);
         mesh.setColorAt(k, tint);
       });
       mesh.instanceMatrix.needsUpdate = true;

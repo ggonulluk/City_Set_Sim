@@ -9,6 +9,8 @@ import { CityView } from './render/cityView';
 import { BuildingView } from './render/buildingView';
 import { CarView } from './render/carView';
 import { JunctionView } from './render/junctionView';
+import { IconView } from './render/iconView';
+import { cornerHeight } from './sim/terrain';
 import { AutoQuality, detectQuality } from './render/quality';
 import { clockIcon, daylight } from './render/daylight';
 import { GUN } from './data/zaman';
@@ -18,6 +20,7 @@ import { T } from './data/metinler';
 import { HARITALAR, HARITA_TURLERI, type MapType } from './data/haritalar';
 import { Menu } from './ui/menu';
 import { buildDemoCity } from './sim/demo';
+import { HIZMETLER, KAPSAMLAR, KAPSAM_BILGI, type Kapsam } from './data/hizmetler';
 import { deleteSave, readSave, writeSave, type SlotId } from './ui/storage';
 
 const params = new URLSearchParams(location.search);
@@ -43,6 +46,10 @@ let cityView: CityView;
 let buildingView: BuildingView;
 let carView: CarView;
 let junctionView: JunctionView;
+let iconView: IconView;
+let seenNeeds = -1;
+/** Simge atlası: eksik hizmetler + ileride altyapı ve olaylar. */
+const ICONS = [...KAPSAMLAR.map((k) => KAPSAM_BILGI[k].ikon), '💧', '⚡', '🔥', '🤒', '🐱', '⚠️'];
 
 function pickTile(ndc: THREE.Vector2) {
   raycaster.setFromCamera(ndc, rig.camera);
@@ -57,7 +64,7 @@ input.tool = tools;
 /** Görünümleri verilen şehre göre yeniden kur. */
 function showWorld(w: World): void {
   if (terrainView) {
-    for (const v of [terrainView, cityView, buildingView, junctionView]) { stage.scene.remove(v.group); v.dispose(); }
+    for (const v of [terrainView, cityView, buildingView, junctionView, iconView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
   }
@@ -70,7 +77,10 @@ function showWorld(w: World): void {
   buildingView = new BuildingView(world);
   carView = new CarView(world, world.traffic.maxCars, world.traffic.maxWalkers);
   junctionView = new JunctionView(world);
-  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group);
+  iconView = new IconView(ICONS);
+  seenNeeds = -1;
+  if (typeof tools !== 'undefined') syncCoverage();
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group);
   stage.fitSunToMap(world.terrain.size);
   rig.setMapSize(world.terrain.size);
   hud.setMap(HARITALAR[world.map].ad, world.seed);
@@ -132,7 +142,8 @@ const hud = new Hud(document.getElementById('hud')!, {
   zoomIn: () => rig.zoomBy(0.7),
   zoomOut: () => rig.zoomBy(1.4),
   openMenu: () => menu.open(),
-  selectTool: (t: ToolId) => { tools.tool = t; hud.setTool(t); },
+  selectTool: (t: ToolId) => { tools.tool = t; hud.setTool(t); syncCoverage(); },
+  selectService: (id) => { tools.service = id; hud.setService(id); syncCoverage(); },
   selectRoad: (r: number) => { tools.roadType = r; hud.setRoad(r); },
   selectJunction: (r: number) => { tools.junctionType = r; hud.setJunction(r); },
   setSpeed: (v: number) => setSpeed(v),
@@ -150,7 +161,14 @@ const menu = new Menu(document.getElementById('hud')!, {
   dirty: () => dirty,
 });
 hud.setRoad(1);
+hud.setService('okul');
 setSpeed(1);
+/** Hizmet aracı seçiliyken seçili binanın kapsamını haritada göster. */
+function syncCoverage(): void {
+  const kind = tools.tool === 'hizmet' ? (Object.keys(HIZMETLER[tools.service].kapsam)[0] as Kapsam) : null;
+  cityView.setCoverage(kind);
+  buildingView.setCoverage(kind);
+}
 hud.setJunction(1);
 
 function resize(): void {
@@ -209,6 +227,22 @@ stage.renderer.setAnimationLoop((now: number) => {
   cityView.update();
   buildingView.update(time);
   carView.update(acc / TICK, TICK);
+  if (world.version.needs !== seenNeeds) {
+    seenNeeds = world.version.needs;
+    // Ekranda örnek: her 3×3 alanda aynı eksik için tek simge (yüzlerce simge çocuğu boğmasın).
+    const spots = [];
+    const used = new Set<string>();
+    for (const [key, need] of world.blocked) {
+      const b = world.buildings.get(key);
+      if (!b) continue;
+      const cell = `${Math.floor(b.i / 3)},${Math.floor(b.j / 3)},${need}`;
+      if (used.has(cell)) continue;
+      used.add(cell);
+      spots.push({ x: b.i + 0.5, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.05 : 1.35), z: b.j + 0.5, icon: KAPSAM_BILGI[need].ikon });
+    }
+    iconView.set(spots);
+  }
+  iconView.update(rig.camera, time, rig.viewH / 22);
 
   // Fare altındaki kare
   let tileInfo = '';

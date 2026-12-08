@@ -215,7 +215,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 1. ✅ **Saat ve gün döngüsü (temel):** oyun saati (1 gün = 6 dk, `src/data/zaman.ts`), saate göre hareketlilik çarpanı ve yolculuk amacı (sabah işe, öğlen alışverişe, akşam eve), amaçlı yayalar (yakın binaya yürüyüp kaybolur), gece-gündüz ışığı ve gece pencere ışıkları, ⏸ ▶ ⏩ hız düğmeleri (boşluk tuşu durdurur). 1b. ✅ **Araç çeşitliliği ve şehir dışı:** araç türleri (otomobil, kamyonet, kamyon, tır; `src/data/araclar.ts`), konutta kişi başı araç çarpanı (müstakil 1.4, apartman 0.75), yolculuklar bina büyüklüğüne göre ağırlıklı, fabrikalardan yük seferleri (dükkâna teslimat, dışarı ihracat), harita kenarına ulaşan yol = şehir dışı bağlantısı (yolculukların %15'i dışarıdan; ticaret ve sanayi talebi artar; yeşil tabela).
    Plan: oyun saati, gece-gündüz ışığı, amaçlı yayalar (sabah işe ve okula, akşam eve). Trafik saate göre dalgalanır. Hane başı araç oranı, şehir dışı bağlantısı, fabrikalardan kamyon ve tır.
 2. ✅ **Çok kareli bina altyapısı** (bina `w`×`d`, kare doluluğu `buildingAt`), **garaj çıkışları** (binadan araç yoluna beton giriş, `roadAccess` 4 yönde arar), **🚶 Patika aracı** (araç giremez, suda ahşap yaya köprüsü; yalnızca patikaya bakan evler de büyür ama arabası olmaz, yürür). Kayıt biçimi v2 (v1 okunur).
-3. **Hizmet binaları ve kapsama:** okul (ilkokul, lise, üniversite), hastane, itfaiye, polis, park, belediye, banka, topluluk binası (ibadet yerleri, saygılı ve sade). Meslekler sayı olarak tutulur, bina panelinde görünür.
+3. ✅ **Hizmet binaları ve kapsama:** 🏛️ Hizmet aracı, 11 bina (`src/data/hizmetler.ts`: park, ilkokul, lise, üniversite, hastane, itfaiye, karakol, belediye, banka, cami, kilise). Her biri çevresine kapsam yayar (eğitim, sağlık, güvenlik, yangın, mutluluk, ekonomi). Seviye atlamak için ihtiyaç gerekir (`IHTIYACLAR`, eşik 0.25); eksikse binanın üstünde simge çıkar (her 3×3 alanda ihtiyaç başına bir tane). Hizmet aracı seçiliyken binalar kapsama göre boyanır (gri = yok). Meslekler sayı olarak tutulur (`world.meslekler`); bina paneli sonra.
 4. **Basit altyapı:** su, elektrik (sonra gaz, yakıt). Boru ve kablo yok; tesis kapsama veya kapasite sağlar, eksikse binada ikon çıkar (💧⚡).
 5. **Olaylar ve hizmet araçları:** yangın, hafif deprem, hastalık, çocuklara uygun suçlar, kesintiler. Araçlar olaya kendiliğinden trafikte gider; çocuk olaya dokunup "hızlandır" veya "ek ekip gönder" diyebilir. Okul servisi, belediye otobüsü, ambulans, çöp kamyonu, inşaat makineleri.
 6. Sona doğru: şehirlerarası otobüs (otogar), lunapark ve stadyum.
@@ -328,6 +328,8 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-08 | Bir oyun günü 6 dk; saat tikten hesaplanır | Zirve saatleri birkaç dakikada bir yaşanır; ayrıca kaydetmeye gerek yok |
 | 2026-12-08 | Güneşin yönü gün boyu sabit, yalnızca renk ve şiddet değişir | Gölge haritası her karede yeniden çizilmesin (performans). Çocuk için fark edilmez |
 | 2026-12-08 | Pencere ışıkları gölgelendiricide (shader), ek nesne yok | Binlerce ışık için çizim çağrısı ve üçgen artmıyor |
+| 2026-12-08 | Hizmet eksikse bina küçülmez, yalnızca seviye atlamaz | Çocuk cezalandırılmaz; neden-sonuç simgeyle görünür, çözüm bina kurmak |
+| 2026-12-08 | Eksik simgeleri 3×3 alanda tekilleştirilir | Yüzlerce simge ekranı boğuyordu; "ekranda örnek" ilkesi |
 
 ---
 

@@ -2,6 +2,7 @@ import { World, Zone, Junction } from './world';
 import { isBuildable, Tile, tileAt } from './terrain';
 import { RoadType } from '../data/yollar';
 import { hash2 } from './rng';
+import { HIZMET_SIRASI } from '../data/hizmetler';
 
 /**
  * Geliştirme için hazır şehir: her öğeden biraz (yol türleri, köprü, kavşak türleri, üç bölge, üç bina seviyesi).
@@ -57,6 +58,21 @@ export function buildDemoCity(): World {
     const t = Math.max(w.roadType(i, j), 0);
     if (i === mid || j === mid) w.setJunctions([[i, j]], Junction.Light);
     else if (t === RoadType.Cadde) w.setJunctions([[i, j]], Junction.Roundabout);
+  }
+
+  // Hizmet binaları: her türden bir tane, karışık bloklara. Bazı mahalleler bilerek hizmetsiz kalır (simgeler görünsün).
+  const blocks: [number, number][] = [];
+  for (let by = lo + 1; by < hi; by += step) for (let bx = lo + 1; bx < hi; bx += step) blocks.push([bx, by]);
+  // Yalnızca konut blokları (bulvardan uzak, sanayi köşesi dışı)
+  const homeBlock = ([x, y]: [number, number]) => Math.abs(x + 2 - mid) > 4 && Math.abs(y + 2 - mid) > 4 && !(x > mid && y > mid);
+  blocks.splice(0, blocks.length, ...blocks.filter(homeBlock));
+  blocks.sort((a, b) => hash2(a[0], a[1], 11) - hash2(b[0], b[1], 11));
+  let bi = 0;
+  for (const id of HIZMET_SIRASI) {
+    for (let tries = 0; tries < blocks.length; tries++) {
+      const [bx, by] = blocks[bi++ % blocks.length];
+      if (w.placeService(bx, by, id)) break;
+    }
   }
 
   // Bölgeler: bulvar boyu dükkân, bir köşe fabrika, gerisi ev.

@@ -7,6 +7,7 @@ import { Traffic } from './traffic';
 import type { MapType } from '../data/haritalar';
 import { GUN } from '../data/zaman';
 import { DIS } from '../data/araclar';
+import { HIZMETLER, IHTIYACLAR, KAPSAMLAR, YETERLI, type HizmetId, type Kapsam } from '../data/hizmetler';
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
@@ -31,8 +32,10 @@ export interface Building {
   id: number;
   i: number;
   j: number;
-  zone: 1 | 2 | 3;
+  /** 1-3 bölge binası; 0 hizmet binası (service dolu). */
+  zone: 0 | 1 | 2 | 3;
   level: 1 | 2 | 3;
+  service?: HizmetId;
   /** Yola bakan yön (DIRS indeksi). */
   facing: number;
   /** Görsel çeşitlilik için. */
@@ -66,8 +69,12 @@ export class World {
   population = 0;
   jobs = 0;
   demand: Demand = { r: 0.5, c: 0, i: 0 };
+  /** Meslek → çalışan sayısı (hizmet binalarından). */
+  meslekler: Record<string, number> = {};
+  /** Seviye atlamak için hizmet bekleyen binalar: bina anahtarı → eksik hizmet (simge gösterilir). */
+  readonly blocked = new Map<number, Kapsam>();
   /** Görüntü katmanı neyin yeniden çizileceğini bu sayaçlardan anlar. */
-  readonly version = { roads: 0, zones: 0, buildings: 0, trees: 0, terrain: 0, junctions: 0, paths: 0 };
+  readonly version = { roads: 0, zones: 0, buildings: 0, trees: 0, terrain: 0, junctions: 0, paths: 0, needs: 0 };
   /** Yaya yolu (patika): araç giremez, yayalar kullanır. Suda yaya köprüsü olur. */
   readonly paths: Uint8Array;
 
@@ -79,6 +86,8 @@ export class World {
   /** Kare → onu kaplayan binanın anahtarı (-1 boş). buildings değişince tembelce yeniden kurulur. */
   private occupant: Int32Array;
   private occupantVersion = -1;
+  private coverage = {} as Record<Kapsam, Float32Array>;
+  private coverageVersion = -1;
 
   readonly map: MapType;
 
@@ -127,7 +136,7 @@ export class World {
       zones: bytesToB64(this.zones),
       junctions: bytesToB64(this.junctions),
       paths: bytesToB64(this.paths),
-      buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick, b.w ?? 1, b.d ?? 1]),
+      buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick, b.w ?? 1, b.d ?? 1, b.service ?? '']),
     };
   }
 
@@ -144,9 +153,11 @@ export class World {
     w.zones.set(b64ToBytes(d.zones));
     w.junctions.set(b64ToBytes(d.junctions));
     if (d.paths) w.paths.set(b64ToBytes(d.paths)); // v1 kayıtlarda patika yok
-    for (const [id, i, j, zone, level, facing, variant, bornTick, bw = 1, bd = 1] of d.buildings) {
-      const b: Building = { id, i, j, zone: zone as 1 | 2 | 3, level: level as 1 | 2 | 3, facing, variant, bornTick };
+    for (const row of d.buildings) {
+      const [id, i, j, zone, level, facing, variant, bornTick, bw = 1, bd = 1] = row as number[];
+      const b: Building = { id, i, j, zone: zone as 0 | 1 | 2 | 3, level: level as 1 | 2 | 3, facing, variant, bornTick };
       if (bw > 1 || bd > 1) { b.w = bw; b.d = bd; }
+      if (row[10]) b.service = row[10] as unknown as HizmetId;
       w.buildings.set(w.idx(i, j), b);
     }
     w.tick = d.tick;
@@ -314,6 +325,7 @@ export class World {
 
   canZone(i: number, j: number, zone: ZoneType): boolean {
     if (!isBuildable(this.terrain, i, j) || this.isRoad(i, j) || this.isPath(i, j)) return false;
+    if (this.buildingAt(i, j)?.service) return false; // hizmet binası bölge boyamayla silinmez (Yık kullanılır)
     return this.zones[this.idx(i, j)] !== zone;
   }
 
@@ -330,6 +342,102 @@ export class World {
     if (n) { this.zonedDirty = true; this.version.zones++; }
     return n;
   }
+
+  // ---------- Hizmetler ----------
+
+  /** Hizmet binası konabilir mi? Tüm alan kurulabilir ve boş, en az bir kenarı araç yoluna bitişik olmalı. Dönüş: yol yönü ya da -1. */
+  serviceFacing(i: number, j: number, id: HizmetId): number {
+    const n = HIZMETLER[id].boyut;
+    for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) {
+      const x = i + di, y = j + dj;
+      if (!isBuildable(this.terrain, x, y) || this.isRoad(x, y) || this.isPath(x, y) || this.buildingAt(x, y)) return -1;
+    }
+    // Bitişik yol: önce alt kenar (+z), sonra diğerleri
+    for (let d = 0; d < 4; d++)
+      for (let s = 0; s < n; s++) {
+        const [di, dj] = DIRS[d];
+        const x = di === 0 ? i + s : di > 0 ? i + n : i - 1;
+        const y = dj === 0 ? j + s : dj > 0 ? j + n : j - 1;
+        if (this.isRoad(x, y)) return d;
+      }
+    return -1;
+  }
+
+  canService(i: number, j: number, id: HizmetId): boolean {
+    return this.serviceFacing(i, j, id) >= 0;
+  }
+
+  placeService(i: number, j: number, id: HizmetId): boolean {
+    const facing = this.serviceFacing(i, j, id);
+    if (facing < 0) return false;
+    const n = HIZMETLER[id].boyut;
+    for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) {
+      const k = this.idx(i + di, j + dj);
+      if (this.zones[k]) { this.zones[k] = Zone.None; this.zonedDirty = true; this.version.zones++; }
+      if (clearTrees(this.terrain, i + di, j + dj)) this.version.trees++;
+    }
+    const b: Building = { id: this.nextId++, i, j, zone: 0, level: 1, service: id, facing, variant: this.rng.int(0, 7), bornTick: this.tick };
+    if (n > 1) { b.w = n; b.d = n; }
+    this.buildings.set(this.idx(i, j), b);
+    this.version.buildings++;
+    this.updateStats();
+    return true;
+  }
+
+  /** Bir karedeki hizmet düzeyi (0..1). */
+  coverageAt(i: number, j: number, kind: Kapsam): number {
+    if (this.coverageVersion !== this.version.buildings) this.buildCoverage();
+    return this.inBounds(i, j) ? this.coverage[kind][this.idx(i, j)] : 0;
+  }
+
+  /** Bütün kapsam haritası (görüntü katmanı için). */
+  coverageMap(kind: Kapsam): Float32Array {
+    if (this.coverageVersion !== this.version.buildings) this.buildCoverage();
+    return this.coverage[kind];
+  }
+
+  private buildCoverage(): void {
+    this.coverageVersion = this.version.buildings;
+    const N = this.size;
+    for (const k of KAPSAMLAR) this.coverage[k] = new Float32Array(N * N);
+    for (const b of this.buildings.values()) {
+      if (!b.service) continue;
+      const def = HIZMETLER[b.service];
+      const cx = b.i + def.boyut / 2, cz = b.j + def.boyut / 2;
+      for (const [kind, [r, power]] of Object.entries(def.kapsam) as [Kapsam, [number, number]][]) {
+        const grid = this.coverage[kind];
+        for (let j = Math.max(0, Math.floor(cz - r)); j < Math.min(N, Math.ceil(cz + r)); j++)
+          for (let i = Math.max(0, Math.floor(cx - r)); i < Math.min(N, Math.ceil(cx + r)); i++) {
+            const d = Math.hypot(i + 0.5 - cx, j + 0.5 - cz) / r;
+            if (d >= 1) continue;
+            const v = power * (1 - d * d * 0.7);
+            const k = j * N + i;
+            if (v > grid[k]) grid[k] = v;
+          }
+      }
+    }
+  }
+
+  /** Binanın bir üst seviyeye çıkması için eksik olan ilk hizmet; yoksa null. */
+  missingNeed(b: Building): Kapsam | null {
+    if (!b.zone || b.level >= 3) return null;
+    for (const kind of IHTIYACLAR[b.zone][(b.level + 1) as 2 | 3])
+      if (this.coverageAt(b.i, b.j, kind) < YETERLI) return kind;
+    return null;
+  }
+
+  /** Simge gösterilecek binaları güncelle: büyümeye hazır ama hizmet bekleyenler. */
+  private updateBlocked(): void {
+    let sig = 0;
+    this.blocked.clear();
+    for (const [key, b] of this.buildings) {
+      if (!b.zone || b.level >= 3 || this.tick - b.bornTick < BUYUME.seviyeIcinYas) continue;
+      const miss = this.missingNeed(b);
+      if (miss) { this.blocked.set(key, miss); sig += key * (KAPSAMLAR.indexOf(miss) + 1); }
+    }
+    if (sig !== this.blockedSig) { this.blockedSig = sig; this.version.needs++; }
+  }
+  private blockedSig = 0;
 
   /** Bina koy (hazır şehir ve testler için; oyunda binalar kendiliğinden büyür). Bölgeli ve yola ulaşan kare gerekir. */
   placeBuilding(i: number, j: number, level: 1 | 2 | 3 = 1): boolean {
@@ -371,6 +479,7 @@ export class World {
   step(): void {
     this.tick++;
     if (this.tick % BUYUME.aralikTik === 0) this.grow();
+    if (this.tick % 20 === 0) this.updateBlocked();
     this.traffic.step(1 / TICKS_PER_SECOND, this.roadCount);
   }
 
@@ -407,14 +516,24 @@ export class World {
 
   private updateStats(): void {
     let pop = 0, jobsC = 0, jobsI = 0;
+    const meslek: Record<string, number> = {};
+    let jobsS = 0;
     for (const b of this.buildings.values()) {
+      if (b.service) {
+        const def = HIZMETLER[b.service];
+        jobsS += def.calisan;
+        meslek[def.meslek] = (meslek[def.meslek] ?? 0) + def.calisan;
+        continue;
+      }
+      if (!b.zone) continue;
       const cap = BINALAR[b.zone][b.level - 1].kapasite;
       if (b.zone === Zone.Residential) pop += cap;
       else if (b.zone === Zone.Commercial) jobsC += cap;
       else jobsI += cap;
     }
     this.population = pop;
-    this.jobs = jobsC + jobsI;
+    this.jobs = jobsC + jobsI + jobsS;
+    this.meslekler = meslek;
     // Talep: -1 (fazla) .. 1 (çok isteniyor). Konut işe, iş yerleri nüfusa bağlı.
     // Trafik kötüyse insanlar bu şehre taşınmak istemez.
     const trafficPenalty = (1 - this.traffic.score) * 0.8;
@@ -455,7 +574,7 @@ export class World {
         if (clearTrees(this.terrain, i, j)) this.version.trees++;
         this.buildings.set(k, { id: this.nextId++, i, j, zone, level: 1, facing, variant: this.rng.int(0, 7), bornTick: this.tick });
         this.version.buildings++;
-      } else if (b.level < 3 && demand > 0.3 && this.tick - b.bornTick > BUYUME.seviyeIcinYas) {
+      } else if (b.level < 3 && demand > 0.3 && this.tick - b.bornTick > BUYUME.seviyeIcinYas && !this.missingNeed(b)) {
         if (!this.rng.chance(0.08 * demand)) continue;
         b.level = (b.level + 1) as 2 | 3;
         b.bornTick = this.tick;

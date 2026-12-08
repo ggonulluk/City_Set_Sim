@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { deckHeightAt, heightAt } from '../sim/terrain';
 import { DIRS, Zone, type World } from '../sim/world';
 import { SurfaceQuads } from './geo';
+import { KAPSAM_BILGI, type Kapsam } from '../data/hizmetler';
 
 const COL = {
   asphalt: new THREE.Color('#50565d'),
@@ -39,6 +40,10 @@ export class CityView {
   private drives: THREE.Mesh;
   private preview: THREE.Mesh;
   private traffic: THREE.Mesh;
+  /** Hizmet kapsam haritası (hizmet aracı seçiliyken). */
+  private cover: THREE.Mesh;
+  private coverKind: Kapsam | null = null;
+  private coverSeen = -1;
   private seen = { roads: -1, zones: -1, buildings: -1, terrain: -1, paths: -1 };
 
   constructor(private world: World) {
@@ -57,6 +62,9 @@ export class CityView {
     this.traffic = new THREE.Mesh(new THREE.BufferGeometry(), overlay(0.7));
     this.traffic.renderOrder = 2;
     this.traffic.visible = false;
+    this.cover = new THREE.Mesh(new THREE.BufferGeometry(), overlay(0.5));
+    this.cover.renderOrder = 2;
+    this.group.add(this.cover);
     this.group.add(this.roads, this.drives, this.zones, this.preview, this.traffic);
   }
 
@@ -68,6 +76,7 @@ export class CityView {
     if (v.zones !== this.seen.zones || v.buildings !== this.seen.buildings || v.roads !== this.seen.roads || terrainChanged) {
       this.seen.zones = v.zones; this.seen.buildings = v.buildings; this.buildZones();
     }
+    if (this.coverKind) this.updateCoverage();
   }
 
   private buildRoads(): void {
@@ -191,6 +200,33 @@ export class CityView {
     this.preview.geometry = q.toGeometry();
   }
 
+  /** Hizmet kapsam haritasını göster (null: gizle). Binalar değişince kendiliğinden tazelenir. */
+  setCoverage(kind: Kapsam | null): void {
+    if (kind === this.coverKind) return;
+    this.coverKind = kind;
+    this.coverSeen = -1;
+    this.updateCoverage();
+  }
+
+  private updateCoverage(): void {
+    const w = this.world, t = w.terrain;
+    this.cover.visible = !!this.coverKind;
+    if (!this.coverKind || this.coverSeen === w.version.buildings) return;
+    this.coverSeen = w.version.buildings;
+    const grid = w.coverageMap(this.coverKind);
+    const base = new THREE.Color(KAPSAM_BILGI[this.coverKind].renk), none = new THREE.Color('#9aa3ab'), c = new THREE.Color();
+    const q = new SurfaceQuads((x, z) => deckHeightAt(t, x, z));
+    for (let j = 0; j < w.size; j++) for (let i = 0; i < w.size; i++) {
+      const k = w.idx(i, j);
+      if (!w.zones[k] && !w.buildingAt(i, j)) continue; // yalnızca yerleşim yerleri
+      const v = grid[k];
+      c.copy(none).lerp(base, Math.min(1, v * 1.4));
+      q.quad(i + 0.05, j + 0.05, i + 0.95, j + 0.95, 0.12, c);
+    }
+    this.cover.geometry.dispose();
+    this.cover.geometry = q.toGeometry();
+  }
+
   /** Trafik haritası: yolları doluluğa göre yeşil / sarı / kırmızı boya. */
   setTrafficVisible(v: boolean): void {
     this.traffic.visible = v;
@@ -223,6 +259,7 @@ export class CityView {
   dispose(): void {
     [this.roads, this.zones, this.preview, this.traffic].forEach((m) => { m.geometry.dispose(); (m.material as THREE.Material).dispose(); });
     this.drives.geometry.dispose();
+    this.cover.geometry.dispose();
   }
 }
 

@@ -7,6 +7,7 @@ import type { Building } from './world';
 import { dilim, etkinlik } from '../data/zaman';
 import { ARACLAR, AracTuru, DIS, YUK } from '../data/araclar';
 import { BINALAR } from '../data/binalar';
+import { HIZMETLER } from '../data/hizmetler';
 
 /** Ağırlıklı seçim listesi: büyük binalar daha sık seçilir. */
 class Weighted<T> {
@@ -267,6 +268,14 @@ export class Traffic {
     this.shops = new Weighted();
     this.factories = new Weighted();
     for (const b of this.w.buildings.values()) {
+      if (b.service) {
+        // Hizmet binaları iş yeridir; park ve ibadet yerleri gezme/ziyaret yeridir.
+        const def = HIZMETLER[b.service];
+        this.jobs.add(b, def.calisan);
+        if (b.service === 'park' || b.service === 'cami' || b.service === 'kilise') this.shops.add(b, 6);
+        continue;
+      }
+      if (!b.zone) continue;
       const def = BINALAR[b.zone][b.level - 1];
       if (b.zone === 1) { this.homes.add(b, def.kapasite * (def.arac ?? 1)); continue; }
       this.jobs.add(b, def.kapasite);

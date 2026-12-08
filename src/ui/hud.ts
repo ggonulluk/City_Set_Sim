@@ -1,6 +1,7 @@
 import { T } from '../data/metinler';
 import type { ToolId } from './tools';
 import type { Demand } from '../sim/world';
+import { HIZMETLER, HIZMET_SIRASI, type HizmetId } from '../data/hizmetler';
 
 export interface HudActions {
   rotateLeft(): void;
@@ -11,6 +12,7 @@ export interface HudActions {
   selectTool(tool: ToolId): void;
   selectRoad(type: number): void;
   selectJunction(type: number): void;
+  selectService(id: HizmetId): void;
   toggleTraffic(): void;
   setSpeed(speed: number): void;
 }
@@ -20,6 +22,7 @@ const TOOLS: { id: ToolId; icon: string; cls?: string }[] = [
   { id: 'yol', icon: '🛣️' },
   { id: 'patika', icon: '🚶' },
   { id: 'kavsak', icon: '🚦' },
+  { id: 'hizmet', icon: '🏛️' },
   { id: 'konut', icon: '🏠', cls: 'z1' },
   { id: 'ticaret', icon: '🏪', cls: 'z2' },
   { id: 'sanayi', icon: '🏭', cls: 'z3' },
@@ -39,6 +42,9 @@ export class Hud {
   private junctionBar: HTMLElement;
   private junctionBtns: HTMLButtonElement[];
   private junction = 1;
+  private serviceBar: HTMLElement;
+  private serviceBtns: HTMLButtonElement[];
+  private service: HizmetId = 'okul';
   private faceEl: HTMLElement;
   private clockIcon: HTMLElement;
   private clockTime: HTMLElement;
@@ -68,6 +74,9 @@ export class Hud {
       <div class="roadbar junctionbar" hidden>
         ${[0, 1, 2].map((r) => `<button data-junction="${r}"><span>${['⚠️', '🚦', '⭕'][r]}</span><small>${T.kavsakTurleri[r]}</small></button>`).join('')}
       </div>
+      <div class="roadbar servicebar" hidden>
+        ${HIZMET_SIRASI.map((id) => `<button data-service="${id}"><span>${HIZMETLER[id].ikon}</span><small>${HIZMETLER[id].ad}</small></button>`).join('')}
+      </div>
       <div class="toolbar">
         ${TOOLS.map((t) => `<button data-tool="${t.id}" class="${t.cls ?? ''}" aria-label="${T.araclar[t.id]}"><span>${t.icon}</span><small>${T.araclar[t.id]}</small></button>`).join('')}
       </div>
@@ -86,7 +95,10 @@ export class Hud {
     this.toolBtns.forEach((b) => b.addEventListener('click', () => a.selectTool(b.dataset.tool as ToolId)));
     this.roadBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-road]')];
     this.roadBtns.forEach((b) => b.addEventListener('click', () => a.selectRoad(Number(b.dataset.road))));
-    this.roadBar = root.querySelector('.roadbar:not(.junctionbar)')!;
+    this.roadBar = root.querySelector('.roadbar:not(.junctionbar):not(.servicebar)')!;
+    this.serviceBar = root.querySelector('.servicebar')!;
+    this.serviceBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-service]')];
+    this.serviceBtns.forEach((b) => b.addEventListener('click', () => a.selectService(b.dataset.service as HizmetId)));
     this.junctionBar = root.querySelector('.junctionbar')!;
     this.junctionBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-junction]')];
     this.junctionBtns.forEach((b) => b.addEventListener('click', () => a.selectJunction(Number(b.dataset.junction))));
@@ -110,7 +122,9 @@ export class Hud {
     this.toolBtns.forEach((b) => b.classList.toggle('active', b.dataset.tool === tool));
     this.roadBar.hidden = tool !== 'yol';
     this.junctionBar.hidden = tool !== 'kavsak';
-    this.hintEl.textContent = tool === 'yol' ? T.yolIpucu[this.road] : tool === 'kavsak' ? T.kavsakIpucu[this.junction] : T.ipucu[tool];
+    this.serviceBar.hidden = tool !== 'hizmet';
+    this.hintEl.textContent = tool === 'yol' ? T.yolIpucu[this.road] : tool === 'kavsak' ? T.kavsakIpucu[this.junction]
+      : tool === 'hizmet' ? HIZMETLER[this.service].ipucu : T.ipucu[tool];
   }
 
   setRoad(type: number): void {
@@ -134,6 +148,12 @@ export class Hud {
 
   setSpeed(speed: number): void {
     this.speedBtns.forEach((b) => b.classList.toggle('active', Number(b.dataset.speed) === speed));
+  }
+
+  setService(id: HizmetId): void {
+    this.service = id;
+    this.serviceBtns.forEach((b) => b.classList.toggle('active', b.dataset.service === id));
+    this.setTool(this.tool);
   }
 
   setTrafficMode(on: boolean): void {

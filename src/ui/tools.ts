@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { Zone, type World } from '../sim/world';
 import { CityView } from '../render/cityView';
+import { HIZMETLER, type HizmetId } from '../data/hizmetler';
 
-export type ToolId = 'gez' | 'yol' | 'patika' | 'kavsak' | 'konut' | 'ticaret' | 'sanayi' | 'yik';
+export type ToolId = 'gez' | 'yol' | 'patika' | 'kavsak' | 'hizmet' | 'konut' | 'ticaret' | 'sanayi' | 'yik';
 
 const ZONE_OF: Partial<Record<ToolId, 1 | 2 | 3>> = { konut: Zone.Residential, ticaret: Zone.Commercial, sanayi: Zone.Industrial };
 
@@ -18,6 +19,8 @@ export class ToolController {
   roadType = 1;
   /** Kavşak aracının koyduğu düzen: 0 Yol ver, 1 Işık, 2 Göbek. */
   junctionType = 1;
+  /** Hizmet aracının koyduğu bina. */
+  service: HizmetId = 'okul';
   private start: Tile | null = null;
   private current: Tile | null = null;
 
@@ -55,6 +58,7 @@ export class ToolController {
       else if (this.tool === 'patika') n = w.placePaths(tiles);
       else if (this.tool === 'yik') n = w.bulldoze(tiles);
       else if (this.tool === 'kavsak') n = w.setJunctions(tiles, this.junctionType);
+      else if (this.tool === 'hizmet') { const a = this.anchor(); n = w.placeService(a.i, a.j, this.service) ? 1 : 0; }
       else if (ZONE_OF[this.tool]) n = w.zoneTiles(tiles, ZONE_OF[this.tool]!);
       this.onCommit(this.tool, n);
     }
@@ -62,10 +66,21 @@ export class ToolController {
     this.getCity().setPreview([]);
   }
 
+  /** Hizmet binasının sol-üst köşesi: parmak binanın ortasında olsun. */
+  private anchor(): Tile {
+    const n = HIZMETLER[this.service].boyut, c = this.current!;
+    return { i: c.i - Math.floor((n - 1) / 2), j: c.j - Math.floor((n - 1) / 2) };
+  }
+
   /** Seçili kareler. */
   private tiles(): Tile[] {
     const a = this.start!, b = this.current!;
     const out: Tile[] = [];
+    if (this.tool === 'hizmet') {
+      const o = this.anchor(), n = HIZMETLER[this.service].boyut;
+      for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) out.push({ i: o.i + di, j: o.j + dj });
+      return out;
+    }
     if (this.tool === 'yol' || this.tool === 'patika') {
       // Uzun eksende önce ilerle, sonra dön.
       const di = Math.sign(b.i - a.i), dj = Math.sign(b.j - a.j);
@@ -85,12 +100,14 @@ export class ToolController {
     if (!this.start || !this.current) { this.getCity().setPreview([]); return; }
     const w = this.getWorld();
     const zone = ZONE_OF[this.tool];
+    const serviceOk = this.tool === 'hizmet' ? w.canService(this.anchor().i, this.anchor().j, this.service) : false;
     const tiles = this.tiles().map((t) => ({
       ...t,
       ok: this.tool === 'yol' ? w.canRoad(t.i, t.j, this.roadType) || w.roadType(t.i, t.j) === this.roadType
         : this.tool === 'patika' ? w.canPath(t.i, t.j) || w.isPath(t.i, t.j)
         : this.tool === 'yik' ? w.canBulldoze(t.i, t.j)
         : this.tool === 'kavsak' ? w.isJunction(t.i, t.j)
+        : this.tool === 'hizmet' ? serviceOk
         : zone ? w.canZone(t.i, t.j, zone) || w.zones[w.idx(t.i, t.j)] === zone : false,
     })).filter((t) => (this.tool !== 'yik' && this.tool !== 'kavsak') || t.ok);
     this.getCity().setPreview(tiles, zone ? CityView.zoneColor(zone) : this.tool === 'yik' ? new THREE.Color('#ffb199') : undefined);

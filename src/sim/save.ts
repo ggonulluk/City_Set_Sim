@@ -27,8 +27,8 @@ export interface SaveData {
   junctions: string;
   /** v2: yaya yolları. */
   paths?: string;
-  /** [id, i, j, zone, level, facing, variant, bornTick, w?, d?] */
-  buildings: number[][];
+  /** [id, i, j, zone, level, facing, variant, bornTick, w?, d?, hizmet?] */
+  buildings: (number | string)[][];
 }
 
 /** Kayıt yuvasında listede gösterilen özet. */

@@ -13,7 +13,7 @@ it('hazır şehirde her öğeden var', () => {
     if (w.roads[k]) { roadTypes.add(w.roads[k]); if (tileAt(w.terrain, i, j) === Tile.Water) bridges++; }
     if (w.isJunction(i, j)) junctions.add(w.junctions[k]);
   }
-  for (const b of w.buildings.values()) { levels.add(b.level); zones.add(b.zone); }
+  for (const b of w.buildings.values()) { if (b.service) continue; levels.add(b.level); zones.add(b.zone); }
   console.log(`hazır şehir: ${ms.toFixed(0)} ms, bina ${w.buildings.size}, nüfus ${w.population}, köprü ${bridges}, araç ${w.traffic.cars.length}`);
   expect([...roadTypes].sort()).toEqual([1, 2, 3]);
   expect([...junctions].sort()).toEqual([0, 1, 2]);
@@ -22,4 +22,12 @@ it('hazır şehirde her öğeden var', () => {
   expect(bridges).toBeGreaterThan(0);
   expect(w.buildings.size).toBeGreaterThan(300);
   expect(w.traffic.cars.length).toBeGreaterThan(20);
+});
+
+it('hazır şehirde her hizmet binasından bir tane var', async () => {
+  const { HIZMET_SIRASI } = await import('../src/data/hizmetler');
+  const w = buildDemoCity();
+  const have = new Set([...w.buildings.values()].filter((b) => b.service).map((b) => b.service));
+  expect([...have].sort()).toEqual([...HIZMET_SIRASI].sort());
+  expect(w.blocked.size).toBeGreaterThan(0); // hizmet bekleyen binalar var: çocuk için çözülecek sorun
 });
