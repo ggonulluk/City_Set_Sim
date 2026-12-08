@@ -84,6 +84,18 @@ export class JunctionView {
         }
       }
     }
+    // Şehir dışı bağlantısı: harita kenarındaki yolda yeşil yön tabelası
+    if (w.traffic.connected) for (const k of w.traffic.edges) {
+      const i = k % N, j = Math.floor(k / N);
+      const out = i === 0 ? [-1, 0] : i === N - 1 ? [1, 0] : j === 0 ? [0, -1] : [0, 1];
+      // Tabela yolun sağında, şehre girene dönük
+      const sx = i + 0.5 - out[1] * 0.45, sz = j + 0.5 + out[0] * 0.45;
+      const py = deckHeightAt(t, sx, sz);
+      g.cylinder(0.015, 0.36, sx, py, sz, '#6b7178', 5);
+      const board = new THREE.BoxGeometry(0.26, 0.13, 0.02).rotateY(Math.atan2(out[0], out[1])).translate(sx, py + 0.4, sz);
+      g.add(board, '#1f8a4c');
+      parts++;
+    }
     this.static.geometry.dispose();
     this.static.geometry = parts ? g.build() : new THREE.BufferGeometry();
     this.lamps.count = lamp;

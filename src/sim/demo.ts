@@ -29,6 +29,17 @@ export function buildDemoCity(): World {
       w.placeRoads(dry(line(c, false)), type);
     }
 
+  // Şehir dışı bağlantısı: orta caddeyi iki yönde harita kenarına uzat (engel olan kareler atlanır, yol kopuk kalabilir).
+  const toEdge = (from: number, to: number, fixed: number, horizontal: boolean) => {
+    const out: [number, number][] = [];
+    for (let c = from; c !== to; c += Math.sign(to - from)) out.push(horizontal ? [c, fixed] : [fixed, c]);
+    return out;
+  };
+  for (const [a, b, horiz] of [[lo, -1, true], [hi, 64, true], [lo, -1, false], [hi, 64, false]] as const) {
+    const road = toEdge(a, b, mid, horiz);
+    if (road.every(([i, j]) => w.canRoad(i, j, RoadType.Cadde))) w.placeRoads(road, RoadType.Cadde);
+  }
+
   // Kavşaklar: bulvar üstü ışık, cadde üstü göbek, gerisi yol ver.
   for (let j = lo; j <= hi; j += step) for (let i = lo; i <= hi; i += step) {
     if (!w.isJunction(i, j)) continue;

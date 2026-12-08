@@ -6,12 +6,15 @@ import { TRAFIK } from '../data/yollar';
 import { GeoBuilder } from './geo';
 
 const CAR_COLORS = ['#e94b3c', '#2f80ed', '#f2c94c', '#27ae60', '#ffffff', '#9b51e0', '#f2994a', '#56ccf2'].map((c) => new THREE.Color(c));
+/** Ticari araçlar daha sade renklerde. */
+const TRUCK_COLORS = ['#ffffff', '#f2c94c', '#e94b3c', '#2f80ed', '#ffffff', '#6fcf97', '#f2994a', '#bdbdbd'].map((c) => new THREE.Color(c));
 const SHIRTS = ['#ef6f6c', '#5b8def', '#f7c548', '#4cc38a', '#b36ae2', '#ff9f5a', '#4fc1e9', '#f2f2f2'].map((c) => new THREE.Color(c));
 
 /** Araçlar ve yayalar: her biri tek InstancedMesh. Konumlar tikler arasında yumuşatılır. */
 export class CarView {
   readonly group = new THREE.Group();
-  private cars: THREE.InstancedMesh;
+  /** Araç türü başına bir InstancedMesh (otomobil, kamyonet, kamyon, tır). */
+  private kinds: THREE.InstancedMesh[] = [];
   private walkers: THREE.InstancedMesh;
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
@@ -21,21 +24,33 @@ export class CarView {
   private pose: Pose = { x: 0, z: 0, dx: 0, dz: 1 };
 
   constructor(private world: World, carCapacity: number, walkerCapacity: number) {
-    const car = new GeoBuilder()
+    const wheels = (g: GeoBuilder, zs: number[], w = 0.14) => { for (const z of zs) g.box(w, 0.03, 0.05, 0, 0.012, z, '#2b2b2b'); return g; };
+    const car = wheels(new GeoBuilder()
       .box(0.13, 0.06, 0.24, 0, 0.025, 0, '#ffffff')
-      .box(0.11, 0.055, 0.12, 0, 0.085, -0.015, '#cfe3f2')
-      .box(0.14, 0.03, 0.05, 0, 0.012, 0.075, '#2b2b2b')
-      .box(0.14, 0.03, 0.05, 0, 0.012, -0.075, '#2b2b2b')
-      .build();
+      .box(0.11, 0.055, 0.12, 0, 0.085, -0.015, '#cfe3f2'), [0.075, -0.075]).build();
+    // Kamyonet: yüksek gövde, öne eğik cam
+    const van = wheels(new GeoBuilder()
+      .box(0.14, 0.12, 0.27, 0, 0.025, -0.01, '#ffffff')
+      .panel(0.12, 0.05, 0, 0.09, 0.126, '#cfe3f2'), [0.085, -0.085], 0.15).build();
+    // Kamyon: kabin + kasa
+    const truck = wheels(new GeoBuilder()
+      .box(0.15, 0.11, 0.1, 0, 0.025, 0.12, '#ffffff')
+      .panel(0.13, 0.045, 0, 0.085, 0.171, '#cfe3f2')
+      .box(0.16, 0.15, 0.24, 0, 0.03, -0.06, '#e8e4da'), [0.12, -0.02, -0.13], 0.16).build();
+    // Tır: çekici + uzun dorse
+    const tir = wheels(new GeoBuilder()
+      .box(0.15, 0.12, 0.1, 0, 0.025, 0.2, '#ffffff')
+      .panel(0.13, 0.05, 0, 0.09, 0.251, '#cfe3f2')
+      .box(0.16, 0.16, 0.36, 0, 0.035, -0.05, '#f1efe8'), [0.2, 0.08, -0.12, -0.2], 0.16).build();
     const person = new GeoBuilder()
       .box(0.035, 0.05, 0.03, 0, 0, 0, '#3b4a63')
       .box(0.045, 0.06, 0.035, 0, 0.05, 0, '#ffffff')
       .box(0.035, 0.035, 0.035, 0, 0.11, 0, '#f1c7a0')
       .build();
     const mat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true });
-    this.cars = new THREE.InstancedMesh(car, mat(), carCapacity);
+    this.kinds = [car, van, truck, tir].map((g) => new THREE.InstancedMesh(g, mat(), carCapacity));
     this.walkers = new THREE.InstancedMesh(person, mat(), walkerCapacity);
-    for (const m of [this.cars, this.walkers]) {
+    for (const m of [...this.kinds, this.walkers]) {
       m.castShadow = false; // küçük araçların gölgesi görünmez; gölge haritası yalnızca şehir değişince yenilenir
       m.frustumCulled = false;
       m.count = 0;
@@ -54,16 +69,18 @@ export class CarView {
   /** alpha: son tikten bu yana geçen süre / tik süresi (0..1). */
   update(alpha: number, tickDt: number): void {
     const w = this.world, N = w.size, tr = w.traffic;
-    const cars = tr.cars;
-    const n = Math.min(cars.length, this.cars.instanceMatrix.count);
-    for (let k = 0; k < n; k++) {
-      const c = cars[k];
+    const counts = [0, 0, 0, 0];
+    for (const c of tr.cars) {
+      const mesh = this.kinds[c.kind];
+      const n = counts[c.kind];
+      if (n >= mesh.instanceMatrix.count) continue;
       const tile = c.path[c.k];
       const tt = Math.min(0.999, c.t + c.v * tickDt * alpha);
       pose(N, c.path[c.k - 1] ?? -1, tile, c.path[c.k + 1] ?? -1, tt, laneOffset(w.roads[tile], c.lane), this.pose);
-      this.place(this.cars, k, this.pose, 0.04, CAR_COLORS[c.color % CAR_COLORS.length]);
+      this.place(mesh, n, this.pose, 0.04, (c.kind === 0 ? CAR_COLORS : TRUCK_COLORS)[c.color % 8]);
+      counts[c.kind]++;
     }
-    this.cars.count = n;
+    this.kinds.forEach((m, k) => { m.count = counts[k]; });
 
     const ws = tr.walkers;
     const m = Math.min(ws.length, this.walkers.instanceMatrix.count);
@@ -75,14 +92,14 @@ export class CarView {
     }
     this.walkers.count = m;
 
-    for (const mesh of [this.cars, this.walkers]) {
+    for (const mesh of [...this.kinds, this.walkers]) {
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
   }
 
   dispose(): void {
-    for (const mesh of [this.cars, this.walkers]) {
+    for (const mesh of [...this.kinds, this.walkers]) {
       mesh.geometry.dispose();
       (mesh.material as THREE.Material).dispose();
       mesh.dispose();
