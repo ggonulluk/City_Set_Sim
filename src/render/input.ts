@@ -3,6 +3,14 @@ import type { CameraRig } from './camera';
 
 interface Pt { x: number; y: number; type: string; button: number }
 
+/** Kurma aracı arayüzü (tek parmak / sol tık ile çalışır). */
+export interface ToolInput {
+  active(): boolean;
+  begin(ndc: THREE.Vector2): void;
+  move(ndc: THREE.Vector2): void;
+  end(commit: boolean): void;
+}
+
 /** Parmakla çevirmede kazara dönmeyi önlemek için gereken en küçük açı (radyan). */
 const TWIST_DEADZONE = 0.25;
 
@@ -10,6 +18,7 @@ const TWIST_DEADZONE = 0.25;
  * Fare, dokunmatik ve klavye ile kamera kontrolü.
  *  Fare: sol/orta sürükle = kaydır, sağ sürükle = döndür, tekerlek = yakınlaş.
  *  Dokunmatik: tek parmak = kaydır, iki parmak = kaydır + kıstır (yakınlaş) + çevir (döndür).
+ *  Bir kurma aracı seçiliyse: sol tık / tek parmak = kur; ikinci parmak gelirse kurma iptal olur.
  *  Klavye: WASD/oklar = kaydır, Q/E = döndür, +/- = yakınlaş.
  */
 export class InputController {
@@ -20,6 +29,8 @@ export class InputController {
   private twisting = false;
   /** Fare altındaki ekran noktası (NDC). Dokunmatikte null. */
   hover: THREE.Vector2 | null = null;
+  private toolPointer: number | null = null;
+  tool: ToolInput | null = null;
 
   constructor(private el: HTMLElement, private rig: CameraRig) {
     el.addEventListener('pointerdown', this.onDown);
@@ -55,14 +66,26 @@ export class InputController {
     this.el.setPointerCapture(e.pointerId);
     this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType, button: e.button });
     if (e.pointerType === 'mouse' && e.button === 2) this.rotating = true;
-    if (this.pts.size === 2) { this.twistAccum = 0; this.twisting = false; }
+    if (this.pts.size === 2) {
+      this.twistAccum = 0; this.twisting = false;
+      // İkinci parmak geldi: kurmayı bırak, kamera hareketine geç.
+      if (this.toolPointer !== null) { this.tool?.end(false); this.toolPointer = null; }
+    }
     if (e.pointerType !== 'mouse') this.hover = null;
+    const primary = e.pointerType === 'mouse' ? e.button === 0 : this.pts.size === 1;
+    if (primary && this.tool?.active()) {
+      this.toolPointer = e.pointerId;
+      this.tool.begin(this.ndc(e.clientX, e.clientY));
+    }
   };
 
   private onMove = (e: PointerEvent) => {
+    if (e.pointerType === 'mouse') this.hover = this.ndc(e.clientX, e.clientY);
     const p = this.pts.get(e.pointerId);
-    if (!p) {
-      if (e.pointerType === 'mouse') this.hover = this.ndc(e.clientX, e.clientY);
+    if (!p) return;
+    if (e.pointerId === this.toolPointer) {
+      p.x = e.clientX; p.y = e.clientY;
+      this.tool?.move(this.ndc(e.clientX, e.clientY));
       return;
     }
     if (this.rotating) {
@@ -101,6 +124,10 @@ export class InputController {
   private onUp = (e: PointerEvent) => {
     if (!this.pts.has(e.pointerId)) return;
     this.pts.delete(e.pointerId);
+    if (e.pointerId === this.toolPointer) {
+      this.toolPointer = null;
+      this.tool?.end(e.type === 'pointerup');
+    }
     if (this.rotating && e.pointerType === 'mouse') { this.rotating = false; this.rig.snap(); }
     if (this.twisting && this.pts.size < 2) { this.twisting = false; this.rig.snap(); }
   };

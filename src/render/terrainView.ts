@@ -166,6 +166,9 @@ export class TerrainView {
   private waterSurface: THREE.Mesh;
   private waterBase: Float32Array;
   private hover: THREE.Mesh;
+  private treeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true });
+  private trees: THREE.InstancedMesh[] = [];
+  private treeVersion = 0;
 
   constructor(private t: Terrain) {
     const landMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
@@ -185,7 +188,6 @@ export class TerrainView {
     this.waterSurface.receiveShadow = true;
     const waterSide = new THREE.Mesh(sides.water, waterMat);
 
-    const treeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true });
 
     this.hover = new THREE.Mesh(
       new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(18), 3)),
@@ -194,7 +196,29 @@ export class TerrainView {
     this.hover.visible = false;
     this.hover.renderOrder = 2;
 
-    this.group.add(this.surface, soil, this.waterSurface, waterSide, ...buildTrees(t, treeMat), this.hover);
+    this.group.add(this.surface, soil, this.waterSurface, waterSide, this.hover);
+    this.rebuildTrees();
+  }
+
+  /** Ağaçlar kesildiyse (yol, bina) yeniden kur. */
+  syncTrees(version: number): void {
+    if (version === this.treeVersion) return;
+    this.treeVersion = version;
+    this.rebuildTrees();
+  }
+
+  private rebuildTrees(): void {
+    for (const m of this.trees) { this.group.remove(m); m.geometry.dispose(); m.dispose(); }
+    this.trees = buildTrees(this.t, this.treeMat);
+    this.group.add(...this.trees);
+  }
+
+  /** Bir ekran ışınının değdiği kare. */
+  pick(raycaster: THREE.Raycaster): { i: number; j: number } | null {
+    const hit = raycaster.intersectObject(this.surface, false)[0];
+    if (!hit) return null;
+    const n = this.t.size - 1;
+    return { i: Math.min(n, Math.max(0, Math.floor(hit.point.x))), j: Math.min(n, Math.max(0, Math.floor(hit.point.z))) };
   }
 
   /** Hafif dalgalanan su. */
@@ -223,6 +247,7 @@ export class TerrainView {
   }
 
   dispose(): void {
+    this.treeMat.dispose();
     this.group.traverse((o) => {
       if (o instanceof THREE.Mesh) {
         o.geometry.dispose();

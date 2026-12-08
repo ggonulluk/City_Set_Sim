@@ -53,7 +53,11 @@ export function cornerHeight(t: Terrain, i: number, j: number): number {
   return t.heights[clamp(j, 0, t.size) * s + clamp(i, 0, t.size)];
 }
 
-/** Herhangi bir noktadaki yükseklik (köşeler arasında doğrusal ara değer). */
+/**
+ * Herhangi bir noktadaki yükseklik. Arazi ağıyla birebir aynı üçgen bölünmesini kullanır,
+ * böylece ağaçlar, yollar ve binalar yüzeye tam oturur.
+ * Bölünme: (i+j) tekse köşegen (i,j)-(i+1,j+1), çiftse (i+1,j)-(i,j+1).
+ */
 export function heightAt(t: Terrain, x: number, z: number): number {
   const i = clamp(Math.floor(x), 0, t.size - 1);
   const j = clamp(Math.floor(z), 0, t.size - 1);
@@ -63,7 +67,23 @@ export function heightAt(t: Terrain, x: number, z: number): number {
   const h10 = cornerHeight(t, i + 1, j);
   const h01 = cornerHeight(t, i, j + 1);
   const h11 = cornerHeight(t, i + 1, j + 1);
-  return lerp(lerp(h00, h10, fx), lerp(h01, h11, fx), fz);
+  if ((i + j) & 1) {
+    return fx > fz ? h00 + (h10 - h00) * fx + (h11 - h10) * fz : h00 + (h01 - h00) * fz + (h11 - h01) * fx;
+  }
+  return fx + fz < 1 ? h00 + (h10 - h00) * fx + (h01 - h00) * fz : h11 + (h01 - h11) * (1 - fx) + (h10 - h11) * (1 - fz);
+}
+
+/** Yol/köprü yüzeyi: su üzerinde köprü seviyesine çıkar. */
+export function deckHeightAt(t: Terrain, x: number, z: number): number {
+  return Math.max(heightAt(t, x, z), t.waterLevel + 0.18);
+}
+
+/** Bir karedeki ağaçları kes; orman kareyi çayıra çevirir. Değiştiyse true. */
+export function clearTrees(t: Terrain, i: number, j: number): boolean {
+  const before = t.trees.length;
+  t.trees = t.trees.filter((tr) => Math.floor(tr.x) !== i || Math.floor(tr.z) !== j);
+  if (t.tiles[j * t.size + i] === Tile.Forest) t.tiles[j * t.size + i] = Tile.Grass;
+  return t.trees.length !== before;
 }
 
 export function tileAt(t: Terrain, i: number, j: number): TileType {

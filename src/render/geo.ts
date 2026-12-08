@@ -1,0 +1,70 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+/** Renkli (vertex color) parçaları birleştirip tek geometri yapan küçük yardımcı. */
+export class GeoBuilder {
+  private parts: THREE.BufferGeometry[] = [];
+
+  add(g: THREE.BufferGeometry, color: THREE.ColorRepresentation): this {
+    const ng = g.index ? g.toNonIndexed() : g;
+    ng.deleteAttribute('uv');
+    const c = new THREE.Color(color);
+    const n = ng.getAttribute('position').count;
+    const arr = new Float32Array(n * 3);
+    for (let k = 0; k < n; k++) { arr[k * 3] = c.r; arr[k * 3 + 1] = c.g; arr[k * 3 + 2] = c.b; }
+    ng.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+    this.parts.push(ng);
+    return this;
+  }
+
+  /** Kutu: (x, z) taban merkezi, y taban yüksekliği. */
+  box(w: number, h: number, d: number, x: number, y: number, z: number, color: THREE.ColorRepresentation): this {
+    return this.add(new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z), color);
+  }
+
+  /** Dört yüzlü (piramit) çatı. */
+  roof(w: number, h: number, d: number, x: number, y: number, z: number, color: THREE.ColorRepresentation): this {
+    const g = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4).scale(w, h, d).translate(x, y + h / 2, z);
+    return this.add(g, color);
+  }
+
+  cylinder(r: number, h: number, x: number, y: number, z: number, color: THREE.ColorRepresentation, seg = 8): this {
+    return this.add(new THREE.CylinderGeometry(r, r, h, seg).translate(x, y + h / 2, z), color);
+  }
+
+  build(): THREE.BufferGeometry {
+    const g = mergeGeometries(this.parts)!;
+    this.parts.forEach((p) => p.dispose());
+    this.parts = [];
+    return g;
+  }
+}
+
+/** Arazi yüzeyini izleyen düz dörtgenleri biriktirir (yollar, bölgeler, önizleme). */
+export class SurfaceQuads {
+  pos: number[] = [];
+  col: number[] = [];
+
+  constructor(private heightFn: (x: number, z: number) => number) {}
+
+  /** Alt bölümlere ayırarak (sub) yüzeye daha iyi oturan dörtgen. */
+  quad(x0: number, z0: number, x1: number, z1: number, lift: number, color: THREE.Color, sub = 1): void {
+    for (let a = 0; a < sub; a++) {
+      for (let b = 0; b < sub; b++) {
+        const ax = x0 + ((x1 - x0) * a) / sub, bx = x0 + ((x1 - x0) * (a + 1)) / sub;
+        const az = z0 + ((z1 - z0) * b) / sub, bz = z0 + ((z1 - z0) * (b + 1)) / sub;
+        const p = (x: number, z: number) => { this.pos.push(x, this.heightFn(x, z) + lift, z); this.col.push(color.r, color.g, color.b); };
+        p(ax, az); p(ax, bz); p(bx, az);
+        p(bx, az); p(ax, bz); p(bx, bz);
+      }
+    }
+  }
+
+  toGeometry(g = new THREE.BufferGeometry()): THREE.BufferGeometry {
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    g.computeVertexNormals();
+    g.computeBoundingSphere();
+    return g;
+  }
+}

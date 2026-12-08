@@ -1,0 +1,90 @@
+import * as THREE from 'three';
+import { Zone, type World } from '../sim/world';
+import { CityView } from '../render/cityView';
+
+export type ToolId = 'gez' | 'yol' | 'konut' | 'ticaret' | 'sanayi' | 'yik';
+
+const ZONE_OF: Partial<Record<ToolId, 1 | 2 | 3>> = { konut: Zone.Residential, ticaret: Zone.Commercial, sanayi: Zone.Industrial };
+
+type Tile = { i: number; j: number };
+
+/**
+ * Kurma araçları. Ekrandan seçilen kareleri komuta çevirip simülasyona iletir.
+ * Yol: başlangıçtan bitişe L biçimli hat. Bölge ve yıkım: dikdörtgen alan.
+ */
+export class ToolController {
+  tool: ToolId = 'gez';
+  private start: Tile | null = null;
+  private current: Tile | null = null;
+
+  constructor(
+    private getWorld: () => World,
+    private getCity: () => CityView,
+    private pick: (ndc: THREE.Vector2) => Tile | null,
+    private onCommit: (tool: ToolId, count: number) => void,
+  ) {}
+
+  active(): boolean {
+    return this.tool !== 'gez';
+  }
+
+  begin(ndc: THREE.Vector2): void {
+    this.start = this.current = this.pick(ndc);
+    this.refresh();
+  }
+
+  move(ndc: THREE.Vector2): void {
+    if (!this.start) return;
+    const t = this.pick(ndc);
+    if (t && (t.i !== this.current?.i || t.j !== this.current?.j)) {
+      this.current = t;
+      this.refresh();
+    }
+  }
+
+  end(commit: boolean): void {
+    if (commit && this.start && this.current) {
+      const tiles = this.tiles().map((t) => [t.i, t.j] as [number, number]);
+      const w = this.getWorld();
+      let n = 0;
+      if (this.tool === 'yol') n = w.placeRoads(tiles);
+      else if (this.tool === 'yik') n = w.bulldoze(tiles);
+      else if (ZONE_OF[this.tool]) n = w.zoneTiles(tiles, ZONE_OF[this.tool]!);
+      this.onCommit(this.tool, n);
+    }
+    this.start = this.current = null;
+    this.getCity().setPreview([]);
+  }
+
+  /** Seçili kareler. */
+  private tiles(): Tile[] {
+    const a = this.start!, b = this.current!;
+    const out: Tile[] = [];
+    if (this.tool === 'yol') {
+      // Uzun eksende önce ilerle, sonra dön.
+      const di = Math.sign(b.i - a.i), dj = Math.sign(b.j - a.j);
+      const xFirst = Math.abs(b.i - a.i) >= Math.abs(b.j - a.j);
+      let { i, j } = a;
+      out.push({ i, j });
+      if (xFirst) { while (i !== b.i) { i += di; out.push({ i, j }); } while (j !== b.j) { j += dj; out.push({ i, j }); } }
+      else { while (j !== b.j) { j += dj; out.push({ i, j }); } while (i !== b.i) { i += di; out.push({ i, j }); } }
+      return out;
+    }
+    for (let j = Math.min(a.j, b.j); j <= Math.max(a.j, b.j); j++)
+      for (let i = Math.min(a.i, b.i); i <= Math.max(a.i, b.i); i++) out.push({ i, j });
+    return out;
+  }
+
+  private refresh(): void {
+    if (!this.start || !this.current) { this.getCity().setPreview([]); return; }
+    const w = this.getWorld();
+    const zone = ZONE_OF[this.tool];
+    const tiles = this.tiles().map((t) => ({
+      ...t,
+      ok: this.tool === 'yol' ? w.canRoad(t.i, t.j) || w.isRoad(t.i, t.j)
+        : this.tool === 'yik' ? w.canBulldoze(t.i, t.j)
+        : zone ? w.canZone(t.i, t.j, zone) || w.zones[w.idx(t.i, t.j)] === zone : false,
+    })).filter((t) => this.tool !== 'yik' || t.ok);
+    this.getCity().setPreview(tiles, zone ? CityView.zoneColor(zone) : this.tool === 'yik' ? new THREE.Color('#ffb199') : undefined);
+  }
+}

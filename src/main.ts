@@ -5,8 +5,12 @@ import { Stage } from './render/stage';
 import { CameraRig } from './render/camera';
 import { InputController } from './render/input';
 import { TerrainView } from './render/terrainView';
+import { CityView } from './render/cityView';
+import { BuildingView } from './render/buildingView';
+import { CarView } from './render/carView';
 import { detectQuality } from './render/quality';
 import { Hud } from './ui/hud';
+import { ToolController, type ToolId } from './ui/tools';
 import { T } from './data/metinler';
 
 const params = new URLSearchParams(location.search);
@@ -19,18 +23,35 @@ const quality = detectQuality();
 const stage = new Stage(document.getElementById('game')!, quality);
 const rig = new CameraRig();
 const input = new InputController(stage.renderer.domElement, rig);
+const raycaster = new THREE.Raycaster();
 
 let world: World;
-let view: TerrainView | null = null;
+let terrainView: TerrainView;
+let cityView: CityView;
+let buildingView: BuildingView;
+let carView: CarView;
+
+function pickTile(ndc: THREE.Vector2) {
+  raycaster.setFromCamera(ndc, rig.camera);
+  return terrainView.pick(raycaster);
+}
+
+const tools = new ToolController(() => world, () => cityView, pickTile, () => {});
+input.tool = tools;
 
 function loadWorld(seed: number): void {
-  world = new World(seed);
-  if (view) {
-    stage.scene.remove(view.group);
-    view.dispose();
+  if (terrainView) {
+    for (const v of [terrainView, cityView, buildingView]) { stage.scene.remove(v.group); v.dispose(); }
+    stage.scene.remove(carView.mesh);
+    carView.dispose();
   }
-  view = new TerrainView(world.terrain);
-  stage.scene.add(view.group);
+  world = new World(seed);
+  world.maxCars = quality.isTouch ? 150 : 300;
+  terrainView = new TerrainView(world.terrain);
+  cityView = new CityView(world);
+  buildingView = new BuildingView(world);
+  carView = new CarView(world, world.maxCars);
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.mesh);
   stage.fitSunToMap(world.terrain.size);
   rig.setMapSize(world.terrain.size);
   hud.setSeed(seed);
@@ -45,6 +66,7 @@ const hud = new Hud(document.getElementById('hud')!, {
   zoomIn: () => rig.zoomBy(0.7),
   zoomOut: () => rig.zoomBy(1.4),
   newMap: () => loadWorld(randomSeed()),
+  selectTool: (t: ToolId) => { tools.tool = t; hud.setTool(t); },
 });
 
 function resize(): void {
@@ -62,12 +84,12 @@ resize();
 const TICK = 1 / TICKS_PER_SECOND;
 let acc = 0;
 let last = performance.now();
-let fpsFrames = 0, fpsTime = 0, fps = 0;
-const raycaster = new THREE.Raycaster();
+let fpsFrames = 0, fpsTime = 0, fps = 0, statsTime = 0;
 
 stage.renderer.setAnimationLoop((now: number) => {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
+  const time = now / 1000;
 
   acc += dt;
   while (acc >= TICK) {
@@ -77,28 +99,42 @@ stage.renderer.setAnimationLoop((now: number) => {
 
   input.update(dt);
   rig.update(dt);
-  view!.update(now / 1000);
+  terrainView.update(time);
+  terrainView.syncTrees(world.version.trees);
+  cityView.update();
+  buildingView.update(time);
+  carView.update(acc / TICK, TICK);
 
   // Fare altındaki kare
   let tileInfo = '';
-  if (input.hover && view) {
-    raycaster.setFromCamera(input.hover, rig.camera);
-    const hit = raycaster.intersectObject(view.surface, false)[0];
-    if (hit) {
-      const t = world.terrain;
-      const i = Math.min(t.size - 1, Math.floor(hit.point.x));
-      const j = Math.min(t.size - 1, Math.floor(hit.point.z));
-      view.setHover({ i, j });
-      tileInfo = `kare ${i},${j}  ${T.kare[tileAt(t, i, j)]}  eğim ${tileSlope(t, i, j).toFixed(2)}  ${isBuildable(t, i, j) ? 'kurulabilir' : '—'}`;
-    } else view.setHover(null);
-  } else view?.setHover(null);
+  const tile = input.hover ? pickTile(input.hover) : null;
+  terrainView.setHover(tile);
+  if (tile) {
+    const t = world.terrain;
+    tileInfo = `kare ${tile.i},${tile.j}  ${T.kare[tileAt(t, tile.i, tile.j)]}  eğim ${tileSlope(t, tile.i, tile.j).toFixed(2)}  ${isBuildable(t, tile.i, tile.j) ? 'kurulabilir' : '—'}`;
+  }
 
   stage.renderer.render(stage.scene, rig.camera);
+
+  statsTime += dt;
+  if (statsTime > 0.5) { statsTime = 0; hud.setStats(world.population, world.demand); }
 
   fpsFrames++; fpsTime += dt;
   if (fpsTime >= 0.5) { fps = fpsFrames / fpsTime; fpsFrames = 0; fpsTime = 0; }
   if (debug) {
     const info = stage.renderer.info.render;
-    hud.setDebug(`FPS ${fps.toFixed(0)}  çizim ${info.calls}  üçgen ${(info.triangles / 1000).toFixed(1)}k\ntik ${world.tick}  ağaç ${world.terrain.trees.length}\n${tileInfo}`);
+    hud.setDebug(`FPS ${fps.toFixed(0)}  çizim ${info.calls}  üçgen ${(info.triangles / 1000).toFixed(1)}k\ntik ${world.tick}  bina ${world.buildings.size}  araç ${world.cars.length}  iş ${world.jobs}\n${tileInfo}`);
   } else hud.setDebug(null);
 });
+
+// Geliştirme ve otomatik test için: konsoldan erişim.
+(window as unknown as Record<string, unknown>).oyun = {
+  get world() { return world; },
+  rig,
+  tools,
+  /** Bir karenin ekrandaki konumu (piksel). */
+  screenOf(i: number, j: number) {
+    const v = new THREE.Vector3(i + 0.5, world.terrain.heights[j * (world.size + 1) + i], j + 0.5).project(rig.camera);
+    return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
+  },
+};

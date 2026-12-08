@@ -20,5 +20,13 @@ Ayrıntılı tasarım, yol haritası ve kararlar: `docs/TASARIM.md`. İşe başl
 - Hata ayıklama paneli: adrese `?debug` ekle ya da ` tuşuna bas. Belirli harita: `?harita=42`.
 
 ## Mevcut durum
-Aşama 1, 1. parça tamam: proje iskeleti, tohumlu arazi (dağ, göl, nehir, orman), izometrik kamera (fare, dokunmatik, klavye), Pages yayını.
-Sıradaki: Aşama 1, 2. parça. Yol çizme, bölge boyama, binaların belirmesi, basit araçlar. Dokunmatikte tek parmak şu an kaydırma yapıyor; kurma moduna geçince tek parmak kurma, iki parmak kamera olacak.
+Aşama 1 tamam (2 parça):
+- Tohumlu arazi (dağ, göl, nehir, orman), izometrik kamera (fare, dokunmatik, klavye), Pages yayını.
+- Araçlar: Gez, Yol (L biçimli sürükleme, suda köprü), Ev/Dükkân/Fabrika bölgeleri (dikdörtgen), Yık.
+- Büyüme: yola en fazla 3 kare uzaklıktaki bölgelerde talebe göre bina çıkar, seviye atlar (1-3). Talep çubukları HUD'da.
+- Araçlar şimdilik yol ağında rastgele dolaşıyor (Aşama 2'de gerçek rotalar ve sıkışma gelecek).
+- Bina modelleri kodla üretiliyor (`src/render/buildingView.ts`), tanımlar `src/data/binalar.ts` (cag alanı var).
+- Dokunmatik: kurma aracı seçiliyken tek parmak kurar, iki parmak kamerayı oynatır.
+- Konsolda `oyun` nesnesi: world, rig, tools, screenOf(i,j). Otomatik ekran görüntüsü testlerinde kullanılıyor.
+
+Sıradaki: Aşama 2. Yol ağı grafı, A* rotalar, ev→iş yolculukları, kapasite ve sıkışma, trafik haritası, cadde/bulvar.

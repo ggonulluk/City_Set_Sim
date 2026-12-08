@@ -276,6 +276,8 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-08 | Çağ sistemi (1900 → günümüz → gelecek) Aşama 4'ten sonra | Temel oyun döngüsü önce oturmalı. Veri yapısı şimdiden buna hazır kurulacak |
 | 2026-12-08 | Küçük ve test edilmiş adımlar doğrudan `main` dalına gönderilir | GitHub Pages yalnızca `main` dalından yayın yapıyor. Deneysel işler ayrı dalda yapılır |
 | 2026-12-08 | Arazi: 64×64, köşeli (low-poly) yüzey, ağaçlar instancing ile | İlk ölçümde 11 çizim çağrısı, performans bütçesinin çok altında |
+| 2026-12-08 | Bina modelleri şimdilik kodla üretiliyor (hazır paket yerine) | Dış dosya gerektirmez, tutarlı stil, çağ sistemine uygun. Kenney paketleri ileride değerlendirilir |
+| 2026-12-08 | Bölge kareleri yola 3 kare uzaklığa kadar bina alır | Çocuk geniş alan boyadığında arka sıraların boş kalması kafa karıştırıyordu |
 
 ---
 
