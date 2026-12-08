@@ -2,7 +2,7 @@
  * Araç türleri ve yük trafiği ayarları.
  * uzunluk: kuyruktaki yer (otomobil = 1). hiz: yol hızına çarpan.
  */
-export const AracTuru = { Otomobil: 0, Kamyonet: 1, Kamyon: 2, Tir: 3, Itfaiye: 4, Ambulans: 5, Polis: 6 } as const;
+export const AracTuru = { Otomobil: 0, Kamyonet: 1, Kamyon: 2, Tir: 3, Itfaiye: 4, Ambulans: 5, Polis: 6, Otobus: 7 } as const;
 export type AracTuru = (typeof AracTuru)[keyof typeof AracTuru];
 
 export const ARACLAR: Record<AracTuru, { ad: string; uzunluk: number; hiz: number }> = {
@@ -14,9 +14,10 @@ export const ARACLAR: Record<AracTuru, { ad: string; uzunluk: number; hiz: numbe
   4: { ad: 'İtfaiye aracı', uzunluk: 1.5, hiz: 1.5 },
   5: { ad: 'Ambulans', uzunluk: 1.2, hiz: 1.6 },
   6: { ad: 'Polis aracı', uzunluk: 1, hiz: 1.6 },
+  7: { ad: 'Şehirlerarası otobüs', uzunluk: 1.9, hiz: 0.9 },
 };
 /** Sireni olan araçlar (kavşak kuralına takılmaz). */
-export const GOREV_ARACI = (k: AracTuru) => k >= 4;
+export const GOREV_ARACI = (k: AracTuru) => k >= 4 && k <= 6;
 
 /** Fabrikalardan çıkan yük seferleri. */
 export const YUK = {
@@ -35,4 +36,21 @@ export const DIS = {
   /** Bağlantı varsa talep artışı: ticaret ziyaretçilerle, sanayi ihracatla canlanır. */
   talepTicaret: 0.1,
   talepSanayi: 0.15,
+};
+
+/** Otogar ve stadyum ayarları. */
+export const OTOGAR = {
+  /** Gündüz otogar başına saniyede sefer (gelen ya da giden otobüs). */
+  sefer: 1 / 10,
+  /** Otogar ve dış bağlantı varsa ek talep. */
+  talepTicaret: 0.08,
+  talepKonut: 0.05,
+};
+export const MAC = {
+  /** Her kaç günde bir maç (0. gün değil). */
+  gun: 2,
+  /** Maç saatleri: bu aralıkta yolculukların bir kısmı stadyuma. */
+  bas: 18,
+  bit: 21,
+  pay: 0.35,
 };

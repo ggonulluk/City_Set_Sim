@@ -246,6 +246,61 @@ const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     }
     return g.box(0.3, 0.3, 0.25, 0.75, 0.02, 0.8, '#e3e7ea').build(); // inverter kulübesi
   },
+  'hizmet-otogar': () => {
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#b8b4ab');
+    // Terminal binası ve peronlar üstünde sundurma
+    g.box(1.5, 0.5, 0.5, 0, 0.02, -0.6, '#e9e4d8').box(1.56, 0.05, 0.56, 0, 0.52, -0.6, '#3f7fbf');
+    for (let k = 0; k < 5; k++) g.panel(0.18, 0.2, -0.6 + k * 0.3, 0.2, -0.344, GLASS, 1);
+    g.panel(0.6, 0.1, 0, 0.4, -0.344, '#3f7fbf');
+    g.box(1.6, 0.03, 0.7, 0, 0.55, 0.15, '#f2f2ee'); // sundurma
+    for (const x of [-0.7, 0, 0.7]) g.cylinder(0.025, 0.53, x, 0.02, 0.45, '#8c949c', 6);
+    for (const x of [-0.4, 0.4]) g.box(0.06, 0.04, 0.7, x, 0.02, 0.15, '#f2d64a'); // peron çizgileri
+    // Bekleyen otobüs
+    g.box(0.22, 0.24, 0.6, -0.7, 0.04, 0.2, '#2f6fb8').box(0.23, 0.08, 0.56, -0.7, 0.16, 0.2, '#cfe3f2');
+    return g.build();
+  },
+  'hizmet-lunapark': () => {
+    const g = new GeoBuilder().box(2.9, 0.6, 2.9, 0, -0.58, 0, BASE).box(2.88, 0.02, 2.88, 0, 0, 0, '#9fd17a');
+    g.box(2.6, 0.015, 0.25, 0, 0.02, 0.9, '#e3d6b4').box(0.25, 0.015, 2.4, 0, 0.02, 0, '#e3d6b4');
+    // Dönme dolap
+    const wx = -0.6, wy = 1.25, wz = -0.6, R = 0.95;
+    g.box(0.08, wy, 0.08, wx - 0.35, 0.02, wz, '#8c949c').box(0.08, wy, 0.08, wx + 0.35, 0.02, wz, '#8c949c');
+    g.add(new THREE.TorusGeometry(R, 0.03, 6, 28).translate(wx, wy, wz), '#e8412c');
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      g.add(new THREE.BoxGeometry(0.025, R, 0.025).translate(0, R / 2, 0).rotateZ(a).translate(wx, wy, wz), '#f4f4f2');
+      g.box(0.14, 0.12, 0.12, wx + Math.sin(a) * R, wy - Math.cos(a) * R - 0.12, wz, ['#f2c230', '#3f9fe0', '#4cc38a', '#e2649b'][k % 4]);
+    }
+    // Atlıkarınca
+    g.cylinder(0.5, 0.06, 0.75, 0.02, 0.4, '#f7e1b5', 16).cylinder(0.04, 0.5, 0.75, 0.08, 0.4, '#d9c08a', 6);
+    g.add(new THREE.ConeGeometry(0.58, 0.3, 16).translate(0.75, 0.73, 0.4), '#e2649b');
+    for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; g.box(0.06, 0.12, 0.14, 0.75 + Math.sin(a) * 0.36, 0.12, 0.4 + Math.cos(a) * 0.36, '#ffffff'); }
+    // Çadır ve tezgâhlar
+    g.add(new THREE.ConeGeometry(0.35, 0.45, 8).translate(0.8, 0.25, -0.9), '#f2c230');
+    g.box(0.3, 0.25, 0.25, -0.9, 0.02, 1.1, '#f6a5c0').box(0.3, 0.25, 0.25, 0.9, 0.02, 1.1, '#9fd4f5');
+    tree(g, 1.25, 1.25); tree(g, -1.25, 1.25);
+    return g.build();
+  },
+  'hizmet-stadyum': () => {
+    const g = new GeoBuilder().box(2.9, 0.6, 2.9, 0, -0.58, 0, BASE).box(2.88, 0.02, 2.88, 0, 0, 0, '#b8b4ab');
+    // Saha
+    g.box(1.7, 0.02, 1.1, 0, 0.02, 0, '#3f9e5f');
+    g.box(0.02, 0.022, 1.1, 0, 0.02, 0, '#ffffff').cylinder(0.18, 0.021, 0, 0.02, 0, '#ffffff', 16).cylinder(0.16, 0.022, 0, 0.02, 0, '#3f9e5f', 16);
+    g.box(1.7, 0.022, 0.02, 0, 0.02, 0.55, '#ffffff').box(1.7, 0.022, 0.02, 0, 0.02, -0.55, '#ffffff');
+    // Tribünler (basamaklı)
+    for (let k = 0; k < 3; k++) {
+      const h = 0.12 + k * 0.12, off = 0.65 + k * 0.15;
+      const c = ['#e8412c', '#f2f2ee', '#2f6fb8'][k];
+      g.box(2.0 + k * 0.3, h, 0.15, 0, 0.02, off, c).box(2.0 + k * 0.3, h, 0.15, 0, 0.02, -off, c);
+      g.box(0.15, h, 1.3 + k * 0.3, 0.95 + k * 0.15, 0.02, 0, c).box(0.15, h, 1.3 + k * 0.3, -(0.95 + k * 0.15), 0.02, 0, c);
+    }
+    // Işık direkleri
+    for (const [x, z] of [[-1.3, -1.1], [1.3, -1.1], [-1.3, 1.1], [1.3, 1.1]]) {
+      g.cylinder(0.03, 1.4, x, 0.02, z, '#8c949c', 6);
+      g.box(0.22, 0.12, 0.06, x, 1.42, z, '#f7f2c8');
+    }
+    return g.build();
+  },
   'hizmet-kilise': () => {
     const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#cfe3b4');
     g.box(0.8, 0.6, 1.3, -0.1, 0.02, -0.25, '#e9e1d0');

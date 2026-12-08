@@ -2,7 +2,7 @@ import { World, Zone, Junction } from './world';
 import { isBuildable, Tile, tileAt } from './terrain';
 import { RoadType } from '../data/yollar';
 import { hash2 } from './rng';
-import { HIZMET_SIRASI } from '../data/hizmetler';
+import { HIZMETLER, HIZMET_SIRASI } from '../data/hizmetler';
 
 /**
  * Geliştirme için hazır şehir: her öğeden biraz (yol türleri, köprü, kavşak türleri, üç bölge, üç bina seviyesi).
@@ -65,13 +65,16 @@ export function buildDemoCity(): World {
   for (let by = lo + 1; by < hi; by += step) for (let bx = lo + 1; bx < hi; bx += step) blocks.push([bx, by]);
   // Yalnızca konut blokları (bulvardan uzak, sanayi köşesi dışı)
   const homeBlock = ([x, y]: [number, number]) => Math.abs(x + 2 - mid) > 4 && Math.abs(y + 2 - mid) > 4 && !(x > mid && y > mid);
-  blocks.splice(0, blocks.length, ...blocks.filter(homeBlock));
-  blocks.sort((a, b) => hash2(a[0], a[1], 11) - hash2(b[0], b[1], 11));
-  let bi = 0;
-  for (const id of HIZMET_SIRASI) {
-    for (let tries = 0; tries < blocks.length; tries++) {
-      const [bx, by] = blocks[bi++ % blocks.length];
-      if (w.placeService(bx, by, id)) break;
+  // Konut blokları önce, yer kalmazsa ötekiler.
+  blocks.sort((a, b) => (homeBlock(b) ? 1 : 0) - (homeBlock(a) ? 1 : 0) || hash2(a[0], a[1], 11) - hash2(b[0], b[1], 11));
+  // Büyükler önce (3×3 her blokta sığmayabilir), her blok bir kez.
+  const used = new Set<number>();
+  const order = [...HIZMET_SIRASI].sort((a, b) => HIZMETLER[b].boyut - HIZMETLER[a].boyut);
+  for (const id of order) {
+    for (let k = 0; k < blocks.length; k++) {
+      if (used.has(k)) continue;
+      const [bx, by] = blocks[k];
+      if (w.placeService(bx, by, id)) { used.add(k); break; }
     }
   }
 

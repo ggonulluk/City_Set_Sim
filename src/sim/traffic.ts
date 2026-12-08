@@ -5,7 +5,7 @@ import { KAVSAK, speedFactor, TRAFIK, YOLLAR } from '../data/yollar';
 import { hash2 } from './rng';
 import type { Building } from './world';
 import { dilim, etkinlik } from '../data/zaman';
-import { ARACLAR, AracTuru, DIS, GOREV_ARACI, YUK } from '../data/araclar';
+import { ARACLAR, AracTuru, DIS, GOREV_ARACI, MAC, OTOGAR, YUK } from '../data/araclar';
 import { BINALAR } from '../data/binalar';
 import { HIZMETLER } from '../data/hizmetler';
 
@@ -43,6 +43,7 @@ export interface TrafficWorld {
   population: number;
   /** Oyun saati 0-24. */
   readonly hour: number;
+  readonly day: number;
   roadAccess(b: Building): number;
   walkAccess(b: Building): number;
 }
@@ -155,6 +156,14 @@ export class Traffic {
   private homes = new Weighted<Building>();
   private jobs = new Weighted<Building>();
   private shops = new Weighted<Building>();
+  private stations: Building[] = [];
+  private stadiums: Building[] = [];
+  private busAcc = 0;
+  /** Maç var mı (stadyum varsa belirli günlerin akşamı). */
+  get matchOn(): boolean {
+    const h = this.w.hour;
+    return this.stadiums.length > 0 && this.w.day % MAC.gun === 0 && this.w.day > 0 && h >= MAC.bas && h < MAC.bit;
+  }
   private factories = new Weighted<Building>();
   /** Harita kenarındaki yol kareleri: şehir dışı bağlantısı. */
   edges: number[] = [];
@@ -269,12 +278,16 @@ export class Traffic {
     this.jobs = new Weighted();
     this.shops = new Weighted();
     this.factories = new Weighted();
+    this.stations = [];
+    this.stadiums = [];
     for (const b of this.w.buildings.values()) {
       if (b.service) {
         // Hizmet binaları iş yeridir; park ve ibadet yerleri gezme/ziyaret yeridir.
         const def = HIZMETLER[b.service];
         this.jobs.add(b, def.calisan);
-        if (b.service === 'park' || b.service === 'cami' || b.service === 'kilise') this.shops.add(b, 6);
+        if (def.ziyaret) this.shops.add(b, def.ziyaret);
+        if (b.service === 'otogar') this.stations.push(b);
+        if (b.service === 'stadyum') this.stadiums.push(b);
         continue;
       }
       if (!b.zone) continue;
@@ -325,6 +338,19 @@ export class Traffic {
   }
 
   /** Fabrikalardan yük seferleri: dükkânlara teslimat ya da şehir dışına ihracat. */
+  /** Otogardan şehir dışına (ya da dışarıdan otogara) şehirlerarası otobüsler. Gece seyrek. */
+  private spawnBuses(dt: number): void {
+    if (!this.stations.length || !this.edges.length) return;
+    const h = this.w.hour;
+    this.busAcc += this.stations.length * OTOGAR.sefer * (h >= 6 && h < 23 ? 1 : 0.2) * dt;
+    if (this.busAcc < 1) return;
+    this.busAcc -= 1;
+    if (this.cars.length >= this.maxCars) return;
+    const st = this.w.roadAccess(this.stations[Math.floor(this.rng.next() * this.stations.length)]);
+    const e = this.randomEdge();
+    if (this.rng.chance(0.5)) this.launch(st, e, AracTuru.Otobus); else this.launch(e, st, AracTuru.Otobus);
+  }
+
   private spawnFreight(dt: number): void {
     if (!this.factories.length) return;
     const h = this.w.hour;
@@ -344,6 +370,7 @@ export class Traffic {
 
   private spawnTrips(dt: number): void {
     this.spawnFreight(dt);
+    this.spawnBuses(dt);
     if (!this.homes.length) return;
     this.spawnAcc += this.homes.total * TRAFIK.yolculukOrani * etkinlik(this.w.hour) * dt;
     let guard = 0;
@@ -369,6 +396,8 @@ export class Traffic {
     else if (d === 'aksam') pair = this.rng.chance(0.8) ? [work ?? home, home] : [home, shop];
     else if (d === 'oglen') pair = this.rng.chance(0.5) ? [home, shop] : [shop ?? home, home];
     else pair = this.rng.chance(0.5) ? [home, work] : [work ?? home, home];
+    // Maç akşamı: yolculukların bir kısmı stadyuma
+    if (this.matchOn && this.rng.chance(MAC.pay)) pair = [home, this.stadiums[Math.floor(this.rng.next() * this.stadiums.length)]];
     let [a, b] = pair;
     if (!b || a === b) {
       // İş yeri yoksa evden eve ziyaret

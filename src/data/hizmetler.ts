@@ -37,7 +37,7 @@ export type Ihtiyac = Kapsam | Kaynak;
 export const IHTIYAC_LISTESI: Ihtiyac[] = [...KAPSAMLAR, ...KAYNAKLAR];
 export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: string }> = { ...KAPSAM_BILGI, ...KAYNAK_BILGI };
 
-export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes';
+export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum';
 
 export interface HizmetTanimi {
   ad: string;
@@ -48,13 +48,15 @@ export interface HizmetTanimi {
   kapsam: Partial<Record<Kapsam, [number, number]>>;
   /** Altyapı tesisi: bütün şehre üretim (kişi başı birim). */
   uretim?: Partial<Record<Kaynak, number>>;
+  /** Gezme/ziyaret yeri ise ağırlığı (öğlen ve akşam yolculukları buraya da gider). */
+  ziyaret?: number;
   calisan: number;
   meslek: string;
   ipucu: string;
 }
 
 export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
-  park: { ad: 'Park', ikon: '🌳', boyut: 1, kapsam: { mutluluk: [5, 0.7] }, calisan: 2, meslek: 'Bahçıvan', ipucu: 'Park: çevresindeki evleri mutlu eder' },
+  park: { ad: 'Park', ikon: '🌳', boyut: 1, kapsam: { mutluluk: [5, 0.7] }, ziyaret: 6, calisan: 2, meslek: 'Bahçıvan', ipucu: 'Park: çevresindeki evleri mutlu eder' },
   okul: { ad: 'İlkokul', ikon: '🏫', boyut: 2, kapsam: { egitim: [10, 0.8] }, calisan: 10, meslek: 'Öğretmen', ipucu: 'İlkokul: evlerin büyümesi için eğitim gerekir' },
   lise: { ad: 'Lise', ikon: '🎒', boyut: 2, kapsam: { egitim: [14, 1] }, calisan: 14, meslek: 'Öğretmen', ipucu: 'Lise: daha geniş alana eğitim verir' },
   universite: { ad: 'Üniversite', ikon: '🎓', boyut: 3, kapsam: { egitim: [24, 1], ekonomi: [12, 0.6] }, calisan: 40, meslek: 'Akademisyen', ipucu: 'Üniversite: bütün şehre eğitim, çevresine iş' },
@@ -63,15 +65,18 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   polis: { ad: 'Karakol', ikon: '👮', boyut: 2, kapsam: { guvenlik: [12, 1] }, calisan: 12, meslek: 'Polis', ipucu: 'Karakol: mahalleyi güvende tutar' },
   belediye: { ad: 'Belediye', ikon: '🏛️', boyut: 2, kapsam: { mutluluk: [16, 0.5], ekonomi: [10, 0.4] }, calisan: 20, meslek: 'Memur', ipucu: 'Belediye: şehrin yönetimi, çevresini canlandırır' },
   banka: { ad: 'Banka', ikon: '🏦', boyut: 1, kapsam: { ekonomi: [8, 1] }, calisan: 8, meslek: 'Bankacı', ipucu: 'Banka: dükkânların büyümesine yardım eder' },
-  cami: { ad: 'Cami', ikon: '🕌', boyut: 2, kapsam: { mutluluk: [9, 0.8] }, calisan: 3, meslek: 'Din görevlisi', ipucu: 'Cami: mahalleye huzur verir' },
+  cami: { ad: 'Cami', ikon: '🕌', boyut: 2, kapsam: { mutluluk: [9, 0.8] }, ziyaret: 6, calisan: 3, meslek: 'Din görevlisi', ipucu: 'Cami: mahalleye huzur verir' },
   sukulesi: { ad: 'Su kulesi', ikon: '💧', boyut: 1, kapsam: {}, uretim: { su: 1200 }, calisan: 2, meslek: 'Su teknisyeni', ipucu: 'Su kulesi: binaların büyümesi için su gerekir' },
   aritma: { ad: 'Su arıtma', ikon: '🚰', boyut: 2, kapsam: {}, uretim: { su: 5000 }, calisan: 8, meslek: 'Su teknisyeni', ipucu: 'Su arıtma: çok büyük şehre yetecek kadar temiz su' },
   ruzgar: { ad: 'Rüzgâr gülü', ikon: '🌬️', boyut: 1, kapsam: {}, uretim: { elektrik: 1000 }, calisan: 1, meslek: 'Elektrikçi', ipucu: 'Rüzgâr gülü: rüzgârdan temiz elektrik üretir' },
   gunes: { ad: 'Güneş paneli', ikon: '☀️', boyut: 2, kapsam: {}, uretim: { elektrik: 4000 }, calisan: 3, meslek: 'Elektrikçi', ipucu: 'Güneş panelleri: güneşten temiz elektrik üretir' },
-  kilise: { ad: 'Kilise', ikon: '⛪', boyut: 2, kapsam: { mutluluk: [9, 0.8] }, calisan: 3, meslek: 'Din görevlisi', ipucu: 'Kilise: mahalleye huzur verir' },
+  otogar: { ad: 'Otogar', ikon: '🚌', boyut: 2, kapsam: { ekonomi: [10, 0.5] }, ziyaret: 10, calisan: 15, meslek: 'Şoför', ipucu: 'Otogar: başka şehirlere otobüs. Harita kenarına giden yol gerekir' },
+  lunapark: { ad: 'Lunapark', ikon: '🎡', boyut: 3, kapsam: { mutluluk: [22, 1] }, ziyaret: 40, calisan: 25, meslek: 'Lunapark görevlisi', ipucu: 'Lunapark: bütün şehir eğlenir, ziyaretçi gelir' },
+  stadyum: { ad: 'Stadyum', ikon: '🏟️', boyut: 3, kapsam: { mutluluk: [18, 0.8], ekonomi: [10, 0.5] }, ziyaret: 15, calisan: 30, meslek: 'Sporcu', ipucu: 'Stadyum: maç akşamları herkes stadyuma akın eder' },
+  kilise: { ad: 'Kilise', ikon: '⛪', boyut: 2, kapsam: { mutluluk: [9, 0.8] }, ziyaret: 6, calisan: 3, meslek: 'Din görevlisi', ipucu: 'Kilise: mahalleye huzur verir' },
 };
 
-export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes'];
+export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum'];
 
 /** Bu kapsam değerinin altı "yok" sayılır. */
 export const YETERLI = 0.25;

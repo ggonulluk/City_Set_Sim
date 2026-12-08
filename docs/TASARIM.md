@@ -219,7 +219,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 4. ✅ **Basit altyapı:** su ve elektrik (sonra gaz, yakıt). Boru ve kablo yok; kapasite: tesisler bütün şehre üretir (💧 su kulesi 1200, 🚰 arıtma 5000, 🌬️ rüzgâr gülü 1000, ☀️ güneş paneli 4000), binalar kapasite × çarpan tüketir (`TUKETIM`). Üretim yetmezse eksik oran kadar bina (kimliğinden, hep aynıları) büyüyemez, üstünde 💧/⚡ çıkar. HUD'da iki gösterge (kırmızı = yetmiyor). Her bölgede 2. seviye için su ve elektrik gerekir. Simgeler artık 4×4 alanda bir tane (en yaygın eksik).
 5. ✅ **Olaylar ve hizmet araçları (temel):** 🔥 yangın (itfaiye aracı), 🤒 hasta komşu (ambulans, yalnızca evlerde), 🐱 kayıp kedi (polis aracı). `src/data/olaylar.ts`, `src/sim/events.ts`. En yakın istasyon aracı trafikte gönderir; siren çalan araç kuyruğa, kalabalığa ve kavşağa takılmaz ama mesafe önemli (istasyonu yakına kurmak işe yarar). Vardıktan sonra müdahale, sonra araç istasyonuna döner ve haber balonu çıkar. İstasyon yoksa olay kendiliğinden ama yavaş geçer, dokununca "itfaiye kurarsan gelirler" ipucu. Çocuk Gez aracıyla olay simgesine dokunursa iş hızlanır (bir kez). Kapsamı iyi mahallede olay seyrek. Olaylar kaydedilmez.
    Kalan (sonra): hafif deprem, kesintiler, okul servisi, belediye otobüsü, çöp kamyonu, inşaat makineleri.
-6. Sona doğru: şehirlerarası otobüs (otogar), lunapark ve stadyum.
+6. ✅ **Otogar, lunapark, stadyum:** 🚌 otogar (harita kenarına bağlı yol varsa şehirlerarası otobüsler, ticaret +0.08 ve konut +0.05 talep), 🎡 lunapark (3×3, 22 karelik mutluluk, en çok ziyaret edilen yer), 🏟️ stadyum (3×3; her 2 günde bir 18-21 arası maç: yolculukların %35'i stadyuma, haber balonu). Ziyaret yerleri artık veriyle (`ziyaret` alanı).
 - **Bitti sayılır:** Şehir günün saatine göre canlı görünüyor; her olayın görünür bir nedeni ve çocuğun anlayabileceği bir çözümü var.
 
 ### Ara adım (2026-12-08): Kayıt, harita türleri, performans (tamam)
@@ -332,6 +332,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-08 | Hizmet eksikse bina küçülmez, yalnızca seviye atlamaz | Çocuk cezalandırılmaz; neden-sonuç simgeyle görünür, çözüm bina kurmak |
 | 2026-12-08 | Su ve elektrik kapasiteyle, kapsama yarıçapıyla değil | Çocuk "şehir büyüdü, yeni tesis gerek" ilişkisini öğrenir (arz-talep); boru döşemek bu yaş için angarya |
 | 2026-12-08 | Elektrik yalnızca temiz kaynaklardan (rüzgâr, güneş) | Tasarım ilkesi; santral ve kirlilik sonra düşünülebilir |
+| 2026-12-08 | Maç günü sabit aralıkla (2 günde bir), rastgele değil | Çocuk "yarın maç var" diye bekleyebilsin; trafik dalgası öngörülebilir |
 | 2026-12-08 | Olay kendiliğinden de geçer; bina zarar görmez, seviye düşmez | Çocuk dostu: kaçırılan olay cezalandırmaz, yardım hızlandırır |
 | 2026-12-08 | Görev araçları kuyruk ve kalabalığı atlar | Kalabalık şehirde itfaiye 60 sn gecikiyordu; mesafe yine de belirleyici (25 sn) |
 | 2026-12-08 | Olaylar kayda yazılmaz | Yoldaki araçlar gibi geçici; kayıt biçimi değişmiyor |

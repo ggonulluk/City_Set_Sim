@@ -7,7 +7,7 @@ import { Traffic } from './traffic';
 import { Events } from './events';
 import type { MapType } from '../data/haritalar';
 import { GUN } from '../data/zaman';
-import { DIS } from '../data/araclar';
+import { DIS, OTOGAR } from '../data/araclar';
 import { HIZMETLER, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
 
@@ -561,9 +561,11 @@ export class World {
     const trafficPenalty = (1 - this.traffic.score) * 0.8;
     // Şehir dışına bağlı yol: ziyaretçi ve ihracat talebi artırır.
     const link = this.traffic.connected ? 1 : 0;
+    let otogar = 0;
+    if (link) for (const b of this.buildings.values()) if (b.service === 'otogar') { otogar = 1; break; }
     this.demand = {
-      r: clamp((this.jobs + 40 - pop) / 80 - trafficPenalty, -1, 1),
-      c: clamp((pop * 0.35 - jobsC + 8) / 40 + link * DIS.talepTicaret, -1, 1),
+      r: clamp((this.jobs + 40 - pop) / 80 - trafficPenalty + otogar * OTOGAR.talepKonut, -1, 1),
+      c: clamp((pop * 0.35 - jobsC + 8) / 40 + link * DIS.talepTicaret + otogar * OTOGAR.talepTicaret, -1, 1),
       i: clamp((pop * 0.45 - jobsI + 12) / 40 + link * DIS.talepSanayi, -1, 1),
     };
   }

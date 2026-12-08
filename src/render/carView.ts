@@ -60,13 +60,17 @@ export class CarView {
       .box(0.132, 0.025, 0.12, 0, 0.04, 0, '#2f5fb8')
       .box(0.11, 0.055, 0.12, 0, 0.085, -0.015, '#cfe3f2')
       .box(0.04, 0.025, 0.03, -0.03, 0.14, -0.015, '#ff3b3b').box(0.04, 0.025, 0.03, 0.03, 0.14, -0.015, '#3b7bff'), [0.075, -0.075]).build();
+    const bus = wheels(new GeoBuilder()
+      .box(0.16, 0.17, 0.4, 0, 0.025, 0, '#2f6fb8')
+      .box(0.162, 0.06, 0.36, 0, 0.11, -0.01, '#cfe3f2')
+      .panel(0.13, 0.08, 0, 0.09, 0.201, '#cfe3f2'), [0.13, -0.13], 0.17).build();
     const person = new GeoBuilder()
       .box(0.035, 0.05, 0.03, 0, 0, 0, '#3b4a63')
       .box(0.045, 0.06, 0.035, 0, 0.05, 0, '#ffffff')
       .box(0.035, 0.035, 0.035, 0, 0.11, 0, '#f1c7a0')
       .build();
     const mat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true });
-    this.kinds = [car, van, truck, tir, fire, ambulance, police].map((g, k) => new THREE.InstancedMesh(g, mat(), k < 4 ? carCapacity : 24));
+    this.kinds = [car, van, truck, tir, fire, ambulance, police, bus].map((g, k) => new THREE.InstancedMesh(g, mat(), k < 4 ? carCapacity : 24));
     this.walkers = new THREE.InstancedMesh(person, mat(), walkerCapacity);
     for (const m of [...this.kinds, this.walkers]) {
       m.castShadow = false; // küçük araçların gölgesi görünmez; gölge haritası yalnızca şehir değişince yenilenir
@@ -87,7 +91,7 @@ export class CarView {
   /** alpha: son tikten bu yana geçen süre / tik süresi (0..1). */
   update(alpha: number, tickDt: number): void {
     const w = this.world, N = w.size, tr = w.traffic;
-    const counts = [0, 0, 0, 0, 0, 0, 0];
+    const counts = [0, 0, 0, 0, 0, 0, 0, 0];
     for (const c of tr.cars) {
       const mesh = this.kinds[c.kind];
       const n = counts[c.kind];

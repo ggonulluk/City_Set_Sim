@@ -41,6 +41,7 @@ export class Events {
   get nextIdForTest(): number { return this.nextId; }
   private rng: Rng;
   private acc = 0;
+  private match = false;
 
   constructor(private w: World, seed: number) {
     this.rng = new Rng(seed ^ 0x2545f491);
@@ -53,6 +54,10 @@ export class Events {
       const ev = this.list.find((e) => e.id === id);
       if (ev && ev.durum === 'yolda') { ev.durum = 'mudahale'; ev.kalan = OLAYLAR[ev.tur].sure * (ev.yardim ? OLAY.yardimCarpani : 1); this.version++; }
     }
+
+    const match = this.w.traffic.matchOn;
+    if (match && !this.match) this.news.push({ text: 'Bu akşam maç var! Herkes stadyuma gidiyor ⚽', i: -1, j: -1 });
+    this.match = match;
 
     // Bir saniyede bir: yeni olay, sevk, süreler.
     this.acc += dt;
