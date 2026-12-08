@@ -244,6 +244,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Komşu şehirlerle ticaret bu aşamada değerlendirilir.
 
 ### Aşama 5: Cilalama
+- Menüdeki 🧪 Deneme şehri kaldırılır (ya da ebeveyn/geliştirici ayarına taşınır)
 - Mevsimler ve **mevsim olayları** (kar, bayram, hasat şenliği): ayarlardan açılıp kapatılabilir (isteğe bağlı), sesler ve müzik
 - Sesli yönlendirme, öğretici ilk oturum
 - Çocuklarla oyun testi ve denge ayarları, performans iyileştirme
@@ -316,6 +317,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-08 | 4 harita türü: vadi, ova, ada, dağ (boyut 64 sabit) | Kullanıcı isteği. Zorluk ve çeşitlilik harita türüyle geliyor |
 | 2026-12-08 | Gölge yalnızca değişince, otomatik kalite yalnızca aşağı | Kullanıcı önceliği performans; tablet henüz denenmedi, güvenlik ağı gerekli |
 | 2026-12-08 | Mevsim olayları isteğe bağlı (ayarla açılır) | Kullanıcı isteği |
+| 2026-12-08 | Geliştirme için hazır "Deneme şehri" (🧪, `?demo`) | Kullanıcı her denemede sıfırdan kurmasın. Oyuncunun komutlarıyla kurulur, kuralları atlamaz. Yayın öncesi kaldırılır |
 
 ---
 

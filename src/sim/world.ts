@@ -257,6 +257,19 @@ export class World {
     return n;
   }
 
+  /** Bina koy (hazır şehir ve testler için; oyunda binalar kendiliğinden büyür). Bölgeli ve yola ulaşan kare gerekir. */
+  placeBuilding(i: number, j: number, level: 1 | 2 | 3 = 1): boolean {
+    if (!this.inBounds(i, j)) return false;
+    const k = this.idx(i, j);
+    const zone = this.zones[k] as 0 | 1 | 2 | 3;
+    const facing = this.roadFacing(i, j);
+    if (!zone || facing < 0 || this.buildings.has(k)) return false;
+    if (clearTrees(this.terrain, i, j)) this.version.trees++;
+    this.buildings.set(k, { id: this.nextId++, i, j, zone, level, facing, variant: this.rng.int(0, 7), bornTick: this.tick - BUYUME.seviyeIcinYas });
+    this.version.buildings++;
+    return true;
+  }
+
   canBulldoze(i: number, j: number): boolean {
     if (!this.inBounds(i, j)) return false;
     const k = this.idx(i, j);

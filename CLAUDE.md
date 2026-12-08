@@ -49,6 +49,8 @@ Ara adım tamam (kayıt, harita türleri, performans):
 - Harita türleri `src/data/haritalar.ts`. Adres: `?harita=42&tur=ada` (sonra adresten silinir).
 - Performans: gölge haritası yalnızca değişince (`shadowKey`, main.ts); `AutoQuality` (render/quality.ts); `?kalite=yuksek` ekran görüntüsü testleri için. `tests/perf.test.ts` bekçi.
 
+Geliştirme kolaylığı: **Deneme şehri** (`src/sim/demo.ts`, `buildDemoCity()`): her öğeden biraz kurulu hazır şehir. Menüde 🧪 kartı ya da adreste `?demo`. Yeni özellik eklenince demo şehre de eklenir (`tests/demo.test.ts` her öğenin varlığını denetler). **Yayın öncesi menüden kaldırılacak.**
+
 Sıradaki: Aşama 3 (şehir yaşamı, hizmetler ve olaylar). Notlar 3-5 kullanıcıyla değerlendirildi (docs/SORULAR.md). Sıra TASARIM.md'de: önce saat, gün döngüsü ve amaçlı yayalar.
 
 ## Kaldığımız yer (2026-12-08)

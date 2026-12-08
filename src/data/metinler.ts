@@ -27,6 +27,8 @@ export const T = {
     vazgec: 'Vazgeç',
     silSor: 'Bu kayıt silinsin mi?',
     evet: 'Evet, sil',
+    demo: 'Deneme şehri',
+    demoAciklama: 'Geliştirme için: her şeyden biraz kurulu hazır şehir.',
   },
   nufus: 'Nüfus',
   talep: 'Ne istiyorlar?',

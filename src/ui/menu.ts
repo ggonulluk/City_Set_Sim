@@ -6,7 +6,7 @@ export interface MenuActions {
   save(slot: SlotId): void;
   load(slot: SlotId): boolean;
   remove(slot: SlotId): void;
-  newMap(type: MapType): void;
+  newMap(type: MapType | 'demo'): void;
   /** Şimdiki şehir bir yuvaya kaydedilmemiş değişiklik içeriyor mu? */
   dirty(): boolean;
 }
@@ -53,7 +53,7 @@ export class Menu {
   /** Kayıt bittikten sonra kartları tazele (görüntü yeni). */
   refresh(): void { if (this.isOpen) this.render(); }
 
-  private render(confirm: MapType | null = null, askDelete: SlotId | null = null): void {
+  private render(confirm: MapType | 'demo' | null = null, askDelete: SlotId | null = null): void {
     const date = (ms: number) => new Date(ms).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const slots = SLOTS.map((id) => {
       const m = readMeta(id);
@@ -70,8 +70,8 @@ export class Menu {
     const maps = HARITA_TURLERI.map((t) => {
       const h = HARITALAR[t];
       return `<button class="map" data-map="${t}"><span>${h.ikon}</span><b>${h.ad}</b><small>${h.aciklama}</small></button>`;
-    }).join('');
-    const warn = confirm ? `<div class="confirm"><p>⚠️ ${M.uyari}</p><button data-map-yes="${confirm}" class="warn">${HARITALAR[confirm].ikon} ${M.yineDe}</button><button data-cancel>${M.vazgec}</button></div>` : '';
+    }).join('') + `<button class="map demo" data-map="demo"><span>🧪</span><b>${M.demo}</b><small>${M.demoAciklama}</small></button>`;
+    const warn = confirm ? `<div class="confirm"><p>⚠️ ${M.uyari}</p><button data-map-yes="${confirm}" class="warn">${confirm === 'demo' ? '🧪' : HARITALAR[confirm].ikon} ${M.yineDe}</button><button data-cancel>${M.vazgec}</button></div>` : '';
     this.body.innerHTML = `<h3>${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.yeni}</h3>${warn}<div class="maps">${maps}</div>`;
   }
 
@@ -84,9 +84,9 @@ export class Menu {
     else if (d.del) this.render(null, d.del as SlotId);
     else if (d.delYes) { this.a.remove(d.delYes as SlotId); this.render(); }
     else if (d.map) {
-      if (this.a.dirty()) this.render(d.map as MapType);
-      else { this.a.newMap(d.map as MapType); this.close(); }
-    } else if (d.mapYes) { this.a.newMap(d.mapYes as MapType); this.close(); }
+      if (this.a.dirty()) this.render(d.map as MapType | 'demo');
+      else { this.a.newMap(d.map as MapType | 'demo'); this.close(); }
+    } else if (d.mapYes) { this.a.newMap(d.mapYes as MapType | 'demo'); this.close(); }
     else if ('cancel' in d) this.render();
   }
 }

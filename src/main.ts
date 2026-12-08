@@ -15,6 +15,7 @@ import { ToolController, type ToolId } from './ui/tools';
 import { T } from './data/metinler';
 import { HARITALAR, HARITA_TURLERI, type MapType } from './data/haritalar';
 import { Menu } from './ui/menu';
+import { buildDemoCity } from './sim/demo';
 import { deleteSave, readSave, writeSave, type SlotId } from './ui/storage';
 
 const params = new URLSearchParams(location.search);
@@ -76,8 +77,9 @@ function showWorld(w: World): void {
   autoQuality.reset();
 }
 
-function newWorld(map: MapType, seed = randomSeed()): void {
-  showWorld(new World(seed, 64, { map }));
+function newWorld(map: MapType | 'demo', seed = randomSeed()): void {
+  showWorld(map === 'demo' ? buildDemoCity() : new World(seed, 64, { map }));
+  if (map === 'demo') { rig.target.set(32, 1, 32); rig.viewHTarget = 30; }
   dirty = false;
 }
 
@@ -154,10 +156,11 @@ window.addEventListener('keydown', (e) => { if (e.key === '`') debug = !debug; }
 
 // Açılış: adreste ?harita=tohum (&tur=ada) varsa o harita; yoksa son şehir; o da yoksa yeni vadi.
 const urlMap = params.get('tur') as MapType | null;
-if (params.has('harita')) newWorld(urlMap && HARITA_TURLERI.includes(urlMap) ? urlMap : 'vadi', Number(params.get('harita')) || randomSeed());
+if (params.has('demo')) newWorld('demo');
+else if (params.has('harita')) newWorld(urlMap && HARITA_TURLERI.includes(urlMap) ? urlMap : 'vadi', Number(params.get('harita')) || randomSeed());
 else if (!loadFrom('oto')) newWorld('vadi');
 // Sekme kapanırken ya da arka plana geçerken kaydet (tablette uygulama değiştirmek gibi).
-if (params.has('harita')) { const u = new URL(location.href); u.searchParams.delete('harita'); u.searchParams.delete('tur'); history.replaceState(null, '', u); }
+if (params.has('harita') || params.has('demo')) { const u = new URL(location.href); for (const p of ['harita', 'tur', 'demo']) u.searchParams.delete(p); history.replaceState(null, '', u); }
 const saveNow = () => { saveTo('oto', false); };
 window.addEventListener('pagehide', saveNow);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); else autoQuality.reset(); });

@@ -1,0 +1,62 @@
+import { World, Zone, Junction } from './world';
+import { isBuildable, Tile, tileAt } from './terrain';
+import { RoadType } from '../data/yollar';
+import { hash2 } from './rng';
+
+/**
+ * Geliştirme için hazır şehir: her öğeden biraz (yol türleri, köprü, kavşak türleri, üç bölge, üç bina seviyesi).
+ * Oyuncunun kullandığı komutlarla kurulur (yol düzleme, ağaç kesme kuralları aynen işler).
+ * Kalıcı oyun özelliği değildir; yayın öncesi menüden kaldırılacak.
+ */
+export const DEMO = { seed: 42, map: 'vadi' as const, lo: 10, hi: 54, step: 6 };
+
+export function buildDemoCity(): World {
+  const w = new World(DEMO.seed, 64, { map: DEMO.map });
+  const { lo, hi, step } = DEMO;
+  const mid = lo + Math.floor((hi - lo) / step / 2) * step;
+  const line = (fixed: number, horizontal: boolean): [number, number][] =>
+    Array.from({ length: hi - lo + 1 }, (_, k) => (horizontal ? [lo + k, fixed] : [fixed, lo + k]) as [number, number]);
+
+  // Yol ızgarası: ortada bulvar, kenarlarda cadde, aralarda sokak. Su üstünde köprü kendiliğinden olur.
+  // Önce sokaklar, sonra büyük yollar: kesişen kare büyük yolun türünü alsın.
+  const typeOf = (c: number) => (c === mid ? RoadType.Bulvar : c === lo || c === hi ? RoadType.Cadde : RoadType.Sokak);
+  for (const type of [RoadType.Sokak, RoadType.Cadde, RoadType.Bulvar])
+    for (let c = lo; c <= hi; c += step) {
+      if (typeOf(c) !== type) continue;
+      // Köprüyü yalnızca büyük yollar kursun; sokaklar suda kesilir.
+      const dry = (l: [number, number][]) => (type === RoadType.Sokak ? l.filter(([i, j]) => tileAt(w.terrain, i, j) !== Tile.Water) : l);
+      w.placeRoads(dry(line(c, true)), type);
+      w.placeRoads(dry(line(c, false)), type);
+    }
+
+  // Kavşaklar: bulvar üstü ışık, cadde üstü göbek, gerisi yol ver.
+  for (let j = lo; j <= hi; j += step) for (let i = lo; i <= hi; i += step) {
+    if (!w.isJunction(i, j)) continue;
+    const t = Math.max(w.roadType(i, j), 0);
+    if (i === mid || j === mid) w.setJunctions([[i, j]], Junction.Light);
+    else if (t === RoadType.Cadde) w.setJunctions([[i, j]], Junction.Roundabout);
+  }
+
+  // Bölgeler: bulvar boyu dükkân, bir köşe fabrika, gerisi ev.
+  const tiles: Record<number, [number, number][]> = { 1: [], 2: [], 3: [] };
+  for (let j = lo; j <= hi; j++) for (let i = lo; i <= hi; i++) {
+    if (w.isRoad(i, j) || !isBuildable(w.terrain, i, j)) continue;
+    const nearAvenue = Math.abs(i - mid) <= 2 || Math.abs(j - mid) <= 2;
+    const zone = nearAvenue ? Zone.Commercial : i > mid && j > mid ? Zone.Industrial : Zone.Residential;
+    tiles[zone].push([i, j]);
+  }
+  for (const z of [1, 2, 3] as const) w.zoneTiles(tiles[z], z);
+
+  // Binalar: çoğu kareye, merkeze yakın olanlar daha yüksek.
+  for (let j = lo; j <= hi; j++) for (let i = lo; i <= hi; i++) {
+    const r = hash2(i, j, 7);
+    if (r < 0.12) continue; // birkaç boş arsa kalsın, büyüme de görülsün
+    const d = Math.max(Math.abs(i - mid), Math.abs(j - mid)) / ((hi - lo) / 2);
+    const level = r < 0.25 + d * 0.5 ? 1 : r < 0.75 + d * 0.15 ? 2 : 3;
+    w.placeBuilding(i, j, level as 1 | 2 | 3);
+  }
+
+  // Trafik yola çıksın.
+  for (let k = 0; k < 600; k++) w.step();
+  return w;
+}

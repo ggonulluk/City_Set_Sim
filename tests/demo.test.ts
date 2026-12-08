@@ -1,0 +1,25 @@
+import { expect, it } from 'vitest';
+import { buildDemoCity } from '../src/sim/demo';
+import { Tile, tileAt } from '../src/sim/terrain';
+
+it('hazır şehirde her öğeden var', () => {
+  const t0 = performance.now();
+  const w = buildDemoCity();
+  const ms = performance.now() - t0;
+  const roadTypes = new Set<number>(), junctions = new Set<number>(), levels = new Set<number>(), zones = new Set<number>();
+  let bridges = 0;
+  for (let j = 0; j < w.size; j++) for (let i = 0; i < w.size; i++) {
+    const k = w.idx(i, j);
+    if (w.roads[k]) { roadTypes.add(w.roads[k]); if (tileAt(w.terrain, i, j) === Tile.Water) bridges++; }
+    if (w.isJunction(i, j)) junctions.add(w.junctions[k]);
+  }
+  for (const b of w.buildings.values()) { levels.add(b.level); zones.add(b.zone); }
+  console.log(`hazır şehir: ${ms.toFixed(0)} ms, bina ${w.buildings.size}, nüfus ${w.population}, köprü ${bridges}, araç ${w.traffic.cars.length}`);
+  expect([...roadTypes].sort()).toEqual([1, 2, 3]);
+  expect([...junctions].sort()).toEqual([0, 1, 2]);
+  expect([...levels].sort()).toEqual([1, 2, 3]);
+  expect([...zones].sort()).toEqual([1, 2, 3]);
+  expect(bridges).toBeGreaterThan(0);
+  expect(w.buildings.size).toBeGreaterThan(300);
+  expect(w.traffic.cars.length).toBeGreaterThan(20);
+});
