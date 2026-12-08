@@ -5,6 +5,30 @@ import { KAVSAK, speedFactor, TRAFIK, YOLLAR } from '../data/yollar';
 import { hash2 } from './rng';
 import type { Building } from './world';
 import { dilim, etkinlik } from '../data/zaman';
+import { ARACLAR, AracTuru, DIS, YUK } from '../data/araclar';
+import { BINALAR } from '../data/binalar';
+
+/** Ağırlıklı seçim listesi: büyük binalar daha sık seçilir. */
+class Weighted<T> {
+  items: T[] = [];
+  private cum: number[] = [];
+  total = 0;
+  add(x: T, w: number): void {
+    if (w <= 0) return;
+    this.total += w;
+    this.items.push(x);
+    this.cum.push(this.total);
+  }
+  get length(): number { return this.items.length; }
+  /** r ∈ [0, 1) */
+  pick(r: number): T | null {
+    if (!this.items.length) return null;
+    const x = r * this.total;
+    let lo = 0, hi = this.cum.length - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (this.cum[m] > x) hi = m; else lo = m + 1; }
+    return this.items[lo];
+  }
+}
 
 /** Trafiğin dünyadan ihtiyaç duyduğu kısım (döngüsel bağımlılığı önlemek için arayüz). */
 export interface TrafficWorld {
@@ -31,6 +55,7 @@ export interface Car {
   v: number;
   lane: number;
   color: number;
+  kind: AracTuru;
   /** Yola çıkış zamanı (saniye) ve trafiksiz ideal süre. */
   born: number;
   ideal: number;
@@ -119,9 +144,14 @@ export class Traffic {
   time = 0;
   private spawnAcc = 0;
   private walkAcc = 0;
-  private homes: Building[] = [];
-  private jobs: Building[] = [];
-  private shops: Building[] = [];
+  private freightAcc = 0;
+  /** Ağırlık: konut kişi × araç çarpanı, iş yerleri iş sayısı. */
+  private homes = new Weighted<Building>();
+  private jobs = new Weighted<Building>();
+  private shops = new Weighted<Building>();
+  private factories = new Weighted<Building>();
+  /** Harita kenarındaki yol kareleri: şehir dışı bağlantısı. */
+  edges: number[] = [];
   private seenBuildings = -1;
   private nextId = 1;
 
@@ -140,6 +170,17 @@ export class Traffic {
       const i = k % N, j = Math.floor(k / N);
       this.links[k] = (j + 1 < N && r[k + N] ? 1 : 0) + (i + 1 < N && r[k + 1] ? 1 : 0) + (j > 0 && r[k - N] ? 1 : 0) + (i > 0 && r[k - 1] ? 1 : 0);
     }
+    this.edges = [];
+    for (let k = 0; k < N * N; k++) {
+      const i = k % N, j = Math.floor(k / N);
+      if (r[k] && (i === 0 || j === 0 || i === N - 1 || j === N - 1)) this.edges.push(k);
+    }
+  }
+
+  /** Şehir dışına bağlı mı (harita kenarına ulaşan yol var mı)? */
+  get connected(): boolean {
+    this.refreshLinks();
+    return this.edges.length > 0;
   }
 
   isJunctionTile(k: number): boolean {
@@ -217,40 +258,70 @@ export class Traffic {
   private refreshBuildings(): void {
     if (this.seenBuildings === this.w.version.buildings) return;
     this.seenBuildings = this.w.version.buildings;
-    this.homes = [];
-    this.jobs = [];
-    this.shops = [];
+    this.homes = new Weighted();
+    this.jobs = new Weighted();
+    this.shops = new Weighted();
+    this.factories = new Weighted();
     for (const b of this.w.buildings.values()) {
-      (b.zone === 1 ? this.homes : this.jobs).push(b);
-      if (b.zone === 2) this.shops.push(b);
+      const def = BINALAR[b.zone][b.level - 1];
+      if (b.zone === 1) { this.homes.add(b, def.kapasite * (def.arac ?? 1)); continue; }
+      this.jobs.add(b, def.kapasite);
+      (b.zone === 2 ? this.shops : this.factories).add(b, def.kapasite);
     }
   }
 
-  private pick<T>(list: T[]): T {
-    return list[Math.floor(this.rng.next() * list.length)];
+  private pick(list: Weighted<Building>): Building {
+    return list.pick(this.rng.next())!;
+  }
+
+  /** Bir aracı yola çıkar. Rota yoksa ya da çıkış şeridi doluysa false. */
+  private launch(from: number, to: number, kind: AracTuru): boolean {
+    if (from < 0 || to < 0 || from === to) return false;
+    const path = this.route(from, to);
+    if (!path || path.length < 2) return false;
+    let ideal = 0;
+    for (const k of path) ideal += 1 / YOLLAR[this.w.roads[k] as 1 | 2 | 3].hiz;
+    ideal /= ARACLAR[kind].hiz;
+    const car: Car = { id: this.nextId++, path, k: 0, t: 0, v: 0, lane: this.rng.int(0, 1), color: this.rng.int(0, 7), kind, born: this.time, ideal, waited: 0 };
+    // Çıkış şeridi doluysa bu yolculuk gerçekleşmez (araç yola çıkamaz).
+    const key = this.laneKey(car, 0);
+    if (this.cars.some((c) => c.t < TRAFIK.aracArasi * ARACLAR[c.kind].uzunluk && this.laneKey(c, c.k) === key)) return false;
+    this.cars.push(car);
+    return true;
+  }
+
+  private randomEdge(): number {
+    return this.edges[Math.floor(this.rng.next() * this.edges.length)];
+  }
+
+  /** Fabrikalardan yük seferleri: dükkânlara teslimat ya da şehir dışına ihracat. */
+  private spawnFreight(dt: number): void {
+    if (!this.factories.length) return;
+    const h = this.w.hour;
+    const night = h < 6 || h >= 21 ? YUK.geceCarpani : 1;
+    this.freightAcc += this.factories.total * YUK.oran * night * dt;
+    let guard = 0;
+    while (this.freightAcc >= 1 && guard++ < 5) {
+      this.freightAcc -= 1;
+      if (this.cars.length >= this.maxCars) { this.freightAcc = 0; return; }
+      const f = this.pick(this.factories);
+      const kind = (f.level === 1 ? AracTuru.Kamyonet : f.level === 2 ? AracTuru.Kamyon : AracTuru.Tir) as AracTuru;
+      const out = this.edges.length && (this.rng.chance(YUK.disariPayi) || !this.shops.length);
+      const to = out ? this.randomEdge() : this.shops.length ? this.w.roadAccess(this.pick(this.shops)) : -1;
+      this.launch(this.w.roadAccess(f), to, kind);
+    }
   }
 
   private spawnTrips(dt: number): void {
+    this.spawnFreight(dt);
     if (!this.homes.length) return;
-    this.spawnAcc += this.w.population * TRAFIK.yolculukOrani * etkinlik(this.w.hour) * dt;
+    this.spawnAcc += this.homes.total * TRAFIK.yolculukOrani * etkinlik(this.w.hour) * dt;
     let guard = 0;
     while (this.spawnAcc >= 1 && guard++ < 10) {
       this.spawnAcc -= 1;
       if (this.cars.length >= this.maxCars) { this.spawnAcc = 0; return; }
       const trip = this.tripFor(this.w.hour);
-      if (!trip) continue;
-      const [a, b] = trip;
-      const from = this.w.roadAccess(a), to = this.w.roadAccess(b);
-      if (from < 0 || to < 0 || from === to) continue;
-      const path = this.route(from, to);
-      if (!path || path.length < 2) continue;
-      let ideal = 0;
-      for (const k of path) ideal += 1 / YOLLAR[this.w.roads[k] as 1 | 2 | 3].hiz;
-      const car: Car = { id: this.nextId++, path, k: 0, t: 0, v: 0, lane: this.rng.int(0, 1), color: this.rng.int(0, 7), born: this.time, ideal, waited: 0 };
-      // Çıkış şeridi doluysa bu yolculuk gerçekleşmez (araç yola çıkamaz).
-      const key = this.laneKey(car, 0);
-      if (this.cars.some((c) => c.t < TRAFIK.aracArasi && this.laneKey(c, c.k) === key)) continue;
-      this.cars.push(car);
+      if (trip) this.launch(trip[0], trip[1], AracTuru.Otomobil);
     }
   }
 
@@ -258,7 +329,7 @@ export class Traffic {
    * Yolculuğun amacı saate göre: sabah evden işe, öğlen alışverişe, akşam eve, gece karışık.
    * Dönüş: [nereden, nereye].
    */
-  private tripFor(hour: number): [Building, Building] | null {
+  private tripFor(hour: number): [number, number] | null {
     const home = this.pick(this.homes);
     const work = this.jobs.length ? this.pick(this.jobs) : null;
     const shop = this.shops.length ? this.pick(this.shops) : work;
@@ -268,13 +339,19 @@ export class Traffic {
     else if (d === 'aksam') pair = this.rng.chance(0.8) ? [work ?? home, home] : [home, shop];
     else if (d === 'oglen') pair = this.rng.chance(0.5) ? [home, shop] : [shop ?? home, home];
     else pair = this.rng.chance(0.5) ? [home, work] : [work ?? home, home];
-    const [a, b] = pair;
+    let [a, b] = pair;
     if (!b || a === b) {
       // İş yeri yoksa evden eve ziyaret
       const other = this.pick(this.homes);
-      return other === home ? null : [home, other];
+      if (other === home) return null;
+      [a, b] = [home, other];
     }
-    return [a, b];
+    const from = this.w.roadAccess(a), to = this.w.roadAccess(b!);
+    // Şehir dışından işe gelenler ve ziyaretçiler: ev ucu harita kenarına taşınır.
+    if (this.edges.length && this.rng.chance(DIS.yolculukPayi)) {
+      return a === home ? [this.randomEdge(), to] : [from, this.randomEdge()];
+    }
+    return [from, to];
   }
 
   /** Şerit anahtarı: aynı karede aynı yöne aynı şeritte gidenler bir kuyruktur. */
@@ -327,17 +404,18 @@ export class Traffic {
     const gap = TRAFIK.aracArasi;
     const arrived = new Set<Car>();
     for (const g of groups.values()) {
-      let ahead = Infinity;
+      let ahead = Infinity, aheadLen = 1;
       for (const c of g) {
         const tile = c.path[c.k];
-        const speed = YOLLAR[this.w.roads[tile] as 1 | 2 | 3].hiz * speedFactor(this.load[tile]) * this.junctionSpeed(tile);
+        const len = ARACLAR[c.kind].uzunluk;
+        const speed = YOLLAR[this.w.roads[tile] as 1 | 2 | 3].hiz * speedFactor(this.load[tile]) * this.junctionSpeed(tile) * ARACLAR[c.kind].hiz;
         const t0 = c.t;
         let t = c.t + speed * dt;
-        if (ahead !== Infinity) t = Math.min(t, ahead - gap);
+        if (ahead !== Infinity) t = Math.min(t, ahead - gap * (aheadLen + len) / 2);
         if (t >= 1) {
           if (c.k + 1 >= c.path.length) { arrived.add(c); continue; }
           const nk = this.laneKey(c, c.k + 1);
-          const free = (tail.get(nk) ?? Infinity) - gap;
+          const free = (tail.get(nk) ?? Infinity) - gap * len;
           const next = c.path[c.k + 1];
           const axis = Math.abs(next - tile) === N ? 0 : 1;
           const junctionOk = !this.isJunctionTile(next) || this.junctionAllows(next, axis);
@@ -360,6 +438,7 @@ export class Traffic {
         c.v = (c.t - t0) / dt;
         if (c.v < 0.05) c.waited += dt;
         ahead = c.t;
+        aheadLen = len;
       }
     }
     if (arrived.size) {
@@ -385,7 +464,7 @@ export class Traffic {
   /** Saate uygun kısa bir yürüyüş: sabah işe/dükkâna, akşam eve, öğlen alışverişe. */
   private spawnWalker(): void {
     const d = dilim(this.w.hour);
-    const near = (a: Building, list: Building[]): Building | null => {
+    const near = (a: Building, list: Weighted<Building>): Building | null => {
       for (let n = 0; n < 6 && list.length; n++) {
         const b = this.pick(list);
         if (b !== a && Math.abs(b.i - a.i) + Math.abs(b.j - a.j) <= Traffic.WALK_RANGE) return b;

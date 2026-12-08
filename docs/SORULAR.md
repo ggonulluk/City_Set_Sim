@@ -11,6 +11,7 @@ Durum: ⏳ bekliyor · 💬 cevaplandı · ✅ yapıldı · 📌 plana eklendi
 | 4 | 2026-12-08 | Meslekler ve mesleğe göre insanlar; oyuncunun çalışanları ve araçları görevlendirebilmesi. Ulaşım: tren yolu (yolcu ve yük treni), deniz yolu (yolcu ve yük gemisi), havalimanı, liman (ticari lojistik). Binalar: sivil ve devlet binaları, park ve bahçe, araç ve yaya köprüsü, su ve kanalizasyon, gaz, yakıt, elektrik (basit), banka, polis, itfaiye, hastane, ibadet yerleri (cami, kilise vb.), ilkokul, lise, üniversite, lunapark. **Şart: performansı zorlamadan yapılmalı.** | 📌 | Hizmet binaları, meslekler, basit altyapı ve topluluk binaları Aşama 3'e alındı. Görevlendirme: otomatik + çocuk yardım eder. Tren, gemi, havalimanı ve liman yeni "Ulaşım ve ticaret" aşamasında; harita o zaman büyütülür. Aşağıdaki toplu değerlendirmeye bak. |
 | 5 | 2026-12-08 | Binalar illa yol kenarında mı olmalı? Yerleşim yerleri basit yaya yollarıyla ana sokaklara bağlanabilir, araçlar için garaj çıkışı olabilir. | 📌 | Yaya yolu aracı ve garaj çıkışları Aşama 3'e alındı. |
 | 6 | 2026-12-08 | Büyük oyunlar performans için haritanın tamamını değil, oyuncunun gördüğü ufku çiziyor. Bu tür şehir oyunlarında da böyle bir teknik kullanılıyor mu? | ⏳ | |
+| 7 | 2026-12-08 | Harita üreticisi / editörü: çocuk yer şekillerini ve coğrafyayı istediği gibi tasarlasın, sonra o haritada şehir kursun. | 📌 | "Harita atölyesi" olarak plana eklendi (Aşama 3 çekirdeğinden sonra). Fırçalar: yükselt, alçalt, düzle, su, orman, kaya. Kayıt biçimi v2: çizilen haritada ağaçlar da kaydedilir. |
 
 ---
 

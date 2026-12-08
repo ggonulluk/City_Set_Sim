@@ -226,6 +226,12 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Açılışta son şehir otomatik açılır. Kayıt cihazın tarayıcı deposundadır (hesap yok).
 - 4 harita türü, yeni şehir kurarken seçilir. Kaydedilmemiş şehir varsa uyarı çıkar.
 
+### Aşama 3b: Harita atölyesi (Not 7)
+- Menüde ✏️ "Kendi haritanı çiz": boş ya da hazır bir haritadan başlanır.
+- Fırçalar: yükselt, alçalt, düzle, su (göl ve nehir), orman, kaya. Fırça boyutu seçilir. Kare türleri yükseklikten yeniden hesaplanır.
+- "Bu haritada şehir kur" ile oyuna geçilir. Haritalar ayrı yuvalarda saklanır.
+- Kayıt biçimi v2: tohumsuz haritalarda ağaç listesi de kaydedilir (v1 kayıtlar okunmaya devam eder).
+
 ### Aşama 4: Ekonomi ve Simülasyon Modu
 - Bütçe, vergi, bakım ücretleri, kilit açma, görevler
 - Serbest ve Simülasyon modu seçimi

@@ -6,6 +6,7 @@ import { RoadType } from '../data/yollar';
 import { Traffic } from './traffic';
 import type { MapType } from '../data/haritalar';
 import { GUN } from '../data/zaman';
+import { DIS } from '../data/araclar';
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
@@ -344,10 +345,12 @@ export class World {
     // Talep: -1 (fazla) .. 1 (çok isteniyor). Konut işe, iş yerleri nüfusa bağlı.
     // Trafik kötüyse insanlar bu şehre taşınmak istemez.
     const trafficPenalty = (1 - this.traffic.score) * 0.8;
+    // Şehir dışına bağlı yol: ziyaretçi ve ihracat talebi artırır.
+    const link = this.traffic.connected ? 1 : 0;
     this.demand = {
       r: clamp((this.jobs + 40 - pop) / 80 - trafficPenalty, -1, 1),
-      c: clamp((pop * 0.35 - jobsC + 8) / 40, -1, 1),
-      i: clamp((pop * 0.45 - jobsI + 12) / 40, -1, 1),
+      c: clamp((pop * 0.35 - jobsC + 8) / 40 + link * DIS.talepTicaret, -1, 1),
+      i: clamp((pop * 0.45 - jobsI + 12) / 40 + link * DIS.talepSanayi, -1, 1),
     };
   }
 

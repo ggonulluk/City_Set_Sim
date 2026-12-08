@@ -28,13 +28,13 @@ describe('saate göre şehir hayatı', () => {
     w.traffic.walkers = [];
     const done0 = w.traffic.tripsDone;
     let cars = 0, walkers = 0;
-    for (let k = 0; k < ticksPerHour; k++) { w.step(); cars += w.traffic.cars.length; walkers += w.traffic.walkers.length; }
+    for (let k = 0; k < ticksPerHour; k++) { w.step(); cars += w.traffic.cars.filter((c) => c.kind === 0).length; walkers += w.traffic.walkers.length; }
     return { cars: cars / ticksPerHour, walkers: walkers / ticksPerHour, trips: w.traffic.tripsDone - done0 + w.traffic.cars.length };
   }
 
   it('sabah zirvesinde gece yarısından çok daha fazla hareket var', () => {
     const peak = activity(8), night = activity(3);
-    expect(peak.trips).toBeGreaterThan(night.trips * 4); // zirvede araç sınırı (maxCars) devreye girer
+    expect(peak.cars).toBeGreaterThan(night.cars * 4); // otomobiller; zirvede araç sınırı (maxCars) devreye girer
     expect(peak.walkers).toBeGreaterThan(night.walkers * 3); // boş başlayıp bir saatte dolar
   });
 
