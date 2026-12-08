@@ -1,0 +1,279 @@
+# Minik Şehir: Başlangıç ve Tasarım Belgesi
+
+> Çalışma adıdır, sonra değiştirilebilir.
+> Bu belge projenin pusulasıdır. Yeni bir karar alındığında **Karar Günlüğü** (bölüm 12) güncellenir.
+> Belge sürümü: 0.1 · Tarih: 2026-12-08
+
+---
+
+## 1. Vizyon
+
+6-10 yaş çocukların tarayıcıda oynayabileceği, **sakin ama bağlayıcı** bir şehir kurma simülasyonu.
+Çocuk yol, ev, okul, park ve itfaiye kurar. Şehir canlanır: insanlar yürür, araçlar gezer, olaylar çıkar.
+Çocuk bu olaylara **çözüm üretmeyi** öğrenir: yangına itfaiye, sıkışan trafiğe yeni yol, hastaya hastane.
+
+**Tek cümlelik hedef:** "Şehrim yaşıyor ve sorunlarını ben çözüyorum" hissi.
+
+### Temel ilkeler
+1. **Sakin:** Zaman baskısı yok, ani korkutucu ses ve görüntü yok. Oyun istenince durdurulabilir.
+2. **Bağlayıcı:** Küçük hedefler, görünür ilerleme ve şehrin kendiliğinden büyümesi.
+3. **Öğretici:** Her sorunun anlaşılır bir nedeni ve bir çözümü var. Neden-sonuç ilişkisi görünür.
+4. **Cezalandırmayan:** Kaybetme yok. Kötü gidişat yumuşak uyarı ve ipuçlarıyla geri çevrilir.
+
+---
+
+## 2. Hedef kitle ve cihazlar
+
+| Konu | Karar |
+|---|---|
+| Yaş | 6-10. Okuma becerisi değişken, bu yüzden **ikon öncelikli, az yazılı** arayüz |
+| Dil | Türkçe (çeviri altyapısı baştan kurulacak, metinler tek dosyada tutulacak) |
+| Cihaz | **Bilgisayar ve tablet** (iPad, Android tablet) |
+| Tarayıcı | Güncel Chrome, Safari (iPadOS dahil), Edge, Firefox. WebGL2 zorunlu |
+| Girdi | Fare, klavye ve **dokunmatik** (tek parmakla seçme/kurma, iki parmakla kaydırma/yakınlaştırma/döndürme) |
+| Oturum süresi | 10-30 dakika. Otomatik kayıt ile kalınan yerden devam |
+
+---
+
+## 3. Oyun modları
+
+### 3.1 Serbest Mod
+- Para sınırı yok, tüm binalar açık.
+- Simülasyon yine çalışır (trafik, olaylar), ama olaylar isteğe bağlı kapatılabilir.
+- Amaç: hayal gücü ve deneme.
+
+### 3.2 Simülasyon Modu
+- Başlangıç bütçesi ile başlanır. Gelir kaynakları: vergiler (nüfus, iş yerleri), turizm (park, müze).
+- Giderler: bina kurma maliyeti ve hizmet binalarının bakım ücreti.
+- **Kilit açma:** Nüfus eşikleri yeni binaları açar (ör. 50 kişi: okul, 150 kişi: hastane, 300 kişi: stadyum).
+- **Görevler:** "Şehrine 100 kişi getir", "Tüm evlere su ulaştır", "Trafiği yeşile çevir".
+- Bütçe biterse iflas yok: "Belediye başkanı yardım istiyor" uyarısı, ipucu ve küçük destek parası.
+
+---
+
+## 4. Oyun sistemleri
+
+### 4.1 Harita ve arazi
+- Izgara (grid) tabanlı harita. Başlangıçta **64×64 kare**, performans izin verirse 128×128.
+- Arazi öğeleri: **dağ/tepe** (yükseklik haritası), **göl**, **nehir**, **orman**, çayır, kumsal.
+- Haritalar tohum (seed) ile üretilir. Aynı tohum her zaman aynı haritayı verir.
+- Kurulum kuralları: suya ve dik eğime bina kurulmaz. Nehrin üzerinden köprü ile geçilir. Ağaç kesilerek yer açılır.
+
+### 4.2 Yollar
+- Sürükleyerek yol çizme. Kavşaklar otomatik oluşur.
+- Yol türleri (zamanla açılır): **sokak** (düşük kapasite), **cadde** (orta), **bulvar** (yüksek), köprü.
+- Daha sonra: trafik ışığı, kavşak/göbek (roundabout), tek yön.
+
+### 4.3 Bölgeler ve binalar
+- **Bölge (zone)** türleri: Konut (yeşil), Ticaret (mavi), İş/Sanayi (sarı). Çocuk alanı boyar, binalar talebe göre kendiliğinden belirir ve büyür.
+- **Hizmet binaları** (doğrudan kurulur): itfaiye, polis, hastane, okul, park, su kulesi, elektrik santrali (rüzgâr ve güneş öncelikli), çöp toplama.
+- Her hizmet binasının bir **kapsama alanı** vardır ve kurarken renkli halka olarak gösterilir.
+
+### 4.4 Nüfus ve şehir yaşamı
+- Simülasyonda her kişinin bir evi, işi veya okulu vardır.
+- Günlük döngü: sabah ev → iş/okul, akşam → ev, hafta sonu → park/çarşı.
+- **Gösterim ilkesi:** Simülasyonda binlerce kişi olabilir, ekranda ise bir **örneklem** gösterilir (ör. her 10 kişiden biri). Böylece şehir kalabalık görünür ama performans korunur.
+
+### 4.5 Trafik (oyunun öğretici çekirdeği)
+- Yollar bir **ağ (graf)** olarak tutulur: kavşaklar düğüm, yol parçaları kenardır.
+- Araçlar **A\*** algoritmasıyla rota bulur.
+- Her yol parçasının bir **kapasitesi** vardır. Üzerindeki araç sayısı kapasiteye yaklaştıkça hız düşer.
+- Rota maliyeti anlık yoğunluğu hesaba katar, böylece araçlar alternatif yollara kayar.
+- **Sonuç:** Oyuncu alternatif yol, bulvar veya otobüs hattı eklerse trafik gerçekten açılır. Tek yola yüklenirse sıkışır.
+- **Trafik haritası:** Yollar yeşil, sarı ve kırmızı renkle gösterilir. Çocuk sorunu gözüyle görür.
+- Sonraki aşamada toplu taşıma (otobüs durakları ve hattı) trafiği azaltan bir çözüm olarak eklenir.
+
+### 4.6 Rastgele olaylar (çocuklara uyarlanmış)
+| Olay | Tetikleyen | Çözüm | Çözülmezse |
+|---|---|---|---|
+| Yangın | Rastgele, yaşlı binalarda daha olası | İtfaiye kapsamı. İtfaiye aracı yola çıkar ve trafikte ilerler | Bina hasar görür, yeniden yapılabilir (kimse zarar görmez) |
+| Hafif deprem | Nadir | Dayanıklı binalar (yükseltme). Ekran hafifçe sallanır | Birkaç yol veya bina onarım ister |
+| Hastalık / grip | Kirlilik, düşük hastane kapsamı | Hastane, park, temiz hava | Mutluluk düşer, iş yerleri yavaşlar |
+| Bisiklet kayboldu, duvara izinsiz çizim, kaybolan kedi | Polis kapsamı dışı bölgeler | Polis karakolu. Polis aracı gelir ve sorunu çözer | Mutluluk düşer |
+| Elektrik/su kesintisi | Yetersiz santral veya su kulesi | Yeni tesis kurmak | O bölgede binalar büyümez |
+| Kar, yağmur (görsel) | Mevsim | Gerekmez (atmosfer için) | — |
+
+**Kural:** Olaylar asla kişilere zarar verdiği şekilde gösterilmez. Dil hep yapıcıdır: "Hadi itfaiyecilere yardım edelim!"
+
+### 4.7 Mutluluk ve geri bildirim
+- Her binanın bir mutluluk puanı vardır (hizmetler, gürültü, yeşil alan, trafik).
+- Şehir genelinde bir **gülen yüz göstergesi** bulunur.
+- Bina üzerinde ikon baloncukları çıkar (💧 su yok, ⚡ elektrik yok, 🚗 trafik var). Okuma gerektirmez.
+
+---
+
+## 5. Görsel ve ses tasarımı
+
+- **Stil:** Düşük poligonlu ama özenli. Yumuşak gölgeler, sıcak renkler, gün döngüsü (sabah, gün, akşam, gece ışıkları).
+- **Kamera:** İzometrik görünüm (ortografik kamera). 90° adımlarla döndürme, serbest yakınlaştırma ve kaydırma. Belirli bir yakınlıkta kamera hafifçe eğilerek daha sinematik bir açı alır.
+- **3D modeller (başlangıç):** Ücretsiz ve ticari kullanıma açık (CC0) paketler:
+  - Kenney: City Kit (Roads, Suburban, Commercial, Industrial), Car Kit, Nature Kit
+  - Quaternius: Ultimate Nature, City paketleri
+  - Lisans bilgisi `assets/LISANSLAR.md` dosyasında tutulacak.
+- **Ses:** Yumuşak ortam sesleri (kuş, uzak trafik), tıklama ve kurulum sesleri, isteğe bağlı sakin müzik. Tüm sesler ayrı ayrı kapatılabilir.
+- **Erişilebilirlik:** Büyük dokunma alanları (en az 48 px), renk körlüğüne uygun palet (renk yanında ikon da kullanılır), metinlerin isteğe bağlı sesli okunması (Web Speech API).
+
+---
+
+## 6. Teknik mimari
+
+### 6.1 Teknoloji yığını
+| Katman | Seçim | Neden |
+|---|---|---|
+| Dil | **TypeScript** | Büyüyen projede hataları erken yakalar |
+| Geliştirme aracı | **Vite** | Hızlı, sade, tek komutla yayın paketi üretir |
+| 3D | **Three.js** | En yaygın WebGL kütüphanesi, geniş kaynak ve örnek |
+| Arayüz | Sade HTML/CSS katmanı (gerekirse daha sonra hafif bir çerçeve) | Gereksiz bağımlılıktan kaçınmak için |
+| Kayıt | localStorage, büyük kayıtlar için IndexedDB | Sunucu gerekmez |
+| Yayın | **GitHub Pages** | Her cihazdan bağlantıyla oynanabilir, ücretsiz |
+| Test | Vitest (simülasyon mantığı için) | Simülasyon kuralları grafiksiz test edilebilir |
+
+### 6.2 En önemli mimari ilke: simülasyon ile görüntü ayrıdır
+```
+┌─────────────────────┐   durum (state)   ┌────────────────────┐
+│  SİMÜLASYON (sim/)  │ ────────────────▶ │  GÖRÜNTÜ (render/) │
+│  sabit tik: 10/sn   │                   │  her kare: 60/sn   │
+│  grafik bilmez      │ ◀──────────────── │  sadece çizer      │
+└─────────────────────┘   komutlar        └────────────────────┘
+          ▲            (yol kur, bina kur)          ▲
+          └──────────────── ARAYÜZ (ui/) ───────────┘
+```
+- **Simülasyon** saf veridir: harita, yollar, binalar, kişiler, bütçe. Three.js'i bilmez. Testi kolaydır ve ileride başka bir iş parçacığına (Web Worker) taşınabilir.
+- **Görüntü** simülasyonun durumunu okur ve çizer. Simülasyonu değiştirmez.
+- **Arayüz** oyuncunun isteğini **komut** olarak simülasyona iletir. Bu yapı geri al/yinele ve kayıt sistemini de kolaylaştırır.
+
+### 6.3 Simülasyon döngüsü (her tikte)
+1. Komutları uygula (oyuncunun kurduğu yollar ve binalar)
+2. Talebi hesapla (konut, ticaret, iş)
+3. Binaları büyüt veya küçült
+4. Kişileri ve araçları hareket ettir, trafik yoğunluğunu güncelle
+5. Hizmet kapsamlarını, su ve elektriği kontrol et
+6. Olayları tetikle ve süren olayları ilerlet
+7. Bütçe ve mutluluğu güncelle
+
+Rastgelelik **tohumlu rastgele sayı üreteci** ile sağlanır. Böylece hatalar tekrar üretilebilir.
+
+### 6.4 Klasör yapısı (planlanan)
+```
+minik-sehir/
+├── docs/            Tasarım belgeleri (bu dosya)
+├── public/assets/   3D modeller, dokular, sesler
+├── src/
+│   ├── sim/         Simülasyon (harita, yollar, trafik, nüfus, olaylar, ekonomi)
+│   ├── render/      Three.js sahnesi, kamera, arazi, instancing
+│   ├── ui/          Araç çubuğu, paneller, dokunmatik kontroller
+│   ├── data/        Bina tanımları, olay tablosu, Türkçe metinler
+│   └── main.ts      Giriş noktası
+├── tests/           Simülasyon testleri
+└── CLAUDE.md        Yapay zekâ oturumları için proje özeti
+```
+
+### 6.5 Performans bütçesi
+| Ölçüt | Bilgisayar | Orta seviye tablet |
+|---|---|---|
+| Kare hızı | 60 FPS | en az 30 FPS |
+| Çizim çağrısı (draw call) | < 300 | < 150 |
+| Ekranda araç | ≤ 400 | ≤ 150 |
+| Ekranda yaya | ≤ 300 | ≤ 100 |
+| İlk yükleme | < 5 sn | < 8 sn |
+
+Teknikler: **instancing** (aynı modelin binlerce kopyası tek çizimde), tablette düşük gölge çözünürlüğü, uzak nesnelerde basitleştirilmiş modeller (LOD), harita parçalarının gerektiğinde güncellenmesi, otomatik kalite ayarı.
+
+---
+
+## 7. Yol haritası
+
+Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
+
+### Aşama 1: Temel ve arazi
+- Proje kurulumu (Vite + TypeScript + Three.js), GitHub Pages yayını
+- Tohumla üretilen arazi: tepe, göl, nehir, orman
+- İzometrik kamera: döndürme, yakınlaştırma, kaydırma (fare ve dokunmatik)
+- Yol çizme, bölge boyama, binaların kendiliğinden belirmesi
+- Basit araçların yollarda gezmesi
+- **Bitti sayılır:** Tablette ve bilgisayarda akıcı çalışıyor ve bir çocuk yardımsız yol ve ev kurabiliyor.
+
+### Aşama 2: Trafik ve insanlar
+- Yol ağı, A\* rota bulma, kapasite ve sıkışma
+- Ev → iş/okul yolculukları, yayalar
+- Trafik haritası (yeşil/sarı/kırmızı), cadde ve bulvar türleri
+- **Bitti sayılır:** Tek yolla sıkışan bir bölge, alternatif yol eklenince ölçülebilir şekilde rahatlıyor.
+
+### Aşama 3: Hizmetler ve olaylar
+- İtfaiye, polis, hastane, okul, park, su, elektrik ve kapsama alanları
+- Olay sistemi: yangın, hafif deprem, hastalık, çocuklara uygun suçlar, kesintiler
+- Hizmet araçlarının olay yerine trafikte gitmesi
+- **Bitti sayılır:** Her olayın görünür bir nedeni ve çocuğun anlayabileceği bir çözümü var.
+
+### Aşama 4: Ekonomi ve Simülasyon Modu
+- Bütçe, vergi, bakım ücretleri, kilit açma, görevler
+- Serbest ve Simülasyon modu seçimi, kayıt yuvaları
+- **Bitti sayılır:** 20-30 dakikalık bir oturumda belirgin ilerleme hissi var ve bütçe dengesi test edilmiş.
+
+### Aşama 5: Cilalama
+- Gün döngüsü, mevsimler, sesler ve müzik
+- Sesli yönlendirme, öğretici ilk oturum
+- Çocuklarla oyun testi ve denge ayarları, performans iyileştirme
+
+---
+
+## 8. Riskler ve önlemler
+
+| Risk | Etki | Önlem |
+|---|---|---|
+| Tablette düşük performans | Yüksek | Performans bütçesi, en baştan tablet testi, otomatik kalite ayarı |
+| Kapsamın büyümesi | Yüksek | Aşama sırasına sadık kalmak. Yeni fikirler "Sonra" listesine yazılır |
+| 3D model tutarsızlığı (farklı paketler) | Orta | Mümkün olduğunca tek bir paket ailesi (Kenney) ve ortak renk paleti |
+| Trafik simülasyonunun yavaşlaması | Orta | Rota önbelleği, araç sayısı sınırı, gerekirse Web Worker |
+| Oyun dengesinin sıkıcı veya zor olması | Orta | Sayısal değerlerin tek dosyada tutulması ve gerçek çocuklarla test |
+| Bulut oturumunda kaybolan iş | Yüksek | Her çalışma oturumu sonunda GitHub'a gönderme (push) |
+
+---
+
+## 9. Çalışma düzeni (bulut ve çoklu cihaz)
+
+- Kodun tek doğru kaynağı **GitHub deposudur**. Bulut oturumları geçicidir. Gönderilmeyen iş kaybolur.
+- Her yeni oturum depoyu çekerek başlar. `CLAUDE.md` ve bu belge bağlamı taşır.
+- Her aşama bir dal (branch) üzerinde geliştirilir ve tamamlanınca `main` dalına birleştirilir.
+- Oyun her cihazdan GitHub Pages bağlantısıyla denenir.
+
+---
+
+## 10. Çocuk güvenliği ve gizlilik
+
+- Hesap, sohbet, reklam ve uygulama içi satın alma yok.
+- Kişisel veri toplanmaz. Kayıtlar yalnızca cihazdadır.
+- İnternet bağlantısı yalnızca oyunun yüklenmesi için gerekir.
+
+---
+
+## 11. Sonra (fikir deposu)
+Şimdilik yapılmayacak ama kaybolmasın diye not edilen fikirler:
+- Otobüs/tramvay hatları, tren istasyonu
+- Mevsimlik etkinlikler (bayram, kar tatili)
+- Şehrin fotoğrafını çekip kaydetme
+- Komşu şehirlerle ticaret
+- Ebeveyn paneli (süre sınırı)
+
+---
+
+## 12. Karar günlüğü
+| Tarih | Karar | Gerekçe |
+|---|---|---|
+| 2026-12-08 | Düşük poligonlu ama özenli görsel stil | Performans ve çocuklar için okunaklılık |
+| 2026-12-08 | Hedef cihaz: bilgisayar ve tablet | Kullanıcı isteği |
+| 2026-12-08 | Three.js + TypeScript + Vite | Olgun ekosistem, tarayıcıda performans |
+| 2026-12-08 | Simülasyon ve görüntü katmanları ayrı | Test edilebilirlik ve performans |
+| 2026-12-08 | Geliştirme bulutta, kaynak GitHub | Farklı cihazlardan devam edebilmek |
+
+---
+
+## 13. Öğrenme notları (sözlük)
+- **İzometrik / ortografik kamera:** Uzaktaki nesnelerin küçülmediği kamera. Şehir oyunlarındaki "maket" görünümünü verir.
+- **Instancing:** Aynı modeli (ör. ağaç) farklı konumlarda tek bir çizim komutuyla binlerce kez çizmek.
+- **Draw call (çizim çağrısı):** İşlemciden ekran kartına giden her "şunu çiz" komutu. Az olması performans demektir.
+- **Graf:** Düğümler (kavşaklar) ve bunları bağlayan kenarlardan (yollar) oluşan yapı.
+- **A\*:** Bir graf üzerinde en kısa ya da en ucuz yolu hızlıca bulan algoritma.
+- **Tik (tick):** Simülasyonun bir adımı. Görüntüden bağımsız, sabit aralıklarla çalışır.
+- **Tohum (seed):** Rastgele sayı üretecinin başlangıç değeri. Aynı tohum aynı sonucu verir.
+- **LOD (Level of Detail):** Uzaktaki nesneleri daha basit modelle çizmek.
