@@ -5,7 +5,8 @@ import type { MapType } from '../data/haritalar';
  * yalnızca oyuncunun değiştirdikleri (yükseklik düzlemesi, kesilen ağaçlar, yollar, bölgeler, binalar) saklanır.
  * Biçim değişirse SAVE_VERSION artırılır ve eski kayıtlar için dönüştürücü yazılır.
  */
-export const SAVE_VERSION = 1;
+/** 1: ilk biçim. 2: patikalar ve bina boyutu (w, d) eklendi; v1 okunmaya devam eder. */
+export const SAVE_VERSION = 2;
 
 export interface SaveData {
   v: number;
@@ -24,7 +25,9 @@ export interface SaveData {
   roads: string;
   zones: string;
   junctions: string;
-  /** [id, i, j, zone, level, facing, variant, bornTick] */
+  /** v2: yaya yolları. */
+  paths?: string;
+  /** [id, i, j, zone, level, facing, variant, bornTick, w?, d?] */
   buildings: number[][];
 }
 

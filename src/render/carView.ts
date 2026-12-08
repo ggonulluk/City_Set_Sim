@@ -87,7 +87,7 @@ export class CarView {
     for (let k = 0; k < m; k++) {
       const p = ws[k];
       const tt = Math.min(0.999, p.t + TRAFIK.yayaHizi * tickDt * alpha);
-      pose(N, p.prev, p.cur, p.next, tt, TRAFIK.yayaOfset, this.pose);
+      pose(N, p.prev, p.cur, p.next, tt, w.paths[p.cur] ? 0.08 : TRAFIK.yayaOfset, this.pose);
       this.place(this.walkers, k, this.pose, 0.065, SHIRTS[p.color % SHIRTS.length]);
     }
     this.walkers.count = m;

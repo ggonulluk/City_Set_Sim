@@ -40,6 +40,17 @@ export function buildDemoCity(): World {
     if (road.every(([i, j]) => w.canRoad(i, j, RoadType.Cadde))) w.placeRoads(road, RoadType.Cadde);
   }
 
+  // Patika: bir sıra boyunca yaya yolu (yollarda kesilir, suda yaya köprüsü olur).
+  // Su geçen (yaya köprüsü olacak) ve en çok patika yapılabilen blok içi sırayı seç.
+  let walkRow = lo + 3, best = -1;
+  for (let r = lo + 3; r < hi; r += step) {
+    const l = line(r, true).filter(([i, j]) => w.canPath(i, j));
+    const wet = l.some(([i, j]) => tileAt(w.terrain, i, j) === Tile.Water);
+    const score = l.length + (wet ? 100 : 0);
+    if (score > best) { best = score; walkRow = r; }
+  }
+  w.placePaths(line(walkRow, true).filter(([i, j]) => w.canPath(i, j)));
+
   // Kavşaklar: bulvar üstü ışık, cadde üstü göbek, gerisi yol ver.
   for (let j = lo; j <= hi; j += step) for (let i = lo; i <= hi; i += step) {
     if (!w.isJunction(i, j)) continue;

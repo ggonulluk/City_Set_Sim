@@ -15,6 +15,10 @@ const COL = {
   jam: new THREE.Color('#e8412c'),
   sidewalk: new THREE.Color('#cfccc3'),
   pillar: new THREE.Color('#a39f96'),
+  path: new THREE.Color('#ddd0b0'),
+  pathEdge: new THREE.Color('#bfb08c'),
+  wood: new THREE.Color('#a8825a'),
+  driveway: new THREE.Color('#8e8b85'),
   zone: {
     [Zone.Residential]: new THREE.Color('#5fd36b'),
     [Zone.Commercial]: new THREE.Color('#4aa8f0'),
@@ -31,14 +35,18 @@ export class CityView {
   readonly group = new THREE.Group();
   private roads: THREE.Mesh;
   private zones: THREE.Mesh;
+  /** Garaj çıkışları (opak, binalar değişince yeniden kurulur). */
+  private drives: THREE.Mesh;
   private preview: THREE.Mesh;
   private traffic: THREE.Mesh;
-  private seen = { roads: -1, zones: -1, buildings: -1, terrain: -1 };
+  private seen = { roads: -1, zones: -1, buildings: -1, terrain: -1, paths: -1 };
 
   constructor(private world: World) {
     const roadMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     this.roads = new THREE.Mesh(new THREE.BufferGeometry(), roadMat);
     this.roads.receiveShadow = true;
+    this.drives = new THREE.Mesh(new THREE.BufferGeometry(), roadMat);
+    this.drives.receiveShadow = true;
 
     const overlay = (opacity: number) =>
       new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
@@ -49,15 +57,15 @@ export class CityView {
     this.traffic = new THREE.Mesh(new THREE.BufferGeometry(), overlay(0.7));
     this.traffic.renderOrder = 2;
     this.traffic.visible = false;
-    this.group.add(this.roads, this.zones, this.preview, this.traffic);
+    this.group.add(this.roads, this.drives, this.zones, this.preview, this.traffic);
   }
 
   update(): void {
     const v = this.world.version;
     const terrainChanged = v.terrain !== this.seen.terrain;
     this.seen.terrain = v.terrain;
-    if (v.roads !== this.seen.roads || terrainChanged) { this.seen.roads = v.roads; this.buildRoads(); }
-    if (v.zones !== this.seen.zones || v.buildings !== this.seen.buildings || terrainChanged) {
+    if (v.roads !== this.seen.roads || v.paths !== this.seen.paths || terrainChanged) { this.seen.roads = v.roads; this.seen.paths = v.paths; this.buildRoads(); }
+    if (v.zones !== this.seen.zones || v.buildings !== this.seen.buildings || v.roads !== this.seen.roads || terrainChanged) {
       this.seen.zones = v.zones; this.seen.buildings = v.buildings; this.buildZones();
     }
   }
@@ -110,6 +118,23 @@ export class CityView {
         }
       }
     }
+    // Patikalar: taş döşeli dar yol, komşu patika ve yollara uzanır. Suda ahşap yaya köprüsü.
+    for (let j = 0; j < w.size; j++) {
+      for (let i = 0; i < w.size; i++) {
+        if (!w.isPath(i, j)) continue;
+        const water = heightAt(t, i + 0.5, j + 0.5) < t.waterLevel + 0.18;
+        const c = water ? COL.wood : COL.path, hw = 0.17;
+        q.quad(i + 0.5 - hw, j + 0.5 - hw, i + 0.5 + hw, j + 0.5 + hw, 0.035, c);
+        DIRS.forEach(([di, dj]) => {
+          const ni = i + di, nj = j + dj;
+          if (!w.isPath(ni, nj) && !w.isRoad(ni, nj)) return;
+          const x0 = i + 0.5 + Math.min(0, di) * 0.5 + (di > 0 ? hw : 0), x1 = i + 0.5 + Math.max(0, di) * 0.5 - (di < 0 ? hw : 0);
+          const z0 = j + 0.5 + Math.min(0, dj) * 0.5 + (dj > 0 ? hw : 0), z1 = j + 0.5 + Math.max(0, dj) * 0.5 - (dj < 0 ? hw : 0);
+          q.quad(di ? Math.min(x0, x1) : i + 0.5 - hw, dj ? Math.min(z0, z1) : j + 0.5 - hw, di ? Math.max(x0, x1) : i + 0.5 + hw, dj ? Math.max(z0, z1) : j + 0.5 + hw, 0.035, c);
+        });
+        if (water && (i + j) % 2 === 0) pillar(under, i + 0.5, j + 0.5, heightAt(t, i + 0.5, j + 0.5), deckHeightAt(t, i + 0.5, j + 0.5), 0.04, COL.wood);
+      }
+    }
     q.pos.push(...under.pos);
     q.col.push(...under.col);
     this.roads.geometry.dispose();
@@ -132,6 +157,27 @@ export class CityView {
         }
       }
     }
+    // Garaj çıkışları: binadan araç yoluna giden kısa beton yol (arada başka bina yoksa)
+    const dq = new SurfaceQuads((x, z) => heightAt(t, x, z));
+    for (const b of w.buildings.values()) {
+      if ((b.w ?? 1) > 1 || (b.d ?? 1) > 1) continue;
+      const r = w.roadAccess(b);
+      if (r < 0) continue;
+      const ri = r % w.size, rj = Math.floor(r / w.size);
+      const di = Math.sign(ri - b.i), dj = Math.sign(rj - b.j);
+      const dist = Math.abs(ri - b.i) + Math.abs(rj - b.j);
+      let clear = true;
+      for (let s = 1; s < dist; s++) if (w.buildingAt(b.i + di * s, b.j + dj * s) || w.isPath(b.i + di * s, b.j + dj * s)) clear = false;
+      if (!clear) continue;
+      // Binanın kenarından (0.38) yola kadar, yolun ortasından kaydırılmış dar şerit
+      const off = 0.22, hw = 0.09;
+      const cx = b.i + 0.5 + (di ? 0 : off), cz = b.j + 0.5 + (dj ? 0 : off);
+      const a = 0.38, e = dist - 0.5 + 0.02;
+      const x0 = cx + di * a, x1 = cx + di * e, z0 = cz + dj * a, z1 = cz + dj * e;
+      dq.quad(Math.min(x0, x1) - (di ? 0 : hw), Math.min(z0, z1) - (dj ? 0 : hw), Math.max(x0, x1) + (di ? 0 : hw), Math.max(z0, z1) + (dj ? 0 : hw), 0.032, COL.driveway, Math.max(1, dist));
+    }
+    this.drives.geometry.dispose();
+    this.drives.geometry = dq.toGeometry();
     this.zones.geometry.dispose();
     this.zones.geometry = q.toGeometry();
   }
@@ -176,12 +222,12 @@ export class CityView {
 
   dispose(): void {
     [this.roads, this.zones, this.preview, this.traffic].forEach((m) => { m.geometry.dispose(); (m.material as THREE.Material).dispose(); });
+    this.drives.geometry.dispose();
   }
 }
 
 /** Köprü ayağı: dört yan yüzlü dikey sütun. */
-function pillar(q: SurfaceQuads, x: number, z: number, bottom: number, top: number): void {
-  const r = 0.08, c = COL.pillar;
+function pillar(q: SurfaceQuads, x: number, z: number, bottom: number, top: number, r = 0.08, c = COL.pillar): void {
   const pts: [number, number][] = [[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r], [x - r, z - r]];
   for (let k = 0; k < 4; k++) {
     const [ax, az] = pts[k], [bx, bz] = pts[k + 1];

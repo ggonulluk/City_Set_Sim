@@ -18,6 +18,7 @@ export interface HudActions {
 const TOOLS: { id: ToolId; icon: string; cls?: string }[] = [
   { id: 'gez', icon: '✋' },
   { id: 'yol', icon: '🛣️' },
+  { id: 'patika', icon: '🚶' },
   { id: 'kavsak', icon: '🚦' },
   { id: 'konut', icon: '🏠', cls: 'z1' },
   { id: 'ticaret', icon: '🏪', cls: 'z2' },

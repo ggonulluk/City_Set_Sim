@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Zone, type World } from '../sim/world';
 import { CityView } from '../render/cityView';
 
-export type ToolId = 'gez' | 'yol' | 'kavsak' | 'konut' | 'ticaret' | 'sanayi' | 'yik';
+export type ToolId = 'gez' | 'yol' | 'patika' | 'kavsak' | 'konut' | 'ticaret' | 'sanayi' | 'yik';
 
 const ZONE_OF: Partial<Record<ToolId, 1 | 2 | 3>> = { konut: Zone.Residential, ticaret: Zone.Commercial, sanayi: Zone.Industrial };
 
@@ -52,6 +52,7 @@ export class ToolController {
       const w = this.getWorld();
       let n = 0;
       if (this.tool === 'yol') n = w.placeRoads(tiles, this.roadType);
+      else if (this.tool === 'patika') n = w.placePaths(tiles);
       else if (this.tool === 'yik') n = w.bulldoze(tiles);
       else if (this.tool === 'kavsak') n = w.setJunctions(tiles, this.junctionType);
       else if (ZONE_OF[this.tool]) n = w.zoneTiles(tiles, ZONE_OF[this.tool]!);
@@ -65,7 +66,7 @@ export class ToolController {
   private tiles(): Tile[] {
     const a = this.start!, b = this.current!;
     const out: Tile[] = [];
-    if (this.tool === 'yol') {
+    if (this.tool === 'yol' || this.tool === 'patika') {
       // Uzun eksende önce ilerle, sonra dön.
       const di = Math.sign(b.i - a.i), dj = Math.sign(b.j - a.j);
       const xFirst = Math.abs(b.i - a.i) >= Math.abs(b.j - a.j);
@@ -87,6 +88,7 @@ export class ToolController {
     const tiles = this.tiles().map((t) => ({
       ...t,
       ok: this.tool === 'yol' ? w.canRoad(t.i, t.j, this.roadType) || w.roadType(t.i, t.j) === this.roadType
+        : this.tool === 'patika' ? w.canPath(t.i, t.j) || w.isPath(t.i, t.j)
         : this.tool === 'yik' ? w.canBulldoze(t.i, t.j)
         : this.tool === 'kavsak' ? w.isJunction(t.i, t.j)
         : zone ? w.canZone(t.i, t.j, zone) || w.zones[w.idx(t.i, t.j)] === zone : false,

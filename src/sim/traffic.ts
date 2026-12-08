@@ -35,12 +35,15 @@ export interface TrafficWorld {
   readonly size: number;
   readonly roads: Uint8Array;
   readonly junctions: Uint8Array;
+  /** Yaya yolları (araç giremez). */
+  readonly paths: Uint8Array;
   readonly buildings: Map<number, Building>;
   readonly version: { buildings: number; roads: number };
   population: number;
   /** Oyun saati 0-24. */
   readonly hour: number;
   roadAccess(b: Building): number;
+  walkAccess(b: Building): number;
 }
 
 /** Araç: evden işe (ya da tersi) bir rota izler. */
@@ -231,7 +234,8 @@ export class Traffic {
   onRoadsChanged(): void {
     const r = this.w.roads;
     this.cars = this.cars.filter((c) => c.path.slice(c.k).every((k) => r[k]));
-    this.walkers = this.walkers.filter((p) => p.path.slice(Math.max(0, p.k - 1)).every((k) => r[k]));
+    const pa = this.w.paths;
+    this.walkers = this.walkers.filter((p) => p.path.slice(Math.max(0, p.k - 1)).every((k) => r[k] || pa[k]));
   }
 
   /** Bir karenin rota maliyeti (saniye). */
@@ -458,7 +462,8 @@ export class Traffic {
 
   /** Yürüme rotası: yalnızca yol karelerinden (kaldırım), kısa mesafede. */
   private walkPath(from: number, to: number): number[] | null {
-    return findPath(this.w.size, from, to, (k) => (this.w.roads[k] ? 1 : Infinity), 1, 800);
+    // Patika biraz tercih edilir (yayalar arabadan uzak yürümeyi sever)
+    return findPath(this.w.size, from, to, (k) => (this.w.paths[k] ? 0.8 : this.w.roads[k] ? 1 : Infinity), 0.8, 800);
   }
 
   /** Saate uygun kısa bir yürüyüş: sabah işe/dükkâna, akşam eve, öğlen alışverişe. */
@@ -475,7 +480,7 @@ export class Traffic {
     if (d === 'aksam' && this.jobs.length) { a = this.pick(this.jobs); b = near(a, this.homes); }
     else { a = this.pick(this.homes); b = near(a, d === 'sabah' ? this.jobs : this.shops.length ? this.shops : this.homes); }
     if (!b) return;
-    const from = this.w.roadAccess(a), to = this.w.roadAccess(b);
+    const from = this.w.walkAccess(a), to = this.w.walkAccess(b);
     if (from < 0 || to < 0 || from === to) return;
     const path = this.walkPath(from, to);
     if (!path || path.length < 2 || path.length > Traffic.WALK_RANGE * 3) return;

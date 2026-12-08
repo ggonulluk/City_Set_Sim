@@ -38,6 +38,9 @@ export interface Building {
   /** Görsel çeşitlilik için. */
   variant: number;
   bornTick: number;
+  /** Kapladığı alan (kare). Bölge binaları 1×1; hizmet binaları daha büyük olabilir. (i, j) sol-üst köşe. */
+  w?: number;
+  d?: number;
 }
 
 export interface Demand {
@@ -64,13 +67,18 @@ export class World {
   jobs = 0;
   demand: Demand = { r: 0.5, c: 0, i: 0 };
   /** Görüntü katmanı neyin yeniden çizileceğini bu sayaçlardan anlar. */
-  readonly version = { roads: 0, zones: 0, buildings: 0, trees: 0, terrain: 0, junctions: 0 };
+  readonly version = { roads: 0, zones: 0, buildings: 0, trees: 0, terrain: 0, junctions: 0, paths: 0 };
+  /** Yaya yolu (patika): araç giremez, yayalar kullanır. Suda yaya köprüsü olur. */
+  readonly paths: Uint8Array;
 
   private rng: Rng;
   private nextId = 1;
   private zoned: number[] = [];
   private zonedDirty = true;
   private roadCount = 0;
+  /** Kare → onu kaplayan binanın anahtarı (-1 boş). buildings değişince tembelce yeniden kurulur. */
+  private occupant: Int32Array;
+  private occupantVersion = -1;
 
   readonly map: MapType;
 
@@ -82,6 +90,8 @@ export class World {
     this.roads = new Uint8Array(size * size);
     this.zones = new Uint8Array(size * size);
     this.junctions = new Uint8Array(size * size);
+    this.paths = new Uint8Array(size * size);
+    this.occupant = new Int32Array(size * size).fill(-1);
     this.rng = new Rng(seed ^ 0x9e3779b9);
     this.traffic = new Traffic(this, new Rng(seed ^ 0x51ed270b));
     this.traffic.maxCars = BUYUME.azamiArac;
@@ -116,13 +126,14 @@ export class World {
       roads: bytesToB64(this.roads),
       zones: bytesToB64(this.zones),
       junctions: bytesToB64(this.junctions),
-      buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick]),
+      paths: bytesToB64(this.paths),
+      buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick, b.w ?? 1, b.d ?? 1]),
     };
   }
 
   /** Kayıttan şehri kur. Arazi tohumdan üretilir, sonra oyuncunun değişiklikleri uygulanır. */
   static fromSave(d: SaveData): World {
-    if (d.v !== SAVE_VERSION) throw new Error(`Kayıt sürümü desteklenmiyor: ${d.v}`);
+    if (d.v < 1 || d.v > SAVE_VERSION) throw new Error(`Kayıt sürümü desteklenmiyor: ${d.v}`);
     const w = new World(d.seed, d.size, { map: d.map });
     const t = w.terrain;
     t.heights.set(new Float32Array(b64ToBytes(d.heights).buffer));
@@ -132,8 +143,12 @@ export class World {
     w.roads.set(b64ToBytes(d.roads));
     w.zones.set(b64ToBytes(d.zones));
     w.junctions.set(b64ToBytes(d.junctions));
-    for (const [id, i, j, zone, level, facing, variant, bornTick] of d.buildings)
-      w.buildings.set(w.idx(i, j), { id, i, j, zone: zone as 1 | 2 | 3, level: level as 1 | 2 | 3, facing, variant, bornTick });
+    if (d.paths) w.paths.set(b64ToBytes(d.paths)); // v1 kayıtlarda patika yok
+    for (const [id, i, j, zone, level, facing, variant, bornTick, bw = 1, bd = 1] of d.buildings) {
+      const b: Building = { id, i, j, zone: zone as 1 | 2 | 3, level: level as 1 | 2 | 3, facing, variant, bornTick };
+      if (bw > 1 || bd > 1) { b.w = bw; b.d = bd; }
+      w.buildings.set(w.idx(i, j), b);
+    }
     w.tick = d.tick;
     w.nextId = d.nextId;
     w.rng.state = d.rng;
@@ -160,8 +175,52 @@ export class World {
     return this.inBounds(i, j) ? this.roads[this.idx(i, j)] : 0;
   }
 
+  /** Kareyi kaplayan bina (çok kareli binalarda her karesi için aynı bina). */
   buildingAt(i: number, j: number): Building | undefined {
-    return this.buildings.get(this.idx(i, j));
+    if (!this.inBounds(i, j)) return undefined;
+    if (this.occupantVersion !== this.version.buildings) {
+      this.occupantVersion = this.version.buildings;
+      this.occupant.fill(-1);
+      for (const [key, b] of this.buildings)
+        for (let dj = 0; dj < (b.d ?? 1); dj++) for (let di = 0; di < (b.w ?? 1); di++) this.occupant[this.idx(b.i + di, b.j + dj)] = key;
+    }
+    const key = this.occupant[this.idx(i, j)];
+    return key < 0 ? undefined : this.buildings.get(key);
+  }
+
+  /** Kareyi kaplayan binayı kaldır. */
+  private removeBuildingAt(i: number, j: number): boolean {
+    const b = this.buildingAt(i, j);
+    if (!b) return false;
+    this.buildings.delete(this.idx(b.i, b.j));
+    this.version.buildings++;
+    return true;
+  }
+
+  isPath(i: number, j: number): boolean {
+    return this.inBounds(i, j) && this.paths[this.idx(i, j)] !== 0;
+  }
+
+  /** Patika yapılabilir mi? Çayır, orman, kum ve su (yaya köprüsü); yol ve bina olmayan kare. */
+  canPath(i: number, j: number): boolean {
+    if (!this.inBounds(i, j) || this.buildingAt(i, j) || this.isRoad(i, j) || this.isPath(i, j)) return false;
+    const ground = tileAt(this.terrain, i, j);
+    if (ground === Tile.Rock || ground === Tile.Snow) return false;
+    return ground === Tile.Water || tileSlope(this.terrain, i, j) <= MAX_ROAD_SLOPE;
+  }
+
+  placePaths(tiles: [number, number][]): number {
+    let n = 0;
+    for (const [i, j] of tiles) {
+      if (!this.canPath(i, j)) continue;
+      const k = this.idx(i, j);
+      this.paths[k] = 1;
+      if (this.zones[k]) { this.zones[k] = Zone.None; this.zonedDirty = true; this.version.zones++; }
+      if (clearTrees(this.terrain, i, j)) this.version.trees++;
+      n++;
+    }
+    if (n) this.version.paths++;
+    return n;
   }
 
   /** Kaç yöne bağlı (kavşak: 3 ya da 4). */
@@ -185,7 +244,7 @@ export class World {
 
   /** Yol yapılabilir mi? Var olan yol farklı türe çevrilebilir (yükseltme). */
   canRoad(i: number, j: number, type: number = RoadType.Sokak): boolean {
-    if (!this.inBounds(i, j) || this.buildingAt(i, j)) return false;
+    if (!this.inBounds(i, j) || this.buildingAt(i, j) || this.isPath(i, j)) return false;
     if (this.isRoad(i, j)) return this.roadType(i, j) !== type;
     const ground = tileAt(this.terrain, i, j);
     if (ground === Tile.Rock || ground === Tile.Snow) return false;
@@ -254,7 +313,7 @@ export class World {
   }
 
   canZone(i: number, j: number, zone: ZoneType): boolean {
-    if (!isBuildable(this.terrain, i, j) || this.isRoad(i, j)) return false;
+    if (!isBuildable(this.terrain, i, j) || this.isRoad(i, j) || this.isPath(i, j)) return false;
     return this.zones[this.idx(i, j)] !== zone;
   }
 
@@ -265,7 +324,7 @@ export class World {
       if (!this.canZone(i, j, zone)) continue;
       const k = this.idx(i, j);
       this.zones[k] = zone;
-      if (this.buildings.delete(k)) this.version.buildings++;
+      this.removeBuildingAt(i, j);
       n++;
     }
     if (n) { this.zonedDirty = true; this.version.zones++; }
@@ -278,7 +337,7 @@ export class World {
     const k = this.idx(i, j);
     const zone = this.zones[k] as 0 | 1 | 2 | 3;
     const facing = this.roadFacing(i, j);
-    if (!zone || facing < 0 || this.buildings.has(k)) return false;
+    if (!zone || facing < 0 || this.buildingAt(i, j)) return false;
     if (clearTrees(this.terrain, i, j)) this.version.trees++;
     this.buildings.set(k, { id: this.nextId++, i, j, zone, level, facing, variant: this.rng.int(0, 7), bornTick: this.tick - BUYUME.seviyeIcinYas });
     this.version.buildings++;
@@ -288,7 +347,7 @@ export class World {
   canBulldoze(i: number, j: number): boolean {
     if (!this.inBounds(i, j)) return false;
     const k = this.idx(i, j);
-    return this.roads[k] !== 0 || this.zones[k] !== 0 || this.buildings.has(k);
+    return this.roads[k] !== 0 || this.zones[k] !== 0 || this.paths[k] !== 0 || !!this.buildingAt(i, j);
   }
 
   /** Yık: yol, bina ve bölgeyi kaldırır. */
@@ -299,7 +358,8 @@ export class World {
       const k = this.idx(i, j);
       if (this.roads[k]) { this.roads[k] = 0; this.junctions[k] = 0; this.roadCount--; this.version.roads++; this.version.junctions++; }
       if (this.zones[k]) { this.zones[k] = 0; this.zonedDirty = true; this.version.zones++; }
-      if (this.buildings.delete(k)) this.version.buildings++;
+      if (this.paths[k]) { this.paths[k] = 0; this.version.paths++; }
+      this.removeBuildingAt(i, j);
       n++;
     }
     if (n) this.traffic.onRoadsChanged();
@@ -314,21 +374,34 @@ export class World {
     this.traffic.step(1 / TICKS_PER_SECOND, this.roadCount);
   }
 
-  /** Binanın bağlı olduğu yol karesi (araçlar buradan çıkar); yoksa -1. */
+  /**
+   * Binanın araç çıkışı (garaj): ROAD_REACH içinde düz hatta en yakın araç yolu karesi; yoksa -1.
+   * Önce binanın baktığı yön denenir. Yalnızca patikaya bakan binaların arabası yoksa -1 (yürüyerek yaşarlar).
+   */
   roadAccess(b: Building): number {
-    const d = this.roadFacing(b.i, b.j);
-    if (d < 0) return -1;
-    for (let r = 1; r <= ROAD_REACH; r++) {
-      const i = b.i + DIRS[d][0] * r, j = b.j + DIRS[d][1] * r;
-      if (this.isRoad(i, j)) return this.idx(i, j);
-    }
+    const order = [b.facing, (b.facing + 1) % 4, (b.facing + 3) % 4, (b.facing + 2) % 4];
+    for (let r = 1; r <= ROAD_REACH; r++)
+      for (const d of order) {
+        const i = b.i + DIRS[d][0] * r, j = b.j + DIRS[d][1] * r;
+        if (this.isRoad(i, j)) return this.idx(i, j);
+      }
     return -1;
   }
 
-  /** En yakın yolun yönü (ROAD_REACH kare içinde, düz hatta); yol yoksa -1. */
+  /** Yayanın binaya girip çıktığı kare: bitişik patika ya da araç çıkışı. */
+  walkAccess(b: Building): number {
+    for (let d = 0; d < 4; d++) {
+      const i = b.i + DIRS[d][0], j = b.j + DIRS[d][1];
+      if (this.isPath(i, j)) return this.idx(i, j);
+    }
+    return this.roadAccess(b);
+  }
+
+  /** Binanın yüzünü döneceği yön: ROAD_REACH içinde düz hatta yol, yoksa bitişik patika; ikisi de yoksa -1. */
   roadFacing(i: number, j: number): number {
     for (let r = 1; r <= ROAD_REACH; r++)
       for (let d = 0; d < 4; d++) if (this.isRoad(i + DIRS[d][0] * r, j + DIRS[d][1] * r)) return d;
+    for (let d = 0; d < 4; d++) if (this.isPath(i + DIRS[d][0], j + DIRS[d][1])) return d;
     return -1;
   }
 
@@ -373,7 +446,8 @@ export class World {
       const i = k % this.size, j = Math.floor(k / this.size);
       const zone = this.zones[k] as 1 | 2 | 3;
       const demand = this.demandFor(zone);
-      const b = this.buildings.get(k);
+      const b = this.buildingAt(i, j);
+      if (b && b.zone !== zone) continue; // başka tür (ör. hizmet) bina kaplıyor
       if (!b) {
         const facing = this.roadFacing(i, j);
         if (facing < 0 || demand <= 0) continue;

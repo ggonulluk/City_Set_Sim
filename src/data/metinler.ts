@@ -52,6 +52,7 @@ export const T = {
   araclar: {
     gez: 'Gez',
     yol: 'Yol',
+    patika: 'Patika',
     kavsak: 'Kavşak',
     konut: 'Ev',
     ticaret: 'Dükkân',
@@ -61,6 +62,7 @@ export const T = {
   ipucu: {
     gez: 'Haritayı sürükleyerek gez',
     yol: 'Yol çizmek için sürükle',
+    patika: 'Yaya yolu çiz: arabalar giremez, evler patikaya da açılabilir. Suda yaya köprüsü olur',
     kavsak: 'Kavşağa dokun ya da birkaç kavşağı seç',
     konut: 'Evler için alan boya (yolun yanına)',
     ticaret: 'Dükkânlar için alan boya (yolun yanına)',
