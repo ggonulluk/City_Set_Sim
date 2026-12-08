@@ -212,7 +212,8 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 
 ### Aşama 3: Şehir yaşamı, hizmetler ve olaylar
 İlke: **"Hesapta herkes, ekranda örnek."** Şehir arka planda sayılarla yaşar; ekranda temsili bir örnek görünür (ör. 10 yolculuktan 1 araç). Ayrıntı: docs/SORULAR.md, notlar 3-5.
-1. **Saat ve gün döngüsü:** oyun saati, gece-gündüz ışığı, amaçlı yayalar (sabah işe ve okula, akşam eve). Trafik saate göre dalgalanır. Hane başı araç oranı, şehir dışı bağlantısı, fabrikalardan kamyon ve tır.
+1. ✅ **Saat ve gün döngüsü (temel):** oyun saati (1 gün = 6 dk, `src/data/zaman.ts`), saate göre hareketlilik çarpanı ve yolculuk amacı (sabah işe, öğlen alışverişe, akşam eve), amaçlı yayalar (yakın binaya yürüyüp kaybolur), gece-gündüz ışığı ve gece pencere ışıkları, ⏸ ▶ ⏩ hız düğmeleri (boşluk tuşu durdurur). Kalan: hane başı araç oranı, şehir dışı bağlantısı, kamyon ve tır.
+   Plan: oyun saati, gece-gündüz ışığı, amaçlı yayalar (sabah işe ve okula, akşam eve). Trafik saate göre dalgalanır. Hane başı araç oranı, şehir dışı bağlantısı, fabrikalardan kamyon ve tır.
 2. **Çok kareli binalar** (2×2, 3×3) ve garaj çıkışları; yaya yolu aracı (yaya köprüsü dahil).
 3. **Hizmet binaları ve kapsama:** okul (ilkokul, lise, üniversite), hastane, itfaiye, polis, park, belediye, banka, topluluk binası (ibadet yerleri, saygılı ve sade). Meslekler sayı olarak tutulur, bina panelinde görünür.
 4. **Basit altyapı:** su, elektrik (sonra gaz, yakıt). Boru ve kablo yok; tesis kapsama veya kapasite sağlar, eksikse binada ikon çıkar (💧⚡).
@@ -318,6 +319,9 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-08 | Gölge yalnızca değişince, otomatik kalite yalnızca aşağı | Kullanıcı önceliği performans; tablet henüz denenmedi, güvenlik ağı gerekli |
 | 2026-12-08 | Mevsim olayları isteğe bağlı (ayarla açılır) | Kullanıcı isteği |
 | 2026-12-08 | Geliştirme için hazır "Deneme şehri" (🧪, `?demo`) | Kullanıcı her denemede sıfırdan kurmasın. Oyuncunun komutlarıyla kurulur, kuralları atlamaz. Yayın öncesi kaldırılır |
+| 2026-12-08 | Bir oyun günü 6 dk; saat tikten hesaplanır | Zirve saatleri birkaç dakikada bir yaşanır; ayrıca kaydetmeye gerek yok |
+| 2026-12-08 | Güneşin yönü gün boyu sabit, yalnızca renk ve şiddet değişir | Gölge haritası her karede yeniden çizilmesin (performans). Çocuk için fark edilmez |
+| 2026-12-08 | Pencere ışıkları gölgelendiricide (shader), ek nesne yok | Binlerce ışık için çizim çağrısı ve üçgen artmıyor |
 
 ---
 

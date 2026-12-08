@@ -136,3 +136,16 @@ html, body {
 .menu .confirm p { margin: 0 0 4px; width: 100%; font-size: 14px; }
 .menu .toast { position: sticky; bottom: 0; margin-top: 10px; background: #24506a; color: #fff; padding: 8px 12px; border-radius: 12px; text-align: center; }
 @media (max-width: 620px) { .menu .slots { grid-template-columns: 1fr; } .menu .maps { grid-template-columns: 1fr 1fr; } }
+
+/* Saat ve hız */
+.clock { display: flex; flex-direction: column; align-items: center; line-height: 1.05; min-width: 52px; }
+.clock .ci { font-size: 18px; }
+.clock b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.clock small { font-size: 11px; color: #5b7d90; }
+.speed { display: flex; gap: 4px; }
+.speed button {
+  width: 40px; height: 40px; border: 2px solid transparent; border-radius: 12px; background: #f4f8fa;
+  font-size: 16px; color: #24506a; cursor: pointer; padding: 0;
+}
+.speed button.active { border-color: #24506a; background: #fff; }
+.speed button:active { transform: scale(.92); }

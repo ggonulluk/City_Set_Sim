@@ -8,6 +8,9 @@ export const T = {
   uzaklas: 'Uzaklaş',
   yeniHarita: 'Yeni harita',
   sehrim: 'Şehrim',
+  saat: 'Saat',
+  gun: 'Gün',
+  hiz: { 0: 'Durdur', 1: 'Normal hız', 3: 'Hızlı' } as Record<number, string>,
   menu: {
     baslik: 'Şehrim',
     kayitlar: 'Kayıtlı şehirler',

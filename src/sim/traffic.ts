@@ -4,6 +4,7 @@ import { clamp } from './math';
 import { KAVSAK, speedFactor, TRAFIK, YOLLAR } from '../data/yollar';
 import { hash2 } from './rng';
 import type { Building } from './world';
+import { dilim, etkinlik } from '../data/zaman';
 
 /** Trafiğin dünyadan ihtiyaç duyduğu kısım (döngüsel bağımlılığı önlemek için arayüz). */
 export interface TrafficWorld {
@@ -13,6 +14,8 @@ export interface TrafficWorld {
   readonly buildings: Map<number, Building>;
   readonly version: { buildings: number; roads: number };
   population: number;
+  /** Oyun saati 0-24. */
+  readonly hour: number;
   roadAccess(b: Building): number;
 }
 
@@ -34,9 +37,11 @@ export interface Car {
   waited: number;
 }
 
-/** Yaya: kaldırımda rastgele yürür. */
+/** Yaya: bir binadan yakındaki başka bir binaya kaldırımdan yürür, varınca kaybolur. */
 export interface Walker {
   id: number;
+  path: number[];
+  k: number;
   prev: number;
   cur: number;
   next: number;
@@ -113,8 +118,10 @@ export class Traffic {
   private junctionCount = new Map<number, number>();
   time = 0;
   private spawnAcc = 0;
+  private walkAcc = 0;
   private homes: Building[] = [];
   private jobs: Building[] = [];
+  private shops: Building[] = [];
   private seenBuildings = -1;
   private nextId = 1;
 
@@ -183,7 +190,7 @@ export class Traffic {
   onRoadsChanged(): void {
     const r = this.w.roads;
     this.cars = this.cars.filter((c) => c.path.slice(c.k).every((k) => r[k]));
-    this.walkers = this.walkers.filter((p) => r[p.cur] && (p.next < 0 || r[p.next]) && (p.prev < 0 || r[p.prev]));
+    this.walkers = this.walkers.filter((p) => p.path.slice(Math.max(0, p.k - 1)).every((k) => r[k]));
   }
 
   /** Bir karenin rota maliyeti (saniye). */
@@ -212,7 +219,11 @@ export class Traffic {
     this.seenBuildings = this.w.version.buildings;
     this.homes = [];
     this.jobs = [];
-    for (const b of this.w.buildings.values()) (b.zone === 1 ? this.homes : this.jobs).push(b);
+    this.shops = [];
+    for (const b of this.w.buildings.values()) {
+      (b.zone === 1 ? this.homes : this.jobs).push(b);
+      if (b.zone === 2) this.shops.push(b);
+    }
   }
 
   private pick<T>(list: T[]): T {
@@ -221,15 +232,14 @@ export class Traffic {
 
   private spawnTrips(dt: number): void {
     if (!this.homes.length) return;
-    this.spawnAcc += this.w.population * TRAFIK.yolculukOrani * dt;
+    this.spawnAcc += this.w.population * TRAFIK.yolculukOrani * etkinlik(this.w.hour) * dt;
     let guard = 0;
     while (this.spawnAcc >= 1 && guard++ < 10) {
       this.spawnAcc -= 1;
       if (this.cars.length >= this.maxCars) { this.spawnAcc = 0; return; }
-      const home = this.pick(this.homes);
-      const other = this.jobs.length ? this.pick(this.jobs) : this.pick(this.homes);
-      if (other === home) continue;
-      const [a, b] = this.rng.chance(0.5) ? [home, other] : [other, home];
+      const trip = this.tripFor(this.w.hour);
+      if (!trip) continue;
+      const [a, b] = trip;
       const from = this.w.roadAccess(a), to = this.w.roadAccess(b);
       if (from < 0 || to < 0 || from === to) continue;
       const path = this.route(from, to);
@@ -242,6 +252,29 @@ export class Traffic {
       if (this.cars.some((c) => c.t < TRAFIK.aracArasi && this.laneKey(c, c.k) === key)) continue;
       this.cars.push(car);
     }
+  }
+
+  /**
+   * Yolculuğun amacı saate göre: sabah evden işe, öğlen alışverişe, akşam eve, gece karışık.
+   * Dönüş: [nereden, nereye].
+   */
+  private tripFor(hour: number): [Building, Building] | null {
+    const home = this.pick(this.homes);
+    const work = this.jobs.length ? this.pick(this.jobs) : null;
+    const shop = this.shops.length ? this.pick(this.shops) : work;
+    const d = dilim(hour);
+    let pair: [Building, Building | null];
+    if (d === 'sabah') pair = this.rng.chance(0.85) ? [home, work] : [work ?? home, home];
+    else if (d === 'aksam') pair = this.rng.chance(0.8) ? [work ?? home, home] : [home, shop];
+    else if (d === 'oglen') pair = this.rng.chance(0.5) ? [home, shop] : [shop ?? home, home];
+    else pair = this.rng.chance(0.5) ? [home, work] : [work ?? home, home];
+    const [a, b] = pair;
+    if (!b || a === b) {
+      // İş yeri yoksa evden eve ziyaret
+      const other = this.pick(this.homes);
+      return other === home ? null : [home, other];
+    }
+    return [a, b];
   }
 
   /** Şerit anahtarı: aynı karede aynı yöne aynı şeritte gidenler bir kuyruktur. */
@@ -341,33 +374,54 @@ export class Traffic {
     }
   }
 
-  private roadNeighbors(k: number): number[] {
-    const N = this.w.size, i = k % N, j = Math.floor(k / N), r = this.w.roads;
-    const out: number[] = [];
-    if (j + 1 < N && r[k + N]) out.push(k + N);
-    if (i + 1 < N && r[k + 1]) out.push(k + 1);
-    if (j > 0 && r[k - N]) out.push(k - N);
-    if (i > 0 && r[k - 1]) out.push(k - 1);
-    return out;
+  /** Yayanın yürüyebileceği en uzak mesafe (kare, kuş uçuşu). */
+  private static readonly WALK_RANGE = 10;
+
+  /** Yürüme rotası: yalnızca yol karelerinden (kaldırım), kısa mesafede. */
+  private walkPath(from: number, to: number): number[] | null {
+    return findPath(this.w.size, from, to, (k) => (this.w.roads[k] ? 1 : Infinity), 1, 800);
+  }
+
+  /** Saate uygun kısa bir yürüyüş: sabah işe/dükkâna, akşam eve, öğlen alışverişe. */
+  private spawnWalker(): void {
+    const d = dilim(this.w.hour);
+    const near = (a: Building, list: Building[]): Building | null => {
+      for (let n = 0; n < 6 && list.length; n++) {
+        const b = this.pick(list);
+        if (b !== a && Math.abs(b.i - a.i) + Math.abs(b.j - a.j) <= Traffic.WALK_RANGE) return b;
+      }
+      return null;
+    };
+    let a: Building, b: Building | null;
+    if (d === 'aksam' && this.jobs.length) { a = this.pick(this.jobs); b = near(a, this.homes); }
+    else { a = this.pick(this.homes); b = near(a, d === 'sabah' ? this.jobs : this.shops.length ? this.shops : this.homes); }
+    if (!b) return;
+    const from = this.w.roadAccess(a), to = this.w.roadAccess(b);
+    if (from < 0 || to < 0 || from === to) return;
+    const path = this.walkPath(from, to);
+    if (!path || path.length < 2 || path.length > Traffic.WALK_RANGE * 3) return;
+    this.walkers.push({ id: this.nextId++, path, k: 0, prev: -1, cur: path[0], next: path[1], t: 0.5, color: this.rng.int(0, 7) });
   }
 
   private moveWalkers(dt: number, roadCount: number): void {
-    const target = Math.min(this.maxWalkers, Math.floor(this.w.population * 0.08), roadCount);
+    if (!this.homes.length) { this.walkers.length = 0; return; }
+    const target = Math.min(this.maxWalkers, Math.floor(this.w.population * 0.08 * etkinlik(this.w.hour)), roadCount);
+    // Yeni yayalar kademeli çıkar: eksik ne kadar çoksa o kadar hızlı
     if (this.walkers.length < target) {
-      const k = Math.floor(this.rng.next() * this.w.roads.length);
-      const nb = this.w.roads[k] ? this.roadNeighbors(k) : [];
-      if (nb.length) this.walkers.push({ id: this.nextId++, prev: -1, cur: k, next: this.pick(nb), t: 0.5, color: this.rng.int(0, 7) });
-    } else if (this.walkers.length > target) {
-      this.walkers.pop();
-    }
+      this.walkAcc += dt * (5 + (target - this.walkers.length) * 0.5);
+      for (let n = 0; this.walkAcc >= 1 && n < 10; n++) { this.walkAcc -= 1; this.spawnWalker(); }
+    } else this.walkAcc = 0;
+    const done: Walker[] = [];
     for (const p of this.walkers) {
       p.t += TRAFIK.yayaHizi * dt;
       if (p.t < 1) continue;
       p.t -= 1;
-      const nb = this.roadNeighbors(p.next).filter((n) => n !== p.cur);
-      p.prev = p.cur;
-      p.cur = p.next;
-      p.next = nb.length ? this.pick(nb) : p.prev;
+      p.k++;
+      if (p.k >= p.path.length - 1) { done.push(p); continue; } // hedef binanın önüne vardı
+      p.prev = p.path[p.k - 1] ?? -1;
+      p.cur = p.path[p.k];
+      p.next = p.path[p.k + 1] ?? -1;
     }
+    if (done.length) this.walkers = this.walkers.filter((p) => !done.includes(p));
   }
 }

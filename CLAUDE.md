@@ -51,6 +51,8 @@ Ara adım tamam (kayıt, harita türleri, performans):
 
 Geliştirme kolaylığı: **Deneme şehri** (`src/sim/demo.ts`, `buildDemoCity()`): her öğeden biraz kurulu hazır şehir. Menüde 🧪 kartı ya da adreste `?demo`. Yeni özellik eklenince demo şehre de eklenir (`tests/demo.test.ts` her öğenin varlığını denetler). **Yayın öncesi menüden kaldırılacak.**
 
+Aşama 3/1 temel tamam (gün döngüsü): `world.hour`/`world.day` (tikten), `src/data/zaman.ts` (ETKINLIK, dilim), `Traffic.tripFor` ve amaçlı yayalar (`spawnWalker`), `src/render/daylight.ts`, pencere ışığı `buildingView` onBeforeCompile ('glow' özniteliği GeoBuilder'da). Hız: ⏸ ▶ ⏩, `oyun.setHour(h)`.
+
 Sıradaki: Aşama 3 (şehir yaşamı, hizmetler ve olaylar). Notlar 3-5 kullanıcıyla değerlendirildi (docs/SORULAR.md). Sıra TASARIM.md'de: önce saat, gün döngüsü ve amaçlı yayalar.
 
 ## Kaldığımız yer (2026-12-08)

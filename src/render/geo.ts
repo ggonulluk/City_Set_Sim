@@ -5,7 +5,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 export class GeoBuilder {
   private parts: THREE.BufferGeometry[] = [];
 
-  add(g: THREE.BufferGeometry, color: THREE.ColorRepresentation): this {
+  /** glow: 1 olan parçalar (pencereler) gece ışık saçar (buildingView'daki gölgelendirici). */
+  add(g: THREE.BufferGeometry, color: THREE.ColorRepresentation, glow = 0): this {
     const ng = g.index ? g.toNonIndexed() : g;
     ng.deleteAttribute('uv');
     const c = new THREE.Color(color);
@@ -13,6 +14,7 @@ export class GeoBuilder {
     const arr = new Float32Array(n * 3);
     for (let k = 0; k < n; k++) { arr[k * 3] = c.r; arr[k * 3 + 1] = c.g; arr[k * 3 + 2] = c.b; }
     ng.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+    ng.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(n).fill(glow), 1));
     this.parts.push(ng);
     return this;
   }
@@ -26,8 +28,8 @@ export class GeoBuilder {
    * Ön yüze (+z) bakan düz levha: pencere, kapı, tabela. Kutu 12 üçgen, levha 2 üçgen.
    * (x, z) taban merkezi, y taban yüksekliği.
    */
-  panel(w: number, h: number, x: number, y: number, z: number, color: THREE.ColorRepresentation): this {
-    return this.add(new THREE.PlaneGeometry(w, h).translate(x, y + h / 2, z), color);
+  panel(w: number, h: number, x: number, y: number, z: number, color: THREE.ColorRepresentation, glow = 0): this {
+    return this.add(new THREE.PlaneGeometry(w, h).translate(x, y + h / 2, z), color, glow);
   }
 
   /** Dört yüzlü (piramit) çatı. */

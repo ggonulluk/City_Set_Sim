@@ -12,6 +12,7 @@ export interface HudActions {
   selectRoad(type: number): void;
   selectJunction(type: number): void;
   toggleTraffic(): void;
+  setSpeed(speed: number): void;
 }
 
 const TOOLS: { id: ToolId; icon: string; cls?: string }[] = [
@@ -38,6 +39,10 @@ export class Hud {
   private junctionBtns: HTMLButtonElement[];
   private junction = 1;
   private faceEl: HTMLElement;
+  private clockIcon: HTMLElement;
+  private clockTime: HTMLElement;
+  private clockDay: HTMLElement;
+  private speedBtns: HTMLButtonElement[];
   private trafficBtn: HTMLElement;
   private tool: ToolId = 'gez';
   private road = 1;
@@ -46,6 +51,8 @@ export class Hud {
     root.innerHTML = `
       <div class="title"><span class="name">${T.baslik}</span><span class="seed"></span></div>
       <div class="stats" title="${T.talep}">
+        <div class="clock" title="${T.saat}"><span class="ci">☀️</span><b>07:00</b><small></small></div>
+        <div class="speed">${[0, 1, 3].map((v) => `<button data-speed="${v}" aria-label="${T.hiz[v]}" title="${T.hiz[v]}">${['⏸', '▶', '⏩'][[0, 1, 3].indexOf(v)]}</button>`).join('')}</div>
         <div class="pop">👥 <b>0</b></div>
         <div class="tface" title="${T.trafik}">🚗 <span>🙂</span></div>
         <div class="demand">
@@ -83,6 +90,11 @@ export class Hud {
     this.junctionBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-junction]')];
     this.junctionBtns.forEach((b) => b.addEventListener('click', () => a.selectJunction(Number(b.dataset.junction))));
     this.faceEl = root.querySelector('.tface span')!;
+    this.clockIcon = root.querySelector('.clock .ci')!;
+    this.clockTime = root.querySelector('.clock b')!;
+    this.clockDay = root.querySelector('.clock small')!;
+    this.speedBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-speed]')];
+    this.speedBtns.forEach((b) => b.addEventListener('click', () => a.setSpeed(Number(b.dataset.speed))));
     this.trafficBtn = root.querySelector('.controls .traffic')!;
     this.seedEl = root.querySelector('.seed')!;
     this.debugEl = root.querySelector('.debug')!;
@@ -110,6 +122,17 @@ export class Hud {
     this.junction = type;
     this.junctionBtns.forEach((b) => b.classList.toggle('active', Number(b.dataset.junction) === type));
     this.setTool(this.tool);
+  }
+
+  setClock(hour: number, day: number, icon: string): void {
+    const h = Math.floor(hour), m = Math.floor((hour - h) * 4) * 15; // çeyrek saatlik adım: sayılar titremesin
+    this.clockIcon.textContent = icon;
+    this.clockTime.textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    this.clockDay.textContent = `${T.gun} ${day}`;
+  }
+
+  setSpeed(speed: number): void {
+    this.speedBtns.forEach((b) => b.classList.toggle('active', Number(b.dataset.speed) === speed));
   }
 
   setTrafficMode(on: boolean): void {

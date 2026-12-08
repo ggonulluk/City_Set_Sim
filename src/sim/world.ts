@@ -5,6 +5,7 @@ import { BINALAR, BUYUME } from '../data/binalar';
 import { RoadType } from '../data/yollar';
 import { Traffic } from './traffic';
 import type { MapType } from '../data/haritalar';
+import { GUN } from '../data/zaman';
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
@@ -83,6 +84,19 @@ export class World {
     this.rng = new Rng(seed ^ 0x9e3779b9);
     this.traffic = new Traffic(this, new Rng(seed ^ 0x51ed270b));
     this.traffic.maxCars = BUYUME.azamiArac;
+  }
+
+  // ---------- Saat ----------
+
+  /** Oyun saati (0-24, ondalıklı). Tikten hesaplanır. */
+  get hour(): number {
+    const days = this.tick / TICKS_PER_SECOND / GUN.saniye + GUN.baslangicSaat / 24;
+    return (days - Math.floor(days)) * 24;
+  }
+
+  /** Kaçıncı gün (1'den başlar). */
+  get day(): number {
+    return Math.floor(this.tick / TICKS_PER_SECOND / GUN.saniye + GUN.baslangicSaat / 24) + 1;
   }
 
   // ---------- Kayıt ----------

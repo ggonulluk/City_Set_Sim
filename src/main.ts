@@ -10,6 +10,8 @@ import { BuildingView } from './render/buildingView';
 import { CarView } from './render/carView';
 import { JunctionView } from './render/junctionView';
 import { AutoQuality, detectQuality } from './render/quality';
+import { clockIcon, daylight } from './render/daylight';
+import { GUN } from './data/zaman';
 import { Hud } from './ui/hud';
 import { ToolController, type ToolId } from './ui/tools';
 import { T } from './data/metinler';
@@ -133,9 +135,13 @@ const hud = new Hud(document.getElementById('hud')!, {
   selectTool: (t: ToolId) => { tools.tool = t; hud.setTool(t); },
   selectRoad: (r: number) => { tools.roadType = r; hud.setRoad(r); },
   selectJunction: (r: number) => { tools.junctionType = r; hud.setJunction(r); },
+  setSpeed: (v: number) => setSpeed(v),
   toggleTraffic: () => { trafficMode = !trafficMode; cityView.setTrafficVisible(trafficMode); hud.setTrafficMode(trafficMode); },
 });
 let trafficMode = false;
+/** Oyun hızı: 0 durdur, 1 normal, 3 hızlı. */
+let speed = 1;
+function setSpeed(v: number): void { speed = v; hud.setSpeed(v); }
 const menu = new Menu(document.getElementById('hud')!, {
   save: (slot) => { pendingSave = slot; },
   load: (slot) => loadFrom(slot),
@@ -144,6 +150,7 @@ const menu = new Menu(document.getElementById('hud')!, {
   dirty: () => dirty,
 });
 hud.setRoad(1);
+setSpeed(1);
 hud.setJunction(1);
 
 function resize(): void {
@@ -152,7 +159,10 @@ function resize(): void {
   rig.setAspect(w / h);
 }
 window.addEventListener('resize', resize);
-window.addEventListener('keydown', (e) => { if (e.key === '`') debug = !debug; });
+window.addEventListener('keydown', (e) => {
+  if (e.key === '`') debug = !debug;
+  if (e.key === ' ' && !menu.isOpen) { e.preventDefault(); setSpeed(speed ? 0 : 1); }
+});
 
 // Açılış: adreste ?harita=tohum (&tur=ada) varsa o harita; yoksa son şehir; o da yoksa yeni vadi.
 const urlMap = params.get('tur') as MapType | null;
@@ -178,11 +188,17 @@ stage.renderer.setAnimationLoop((now: number) => {
   last = now;
   const time = now / 1000;
 
-  acc += dt;
-  while (acc >= TICK) {
+  acc += dt * speed;
+  for (let n = 0; acc >= TICK && n < 40; n++) {
     world.step();
     acc -= TICK;
   }
+  if (acc > TICK * 2) acc = 0; // yavaş cihazda hızlı modda geride kalırsa yetişmeye çalışma
+
+  // Günün saati: ışıklar her karede (ucuz), arka plan ve saat yarım saniyede bir.
+  const day = daylight(world.hour);
+  stage.applyDaylight(day);
+  buildingView.night.value = day.night;
 
   input.update(dt);
   rig.update(dt);
@@ -222,6 +238,8 @@ stage.renderer.setAnimationLoop((now: number) => {
   statsTime += dt;
   if (statsTime > 0.5) {
     statsTime = 0;
+    hud.setClock(world.hour, world.day, clockIcon(world.hour));
+    document.body.style.background = `radial-gradient(ellipse at 50% 35%, #${day.skyTop.getHexString()} 0%, #${day.skyBottom.getHexString()} 100%)`;
     hud.setStats(world.population, world.demand, world.traffic.score, world.traffic.cars.length);
     cityView.updateTraffic();
   }
@@ -242,6 +260,13 @@ stage.renderer.setAnimationLoop((now: number) => {
   scene: stage.scene,
   tools,
   menu,
+  /** Saati ayarla (deneme ve ekran görüntüsü için). */
+  setHour(h: number) {
+    const tph = (GUN.saniye / 24) * TICKS_PER_SECOND;
+    const dayStart = Math.floor(world.tick / (tph * 24)) * tph * 24;
+    world.tick = Math.round(dayStart + ((h - GUN.baslangicSaat + 24) % 24) * tph);
+  },
+  setSpeed,
   save: (slot: SlotId) => saveTo(slot, true),
   load: loadFrom,
   /** Bir karenin ekrandaki konumu (piksel). */

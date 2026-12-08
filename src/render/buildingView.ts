@@ -17,14 +17,14 @@ const BASE = '#9a968d';
 
 function windowsRow(g: GeoBuilder, y: number, w: number, d: number, n: number, color = GLASS) {
   const gap = w / n;
-  for (let k = 0; k < n; k++) g.panel(gap * 0.5, 0.12, -w / 2 + gap * (k + 0.5), y, d / 2 + 0.006, color);
+  for (let k = 0; k < n; k++) g.panel(gap * 0.5, 0.12, -w / 2 + gap * (k + 0.5), y, d / 2 + 0.006, color, 1);
 }
 
 const MODELS: Record<string, () => THREE.BufferGeometry> = {
   'konut-1': () => {
     const g = new GeoBuilder().box(0.62, 0.6, 0.55, 0, -0.55, 0, BASE);
     g.box(0.56, 0.36, 0.5, 0, 0.05, 0, WALL).roof(0.68, 0.3, 0.62, 0, 0.41, 0, '#c4553b');
-    g.panel(0.12, 0.2, 0.12, 0.05, 0.266, DARK).panel(0.12, 0.1, -0.13, 0.17, 0.266, GLASS);
+    g.panel(0.12, 0.2, 0.12, 0.05, 0.266, DARK).panel(0.12, 0.1, -0.13, 0.17, 0.266, GLASS, 1);
     return g.box(0.07, 0.18, 0.07, 0.15, 0.5, -0.1, '#8c4a3a').build();
   },
   'konut-2': () => {
@@ -43,14 +43,14 @@ const MODELS: Record<string, () => THREE.BufferGeometry> = {
   'ticaret-1': () => {
     const g = new GeoBuilder().box(0.72, 0.6, 0.66, 0, -0.55, 0, BASE);
     g.box(0.66, 0.42, 0.6, 0, 0.05, 0, WALL).box(0.7, 0.04, 0.64, 0, 0.47, 0, '#d9d4c9');
-    g.panel(0.5, 0.2, 0, 0.08, 0.316, '#86b7d6');
+    g.panel(0.5, 0.2, 0, 0.08, 0.316, '#86b7d6', 1);
     g.add(new THREE.BoxGeometry(0.66, 0.03, 0.2).rotateX(0.35).translate(0, 0.34, 0.38), '#e8574a');
     return g.box(0.4, 0.09, 0.03, 0, 0.5, 0.25, '#f6c945').build();
   },
   'ticaret-2': () => {
     const g = new GeoBuilder().box(0.86, 0.6, 0.8, 0, -0.55, 0, BASE);
     g.box(0.8, 0.8, 0.74, 0, 0.05, 0, WALL).box(0.84, 0.05, 0.78, 0, 0.85, 0, '#d0cbc0');
-    g.panel(0.72, 0.24, 0, 0.1, 0.386, '#86b7d6');
+    g.panel(0.72, 0.24, 0, 0.1, 0.386, '#86b7d6', 1);
     windowsRow(g, 0.55, 0.8, 0.74, 4, '#6f9fc4');
     return g.box(0.5, 0.1, 0.03, 0, 0.72, 0.39, '#3fa36b').build();
   },
@@ -97,6 +97,8 @@ export class BuildingView {
   readonly group = new THREE.Group();
   private meshes = new Map<string, THREE.InstancedMesh>();
   private material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true });
+  /** 0 gündüz .. 1 gece. Pencerelerin ışığı (main.ts saatten ayarlar). */
+  readonly night = { value: 0 };
   private seen = -1;
   private seenTerrain = 0;
   /** Binanın görünmeye başladığı an (yeni ya da seviye atlamış). */
@@ -111,6 +113,20 @@ export class BuildingView {
   private up = new THREE.Vector3(0, 1, 0);
 
   constructor(private world: World) {
+    // Gece pencere ışıkları: geometrideki 'glow' özniteliği + binaya göre sabit rastgelelik (bazı evlerde ışık kapalı).
+    this.material.onBeforeCompile = (sh) => {
+      sh.uniforms.uNight = this.night;
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          vec2 ip = instanceMatrix[3].xz;
+          float hs = fract(sin(dot(ip, vec2(12.9898, 78.233))) * 43758.5453);
+          float row = fract(sin(dot(ip + position.xy * 7.0, vec2(39.3468, 11.135))) * 24634.6345);
+          vGlow = glow * step(0.25, hs) * step(0.3, row);`);
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uNight;\nvarying float vGlow;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.78, 0.42) * vGlow * uNight * 1.4;');
+    };
     for (const [key, make] of Object.entries(MODELS)) {
       const mesh = new THREE.InstancedMesh(make(), this.material, 256);
       mesh.count = 0;
