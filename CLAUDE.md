@@ -30,3 +30,10 @@ Aşama 1 tamam (2 parça):
 - Konsolda `oyun` nesnesi: world, rig, tools, screenOf(i,j). Otomatik ekran görüntüsü testlerinde kullanılıyor.
 
 Sıradaki: Aşama 2. Yol ağı grafı, A* rotalar, ev→iş yolculukları, kapasite ve sıkışma, trafik haritası, cadde/bulvar.
+
+## Kaldığımız yer (2026-12-08)
+- Son yayın başarılı: https://ggonulluk.github.io/City_Set_Sim/ (commit 173c0cf)
+- Kullanıcının tablette denemesi bekleniyor: yol çizerken yanlışlıkla kaydırma oluyor mu, iki parmak kurmayı temiz iptal ediyor mu, FPS (`?debug`).
+- Bir sonraki oturumda önce bu geri bildirimi sor, sonra Aşama 2'ye (trafik) başla.
+- Kullanıcı ara ara ekran görüntüsü görmek istiyor: Playwright ile görüntü alıp gönder (oyun konsolundaki `oyun.screenOf` ile fare sürüklemesi yapılabilir).
+- Çağ sistemi (1900 → günümüz → gelecek) Aşama 4b olarak planlandı (TASARIM.md).
