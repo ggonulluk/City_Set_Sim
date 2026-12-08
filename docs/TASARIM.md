@@ -2,7 +2,7 @@
 
 > Çalışma adıdır, sonra değiştirilebilir.
 > Bu belge projenin pusulasıdır. Yeni bir karar alındığında **Karar Günlüğü** (bölüm 12) güncellenir.
-> Belge sürümü: 0.1 · Tarih: 2026-12-08
+> Belge sürümü: 0.2 · Tarih: 2026-12-08
 
 ---
 
@@ -210,6 +210,14 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Serbest ve Simülasyon modu seçimi, kayıt yuvaları
 - **Bitti sayılır:** 20-30 dakikalık bir oturumda belirgin ilerleme hissi var ve bütçe dengesi test edilmiş.
 
+### Aşama 4b: Çağlar (öneri, Aşama 4'ten sonra)
+- Şehir **1900'lerden** başlar: taş/ahşap evler, at arabası ve ilk otomobiller, buharlı tren, gaz lambası.
+- Nüfus ve gelişmeyle çağ atlanır: **1950'ler** → **günümüz** → **gelecek** (güneş panelli kuleler, uçan araçlar, maglev).
+- Çağ atlamak bir **ödüldür**: yeni binalar ve araçlar açılır, eski binalar zamanla yenilenir (ya da "tarihi eser" olarak korunur).
+- Öğretici yanı: teknolojinin şehir sorunlarını nasıl değiştirdiği (ör. otomobil gelince trafik doğar, toplu taşıma onu çözer).
+- **Şimdiden alınan önlem:** Her bina ve araç tanımında bir `cag` alanı olacak ve görsel model tanımdan ayrı tutulacak. Böylece çağ sistemi sonradan kodu yeniden yazmadan eklenir.
+- **Dürüst not:** Her çağ için ayrı 3D model seti gerekir. Ücretsiz paketler çoğunlukla günümüz şehri içindir. 1900'ler ve gelecek modellerini kendimiz basit biçimde üretmemiz ya da ayrıca bulmamız gerekecek. Bu, çağ sisteminin en büyük iş kalemidir.
+
 ### Aşama 5: Cilalama
 - Gün döngüsü, mevsimler, sesler ve müzik
 - Sesli yönlendirme, öğretici ilk oturum
@@ -234,7 +242,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 
 - Kodun tek doğru kaynağı **GitHub deposudur**. Bulut oturumları geçicidir. Gönderilmeyen iş kaybolur.
 - Her yeni oturum depoyu çekerek başlar. `CLAUDE.md` ve bu belge bağlamı taşır.
-- Her aşama bir dal (branch) üzerinde geliştirilir ve tamamlanınca `main` dalına birleştirilir.
+- Küçük ve test edilmiş adımlar doğrudan `main` dalına gönderilir (Pages yalnızca oradan yayın yapar). Deneysel veya büyük işler ayrı bir dalda yapılır.
 - Oyun her cihazdan GitHub Pages bağlantısıyla denenir.
 
 ---
@@ -265,6 +273,9 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-08 | Three.js + TypeScript + Vite | Olgun ekosistem, tarayıcıda performans |
 | 2026-12-08 | Simülasyon ve görüntü katmanları ayrı | Test edilebilirlik ve performans |
 | 2026-12-08 | Geliştirme bulutta, kaynak GitHub | Farklı cihazlardan devam edebilmek |
+| 2026-12-08 | Çağ sistemi (1900 → günümüz → gelecek) Aşama 4'ten sonra | Temel oyun döngüsü önce oturmalı. Veri yapısı şimdiden buna hazır kurulacak |
+| 2026-12-08 | Küçük ve test edilmiş adımlar doğrudan `main` dalına gönderilir | GitHub Pages yalnızca `main` dalından yayın yapıyor. Deneysel işler ayrı dalda yapılır |
+| 2026-12-08 | Arazi: 64×64, köşeli (low-poly) yüzey, ağaçlar instancing ile | İlk ölçümde 11 çizim çağrısı, performans bütçesinin çok altında |
 
 ---
 

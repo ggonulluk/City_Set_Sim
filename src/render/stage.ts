@@ -1,0 +1,43 @@
+import * as THREE from 'three';
+import type { Quality } from './quality';
+
+/** Çizici, sahne ve ışıklar. */
+export class Stage {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  readonly sun: THREE.DirectionalLight;
+
+  constructor(container: HTMLElement, q: Quality) {
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(q.pixelRatio);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
+    container.appendChild(this.renderer.domElement);
+
+    this.scene.add(new THREE.HemisphereLight('#e4f3ff', '#6b5a43', 1.4));
+    this.sun = new THREE.DirectionalLight('#fff1d6', 2.6);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(q.shadowMapSize, q.shadowMapSize);
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.03;
+    this.scene.add(this.sun, this.sun.target);
+  }
+
+  /** Güneşi haritanın üzerine konumla; gölge kamerası tüm haritayı kapsar. */
+  fitSunToMap(size: number): void {
+    const c = size / 2;
+    this.sun.target.position.set(c, 0, c);
+    this.sun.position.set(c - size * 0.6, size * 1.1, c + size * 0.35);
+    const cam = this.sun.shadow.camera;
+    const r = size * 0.78;
+    cam.left = -r; cam.right = r; cam.top = r; cam.bottom = -r;
+    cam.near = 1; cam.far = size * 3;
+    cam.updateProjectionMatrix();
+  }
+
+  resize(w: number, h: number): void {
+    this.renderer.setSize(w, h);
+  }
+}

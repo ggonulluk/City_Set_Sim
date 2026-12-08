@@ -1,0 +1,204 @@
+import { Rng } from './rng';
+import { createNoise2D, fbm } from './noise';
+import { clamp, lerp, smoothstep } from './math';
+
+/** Kare (tile) türleri. Sayı olarak saklanır, böylece büyük haritalar az yer kaplar. */
+export const Tile = {
+  Water: 0,
+  Sand: 1,
+  Grass: 2,
+  Forest: 3,
+  Rock: 4,
+  Snow: 5,
+} as const;
+export type TileType = (typeof Tile)[keyof typeof Tile];
+
+export const TreeKind = { Round: 0, Conifer: 1 } as const;
+export type TreeKind = (typeof TreeKind)[keyof typeof TreeKind];
+
+export interface Tree {
+  x: number;
+  z: number;
+  kind: TreeKind;
+  scale: number;
+  rot: number;
+}
+
+export interface Vec2 {
+  x: number;
+  z: number;
+}
+
+/**
+ * Arazi verisi. Saf veridir, grafik bilmez.
+ * Kare (i, j) dünyada x ∈ [i, i+1], z ∈ [j, j+1] alanını kaplar.
+ * Yükseklikler karelerin köşelerinde tutulur: (size+1) × (size+1) değer.
+ */
+export interface Terrain {
+  seed: number;
+  size: number;
+  waterLevel: number;
+  heights: Float32Array;
+  tiles: Uint8Array;
+  trees: Tree[];
+  river: Vec2[];
+}
+
+export const WATER_LEVEL = 0.5;
+/** Bu eğimden dik karelere bina kurulamaz. */
+export const MAX_BUILD_SLOPE = 0.35;
+
+export function cornerHeight(t: Terrain, i: number, j: number): number {
+  const s = t.size + 1;
+  return t.heights[clamp(j, 0, t.size) * s + clamp(i, 0, t.size)];
+}
+
+/** Herhangi bir noktadaki yükseklik (köşeler arasında doğrusal ara değer). */
+export function heightAt(t: Terrain, x: number, z: number): number {
+  const i = clamp(Math.floor(x), 0, t.size - 1);
+  const j = clamp(Math.floor(z), 0, t.size - 1);
+  const fx = clamp(x - i, 0, 1);
+  const fz = clamp(z - j, 0, 1);
+  const h00 = cornerHeight(t, i, j);
+  const h10 = cornerHeight(t, i + 1, j);
+  const h01 = cornerHeight(t, i, j + 1);
+  const h11 = cornerHeight(t, i + 1, j + 1);
+  return lerp(lerp(h00, h10, fx), lerp(h01, h11, fx), fz);
+}
+
+export function tileAt(t: Terrain, i: number, j: number): TileType {
+  return t.tiles[j * t.size + i] as TileType;
+}
+
+export function tileSlope(t: Terrain, i: number, j: number): number {
+  const a = cornerHeight(t, i, j);
+  const b = cornerHeight(t, i + 1, j);
+  const c = cornerHeight(t, i, j + 1);
+  const d = cornerHeight(t, i + 1, j + 1);
+  return Math.max(a, b, c, d) - Math.min(a, b, c, d);
+}
+
+/** Bina kurulabilir mi? (Orman kesilerek açılabilir.) */
+export function isBuildable(t: Terrain, i: number, j: number): boolean {
+  if (i < 0 || j < 0 || i >= t.size || j >= t.size) return false;
+  const type = tileAt(t, i, j);
+  return (type === Tile.Grass || type === Tile.Forest) && tileSlope(t, i, j) <= MAX_BUILD_SLOPE;
+}
+
+const dist = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.z - b.z);
+
+/** İki nokta arasında kıvrımlı bir nehir yolu: 0.5 kare aralıklı noktalar. */
+function meanderPath(points: Vec2[], rng: Rng): Vec2[] {
+  const noise = createNoise2D(rng);
+  const out: Vec2[] = [];
+  points.slice(0, -1).forEach((a, seg) => {
+    const b = points[seg + 1];
+    const len = dist(a, b);
+    const steps = Math.ceil(len / 0.5);
+    const px = -(b.z - a.z) / len;
+    const pz = (b.x - a.x) / len;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      // Uçlarda sapma sıfır: parçalar birbirine kesintisiz bağlanır.
+      const off = fbm(noise, t * len * 0.06 + seg * 17.3, 3.7, 3) * 7 * Math.sin(Math.PI * t);
+      out.push({ x: lerp(a.x, b.x, t) + px * off, z: lerp(a.z, b.z, t) + pz * off });
+    }
+  });
+  return out;
+}
+
+export function generateTerrain(seed: number, size = 64): Terrain {
+  const rng = new Rng(seed);
+  const nBase = createNoise2D(rng);
+  const nMask = createNoise2D(rng);
+  const nRidge = createNoise2D(rng);
+  const nLake = createNoise2D(rng);
+  const nForest = createNoise2D(rng);
+  const W = WATER_LEVEL;
+  const C: Vec2 = { x: size / 2, z: size / 2 };
+
+  // Dağlar haritanın bir kenarına yaslanır; göl karşı tarafa yakın, nehir dağdan göle, gölden kenara akar.
+  const a = rng.range(0, Math.PI * 2);
+  const dir = { x: Math.cos(a), z: Math.sin(a) };
+  const M: Vec2 = { x: C.x + dir.x * size * 0.46, z: C.z + dir.z * size * 0.46 };
+  const side = rng.chance(0.5) ? 1 : -1;
+  const la = a + Math.PI + side * rng.range(0.5, 0.9);
+  const L: Vec2 = { x: C.x + Math.cos(la) * size * 0.2, z: C.z + Math.sin(la) * size * 0.2 };
+  const ea = a + Math.PI - side * rng.range(0.3, 0.6);
+  const E: Vec2 = { x: C.x + Math.cos(ea) * size * 0.75, z: C.z + Math.sin(ea) * size * 0.75 };
+  const source: Vec2 = { x: lerp(M.x, C.x, 0.3), z: lerp(M.z, C.z, 0.3) };
+  const river = meanderPath([source, L, E], rng);
+  const lakeR = size * rng.range(0.08, 0.11);
+
+  const s = size + 1;
+  const heights = new Float32Array(s * s);
+  for (let j = 0; j <= size; j++) {
+    for (let i = 0; i <= size; i++) {
+      const p = { x: i, z: j };
+
+      // Ova: hafif dalgalı, bina kurmaya uygun.
+      let h = 1.0 + fbm(nBase, i * 0.05, j * 0.05, 4) * 0.4;
+
+      // Nehre en yakın uzaklık.
+      let dr = Infinity;
+      for (const q of river) dr = Math.min(dr, (q.x - i) ** 2 + (q.z - j) ** 2);
+      dr = Math.sqrt(dr);
+
+      // Dağ: maskeyle sınırlanan sırtlı gürültü; nehir vadisinde alçalır.
+      const dm = dist(p, M) / size + fbm(nMask, i * 0.06, j * 0.06, 3) * 0.12;
+      const mask = smoothstep(0.42, 0.1, dm);
+      let ridge = 1 - Math.abs(fbm(nRidge, i * 0.07, j * 0.07, 4));
+      ridge *= ridge;
+      h += mask * mask * (2.2 + ridge * 6.5) * smoothstep(1.5, 7, dr);
+
+      // Göl çanağı.
+      const dl = dist(p, L) + fbm(nLake, i * 0.15, j * 0.15, 2) * 3;
+      h = Math.min(h, lerp(W - 0.9, h, smoothstep(lakeR * 0.5, lakeR * 1.5, dl)));
+
+      // Nehir yatağı.
+      h = Math.min(h, lerp(W - 0.45, h, smoothstep(0.7, 2.6, dr)));
+
+      heights[j * s + i] = h;
+    }
+  }
+
+  const t: Terrain = { seed, size, waterLevel: W, heights, tiles: new Uint8Array(size * size), trees: [], river };
+
+  for (let j = 0; j < size; j++) {
+    for (let i = 0; i < size; i++) {
+      const c = [cornerHeight(t, i, j), cornerHeight(t, i + 1, j), cornerHeight(t, i, j + 1), cornerHeight(t, i + 1, j + 1)];
+      const avg = (c[0] + c[1] + c[2] + c[3]) / 4;
+      const min = Math.min(...c);
+      const slope = Math.max(...c) - min;
+      const below = c.filter((h) => h < W).length;
+      const forest = fbm(nForest, i * 0.09, j * 0.09, 3);
+
+      let type: TileType;
+      if (below >= 3 || avg < W) type = Tile.Water;
+      else if (min < W + 0.15) type = Tile.Sand;
+      else if (avg > 6.4) type = Tile.Snow;
+      else if (slope > 1.2 || avg > 4.3) type = Tile.Rock;
+      else if (avg > 2.0 && slope < 1.0 && forest > -0.25) type = Tile.Forest; // dağ eteği ormanı
+      else if (forest > 0.18 && slope < 0.9) type = Tile.Forest;
+      else type = Tile.Grass;
+      t.tiles[j * size + i] = type;
+
+      // Ağaçlar
+      if (type === Tile.Forest) {
+        const n = rng.int(2, 3);
+        for (let k = 0; k < n; k++) {
+          t.trees.push({
+            x: i + rng.range(0.15, 0.85),
+            z: j + rng.range(0.15, 0.85),
+            kind: avg > 2.0 || rng.chance(0.25) ? TreeKind.Conifer : TreeKind.Round,
+            scale: rng.range(0.8, 1.25),
+            rot: rng.range(0, Math.PI * 2),
+          });
+        }
+      } else if (type === Tile.Grass && rng.chance(0.03)) {
+        t.trees.push({ x: i + rng.range(0.25, 0.75), z: j + rng.range(0.25, 0.75), kind: TreeKind.Round, scale: rng.range(0.9, 1.3), rot: rng.range(0, Math.PI * 2) });
+      }
+    }
+  }
+  return t;
+}

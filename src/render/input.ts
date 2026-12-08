@@ -1,0 +1,133 @@
+import * as THREE from 'three';
+import type { CameraRig } from './camera';
+
+interface Pt { x: number; y: number; type: string; button: number }
+
+/** Parmakla çevirmede kazara dönmeyi önlemek için gereken en küçük açı (radyan). */
+const TWIST_DEADZONE = 0.25;
+
+/**
+ * Fare, dokunmatik ve klavye ile kamera kontrolü.
+ *  Fare: sol/orta sürükle = kaydır, sağ sürükle = döndür, tekerlek = yakınlaş.
+ *  Dokunmatik: tek parmak = kaydır, iki parmak = kaydır + kıstır (yakınlaş) + çevir (döndür).
+ *  Klavye: WASD/oklar = kaydır, Q/E = döndür, +/- = yakınlaş.
+ */
+export class InputController {
+  private pts = new Map<number, Pt>();
+  private keys = new Set<string>();
+  private rotating = false;
+  private twistAccum = 0;
+  private twisting = false;
+  /** Fare altındaki ekran noktası (NDC). Dokunmatikte null. */
+  hover: THREE.Vector2 | null = null;
+
+  constructor(private el: HTMLElement, private rig: CameraRig) {
+    el.addEventListener('pointerdown', this.onDown);
+    el.addEventListener('pointermove', this.onMove);
+    el.addEventListener('pointerup', this.onUp);
+    el.addEventListener('pointercancel', this.onUp);
+    el.addEventListener('pointerleave', () => { if (!this.pts.size) this.hover = null; });
+    el.addEventListener('wheel', this.onWheel, { passive: false });
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    // iOS Safari'nin kendi yakınlaştırma hareketlerini kapat.
+    document.addEventListener('gesturestart', (e) => e.preventDefault());
+    window.addEventListener('keydown', (e) => this.onKey(e, true));
+    window.addEventListener('keyup', (e) => this.onKey(e, false));
+    window.addEventListener('blur', () => this.keys.clear());
+  }
+
+  private ndc(x: number, y: number): THREE.Vector2 {
+    const r = this.el.getBoundingClientRect();
+    return new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+  }
+
+  /** Aktif parmakların ortası, aralarındaki mesafe ve açı. */
+  private gesture() {
+    const list = [...this.pts.values()];
+    const mid = { x: 0, y: 0 };
+    list.forEach((p) => { mid.x += p.x / list.length; mid.y += p.y / list.length; });
+    if (list.length < 2) return { mid, dist: 0, angle: 0 };
+    const [a, b] = list;
+    return { mid, dist: Math.hypot(b.x - a.x, b.y - a.y), angle: Math.atan2(b.y - a.y, b.x - a.x) };
+  }
+
+  private onDown = (e: PointerEvent) => {
+    this.el.setPointerCapture(e.pointerId);
+    this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType, button: e.button });
+    if (e.pointerType === 'mouse' && e.button === 2) this.rotating = true;
+    if (this.pts.size === 2) { this.twistAccum = 0; this.twisting = false; }
+    if (e.pointerType !== 'mouse') this.hover = null;
+  };
+
+  private onMove = (e: PointerEvent) => {
+    const p = this.pts.get(e.pointerId);
+    if (!p) {
+      if (e.pointerType === 'mouse') this.hover = this.ndc(e.clientX, e.clientY);
+      return;
+    }
+    if (this.rotating) {
+      this.rig.yaw += (e.clientX - p.x) * 0.008;
+      this.rig.yawTarget = this.rig.yaw;
+      p.x = e.clientX; p.y = e.clientY;
+      this.rig.apply();
+      return;
+    }
+    const before = this.gesture();
+    p.x = e.clientX; p.y = e.clientY;
+    const after = this.gesture();
+
+    if (this.pts.size >= 2) {
+      // Önce yakınlaştır ve döndür, sonra parmakların altındaki zemini yerinde tut.
+      const anchor = this.rig.groundAt(this.ndc(before.mid.x, before.mid.y), new THREE.Vector3());
+      if (before.dist > 0 && after.dist > 0) this.rig.setViewH(this.rig.viewH * (before.dist / after.dist));
+      let da = after.angle - before.angle;
+      if (da > Math.PI) da -= 2 * Math.PI;
+      if (da < -Math.PI) da += 2 * Math.PI;
+      if (!this.twisting) {
+        this.twistAccum += da;
+        if (Math.abs(this.twistAccum) > TWIST_DEADZONE) this.twisting = true;
+      } else {
+        this.rig.yaw += da;
+        this.rig.yawTarget = this.rig.yaw;
+      }
+      this.rig.apply();
+      const now = this.rig.groundAt(this.ndc(after.mid.x, after.mid.y), new THREE.Vector3());
+      if (anchor && now) { this.rig.target.add(anchor.sub(now)); this.rig.apply(); }
+    } else {
+      this.rig.dragGround(this.ndc(before.mid.x, before.mid.y), this.ndc(after.mid.x, after.mid.y));
+    }
+  };
+
+  private onUp = (e: PointerEvent) => {
+    if (!this.pts.has(e.pointerId)) return;
+    this.pts.delete(e.pointerId);
+    if (this.rotating && e.pointerType === 'mouse') { this.rotating = false; this.rig.snap(); }
+    if (this.twisting && this.pts.size < 2) { this.twisting = false; this.rig.snap(); }
+  };
+
+  private onWheel = (e: WheelEvent) => {
+    e.preventDefault();
+    this.rig.zoomBy(Math.exp(e.deltaY * 0.0015), this.ndc(e.clientX, e.clientY));
+  };
+
+  private onKey(e: KeyboardEvent, down: boolean) {
+    const k = e.key.toLowerCase();
+    if (down && !e.repeat) {
+      if (k === 'q') this.rig.rotateStep(-1);
+      if (k === 'e') this.rig.rotateStep(1);
+      if (k === '+' || k === '=') this.rig.zoomBy(0.8);
+      if (k === '-') this.rig.zoomBy(1.25);
+    }
+    if (down) this.keys.add(k); else this.keys.delete(k);
+  }
+
+  update(dt: number): void {
+    const has = (...k: string[]) => k.some((x) => this.keys.has(x));
+    const r = (has('d', 'arrowright') ? 1 : 0) - (has('a', 'arrowleft') ? 1 : 0);
+    const f = (has('w', 'arrowup') ? 1 : 0) - (has('s', 'arrowdown') ? 1 : 0);
+    if (r || f) {
+      const speed = this.rig.viewH * 0.9 * dt;
+      this.rig.pan(r * speed, f * speed);
+    }
+  }
+}
