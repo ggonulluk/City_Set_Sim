@@ -7,6 +7,12 @@ const COL = {
   asphalt: new THREE.Color('#50565d'),
   bridge: new THREE.Color('#6b6f75'),
   stripe: new THREE.Color('#f4ecc9'),
+  yellow: new THREE.Color('#f2c230'),
+  median: new THREE.Color('#6fbf4f'),
+  curb: new THREE.Color('#e2ded4'),
+  free: new THREE.Color('#3ccf4e'),
+  busy: new THREE.Color('#f5c518'),
+  jam: new THREE.Color('#e8412c'),
   sidewalk: new THREE.Color('#cfccc3'),
   pillar: new THREE.Color('#a39f96'),
   zone: {
@@ -26,6 +32,7 @@ export class CityView {
   private roads: THREE.Mesh;
   private zones: THREE.Mesh;
   private preview: THREE.Mesh;
+  private traffic: THREE.Mesh;
   private seen = { roads: -1, zones: -1, buildings: -1 };
 
   constructor(private world: World) {
@@ -39,7 +46,10 @@ export class CityView {
     this.zones.renderOrder = 1;
     this.preview = new THREE.Mesh(new THREE.BufferGeometry(), overlay(0.55));
     this.preview.renderOrder = 3;
-    this.group.add(this.roads, this.zones, this.preview);
+    this.traffic = new THREE.Mesh(new THREE.BufferGeometry(), overlay(0.7));
+    this.traffic.renderOrder = 2;
+    this.traffic.visible = false;
+    this.group.add(this.roads, this.zones, this.preview, this.traffic);
   }
 
   update(): void {
@@ -61,7 +71,8 @@ export class CityView {
         const bridge = heightAt(t, i + 0.5, j + 0.5) < t.waterLevel + 0.18;
         q.quad(i, j, i + 1, j + 1, 0.03, bridge ? COL.bridge : COL.asphalt, 2);
         // Kaldırımlar: bağlantı olmayan kenarlar + köşeler
-        const s = SIDE;
+        const type = w.roads[w.idx(i, j)];
+        const s = type === 3 ? 0.07 : SIDE;
         if (!(m & 1)) q.quad(i, j + 1 - s, i + 1, j + 1, 0.06, COL.sidewalk);
         if (!(m & 2)) q.quad(i + 1 - s, j, i + 1, j + 1, 0.06, COL.sidewalk);
         if (!(m & 4)) q.quad(i, j, i + 1, j + s, 0.06, COL.sidewalk);
@@ -70,13 +81,23 @@ export class CityView {
         q.quad(i + 1 - s, j, i + 1, j + s, 0.06, COL.sidewalk);
         q.quad(i, j + 1 - s, i + s, j + 1, 0.06, COL.sidewalk);
         q.quad(i + 1 - s, j + 1 - s, i + 1, j + 1, 0.06, COL.sidewalk);
-        // Orta şerit çizgileri: merkezden bağlantılı yönlere kesik çizgi
-        const cx = i + 0.5, cz = j + 0.5, hw = 0.025;
+        // Yol çizgileri: merkezden her bağlı yöne
+        const cx = i + 0.5, cz = j + 0.5;
+        /** d yönünde, merkezden a..b uzaklıkta, yana off kaymış, yarı genişliği hw olan şerit. */
+        const line = (di: number, dj: number, a: number, b: number, off: number, hw: number, c: THREE.Color, lift = 0.045) => {
+          const px = -dj * off, pz = di * off;
+          const x0 = cx + px + di * a, x1 = cx + px + di * b, z0 = cz + pz + dj * a, z1 = cz + pz + dj * b;
+          q.quad(Math.min(x0, x1) - (di ? 0 : hw), Math.min(z0, z1) - (dj ? 0 : hw), Math.max(x0, x1) + (di ? 0 : hw), Math.max(z0, z1) + (dj ? 0 : hw), lift, c);
+        };
+        const dashes: [number, number][] = [[0.04, 0.2], [0.3, 0.46]];
         DIRS.forEach(([di, dj], d) => {
           if (!(m & (1 << d))) return;
-          for (const [a, b] of [[0.08, 0.22], [0.32, 0.46]]) {
-            const x0 = cx + di * a, x1 = cx + di * b, z0 = cz + dj * a, z1 = cz + dj * b;
-            q.quad(Math.min(x0, x1) - (di ? 0 : hw), Math.min(z0, z1) - (dj ? 0 : hw), Math.max(x0, x1) + (di ? 0 : hw), Math.max(z0, z1) + (dj ? 0 : hw), 0.045, COL.stripe);
+          if (type === 1) for (const [a, b] of dashes) line(di, dj, a, b, 0, 0.022, COL.stripe);
+          else if (type === 2) { line(di, dj, 0, 0.5, 0.03, 0.014, COL.yellow); line(di, dj, 0, 0.5, -0.03, 0.014, COL.yellow); }
+          else {
+            line(di, dj, 0, 0.5, 0, 0.06, COL.curb, 0.05);
+            line(di, dj, 0, 0.5, 0, 0.045, COL.median, 0.055);
+            for (const [a, b] of dashes) { line(di, dj, a, b, 0.24, 0.016, COL.stripe); line(di, dj, a, b, -0.24, 0.016, COL.stripe); }
           }
         });
         // Köprü ayağı
@@ -122,12 +143,37 @@ export class CityView {
     this.preview.geometry = q.toGeometry();
   }
 
+  /** Trafik haritası: yolları doluluğa göre yeşil / sarı / kırmızı boya. */
+  setTrafficVisible(v: boolean): void {
+    this.traffic.visible = v;
+    if (v) this.updateTraffic();
+  }
+
+  updateTraffic(): void {
+    if (!this.traffic.visible) return;
+    const w = this.world, t = w.terrain, load = w.traffic.load;
+    const q = new SurfaceQuads((x, z) => deckHeightAt(t, x, z));
+    const c = new THREE.Color();
+    for (let j = 0; j < w.size; j++) {
+      for (let i = 0; i < w.size; i++) {
+        const k = w.idx(i, j);
+        if (!w.roads[k]) continue;
+        const l = load[k];
+        if (l < 0.5) c.copy(COL.free).lerp(COL.busy, l / 0.5);
+        else c.copy(COL.busy).lerp(COL.jam, Math.min(1, (l - 0.5) / 0.5));
+        q.quad(i + 0.08, j + 0.08, i + 0.92, j + 0.92, 0.1, c);
+      }
+    }
+    this.traffic.geometry.dispose();
+    this.traffic.geometry = q.toGeometry();
+  }
+
   static zoneColor(z: number): THREE.Color {
     return COL.zone[z];
   }
 
   dispose(): void {
-    [this.roads, this.zones, this.preview].forEach((m) => { m.geometry.dispose(); (m.material as THREE.Material).dispose(); });
+    [this.roads, this.zones, this.preview, this.traffic].forEach((m) => { m.geometry.dispose(); (m.material as THREE.Material).dispose(); });
   }
 }
 

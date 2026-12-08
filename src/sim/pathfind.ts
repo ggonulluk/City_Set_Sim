@@ -1,0 +1,81 @@
+/** Küçük ikili yığın (öncelik kuyruğu). */
+class Heap {
+  private items: number[] = [];
+  private prio: number[] = [];
+
+  get size(): number { return this.items.length; }
+
+  push(item: number, p: number): void {
+    const a = this.items, b = this.prio;
+    let i = a.length;
+    a.push(item); b.push(p);
+    while (i > 0) {
+      const parent = (i - 1) >> 1;
+      if (b[parent] <= p) break;
+      a[i] = a[parent]; b[i] = b[parent];
+      i = parent;
+    }
+    a[i] = item; b[i] = p;
+  }
+
+  pop(): number {
+    const a = this.items, b = this.prio;
+    const top = a[0];
+    const item = a.pop()!, p = b.pop()!;
+    if (a.length) {
+      let i = 0;
+      for (;;) {
+        const l = i * 2 + 1, r = l + 1;
+        let m = i, mp = p;
+        if (l < a.length && b[l] < mp) { m = l; mp = b[l]; }
+        if (r < a.length && b[r] < mp) { m = r; mp = b[r]; }
+        if (m === i) break;
+        a[i] = a[m]; b[i] = b[m];
+        i = m;
+      }
+      a[i] = item; b[i] = p;
+    }
+    return top;
+  }
+}
+
+/**
+ * A* yol bulma: ızgara üzerinde 4 komşulu.
+ * cost(k): o kareye girmenin maliyeti (saniye); Infinity = geçilemez.
+ * minCost: bir kare için olası en düşük maliyet (sezgisel tahmin için).
+ * Yol bulunamazsa null döner.
+ */
+export function findPath(size: number, from: number, to: number, cost: (k: number) => number, minCost: number, maxVisits = 20000): number[] | null {
+  if (from === to) return [from];
+  const g = new Map<number, number>([[from, 0]]);
+  const came = new Map<number, number>();
+  const open = new Heap();
+  const tx = to % size, tz = Math.floor(to / size);
+  const h = (k: number) => (Math.abs((k % size) - tx) + Math.abs(Math.floor(k / size) - tz)) * minCost;
+  open.push(from, h(from));
+  let visits = 0;
+  while (open.size && visits++ < maxVisits) {
+    const cur = open.pop();
+    if (cur === to) {
+      const path = [cur];
+      let c = cur;
+      while (came.has(c)) { c = came.get(c)!; path.push(c); }
+      return path.reverse();
+    }
+    const ci = cur % size, cj = Math.floor(cur / size);
+    const gc = g.get(cur)!;
+    const nb = [ci + 1 < size ? cur + 1 : -1, ci > 0 ? cur - 1 : -1, cj + 1 < size ? cur + size : -1, cj > 0 ? cur - size : -1];
+    for (const n of nb) {
+      if (n < 0) continue;
+      const c = cost(n);
+      if (c === Infinity) continue;
+      const ng = gc + c;
+      if (ng < (g.get(n) ?? Infinity)) {
+        g.set(n, ng);
+        came.set(n, cur);
+        open.push(n, ng + h(n));
+      }
+    }
+  }
+  return null;
+}

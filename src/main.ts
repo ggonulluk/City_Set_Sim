@@ -42,16 +42,18 @@ input.tool = tools;
 function loadWorld(seed: number): void {
   if (terrainView) {
     for (const v of [terrainView, cityView, buildingView]) { stage.scene.remove(v.group); v.dispose(); }
-    stage.scene.remove(carView.mesh);
+    stage.scene.remove(carView.group);
     carView.dispose();
   }
   world = new World(seed);
-  world.maxCars = quality.isTouch ? 150 : 300;
+  world.traffic.maxCars = quality.isTouch ? 150 : 300;
+  world.traffic.maxWalkers = quality.isTouch ? 100 : 200;
   terrainView = new TerrainView(world.terrain);
   cityView = new CityView(world);
+  cityView.setTrafficVisible(trafficMode);
   buildingView = new BuildingView(world);
-  carView = new CarView(world, world.maxCars);
-  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.mesh);
+  carView = new CarView(world, world.traffic.maxCars, world.traffic.maxWalkers);
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group);
   stage.fitSunToMap(world.terrain.size);
   rig.setMapSize(world.terrain.size);
   hud.setSeed(seed);
@@ -67,7 +69,11 @@ const hud = new Hud(document.getElementById('hud')!, {
   zoomOut: () => rig.zoomBy(1.4),
   newMap: () => loadWorld(randomSeed()),
   selectTool: (t: ToolId) => { tools.tool = t; hud.setTool(t); },
+  selectRoad: (r: number) => { tools.roadType = r; hud.setRoad(r); },
+  toggleTraffic: () => { trafficMode = !trafficMode; cityView.setTrafficVisible(trafficMode); hud.setTrafficMode(trafficMode); },
 });
+let trafficMode = false;
+hud.setRoad(1);
 
 function resize(): void {
   const w = window.innerWidth, h = window.innerHeight;
@@ -117,13 +123,17 @@ stage.renderer.setAnimationLoop((now: number) => {
   stage.renderer.render(stage.scene, rig.camera);
 
   statsTime += dt;
-  if (statsTime > 0.5) { statsTime = 0; hud.setStats(world.population, world.demand); }
+  if (statsTime > 0.5) {
+    statsTime = 0;
+    hud.setStats(world.population, world.demand, world.traffic.score, world.traffic.cars.length);
+    cityView.updateTraffic();
+  }
 
   fpsFrames++; fpsTime += dt;
   if (fpsTime >= 0.5) { fps = fpsFrames / fpsTime; fpsFrames = 0; fpsTime = 0; }
   if (debug) {
     const info = stage.renderer.info.render;
-    hud.setDebug(`FPS ${fps.toFixed(0)}  çizim ${info.calls}  üçgen ${(info.triangles / 1000).toFixed(1)}k\ntik ${world.tick}  bina ${world.buildings.size}  araç ${world.cars.length}  iş ${world.jobs}\n${tileInfo}`);
+    hud.setDebug(`FPS ${fps.toFixed(0)}  çizim ${info.calls}  üçgen ${(info.triangles / 1000).toFixed(1)}k\ntik ${world.tick}  bina ${world.buildings.size}  araç ${world.traffic.cars.length}  yaya ${world.traffic.walkers.length}  gecikme x${world.traffic.delayRatio.toFixed(2)}  iş ${world.jobs}\n${tileInfo}`);
   } else hud.setDebug(null);
 });
 

@@ -222,3 +222,9 @@ export function generateTerrain(seed: number, size = 64): Terrain {
   }
   return t;
 }
+
+/** Düz, ağaçsız çayır: testler ve deneme için. */
+export function generateFlatTerrain(size = 64): Terrain {
+  const heights = new Float32Array((size + 1) * (size + 1)).fill(1);
+  return { seed: 0, size, waterLevel: WATER_LEVEL, heights, tiles: new Uint8Array(size * size).fill(Tile.Grass), trees: [], river: [] };
+}

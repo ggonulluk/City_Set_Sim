@@ -9,6 +9,8 @@ export interface HudActions {
   zoomOut(): void;
   newMap(): void;
   selectTool(tool: ToolId): void;
+  selectRoad(type: number): void;
+  toggleTraffic(): void;
 }
 
 const TOOLS: { id: ToolId; icon: string; cls?: string }[] = [
@@ -28,18 +30,28 @@ export class Hud {
   private hintEl: HTMLElement;
   private bars: HTMLElement[];
   private toolBtns: HTMLButtonElement[];
+  private roadBtns: HTMLButtonElement[];
+  private roadBar: HTMLElement;
+  private faceEl: HTMLElement;
+  private trafficBtn: HTMLElement;
+  private tool: ToolId = 'gez';
+  private road = 1;
 
   constructor(root: HTMLElement, a: HudActions) {
     root.innerHTML = `
       <div class="title"><span class="name">${T.baslik}</span><span class="seed"></span></div>
       <div class="stats" title="${T.talep}">
         <div class="pop">👥 <b>0</b></div>
+        <div class="tface" title="${T.trafik}">🚗 <span>🙂</span></div>
         <div class="demand">
           <div class="bar z1"><i></i></div><div class="bar z2"><i></i></div><div class="bar z3"><i></i></div>
         </div>
       </div>
       <div class="debug" hidden></div>
       <div class="hint"></div>
+      <div class="roadbar" hidden>
+        ${[1, 2, 3].map((r) => `<button data-road="${r}" class="r${r}"><i></i><small>${T.yolTurleri[r]}</small></button>`).join('')}
+      </div>
       <div class="toolbar">
         ${TOOLS.map((t) => `<button data-tool="${t.id}" class="${t.cls ?? ''}" aria-label="${T.araclar[t.id]}"><span>${t.icon}</span><small>${T.araclar[t.id]}</small></button>`).join('')}
       </div>
@@ -48,6 +60,7 @@ export class Hud {
         <button data-a="rotateRight" aria-label="${T.sagaDondur}" title="${T.sagaDondur}">⟳</button>
         <button data-a="zoomIn" aria-label="${T.yakinlas}" title="${T.yakinlas}">＋</button>
         <button data-a="zoomOut" aria-label="${T.uzaklas}" title="${T.uzaklas}">－</button>
+        <button data-a="toggleTraffic" class="traffic" aria-label="${T.trafikHaritasi}" title="${T.trafikHaritasi}">🚦</button>
         <button data-a="newMap" aria-label="${T.yeniHarita}" title="${T.yeniHarita}">🎲</button>
       </div>`;
     root.querySelectorAll<HTMLButtonElement>('button[data-a]').forEach((b) => {
@@ -55,6 +68,11 @@ export class Hud {
     });
     this.toolBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-tool]')];
     this.toolBtns.forEach((b) => b.addEventListener('click', () => a.selectTool(b.dataset.tool as ToolId)));
+    this.roadBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-road]')];
+    this.roadBtns.forEach((b) => b.addEventListener('click', () => a.selectRoad(Number(b.dataset.road))));
+    this.roadBar = root.querySelector('.roadbar')!;
+    this.faceEl = root.querySelector('.tface span')!;
+    this.trafficBtn = root.querySelector('.controls .traffic')!;
     this.seedEl = root.querySelector('.seed')!;
     this.debugEl = root.querySelector('.debug')!;
     this.popEl = root.querySelector('.pop b')!;
@@ -64,15 +82,28 @@ export class Hud {
   }
 
   setTool(tool: ToolId): void {
+    this.tool = tool;
     this.toolBtns.forEach((b) => b.classList.toggle('active', b.dataset.tool === tool));
-    this.hintEl.textContent = T.ipucu[tool];
+    this.roadBar.hidden = tool !== 'yol';
+    this.hintEl.textContent = tool === 'yol' ? T.yolIpucu[this.road] : T.ipucu[tool];
+  }
+
+  setRoad(type: number): void {
+    this.road = type;
+    this.roadBtns.forEach((b) => b.classList.toggle('active', Number(b.dataset.road) === type));
+    this.setTool(this.tool);
+  }
+
+  setTrafficMode(on: boolean): void {
+    this.trafficBtn.classList.toggle('on', on);
   }
 
   setSeed(seed: number): void {
     this.seedEl.textContent = `${T.harita} #${seed}`;
   }
 
-  setStats(population: number, d: Demand): void {
+  setStats(population: number, d: Demand, trafficScore = 1, cars = 0): void {
+    this.faceEl.textContent = cars < 5 || trafficScore > 0.75 ? '🙂' : trafficScore > 0.45 ? '😐' : '😣';
     this.popEl.textContent = population.toLocaleString('tr-TR');
     [d.r, d.c, d.i].forEach((v, k) => {
       const h = Math.max(0, v) * 100;

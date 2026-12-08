@@ -1,0 +1,38 @@
+/** Yol türleri. Denge değerleri burada. */
+export const RoadType = { None: 0, Sokak: 1, Cadde: 2, Bulvar: 3 } as const;
+export type RoadType = (typeof RoadType)[keyof typeof RoadType];
+
+export interface YolTanimi {
+  ad: string;
+  /** Serbest akışta hız (kare / saniye). */
+  hiz: number;
+  /** Bir karede rahatça bulunabilecek araç sayısı (iki yön toplamı). */
+  kapasite: number;
+  /** Her yöndeki şerit sayısı. */
+  serit: 1 | 2;
+  /** Şerit merkezlerinin yol ortasına uzaklıkları (sağ taraf). */
+  seritOfset: number[];
+}
+
+export const YOLLAR: Record<1 | 2 | 3, YolTanimi> = {
+  1: { ad: 'Sokak', hiz: 1.2, kapasite: 3, serit: 1, seritOfset: [0.2] },
+  2: { ad: 'Cadde', hiz: 2.0, kapasite: 4, serit: 1, seritOfset: [0.2] },
+  3: { ad: 'Bulvar', hiz: 2.4, kapasite: 8, serit: 2, seritOfset: [0.16, 0.32] },
+};
+
+export const TRAFIK = {
+  /** Aynı şeritte iki araç arası en kısa mesafe (kare). */
+  aracArasi: 0.34,
+  /** Saniyede kişi başına yeni yolculuk olasılığı. */
+  yolculukOrani: 0.01,
+  /** Bu süreden uzun bekleyen araç kuyruğu atlar (kilitlenmeyi önler), saniye. */
+  azamiBekleme: 20,
+  /** Yaya hızı (kare / saniye). */
+  yayaHizi: 0.35,
+  yayaOfset: 0.43,
+};
+
+/** Doluluk (0..∞) → hız çarpanı. Yarıya kadar serbest, sonra yavaşlar. */
+export function speedFactor(load: number): number {
+  return load < 0.5 ? 1 : Math.max(0.2, 1 - (load - 0.5) * 0.9);
+}

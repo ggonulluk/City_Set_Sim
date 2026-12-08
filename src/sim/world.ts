@@ -1,7 +1,9 @@
-import { clearTrees, generateTerrain, isBuildable, Tile, tileAt, tileSlope, type Terrain } from './terrain';
+import { clearTrees, generateFlatTerrain, generateTerrain, isBuildable, Tile, tileAt, tileSlope, type Terrain } from './terrain';
 import { Rng } from './rng';
 import { clamp } from './math';
 import { BINALAR, BUYUME } from '../data/binalar';
+import { RoadType } from '../data/yollar';
+import { Traffic } from './traffic';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
 export const TICKS_PER_SECOND = 10;
@@ -31,18 +33,6 @@ export interface Building {
   bornTick: number;
 }
 
-/** Araç: bir kare merkezinden komşu kare merkezine ilerler. */
-export interface Car {
-  id: number;
-  from: number;
-  to: number;
-  /** 0..1 arası ilerleme. */
-  t: number;
-  /** Kare / saniye. */
-  speed: number;
-  color: number;
-}
-
 export interface Demand {
   r: number;
   c: number;
@@ -59,14 +49,13 @@ export class World {
   readonly roads: Uint8Array;
   readonly zones: Uint8Array;
   readonly buildings = new Map<number, Building>();
-  cars: Car[] = [];
+  readonly traffic: Traffic;
   tick = 0;
   population = 0;
   jobs = 0;
   demand: Demand = { r: 0.5, c: 0, i: 0 };
   /** Görüntü katmanı neyin yeniden çizileceğini bu sayaçlardan anlar. */
   readonly version = { roads: 0, zones: 0, buildings: 0, trees: 0 };
-  maxCars: number = BUYUME.azamiArac;
 
   private rng: Rng;
   private nextId = 1;
@@ -74,12 +63,15 @@ export class World {
   private zonedDirty = true;
   private roadCount = 0;
 
-  constructor(readonly seed: number, size = 64) {
-    this.terrain = generateTerrain(seed, size);
+  constructor(readonly seed: number, size = 64, opts: { flat?: boolean } = {}) {
+    this.terrain = opts.flat ? generateFlatTerrain(size) : generateTerrain(seed, size);
     this.size = size;
+    /** Kare başına yol türü (0 = yol yok). */
     this.roads = new Uint8Array(size * size);
     this.zones = new Uint8Array(size * size);
     this.rng = new Rng(seed ^ 0x9e3779b9);
+    this.traffic = new Traffic(this, new Rng(seed ^ 0x51ed270b));
+    this.traffic.maxCars = BUYUME.azamiArac;
   }
 
   idx(i: number, j: number): number {
@@ -91,7 +83,11 @@ export class World {
   }
 
   isRoad(i: number, j: number): boolean {
-    return this.inBounds(i, j) && this.roads[this.idx(i, j)] === 1;
+    return this.inBounds(i, j) && this.roads[this.idx(i, j)] !== 0;
+  }
+
+  roadType(i: number, j: number): number {
+    return this.inBounds(i, j) ? this.roads[this.idx(i, j)] : 0;
   }
 
   buildingAt(i: number, j: number): Building | undefined {
@@ -107,24 +103,28 @@ export class World {
 
   // ---------- Komutlar ----------
 
-  canRoad(i: number, j: number): boolean {
-    if (!this.inBounds(i, j) || this.isRoad(i, j) || this.buildingAt(i, j)) return false;
-    const type = tileAt(this.terrain, i, j);
-    if (type === Tile.Rock || type === Tile.Snow) return false;
-    return type === Tile.Water || tileSlope(this.terrain, i, j) <= MAX_ROAD_SLOPE;
+  /** Yol yapılabilir mi? Var olan yol farklı türe çevrilebilir (yükseltme). */
+  canRoad(i: number, j: number, type: number = RoadType.Sokak): boolean {
+    if (!this.inBounds(i, j) || this.buildingAt(i, j)) return false;
+    if (this.isRoad(i, j)) return this.roadType(i, j) !== type;
+    const ground = tileAt(this.terrain, i, j);
+    if (ground === Tile.Rock || ground === Tile.Snow) return false;
+    return ground === Tile.Water || tileSlope(this.terrain, i, j) <= MAX_ROAD_SLOPE;
   }
 
-  /** Yol yap. Su üzerinde köprü olur, ormanda ağaçlar kesilir. Yapılan kare sayısını döner. */
-  placeRoads(tiles: [number, number][]): number {
+  /** Yol yap ya da türünü değiştir. Su üzerinde köprü olur, ormanda ağaçlar kesilir. Değişen kare sayısını döner. */
+  placeRoads(tiles: [number, number][], type: number = RoadType.Sokak): number {
     let n = 0;
     for (const [i, j] of tiles) {
-      if (!this.canRoad(i, j)) continue;
+      if (!this.canRoad(i, j, type)) continue;
       const k = this.idx(i, j);
-      this.roads[k] = 1;
+      const isNew = this.roads[k] === 0;
+      this.roads[k] = type;
+      n++;
+      if (!isNew) continue;
       if (this.zones[k]) { this.zones[k] = Zone.None; this.zonedDirty = true; this.version.zones++; }
       if (clearTrees(this.terrain, i, j)) this.version.trees++;
       this.roadCount++;
-      n++;
     }
     if (n) this.version.roads++;
     return n;
@@ -166,7 +166,7 @@ export class World {
       if (this.buildings.delete(k)) this.version.buildings++;
       n++;
     }
-    if (n) this.cars = this.cars.filter((c) => this.roads[c.from] && this.roads[c.to]);
+    if (n) this.traffic.onRoadsChanged();
     return n;
   }
 
@@ -175,7 +175,18 @@ export class World {
   step(): void {
     this.tick++;
     if (this.tick % BUYUME.aralikTik === 0) this.grow();
-    this.moveCars(1 / TICKS_PER_SECOND);
+    this.traffic.step(1 / TICKS_PER_SECOND, this.roadCount);
+  }
+
+  /** Binanın bağlı olduğu yol karesi (araçlar buradan çıkar); yoksa -1. */
+  roadAccess(b: Building): number {
+    const d = this.roadFacing(b.i, b.j);
+    if (d < 0) return -1;
+    for (let r = 1; r <= ROAD_REACH; r++) {
+      const i = b.i + DIRS[d][0] * r, j = b.j + DIRS[d][1] * r;
+      if (this.isRoad(i, j)) return this.idx(i, j);
+    }
+    return -1;
   }
 
   /** En yakın yolun yönü (ROAD_REACH kare içinde, düz hatta); yol yoksa -1. */
@@ -196,8 +207,10 @@ export class World {
     this.population = pop;
     this.jobs = jobsC + jobsI;
     // Talep: -1 (fazla) .. 1 (çok isteniyor). Konut işe, iş yerleri nüfusa bağlı.
+    // Trafik kötüyse insanlar bu şehre taşınmak istemez.
+    const trafficPenalty = (1 - this.traffic.score) * 0.8;
     this.demand = {
-      r: clamp((this.jobs + 40 - pop) / 80, -1, 1),
+      r: clamp((this.jobs + 40 - pop) / 80 - trafficPenalty, -1, 1),
       c: clamp((pop * 0.35 - jobsC + 8) / 40, -1, 1),
       i: clamp((pop * 0.45 - jobsI + 12) / 40, -1, 1),
     };
@@ -237,47 +250,5 @@ export class World {
         this.version.buildings++;
       }
     }
-  }
-
-  private roadNeighbors(k: number): number[] {
-    const i = k % this.size, j = Math.floor(k / this.size);
-    const out: number[] = [];
-    for (const [di, dj] of DIRS) if (this.isRoad(i + di, j + dj)) out.push(this.idx(i + di, j + dj));
-    return out;
-  }
-
-  /** Basit araçlar: yol ağında rastgele dolaşır. (Aşama 2'de gerçek rotalar ve trafik gelecek.) */
-  private moveCars(dt: number): void {
-    const target = Math.min(this.maxCars, Math.floor(this.roadCount * 0.35), 3 + Math.floor(this.population * 0.2));
-    if (this.cars.length < target && this.roadCount > 1 && this.tick % 3 === 0) {
-      const k = this.randomRoadTile();
-      const next = k >= 0 ? this.roadNeighbors(k) : [];
-      if (next.length) {
-        this.cars.push({ id: this.nextId++, from: k, to: next[Math.floor(this.rng.next() * next.length)], t: 0, speed: this.rng.range(1.2, 1.8), color: this.rng.int(0, 7) });
-      }
-    } else if (this.cars.length > target) {
-      this.cars.pop();
-    }
-    for (const c of this.cars) {
-      c.t += c.speed * dt;
-      while (c.t >= 1) {
-        c.t -= 1;
-        const opts = this.roadNeighbors(c.to);
-        const forward = opts.filter((o) => o !== c.from);
-        const pick = forward.length ? forward : opts;
-        const prev = c.to;
-        c.to = pick.length ? pick[Math.floor(this.rng.next() * pick.length)] : c.from;
-        c.from = prev;
-      }
-    }
-  }
-
-  private randomRoadTile(): number {
-    if (!this.roadCount) return -1;
-    for (let n = 0; n < 50; n++) {
-      const k = Math.floor(this.rng.next() * this.roads.length);
-      if (this.roads[k]) return k;
-    }
-    return this.roads.indexOf(1);
   }
 }

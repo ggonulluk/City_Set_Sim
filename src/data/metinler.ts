@@ -9,6 +9,14 @@ export const T = {
   yeniHarita: 'Yeni harita',
   nufus: 'Nüfus',
   talep: 'Ne istiyorlar?',
+  trafik: 'Trafik',
+  trafikHaritasi: 'Trafik haritası',
+  yolTurleri: { 1: 'Sokak', 2: 'Cadde', 3: 'Bulvar' } as Record<number, string>,
+  yolIpucu: {
+    1: 'Sokak: dar ve yavaş, mahalle içi için',
+    2: 'Cadde: daha hızlı, mahalleleri bağlar',
+    3: 'Bulvar: iki şeritli ve hızlı, kalabalık yollar için',
+  } as Record<number, string>,
   araclar: {
     gez: 'Gez',
     yol: 'Yol',

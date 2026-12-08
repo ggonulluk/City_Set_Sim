@@ -75,3 +75,25 @@ html, body {
   .stats { left: 16px; top: 80px; }
   .debug { top: 140px; }
 }
+
+.tface { font-size: 18px; }
+.roadbar {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 130px);
+  display: flex; gap: 8px; padding: 6px; border-radius: 18px;
+  background: rgba(255,255,255,.85); box-shadow: 0 4px 14px rgba(30,60,80,.18);
+}
+.roadbar button {
+  width: 76px; height: 56px; border: 3px solid transparent; border-radius: 14px; background: #f4f8fa;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; color: #24506a;
+}
+.roadbar button.active { border-color: #24506a; background: #fff; }
+.roadbar button small { font-size: 12px; font-weight: 600; }
+.roadbar i { display: block; width: 52px; border-radius: 3px; background: #50565d; }
+.roadbar .r1 i { height: 10px; background: linear-gradient(90deg, #50565d 0 100%); box-shadow: inset 0 0 0 0 #fff; background-image: repeating-linear-gradient(90deg, #f4ecc9 0 6px, transparent 6px 12px); background-size: 100% 2px; background-position: center; background-repeat: no-repeat; background-color: #50565d; }
+.roadbar .r2 i { height: 14px; background-image: linear-gradient(#f2c230, #f2c230), linear-gradient(#f2c230, #f2c230); background-size: 100% 2px, 100% 2px; background-position: 0 4px, 0 8px; background-repeat: no-repeat; background-color: #50565d; }
+.roadbar .r3 i { height: 20px; background-image: linear-gradient(#6fbf4f, #6fbf4f); background-size: 100% 4px; background-position: center; background-repeat: no-repeat; background-color: #50565d; }
+.controls button.traffic.on { background: #ffe9a8; box-shadow: 0 0 0 3px #f2c230 inset; }
+.controls { grid-template-rows: auto; }
+.controls button[data-a="newMap"] { grid-column: auto; width: 56px; }
+.roadbar[hidden], [hidden] { display: none !important; }

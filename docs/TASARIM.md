@@ -198,6 +198,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Ev → iş/okul yolculukları, yayalar
 - Trafik haritası (yeşil/sarı/kırmızı), cadde ve bulvar türleri
 - **Bitti sayılır:** Tek yolla sıkışan bir bölge, alternatif yol eklenince ölçülebilir şekilde rahatlıyor.
+- **2. parça (kavşaklar ve eğim):** trafik ışığı, göbek kavşak (roundabout), tek yön; yolun altındaki arazinin düzleştirilmesi (meyilli yol, rampa görünümü), gerekirse tünel/viyadük.
 
 ### Aşama 3: Hizmetler ve olaylar
 - İtfaiye, polis, hastane, okul, park, su, elektrik ve kapsama alanları
@@ -277,6 +278,8 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-08 | Küçük ve test edilmiş adımlar doğrudan `main` dalına gönderilir | GitHub Pages yalnızca `main` dalından yayın yapıyor. Deneysel işler ayrı dalda yapılır |
 | 2026-12-08 | Arazi: 64×64, köşeli (low-poly) yüzey, ağaçlar instancing ile | İlk ölçümde 11 çizim çağrısı, performans bütçesinin çok altında |
 | 2026-12-08 | Bina modelleri şimdilik kodla üretiliyor (hazır paket yerine) | Dış dosya gerektirmez, tutarlı stil, çağ sistemine uygun. Kenney paketleri ileride değerlendirilir |
+| 2026-12-08 | Trafik karşılaştırması gerçek yolculuk süresiyle yapılır; oyuncuya gösterilen puan gecikme oranından gelir | Bulvar ideal süreyi de kısalttığı için oran tek başına yanıltıcıydı |
+| 2026-12-08 | Kişi başı yolculuk oranı 0.01/sn | 0.012'de 200 kişilik kasaba tek sokakta fazla sert kilitleniyordu |
 | 2026-12-08 | Bölge kareleri yola 3 kare uzaklığa kadar bina alır | Çocuk geniş alan boyadığında arka sıraların boş kalması kafa karıştırıyordu |
 
 ---

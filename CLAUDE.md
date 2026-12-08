@@ -11,6 +11,7 @@ Ayrıntılı tasarım, yol haritası ve kararlar: `docs/TASARIM.md`. İşe başl
 - Olaylar çocuk dostudur: kimse zarar görmez ve dil yapıcıdır.
 - Yeni kararlar TASARIM.md'deki Karar Günlüğü'ne, yeni fikirler "Sonra" listesine yazılır.
 - Oturum sonunda iş GitHub'a gönderilir (bulut ortamı geçicidir).
+- Kullanıcının `NOT:` ile başlayan mesajları `docs/SORULAR.md` dosyasına numaralanarak eklenir; iş bölünmez, sonra toplu bakılır.
 
 ## Komutlar
 - `npm run dev`: geliştirme sunucusu
@@ -24,15 +25,21 @@ Aşama 1 tamam (2 parça):
 - Tohumlu arazi (dağ, göl, nehir, orman), izometrik kamera (fare, dokunmatik, klavye), Pages yayını.
 - Araçlar: Gez, Yol (L biçimli sürükleme, suda köprü), Ev/Dükkân/Fabrika bölgeleri (dikdörtgen), Yık.
 - Büyüme: yola en fazla 3 kare uzaklıktaki bölgelerde talebe göre bina çıkar, seviye atlar (1-3). Talep çubukları HUD'da.
-- Araçlar şimdilik yol ağında rastgele dolaşıyor (Aşama 2'de gerçek rotalar ve sıkışma gelecek).
 - Bina modelleri kodla üretiliyor (`src/render/buildingView.ts`), tanımlar `src/data/binalar.ts` (cag alanı var).
 - Dokunmatik: kurma aracı seçiliyken tek parmak kurar, iki parmak kamerayı oynatır.
 - Konsolda `oyun` nesnesi: world, rig, tools, screenOf(i,j). Otomatik ekran görüntüsü testlerinde kullanılıyor.
 
-Sıradaki: Aşama 2. Yol ağı grafı, A* rotalar, ev→iş yolculukları, kapasite ve sıkışma, trafik haritası, cadde/bulvar.
+Aşama 2, 1. parça tamam (trafik):
+- Yol türleri `src/data/yollar.ts`: Sokak / Cadde / Bulvar (hız, kapasite, şerit). Üstüne çizince yükseltilir.
+- `src/sim/traffic.ts`: ev↔iş yolculukları, A* (`pathfind.ts`, maliyet = süre × doluluk), şerit kuyrukları, kare doluluğu (load), yayalar.
+- Ölçütler: `delayRatio` (gerçek/ideal süre) → `score` → ev talebi cezası; `avgTripTime` (karşılaştırma testleri bununla).
+- Test: tek sokak sıkışır; alternatif yol ve bulvar yolculuk süresini belirgin düşürür (tests/traffic.test.ts).
+- Arayüz: yol türü seçici, 🚦 trafik haritası, trafik yüzü (🙂😐😣).
+
+Sıradaki: Aşama 2, 2. parça: kavşaklar (ışık, göbek), tek yön, eğimli yol / arazi düzleştirme.
 
 ## Kaldığımız yer (2026-12-08)
-- Son yayın başarılı: https://ggonulluk.github.io/City_Set_Sim/ (commit 173c0cf)
+- Oyun: https://ggonulluk.github.io/City_Set_Sim/
 - Kullanıcının tablette denemesi bekleniyor: yol çizerken yanlışlıkla kaydırma oluyor mu, iki parmak kurmayı temiz iptal ediyor mu, FPS (`?debug`).
 - Bir sonraki oturumda önce bu geri bildirimi sor, sonra Aşama 2'ye (trafik) başla.
 - Kullanıcı ara ara ekran görüntüsü görmek istiyor: Playwright ile görüntü alıp gönder (oyun konsolundaki `oyun.screenOf` ile fare sürüklemesi yapılabilir).

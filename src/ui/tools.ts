@@ -14,6 +14,8 @@ type Tile = { i: number; j: number };
  */
 export class ToolController {
   tool: ToolId = 'gez';
+  /** Yol aracının çizdiği tür: 1 Sokak, 2 Cadde, 3 Bulvar. */
+  roadType = 1;
   private start: Tile | null = null;
   private current: Tile | null = null;
 
@@ -47,7 +49,7 @@ export class ToolController {
       const tiles = this.tiles().map((t) => [t.i, t.j] as [number, number]);
       const w = this.getWorld();
       let n = 0;
-      if (this.tool === 'yol') n = w.placeRoads(tiles);
+      if (this.tool === 'yol') n = w.placeRoads(tiles, this.roadType);
       else if (this.tool === 'yik') n = w.bulldoze(tiles);
       else if (ZONE_OF[this.tool]) n = w.zoneTiles(tiles, ZONE_OF[this.tool]!);
       this.onCommit(this.tool, n);
@@ -81,7 +83,7 @@ export class ToolController {
     const zone = ZONE_OF[this.tool];
     const tiles = this.tiles().map((t) => ({
       ...t,
-      ok: this.tool === 'yol' ? w.canRoad(t.i, t.j) || w.isRoad(t.i, t.j)
+      ok: this.tool === 'yol' ? w.canRoad(t.i, t.j, this.roadType) || w.roadType(t.i, t.j) === this.roadType
         : this.tool === 'yik' ? w.canBulldoze(t.i, t.j)
         : zone ? w.canZone(t.i, t.j, zone) || w.zones[w.idx(t.i, t.j)] === zone : false,
     })).filter((t) => this.tool !== 'yik' || t.ok);

@@ -70,7 +70,7 @@ describe('büyüme', () => {
     const a = buildTown(7), b = buildTown(7);
     for (let k = 0; k < 500; k++) { a.step(); b.step(); }
     expect([...a.buildings.values()]).toEqual([...b.buildings.values()]);
-    expect(a.cars).toEqual(b.cars);
+    expect(a.traffic.cars).toEqual(b.traffic.cars);
   });
 
   it('yıkım yolu, binayı ve bölgeyi kaldırır; araçlar yolda kalır', () => {
@@ -80,6 +80,6 @@ describe('büyüme', () => {
     w.bulldoze([[b.i, b.j]]);
     expect(w.buildingAt(b.i, b.j)).toBeUndefined();
     expect(w.zones[w.idx(b.i, b.j)]).toBe(0);
-    for (const c of w.cars) { expect(w.roads[c.from]).toBe(1); expect(w.roads[c.to]).toBe(1); }
+    for (const c of w.traffic.cars) for (const k of c.path.slice(c.k)) expect(w.roads[k]).toBeGreaterThan(0);
   });
 });
