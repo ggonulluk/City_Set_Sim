@@ -4,6 +4,7 @@ import { clamp } from './math';
 import { BINALAR, BUYUME } from '../data/binalar';
 import { RoadType } from '../data/yollar';
 import { Traffic } from './traffic';
+import { Events } from './events';
 import type { MapType } from '../data/haritalar';
 import { GUN } from '../data/zaman';
 import { DIS } from '../data/araclar';
@@ -65,6 +66,7 @@ export class World {
   readonly junctions: Uint8Array;
   readonly buildings = new Map<number, Building>();
   readonly traffic: Traffic;
+  readonly events: Events;
   tick = 0;
   population = 0;
   jobs = 0;
@@ -105,6 +107,7 @@ export class World {
     this.occupant = new Int32Array(size * size).fill(-1);
     this.rng = new Rng(seed ^ 0x9e3779b9);
     this.traffic = new Traffic(this, new Rng(seed ^ 0x51ed270b));
+    this.events = new Events(this, seed);
     this.traffic.maxCars = BUYUME.azamiArac;
   }
 
@@ -495,6 +498,7 @@ export class World {
     if (this.tick % BUYUME.aralikTik === 0) this.grow();
     if (this.tick % 20 === 0) this.updateBlocked();
     this.traffic.step(1 / TICKS_PER_SECOND, this.roadCount);
+    this.events.step(1 / TICKS_PER_SECOND);
   }
 
   /**

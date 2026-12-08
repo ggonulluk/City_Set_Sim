@@ -31,6 +31,9 @@ export class InputController {
   hover: THREE.Vector2 | null = null;
   private toolPointer: number | null = null;
   tool: ToolInput | null = null;
+  /** Kurma aracı yokken kısa dokunuş / tık (sürüklemeden). */
+  onTap: ((ndc: THREE.Vector2) => void) | null = null;
+  private down: { id: number; x: number; y: number; t: number } | null = null;
 
   constructor(private el: HTMLElement, private rig: CameraRig) {
     el.addEventListener('pointerdown', this.onDown);
@@ -72,6 +75,7 @@ export class InputController {
       if (this.toolPointer !== null) { this.tool?.end(false); this.toolPointer = null; }
     }
     if (e.pointerType !== 'mouse') this.hover = null;
+    this.down = this.pts.size === 1 ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() } : null;
     const primary = e.pointerType === 'mouse' ? e.button === 0 : this.pts.size === 1;
     if (primary && this.tool?.active()) {
       this.toolPointer = e.pointerId;
@@ -124,6 +128,10 @@ export class InputController {
   private onUp = (e: PointerEvent) => {
     if (!this.pts.has(e.pointerId)) return;
     this.pts.delete(e.pointerId);
+    const d = this.down;
+    if (d && d.id === e.pointerId && e.type === 'pointerup' && this.toolPointer === null && !this.rotating
+      && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8 && performance.now() - d.t < 450) this.onTap?.(this.ndc(e.clientX, e.clientY));
+    this.down = null;
     if (e.pointerId === this.toolPointer) {
       this.toolPointer = null;
       this.tool?.end(e.type === 'pointerup');

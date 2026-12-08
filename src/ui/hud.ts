@@ -70,6 +70,7 @@ export class Hud {
       </div>
       <div class="debug" hidden></div>
       <div class="hint"></div>
+      <div class="news" hidden></div>
       <div class="roadbar" hidden>
         ${[1, 2, 3].map((r) => `<button data-road="${r}" class="r${r}"><i></i><small>${T.yolTurleri[r]}</small></button>`).join('')}
       </div>
@@ -186,6 +187,17 @@ export class Hud {
       el.classList.toggle('short', r < 1);
       el.title = `${el.dataset.k === 'su' ? T.su : T.elektrik}: ${Math.round(s.uretim).toLocaleString('tr-TR')} / ${Math.round(s.tuketim).toLocaleString('tr-TR')}`;
     }
+  }
+
+  private newsTimer = 0;
+  /** Kısa haber balonu (olay çözüldü, yardım ipucu). */
+  say(text: string): void {
+    const el = this.root.querySelector<HTMLElement>('.news')!;
+    el.textContent = text;
+    el.hidden = false;
+    el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+    clearTimeout(this.newsTimer);
+    this.newsTimer = window.setTimeout(() => { el.hidden = true; }, 3200);
   }
 
   setDebug(text: string | null): void {

@@ -6,6 +6,7 @@ import { TRAFIK } from '../data/yollar';
 import { GeoBuilder } from './geo';
 
 const CAR_COLORS = ['#e94b3c', '#2f80ed', '#f2c94c', '#27ae60', '#ffffff', '#9b51e0', '#f2994a', '#56ccf2'].map((c) => new THREE.Color(c));
+const WHITE = new THREE.Color('#ffffff');
 /** Ticari araçlar daha sade renklerde. */
 const TRUCK_COLORS = ['#ffffff', '#f2c94c', '#e94b3c', '#2f80ed', '#ffffff', '#6fcf97', '#f2994a', '#bdbdbd'].map((c) => new THREE.Color(c));
 const SHIRTS = ['#ef6f6c', '#5b8def', '#f7c548', '#4cc38a', '#b36ae2', '#ff9f5a', '#4fc1e9', '#f2f2f2'].map((c) => new THREE.Color(c));
@@ -42,13 +43,30 @@ export class CarView {
       .box(0.15, 0.12, 0.1, 0, 0.025, 0.2, '#ffffff')
       .panel(0.13, 0.05, 0, 0.09, 0.251, '#cfe3f2')
       .box(0.16, 0.16, 0.36, 0, 0.035, -0.05, '#f1efe8'), [0.2, 0.08, -0.12, -0.2], 0.16).build();
+    // Görev araçları: renkleri modelde (örnek rengi beyaz), tepede kırmızı-mavi tepe lambası
+    const fire = wheels(new GeoBuilder()
+      .box(0.16, 0.13, 0.11, 0, 0.025, 0.14, '#e8412c')
+      .panel(0.13, 0.05, 0, 0.095, 0.196, '#cfe3f2')
+      .box(0.17, 0.14, 0.26, 0, 0.03, -0.06, '#d63a28')
+      .box(0.05, 0.03, 0.28, 0, 0.17, -0.06, '#d8d8d8') // merdiven
+      .box(0.04, 0.025, 0.03, -0.04, 0.155, 0.14, '#ff3b3b').box(0.04, 0.025, 0.03, 0.04, 0.155, 0.14, '#3b7bff'), [0.14, -0.02, -0.14], 0.17).build();
+    const ambulance = wheels(new GeoBuilder()
+      .box(0.15, 0.13, 0.28, 0, 0.025, -0.01, '#f7f7f4')
+      .panel(0.12, 0.05, 0, 0.1, 0.131, '#cfe3f2')
+      .box(0.152, 0.025, 0.2, 0, 0.08, -0.04, '#e8412c')
+      .box(0.04, 0.025, 0.03, -0.04, 0.155, 0.08, '#ff3b3b').box(0.04, 0.025, 0.03, 0.04, 0.155, 0.08, '#3b7bff'), [0.085, -0.085], 0.16).build();
+    const police = wheels(new GeoBuilder()
+      .box(0.13, 0.06, 0.24, 0, 0.025, 0, '#f7f7f4')
+      .box(0.132, 0.025, 0.12, 0, 0.04, 0, '#2f5fb8')
+      .box(0.11, 0.055, 0.12, 0, 0.085, -0.015, '#cfe3f2')
+      .box(0.04, 0.025, 0.03, -0.03, 0.14, -0.015, '#ff3b3b').box(0.04, 0.025, 0.03, 0.03, 0.14, -0.015, '#3b7bff'), [0.075, -0.075]).build();
     const person = new GeoBuilder()
       .box(0.035, 0.05, 0.03, 0, 0, 0, '#3b4a63')
       .box(0.045, 0.06, 0.035, 0, 0.05, 0, '#ffffff')
       .box(0.035, 0.035, 0.035, 0, 0.11, 0, '#f1c7a0')
       .build();
     const mat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true });
-    this.kinds = [car, van, truck, tir].map((g) => new THREE.InstancedMesh(g, mat(), carCapacity));
+    this.kinds = [car, van, truck, tir, fire, ambulance, police].map((g, k) => new THREE.InstancedMesh(g, mat(), k < 4 ? carCapacity : 24));
     this.walkers = new THREE.InstancedMesh(person, mat(), walkerCapacity);
     for (const m of [...this.kinds, this.walkers]) {
       m.castShadow = false; // küçük araçların gölgesi görünmez; gölge haritası yalnızca şehir değişince yenilenir
@@ -69,7 +87,7 @@ export class CarView {
   /** alpha: son tikten bu yana geçen süre / tik süresi (0..1). */
   update(alpha: number, tickDt: number): void {
     const w = this.world, N = w.size, tr = w.traffic;
-    const counts = [0, 0, 0, 0];
+    const counts = [0, 0, 0, 0, 0, 0, 0];
     for (const c of tr.cars) {
       const mesh = this.kinds[c.kind];
       const n = counts[c.kind];
@@ -77,7 +95,7 @@ export class CarView {
       const tile = c.path[c.k];
       const tt = Math.min(0.999, c.t + c.v * tickDt * alpha);
       pose(N, c.path[c.k - 1] ?? -1, tile, c.path[c.k + 1] ?? -1, tt, laneOffset(w.roads[tile], c.lane), this.pose);
-      this.place(mesh, n, this.pose, 0.04, (c.kind === 0 ? CAR_COLORS : TRUCK_COLORS)[c.color % 8]);
+      this.place(mesh, n, this.pose, 0.04, c.kind >= 4 ? WHITE : (c.kind === 0 ? CAR_COLORS : TRUCK_COLORS)[c.color % 8]);
       counts[c.kind]++;
     }
     this.kinds.forEach((m, k) => { m.count = counts[k]; });

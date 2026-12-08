@@ -58,8 +58,8 @@ Sıradaki: Aşama 3 (şehir yaşamı, hizmetler ve olaylar). Notlar 3-5 kullanı
 ## Kaldığımız yer (2026-12-08, otonom çalışma)
 - Kullanıcı uyurken Aşama 3 adımları sırayla geliştiriliyor. Dal: `asama-3` (main'e kullanıcı onayıyla birleştirilecek; main'e push etme).
 - Saatlik zamanlanmış görev "Minik Şehir: kaldığın yerden devam" (trig_018cSaaRqyKB4Uq8kb7AHKBe) bu oturumu dürtüyor; Aşama 3 bitince sil.
-- Bitenler: 1a (gün döngüsü), 1b (araç türleri, yük, şehir dışı), 2 (çok kareli altyapı, garaj, patika), 3 (hizmetler, kapsama, ihtiyaç simgeleri: `src/data/hizmetler.ts`, `render/iconView.ts`), 4 (su ve elektrik kapasitesi: `world.supply`, `hasSupply`, HUD göstergesi).
-- Sıradaki: 5 (olaylar ve hizmet araçları), sonra 6.
+- Bitenler: 1a (gün döngüsü), 1b (araç türleri, yük, şehir dışı), 2 (çok kareli altyapı, garaj, patika), 3 (hizmetler, kapsama, ihtiyaç simgeleri: `src/data/hizmetler.ts`, `render/iconView.ts`), 4 (su ve elektrik kapasitesi: `world.supply`, `hasSupply`, HUD göstergesi), 5 temel (olaylar: `world.events`, görev araçları `traffic.dispatch`, dokununca yardım `input.onTap`, haber balonu `hud.say`).
+- Sıradaki: 6 (otogar, lunapark, stadyum). 5'in kalanı (deprem, otobüs, çöp) TASARIM.md'de.
 - Ekran görüntüsü betikleri çalışma dizinine yazar: proje kökünde çalıştırma (kökteki *.png yok sayılıyor).
 - Her adım: geliştir → `npm test` + `npm run build` → Playwright ekran görüntüsü (`?demo&kalite=yuksek`) → commit → `git push origin asama-3`. Deneme şehrine yeni öğeyi ekle.
 - Kullanıcı tablette henüz denemedi. Notlar 6 ve 7 SORULAR.md'de.

@@ -5,7 +5,7 @@ import { KAVSAK, speedFactor, TRAFIK, YOLLAR } from '../data/yollar';
 import { hash2 } from './rng';
 import type { Building } from './world';
 import { dilim, etkinlik } from '../data/zaman';
-import { ARACLAR, AracTuru, DIS, YUK } from '../data/araclar';
+import { ARACLAR, AracTuru, DIS, GOREV_ARACI, YUK } from '../data/araclar';
 import { BINALAR } from '../data/binalar';
 import { HIZMETLER } from '../data/hizmetler';
 
@@ -64,6 +64,8 @@ export interface Car {
   born: number;
   ideal: number;
   waited: number;
+  /** Görev aracı ise bağlı olduğu olayın kimliği (varınca olaya haber verilir). */
+  task?: number;
 }
 
 /** Yaya: bir binadan yakındaki başka bir binaya kaldırımdan yürür, varınca kaybolur. */
@@ -288,6 +290,21 @@ export class Traffic {
   }
 
   /** Bir aracı yola çıkar. Rota yoksa ya da çıkış şeridi doluysa false. */
+  /** Görev aracı gönder (olaylar için). Çıkış şeridi dolu olsa da yola çıkar. Aracın kimliği ya da -1. */
+  dispatch(from: number, to: number, kind: AracTuru, task?: number): number {
+    if (from < 0 || to < 0) return -1;
+    const path = from === to ? [from, from] : this.route(from, to);
+    if (!path || path.length < 2) return -1;
+    let ideal = 0;
+    for (const k of path) ideal += 1 / YOLLAR[this.w.roads[k] as 1 | 2 | 3].hiz;
+    const car: Car = { id: this.nextId++, path, k: 0, t: 0, v: 0, lane: this.rng.int(0, 1), color: 0, kind, born: this.time, ideal: ideal / ARACLAR[kind].hiz, waited: 0, task };
+    this.cars.push(car);
+    return car.id;
+  }
+
+  /** Bu tikte hedefine varan görev araçlarının olay kimlikleri (olay sistemi okuyup boşaltır). */
+  readonly taskArrivals: number[] = [];
+
   private launch(from: number, to: number, kind: AracTuru): boolean {
     if (from < 0 || to < 0 || from === to) return false;
     const path = this.route(from, to);
@@ -421,24 +438,25 @@ export class Traffic {
       for (const c of g) {
         const tile = c.path[c.k];
         const len = ARACLAR[c.kind].uzunluk;
-        const speed = YOLLAR[this.w.roads[tile] as 1 | 2 | 3].hiz * speedFactor(this.load[tile]) * this.junctionSpeed(tile) * ARACLAR[c.kind].hiz;
+        const siren = GOREV_ARACI(c.kind); // diğerleri yol verir: kuyruğa ve kalabalığa takılmaz
+        const speed = YOLLAR[this.w.roads[tile] as 1 | 2 | 3].hiz * (siren ? 1 : speedFactor(this.load[tile]) * this.junctionSpeed(tile)) * ARACLAR[c.kind].hiz;
         const t0 = c.t;
         let t = c.t + speed * dt;
-        if (ahead !== Infinity) t = Math.min(t, ahead - gap * (aheadLen + len) / 2);
+        if (ahead !== Infinity && !siren) t = Math.min(t, ahead - gap * (aheadLen + len) / 2);
         if (t >= 1) {
           if (c.k + 1 >= c.path.length) { arrived.add(c); continue; }
           const nk = this.laneKey(c, c.k + 1);
-          const free = (tail.get(nk) ?? Infinity) - gap * len;
+          const free = siren ? Infinity : (tail.get(nk) ?? Infinity) - gap * len;
           const next = c.path[c.k + 1];
           const axis = Math.abs(next - tile) === N ? 0 : 1;
-          const junctionOk = !this.isJunctionTile(next) || this.junctionAllows(next, axis);
+          const junctionOk = !this.isJunctionTile(next) || GOREV_ARACI(c.kind) || this.junctionAllows(next, axis);
           if ((t - 1 <= free && junctionOk) || c.waited > TRAFIK.azamiBekleme) {
             if (this.isJunctionTile(next)) {
               this.axisOcc.set(next, (this.axisOcc.get(next) ?? 0) | (1 << axis));
               this.junctionCount.set(next, (this.junctionCount.get(next) ?? 0) + 1);
             }
             c.k++;
-            c.t = Math.max(0, Math.min(t - 1, free));
+            c.t = Math.max(0, Math.min(t - 1, free, 0.999));
             c.waited = 0;
             tail.set(nk, Math.min(tail.get(nk) ?? Infinity, c.t));
             c.v = (c.t + 1 - t0) / dt;
@@ -456,6 +474,7 @@ export class Traffic {
     }
     if (arrived.size) {
       for (const c of arrived) {
+        if (GOREV_ARACI(c.kind)) { if (c.task !== undefined) this.taskArrivals.push(c.task); continue; }
         const ratio = Math.max(1, (this.time - c.born) / Math.max(0.5, c.ideal));
         this.delayRatio += (ratio - this.delayRatio) * 0.05;
         const dur = this.time - c.born;

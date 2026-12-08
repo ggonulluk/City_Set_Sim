@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import { World, Zone } from '../src/sim/world';
+import { OLAYLAR } from '../src/data/olaylar';
+import { AracTuru } from '../src/data/araclar';
+
+const row = (i: number, j: number, n: number): [number, number][] => Array.from({ length: n }, (_, k) => [i + k, j]);
+
+function town(stations: boolean) {
+  const w = new World(5, 64, { flat: true });
+  w.placeRoads(row(8, 30, 40), 2);
+  w.zoneTiles(row(14, 29, 30), Zone.Residential);
+  if (stations) { w.placeService(8, 31, 'itfaiye'); w.placeService(10, 31, 'hastane'); w.placeService(12, 31, 'polis'); }
+  for (let k = 0; k < 30; k++) w.placeBuilding(14 + k, 29, 1);
+  return w;
+}
+const run = (w: World, sec: number) => { for (let k = 0; k < sec * 10; k++) w.step(); };
+
+describe('olaylar', () => {
+  it('itfaiye aracı trafikte gider, yangını söndürür ve geri döner', () => {
+    const w = town(true);
+    const b = w.buildingAt(40, 29)!;
+    const ev = w.events.start(b, 'yangin');
+    expect(ev.durum).toBe('yolda');
+    expect(w.traffic.cars.some((c) => c.kind === AracTuru.Itfaiye && c.task === ev.id)).toBe(true);
+    let arrived = false;
+    for (let s = 0; s < 120 && w.events.list.length; s++) { run(w, 1); if (ev.durum === 'mudahale') arrived = true; }
+    expect(arrived).toBe(true);
+    expect(w.events.list.length).toBe(0);
+    expect(w.events.cozulen).toBe(1);
+    expect(w.events.news[0].text).toBe(OLAYLAR.yangin.cozuldu);
+    expect(w.traffic.cars.some((c) => c.kind === AracTuru.Itfaiye && c.task === undefined)).toBe(true); // dönüş
+  });
+
+  it('istasyon yoksa olay bekler, kendiliğinden geçer; dokununca ipucu verir', () => {
+    const w = town(false);
+    const b = w.buildingAt(30, 29)!;
+    const ev = w.events.start(b, 'kedi');
+    expect(ev.durum).toBe('bekliyor');
+    expect(w.events.help(30, 29)).toBe(OLAYLAR.kedi.yardimYok);
+    run(w, OLAYLAR.kedi.kendiliginden - 5);
+    expect(w.events.list).toContain(ev);
+    run(w, 8);
+    expect(w.events.list).not.toContain(ev);
+    expect(w.events.cozulen).toBe(0); // ekip gelmedi, haber yok
+  });
+
+  it('çocuk yardım edince müdahale kısalır', () => {
+    const time = (help: boolean) => {
+      const w = town(true);
+      const ev = w.events.start(w.buildingAt(20, 29)!, 'hastalik');
+      let s = 0;
+      for (; s < 200 && w.events.list.length; s++) { if (help && ev.durum === 'mudahale') w.events.help(20, 29); run(w, 1); }
+      return s;
+    };
+    expect(time(true)).toBeLessThan(time(false));
+  });
+
+  it('olaylar kendiliğinden çıkar, sayısı sınırlı kalır, binası yıkılınca biter', () => {
+    const w = town(true);
+    let seen = 0, max = 0;
+    for (let s = 0; s < 1500; s++) { run(w, 1); seen = Math.max(seen, w.events.nextIdForTest); max = Math.max(max, w.events.list.length); }
+    expect(seen).toBeGreaterThan(1);
+    expect(max).toBeLessThanOrEqual(2);
+    const ev = w.events.start(w.buildingAt(25, 29)!, 'yangin');
+    w.bulldoze([[25, 29]]);
+    run(w, 2);
+    expect(w.events.list).not.toContain(ev);
+  });
+});

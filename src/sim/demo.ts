@@ -96,5 +96,10 @@ export function buildDemoCity(): World {
 
   // Trafik yola çıksın.
   for (let k = 0; k < 600; k++) w.step();
+
+  // Her türden birer olay: ekip araçları yola çıksın, simgeler görünsün.
+  const homes = [...w.buildings.values()].filter((b) => b.zone === Zone.Residential && !w.events.list.some((e) => e.key === w.idx(b.i, b.j)));
+  homes.sort((a, b) => hash2(a.i, a.j, 5) - hash2(b.i, b.j, 5));
+  (['yangin', 'hastalik', 'kedi'] as const).forEach((t, k) => w.events.start(homes[k], t));
   return w;
 }

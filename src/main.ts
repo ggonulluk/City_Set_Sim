@@ -20,6 +20,7 @@ import { T } from './data/metinler';
 import { HARITALAR, HARITA_TURLERI, type MapType } from './data/haritalar';
 import { Menu } from './ui/menu';
 import { buildDemoCity } from './sim/demo';
+import { OLAYLAR } from './data/olaylar';
 import { HIZMETLER, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
 import { deleteSave, readSave, writeSave, type SlotId } from './ui/storage';
 
@@ -60,6 +61,20 @@ function pickTile(ndc: THREE.Vector2) {
 let dirty = false;
 const tools = new ToolController(() => world, () => cityView, pickTile, (_t, n) => { if (n) dirty = true; });
 input.tool = tools;
+let eventSpots: { x: number; y: number; z: number; i: number; j: number }[] = [];
+// Gez aracıyla olaya dokununca yardım (süre kısalır) ya da ne kurulacağına dair ipucu.
+input.onTap = (ndc) => {
+  // Önce ekranda en yakın olay simgesi (çocuk simgeye dokunur), yoksa dokunulan kare.
+  let t = pickTile(ndc);
+  let best = 0.12; // NDC cinsinden yakınlık sınırı
+  for (const sp of eventSpots) {
+    const v = new THREE.Vector3(sp.x, sp.y, sp.z).project(rig.camera);
+    const d = Math.hypot((v.x - ndc.x) * (innerWidth / innerHeight), v.y - ndc.y);
+    if (d < best) { best = d; t = { i: sp.i, j: sp.j }; }
+  }
+  const msg = t ? world.events.help(t.i, t.j) : null;
+  if (msg) { hud.say(msg); seenNeeds = -1; }
+};
 
 /** Görünümleri verilen şehre göre yeniden kur. */
 function showWorld(w: World): void {
@@ -227,8 +242,8 @@ stage.renderer.setAnimationLoop((now: number) => {
   cityView.update();
   buildingView.update(time);
   carView.update(acc / TICK, TICK);
-  if (world.version.needs !== seenNeeds) {
-    seenNeeds = world.version.needs;
+  if (world.version.needs + world.events.version * 7919 !== seenNeeds) {
+    seenNeeds = world.version.needs + world.events.version * 7919;
     // Ekranda örnek: her 4×4 alanda tek simge, o alandaki en yaygın eksik (yüzlerce simge çocuğu boğmasın).
     const cells = new Map<number, { counts: Map<string, number>; b: Building }>();
     for (const [key, need] of world.blocked) {
@@ -240,13 +255,27 @@ stage.renderer.setAnimationLoop((now: number) => {
       c.counts.set(need, (c.counts.get(need) ?? 0) + 1);
     }
     const spots = [];
-    for (const { counts, b } of cells.values()) {
+    // Olaylar önce: her biri ayrı simge, biraz daha yukarıda.
+    const evKeys = new Set<number>();
+    eventSpots = [];
+    for (const ev of world.events.list) {
+      const b = world.buildings.get(ev.key);
+      if (!b) continue;
+      evKeys.add(Math.floor(b.i / 4) * 1000 + Math.floor(b.j / 4));
+      const n = b.w ?? 1;
+      const sp = { x: b.i + n / 2, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.3 : b.level === 2 ? 1.7 : 2.8), z: b.j + n / 2, icon: OLAYLAR[ev.tur].ikon };
+      spots.push(sp);
+      eventSpots.push({ ...sp, i: b.i, j: b.j });
+    }
+    for (const [cell, { counts, b }] of cells) {
+      if (evKeys.has(cell)) continue; // olay simgesi bu alanda zaten var
       const need = [...counts].sort((x, y) => y[1] - x[1])[0][0] as Ihtiyac;
       spots.push({ x: b.i + 0.5, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.05 : 1.35), z: b.j + 0.5, icon: IHTIYAC_BILGI[need].ikon });
     }
     iconView.set(spots);
   }
   iconView.update(rig.camera, time, rig.viewH / 22);
+  if (world.events.news.length) hud.say(world.events.news.splice(0).pop()!.text);
 
   // Fare altındaki kare
   let tileInfo = '';

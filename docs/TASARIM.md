@@ -217,7 +217,8 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 2. ✅ **Çok kareli bina altyapısı** (bina `w`×`d`, kare doluluğu `buildingAt`), **garaj çıkışları** (binadan araç yoluna beton giriş, `roadAccess` 4 yönde arar), **🚶 Patika aracı** (araç giremez, suda ahşap yaya köprüsü; yalnızca patikaya bakan evler de büyür ama arabası olmaz, yürür). Kayıt biçimi v2 (v1 okunur).
 3. ✅ **Hizmet binaları ve kapsama:** 🏛️ Hizmet aracı, 11 bina (`src/data/hizmetler.ts`: park, ilkokul, lise, üniversite, hastane, itfaiye, karakol, belediye, banka, cami, kilise). Her biri çevresine kapsam yayar (eğitim, sağlık, güvenlik, yangın, mutluluk, ekonomi). Seviye atlamak için ihtiyaç gerekir (`IHTIYACLAR`, eşik 0.25); eksikse binanın üstünde simge çıkar (her 3×3 alanda ihtiyaç başına bir tane). Hizmet aracı seçiliyken binalar kapsama göre boyanır (gri = yok). Meslekler sayı olarak tutulur (`world.meslekler`); bina paneli sonra.
 4. ✅ **Basit altyapı:** su ve elektrik (sonra gaz, yakıt). Boru ve kablo yok; kapasite: tesisler bütün şehre üretir (💧 su kulesi 1200, 🚰 arıtma 5000, 🌬️ rüzgâr gülü 1000, ☀️ güneş paneli 4000), binalar kapasite × çarpan tüketir (`TUKETIM`). Üretim yetmezse eksik oran kadar bina (kimliğinden, hep aynıları) büyüyemez, üstünde 💧/⚡ çıkar. HUD'da iki gösterge (kırmızı = yetmiyor). Her bölgede 2. seviye için su ve elektrik gerekir. Simgeler artık 4×4 alanda bir tane (en yaygın eksik).
-5. **Olaylar ve hizmet araçları:** yangın, hafif deprem, hastalık, çocuklara uygun suçlar, kesintiler. Araçlar olaya kendiliğinden trafikte gider; çocuk olaya dokunup "hızlandır" veya "ek ekip gönder" diyebilir. Okul servisi, belediye otobüsü, ambulans, çöp kamyonu, inşaat makineleri.
+5. ✅ **Olaylar ve hizmet araçları (temel):** 🔥 yangın (itfaiye aracı), 🤒 hasta komşu (ambulans, yalnızca evlerde), 🐱 kayıp kedi (polis aracı). `src/data/olaylar.ts`, `src/sim/events.ts`. En yakın istasyon aracı trafikte gönderir; siren çalan araç kuyruğa, kalabalığa ve kavşağa takılmaz ama mesafe önemli (istasyonu yakına kurmak işe yarar). Vardıktan sonra müdahale, sonra araç istasyonuna döner ve haber balonu çıkar. İstasyon yoksa olay kendiliğinden ama yavaş geçer, dokununca "itfaiye kurarsan gelirler" ipucu. Çocuk Gez aracıyla olay simgesine dokunursa iş hızlanır (bir kez). Kapsamı iyi mahallede olay seyrek. Olaylar kaydedilmez.
+   Kalan (sonra): hafif deprem, kesintiler, okul servisi, belediye otobüsü, çöp kamyonu, inşaat makineleri.
 6. Sona doğru: şehirlerarası otobüs (otogar), lunapark ve stadyum.
 - **Bitti sayılır:** Şehir günün saatine göre canlı görünüyor; her olayın görünür bir nedeni ve çocuğun anlayabileceği bir çözümü var.
 
@@ -331,6 +332,9 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-08 | Hizmet eksikse bina küçülmez, yalnızca seviye atlamaz | Çocuk cezalandırılmaz; neden-sonuç simgeyle görünür, çözüm bina kurmak |
 | 2026-12-08 | Su ve elektrik kapasiteyle, kapsama yarıçapıyla değil | Çocuk "şehir büyüdü, yeni tesis gerek" ilişkisini öğrenir (arz-talep); boru döşemek bu yaş için angarya |
 | 2026-12-08 | Elektrik yalnızca temiz kaynaklardan (rüzgâr, güneş) | Tasarım ilkesi; santral ve kirlilik sonra düşünülebilir |
+| 2026-12-08 | Olay kendiliğinden de geçer; bina zarar görmez, seviye düşmez | Çocuk dostu: kaçırılan olay cezalandırmaz, yardım hızlandırır |
+| 2026-12-08 | Görev araçları kuyruk ve kalabalığı atlar | Kalabalık şehirde itfaiye 60 sn gecikiyordu; mesafe yine de belirleyici (25 sn) |
+| 2026-12-08 | Olaylar kayda yazılmaz | Yoldaki araçlar gibi geçici; kayıt biçimi değişmiyor |
 | 2026-12-08 | Eksik simgeleri alan başına teke indirilir (4×4, en yaygın eksik) | Yüzlerce simge ekranı boğuyordu; "ekranda örnek" ilkesi |
 
 ---
