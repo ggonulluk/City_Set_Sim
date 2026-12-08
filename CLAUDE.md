@@ -43,11 +43,11 @@ Aşama 2, 2. parça tamam (kavşaklar ve eğim):
 - Test ölçütü: aynı sürede tamamlanan yolculuk sayısı (`tripsDone`). Yoğun kavşakta ışık ≈ 2.3×, göbek ≈ 1.9× dur-bak-geç.
 - Tek yön ertelendi (şimdiki modelde oyuna katkısı az).
 
-Sıradaki: Aşama 3 (hizmetler ve olaylar). Notlar 3-5 (docs/SORULAR.md) bu aşamayla ilişkili; başlamadan kullanıcıyla toplu bakılabilir.
+Sıradaki: Aşama 3 (şehir yaşamı, hizmetler ve olaylar). Notlar 3-5 kullanıcıyla değerlendirildi (docs/SORULAR.md). Sıra TASARIM.md'de: önce saat, gün döngüsü ve amaçlı yayalar.
 
 ## Kaldığımız yer (2026-12-08)
 - Oyun: https://ggonulluk.github.io/City_Set_Sim/
 - Kullanıcının tablette denemesi bekleniyor: yol çizerken yanlışlıkla kaydırma oluyor mu, iki parmak kurmayı temiz iptal ediyor mu, FPS (`?debug`).
-- Bir sonraki oturumda önce bu geri bildirimi sor, sonra Aşama 2'ye (trafik) başla.
+- Bir sonraki oturumda önce bu geri bildirimi sor, sonra Aşama 3/1'e (gün döngüsü) başla.
 - Kullanıcı ara ara ekran görüntüsü görmek istiyor: Playwright ile görüntü alıp gönder (oyun konsolundaki `oyun.screenOf` ile fare sürüklemesi yapılabilir).
 - Çağ sistemi (1900 → günümüz → gelecek) Aşama 4b olarak planlandı (TASARIM.md).

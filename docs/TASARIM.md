@@ -200,11 +200,15 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - **Bitti sayılır:** Tek yolla sıkışan bir bölge, alternatif yol eklenince ölçülebilir şekilde rahatlıyor.
 - **2. parça (kavşaklar ve eğim):** trafik ışığı, göbek kavşak (roundabout), tek yön; yolun altındaki arazinin düzleştirilmesi (meyilli yol, rampa görünümü), gerekirse tünel/viyadük.
 
-### Aşama 3: Hizmetler ve olaylar
-- İtfaiye, polis, hastane, okul, park, su, elektrik ve kapsama alanları
-- Olay sistemi: yangın, hafif deprem, hastalık, çocuklara uygun suçlar, kesintiler
-- Hizmet araçlarının olay yerine trafikte gitmesi
-- **Bitti sayılır:** Her olayın görünür bir nedeni ve çocuğun anlayabileceği bir çözümü var.
+### Aşama 3: Şehir yaşamı, hizmetler ve olaylar
+İlke: **"Hesapta herkes, ekranda örnek."** Şehir arka planda sayılarla yaşar; ekranda temsili bir örnek görünür (ör. 10 yolculuktan 1 araç). Ayrıntı: docs/SORULAR.md, notlar 3-5.
+1. **Saat ve gün döngüsü:** oyun saati, gece-gündüz ışığı, amaçlı yayalar (sabah işe ve okula, akşam eve). Trafik saate göre dalgalanır. Hane başı araç oranı, şehir dışı bağlantısı, fabrikalardan kamyon ve tır.
+2. **Çok kareli binalar** (2×2, 3×3) ve garaj çıkışları; yaya yolu aracı (yaya köprüsü dahil).
+3. **Hizmet binaları ve kapsama:** okul (ilkokul, lise, üniversite), hastane, itfaiye, polis, park, belediye, banka, topluluk binası (ibadet yerleri, saygılı ve sade). Meslekler sayı olarak tutulur, bina panelinde görünür.
+4. **Basit altyapı:** su, elektrik (sonra gaz, yakıt). Boru ve kablo yok; tesis kapsama veya kapasite sağlar, eksikse binada ikon çıkar (💧⚡).
+5. **Olaylar ve hizmet araçları:** yangın, hafif deprem, hastalık, çocuklara uygun suçlar, kesintiler. Araçlar olaya kendiliğinden trafikte gider; çocuk olaya dokunup "hızlandır" veya "ek ekip gönder" diyebilir. Okul servisi, belediye otobüsü, ambulans, çöp kamyonu, inşaat makineleri.
+6. Sona doğru: şehirlerarası otobüs (otogar), lunapark ve stadyum.
+- **Bitti sayılır:** Şehir günün saatine göre canlı görünüyor; her olayın görünür bir nedeni ve çocuğun anlayabileceği bir çözümü var.
 
 ### Aşama 4: Ekonomi ve Simülasyon Modu
 - Bütçe, vergi, bakım ücretleri, kilit açma, görevler
@@ -219,8 +223,13 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - **Şimdiden alınan önlem:** Her bina ve araç tanımında bir `cag` alanı olacak ve görsel model tanımdan ayrı tutulacak. Böylece çağ sistemi sonradan kodu yeniden yazmadan eklenir.
 - **Dürüst not:** Her çağ için ayrı 3D model seti gerekir. Ücretsiz paketler çoğunlukla günümüz şehri içindir. 1900'ler ve gelecek modellerini kendimiz basit biçimde üretmemiz ya da ayrıca bulmamız gerekecek. Bu, çağ sisteminin en büyük iş kalemidir.
 
+### Aşama 4c: Ulaşım ve ticaret (Aşama 4b'den sonra)
+- Tren yolu (yolcu ve yük treni), deniz yolu (yolcu ve yük gemisi), liman, havalimanı, ticari lojistik.
+- Harita 64×64'ten 96 veya 128'e büyütülür; büyütmeden önce tablette performans ölçülür.
+- Komşu şehirlerle ticaret bu aşamada değerlendirilir.
+
 ### Aşama 5: Cilalama
-- Gün döngüsü, mevsimler, sesler ve müzik
+- Mevsimler, sesler ve müzik
 - Sesli yönlendirme, öğretici ilk oturum
 - Çocuklarla oyun testi ve denge ayarları, performans iyileştirme
 
@@ -258,7 +267,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 
 ## 11. Sonra (fikir deposu)
 Şimdilik yapılmayacak ama kaybolmasın diye not edilen fikirler:
-- Otobüs/tramvay hatları, tren istasyonu
+- Otobüs/tramvay hatları
 - Mevsimlik etkinlikler (bayram, kar tatili)
 - Şehrin fotoğrafını çekip kaydetme
 - Komşu şehirlerle ticaret
@@ -283,6 +292,10 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-08 | Kavşak düzeni: yol ver / ışık / göbek; tek yön ertelendi | Kalabalık kavşakta ışık, ortada göbek işe yarıyor; tek yönün şimdiki modelde katkısı az |
 | 2026-12-08 | Kişi başı yolculuk oranı 0.01/sn | 0.012'de 200 kişilik kasaba tek sokakta fazla sert kilitleniyordu |
 | 2026-12-08 | Bölge kareleri yola 3 kare uzaklığa kadar bina alır | Çocuk geniş alan boyadığında arka sıraların boş kalması kafa karıştırıyordu |
+| 2026-12-08 | Aşama 3 gün döngüsüyle başlar; gün döngüsü Aşama 5'ten Aşama 3'e alındı | Amaçlı yayalar ve saate göre trafik şehri en çok canlı gösteren özellik; hizmetler bunun üstüne oturur |
+| 2026-12-08 | Hizmet araçları otomatik gider, çocuk isterse yardım eder | Etkileşim sağlar ama kaçırılan olay şehri cezalandırmaz |
+| 2026-12-08 | Tren, gemi, havalimanı ve liman ayrı "Ulaşım ve ticaret" aşamasında; harita o zaman büyür | 64×64 haritada yer yok; büyütmenin tablet maliyeti o zaman ölçülür |
+| 2026-12-08 | "Hesapta herkes, ekranda örnek" ilkesi | Tablet performansı: sayılarla simülasyon, temsili görüntü |
 
 ---
 
