@@ -11,6 +11,8 @@ export interface SesDurumu {
   sirens: number;
   /** 0 uzak .. 1 yakın: şehir sesleri yakınlaşınca artar. */
   yakinlik: number;
+  /** 0..1: ekranda görünen yolların ne kadarı tıkalı (korna için; Not 17). */
+  sikisiklik?: number;
 }
 
 const NOTA = (n: number) => 440 * Math.pow(2, (n - 69) / 12); // MIDI → Hz
@@ -236,6 +238,8 @@ export class SoundEngine {
   }
 
   /** Her karede: sürekli sesler ve zamanlanmış müzik, kuş, böcek. */
+  private nextHorn = 0;
+
   update(s: SesDurumu): void {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return;
@@ -257,6 +261,18 @@ export class SoundEngine {
         for (let k = 0; k < n; k++) this.tone(out, base, now + k * 0.09, 0.07, { to: base * (1.25 + this.rand() * 0.3), gain: 0.05 * near });
         this.nextAmbient = now + 1.5 + this.rand() * 4;
       }
+    }
+
+    // Korna: sıkışık yere yakından bakınca ara ara (bazen iki kez üst üste)
+    const jam = (s.sikisiklik ?? 0) * s.yakinlik;
+    if (this.heard('sehir') && jam > 0.12 && now >= this.nextHorn) {
+      const out = this.bus.sehir, f = 330 + this.rand() * 160, gain = 0.035 + 0.05 * jam;
+      const beeps = this.rand() < 0.35 ? 2 : 1;
+      for (let k = 0; k < beeps; k++) {
+        this.tone(out, f, now + k * 0.22, 0.16 + this.rand() * 0.12, { type: 'square', gain: gain * 0.5 });
+        this.tone(out, f * 1.26, now + k * 0.22, 0.16, { type: 'square', gain: gain * 0.35 });
+      }
+      this.nextHorn = now + (1.2 + this.rand() * 4) / Math.min(1, jam * 1.5);
     }
 
     // Müzik: akor dizisi C-Am-F-G, her akor 8 vuruş; gece yavaş, seyrek ve pes

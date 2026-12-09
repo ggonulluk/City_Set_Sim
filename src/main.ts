@@ -316,6 +316,8 @@ function updateAdvisor(): void {
 }
 /** Trafik uzun süre sıkışık kalırsa danışmanı hatırlat (en fazla 3 oyun saatinde bir). */
 let jamTime = 0, jamWarnTick = -Infinity;
+/** Korna için ekrandaki sıkışıklık. */
+let jamClock = 0, jamHere = 0;
 
 hud.lockOf = (kind, id) => (world.isUnlocked(kind, id) ? 0 : kilitNufus(kind, id));
 let trafficMode = false;
@@ -465,7 +467,22 @@ stage.renderer.setAnimationLoop((now: number) => {
   soundEvents();
   let sirens = 0;
   for (const c of world.traffic.cars) if (c.task !== undefined && GOREV_ARACI(c.kind)) sirens++;
-  sound.update({ hour: world.hour, cars: world.traffic.cars.length, sirens, yakinlik: 1 - Math.min(1, Math.max(0, (rig.viewH - rig.minViewH) / (rig.maxViewH * 0.7 - rig.minViewH))) });
+  // Ekrandaki yolların tıkalı payı (yarım saniyede bir; korna sesi için)
+  jamClock += dt;
+  if (jamClock > 0.5) {
+    jamClock = 0;
+    const r = Math.max(3, rig.viewH * 0.35), N = world.size, load = world.traffic.load;
+    let roads = 0, stuck = 0;
+    for (let j = Math.max(0, Math.floor(rig.target.z - r)); j < Math.min(N, rig.target.z + r); j++)
+      for (let i = Math.max(0, Math.floor(rig.target.x - r)); i < Math.min(N, rig.target.x + r); i++) {
+        const k = j * N + i;
+        if (!world.roads[k]) continue;
+        roads++;
+        if (load[k] > 0.75) stuck++;
+      }
+    jamHere = roads ? Math.min(1, (stuck / roads) * 3) : 0;
+  }
+  sound.update({ hour: world.hour, cars: world.traffic.cars.length, sirens, sikisiklik: jamHere, yakinlik: 1 - Math.min(1, Math.max(0, (rig.viewH - rig.minViewH) / (rig.maxViewH * 0.7 - rig.minViewH))) });
   if (world.events.news.length) hud.say(world.events.news.splice(0).pop()!.text);
 
   // Fare altındaki kare
