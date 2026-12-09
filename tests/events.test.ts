@@ -95,4 +95,18 @@ describe('olaylar', () => {
     expect(w.events.shake).toBe(0);
     expect(w.buildings.size).toBeGreaterThanOrEqual(before); // bina yıkılmaz
   });
+
+  it('olay çıkınca kendini anlatır: ne oldu, ekip yolda mı (Not 28)', () => {
+    const a = town(true), b = town(false);
+    const ea = a.events.start(a.buildingAt(40, 29)!, 'kedi');
+    const eb = b.events.start(b.buildingAt(40, 29)!, 'kedi');
+    expect(a.events.news.at(-1)!.text).toContain(OLAYLAR.kedi.yolda);
+    expect(b.events.news.at(-1)!.text).toContain(OLAYLAR.kedi.yardimYok);
+    expect(a.events.status(ea)).toBe('🚓');
+    expect(b.events.status(eb)).toBe('👮');
+    // Aynı türün ikinci olayı hemen haber olmaz (kalabalık yapmasın)
+    const n = a.events.news.length;
+    a.events.start(a.buildingAt(30, 29)!, 'kedi');
+    expect(a.events.news.length).toBe(n);
+  });
 });

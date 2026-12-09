@@ -72,7 +72,7 @@ let cableView: CableView;
 let animalView: AnimalView;
 let seenNeeds = -1;
 /** Simge atlası: eksik hizmetler + ileride altyapı ve olaylar. */
-const ICONS = [...IHTIYAC_LISTESI.map((k) => IHTIYAC_BILGI[k].ikon), '🔥', '🤒', '🐱', '⚠️', '🔧', '📍', '🛣️'];
+const ICONS = [...IHTIYAC_LISTESI.map((k) => IHTIYAC_BILGI[k].ikon), '🔥', '🤒', '🐱', '⚠️', '🔧', '📍', '🛣️', '🚑', '🚓', '🛠️', '🏛️'];
 
 function pickTile(ndc: THREE.Vector2) {
   raycaster.setFromCamera(ndc, rig.camera);
@@ -510,6 +510,8 @@ stage.renderer.setAnimationLoop((now: number) => {
       const sp = { x: b.i + n / 2, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.3 : b.level === 2 ? 1.7 : 2.8), z: b.j + n / 2, icon: OLAYLAR[ev.tur].ikon };
       spots.push(sp);
       eventSpots.push({ ...sp, i: b.i, j: b.j });
+      // Not 28: altında küçük işaret: ekip yolda (araç) ya da gereken bina (yoksa)
+      spots.push({ x: sp.x, y: sp.y + 0.62, z: sp.z, icon: world.events.status(ev), size: 0.62 });
     }
     for (const [cell, { counts, b }] of cells) {
       if (evKeys.has(cell)) continue; // olay simgesi bu alanda zaten var
@@ -603,6 +605,7 @@ stage.renderer.setAnimationLoop((now: number) => {
 
 // Geliştirme ve otomatik test için: konsoldan erişim.
 (window as unknown as Record<string, unknown>).oyun = {
+  get icons() { return iconView; },
   get world() { return world; },
   get animals() { return animalView; },
   rig,

@@ -28,28 +28,38 @@ export interface OlayTanimi {
   bolgeler?: (1 | 2 | 3)[];
   cozuldu: string;
   yardimYok: string;
+  /** Olay çıkınca haber (Not 28): ne oldu, ekip yolda mı. */
+  basladi: string;
+  yolda: string;
+  /** Simgenin altındaki küçük işaret: ekip yoldaysa araç. */
+  aracIkon: string;
 }
 
 export const OLAYLAR: Record<OlayTuru, OlayTanimi> = {
   yangin: {
     ad: 'Yangın', ikon: '🔥', kapsam: 'yangin', hizmet: 'itfaiye', arac: AracTuru.Itfaiye, sure: 12, kendiliginden: 90, agirlik: 1,
     cozuldu: 'İtfaiye yangını söndürdü! Herkes güvende 👏', yardimYok: 'Yakında itfaiye yok. Bir itfaiye kurarsan hemen gelirler 🚒',
+    basladi: 'Bir evde yangın çıktı! 🔥', yolda: 'İtfaiye yolda 🚒', aracIkon: '🚒',
   },
   hastalik: {
     ad: 'Hasta komşu', ikon: '🤒', kapsam: 'saglik', hizmet: 'hastane', arac: AracTuru.Ambulans, sure: 8, kendiliginden: 70, agirlik: 1.2, bolgeler: [1],
     cozuldu: 'Ambulans geldi, komşumuz iyileşiyor 💚', yardimYok: 'Hastane yok. Hastane kurarsan ambulans gelir 🚑',
+    basladi: 'Bir komşumuz hastalandı 🤒', yolda: 'Ambulans yolda 🚑', aracIkon: '🚑',
   },
   kedi: {
     ad: 'Kayıp kedi', ikon: '🐱', kapsam: 'guvenlik', hizmet: 'polis', arac: AracTuru.Polis, sure: 8, kendiliginden: 60, agirlik: 0.8,
     cozuldu: 'Polis kayıp kediyi buldu, sahibine kavuştu 🐈', yardimYok: 'Karakol yok. Karakol kurarsan polis kediyi arar 👮',
+    basladi: 'Bir kedi kayboldu! 🐱', yolda: 'Polis kediyi arıyor 🚓', aracIkon: '🚓',
   },
   ariza: {
     ad: 'Arıza', ikon: '🔧', hedef: 'altyapi', hizmet: 'belediye', arac: AracTuru.Tamir, sure: 10, kendiliginden: 80, agirlik: 0.5,
     cozuldu: 'Tamir ekibi arızayı giderdi, tesis yine çalışıyor 🛠️', yardimYok: 'Belediye yok. Belediye kurarsan tamir ekibi gelir 🛠️',
+    basladi: 'Bir tesiste arıza var, çalışmıyor 🔧', yolda: 'Tamir ekibi yolda 🛠️', aracIkon: '🛠️',
   },
   hasar: {
     ad: 'Hasar kontrolü', ikon: '⚠️', hizmet: 'belediye', arac: AracTuru.Tamir, sure: 6, kendiliginden: 50, agirlik: 0,
     cozuldu: 'Ekip binayı kontrol etti: sapasağlam! 👷', yardimYok: 'Belediye yok. Belediye kurarsan ekip binaları kontrol eder 👷',
+    basladi: 'Bir bina kontrol bekliyor ⚠️', yolda: 'Ekip yolda 👷', aracIkon: '🛠️',
   },
 };
 export const OLAY_TURLERI = Object.keys(OLAYLAR) as OlayTuru[];
@@ -65,6 +75,8 @@ export const OLAY = {
   azamiTavan: 8,
   /** Çocuk olaya dokunursa kalan süre bu oranla kısalır. */
   yardimCarpani: 0.5,
+  /** Olay haberi en sık bu kadar saniyede bir (her türün ilki hep söylenir). */
+  haberAra: 90,
 };
 
 /** Hafif deprem: seyrek, kimse zarar görmez; birkaç bina kontrol edilir. */

@@ -43,6 +43,10 @@ export class Events {
   private rng: Rng;
   private acc = 0;
   private match = false;
+  /** Olay haberleri (Not 28): saniye sayacı, son haber, haberi verilmiş türler. */
+  private clock = 0;
+  private haberSon = -Infinity;
+  private haberTur = new Set<OlayTuru>();
 
   constructor(private w: World, seed: number) {
     this.rng = new Rng(seed ^ 0x2545f491);
@@ -80,6 +84,7 @@ export class Events {
     if (this.acc < 1) return;
     const sec = this.acc;
     this.acc = 0;
+    this.clock += sec;
 
     for (const ev of [...this.list]) {
       if (!this.w.buildings.has(ev.key)) { this.remove(ev); continue; } // bina yıkıldı
@@ -156,6 +161,13 @@ export class Events {
     }
   }
 
+  /** Simgenin altındaki işaret (Not 28): ekip yolda/işte → araç; hiç ekip gelemiyorsa gereken bina. */
+  status(ev: Olay): string {
+    const def = OLAYLAR[ev.tur];
+    if (ev.durum !== 'bekliyor') return def.aracIkon;
+    return this.station(ev) ? def.aracIkon : HIZMETLER[def.hizmet].ikon;
+  }
+
   /** Arızalı tesis üretmez. */
   broken(key: number): boolean {
     return this.list.some((e) => e.key === key && e.tur === 'ariza');
@@ -166,7 +178,14 @@ export class Events {
     const ev: Olay = { id: this.nextId++, tur, key: this.w.idx(b.i, b.j), i: b.i, j: b.j, durum: 'bekliyor', kalan: OLAYLAR[tur].kendiliginden, yardim: false };
     this.list.push(ev);
     this.version++;
-    this.send(ev);
+    const sent = this.send(ev);
+    // Not 28: olay kendini anlatsın. Depremdeki kontroller ayrı haberle gelir.
+    if (tur !== 'hasar' && (!this.haberTur.has(tur) || this.clock - this.haberSon >= OLAY.haberAra)) {
+      const def = OLAYLAR[tur];
+      this.news.push({ text: `${def.basladi} ${sent ? def.yolda : def.yardimYok}`, i: b.i, j: b.j });
+      this.haberTur.add(tur);
+      this.haberSon = this.clock;
+    }
     return ev;
   }
 

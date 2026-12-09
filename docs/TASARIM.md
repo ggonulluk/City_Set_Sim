@@ -287,6 +287,10 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Görev kartında 📍: kamera sorunun yerine gider (hizmet bekleyenlerin ortası, danışmanın tıkalı yeri). Kart "Görev 18" gibi toplamsız sayar.
 - Kayıt: gösterilen tanıtımlar ve biten sorun sayısı (`tanitim`, `sorun`).
 
+### Olaylar kendini anlatır (Not 28) ✅
+- Olay çıkınca haber balonu + sesli okuma + 📍: ne oldu ve yardım geliyor mu ("Bir kedi kayboldu! 🐱 Polis kediyi arıyor 🚓" ya da "Karakol yok. Karakol kurarsan…"). Kalabalık olmasın: her türün ilki hep, sonra en sık 90 sn'de bir (`OLAY.haberAra`).
+- Olay simgesinin üstünde küçük işaret (`events.status`): ekip yolda ya da işte → araç (🚒 🚑 🚓 🛠️); hiç ekip gelemiyorsa gereken bina (👮 🏥 🚒 🏛️).
+
 ### Sol menü ve yardım düzeyi (Not 27 + 30) ✅
 - Alt araç şeridi kalktı. Solda grup sütunu (`data/menu.ts`, `GRUPLAR`): ✋ Gez, 🛣️ Ulaşım (yol, patika, kavşak, raylar), 🏘️ Bölgeler, 🏛️ Hizmetler, 🌷 Peyzaj (süs, arazi), 🛠️ Düzenle (taşı, yık).
 - Gruba dokununca yanında çekmece açılır: üstte grubun araçları, altta seçili aracın seçenekleri ızgara hâlinde (dikey kaydırma). Grup son kullanılan aracını hatırlar; aynı gruba yine dokununca çekmece kapanır, araç seçili kalır.
