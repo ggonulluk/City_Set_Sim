@@ -42,7 +42,14 @@ export function trafficAdvice(w: World, max = 4): Ogut[] {
       if (t.isJunctionTile(kk) && w.junctions[kk] === 0) { junction = kk; break; }
     }
     const onem = 3 + t.load[k];
-    if (junction >= 0) out.push({ tur: 'kavsak', i: junction % n, j: Math.floor(junction / n), onem });
+    // Yakında yaya geçidi ya da yaya yeşili isteyen ışık varsa sorun yayalara yol vermek
+    let zebra = -1;
+    for (let dj = -2; dj <= 2 && zebra < 0; dj++) for (let di = -2; di <= 2; di++) {
+      const ii = i + di, jj = j + dj;
+      if (w.inBounds(ii, jj) && (w.crossings[jj * n + ii] || t.pedCalls(jj * n + ii))) { zebra = jj * n + ii; break; }
+    }
+    if (zebra >= 0) out.push({ tur: 'gecit', i: zebra % n, j: Math.floor(zebra / n), onem });
+    else if (junction >= 0) out.push({ tur: 'kavsak', i: junction % n, j: Math.floor(junction / n), onem });
     else out.push({ tur: w.roads[k] < 3 ? 'dar' : 'bulvar', i, j, onem });
   }
 

@@ -148,12 +148,54 @@ describe('şehirde arazi düzenleme (⛰️)', () => {
 describe('5d: dere, kanal, doldur, sıfırla', () => {
   const water = (w: World, i: number, j: number) => tileAt(w.terrain, i, j) === Tile.Water;
 
-  it('dere tek kare genişliğinde su yolu açar', () => {
+  it('ince dere araziyi kazmaz, çayırda su şeridi olur; atlanan kareler doldurulur', () => {
     const w = new World(5, 64, { flat: true });
-    const ed = new MapEditor(w.terrain, 1);
-    for (let i = 10; i <= 20; i++) ed.paint('dere', i, 30, 1.5);
-    expect(water(w, 15, 30)).toBe(true);
-    expect(water(w, 15, 32)).toBe(false);
+    const ed = new MapEditor(w.terrain, 1, w.editGuard);
+    const h0 = w.terrain.heights.slice();
+    ed.beginStroke();
+    ed.paint('dere', 10, 30, 1.5);
+    ed.paint('dere', 14, 32, 1.5); // sürüklerken atlandı: arası 4 komşulu doldurulur
+    expect(w.terrain.heights).toEqual(h0);
+    expect(water(w, 12, 30)).toBe(false);
+    const st = (i: number, j: number) => w.isStream(i, j);
+    let n = 0;
+    for (let j = 28; j <= 34; j++) for (let i = 8; i <= 16; i++) if (st(i, j)) n++;
+    expect(n).toBe(7); // 4 + 2 adım + başlangıç
+    expect(st(10, 30) && st(14, 32)).toBe(true);
+    // Bina kurulamaz, yol geçer (menfez), süs konmaz
+    expect(w.canZone(10, 30, Zone.Residential)).toBe(false);
+    expect(w.canRoad(10, 30)).toBe(true);
+    expect(w.canDecor(10, 30, 'cicek')).toBe(false);
+    // Doldur siler; kayıtta saklanır
+    const b = World.fromSave(w.toSave());
+    expect(b.isStream(14, 32)).toBe(true);
+    ed.beginStroke();
+    ed.paint('doldur', 14, 32, 1);
+    expect(st(14, 32)).toBe(false);
+  });
+
+  it('kumsal fırçası dik kıyıyı tatlı bir eğime çevirir, plaj konabilir', () => {
+    const w = new World(5, 64, { flat: true });
+    const t = w.terrain, S = 65, W = t.waterLevel;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) t.heights[y * S + x] = x <= 30 ? W + 1 : W - 1.5; // dik yar
+    for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) t.tiles[j * 64 + i] = i < 30 ? Tile.Grass : Tile.Water;
+    const before = cornerHeight(t, 30, 20) - cornerHeight(t, 31, 20);
+    const ed = new MapEditor(t, 1, w.editGuard);
+    for (let n = 0; n < 12; n++) for (let j = 15; j <= 25; j++) ed.paint('kumsal', 30, j, 3);
+    const after = cornerHeight(t, 30, 20) - cornerHeight(t, 31, 20);
+    expect(after).toBeLessThan(before / 3);
+    expect(cornerHeight(t, 31, 20)).toBeGreaterThan(W - 0.4); // sığ
+    expect(tileAt(t, 29, 20)).toBe(Tile.Sand);
+    expect(w.canDecor(29, 20, 'plaj')).toBe(true);
+  });
+
+  it('ince dere bölge ve binanın üstüne çizilmez', () => {
+    const w = new World(5, 64, { flat: true });
+    w.zoneTiles([[20, 20]], Zone.Residential);
+    const ed = new MapEditor(w.terrain, 1, w.editGuard);
+    ed.beginStroke();
+    ed.paint('dere', 20, 20, 1);
+    expect(w.isStream(20, 20)).toBe(false);
   });
 
   it('kanalın genişliği fırça boyutuna göre, kenarı dik', () => {

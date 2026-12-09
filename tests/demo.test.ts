@@ -2,6 +2,12 @@ import { expect, it } from 'vitest';
 import { buildDemoCity } from '../src/sim/demo';
 import { Tile, tileAt } from '../src/sim/terrain';
 
+it('hazır şehirde ince dere ve yaya geçitleri var', () => {
+  const w = buildDemoCity();
+  expect(w.terrain.streams.reduce((a, b) => a + b, 0)).toBeGreaterThan(10);
+  expect(w.crossings.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(4);
+});
+
 it('hazır şehirde her öğeden var', () => {
   const t0 = performance.now();
   const w = buildDemoCity();

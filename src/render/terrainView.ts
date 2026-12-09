@@ -20,6 +20,71 @@ const C = {
   water: new THREE.Color('#3f9fd6'),
 };
 
+/**
+ * İnce dere: her dere karesinin ortasından komşu dere (ya da su) karelerine kıvrımlı kollar.
+ * Kumlu bir kenar ve üstünde su şeridi; yüzeye oturur, kare çayır kalır.
+ */
+const STREAM = { yari: 0.15, kenar: 0.05, kivrim: 0.14, adim: 6 };
+const streamWater = new THREE.Color('#5ab4e6');
+const streamBank = new THREE.Color('#c9b98a');
+
+export function buildStreams(t: Terrain): THREE.BufferGeometry | null {
+  const N = t.size, st = t.streams;
+  const pos: number[] = [], col: number[] = [];
+  const y = (x: number, z: number, lift: number) => heightAt(t, x, z) + lift;
+  const tri = (ax: number, az: number, bx: number, bz: number, cx: number, cz: number, lift: number, c: THREE.Color) => {
+    pos.push(ax, y(ax, az, lift), az, bx, y(bx, bz, lift), bz, cx, y(cx, cz, lift), cz);
+    for (let n = 0; n < 3; n++) col.push(c.r, c.g, c.b);
+  };
+  const disc = (x: number, z: number, r: number, lift: number, c: THREE.Color) => {
+    for (let a = 0; a < 8; a++) {
+      const a0 = (a / 8) * Math.PI * 2, a1 = ((a + 1) / 8) * Math.PI * 2;
+      tri(x, z, x + Math.cos(a1) * r, z + Math.sin(a1) * r, x + Math.cos(a0) * r, z + Math.sin(a0) * r, lift, c);
+    }
+  };
+  let any = false;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    if (!st[j * N + i]) continue;
+    any = true;
+    const cx = i + 0.5, cz = j + 0.5;
+    const arms: [number, number][] = [];
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const ii = i + di, jj = j + dj;
+      if (ii < 0 || jj < 0 || ii >= N || jj >= N) continue;
+      const kk = jj * N + ii;
+      if (st[kk] || t.tiles[kk] === Tile.Water) arms.push([di, dj]);
+    }
+    for (const [layer, hw, lift, c] of [[0, STREAM.yari + STREAM.kenar, 0.018, streamBank], [1, STREAM.yari, 0.026, streamWater]] as const) {
+      disc(cx, cz, arms.length ? hw : hw + 0.08, lift, c);
+      for (const [di, dj] of arms) {
+        // Kıvrım: iki ucu sıfır, ortası yana kayık; yön kenara göre tohumlu (komşu karede aynı kenar aynı kalır)
+        const ex = cx + di * 0.5, ez = cz + dj * 0.5;
+        const sgn = hash2(Math.floor(ex * 2), Math.floor(ez * 2), 31) < 0.5 ? -1 : 1;
+        const amp = STREAM.kivrim * (0.6 + 0.4 * hash2(i, j, di * 3 + dj + 40)) * sgn;
+        const nx = -dj, nz = di; // yana dik
+        let px = cx, pz = cz;
+        for (let s = 1; s <= STREAM.adim; s++) {
+          const u = s / STREAM.adim;
+          const off = amp * Math.sin(Math.PI * u) * (di + dj > 0 ? 1 : -1);
+          const qx = cx + di * 0.5 * u + nx * off, qz = cz + dj * 0.5 * u + nz * off;
+          const a1x = px + nx * hw, a1z = pz + nz * hw, a2x = px - nx * hw, a2z = pz - nz * hw;
+          const b1x = qx + nx * hw, b1z = qz + nz * hw, b2x = qx - nx * hw, b2z = qz - nz * hw;
+          tri(a1x, a1z, b1x, b1z, a2x, a2z, lift, c);
+          tri(a2x, a2z, b1x, b1z, b2x, b2z, lift, c);
+          px = qx; pz = qz;
+        }
+      }
+      void layer;
+    }
+  }
+  if (!any) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
 /** Bir üçgenin rengi: kare türü + yükseklik + eğim + küçük rastgele ton farkı. */
 function triColor(t: Terrain, type: number, h: number, ny: number, i: number, j: number, k: number, out: THREE.Color) {
   const W = t.waterLevel;
@@ -172,6 +237,7 @@ export class TerrainView {
   private terrainVersion = 0;
   private soil!: THREE.Mesh;
   private waterSide!: THREE.Mesh;
+  private streams: THREE.Mesh;
 
   constructor(private t: Terrain) {
     const landMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
@@ -199,7 +265,13 @@ export class TerrainView {
     this.hover.visible = false;
     this.hover.renderOrder = 2;
 
-    this.group.add(this.surface, soil, this.waterSurface, waterSide, this.hover);
+    this.streams = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({
+      vertexColors: true, roughness: 0.35, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+    }));
+    this.streams.receiveShadow = true;
+    this.syncStreams();
+
+    this.group.add(this.surface, soil, this.waterSurface, waterSide, this.streams, this.hover);
     this.rebuildTrees();
   }
 
@@ -215,6 +287,14 @@ export class TerrainView {
     this.soil.geometry = sides.soil;
     this.waterSide.geometry.dispose();
     this.waterSide.geometry = sides.water;
+    this.syncStreams();
+  }
+
+  private syncStreams(): void {
+    const g = buildStreams(this.t);
+    this.streams.geometry.dispose();
+    this.streams.geometry = g ?? new THREE.BufferGeometry();
+    this.streams.visible = !!g;
   }
 
   syncTrees(version: number): void {

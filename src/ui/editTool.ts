@@ -112,13 +112,13 @@ export class EditTool implements ToolInput {
       return;
     }
     // Şehirde: vuruş öncesi kısa kopya (para yetmezse bu vuruş geri alınır)
-    const before = this.city ? { heights: t.heights.slice(), tiles: t.tiles.slice(), trees: [...t.trees] } : null;
+    const before = this.city ? { heights: t.heights.slice(), tiles: t.tiles.slice(), trees: [...t.trees], streams: t.streams.slice() } : null;
     const r = this.editor.paint(this.brush, this.cur.i, this.cur.j, ATOLYE.boyutlar[this.size]);
     if (!r.terrain && !r.trees) return;
     if (before) {
       const cost = this.world.terraformCost(this.editor.changedCorners, this.editor.plantedTiles);
       if (cost > 0 && !this.world.pay(cost)) {
-        t.heights.set(before.heights); t.tiles.set(before.tiles); t.trees = before.trees;
+        t.heights.set(before.heights); t.tiles.set(before.tiles); t.trees = before.trees; t.streams.set(before.streams);
         this.cur = null; // para bitti: vuruş durur
         this.onRefuse();
         return;

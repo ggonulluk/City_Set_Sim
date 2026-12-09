@@ -1,4 +1,5 @@
 import { World, Zone, Junction } from './world';
+import { MapEditor } from './mapEdit';
 import { isBuildable, Tile, tileAt } from './terrain';
 import { RoadType } from '../data/yollar';
 import { hash2 } from './rng';
@@ -106,7 +107,11 @@ export function buildDemoCity(): World {
   shore.sort((a, b) => dist(a, [mid, mid]) - dist(b, [mid, mid]));
   const beach = shore.slice(0, 10);
   const quay = shore.filter((p) => dist(p, beach[0]) > 8).slice(0, 10);
-  w.placeDecor(beach, 'plaj');
+  // Plajın kıyısı kumsal fırçasıyla yumuşar: su sığdan başlar
+  const sea = new MapEditor(w.terrain, 2, w.editGuard);
+  for (let n = 0; n < 6; n++) for (const [i, j] of beach) sea.paint('kumsal', i, j, 2);
+  w.afterTerraform(false);
+  w.placeDecor(beach.filter(([i, j]) => w.canDecor(i, j, 'plaj')), 'plaj');
   w.placeDecor(quay, 'kiyi');
   // Kafe plajın yanındaki boş karaya
   // (yoksa plajın en karadaki karesine: kumun üstünde kafe)
@@ -117,6 +122,16 @@ export function buildDemoCity(): World {
   const walk = line(walkRow, true).filter(([i, j]) => w.isPath(i, j) && tileAt(w.terrain, i, j) !== Tile.Water);
   w.placeDecor(walk.filter((_, k) => k % 6 === 0), 'lamba');
   w.placeDecor(walk.filter((_, k) => k % 6 === 3), 'bank');
+
+  // Bulvarda ışıklı kavşağın yanında yaya geçitleri: araçlar yayaya yol verir
+  w.placeDecor([[mid + 2, mid], [mid - 2, mid], [mid, mid + 2]], 'gecit');
+
+  // İnce dere: bir blok içinden kıvrılarak iner, yolların altından menfezle geçer (bölgelerden önce)
+  const ed = new MapEditor(w.terrain, 1, w.editGuard);
+  ed.beginStroke();
+  const sc = lo + step + 2;
+  for (let j = lo; j <= hi; j++) ed.paint('dere', sc + (j % 9 < 4 ? 0 : 1), j, 1);
+  w.version.terrain++;
 
   // Bölgeler: bulvar boyu dükkân, bir köşe fabrika, gerisi ev.
   const tiles: Record<number, [number, number][]> = { 1: [], 2: [], 3: [] };

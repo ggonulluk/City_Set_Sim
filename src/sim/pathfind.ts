@@ -79,3 +79,38 @@ export function findPath(size: number, from: number, to: number, cost: (k: numbe
   }
   return null;
 }
+
+/**
+ * Genel A*: düğümler sayı, komşular ve maliyetler çağırana ait.
+ * starts: başlangıç düğümleri (maliyet 0). goal: hedef mi? h: kalan maliyet tahmini (aşmamalı).
+ */
+export function findGraphPath(
+  starts: number[],
+  goal: (n: number) => boolean,
+  neighbors: (n: number, add: (m: number, cost: number) => void) => void,
+  h: (n: number) => number,
+  maxVisits = 20000,
+): number[] | null {
+  const g = new Map<number, number>();
+  const came = new Map<number, number>();
+  const open = new Heap();
+  for (const s of starts) { g.set(s, 0); open.push(s, h(s)); }
+  let visits = 0, cur = -1, gc = 0;
+  const add = (m: number, c: number) => {
+    if (c === Infinity) return;
+    const ng = gc + c;
+    if (ng < (g.get(m) ?? Infinity)) { g.set(m, ng); came.set(m, cur); open.push(m, ng + h(m)); }
+  };
+  while (open.size && visits++ < maxVisits) {
+    cur = open.pop();
+    if (goal(cur)) {
+      const path = [cur];
+      let c = cur;
+      while (came.has(c)) { c = came.get(c)!; path.push(c); }
+      return path.reverse();
+    }
+    gc = g.get(cur)!;
+    neighbors(cur, add);
+  }
+  return null;
+}

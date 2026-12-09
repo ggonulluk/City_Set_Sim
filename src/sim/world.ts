@@ -185,6 +185,7 @@ export class World {
       ...(this.ground.some((x) => x) ? { ground: bytesToB64(this.ground) } : {}),
       ...(this.crossings.some((x) => x) ? { crossings: bytesToB64(this.crossings) } : {}),
       ...(this.decorRot.some((x) => x) ? { decorRot: bytesToB64(this.decorRot) } : {}),
+      ...(t.streams.some((x) => x) ? { streams: bytesToB64(t.streams) } : {}),
       ...(this.map === 'ozel' || this.treesEdited ? { treeList: t.trees.flatMap((tr) => [Math.round(tr.x * 100), Math.round(tr.z * 100), tr.kind, Math.round(tr.scale * 100), Math.round(tr.rot * 100)]) } : {}),
       buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick, b.w ?? 1, b.d ?? 1, b.service ?? '', b.turned ? 1 : 0]),
     };
@@ -215,6 +216,7 @@ export class World {
     if (d.ground) w.ground.set(b64ToBytes(d.ground));
     if (d.crossings) w.crossings.set(b64ToBytes(d.crossings));
     if (d.decorRot) w.decorRot.set(b64ToBytes(d.decorRot));
+    if (d.streams) t.streams.set(b64ToBytes(d.streams));
     for (const row of d.buildings) {
       const [id, i, j, zone, level, facing, variant, bornTick, bw = 1, bd = 1] = row as number[];
       const b: Building = { id, i, j, zone: zone as 0 | 1 | 2 | 3, level: level as 1 | 2 | 3, facing, variant, bornTick };
@@ -620,7 +622,7 @@ export class World {
       const m = this.roadMask(i, j);
       return (m & 0b1010) === 0 || (m & 0b0101) === 0; // kavşak ve dönemeç değil
     }
-    if (this.roads[k] || this.zones[k] || this.buildingAt(i, j)) return false;
+    if (this.roads[k] || this.zones[k] || this.buildingAt(i, j) || this.terrain.streams[k]) return false;
     if (g === Tile.Water || g === Tile.Rock || g === Tile.Snow) return false;
     if (tileSlope(this.terrain, i, j) > MAX_ROAD_SLOPE) return false; // dik yamaca süs ve plaj olmaz
     if (def.katman === 'zemin') {
@@ -805,7 +807,13 @@ export class World {
       return false;
     },
     treeOk: (i, j) => this.inBounds(i, j) && !this.isRoad(i, j) && !this.isPath(i, j) && !this.buildingAt(i, j) && !this.zones[this.idx(i, j)] && !this.decor[this.idx(i, j)] && !this.ground[this.idx(i, j)],
+    streamOk: (i, j) => this.inBounds(i, j) && !this.buildingAt(i, j) && !this.zones[this.idx(i, j)] && !this.decor[this.idx(i, j)] && !this.ground[this.idx(i, j)],
   };
+
+  /** Bu karede ince dere var mı? */
+  isStream(i: number, j: number): boolean {
+    return this.inBounds(i, j) && this.terrain.streams[this.idx(i, j)] !== 0;
+  }
 
   /** Arazi düzenlemenin bedeli (serbest modda 0). */
   terraformCost(corners: number, planted: number): number {

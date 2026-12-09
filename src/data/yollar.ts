@@ -59,6 +59,23 @@ export const KAVSAK = {
   hizGobek: 0.8,
   /** Göbekte aynı anda bulunabilecek araç sayısı. */
   gobekKapasite: 3,
+  /** Yaya yeşili (saniye): araçlara kırmızı. Yalnızca bekleyen yaya varsa yanar (düğmeli ışık). */
+  yayaYesil: 4,
+  /** Yaya yeşilin ilk bu kadar saniyesinde karşıya geçmeye başlar (sonra bir sonrakini bekler). */
+  yayaBaslama: 1.5,
+};
+
+/** Yaya geçişleri. */
+export const GECIS = {
+  /** Bu kadar yakında (kare) yaya geçidi varsa başka yerden karşıya geçilmez (çok pahalı). */
+  gecitYakin: 5,
+  /** Geçitten geçmenin, işaretsiz geçmenin ve geçit yakınında işaretsiz geçmenin rota maliyeti. */
+  gecit: 0.3,
+  isaretsiz: 2,
+  yasak: 12,
+  isikli: 1.5,
+  /** Boşluk beklerken en fazla (saniye); sonra yine de geçer (araçlar zaten içeri girmez). */
+  azamiBekleme: 6,
 };
 
 /** Doluluk (0..∞) → hız çarpanı. Yarıya kadar serbest, sonra yavaşlar. */

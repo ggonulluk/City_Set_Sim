@@ -96,8 +96,8 @@ export const T = {
   atolye: {
     baslik: 'Harita atölyesi',
     gez: 'Gez',
-    firca: { yukselt: 'Yükselt', alcalt: 'Alçalt', duzle: 'Düzle', sifirla: 'Sıfırla', rampa: 'Rampa', su: 'Su', dere: 'Dere', kanal: 'Kanal', doldur: 'Doldur', orman: 'Orman', temizle: 'Temizle' },
-    ikon: { yukselt: '⛰️', alcalt: '🕳️', duzle: '🟫', sifirla: '⬇️', rampa: '📐', su: '💧', dere: '〰️', kanal: '🚣', doldur: '🪣', orman: '🌲', temizle: '🧽' },
+    firca: { yukselt: 'Yükselt', alcalt: 'Alçalt', duzle: 'Düzle', sifirla: 'Sıfırla', rampa: 'Rampa', su: 'Su', dere: 'Dere', kanal: 'Kanal', kumsal: 'Kumsal', doldur: 'Doldur', orman: 'Orman', temizle: 'Temizle' },
+    ikon: { yukselt: '⛰️', alcalt: '🕳️', duzle: '🟫', sifirla: '⬇️', rampa: '📐', su: '💧', dere: '〰️', kanal: '🚣', kumsal: '🏖️', doldur: '🪣', orman: '🌲', temizle: '🧽' },
     ipucu: {
       gez: 'Haritayı sürükleyerek gez',
       yukselt: 'Basılı tut: tepe ve dağ yükselir. Çok yükselirse kayalık ve karlı zirve olur',
@@ -105,8 +105,9 @@ export const T = {
       duzle: 'Başladığın yerin yüksekliğine düzler: şehir kurmak için düz alan',
       rampa: 'Bir yerden başka yere sürükle: aradaki toprak düzgün bir yokuş olur',
       su: 'Göl ve nehir çiz',
-      dere: 'İnce, sığ bir dere çiz: sürükle',
+      dere: 'Çayırın içinden ince bir dere çiz: sürükle. Yolun altından menfezle geçer. Silmek için 🪣 Doldur.',
       kanal: 'Düz kenarlı su kanalı çiz: genişliği fırça boyutu. Kenarına kıyı taşı yakışır',
+      kumsal: 'Kıyı boyunca sürükle: kıyı kumla kaplanır, su sığlaşır. Plaj için tatlı bir eğim',
       doldur: 'Suyu ve bataklığı doldur: kara olur',
       sifirla: 'Tepeyi düz zemine indir (çayır düzeyi). Alçak yerlere dokunmaz',
       orman: 'Çayıra ağaç dik',

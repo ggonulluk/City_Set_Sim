@@ -170,7 +170,8 @@ describe('kavşaklar', () => {
   it('ışık iki ekseni sırayla yeşil yapar, arada herkese kırmızı yanar', () => {
     const w = cross(Junction.Light, 1);
     const seen = new Set<number>();
-    for (let t = 0; t < 8; t += 0.1) seen.add(w.traffic.lightAxis(w.idx(24, 24), t));
+    w.step(); // kavşak bağlantıları hesaplansın
+    for (let t = 0; t < 8; t += 0.1) { w.traffic.advanceLights(0.1); seen.add(w.traffic.lightAxis(w.idx(24, 24))); }
     expect([...seen].sort()).toEqual([-1, 0, 1]);
   });
 });

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { deckHeightAt } from '../sim/terrain';
 import type { World } from '../sim/world';
-import { laneOffset, pose, type Pose } from '../sim/traffic';
+import { laneOffset, pose, walkerPose, type Pose } from '../sim/traffic';
 import { TRAFIK } from '../data/yollar';
 import { GeoBuilder } from './geo';
 
@@ -134,8 +134,7 @@ export class CarView {
     const m = Math.min(ws.length, this.walkers.instanceMatrix.count);
     for (let k = 0; k < m; k++) {
       const p = ws[k];
-      const tt = Math.min(0.999, p.t + TRAFIK.yayaHizi * tickDt * alpha);
-      pose(N, p.prev, p.cur, p.next, tt, w.paths[p.cur] ? 0.08 : TRAFIK.yayaOfset, this.pose);
+      walkerPose(w, p, p.wait > 0 && p.t === 0 ? 0 : TRAFIK.yayaHizi * tickDt * alpha, this.pose);
       this.place(this.walkers, k, this.pose, 0.065, SHIRTS[p.color % SHIRTS.length]);
     }
     this.walkers.count = m;

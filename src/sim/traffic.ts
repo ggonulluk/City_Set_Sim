@@ -1,7 +1,7 @@
 import type { Rng } from './rng';
-import { findPath } from './pathfind';
+import { findGraphPath, findPath } from './pathfind';
 import { clamp } from './math';
-import { KAVSAK, speedFactor, TRAFIK, YOLLAR, YURUME } from '../data/yollar';
+import { GECIS, KAVSAK, speedFactor, TRAFIK, YOLLAR, YURUME } from '../data/yollar';
 import { hash2 } from './rng';
 import type { Building } from './world';
 import { dilim, etkinlik } from '../data/zaman';
@@ -71,16 +71,24 @@ export interface Car {
   task?: number;
 }
 
-/** Yaya: bir binadan yakındaki başka bir binaya kaldırımdan yürür, varınca kaybolur. */
+/**
+ * Yaya: bir binadan yakındaki başka bir binaya kaldırımdan yürür, varınca kaybolur.
+ * Düğüm = kare × 4 + köşe (0 KB, 1 KD, 2 GB, 3 GD: x batı/doğu, z kuzey/güney).
+ * Yol karesinde köşeler kaldırımdır; iki köşe arasında yol kolu varsa geçmek karşıya geçmektir.
+ */
 export interface Walker {
   id: number;
-  path: number[];
+  nodes: number[];
+  /** Şu anki bölüm: nodes[k] → nodes[k+1]; t bölüm içinde 0..1. */
   k: number;
-  prev: number;
-  cur: number;
-  next: number;
   t: number;
+  /** Şu anki kare (nodes[k] karesi). */
+  cur: number;
   color: number;
+  /** Karşıya geçmek için bekleme süresi (saniye). */
+  wait: number;
+  /** Şu an karşıya geçtiği kare, yoksa -1. */
+  crossing: number;
 }
 
 export interface Pose { x: number; z: number; dx: number; dz: number }
@@ -120,6 +128,42 @@ export function pose(size: number, prev: number, cur: number, next: number, t: n
   return out;
 }
 
+/** Yaya konumu için gereken harita katmanları. */
+export interface WalkMap { size: number; paths: Uint8Array; roads: Uint8Array; crossings: Uint8Array }
+
+/**
+ * Köşe düğümünün konumu: kare merkezine göre kaldırım ya da patika ofseti.
+ * Yaya geçidi karesinde köşeler yol boyunca zebranın iki ucuna çekilir: karşıya çizgilerin üstünden geçilir.
+ */
+export function nodePos(m: WalkMap, n: number): [number, number] {
+  const k = n >> 2, q = n & 3, N = m.size, i = k % N;
+  const o = m.roads[k] ? TRAFIK.yayaOfset : m.paths[k] ? 0.12 : 0.3;
+  let ox = o, oz = o;
+  if (m.crossings[k] && m.roads[k]) {
+    const ew = (i + 1 < N && !!m.roads[k + 1]) || (i > 0 && !!m.roads[k - 1]);
+    if (ew) ox = 0.1; else oz = 0.1;
+  }
+  return [i + 0.5 + (q & 1 ? ox : -ox), Math.floor(k / N) + 0.5 + (q >> 1 ? oz : -oz)];
+}
+
+function segLen(m: WalkMap, a: number, b: number): number {
+  const [ax, az] = nodePos(m, a), [bx, bz] = nodePos(m, b);
+  return Math.max(0.05, Math.hypot(bx - ax, bz - az));
+}
+
+/** Yayanın konumu: iki köşe arasında düz çizgi. extra: bölüm içinde ek ilerleme (görüntü yumuşatma). */
+export function walkerPose(m: WalkMap, p: Walker, extra: number, out: Pose): Pose {
+  const a = p.nodes[p.k], b = p.nodes[Math.min(p.k + 1, p.nodes.length - 1)];
+  const [ax, az] = nodePos(m, a), [bx, bz] = nodePos(m, b);
+  const len = Math.max(0.05, Math.hypot(bx - ax, bz - az));
+  const t = p.t === 0 && p.wait > 0 ? 0 : Math.min(1, p.t + extra / len);
+  out.x = ax + (bx - ax) * t;
+  out.z = az + (bz - az) * t;
+  out.dx = bx - ax || 0.001;
+  out.dz = bz - az;
+  return out;
+}
+
 /** Araç rotasındaki şerit ofseti. */
 export function laneOffset(roadType: number, lane: number): number {
   const def = YOLLAR[(roadType || 1) as 1 | 2 | 3];
@@ -150,6 +194,13 @@ export class Traffic {
   /** Kavşakta bulunan araçların eksenleri: bit0 = kuzey-güney, bit1 = doğu-batı. */
   private axisOcc = new Map<number, number>();
   private junctionCount = new Map<number, number>();
+  private lights = new Map<number, { ph: number; t: number; call: boolean; lastPed: number }>();
+  /** Yayaların şu an karşıya geçtiği kareler ve yaya geçidinde bekledikleri kareler. */
+  private pedCross = new Set<number>();
+  private zebraWait = new Set<number>();
+  /** Yakınında (GECIS.gecitYakin) yaya geçidi olan yol kareleri. */
+  private nearZebra: Uint8Array;
+  private seenZebra = -1;
   time = 0;
   private spawnAcc = 0;
   private walkAcc = 0;
@@ -189,6 +240,7 @@ export class Traffic {
     this.load = new Float32Array(w.size * w.size);
     this.occ = new Uint16Array(w.size * w.size);
     this.links = new Uint8Array(w.size * w.size);
+    this.nearZebra = new Uint8Array(w.size * w.size);
   }
 
   private refreshLinks(): void {
@@ -221,13 +273,56 @@ export class Traffic {
    * Işıklı kavşakta hangi eksen yeşil: 0 = kuzey-güney, 1 = doğu-batı, -1 = herkese kırmızı.
    * Her kavşağın döngüsü biraz kaydırılır, hepsi aynı anda değişmesin.
    */
-  lightAxis(k: number, time = this.time): number {
-    const T = KAVSAK.isikDongu;
-    const ph = (time + hash2(k, 7) * T) % T;
-    const half = T / 2;
-    const inHalf = ph % half;
-    if (inHalf > half - KAVSAK.tumKirmizi) return -1;
-    return ph < half ? 0 : 1;
+  lightAxis(k: number): number {
+    const s = this.light(k);
+    if (s.ph === 2) return -2;
+    if (s.t > KAVSAK.isikDongu / 2 - KAVSAK.tumKirmizi) return -1;
+    return s.ph;
+  }
+
+  /** Işık durumu: 0 kuzey-güney yeşil, 1 doğu-batı yeşil, 2 yaya yeşil (araçlara kırmızı). */
+  private light(k: number): { ph: number; t: number; call: boolean; lastPed: number } {
+    let s = this.lights.get(k);
+    if (!s) {
+      const T = KAVSAK.isikDongu, t0 = hash2(k, 7) * T;
+      s = { ph: t0 < T / 2 ? 0 : 1, t: t0 % (T / 2), call: false, lastPed: -1e9 };
+      this.lights.set(k, s);
+    }
+    return s;
+  }
+
+  /** Işıkları ilerlet. Yaya yeşili döngüye yalnızca bekleyen yaya varsa girer. */
+  advanceLights(dt: number): void {
+    const half = KAVSAK.isikDongu / 2;
+    for (const [k, s] of this.lights) {
+      if (this.w.junctions[k] !== 1 || !this.isJunctionTile(k)) { this.lights.delete(k); continue; }
+      s.t += dt;
+      const dur = s.ph === 2 ? KAVSAK.yayaYesil : half;
+      if (s.t < dur) continue;
+      s.t -= dur;
+      if (s.ph === 0) s.ph = 1;
+      else if (s.ph === 1 && s.call) { s.ph = 2; s.call = false; s.lastPed = this.time; }
+      else s.ph = 0;
+    }
+  }
+
+  /** Yaya bu ışıklı kavşakta şimdi karşıya geçmeye başlayabilir mi? Başlayamazsa düğmeye basar. */
+  private pedGreen(k: number): boolean {
+    const s = this.light(k);
+    if (s.ph === 2 && s.t < KAVSAK.yayaBaslama) return true;
+    s.call = true;
+    return false;
+  }
+
+  /** Bu ışıklı kavşakta son döngülerde yaya yeşili yandı mı (danışman için)? */
+  pedCalls(k: number): boolean {
+    const s = this.lights.get(k);
+    return !!s && this.time - s.lastPed < KAVSAK.isikDongu * 2;
+  }
+
+  /** Araç bu kareye girmemeli mi: yaya geçiyor ya da yaya geçidinde bekliyor. */
+  pedBlocks(k: number): boolean {
+    return this.pedCross.has(k) || this.zebraWait.has(k);
   }
 
   /** Bir aracın kavşağa girişi uygun mu? axis: aracın hareket ekseni. */
@@ -262,7 +357,7 @@ export class Traffic {
     const r = this.w.roads;
     this.cars = this.cars.filter((c) => c.path.slice(c.k).every((k) => r[k]));
     const pa = this.w.paths;
-    this.walkers = this.walkers.filter((p) => p.path.slice(Math.max(0, p.k - 1)).every((k) => r[k] || pa[k]));
+    this.walkers = this.walkers.filter((p) => p.nodes.slice(p.k).every((n) => r[n >> 2] || pa[n >> 2]));
   }
 
   /** Bir karenin rota maliyeti (saniye). */
@@ -282,6 +377,7 @@ export class Traffic {
     this.refreshLinks();
     this.refreshBuildings();
     this.spawnTrips(dt);
+    this.advanceLights(dt);
     this.moveCars(dt);
     this.moveWalkers(dt, roadCount);
   }
@@ -605,7 +701,8 @@ export class Traffic {
           const next = c.path[c.k + 1];
           const axis = Math.abs(next - tile) === N ? 0 : 1;
           const junctionOk = !this.isJunctionTile(next) || GOREV_ARACI(c.kind) || this.junctionAllows(next, axis);
-          if ((t - 1 <= free && junctionOk) || c.waited > TRAFIK.azamiBekleme) {
+          const pedOk = siren || !this.pedBlocks(next);
+          if (((t - 1 <= free && junctionOk) || c.waited > TRAFIK.azamiBekleme) && pedOk) {
             if (this.isJunctionTile(next)) {
               this.axisOcc.set(next, (this.axisOcc.get(next) ?? 0) | (1 << axis));
               this.junctionCount.set(next, (this.junctionCount.get(next) ?? 0) + 1);
@@ -640,13 +737,91 @@ export class Traffic {
     }
   }
 
+  /** Yaya şimdi karşıya geçebilir mi? Işıkta yaya yeşili, geçitte araçlar durur, başka yerde boşluk beklenir. */
+  private mayCross(p: Walker, k: number, dt: number): boolean {
+    p.wait += dt;
+    if (this.w.junctions[k] === 1 && this.isJunctionTile(k)) return this.pedGreen(k);
+    if (this.w.crossings[k]) this.zebraWait.add(k); // geçitte bekleyen yayaya araçlar yol verir
+    return this.occ[k] === 0 || p.wait > GECIS.azamiBekleme;
+  }
+
   /** Yayanın yürüyebileceği en uzak mesafe (kare, kuş uçuşu). */
   private static readonly WALK_RANGE = 10;
 
-  /** Yürüme rotası: yalnızca yol karelerinden (kaldırım), kısa mesafede. */
-  private walkPath(from: number, to: number): number[] | null {
-    // Patika biraz tercih edilir (yayalar arabadan uzak yürümeyi sever)
-    return findPath(this.w.size, from, to, (k) => (this.w.paths[k] ? 0.8 : this.w.roads[k] ? 1 : Infinity), 0.8, 800);
+  private get walkMap(): WalkMap {
+    return this.w;
+  }
+
+  /** Yaya geçitlerinin yakını (rota maliyeti için). */
+  private refreshZebra(): void {
+    if (this.seenZebra === this.w.version.decor + this.w.version.roads * 1e6) return;
+    this.seenZebra = this.w.version.decor + this.w.version.roads * 1e6;
+    const N = this.w.size, R = GECIS.gecitYakin, z = this.w.crossings;
+    this.nearZebra.fill(0);
+    for (let k = 0; k < N * N; k++) {
+      if (!z[k] || !this.w.roads[k]) continue;
+      const ci = k % N, cj = Math.floor(k / N);
+      for (let dj = -R; dj <= R; dj++) for (let di = -R + Math.abs(dj); di <= R - Math.abs(dj); di++) {
+        const i = ci + di, j = cj + dj;
+        if (i >= 0 && j >= 0 && i < N && j < N) this.nearZebra[j * N + i] = 1;
+      }
+    }
+  }
+
+  /** a → b aynı yol karesinde yol kolunu kesiyorsa o kare, yoksa -1. */
+  crossTile(a: number, b: number): number {
+    const k = a >> 2;
+    if (k !== b >> 2 || !this.w.roads[k]) return -1;
+    const N = this.w.size, qa = a & 3, qb = b & 3;
+    const i = k % N, j = Math.floor(k / N), r = this.w.roads;
+    let arm: boolean;
+    if ((qa ^ qb) === 1) arm = (qa >> 1) === 0 ? j > 0 && !!r[k - N] : j + 1 < N && !!r[k + N]; // kuzey/güney yarıda x boyunca
+    else arm = (qa & 1) === 0 ? i > 0 && !!r[k - 1] : i + 1 < N && !!r[k + 1]; // batı/doğu yarıda z boyunca
+    return arm ? k : -1;
+  }
+
+  /** Karşıya geçmenin rota maliyeti. */
+  private crossCost(k: number): number {
+    if (this.w.crossings[k]) return GECIS.gecit;
+    if (this.w.junctions[k] === 1 && this.isJunctionTile(k)) return GECIS.isikli;
+    return this.nearZebra[k] ? GECIS.yasak : GECIS.isaretsiz;
+  }
+
+  /** Bir binanın kapı karesinde binaya bakan köşeler. */
+  private doorNodes(b: Building, k: number): number[] {
+    const N = this.w.size, s = b.w ?? 1;
+    const dx = b.i + s / 2 - (k % N + 0.5), dz = b.j + s / 2 - (Math.floor(k / N) + 0.5);
+    const q = Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? [1, 3] : [0, 2]) : (dz > 0 ? [2, 3] : [0, 1]);
+    return q.map((x) => k * 4 + x);
+  }
+
+  /** Yürüme rotası: kaldırım köşeleri ve patikalardan, karşıya geçişler maliyetli. */
+  private walkPath(a: Building, from: number, b: Building, to: number): number[] | null {
+    this.refreshZebra();
+    const N = this.w.size, r = this.w.roads, pa = this.w.paths;
+    const goals = new Set(this.doorNodes(b, to));
+    const tx = to % N, tz = Math.floor(to / N);
+    const enter = (m: number) => (pa[m] && !r[m] ? 0.8 : r[m] ? 1 : Infinity);
+    return findGraphPath(
+      this.doorNodes(a, from),
+      (n) => goals.has(n),
+      (n, add) => {
+        const k = n >> 2, q = n & 3, qx = q & 1, qz = q >> 1;
+        const i = k % N, j = Math.floor(k / N);
+        // Kare içinde: komşu köşelere
+        for (const m of [n ^ 1, n ^ 2]) {
+          const c = this.crossTile(n, m);
+          add(m, c < 0 ? 0 : this.crossCost(c));
+        }
+        // Komşu kareye: aynı kaldırım hizasında
+        if (qx === 1 && i + 1 < N) add((k + 1) * 4 + (q ^ 1), enter(k + 1));
+        if (qx === 0 && i > 0) add((k - 1) * 4 + (q ^ 1), enter(k - 1));
+        if (qz === 1 && j + 1 < N) add((k + N) * 4 + (q ^ 2), enter(k + N));
+        if (qz === 0 && j > 0) add((k - N) * 4 + (q ^ 2), enter(k - N));
+      },
+      (n) => (Math.abs((n >> 2) % N - tx) + Math.abs(Math.floor((n >> 2) / N) - tz)) * 0.8,
+      3200,
+    );
   }
 
   /** Saate uygun kısa bir yürüyüş: sabah işe/dükkâna, akşam eve, öğlen alışverişe. */
@@ -665,9 +840,9 @@ export class Traffic {
     if (!b) return;
     const from = this.w.walkAccess(a), to = this.w.walkAccess(b);
     if (from < 0 || to < 0 || from === to) return;
-    const path = this.walkPath(from, to);
-    if (!path || path.length < 2 || path.length > Traffic.WALK_RANGE * 3) return;
-    this.walkers.push({ id: this.nextId++, path, k: 0, prev: -1, cur: path[0], next: path[1], t: 0.5, color: this.rng.int(0, 7) });
+    const nodes = this.walkPath(a, from, b, to);
+    if (!nodes || nodes.length < 2 || nodes.length > Traffic.WALK_RANGE * 6) return;
+    this.walkers.push({ id: this.nextId++, nodes, k: 0, t: 0, cur: from, color: this.rng.int(0, 7), wait: 0, crossing: -1 });
   }
 
   private moveWalkers(dt: number, roadCount: number): void {
@@ -679,15 +854,30 @@ export class Traffic {
       for (let n = 0; this.walkAcc >= 1 && n < 10; n++) { this.walkAcc -= 1; this.spawnWalker(); }
     } else this.walkAcc = 0;
     const done: Walker[] = [];
+    this.pedCross.clear();
+    this.zebraWait.clear();
     for (const p of this.walkers) {
-      p.t += TRAFIK.yayaHizi * dt;
-      if (p.t < 1) continue;
-      p.t -= 1;
-      p.k++;
-      if (p.k >= p.path.length - 1) { done.push(p); continue; } // hedef binanın önüne vardı
-      p.prev = p.path[p.k - 1] ?? -1;
-      p.cur = p.path[p.k];
-      p.next = p.path[p.k + 1] ?? -1;
+      let step = TRAFIK.yayaHizi * dt;
+      while (step > 0) {
+        const a = p.nodes[p.k], b = p.nodes[p.k + 1];
+        if (p.t === 0) {
+          // Bölüm başı: karşıya geçecekse izin bekle
+          const c = this.crossTile(a, b);
+          if (c >= 0 && !this.mayCross(p, c, dt)) break;
+          p.crossing = c;
+          p.wait = 0;
+        }
+        const len = segLen(this.walkMap, a, b);
+        const need = (1 - p.t) * len;
+        if (step < need) { p.t += step / len; break; }
+        step -= need;
+        p.t = 0;
+        p.k++;
+        p.crossing = -1;
+        if (p.k >= p.nodes.length - 1) { done.push(p); break; }
+        p.cur = p.nodes[p.k] >> 2;
+      }
+      if (p.crossing >= 0) this.pedCross.add(p.crossing);
     }
     if (done.length) this.walkers = this.walkers.filter((p) => !done.includes(p));
   }

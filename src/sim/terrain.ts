@@ -43,6 +43,8 @@ export interface Terrain {
   tiles: Uint8Array;
   trees: Tree[];
   river: Vec2[];
+  /** İnce dere: çayırın üstünde su şeridi (kare çayır kalır; bina kurulmaz, yol menfezle geçer). */
+  streams: Uint8Array;
 }
 
 export const WATER_LEVEL = 0.5;
@@ -103,6 +105,7 @@ export function tileSlope(t: Terrain, i: number, j: number): number {
 export function isBuildable(t: Terrain, i: number, j: number): boolean {
   if (i < 0 || j < 0 || i >= t.size || j >= t.size) return false;
   const type = tileAt(t, i, j);
+  if (t.streams[j * t.size + i]) return false;
   return (type === Tile.Grass || type === Tile.Forest) && tileSlope(t, i, j) <= MAX_BUILD_SLOPE;
 }
 
@@ -194,7 +197,7 @@ export function generateTerrain(seed: number, size = 64, type: MapType = 'vadi')
     }
   }
 
-  const t: Terrain = { seed, size, waterLevel: W, heights, tiles: new Uint8Array(size * size), trees: [], river };
+  const t: Terrain = { seed, size, waterLevel: W, heights, tiles: new Uint8Array(size * size), trees: [], river, streams: new Uint8Array(size * size) };
 
   for (let j = 0; j < size; j++) {
     for (let i = 0; i < size; i++) {
@@ -238,13 +241,13 @@ export function generateTerrain(seed: number, size = 64, type: MapType = 'vadi')
 /** Düz, ağaçsız çayır: testler ve deneme için. */
 export function generateFlatTerrain(size = 64): Terrain {
   const heights = new Float32Array((size + 1) * (size + 1)).fill(1);
-  return { seed: 0, size, waterLevel: WATER_LEVEL, heights, tiles: new Uint8Array(size * size).fill(Tile.Grass), trees: [], river: [] };
+  return { seed: 0, size, waterLevel: WATER_LEVEL, heights, tiles: new Uint8Array(size * size).fill(Tile.Grass), trees: [], river: [], streams: new Uint8Array(size * size) };
 }
 
 /** Harita atölyesinin boş tuvali: düz çayır, ağaçsız. */
 export function generateBlankTerrain(seed: number, size = 64): Terrain {
   const heights = new Float32Array((size + 1) * (size + 1)).fill(ATOLYE.taban);
-  return { seed, size, waterLevel: WATER_LEVEL, heights, tiles: new Uint8Array(size * size).fill(Tile.Grass), trees: [], river: [] };
+  return { seed, size, waterLevel: WATER_LEVEL, heights, tiles: new Uint8Array(size * size).fill(Tile.Grass), trees: [], river: [], streams: new Uint8Array(size * size) };
 }
 
 /**

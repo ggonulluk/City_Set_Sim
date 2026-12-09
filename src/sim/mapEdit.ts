@@ -7,8 +7,11 @@ import { ATOLYE } from '../data/haritalar';
  * Harita atölyesi fırçaları. Saf veri: araziyi değiştirir, görüntü katmanı sürüm sayaçlarından anlar.
  * Yükseklikler köşelerde tutulur; fırça köşeleri yumuşak bir düşüşle (merkezde güçlü) değiştirir.
  */
-export type Brush = 'yukselt' | 'alcalt' | 'duzle' | 'sifirla' | 'rampa' | 'su' | 'dere' | 'kanal' | 'doldur' | 'orman' | 'temizle';
-export const BRUSHES: Brush[] = ['yukselt', 'alcalt', 'duzle', 'sifirla', 'rampa', 'su', 'dere', 'kanal', 'doldur', 'orman', 'temizle'];
+export type Brush = 'yukselt' | 'alcalt' | 'duzle' | 'sifirla' | 'rampa' | 'su' | 'dere' | 'kanal' | 'kumsal' | 'doldur' | 'orman' | 'temizle';
+export const BRUSHES: Brush[] = ['yukselt', 'alcalt', 'duzle', 'sifirla', 'rampa', 'su', 'dere', 'kanal', 'kumsal', 'doldur', 'orman', 'temizle'];
+
+/** Kumsal fırçası: kara köşeleri su seviyesinin bu kadar üstüne (kum), su köşeleri bu kadar altına (sığ) çekilir. */
+export const KUMSAL = { kara: 0.1, sig: -0.22, enYuksek: 1.2, enDerin: 2 };
 
 /** Sıfırla fırçasının indirdiği "zemin" yüksekliği: su seviyesinin biraz üstü (düz çayır). */
 export const ZEMIN_PAYI = 0.6;
@@ -19,27 +22,32 @@ export interface EditGuard {
   lockCorner(x: number, y: number): boolean;
   /** Bu kareye ağaç dikilebilir / buradan ağaç kaldırılabilir mi. */
   treeOk(i: number, j: number): boolean;
+  /** Bu kareden ince dere geçebilir mi (bina, bölge, süs yoksa; yol üstünde menfez olur). */
+  streamOk?(i: number, j: number): boolean;
 }
 
 export interface PaintResult { terrain: boolean; trees: boolean }
 
 /** Geri al için arazinin kopyası. */
-export interface Snapshot { heights: Float32Array; tiles: Uint8Array; trees: Tree[] }
+export interface Snapshot { heights: Float32Array; tiles: Uint8Array; trees: Tree[]; streams: Uint8Array }
 
 export function snapshot(t: Terrain): Snapshot {
-  return { heights: t.heights.slice(), tiles: t.tiles.slice(), trees: t.trees.map((tr) => ({ ...tr })) };
+  return { heights: t.heights.slice(), tiles: t.tiles.slice(), trees: t.trees.map((tr) => ({ ...tr })), streams: t.streams.slice() };
 }
 
 export function restore(t: Terrain, s: Snapshot): void {
   t.heights.set(s.heights);
   t.tiles.set(s.tiles);
   t.trees = s.trees.map((tr) => ({ ...tr }));
+  t.streams.set(s.streams);
 }
 
 export class MapEditor {
   private rng: Rng;
   /** Düzle fırçasının hedef yüksekliği (sürüklemenin başındaki nokta). */
   private flatTarget: number | null = null;
+  /** İnce derenin bu sürüklemedeki son karesi (aradaki kareler de doldurulur). */
+  private lastStream: { i: number; j: number } | null = null;
 
   /** Son fırça vuruşunda değişen köşe ve ağaçlı kare sayısı (ücret için). */
   changedCorners = 0;
@@ -52,6 +60,7 @@ export class MapEditor {
   /** Yeni sürükleme başladı (düzle hedefi sıfırlanır). */
   beginStroke(): void {
     this.flatTarget = null;
+    this.lastStream = null;
   }
 
   /** (i, j) karesinin ortasına r yarıçaplı fırça. */
@@ -63,11 +72,16 @@ export class MapEditor {
     if (brush === 'rampa') return { terrain: false, trees: false }; // rampa iki noktayla: ramp()
 
     const S = t.size + 1;
-    if (brush === 'dere' || brush === 'kanal') return this.channel(brush, i, j, r);
+    if (brush === 'dere') return this.stream(i, j);
+    if (brush === 'kanal') return this.channel(i, j, r);
     if (brush === 'duzle' && this.flatTarget === null) this.flatTarget = (cornerHeight(t, i, j) + cornerHeight(t, i + 1, j + 1)) / 2;
     let changed = false;
     const i0 = Math.max(0, Math.floor(cx - r)), i1 = Math.min(t.size, Math.ceil(cx + r));
     const j0 = Math.max(0, Math.floor(cz - r)), j1 = Math.min(t.size, Math.ceil(cz + r));
+    // Doldur ince dereyi de siler
+    if (brush === 'doldur') for (let y = j0; y < Math.min(j1, t.size); y++) for (let x = i0; x < Math.min(i1, t.size); x++) {
+      if (Math.hypot(x + 0.5 - cx, y + 0.5 - cz) < Math.max(0.6, r) && t.streams[y * t.size + x]) { t.streams[y * t.size + x] = 0; changed = true; this.changedCorners++; }
+    }
     for (let y = j0; y <= j1; y++) for (let x = i0; x <= i1; x++) {
       const d = Math.hypot(x - cx, y - cz) / r;
       if (d >= 1) continue;
@@ -81,6 +95,11 @@ export class MapEditor {
       else if (brush === 'su') n = Math.min(h, h + (t.waterLevel - 0.7 - h) * Math.min(1, w * 1.5));
       // Doldur: su ve kıyı kara olur (kumsal düzeyine çıkar, yüksek yere dokunmaz)
       else if (brush === 'doldur') { const g = t.waterLevel + 0.3; n = h < g ? h + (g - h) * Math.min(1, w * 1.5) : h; }
+      // Kumsal: kıyıyı yumuşat. Kara kum düzeyine iner/çıkar, su sığlaşır: tatlı bir eğimle denize girilir
+      else if (brush === 'kumsal') {
+        const W = t.waterLevel, g = h >= W ? KUMSAL.kara : KUMSAL.sig;
+        if (h < W + KUMSAL.enYuksek && h > W - KUMSAL.enDerin) n = h + (W + g - h) * Math.min(1, w * 0.9);
+      }
       // Sıfırla: tepeyi zemin düzeyine indirir (alçak yere dokunmaz)
       else if (brush === 'sifirla') { const g = t.waterLevel + ZEMIN_PAYI; n = h > g ? h + (g - h) * Math.min(1, w * 1.3) : h; }
       n = clamp(n, ATOLYE.enAlcak, ATOLYE.enYuksek);
@@ -93,14 +112,39 @@ export class MapEditor {
   }
 
   /**
-   * Dere ve kanal: sürüklenen kareler boyunca su yolu.
-   * Dere tek kare genişliğinde ve sığ, kıyısı yumuşak. Kanal düz kenarlı ve derin; genişliği fırça boyutuyla (1-3 kare).
+   * İnce dere: araziyi kazmaz, çayırın üstüne kare genişliğinin üçte biri kadar bir su şeridi çizer.
+   * Sürüklerken atlanan kareler 4 komşulu bir çizgiyle doldurulur (dere kopmasın). Su karesine çizilmez.
    */
-  private channel(brush: 'dere' | 'kanal', i: number, j: number, r: number): PaintResult {
+  private stream(i: number, j: number): PaintResult {
+    const t = this.t, N = t.size;
+    const steps: [number, number][] = [];
+    const last = this.lastStream;
+    if (last) {
+      let x = last.i, y = last.j;
+      while (x !== i || y !== j) {
+        if (Math.abs(i - x) >= Math.abs(j - y)) x += Math.sign(i - x); else y += Math.sign(j - y);
+        steps.push([x, y]);
+      }
+    } else steps.push([i, j]);
+    this.lastStream = { i, j };
+    let n = 0;
+    for (const [x, y] of steps) {
+      if (x < 0 || y < 0 || x >= N || y >= N) continue;
+      const k = y * N + x;
+      if (t.streams[k] || t.tiles[k] === Tile.Water || (this.guard?.streamOk && !this.guard.streamOk(x, y))) continue;
+      t.streams[k] = 1;
+      n++;
+    }
+    this.changedCorners = n * 2; // ücret: dere başına iki köşe kadar
+    return { terrain: n > 0, trees: false };
+  }
+
+  /** Kanal: sürüklenen kareler boyunca düz kenarlı, derin su yolu; genişliği fırça boyutuyla (1-3 kare). */
+  private channel(i: number, j: number, r: number): PaintResult {
     const t = this.t, S = t.size + 1, W = t.waterLevel;
-    const half = brush === 'dere' ? 0.5 : r < 2 ? 0.5 : r < 4 ? 1 : 1.5;
-    const depth = brush === 'dere' ? W - 0.3 : W - 0.55;
-    const bank = brush === 'dere' ? 1.5 : half; // derenin kıyısı yatık, kanalınki dik
+    const half = r < 2 ? 0.5 : r < 4 ? 1 : 1.5;
+    const depth = W - 0.55;
+    const bank = half; // kanalın kıyısı dik
     const cx = i + 0.5, cz = j + 0.5;
     const i0 = Math.max(0, Math.floor(cx - bank)), i1 = Math.min(t.size, Math.ceil(cx + bank));
     const j0 = Math.max(0, Math.floor(cz - bank)), j1 = Math.min(t.size, Math.ceil(cz + bank));

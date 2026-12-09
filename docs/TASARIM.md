@@ -252,7 +252,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - **Bölgedeki binaları gizle (🏢 → 🏗️):** ekranın ortasındaki dairede binalar yere yassılaşır, taban izi kalır; yollar ve kavşaklar rahat görülür. Daire kamerayla gelir, yakınlaştıkça küçülür. Gölge de aynı şekilde kalkar (derinlik malzemesi). Gizleme yalnızca görüntüde, simülasyon değişmez.
 - Sonra: müzik için gerçek bestelenmiş parçalar (lisans kontrolüyle); kaydedilmiş ortam sesleri (CC0); danışmanın "bunu dene" düğmesiyle aracı hazır seçmesi.
 
-### Peyzaj ve çevre düzenleme (Not 9, 10, 13) — 5a ✅ 5b ✅ 5c ✅ 5d ✅
+### Peyzaj ve çevre düzenleme (Not 9, 10, 13, 19) — 5a ✅ 5b ✅ 5c ✅ 5d ✅ 5e ✅
 - **5a Arazi düzenleme (⛰️ Arazi aracı, normal oyunda):** atölyedeki fırçalar (yükselt, alçalt, düzle, 📐 rampa, su, orman, temizle) şehirde de kullanılır. Yol, patika ve bina altındaki köşeler kilitli (`world.editGuard`), ağaç yalnızca boş ve bölgesiz kareye. Simülasyon modunda bedel: değişen köşe başına 1, dikilen kare başına 8 altın (`EKONOMI.arazi`); para biterse vuruş durur. ↶ Geri al parayı iade eder; yol, bina ya da patika değişince geri alma sıfırlanır. Rampa: sürüklemenin başı ile sonu arasında düz eğim. Normal haritada dikilen ağaçlar artık kayda girer (`treesEdited`).
 - **Hizmet binaları serbest (Not 10):** her boş düz araziye konur. 3 kare içinde yola (park, cami, kilise için patikaya da) bağlanınca çalışır ve yüzünü yola döner; bağlanmayanın üstünde 🛣️ görünür ve kapsama vermez. Olay istasyonu da bağlı olmalı.
 - **Sustur (Not 11):** konuşma sürerken üstte ⏹ Sustur düğmesi çıkar.
@@ -263,6 +263,16 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - **Gerçek çocuk sesi:** Freesound #675108 (craigsmith, CC0, lisans sayfada doğrulandı) iki bağırışa kesildi: `public/ses/cocuk-sevinc-1/2.mp3`, kaynak `public/ses/KAYNAKLAR.md`. Ses açılınca yüklenir; yüklenemezse kodla üretilen sevinç çalar. Bunun için kullanıcı onayıyla freesound.org erişimli ayrı bir bulut ortamı açıldı.
 - **5d Arazi fırçaları (Not 15):** 〰️ Dere (tek kare, sığ, yatık kıyı), 🚣 Kanal (düz kenarlı, derin; genişlik fırça boyutuyla 1-3 kare), 🪣 Doldur (su ve bataklık kumsal düzeyine çıkar, kara olur), ⬇️ Sıfırla (tepeyi su seviyesi + 0,6 zemine indirir, alçak yere dokunmaz). Atölyede ve şehirdeki ⛰️ Arazi aracında. Arazi ve süs çubukları dar ekranda kayar.
 - **Seçip döndürme:** Gez aracıyla süse ya da hizmet binasına dokununca seçim kartı (ad, ↻ Döndür, ✖); seçilen yer vurgulanır, adı okunur. Süs dönüşü `world.decorRot` (kendiliğinden yönün üstüne çeyrek tur; bank ve lamba başka kenara geçer). Döndürülen hizmet binası `turned` olur, yol sonradan gelse de kendiliğinden dönmez. İkisi de kayda girer. Bu kart Not 16'daki ekip görevlendirme panelinin de temeli.
+- **5e İnce dere, kumsal, yaya geçişi (Not 19):**
+  - 〰️ Dere artık araziyi kazmaz: çayırın üstüne kare genişliğinin üçte biri kadar, kıvrılan bir su şeridi çizer (`terrain.streams`, kayıtta `streams`). Kare çayır kalır; bina, bölge ve süs konmaz; yol ve patika üstünden geçer (menfez). Sürüklerken atlanan kareler 4 komşulu çizgiyle doldurulur. Göle ya da nehre değen kol suya kadar uzanır. 🪣 Doldur dereyi siler. Kıyı taşı ve plaj derenin yanına konmaz (su karesi değil).
+  - 🏖️ Kumsal fırçası: kıyıdaki kara köşelerini su seviyesi +0,1'e (kum), su köşelerini −0,22'ye (sığ) çeker. Dik yar tatlı bir eğime döner, kumsal kendiliğinden kum karesi olur, plaj konabilir. Tepeye (+1,2 üstü) ve derin suya dokunmaz.
+  - Yayalar artık yolun iki kaldırımından birinde yürür: rota düğümü kare × 4 köşe (`Walker.nodes`). Aynı karede iki köşe arasında yol kolu varsa karşıya geçiştir. Maliyet: yaya geçidi 0,3; ışıklı kavşak 1,5; işaretsiz 2; yakında (5 kare) geçit varken başka yerden 12 (`GECIS`). Yani geçidi olan yerde yalnızca geçitten geçilir.
+  - Yaya geçidinde bekleyen ya da geçen yaya varken araçlar o kareye girmez (görev araçları hariç). İşaretsiz yerde yaya araç boşluğu bekler (en çok 6 sn). Geçit karesinde köşeler zebranın uçlarına çekilir: çizgilerin üstünden geçilir.
+  - Işıklı kavşak artık durumlu (`advanceLights`): kuzey-güney → doğu-batı → (bekleyen yaya varsa) 4 sn yaya yeşili, araçlara kırmızı. Yaya düğmeye basar gibi çağırır. Sakin kavşakta trafik değişmez, kalabalık yaya kavşağı yavaşlatır.
+  - Danışman: tıkanan yerin 2 kare yakınında geçit ya da yaya yeşili çağrılan ışık varsa 🚸 öğüdü (geçidi kavşaktan uzaklaştır, karşı yana patika yap, ikinci yol aç; ileride üst geçit).
+  - Deneme şehri: bulvarda ışıklı kavşağın yanında üç geçit, bir bloktan inen ince dere, plaj kıyısı kumsal fırçasıyla sığ. Ölçüm (deneme şehri, 1500 tik): geçitler tamamlanan yolculuğu ~%11 azaltıyor.
+  - Bedel: yaya rota araması 4 kat düğümle, testlerin süresi ~%20 arttı; perf bekçisi geçiyor.
+- **Ulaşım 2 (Not 19, sonraya):** üst/alt geçit ve köprülü kavşak (katlı yol: kare başına ikinci yol katmanı), tünel, tren, metro, tramvay, tepedeki kafeye teleferik, karlı dağda kayak merkezi. Aşama 4c ile birlikte planlanacak.
 - Bölgeye odaklanma (Not 9) ertelendi: 🏢 bina gizleme + seçim kartı ihtiyacın çoğunu karşılıyor; kullanıcı denedikten sonra karar.
 - Sıradaki: yol parçaları (Not 14), güvenlik olayları ve görevlendirme (Not 12, 16), üretim zincirleri (Not 8).
 
@@ -382,6 +392,9 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-09 | Kayıtlı ses yalnızca CC0 ve kaynak dosyasıyla | Lisans derdi olmasın; yüklenemezse kodla üretilen ses yedek |
 | 2026-12-09 | Süs katkısı toplanır ama tavanlı (mutluluk 0,3) | Çiçek dikmek işe yarasın, ama park ve hizmet binası gereksizleşmesin |
 | 2026-12-09 | Hayvanlar yalnızca görüntüde | Oyuna canlılık katar; hesaba katmak yeni bir bakım yükü getirir, çocuğa yeni bir şey öğretmez |
+| 2026-12-09 | İnce dere arazi değil, çayır üstünde şerit | Kare ızgarada en ince su yolu bir kare + kıyı halkasıydı (~3 kare). Şerit çizmek kareyi bozmaz, yol menfezle geçer |
+| 2026-12-09 | Yaya kaldırım köşesinde yürür (kare × 4 düğüm) | "Karşıya geçmek" ancak yolun hangi yanında olduğunu bilince anlam kazanır; rota araması büyür ama kısa yürüyüşte ucuz |
+| 2026-12-09 | Yaya yeşili yalnızca çağrılınca | Her döngüde yaya fazı herkesi yavaşlatırdı; düğmeli ışık gerçeğe uygun, yaya kalabalığı trafiği yine de etkiler |
 | 2026-12-09 | Hizmet binası yolsuz konur, bağlanınca çalışır (🛣️) | Çocuk önce yeri seçer, sonra yolu çeker: planlama öğretir. Yasak yerine "henüz çalışmıyor" daha yapıcı |
 
 ---
