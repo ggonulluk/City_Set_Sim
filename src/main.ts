@@ -77,10 +77,18 @@ function pickTile(ndc: THREE.Vector2) {
 let dirty = false;
 /** Kurma aracına göre ses. */
 const TOOL_SOUND: Record<ToolId, Efekt | null> = { gez: null, yol: 'yol', patika: 'bolge', kavsak: 'hizmet', hizmet: 'hizmet', konut: 'bolge', ticaret: 'bolge', sanayi: 'bolge', arazi: null, sus: 'bolge', yik: 'yik' };
+const SEVINC = new Set<string>(['park', 'okul', 'lise', 'universite', 'lunapark', 'oyun', 'plaj']);
+const ALKIS = new Set<string>(['hastane', 'itfaiye', 'polis', 'belediye', 'stadyum', 'otogar', 'aritma']);
 const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) => {
   if (n) dirty = true;
   if (world.refused) sound.play('olmaz');
-  else if (n && TOOL_SOUND[t]) sound.play(TOOL_SOUND[t]!);
+  else if (n && TOOL_SOUND[t]) {
+    sound.play(TOOL_SOUND[t]!);
+    // Çocuklar için yapılan yerde çocuk sevinci, büyük hizmet binasında kalabalık alkışı
+    const id = t === 'hizmet' ? tools.service : t === 'sus' ? tools.decor : null;
+    if (id && SEVINC.has(id)) setTimeout(() => sound.play('sevinc'), 250);
+    else if (id && ALKIS.has(id)) setTimeout(() => sound.play('alkis'), 250);
+  }
   if (world.refused === 'para') hud.say(T.butce.yetmez);
   else if (world.refused === 'kilit') hud.say('🔒 Bu henüz kilitli. Şehrin büyüyünce açılacak');
   world.refused = null;
@@ -245,7 +253,7 @@ const sound = new SoundEngine(soundSettings);
 const hudRoot = document.getElementById('hud')!;
 const speech = new Speech(soundSettings);
 const speakHint = () => speech.say(hud.hintText, true);
-hud.onSpeak = (text, interrupt) => speech.say(text, interrupt);
+hud.onSpeak = (text, interrupt, kim) => speech.say(text, interrupt, kim);
 hud.onHush = () => speech.stop();
 speech.onSpeaking = (on) => hud.setSpeaking(on);
 new SoundPanel(hudRoot, soundSettings, (a, k) => {
@@ -279,7 +287,7 @@ function resetSoundWatch(): void {
 function soundEvents(): void {
   for (const e of world.events.list) if (e.id > watch.event) { watch.event = e.id; sound.play('olay'); }
   if (world.events.cozulen > watch.solved) { watch.solved = world.events.cozulen; sound.play('cozuldu'); }
-  if (world.missions.index > watch.mission) { watch.mission = world.missions.index; sound.play('gorev'); }
+  if (world.missions.index > watch.mission) { watch.mission = world.missions.index; sound.play('gorev'); setTimeout(() => sound.play('alkis'), 700); }
   const sh = world.events.shake > 0;
   if (sh && !watch.shake) sound.play('deprem');
   watch.shake = sh;
@@ -301,7 +309,7 @@ const advisor = new AdvisorPanel(hudRoot, (o: Ogut) => {
   if ((o.tur === 'kavsak' || o.tur === 'dar' || o.tur === 'bulvar' || o.tur === 'mac') && !trafficMode) {
     trafficMode = true; cityView.setTrafficVisible(true); hud.setTrafficMode(true);
   }
-}, () => updateAdvisor(), (text, interrupt) => speech.say(text, interrupt));
+}, () => updateAdvisor(), (text, interrupt) => speech.say(text, interrupt, 'haber'));
 function updateAdvisor(): void {
   const t = world.traffic;
   advisor.update({ score: t.score, cars: t.cars.length, walk: t.walkShare, transit: t.transitShare, ogutler: trafficAdvice(world) });
@@ -403,7 +411,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   terrainView.syncTerrain(world.version.terrain);
   terrainView.syncTrees(world.version.trees);
   junctionView.update();
-  decorView.update(day.night, rig.viewH);
+  decorView.update(day.night, rig.viewH, world.hour, time);
   animalView.update(dt * (speed ? 1 : 0), time, day.night, rig.viewH);
   cityView.update();
   // Bina gizleme dairesi ekranın ortasını izler; yakınlaştıkça küçülür.

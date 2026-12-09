@@ -40,6 +40,9 @@ export interface SaveData {
   gorev?: number;
   /** v5: süs öğeleri (kare başına SUS_SIRASI + 1). */
   decor?: string;
+  /** v5: zemin kaplaması ve yaya geçitleri. */
+  ground?: string;
+  crossings?: string;
   /** v3, yalnızca 'ozel' haritada: ağaçlar [x×100, z×100, tür, ölçek×100, dönüş×100] düz dizi. */
   treeList?: number[];
   /** [id, i, j, zone, level, facing, variant, bornTick, w?, d?, hizmet?] */

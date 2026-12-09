@@ -89,3 +89,71 @@ describe('süsler (Peyzaj 5b)', () => {
     expect(World.fromSave(old).missions.index).toBe(11);
   });
 });
+
+describe('zemin, kıyı, plaj ve yaya geçidi (Peyzaj 5c)', () => {
+  /** Düz arazide küçük bir göl açar (köşeleri su düzeyinin altına indirir). */
+  const lake = () => {
+    const w = new World(5, 64, { flat: true });
+    const t = w.terrain, s = w.size + 1;
+    for (let y = 20; y <= 26; y++) for (let x = 20; x <= 26; x++) t.heights[y * s + x] = Math.max(0.25, t.waterLevel - 0.1);
+    for (let j = 20; j < 26; j++) for (let i = 20; i < 26; i++) t.tiles[w.idx(i, j)] = 0; // Su
+    return w;
+  };
+
+  it('plaj ve kıyı taşı yalnızca suya bitişik kareye', () => {
+    const w = lake();
+    expect(w.canDecor(19, 22, 'plaj')).toBe(true);
+    expect(w.canDecor(15, 22, 'plaj')).toBe(false); // sudan uzak
+    expect(w.canDecor(22, 22, 'plaj')).toBe(false); // suyun içi
+    expect(w.placeDecor([[19, 21], [19, 22], [19, 23]], 'plaj')).toBe(3);
+    expect(w.groundAt(19, 22)).toBe('plaj');
+    expect(w.placeDecor([[26, 22]], 'kiyi')).toBe(1);
+  });
+
+  it('zemin üstüne süs konur; bölge boyama zemini silmez; yıkım siler', () => {
+    const w = lake();
+    w.placeDecor([[10, 10], [11, 10]], 'meydan');
+    expect(w.placeDecor([[10, 10]], 'cesme')).toBe(1);
+    expect(w.groundAt(10, 10)).toBe('meydan');
+    expect(w.canZone(11, 10, Zone.Residential)).toBe(false);
+    w.bulldoze([[10, 10]]);
+    expect(w.groundAt(10, 10)).toBeNull();
+    expect(w.decorAt(10, 10)).toBeNull();
+  });
+
+  it('yaya geçidi düz yola konur, kavşağa konmaz; yürüyenleri artırır', () => {
+    const w = new World(5, 64, { flat: true });
+    w.placeRoads(row(10, 30, 21), 1);
+    w.placeRoads(Array.from({ length: 10 }, (_, k) => [20, 31 + k] as [number, number]), 1);
+    expect(w.canDecor(20, 30, 'gecit')).toBe(false); // kavşak
+    expect(w.canDecor(15, 25, 'gecit')).toBe(false); // yol değil
+    expect(w.canDecor(14, 30, 'gecit')).toBe(true);
+    // Evler ve yakında dükkân: yürüme payı geçitle artar
+    w.zoneTiles(row(10, 29, 8), Zone.Residential);
+    w.zoneTiles(row(12, 31, 4), Zone.Commercial);
+    for (let i = 10; i < 18; i++) w.placeBuilding(i, 29, 1);
+    for (let i = 12; i < 16; i++) w.placeBuilding(i, 31, 1);
+    w.step();
+    const before = w.traffic.walkShare;
+    w.placeDecor([[14, 30]], 'gecit');
+    expect(w.hasCrossing(14, 30)).toBe(true);
+    w.step();
+    expect(w.traffic.walkShare).toBeGreaterThan(before);
+    // Yol yıkılınca geçit de gider
+    w.bulldoze([[14, 30]]);
+    expect(w.hasCrossing(14, 30)).toBe(false);
+  });
+
+  it('kafe ekonomiye de katkı verir; zemin ve geçit kayda girer', () => {
+    const w = lake();
+    w.placeDecor([[10, 10]], 'kafe');
+    expect(w.coverageAt(10, 11, 'ekonomi')).toBeGreaterThan(0);
+    w.placeDecor([[19, 22]], 'plaj');
+    w.placeRoads(row(30, 40, 5), 1);
+    w.placeDecor([[32, 40]], 'gecit');
+    const w2 = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
+    expect(w2.groundAt(19, 22)).toBe('plaj');
+    expect(w2.hasCrossing(32, 40)).toBe(true);
+    expect(w2.decorCount).toBe(3);
+  });
+});

@@ -90,6 +90,29 @@ export function buildDemoCity(): World {
     w.placeDecor(Array.from({ length: 5 }, (_, k) => [bx + k, by] as [number, number]), 'lamba');
     w.placeDecor(Array.from({ length: 4 }, (_, k) => [bx + k, by + 4] as [number, number]), 'cali');
   }
+  // Meydan taşı: parkın ortası (çeşme ve çiçekler taşın üstünde); önündeki yola yaya geçitleri
+  if (park) {
+    const bx = park.i, by = park.j;
+    const plaza: [number, number][] = [];
+    for (let j = by + 1; j <= by + 3; j++) for (let i = bx + 1; i <= bx + 3; i++) plaza.push([i, j]);
+    w.placeDecor(plaza, 'meydan');
+    w.placeDecor([[bx + 2, by - 1], [bx + 2, by + 5]], 'gecit');
+  }
+  // Nehir kıyısı (Not 13): bir yanda plaj ve kafe, öbür yanda taş rıhtım
+  const shore: [number, number][] = [];
+  for (let j = lo; j <= hi; j++) for (let i = lo; i <= hi; i++) if (w.canDecor(i, j, 'plaj')) shore.push([i, j]);
+  // Şehrin ortasına en yakın kıyı plaj olur; rıhtım ondan uzakta
+  const dist = (p: [number, number], c: [number, number]) => Math.hypot(p[0] - c[0], p[1] - c[1]);
+  shore.sort((a, b) => dist(a, [mid, mid]) - dist(b, [mid, mid]));
+  const beach = shore.slice(0, 10);
+  const quay = shore.filter((p) => dist(p, beach[0]) > 8).slice(0, 10);
+  w.placeDecor(beach, 'plaj');
+  w.placeDecor(quay, 'kiyi');
+  // Kafe plajın yanındaki boş karaya
+  // (yoksa plajın en karadaki karesine: kumun üstünde kafe)
+  const cafe = beach.flatMap(([i, j]) => ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).map(([di, dj]) => [i + di, j + dj] as [number, number]))
+    .find(([x, y]) => w.canDecor(x, y, 'kafe') && !w.groundAt(x, y)) ?? beach.find(([x, y]) => w.canDecor(x, y, 'kafe'));
+  if (cafe) w.placeDecor([cafe], 'kafe');
   // Patika boyunca lamba ve bank
   const walk = line(walkRow, true).filter(([i, j]) => w.isPath(i, j) && tileAt(w.terrain, i, j) !== Tile.Water);
   w.placeDecor(walk.filter((_, k) => k % 6 === 0), 'lamba');

@@ -37,6 +37,9 @@ it('hazır şehirde her süsten var', async () => {
   const { SUS_SIRASI } = await import('../src/data/suslar');
   const w = buildDemoCity();
   const have = new Set<string>();
-  for (let j = 0; j < w.size; j++) for (let i = 0; i < w.size; i++) { const d = w.decorAt(i, j); if (d) have.add(d); }
+  for (let j = 0; j < w.size; j++) for (let i = 0; i < w.size; i++) {
+    for (const d of [w.decorAt(i, j), w.groundAt(i, j)]) if (d) have.add(d);
+    if (w.hasCrossing(i, j)) have.add('gecit');
+  }
   expect([...have].sort()).toEqual([...SUS_SIRASI].sort());
 });

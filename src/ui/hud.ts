@@ -5,7 +5,7 @@ import type { Demand } from '../sim/world';
 import { HIZMETLER, HIZMET_SIRASI, type HizmetId } from '../data/hizmetler';
 import { BRUSHES, type Brush } from '../sim/mapEdit';
 import { EKONOMI, HIZMET_FIYAT } from '../data/ekonomi';
-import { SUSLAR, SUS_SIRASI, type SusId } from '../data/suslar';
+import { SUSLAR, SUS_DUGME, type SusId } from '../data/suslar';
 
 export interface HudActions {
   rotateLeft(): void;
@@ -101,7 +101,7 @@ export class Hud {
         ${HIZMET_SIRASI.map((id) => `<button data-service="${id}"><span>${HIZMETLER[id].ikon}</span><small>${HIZMETLER[id].ad}</small><small class="price" hidden>🪙${HIZMET_FIYAT[id].fiyat.toLocaleString('tr-TR')}</small></button>`).join('')}
       </div>
       <div class="roadbar decorbar" hidden>
-        ${SUS_SIRASI.map((id) => `<button data-decor="${id}"><span>${SUSLAR[id].ikon}</span><small>${SUSLAR[id].ad}</small><small class="price" hidden>🪙${SUSLAR[id].fiyat}</small></button>`).join('')}
+        ${SUS_DUGME.map((id) => `<button data-decor="${id}"><span>${SUSLAR[id].ikon}</span><small>${SUSLAR[id].ad}</small><small class="price" hidden>🪙${SUSLAR[id].fiyat}</small></button>`).join('')}
       </div>
       <div class="roadbar terrabar" hidden>
         <div class="sizes">${[0, 1, 2].map((k) => `<button data-tsize="${k}" aria-label="${T.atolye.boyut[k]}" title="${T.atolye.boyut[k]}"><i style="width:${8 + k * 7}px;height:${8 + k * 7}px"></i></button>`).join('')}</div>
@@ -169,7 +169,7 @@ export class Hud {
     root.querySelectorAll<HTMLButtonElement>('button[data-tsize]').forEach((b) => b.addEventListener('click', () => a.selectTerraSize(Number(b.dataset.tsize))));
     root.querySelector('.mission .mspeak')!.addEventListener('click', () => this.onSpeak(this.missionText, true));
     root.querySelector('.hush')!.addEventListener('click', () => this.onHush());
-    root.querySelector('.news')!.addEventListener('click', (e) => this.onSpeak((e.currentTarget as HTMLElement).textContent ?? '', true));
+    root.querySelector('.news')!.addEventListener('click', (e) => this.onSpeak((e.currentTarget as HTMLElement).textContent ?? '', true, 'haber'));
     this.moneyEl = root.querySelector('.money')!;
     this.budgetEl = root.querySelector('.budget')!;
     this.moneyEl.addEventListener('click', () => { this.budgetEl.hidden = !this.budgetEl.hidden; this.renderBudget(); });
@@ -405,7 +405,7 @@ export class Hud {
 
   private newsTimer = 0;
   /** Seslendirme: metni sesli oku (interrupt: söyleneni kes). main.ts bağlar. */
-  onSpeak: (text: string, interrupt?: boolean) => void = () => {};
+  onSpeak: (text: string, interrupt?: boolean, kim?: 'rehber' | 'haber') => void = () => {};
   onHush: () => void = () => {};
 
   /** Konuşurken ⏹ Sustur düğmesi görünür (Not 11). */
@@ -427,7 +427,7 @@ export class Hud {
     el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
     clearTimeout(this.newsTimer);
     this.newsTimer = window.setTimeout(() => { el.hidden = true; }, 3200);
-    this.onSpeak(text);
+    this.onSpeak(text, false, 'haber');
   }
 
   setDebug(text: string | null): void {

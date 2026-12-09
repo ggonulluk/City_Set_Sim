@@ -44,6 +44,15 @@ export class Speech {
     const tr = voices.filter((v) => v.lang.toLowerCase().replace('_', '-').startsWith('tr'));
     // Yerel (çevrimdışı) ses önce; yoksa çevrimiçi Türkçe ses
     this.voice = tr.find((v) => v.localService) ?? tr[0] ?? null;
+    // İkinci Türkçe ses (varsa): haberler ve öğütler onunla okunur, rehber birinciyle (Not 14: karışık ses)
+    this.voice2 = tr.find((v) => v !== this.voice) ?? null;
+  }
+
+  private voice2: SpeechSynthesisVoice | null = null;
+
+  /** Cihazda kaç farklı Türkçe ses var (1 ise ikinci konuşmacı perdeyle ayrılır). */
+  get voiceCount(): number {
+    return this.voice ? (this.voice2 ? 2 : 1) : 0;
   }
 
   /** iOS: konuşma ilk kez bir dokunuşun içinde başlamalı. İlk dokunuşta boş bir cümle söylenir. */
@@ -60,7 +69,7 @@ export class Speech {
    * Metni oku. interrupt: söyleneni kes, hemen bunu söyle (çocuk dokununca).
    * Aynı cümle 4 sn içinde tekrar gelirse okunmaz (balonlar üst üste binmesin).
    */
-  say(text: string, interrupt = false): void {
+  say(text: string, interrupt = false, kim: 'rehber' | 'haber' = 'rehber'): void {
     if (!this.enabled || !this.voice) return;
     const clean = Speech.clean(text).trim();
     if (!/[\p{L}\d]/u.test(clean)) return; // okunacak bir şey yok
@@ -73,10 +82,12 @@ export class Speech {
     // Konuşma hata verse de oyun akmaya devam etsin (balon, görev, panel)
     try {
       const u = new SpeechSynthesisUtterance(clean);
-      u.voice = this.voice;
-      u.lang = this.voice.lang;
+      // Haber sesi: ikinci ses varsa o, yoksa aynı ses biraz daha ince (iki ayrı konuşmacı gibi)
+      const v = kim === 'haber' && this.voice2 ? this.voice2 : this.voice;
+      u.voice = v;
+      u.lang = v.lang;
       u.rate = this.ayar.hiz;
-      u.pitch = 1.05;
+      u.pitch = kim === 'haber' && !this.voice2 ? 1.3 : 1.05;
       u.volume = Math.min(1, this.ayar.ana * this.ayar.kanal.konusma.ses);
       u.onstart = () => this.setTalking(true);
       u.onend = u.onerror = () => setTimeout(() => this.setTalking(!!(s.speaking || s.pending)), 60);

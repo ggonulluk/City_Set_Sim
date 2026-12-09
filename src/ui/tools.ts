@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Zone, type World } from '../sim/world';
 import { CityView } from '../render/cityView';
 import { HIZMETLER, type HizmetId } from '../data/hizmetler';
-import type { SusId } from '../data/suslar';
+import { SUSLAR, type SusId } from '../data/suslar';
 
 export type ToolId = 'gez' | 'yol' | 'patika' | 'kavsak' | 'hizmet' | 'konut' | 'ticaret' | 'sanayi' | 'arazi' | 'sus' | 'yik';
 
@@ -85,7 +85,7 @@ export class ToolController {
       for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) out.push({ i: o.i + di, j: o.j + dj });
       return out;
     }
-    if (this.tool === 'yol' || this.tool === 'patika' || this.tool === 'sus') {
+    if (this.tool === 'yol' || this.tool === 'patika' || (this.tool === 'sus' && !SUSLAR[this.decor].alan)) {
       // Uzun eksende önce ilerle, sonra dön.
       const di = Math.sign(b.i - a.i), dj = Math.sign(b.j - a.j);
       const xFirst = Math.abs(b.i - a.i) >= Math.abs(b.j - a.j);

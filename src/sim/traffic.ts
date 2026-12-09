@@ -38,8 +38,10 @@ export interface TrafficWorld {
   readonly junctions: Uint8Array;
   /** Yaya yolları (araç giremez). */
   readonly paths: Uint8Array;
+  /** Yaya geçitleri: yürümeyi patika gibi kolaylaştırır. */
+  readonly crossings: Uint8Array;
   readonly buildings: Map<number, Building>;
-  readonly version: { buildings: number; roads: number; paths: number };
+  readonly version: { buildings: number; roads: number; paths: number; decor: number };
   population: number;
   /** Oyun saati 0-24. */
   readonly hour: number;
@@ -285,9 +287,9 @@ export class Traffic {
   }
 
   private refreshBuildings(): void {
-    if (this.seenBuildings === this.w.version.buildings && this.seenPaths === this.w.version.paths) return;
+    if (this.seenBuildings === this.w.version.buildings && this.seenPaths === this.w.version.paths + this.w.version.decor * 1e6) return;
     this.seenBuildings = this.w.version.buildings;
-    this.seenPaths = this.w.version.paths;
+    this.seenPaths = this.w.version.paths + this.w.version.decor * 1e6;
     this.homes = new Weighted();
     this.jobs = new Weighted();
     this.shops = new Weighted();
@@ -354,7 +356,10 @@ export class Traffic {
       return sum;
     };
     this.destSum = prefix(dest);
-    this.pathSum = prefix(this.w.paths);
+    // Yaya geçidi de patika gibi sayılır: güvenli geçiş yürümeyi özendirir
+    const walkable = new Uint8Array(n * n);
+    for (let k = 0; k < walkable.length; k++) walkable[k] = this.w.paths[k] | this.w.crossings[k];
+    this.pathSum = prefix(walkable);
     let total = 0, walk = 0;
     for (const b of this.w.buildings.values()) {
       if (b.zone !== 1 || b.service) continue;

@@ -1,7 +1,7 @@
 import { KANALLAR, type Kanal, type SesAyar } from '../data/ses';
 
 /** Kısa ses efektleri. */
-export type Efekt = 'tik' | 'yol' | 'bolge' | 'hizmet' | 'yik' | 'olmaz' | 'olay' | 'cozuldu' | 'gorev' | 'kilit' | 'deprem';
+export type Efekt = 'tik' | 'yol' | 'bolge' | 'hizmet' | 'yik' | 'olmaz' | 'olay' | 'cozuldu' | 'gorev' | 'kilit' | 'deprem' | 'alkis' | 'sevinc';
 
 /** Her karede verilen şehir durumu. */
 export interface SesDurumu {
@@ -159,6 +159,56 @@ export class SoundEngine {
     src.stop(at + dur + 0.05);
   }
 
+  /**
+   * Kalabalık alkışı: yüzlerce kısa, süzgeçli gürültü patlaması (her biri bir el çırpışı), önce artar sonra söner.
+   * Kayıt dosyası yok: her seferinde biraz farklı duyulur.
+   */
+  private applause(out: AudioNode, t: number, dur = 2.4, people = 14): void {
+    for (let p = 0; p < people; p++) {
+      const rate = 3.5 + this.rand() * 2.5; // kişi başına saniyede çırpış
+      const tone = 900 + this.rand() * 1800;
+      for (let c = this.rand() * 0.25; c < dur; c += 1 / rate * (0.85 + this.rand() * 0.3)) {
+        const env = Math.min(1, c / 0.35) * Math.max(0, 1 - Math.max(0, c - dur * 0.55) / (dur * 0.45));
+        if (env <= 0.02) continue;
+        this.burst(out, t + c, 0.045 + this.rand() * 0.03, { freq: tone * (0.9 + this.rand() * 0.2), q: 1.4, gain: 0.05 * env, attack: 0.003 });
+      }
+    }
+  }
+
+  /**
+   * Çocukların "yaşasın!" sevinci: birkaç ince ses, yükselen ezgiyle "yaa-yy".
+   * Testere dişi dalga iki ünlü süzgecinden geçer (a → i), hafif titreşimle.
+   */
+  private cheer(out: AudioNode, t: number): void {
+    const ctx = this.ctx!;
+    for (let v = 0; v < 4; v++) {
+      const at = t + v * 0.05 + this.rand() * 0.05;
+      const f0 = 420 + this.rand() * 160, len = 0.55 + this.rand() * 0.2;
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(f0, at);
+      osc.frequency.linearRampToValueAtTime(f0 * 1.45, at + len * 0.35);
+      osc.frequency.linearRampToValueAtTime(f0 * 1.15, at + len);
+      const vib = ctx.createOscillator(), vg = ctx.createGain();
+      vib.frequency.value = 6 + this.rand() * 2; vg.gain.value = f0 * 0.03;
+      vib.connect(vg).connect(osc.frequency);
+      const f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter();
+      f1.type = f2.type = 'bandpass'; f1.Q.value = 5; f2.Q.value = 7;
+      f1.frequency.setValueAtTime(1000, at); f1.frequency.linearRampToValueAtTime(450, at + len);
+      f2.frequency.setValueAtTime(1500, at); f2.frequency.linearRampToValueAtTime(2700, at + len);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(0.13, at + 0.06);
+      g.gain.setValueAtTime(0.13, at + len * 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+      osc.connect(f1).connect(g);
+      osc.connect(f2).connect(g);
+      g.connect(out);
+      osc.start(at); vib.start(at);
+      osc.stop(at + len + 0.05); vib.stop(at + len + 0.05);
+    }
+  }
+
   play(e: Efekt): void {
     const kanal: Kanal = e === 'tik' || e === 'yol' || e === 'bolge' || e === 'hizmet' || e === 'yik' || e === 'olmaz' ? 'arayuz' : 'olay';
     if (!this.heard(kanal)) return;
@@ -180,6 +230,8 @@ export class SoundEngine {
       case 'gorev': arp([72, 76, 79, 84], 0.11, 0.7, 0.17); arp([88, 91], 0.07, 0.4, 0.06); break;
       case 'kilit': arp([67, 71, 74, 79], 0.08, 0.6, 0.15, 'triangle'); break;
       case 'deprem': this.burst(out, t, 2.6, { freq: 90, type: 'lowpass', gain: 0.7, attack: 0.4 }); break;
+      case 'alkis': this.applause(out, t); break;
+      case 'sevinc': this.cheer(out, t); arp([84, 88, 91, 96], 0.07, 0.35, 0.08, 'triangle'); this.applause(out, t + 0.3, 1.2, 5); break;
     }
   }
 
