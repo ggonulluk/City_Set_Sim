@@ -237,6 +237,8 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 
 ### Aşama 4: Ekonomi ve Simülasyon Modu
 - Bütçe, vergi, bakım ücretleri, kilit açma, görevler
+- 4a. ✅ **Para ve bütçe** (`src/data/ekonomi.ts`): menüde "🪙 Bütçeli / 🎨 Serbest" seçimi (yeni şehir varsayılanı bütçeli; eski kayıtlar ve deneme şehri serbest). 🪙 10.000 ile başlanır. Yol kare başına 10/25/50 (köprü 3 kat, yükseltmede fark), patika 5, ışık 100, göbek 200, yıkım 5, hizmet binaları 100-5000; bölge boyamak bedava. Günlük vergi (kişi 2, iş 3) ve turizm (otogar, lunapark, stadyum) gelir; bina ve yol bakımı gider; her oyun saatinde 1/24'ü işlenir. Vergi kademesi (düşük/normal/yüksek) geliri ×0.7/×1/×1.3, talebi +0.1/0/−0.15 değiştirir. İflas yok: eksiye düşünce günde bir destek ve ipucu. Para yetmezse komut yapılmaz, balon uyarır. Kayıt v4.
+- 4b. Kilit açma (nüfus eşikleri). 4c. Görevler.
 - Serbest ve Simülasyon modu seçimi
 - **Bitti sayılır:** 20-30 dakikalık bir oturumda belirgin ilerleme hissi var ve bütçe dengesi test edilmiş.
 
@@ -334,6 +336,8 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-08 | Hizmet eksikse bina küçülmez, yalnızca seviye atlamaz | Çocuk cezalandırılmaz; neden-sonuç simgeyle görünür, çözüm bina kurmak |
 | 2026-12-08 | Su ve elektrik kapasiteyle, kapsama yarıçapıyla değil | Çocuk "şehir büyüdü, yeni tesis gerek" ilişkisini öğrenir (arz-talep); boru döşemek bu yaş için angarya |
 | 2026-12-08 | Elektrik yalnızca temiz kaynaklardan (rüzgâr, güneş) | Tasarım ilkesi; santral ve kirlilik sonra düşünülebilir |
+| 2026-12-09 | Bölge boyamak bedava, yol ve hizmet paralı | Çocuk alan denemekten çekinmesin; para kararı yol ağı ve hizmetlerde öğretici |
+| 2026-12-09 | Gelir saat saat işlenir | Para gözle görülür aksın; "gün sonu" beklemek 6 dk ve soyut |
 | 2026-12-09 | Atölye haritası şehirle birlikte saklanır, ayrı harita yuvası sonraya | En kısa yol: çiz → kur → oyna. Ayrı yuva ve yeniden düzenleme ikinci adım |
 | 2026-12-09 | Atölyede zaman durur | Çizerken araç, olay ya da saat akmasın; çocuk yalnızca araziye odaklansın |
 | 2026-12-09 | Çöp toplama ayrı bina değil, belediyenin işi; ayrı "çöp" ihtiyacı yok | Yeni bir ihtiyaç çocuğa yük; araç şehri canlı gösteriyor, bu yeterli |

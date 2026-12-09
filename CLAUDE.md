@@ -61,7 +61,7 @@ Sıradaki: Aşama 3 (şehir yaşamı, hizmetler ve olaylar). Notlar 3-5 kullanı
 - Bitenler: 1a (gün döngüsü), 1b (araç türleri, yük, şehir dışı), 2 (çok kareli altyapı, garaj, patika), 3 (hizmetler, kapsama, ihtiyaç simgeleri: `src/data/hizmetler.ts`, `render/iconView.ts`), 4 (su ve elektrik kapasitesi: `world.supply`, `hasSupply`, HUD göstergesi), 5 temel (olaylar: `world.events`, görev araçları `traffic.dispatch`, dokununca yardım `input.onTap`, haber balonu `hud.say`).
 6 (otogar, lunapark, stadyum, maç akşamı: `traffic.matchOn`).
 - 5b (arıza, deprem `events.quake()`, tamir aracı) ve 5c (okul servisi, belediye otobüsü, çöp, mikser: `traffic.spawnRoutine`) de bitti. Aşama 3 tamam.
-- Kullanıcı "sırayla" dedi: Aşama 3b temel de bitti (✏️ harita atölyesi: `sim/mapEdit.ts`, `ui/editTool.ts`, `?atolye`, kayıt v3). Sıradaki: Aşama 4 (ekonomi). main'e birleştirme kullanıcı denemesinden sonra.
+- Kullanıcı "sırayla" dedi: Aşama 3b temel de bitti (✏️ harita atölyesi: `sim/mapEdit.ts`, `ui/editTool.ts`, `?atolye`, kayıt v3). Aşama 4a (para, bütçe, vergi, mod seçimi: `data/ekonomi.ts`, `world.pay/budgetPerDay`, kayıt v4) bitti. Sıradaki: 4b kilit açma, 4c görevler. main'e birleştirme kullanıcı denemesinden sonra.
 - Ekran görüntüsü betikleri çalışma dizinine yazar: proje kökünde çalıştırma (kökteki *.png yok sayılıyor).
 - Her adım: geliştir → `npm test` + `npm run build` → Playwright ekran görüntüsü (`?demo&kalite=yuksek`) → commit → `git push origin asama-3`. Deneme şehrine yeni öğeyi ekle.
 - Kullanıcı tablette henüz denemedi. Notlar 6 ve 7 SORULAR.md'de.

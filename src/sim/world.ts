@@ -7,12 +7,15 @@ import { Traffic } from './traffic';
 import { Events } from './events';
 import type { MapType } from '../data/haritalar';
 import { GUN } from '../data/zaman';
+import { EKONOMI, HIZMET_FIYAT, type Mod } from '../data/ekonomi';
 import { DIS, OTOGAR } from '../data/araclar';
 import { HIZMETLER, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
 export const TICKS_PER_SECOND = 10;
+/** Bir oyun saati kaç tik (gün 6 dk = 3600 tik). */
+export const TICKS_PER_HOUR = (GUN.saniye / 24) * TICKS_PER_SECOND;
 
 /** Kavşak düzeni: 0 = dur-bak-geç (yol ver), 1 = trafik ışığı, 2 = göbek (döner kavşak). */
 export const Junction = { Yield: 0, Light: 1, Roundabout: 2 } as const;
@@ -75,6 +78,16 @@ export class World {
   meslekler: Record<string, number> = {};
   /** Seviye atlamak için hizmet bekleyen binalar: bina anahtarı → eksik hizmet (simge gösterilir). */
   readonly blocked = new Map<number, Ihtiyac>();
+  /** Oyun modu: serbest (para yok) ya da simülasyon (bütçe). */
+  mode: Mod = 'serbest';
+  money = EKONOMI.baslangic;
+  /** Vergi kademesi: 0 düşük, 1 normal, 2 yüksek. */
+  tax = 1;
+  /** Bugünkü ve dünkü gelir-gider (bütçe panelinde). */
+  readonly ledger = { gelir: 0, gider: 0, dunGelir: 0, dunGider: 0 };
+  /** Son komut neden yapılamadı ('para': yeterli para yok). Arayüz okur ve sıfırlar. */
+  refused: 'para' | null = null;
+  private destekGun = -1;
   /** Su ve elektrik: bütün şehrin üretimi ve tüketimi. */
   readonly supply: Record<Kaynak, { uretim: number; tuketim: number }> = { su: { uretim: 0, tuketim: 0 }, elektrik: { uretim: 0, tuketim: 0 } };
   /** Görüntü katmanı neyin yeniden çizileceğini bu sayaçlardan anlar. */
@@ -134,6 +147,7 @@ export class World {
     return {
       v: SAVE_VERSION, seed: this.seed, map: this.map, size: this.size,
       tick: this.tick, nextId: this.nextId, rng: this.rng.state,
+      mode: this.mode, money: Math.round(this.money), tax: this.tax,
       heights: bytesToB64(new Uint8Array(t.heights.buffer, t.heights.byteOffset, t.heights.byteLength)),
       tiles: bytesToB64(t.tiles),
       trees: bytesToB64(packBits(treeTiles)),
@@ -175,6 +189,9 @@ export class World {
     }
     w.tick = d.tick;
     w.nextId = d.nextId;
+    w.mode = d.mode ?? 'serbest';
+    w.money = d.money ?? EKONOMI.baslangic;
+    w.tax = d.tax ?? 1;
     w.rng.state = d.rng;
     w.roadCount = w.roads.reduce((n, r) => n + (r ? 1 : 0), 0);
     w.zonedDirty = true;
@@ -234,6 +251,7 @@ export class World {
   }
 
   placePaths(tiles: [number, number][]): number {
+    if (!this.pay(this.pathCost(tiles))) return 0;
     let n = 0;
     for (const [i, j] of tiles) {
       if (!this.canPath(i, j)) continue;
@@ -266,6 +284,45 @@ export class World {
 
   // ---------- Komutlar ----------
 
+  /** Simülasyon modunda parayı öde; yetmezse hiçbir şey yapılmaz (false). Serbest modda hep true. */
+  private pay(cost: number): boolean {
+    if (this.mode === 'serbest' || cost <= 0) return true;
+    if (this.money < cost) { this.refused = 'para'; return false; }
+    this.money -= cost;
+    this.ledger.gider += cost;
+    return true;
+  }
+
+  /** Yol çizmenin bedeli (yeni kare tam fiyat, köprü katlı; yükseltme farkı). */
+  roadCost(tiles: [number, number][], type: number = RoadType.Sokak): number {
+    let c = 0;
+    for (const [i, j] of tiles) {
+      if (!this.canRoad(i, j, type)) continue;
+      const old = this.roads[this.idx(i, j)];
+      const bridge = tileAt(this.terrain, i, j) === Tile.Water ? EKONOMI.kopruCarpani : 1;
+      c += old ? Math.max(0, EKONOMI.yol[type] - EKONOMI.yol[old]) * bridge : EKONOMI.yol[type] * bridge;
+    }
+    return c;
+  }
+
+  pathCost(tiles: [number, number][]): number {
+    let c = 0;
+    for (const [i, j] of tiles) if (this.canPath(i, j)) c += EKONOMI.patika * (tileAt(this.terrain, i, j) === Tile.Water ? EKONOMI.kopruCarpani : 1);
+    return c;
+  }
+
+  junctionCost(tiles: [number, number][], type: number): number {
+    let c = 0;
+    for (const [i, j] of tiles) if (this.canSetJunction(i, j, type)) c += EKONOMI.kavsak[type] ?? 0;
+    return c;
+  }
+
+  bulldozeCost(tiles: [number, number][]): number {
+    let c = 0;
+    for (const [i, j] of tiles) if (this.canBulldoze(i, j)) c += EKONOMI.yikim;
+    return c;
+  }
+
   /** Yol yapılabilir mi? Var olan yol farklı türe çevrilebilir (yükseltme). */
   canRoad(i: number, j: number, type: number = RoadType.Sokak): boolean {
     if (!this.inBounds(i, j) || this.buildingAt(i, j) || this.isPath(i, j)) return false;
@@ -277,6 +334,7 @@ export class World {
 
   /** Yol yap ya da türünü değiştir. Su üzerinde köprü olur, ormanda ağaçlar kesilir. Değişen kare sayısını döner. */
   placeRoads(tiles: [number, number][], type: number = RoadType.Sokak): number {
+    if (!this.pay(this.roadCost(tiles, type))) return 0;
     let n = 0;
     for (const [i, j] of tiles) {
       if (!this.canRoad(i, j, type)) continue;
@@ -326,6 +384,7 @@ export class World {
   }
 
   setJunctions(tiles: [number, number][], type: number): number {
+    if (!this.pay(this.junctionCost(tiles, type))) return 0;
     let n = 0;
     for (const [i, j] of tiles) {
       if (!this.canSetJunction(i, j, type)) continue;
@@ -383,6 +442,7 @@ export class World {
   placeService(i: number, j: number, id: HizmetId): boolean {
     const facing = this.serviceFacing(i, j, id);
     if (facing < 0) return false;
+    if (!this.pay(HIZMET_FIYAT[id].fiyat)) return false;
     const n = HIZMETLER[id].boyut;
     for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) {
       const k = this.idx(i + di, j + dj);
@@ -485,6 +545,7 @@ export class World {
 
   /** Yık: yol, bina ve bölgeyi kaldırır. */
   bulldoze(tiles: [number, number][]): number {
+    if (!this.pay(this.bulldozeCost(tiles))) return 0;
     let n = 0;
     for (const [i, j] of tiles) {
       if (!this.canBulldoze(i, j)) continue;
@@ -507,6 +568,42 @@ export class World {
     if (this.tick % 20 === 0) this.updateBlocked();
     this.traffic.step(1 / TICKS_PER_SECOND, this.roadCount);
     this.events.step(1 / TICKS_PER_SECOND);
+    if (this.tick % TICKS_PER_HOUR === 0) this.economyHour();
+  }
+
+  /** Bir oyun saatinin gelir ve gideri (günlük tutarın 1/24'ü). Gün dönünce defter kayar. */
+  private economyHour(): void {
+    if (this.mode === 'serbest') return;
+    const b = this.budgetPerDay();
+    const gelir = b.gelir / 24, gider = b.gider / 24;
+    this.money += gelir - gider;
+    this.ledger.gelir += gelir;
+    this.ledger.gider += gider;
+    if (Math.round(this.hour) % 24 === 0) {
+      this.ledger.dunGelir = this.ledger.gelir; this.ledger.dunGider = this.ledger.gider;
+      this.ledger.gelir = this.ledger.gider = 0;
+    }
+    // İflas yok: eksiye düşünce günde bir kez destek ve ipucu
+    if (this.money < 0 && this.destekGun !== this.day) {
+      this.destekGun = this.day;
+      this.money = EKONOMI.destek;
+      this.events.news.push({ text: 'Belediye başkanı yardım istiyor! Destek geldi 🪙 Vergiyi biraz artır ya da yeni bina kurmayı bekle', i: -1, j: -1 });
+    }
+  }
+
+  /** Günlük bütçe tahmini (şimdiki şehirle). Bütçe paneli de bunu gösterir. */
+  budgetPerDay(): { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number } {
+    let res = 0, com = 0, ind = 0, bakim = 0, turizm = 0;
+    for (const b of this.buildings.values()) {
+      if (b.service) { const f = HIZMET_FIYAT[b.service]; bakim += f.bakim; turizm += f.turizm ?? 0; continue; }
+      if (!b.zone) continue;
+      const cap = BINALAR[b.zone][b.level - 1].kapasite;
+      if (b.zone === Zone.Residential) res += cap; else if (b.zone === Zone.Commercial) com += cap; else ind += cap;
+    }
+    const V = EKONOMI.vergi;
+    const vergi = (res * V.konut + com * V.ticaret + ind * V.sanayi) * EKONOMI.vergiKademe[this.tax].carpan;
+    const yol = this.roadCount * EKONOMI.yolBakim;
+    return { gelir: vergi + turizm, gider: bakim + yol, vergi, turizm, bakim, yol };
   }
 
   /**
@@ -571,10 +668,11 @@ export class World {
     const link = this.traffic.connected ? 1 : 0;
     let otogar = 0;
     if (link) for (const b of this.buildings.values()) if (b.service === 'otogar') { otogar = 1; break; }
+    const vt = this.mode === 'simulasyon' ? EKONOMI.vergiKademe[this.tax].talep : 0;
     this.demand = {
-      r: clamp((this.jobs + 40 - pop) / 80 - trafficPenalty + otogar * OTOGAR.talepKonut, -1, 1),
-      c: clamp((pop * 0.35 - jobsC + 8) / 40 + link * DIS.talepTicaret + otogar * OTOGAR.talepTicaret, -1, 1),
-      i: clamp((pop * 0.45 - jobsI + 12) / 40 + link * DIS.talepSanayi, -1, 1),
+      r: vt + clamp((this.jobs + 40 - pop) / 80 - trafficPenalty + otogar * OTOGAR.talepKonut, -1, 1),
+      c: vt + clamp((pop * 0.35 - jobsC + 8) / 40 + link * DIS.talepTicaret + otogar * OTOGAR.talepTicaret, -1, 1),
+      i: vt + clamp((pop * 0.45 - jobsI + 12) / 40 + link * DIS.talepSanayi, -1, 1),
     };
   }
 

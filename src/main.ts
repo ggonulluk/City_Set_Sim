@@ -17,6 +17,7 @@ import { GUN } from './data/zaman';
 import { Hud } from './ui/hud';
 import { ToolController, type ToolId } from './ui/tools';
 import { EditTool } from './ui/editTool';
+import type { Mod } from './data/ekonomi';
 import { T } from './data/metinler';
 import { HARITALAR, HARITA_TURLERI, type MapType } from './data/haritalar';
 import { Menu } from './ui/menu';
@@ -60,7 +61,10 @@ function pickTile(ndc: THREE.Vector2) {
 
 /** Bir yuvaya kaydedilmemiş değişiklik var mı (yeni harita uyarısı için). */
 let dirty = false;
-const tools = new ToolController(() => world, () => cityView, pickTile, (_t, n) => { if (n) dirty = true; });
+const tools = new ToolController(() => world, () => cityView, pickTile, (_t, n) => {
+  if (n) dirty = true;
+  if (world.refused === 'para') { world.refused = null; hud.say(T.butce.yetmez); }
+});
 input.tool = tools;
 let shaking = false;
 let eventSpots: { x: number; y: number; z: number; i: number; j: number }[] = [];
@@ -98,6 +102,7 @@ function showWorld(w: World): void {
   iconView = new IconView(ICONS);
   seenNeeds = -1;
   if (typeof tools !== 'undefined') syncCoverage();
+  if (typeof hud !== 'undefined') hud.setEconomy(world.mode === 'simulasyon');
   stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group);
   stage.fitSunToMap(world.terrain.size);
   rig.setMapSize(world.terrain.size);
@@ -107,8 +112,10 @@ function showWorld(w: World): void {
   autoQuality.reset();
 }
 
-function newWorld(map: MapType | 'demo', seed = randomSeed()): void {
-  showWorld(map === 'demo' ? buildDemoCity() : new World(seed, 64, { map }));
+function newWorld(map: MapType | 'demo', seed = randomSeed(), mode: Mod = 'serbest'): void {
+  const w = map === 'demo' ? buildDemoCity() : new World(seed, 64, { map });
+  if (map !== 'demo') w.mode = mode;
+  showWorld(w);
   if (map === 'demo') { rig.target.set(32, 1, 32); rig.viewHTarget = 30; }
   dirty = false;
   if (map === 'ozel') startEditing();
@@ -190,6 +197,7 @@ const hud = new Hud(document.getElementById('hud')!, {
   selectBrush: (b) => { if (editTool) { editTool.brush = b; hud.setBrush(b); } },
   selectBrushSize: (k) => { if (editTool) { editTool.size = k; hud.setBrushSize(k); } },
   undo: () => { editTool?.undo(); },
+  setTax: (k) => { world.tax = k; dirty = true; hud.setMoney(world.money, world.tax, world.budgetPerDay()); },
   finishMap: () => { stopEditing(); hud.say(T.atolye.kuruldu); dirty = true; },
   toggleTraffic: () => { trafficMode = !trafficMode; cityView.setTrafficVisible(trafficMode); hud.setTrafficMode(trafficMode); },
 });
@@ -201,7 +209,7 @@ const menu = new Menu(document.getElementById('hud')!, {
   save: (slot) => { pendingSave = slot; },
   load: (slot) => loadFrom(slot),
   remove: (slot) => deleteSave(slot),
-  newMap: (map) => newWorld(map),
+  newMap: (map, mode) => newWorld(map, randomSeed(), mode),
   dirty: () => dirty,
 });
 hud.setRoad(1);
@@ -231,7 +239,7 @@ const urlMap = params.get('tur') as MapType | null;
 if (params.has('demo')) newWorld('demo');
 else if (params.has('atolye')) newWorld('ozel');
 else if (params.has('harita')) newWorld(urlMap && HARITA_TURLERI.includes(urlMap) ? urlMap : 'vadi', Number(params.get('harita')) || randomSeed());
-else if (!loadFrom('oto')) newWorld('vadi');
+else if (!loadFrom('oto')) newWorld('vadi', randomSeed(), 'simulasyon');
 // Sekme kapanırken ya da arka plana geçerken kaydet (tablette uygulama değiştirmek gibi).
 if (params.has('harita') || params.has('demo') || params.has('atolye')) { const u = new URL(location.href); for (const p of ['harita', 'tur', 'demo', 'atolye']) u.searchParams.delete(p); history.replaceState(null, '', u); }
 const saveNow = () => { saveTo('oto', false); };
@@ -349,6 +357,7 @@ stage.renderer.setAnimationLoop((now: number) => {
     document.body.style.background = `radial-gradient(ellipse at 50% 35%, #${day.skyTop.getHexString()} 0%, #${day.skyBottom.getHexString()} 100%)`;
     hud.setStats(world.population, world.demand, world.traffic.score, world.traffic.cars.length);
     hud.setSupply(world.supply);
+    if (world.mode === 'simulasyon') hud.setMoney(world.money, world.tax, world.budgetPerDay());
     cityView.updateTraffic();
   }
 

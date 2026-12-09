@@ -1,12 +1,13 @@
 import { T } from '../data/metinler';
 import { HARITALAR, HARITA_TURLERI, type MapType } from '../data/haritalar';
+import type { Mod } from '../data/ekonomi';
 import { readMeta, SLOTS, type SlotId } from './storage';
 
 export interface MenuActions {
   save(slot: SlotId): void;
   load(slot: SlotId): boolean;
   remove(slot: SlotId): void;
-  newMap(type: MapType | 'demo'): void;
+  newMap(type: MapType | 'demo', mode: Mod): void;
   /** Şimdiki şehir bir yuvaya kaydedilmemiş değişiklik içeriyor mu? */
   dirty(): boolean;
 }
@@ -18,6 +19,8 @@ export class Menu {
   private el: HTMLElement;
   private body: HTMLElement;
   private toastTimer = 0;
+  /** Yeni şehrin modu (menüde seçilir). */
+  mode: Mod = 'simulasyon';
 
   constructor(root: HTMLElement, private a: MenuActions) {
     this.el = document.createElement('div');
@@ -73,7 +76,8 @@ export class Menu {
     }).join('') + `<button class="map atolye" data-map="ozel"><span>${HARITALAR.ozel.ikon}</span><b>${HARITALAR.ozel.ad}</b><small>${HARITALAR.ozel.aciklama}</small></button>`
       + `<button class="map demo" data-map="demo"><span>🧪</span><b>${M.demo}</b><small>${M.demoAciklama}</small></button>`;
     const warn = confirm ? `<div class="confirm"><p>⚠️ ${M.uyari}</p><button data-map-yes="${confirm}" class="warn">${confirm === 'demo' ? '🧪' : HARITALAR[confirm].ikon} ${M.yineDe}</button><button data-cancel>${M.vazgec}</button></div>` : '';
-    this.body.innerHTML = `<h3>${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.yeni}</h3>${warn}<div class="maps">${maps}</div>`;
+    const modes = (['simulasyon', 'serbest'] as Mod[]).map((m) => `<button data-mode="${m}" class="${this.mode === m ? 'active' : ''}">${M.mod[m]}</button>`).join('');
+    this.body.innerHTML = `<h3>${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.yeni}</h3><div class="modes">${modes}<small>${M.modAciklama[this.mode]}</small></div>${warn}<div class="maps">${maps}</div>`;
   }
 
   private onClick(e: Event): void {
@@ -86,8 +90,9 @@ export class Menu {
     else if (d.delYes) { this.a.remove(d.delYes as SlotId); this.render(); }
     else if (d.map) {
       if (this.a.dirty()) this.render(d.map as MapType | 'demo');
-      else { this.a.newMap(d.map as MapType | 'demo'); this.close(); }
-    } else if (d.mapYes) { this.a.newMap(d.mapYes as MapType | 'demo'); this.close(); }
+      else { this.a.newMap(d.map as MapType | 'demo', this.mode); this.close(); }
+    } else if (d.mapYes) { this.a.newMap(d.mapYes as MapType | 'demo', this.mode); this.close(); }
+    else if (d.mode) { this.mode = d.mode as Mod; this.render(); }
     else if ('cancel' in d) this.render();
   }
 }

@@ -3,6 +3,7 @@ import type { ToolId } from './tools';
 import type { Demand } from '../sim/world';
 import { HIZMETLER, HIZMET_SIRASI, type HizmetId } from '../data/hizmetler';
 import { BRUSHES, type Brush } from '../sim/mapEdit';
+import { EKONOMI, HIZMET_FIYAT } from '../data/ekonomi';
 
 export interface HudActions {
   rotateLeft(): void;
@@ -20,6 +21,7 @@ export interface HudActions {
   selectBrushSize(k: number): void;
   undo(): void;
   finishMap(): void;
+  setTax(k: number): void;
 }
 
 const TOOLS: { id: ToolId; icon: string; cls?: string }[] = [
@@ -66,6 +68,7 @@ export class Hud {
         <div class="clock" title="${T.saat}"><span class="ci">☀️</span><b>07:00</b><small></small></div>
         <div class="speed">${[0, 1, 3].map((v) => `<button data-speed="${v}" aria-label="${T.hiz[v]}" title="${T.hiz[v]}">${['⏸', '▶', '⏩'][[0, 1, 3].indexOf(v)]}</button>`).join('')}</div>
         <div class="pop">👥 <b>0</b></div>
+        <button class="money" hidden aria-label="${T.butce.baslik}"><b>🪙 0</b><small></small></button>
         <div class="util" data-k="su"><span>💧</span><i><b></b></i></div>
         <div class="util" data-k="elektrik"><span>⚡</span><i><b></b></i></div>
         <div class="tface" title="${T.trafik}">🚗 <span>🙂</span></div>
@@ -76,6 +79,7 @@ export class Hud {
       <div class="debug" hidden></div>
       <div class="hint"></div>
       <div class="news" hidden></div>
+      <div class="budget" hidden></div>
       <div class="roadbar" hidden>
         ${[1, 2, 3].map((r) => `<button data-road="${r}" class="r${r}"><i></i><small>${T.yolTurleri[r]}</small></button>`).join('')}
       </div>
@@ -83,7 +87,7 @@ export class Hud {
         ${[0, 1, 2].map((r) => `<button data-junction="${r}"><span>${['⚠️', '🚦', '⭕'][r]}</span><small>${T.kavsakTurleri[r]}</small></button>`).join('')}
       </div>
       <div class="roadbar servicebar" hidden>
-        ${HIZMET_SIRASI.map((id) => `<button data-service="${id}"><span>${HIZMETLER[id].ikon}</span><small>${HIZMETLER[id].ad}</small></button>`).join('')}
+        ${HIZMET_SIRASI.map((id) => `<button data-service="${id}"><span>${HIZMETLER[id].ikon}</span><small>${HIZMETLER[id].ad}</small><small class="price" hidden>🪙${HIZMET_FIYAT[id].fiyat.toLocaleString('tr-TR')}</small></button>`).join('')}
       </div>
       <div class="editbar" hidden>
         <div class="row">
@@ -138,8 +142,59 @@ export class Hud {
     this.sizeBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-size]')];
     this.sizeBtns.forEach((b) => b.addEventListener('click', () => a.selectBrushSize(Number(b.dataset.size))));
     this.editBar = root.querySelector('.editbar')!;
+    this.moneyEl = root.querySelector('.money')!;
+    this.budgetEl = root.querySelector('.budget')!;
+    this.moneyEl.addEventListener('click', () => { this.budgetEl.hidden = !this.budgetEl.hidden; this.renderBudget(); });
+    this.budgetEl.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-tax]');
+      if (b) a.setTax(Number(b.dataset.tax));
+    });
     this.setTool('gez');
   }
+
+  private moneyEl: HTMLButtonElement;
+  private budgetEl: HTMLElement;
+  private budget: { money: number; tax: number; b: { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number } } | null = null;
+
+  /** Simülasyon modu: para göstergesi ve fiyatlar; serbest modda gizli. */
+  private economy = false;
+  setEconomy(on: boolean): void {
+    this.economy = on;
+    this.moneyEl.hidden = !on;
+    this.setTool(this.tool);
+    if (!on) this.budgetEl.hidden = true;
+    this.root.querySelectorAll<HTMLElement>('.servicebar .price').forEach((p) => { p.hidden = !on; });
+  }
+
+  setMoney(money: number, tax: number, b: { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number }): void {
+    const f = (n: number) => Math.round(n).toLocaleString('tr-TR');
+    this.moneyEl.querySelector('b')!.textContent = `🪙 ${f(money)}`;
+    const net = b.gelir - b.gider;
+    const sm = this.moneyEl.querySelector('small')!;
+    sm.textContent = `${net >= 0 ? '+' : '−'}${f(Math.abs(net))} / ${T.butce.gunluk.toLowerCase()}`;
+    sm.className = net >= 0 ? 'up' : 'down';
+    this.moneyEl.classList.toggle('low', money < 500);
+    this.budget = { money, tax, b };
+    if (!this.budgetEl.hidden) this.renderBudget();
+  }
+
+  private renderBudget(): void {
+    if (!this.budget) return;
+    const { tax, b } = this.budget, B = T.butce;
+    const f = (n: number) => Math.round(n).toLocaleString('tr-TR');
+    const net = b.gelir - b.gider;
+    const html = `<h4>${B.baslik} <small>(${B.gunluk.toLowerCase()})</small></h4><table>
+      <tr><td>➕ ${B.vergi}</td><td>${f(b.vergi)}</td></tr>
+      ${b.turizm ? `<tr><td>➕ ${B.turizm}</td><td>${f(b.turizm)}</td></tr>` : ''}
+      <tr><td>➖ ${B.bakim}</td><td>${f(b.bakim)}</td></tr>
+      <tr><td>➖ ${B.yol}</td><td>${f(b.yol)}</td></tr>
+      <tr class="sum"><td>${B.net}</td><td style="color:${net >= 0 ? '#2f9e5a' : '#d64532'}">${net >= 0 ? '+' : '−'}${f(Math.abs(net))}</td></tr></table>
+      <div class="taxes">${[0, 1, 2].map((k) => `<button data-tax="${k}" class="${k === tax ? 'active' : ''}">${B.kademe[k]}</button>`).join('')}</div>
+      <p>${B.vergiDuzey}: ${B.kademeIpucu[tax]}</p>`;
+    // Yalnızca değişince yeniden çiz: aksi hâlde düğmeler tıklama sırasında yenilenir, dokunuş kaçar.
+    if (html !== this.budgetHtml) { this.budgetHtml = html; this.budgetEl.innerHTML = html; }
+  }
+  private budgetHtml = '';
 
   private brushBtns: HTMLButtonElement[];
   private sizeBtns: HTMLButtonElement[];
@@ -173,8 +228,10 @@ export class Hud {
     this.roadBar.hidden = tool !== 'yol';
     this.junctionBar.hidden = tool !== 'kavsak';
     this.serviceBar.hidden = tool !== 'hizmet';
-    this.hintEl.textContent = tool === 'yol' ? T.yolIpucu[this.road] : tool === 'kavsak' ? T.kavsakIpucu[this.junction]
-      : tool === 'hizmet' ? HIZMETLER[this.service].ipucu : T.ipucu[tool];
+    const price = !this.economy ? '' : tool === 'yol' ? ` · 🪙${EKONOMI.yol[this.road]} / kare` : tool === 'patika' ? ` · 🪙${EKONOMI.patika} / kare`
+      : tool === 'kavsak' && EKONOMI.kavsak[this.junction] ? ` · 🪙${EKONOMI.kavsak[this.junction]}` : tool === 'hizmet' ? ` · 🪙${HIZMET_FIYAT[this.service].fiyat.toLocaleString('tr-TR')}` : '';
+    this.hintEl.textContent = (tool === 'yol' ? T.yolIpucu[this.road] : tool === 'kavsak' ? T.kavsakIpucu[this.junction]
+      : tool === 'hizmet' ? HIZMETLER[this.service].ipucu : T.ipucu[tool]) + price;
   }
 
   setRoad(type: number): void {

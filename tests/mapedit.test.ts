@@ -69,7 +69,7 @@ describe('harita atölyesi', () => {
     w.zoneTiles(Array.from({ length: 20 }, (_, k) => [25 + k, 29] as [number, number]), Zone.Residential);
     for (let k = 0; k < 300; k++) w.step();
     const d = JSON.parse(JSON.stringify(w.toSave()));
-    expect(d.v).toBe(3);
+    expect(d.v).toBeGreaterThanOrEqual(3);
     const w2 = World.fromSave(d);
     expect(w2.map).toBe('ozel');
     expect(Array.from(w2.terrain.heights)).toEqual(Array.from(w.terrain.heights));
