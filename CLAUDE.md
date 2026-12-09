@@ -60,7 +60,8 @@ Sıradaki: Aşama 3 (şehir yaşamı, hizmetler ve olaylar). Notlar 3-5 kullanı
 - Saatlik zamanlanmış görev Aşama 3 bitince silindi.
 - Bitenler: 1a (gün döngüsü), 1b (araç türleri, yük, şehir dışı), 2 (çok kareli altyapı, garaj, patika), 3 (hizmetler, kapsama, ihtiyaç simgeleri: `src/data/hizmetler.ts`, `render/iconView.ts`), 4 (su ve elektrik kapasitesi: `world.supply`, `hasSupply`, HUD göstergesi), 5 temel (olaylar: `world.events`, görev araçları `traffic.dispatch`, dokununca yardım `input.onTap`, haber balonu `hud.say`).
 6 (otogar, lunapark, stadyum, maç akşamı: `traffic.matchOn`).
-- Aşama 3 planlanan adımları bitti; kullanıcı denemesi ve main'e birleştirme bekleniyor. 5'in kalanı (deprem, otobüs, çöp) TASARIM.md'de.
+- 5b (arıza, deprem `events.quake()`, tamir aracı) ve 5c (okul servisi, belediye otobüsü, çöp, mikser: `traffic.spawnRoutine`) de bitti. Aşama 3 tamam.
+- Kullanıcı "sırayla" dedi: sıradaki Aşama 3b (harita atölyesi). main'e birleştirme kullanıcı denemesinden sonra.
 - Ekran görüntüsü betikleri çalışma dizinine yazar: proje kökünde çalıştırma (kökteki *.png yok sayılıyor).
 - Her adım: geliştir → `npm test` + `npm run build` → Playwright ekran görüntüsü (`?demo&kalite=yuksek`) → commit → `git push origin asama-3`. Deneme şehrine yeni öğeyi ekle.
 - Kullanıcı tablette henüz denemedi. Notlar 6 ve 7 SORULAR.md'de.

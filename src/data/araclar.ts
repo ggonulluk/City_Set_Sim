@@ -60,3 +60,15 @@ export const MAC = {
   bit: 21,
   pay: 0.35,
 };
+
+/**
+ * Şehrin gündelik araçları. Saatler [başlangıç, bitiş); oran = kaynak bina başına saniyede sefer.
+ * Belediye otobüsü yolcu taşır: her belediye araba yolculuklarını biraz azaltır (toplu taşıma).
+ */
+export const GUNDELIK = {
+  servis: { sabah: [7, 9] as [number, number], ogleden: [15, 17] as [number, number], oran: 1 / 8 },
+  belediyeOtobusu: { saat: [6, 23] as [number, number], oran: 1 / 6, arabaAzaltma: 0.05, azamiAzaltma: 0.15 },
+  cop: { saat: [6, 10] as [number, number], oran: 1 / 10 },
+  /** Yeni bina ya da seviye atlayan bina için beton mikseri gelme olasılığı. */
+  mikser: 0.25,
+};

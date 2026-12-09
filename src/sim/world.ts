@@ -596,12 +596,15 @@ export class World {
         if (facing < 0 || demand <= 0) continue;
         if (!this.rng.chance(0.3 + demand * 0.5)) continue;
         if (clearTrees(this.terrain, i, j)) this.version.trees++;
-        this.buildings.set(k, { id: this.nextId++, i, j, zone, level: 1, facing, variant: this.rng.int(0, 7), bornTick: this.tick });
+        const nb: Building = { id: this.nextId++, i, j, zone, level: 1, facing, variant: this.rng.int(0, 7), bornTick: this.tick };
+        this.buildings.set(k, nb);
+        this.traffic.construction(nb);
         this.version.buildings++;
       } else if (b.level < 3 && demand > 0.3 && this.tick - b.bornTick > BUYUME.seviyeIcinYas && !this.missingNeed(b)) {
         if (!this.rng.chance(0.08 * demand)) continue;
         b.level = (b.level + 1) as 2 | 3;
         b.bornTick = this.tick;
+        this.traffic.construction(b);
         this.version.buildings++;
       }
     }

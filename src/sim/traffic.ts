@@ -5,7 +5,7 @@ import { KAVSAK, speedFactor, TRAFIK, YOLLAR } from '../data/yollar';
 import { hash2 } from './rng';
 import type { Building } from './world';
 import { dilim, etkinlik } from '../data/zaman';
-import { ARACLAR, AracTuru, DIS, GOREV_ARACI, MAC, OTOGAR, YUK } from '../data/araclar';
+import { ARACLAR, AracTuru, DIS, GOREV_ARACI, GUNDELIK, MAC, OTOGAR, YUK } from '../data/araclar';
 import { BINALAR } from '../data/binalar';
 import { HIZMETLER } from '../data/hizmetler';
 
@@ -159,6 +159,16 @@ export class Traffic {
   private stations: Building[] = [];
   private stadiums: Building[] = [];
   private busAcc = 0;
+  private schools: Building[] = [];
+  private cityHalls: Building[] = [];
+  private routineAcc = { servis: 0, otobus: 0, cop: 0 };
+  /** İnşaat yerleri (bina anahtarı); beton mikseri gönderilir. */
+  private sites: Building[] = [];
+
+  /** Dünya haber verir: bina çıktı ya da seviye atladı. */
+  construction(b: Building): void {
+    if (this.sites.length < 8) this.sites.push(b);
+  }
   /** Maç var mı (stadyum varsa belirli günlerin akşamı). */
   get matchOn(): boolean {
     const h = this.w.hour;
@@ -280,6 +290,8 @@ export class Traffic {
     this.factories = new Weighted();
     this.stations = [];
     this.stadiums = [];
+    this.schools = [];
+    this.cityHalls = [];
     for (const b of this.w.buildings.values()) {
       if (b.service) {
         // Hizmet binaları iş yeridir; park ve ibadet yerleri gezme/ziyaret yeridir.
@@ -287,6 +299,8 @@ export class Traffic {
         this.jobs.add(b, def.calisan);
         if (def.ziyaret) this.shops.add(b, def.ziyaret);
         if (b.service === 'otogar') this.stations.push(b);
+        if (b.service === 'okul' || b.service === 'lise') this.schools.push(b);
+        if (b.service === 'belediye') this.cityHalls.push(b);
         if (b.service === 'stadyum') this.stadiums.push(b);
         continue;
       }
@@ -338,6 +352,58 @@ export class Traffic {
   }
 
   /** Fabrikalardan yük seferleri: dükkânlara teslimat ya da şehir dışına ihracat. */
+  /** Okul servisi, belediye otobüsü, çöp kamyonu ve beton mikseri. */
+  private spawnRoutine(dt: number): void {
+    const h = this.w.hour;
+    const inside = (r: [number, number]) => h >= r[0] && h < r[1];
+    const room = () => this.cars.length < this.maxCars + 20; // az sayıdalar: tavan dolu olsa da çıkabilsinler
+    const pickOf = (list: Building[]) => list[Math.floor(this.rng.next() * list.length)];
+    const acc = this.routineAcc;
+    // Okul servisi: sabah evden okula, öğleden sonra okuldan eve
+    const S = GUNDELIK.servis;
+    if (this.schools.length && this.homes.length && (inside(S.sabah) || inside(S.ogleden))) {
+      acc.servis += this.schools.length * S.oran * dt;
+      if (acc.servis >= 1) {
+        acc.servis -= 1;
+        const school = this.w.roadAccess(pickOf(this.schools)), home = this.w.roadAccess(this.pick(this.homes));
+        if (room()) inside(S.sabah) ? this.launch(home, school, AracTuru.Servis) : this.launch(school, home, AracTuru.Servis);
+      }
+    }
+    const halls = this.cityHalls;
+    // Belediye otobüsü: ev ↔ dükkân
+    const B = GUNDELIK.belediyeOtobusu;
+    if (halls.length && this.homes.length && this.shops.length && inside(B.saat)) {
+      acc.otobus += halls.length * B.oran * dt;
+      if (acc.otobus >= 1) {
+        acc.otobus -= 1;
+        const a = this.w.roadAccess(this.pick(this.homes)), b = this.w.roadAccess(this.pick(this.shops));
+        if (room()) this.rng.chance(0.5) ? this.launch(a, b, AracTuru.Belediye) : this.launch(b, a, AracTuru.Belediye);
+      }
+    }
+    // Çöp kamyonu: sabah belediyeden evlere
+    const C = GUNDELIK.cop;
+    if (halls.length && this.homes.length && inside(C.saat)) {
+      acc.cop += halls.length * C.oran * dt;
+      if (acc.cop >= 1) {
+        acc.cop -= 1;
+        if (room()) this.launch(this.w.roadAccess(pickOf(halls)), this.w.roadAccess(this.pick(this.homes)), AracTuru.Cop);
+      }
+    }
+    // Beton mikseri: fabrikadan (yoksa şehir dışından) inşaata
+    while (this.sites.length) {
+      const site = this.sites.pop()!;
+      if (!room() || !this.rng.chance(GUNDELIK.mikser)) continue;
+      const from = this.factories.length ? this.w.roadAccess(this.pick(this.factories)) : this.edges.length ? this.randomEdge() : -1;
+      this.launch(from, this.w.roadAccess(site), AracTuru.Mikser);
+    }
+  }
+
+  /** Toplu taşıma: belediye otobüsleri araba yolculuklarını bu oranda azaltır. */
+  get transitShare(): number {
+    const B = GUNDELIK.belediyeOtobusu;
+    return Math.min(B.azamiAzaltma, this.cityHalls.length * B.arabaAzaltma);
+  }
+
   /** Otogardan şehir dışına (ya da dışarıdan otogara) şehirlerarası otobüsler. Gece seyrek. */
   private spawnBuses(dt: number): void {
     if (!this.stations.length || !this.edges.length) return;
@@ -371,8 +437,9 @@ export class Traffic {
   private spawnTrips(dt: number): void {
     this.spawnFreight(dt);
     this.spawnBuses(dt);
+    this.spawnRoutine(dt);
     if (!this.homes.length) return;
-    this.spawnAcc += this.homes.total * TRAFIK.yolculukOrani * etkinlik(this.w.hour) * dt;
+    this.spawnAcc += this.homes.total * TRAFIK.yolculukOrani * etkinlik(this.w.hour) * (1 - this.transitShare) * dt;
     let guard = 0;
     while (this.spawnAcc >= 1 && guard++ < 10) {
       this.spawnAcc -= 1;
