@@ -2,13 +2,16 @@ import * as THREE from 'three';
 import { clamp, lerp, smoothstep } from '../sim/math';
 
 const ISO_YAW = Math.PI / 4;
-const QUARTER = Math.PI / 2;
+/** Döndürme düğmesinin adımı (45°): ara açılar da görülebilsin. */
+const STEP = Math.PI / 4;
+/** Q/E basılı tutulunca dönüş hızı (radyan/sn). */
+const KEY_SPIN = 1.6;
 const PITCH_FAR = THREE.MathUtils.degToRad(40);
 const PITCH_NEAR = THREE.MathUtils.degToRad(27);
 const DISTANCE = 200;
 
 /**
- * İzometrik kamera: ortografik (uzaktaki nesneler küçülmez), 90° adımlarla döner,
+ * İzometrik kamera: ortografik (uzaktaki nesneler küçülmez), her açıya serbestçe döner (düğmeler 45° adımla),
  * yakınlaştıkça hafifçe yatarak daha sinematik bir açıya geçer.
  */
 export class CameraRig {
@@ -94,17 +97,16 @@ export class CameraRig {
     this.viewH = this.viewHTarget = clamp(v, this.minViewH, this.maxViewH);
   }
 
+  /** Düğmeyle 45° döndür (bulunduğu açıdan; eksene oturtmaz). */
   rotateStep(dir: 1 | -1): void {
-    this.yawTarget = this.snapped(this.yawTarget) + dir * QUARTER;
+    this.yawTarget += dir * STEP;
   }
 
-  /** En yakın 90° açıya otur. */
-  snap(): void {
-    this.yawTarget = this.snapped(this.yaw);
-  }
-
-  private snapped(y: number): number {
-    return ISO_YAW + Math.round((y - ISO_YAW) / QUARTER) * QUARTER;
+  /** Basılı tuşla sürekli döndür. */
+  spin(dir: number, dt: number): void {
+    this.yaw += dir * KEY_SPIN * dt;
+    this.yawTarget = this.yaw;
+    this.apply();
   }
 
   /** Zemin üzerinde kameraya göre ileri/sağ yönde kaydır. */

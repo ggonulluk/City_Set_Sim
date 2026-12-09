@@ -136,8 +136,9 @@ export class InputController {
       this.toolPointer = null;
       this.tool?.end(e.type === 'pointerup');
     }
-    if (this.rotating && e.pointerType === 'mouse') { this.rotating = false; this.rig.snap(); }
-    if (this.twisting && this.pts.size < 2) { this.twisting = false; this.rig.snap(); }
+    // Bırakılan açıda kalır (eksene oturtmaz): ara açılardan da bakılabilir.
+    if (this.rotating && e.pointerType === 'mouse') this.rotating = false;
+    if (this.twisting && this.pts.size < 2) this.twisting = false;
   };
 
   private onWheel = (e: WheelEvent) => {
@@ -148,8 +149,6 @@ export class InputController {
   private onKey(e: KeyboardEvent, down: boolean) {
     const k = e.key.toLowerCase();
     if (down && !e.repeat) {
-      if (k === 'q') this.rig.rotateStep(-1);
-      if (k === 'e') this.rig.rotateStep(1);
       if (k === '+' || k === '=') this.rig.zoomBy(0.8);
       if (k === '-') this.rig.zoomBy(1.25);
     }
@@ -160,6 +159,8 @@ export class InputController {
     const has = (...k: string[]) => k.some((x) => this.keys.has(x));
     const r = (has('d', 'arrowright') ? 1 : 0) - (has('a', 'arrowleft') ? 1 : 0);
     const f = (has('w', 'arrowup') ? 1 : 0) - (has('s', 'arrowdown') ? 1 : 0);
+    const spin = (has('e') ? 1 : 0) - (has('q') ? 1 : 0);
+    if (spin) this.rig.spin(spin, dt);
     if (r || f) {
       const speed = this.rig.viewH * 0.9 * dt;
       this.rig.pan(r * speed, f * speed);

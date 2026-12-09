@@ -41,6 +41,8 @@ export const T = {
   su: 'Su (üretim / tüketim)',
   elektrik: 'Elektrik (üretim / tüketim)',
   trafikHaritasi: 'Trafik haritası',
+  binaGizle: 'Ortadaki binaları gizle (yol ve kavşak için)',
+  binaGizlendi: '🏗️ Ortadaki binalar gizlendi. Haritayı kaydır, daire de seninle gelir. Geri getirmek için yine bas',
   kavsakTurleri: { 0: 'Yol ver', 1: 'Işık', 2: 'Göbek' } as Record<number, string>,
   kavsakIpucu: {
     0: 'Yol ver: araçlar yavaşlar, çapraz yönden gelen varsa bekler',

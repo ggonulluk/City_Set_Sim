@@ -332,6 +332,10 @@ export class BuildingView {
   readonly group = new THREE.Group();
   private meshes = new Map<string, THREE.InstancedMesh>();
   private material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true });
+  /** Gölge için aynı yassılaşmayı yapan derinlik malzemesi (gizlenen binanın gölgesi de kaybolsun). */
+  private depthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  /** Bölgedeki binaları gizleme: merkez (dünya x,z), yarıçap (kare), açık mı (0/1). main.ts her karede ayarlar. */
+  readonly cut = { center: { value: new THREE.Vector2() }, radius: { value: 8 }, on: { value: 0 } };
   /** 0 gündüz .. 1 gece. Pencerelerin ışığı (main.ts saatten ayarlar). */
   readonly night = { value: 0 };
   /** Kapsam görünümü: binalar hizmet düzeyine göre boyanır (gri = yok, renkli = var). */
@@ -359,25 +363,44 @@ export class BuildingView {
     // Gece pencere ışıkları: geometrideki 'glow' özniteliği + binaya göre sabit rastgelelik (bazı evlerde ışık kapalı).
     this.material.onBeforeCompile = (sh) => {
       sh.uniforms.uNight = this.night;
+      this.addCut(sh);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           vec2 ip = instanceMatrix[3].xz;
           float hs = fract(sin(dot(ip, vec2(12.9898, 78.233))) * 43758.5453);
           float row = fract(sin(dot(ip + position.xy * 7.0, vec2(39.3468, 11.135))) * 24634.6345);
-          vGlow = glow * step(0.25, hs) * step(0.3, row);`);
+          vGlow = glow * step(0.25, hs) * step(0.3, row);
+          // Bölgedeki binaları gizle: dairenin içindeki binalar yere yassılaşır, yalnızca taban izi kalır.
+          float cutF = uCutOn * (1.0 - smoothstep(uCutR * 0.8, uCutR, distance(instanceMatrix[3].xz, uCutCenter)));
+          transformed.y *= mix(1.0, 0.04, cutF);`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uNight;\nvarying float vGlow;')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.78, 0.42) * vGlow * uNight * 1.4;');
     };
+    this.depthMaterial.onBeforeCompile = (sh) => {
+      this.addCut(sh);
+      sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          // Bölgedeki binaları gizle: dairenin içindeki binalar yere yassılaşır, yalnızca taban izi kalır.
+          float cutF = uCutOn * (1.0 - smoothstep(uCutR * 0.8, uCutR, distance(instanceMatrix[3].xz, uCutCenter)));
+          transformed.y *= mix(1.0, 0.04, cutF);`);
+    };
     for (const [key, make] of [...Object.entries(MODELS), ...Object.entries(SERVICE_MODELS)]) {
       const mesh = new THREE.InstancedMesh(make(), this.material, key.startsWith('hizmet') ? 16 : 256);
+      mesh.customDepthMaterial = this.depthMaterial;
       mesh.count = 0;
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.frustumCulled = false;
       this.meshes.set(key, mesh);
       this.group.add(mesh);
     }
+  }
+
+  private addCut(sh: THREE.WebGLProgramParametersWithUniforms): void {
+    sh.uniforms.uCutCenter = this.cut.center;
+    sh.uniforms.uCutR = this.cut.radius;
+    sh.uniforms.uCutOn = this.cut.on;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uCutCenter;\nuniform float uCutR;\nuniform float uCutOn;');
   }
 
   update(time: number): void {
@@ -408,6 +431,7 @@ export class BuildingView {
       if (list.length > mesh.instanceMatrix.count) {
         // Kapasite yetmezse büyüt
         const bigger = new THREE.InstancedMesh(mesh.geometry, this.material, Math.max(list.length, mesh.instanceMatrix.count * 2));
+        bigger.customDepthMaterial = this.depthMaterial;
         bigger.castShadow = bigger.receiveShadow = true;
         bigger.frustumCulled = false;
         this.group.remove(mesh);
@@ -452,6 +476,7 @@ export class BuildingView {
   dispose(): void {
     for (const mesh of this.meshes.values()) { mesh.geometry.dispose(); mesh.dispose(); }
     this.material.dispose();
+    this.depthMaterial.dispose();
   }
 }
 

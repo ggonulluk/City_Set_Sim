@@ -98,6 +98,7 @@ html, body {
 .roadbar .r1 i { height: 10px; background: linear-gradient(90deg, #50565d 0 100%); box-shadow: inset 0 0 0 0 #fff; background-image: repeating-linear-gradient(90deg, #f4ecc9 0 6px, transparent 6px 12px); background-size: 100% 2px; background-position: center; background-repeat: no-repeat; background-color: #50565d; }
 .roadbar .r2 i { height: 14px; background-image: linear-gradient(#f2c230, #f2c230), linear-gradient(#f2c230, #f2c230); background-size: 100% 2px, 100% 2px; background-position: 0 4px, 0 8px; background-repeat: no-repeat; background-color: #50565d; }
 .roadbar .r3 i { height: 20px; background-image: linear-gradient(#6fbf4f, #6fbf4f); background-size: 100% 4px; background-position: center; background-repeat: no-repeat; background-color: #50565d; }
+.controls button.xray.on { background: #dff0ff; box-shadow: 0 0 0 3px #2f8fe0 inset; }
 .controls button.traffic.on { background: #ffe9a8; box-shadow: 0 0 0 3px #f2c230 inset; }
 .controls { grid-template-rows: auto; }
 

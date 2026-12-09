@@ -17,6 +17,7 @@ export interface HudActions {
   selectJunction(type: number): void;
   selectService(id: HizmetId): void;
   toggleTraffic(): void;
+  toggleXray(): void;
   setSpeed(speed: number): void;
   selectBrush(b: Brush | null): void;
   selectBrushSize(k: number): void;
@@ -111,6 +112,7 @@ export class Hud {
         <button data-a="zoomIn" aria-label="${T.yakinlas}" title="${T.yakinlas}">＋</button>
         <button data-a="zoomOut" aria-label="${T.uzaklas}" title="${T.uzaklas}">－</button>
         <button data-a="toggleTraffic" class="traffic" aria-label="${T.trafikHaritasi}" title="${T.trafikHaritasi}">🗺️</button>
+        <button data-a="toggleXray" class="xray" aria-label="${T.binaGizle}" title="${T.binaGizle}">🏢</button>
         <button data-a="openMenu" class="menubtn" aria-label="${T.sehrim}" title="${T.sehrim}">📁</button>
       </div>`;
     root.querySelectorAll<HTMLButtonElement>('button[data-a]').forEach((b) => {
@@ -285,6 +287,12 @@ export class Hud {
 
   setTrafficMode(on: boolean): void {
     this.trafficBtn.classList.toggle('on', on);
+  }
+
+  setXray(on: boolean): void {
+    const b = this.root.querySelector<HTMLElement>('.controls .xray')!;
+    b.classList.toggle('on', on);
+    b.textContent = on ? '🏗️' : '🏢';
   }
 
   setMap(name: string, seed: number): void {

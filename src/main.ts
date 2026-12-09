@@ -215,6 +215,7 @@ const hud = new Hud(document.getElementById('hud')!, {
   setTax: (k) => { world.tax = k; dirty = true; hud.setMoney(world.money, world.tax, world.budgetPerDay()); },
   finishMap: () => { stopEditing(); hud.say(T.atolye.kuruldu); dirty = true; },
   toggleTraffic: () => { trafficMode = !trafficMode; cityView.setTrafficVisible(trafficMode); hud.setTrafficMode(trafficMode); },
+  toggleXray: () => { xray = !xray; hud.setXray(xray); if (xray) hud.say(T.binaGizlendi); },
 });
 // ---------- Ses ----------
 const soundSettings = loadSoundSettings();
@@ -273,6 +274,8 @@ let jamTime = 0, jamWarnTick = -Infinity;
 
 hud.lockOf = (kind, id) => (world.isUnlocked(kind, id) ? 0 : kilitNufus(kind, id));
 let trafficMode = false;
+/** Bölgedeki binaları gizleme (ekranın ortasında daire). */
+let xray = false;
 /** Oyun hızı: 0 durdur, 1 normal, 3 hızlı. */
 let speed = 1;
 function setSpeed(v: number): void { speed = v; hud.setSpeed(v); }
@@ -359,6 +362,10 @@ stage.renderer.setAnimationLoop((now: number) => {
   terrainView.syncTrees(world.version.trees);
   junctionView.update();
   cityView.update();
+  // Bina gizleme dairesi ekranın ortasını izler; yakınlaştıkça küçülür.
+  buildingView.cut.on.value = xray ? 1 : 0;
+  buildingView.cut.center.value.set(rig.target.x, rig.target.z);
+  buildingView.cut.radius.value = Math.min(80, Math.max(4, rig.viewH * 0.3));
   buildingView.update(time);
   carView.update(acc / TICK, TICK);
   if (world.version.needs + world.events.version * 7919 !== seenNeeds) {
@@ -413,7 +420,8 @@ stage.renderer.setAnimationLoop((now: number) => {
 
   // Gölge haritası yalnızca şehir değişince ya da bina büyürken yenilenir: tablette en büyük tasarruf.
   const v = world.version;
-  const shadowKey = `${v.roads}.${v.buildings}.${v.trees}.${v.terrain}.${v.junctions}.${autoQuality.level}`;
+  const shadowKey = `${v.roads}.${v.buildings}.${v.trees}.${v.terrain}.${v.junctions}.${autoQuality.level}` +
+    (xray ? `.x${Math.round(rig.target.x * 2)}.${Math.round(rig.target.z * 2)}.${Math.round(rig.viewH)}` : '');
   if (shadowKey !== lastShadowKey || buildingView.animating) { stage.renderer.shadowMap.needsUpdate = true; lastShadowKey = shadowKey; }
   stage.renderer.render(stage.scene, rig.camera);
 
