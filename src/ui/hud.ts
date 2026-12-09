@@ -78,7 +78,7 @@ export class Hud {
           <div class="bar z1"><i></i></div><div class="bar z2"><i></i></div><div class="bar z3"><i></i></div>
         </div>
       </div>
-      <div class="mission" hidden><small></small><div class="mt"><span></span><b></b></div><div class="mbar"><i></i></div><em></em></div>
+      <div class="mission" hidden><button class="mspeak" aria-label="Dinle" title="Dinle">🔈</button><small></small><div class="mt"><span></span><b></b></div><div class="mbar"><i></i></div><em></em></div>
       <div class="debug" hidden></div>
       <div class="hint"></div>
       <div class="news" hidden></div>
@@ -146,6 +146,8 @@ export class Hud {
     this.sizeBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-size]')];
     this.sizeBtns.forEach((b) => b.addEventListener('click', () => a.selectBrushSize(Number(b.dataset.size))));
     this.editBar = root.querySelector('.editbar')!;
+    root.querySelector('.mission .mspeak')!.addEventListener('click', () => this.onSpeak(this.missionText, true));
+    root.querySelector('.news')!.addEventListener('click', (e) => this.onSpeak((e.currentTarget as HTMLElement).textContent ?? '', true));
     this.moneyEl = root.querySelector('.money')!;
     this.budgetEl = root.querySelector('.budget')!;
     this.moneyEl.addEventListener('click', () => { this.budgetEl.hidden = !this.budgetEl.hidden; this.renderBudget(); });
@@ -317,6 +319,11 @@ export class Hud {
     if (key === this.missionKey) return;
     this.missionKey = key;
     el.hidden = false;
+    // Yeni görev gelince sesli oku (ilk açılışta değil: ses henüz açık olmaz)
+    const missionNo = v ? v.no : 0;
+    this.missionText = v ? `${T.gorev.oku} ${v.gorev.metin}` : T.gorev.bitti;
+    if (this.missionNo >= 0 && missionNo !== this.missionNo) this.onSpeak(v ? `${T.gorev.yeni} ${v.gorev.metin}` : T.gorev.bitti);
+    this.missionNo = missionNo;
     const [no, ikon, metin, bar, odul] = [el.querySelector('small')!, el.querySelector('.mt span')!, el.querySelector('.mt b')!, el.querySelector<HTMLElement>('.mbar i')!, el.querySelector('em')!];
     if (!v) {
       no.textContent = T.gorev.baslik; ikon.textContent = '🏆'; metin.textContent = T.gorev.bitti;
@@ -347,7 +354,15 @@ export class Hud {
   }
 
   private newsTimer = 0;
-  /** Kısa haber balonu (olay çözüldü, yardım ipucu). */
+  /** Seslendirme: metni sesli oku (interrupt: söyleneni kes). main.ts bağlar. */
+  onSpeak: (text: string, interrupt?: boolean) => void = () => {};
+  /** Şu anki ipucu metni (araç seçilince okunur). */
+  get hintText(): string {
+    return this.hintEl.textContent ?? '';
+  }
+  private missionText = '';
+  private missionNo = -1;
+  /** Kısa haber balonu (olay çözüldü, yardım ipucu). Sesli de okunur; balona dokununca yeniden okunur. */
   say(text: string): void {
     const el = this.root.querySelector<HTMLElement>('.news')!;
     el.textContent = text;
@@ -355,6 +370,7 @@ export class Hud {
     el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
     clearTimeout(this.newsTimer);
     this.newsTimer = window.setTimeout(() => { el.hidden = true; }, 3200);
+    this.onSpeak(text);
   }
 
   setDebug(text: string | null): void {

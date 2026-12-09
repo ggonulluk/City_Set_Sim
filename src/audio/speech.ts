@@ -1,0 +1,95 @@
+import type { SesAyar } from '../data/ses';
+
+/**
+ * Seslendirme: tarayıcının kendi Türkçe sesiyle (Web Speech API) mesajları okur.
+ * Okumayı bilmeyen çocuklar için. Ses cihaza göre değişir; Türkçe ses yoksa susar ve panel uyarır.
+ * Tek yerden yönetilir: ileride kaydedilmiş ses dosyalarına geçmek için yalnızca bu sınıf değişir.
+ */
+export class Speech {
+  private voice: SpeechSynthesisVoice | null = null;
+  private synth: SpeechSynthesis | null = typeof speechSynthesis !== 'undefined' ? speechSynthesis : null;
+  private last = '';
+  private lastAt = 0;
+
+  constructor(private ayar: SesAyar) {
+    if (!this.synth) return;
+    this.pickVoice();
+    this.synth.addEventListener?.('voiceschanged', () => this.pickVoice());
+  }
+
+  get supported(): boolean {
+    return !!this.synth;
+  }
+
+  /** Cihazda Türkçe ses var mı (yoksa okumaz). */
+  get turkish(): boolean {
+    return !!this.voice;
+  }
+
+  apply(ayar: SesAyar): void {
+    this.ayar = ayar;
+    if (!this.enabled) this.synth?.cancel();
+  }
+
+  private get enabled(): boolean {
+    const k = this.ayar.kanal.konusma;
+    return !!this.synth && this.ayar.acik && k.acik && k.ses > 0 && this.ayar.ana > 0;
+  }
+
+  private pickVoice(): void {
+    const voices = this.synth!.getVoices();
+    const tr = voices.filter((v) => v.lang.toLowerCase().replace('_', '-').startsWith('tr'));
+    // Yerel (çevrimdışı) ses önce; yoksa çevrimiçi Türkçe ses
+    this.voice = tr.find((v) => v.localService) ?? tr[0] ?? null;
+  }
+
+  /** iOS: konuşma ilk kez bir dokunuşun içinde başlamalı. İlk dokunuşta boş bir cümle söylenir. */
+  unlock(): void {
+    if (!this.synth) return;
+    try {
+      const u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0;
+      this.synth.speak(u);
+    } catch { /* ses yok sayılır */ }
+  }
+
+  /**
+   * Metni oku. interrupt: söyleneni kes, hemen bunu söyle (çocuk dokununca).
+   * Aynı cümle 4 sn içinde tekrar gelirse okunmaz (balonlar üst üste binmesin).
+   */
+  say(text: string, interrupt = false): void {
+    if (!this.enabled || !this.voice) return;
+    const clean = Speech.clean(text);
+    if (!clean) return;
+    const now = performance.now();
+    if (!interrupt && clean === this.last && now - this.lastAt < 4000) return;
+    this.last = clean; this.lastAt = now;
+    const s = this.synth!;
+    // Kuyruk uzarsa eskileri at: çocuk geride kalan haberleri dinlemesin
+    if (interrupt || s.pending) s.cancel();
+    // Konuşma hata verse de oyun akmaya devam etsin (balon, görev, panel)
+    try {
+      const u = new SpeechSynthesisUtterance(clean);
+      u.voice = this.voice;
+      u.lang = this.voice.lang;
+      u.rate = this.ayar.hiz;
+      u.pitch = 1.05;
+      u.volume = Math.min(1, this.ayar.ana * this.ayar.kanal.konusma.ses);
+      s.speak(u);
+    } catch { /* ses yok sayılır */ }
+  }
+
+  /** Emojileri ve okunmayacak işaretleri temizle; para ve yüzdeyi okunur yap. */
+  static clean(text: string): string {
+    return text
+      .replace(/🪙\s?([\d.,]+)\s*\/\s*kare/g, 'kare başına $1 altın')
+      .replace(/🪙\s?([\d.,]+)/g, '$1 altın')
+      .replace(/%\s?(\d+)/g, 'yüzde $1')
+      .replace(/🔒\s?/g, 'Kilitli. ')
+      .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}\u{1F3FB}-\u{1F3FF}]/gu, '')
+      .replace(/\s*·\s*/g, '. ')
+      .replace(/\s+([.,!?])/g, '$1')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+}

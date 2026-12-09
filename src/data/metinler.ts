@@ -41,6 +41,7 @@ export const T = {
   su: 'Su (üretim / tüketim)',
   elektrik: 'Elektrik (üretim / tüketim)',
   trafikHaritasi: 'Trafik haritası',
+  rehberMerhaba: 'Merhaba! Ben şehrin rehberiyim. Mesajları sana ben okuyacağım.',
   binaGizle: 'Ortadaki binaları gizle (yol ve kavşak için)',
   binaGizlendi: '🏗️ Ortadaki binalar gizlendi. Haritayı kaydır, daire de seninle gelir. Geri getirmek için yine bas',
   kavsakTurleri: { 0: 'Yol ver', 1: 'Işık', 2: 'Göbek' } as Record<number, string>,
@@ -120,5 +121,5 @@ export const T = {
     yetmez: 'Bunun için yeterli paran yok 🪙 Biraz bekle, vergiler gelsin',
     kilitli: (n: number) => `🔒 ${n.toLocaleString('tr-TR')} kişi olunca açılır. Şehrini büyüt!`,
   },
-  gorev: { baslik: '🎯 Görev', bitti: 'Bütün görevleri bitirdin! Şehrini istediğin gibi büyüt' },
+  gorev: { baslik: '🎯 Görev', yeni: 'Yeni görev:', oku: 'Görev:', bitti: 'Bütün görevleri bitirdin! Şehrini istediğin gibi büyüt' },
 };

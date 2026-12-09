@@ -26,6 +26,8 @@ import { OLAYLAR } from './data/olaylar';
 import { HIZMETLER, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
 import { deleteSave, readSave, writeSave, type SlotId } from './ui/storage';
 import { SoundEngine, type Efekt } from './audio/sound';
+import { Speech } from './audio/speech';
+import { SES_METIN } from './data/ses';
 import { loadSoundSettings, SoundPanel } from './ui/soundPanel';
 import { AdvisorPanel } from './ui/advisorPanel';
 import { trafficAdvice, type Ogut } from './sim/advisor';
@@ -204,12 +206,13 @@ const hud = new Hud(document.getElementById('hud')!, {
   zoomIn: () => rig.zoomBy(0.7),
   zoomOut: () => rig.zoomBy(1.4),
   openMenu: () => menu.open(),
-  selectTool: (t: ToolId) => { tools.tool = t; hud.setTool(t); syncCoverage(); },
-  selectService: (id) => { tools.service = id; hud.setService(id); syncCoverage(); },
-  selectRoad: (r: number) => { tools.roadType = r; hud.setRoad(r); },
-  selectJunction: (r: number) => { tools.junctionType = r; hud.setJunction(r); },
+  // Araç seçilince ipucu sesli okunur (okumayı bilmeyen çocuk için)
+  selectTool: (t: ToolId) => { tools.tool = t; hud.setTool(t); syncCoverage(); speakHint(); },
+  selectService: (id) => { tools.service = id; hud.setService(id); syncCoverage(); speakHint(); },
+  selectRoad: (r: number) => { tools.roadType = r; hud.setRoad(r); speakHint(); },
+  selectJunction: (r: number) => { tools.junctionType = r; hud.setJunction(r); speakHint(); },
   setSpeed: (v: number) => setSpeed(v),
-  selectBrush: (b) => { if (editTool) { editTool.brush = b; hud.setBrush(b); } },
+  selectBrush: (b) => { if (editTool) { editTool.brush = b; hud.setBrush(b); speakHint(); } },
   selectBrushSize: (k) => { if (editTool) { editTool.size = k; hud.setBrushSize(k); } },
   undo: () => { editTool?.undo(); },
   setTax: (k) => { world.tax = k; dirty = true; hud.setMoney(world.money, world.tax, world.budgetPerDay()); },
@@ -221,13 +224,26 @@ const hud = new Hud(document.getElementById('hud')!, {
 const soundSettings = loadSoundSettings();
 const sound = new SoundEngine(soundSettings);
 const hudRoot = document.getElementById('hud')!;
+const speech = new Speech(soundSettings);
+const speakHint = () => speech.say(hud.hintText, true);
+hud.onSpeak = (text, interrupt) => speech.say(text, interrupt);
 new SoundPanel(hudRoot, soundSettings, (a, k) => {
   sound.apply(a);
+  speech.apply(a);
+  if (k === 'konusma') speech.say(T.rehberMerhaba, true);
   if (k === 'arayuz') sound.play('tik');
   else if (k === 'olay') sound.play('cozuldu');
-});
-// Tarayıcı sesi ancak ilk dokunuştan sonra açar.
-for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => sound.unlock(), { capture: true });
+}, () => (!speech.supported ? SES_METIN.desteklenmiyor : speech.turkish ? null : SES_METIN.turkceYok));
+// Tarayıcı sesi ancak ilk dokunuştan sonra açar. İlk dokunuşta görev de okunur.
+let speechUnlocked = false;
+for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => {
+  sound.unlock();
+  if (speechUnlocked) return;
+  speechUnlocked = true;
+  speech.unlock();
+  const v = world.missions.view(world);
+  if (v) setTimeout(() => speech.say(`${T.gorev.oku} ${v.gorev.metin}`), 400);
+}, { capture: true });
 hudRoot.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button, .tface')) sound.play('tik'); }, { capture: true });
 /** Olayları sese çevirmek için son görülen durum. */
 const watch = { event: 0, solved: 0, mission: 0, shake: false, locks: 0 };
@@ -264,7 +280,7 @@ const advisor = new AdvisorPanel(hudRoot, (o: Ogut) => {
   if ((o.tur === 'kavsak' || o.tur === 'dar' || o.tur === 'bulvar' || o.tur === 'mac') && !trafficMode) {
     trafficMode = true; cityView.setTrafficVisible(true); hud.setTrafficMode(true);
   }
-}, () => updateAdvisor());
+}, () => updateAdvisor(), (text, interrupt) => speech.say(text, interrupt));
 function updateAdvisor(): void {
   const t = world.traffic;
   advisor.update({ score: t.score, cars: t.cars.length, walk: t.walkShare, transit: t.transitShare, ogutler: trafficAdvice(world) });

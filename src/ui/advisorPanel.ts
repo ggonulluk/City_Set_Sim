@@ -19,7 +19,9 @@ export class AdvisorPanel {
   private fact = 0;
   private list: Ogut[] = [];
 
-  constructor(root: HTMLElement, private onShow: (o: Ogut) => void, private onOpen: () => void) {
+  private justOpened = false;
+
+  constructor(root: HTMLElement, private onShow: (o: Ogut) => void, private onOpen: () => void, private onSpeak: (text: string, interrupt?: boolean) => void = () => {}) {
     this.el = document.createElement('div');
     this.el.className = 'advisor';
     this.el.hidden = true;
@@ -32,6 +34,7 @@ export class AdvisorPanel {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
       if (!b) return;
       if (b.dataset.x !== undefined) { this.el.hidden = true; return; }
+      if (b.dataset.s !== undefined) { const o = this.list[Number(b.dataset.s)]; if (o) this.onSpeak(AdvisorPanel.speech(o), true); return; }
       const o = this.list[Number(b.dataset.k)];
       if (o) this.onShow(o);
     });
@@ -43,7 +46,7 @@ export class AdvisorPanel {
 
   toggle(): void {
     this.el.hidden = !this.el.hidden;
-    if (!this.el.hidden) { this.fact = (this.fact + 1) % BILIYOR_MUSUN.length; this.html = ''; this.onOpen(); }
+    if (!this.el.hidden) { this.fact = (this.fact + 1) % BILIYOR_MUSUN.length; this.html = ''; this.justOpened = true; this.onOpen(); }
   }
 
   /** Açıkken yarım saniyede bir çağrılır; yalnızca içerik değişince yeniden çizilir (düğme tıklaması kaybolmasın). */
@@ -58,12 +61,20 @@ export class AdvisorPanel {
       ${d.ogutler.map((o, k) => {
         const m = OGUT[o.tur];
         return `<div class="tip ${o.tur}">
-          <p><span>${m.ikon}</span>${m.sorun}</p>
+          <p><span>${m.ikon}</span>${m.sorun}<button data-s="${k}" class="say" aria-label="Dinle" title="Dinle">🔈</button></p>
           <ul>${m.cozumler.map((c) => `<li>${c}</li>`).join('')}</ul>
           ${o.i !== undefined ? `<button data-k="${k}">${T.goster}</button>` : ''}
         </div>`;
       }).join('')}
       <div class="fact"><b>${T.biliyor}</b> ${BILIYOR_MUSUN[this.fact]}</div>`;
     if (html !== this.html) { this.html = html; this.el.innerHTML = html; }
+    // Açılınca en önemli öğüdü oku (okumayı bilmeyen çocuk için)
+    if (this.justOpened) { this.justOpened = false; if (d.ogutler[0]) this.onSpeak(AdvisorPanel.speech(d.ogutler[0]), true); }
+  }
+
+  /** Bir öğüdün sesli hali: sorun ve çözümler. */
+  static speech(o: Ogut): string {
+    const m = OGUT[o.tur];
+    return `${m.sorun} ${m.cozumler.length > 1 ? 'Şunları deneyebilirsin.' : ''} ${m.cozumler.join(' ')}`;
   }
 }

@@ -13,6 +13,7 @@ Durum: ⏳ bekliyor · 💬 cevaplandı · ✅ yapıldı · 📌 plana eklendi
 | 6 | 2026-12-08 | Büyük oyunlar performans için haritanın tamamını değil, oyuncunun gördüğü ufku çiziyor. Bu tür şehir oyunlarında da böyle bir teknik kullanılıyor mu? | ⏳ | |
 | 7 | 2026-12-08 | Harita üreticisi / editörü: çocuk yer şekillerini ve coğrafyayı istediği gibi tasarlasın, sonra o haritada şehir kursun. | 📌 | "Harita atölyesi" olarak plana eklendi (Aşama 3 çekirdeğinden sonra). Fırçalar: yükselt, alçalt, düzle, su, orman, kaya. Kayıt biçimi v2: çizilen haritada ağaçlar da kaydedilir. |
 | 8 | 2026-12-09 | Şehir ekonomisi için üretim ve hizmet yapıları: tarım için tarla, hayvancılık için çiftlik, meyve bahçesi, balıkçılık, market, fırın, tamirci / teknik servis, benzinci; doğal kaynaklar ve bunlara yönelik çıkarma faaliyetleri (maden, taş ocağı vb.). Katkısı olsun, eksikliği hissedilsin. | ⏳ | |
+| 9 | 2026-12-09 | Normal oyunda da (harita atölyesi dışında) peyzaj ve çevre düzenleme: yol lambaları, kıyı şeridi zemin döşemeleri, çıkıntıları tıraşlama, düzleştirme, rampa; çeşitli ağaç ve çiçekler, güzel şehir tasarımı öğeleri. Bir alanı seçip (geniş park, okul çevresi) ona odaklanıp tasarlamak. Yaya geçidi ve kaldırım düzenlemeleri. **Şart: performanstan ödün vermeden.** | ⏳ | |
 
 ---
 

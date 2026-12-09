@@ -1,8 +1,9 @@
 /** Ses kanalları: oyuncu her birinin düzeyini ayrı ayarlar ya da kapatır. */
-export type Kanal = 'arayuz' | 'olay' | 'sehir' | 'muzik';
-export const KANALLAR: Kanal[] = ['muzik', 'sehir', 'olay', 'arayuz'];
+export type Kanal = 'konusma' | 'arayuz' | 'olay' | 'sehir' | 'muzik';
+export const KANALLAR: Kanal[] = ['konusma', 'muzik', 'sehir', 'olay', 'arayuz'];
 
 export const KANAL_BILGI: Record<Kanal, { ikon: string; ad: string; aciklama: string }> = {
+  konusma: { ikon: '🗣️', ad: 'Seslendirme', aciklama: 'Mesajları, görevleri ve öğütleri okur' },
   muzik: { ikon: '🎵', ad: 'Müzik', aciklama: 'Gündüz neşeli, gece sakin' },
   sehir: { ikon: '🐦', ad: 'Şehir sesleri', aciklama: 'Kuşlar, cırcır böcekleri, trafik uğultusu' },
   olay: { ikon: '🚒', ad: 'Olaylar ve görevler', aciklama: 'Siren, uyarı, görev ve kutlama' },
@@ -15,12 +16,16 @@ export interface SesAyar {
   /** Tümü açık mı (hızlı sessize alma). */
   acik: boolean;
   kanal: Record<Kanal, { ses: number; acik: boolean }>;
+  /** Konuşma hızı (0.6 yavaş .. 1.3 hızlı). */
+  hiz: number;
 }
 
 export const VARSAYILAN_SES: SesAyar = {
   ana: 0.8,
   acik: true,
+  hiz: 0.95,
   kanal: {
+    konusma: { ses: 0.9, acik: true },
     muzik: { ses: 0.35, acik: true },
     sehir: { ses: 0.5, acik: true },
     olay: { ses: 0.7, acik: true },
@@ -34,4 +39,10 @@ export const SES_METIN = {
   kapat: '🔇 Tümünü kapat',
   ac: '🔊 Sesleri aç',
   dugme: 'Sesler',
+  hiz: 'Konuşma hızı',
+  yavas: '🐢',
+  hizli: '🐇',
+  turkceYok: 'Bu cihazda Türkçe ses bulunamadı. Tabletin ayarlarından Türkçe konuşma sesi eklenebilir.',
+  desteklenmiyor: 'Bu tarayıcı seslendirmeyi desteklemiyor.',
+  dinle: 'Dinle',
 };

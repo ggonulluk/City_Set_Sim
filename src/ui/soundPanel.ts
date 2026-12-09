@@ -10,6 +10,7 @@ export function loadSoundSettings(): SesAyar {
     if (!s) return d;
     if (typeof s.ana === 'number') d.ana = s.ana;
     if (typeof s.acik === 'boolean') d.acik = s.acik;
+    if (typeof s.hiz === 'number') d.hiz = s.hiz;
     for (const k of KANALLAR) {
       const c = s.kanal?.[k];
       if (c && typeof c.ses === 'number') d.kanal[k].ses = c.ses;
@@ -27,7 +28,8 @@ export class SoundPanel {
   private el: HTMLElement;
   private btn: HTMLButtonElement;
 
-  constructor(root: HTMLElement, private ayar: SesAyar, private onChange: (a: SesAyar, k?: Kanal) => void) {
+  /** speechNote: seslendirme çalışmıyorsa nedeni (yoksa null). */
+  constructor(root: HTMLElement, private ayar: SesAyar, private onChange: (a: SesAyar, k?: Kanal) => void, private speechNote: () => string | null = () => null) {
     this.btn = document.createElement('button');
     this.btn.className = 'soundbtn';
     this.btn.setAttribute('aria-label', T.dugme);
@@ -37,12 +39,13 @@ export class SoundPanel {
     this.el.className = 'soundpanel';
     this.el.hidden = true;
     root.appendChild(this.el);
-    this.btn.addEventListener('click', () => { this.el.hidden = !this.el.hidden; });
+    this.btn.addEventListener('click', () => { this.el.hidden = !this.el.hidden; if (!this.el.hidden) this.render(); });
     this.render();
     this.el.addEventListener('input', (e) => {
       const inp = e.target as HTMLInputElement;
       const v = Number(inp.value) / 100;
-      const k = inp.dataset.k as Kanal | 'ana';
+      const k = inp.dataset.k as Kanal | 'ana' | 'hiz';
+      if (k === 'hiz') { this.ayar.hiz = Number(inp.value) / 100; this.commit('konusma'); return; }
       if (k === 'ana') this.ayar.ana = v; else this.ayar.kanal[k].ses = v;
       this.commit(k === 'ana' ? undefined : k);
     });
@@ -67,6 +70,13 @@ export class SoundPanel {
     this.btn.textContent = this.ayar.acik && this.ayar.ana > 0 ? '🔊' : '🔇';
   }
 
+  private speechExtra(on: boolean): string {
+    const note = this.speechNote();
+    return `<div class="srow sub ${on ? '' : 'off'}"><span>${T.yavas}</span>
+      <input type="range" min="60" max="130" step="5" data-k="hiz" value="${Math.round(this.ayar.hiz * 100)}" ${on ? '' : 'disabled'} aria-label="${T.hiz}"><span>${T.hizli}</span></div>
+      ${note ? `<p class="snote">${note}</p>` : ''}`;
+  }
+
   private render(): void {
     const a = this.ayar;
     const pct = (v: number) => Math.round(v * 100);
@@ -82,7 +92,7 @@ export class SoundPanel {
           <button data-t="${k}" class="tog ${c.acik ? 'on' : ''}" aria-pressed="${c.acik}" title="${info.aciklama}">${info.ikon}</button>
           <label><b>${info.ad}</b><small>${info.aciklama}</small>
           <input type="range" min="0" max="100" step="5" data-k="${k}" value="${pct(c.ses)}" ${c.acik && a.acik ? '' : 'disabled'} aria-label="${info.ad}"></label>
-        </div>`;
+        </div>${k === 'konusma' ? this.speechExtra(c.acik && a.acik) : ''}`;
       }).join('')}
       <button data-t="hepsi" class="all">${a.acik ? T.kapat : T.ac}</button>`;
     this.syncButton();
