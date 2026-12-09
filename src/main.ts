@@ -1,3 +1,5 @@
+import { loadYardim, saveYardim } from './ui/ayarlar';
+import { OGUT_EYLEM } from './data/eylem';
 import * as THREE from 'three';
 import { World, TICKS_PER_SECOND, type Building } from './sim/world';
 import { tileAt, tileSlope, isBuildable } from './sim/terrain';
@@ -356,6 +358,9 @@ const advisor = new AdvisorPanel(hudRoot, (o: Ogut) => {
   rig.viewHTarget = Math.min(rig.viewHTarget, 18);
   marker = { i: o.i, j: o.j, until: performance.now() / 1000 + 6 };
   seenNeeds = -1;
+  // Arcade yardım (Not 30): öğüdün aracı da açılır
+  const e = OGUT_EYLEM[o.tur];
+  if (e && hud.yardim === 'arcade') hud.goTo(e);
   // Yol sorunlarında trafik haritası açılsın: kırmızı yerler görünsün
   if ((o.tur === 'kavsak' || o.tur === 'dar' || o.tur === 'bulvar' || o.tur === 'mac') && !trafficMode) {
     trafficMode = true; cityView.setTrafficVisible(true); hud.setTrafficMode(true);
@@ -383,7 +388,10 @@ const menu = new Menu(document.getElementById('hud')!, {
   remove: (slot) => deleteSave(slot),
   newMap: (map, mode) => newWorld(map, randomSeed(), mode),
   dirty: () => dirty,
+  yardim: () => hud.yardim,
+  setYardim: (y) => { saveYardim(y); hud.setYardim(y); },
 });
+hud.setYardim(loadYardim());
 hud.setRoad(1);
 hud.setService('okul');
 hud.setDecor('cicek');

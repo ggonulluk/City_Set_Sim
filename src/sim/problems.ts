@@ -3,6 +3,8 @@ import { SORUN, TANITIMLAR, type SorunTuru } from '../data/gorevler';
 import { IHTIYAC_BILGI, type Ihtiyac } from '../data/hizmetler';
 import { kilitNufus } from '../data/ekonomi';
 import { trafficAdvice } from './advisor';
+import { IHTIYAC_HIZMET, OGUT_EYLEM, type Eylem } from '../data/eylem';
+import type { Tanitim } from '../data/gorevler';
 import type { World } from './world';
 
 /** Şehrin durumundan üretilen görev: sorun ya da yeni özellik tanıtımı. */
@@ -32,7 +34,7 @@ function problems(w: World, introsDone: Set<string>): SorunGorev[] {
   for (const [k, s] of [['su', su], ['elektrik', elektrik]] as const) {
     if (w.population < 20 || oran(s) >= SORUN.kaynakEsik) continue;
     out.push({
-      id: `sorun-${k}`, tur: k, ikon: IHTIYAC_BILGI[k].ikon, metin: SORUN.metin[k],
+      id: `sorun-${k}`, tur: k, ikon: IHTIYAC_BILGI[k].ikon, metin: SORUN.metin[k], eylem: { arac: 'hizmet', hizmet: IHTIYAC_HIZMET[k] },
       olc: () => Math.floor(Math.min(1, oran(w.supply[k])) * 100), hedef: 100, yuzde: true, odul: SORUN.odul,
     });
   }
@@ -56,6 +58,7 @@ function problems(w: World, introsDone: Set<string>): SorunGorev[] {
     out.push({
       id: `sorun-${need}`, tur: 'hizmet', ikon: IHTIYAC_BILGI[need].ikon, metin: SORUN.bekleyen(n0, need),
       olc: () => Math.max(0, n0 - kalan()), hedef, odul: SORUN.odul, yer: [near % N, Math.floor(near / N)],
+      eylem: { arac: 'hizmet', hizmet: IHTIYAC_HIZMET[need] },
     });
   }
   // 3) Trafik sıkışık: danışmanın en önemli bulgusunun yeri
@@ -65,6 +68,7 @@ function problems(w: World, introsDone: Set<string>): SorunGorev[] {
       id: 'sorun-trafik', tur: 'trafik', ikon: '🚦', metin: SORUN.metin.trafik,
       olc: () => (w.traffic.score > 0.75 ? 1 : 0), hedef: 1, tut: 30, odul: SORUN.odul,
       yer: o?.i !== undefined && o.j !== undefined ? [o.i, o.j] : undefined,
+      eylem: (o && OGUT_EYLEM[o.tur]) ?? { arac: 'kavsak', kavsak: 1 },
     });
   }
   // 4) Bütçe açığı (yalnızca bütçeli oyunda)
@@ -79,10 +83,18 @@ function problems(w: World, introsDone: Set<string>): SorunGorev[] {
   for (const t of TANITIMLAR) {
     if (introsDone.has(t.id) || w.rekor < kilitNufus(t.kilit[0], t.kilit[1])) continue;
     if (t.olc(w) >= t.hedef) { introsDone.add(t.id); continue; } // zaten yapılmış
-    out.push({ ...t, tur: 'tanitim', olc: () => t.olc(w) });
+    out.push({ ...t, tur: 'tanitim', olc: () => t.olc(w), eylem: kilitEylem(t.kilit) });
   }
   // 6) Sorun yok: büyüme
   const hedef = Math.max(50, Math.ceil((w.population * 1.2) / 50) * 50);
-  out.push({ id: `buyu-${hedef}`, tur: 'buyume', ikon: '🏙️', metin: SORUN.buyu(hedef), olc: () => w.population, hedef, odul: SORUN.odul });
+  out.push({ id: `buyu-${hedef}`, tur: 'buyume', ikon: '🏙️', metin: SORUN.buyu(hedef), olc: () => w.population, hedef, odul: SORUN.odul, eylem: { arac: 'konut' } });
   return out;
+}
+
+/** Tanıtılan özelliğin aracı. */
+function kilitEylem([kind, id]: Tanitim['kilit']): Eylem {
+  if (kind === 'ray') return { arac: 'ray', ray: id as number };
+  if (kind === 'kavsak') return { arac: 'kavsak', kavsak: id as number };
+  if (kind === 'yol') return { arac: 'yol', yol: id as number };
+  return { arac: 'hizmet', hizmet: id as Eylem['hizmet'] };
 }

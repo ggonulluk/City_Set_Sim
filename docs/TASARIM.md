@@ -287,6 +287,13 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Görev kartında 📍: kamera sorunun yerine gider (hizmet bekleyenlerin ortası, danışmanın tıkalı yeri). Kart "Görev 18" gibi toplamsız sayar.
 - Kayıt: gösterilen tanıtımlar ve biten sorun sayısı (`tanitim`, `sorun`).
 
+### Sol menü ve yardım düzeyi (Not 27 + 30) ✅
+- Alt araç şeridi kalktı. Solda grup sütunu (`data/menu.ts`, `GRUPLAR`): ✋ Gez, 🛣️ Ulaşım (yol, patika, kavşak, raylar), 🏘️ Bölgeler, 🏛️ Hizmetler, 🌷 Peyzaj (süs, arazi), 🛠️ Düzenle (taşı, yık).
+- Gruba dokununca yanında çekmece açılır: üstte grubun araçları, altta seçili aracın seçenekleri ızgara hâlinde (dikey kaydırma). Grup son kullanılan aracını hatırlar; aynı gruba yine dokununca çekmece kapanır, araç seçili kalır.
+- Hizmetler başlıklı (`HIZMET_GRUPLARI`): Su ve elektrik, Eğitim ve sağlık, Güvenlik ve yönetim, Mahalle, Eğlence, Turistik yerler, Dağ.
+- Yardım düzeyi (📁 Şehrim → Yardım, cihazda saklanır, şehirden bağımsız): 🕹️ Arcade (varsayılan): görev kartında 👉, refah kartında "👉 Götür", trafik danışmanında "Göster": doğru araç ve seçenek açılır, çekmecedeki düğme turuncu parlar, kamera yere gider. 🧭 Sim: öneri yalnızca sorunu söyler. Her öneri bir `Eylem` taşır (`data/eylem.ts`: araç + seçenek + yer); tek işlev `hud.goTo`.
+- Ertelendi: Sim'de daha yüksek ödül (görev sıklığıyla birlikte, Not 32 tartışmasında).
+
 ### Eğlence, refah ve turizm (Not 26 + 29) ✅
 - 10 yeni hizmet (`data/hizmetler.ts`): 🍦 dondurmacı, 🍝 lokanta, 🎬 sinema, 🛍️ AVM (2×2), 🎵 konser salonu (2×2), 🏺 müze (2×2, eğitime de katkı), 🗿 heykel, 🗽 anıt, 🗼 büyük anıt (2×2), 🕰️ saat kulesi. Bar ve disko yerine çocuğa uygun karşılıklar. Kilitler 0 / 100 / 250 / 500 / 800 nüfus.
 - **Şehrin refahı** 0-100 (`sim/refah.ts`, ayarlar `data/refah.ts`): mutluluk 25, hizmetler 20, eğlence çeşidi 15, trafik 15, su ve elektrik 15, turizm 10; eksiler: 🔊 gürültü (konser, stadyum, lunapark evlerin 2 kare yakınında, en çok -10), ⚽ maç günü ±5. Eğlence puanı farklı tür sayısıyla, gereken tür nüfusla artar ("her şeyden biraz"). 20 tikte bir hesaplanır (`world.refah`).
@@ -467,6 +474,8 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-09 | Taşıma ücretsiz | Yanlış yere koymanın cezası olmasın; çocuk denesin, yerleşimi düzeltsin |
 | 2026-12-09 | Yol lambası ayrı katman (`lamps`), süs değil | Yol karesine süs konamaz; kaldırım katmanı yol yıkılınca birlikte gider, yaya geçidiyle çakışmaz |
 | 2026-12-09 | Maç otoparkı yer ayırarak çalışır | Araba yola çıkarken yeri ayırır: iki araba aynı yere gitmez, yer yoksa hemen "dolaş" kararı verilir. Model basit, test edilebilir |
+| 2026-12-10 | Araçlar solda gruplu sütun + çekmece | 13 araç ve 30 hizmet tek şeride sığmıyordu; tablette sol kenar başparmak bölgesi, harita sağda geniş kalır. Gruplar son aracı hatırlar: sık iş yine tek dokunuş |
+| 2026-12-10 | Yardım düzeyi mod seçiminden ayrı, cihaz ayarı | Bütçeli/serbest şehrin kuralıdır; yardım çocuğun yaşına göre oyuncu tercihi. Kardeşler aynı şehri farklı yardımla oynayabilir |
 | 2026-12-09 | Bar ve disko yerine dondurmacı, sinema, konser salonu | Hedef kitle 6-10 yaş; eğlence çeşitliliği aynı oyun etkisiyle korunur |
 | 2026-12-09 | Refah tek sayı ama parçaları görünür | Çocuk "neden düşük?" sorusunun cevabını kartta görür; en zayıf parça için tek öğüt verilir |
 | 2026-12-09 | Turizm geliri şehir dışı yol bağlantısı ister, azalan getirili | Bağlantıyı kurmayı öğretir; aynı yapıyı çoğaltmak yerine çeşitlilik ödüllenir |

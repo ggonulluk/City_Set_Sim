@@ -2,6 +2,7 @@ import { T } from '../data/metinler';
 import { HARITALAR, HARITA_TURLERI, type MapType } from '../data/haritalar';
 import type { Mod } from '../data/ekonomi';
 import { readMeta, SLOTS, type SlotId } from './storage';
+import { YARDIM_METIN, type Yardim } from '../data/eylem';
 
 export interface MenuActions {
   save(slot: SlotId): void;
@@ -10,6 +11,9 @@ export interface MenuActions {
   newMap(type: MapType | 'demo', mode: Mod): void;
   /** Şimdiki şehir bir yuvaya kaydedilmemiş değişiklik içeriyor mu? */
   dirty(): boolean;
+  /** Yardım düzeyi (Not 30): arcade / sim. */
+  yardim(): Yardim;
+  setYardim(y: Yardim): void;
 }
 
 const M = T.menu;
@@ -77,7 +81,9 @@ export class Menu {
       + `<button class="map demo" data-map="demo"><span>🧪</span><b>${M.demo}</b><small>${M.demoAciklama}</small></button>`;
     const warn = confirm ? `<div class="confirm"><p>⚠️ ${M.uyari}</p><button data-map-yes="${confirm}" class="warn">${confirm === 'demo' ? '🧪' : HARITALAR[confirm].ikon} ${M.yineDe}</button><button data-cancel>${M.vazgec}</button></div>` : '';
     const modes = (['simulasyon', 'serbest'] as Mod[]).map((m) => `<button data-mode="${m}" class="${this.mode === m ? 'active' : ''}">${M.mod[m]}</button>`).join('');
-    this.body.innerHTML = `<h3>${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.yeni}</h3><div class="modes">${modes}<small>${M.modAciklama[this.mode]}</small></div>${warn}<div class="maps">${maps}</div>`;
+    const Y = YARDIM_METIN, yd = this.a.yardim();
+    const help = `<h3>${Y.baslik}</h3><div class="modes">${(['arcade', 'sim'] as Yardim[]).map((y) => `<button data-yardim="${y}" class="${yd === y ? 'active' : ''}">${Y.ad[y]}</button>`).join('')}<small>${Y.aciklama[yd]}</small></div>`;
+    this.body.innerHTML = `${help}<h3>${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.yeni}</h3><div class="modes">${modes}<small>${M.modAciklama[this.mode]}</small></div>${warn}<div class="maps">${maps}</div>`;
   }
 
   private onClick(e: Event): void {
@@ -93,6 +99,7 @@ export class Menu {
       else { this.a.newMap(d.map as MapType | 'demo', this.mode); this.close(); }
     } else if (d.mapYes) { this.a.newMap(d.mapYes as MapType | 'demo', this.mode); this.close(); }
     else if (d.mode) { this.mode = d.mode as Mod; this.render(); }
+    else if (d.yardim) { this.a.setYardim(d.yardim as Yardim); this.render(); }
     else if ('cancel' in d) this.render();
   }
 }

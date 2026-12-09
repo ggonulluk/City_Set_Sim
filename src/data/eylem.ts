@@ -1,0 +1,60 @@
+import type { HizmetId, Ihtiyac } from './hizmetler';
+import type { SusId } from './suslar';
+import type { OgutTuru } from './ogutler';
+import type { ToolId } from '../ui/tools';
+
+/**
+ * Bir önerinin "Götür" eylemi (Not 30): hangi araç, hangi alt seçenek, nerede.
+ * Arcade yardımda öneriye dokununca bu açılır; Sim yardımda öneri yalnızca sorunu söyler.
+ */
+export interface Eylem {
+  arac: ToolId;
+  hizmet?: HizmetId;
+  sus?: SusId;
+  yol?: number;
+  kavsak?: number;
+  ray?: number;
+  yer?: [number, number];
+}
+
+export type Yardim = 'arcade' | 'sim';
+
+export const YARDIM_METIN = {
+  baslik: 'Yardım',
+  ad: { arcade: '🕹️ Arcade', sim: '🧭 Sim' } as Record<Yardim, string>,
+  aciklama: {
+    arcade: 'Önerilere dokununca doğru araç açılır, yeri gösterilir. Küçükler için.',
+    sim: 'Öneriler yalnızca sorunu söyler; aracı sen bulursun. Daha zor.',
+  } as Record<Yardim, string>,
+  gotur: '👉 Götür',
+};
+
+/** Hizmet bekleyen bina için kurulacak ilk hizmet. */
+export const IHTIYAC_HIZMET: Partial<Record<Ihtiyac, HizmetId>> = {
+  egitim: 'okul', saglik: 'hastane', guvenlik: 'polis', yangin: 'itfaiye', mutluluk: 'park', ekonomi: 'banka', su: 'sukulesi', elektrik: 'ruzgar',
+};
+
+/** Trafik danışmanının öğütleri için araç. */
+export const OGUT_EYLEM: Partial<Record<OgutTuru, Eylem>> = {
+  kavsak: { arac: 'kavsak', kavsak: 1 },
+  dar: { arac: 'yol', yol: 2 },
+  bulvar: { arac: 'yol', yol: 3 },
+  yurume: { arac: 'patika' },
+  patika: { arac: 'patika' },
+  mac: { arac: 'sus', sus: 'katliOtopark' },
+  gecit: { arac: 'yol', yol: 4 },
+  ray: { arac: 'ray', ray: 2 },
+  otobus: { arac: 'hizmet', hizmet: 'otogar' },
+};
+
+/** Refah kartındaki en zayıf parça için araç. */
+export const REFAH_EYLEM: Record<string, Eylem | undefined> = {
+  mutluluk: { arac: 'hizmet', hizmet: 'park' },
+  hizmet: { arac: 'hizmet' },
+  eglence: { arac: 'hizmet', hizmet: 'dondurma' },
+  trafik: { arac: 'kavsak', kavsak: 1 },
+  altyapi: { arac: 'hizmet', hizmet: 'sukulesi' },
+  turizm: { arac: 'hizmet', hizmet: 'heykel' },
+  gurultu: { arac: 'tasi' },
+  mac: { arac: 'sus', sus: 'katliOtopark' },
+};

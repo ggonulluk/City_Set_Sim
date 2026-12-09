@@ -2,7 +2,7 @@ import type { MissionView } from '../sim/missions';
 import { T } from '../data/metinler';
 import type { ToolId } from './tools';
 import type { Demand } from '../sim/world';
-import { HIZMETLER, HIZMET_SIRASI, type HizmetId } from '../data/hizmetler';
+import { HIZMETLER, type HizmetId } from '../data/hizmetler';
 import { BRUSHES, type Brush } from '../sim/mapEdit';
 import { EKONOMI, HIZMET_FIYAT } from '../data/ekonomi';
 import { SUSLAR, SUS_DUGME, type SusId } from '../data/suslar';
@@ -10,6 +10,8 @@ import { RAYLAR, TELEFERIK } from '../data/raylar';
 import { YIK_MODLARI } from '../data/katmanlar';
 import { REFAH, REFAH_METIN } from '../data/refah';
 import type { Refah } from '../sim/refah';
+import { GRUPLAR, HIZMET_GRUPLARI, grupOf, type GrupId } from '../data/menu';
+import { REFAH_EYLEM, YARDIM_METIN, type Eylem, type Yardim } from '../data/eylem';
 
 /** Refah puanına göre yüz. */
 const refahYuz = (v: number) => (v >= REFAH.yuz[0] ? '😄' : v >= REFAH.yuz[1] ? '🙂' : v >= REFAH.yuz[2] ? '😐' : '😟');
@@ -88,7 +90,7 @@ export class Hud {
   private tool: ToolId = 'gez';
   private road = 1;
 
-  constructor(private root: HTMLElement, a: HudActions) {
+  constructor(private root: HTMLElement, private a: HudActions) {
     root.innerHTML = `
       <div class="title"><span class="name">${T.baslik}</span><span class="seed"></span></div>
       <div class="stats" title="${T.talep}">
@@ -104,7 +106,7 @@ export class Hud {
           ${(['r', 'c', 'i'] as const).map((z, k) => `<span class="dcol"><span class="bar z${k + 1}"><i></i></span><small>${T.talepKart.bolge[z].ikon}</small></span>`).join('')}
         </button>
       </div>
-      <div class="mission" hidden><button class="mspeak" aria-label="Dinle" title="Dinle">🔈</button><button class="mspeak mgo" aria-label="Yerini göster" title="Yerini göster" hidden>📍</button><small></small><div class="mt"><span></span><b></b></div><div class="mbar"><i></i></div><em></em></div>
+      <div class="mission" hidden><button class="mspeak" aria-label="Dinle" title="Dinle">🔈</button><button class="mspeak mgo" aria-label="Yerini göster" title="Yerini göster" hidden>📍</button><button class="mspeak mdo" aria-label="${YARDIM_METIN.gotur}" title="${YARDIM_METIN.gotur}" hidden>👉</button><small></small><div class="mt"><span></span><b></b></div><div class="mbar"><i></i></div><em></em></div>
       <div class="debug" hidden></div>
       <div class="hint"></div>
       <div class="news" hidden></div>
@@ -128,7 +130,7 @@ export class Hud {
         ${[1, 2, 3, 5, 4].map((r) => `<button data-rail="${r}"><span>${T.rayIkon[r]}</span><small>${T.rayModlari[r]}</small>${r < 4 ? `<small class="price" hidden>🪙${RAYLAR[r as 1].fiyat} / kare</small>` : r === TELEFERIK.mod ? `<small class="price" hidden>🪙${TELEFERIK.istasyon * 2}+</small>` : ''}</button>`).join('')}
       </div>
       <div class="roadbar servicebar" hidden>
-        ${HIZMET_SIRASI.map((id) => `<button data-service="${id}"><span>${HIZMETLER[id].ikon}</span><small>${HIZMETLER[id].ad}</small><small class="price" hidden>🪙${HIZMET_FIYAT[id].fiyat.toLocaleString('tr-TR')}</small></button>`).join('')}
+        ${HIZMET_GRUPLARI.map((g) => `<h5>${g.ad}</h5>` + g.idler.map((id) => `<button data-service="${id}"><span>${HIZMETLER[id].ikon}</span><small>${HIZMETLER[id].ad}</small><small class="price" hidden>🪙${HIZMET_FIYAT[id].fiyat.toLocaleString('tr-TR')}</small></button>`).join('')).join('')}
       </div>
       <div class="roadbar decorbar" hidden>
         <div class="sizes dsizes">${[0, 1, 2].map((k) => `<button data-dsize="${k}" aria-label="${T.susFirca[k]}" title="${T.susFirca[k]}"><i style="width:${8 + k * 7}px;height:${8 + k * 7}px"></i></button>`).join('')}</div>
@@ -153,8 +155,11 @@ export class Hud {
         </div>
         <button data-a="finishMap" class="finish">🏙️ ${T.atolye.kur}</button>
       </div>
-      <div class="toolbar">
-        ${TOOLS.map((t) => `<button data-tool="${t.id}" class="${t.cls ?? ''}" aria-label="${T.araclar[t.id]}"><span>${t.icon}</span><small>${T.araclar[t.id]}</small></button>`).join('')}
+      <nav class="rail">
+        ${GRUPLAR.map((g) => `<button data-grup="${g.id}" aria-label="${g.ad}"><span>${g.ikon}</span><small>${g.ad}</small></button>`).join('')}
+      </nav>
+      <div class="drawer" hidden>
+        <div class="dtools">${GRUPLAR.flatMap((g) => g.araclar).filter((id) => id !== 'gez').map((id) => TOOLS.find((t) => t.id === id)!).map((t) => `<button data-tool="${t.id}" data-g="${grupOf(t.id)}" class="${t.cls ?? ''}" aria-label="${T.araclar[t.id]}"><span>${t.icon}</span><small>${T.araclar[t.id]}</small></button>`).join('')}</div>
       </div>
       <div class="controls">
         <button data-a="rotateLeft" aria-label="${T.solaDondur}" title="${T.solaDondur}">⟲</button>
@@ -168,6 +173,16 @@ export class Hud {
     root.querySelectorAll<HTMLButtonElement>('button[data-a]').forEach((b) => {
       b.addEventListener('click', () => (a as unknown as Record<string, () => void>)[b.dataset.a!]());
     });
+    this.drawer = root.querySelector('.drawer')!;
+    root.querySelectorAll('.roadbar').forEach((b) => this.drawer.append(b));
+    this.grupBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-grup]')];
+    this.grupBtns.forEach((b) => b.addEventListener('click', () => {
+      const g = b.dataset.grup as GrupId;
+      if (g === 'gez') { this.drawerOpen = false; a.selectTool('gez'); return; }
+      if (grupOf(this.tool) === g) { this.drawerOpen = !this.drawerOpen; this.setTool(this.tool); return; }
+      this.drawerOpen = true;
+      a.selectTool(this.lastOf[g] ?? GRUPLAR.find((x) => x.id === g)!.araclar[0]);
+    }));
     this.toolBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-tool]')];
     this.toolBtns.forEach((b) => b.addEventListener('click', () => a.selectTool(b.dataset.tool as ToolId)));
     this.roadBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-road]')];
@@ -212,6 +227,7 @@ export class Hud {
     root.querySelectorAll<HTMLButtonElement>('button[data-tsize]').forEach((b) => b.addEventListener('click', () => a.selectTerraSize(Number(b.dataset.tsize))));
     root.querySelector('.mission .mspeak')!.addEventListener('click', () => this.onSpeak(this.missionText, true));
     root.querySelector('.mission .mgo')!.addEventListener('click', () => { if (this.missionYer) this.onLocate(...this.missionYer); });
+    root.querySelector('.mission .mdo')!.addEventListener('click', () => { if (this.missionEylem) this.goTo({ ...this.missionEylem, yer: this.missionYer ?? this.missionEylem.yer }); });
     root.querySelector('.hush')!.addEventListener('click', () => this.onHush());
     root.querySelector('.news')!.addEventListener('click', (e) => {
       this.onSpeak((e.currentTarget as HTMLElement).textContent ?? '', true, 'haber');
@@ -229,7 +245,11 @@ export class Hud {
       this.dcard.hidden = true;
       if (!this.rcard.hidden) { this.renderRefah(); this.onSpeak(this.refahSpeech(), true); }
     });
-    this.rcard.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.x')) this.rcard.hidden = true; });
+    this.rcard.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (t.closest('.x')) this.rcard.hidden = true;
+      else if (t.closest('[data-go]') && this.refahEylem) { this.rcard.hidden = true; this.goTo(this.refahEylem); }
+    });
     this.demandBtn.addEventListener('click', () => {
       this.dcard.hidden = !this.dcard.hidden;
       this.rcard.hidden = true;
@@ -377,8 +397,30 @@ export class Hud {
     this.root.querySelector<HTMLButtonElement>('.editbar .undo')!.disabled = !can;
   }
 
+  /** Sol menü (Not 27): seçili grup, çekmece, grupta son kullanılan araç. */
+  private drawer!: HTMLElement;
+  private grupBtns: HTMLButtonElement[] = [];
+  private drawerOpen = false;
+  private lastOf: Partial<Record<GrupId, ToolId>> = {};
+
+  /** Çekmeceyi açık mı kapalı mı tutar (dışarıdan: Götür, atölye). */
+  openDrawer(on: boolean): void {
+    this.drawerOpen = on;
+    this.setTool(this.tool);
+  }
+
   setTool(tool: ToolId): void {
+    const g = grupOf(tool);
+    if (tool !== this.tool && g !== 'gez') this.drawerOpen = true;
+    if (g === 'gez') this.drawerOpen = false;
     this.tool = tool;
+    this.lastOf[g] = tool;
+    this.grupBtns.forEach((b) => b.classList.toggle('active', b.dataset.grup === g));
+    this.drawer.hidden = !this.drawerOpen || this.root.classList.contains('editing');
+    this.drawer.dataset.g = g;
+    this.root.classList.toggle('drawer-on', !this.drawer.hidden);
+    this.toolBtns.forEach((b) => { b.hidden = b.dataset.g !== g; });
+    this.drawer.querySelector<HTMLElement>('.dtools')!.hidden = GRUPLAR.find((x) => x.id === g)!.araclar.length < 2;
     this.toolBtns.forEach((b) => b.classList.toggle('active', b.dataset.tool === tool));
     this.roadBar.hidden = tool !== 'yol';
     this.junctionBar.hidden = tool !== 'kavsak';
@@ -524,12 +566,46 @@ export class Hud {
       return `<div class="rrow ${neg ? 'neg' : ''}"><span class="di">${p.ikon}</span><div><b>${p.ad}</b><i><u style="width:${w}%"></u></i></div><em>${p.puan}${p.enCok && !neg ? ` / ${p.enCok}` : ''}</em></div>`;
     }).join('');
     const low = this.weakest(r);
+    this.refahEylem = !low ? undefined : low.id === 'turizm' && !r.disBagli ? { arac: 'yol', yol: 2 } : REFAH_EYLEM[low.id];
     const tur = `<p class="wait">📷 ${r.turist ? M.turist(r.turist) : r.disBagli ? M.turistYok : M.disYok}</p>`;
     this.rcard.innerHTML = `<h4>${refahYuz(r.deger)} ${M.baslik}: ${r.deger}</h4><button class="x" aria-label="${T.secim.kapat}">✖</button>${rows}${tur}`
-      + (low ? `<p class="tip">${M.enDusuk} ${low.ikon} ${low.ogut}</p>` : '');
+      + (low ? `<p class="tip">${M.enDusuk} ${low.ikon} ${low.ogut}${this.refahEylem && this.yardim === 'arcade' ? ` <button class="go" data-go>${YARDIM_METIN.gotur}</button>` : ''}</p>` : '');
   }
 
   /** En çok puan kaybedilen parça (öğüt için). */
+  private refahEylem: Eylem | undefined;
+  private missionEylem: Eylem | undefined;
+  /** Yardım düzeyi (Not 30). Sim: "Götür" düğmeleri gizli. */
+  yardim: Yardim = 'arcade';
+  setYardim(y: Yardim): void {
+    this.yardim = y;
+    this.root.classList.toggle('yardim-sim', y === 'sim');
+    this.missionKey = '';
+    if (!this.rcard.hidden) this.renderRefah();
+  }
+
+  /** Arcade "Götür": aracı ve alt seçeneği aç, çekmecede düğmeyi parlat, yere git. */
+  goTo(e: Eylem): void {
+    const a = this.a;
+    a.selectTool(e.arac);
+    if (e.hizmet) a.selectService(e.hizmet);
+    if (e.sus) a.selectDecor(e.sus);
+    if (e.yol !== undefined) a.selectRoad(e.yol);
+    if (e.kavsak !== undefined) a.selectJunction(e.kavsak);
+    if (e.ray !== undefined) a.selectRail(e.ray);
+    this.openDrawer(true);
+    const sel = e.hizmet ? `[data-service="${e.hizmet}"]` : e.sus ? `[data-decor="${e.sus}"]` : e.yol !== undefined && e.arac === 'yol' ? `[data-road="${e.yol}"]`
+      : e.kavsak !== undefined ? `[data-junction="${e.kavsak}"]` : e.ray !== undefined ? `[data-rail="${e.ray}"]` : `[data-tool="${e.arac}"]`;
+    const b = this.drawer.querySelector<HTMLElement>(sel);
+    this.drawer.querySelectorAll('.goster').forEach((x) => x.classList.remove('goster'));
+    if (b) {
+      b.classList.add('goster');
+      b.scrollIntoView({ block: 'nearest' });
+      setTimeout(() => b.classList.remove('goster'), 3500);
+    }
+    if (e.yer) this.onLocate(...e.yer);
+  }
+
   private weakest(r: Refah): Refah['parcalar'][number] | null {
     let best: Refah['parcalar'][number] | null = null, lost = 0;
     for (const p of r.parcalar) {
@@ -543,6 +619,7 @@ export class Hud {
     const r = this.lastRefah;
     if (!r) return '';
     const low = this.weakest(r);
+    this.refahEylem = !low ? undefined : low.id === 'turizm' && !r.disBagli ? { arac: 'yol', yol: 2 } : REFAH_EYLEM[low.id];
     return `${REFAH_METIN.baslik}: ${r.deger}. ${low ? `${REFAH_METIN.enDusuk} ${low.ogut}` : ''}`;
   }
 
@@ -575,14 +652,16 @@ export class Hud {
   /** Görev kartı: sıradaki görev, ilerleme çubuğu ve ödül. null = hepsi bitti. */
   setMission(v: MissionView | null, odulVar: boolean): void {
     const el = this.root.querySelector<HTMLElement>('.mission')!;
-    const key = v ? `${v.no}|${v.gorev.id}|${v.simdi}|${v.tutulan}|${odulVar}` : 'bitti';
+    const key = v ? `${v.no}|${v.gorev.id}|${v.simdi}|${v.tutulan}|${odulVar}|${this.yardim}` : 'bitti';
     if (key === this.missionKey) return;
     this.missionKey = key;
     el.hidden = false;
     // Yeni görev gelince sesli oku (ilk açılışta değil: ses henüz açık olmaz)
     const missionNo = v ? v.no * 1000 + (v.gorev.id.length % 997) : 0;
     this.missionYer = v?.yer;
+    this.missionEylem = v?.gorev.eylem;
     el.querySelector<HTMLElement>('.mgo')!.hidden = !v?.yer;
+    el.querySelector<HTMLElement>('.mdo')!.hidden = !v?.gorev.eylem || this.yardim === 'sim';
     this.missionText = v ? `${T.gorev.oku} ${v.gorev.metin}` : T.gorev.bitti;
     if (this.missionNo >= 0 && missionNo !== this.missionNo) this.onSpeak(v ? `${T.gorev.yeni} ${v.gorev.metin}` : T.gorev.bitti);
     this.missionNo = missionNo;

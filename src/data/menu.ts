@@ -1,0 +1,27 @@
+import type { HizmetId } from './hizmetler';
+import type { ToolId } from '../ui/tools';
+
+/** Sol menü (Not 27): araçlar gruplanır, gruba dokununca yanında çekmece açılır. */
+export type GrupId = 'gez' | 'ulasim' | 'bolge' | 'hizmet' | 'peyzaj' | 'duzen';
+
+export const GRUPLAR: { id: GrupId; ikon: string; ad: string; araclar: ToolId[] }[] = [
+  { id: 'gez', ikon: '✋', ad: 'Gez', araclar: ['gez'] },
+  { id: 'ulasim', ikon: '🛣️', ad: 'Ulaşım', araclar: ['yol', 'patika', 'kavsak', 'ray'] },
+  { id: 'bolge', ikon: '🏘️', ad: 'Bölgeler', araclar: ['konut', 'ticaret', 'sanayi'] },
+  { id: 'hizmet', ikon: '🏛️', ad: 'Hizmetler', araclar: ['hizmet'] },
+  { id: 'peyzaj', ikon: '🌷', ad: 'Peyzaj', araclar: ['sus', 'arazi'] },
+  { id: 'duzen', ikon: '🛠️', ad: 'Düzenle', araclar: ['tasi', 'yik'] },
+];
+
+export const grupOf = (t: ToolId): GrupId => GRUPLAR.find((g) => g.araclar.includes(t))!.id;
+
+/** Hizmet çekmecesindeki başlıklar; sıra HIZMET_SIRASI'ndan bağımsız, her hizmet bir kez. */
+export const HIZMET_GRUPLARI: { ad: string; idler: HizmetId[] }[] = [
+  { ad: '💧 Su ve elektrik', idler: ['sukulesi', 'aritma', 'ruzgar', 'gunes'] },
+  { ad: '🎒 Eğitim ve sağlık', idler: ['okul', 'lise', 'universite', 'hastane'] },
+  { ad: '👮 Güvenlik ve yönetim', idler: ['polis', 'itfaiye', 'belediye', 'banka', 'otogar'] },
+  { ad: '🌳 Mahalle', idler: ['park', 'cami', 'kilise', 'dondurma', 'lokanta'] },
+  { ad: '🎡 Eğlence', idler: ['sinema', 'avm', 'konser', 'lunapark', 'stadyum'] },
+  { ad: '📷 Turistik yerler', idler: ['heykel', 'anit', 'saat', 'muze', 'buyukAnit'] },
+  { ad: '⛰️ Dağ', idler: ['kayak', 'restoran'] },
+];

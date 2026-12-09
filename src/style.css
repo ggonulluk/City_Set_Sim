@@ -337,3 +337,68 @@ html, body {
 .rcard .rrow em { font-style: normal; font-size: 12px; color: #6a8494; min-width: 44px; text-align: right; }
 .rcard .tip { margin: 8px 0 0; font-size: 13px; color: #24506a; background: #fff8e1; border-radius: 10px; padding: 7px 10px; }
 .editing .refah { display: none !important; }
+
+/* ---------- Sol menü (Not 27): grup sütunu + çekmece ---------- */
+.rail {
+  position: absolute; left: max(12px, env(safe-area-inset-left)); top: 210px;
+  display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 22px;
+  background: rgba(255,255,255,.82); box-shadow: 0 6px 20px rgba(30,60,80,.2);
+}
+.rail button {
+  width: 68px; height: 62px; border: 3px solid transparent; border-radius: 16px; background: #f4f8fa;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  cursor: pointer; color: #24506a; transition: transform .12s ease; padding: 0;
+}
+.rail button span { font-size: 26px; line-height: 1; }
+.rail button small { font-size: 11px; font-weight: 700; }
+.rail button:active { transform: scale(.92); }
+.rail button.active { border-color: #24506a; background: #fff; }
+.drawer {
+  position: absolute; left: calc(max(12px, env(safe-area-inset-left)) + 96px); top: 210px; width: 322px;
+  max-height: calc(100% - 226px); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  padding: 8px; border-radius: 20px; background: rgba(255,255,255,.9); box-shadow: 0 6px 20px rgba(30,60,80,.2);
+  display: flex; flex-direction: column; gap: 8px; animation: drawerIn .18s ease-out;
+}
+@keyframes drawerIn { from { transform: translateX(-10px); opacity: 0; } }
+.drawer .dtools { display: flex; gap: 6px; padding-bottom: 8px; border-bottom: 2px solid #e6eef2; }
+.drawer .dtools button {
+  flex: 1; height: 60px; border: 3px solid transparent; border-radius: 14px; background: #f4f8fa;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; color: #24506a; padding: 0;
+}
+.drawer .dtools button span { font-size: 24px; line-height: 1; }
+.drawer .dtools button small { font-size: 11px; font-weight: 700; }
+.drawer .dtools button.active { border-color: #24506a; background: #fff; }
+.drawer .dtools button.z1.active { border-color: #3fbf55; } .drawer .dtools button.z2.active { border-color: #2f8fe0; } .drawer .dtools button.z3.active { border-color: #e8b220; }
+/* Alt seçiciler çekmecenin içinde ızgara: kaydırma dikey */
+.drawer .roadbar {
+  position: static; transform: none; bottom: auto; left: auto; max-width: none; overflow: visible;
+  display: flex; flex-wrap: wrap; gap: 6px; padding: 0; background: none; box-shadow: none; border-radius: 0;
+}
+.drawer .roadbar button { width: calc((100% - 18px) / 4); height: 64px; flex: 0 0 auto; border-radius: 12px; }
+.drawer .railbar button, .drawer .junctionbar button, .drawer .yikbar button { width: calc((100% - 12px) / 3); }
+.drawer .roadbar:not(.servicebar):not(.decorbar):not(.terrabar):not(.railbar):not(.junctionbar):not(.yikbar) button { width: calc((100% - 12px) / 3); }
+.drawer .roadbar i { width: 70%; }
+.drawer .roadbar h5 { width: 100%; margin: 6px 2px 0; font-size: 13px; color: #4d6e82; }
+.drawer .roadbar h5:first-child { margin-top: 0; }
+.drawer .roadbar small { white-space: normal; text-align: center; line-height: 1.05; }
+.drawer .roadbar .sizes { width: 100%; display: flex; gap: 6px; justify-content: center; }
+.drawer .roadbar .sizes button { width: 52px; height: 40px; }
+.drawer .roadbar .tundo { width: calc((100% - 18px) / 4); }
+.editing .rail, .editing .drawer { display: none !important; }
+/* Alt şerit kalktı: ipucu ve seçim kartı aşağı iner */
+.hint { bottom: max(18px, env(safe-area-inset-bottom)); }
+.selcard { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 44px); }
+@media (max-width: 820px), (max-height: 700px) {
+  .rail { top: 180px; gap: 5px; padding: 6px; }
+  .rail button { width: 58px; height: 52px; }
+  .rail button span { font-size: 22px; }
+  .drawer { top: 180px; left: calc(max(12px, env(safe-area-inset-left)) + 78px); width: 290px; max-height: calc(100% - 196px); }
+  .controls { bottom: max(16px, env(safe-area-inset-bottom)); }
+}
+.drawer-on .hint, .drawer-on .selcard { left: calc(50% + 210px); max-width: calc(100vw - 560px); }
+/* Arcade "Götür" (Not 30) */
+.drawer button.goster { animation: goster 0.9s ease-in-out 4; border-color: #ff9f1c !important; background: #fff4e0 !important; }
+@keyframes goster { 50% { transform: scale(1.08); box-shadow: 0 0 0 4px rgba(255,159,28,.45); } }
+.rcard .tip .go, .mission .mdo { background: #ff9f1c; color: #fff; }
+.rcard .tip .go { border: 0; border-radius: 10px; padding: 5px 10px; margin-left: 4px; font-weight: 700; cursor: pointer; font-size: 13px; }
+.yardim-sim .mission .mdo { display: none !important; }
