@@ -10,10 +10,11 @@ Durum: ⏳ bekliyor · 💬 cevaplandı · ✅ yapıldı · 📌 plana eklendi
 | 3 | 2026-12-08 | Trafik binaların nitelik ve kapasitesiyle uyumlu olsun (dışarıdan gelenler, iki arabalı haneler). Araç çeşitliliği şehre bağlı olsun: okul → okul servisi; belediye/otogar → belediye ve şehirlerarası otobüs; hastane → ambulans; fabrika → kamyon/tır; inşaat → iş makineleri. Yayalar amaçlı yürüsün: gün saatine göre iş, okul ve dükkândan çıkıp evlerine dönsünler. | 📌 | Aşama 3'e alındı. İlk iş: oyun saati, gün döngüsü ve amaçlı yayalar. Hizmet araçları ilgili binalarla gelir. Aşağıdaki toplu değerlendirmeye bak. |
 | 4 | 2026-12-08 | Meslekler ve mesleğe göre insanlar; oyuncunun çalışanları ve araçları görevlendirebilmesi. Ulaşım: tren yolu (yolcu ve yük treni), deniz yolu (yolcu ve yük gemisi), havalimanı, liman (ticari lojistik). Binalar: sivil ve devlet binaları, park ve bahçe, araç ve yaya köprüsü, su ve kanalizasyon, gaz, yakıt, elektrik (basit), banka, polis, itfaiye, hastane, ibadet yerleri (cami, kilise vb.), ilkokul, lise, üniversite, lunapark. **Şart: performansı zorlamadan yapılmalı.** | 📌 | Hizmet binaları, meslekler, basit altyapı ve topluluk binaları Aşama 3'e alındı. Görevlendirme: otomatik + çocuk yardım eder. Tren, gemi, havalimanı ve liman yeni "Ulaşım ve ticaret" aşamasında; harita o zaman büyütülür. Aşağıdaki toplu değerlendirmeye bak. |
 | 5 | 2026-12-08 | Binalar illa yol kenarında mı olmalı? Yerleşim yerleri basit yaya yollarıyla ana sokaklara bağlanabilir, araçlar için garaj çıkışı olabilir. | 📌 | Yaya yolu aracı ve garaj çıkışları Aşama 3'e alındı. |
-| 6 | 2026-12-08 | Büyük oyunlar performans için haritanın tamamını değil, oyuncunun gördüğü ufku çiziyor. Bu tür şehir oyunlarında da böyle bir teknik kullanılıyor mu? | ⏳ | |
+| 6 | 2026-12-08 | Büyük oyunlar performans için haritanın tamamını değil, oyuncunun gördüğü ufku çiziyor. Bu tür şehir oyunlarında da böyle bir teknik kullanılıyor mu? | 💬 | Evet (görüş dışını atlama + uzaktakini sadeleştirme). Aşağıdaki toplu değerlendirmeye bak. |
 | 7 | 2026-12-08 | Harita üreticisi / editörü: çocuk yer şekillerini ve coğrafyayı istediği gibi tasarlasın, sonra o haritada şehir kursun. | 📌 | "Harita atölyesi" olarak plana eklendi (Aşama 3 çekirdeğinden sonra). Fırçalar: yükselt, alçalt, düzle, su, orman, kaya. Kayıt biçimi v2: çizilen haritada ağaçlar da kaydedilir. |
-| 8 | 2026-12-09 | Şehir ekonomisi için üretim ve hizmet yapıları: tarım için tarla, hayvancılık için çiftlik, meyve bahçesi, balıkçılık, market, fırın, tamirci / teknik servis, benzinci; doğal kaynaklar ve bunlara yönelik çıkarma faaliyetleri (maden, taş ocağı vb.). Katkısı olsun, eksikliği hissedilsin. | ⏳ | |
-| 9 | 2026-12-09 | Normal oyunda da (harita atölyesi dışında) peyzaj ve çevre düzenleme: yol lambaları, kıyı şeridi zemin döşemeleri, çıkıntıları tıraşlama, düzleştirme, rampa; çeşitli ağaç ve çiçekler, güzel şehir tasarımı öğeleri. Bir alanı seçip (geniş park, okul çevresi) ona odaklanıp tasarlamak. Yaya geçidi ve kaldırım düzenlemeleri. **Şart: performanstan ödün vermeden.** | ⏳ | |
+| 8 | 2026-12-09 | Şehir ekonomisi için üretim ve hizmet yapıları: tarım için tarla, hayvancılık için çiftlik, meyve bahçesi, balıkçılık, market, fırın, tamirci / teknik servis, benzinci; doğal kaynaklar ve bunlara yönelik çıkarma faaliyetleri (maden, taş ocağı vb.). Katkısı olsun, eksikliği hissedilsin. | 💬 | Üç zincir önerisi (gıda, ham madde, hizmet) ve kaynak yatakları. Aşağıdaki toplu değerlendirmeye bak. |
+| 9 | 2026-12-09 | Normal oyunda da (harita atölyesi dışında) peyzaj ve çevre düzenleme: yol lambaları, kıyı şeridi zemin döşemeleri, çıkıntıları tıraşlama, düzleştirme, rampa; çeşitli ağaç ve çiçekler, güzel şehir tasarımı öğeleri. Bir alanı seçip (geniş park, okul çevresi) ona odaklanıp tasarlamak. Yaya geçidi ve kaldırım düzenlemeleri. **Şart: performanstan ödün vermeden.** | 💬 | Peyzaj aşaması önerisi. Aşağıdaki toplu değerlendirmeye bak. |
+| 10 | 2026-12-09 | Rüzgâr gülü, tesis, hastane gibi hizmet binaları illa yol kenarında mı olmalı? Herhangi bir araziye kurulup yol seçenekleriyle bağlantı yapılabilir. | ⏳ | Şu an hizmet binası yola bitişik olmak zorunda (`serviceFacing`). |
 
 ---
 
@@ -55,3 +56,35 @@ Her insanı ve aracı tek tek simüle etmiyoruz. Şehir arka planda **sayılarla
 - **Aşama 3'ün başlangıcı:** önce oyun saati, gün döngüsü ve amaçlı yayalar. Hizmet binaları bunun üstüne kurulur.
 - **Görevlendirme:** araçlar olaya kendiliğinden gider. Çocuk olaya dokunursa "hızlandır" veya "ek ekip gönder" diyebilir. Kaçırılan olay şehri çökertmez.
 - **Harita boyutu:** şimdilik 64×64. "Ulaşım ve ticaret" aşamasında 96 veya 128'e çıkarılır ve tablette ölçülür.
+
+## Toplu değerlendirme (2026-12-09): Notlar 6, 8 ve 9
+
+### Not 6: Yalnızca görüneni çizmek
+Evet, bu tür oyunlarda iki teknik kullanılır: **görüş dışını atlamak** (frustum culling) ve **uzaktakini sadeleştirmek** (LOD). Bizim harita küçük (64×64) ve binlerce bina birkaç çizim çağrısında topluca çiziliyor (instancing). Bu yüzden şu an asıl kazanç toplu çizimden geliyor. Harita büyüyünce (Ulaşım ve ticaret aşaması) haritayı parçalara bölüp ekran dışındaki parçaları atlamak eklenecek. Peyzaj öğeleri (Not 9) için de "uzaklaşınca küçük öğeleri çizme" kuralı baştan konacak.
+
+### Not 8: Üretim ve hizmet yapıları
+Öneri: **üç basit zincir**. Mal taşımacılığı tek tek değil, sayı olarak hesaplanır ("Hesapta herkes"); ekranda kamyonlar örnek olarak görünür.
+
+| Zincir | Üretir | Kullanır | Eksikse |
+|---|---|---|---|
+| 🌾 Gıda | Tarla, çiftlik (süt, yumurta), meyve bahçesi, balıkçı (kıyıda) | Fırın 🍞, market 🛒 → evler | Evlerde 🍞 simgesi; 2. ve 3. seviyeye çıkamaz (su gibi). Dışarıdan alınırsa pahalı |
+| ⛏️ Ham madde | Taş ocağı, kum ocağı, maden, kereste (ormanda) | Fabrikalar ve inşaat | Fabrika yavaş çalışır, yeni bina daha geç yapılır; dışarıdan alım parası |
+| 🔧 Hizmet | Benzinci ⛽, tamirci 🔧, teknik servis | Araçlar ve evler | Benzinci yoksa araçlar şehir dışına gider (trafik artar); tamirci yoksa arıza olayları uzar |
+
+- **Doğal kaynaklar:** Harita tohumundan kaynak yatakları üretilir (taş dağ eteğinde, kum kıyıda, verimli toprak ovada, balık suda). 🗺️ benzeri bir "Kaynak haritası" ile görülür. Çıkarma binası yalnızca yatak üstüne kurulur.
+- **Çocuk dostu:** Kaynak tükenmez ya da çok yavaş azalır (sonra karar verilir). Hayvanlar mutlu görünür, kesim/avlanma gösterilmez.
+- **Performans:** Yeni binalar mevcut toplu çizimi kullanır. Ek maliyet yalnızca birkaç sayaç.
+
+### Not 9: Peyzaj ve çevre düzenleme
+| Fikir | Öneri |
+|---|---|
+| Arazi: tıraşla, düzle, rampa | Atölye fırçaları normal oyunda da kullanılır; bina ve yol altına dokunmaz. Bütçeli modda kare başına ücret |
+| Süs öğeleri: ağaç ve çiçek çeşitleri, bank, lamba, çeşme, heykel, çit | Her tür tek çizim çağrısı (instancing). Uzaklaşınca küçük öğeler çizilmez, gölge yalnızca büyük öğelerde. Bölgeye küçük mutluluk katkısı |
+| Kıyı şeridi döşemesi, kaldırım, meydan taşı | Kareye "zemin kaplaması" (arazi dokusuna boya); neredeyse bedava |
+| Yaya geçidi | Kavşakta ve patika-yol kesişiminde kendiliğinden çizilir; istenirse elle |
+| "Bölgeye odaklan" | Bir alan seçilir: kamera oraya yaklaşır, binalar gizlenir (🏢), süs araç çubuğu açılır. Park ya da okul çevresi tasarımı için |
+
+### Aşama sırası önerisi
+1. **Peyzaj (Not 9)**: görsel ve yaratıcı; çocuğun en çok vakit geçireceği yer. Ekonomiyi bozmaz.
+2. **Üretim zincirleri (Not 8)**: ekonomi dengesini değiştirir, testle ayarlanmalı.
+3. Çağlar (Not 2) ve Ulaşım-ticaret (tren, liman, havalimanı).
