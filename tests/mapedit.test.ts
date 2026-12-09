@@ -244,3 +244,30 @@ describe('seçip döndürme', () => {
     expect(w2.buildingAt(20, 20)!.turned).toBe(true);
   });
 });
+
+describe('dağ ormanı (Not 33)', () => {
+  it('kaya ve karda ağaç dikilir, kare türü kalır; çok dik yamaçta dikilmez', () => {
+    const t = generateTerrain(42, 64, 'vadi');
+    const N = t.size;
+    const ed = new MapEditor(t);
+    let gentle = -1, steep = -1;
+    for (let k = 0; k < N * N && (gentle < 0 || steep < 0); k++) {
+      if (t.tiles[k] !== Tile.Rock && t.tiles[k] !== Tile.Snow) continue;
+      const i = k % N, j = Math.floor(k / N);
+      const c = [cornerHeight(t, i, j), cornerHeight(t, i + 1, j), cornerHeight(t, i, j + 1), cornerHeight(t, i + 1, j + 1)];
+      const sl = Math.max(...c) - Math.min(...c);
+      if (sl < 1.0 && gentle < 0 && !t.trees.some((tr) => Math.floor(tr.x) === i && Math.floor(tr.z) === j)) gentle = k;
+      if (sl > 2.0 && steep < 0) steep = k;
+    }
+    expect(gentle).toBeGreaterThanOrEqual(0);
+    const before = t.tiles[gentle];
+    ed.paint('orman', gentle % N, Math.floor(gentle / N), 0.6);
+    expect(t.tiles[gentle]).toBe(before);
+    expect(t.trees.some((tr) => Math.floor(tr.x) === gentle % N && Math.floor(tr.z) === Math.floor(gentle / N))).toBe(true);
+    expect(isBuildable(t, gentle % N, Math.floor(gentle / N))).toBe(false);
+    if (steep >= 0) {
+      ed.paint('orman', steep % N, Math.floor(steep / N), 0.6);
+      expect(t.trees.some((tr) => Math.floor(tr.x) === steep % N && Math.floor(tr.z) === Math.floor(steep / N))).toBe(false);
+    }
+  });
+});

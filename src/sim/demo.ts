@@ -206,6 +206,9 @@ export function buildDemoCity(): World {
   // Maç günü otoparkı (Not 24): stadyumun yakınına katlı otopark (taraftar arabaları dolar)
   stadiumParking(w);
 
+  // Dağ ormanı (Not 33): yamaçlara orman fırçası; kar sınırına yakın çamlar karlı görünür.
+  mountainForest(w);
+
   // Trafik yola çıksın.
   for (let k = 0; k < 600; k++) w.step();
 
@@ -291,4 +294,16 @@ function stadiumParking(w: World): void {
     w.placeDecor([[i, j]], 'katliOtopark');
     return;
   }
+}
+
+/** Kaya ve kar karelerinin bir kısmına ağaç: orman fırçasıyla, oyuncunun yaptığı gibi. */
+function mountainForest(w: World): void {
+  const N = w.size, ed = new MapEditor(w.terrain, 9, w.editGuard);
+  let any = false;
+  for (let j = 0; j < N; j += 3) for (let i = (j / 3) % 2 ? 1 : 0; i < N; i += 3) {
+    const t = tileAt(w.terrain, i, j);
+    if ((t !== Tile.Rock && t !== Tile.Snow) || hash2(i, j, 23) > 0.45) continue;
+    if (ed.paint('orman', i, j, 1.2).trees) any = true;
+  }
+  if (any) w.afterTerraform(true);
 }

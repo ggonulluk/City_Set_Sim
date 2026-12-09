@@ -254,6 +254,15 @@ export function generateBlankTerrain(seed: number, size = 64): Terrain {
  * Bir karenin türü yüksekliklerden (harita atölyesi). Üreticiyle aynı kurallar; orman ise
  * gürültüden değil, karenin önceki hâlinden gelir (çocuk boyadıysa orman kalır).
  */
+/** Dağ ormanı (Not 33): kaya ve karda ağaç bu eğime kadar tutunur; kar sınırına yakın çamlar karlı görünür. */
+export const DAG_ORMANI = { enDik: 1.6, karBasi: 4.9, karTam: 6.0 };
+
+/** Bu karede (kaya ya da kar) ağaç tutunur mu: çok dik değil. */
+export function mountainTreeOk(t: Terrain, i: number, j: number): boolean {
+  const c = [cornerHeight(t, i, j), cornerHeight(t, i + 1, j), cornerHeight(t, i, j + 1), cornerHeight(t, i + 1, j + 1)];
+  return Math.max(...c) - Math.min(...c) <= DAG_ORMANI.enDik;
+}
+
 export function classifyTile(t: Terrain, i: number, j: number, wasForest: boolean): TileType {
   const W = t.waterLevel;
   const c = [cornerHeight(t, i, j), cornerHeight(t, i + 1, j), cornerHeight(t, i, j + 1), cornerHeight(t, i + 1, j + 1)];

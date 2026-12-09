@@ -68,3 +68,12 @@ describe('deneme şehri yoğunluk', () => {
     expect(new Set(rural.map((b) => b.zone)).size).toBeGreaterThan(1);
   });
 });
+
+describe('deneme şehri dağ ormanı', () => {
+  it('kaya ve kar karelerinde ağaç var (Not 33)', () => {
+    const w = build2();
+    const N = w.size;
+    const high = w.terrain.trees.filter((tr) => { const t = w.terrain.tiles[Math.floor(tr.z) * N + Math.floor(tr.x)]; return t === Tile.Rock || t === Tile.Snow; });
+    expect(high.length).toBeGreaterThan(20);
+  });
+});

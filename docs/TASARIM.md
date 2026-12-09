@@ -287,6 +287,11 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Görev kartında 📍: kamera sorunun yerine gider (hizmet bekleyenlerin ortası, danışmanın tıkalı yeri). Kart "Görev 18" gibi toplamsız sayar.
 - Kayıt: gösterilen tanıtımlar ve biten sorun sayısı (`tanitim`, `sorun`).
 
+### Dağ ormanı ve karlı ağaçlar (Not 33) ✅
+- 🌲 Orman fırçası (atölye ve şehirde ⛰️ Arazi) kaya ve kar karelerine de ağaç diker; kare türü değişmez (kayalık inşaata açılmaz). Çok dik yamaçta (köşe farkı > 1.6, `DAG_ORMANI.enDik`) tutunmaz. Yamaçta hep çam.
+- Görüntü: kar sınırına yaklaştıkça çamlar karlanır (yükseklik 4.9 ile 6.0 arası geçiş kuşağı, karışık), yukarıda hepsi karlı (`terrainView`, üçüncü ağaç türü). Performans aynı: tür başına tek InstancedMesh.
+- Sonra: kış mevsimi (bütün ağaçlar karlanır), mevsimlerle birlikte.
+
 ### Kırsal, kasaba, şehir (Not 31) ✅
 - Bölge boyarken yoğunluk seçilir (Bölgeler çekmecesi: 🏙️ Şehir / 🏘️ Kasaba / 🏡 Kırsal); kareye yazılır (`world.density`, kayıtta isteğe bağlı alan). Tavan: şehir 3, kasaba 2, kırsal 1. Hizmet ne kadar iyi olursa olsun tavanı aşmaz, tavandaki bina hizmet de beklemez (simge çıkmaz).
 - Kırsalda görünüm farklı: bahçeli, çitli köy evi; tenteli köy bakkalı; ahır + silo + tarla (`kirsal-1/2/3`).

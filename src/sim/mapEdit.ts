@@ -1,4 +1,4 @@
-import { classifyTile, cornerHeight, Tile, TreeKind, type Terrain, type Tree } from './terrain';
+import { mountainTreeOk, classifyTile, cornerHeight, Tile, TreeKind, type Terrain, type Tree } from './terrain';
 import { Rng } from './rng';
 import { clamp, smoothstep } from './math';
 import { ATOLYE } from '../data/haritalar';
@@ -197,8 +197,8 @@ export class MapEditor {
       const before = t.tiles[k];
       const after = classifyTile(t, i, j, before === Tile.Forest);
       t.tiles[k] = after;
-      // Suya, kuma, kayaya ve kara ağaç dikilmez
-      if (after === Tile.Water || after === Tile.Sand || after === Tile.Rock || after === Tile.Snow) gone.add(k);
+      // Suya ve kuma ağaç dikilmez; kayada ve karda yalnızca çok dik yamaçta düşer (Not 33)
+      if (after === Tile.Water || after === Tile.Sand || ((after === Tile.Rock || after === Tile.Snow) && !mountainTreeOk(t, i, j))) gone.add(k);
     }
     if (!gone.size) return false;
     const n = t.trees.length;
@@ -221,12 +221,15 @@ export class MapEditor {
       return changed || t.trees.length !== n;
     }
     for (const k of hit) {
-      if (t.tiles[k] !== Tile.Grass) continue; // yalnızca çayıra orman
       const i = k % N, j = Math.floor(k / N);
+      // Çayır ormana döner; dağda (kaya, kar) kare türü kalır, yalnızca ağaç dikilir (Not 33)
+      const mountain = (t.tiles[k] === Tile.Rock || t.tiles[k] === Tile.Snow) && mountainTreeOk(t, i, j);
+      if (t.tiles[k] !== Tile.Grass && !mountain) continue;
+      if (mountain && t.trees.some((tr) => Math.floor(tr.x) === i && Math.floor(tr.z) === j)) continue; // zaten ağaçlı
       if (this.guard && !this.guard.treeOk(i, j)) continue;
-      t.tiles[k] = Tile.Forest;
+      if (!mountain) t.tiles[k] = Tile.Forest;
       this.plantedTiles++;
-      const high = (cornerHeight(t, i, j) + cornerHeight(t, i + 1, j + 1)) / 2 > 2.0;
+      const high = mountain || (cornerHeight(t, i, j) + cornerHeight(t, i + 1, j + 1)) / 2 > 2.0;
       for (let m = this.rng.int(2, 3); m > 0; m--) {
         t.trees.push({
           x: i + this.rng.range(0.15, 0.85), z: j + this.rng.range(0.15, 0.85),
