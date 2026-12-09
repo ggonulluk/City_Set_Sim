@@ -77,6 +77,16 @@ export const T = {
     3: 'Katlı kavşak: bir yol köprüyle üstten geçer, kimse beklemez. Tren yolunun üstüne de konur: bariyer kalkar',
   } as Record<number, string>,
   yolTurleri: { 1: 'Sokak', 2: 'Cadde', 3: 'Bulvar', 5: 'Tünel' } as Record<number, string>,
+  /** Hazır yol parçaları (Not 14). */
+  parca: {
+    baslik: 'Parça',
+    ad: { 0: 'Serbest', 1: 'Dörtlü', 2: 'S yol' } as Record<number, string>,
+    ikon: { 0: '✏️', 1: '➕', 2: '〰️' } as Record<number, string>,
+    ipucu: {
+      1: 'Dörtlü kavşak: ortasına dokun',
+      2: 'S yol: gideceği yöne doğru sürükle, yana kaydırınca öbür yana kıvrılır',
+    } as Record<number, string>,
+  },
   susFirca: { 0: 'Tek tek', 1: 'Seyrek alan', 2: 'Sık alan' } as Record<number, string>,
   rayModlari: { 1: 'Tren', 2: 'Tramvay', 3: 'Metro', 4: 'İstasyon', 5: 'Teleferik' } as Record<number, string>,
   rayIkon: { 1: '🚆', 2: '🚋', 3: '🚇', 4: '🚉', 5: '🚡' } as Record<number, string>,

@@ -1,3 +1,4 @@
+import { PARCA, pieceTiles } from './roadPieces';
 import { World, Zone, Junction } from './world';
 import { MapEditor } from './mapEdit';
 import { cornerHeight, isBuildable, Tile, tileAt } from './terrain';
@@ -208,6 +209,8 @@ export function buildDemoCity(): World {
 
   // Dağ ormanı (Not 33): yamaçlara orman fırçası; kar sınırına yakın çamlar karlı görünür.
   mountainForest(w);
+  // Kıvrımlı köy yolu (Not 14): hazır S parçaları, dönen kareler yumuşak köşe.
+  curvyRoad(w);
 
   // Trafik yola çıksın.
   for (let k = 0; k < 600; k++) w.step();
@@ -227,6 +230,37 @@ export function buildDemoCity(): World {
 }
 
 /** Yolun yanından karlı tepeye teleferik; üst istasyonun yanına kayak merkezi ve restoran. */
+/**
+ * Not 14: ızgaranın dışına uzanan kıvrımlı köy yolu (iki S parçası art arda). Yumuşak köşeler görünsün.
+ * Izgara kenarındaki bir yoldan dışarı, boş ve kuru karelerde; başka yola değmeyen ilk yer.
+ */
+function curvyRoad(w: World): void {
+  const { lo, hi } = DEMO;
+  const starts: { i: number; j: number; d: [number, number] }[] = [];
+  for (let c = lo + 1; c < hi; c++) {
+    starts.push({ i: c, j: hi + 1, d: [0, 1] }, { i: c, j: lo - 1, d: [0, -1] }, { i: hi + 1, j: c, d: [1, 0] }, { i: lo - 1, j: c, d: [-1, 0] });
+  }
+  for (const s of starts) {
+    const back = { i: s.i - s.d[0], j: s.j - s.d[1] };
+    if (!w.isRoad(back.i, back.j)) continue;
+    // S, sonra ters yöne S: yol yılan gibi kıvrılır. Önce ve sonra birer düz kare.
+    const a = pieceTiles(PARCA.S, s, { i: s.i + s.d[0] * 3 + (s.d[1] ? 1 : 0), j: s.j + s.d[1] * 3 + (s.d[0] ? 1 : 0) });
+    const e = a[a.length - 1];
+    const n = { i: e.i + s.d[0], j: e.j + s.d[1] };
+    const b = pieceTiles(PARCA.S, n, { i: n.i + s.d[0] * 3 - (s.d[1] ? 1 : 0), j: n.j + s.d[1] * 3 - (s.d[0] ? 1 : 0) });
+    const tiles = [...a, ...b];
+    const own = new Set(tiles.map((t) => w.idx(t.i, t.j)));
+    const ok = tiles.every((t) => w.canRoad(t.i, t.j, RoadType.Sokak) && !w.zones[w.idx(t.i, t.j)] && !w.buildingAt(t.i, t.j)
+      && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([di, dj]) => {
+        const ni = t.i + di, nj = t.j + dj;
+        return own.has(w.idx(ni, nj)) || (ni === back.i && nj === back.j) || !w.isRoad(ni, nj);
+      }));
+    if (!ok) continue;
+    w.placeRoads(tiles.map((t) => [t.i, t.j] as [number, number]), RoadType.Sokak);
+    return;
+  }
+}
+
 function mountain(w: World): void {
   const N = w.size;
   let best: { a: [number, number]; b: [number, number]; score: number } | null = null;

@@ -287,6 +287,12 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Görev kartında 📍: kamera sorunun yerine gider (hizmet bekleyenlerin ortası, danışmanın tıkalı yeri). Kart "Görev 18" gibi toplamsız sayar.
 - Kayıt: gösterilen tanıtımlar ve biten sorun sayısı (`tanitim`, `sorun`).
 
+### Yol parçaları ve yumuşak köşe (Not 14) ✅
+- Dönen yol karesi (iki dik bağlantı) çeyrek daire çizilir: asfalt, kaldırım ve şerit çizgileri yay boyunca, dış köşe çimen kalır (`cityView.drawCorner`, `softCorner`, `cornerArc`, `SurfaceQuads.ring`). Yalnızca görüntü: simülasyon ızgarası aynı. Köprü, yaya geçidi ve ray olan karede köşe düz kalır.
+- Yol çekmecesinde "Parça": ✏️ Serbest (L sürükleme), ➕ Dörtlü kavşak (parmağın altında, sürükleyerek yeri seçilir), 〰️ S yol (sürükleme yönüne gider, yana kaydırınca öbür yana kıvrılır). Döndür düğmesi yok: yön sürüklemeden (`sim/roadPieces.ts`, `tools.roadPiece`).
+- Deneme şehrinde ızgara dışına çıkan kıvrımlı köy yolu (iki S art arda).
+- Sınır: araçlar köşede kare merkezinden geçer (asfaltın içinde kalır, yayı tam izlemez); yayalar dış köşede çimene basabilir. Gerekirse sonra araç yolu da eğriye oturtulur.
+
 ### Ekip seçimi ve yeni olaylar (Not 12 + 16) ✅
 - Kendiliğinden çıkan olay 12 sn bekler (`OLAY.kendiGonder`): simgenin üstünde ❓. Çocuk olaya dokununca kart açılır: "Hangi ekip gitsin?" 🚒 İtfaiye / 🚑 Ambulans / 🚓 Polis / 🛠️ Tamirci (`EKIPLER`, `EKIP_METIN`).
 - Doğru seçim: ekip hemen ve hızlı gider (yardım çarpanı), sevinç sesi. Yanlış seçim cezasız: "Balon için İtfaiye gerekir, bir daha dene"; arcade yardımda doğru düğme parlar. Seçilmezse süre bitince en yakın ekip kendiliğinden gider: oyun kilitlenmez.
@@ -505,6 +511,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-09 | Raylı yolculuk oran olarak hesaplanır, yolcu tek tek yürümez | Yürüme ve otobüs payıyla aynı model: performans sabit, etki trafik yüzünde ve danışmanda görülür |
 | 2026-12-09 | Metro ayrı yer altı katmanı | Tek katmanda metro tramvayın ya da yolun altından geçemiyordu; yer altı ayrı dizi olunca her şeyin altından geçer |
 | 2026-12-09 | Tren yolu yolu yalnızca dik keser (hemzemin geçit) | Boylamasına ray yolu kullanılmaz yapardı; dik kesişme gerçeğe uygun ve bariyer kuralı basit kalır |
+| 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |
 | 2026-12-09 | Hizmet binası yolsuz konur, bağlanınca çalışır (🛣️) | Çocuk önce yeri seçer, sonra yolu çeker: planlama öğretir. Yasak yerine "henüz çalışmıyor" daha yapıcı |
 

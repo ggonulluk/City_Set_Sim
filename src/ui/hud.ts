@@ -36,6 +36,7 @@ export interface HudActions {
   closeSel(): void;
   selectYik(mode: number): void;
   selectYogunluk(k: number): void;
+  selectParca(k: number): void;
   toggleTraffic(): void;
   toggleXray(): void;
   selectTerraBrush(b: Brush): void;
@@ -128,6 +129,8 @@ export class Hud {
         ${[1, 2, 3].map((r) => `<button data-road="${r}" class="r${r}"><i></i><small>${T.yolTurleri[r]}</small></button>`).join('')}
         <button data-road="4" class="r4"><span>🦓</span><small>${SUSLAR.gecit.ad}</small></button>
         <button data-road="5" class="r5"><span>⛰️</span><small>${T.yolTurleri[5]}</small></button>
+        <h5>${T.parca.baslik}</h5>
+        ${[0, 1, 2].map((k) => `<button data-parca="${k}"><span>${T.parca.ikon[k]}</span><small>${T.parca.ad[k]}</small></button>`).join('')}
       </div>
       <div class="roadbar junctionbar" hidden>
         ${[0, 1, 2, 3].map((r) => `<button data-junction="${r}"><span>${['⚠️', '🚦', '⭕', '🌉'][r]}</span><small>${T.kavsakTurleri[r]}</small></button>`).join('')}
@@ -207,6 +210,7 @@ export class Hud {
     this.yikBar = root.querySelector('.yikbar')!;
     this.zoneBar = root.querySelector('.zonebar')!;
     root.querySelectorAll<HTMLButtonElement>('button[data-yog]').forEach((b) => b.addEventListener('click', () => a.selectYogunluk(Number(b.dataset.yog))));
+    root.querySelectorAll<HTMLButtonElement>('button[data-parca]').forEach((b) => b.addEventListener('click', () => a.selectParca(Number(b.dataset.parca))));
     root.querySelectorAll<HTMLButtonElement>('button[data-yik]').forEach((b) => {
       b.addEventListener('click', () => a.selectYik(Number(b.dataset.yik)));
       b.classList.toggle('active', b.dataset.yik === '0');
@@ -480,6 +484,7 @@ export class Hud {
     const lock = tool === 'yol' ? this.lockOf('yol', this.road) : tool === 'kavsak' ? this.lockOf('kavsak', this.junction) : tool === 'hizmet' ? this.lockOf('hizmet', this.service) : 0;
     if (lock) { this.hintEl.textContent = T.butce.kilitli(lock); return; }
     if (tool === 'arazi') { this.hintEl.textContent = T.atolye.ipucu[this.terraBrush] + (this.economy ? T.araziFiyat : ''); return; }
+    if (tool === 'yol' && this.parca && this.road <= 3) { this.hintEl.textContent = T.parca.ipucu[this.parca] + price; return; }
     this.hintEl.textContent = (tool === 'yol' ? T.yolIpucu[this.road] : tool === 'kavsak' ? T.kavsakIpucu[this.junction]
       : tool === 'hizmet' ? HIZMETLER[this.service].ipucu : T.ipucu[tool]) + price;
   }
@@ -488,6 +493,14 @@ export class Hud {
   private zoneBar!: HTMLElement;
   private yog = 0;
   /** Bölge yoğunluğu seçici (Not 31). */
+  /** Hazır yol parçası (Not 14): 0 serbest çizim. */
+  private parca = 0;
+  setParca(k: number): void {
+    this.parca = k;
+    this.root.querySelectorAll<HTMLButtonElement>('button[data-parca]').forEach((b) => b.classList.toggle('active', Number(b.dataset.parca) === k));
+    this.setTool(this.tool);
+  }
+
   setYogunluk(k: number): void {
     this.yog = k;
     this.root.querySelectorAll<HTMLButtonElement>('button[data-yog]').forEach((b) => b.classList.toggle('active', Number(b.dataset.yog) === k));

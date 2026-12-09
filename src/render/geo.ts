@@ -76,6 +76,23 @@ export class SurfaceQuads {
     }
   }
 
+  /**
+   * Halka dilimi (yumuşak köşe, Not 14): (cx, cz) merkezli, r0..r1 yarıçaplı, a0'dan sweep kadar açı.
+   * seg parçaya bölünür; her parça zemine oturan iki üçgen.
+   */
+  ring(cx: number, cz: number, r0: number, r1: number, a0: number, sweep: number, lift: number, color: THREE.Color, seg = 8): void {
+    const p = (r: number, a: number) => {
+      const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+      this.pos.push(x, this.heightFn(x, z) + lift, z); this.col.push(color.r, color.g, color.b);
+    };
+    for (let k = 0; k < seg; k++) {
+      const a = a0 + (sweep * k) / seg, b = a0 + (sweep * (k + 1)) / seg;
+      // Yön: yukarıya bakan yüz (üçgen sırası sweep işaretine göre)
+      if (sweep > 0) { p(r0, a); p(r0, b); p(r1, a); p(r1, a); p(r0, b); p(r1, b); }
+      else { p(r0, a); p(r1, a); p(r0, b); p(r0, b); p(r1, a); p(r1, b); }
+    }
+  }
+
   toGeometry(g = new THREE.BufferGeometry()): THREE.BufferGeometry {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));

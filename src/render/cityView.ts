@@ -79,6 +79,30 @@ export class CityView {
     if (this.coverKind) this.updateCoverage();
   }
 
+  /**
+   * Dönen yol karesi (Not 14): iç köşe merkezli çeyrek daire. Asfalt 0..1-s, kaldırım 1-s..1,
+   * dış köşe çimen kalır. Çizgiler yol türüne göre yay boyunca.
+   */
+  private drawCorner(q: SurfaceQuads, i: number, j: number, c: SoftCorner, type: number, s: number): void {
+    const { cx, cz, a0, sweep } = cornerArc(i, j, c);
+    q.ring(cx, cz, 0, 0.45, a0, sweep, 0.03, COL.asphalt);
+    q.ring(cx, cz, 0.45, 1 - s, a0, sweep, 0.03, COL.asphalt);
+    q.ring(cx, cz, 1 - s, 1, a0, sweep, 0.06, COL.sidewalk);
+    const [di1, dj1] = DIRS[c[0]], [di2, dj2] = DIRS[c[1]];
+    const ix = i + (di1 + di2 > 0 ? 1 - s : 0), iz = j + (dj1 + dj2 > 0 ? 1 - s : 0);
+    q.quad(ix, iz, ix + s, iz + s, 0.06, COL.sidewalk); // iç köşe
+    const arc = (r: number, hw: number, f0: number, f1: number, col: THREE.Color, lift = 0.045) =>
+      q.ring(cx, cz, r - hw, r + hw, a0 + sweep * f0, sweep * (f1 - f0), lift, col, Math.max(2, Math.round((f1 - f0) * 8)));
+    const dashes: [number, number][] = [[0.04, 0.24], [0.4, 0.6], [0.76, 0.96]];
+    if (type === 1) for (const [a, b] of dashes) arc(0.5, 0.022, a, b, COL.stripe);
+    else if (type === 2) { arc(0.47, 0.014, 0, 1, COL.yellow); arc(0.53, 0.014, 0, 1, COL.yellow); }
+    else {
+      arc(0.5, 0.06, 0, 1, COL.curb, 0.05);
+      arc(0.5, 0.045, 0, 1, COL.median, 0.055);
+      for (const [a, b] of dashes) { arc(0.26, 0.016, a, b, COL.stripe); arc(0.74, 0.016, a, b, COL.stripe); }
+    }
+  }
+
   private buildRoads(): void {
     const w = this.world, t = w.terrain;
     const q = new SurfaceQuads((x, z) => deckHeightAt(t, x, z));
@@ -88,10 +112,13 @@ export class CityView {
         if (!w.surfaceRoad(i, j)) continue; // tünel içi görünmez
         const m = w.roadMask(i, j);
         const bridge = heightAt(t, i + 0.5, j + 0.5) < t.waterLevel + 0.18;
-        q.quad(i, j, i + 1, j + 1, 0.03, bridge ? COL.bridge : COL.asphalt, 2);
-        // Kaldırımlar: bağlantı olmayan kenarlar + köşeler
         const type = w.roads[w.idx(i, j)];
         const s = type === 3 ? 0.07 : SIDE;
+        // Yumuşak köşe (Not 14): yalnızca dönen yol karesi çeyrek daire çizilir.
+        const corner = bridge || w.hasCrossing(i, j) || w.railAt(i, j) ? null : softCorner(m);
+        if (corner) { this.drawCorner(q, i, j, corner, type, s); continue; }
+        q.quad(i, j, i + 1, j + 1, 0.03, bridge ? COL.bridge : COL.asphalt, 2);
+        // Kaldırımlar: bağlantı olmayan kenarlar + köşeler
         if (!(m & 1)) q.quad(i, j + 1 - s, i + 1, j + 1, 0.06, COL.sidewalk);
         if (!(m & 2)) q.quad(i + 1 - s, j, i + 1, j + 1, 0.06, COL.sidewalk);
         if (!(m & 4)) q.quad(i, j, i + 1, j + s, 0.06, COL.sidewalk);
@@ -271,4 +298,23 @@ function pillar(q: SurfaceQuads, x: number, z: number, bottom: number, top: numb
     q.pos.push(ax, top, az, bx, top, bz, ax, bottom, az, bx, top, bz, bx, bottom, bz, ax, bottom, az);
     for (let n = 0; n < 6; n++) q.col.push(c.r, c.g, c.b);
   }
+}
+
+/** Dönen yol karesinin iki bağlı yönü (DIRS sırası) ya da düz/kavşak/uç ise null. */
+export type SoftCorner = [number, number];
+export function softCorner(mask: number): SoftCorner | null {
+  const ds = [0, 1, 2, 3].filter((d) => mask & (1 << d));
+  return ds.length === 2 && (ds[0] + ds[1]) % 2 === 1 ? [ds[0], ds[1]] : null;
+}
+
+/** Köşe yayı: merkez (iki bağlı kenarın ortak köşesi), başlangıç açısı ve 90° tarama. */
+export function cornerArc(i: number, j: number, c: SoftCorner): { cx: number; cz: number; a0: number; sweep: number } {
+  const [di1, dj1] = DIRS[c[0]], [di2, dj2] = DIRS[c[1]];
+  const cx = i + 0.5 + 0.5 * (di1 + di2), cz = j + 0.5 + 0.5 * (dj1 + dj2);
+  // Merkezden 1. bağlı kenarın ortasına bakan açı: -(2. yön); 2. kenara: -(1. yön)
+  const a0 = Math.atan2(-dj2, -di2), a1 = Math.atan2(-dj1, -di1);
+  let sweep = a1 - a0;
+  while (sweep > Math.PI) sweep -= 2 * Math.PI;
+  while (sweep < -Math.PI) sweep += 2 * Math.PI;
+  return { cx, cz, a0, sweep };
 }

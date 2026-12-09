@@ -7,6 +7,7 @@ import { TELEFERIK, type RayTuru } from '../data/raylar';
 import { HIZMETLER as HZ } from '../data/hizmetler';
 import { TASI_ETIKET, YIK_ETIKET } from '../data/metinler';
 import type { Yogunluk } from '../data/binalar';
+import { type Parca, pieceTiles } from '../sim/roadPieces';
 
 export type ToolId = 'gez' | 'yol' | 'patika' | 'kavsak' | 'ray' | 'hizmet' | 'konut' | 'ticaret' | 'sanayi' | 'arazi' | 'sus' | 'tasi' | 'yik';
 
@@ -22,6 +23,8 @@ export class ToolController {
   tool: ToolId = 'gez';
   /** Yol aracının çizdiği tür: 1 Sokak, 2 Cadde, 3 Bulvar. */
   roadType = 1;
+  /** Hazır yol parçası (Not 14): 0 serbest, 1 dörtlü kavşak, 2 S. */
+  roadPiece: Parca = 0;
   /** Kavşak aracının koyduğu düzen: 0 Yol ver, 1 Işık, 2 Göbek. */
   junctionType = 1;
   /** Hizmet aracının koyduğu bina. */
@@ -121,6 +124,7 @@ export class ToolController {
       return out;
     }
     if (this.tool === 'ray' && this.railMode === 4) return [b];
+    if (this.tool === 'yol' && this.roadType <= 3 && this.roadPiece) return pieceTiles(this.roadPiece, a, b);
     if (this.tool === 'yol' && this.roadType === 5) {
       // Tünel: yalnızca düz hat (uzun eksen)
       const xAxis = Math.abs(b.i - a.i) >= Math.abs(b.j - a.j), n = xAxis ? Math.abs(b.i - a.i) : Math.abs(b.j - a.j);

@@ -295,7 +295,12 @@ const hud = new Hud(document.getElementById('hud')!, {
   selectDecor: (id) => { tools.decor = id; hud.setDecor(id); syncCoverage(); speakHint(); },
   selectDecorSize: (k) => { tools.decorSize = k; hud.setDecorSize(k); speakHint(); },
   selectRail: (r: number) => { tools.railMode = r; hud.setRail(r); speakHint(); },
-  selectRoad: (r: number) => { tools.roadType = r; hud.setRoad(r); speakHint(); },
+  selectRoad: (r: number) => { tools.roadType = r; hud.setRoad(r); if (r > 3) { tools.roadPiece = 0; hud.setParca(0); } speakHint(); },
+  selectParca: (k: number) => {
+    tools.roadPiece = k as 0 | 1 | 2; hud.setParca(k);
+    if (k && tools.roadType > 3) { tools.roadType = 1; hud.setRoad(1); }
+    speakHint();
+  },
   selectJunction: (r: number) => { tools.junctionType = r; hud.setJunction(r); speakHint(); },
   setSpeed: (v: number) => setSpeed(v),
   selectBrush: (b) => { if (editTool) { editTool.brush = b; hud.setBrush(b); speakHint(); } },
