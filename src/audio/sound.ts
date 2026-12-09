@@ -1,6 +1,9 @@
 import { KANALLAR, type Kanal, type SesAyar } from '../data/ses';
 
 /** Kısa ses efektleri. */
+/** Çocuk sevinci kayıtları (Freesound 675108, CC0). Göreli yol: GitHub Pages alt klasöründe de çalışır. */
+const SEVINC_DOSYALARI = ['ses/cocuk-sevinc-1.mp3', 'ses/cocuk-sevinc-2.mp3'];
+
 export type Efekt = 'tik' | 'yol' | 'bolge' | 'hizmet' | 'yik' | 'olmaz' | 'olay' | 'cozuldu' | 'gorev' | 'kilit' | 'deprem' | 'alkis' | 'sevinc';
 
 /** Her karede verilen şehir durumu. */
@@ -57,6 +60,7 @@ export class SoundEngine {
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
     const ctx = (this.ctx = new AC());
+    void this.loadSamples();
     const comp = ctx.createDynamicsCompressor();
     comp.connect(ctx.destination);
     this.master = ctx.createGain();
@@ -161,6 +165,36 @@ export class SoundEngine {
     src.stop(at + dur + 0.05);
   }
 
+  /** Kayıtlı sesler (CC0, public/ses/KAYNAKLAR.md). Yüklenemezse kodla üretilen ses çalar. */
+  private samples: AudioBuffer[] = [];
+
+  private async loadSamples(): Promise<void> {
+    const ctx = this.ctx!;
+    for (const f of SEVINC_DOSYALARI) {
+      try {
+        const res = await fetch(f);
+        if (!res.ok) continue;
+        const buf = await res.arrayBuffer();
+        // Eski Safari geri çağrılı decodeAudioData ister
+        this.samples.push(await new Promise<AudioBuffer>((ok, no) => ctx.decodeAudioData(buf, ok, no)));
+      } catch { /* kayıt yoksa kodla üretilen ses */ }
+    }
+  }
+
+  /** Kayıttan bir "yaşasın" (her seferinde biraz farklı perde). Kayıt yoksa false. */
+  private sample(out: AudioNode, t: number): boolean {
+    if (!this.samples.length) return false;
+    const ctx = this.ctx!;
+    const src = ctx.createBufferSource();
+    src.buffer = this.samples[Math.floor(this.rand() * this.samples.length)];
+    src.playbackRate.value = 0.96 + this.rand() * 0.12;
+    const g = ctx.createGain();
+    g.gain.value = 0.55;
+    src.connect(g).connect(out);
+    src.start(t);
+    return true;
+  }
+
   /**
    * Kalabalık alkışı: yüzlerce kısa, süzgeçli gürültü patlaması (her biri bir el çırpışı), önce artar sonra söner.
    * Kayıt dosyası yok: her seferinde biraz farklı duyulur.
@@ -233,7 +267,7 @@ export class SoundEngine {
       case 'kilit': arp([67, 71, 74, 79], 0.08, 0.6, 0.15, 'triangle'); break;
       case 'deprem': this.burst(out, t, 2.6, { freq: 90, type: 'lowpass', gain: 0.7, attack: 0.4 }); break;
       case 'alkis': this.applause(out, t); break;
-      case 'sevinc': this.cheer(out, t); arp([84, 88, 91, 96], 0.07, 0.35, 0.08, 'triangle'); this.applause(out, t + 0.3, 1.2, 5); break;
+      case 'sevinc': if (!this.sample(out, t)) this.cheer(out, t); arp([84, 88, 91, 96], 0.07, 0.35, 0.08, 'triangle'); this.applause(out, t + 0.3, 1.2, 5); break;
     }
   }
 
