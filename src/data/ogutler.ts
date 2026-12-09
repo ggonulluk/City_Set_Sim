@@ -1,0 +1,79 @@
+/**
+ * Trafik danışmanı metinleri. Her sorun için birden çok çözüm önerilir:
+ * çocuk tek doğru yol olmadığını, aynı sorunun farklı yollarla çözülebildiğini görür.
+ */
+export type OgutTuru = 'kavsak' | 'dar' | 'bulvar' | 'otobus' | 'otobusKilit' | 'yurume' | 'patika' | 'mac' | 'iyi';
+
+export interface OgutMetni {
+  ikon: string;
+  sorun: string;
+  cozumler: string[];
+}
+
+export const OGUT: Record<OgutTuru, OgutMetni> = {
+  kavsak: {
+    ikon: '⚠️',
+    sorun: 'Bu kavşakta araçlar birbirine yol vermeye çalışırken sıkışıyor.',
+    cozumler: ['🚦 Işık koy: yönler sırayla geçer, kimse beklemez.', '⭕ Göbek yap: araçlar durmadan döner, en akıcı kavşak.', '🛣️ Yakına ikinci bir yol aç: araçların yarısı oradan gitsin.'],
+  },
+  dar: {
+    ikon: '🚗',
+    sorun: 'Bu yol araçlara dar geliyor, kuyruk oluşuyor.',
+    cozumler: ['⬆️ Yolu caddeye ya da bulvara çevir: şerit artar.', '🛣️ Yanına paralel bir yol yap: araçlar ikiye bölünsün.', '🏪 Evlerin yanına dükkân boya: insanlar uzağa gitmesin.'],
+  },
+  bulvar: {
+    ikon: '🛣️',
+    sorun: 'Bulvar bile doldu! Herkes aynı yoldan gitmek zorunda.',
+    cozumler: ['🛣️ Başka yönden ikinci bir ana yol aç.', '🚌 Belediye kur: otobüs çok kişiyi bir arada taşır.', '🚶 Patika yap: yakına gidenler yürüsün.'],
+  },
+  otobus: {
+    ikon: '🚌',
+    sorun: 'Şehirde herkes arabayla gidiyor.',
+    cozumler: ['🏛️ Belediye kur: her belediye bir otobüs hattı çalıştırır, arabalar azalır.'],
+  },
+  otobusKilit: {
+    ikon: '🚌',
+    sorun: 'Şehirde herkes arabayla gidiyor.',
+    cozumler: ['👥 Şehir 100 kişi olunca belediye açılır, otobüsler çalışmaya başlar.'],
+  },
+  yurume: {
+    ikon: '🏠',
+    sorun: 'Evler dükkânlardan ve iş yerlerinden çok uzak, herkes arabaya biniyor.',
+    cozumler: ['🏪 Evlerin arasına küçük dükkân alanları boya: yakındaki yere yürüyerek gidilir.', '🌳 Park ya da okul gibi yerleri evlerin yakınına kur.'],
+  },
+  patika: {
+    ikon: '🚶',
+    sorun: 'Dükkânlar yakın ama yürüyecek patika yok.',
+    cozumler: ['🚶 Evlerden dükkânlara patika yap: yürüyenler artar, arabalar azalır.'],
+  },
+  mac: {
+    ikon: '🏟️',
+    sorun: 'Maç akşamı stadyuma giden yollar doluyor.',
+    cozumler: ['🛣️ Stadyuma ikinci bir yol aç ya da bulvar yap.', '🚌 Belediye kur: otobüsle gelen taraftar arabayı evde bırakır.'],
+  },
+  iyi: {
+    ikon: '🙂',
+    sorun: 'Trafik akıyor, harika iş!',
+    cozumler: ['Şehir büyüdükçe 🗺️ trafik haritasından kırmızı yolları izle.'],
+  },
+};
+
+/** Danışman panelinde dönen kısa bilgiler. */
+export const BILIYOR_MUSUN = [
+  'Bir otobüs, yaklaşık 40 arabanın taşıdığı kadar insanı taşır.',
+  'Göbek kavşakta araçlar durmadan döner; bu yüzden çoğu zaman ışıktan daha akıcıdır.',
+  'Yakına yürüyen her çocuk, yoldan bir araba eksiltir.',
+  'Yol genişletmek bazen daha çok araba çeker. Bazen en iyi çözüm, insanların uzağa gitmesine gerek bırakmamaktır.',
+  'İki yol bir yoldan iyidir: biri tıkanırsa araçlar öbüründen gider.',
+  'Işıklı kavşakta yönler sırayla geçer; kimse "önce ben" diye beklemez.',
+];
+
+export const DANISMAN = {
+  baslik: '🚦 Trafik Danışmanı',
+  akis: ['😣 Sıkışık', '😐 Biraz yoğun', '🙂 Akıyor'],
+  yuruyen: 'Yürüyerek',
+  otobusle: 'Otobüsle',
+  goster: '📍 Göster',
+  biliyor: '💡 Biliyor musun?',
+  sikisti: '🚗 Trafik sıkıştı! Üstteki 🚗 yüzüne dokun, sana fikir vereyim',
+};

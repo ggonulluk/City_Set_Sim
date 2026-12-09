@@ -4,7 +4,8 @@ import * as THREE from 'three';
  * Binaların üstünde süzülen simgeler (eksik hizmet, ileride 💧⚡🔥).
  * Tek InstancedMesh + emoji dokusu (atlas): yüzlerce simge tek çizimde. Simgeler hep kameraya döner.
  */
-export interface IconSpot { x: number; y: number; z: number; icon: string }
+/** size: büyüklük çarpanı (ör. danışmanın 📍 işareti 2, nabız gibi atar). */
+export interface IconSpot { x: number; y: number; z: number; icon: string; size?: number }
 
 const CELL = 96;
 
@@ -72,9 +73,10 @@ export class IconView {
     if (!this.spots.length) return;
     const q = camera.quaternion;
     const sc = Math.min(2.2, Math.max(0.8, zoom));
-    this.s.set(sc, sc, sc);
     this.spots.forEach((sp, k) => {
-      this.p.set(sp.x, sp.y + Math.sin(time * 2 + k) * 0.06, sp.z);
+      const z = sp.size ? sc * sp.size * (1 + Math.sin(time * 6) * 0.12) : sc;
+      this.s.set(z, z, z);
+      this.p.set(sp.x, sp.y + Math.sin(time * 2 + k) * 0.06 + (sp.size ? (sp.size - 1) * 0.5 : 0), sp.z);
       this.mesh.setMatrixAt(k, this.m.compose(this.p, q, this.s));
     });
     this.mesh.instanceMatrix.needsUpdate = true;

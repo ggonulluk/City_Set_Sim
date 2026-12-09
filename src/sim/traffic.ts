@@ -1,7 +1,7 @@
 import type { Rng } from './rng';
 import { findPath } from './pathfind';
 import { clamp } from './math';
-import { KAVSAK, speedFactor, TRAFIK, YOLLAR } from '../data/yollar';
+import { KAVSAK, speedFactor, TRAFIK, YOLLAR, YURUME } from '../data/yollar';
 import { hash2 } from './rng';
 import type { Building } from './world';
 import { dilim, etkinlik } from '../data/zaman';
@@ -39,7 +39,7 @@ export interface TrafficWorld {
   /** Yaya yolları (araç giremez). */
   readonly paths: Uint8Array;
   readonly buildings: Map<number, Building>;
-  readonly version: { buildings: number; roads: number };
+  readonly version: { buildings: number; roads: number; paths: number };
   population: number;
   /** Oyun saati 0-24. */
   readonly hour: number;
@@ -178,6 +178,9 @@ export class Traffic {
   /** Harita kenarındaki yol kareleri: şehir dışı bağlantısı. */
   edges: number[] = [];
   private seenBuildings = -1;
+  private seenPaths = -1;
+  /** 0..1: yolculukların ne kadarı yürüyerek yapılıyor (araba çıkmaz). Bina ya da patika değişince hesaplanır. */
+  walkShare = 0;
   private nextId = 1;
 
   constructor(private w: TrafficWorld, private rng: Rng) {
@@ -282,8 +285,9 @@ export class Traffic {
   }
 
   private refreshBuildings(): void {
-    if (this.seenBuildings === this.w.version.buildings) return;
+    if (this.seenBuildings === this.w.version.buildings && this.seenPaths === this.w.version.paths) return;
     this.seenBuildings = this.w.version.buildings;
+    this.seenPaths = this.w.version.paths;
     this.homes = new Weighted();
     this.jobs = new Weighted();
     this.shops = new Weighted();
@@ -310,6 +314,56 @@ export class Traffic {
       this.jobs.add(b, def.kapasite);
       (b.zone === 2 ? this.shops : this.factories).add(b, def.kapasite);
     }
+    this.walkShare = this.computeWalkShare();
+  }
+
+  /** Belediye sayısı (danışman için). */
+  get hallCount(): number {
+    this.refreshBuildings();
+    return this.cityHalls.length;
+  }
+
+  /** Bir ev yürüyerek gidilecek yere yakın mı (0 değil, 1 yakın, 2 yakın ve patikalı). Danışman da kullanır. */
+  walkLevel(b: Building): 0 | 1 | 2 {
+    if (!this.destSum) return 0;
+    const n = this.w.size;
+    const box = (sum: Int32Array, r: number) => {
+      const i0 = Math.max(0, b.i - r), j0 = Math.max(0, b.j - r), i1 = Math.min(n, b.i + r + 1), j1 = Math.min(n, b.j + r + 1);
+      const W = n + 1;
+      return sum[j1 * W + i1] - sum[j0 * W + i1] - sum[j1 * W + i0] + sum[j0 * W + i0];
+    };
+    if (box(this.destSum, YURUME.yakin) <= 0) return 0;
+    return box(this.pathSum!, YURUME.patikaYakin) > 0 ? 2 : 1;
+  }
+
+  private destSum: Int32Array | null = null;
+  private pathSum: Int32Array | null = null;
+
+  /** Toplam alan tablosu: her ev için yakında dükkân/iş ve patika var mı, sabit sürede bakılır. */
+  private computeWalkShare(): number {
+    const n = this.w.size, W = n + 1;
+    const dest = new Int32Array(n * n);
+    for (const b of this.w.buildings.values()) {
+      const isDest = b.service ? !!HIZMETLER[b.service].ziyaret || HIZMETLER[b.service].calisan > 0 : b.zone === 2 || b.zone === 3;
+      if (isDest) dest[b.j * n + b.i] = 1;
+    }
+    const prefix = (src: ArrayLike<number>) => {
+      const sum = new Int32Array(W * W);
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++)
+        sum[(j + 1) * W + i + 1] = (src[j * n + i] ? 1 : 0) + sum[j * W + i + 1] + sum[(j + 1) * W + i] - sum[j * W + i];
+      return sum;
+    };
+    this.destSum = prefix(dest);
+    this.pathSum = prefix(this.w.paths);
+    let total = 0, walk = 0;
+    for (const b of this.w.buildings.values()) {
+      if (b.zone !== 1 || b.service) continue;
+      const cap = BINALAR[1][b.level - 1].kapasite;
+      total += cap;
+      const lv = this.walkLevel(b);
+      walk += cap * (lv === 0 ? 0 : lv === 1 ? YURUME.pay : YURUME.pay + YURUME.patikaPay);
+    }
+    return total ? walk / total : 0;
   }
 
   private pick(list: Weighted<Building>): Building {
@@ -439,7 +493,7 @@ export class Traffic {
     this.spawnBuses(dt);
     this.spawnRoutine(dt);
     if (!this.homes.length) return;
-    this.spawnAcc += this.homes.total * TRAFIK.yolculukOrani * etkinlik(this.w.hour) * (1 - this.transitShare) * dt;
+    this.spawnAcc += this.homes.total * TRAFIK.yolculukOrani * etkinlik(this.w.hour) * (1 - this.transitShare - this.walkShare) * dt;
     let guard = 0;
     while (this.spawnAcc >= 1 && guard++ < 10) {
       this.spawnAcc -= 1;
@@ -613,7 +667,7 @@ export class Traffic {
 
   private moveWalkers(dt: number, roadCount: number): void {
     if (!this.homes.length) { this.walkers.length = 0; return; }
-    const target = Math.min(this.maxWalkers, Math.floor(this.w.population * 0.08 * etkinlik(this.w.hour)), roadCount);
+    const target = Math.min(this.maxWalkers, Math.floor(this.w.population * (0.05 + this.walkShare * 0.3) * etkinlik(this.w.hour)), roadCount);
     // Yeni yayalar kademeli çıkar: eksik ne kadar çoksa o kadar hızlı
     if (this.walkers.length < target) {
       this.walkAcc += dt * (5 + (target - this.walkers.length) * 0.5);

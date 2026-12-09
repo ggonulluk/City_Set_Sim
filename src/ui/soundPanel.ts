@@ -1,0 +1,90 @@
+import { KANAL_BILGI, KANALLAR, SES_METIN as T, VARSAYILAN_SES, type Kanal, type SesAyar } from '../data/ses';
+
+const KEY = 'minik-sehir-ses';
+
+/** Kayıtlı ses ayarı (yoksa varsayılan). Bozuk ya da eksik kayıt varsayılanla tamamlanır. */
+export function loadSoundSettings(): SesAyar {
+  const d: SesAyar = structuredClone(VARSAYILAN_SES);
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<SesAyar> | null;
+    if (!s) return d;
+    if (typeof s.ana === 'number') d.ana = s.ana;
+    if (typeof s.acik === 'boolean') d.acik = s.acik;
+    for (const k of KANALLAR) {
+      const c = s.kanal?.[k];
+      if (c && typeof c.ses === 'number') d.kanal[k].ses = c.ses;
+      if (c && typeof c.acik === 'boolean') d.kanal[k].acik = c.acik;
+    }
+  } catch { /* varsayılan */ }
+  return d;
+}
+
+/**
+ * 🔊 düğmesi ve ses paneli: ana ses, her kanal için aç/kapa ve düzey.
+ * Değişiklik hemen uygulanır ve cihazda saklanır.
+ */
+export class SoundPanel {
+  private el: HTMLElement;
+  private btn: HTMLButtonElement;
+
+  constructor(root: HTMLElement, private ayar: SesAyar, private onChange: (a: SesAyar, k?: Kanal) => void) {
+    this.btn = document.createElement('button');
+    this.btn.className = 'soundbtn';
+    this.btn.setAttribute('aria-label', T.dugme);
+    this.btn.title = T.dugme;
+    root.querySelector('.controls')!.append(this.btn);
+    this.el = document.createElement('div');
+    this.el.className = 'soundpanel';
+    this.el.hidden = true;
+    root.appendChild(this.el);
+    this.btn.addEventListener('click', () => { this.el.hidden = !this.el.hidden; });
+    this.render();
+    this.el.addEventListener('input', (e) => {
+      const inp = e.target as HTMLInputElement;
+      const v = Number(inp.value) / 100;
+      const k = inp.dataset.k as Kanal | 'ana';
+      if (k === 'ana') this.ayar.ana = v; else this.ayar.kanal[k].ses = v;
+      this.commit(k === 'ana' ? undefined : k);
+    });
+    this.el.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+      if (!b) return;
+      if (b.dataset.t === 'hepsi') this.ayar.acik = !this.ayar.acik;
+      else if (b.dataset.t === 'kapat') { this.el.hidden = true; return; }
+      else if (b.dataset.t) { const c = this.ayar.kanal[b.dataset.t as Kanal]; c.acik = !c.acik; }
+      this.render();
+      this.commit(b.dataset.t && b.dataset.t !== 'hepsi' ? (b.dataset.t as Kanal) : undefined);
+    });
+  }
+
+  private commit(k?: Kanal): void {
+    try { localStorage.setItem(KEY, JSON.stringify(this.ayar)); } catch { /* depo dolu: yine de uygula */ }
+    this.syncButton();
+    this.onChange(this.ayar, k);
+  }
+
+  private syncButton(): void {
+    this.btn.textContent = this.ayar.acik && this.ayar.ana > 0 ? '🔊' : '🔇';
+  }
+
+  private render(): void {
+    const a = this.ayar;
+    const pct = (v: number) => Math.round(v * 100);
+    this.el.innerHTML = `
+      <h4>${T.baslik}<button data-t="kapat" class="x" aria-label="Kapat">✕</button></h4>
+      <div class="srow main">
+        <span>${T.ana}</span>
+        <input type="range" min="0" max="100" step="5" data-k="ana" value="${pct(a.ana)}" ${a.acik ? '' : 'disabled'} aria-label="${T.ana}">
+      </div>
+      ${KANALLAR.map((k) => {
+        const c = a.kanal[k], info = KANAL_BILGI[k];
+        return `<div class="srow ${c.acik && a.acik ? '' : 'off'}">
+          <button data-t="${k}" class="tog ${c.acik ? 'on' : ''}" aria-pressed="${c.acik}" title="${info.aciklama}">${info.ikon}</button>
+          <label><b>${info.ad}</b><small>${info.aciklama}</small>
+          <input type="range" min="0" max="100" step="5" data-k="${k}" value="${pct(c.ses)}" ${c.acik && a.acik ? '' : 'disabled'} aria-label="${info.ad}"></label>
+        </div>`;
+      }).join('')}
+      <button data-t="hepsi" class="all">${a.acik ? T.kapat : T.ac}</button>`;
+    this.syncButton();
+  }
+}

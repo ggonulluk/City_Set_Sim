@@ -25,6 +25,13 @@ import { buildDemoCity } from './sim/demo';
 import { OLAYLAR } from './data/olaylar';
 import { HIZMETLER, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
 import { deleteSave, readSave, writeSave, type SlotId } from './ui/storage';
+import { SoundEngine, type Efekt } from './audio/sound';
+import { loadSoundSettings, SoundPanel } from './ui/soundPanel';
+import { AdvisorPanel } from './ui/advisorPanel';
+import { trafficAdvice, type Ogut } from './sim/advisor';
+import { DANISMAN } from './data/ogutler';
+import { GOREV_ARACI } from './data/araclar';
+import { KILITLER } from './data/ekonomi';
 
 const params = new URLSearchParams(location.search);
 let debug = params.has('debug');
@@ -52,7 +59,7 @@ let junctionView: JunctionView;
 let iconView: IconView;
 let seenNeeds = -1;
 /** Simge atlası: eksik hizmetler + ileride altyapı ve olaylar. */
-const ICONS = [...IHTIYAC_LISTESI.map((k) => IHTIYAC_BILGI[k].ikon), '🔥', '🤒', '🐱', '⚠️', '🔧'];
+const ICONS = [...IHTIYAC_LISTESI.map((k) => IHTIYAC_BILGI[k].ikon), '🔥', '🤒', '🐱', '⚠️', '🔧', '📍'];
 
 function pickTile(ndc: THREE.Vector2) {
   raycaster.setFromCamera(ndc, rig.camera);
@@ -61,8 +68,12 @@ function pickTile(ndc: THREE.Vector2) {
 
 /** Bir yuvaya kaydedilmemiş değişiklik var mı (yeni harita uyarısı için). */
 let dirty = false;
-const tools = new ToolController(() => world, () => cityView, pickTile, (_t, n) => {
+/** Kurma aracına göre ses. */
+const TOOL_SOUND: Record<ToolId, Efekt | null> = { gez: null, yol: 'yol', patika: 'bolge', kavsak: 'hizmet', hizmet: 'hizmet', konut: 'bolge', ticaret: 'bolge', sanayi: 'bolge', yik: 'yik' };
+const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) => {
   if (n) dirty = true;
+  if (world.refused) sound.play('olmaz');
+  else if (n && TOOL_SOUND[t]) sound.play(TOOL_SOUND[t]!);
   if (world.refused === 'para') hud.say(T.butce.yetmez);
   else if (world.refused === 'kilit') hud.say('🔒 Bu henüz kilitli. Şehrin büyüyünce açılacak');
   world.refused = null;
@@ -104,6 +115,7 @@ function showWorld(w: World): void {
   junctionView = new JunctionView(world);
   iconView = new IconView(ICONS);
   seenNeeds = -1;
+  resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
   if (typeof hud !== 'undefined') { hud.setEconomy(world.mode === 'simulasyon'); hud.refreshLocks(); seenRekor = world.rekor; }
   stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group);
@@ -204,6 +216,61 @@ const hud = new Hud(document.getElementById('hud')!, {
   finishMap: () => { stopEditing(); hud.say(T.atolye.kuruldu); dirty = true; },
   toggleTraffic: () => { trafficMode = !trafficMode; cityView.setTrafficVisible(trafficMode); hud.setTrafficMode(trafficMode); },
 });
+// ---------- Ses ----------
+const soundSettings = loadSoundSettings();
+const sound = new SoundEngine(soundSettings);
+const hudRoot = document.getElementById('hud')!;
+new SoundPanel(hudRoot, soundSettings, (a, k) => {
+  sound.apply(a);
+  if (k === 'arayuz') sound.play('tik');
+  else if (k === 'olay') sound.play('cozuldu');
+});
+// Tarayıcı sesi ancak ilk dokunuştan sonra açar.
+for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => sound.unlock(), { capture: true });
+hudRoot.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button, .tface')) sound.play('tik'); }, { capture: true });
+/** Olayları sese çevirmek için son görülen durum. */
+const watch = { event: 0, solved: 0, mission: 0, shake: false, locks: 0 };
+const lockCount = () => (world.mode === 'simulasyon' ? KILITLER.filter((k) => k.nufus > 0 && k.nufus <= world.rekor).length : 0);
+function resetSoundWatch(): void {
+  watch.event = world.events.list.reduce((m, e) => Math.max(m, e.id), world.events.nextIdForTest - 1);
+  watch.solved = world.events.cozulen;
+  watch.mission = world.missions.index;
+  watch.shake = world.events.shake > 0;
+  watch.locks = lockCount();
+}
+function soundEvents(): void {
+  for (const e of world.events.list) if (e.id > watch.event) { watch.event = e.id; sound.play('olay'); }
+  if (world.events.cozulen > watch.solved) { watch.solved = world.events.cozulen; sound.play('cozuldu'); }
+  if (world.missions.index > watch.mission) { watch.mission = world.missions.index; sound.play('gorev'); }
+  const sh = world.events.shake > 0;
+  if (sh && !watch.shake) sound.play('deprem');
+  watch.shake = sh;
+  const lc = lockCount();
+  if (lc > watch.locks) sound.play('kilit');
+  watch.locks = lc;
+}
+
+// ---------- Trafik danışmanı ----------
+/** Danışmanın gösterdiği yer: kısa süre 📍 simgesi. */
+let marker: { i: number; j: number; until: number } | null = null;
+const advisor = new AdvisorPanel(hudRoot, (o: Ogut) => {
+  if (o.i === undefined || o.j === undefined) return;
+  rig.target.set(o.i + 0.5, cornerHeight(world.terrain, o.i, o.j), o.j + 0.5);
+  rig.viewHTarget = Math.min(rig.viewHTarget, 18);
+  marker = { i: o.i, j: o.j, until: performance.now() / 1000 + 6 };
+  seenNeeds = -1;
+  // Yol sorunlarında trafik haritası açılsın: kırmızı yerler görünsün
+  if ((o.tur === 'kavsak' || o.tur === 'dar' || o.tur === 'bulvar' || o.tur === 'mac') && !trafficMode) {
+    trafficMode = true; cityView.setTrafficVisible(true); hud.setTrafficMode(true);
+  }
+}, () => updateAdvisor());
+function updateAdvisor(): void {
+  const t = world.traffic;
+  advisor.update({ score: t.score, cars: t.cars.length, walk: t.walkShare, transit: t.transitShare, ogutler: trafficAdvice(world) });
+}
+/** Trafik uzun süre sıkışık kalırsa danışmanı hatırlat (en fazla 3 oyun saatinde bir). */
+let jamTime = 0, jamWarnTick = -Infinity;
+
 hud.lockOf = (kind, id) => (world.isUnlocked(kind, id) ? 0 : kilitNufus(kind, id));
 let trafficMode = false;
 /** Oyun hızı: 0 durdur, 1 normal, 3 hızlı. */
@@ -248,7 +315,7 @@ else if (!loadFrom('oto')) newWorld('vadi', randomSeed(), 'simulasyon');
 if (params.has('harita') || params.has('demo') || params.has('atolye')) { const u = new URL(location.href); for (const p of ['harita', 'tur', 'demo', 'atolye']) u.searchParams.delete(p); history.replaceState(null, '', u); }
 const saveNow = () => { saveTo('oto', false); };
 window.addEventListener('pagehide', saveNow);
-document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); else autoQuality.reset(); });
+document.addEventListener('visibilitychange', () => { sound.pause(document.hidden); if (document.hidden) saveNow(); else autoQuality.reset(); });
 resize();
 
 // Oyun döngüsü: simülasyon sabit aralıklarla (tik), görüntü her karede.
@@ -324,9 +391,15 @@ stage.renderer.setAnimationLoop((now: number) => {
       const need = [...counts].sort((x, y) => y[1] - x[1])[0][0] as Ihtiyac;
       spots.push({ x: b.i + 0.5, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.05 : 1.35), z: b.j + 0.5, icon: IHTIYAC_BILGI[need].ikon });
     }
+    if (marker) spots.push({ x: marker.i + 0.5, y: cornerHeight(world.terrain, marker.i, marker.j) + 1.6, z: marker.j + 0.5, icon: '📍', size: 2 });
     iconView.set(spots);
   }
   iconView.update(rig.camera, time, rig.viewH / 22);
+  if (marker && time > marker.until) { marker = null; seenNeeds = -1; }
+  soundEvents();
+  let sirens = 0;
+  for (const c of world.traffic.cars) if (c.task !== undefined && GOREV_ARACI(c.kind)) sirens++;
+  sound.update({ hour: world.hour, cars: world.traffic.cars.length, sirens, yakinlik: 1 - Math.min(1, Math.max(0, (rig.viewH - rig.minViewH) / (rig.maxViewH * 0.7 - rig.minViewH))) });
   if (world.events.news.length) hud.say(world.events.news.splice(0).pop()!.text);
 
   // Fare altındaki kare
@@ -365,6 +438,10 @@ stage.renderer.setAnimationLoop((now: number) => {
     if (world.mode === 'simulasyon') hud.setMoney(world.money, world.tax, world.budgetPerDay());
     if (world.rekor !== seenRekor) { seenRekor = world.rekor; hud.refreshLocks(); }
     cityView.updateTraffic();
+    if (advisor.isOpen) updateAdvisor();
+    const t = world.traffic;
+    jamTime = t.cars.length >= 20 && t.score < 0.45 ? jamTime + 0.5 : 0;
+    if (jamTime > 20 && world.tick - jamWarnTick > TICKS_PER_SECOND * 45 && !advisor.isOpen) { jamWarnTick = world.tick; hud.say(DANISMAN.sikisti); }
   }
 
   autoQuality.frame(dt);
@@ -382,6 +459,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   rig,
   scene: stage.scene,
   tools,
+  sound,
   menu,
   /** Saati ayarla (deneme ve ekran görüntüsü için). */
   setHour(h: number) {

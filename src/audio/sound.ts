@@ -1,0 +1,234 @@
+import { KANALLAR, type Kanal, type SesAyar } from '../data/ses';
+
+/** Kısa ses efektleri. */
+export type Efekt = 'tik' | 'yol' | 'bolge' | 'hizmet' | 'yik' | 'olmaz' | 'olay' | 'cozuldu' | 'gorev' | 'kilit' | 'deprem';
+
+/** Her karede verilen şehir durumu. */
+export interface SesDurumu {
+  hour: number;
+  cars: number;
+  /** Yoldaki görev aracı (itfaiye, ambulans, polis, tamir) sayısı. */
+  sirens: number;
+  /** 0 uzak .. 1 yakın: şehir sesleri yakınlaşınca artar. */
+  yakinlik: number;
+}
+
+const NOTA = (n: number) => 440 * Math.pow(2, (n - 69) / 12); // MIDI → Hz
+// Akorlar (MIDI): C, Am, F, G. Ezgi bu akorların notalarından ve pentatonikten seçilir.
+const AKOR = [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]];
+const PENTA = [0, 2, 4, 7, 9];
+
+/**
+ * Bütün sesler kodla üretilir (Web Audio): dosya indirilmez, lisans derdi yok.
+ * Tarayıcılar sesi ancak ilk dokunuştan sonra açar: `unlock()` ilk dokunuşta çağrılır.
+ * Simülasyonun dışındadır; rastgelelik yine de kendi küçük tohumlu üretecindendir.
+ */
+export class SoundEngine {
+  private ctx: AudioContext | null = null;
+  private master!: GainNode;
+  private bus = {} as Record<Kanal, GainNode>;
+  private noise!: AudioBuffer;
+  private hum!: GainNode;
+  private siren!: GainNode;
+  private seed = 12345;
+  private nextBeat = 0;
+  private beat = 0;
+  private nextAmbient = 0;
+  private ayar: SesAyar;
+
+  constructor(ayar: SesAyar) {
+    this.ayar = ayar;
+  }
+
+  private rand(): number {
+    this.seed = (this.seed * 1664525 + 1013904223) >>> 0;
+    return this.seed / 4294967296;
+  }
+
+  get ready(): boolean {
+    return !!this.ctx && this.ctx.state === 'running';
+  }
+
+  /** İlk dokunuşta çağrılır (tarayıcı kuralı). */
+  unlock(): void {
+    if (this.ctx) { if (this.ctx.state === 'suspended') void this.ctx.resume(); return; }
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return;
+    const ctx = (this.ctx = new AC());
+    const comp = ctx.createDynamicsCompressor();
+    comp.connect(ctx.destination);
+    this.master = ctx.createGain();
+    this.master.connect(comp);
+    for (const k of KANALLAR) { this.bus[k] = ctx.createGain(); this.bus[k].connect(this.master); }
+    // Müziğe hafif yankı
+    const delay = ctx.createDelay(1);
+    delay.delayTime.value = 0.36;
+    const fb = ctx.createGain();
+    fb.gain.value = 0.28;
+    const lp = ctx.createBiquadFilter();
+    lp.frequency.value = 2200;
+    delay.connect(lp).connect(fb).connect(delay);
+    lp.connect(this.bus.muzik);
+    this.musicIn = ctx.createGain();
+    this.musicIn.connect(this.bus.muzik);
+    this.musicIn.connect(delay);
+    // Gürültü tamponu (pembemsi: ardışık örnekler yumuşatılır)
+    this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = this.noise.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < d.length; i++) { last = last * 0.6 + (this.rand() * 2 - 1) * 0.4; d[i] = last * 1.6; }
+    // Sürekli sesler: trafik uğultusu ve siren (düzeyleri update'te değişir)
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise; src.loop = true;
+    const humLp = ctx.createBiquadFilter();
+    humLp.frequency.value = 220;
+    this.hum = ctx.createGain();
+    this.hum.gain.value = 0;
+    src.connect(humLp).connect(this.hum).connect(this.bus.sehir);
+    src.start();
+    const so = ctx.createOscillator();
+    so.type = 'triangle';
+    so.frequency.value = 590;
+    const lfo = ctx.createOscillator();
+    lfo.type = 'square';
+    lfo.frequency.value = 0.8;
+    const depth = ctx.createGain();
+    depth.gain.value = 70;
+    lfo.connect(depth).connect(so.frequency);
+    const sLp = ctx.createBiquadFilter();
+    sLp.frequency.value = 1400;
+    this.siren = ctx.createGain();
+    this.siren.gain.value = 0;
+    so.connect(sLp).connect(this.siren).connect(this.bus.olay);
+    so.start(); lfo.start();
+    this.apply(this.ayar);
+    this.nextBeat = ctx.currentTime + 0.5;
+  }
+
+  private musicIn!: GainNode;
+
+  /** Ayarları uygula (kaydırıcı oynadıkça). */
+  apply(ayar: SesAyar): void {
+    this.ayar = ayar;
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.master.gain.setTargetAtTime(ayar.acik ? ayar.ana : 0, t, 0.05);
+    for (const k of KANALLAR) {
+      const c = ayar.kanal[k];
+      this.bus[k].gain.setTargetAtTime(c.acik ? c.ses : 0, t, 0.05);
+    }
+  }
+
+  private heard(k: Kanal): boolean {
+    return !!this.ctx && this.ayar.acik && this.ayar.kanal[k].acik && this.ayar.kanal[k].ses > 0;
+  }
+
+  /** Tek nota: zarf ile (vuruşlu, çan ya da müzik kutusu gibi). */
+  private tone(out: AudioNode, freq: number, at: number, dur: number, o: { type?: OscillatorType; gain?: number; to?: number; attack?: number } = {}): void {
+    const ctx = this.ctx!;
+    const osc = ctx.createOscillator();
+    osc.type = o.type ?? 'sine';
+    osc.frequency.setValueAtTime(freq, at);
+    if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, at + dur);
+    const g = ctx.createGain();
+    const peak = o.gain ?? 0.2, a = o.attack ?? 0.008;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(peak, at + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    osc.connect(g).connect(out);
+    osc.start(at);
+    osc.stop(at + dur + 0.05);
+  }
+
+  /** Süzgeçten geçmiş gürültü patlaması (fırça, yıkım, gümbürtü). */
+  private burst(out: AudioNode, at: number, dur: number, o: { freq: number; type?: BiquadFilterType; q?: number; gain?: number; attack?: number }): void {
+    const ctx = this.ctx!;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    const f = ctx.createBiquadFilter();
+    f.type = o.type ?? 'bandpass';
+    f.frequency.value = o.freq;
+    f.Q.value = o.q ?? 1;
+    const g = ctx.createGain();
+    const a = o.attack ?? 0.01;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(o.gain ?? 0.3, at + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    src.connect(f).connect(g).connect(out);
+    src.start(at, this.rand() * 1.5);
+    src.stop(at + dur + 0.05);
+  }
+
+  play(e: Efekt): void {
+    const kanal: Kanal = e === 'tik' || e === 'yol' || e === 'bolge' || e === 'hizmet' || e === 'yik' || e === 'olmaz' ? 'arayuz' : 'olay';
+    if (!this.heard(kanal)) return;
+    const out = this.bus[kanal], t = this.ctx!.currentTime + 0.01;
+    const arp = (notes: number[], step: number, dur: number, gain = 0.18, type: OscillatorType = 'sine') =>
+      notes.forEach((n, k) => { this.tone(out, NOTA(n), t + k * step, dur, { gain, type }); this.tone(out, NOTA(n + 12), t + k * step, dur * 0.6, { gain: gain * 0.25 }); });
+    switch (e) {
+      case 'tik': this.tone(out, 1250, t, 0.05, { to: 900, gain: 0.12 }); break;
+      case 'yol': this.burst(out, t, 0.14, { freq: 450, type: 'lowpass', gain: 0.35 }); this.tone(out, 150, t, 0.16, { to: 70, gain: 0.3 }); break;
+      case 'bolge': this.burst(out, t, 0.22, { freq: 2200, q: 0.8, gain: 0.16, attack: 0.06 }); break;
+      case 'hizmet': arp([72, 79], 0.08, 0.35, 0.16); break;
+      case 'yik':
+        for (let k = 0; k < 3; k++) this.burst(out, t + k * 0.07, 0.16, { freq: 500 + this.rand() * 600, gain: 0.3 });
+        this.tone(out, 110, t, 0.25, { to: 55, gain: 0.25 });
+        break;
+      case 'olmaz': this.tone(out, NOTA(64), t, 0.16, { type: 'triangle', gain: 0.14 }); this.tone(out, NOTA(60), t + 0.14, 0.24, { type: 'triangle', gain: 0.14 }); break;
+      case 'olay': arp([79, 76], 0.28, 0.6, 0.15); break;
+      case 'cozuldu': arp([72, 76, 79], 0.09, 0.5, 0.15); break;
+      case 'gorev': arp([72, 76, 79, 84], 0.11, 0.7, 0.17); arp([88, 91], 0.07, 0.4, 0.06); break;
+      case 'kilit': arp([67, 71, 74, 79], 0.08, 0.6, 0.15, 'triangle'); break;
+      case 'deprem': this.burst(out, t, 2.6, { freq: 90, type: 'lowpass', gain: 0.7, attack: 0.4 }); break;
+    }
+  }
+
+  /** Her karede: sürekli sesler ve zamanlanmış müzik, kuş, böcek. */
+  update(s: SesDurumu): void {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    const night = s.hour < 6 || s.hour >= 20.5;
+    // Trafik uğultusu: araç sayısı ve yakınlıkla
+    this.hum.gain.setTargetAtTime(Math.min(1, s.cars / 150) * 0.5 * (0.35 + 0.65 * s.yakinlik), now, 0.4);
+    // Siren: görev aracı yoldayken yumuşak iki tonlu
+    this.siren.gain.setTargetAtTime(s.sirens > 0 ? 0.045 : 0, now, 0.3);
+
+    // Kuşlar (gündüz) ve cırcır böcekleri (gece)
+    if (this.heard('sehir') && now >= this.nextAmbient) {
+      const out = this.bus.sehir, near = 0.4 + 0.6 * s.yakinlik;
+      if (night) {
+        for (let k = 0; k < 3; k++) this.tone(out, 4400 + this.rand() * 300, now + k * 0.06, 0.035, { gain: 0.03 * near });
+        this.nextAmbient = now + 0.6 + this.rand() * 1.2;
+      } else {
+        const base = 2600 + this.rand() * 1200, n = 2 + Math.floor(this.rand() * 4);
+        for (let k = 0; k < n; k++) this.tone(out, base, now + k * 0.09, 0.07, { to: base * (1.25 + this.rand() * 0.3), gain: 0.05 * near });
+        this.nextAmbient = now + 1.5 + this.rand() * 4;
+      }
+    }
+
+    // Müzik: akor dizisi C-Am-F-G, her akor 8 vuruş; gece yavaş, seyrek ve pes
+    if (!this.heard('muzik')) { this.nextBeat = now + 0.2; return; }
+    const step = night ? 0.62 : 0.42;
+    while (this.nextBeat < now + 0.25) {
+      const at = Math.max(this.nextBeat, now + 0.01);
+      const chord = AKOR[Math.floor(this.beat / 8) % 4];
+      const oct = night ? -12 : 0;
+      if (this.beat % 8 === 0) this.tone(this.musicIn, NOTA(chord[0] - 12 + oct), at, step * 7, { gain: 0.09, type: 'triangle', attack: 0.05 });
+      if (this.beat % 4 === 2) chord.forEach((n) => this.tone(this.musicIn, NOTA(n + oct), at, step * 3, { gain: 0.025, attack: 0.04 }));
+      if (this.rand() < (night ? 0.3 : 0.55)) {
+        const useChord = this.rand() < 0.6;
+        const n = useChord ? chord[Math.floor(this.rand() * 3)] + 12 : 72 + PENTA[Math.floor(this.rand() * 5)];
+        this.tone(this.musicIn, NOTA(n + oct), at, step * 2.2, { gain: 0.07 });
+      }
+      this.beat++;
+      this.nextBeat += step;
+    }
+  }
+
+  /** Sekme gizlenince sus, dönünce devam. */
+  pause(hidden: boolean): void {
+    if (!this.ctx) return;
+    if (hidden) void this.ctx.suspend(); else void this.ctx.resume();
+  }
+}

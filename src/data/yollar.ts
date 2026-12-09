@@ -32,6 +32,21 @@ export const TRAFIK = {
   yayaOfset: 0.43,
 };
 
+/**
+ * Yürüme: dükkân ya da iş yeri yakın olan evlerden bazı yolculuklar yürüyerek yapılır (araba çıkmaz).
+ * Evin yakınında patika varsa yürüyen daha da artar. Pay ev kapasitesine göre ağırlıklıdır.
+ */
+export const YURUME = {
+  /** Ev ile gidilecek yer arası en fazla (kare, her eksende). */
+  yakin: 6,
+  /** Patika evin bu kadar yakınında olmalı (kare). */
+  patikaYakin: 3,
+  /** Yakın gidecek yeri olan evlerde arabasız yolculuk payı. */
+  pay: 0.12,
+  /** Bir de patika varsa ek pay. */
+  patikaPay: 0.1,
+};
+
 /** Kavşak ayarları. */
 export const KAVSAK = {
   /** Işık döngüsü (saniye): yarısı bir yöne, yarısı öbürüne yeşil. */

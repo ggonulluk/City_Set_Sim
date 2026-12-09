@@ -1,0 +1,75 @@
+import type { OgutTuru } from '../data/ogutler';
+import { GUNDELIK } from '../data/araclar';
+import { YURUME } from '../data/yollar';
+import { DIRS, type World } from './world';
+
+export interface Ogut {
+  tur: OgutTuru;
+  /** Gösterilecek kare (yoksa genel öğüt). */
+  i?: number;
+  j?: number;
+  /** Önem: büyük olan önce. */
+  onem: number;
+}
+
+/** Bu doluluğun üstündeki yol karesi tıkalı sayılır. */
+export const SIKISIK = 0.75;
+
+/**
+ * Trafik danışmanı: şehre bakar, sorunun nedenini bulur ve yerini gösterir.
+ * Saf: yalnızca okur. En önemli birkaç öğüdü döndürür.
+ */
+export function trafficAdvice(w: World, max = 4): Ogut[] {
+  const t = w.traffic, n = w.size;
+  const out: Ogut[] = [];
+
+  // 1) Tıkalı yerler: en dolu kareler, birbirinden uzak en fazla iki tane
+  const hot: number[] = [];
+  for (let k = 0; k < n * n; k++) if (w.roads[k] && t.load[k] > SIKISIK) hot.push(k);
+  hot.sort((a, b) => t.load[b] - t.load[a]);
+  const picked: number[] = [];
+  for (const k of hot) {
+    if (picked.length >= 2) break;
+    const i = k % n, j = Math.floor(k / n);
+    if (picked.some((p) => Math.abs((p % n) - i) + Math.abs(Math.floor(p / n) - j) < 8)) continue;
+    picked.push(k);
+    // Yakında (kendisi ya da komşusu) yol-ver kavşağı varsa sorun kavşakta
+    let junction = -1;
+    for (const [di, dj] of [[0, 0], ...DIRS]) {
+      const ii = i + di, jj = j + dj;
+      if (!w.inBounds(ii, jj)) continue;
+      const kk = jj * n + ii;
+      if (t.isJunctionTile(kk) && w.junctions[kk] === 0) { junction = kk; break; }
+    }
+    const onem = 3 + t.load[k];
+    if (junction >= 0) out.push({ tur: 'kavsak', i: junction % n, j: Math.floor(junction / n), onem });
+    else out.push({ tur: w.roads[k] < 3 ? 'dar' : 'bulvar', i, j, onem });
+  }
+
+  // 2) Maç akşamı
+  if (t.matchOn && t.score < 0.7) {
+    const s = [...w.buildings.values()].find((b) => b.service === 'stadyum');
+    out.push({ tur: 'mac', i: s?.i, j: s?.j, onem: 2.5 });
+  }
+
+  // 3) Toplu taşıma: henüz en fazlasına ulaşılmadıysa
+  if (w.population >= 80 && t.transitShare < GUNDELIK.belediyeOtobusu.azamiAzaltma && t.score < 0.9) {
+    out.push({ tur: w.isUnlocked('hizmet', 'belediye') ? 'otobus' : 'otobusKilit', onem: t.hallCount ? 1.2 : 2 });
+  }
+
+  // 4) Yürüme: evler gidilecek yerlerden uzak ya da patika yok
+  if (w.population >= 40 && t.walkShare < YURUME.pay + YURUME.patikaPay * 0.5) {
+    let far: { i: number; j: number } | null = null, noPath: { i: number; j: number } | null = null;
+    let nFar = 0, nNoPath = 0;
+    for (const b of w.buildings.values()) {
+      if (b.zone !== 1) continue;
+      const lv = t.walkLevel(b);
+      if (lv === 0) { nFar++; far ??= b; } else if (lv === 1) { nNoPath++; noPath ??= b; }
+    }
+    if (far && nFar >= nNoPath) out.push({ tur: 'yurume', i: far.i, j: far.j, onem: 1.5 });
+    else if (noPath) out.push({ tur: 'patika', i: noPath.i, j: noPath.j, onem: 1.3 });
+  }
+
+  if (!picked.length && t.score > 0.75 && out.every((o) => o.onem < 2)) out.unshift({ tur: 'iyi', onem: 10 });
+  return out.sort((a, b) => b.onem - a.onem).slice(0, max);
+}

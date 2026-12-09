@@ -243,6 +243,12 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Serbest ve Simülasyon modu seçimi
 - **Bitti sayılır:** 20-30 dakikalık bir oturumda belirgin ilerleme hissi var ve bütçe dengesi test edilmiş.
 
+### Ses ve trafik danışmanı (2026-12-09) ✅
+- **Sesler** (`src/audio/sound.ts`, `src/data/ses.ts`): hepsi Web Audio ile kodla üretilir, dosya ve lisans yok. Dört kanal: 🎵 müzik (C-Am-F-G akorlarıyla kendiliğinden çalan müzik kutusu; gece yavaş ve pes), 🐦 şehir (gündüz kuş, gece cırcır böceği, araç sayısı ve kamera yakınlığıyla trafik uğultusu), 🚒 olaylar (yumuşak siren, uyarı, çözüldü, görev, kilit, deprem gümbürtüsü), 🖱️ düğmeler ve kurma (tık, yol, bölge, hizmet, yıkım, "olmaz"). Sağ alttaki 🔊 panelinde ana ses, her kanal için aç/kapa ve düzey; ayar cihazda saklanır (`minik-sehir-ses`). Tarayıcı kuralı gereği ses ilk dokunuşta açılır.
+- **Yürüme payı** (`traffic.walkShare`, `YURUME` data/yollar.ts): evin 6 kare yakınında dükkân, iş yeri ya da gezilecek yer varsa yolculukların %12'si yürüyerek; evin 3 kare yakınında patika da varsa +%10. Bu pay kadar az araba çıkar ve ekranda daha çok yaya görünür. Daha önce yayalar yalnızca görseldi.
+- **Trafik danışmanı** (`src/sim/advisor.ts`, `src/data/ogutler.ts`, `ui/advisorPanel.ts`): üstteki 🚗 yüzüne dokununca açılır. Şehre bakıp nedeni bulur ve her sorun için birden çok çözüm önerir: tıkalı yol-ver kavşağı (ışık / göbek / ikinci yol), dar yol (genişlet / paralel yol / yakına dükkân), dolan bulvar (ikinci ana yol / otobüs / patika), otobüs yok (belediye), evler uzak (karma bölge), patika yok, maç akşamı. "📍 Göster" kamerayı oraya götürür, büyük atan işaret koyar ve trafik haritasını açar. Panelde yürüyen ve otobüs payı, altta "Biliyor musun?" bilgisi. Trafik 20 sn sıkışık kalırsa haber balonu danışmanı hatırlatır.
+- Sonra: müzik için gerçek bestelenmiş parçalar (lisans kontrolüyle); kaydedilmiş ortam sesleri (CC0); danışmanın "bunu dene" düğmesiyle aracı hazır seçmesi.
+
 ### Aşama 4b: Çağlar (öneri, Aşama 4'ten sonra)
 - Şehir **1900'lerden** başlar: taş/ahşap evler, at arabası ve ilk otomobiller, buharlı tren, gaz lambası.
 - Nüfus ve gelişmeyle çağ atlanır: **1950'ler** → **günümüz** → **gelecek** (güneş panelli kuleler, uçan araçlar, maglev).
@@ -350,6 +356,9 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-08 | Eksik simgeleri alan başına teke indirilir (4×4, en yaygın eksik) | Yüzlerce simge ekranı boğuyordu; "ekranda örnek" ilkesi |
 | 2026-12-09 | Kilitler nüfus rekoruna bağlı (anlık nüfusa değil) | Şehir küçülünce açılan şey geri kapanırsa çocuk cezalandırılmış hisseder |
 | 2026-12-09 | Görevler zincir halinde, aynı anda tek görev | 6-10 yaş için "şimdi ne yapayım?" sorusuna tek cevap; liste kalabalığı kafa karıştırır. Yapılmış görev kendiliğinden geçilir |
+| 2026-12-09 | Sesler kodla üretiliyor (Web Audio), dosya yok | Lisans derdi yok, indirme yok, tarz tutarlı; sonra istenirse CC0 kayıtlar eklenir |
+| 2026-12-09 | Yürüme gerçek etki: yakın dükkân ve patika araba sayısını azaltır | Danışman "dükkân boya, patika yap" diyorsa bunun gerçekten işe yaraması gerekir; öğüt ile model aynı olmalı |
+| 2026-12-09 | Danışman her sorun için birden çok çözüm gösterir | Çocuk tek doğru yol olmadığını, aynı sorunun farklı yollarla çözüldüğünü öğrensin |
 
 ---
 

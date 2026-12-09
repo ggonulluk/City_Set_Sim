@@ -62,6 +62,7 @@ Sıradaki: Aşama 3 (şehir yaşamı, hizmetler ve olaylar). Notlar 3-5 kullanı
 6 (otogar, lunapark, stadyum, maç akşamı: `traffic.matchOn`).
 - 5b (arıza, deprem `events.quake()`, tamir aracı) ve 5c (okul servisi, belediye otobüsü, çöp, mikser: `traffic.spawnRoutine`) de bitti. Aşama 3 tamam.
 - Kullanıcı "sırayla" dedi: Aşama 3b temel de bitti (✏️ harita atölyesi: `sim/mapEdit.ts`, `ui/editTool.ts`, `?atolye`, kayıt v3). Aşama 4a (para, bütçe, vergi, mod seçimi: `data/ekonomi.ts`, `world.pay/budgetPerDay`, kayıt v4) bitti. 4b kilit açma (`KILITLER`, `world.rekor`, `isUnlocked`, HUD 🔒 rozetleri) bitti. 4c görevler (`data/gorevler.ts`, `world.missions`, HUD görev kartı) bitti. Sıradaki: TASARIM.md'deki Aşama 4b (çağlar) önerisi: büyük tasarım değişikliği, kullanıcıya sorulmalı. main'e birleştirme kullanıcı denemesinden sonra.
+- 2026-12-09: kullanıcı onayıyla `asama-3` main'e birleştirildi (Aşama 4 yayında). Yeni dal `ses-ogut`: sesler (`src/audio/sound.ts`, 🔊 paneli `ui/soundPanel.ts`), yürüme payı (`traffic.walkShare`), trafik danışmanı (`sim/advisor.ts`, `ui/advisorPanel.ts`, 🚗 yüzüne dokun). main'e birleştirme yine kullanıcı denemesinden sonra.
 - Ekran görüntüsü betikleri çalışma dizinine yazar: proje kökünde çalıştırma (kökteki *.png yok sayılıyor).
 - Her adım: geliştir → `npm test` + `npm run build` → Playwright ekran görüntüsü (`?demo&kalite=yuksek`) → commit → `git push origin asama-3`. Deneme şehrine yeni öğeyi ekle.
 - Kullanıcı tablette henüz denemedi. Notlar 6 ve 7 SORULAR.md'de.
