@@ -174,6 +174,20 @@ export function buildDemoCity(): World {
     tiles[zone].push([i, j]);
   }
   for (const z of [1, 2, 3] as const) w.zoneTiles(tiles[z], z);
+  // Yoğunluk (Not 31): en çok ev karesi olan iki yan yana blok: biri kırsal (köy evleri, bakkal, çiftlik), yanı kasaba.
+  let bi0 = lo, bj0 = lo, most = -1;
+  for (let bj = lo; bj + step <= hi; bj += step) for (let bi = lo; bi + 2 * step <= hi; bi += step) {
+    let n = 0;
+    for (let j = bj + 1; j < bj + step; j++) for (let i = bi + 1; i < bi + 2 * step; i++) if (w.zones[w.idx(i, j)] === Zone.Residential) n++;
+    if (n > most) { most = n; bi0 = bi; bj0 = bj; }
+  }
+  for (let j = bj0 + 1; j < bj0 + step; j++) for (let i = bi0 + 1; i < bi0 + 2 * step; i++) {
+    if (w.zones[w.idx(i, j)] !== Zone.Residential) continue;
+    const kasaba = i > bi0 + step;
+    const r = hash2(i, j, 11);
+    const zone = kasaba ? Zone.Residential : r < 0.2 ? Zone.Industrial : r < 0.3 ? Zone.Commercial : Zone.Residential;
+    w.zoneTiles([[i, j]], zone, kasaba ? 1 : 2);
+  }
 
   // Binalar: çoğu kareye, merkeze yakın olanlar daha yüksek.
   for (let j = lo; j <= hi; j++) for (let i = lo; i <= hi; i++) {

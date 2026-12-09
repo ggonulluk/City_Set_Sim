@@ -10,6 +10,7 @@ import { RAYLAR, TELEFERIK } from '../data/raylar';
 import { YIK_MODLARI } from '../data/katmanlar';
 import { REFAH, REFAH_METIN } from '../data/refah';
 import type { Refah } from '../sim/refah';
+import { YOGUNLUK } from '../data/binalar';
 import { GRUPLAR, HIZMET_GRUPLARI, grupOf, type GrupId } from '../data/menu';
 import { REFAH_EYLEM, YARDIM_METIN, type Eylem, type Yardim } from '../data/eylem';
 
@@ -33,6 +34,7 @@ export interface HudActions {
   deleteSel(): void;
   closeSel(): void;
   selectYik(mode: number): void;
+  selectYogunluk(k: number): void;
   toggleTraffic(): void;
   toggleXray(): void;
   selectTerraBrush(b: Brush): void;
@@ -136,6 +138,9 @@ export class Hud {
         <div class="sizes dsizes">${[0, 1, 2].map((k) => `<button data-dsize="${k}" aria-label="${T.susFirca[k]}" title="${T.susFirca[k]}"><i style="width:${8 + k * 7}px;height:${8 + k * 7}px"></i></button>`).join('')}</div>
         ${SUS_DUGME.map((id) => `<button data-decor="${id}"><span>${SUSLAR[id].ikon}</span><small>${SUSLAR[id].ad}</small><small class="price" hidden>🪙${SUSLAR[id].fiyat}</small></button>`).join('')}
       </div>
+      <div class="roadbar zonebar" hidden>
+        ${YOGUNLUK.map((y, k) => `<button data-yog="${k}" class="${k === 0 ? 'active' : ''}"><span>${y.ikon}</span><small>${y.ad}</small></button>`).join('')}
+      </div>
       <div class="roadbar yikbar" hidden>
         ${YIK_MODLARI.map((m, k) => `<button data-yik="${k}"><span>${m.ikon}</span><small>${m.ad}</small></button>`).join('')}
       </div>
@@ -187,8 +192,10 @@ export class Hud {
     this.toolBtns.forEach((b) => b.addEventListener('click', () => a.selectTool(b.dataset.tool as ToolId)));
     this.roadBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-road]')];
     this.roadBtns.forEach((b) => b.addEventListener('click', () => a.selectRoad(Number(b.dataset.road))));
-    this.roadBar = root.querySelector('.roadbar:not(.junctionbar):not(.servicebar):not(.decorbar):not(.terrabar):not(.railbar):not(.yikbar)')!;
+    this.roadBar = root.querySelector('.roadbar:not(.junctionbar):not(.servicebar):not(.decorbar):not(.terrabar):not(.railbar):not(.yikbar):not(.zonebar)')!;
     this.yikBar = root.querySelector('.yikbar')!;
+    this.zoneBar = root.querySelector('.zonebar')!;
+    root.querySelectorAll<HTMLButtonElement>('button[data-yog]').forEach((b) => b.addEventListener('click', () => a.selectYogunluk(Number(b.dataset.yog))));
     root.querySelectorAll<HTMLButtonElement>('button[data-yik]').forEach((b) => {
       b.addEventListener('click', () => a.selectYik(Number(b.dataset.yik)));
       b.classList.toggle('active', b.dataset.yik === '0');
@@ -365,7 +372,7 @@ export class Hud {
 
     this.root.classList.toggle('editing', on);
     this.editBar.hidden = !on;
-    if (on) { this.roadBar.hidden = this.railBar.hidden = this.junctionBar.hidden = this.serviceBar.hidden = this.terraBar.hidden = this.decorBar.hidden = this.yikBar.hidden = true; }
+    if (on) { this.roadBar.hidden = this.railBar.hidden = this.junctionBar.hidden = this.serviceBar.hidden = this.terraBar.hidden = this.decorBar.hidden = this.yikBar.hidden = this.zoneBar.hidden = true; }
     else this.setTool(this.tool);
   }
 
@@ -429,6 +436,8 @@ export class Hud {
     this.terraBar.hidden = tool !== 'arazi';
     this.decorBar.hidden = tool !== 'sus';
     this.yikBar.hidden = tool !== 'yik';
+    this.zoneBar.hidden = grupOf(tool) !== 'bolge';
+    if (grupOf(tool) === 'bolge') { this.hintEl.textContent = `${T.ipucu[tool]} · ${YOGUNLUK[this.yog].ipucu}`; return; }
     if (tool === 'yik') {
       this.hintEl.textContent = YIK_MODLARI[this.yik].ipucu + (this.economy ? ` · 🪙${EKONOMI.yikim} / kare` : '');
       return;
@@ -455,6 +464,14 @@ export class Hud {
   }
 
   private yikBar!: HTMLElement;
+  private zoneBar!: HTMLElement;
+  private yog = 0;
+  /** Bölge yoğunluğu seçici (Not 31). */
+  setYogunluk(k: number): void {
+    this.yog = k;
+    this.root.querySelectorAll<HTMLButtonElement>('button[data-yog]').forEach((b) => b.classList.toggle('active', Number(b.dataset.yog) === k));
+    this.setTool(this.tool);
+  }
   private yik = 0;
   setYik(mode: number): void {
     this.yik = mode;

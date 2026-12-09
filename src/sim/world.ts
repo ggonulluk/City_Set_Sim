@@ -2,7 +2,7 @@ import { obekSiniri, SUSLAR, SUS_FIRCA, SUS_SIRASI, SUS_SINIR, type SusId } from
 import { clearTrees, cornerHeight, generateFlatTerrain, generateTerrain, isBuildable, Tile, tileAt, tileSlope, type Terrain } from './terrain';
 import { hash2, Rng } from './rng';
 import { clamp } from './math';
-import { BINALAR, BUYUME } from '../data/binalar';
+import { YOGUNLUK, type Yogunluk, BINALAR, BUYUME } from '../data/binalar';
 import { KATLI, RoadType } from '../data/yollar';
 import { Traffic } from './traffic';
 import { Events } from './events';
@@ -130,6 +130,8 @@ export class World {
   readonly crossings: Uint8Array;
   /** Yol lambası olan yol kareleri (1): kaldırımda durur (Not 24). */
   readonly lamps: Uint8Array;
+  /** Bölge yoğunluğu (Not 31): 0 şehir, 1 kasaba, 2 kırsal. */
+  readonly density: Uint8Array;
   /** Tünel: yol bu karede dağın içinden geçer (1). Yüzeyde görünmez, yanındaki binaya yol sayılmaz. */
   readonly tunnels: Uint8Array;
   /** Oyuncunun süse verdiği dönüş (0-3, çeyrek tur; kendiliğinden yönün üstüne eklenir). */
@@ -177,6 +179,7 @@ export class World {
     this.crossings = new Uint8Array(size * size);
     this.tunnels = new Uint8Array(size * size);
     this.lamps = new Uint8Array(size * size);
+    this.density = new Uint8Array(size * size);
     this.decorRot = new Uint8Array(size * size);
     this.decorN = new Uint8Array(size * size);
     this.rails = new Uint8Array(size * size);
@@ -227,6 +230,7 @@ export class World {
       ...(this.crossings.some((x) => x) ? { crossings: bytesToB64(this.crossings) } : {}),
       ...(this.tunnels.some((x) => x) ? { tunnels: bytesToB64(this.tunnels) } : {}),
       ...(this.lamps.some((x) => x) ? { lamps: bytesToB64(this.lamps) } : {}),
+      ...(this.density.some((x) => x) ? { density: bytesToB64(this.density) } : {}),
       ...(this.decorRot.some((x) => x) ? { decorRot: bytesToB64(this.decorRot) } : {}),
       ...(this.decorN.some((x) => x > 1) ? { decorN: bytesToB64(this.decorN) } : {}),
       ...(t.streams.some((x) => x) ? { streams: bytesToB64(t.streams) } : {}),
@@ -264,6 +268,7 @@ export class World {
     if (d.crossings) w.crossings.set(b64ToBytes(d.crossings));
     if (d.tunnels) w.tunnels.set(b64ToBytes(d.tunnels));
     if (d.lamps) w.lamps.set(b64ToBytes(d.lamps));
+    if (d.density) w.density.set(b64ToBytes(d.density));
     if (d.decorRot) w.decorRot.set(b64ToBytes(d.decorRot));
     if (d.decorN) w.decorN.set(b64ToBytes(d.decorN));
     if (d.streams) t.streams.set(b64ToBytes(d.streams));
@@ -797,22 +802,38 @@ export class World {
     return n;
   }
 
-  canZone(i: number, j: number, zone: ZoneType): boolean {
+  canZone(i: number, j: number, zone: ZoneType, density: Yogunluk = 0): boolean {
     if (!isBuildable(this.terrain, i, j) || this.isRoad(i, j) || this.isPath(i, j) || this.railBlocks(i, j)) return false;
     if (this.buildingAt(i, j)?.service) return false; // hizmet binası bölge boyamayla silinmez (Yık kullanılır)
     if (this.decor[this.idx(i, j)] || this.ground[this.idx(i, j)]) return false; // süs de silinmez: çocuğun emeği
-    return this.zones[this.idx(i, j)] !== zone;
+    const k = this.idx(i, j);
+    return this.zones[k] !== zone || this.density[k] !== density;
+  }
+
+  /** Karede binanın çıkabileceği en yüksek seviye (yoğunluğa göre). */
+  levelCap(k: number): 1 | 2 | 3 {
+    return YOGUNLUK[this.density[k] as Yogunluk]?.enCok ?? 3;
   }
 
   /** Bölge boya. Başka bölgeye ait bina varsa kaldırılır. */
-  zoneTiles(tiles: [number, number][], zone: ZoneType): number {
+  zoneTiles(tiles: [number, number][], zone: ZoneType, density: Yogunluk = 0): number {
     let n = 0;
     for (const [i, j] of tiles) {
-      if (!this.canZone(i, j, zone)) continue;
+      if (!this.canZone(i, j, zone, density)) continue;
       const k = this.idx(i, j);
+      const same = this.zones[k] === zone;
       this.zones[k] = zone;
-      this.removeBuildingAt(i, j);
+      this.density[k] = density;
       n++;
+      // Aynı bölgede yalnızca yoğunluk değişti: bina kalır, gerekirse alçalır (Not 31)
+      const b = same ? this.buildingAt(i, j) : null;
+      if (b && b.zone === zone) {
+        const cap = this.levelCap(k);
+        if (b.level > cap) { b.level = cap; this.version.buildings++; }
+        else this.version.buildings++; // görünüm (kırsal model) değişebilir
+        continue;
+      }
+      this.removeBuildingAt(i, j);
     }
     if (n) { this.zonedDirty = true; this.version.zones++; }
     return n;
@@ -1079,7 +1100,7 @@ export class World {
 
   /** Binanın bir üst seviyeye çıkması için eksik olan ilk hizmet; yoksa null. */
   missingNeed(b: Building): Ihtiyac | null {
-    if (!b.zone || b.level >= 3) return null;
+    if (!b.zone || b.level >= this.levelCap(this.idx(b.i, b.j))) return null; // yoğunluk tavanı (Not 31)
     for (const kind of IHTIYACLAR[b.zone][(b.level + 1) as 2 | 3]) {
       if (kind === 'su' || kind === 'elektrik') { if (!this.hasSupply(b, kind)) return kind; }
       else if (this.coverageAt(b.i, b.j, kind) < YETERLI) return kind;
@@ -1112,7 +1133,7 @@ export class World {
     let sig = 0;
     this.blocked.clear();
     for (const [key, b] of this.buildings) {
-      if (!b.zone || b.level >= 3 || this.tick - b.bornTick < BUYUME.seviyeIcinYas) continue;
+      if (!b.zone || b.level >= this.levelCap(key) || this.tick - b.bornTick < BUYUME.seviyeIcinYas) continue;
       const miss = this.missingNeed(b);
       if (miss) { this.blocked.set(key, miss); sig += key * (IHTIYAC_LISTESI.indexOf(miss) + 1); }
     }
@@ -1128,7 +1149,7 @@ export class World {
     const facing = this.roadFacing(i, j);
     if (!zone || facing < 0 || this.buildingAt(i, j)) return false;
     if (clearTrees(this.terrain, i, j)) this.version.trees++;
-    this.buildings.set(k, { id: this.nextId++, i, j, zone, level, facing, variant: this.rng.int(0, 7), bornTick: this.tick - BUYUME.seviyeIcinYas });
+    this.buildings.set(k, { id: this.nextId++, i, j, zone, level: Math.min(level, this.levelCap(k)) as 1 | 2 | 3, facing, variant: this.rng.int(0, 7), bornTick: this.tick - BUYUME.seviyeIcinYas });
     this.version.buildings++;
     return true;
   }
@@ -1582,7 +1603,7 @@ export class World {
         this.buildings.set(k, nb);
         this.traffic.construction(nb);
         this.version.buildings++;
-      } else if (b.level < 3 && demand > 0.3 && this.tick - b.bornTick > BUYUME.seviyeIcinYas && !this.missingNeed(b)) {
+      } else if (b.level < this.levelCap(k) && demand > 0.3 && this.tick - b.bornTick > BUYUME.seviyeIcinYas && !this.missingNeed(b)) {
         if (!this.rng.chance(0.08 * demand)) continue;
         b.level = (b.level + 1) as 2 | 3;
         b.bornTick = this.tick;

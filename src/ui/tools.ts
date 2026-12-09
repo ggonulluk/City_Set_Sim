@@ -6,6 +6,7 @@ import { SUSLAR, type SusId } from '../data/suslar';
 import { TELEFERIK, type RayTuru } from '../data/raylar';
 import { HIZMETLER as HZ } from '../data/hizmetler';
 import { TASI_ETIKET, YIK_ETIKET } from '../data/metinler';
+import type { Yogunluk } from '../data/binalar';
 
 export type ToolId = 'gez' | 'yol' | 'patika' | 'kavsak' | 'ray' | 'hizmet' | 'konut' | 'ticaret' | 'sanayi' | 'arazi' | 'sus' | 'tasi' | 'yik';
 
@@ -29,6 +30,8 @@ export class ToolController {
   railMode = 1;
   /** Süs fırçası (çiçek, süs ağacı): 0 tek tek, 1 seyrek alan, 2 sık alan. */
   decorSize = 0;
+  /** Bölge yoğunluğu (Not 31): 0 şehir, 1 kasaba, 2 kırsal. */
+  zoneDensity: Yogunluk = 0;
   /** Süs aracının koyduğu öğe. */
   decor: SusId = 'cicek';
   /** Yık: 0 yalnızca en üstteki katman, 1 karedeki her şey. */
@@ -85,7 +88,7 @@ export class ToolController {
       else if (this.tool === 'ray' && this.railMode === TELEFERIK.mod) n = w.placeCable([this.start.i, this.start.j], [this.current.i, this.current.j]) ? 1 : 0;
       else if (this.tool === 'ray') n = this.railMode === 4 ? (w.placeStop(this.current.i, this.current.j) ? 1 : 0) : w.placeRails(tiles, this.railMode as RayTuru);
       else if (this.tool === 'hizmet') { const a = this.anchor(); n = w.placeService(a.i, a.j, this.service) ? 1 : 0; }
-      else if (ZONE_OF[this.tool]) n = w.zoneTiles(tiles, ZONE_OF[this.tool]!);
+      else if (ZONE_OF[this.tool]) n = w.zoneTiles(tiles, ZONE_OF[this.tool]!, this.zoneDensity);
       this.getCity().setPreview([]);
       this.onLabel(null);
       this.start = this.current = null;
@@ -195,7 +198,7 @@ export class ToolController {
         : this.tool === 'ray' ? (railOk ? railOk.has(w.idx(t.i, t.j)) || w.hasRail(t.i, t.j, this.railMode as RayTuru) : w.canStop(t.i, t.j))
         : this.tool === 'hizmet' ? serviceOk
         : decorOk ? decorOk.has(w.idx(t.i, t.j))
-        : zone ? w.canZone(t.i, t.j, zone) || w.zones[w.idx(t.i, t.j)] === zone : false,
+        : zone ? w.canZone(t.i, t.j, zone, this.zoneDensity) || w.zones[w.idx(t.i, t.j)] === zone : false,
     })).filter((t) => (this.tool !== 'yik' && this.tool !== 'kavsak') || t.ok);
     this.getCity().setPreview(tiles, zone ? CityView.zoneColor(zone) : this.tool === 'yik' ? new THREE.Color('#ffb199') : undefined);
   }

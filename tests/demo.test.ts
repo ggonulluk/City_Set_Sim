@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { buildDemoCity } from '../src/sim/demo';
 import { Tile, tileAt } from '../src/sim/terrain';
 
@@ -53,4 +53,18 @@ it('hazır şehirde her süsten var', async () => {
     if (w.lamps[w.idx(i, j)]) have.add('yolLambasi');
   }
   expect([...have].sort()).toEqual([...SUS_SIRASI].sort());
+});
+
+import { buildDemoCity as build2 } from '../src/sim/demo';
+describe('deneme şehri yoğunluk', () => {
+  it('köy ve kasaba var, köyde gökdelen yok', () => {
+    const w = build2();
+    const rural = [...w.buildings.values()].filter((b) => b.zone && w.density[w.idx(b.i, b.j)] === 2);
+    const town = [...w.buildings.values()].filter((b) => b.zone && w.density[w.idx(b.i, b.j)] === 1);
+    expect(rural.length).toBeGreaterThan(5);
+    expect(town.length).toBeGreaterThan(3);
+    expect(rural.every((b) => b.level === 1)).toBe(true);
+    expect(town.every((b) => b.level <= 2)).toBe(true);
+    expect(new Set(rural.map((b) => b.zone)).size).toBeGreaterThan(1);
+  });
 });

@@ -287,6 +287,12 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Görev kartında 📍: kamera sorunun yerine gider (hizmet bekleyenlerin ortası, danışmanın tıkalı yeri). Kart "Görev 18" gibi toplamsız sayar.
 - Kayıt: gösterilen tanıtımlar ve biten sorun sayısı (`tanitim`, `sorun`).
 
+### Kırsal, kasaba, şehir (Not 31) ✅
+- Bölge boyarken yoğunluk seçilir (Bölgeler çekmecesi: 🏙️ Şehir / 🏘️ Kasaba / 🏡 Kırsal); kareye yazılır (`world.density`, kayıtta isteğe bağlı alan). Tavan: şehir 3, kasaba 2, kırsal 1. Hizmet ne kadar iyi olursa olsun tavanı aşmaz, tavandaki bina hizmet de beklemez (simge çıkmaz).
+- Kırsalda görünüm farklı: bahçeli, çitli köy evi; tenteli köy bakkalı; ahır + silo + tarla (`kirsal-1/2/3`).
+- Var olan bölge yeni yoğunlukla boyanırsa bina yıkılmaz, gerekirse alçalır.
+- Sonra (fikir): kırsal evin az kişiye çok mutluluk vermesi, tarla bölgesi.
+
 ### Olaylar kendini anlatır (Not 28) ✅
 - Olay çıkınca haber balonu + sesli okuma + 📍: ne oldu ve yardım geliyor mu ("Bir kedi kayboldu! 🐱 Polis kediyi arıyor 🚓" ya da "Karakol yok. Karakol kurarsan…"). Kalabalık olmasın: her türün ilki hep, sonra en sık 90 sn'de bir (`OLAY.haberAra`).
 - Olay simgesinin üstünde küçük işaret (`events.status`): ekip yolda ya da işte → araç (🚒 🚑 🚓 🛠️); hiç ekip gelemiyorsa gereken bina (👮 🏥 🚒 🏛️).
@@ -478,6 +484,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-09 | Taşıma ücretsiz | Yanlış yere koymanın cezası olmasın; çocuk denesin, yerleşimi düzeltsin |
 | 2026-12-09 | Yol lambası ayrı katman (`lamps`), süs değil | Yol karesine süs konamaz; kaldırım katmanı yol yıkılınca birlikte gider, yaya geçidiyle çakışmaz |
 | 2026-12-09 | Maç otoparkı yer ayırarak çalışır | Araba yola çıkarken yeri ayırır: iki araba aynı yere gitmez, yer yoksa hemen "dolaş" kararı verilir. Model basit, test edilebilir |
+| 2026-12-10 | Yoğunluk bölgeden ayrı, karede saklanır | Seviye sistemi (hizmet → büyüme) aynen kalır; yalnızca tavan değişir. Çocuk köyü köy bırakabilir, sim kuralları bozulmaz |
 | 2026-12-10 | Araçlar solda gruplu sütun + çekmece | 13 araç ve 30 hizmet tek şeride sığmıyordu; tablette sol kenar başparmak bölgesi, harita sağda geniş kalır. Gruplar son aracı hatırlar: sık iş yine tek dokunuş |
 | 2026-12-10 | Yardım düzeyi mod seçiminden ayrı, cihaz ayarı | Bütçeli/serbest şehrin kuralıdır; yardım çocuğun yaşına göre oyuncu tercihi. Kardeşler aynı şehri farklı yardımla oynayabilir |
 | 2026-12-09 | Bar ve disko yerine dondurmacı, sinema, konser salonu | Hedef kitle 6-10 yaş; eğlence çeşitliliği aynı oyun etkisiyle korunur |

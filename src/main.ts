@@ -277,6 +277,7 @@ const hud = new Hud(document.getElementById('hud')!, {
     select(null);
   },
   selectYik: (m: number) => { tools.yikMode = m; hud.setYik(m); speakHint(); },
+  selectYogunluk: (k: number) => { tools.zoneDensity = k as 0 | 1 | 2; hud.setYogunluk(k); speakHint(); },
   selectDecor: (id) => { tools.decor = id; hud.setDecor(id); syncCoverage(); speakHint(); },
   selectDecorSize: (k) => { tools.decorSize = k; hud.setDecorSize(k); speakHint(); },
   selectRail: (r: number) => { tools.railMode = r; hud.setRail(r); speakHint(); },

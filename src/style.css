@@ -375,7 +375,7 @@ html, body {
   display: flex; flex-wrap: wrap; gap: 6px; padding: 0; background: none; box-shadow: none; border-radius: 0;
 }
 .drawer .roadbar button { width: calc((100% - 18px) / 4); height: 64px; flex: 0 0 auto; border-radius: 12px; }
-.drawer .railbar button, .drawer .junctionbar button, .drawer .yikbar button { width: calc((100% - 12px) / 3); }
+.drawer .railbar button, .drawer .junctionbar button, .drawer .yikbar button, .drawer .zonebar button { width: calc((100% - 12px) / 3); }
 .drawer .roadbar:not(.servicebar):not(.decorbar):not(.terrabar):not(.railbar):not(.junctionbar):not(.yikbar) button { width: calc((100% - 12px) / 3); }
 .drawer .roadbar i { width: 70%; }
 .drawer .roadbar h5 { width: 100%; margin: 6px 2px 0; font-size: 13px; color: #4d6e82; }
@@ -402,3 +402,4 @@ html, body {
 .rcard .tip .go, .mission .mdo { background: #ff9f1c; color: #fff; }
 .rcard .tip .go { border: 0; border-radius: 10px; padding: 5px 10px; margin-left: 4px; font-weight: 700; cursor: pointer; font-size: 13px; }
 .yardim-sim .mission .mdo { display: none !important; }
+.zonebar button span, .yikbar button span, .railbar button span { font-size: 24px; line-height: 1; }

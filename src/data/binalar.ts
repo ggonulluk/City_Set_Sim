@@ -42,3 +42,14 @@ export const BUYUME = {
   /** Araç sayısı sınırı. */
   azamiArac: 300,
 };
+
+/**
+ * Yoğunluk (Not 31): bölge boyarken seçilir, kareye yazılır. Binalar bu seviyeden yükseğe çıkmaz.
+ * Kırsalda bina köy evi / çiftlik olarak görünür (hizmet ne kadar iyi olursa olsun gökdelen olmaz).
+ */
+export const YOGUNLUK = [
+  { ad: 'Şehir', ikon: '🏙️', enCok: 3, ipucu: 'Şehir: binalar hizmet gelince apartman ve gökdelen olur' },
+  { ad: 'Kasaba', ikon: '🏘️', enCok: 2, ipucu: 'Kasaba: binalar en çok iki katlı kalır' },
+  { ad: 'Kırsal', ikon: '🏡', enCok: 1, ipucu: 'Kırsal: bahçeli köy evleri ve çiftlikler, hep alçak kalır' },
+] as const;
+export type Yogunluk = 0 | 1 | 2;

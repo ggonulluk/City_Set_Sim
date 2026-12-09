@@ -48,6 +48,8 @@ export interface SaveData {
   crossings?: string;
   /** Yol lambaları (Not 24). */
   lamps?: string;
+  /** Bölge yoğunluğu (Not 31), yoksa hepsi şehir. */
+  density?: string;
   /** Tünel kareleri (yolun dağın içinden geçen kısmı). */
   tunnels?: string;
   /** Süslerin oyuncu dönüşü (0-3). */

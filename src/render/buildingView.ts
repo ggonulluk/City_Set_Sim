@@ -41,6 +41,38 @@ const MODELS: Record<string, () => THREE.BufferGeometry> = {
     for (let f = 0; f < 5; f++) windowsRow(g, 0.2 + f * 0.27, 0.78, 0.78, 4);
     return g.panel(0.2, 0.22, 0, 0.05, 0.406, DARK).build();
   },
+  // ---------- Kırsal (Not 31): bahçeli, alçak ----------
+  'kirsal-1': () => {
+    // Bahçeli köy evi: çitle çevrili çimen, ağaç, küçük ev
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#9fd07a');
+    g.box(0.46, 0.3, 0.4, -0.12, 0.02, -0.14, '#f4ead6').roof(0.58, 0.26, 0.52, -0.12, 0.32, -0.14, '#b8503a');
+    g.panel(0.1, 0.17, -0.12, 0.02, 0.061, '#7a4a2e').panel(0.1, 0.09, 0.03, 0.14, 0.061, GLASS, 1);
+    for (let k = 0; k < 9; k++) g.box(0.025, 0.1, 0.025, -0.42 + k * 0.105, 0.02, 0.43, '#fff8ec');
+    g.box(0.88, 0.02, 0.015, 0, 0.08, 0.43, '#fff8ec');
+    tree(g, 0.3, -0.25, 0.75);
+    for (let k = 0; k < 4; k++) g.add(new THREE.IcosahedronGeometry(0.035, 0).translate(0.1 + (k % 2) * 0.12, 0.05, 0.22 + Math.floor(k / 2) * 0.1), ['#e0283c', '#ffd21f', '#f58fb0', '#ffffff'][k]);
+    return g.build();
+  },
+  'kirsal-2': () => {
+    // Köy bakkalı: tek katlı, tenteli, önünde kasalar
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#b9d98f');
+    g.box(0.6, 0.34, 0.46, 0, 0.02, -0.1, '#f2e3c4').roof(0.7, 0.2, 0.56, 0, 0.36, -0.1, '#8c5a3a');
+    g.panel(0.36, 0.16, 0, 0.06, 0.131, '#86b7d6', 1);
+    g.add(new THREE.BoxGeometry(0.6, 0.02, 0.18).rotateX(0.35).translate(0, 0.3, 0.2), '#3f9e5a');
+    for (const x of [-0.18, 0.18]) g.box(0.12, 0.08, 0.1, x, 0.02, 0.3, '#c98d4e').box(0.1, 0.03, 0.08, x, 0.1, 0.3, ['#e0283c', '#f2a23a'][x < 0 ? 0 : 1]);
+    tree(g, -0.35, 0.3, 0.6);
+    return g.build();
+  },
+  'kirsal-3': () => {
+    // Çiftlik: kırmızı ahır, silo, ekin tarlası
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#a7c96c');
+    for (let k = 0; k < 4; k++) g.box(0.82, 0.03, 0.06, 0, 0.02, 0.18 + k * 0.08, k % 2 ? '#d9b44a' : '#c2963a');
+    g.box(0.44, 0.3, 0.34, -0.14, 0.02, -0.2, '#b8432f');
+    g.add(new THREE.CylinderGeometry(0.25, 0.25, 0.34, 3, 1).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).scale(1, 0.5, 1).translate(-0.14, 0.35, -0.2), '#7a2e22');
+    g.panel(0.14, 0.18, -0.14, 0.02, -0.029, '#fff4e6');
+    g.cylinder(0.1, 0.55, 0.26, 0.02, -0.22, '#d8dde2', 10).add(new THREE.SphereGeometry(0.1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(0.26, 0.57, -0.22), '#9aa4ae');
+    return g.build();
+  },
   'ticaret-1': () => {
     const g = new GeoBuilder().box(0.72, 0.6, 0.66, 0, -0.55, 0, BASE);
     g.box(0.66, 0.42, 0.6, 0, 0.05, 0, WALL).box(0.7, 0.04, 0.64, 0, 0.47, 0, '#d9d4c9');
@@ -554,7 +586,7 @@ export class BuildingView {
     this.lists.clear();
     const alive = new Set<string>();
     for (const b of this.world.buildings.values()) {
-      const key = b.service ? `hizmet-${b.service}` : BINALAR[b.zone as 1 | 2 | 3][b.level - 1].model;
+      const key = b.service ? `hizmet-${b.service}` : this.world.density[this.world.idx(b.i, b.j)] === 2 ? `kirsal-${b.zone}` : BINALAR[b.zone as 1 | 2 | 3][b.level - 1].model;
       if (!this.lists.has(key)) this.lists.set(key, []);
       this.lists.get(key)!.push(b);
       const bk = `${b.id}:${b.level}`;
