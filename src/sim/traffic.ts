@@ -7,6 +7,8 @@ import type { Building } from './world';
 import { dilim, etkinlik } from '../data/zaman';
 import { ARACLAR, AracTuru, DIS, GOREV_ARACI, GUNDELIK, MAC, OTOGAR, YUK } from '../data/araclar';
 import { BINALAR } from '../data/binalar';
+import { RAY, RAYLAR } from '../data/raylar';
+import type { RailNet } from './rail';
 import { HIZMETLER } from '../data/hizmetler';
 
 /** Ağırlıklı seçim listesi: büyük binalar daha sık seçilir. */
@@ -41,7 +43,9 @@ export interface TrafficWorld {
   /** Yaya geçitleri: yürümeyi patika gibi kolaylaştırır. */
   readonly crossings: Uint8Array;
   readonly buildings: Map<number, Building>;
-  readonly version: { buildings: number; roads: number; paths: number; decor: number };
+  readonly version: { buildings: number; roads: number; paths: number; decor: number; rails: number };
+  /** Raylı hatlar: hemzemin geçit bariyeri ve raylıya geçen yolculuklar. */
+  readonly railNet: RailNet;
   population: number;
   /** Oyun saati 0-24. */
   readonly hour: number;
@@ -234,6 +238,10 @@ export class Traffic {
   private seenPaths = -1;
   /** 0..1: yolculukların ne kadarı yürüyerek yapılıyor (araba çıkmaz). Bina ya da patika değişince hesaplanır. */
   walkShare = 0;
+  /** 0..1: araba yolculuklarının ne kadarı trene, tramvaya, metroya geçti. */
+  railShare = 0;
+  /** İstasyon karesi → yakınındaki raylı kullanan kişi sayısı (görüntü ve danışman). */
+  readonly stationRiders = new Map<number, number>();
   private nextId = 1;
 
   constructor(private w: TrafficWorld, private rng: Rng) {
@@ -383,9 +391,10 @@ export class Traffic {
   }
 
   private refreshBuildings(): void {
-    if (this.seenBuildings === this.w.version.buildings && this.seenPaths === this.w.version.paths + this.w.version.decor * 1e6) return;
+    const pk = this.w.version.paths + this.w.version.decor * 1e6 + this.w.version.rails * 1e12;
+    if (this.seenBuildings === this.w.version.buildings && this.seenPaths === pk) return;
     this.seenBuildings = this.w.version.buildings;
-    this.seenPaths = this.w.version.paths + this.w.version.decor * 1e6;
+    this.seenPaths = pk;
     this.homes = new Weighted();
     this.jobs = new Weighted();
     this.shops = new Weighted();
@@ -413,6 +422,51 @@ export class Traffic {
       (b.zone === 2 ? this.shops : this.factories).add(b, def.kapasite);
     }
     this.walkShare = this.computeWalkShare();
+    this.railShare = this.computeRailShare();
+  }
+
+  /** Bu karede kaç araç var (tren hemzemin geçitte araç varken girmez). */
+  carsOn(k: number): number {
+    return this.occ[k];
+  }
+
+  /**
+   * Raylı payı: bir ev, yakınındaki istasyonun hattında başka bir istasyon iş ya da dükkân yakınındaysa
+   * yolculuklarının RAYLAR[tür].pay kadarını raylıyla yapar. Bina, patika ya da ray değişince hesaplanır.
+   */
+  private computeRailShare(): number {
+    this.stationRiders.clear();
+    const lines = this.w.railNet.activeLines;
+    if (!lines.length || !this.destSum) return 0;
+    const n = this.w.size, W = n + 1, dest = this.destSum;
+    const box = (i: number, j: number, r: number) => {
+      const i0 = Math.max(0, i - r), j0 = Math.max(0, j - r), i1 = Math.min(n, i + r + 1), j1 = Math.min(n, j + r + 1);
+      return dest[j1 * W + i1] - dest[j0 * W + i1] - dest[j1 * W + i0] + dest[j0 * W + i0];
+    };
+    // Kullanışlı istasyonlar: hattında başka bir istasyon iş/dükkân yakınında olanlar
+    const useful: { k: number; i: number; j: number; r: number; pay: number }[] = [];
+    for (const l of lines) {
+      const def = RAYLAR[l.kind];
+      const st = l.stopIdx.map((x) => l.route[x]);
+      const hasDest = st.map((k) => box(k % n, Math.floor(k / n), def.yakin) > 0);
+      const destCount = hasDest.filter(Boolean).length;
+      st.forEach((k, x) => {
+        if (destCount - (hasDest[x] ? 1 : 0) > 0) useful.push({ k, i: k % n, j: Math.floor(k / n), r: def.yakin, pay: def.pay });
+      });
+    }
+    if (!useful.length) return 0;
+    let total = 0, ride = 0;
+    for (const b of this.w.buildings.values()) {
+      if (b.zone !== 1 || b.service) continue;
+      const cap = BINALAR[1][b.level - 1].kapasite;
+      total += cap;
+      let best: (typeof useful)[number] | null = null;
+      for (const u of useful) if (Math.abs(u.i - b.i) <= u.r && Math.abs(u.j - b.j) <= u.r && (!best || u.pay > best.pay)) best = u;
+      if (!best) continue;
+      ride += cap * best.pay;
+      this.stationRiders.set(best.k, (this.stationRiders.get(best.k) ?? 0) + Math.round(cap * best.pay));
+    }
+    return total ? Math.min(RAY.azamiPay, ride / total) : 0;
   }
 
   /** Belediye sayısı (danışman için). */
@@ -594,7 +648,7 @@ export class Traffic {
     this.spawnBuses(dt);
     this.spawnRoutine(dt);
     if (!this.homes.length) return;
-    this.spawnAcc += this.homes.total * TRAFIK.yolculukOrani * etkinlik(this.w.hour) * (1 - this.transitShare - this.walkShare) * dt;
+    this.spawnAcc += this.homes.total * TRAFIK.yolculukOrani * etkinlik(this.w.hour) * Math.max(0.15, 1 - this.transitShare - this.walkShare - this.railShare) * dt;
     let guard = 0;
     while (this.spawnAcc >= 1 && guard++ < 10) {
       this.spawnAcc -= 1;
@@ -702,7 +756,8 @@ export class Traffic {
           const axis = Math.abs(next - tile) === N ? 0 : 1;
           const junctionOk = !this.isJunctionTile(next) || GOREV_ARACI(c.kind) || this.junctionAllows(next, axis);
           const pedOk = siren || !this.pedBlocks(next);
-          if (((t - 1 <= free && junctionOk) || c.waited > TRAFIK.azamiBekleme) && pedOk) {
+          const railOk = !this.w.railNet.closedCrossing(next); // bariyer inikken görev aracı da bekler
+          if (((t - 1 <= free && junctionOk) || c.waited > TRAFIK.azamiBekleme) && pedOk && railOk) {
             if (this.isJunctionTile(next)) {
               this.axisOcc.set(next, (this.axisOcc.get(next) ?? 0) | (1 << axis));
               this.junctionCount.set(next, (this.junctionCount.get(next) ?? 0) + 1);
@@ -861,6 +916,8 @@ export class Traffic {
       while (step > 0) {
         const a = p.nodes[p.k], b = p.nodes[p.k + 1];
         if (p.t === 0) {
+          // Hemzemin geçide bariyer inikken girilmez
+          if (a >> 2 !== b >> 2 && this.w.railNet.closedCrossing(b >> 2)) break;
           // Bölüm başı: karşıya geçecekse izin bekle
           const c = this.crossTile(a, b);
           if (c >= 0 && !this.mayCross(p, c, dt)) break;

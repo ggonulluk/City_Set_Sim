@@ -6,6 +6,10 @@ it('hazır şehirde ince dere ve yaya geçitleri var', () => {
   const w = buildDemoCity();
   expect(w.terrain.streams.reduce((a, b) => a + b, 0)).toBeGreaterThan(10);
   expect(w.crossings.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(4);
+  // Raylar: tren (hemzemin geçitli), tramvay ve metro hatları çalışıyor
+  const kinds = new Set(w.railNet.activeLines.map((l) => l.kind));
+  expect([...kinds].sort()).toEqual([1, 2, 3]);
+  expect(w.railNet.activeLines.some((l) => l.crossIdx.length > 0)).toBe(true);
 });
 
 it('hazır şehirde her öğeden var', () => {

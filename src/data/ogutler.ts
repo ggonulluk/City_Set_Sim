@@ -2,7 +2,7 @@
  * Trafik danışmanı metinleri. Her sorun için birden çok çözüm önerilir:
  * çocuk tek doğru yol olmadığını, aynı sorunun farklı yollarla çözülebildiğini görür.
  */
-export type OgutTuru = 'kavsak' | 'dar' | 'bulvar' | 'otobus' | 'otobusKilit' | 'yurume' | 'patika' | 'mac' | 'gecit' | 'iyi';
+export type OgutTuru = 'kavsak' | 'dar' | 'bulvar' | 'otobus' | 'otobusKilit' | 'yurume' | 'patika' | 'mac' | 'gecit' | 'ray' | 'iyi';
 
 export interface OgutMetni {
   ikon: string;
@@ -29,7 +29,12 @@ export const OGUT: Record<OgutTuru, OgutMetni> = {
   bulvar: {
     ikon: '🛣️',
     sorun: 'Bulvar bile doldu! Herkes aynı yoldan gitmek zorunda.',
-    cozumler: ['🛣️ Başka yönden ikinci bir ana yol aç.', '🚌 Belediye kur: otobüs çok kişiyi bir arada taşır.', '🚶 Patika yap: yakına gidenler yürüsün.'],
+    cozumler: ['🛣️ Başka yönden ikinci bir ana yol aç.', '🚌 Belediye kur: otobüs çok kişiyi bir arada taşır.', '🚋 Bulvara tramvay ya da altına metro yap.', '🚶 Patika yap: yakına gidenler yürüsün.'],
+  },
+  ray: {
+    ikon: '🚆',
+    sorun: 'Şehir büyüdü, yollar arabaları taşımaya yetmiyor.',
+    cozumler: ['🚋 Kalabalık caddeye tramvay rayı döşe: yolun üstünden çok kişi taşır.', '🚇 Metro yap: evlerin altından geçer, hiç yer kaplamaz.', '🚉 Her hatta en az iki istasyon olsun: biri evlerin, biri iş yerlerinin yanında.'],
   },
   otobus: {
     ikon: '🚌',
@@ -78,6 +83,7 @@ export const DANISMAN = {
   akis: ['😣 Sıkışık', '😐 Biraz yoğun', '🙂 Akıyor'],
   yuruyen: 'Yürüyerek',
   otobusle: 'Otobüsle',
+  raylıyla: 'Raylıyla',
   goster: '📍 Göster',
   biliyor: '💡 Biliyor musun?',
   sikisti: '🚗 Trafik sıkıştı! Üstteki 🚗 yüzüne dokun, sana fikir vereyim',

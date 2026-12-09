@@ -64,6 +64,11 @@ export function trafficAdvice(w: World, max = 4): Ogut[] {
     out.push({ tur: w.isUnlocked('hizmet', 'belediye') ? 'otobus' : 'otobusKilit', onem: t.hallCount ? 1.2 : 2 });
   }
 
+  // 3b) Raylı sistem: büyük şehirde raylı pay düşükse
+  if (w.population >= 250 && t.railShare < 0.08 && t.score < 0.85) {
+    out.push({ tur: 'ray', onem: t.railShare > 0 ? 1.1 : 1.6 });
+  }
+
   // 4) Yürüme: evler gidilecek yerlerden uzak ya da patika yok
   if (w.population >= 40 && t.walkShare < YURUME.pay + YURUME.patikaPay * 0.5) {
     let far: { i: number; j: number } | null = null, noPath: { i: number; j: number } | null = null;

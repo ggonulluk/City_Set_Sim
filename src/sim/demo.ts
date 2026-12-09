@@ -2,6 +2,7 @@ import { World, Zone, Junction } from './world';
 import { MapEditor } from './mapEdit';
 import { isBuildable, Tile, tileAt } from './terrain';
 import { RoadType } from '../data/yollar';
+import { Ray } from '../data/raylar';
 import { hash2 } from './rng';
 import { HIZMETLER, HIZMET_SIRASI } from '../data/hizmetler';
 
@@ -61,13 +62,21 @@ export function buildDemoCity(): World {
     else if (t === RoadType.Cadde) w.setJunctions([[i, j]], Junction.Roundabout);
   }
 
+  // Tren yolu (Ulaşım 2a, binalardan önce): blokların içinden geçer, sokakları dik keser (hemzemin geçit).
+  const tj = lo + 4 * step + 2;
+  w.placeRails(line(tj, true), Ray.Tren);
+  const stopNear = (cands: [number, number][]) => { for (const [i, j] of cands) if (w.placeStop(i, j)) return; };
+  for (const i0 of [lo + 3, mid - 3, hi - 3]) stopNear([0, 1, -1, 2, -2, 3, -3, 4].map((d) => [i0 + d, tj] as [number, number]));
+
   // Hizmet binaları: her türden bir tane, karışık bloklara. Bazı mahalleler bilerek hizmetsiz kalır (simgeler görünsün).
   const blocks: [number, number][] = [];
   for (let by = lo + 1; by < hi; by += step) for (let bx = lo + 1; bx < hi; bx += step) blocks.push([bx, by]);
   // Yalnızca konut blokları (bulvardan uzak, sanayi köşesi dışı)
   const homeBlock = ([x, y]: [number, number]) => Math.abs(x + 2 - mid) > 4 && Math.abs(y + 2 - mid) > 4 && !(x > mid && y > mid);
   // Konut blokları önce, yer kalmazsa ötekiler.
-  blocks.sort((a, b) => (homeBlock(b) ? 1 : 0) - (homeBlock(a) ? 1 : 0) || hash2(a[0], a[1], 11) - hash2(b[0], b[1], 11));
+  // Tren yolunun geçtiği bloklar en sona (park ve süsleri bölünmesin)
+  const railBlock = ([, y]: [number, number]) => (tj >= y && tj < y + step - 1 ? 1 : 0);
+  blocks.sort((a, b) => railBlock(a) - railBlock(b) || (homeBlock(b) ? 1 : 0) - (homeBlock(a) ? 1 : 0) || hash2(a[0], a[1], 11) - hash2(b[0], b[1], 11));
   // Büyükler önce (3×3 her blokta sığmayabilir), her blok bir kez.
   const used = new Set<number>();
   const order = [...HIZMET_SIRASI].sort((a, b) => HIZMETLER[b].boyut - HIZMETLER[a].boyut);
@@ -132,6 +141,14 @@ export function buildDemoCity(): World {
   const sc = lo + step + 2;
   for (let j = lo; j <= hi; j++) ed.paint('dere', sc + (j % 9 < 4 ? 0 : 1), j, 1);
   w.version.terrain++;
+
+  // Tramvay bulvarın üstünde, metro şehrin altında (yer altı katmanı); duraklar ve istasyonlar.
+  w.placeRails(line(mid, true).filter(([i, j]) => w.isRoad(i, j)), Ray.Tramvay);
+  // Bulvar dik yamaçta bir karede kesik: iki yarıya da ikişer durak
+  for (const i0 of [lo + 3, mid - 4, mid + 9, hi - 3]) stopNear([[i0, mid], [i0 + 1, mid], [i0 - 1, mid]]);
+  const mi = mid + 3;
+  w.placeRails(line(mi, false).slice(2, -2), Ray.Metro);
+  for (const j0 of [lo + 4, mid + 3, hi - 4]) stopNear([[mi, j0], [mi, j0 + 1], [mi, j0 - 1], [mi, j0 + 2], [mi, j0 - 2]]);
 
   // Bölgeler: bulvar boyu dükkân, bir köşe fabrika, gerisi ev.
   const tiles: Record<number, [number, number][]> = { 1: [], 2: [], 3: [] };

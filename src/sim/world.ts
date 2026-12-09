@@ -15,6 +15,8 @@ import { DIS, OTOGAR } from '../data/araclar';
 import { HIZMETLER, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
 import type { EditGuard } from './mapEdit';
+import { RailNet } from './rail';
+import { RAYLAR, Ray, type RayTuru } from '../data/raylar';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
 export const TICKS_PER_SECOND = 10;
@@ -37,6 +39,11 @@ const YAYA_YETER = new Set<HizmetId>(['park', 'cami', 'kilise']);
 
 /** Yol bu eğimden dik karelere yapılamaz. */
 export const MAX_ROAD_SLOPE = 0.8;
+
+/** Bağlantı maskesi düz mü (kavşak ya da dönemeç değil). */
+export function straight(m: number): boolean {
+  return (m & 0b1010) === 0 || (m & 0b0101) === 0;
+}
 
 export interface Building {
   id: number;
@@ -105,7 +112,7 @@ export class World {
   /** Su ve elektrik: bütün şehrin üretimi ve tüketimi. */
   readonly supply: Record<Kaynak, { uretim: number; tuketim: number }> = { su: { uretim: 0, tuketim: 0 }, elektrik: { uretim: 0, tuketim: 0 } };
   /** Görüntü katmanı neyin yeniden çizileceğini bu sayaçlardan anlar. */
-  readonly version = { roads: 0, zones: 0, buildings: 0, trees: 0, terrain: 0, junctions: 0, paths: 0, needs: 0, decor: 0 };
+  readonly version = { roads: 0, zones: 0, buildings: 0, trees: 0, terrain: 0, junctions: 0, paths: 0, needs: 0, decor: 0, rails: 0 };
   /** Yaya yolu (patika): araç giremez, yayalar kullanır. Suda yaya köprüsü olur. */
   readonly paths: Uint8Array;
   /** Süs öğeleri: 0 yok, yoksa SUS_SIRASI sırası + 1. */
@@ -116,6 +123,15 @@ export class World {
   readonly crossings: Uint8Array;
   /** Oyuncunun süse verdiği dönüş (0-3, çeyrek tur; kendiliğinden yönün üstüne eklenir). */
   readonly decorRot: Uint8Array;
+  /** Yer üstü raylar: 0 yok, 1 tren (yolla kesişince hemzemin geçit), 2 tramvay (yol üstünde). */
+  readonly rails: Uint8Array;
+  /** Yer üstü istasyon ve duraklar (ray karesinde 1). */
+  readonly stops: Uint8Array;
+  /** Yer altı: metro tüneli ve istasyon girişi (1). Yer üstündeki her şeyin altından geçer. */
+  readonly metro: Uint8Array;
+  readonly metroStops: Uint8Array;
+  /** Hatlar ve trenler. */
+  readonly railNet: RailNet;
 
   private rng: Rng;
   private nextId = 1;
@@ -143,6 +159,11 @@ export class World {
     this.ground = new Uint8Array(size * size);
     this.crossings = new Uint8Array(size * size);
     this.decorRot = new Uint8Array(size * size);
+    this.rails = new Uint8Array(size * size);
+    this.stops = new Uint8Array(size * size);
+    this.metro = new Uint8Array(size * size);
+    this.metroStops = new Uint8Array(size * size);
+    this.railNet = new RailNet(this);
     this.occupant = new Int32Array(size * size).fill(-1);
     this.rng = new Rng(seed ^ 0x9e3779b9);
     this.traffic = new Traffic(this, new Rng(seed ^ 0x51ed270b));
@@ -186,6 +207,8 @@ export class World {
       ...(this.crossings.some((x) => x) ? { crossings: bytesToB64(this.crossings) } : {}),
       ...(this.decorRot.some((x) => x) ? { decorRot: bytesToB64(this.decorRot) } : {}),
       ...(t.streams.some((x) => x) ? { streams: bytesToB64(t.streams) } : {}),
+      ...(this.rails.some((x) => x) ? { rails: bytesToB64(this.rails), stops: bytesToB64(this.stops) } : {}),
+      ...(this.metro.some((x) => x) ? { metro: bytesToB64(this.metro), metroStops: bytesToB64(this.metroStops) } : {}),
       ...(this.map === 'ozel' || this.treesEdited ? { treeList: t.trees.flatMap((tr) => [Math.round(tr.x * 100), Math.round(tr.z * 100), tr.kind, Math.round(tr.scale * 100), Math.round(tr.rot * 100)]) } : {}),
       buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick, b.w ?? 1, b.d ?? 1, b.service ?? '', b.turned ? 1 : 0]),
     };
@@ -217,6 +240,10 @@ export class World {
     if (d.crossings) w.crossings.set(b64ToBytes(d.crossings));
     if (d.decorRot) w.decorRot.set(b64ToBytes(d.decorRot));
     if (d.streams) t.streams.set(b64ToBytes(d.streams));
+    if (d.rails) w.rails.set(b64ToBytes(d.rails));
+    if (d.stops) w.stops.set(b64ToBytes(d.stops));
+    if (d.metro) w.metro.set(b64ToBytes(d.metro));
+    if (d.metroStops) w.metroStops.set(b64ToBytes(d.metroStops));
     for (const row of d.buildings) {
       const [id, i, j, zone, level, facing, variant, bornTick, bw = 1, bd = 1] = row as number[];
       const b: Building = { id, i, j, zone: zone as 0 | 1 | 2 | 3, level: level as 1 | 2 | 3, facing, variant, bornTick };
@@ -286,7 +313,7 @@ export class World {
 
   /** Patika yapılabilir mi? Çayır, orman, kum ve su (yaya köprüsü); yol ve bina olmayan kare. */
   canPath(i: number, j: number): boolean {
-    if (!this.inBounds(i, j) || this.buildingAt(i, j) || this.isRoad(i, j) || this.isPath(i, j)) return false;
+    if (!this.inBounds(i, j) || this.buildingAt(i, j) || this.isRoad(i, j) || this.isPath(i, j) || this.railBlocks(i, j)) return false;
     const ground = tileAt(this.terrain, i, j);
     if (ground === Tile.Rock || ground === Tile.Snow) return false;
     return ground === Tile.Water || tileSlope(this.terrain, i, j) <= MAX_ROAD_SLOPE;
@@ -328,11 +355,11 @@ export class World {
   // ---------- Komutlar ----------
 
   /** Bütçeli modda kilit: bu şey açıldı mı? */
-  isUnlocked(kind: 'hizmet' | 'yol' | 'kavsak', id: HizmetId | number): boolean {
+  isUnlocked(kind: 'hizmet' | 'yol' | 'kavsak' | 'ray', id: HizmetId | number): boolean {
     return this.mode === 'serbest' || this.rekor >= kilitNufus(kind, id);
   }
 
-  private unlocked(kind: 'hizmet' | 'yol' | 'kavsak', id: HizmetId | number): boolean {
+  private unlocked(kind: 'hizmet' | 'yol' | 'kavsak' | 'ray', id: HizmetId | number): boolean {
     if (this.isUnlocked(kind, id)) return true;
     this.refused = 'kilit';
     return false;
@@ -389,6 +416,9 @@ export class World {
   canRoad(i: number, j: number, type: number = RoadType.Sokak): boolean {
     if (!this.inBounds(i, j) || this.buildingAt(i, j) || this.isPath(i, j)) return false;
     if (this.isRoad(i, j)) return this.roadType(i, j) !== type;
+    const k = this.idx(i, j);
+    if (this.metroStops[k]) return false;
+    if (this.rails[k] === Ray.Tren && (this.stops[k] || !straight(this.railNet.mask(k)))) return false; // hemzemin geçit yalnızca düz rayda
     const ground = tileAt(this.terrain, i, j);
     if (ground === Tile.Rock || ground === Tile.Snow) return false;
     return ground === Tile.Water || tileSlope(this.terrain, i, j) <= MAX_ROAD_SLOPE;
@@ -421,7 +451,7 @@ export class World {
    * Yolun enine eğimini düzle: doğu-batı yolda kuzey ve güney köşeleri eşitlenir,
    * kuzey-güney yolda doğu ve batı köşeleri; kavşakta dört köşe. Böylece yol yamaçta rampa gibi durur.
    */
-  private levelRoads(tiles: [number, number][]): void {
+  private levelRoads(tiles: [number, number][], mask = (i: number, j: number) => this.roadMask(i, j), has = (i: number, j: number) => this.isRoad(i, j)): void {
     const t = this.terrain, s = this.size + 1, h = t.heights, W = t.waterLevel;
     let changed = false;
     const avg = (...ks: number[]) => {
@@ -430,8 +460,8 @@ export class World {
       for (const k of ks) if (Math.abs(h[k] - v) > 1e-4) { h[k] = v; changed = true; }
     };
     for (const [i, j] of tiles) {
-      if (!this.isRoad(i, j) || tileAt(t, i, j) === Tile.Water) continue;
-      const m = this.roadMask(i, j);
+      if (!has(i, j) || tileAt(t, i, j) === Tile.Water) continue;
+      const m = mask(i, j);
       const c00 = j * s + i, c10 = c00 + 1, c01 = c00 + s, c11 = c01 + 1;
       const ew = (m & 0b1010) !== 0, ns = (m & 0b0101) !== 0;
       if (ew && !ns) { avg(c00, c01); avg(c10, c11); }
@@ -439,6 +469,109 @@ export class World {
       else avg(c00, c10, c01, c11);
     }
     if (changed) { this.version.terrain++; this.version.trees++; }
+  }
+
+  // ---------- Raylar ----------
+
+  /** Bu karede yer kaplayan ray var mı (tren rayı ya da metro istasyonu girişi): bina, bölge, süs konmaz. */
+  railBlocks(i: number, j: number): boolean {
+    if (!this.inBounds(i, j)) return false;
+    const k = this.idx(i, j);
+    return this.rails[k] === Ray.Tren || this.metroStops[k] !== 0;
+  }
+
+  /** Yer üstü ray türü (0, 1 tren, 2 tramvay). */
+  railAt(i: number, j: number): number {
+    return this.inBounds(i, j) ? this.rails[this.idx(i, j)] : 0;
+  }
+
+  /** Bu karede bu türden ray var mı (metro yer altı katmanında). */
+  hasRail(i: number, j: number, kind: RayTuru): boolean {
+    return this.inBounds(i, j) && this.railNet.has(this.idx(i, j), kind);
+  }
+
+  /** Tek karede ray konabilir mi (yöne bakmadan). Tren: kara ya da köprü, yolda yalnızca düz yol; tramvay: yol üstü; metro: her yer. */
+  canRail(i: number, j: number, kind: RayTuru): boolean {
+    if (!this.inBounds(i, j)) return false;
+    const k = this.idx(i, j);
+    if (kind === Ray.Metro) return !this.metro[k];
+    if (this.rails[k]) return false;
+    if (kind === Ray.Tramvay) return this.roads[k] !== 0;
+    if (this.buildingAt(i, j) || this.paths[k] || this.crossings[k]) return false;
+    const g = tileAt(this.terrain, i, j);
+    if (g === Tile.Rock || g === Tile.Snow) return false;
+    if (this.roads[k] && !straight(this.roadMask(i, j))) return false;
+    return g === Tile.Water || tileSlope(this.terrain, i, j) <= MAX_ROAD_SLOPE;
+  }
+
+  /** Çizilen hattın konabilecek kareleri. Tren yolu yolla yalnızca dik kesişir (hemzemin geçit). */
+  railPlan(tiles: [number, number][], kind: RayTuru): [number, number][] {
+    return tiles.filter(([i, j], n) => {
+      if (!this.canRail(i, j, kind)) return false;
+      if (kind !== Ray.Tren || !this.isRoad(i, j)) return true;
+      const p = tiles[n - 1] ?? tiles[n + 1], q = tiles[n + 1] ?? tiles[n - 1];
+      if (!p || !q) return true;
+      const ew = p[1] === j && q[1] === j, ns = p[0] === i && q[0] === i;
+      const roadNS = (this.roadMask(i, j) & 0b1010) === 0;
+      return (ew && roadNS) || (ns && !roadNS);
+    });
+  }
+
+  railCost(tiles: [number, number][], kind: RayTuru): number {
+    let c = 0;
+    for (const [i, j] of this.railPlan(tiles, kind))
+      c += RAYLAR[kind].fiyat * (kind === Ray.Tren && tileAt(this.terrain, i, j) === Tile.Water ? EKONOMI.kopruCarpani : 1);
+    return c;
+  }
+
+  placeRails(tiles: [number, number][], kind: RayTuru): number {
+    const plan = this.railPlan(tiles, kind);
+    if (!plan.length || !this.unlocked('ray', kind) || !this.pay(this.railCost(tiles, kind))) return 0;
+    for (const [i, j] of plan) {
+      const k = this.idx(i, j);
+      if (kind === Ray.Metro) { this.metro[k] = 1; continue; }
+      this.rails[k] = kind;
+      if (kind !== Ray.Tren) continue;
+      this.clearDecor(k);
+      if (this.zones[k]) { this.zones[k] = Zone.None; this.zonedDirty = true; this.version.zones++; }
+      if (clearTrees(this.terrain, i, j)) this.version.trees++;
+    }
+    this.version.rails++;
+    if (kind === Ray.Tren) this.levelRoads(plan, (i, j) => this.railNet.mask(this.idx(i, j)), (i, j) => this.railAt(i, j) === Ray.Tren);
+    return plan.length;
+  }
+
+  /**
+   * Bu kareye hangi hattın istasyonu konabilir (0: hiçbiri). Önce yer üstü: tren ve tramvayda düz rayda
+   * (tren istasyonu yolda değil). Yoksa metro: yolsuz, binasız, raysız kara karesi (giriş yer kaplar).
+   */
+  stopKind(i: number, j: number): 0 | RayTuru {
+    if (!this.inBounds(i, j)) return 0;
+    const k = this.idx(i, j), r = this.rails[k], g = tileAt(this.terrain, i, j);
+    if (r === Ray.Tramvay && !this.stops[k] && !this.crossings[k] && straight(this.roadMask(i, j))) return Ray.Tramvay;
+    if (r === Ray.Tren && !this.stops[k] && g !== Tile.Water && !this.roads[k] && straight(this.railNet.mask(k))) return Ray.Tren;
+    if (this.metro[k] && !this.metroStops[k] && !r && !this.roads[k] && !this.paths[k] && !this.buildingAt(i, j) && !this.terrain.streams[k]
+      && g !== Tile.Water && g !== Tile.Rock && g !== Tile.Snow && tileSlope(this.terrain, i, j) <= MAX_ROAD_SLOPE) return Ray.Metro;
+    return 0;
+  }
+
+  canStop(i: number, j: number): boolean {
+    return this.stopKind(i, j) !== 0;
+  }
+
+  placeStop(i: number, j: number): boolean {
+    const kind = this.stopKind(i, j);
+    if (!kind) return false;
+    const k = this.idx(i, j);
+    if (!this.unlocked('ray', kind) || !this.pay(RAYLAR[kind].istasyon)) return false;
+    if (kind === Ray.Metro) this.metroStops[k] = 1; else this.stops[k] = 1;
+    if (kind === Ray.Metro) {
+      this.clearDecor(k);
+      if (this.zones[k]) { this.zones[k] = Zone.None; this.zonedDirty = true; this.version.zones++; }
+      if (clearTrees(this.terrain, i, j)) this.version.trees++;
+    }
+    this.version.rails++;
+    return true;
   }
 
   /** Kavşak düzeni koy. Yalnızca kavşak karelerinde geçerli. */
@@ -459,7 +592,7 @@ export class World {
   }
 
   canZone(i: number, j: number, zone: ZoneType): boolean {
-    if (!isBuildable(this.terrain, i, j) || this.isRoad(i, j) || this.isPath(i, j)) return false;
+    if (!isBuildable(this.terrain, i, j) || this.isRoad(i, j) || this.isPath(i, j) || this.railBlocks(i, j)) return false;
     if (this.buildingAt(i, j)?.service) return false; // hizmet binası bölge boyamayla silinmez (Yık kullanılır)
     if (this.decor[this.idx(i, j)] || this.ground[this.idx(i, j)]) return false; // süs de silinmez: çocuğun emeği
     return this.zones[this.idx(i, j)] !== zone;
@@ -490,7 +623,7 @@ export class World {
     const n = HIZMETLER[id].boyut;
     for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) {
       const x = i + di, y = j + dj;
-      if (!isBuildable(this.terrain, x, y) || this.isRoad(x, y) || this.isPath(x, y) || this.buildingAt(x, y)) return -1;
+      if (!isBuildable(this.terrain, x, y) || this.isRoad(x, y) || this.isPath(x, y) || this.buildingAt(x, y) || this.railBlocks(x, y)) return -1;
     }
     return this.edgeScan(i, j, n, 0, ROAD_REACH, (x, y) => this.isRoad(x, y))?.d ?? 0;
   }
@@ -622,7 +755,7 @@ export class World {
       const m = this.roadMask(i, j);
       return (m & 0b1010) === 0 || (m & 0b0101) === 0; // kavşak ve dönemeç değil
     }
-    if (this.roads[k] || this.zones[k] || this.buildingAt(i, j) || this.terrain.streams[k]) return false;
+    if (this.roads[k] || this.zones[k] || this.buildingAt(i, j) || this.terrain.streams[k] || this.railBlocks(i, j)) return false;
     if (g === Tile.Water || g === Tile.Rock || g === Tile.Snow) return false;
     if (tileSlope(this.terrain, i, j) > MAX_ROAD_SLOPE) return false; // dik yamaca süs ve plaj olmaz
     if (def.katman === 'zemin') {
@@ -757,7 +890,7 @@ export class World {
   canBulldoze(i: number, j: number): boolean {
     if (!this.inBounds(i, j)) return false;
     const k = this.idx(i, j);
-    return this.roads[k] !== 0 || this.zones[k] !== 0 || this.paths[k] !== 0 || this.decor[k] !== 0 || this.ground[k] !== 0 || !!this.buildingAt(i, j);
+    return this.roads[k] !== 0 || this.zones[k] !== 0 || this.paths[k] !== 0 || this.decor[k] !== 0 || this.ground[k] !== 0 || !!this.buildingAt(i, j) || this.rails[k] !== 0 || this.metro[k] !== 0;
   }
 
   /** Yık: yol, bina ve bölgeyi kaldırır. */
@@ -767,6 +900,14 @@ export class World {
     for (const [i, j] of tiles) {
       if (!this.canBulldoze(i, j)) continue;
       const k = this.idx(i, j);
+      // Raylar: üstteki şey (yol, bina, bölge) önce kalkar. Metro istasyonu girişi ayrı yıkılır, tünel sonra.
+      // Tramvay rayı yolla birlikte gider. Hemzemin geçitte önce yol, sonra ray.
+      const r = this.rails[k];
+      const surface = !!(this.roads[k] || this.zones[k] || this.paths[k] || this.decor[k] || this.ground[k] || this.buildingAt(i, j));
+      if (this.metroStops[k]) { this.metroStops[k] = 0; this.version.rails++; n++; continue; }
+      if (r === Ray.Tren && !surface) { this.rails[k] = 0; this.stops[k] = 0; this.version.rails++; n++; continue; }
+      if (this.metro[k] && !r && !surface) { this.metro[k] = 0; this.version.rails++; n++; continue; }
+      if (this.roads[k] && this.rails[k] === Ray.Tramvay) { this.rails[k] = 0; this.stops[k] = 0; this.version.rails++; }
       if (this.roads[k]) { this.roads[k] = 0; this.junctions[k] = 0; if (this.crossings[k]) { this.crossings[k] = 0; this.version.decor++; } this.roadCount--; this.version.roads++; this.version.junctions++; }
       if (this.zones[k]) { this.zones[k] = 0; this.zonedDirty = true; this.version.zones++; }
       if (this.paths[k]) { this.paths[k] = 0; this.version.paths++; }
@@ -785,6 +926,7 @@ export class World {
     if (this.tick % BUYUME.aralikTik === 0) this.grow();
     if (this.tick % 20 === 0) this.updateBlocked();
     this.traffic.step(1 / TICKS_PER_SECOND, this.roadCount);
+    this.railNet.step(1 / TICKS_PER_SECOND, (k) => this.traffic.carsOn(k) > 0);
     this.events.step(1 / TICKS_PER_SECOND);
     if (this.tick % TICKS_PER_HOUR === 0) this.economyHour();
     if (this.tick % TICKS_PER_SECOND === 0) this.checkMission();
@@ -803,11 +945,11 @@ export class World {
   readonly editGuard: EditGuard = {
     lockCorner: (x, y) => {
       for (let j = y - 1; j <= y; j++) for (let i = x - 1; i <= x; i++)
-        if (this.inBounds(i, j) && (this.isRoad(i, j) || this.isPath(i, j) || this.buildingAt(i, j))) return true;
+        if (this.inBounds(i, j) && (this.isRoad(i, j) || this.isPath(i, j) || this.buildingAt(i, j) || this.railBlocks(i, j))) return true;
       return false;
     },
-    treeOk: (i, j) => this.inBounds(i, j) && !this.isRoad(i, j) && !this.isPath(i, j) && !this.buildingAt(i, j) && !this.zones[this.idx(i, j)] && !this.decor[this.idx(i, j)] && !this.ground[this.idx(i, j)],
-    streamOk: (i, j) => this.inBounds(i, j) && !this.buildingAt(i, j) && !this.zones[this.idx(i, j)] && !this.decor[this.idx(i, j)] && !this.ground[this.idx(i, j)],
+    treeOk: (i, j) => this.inBounds(i, j) && !this.railBlocks(i, j) && !this.isRoad(i, j) && !this.isPath(i, j) && !this.buildingAt(i, j) && !this.zones[this.idx(i, j)] && !this.decor[this.idx(i, j)] && !this.ground[this.idx(i, j)],
+    streamOk: (i, j) => this.inBounds(i, j) && !this.railBlocks(i, j) && !this.buildingAt(i, j) && !this.zones[this.idx(i, j)] && !this.decor[this.idx(i, j)] && !this.ground[this.idx(i, j)],
   };
 
   /** Bu karede ince dere var mı? */

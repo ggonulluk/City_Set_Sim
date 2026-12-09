@@ -58,17 +58,17 @@ export const HIZMET_FIYAT: Record<HizmetId, { fiyat: number; bakim: number; turi
  * Kilit açma (yalnızca bütçeli mod): şehrin ulaştığı en yüksek nüfus yeni şeyleri açar.
  * Açılan kapanmaz. Seviye 2 için gerekenler (su, elektrik, okul, karakol, itfaiye) baştan, hastane 100'de açık.
  */
-export const KILITLER: { nufus: number; hizmet?: HizmetId[]; yol?: number[]; kavsak?: number[] }[] = [
+export const KILITLER: { nufus: number; hizmet?: HizmetId[]; yol?: number[]; kavsak?: number[]; ray?: number[] }[] = [
   { nufus: 0, hizmet: ['park', 'okul', 'sukulesi', 'ruzgar', 'polis', 'itfaiye', 'cami', 'kilise'], yol: [1, 2], kavsak: [0, 1] },
-  { nufus: 100, hizmet: ['hastane', 'belediye', 'banka'] },
-  { nufus: 250, hizmet: ['lise', 'gunes'], yol: [3], kavsak: [2] },
-  { nufus: 500, hizmet: ['aritma', 'otogar'] },
+  { nufus: 100, hizmet: ['hastane', 'belediye', 'banka'], ray: [2] },
+  { nufus: 250, hizmet: ['lise', 'gunes'], yol: [3], kavsak: [2], ray: [1] },
+  { nufus: 500, hizmet: ['aritma', 'otogar'], ray: [3] },
   { nufus: 800, hizmet: ['universite', 'lunapark'] },
   { nufus: 1200, hizmet: ['stadyum'] },
 ];
 
 /** Bir şeyin açıldığı nüfus (bulunamazsa 0). */
-export function kilitNufus(kind: 'hizmet' | 'yol' | 'kavsak', id: HizmetId | number): number {
+export function kilitNufus(kind: 'hizmet' | 'yol' | 'kavsak' | 'ray', id: HizmetId | number): number {
   for (const k of KILITLER) if ((k[kind] as (HizmetId | number)[] | undefined)?.includes(id)) return k.nufus;
   return 0;
 }

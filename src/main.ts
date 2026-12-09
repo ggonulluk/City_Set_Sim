@@ -11,6 +11,7 @@ import { CarView } from './render/carView';
 import { JunctionView } from './render/junctionView';
 import { IconView } from './render/iconView';
 import { DecorView } from './render/decorView';
+import { RailView } from './render/railView';
 import { AnimalView } from './render/animalView';
 import { SUSLAR } from './data/suslar';
 import { cornerHeight } from './sim/terrain';
@@ -63,6 +64,7 @@ let carView: CarView;
 let junctionView: JunctionView;
 let iconView: IconView;
 let decorView: DecorView;
+let railView: RailView;
 let animalView: AnimalView;
 let seenNeeds = -1;
 /** Simge atlası: eksik hizmetler + ileride altyapı ve olaylar. */
@@ -76,7 +78,7 @@ function pickTile(ndc: THREE.Vector2) {
 /** Bir yuvaya kaydedilmemiş değişiklik var mı (yeni harita uyarısı için). */
 let dirty = false;
 /** Kurma aracına göre ses. */
-const TOOL_SOUND: Record<ToolId, Efekt | null> = { gez: null, yol: 'yol', patika: 'bolge', kavsak: 'hizmet', hizmet: 'hizmet', konut: 'bolge', ticaret: 'bolge', sanayi: 'bolge', arazi: null, sus: 'bolge', yik: 'yik' };
+const TOOL_SOUND: Record<ToolId, Efekt | null> = { gez: null, yol: 'yol', patika: 'bolge', kavsak: 'hizmet', ray: 'yol', hizmet: 'hizmet', konut: 'bolge', ticaret: 'bolge', sanayi: 'bolge', arazi: null, sus: 'bolge', yik: 'yik' };
 const SEVINC = new Set<string>(['park', 'okul', 'lise', 'universite', 'lunapark', 'oyun', 'plaj']);
 const ALKIS = new Set<string>(['hastane', 'itfaiye', 'polis', 'belediye', 'stadyum', 'otogar', 'aritma']);
 const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) => {
@@ -132,7 +134,7 @@ function select(t: { i: number; j: number } | null): void {
 /** Görünümleri verilen şehre göre yeniden kur. */
 function showWorld(w: World): void {
   if (terrainView) {
-    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView]) { stage.scene.remove(v.group); v.dispose(); }
+    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, railView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
   }
@@ -155,12 +157,14 @@ function showWorld(w: World): void {
   junctionView = new JunctionView(world);
   iconView = new IconView(ICONS);
   decorView = new DecorView(world);
+  railView = new RailView(world);
+  railView.setUnderground(typeof tools !== 'undefined' && tools.tool === 'ray');
   animalView = new AnimalView(world);
   seenNeeds = -1;
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
   if (typeof hud !== 'undefined') { hud.setEconomy(world.mode === 'simulasyon'); hud.refreshLocks(); seenRekor = world.rekor; }
-  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group);
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, railView.group);
   stage.fitSunToMap(world.terrain.size);
   rig.setMapSize(world.terrain.size);
   hud.setMap(HARITALAR[world.map].ad, world.seed);
@@ -249,11 +253,12 @@ const hud = new Hud(document.getElementById('hud')!, {
   zoomOut: () => rig.zoomBy(1.4),
   openMenu: () => menu.open(),
   // Araç seçilince ipucu sesli okunur (okumayı bilmeyen çocuk için)
-  selectTool: (t: ToolId) => { select(null); tools.tool = t; hud.setTool(t); syncCoverage(); speakHint(); if (!editTool) input.tool = t === 'arazi' ? terraTool : tools; },
+  selectTool: (t: ToolId) => { select(null); tools.tool = t; hud.setTool(t); railView.setUnderground(t === 'ray'); syncCoverage(); speakHint(); if (!editTool) input.tool = t === 'arazi' ? terraTool : tools; },
   selectService: (id) => { tools.service = id; hud.setService(id); syncCoverage(); speakHint(); },
   rotateSel: () => { if (selected && world.rotatable(selected.i, selected.j)) { world.rotateAt(selected.i, selected.j); dirty = true; } else select(null); },
   closeSel: () => select(null),
   selectDecor: (id) => { tools.decor = id; hud.setDecor(id); syncCoverage(); speakHint(); },
+  selectRail: (r: number) => { tools.railMode = r; hud.setRail(r); speakHint(); },
   selectRoad: (r: number) => { tools.roadType = r; hud.setRoad(r); speakHint(); },
   selectJunction: (r: number) => { tools.junctionType = r; hud.setJunction(r); speakHint(); },
   setSpeed: (v: number) => setSpeed(v),
@@ -333,7 +338,7 @@ const advisor = new AdvisorPanel(hudRoot, (o: Ogut) => {
 }, () => updateAdvisor(), (text, interrupt) => speech.say(text, interrupt, 'haber'));
 function updateAdvisor(): void {
   const t = world.traffic;
-  advisor.update({ score: t.score, cars: t.cars.length, walk: t.walkShare, transit: t.transitShare, ogutler: trafficAdvice(world) });
+  advisor.update({ score: t.score, cars: t.cars.length, walk: t.walkShare, transit: t.transitShare, rail: t.railShare, ogutler: trafficAdvice(world) });
 }
 /** Trafik uzun süre sıkışık kalırsa danışmanı hatırlat (en fazla 3 oyun saatinde bir). */
 let jamTime = 0, jamWarnTick = -Infinity;
@@ -367,6 +372,7 @@ function syncCoverage(): void {
   buildingView.setCoverage(kind);
 }
 hud.setJunction(1);
+hud.setRail(1);
 hud.setTerra('yukselt', 1);
 
 function resize(): void {
@@ -443,6 +449,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   buildingView.cut.radius.value = Math.min(80, Math.max(4, rig.viewH * 0.3));
   buildingView.update(time);
   carView.update(acc / TICK, TICK);
+  railView.update(acc / TICK);
   const needKey = world.version.needs + world.events.version * 7919 + (world.version.roads + world.version.paths + world.version.buildings) * 104729;
   if (needKey !== seenNeeds) {
     seenNeeds = needKey;
@@ -517,7 +524,7 @@ stage.renderer.setAnimationLoop((now: number) => {
 
   // Gölge haritası yalnızca şehir değişince ya da bina büyürken yenilenir: tablette en büyük tasarruf.
   const v = world.version;
-  const shadowKey = `${v.roads}.${v.buildings}.${v.trees}.${v.terrain}.${v.junctions}.${v.decor}.${decorView.group.visible ? 1 : 0}.${autoQuality.level}` +
+  const shadowKey = `${v.rails}.${v.roads}.${v.buildings}.${v.trees}.${v.terrain}.${v.junctions}.${v.decor}.${decorView.group.visible ? 1 : 0}.${autoQuality.level}` +
     (xray ? `.x${Math.round(rig.target.x * 2)}.${Math.round(rig.target.z * 2)}.${Math.round(rig.viewH)}` : '');
   if (shadowKey !== lastShadowKey || buildingView.animating) { stage.renderer.shadowMap.needsUpdate = true; lastShadowKey = shadowKey; }
   stage.renderer.render(stage.scene, rig.camera);

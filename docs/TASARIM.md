@@ -272,7 +272,19 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
   - Danışman: tıkanan yerin 2 kare yakınında geçit ya da yaya yeşili çağrılan ışık varsa 🚸 öğüdü (geçidi kavşaktan uzaklaştır, karşı yana patika yap, ikinci yol aç; ileride üst geçit).
   - Deneme şehri: bulvarda ışıklı kavşağın yanında üç geçit, bir bloktan inen ince dere, plaj kıyısı kumsal fırçasıyla sığ. Ölçüm (deneme şehri, 1500 tik): geçitler tamamlanan yolculuğu ~%11 azaltıyor.
   - Bedel: yaya rota araması 4 kat düğümle, testlerin süresi ~%20 arttı; perf bekçisi geçiyor.
-- **Ulaşım 2 (Not 19, sonraya):** üst/alt geçit ve köprülü kavşak (katlı yol: kare başına ikinci yol katmanı), tünel, tren, metro, tramvay, tepedeki kafeye teleferik, karlı dağda kayak merkezi. Aşama 4c ile birlikte planlanacak.
+- **Ulaşım 2 (Not 19):** 2a raylı sistemler ✅ (aşağıda). Sırada: 2b teleferik ve kayak merkezi, 2c katlı yollar (üst/alt geçit, köprülü kavşak, tünel). Liman, havalimanı ve harita büyütme Aşama 4c'de kalıyor.
+
+### Ulaşım 2a: Raylı sistemler (Not 19) ✅
+- 🚆 Raylar aracı, dört düğme: Tren, Tramvay, Metro (hat çizer, L biçimli sürükleme) ve 🚉 İstasyon (raya dokun). Ayarlar `src/data/raylar.ts`, simülasyon `src/sim/rail.ts` (`RailNet`), görüntü `src/render/railView.ts`.
+- Katmanlar: `world.rails` yer üstü (1 tren, 2 tramvay), `world.stops`; `world.metro` ve `world.metroStops` yer altı. Metro her şeyin altından geçer, yalnızca istasyon girişi yer kaplar. Tramvay yolun üstündedir, yol yıkılınca gider.
+- Tren yolu yer kaplar (bina, bölge, süs olmaz), suda köprü olur, yamaçta yol gibi düzlenir. Yolu yalnızca dik keser: **hemzemin geçit**. Tren 2,5 kare kala bariyer iner; araçlar (görev araçları da) ve yayalar bekler. Geçitte kalan araç varsa tren girmez.
+- Hat = aynı türden bitişik raylar. En az iki istasyonu olan hat çalışır; tren en uzak iki istasyon arasında gidip gelir (iki başlı tren), her istasyonda durur. Hat uzunluğuna göre 1-3 tren.
+- Yolculuk: yakınında (tren/metro 4, tramvay 3 kare) istasyon olan ev, hattın başka bir istasyonu iş ya da dükkân yakınındaysa yolculuklarının %40/%30/%45'ini raylıyla yapar. Şehir geneli en çok %40 (`railShare`). Araba yolculuğu çarpanı en az %15'te kalır.
+- Kilitler (bütçeli mod): tramvay 100, tren 250, metro 500 kişi. Danışman: büyük şehirde raylı pay düşükse 🚆 öğüdü; panelde 🚆 raylıyla payı.
+- Yer altı görünümü: Raylar aracı seçiliyken metro hatları mor kesikli çizgi, metro trenleri yarı saydam görünür.
+- Deneme şehri: blokların içinden tren (3 istasyon, 4 hemzemin geçit, gölde köprü), bulvarda tramvay, şehrin altından metro (3 istasyon). Raylı pay ~%10.
+- Kayıt: `rails`, `stops`, `metro`, `metroStops` (isteğe bağlı alanlar; sürüm değişmedi, eski kayıt okunur).
+- Bilinen sınırlar: tramvay araç kuyruğuna girmez (yolun ortasından geçer, arabaları durdurmaz). Dallanan hatta tren yalnızca en uzun kolu kullanır. Raylıyla gidenler sayıca hesaplanır, ekranda yolcu çizilmez ("Hesapta herkes").
 - Bölgeye odaklanma (Not 9) ertelendi: 🏢 bina gizleme + seçim kartı ihtiyacın çoğunu karşılıyor; kullanıcı denedikten sonra karar.
 - Sıradaki: yol parçaları (Not 14), güvenlik olayları ve görevlendirme (Not 12, 16), üretim zincirleri (Not 8).
 
@@ -395,6 +407,9 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-09 | İnce dere arazi değil, çayır üstünde şerit | Kare ızgarada en ince su yolu bir kare + kıyı halkasıydı (~3 kare). Şerit çizmek kareyi bozmaz, yol menfezle geçer |
 | 2026-12-09 | Yaya kaldırım köşesinde yürür (kare × 4 düğüm) | "Karşıya geçmek" ancak yolun hangi yanında olduğunu bilince anlam kazanır; rota araması büyür ama kısa yürüyüşte ucuz |
 | 2026-12-09 | Yaya yeşili yalnızca çağrılınca | Her döngüde yaya fazı herkesi yavaşlatırdı; düğmeli ışık gerçeğe uygun, yaya kalabalığı trafiği yine de etkiler |
+| 2026-12-09 | Raylı yolculuk oran olarak hesaplanır, yolcu tek tek yürümez | Yürüme ve otobüs payıyla aynı model: performans sabit, etki trafik yüzünde ve danışmanda görülür |
+| 2026-12-09 | Metro ayrı yer altı katmanı | Tek katmanda metro tramvayın ya da yolun altından geçemiyordu; yer altı ayrı dizi olunca her şeyin altından geçer |
+| 2026-12-09 | Tren yolu yolu yalnızca dik keser (hemzemin geçit) | Boylamasına ray yolu kullanılmaz yapardı; dik kesişme gerçeğe uygun ve bariyer kuralı basit kalır |
 | 2026-12-09 | Hizmet binası yolsuz konur, bağlanınca çalışır (🛣️) | Çocuk önce yeri seçer, sonra yolu çeker: planlama öğretir. Yasak yerine "henüz çalışmıyor" daha yapıcı |
 
 ---

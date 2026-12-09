@@ -47,6 +47,12 @@ export interface SaveData {
   decorRot?: string;
   /** İnce dere kareleri (arazinin parçası). */
   streams?: string;
+  /** Raylar (kare başına tür) ve istasyonlar. */
+  rails?: string;
+  stops?: string;
+  /** Yer altı: metro tüneli ve istasyonları. */
+  metro?: string;
+  metroStops?: string;
   /** v3, yalnızca 'ozel' haritada: ağaçlar [x×100, z×100, tür, ölçek×100, dönüş×100] düz dizi. */
   treeList?: number[];
   /** [id, i, j, zone, level, facing, variant, bornTick, w?, d?, hizmet?, döndürüldü?] */

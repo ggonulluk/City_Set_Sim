@@ -1,0 +1,48 @@
+/**
+ * Raylı sistemler (Ulaşım 2a): tren, tramvay, metro.
+ * Hat: aynı türden bitişik ray kareleri. En az iki istasyonu olan hat çalışır.
+ * Yakınında istasyon olan evler, hattın başka bir istasyonu iş ya da dükkân yakınındaysa arabayı daha az kullanır.
+ */
+export const Ray = { Yok: 0, Tren: 1, Tramvay: 2, Metro: 3 } as const;
+export type RayTuru = 1 | 2 | 3;
+
+export interface RayTanim {
+  ad: string;
+  ikon: string;
+  /** Kare başına ray bedeli (suda köprü çarpanı uygulanır). */
+  fiyat: number;
+  /** İstasyon bedeli. */
+  istasyon: number;
+  /** Kare / saniye. */
+  hiz: number;
+  /** İstasyonun evleri ve iş yerlerini topladığı yarıçap (kare). */
+  yakin: number;
+  /** İstasyonda bekleme (saniye). */
+  durak: number;
+  /** Bir trende kaç vagon (lokomotif dahil). */
+  vagon: number;
+  /** Yakınında istasyon olan evin araba yolculuklarının bu payı raylıya geçer. */
+  pay: number;
+  /** Hattın her bu kadar karesine bir tren (en az 1). */
+  trenBasina: number;
+}
+
+export const RAYLAR: Record<RayTuru, RayTanim> = {
+  1: { ad: 'Tren', ikon: '🚆', fiyat: 20, istasyon: 300, hiz: 3.2, yakin: 4, durak: 2.5, vagon: 3, pay: 0.4, trenBasina: 16 },
+  2: { ad: 'Tramvay', ikon: '🚋', fiyat: 15, istasyon: 100, hiz: 1.6, yakin: 3, durak: 1.5, vagon: 2, pay: 0.3, trenBasina: 10 },
+  3: { ad: 'Metro', ikon: '🚇', fiyat: 40, istasyon: 400, hiz: 4, yakin: 4, durak: 2, vagon: 3, pay: 0.45, trenBasina: 14 },
+};
+
+export const RAY = {
+  /** Bir hatta en çok kaç tren. */
+  azamiTren: 3,
+  /** Hemzemin geçit: tren bu kadar kare yaklaşınca bariyer iner, geçtikten bu kadar sonra kalkar. */
+  bariyerOnce: 2.5,
+  bariyerSonra: 0.8,
+  /** Tren geçide bu kadar yaklaştığında geçitte araç varsa bekler. */
+  guvenli: 0.7,
+  /** Raylı yolculuk payı en çok (bütün şehir için). */
+  azamiPay: 0.4,
+  /** Vagon arası (kare). */
+  vagonBoy: 0.42,
+} as const;

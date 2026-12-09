@@ -6,6 +6,7 @@ import { HIZMETLER, HIZMET_SIRASI, type HizmetId } from '../data/hizmetler';
 import { BRUSHES, type Brush } from '../sim/mapEdit';
 import { EKONOMI, HIZMET_FIYAT } from '../data/ekonomi';
 import { SUSLAR, SUS_DUGME, type SusId } from '../data/suslar';
+import { RAYLAR } from '../data/raylar';
 
 export interface HudActions {
   rotateLeft(): void;
@@ -16,6 +17,7 @@ export interface HudActions {
   selectTool(tool: ToolId): void;
   selectRoad(type: number): void;
   selectJunction(type: number): void;
+  selectRail(mode: number): void;
   selectService(id: HizmetId): void;
   selectDecor(id: SusId): void;
   rotateSel(): void;
@@ -38,6 +40,7 @@ const TOOLS: { id: ToolId; icon: string; cls?: string }[] = [
   { id: 'yol', icon: '🛣️' },
   { id: 'patika', icon: '🚶' },
   { id: 'kavsak', icon: '🚦' },
+  { id: 'ray', icon: '🚆' },
   { id: 'hizmet', icon: '🏛️' },
   { id: 'konut', icon: '🏠', cls: 'z1' },
   { id: 'ticaret', icon: '🏪', cls: 'z2' },
@@ -58,6 +61,9 @@ export class Hud {
   private roadBtns: HTMLButtonElement[];
   private roadBar: HTMLElement;
   private junctionBar: HTMLElement;
+  private railBar: HTMLElement;
+  private railBtns: HTMLButtonElement[];
+  private rail = 1;
   private junctionBtns: HTMLButtonElement[];
   private junction = 1;
   private serviceBar: HTMLElement;
@@ -102,6 +108,9 @@ export class Hud {
       <div class="roadbar junctionbar" hidden>
         ${[0, 1, 2].map((r) => `<button data-junction="${r}"><span>${['⚠️', '🚦', '⭕'][r]}</span><small>${T.kavsakTurleri[r]}</small></button>`).join('')}
       </div>
+      <div class="roadbar railbar" hidden>
+        ${[1, 2, 3, 4].map((r) => `<button data-rail="${r}"><span>${T.rayIkon[r]}</span><small>${T.rayModlari[r]}</small>${r < 4 ? `<small class="price" hidden>🪙${RAYLAR[r as 1].fiyat} / kare</small>` : ''}</button>`).join('')}
+      </div>
       <div class="roadbar servicebar" hidden>
         ${HIZMET_SIRASI.map((id) => `<button data-service="${id}"><span>${HIZMETLER[id].ikon}</span><small>${HIZMETLER[id].ad}</small><small class="price" hidden>🪙${HIZMET_FIYAT[id].fiyat.toLocaleString('tr-TR')}</small></button>`).join('')}
       </div>
@@ -143,7 +152,10 @@ export class Hud {
     this.toolBtns.forEach((b) => b.addEventListener('click', () => a.selectTool(b.dataset.tool as ToolId)));
     this.roadBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-road]')];
     this.roadBtns.forEach((b) => b.addEventListener('click', () => a.selectRoad(Number(b.dataset.road))));
-    this.roadBar = root.querySelector('.roadbar:not(.junctionbar):not(.servicebar):not(.decorbar):not(.terrabar)')!;
+    this.roadBar = root.querySelector('.roadbar:not(.junctionbar):not(.servicebar):not(.decorbar):not(.terrabar):not(.railbar)')!;
+    this.railBar = root.querySelector('.railbar')!;
+    this.railBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-rail]')];
+    this.railBtns.forEach((b) => b.addEventListener('click', () => a.selectRail(Number(b.dataset.rail))));
     this.decorBar = root.querySelector('.decorbar')!;
     root.querySelectorAll<HTMLButtonElement>('button[data-decor]').forEach((b) => b.addEventListener('click', () => a.selectDecor(b.dataset.decor as SusId)));
     this.serviceBar = root.querySelector('.servicebar')!;
@@ -210,7 +222,7 @@ export class Hud {
   /** Simülasyon modu: para göstergesi ve fiyatlar; serbest modda gizli. */
   private economy = false;
   /** Kilitli şeyin açılacağı nüfus (0: açık). main doldurur. */
-  lockOf: (kind: 'hizmet' | 'yol' | 'kavsak', id: HizmetId | number) => number = () => 0;
+  lockOf: (kind: 'hizmet' | 'yol' | 'kavsak' | 'ray', id: HizmetId | number) => number = () => 0;
 
   /** Kilit simgelerini güncelle (nüfus değişince). */
   refreshLocks(): void {
@@ -223,6 +235,7 @@ export class Hud {
     this.serviceBtns.forEach((b) => mark(b, this.lockOf('hizmet', b.dataset.service as HizmetId)));
     this.roadBtns.forEach((b) => mark(b, this.lockOf('yol', Number(b.dataset.road))));
     this.junctionBtns.forEach((b) => mark(b, this.lockOf('kavsak', Number(b.dataset.junction))));
+    this.railBtns.forEach((b) => mark(b, Number(b.dataset.rail) < 4 ? this.lockOf('ray', Number(b.dataset.rail)) : 0));
     this.setTool(this.tool);
   }
   setEconomy(on: boolean): void {
@@ -230,7 +243,7 @@ export class Hud {
     this.moneyEl.hidden = !on;
     this.setTool(this.tool);
     if (!on) this.budgetEl.hidden = true;
-    this.root.querySelectorAll<HTMLElement>('.servicebar .price, .decorbar .price').forEach((p) => { p.hidden = !on; });
+    this.root.querySelectorAll<HTMLElement>('.servicebar .price, .decorbar .price, .railbar .price').forEach((p) => { p.hidden = !on; });
   }
 
   setMoney(money: number, tax: number, b: { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number }): void {
@@ -272,7 +285,7 @@ export class Hud {
 
     this.root.classList.toggle('editing', on);
     this.editBar.hidden = !on;
-    if (on) { this.roadBar.hidden = this.junctionBar.hidden = this.serviceBar.hidden = this.terraBar.hidden = this.decorBar.hidden = true; }
+    if (on) { this.roadBar.hidden = this.railBar.hidden = this.junctionBar.hidden = this.serviceBar.hidden = this.terraBar.hidden = this.decorBar.hidden = true; }
     else this.setTool(this.tool);
   }
 
@@ -309,9 +322,16 @@ export class Hud {
     this.toolBtns.forEach((b) => b.classList.toggle('active', b.dataset.tool === tool));
     this.roadBar.hidden = tool !== 'yol';
     this.junctionBar.hidden = tool !== 'kavsak';
+    this.railBar.hidden = tool !== 'ray';
     this.serviceBar.hidden = tool !== 'hizmet';
     this.terraBar.hidden = tool !== 'arazi';
     this.decorBar.hidden = tool !== 'sus';
+    if (tool === 'ray') {
+      const lk = this.rail < 4 ? this.lockOf('ray', this.rail) : 0;
+      const pr = !this.economy ? '' : this.rail < 4 ? ` · 🪙${RAYLAR[this.rail as 1].fiyat} / kare, istasyon 🪙${RAYLAR[this.rail as 1].istasyon}` : '';
+      this.hintEl.textContent = lk ? T.butce.kilitli(lk) : T.rayIpucu[this.rail] + pr;
+      return;
+    }
     if (tool === 'sus') { this.hintEl.textContent = SUSLAR[this.decor].ipucu + (this.economy ? ` · 🪙${SUSLAR[this.decor].fiyat}` : ''); return; }
     const price = !this.economy ? '' : tool === 'yol' ? ` · 🪙${EKONOMI.yol[this.road]} / kare` : tool === 'patika' ? ` · 🪙${EKONOMI.patika} / kare`
       : tool === 'kavsak' && EKONOMI.kavsak[this.junction] ? ` · 🪙${EKONOMI.kavsak[this.junction]}` : tool === 'hizmet' ? ` · 🪙${HIZMET_FIYAT[this.service].fiyat.toLocaleString('tr-TR')}` : '';
@@ -325,6 +345,12 @@ export class Hud {
   setRoad(type: number): void {
     this.road = type;
     this.roadBtns.forEach((b) => b.classList.toggle('active', Number(b.dataset.road) === type));
+    this.setTool(this.tool);
+  }
+
+  setRail(mode: number): void {
+    this.rail = mode;
+    this.railBtns.forEach((b) => b.classList.toggle('active', Number(b.dataset.rail) === mode));
     this.setTool(this.tool);
   }
 

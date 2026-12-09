@@ -3,8 +3,9 @@ import { Zone, type World } from '../sim/world';
 import { CityView } from '../render/cityView';
 import { HIZMETLER, type HizmetId } from '../data/hizmetler';
 import { SUSLAR, type SusId } from '../data/suslar';
+import type { RayTuru } from '../data/raylar';
 
-export type ToolId = 'gez' | 'yol' | 'patika' | 'kavsak' | 'hizmet' | 'konut' | 'ticaret' | 'sanayi' | 'arazi' | 'sus' | 'yik';
+export type ToolId = 'gez' | 'yol' | 'patika' | 'kavsak' | 'ray' | 'hizmet' | 'konut' | 'ticaret' | 'sanayi' | 'arazi' | 'sus' | 'yik';
 
 const ZONE_OF: Partial<Record<ToolId, 1 | 2 | 3>> = { konut: Zone.Residential, ticaret: Zone.Commercial, sanayi: Zone.Industrial };
 
@@ -22,6 +23,8 @@ export class ToolController {
   junctionType = 1;
   /** Hizmet aracının koyduğu bina. */
   service: HizmetId = 'okul';
+  /** Ray aracı: 1 tren, 2 tramvay, 3 metro hattı çizer; 4 istasyon koyar. */
+  railMode = 1;
   /** Süs aracının koyduğu öğe. */
   decor: SusId = 'cicek';
   private start: Tile | null = null;
@@ -62,6 +65,7 @@ export class ToolController {
       else if (this.tool === 'sus') n = w.placeDecor(tiles, this.decor);
       else if (this.tool === 'yik') n = w.bulldoze(tiles);
       else if (this.tool === 'kavsak') n = w.setJunctions(tiles, this.junctionType);
+      else if (this.tool === 'ray') n = this.railMode === 4 ? (w.placeStop(this.current.i, this.current.j) ? 1 : 0) : w.placeRails(tiles, this.railMode as RayTuru);
       else if (this.tool === 'hizmet') { const a = this.anchor(); n = w.placeService(a.i, a.j, this.service) ? 1 : 0; }
       else if (ZONE_OF[this.tool]) n = w.zoneTiles(tiles, ZONE_OF[this.tool]!);
       this.onCommit(this.tool, n);
@@ -85,7 +89,8 @@ export class ToolController {
       for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) out.push({ i: o.i + di, j: o.j + dj });
       return out;
     }
-    if (this.tool === 'yol' || this.tool === 'patika' || (this.tool === 'sus' && !SUSLAR[this.decor].alan)) {
+    if (this.tool === 'ray' && this.railMode === 4) return [b];
+    if (this.tool === 'yol' || this.tool === 'patika' || (this.tool === 'ray') || (this.tool === 'sus' && !SUSLAR[this.decor].alan)) {
       // Uzun eksende önce ilerle, sonra dön.
       const di = Math.sign(b.i - a.i), dj = Math.sign(b.j - a.j);
       const xFirst = Math.abs(b.i - a.i) >= Math.abs(b.j - a.j);
@@ -105,6 +110,7 @@ export class ToolController {
     const w = this.getWorld();
     const zone = ZONE_OF[this.tool];
     const serviceOk = this.tool === 'hizmet' ? w.canService(this.anchor().i, this.anchor().j, this.service) : false;
+    const railOk = this.tool === 'ray' && this.railMode < 4 ? new Set(w.railPlan(this.tiles().map((t) => [t.i, t.j]), this.railMode as RayTuru).map(([i, j]) => w.idx(i, j))) : null;
     const decorOk = this.tool === 'sus' ? new Set(w.decorTiles(this.tiles().map((t) => [t.i, t.j]), this.decor).map(([i, j]) => w.idx(i, j))) : null;
     const tiles = this.tiles().map((t) => ({
       ...t,
@@ -112,6 +118,7 @@ export class ToolController {
         : this.tool === 'patika' ? w.canPath(t.i, t.j) || w.isPath(t.i, t.j)
         : this.tool === 'yik' ? w.canBulldoze(t.i, t.j)
         : this.tool === 'kavsak' ? w.isJunction(t.i, t.j)
+        : this.tool === 'ray' ? (railOk ? railOk.has(w.idx(t.i, t.j)) || w.hasRail(t.i, t.j, this.railMode as RayTuru) : w.canStop(t.i, t.j))
         : this.tool === 'hizmet' ? serviceOk
         : decorOk ? decorOk.has(w.idx(t.i, t.j))
         : zone ? w.canZone(t.i, t.j, zone) || w.zones[w.idx(t.i, t.j)] === zone : false,
