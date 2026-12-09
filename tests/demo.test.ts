@@ -29,6 +29,6 @@ it('hazır şehirde her hizmet binasından bir tane var', async () => {
   const w = buildDemoCity();
   const have = new Set([...w.buildings.values()].filter((b) => b.service).map((b) => b.service));
   expect([...have].sort()).toEqual([...HIZMET_SIRASI].sort());
-  expect(new Set(w.events.list.map((e) => e.tur)).size).toBe(3); // her türden olay
+  expect(new Set(w.events.list.map((e) => e.tur)).size).toBe(4); // her türden olay
   expect(w.blocked.size).toBeGreaterThan(0); // hizmet bekleyen binalar var: çocuk için çözülecek sorun
 });

@@ -50,7 +50,7 @@ let junctionView: JunctionView;
 let iconView: IconView;
 let seenNeeds = -1;
 /** Simge atlası: eksik hizmetler + ileride altyapı ve olaylar. */
-const ICONS = [...IHTIYAC_LISTESI.map((k) => IHTIYAC_BILGI[k].ikon), '🔥', '🤒', '🐱', '⚠️'];
+const ICONS = [...IHTIYAC_LISTESI.map((k) => IHTIYAC_BILGI[k].ikon), '🔥', '🤒', '🐱', '⚠️', '🔧'];
 
 function pickTile(ndc: THREE.Vector2) {
   raycaster.setFromCamera(ndc, rig.camera);
@@ -61,6 +61,7 @@ function pickTile(ndc: THREE.Vector2) {
 let dirty = false;
 const tools = new ToolController(() => world, () => cityView, pickTile, (_t, n) => { if (n) dirty = true; });
 input.tool = tools;
+let shaking = false;
 let eventSpots: { x: number; y: number; z: number; i: number; j: number }[] = [];
 // Gez aracıyla olaya dokununca yardım (süre kısalır) ya da ne kurulacağına dair ipucu.
 input.onTap = (ndc) => {
@@ -235,6 +236,14 @@ stage.renderer.setAnimationLoop((now: number) => {
 
   input.update(dt);
   rig.update(dt);
+  // Hafif deprem: kamera kısa süre titrer (sonra kendiliğinden yerine oturur).
+  if (world.events.shake > 0) {
+    rig.apply(); // temel konum (titreme birikmesin)
+    shaking = true;
+    const a = Math.min(1, world.events.shake) * 0.12 * rig.viewH / 20;
+    rig.camera.position.x += Math.sin(time * 47) * a;
+    rig.camera.position.z += Math.cos(time * 39) * a;
+  } else if (shaking) { shaking = false; rig.apply(); }
   terrainView.update(time);
   terrainView.syncTerrain(world.version.terrain);
   terrainView.syncTrees(world.version.trees);

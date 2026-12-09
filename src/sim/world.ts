@@ -537,12 +537,12 @@ export class World {
     const meslek: Record<string, number> = {};
     let jobsS = 0;
     for (const k of KAYNAKLAR) this.supply[k].uretim = this.supply[k].tuketim = 0;
-    for (const b of this.buildings.values()) {
+    for (const [key, b] of this.buildings) {
       if (b.service) {
         const def = HIZMETLER[b.service];
         jobsS += def.calisan;
         meslek[def.meslek] = (meslek[def.meslek] ?? 0) + def.calisan;
-        if (def.uretim) for (const k of KAYNAKLAR) this.supply[k].uretim += def.uretim[k] ?? 0;
+        if (def.uretim && !this.events?.broken(key)) for (const k of KAYNAKLAR) this.supply[k].uretim += def.uretim[k] ?? 0;
         for (const k of KAYNAKLAR) this.supply[k].tuketim += def.calisan;
         continue;
       }

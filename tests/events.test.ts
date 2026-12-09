@@ -66,4 +66,33 @@ describe('olaylar', () => {
     run(w, 2);
     expect(w.events.list).not.toContain(ev);
   });
+
+  it('arızalı su kulesi üretmez; belediyenin tamir ekibi gelip onarır', () => {
+    const w = town(true);
+    w.placeService(16, 31, 'sukulesi');
+    w.placeService(18, 31, 'belediye');
+    run(w, 3);
+    expect(w.supply.su.uretim).toBe(1200);
+    const ev = w.events.start(w.buildingAt(16, 31)!, 'ariza');
+    expect(w.traffic.cars.some((c) => c.kind === AracTuru.Tamir && c.task === ev.id)).toBe(true);
+    run(w, 3);
+    expect(w.supply.su.uretim).toBe(0);
+    for (let s = 0; s < 120 && w.events.list.includes(ev); s++) run(w, 1);
+    expect(w.events.list).not.toContain(ev);
+    run(w, 3);
+    expect(w.supply.su.uretim).toBe(1200);
+  });
+
+  it('hafif deprem: sarsıntı, haber ve birkaç binada hasar kontrolü; kimse zarar görmez', () => {
+    const w = town(true);
+    const before = w.buildings.size;
+    w.events.quake();
+    expect(w.events.shake).toBeGreaterThan(0);
+    expect(w.events.news.some((n) => n.text.includes('sarsıntı'))).toBe(true);
+    expect(w.events.list.filter((e) => e.tur === 'hasar').length).toBe(4);
+    run(w, 120);
+    expect(w.events.list.filter((e) => e.tur === 'hasar').length).toBe(0);
+    expect(w.events.shake).toBe(0);
+    expect(w.buildings.size).toBeGreaterThanOrEqual(before); // bina yıkılmaz
+  });
 });

@@ -2,7 +2,7 @@
  * Araç türleri ve yük trafiği ayarları.
  * uzunluk: kuyruktaki yer (otomobil = 1). hiz: yol hızına çarpan.
  */
-export const AracTuru = { Otomobil: 0, Kamyonet: 1, Kamyon: 2, Tir: 3, Itfaiye: 4, Ambulans: 5, Polis: 6, Otobus: 7 } as const;
+export const AracTuru = { Otomobil: 0, Kamyonet: 1, Kamyon: 2, Tir: 3, Itfaiye: 4, Ambulans: 5, Polis: 6, Otobus: 7, Tamir: 8, Servis: 9, Belediye: 10, Cop: 11, Mikser: 12 } as const;
 export type AracTuru = (typeof AracTuru)[keyof typeof AracTuru];
 
 export const ARACLAR: Record<AracTuru, { ad: string; uzunluk: number; hiz: number }> = {
@@ -15,9 +15,15 @@ export const ARACLAR: Record<AracTuru, { ad: string; uzunluk: number; hiz: numbe
   5: { ad: 'Ambulans', uzunluk: 1.2, hiz: 1.6 },
   6: { ad: 'Polis aracı', uzunluk: 1, hiz: 1.6 },
   7: { ad: 'Şehirlerarası otobüs', uzunluk: 1.9, hiz: 0.9 },
+  8: { ad: 'Tamir ekibi', uzunluk: 1.15, hiz: 1.4 },
+  // Şehrin gündelik araçları (görev aracı değil, trafiğe uyar)
+  9: { ad: 'Okul servisi', uzunluk: 1.4, hiz: 0.9 },
+  10: { ad: 'Belediye otobüsü', uzunluk: 1.9, hiz: 0.85 },
+  11: { ad: 'Çöp kamyonu', uzunluk: 1.45, hiz: 0.7 },
+  12: { ad: 'Beton mikseri', uzunluk: 1.5, hiz: 0.75 },
 };
-/** Sireni olan araçlar (kavşak kuralına takılmaz). */
-export const GOREV_ARACI = (k: AracTuru) => k >= 4 && k <= 6;
+/** Sireni ya da tepe lambası olan araçlar (kuyruğa ve kavşağa takılmaz). */
+export const GOREV_ARACI = (k: AracTuru) => (k >= 4 && k <= 6) || k === 8;
 
 /** Fabrikalardan çıkan yük seferleri. */
 export const YUK = {

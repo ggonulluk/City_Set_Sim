@@ -64,13 +64,39 @@ export class CarView {
       .box(0.16, 0.17, 0.4, 0, 0.025, 0, '#2f6fb8')
       .box(0.162, 0.06, 0.36, 0, 0.11, -0.01, '#cfe3f2')
       .panel(0.13, 0.08, 0, 0.09, 0.201, '#cfe3f2'), [0.13, -0.13], 0.17).build();
+    const beacon = (g: GeoBuilder, z: number, y = 0.155) => g.box(0.08, 0.025, 0.03, 0, y, z, '#ffb020');
+    const repair = wheels(beacon(new GeoBuilder()
+      .box(0.14, 0.12, 0.27, 0, 0.025, -0.01, '#f08a24')
+      .box(0.142, 0.02, 0.27, 0, 0.08, -0.01, '#ffffff')
+      .panel(0.12, 0.05, 0, 0.09, 0.126, '#cfe3f2'), 0.05), [0.085, -0.085], 0.15).build();
+    const school = wheels(new GeoBuilder()
+      .box(0.15, 0.15, 0.32, 0, 0.025, 0, '#f6c21c')
+      .box(0.152, 0.05, 0.28, 0, 0.11, -0.01, '#cfe3f2')
+      .box(0.152, 0.015, 0.3, 0, 0.07, 0, '#2b2b2b')
+      .panel(0.12, 0.07, 0, 0.09, 0.161, '#cfe3f2'), [0.1, -0.1], 0.16).build();
+    const cityBus = wheels(new GeoBuilder()
+      .box(0.16, 0.17, 0.4, 0, 0.025, 0, '#3fae6a')
+      .box(0.162, 0.06, 0.36, 0, 0.11, -0.01, '#cfe3f2')
+      .box(0.162, 0.02, 0.4, 0, 0.18, 0, '#f2f2ee')
+      .panel(0.13, 0.08, 0, 0.09, 0.201, '#cfe3f2'), [0.13, -0.13], 0.17).build();
+    const garbage = wheels(new GeoBuilder()
+      .box(0.15, 0.11, 0.1, 0, 0.025, 0.12, '#f2f2ee')
+      .panel(0.13, 0.045, 0, 0.085, 0.171, '#cfe3f2')
+      .box(0.16, 0.16, 0.24, 0, 0.03, -0.06, '#3f8f4f')
+      .box(0.162, 0.03, 0.05, 0, 0.12, -0.17, '#2f6f3f'), [0.12, -0.02, -0.13], 0.16).build();
+    const mixer = wheels(new GeoBuilder()
+      .box(0.15, 0.11, 0.1, 0, 0.025, 0.12, '#f2f2ee')
+      .panel(0.13, 0.045, 0, 0.085, 0.171, '#cfe3f2')
+      .box(0.15, 0.03, 0.26, 0, 0.025, -0.06, '#7a7a7a'), [0.12, -0.02, -0.13], 0.16);
+    mixer.add(new THREE.CylinderGeometry(0.07, 0.05, 0.22, 10).rotateX(Math.PI / 2 - 0.25).translate(0, 0.13, -0.06), '#e8e4da');
+    const mixerGeo = mixer.build();
     const person = new GeoBuilder()
       .box(0.035, 0.05, 0.03, 0, 0, 0, '#3b4a63')
       .box(0.045, 0.06, 0.035, 0, 0.05, 0, '#ffffff')
       .box(0.035, 0.035, 0.035, 0, 0.11, 0, '#f1c7a0')
       .build();
     const mat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true });
-    this.kinds = [car, van, truck, tir, fire, ambulance, police, bus].map((g, k) => new THREE.InstancedMesh(g, mat(), k < 4 ? carCapacity : 24));
+    this.kinds = [car, van, truck, tir, fire, ambulance, police, bus, repair, school, cityBus, garbage, mixerGeo].map((g, k) => new THREE.InstancedMesh(g, mat(), k < 4 ? carCapacity : 24));
     this.walkers = new THREE.InstancedMesh(person, mat(), walkerCapacity);
     for (const m of [...this.kinds, this.walkers]) {
       m.castShadow = false; // küçük araçların gölgesi görünmez; gölge haritası yalnızca şehir değişince yenilenir
@@ -91,7 +117,7 @@ export class CarView {
   /** alpha: son tikten bu yana geçen süre / tik süresi (0..1). */
   update(alpha: number, tickDt: number): void {
     const w = this.world, N = w.size, tr = w.traffic;
-    const counts = [0, 0, 0, 0, 0, 0, 0, 0];
+    const counts = this.kinds.map(() => 0);
     for (const c of tr.cars) {
       const mesh = this.kinds[c.kind];
       const n = counts[c.kind];

@@ -104,5 +104,7 @@ export function buildDemoCity(): World {
   const homes = [...w.buildings.values()].filter((b) => b.zone === Zone.Residential && !w.events.list.some((e) => e.key === w.idx(b.i, b.j)));
   homes.sort((a, b) => hash2(a.i, a.j, 5) - hash2(b.i, b.j, 5));
   (['yangin', 'hastalik', 'kedi'] as const).forEach((t, k) => w.events.start(homes[k], t));
+  const plant = [...w.buildings.values()].find((b) => b.service === 'ruzgar');
+  if (plant) w.events.start(plant, 'ariza');
   return w;
 }

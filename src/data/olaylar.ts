@@ -6,13 +6,15 @@ import type { HizmetId, Kapsam } from './hizmetler';
  * Doğru hizmet binası varsa ekip aracı trafikte olay yerine gider; yoksa olay kendiliğinden ama yavaş geçer.
  * Kapsamı iyi olan mahallede olay daha seyrek çıkar.
  */
-export type OlayTuru = 'yangin' | 'hastalik' | 'kedi';
+export type OlayTuru = 'yangin' | 'hastalik' | 'kedi' | 'ariza' | 'hasar';
 
 export interface OlayTanimi {
   ad: string;
   ikon: string;
-  /** Sıklığı azaltan kapsam. */
-  kapsam: Kapsam;
+  /** Sıklığı azaltan kapsam (yoksa kapsamdan etkilenmez). */
+  kapsam?: Kapsam;
+  /** Olayın çıktığı bina: bölge binası ya da altyapı tesisi (su, elektrik). */
+  hedef?: 'bolge' | 'altyapi';
   /** Ekibi gönderen bina ve araç. */
   hizmet: HizmetId;
   arac: AracTuru;
@@ -41,6 +43,14 @@ export const OLAYLAR: Record<OlayTuru, OlayTanimi> = {
     ad: 'Kayıp kedi', ikon: '🐱', kapsam: 'guvenlik', hizmet: 'polis', arac: AracTuru.Polis, sure: 8, kendiliginden: 60, agirlik: 0.8,
     cozuldu: 'Polis kayıp kediyi buldu, sahibine kavuştu 🐈', yardimYok: 'Karakol yok. Karakol kurarsan polis kediyi arar 👮',
   },
+  ariza: {
+    ad: 'Arıza', ikon: '🔧', hedef: 'altyapi', hizmet: 'belediye', arac: AracTuru.Tamir, sure: 10, kendiliginden: 80, agirlik: 0.5,
+    cozuldu: 'Tamir ekibi arızayı giderdi, tesis yine çalışıyor 🛠️', yardimYok: 'Belediye yok. Belediye kurarsan tamir ekibi gelir 🛠️',
+  },
+  hasar: {
+    ad: 'Hasar kontrolü', ikon: '⚠️', hizmet: 'belediye', arac: AracTuru.Tamir, sure: 6, kendiliginden: 50, agirlik: 0,
+    cozuldu: 'Ekip binayı kontrol etti: sapasağlam! 👷', yardimYok: 'Belediye yok. Belediye kurarsan ekip binaları kontrol eder 👷',
+  },
 };
 export const OLAY_TURLERI = Object.keys(OLAYLAR) as OlayTuru[];
 
@@ -55,4 +65,17 @@ export const OLAY = {
   azamiTavan: 8,
   /** Çocuk olaya dokunursa kalan süre bu oranla kısalır. */
   yardimCarpani: 0.5,
+};
+
+/** Hafif deprem: seyrek, kimse zarar görmez; birkaç bina kontrol edilir. */
+export const DEPREM = {
+  /** Ortalama kaç oyun gününde bir (yeterince büyük şehirde). */
+  gun: 4,
+  /** Bu kadar binadan küçük şehirde deprem olmaz. */
+  enAzBina: 40,
+  /** Kontrol edilecek bina sayısı. */
+  kontrol: 4,
+  /** Ekran sarsıntısı süresi (sn). */
+  sarsinti: 2.5,
+  haber: 'Hafif bir sarsıntı oldu. Herkes iyi! Ekipler binaları kontrol ediyor 👷',
 };

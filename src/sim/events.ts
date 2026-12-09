@@ -1,7 +1,8 @@
 import { Rng } from './rng';
 import type { Building, World } from './world';
 import { HIZMETLER } from '../data/hizmetler';
-import { OLAY, OLAYLAR, OLAY_TURLERI, type OlayTuru } from '../data/olaylar';
+import { DEPREM, OLAY, OLAYLAR, OLAY_TURLERI, type OlayTuru } from '../data/olaylar';
+import { GUN } from '../data/zaman';
 
 export type OlayDurumu = 'bekliyor' | 'yolda' | 'mudahale';
 
@@ -95,21 +96,54 @@ export class Events {
 
   private spawn(sec: number): void {
     const n = this.w.buildings.size;
+    if (n === 0) return;
+    this.maybeQuake(sec, n);
     const max = Math.min(OLAY.azamiTavan, OLAY.azamiTaban + Math.floor(n / OLAY.azamiBolen));
-    if (this.list.length >= max || n === 0) return;
+    if (this.list.length >= max) return;
     if (this.rng.next() > n * OLAY.oran * sec) return;
-    // Rastgele bir bina ve tür (bölgeye uygun olanlardan)
-    const keys = [...this.w.buildings.keys()];
-    const key = keys[Math.floor(this.rng.next() * keys.length)];
-    const b = this.w.buildings.get(key)!;
-    if (!b.zone || this.list.some((e) => e.key === key)) return;
-    const kinds = OLAY_TURLERI.filter((t) => !OLAYLAR[t].bolgeler || OLAYLAR[t].bolgeler!.includes(b.zone as 1 | 2 | 3));
+    // Önce tür (ağırlıkla), sonra ona uygun bina
+    const kinds = OLAY_TURLERI.filter((t) => OLAYLAR[t].agirlik > 0);
     let r = this.rng.next() * kinds.reduce((s, t) => s + OLAYLAR[t].agirlik, 0);
     const tur = kinds.find((t) => (r -= OLAYLAR[t].agirlik) <= 0) ?? kinds[0];
+    const def = OLAYLAR[tur];
+    const keys = [...this.w.buildings.keys()];
+    let b: Building | undefined;
+    for (let tries = 0; tries < 8 && !b; tries++) {
+      const c = this.w.buildings.get(keys[Math.floor(this.rng.next() * keys.length)])!;
+      const ok = def.hedef === 'altyapi'
+        ? !!(c.service && HIZMETLER[c.service].uretim)
+        : !!c.zone && (!def.bolgeler || def.bolgeler.includes(c.zone as 1 | 2 | 3));
+      if (ok && !this.list.some((e) => e.key === this.w.idx(c.i, c.j))) b = c;
+    }
+    if (!b) return;
     // İyi kapsamlı mahallede olay seyrek: kapsamla orantılı olarak vazgeç.
-    const cov = this.w.coverageAt(b.i, b.j, OLAYLAR[tur].kapsam);
-    if (this.rng.next() < cov * (1 - OLAY.kapsamEtkisi)) return;
+    if (def.kapsam && this.rng.next() < this.w.coverageAt(b.i, b.j, def.kapsam) * (1 - OLAY.kapsamEtkisi)) return;
     this.start(b, tur);
+  }
+
+  /** Ekran sarsıntısının kalan süresi (sn); görüntü katmanı okur. */
+  shake = 0;
+
+  private maybeQuake(sec: number, n: number): void {
+    if (this.shake > 0) this.shake = Math.max(0, this.shake - sec);
+    if (n < DEPREM.enAzBina) return;
+    if (this.rng.next() < sec / (DEPREM.gun * GUN.saniye)) this.quake();
+  }
+
+  /** Hafif deprem: sarsıntı, haber ve birkaç binada hasar kontrolü. */
+  quake(): void {
+    this.shake = DEPREM.sarsinti;
+    this.news.push({ text: DEPREM.haber, i: -1, j: -1 });
+    const homes = [...this.w.buildings.values()].filter((b) => b.zone && !this.list.some((e) => e.key === this.w.idx(b.i, b.j)));
+    for (let k = 0; k < DEPREM.kontrol && homes.length; k++) {
+      const [b] = homes.splice(Math.floor(this.rng.next() * homes.length), 1);
+      this.start(b, 'hasar');
+    }
+  }
+
+  /** Arızalı tesis üretmez. */
+  broken(key: number): boolean {
+    return this.list.some((e) => e.key === key && e.tur === 'ariza');
   }
 
   /** Bir binada olay başlat (rastgele çıkışta, hazır şehirde ve testlerde). */
