@@ -18,6 +18,7 @@ Durum: ⏳ bekliyor · 💬 cevaplandı · ✅ yapıldı · 📌 plana eklendi
 | 11 | 2026-12-09 | Seslendirme sırasında kullanıcı isterse konuşmayı durdurabilsin. | ✅ | Konuşurken üstte ⏹ Sustur düğmesi çıkar. |
 | 12 | 2026-12-09 | Güvenlik olaylarına değişik senaryolar eklensin. | ⏳ | Şu an güvenlikle ilgili olaylar: kayıp kedi vb. (`data/olaylar.ts`). |
 | 13 | 2026-12-09 | Rastgele sokak hayvanları (kuş; kırsalda tavuk, inek, kedi, köpek). Sahillere plaj ve kafe; insanlar orada zaman geçirir, yüzer, güneşlenir. Performans sorunu yaratmazsa yapılsın; her aktivite kentsel refaha artı puan yazar. | 🔶 | Hayvanlar yapıldı (5b, yalnızca görüntü). Plaj ve kafe 5c'de. Öneri: hayvanlar 5b süs öğeleriyle aynı yöntemle (tek InstancedMesh, uzaktan gizli); plaj ve kafe 5c kıyı döşemesine bağlanır, hizmet gibi mutluluk kapsaması verir. |
+| 14 | 2026-12-09 | Yol yapımı hazır parçalarla güçlensin: 4'lü kavşak, S biçimli yol eki, sağa sola hafif yuvarlak (tatlı) dönüşler. Seslendirmede kadın ve erkek sesi karışık olabilir. Park ya da okul yapılınca bir çocuk sesiyle sevinç sesi çıksın. | ⏳ | Yol: kare ızgarada "yumuşak köşe" görsel olarak yapılabilir (köşe karesinde eğri çizim), hazır parçalar sürükleme şablonu olur. Ses: tarayıcıdaki Türkçe ses sayısı cihaza bağlı (çoğunda 1); karışık ses ancak cihazda iki ses varsa ya da kayıtlı seslerle. Sevinç: kodla üretilen kısa "yaşasın" ezgisi kolay; gerçek çocuk sesi için CC0 kayıt gerekir. |
 
 ---
 
