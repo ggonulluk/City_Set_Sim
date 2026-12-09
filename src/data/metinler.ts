@@ -81,4 +81,23 @@ export const T = {
     4: 'Kayalık',
     5: 'Kar',
   } as Record<number, string>,
+  atolye: {
+    baslik: 'Harita atölyesi',
+    gez: 'Gez',
+    firca: { yukselt: 'Yükselt', alcalt: 'Alçalt', duzle: 'Düzle', su: 'Su', orman: 'Orman', temizle: 'Temizle' },
+    ikon: { yukselt: '⛰️', alcalt: '🕳️', duzle: '🟫', su: '💧', orman: '🌲', temizle: '🧽' },
+    ipucu: {
+      gez: 'Haritayı sürükleyerek gez',
+      yukselt: 'Basılı tut: tepe ve dağ yükselir. Çok yükselirse kayalık ve karlı zirve olur',
+      alcalt: 'Basılı tut: toprak alçalır. Su seviyesinin altı göl olur',
+      duzle: 'Başladığın yerin yüksekliğine düzler: şehir kurmak için düz alan',
+      su: 'Göl ve nehir çiz',
+      orman: 'Çayıra ağaç dik',
+      temizle: 'Ağaçları kaldır',
+    },
+    boyut: ['Küçük fırça', 'Orta fırça', 'Büyük fırça'],
+    geriAl: 'Geri al',
+    kur: 'Bu haritada şehir kur',
+    kuruldu: 'Haritan hazır! Şimdi yollarını çiz 🏙️',
+  },
 };

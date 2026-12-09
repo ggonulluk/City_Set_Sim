@@ -2,6 +2,7 @@ import { T } from '../data/metinler';
 import type { ToolId } from './tools';
 import type { Demand } from '../sim/world';
 import { HIZMETLER, HIZMET_SIRASI, type HizmetId } from '../data/hizmetler';
+import { BRUSHES, type Brush } from '../sim/mapEdit';
 
 export interface HudActions {
   rotateLeft(): void;
@@ -15,6 +16,10 @@ export interface HudActions {
   selectService(id: HizmetId): void;
   toggleTraffic(): void;
   setSpeed(speed: number): void;
+  selectBrush(b: Brush | null): void;
+  selectBrushSize(k: number): void;
+  undo(): void;
+  finishMap(): void;
 }
 
 const TOOLS: { id: ToolId; icon: string; cls?: string }[] = [
@@ -80,6 +85,17 @@ export class Hud {
       <div class="roadbar servicebar" hidden>
         ${HIZMET_SIRASI.map((id) => `<button data-service="${id}"><span>${HIZMETLER[id].ikon}</span><small>${HIZMETLER[id].ad}</small></button>`).join('')}
       </div>
+      <div class="editbar" hidden>
+        <div class="row">
+        <div class="sizes">${[0, 1, 2].map((k) => `<button data-size="${k}" aria-label="${T.atolye.boyut[k]}" title="${T.atolye.boyut[k]}"><i style="width:${8 + k * 7}px;height:${8 + k * 7}px"></i></button>`).join('')}</div>
+        <div class="brushes">
+          <button data-brush="" aria-label="${T.atolye.gez}"><span>✋</span><small>${T.atolye.gez}</small></button>
+          ${BRUSHES.map((b) => `<button data-brush="${b}" aria-label="${T.atolye.firca[b]}"><span>${T.atolye.ikon[b]}</span><small>${T.atolye.firca[b]}</small></button>`).join('')}
+          <button data-a="undo" class="undo" aria-label="${T.atolye.geriAl}"><span>↩️</span><small>${T.atolye.geriAl}</small></button>
+        </div>
+        </div>
+        <button data-a="finishMap" class="finish">🏙️ ${T.atolye.kur}</button>
+      </div>
       <div class="toolbar">
         ${TOOLS.map((t) => `<button data-tool="${t.id}" class="${t.cls ?? ''}" aria-label="${T.araclar[t.id]}"><span>${t.icon}</span><small>${T.araclar[t.id]}</small></button>`).join('')}
       </div>
@@ -117,7 +133,38 @@ export class Hud {
     this.popEl = root.querySelector('.pop b')!;
     this.hintEl = root.querySelector('.hint')!;
     this.bars = [...root.querySelectorAll<HTMLElement>('.bar i')];
+    this.brushBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-brush]')];
+    this.brushBtns.forEach((b) => b.addEventListener('click', () => a.selectBrush((b.dataset.brush || null) as Brush | null)));
+    this.sizeBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-size]')];
+    this.sizeBtns.forEach((b) => b.addEventListener('click', () => a.selectBrushSize(Number(b.dataset.size))));
+    this.editBar = root.querySelector('.editbar')!;
     this.setTool('gez');
+  }
+
+  private brushBtns: HTMLButtonElement[];
+  private sizeBtns: HTMLButtonElement[];
+  private editBar: HTMLElement;
+
+  /** Harita atölyesi: kurma araçları ve şehir göstergeleri gizlenir, fırça çubuğu çıkar. */
+  setEditing(on: boolean): void {
+
+    this.root.classList.toggle('editing', on);
+    this.editBar.hidden = !on;
+    if (on) { this.roadBar.hidden = this.junctionBar.hidden = this.serviceBar.hidden = true; }
+    else this.setTool(this.tool);
+  }
+
+  setBrush(b: Brush | null): void {
+    this.brushBtns.forEach((x) => x.classList.toggle('active', (x.dataset.brush || null) === b));
+    this.hintEl.textContent = T.atolye.ipucu[b ?? 'gez'];
+  }
+
+  setBrushSize(k: number): void {
+    this.sizeBtns.forEach((x) => x.classList.toggle('active', Number(x.dataset.size) === k));
+  }
+
+  setUndo(can: boolean): void {
+    this.root.querySelector<HTMLButtonElement>('.editbar .undo')!.disabled = !can;
   }
 
   setTool(tool: ToolId): void {

@@ -16,6 +16,7 @@ import { clockIcon, daylight } from './render/daylight';
 import { GUN } from './data/zaman';
 import { Hud } from './ui/hud';
 import { ToolController, type ToolId } from './ui/tools';
+import { EditTool } from './ui/editTool';
 import { T } from './data/metinler';
 import { HARITALAR, HARITA_TURLERI, type MapType } from './data/haritalar';
 import { Menu } from './ui/menu';
@@ -84,6 +85,7 @@ function showWorld(w: World): void {
     stage.scene.remove(carView.group);
     carView.dispose();
   }
+  if (typeof editTool !== 'undefined' && editTool) stopEditing(); // atölyeden başka şehre geçiş
   world = w;
   world.traffic.maxCars = quality.isTouch ? 150 : 300;
   world.traffic.maxWalkers = quality.isTouch ? 100 : 200;
@@ -109,6 +111,28 @@ function newWorld(map: MapType | 'demo', seed = randomSeed()): void {
   showWorld(map === 'demo' ? buildDemoCity() : new World(seed, 64, { map }));
   if (map === 'demo') { rig.target.set(32, 1, 32); rig.viewHTarget = 30; }
   dirty = false;
+  if (map === 'ozel') startEditing();
+}
+
+// ---------- Harita atölyesi ----------
+let editTool: EditTool | null = null;
+
+function startEditing(): void {
+  editTool = new EditTool(world, pickTile);
+  input.tool = editTool;
+  hud.setEditing(true);
+  hud.setBrush(editTool.brush);
+  hud.setBrushSize(editTool.size);
+  hud.setUndo(false);
+  rig.target.set(32, 1, 32);
+  rig.viewHTarget = 34;
+}
+
+function stopEditing(): void {
+  if (!editTool) return;
+  editTool = null;
+  input.tool = tools;
+  hud.setEditing(false);
 }
 
 // ---------- Kayıt ----------
@@ -163,6 +187,10 @@ const hud = new Hud(document.getElementById('hud')!, {
   selectRoad: (r: number) => { tools.roadType = r; hud.setRoad(r); },
   selectJunction: (r: number) => { tools.junctionType = r; hud.setJunction(r); },
   setSpeed: (v: number) => setSpeed(v),
+  selectBrush: (b) => { if (editTool) { editTool.brush = b; hud.setBrush(b); } },
+  selectBrushSize: (k) => { if (editTool) { editTool.size = k; hud.setBrushSize(k); } },
+  undo: () => { editTool?.undo(); },
+  finishMap: () => { stopEditing(); hud.say(T.atolye.kuruldu); dirty = true; },
   toggleTraffic: () => { trafficMode = !trafficMode; cityView.setTrafficVisible(trafficMode); hud.setTrafficMode(trafficMode); },
 });
 let trafficMode = false;
@@ -201,10 +229,11 @@ window.addEventListener('keydown', (e) => {
 // Açılış: adreste ?harita=tohum (&tur=ada) varsa o harita; yoksa son şehir; o da yoksa yeni vadi.
 const urlMap = params.get('tur') as MapType | null;
 if (params.has('demo')) newWorld('demo');
+else if (params.has('atolye')) newWorld('ozel');
 else if (params.has('harita')) newWorld(urlMap && HARITA_TURLERI.includes(urlMap) ? urlMap : 'vadi', Number(params.get('harita')) || randomSeed());
 else if (!loadFrom('oto')) newWorld('vadi');
 // Sekme kapanırken ya da arka plana geçerken kaydet (tablette uygulama değiştirmek gibi).
-if (params.has('harita') || params.has('demo')) { const u = new URL(location.href); for (const p of ['harita', 'tur', 'demo']) u.searchParams.delete(p); history.replaceState(null, '', u); }
+if (params.has('harita') || params.has('demo') || params.has('atolye')) { const u = new URL(location.href); for (const p of ['harita', 'tur', 'demo', 'atolye']) u.searchParams.delete(p); history.replaceState(null, '', u); }
 const saveNow = () => { saveTo('oto', false); };
 window.addEventListener('pagehide', saveNow);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); else autoQuality.reset(); });
@@ -222,7 +251,9 @@ stage.renderer.setAnimationLoop((now: number) => {
   last = now;
   const time = now / 1000;
 
-  acc += dt * speed;
+  // Atölyede zaman durur, fırça basılı tutulunca işler.
+  if (editTool) { editTool.update(dt); hud.setUndo(editTool.canUndo); acc = 0; }
+  else acc += dt * speed;
   for (let n = 0; acc >= TICK && n < 40; n++) {
     world.step();
     acc -= TICK;

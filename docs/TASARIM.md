@@ -228,11 +228,12 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Açılışta son şehir otomatik açılır. Kayıt cihazın tarayıcı deposundadır (hesap yok).
 - 4 harita türü, yeni şehir kurarken seçilir. Kaydedilmemiş şehir varsa uyarı çıkar.
 
-### Aşama 3b: Harita atölyesi (Not 7)
-- Menüde ✏️ "Kendi haritanı çiz": boş ya da hazır bir haritadan başlanır.
-- Fırçalar: yükselt, alçalt, düzle, su (göl ve nehir), orman, kaya. Fırça boyutu seçilir. Kare türleri yükseklikten yeniden hesaplanır.
-- "Bu haritada şehir kur" ile oyuna geçilir. Haritalar ayrı yuvalarda saklanır.
-- Kayıt biçimi v2: tohumsuz haritalarda ağaç listesi de kaydedilir (v1 kayıtlar okunmaya devam eder).
+### Aşama 3b: Harita atölyesi (Not 7) ✅ temel
+- ✅ Menüde ✏️ "Kendi haritam" kartı (adres: `?atolye`): boş, düz çayırdan başlanır (harita türü `ozel`).
+- ✅ Fırçalar (`src/sim/mapEdit.ts`): ⛰️ yükselt, 🕳️ alçalt, 🟫 düzle (başladığın yüksekliğe), 💧 su, 🌲 orman, 🧽 temizle; 3 boyut; basılı tutunca yükseklik fırçaları işlemeye devam eder; ↩️ geri al (20 adım). Kare türü yükseklikten yeniden hesaplanır (`classifyTile`): çok yükselen tepe kayalık, sonra karlı zirve olur; suya, kuma, kayaya ağaç dikilmez.
+- ✅ "🏙️ Bu haritada şehir kur" ile oyuna geçilir; harita şehirle birlikte kaydedilir.
+- ✅ Kayıt biçimi v3: `ozel` haritalarda ağaç listesi (`treeList`) de saklanır; v1-v2 okunur.
+- Sonra: hazır haritadan (vadi, ada…) başlayıp düzenleme; haritayı şehirsiz ayrı yuvada saklama ve yeniden açma; kaya fırçası (şimdilik yükseklikle kendiliğinden oluyor); fırça önizleme dairesi.
 
 ### Aşama 4: Ekonomi ve Simülasyon Modu
 - Bütçe, vergi, bakım ücretleri, kilit açma, görevler
@@ -333,6 +334,8 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-08 | Hizmet eksikse bina küçülmez, yalnızca seviye atlamaz | Çocuk cezalandırılmaz; neden-sonuç simgeyle görünür, çözüm bina kurmak |
 | 2026-12-08 | Su ve elektrik kapasiteyle, kapsama yarıçapıyla değil | Çocuk "şehir büyüdü, yeni tesis gerek" ilişkisini öğrenir (arz-talep); boru döşemek bu yaş için angarya |
 | 2026-12-08 | Elektrik yalnızca temiz kaynaklardan (rüzgâr, güneş) | Tasarım ilkesi; santral ve kirlilik sonra düşünülebilir |
+| 2026-12-09 | Atölye haritası şehirle birlikte saklanır, ayrı harita yuvası sonraya | En kısa yol: çiz → kur → oyna. Ayrı yuva ve yeniden düzenleme ikinci adım |
+| 2026-12-09 | Atölyede zaman durur | Çizerken araç, olay ya da saat akmasın; çocuk yalnızca araziye odaklansın |
 | 2026-12-09 | Çöp toplama ayrı bina değil, belediyenin işi; ayrı "çöp" ihtiyacı yok | Yeni bir ihtiyaç çocuğa yük; araç şehri canlı gösteriyor, bu yeterli |
 | 2026-12-09 | Belediye otobüsü sayıyla toplu taşıma (yolcu modeli yok) | "Hesapta herkes": durak ve hat çizimi Aşama 4c'de düşünülür |
 | 2026-12-08 | Maç günü sabit aralıkla (2 günde bir), rastgele değil | Çocuk "yarın maç var" diye bekleyebilsin; trafik dalgası öngörülebilir |

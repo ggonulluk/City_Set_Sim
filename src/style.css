@@ -169,3 +169,21 @@ html, body {
 }
 .news.pop { animation: newsIn .35s ease-out; }
 @keyframes newsIn { from { transform: translate(-50%, -12px); opacity: 0; } }
+
+/* Harita atölyesi */
+.editing .stats, .editing .toolbar, .editing .speed, .editing .pop, .editing .util, .editing .tface, .editing .demand, .editing .controls .traffic, .editing .clock { display: none !important; }
+.editbar {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 24px);
+}
+.editbar .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.editbar .brushes, .editbar .sizes { display: flex; gap: 6px; background: rgba(255,255,255,.8); padding: 6px; border-radius: 18px; box-shadow: 0 4px 14px rgba(30,60,80,.15); }
+.editbar button { border: 0; background: #fff; border-radius: 14px; min-width: 56px; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; color: #24506a; }
+.editbar button span { font-size: 24px; line-height: 1; }
+.editbar button small { font-size: 11px; margin-top: 3px; }
+.editbar button.active { background: #24506a; color: #fff; }
+.editbar button:disabled { opacity: .4; }
+.editbar .sizes button { min-width: 40px; }
+.editbar .sizes i { display: block; border-radius: 50%; background: currentColor; }
+.editbar .finish { background: #3fae6a; color: #fff; font-size: 17px; font-weight: 700; padding: 0 18px; min-height: 56px; box-shadow: 0 4px 14px rgba(30,60,80,.2); }
+.editing .hint { bottom: 162px; }

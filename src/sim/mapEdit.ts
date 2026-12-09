@@ -1,0 +1,120 @@
+import { classifyTile, cornerHeight, Tile, TreeKind, type Terrain, type Tree } from './terrain';
+import { Rng } from './rng';
+import { clamp, smoothstep } from './math';
+import { ATOLYE } from '../data/haritalar';
+
+/**
+ * Harita atölyesi fırçaları. Saf veri: araziyi değiştirir, görüntü katmanı sürüm sayaçlarından anlar.
+ * Yükseklikler köşelerde tutulur; fırça köşeleri yumuşak bir düşüşle (merkezde güçlü) değiştirir.
+ */
+export type Brush = 'yukselt' | 'alcalt' | 'duzle' | 'su' | 'orman' | 'temizle';
+export const BRUSHES: Brush[] = ['yukselt', 'alcalt', 'duzle', 'su', 'orman', 'temizle'];
+
+export interface PaintResult { terrain: boolean; trees: boolean }
+
+/** Geri al için arazinin kopyası. */
+export interface Snapshot { heights: Float32Array; tiles: Uint8Array; trees: Tree[] }
+
+export function snapshot(t: Terrain): Snapshot {
+  return { heights: t.heights.slice(), tiles: t.tiles.slice(), trees: t.trees.map((tr) => ({ ...tr })) };
+}
+
+export function restore(t: Terrain, s: Snapshot): void {
+  t.heights.set(s.heights);
+  t.tiles.set(s.tiles);
+  t.trees = s.trees.map((tr) => ({ ...tr }));
+}
+
+export class MapEditor {
+  private rng: Rng;
+  /** Düzle fırçasının hedef yüksekliği (sürüklemenin başındaki nokta). */
+  private flatTarget: number | null = null;
+
+  constructor(private t: Terrain, seed = 1) {
+    this.rng = new Rng(seed ^ 0x6d2b79f5);
+  }
+
+  /** Yeni sürükleme başladı (düzle hedefi sıfırlanır). */
+  beginStroke(): void {
+    this.flatTarget = null;
+  }
+
+  /** (i, j) karesinin ortasına r yarıçaplı fırça. */
+  paint(brush: Brush, i: number, j: number, r: number): PaintResult {
+    const t = this.t;
+    const cx = i + 0.5, cz = j + 0.5;
+    if (brush === 'orman' || brush === 'temizle') return { terrain: false, trees: this.paintTrees(brush, cx, cz, r) };
+
+    const S = t.size + 1;
+    if (brush === 'duzle' && this.flatTarget === null) this.flatTarget = (cornerHeight(t, i, j) + cornerHeight(t, i + 1, j + 1)) / 2;
+    let changed = false;
+    const i0 = Math.max(0, Math.floor(cx - r)), i1 = Math.min(t.size, Math.ceil(cx + r));
+    const j0 = Math.max(0, Math.floor(cz - r)), j1 = Math.min(t.size, Math.ceil(cz + r));
+    for (let y = j0; y <= j1; y++) for (let x = i0; x <= i1; x++) {
+      const d = Math.hypot(x - cx, y - cz) / r;
+      if (d >= 1) continue;
+      const w = 1 - smoothstep(0, 1, d);
+      const k = y * S + x;
+      const h = t.heights[k];
+      let n = h;
+      if (brush === 'yukselt') n = h + ATOLYE.adim * w;
+      else if (brush === 'alcalt') n = h - ATOLYE.adim * w;
+      else if (brush === 'duzle') n = h + (this.flatTarget! - h) * Math.min(1, w * 1.2);
+      else if (brush === 'su') n = Math.min(h, h + (t.waterLevel - 0.7 - h) * Math.min(1, w * 1.5));
+      n = clamp(n, ATOLYE.enAlcak, ATOLYE.enYuksek);
+      if (n !== h) { t.heights[k] = n; changed = true; }
+    }
+    if (!changed) return { terrain: false, trees: false };
+    // Etkilenen kareleri yeniden sınıfla; orman olmayan karedeki ağaçlar gider.
+    const trees = this.retile(i0 - 1, j0 - 1, i1, j1);
+    return { terrain: true, trees };
+  }
+
+  /** Dikdörtgendeki karelerin türünü yeniden hesapla. Ağaç listesi değiştiyse true. */
+  retile(i0: number, j0: number, i1: number, j1: number): boolean {
+    const t = this.t, N = t.size;
+    const gone = new Set<number>();
+    for (let j = Math.max(0, j0); j <= Math.min(N - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(N - 1, i1); i++) {
+      const k = j * N + i;
+      const before = t.tiles[k];
+      const after = classifyTile(t, i, j, before === Tile.Forest);
+      t.tiles[k] = after;
+      // Suya, kuma, kayaya ve kara ağaç dikilmez
+      if (after === Tile.Water || after === Tile.Sand || after === Tile.Rock || after === Tile.Snow) gone.add(k);
+    }
+    if (!gone.size) return false;
+    const n = t.trees.length;
+    t.trees = t.trees.filter((tr) => !gone.has(Math.floor(tr.z) * N + Math.floor(tr.x)));
+    return t.trees.length !== n;
+  }
+
+  private paintTrees(brush: 'orman' | 'temizle', cx: number, cz: number, r: number): boolean {
+    const t = this.t, N = t.size;
+    const hit = new Set<number>();
+    for (let j = Math.max(0, Math.floor(cz - r)); j < Math.min(N, Math.ceil(cz + r)); j++)
+      for (let i = Math.max(0, Math.floor(cx - r)); i < Math.min(N, Math.ceil(cx + r)); i++)
+        if (Math.hypot(i + 0.5 - cx, j + 0.5 - cz) < r) hit.add(j * N + i);
+    let changed = false;
+    if (brush === 'temizle') {
+      const n = t.trees.length;
+      t.trees = t.trees.filter((tr) => !hit.has(Math.floor(tr.z) * N + Math.floor(tr.x)));
+      for (const k of hit) if (t.tiles[k] === Tile.Forest) { t.tiles[k] = Tile.Grass; changed = true; }
+      return changed || t.trees.length !== n;
+    }
+    for (const k of hit) {
+      if (t.tiles[k] !== Tile.Grass) continue; // yalnızca çayıra orman
+      t.tiles[k] = Tile.Forest;
+      const i = k % N, j = Math.floor(k / N);
+      const high = (cornerHeight(t, i, j) + cornerHeight(t, i + 1, j + 1)) / 2 > 2.0;
+      for (let m = this.rng.int(2, 3); m > 0; m--) {
+        t.trees.push({
+          x: i + this.rng.range(0.15, 0.85), z: j + this.rng.range(0.15, 0.85),
+          kind: high || this.rng.chance(0.3) ? TreeKind.Conifer : TreeKind.Round,
+          scale: this.rng.range(0.8, 1.25), rot: this.rng.range(0, Math.PI * 2),
+        });
+      }
+      changed = true;
+    }
+    return changed;
+  }
+}

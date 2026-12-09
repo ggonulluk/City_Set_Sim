@@ -1,7 +1,7 @@
 import { Rng } from './rng';
 import { createNoise2D, fbm } from './noise';
 import { clamp, lerp, smoothstep } from './math';
-import { HARITALAR, type MapType } from '../data/haritalar';
+import { ATOLYE, HARITALAR, type MapType } from '../data/haritalar';
 
 /** Kare (tile) türleri. Sayı olarak saklanır, böylece büyük haritalar az yer kaplar. */
 export const Tile = {
@@ -129,6 +129,7 @@ function meanderPath(points: Vec2[], rng: Rng): Vec2[] {
 }
 
 export function generateTerrain(seed: number, size = 64, type: MapType = 'vadi'): Terrain {
+  if (type === 'ozel') return generateBlankTerrain(seed, size);
   const set = HARITALAR[type];
   const rng = new Rng(seed);
   const nBase = createNoise2D(rng);
@@ -238,4 +239,28 @@ export function generateTerrain(seed: number, size = 64, type: MapType = 'vadi')
 export function generateFlatTerrain(size = 64): Terrain {
   const heights = new Float32Array((size + 1) * (size + 1)).fill(1);
   return { seed: 0, size, waterLevel: WATER_LEVEL, heights, tiles: new Uint8Array(size * size).fill(Tile.Grass), trees: [], river: [] };
+}
+
+/** Harita atölyesinin boş tuvali: düz çayır, ağaçsız. */
+export function generateBlankTerrain(seed: number, size = 64): Terrain {
+  const heights = new Float32Array((size + 1) * (size + 1)).fill(ATOLYE.taban);
+  return { seed, size, waterLevel: WATER_LEVEL, heights, tiles: new Uint8Array(size * size).fill(Tile.Grass), trees: [], river: [] };
+}
+
+/**
+ * Bir karenin türü yüksekliklerden (harita atölyesi). Üreticiyle aynı kurallar; orman ise
+ * gürültüden değil, karenin önceki hâlinden gelir (çocuk boyadıysa orman kalır).
+ */
+export function classifyTile(t: Terrain, i: number, j: number, wasForest: boolean): TileType {
+  const W = t.waterLevel;
+  const c = [cornerHeight(t, i, j), cornerHeight(t, i + 1, j), cornerHeight(t, i, j + 1), cornerHeight(t, i + 1, j + 1)];
+  const avg = (c[0] + c[1] + c[2] + c[3]) / 4;
+  const min = Math.min(...c);
+  const slope = Math.max(...c) - min;
+  const below = c.filter((h) => h < W).length;
+  if (below >= 3 || avg < W) return Tile.Water;
+  if (min < W + 0.15) return Tile.Sand;
+  if (avg > 6.4) return Tile.Snow;
+  if (slope > 1.2 || avg > 4.3) return Tile.Rock;
+  return wasForest && slope < 1.0 ? Tile.Forest : Tile.Grass;
 }

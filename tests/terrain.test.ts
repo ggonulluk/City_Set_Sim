@@ -44,7 +44,7 @@ describe('arazi üretimi', () => {
     const count = (v: number) => t.tiles.filter((x) => x === v).length / n;
     let buildable = 0;
     for (let j = 0; j < t.size; j++) for (let i = 0; i < t.size; i++) if (isBuildable(t, i, j)) buildable++;
-    const [minBuild, minRock] = LIMITS[type];
+    const [minBuild, minRock] = LIMITS[type as keyof typeof LIMITS];
     expect(buildable / n).toBeGreaterThan(minBuild);
     expect(count(Tile.Rock) + count(Tile.Snow)).toBeGreaterThanOrEqual(minRock);
     expect(count(Tile.Water)).toBeGreaterThan(type === 'ada' ? 0.35 : 0.02);

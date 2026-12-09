@@ -5,8 +5,11 @@ import type { MapType } from '../data/haritalar';
  * yalnızca oyuncunun değiştirdikleri (yükseklik düzlemesi, kesilen ağaçlar, yollar, bölgeler, binalar) saklanır.
  * Biçim değişirse SAVE_VERSION artırılır ve eski kayıtlar için dönüştürücü yazılır.
  */
-/** 1: ilk biçim. 2: patikalar ve bina boyutu (w, d) eklendi; v1 okunmaya devam eder. */
-export const SAVE_VERSION = 2;
+/**
+ * 1: ilk biçim. 2: patikalar ve bina boyutu (w, d). 3: harita atölyesi: 'ozel' haritalarda ağaç listesi
+ * (tohumdan üretilemez). Eski sürümler okunmaya devam eder.
+ */
+export const SAVE_VERSION = 3;
 
 export interface SaveData {
   v: number;
@@ -27,6 +30,8 @@ export interface SaveData {
   junctions: string;
   /** v2: yaya yolları. */
   paths?: string;
+  /** v3, yalnızca 'ozel' haritada: ağaçlar [x×100, z×100, tür, ölçek×100, dönüş×100] düz dizi. */
+  treeList?: number[];
   /** [id, i, j, zone, level, facing, variant, bornTick, w?, d?, hizmet?] */
   buildings: (number | string)[][];
 }

@@ -141,6 +141,7 @@ export class World {
       zones: bytesToB64(this.zones),
       junctions: bytesToB64(this.junctions),
       paths: bytesToB64(this.paths),
+      ...(this.map === 'ozel' ? { treeList: t.trees.flatMap((tr) => [Math.round(tr.x * 100), Math.round(tr.z * 100), tr.kind, Math.round(tr.scale * 100), Math.round(tr.rot * 100)]) } : {}),
       buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick, b.w ?? 1, b.d ?? 1, b.service ?? '']),
     };
   }
@@ -152,8 +153,15 @@ export class World {
     const t = w.terrain;
     t.heights.set(new Float32Array(b64ToBytes(d.heights).buffer));
     t.tiles.set(b64ToBytes(d.tiles));
-    const trees = b64ToBytes(d.trees);
-    t.trees = t.trees.filter((tr) => bit(trees, Math.floor(tr.z) * w.size + Math.floor(tr.x)));
+    if (d.treeList) {
+      // Çizilmiş harita: ağaçlar tek tek saklı
+      const L = d.treeList;
+      t.trees = [];
+      for (let k = 0; k + 4 < L.length; k += 5) t.trees.push({ x: L[k] / 100, z: L[k + 1] / 100, kind: L[k + 2] as 0 | 1, scale: L[k + 3] / 100, rot: L[k + 4] / 100 });
+    } else {
+      const trees = b64ToBytes(d.trees);
+      t.trees = t.trees.filter((tr) => bit(trees, Math.floor(tr.z) * w.size + Math.floor(tr.x)));
+    }
     w.roads.set(b64ToBytes(d.roads));
     w.zones.set(b64ToBytes(d.zones));
     w.junctions.set(b64ToBytes(d.junctions));

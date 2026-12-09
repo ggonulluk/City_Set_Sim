@@ -70,7 +70,8 @@ export class Menu {
     const maps = HARITA_TURLERI.map((t) => {
       const h = HARITALAR[t];
       return `<button class="map" data-map="${t}"><span>${h.ikon}</span><b>${h.ad}</b><small>${h.aciklama}</small></button>`;
-    }).join('') + `<button class="map demo" data-map="demo"><span>🧪</span><b>${M.demo}</b><small>${M.demoAciklama}</small></button>`;
+    }).join('') + `<button class="map atolye" data-map="ozel"><span>${HARITALAR.ozel.ikon}</span><b>${HARITALAR.ozel.ad}</b><small>${HARITALAR.ozel.aciklama}</small></button>`
+      + `<button class="map demo" data-map="demo"><span>🧪</span><b>${M.demo}</b><small>${M.demoAciklama}</small></button>`;
     const warn = confirm ? `<div class="confirm"><p>⚠️ ${M.uyari}</p><button data-map-yes="${confirm}" class="warn">${confirm === 'demo' ? '🧪' : HARITALAR[confirm].ikon} ${M.yineDe}</button><button data-cancel>${M.vazgec}</button></div>` : '';
     this.body.innerHTML = `<h3>${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.yeni}</h3>${warn}<div class="maps">${maps}</div>`;
   }
