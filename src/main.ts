@@ -258,6 +258,7 @@ const hud = new Hud(document.getElementById('hud')!, {
   rotateSel: () => { if (selected && world.rotatable(selected.i, selected.j)) { world.rotateAt(selected.i, selected.j); dirty = true; } else select(null); },
   closeSel: () => select(null),
   selectDecor: (id) => { tools.decor = id; hud.setDecor(id); syncCoverage(); speakHint(); },
+  selectDecorSize: (k) => { tools.decorSize = k; hud.setDecorSize(k); speakHint(); },
   selectRail: (r: number) => { tools.railMode = r; hud.setRail(r); speakHint(); },
   selectRoad: (r: number) => { tools.roadType = r; hud.setRoad(r); speakHint(); },
   selectJunction: (r: number) => { tools.junctionType = r; hud.setJunction(r); speakHint(); },
@@ -373,6 +374,7 @@ function syncCoverage(): void {
 }
 hud.setJunction(1);
 hud.setRail(1);
+hud.setDecorSize(0);
 hud.setTerra('yukselt', 1);
 
 function resize(): void {

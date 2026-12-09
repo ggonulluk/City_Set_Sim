@@ -135,6 +135,13 @@ export function buildDemoCity(): World {
   // Bulvarda ışıklı kavşağın yanında yaya geçitleri: araçlar yayaya yol verir
   w.placeDecor([[mid + 2, mid], [mid - 2, mid], [mid, mid + 2]], 'gecit');
 
+  // Otoparklar (Not 20): bulvarın yanındaki dükkânların arasına açık ve katlı otopark
+  const parkSpots: [number, number][] = [];
+  for (const d of [1, -1, 2, -2]) for (let i = lo + 2; i < hi - 1; i += 3) if (w.canDecor(i, mid + d, 'otopark')) parkSpots.push([i, mid + d]);
+  if (parkSpots[0]) w.placeDecor([parkSpots[0]], 'otopark');
+  const far = parkSpots.find(([i]) => Math.abs(i - parkSpots[0][0]) > 6);
+  if (far) w.placeDecor([far], 'katliOtopark');
+
   // İnce dere: bir blok içinden kıvrılarak iner, yolların altından menfezle geçer (bölgelerden önce)
   const ed = new MapEditor(w.terrain, 1, w.editGuard);
   ed.beginStroke();

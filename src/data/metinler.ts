@@ -54,6 +54,7 @@ export const T = {
     2: 'Göbek: araçlar durmadan döner, orta yoğunlukta iyi çalışır',
   } as Record<number, string>,
   yolTurleri: { 1: 'Sokak', 2: 'Cadde', 3: 'Bulvar' } as Record<number, string>,
+  susFirca: { 0: 'Tek tek', 1: 'Seyrek alan', 2: 'Sık alan' } as Record<number, string>,
   rayModlari: { 1: 'Tren', 2: 'Tramvay', 3: 'Metro', 4: 'İstasyon' } as Record<number, string>,
   rayIkon: { 1: '🚆', 2: '🚋', 3: '🚇', 4: '🚉' } as Record<number, string>,
   rayIpucu: {

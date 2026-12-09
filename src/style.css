@@ -219,9 +219,9 @@ html, body {
 .editbar .brushes button { flex: 0 0 auto; }
 .terrabar { max-width: 96vw; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .terrabar > button { flex: 0 0 auto; }
-.terrabar .sizes { display: flex; gap: 4px; flex: 0 0 auto; align-items: center; }
-.terrabar .sizes button { width: 44px; display: flex; align-items: center; justify-content: center; }
-.terrabar .sizes i { display: block; border-radius: 50%; background: currentColor; }
+.terrabar .sizes, .decorbar .sizes { display: flex; gap: 4px; flex: 0 0 auto; align-items: center; }
+.terrabar .sizes button, .decorbar .sizes button { width: 44px; display: flex; align-items: center; justify-content: center; }
+.terrabar .sizes i, .decorbar .sizes i { display: block; border-radius: 50%; background: currentColor; }
 /* Dar ekranda kayan çubuklar sağdaki kamera düğmelerinin altına girmesin */
 @media (max-width: 820px) { .servicebar, .decorbar, .terrabar { max-width: calc(100vw - 300px); } }
 .editbar .brushes, .editbar .sizes { display: flex; gap: 6px; background: rgba(255,255,255,.8); padding: 6px; border-radius: 18px; box-shadow: 0 4px 14px rgba(30,60,80,.15); }

@@ -1,4 +1,4 @@
-import { SUSLAR, SUS_SIRASI, SUS_SINIR, type SusId } from '../data/suslar';
+import { OBEK_EN_COK, SUSLAR, SUS_FIRCA, SUS_SIRASI, SUS_SINIR, type SusId } from '../data/suslar';
 import { clearTrees, generateFlatTerrain, generateTerrain, isBuildable, Tile, tileAt, tileSlope, type Terrain } from './terrain';
 import { hash2, Rng } from './rng';
 import { clamp } from './math';
@@ -123,6 +123,8 @@ export class World {
   readonly crossings: Uint8Array;
   /** Oyuncunun süse verdiği dönüş (0-3, çeyrek tur; kendiliğinden yönün üstüne eklenir). */
   readonly decorRot: Uint8Array;
+  /** Çiçek ve süs ağacı öbek sayısı (0 ya da 1: tek öbek, en çok OBEK_EN_COK). */
+  readonly decorN: Uint8Array;
   /** Yer üstü raylar: 0 yok, 1 tren (yolla kesişince hemzemin geçit), 2 tramvay (yol üstünde). */
   readonly rails: Uint8Array;
   /** Yer üstü istasyon ve duraklar (ray karesinde 1). */
@@ -159,6 +161,7 @@ export class World {
     this.ground = new Uint8Array(size * size);
     this.crossings = new Uint8Array(size * size);
     this.decorRot = new Uint8Array(size * size);
+    this.decorN = new Uint8Array(size * size);
     this.rails = new Uint8Array(size * size);
     this.stops = new Uint8Array(size * size);
     this.metro = new Uint8Array(size * size);
@@ -206,6 +209,7 @@ export class World {
       ...(this.ground.some((x) => x) ? { ground: bytesToB64(this.ground) } : {}),
       ...(this.crossings.some((x) => x) ? { crossings: bytesToB64(this.crossings) } : {}),
       ...(this.decorRot.some((x) => x) ? { decorRot: bytesToB64(this.decorRot) } : {}),
+      ...(this.decorN.some((x) => x > 1) ? { decorN: bytesToB64(this.decorN) } : {}),
       ...(t.streams.some((x) => x) ? { streams: bytesToB64(t.streams) } : {}),
       ...(this.rails.some((x) => x) ? { rails: bytesToB64(this.rails), stops: bytesToB64(this.stops) } : {}),
       ...(this.metro.some((x) => x) ? { metro: bytesToB64(this.metro), metroStops: bytesToB64(this.metroStops) } : {}),
@@ -239,6 +243,7 @@ export class World {
     if (d.ground) w.ground.set(b64ToBytes(d.ground));
     if (d.crossings) w.crossings.set(b64ToBytes(d.crossings));
     if (d.decorRot) w.decorRot.set(b64ToBytes(d.decorRot));
+    if (d.decorN) w.decorN.set(b64ToBytes(d.decorN));
     if (d.streams) t.streams.set(b64ToBytes(d.streams));
     if (d.rails) w.rails.set(b64ToBytes(d.rails));
     if (d.stops) w.stops.set(b64ToBytes(d.stops));
@@ -762,27 +767,48 @@ export class World {
       if (this.paths[k] || this.ground[k] === SUS_SIRASI.indexOf(id) + 1) return false;
       return !def.kiyida || this.nearWater(i, j);
     }
-    if (this.decor[k]) return false;
+    // Çiçek ve süs ağacı: aynı kareye dokundukça öbek eklenir
+    if (this.decor[k]) return !!def.obek && this.decor[k] === SUS_SIRASI.indexOf(id) + 1 && this.decorN[k] < OBEK_EN_COK;
     return !this.paths[k] || !!def.yolda;
   }
 
-  /** Sürüklenen hat ya da alan üzerinde konacak kareler (lambalar aralıklı). */
-  decorTiles(tiles: [number, number][], id: SusId): [number, number][] {
+  /** Karedeki öbek sayısı (süs varsa en az 1). */
+  clumps(k: number): number {
+    return this.decor[k] ? Math.max(1, this.decorN[k]) : 0;
+  }
+
+  /**
+   * Bu kareye kaç öbek eklenir. sik: 0 tek tek (+1), 1 seyrek alan (karelerin yarısına 1-2), 2 sık alan (3).
+   * Öbek olmayan süslerde 1.
+   */
+  private clumpAdd(i: number, j: number, id: SusId, sik: number): number {
+    if (!SUSLAR[id].obek || sik === 0) return 1;
+    const have = this.clumps(this.idx(i, j));
+    if (sik === 1) {
+      const h = hash2(i, j, this.seed + 401);
+      return h < SUS_FIRCA.seyrekPay && have === 0 ? (h < SUS_FIRCA.seyrekPay / 2 ? 2 : 1) : 0;
+    }
+    return Math.max(0, Math.min(OBEK_EN_COK, SUS_FIRCA.sik) - have);
+  }
+
+  /** Sürüklenen hat ya da alan üzerinde konacak kareler (lambalar aralıklı; seyrek fırçada rastgele boşluklu). */
+  decorTiles(tiles: [number, number][], id: SusId, sik = 0): [number, number][] {
     const step = SUSLAR[id].aralik ?? 1;
-    return tiles.filter((t, n) => n % step === 0 && this.canDecor(t[0], t[1], id));
+    return tiles.filter((t, n) => n % step === 0 && this.canDecor(t[0], t[1], id) && this.clumpAdd(t[0], t[1], id, sik) > 0);
   }
 
-  decorCost(tiles: [number, number][], id: SusId): number {
-    return this.decorTiles(tiles, id).length * SUSLAR[id].fiyat;
+  decorCost(tiles: [number, number][], id: SusId, sik = 0): number {
+    return this.decorTiles(tiles, id, sik).reduce((c, [i, j]) => c + this.clumpAdd(i, j, id, sik) * SUSLAR[id].fiyat, 0);
   }
 
-  placeDecor(tiles: [number, number][], id: SusId): number {
-    const list = this.decorTiles(tiles, id);
-    if (!list.length || !this.pay(list.length * SUSLAR[id].fiyat)) return 0;
+  placeDecor(tiles: [number, number][], id: SusId, sik = 0): number {
+    const list = this.decorTiles(tiles, id, sik);
+    if (!list.length || !this.pay(this.decorCost(tiles, id, sik))) return 0;
     const v = SUS_SIRASI.indexOf(id) + 1, layer = SUSLAR[id].katman;
     for (const [i, j] of list) {
       const k = this.idx(i, j);
       if (layer === 'yol') { this.crossings[k] = 1; continue; }
+      if (layer !== 'zemin' && SUSLAR[id].obek) this.decorN[k] = Math.min(OBEK_EN_COK, this.clumps(k) + this.clumpAdd(i, j, id, sik));
       (layer === 'zemin' ? this.ground : this.decor)[k] = v;
       if (clearTrees(this.terrain, i, j)) this.version.trees++;
     }
@@ -797,6 +823,7 @@ export class World {
     if (!v || (onPath && SUSLAR[SUS_SIRASI[v - 1]].yolda)) return;
     this.decor[k] = 0;
     this.decorRot[k] = 0;
+    this.decorN[k] = 0;
     this.version.decor++;
   }
 

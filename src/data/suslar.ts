@@ -4,11 +4,20 @@ import type { Kapsam } from './hizmetler';
  * Süs öğeleri (Peyzaj 5b): tek kareye konan küçük güzellikler.
  * Çevresine az ama toplanan bir katkı verir; parkın yerini tutmaz, onu tamamlar (sınır: SUS_SINIR).
  */
-export type SusId = 'lamba' | 'bank' | 'cicek' | 'cali' | 'susAgaci' | 'cesme' | 'oyun' | 'kafe' | 'meydan' | 'kiyi' | 'plaj' | 'gecit';
+export type SusId = 'lamba' | 'bank' | 'cicek' | 'cali' | 'susAgaci' | 'cesme' | 'oyun' | 'kafe' | 'meydan' | 'kiyi' | 'plaj' | 'gecit' | 'otopark' | 'katliOtopark';
 /** Sıra kayıtta saklanır: yeni öğe hep sona eklenir (düğme sırası SUS_DUGME). */
-export const SUS_SIRASI: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'lamba', 'cesme', 'oyun', 'kafe', 'meydan', 'kiyi', 'plaj', 'gecit'];
-/** Süs çubuğundaki sıra. */
-export const SUS_DUGME: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'lamba', 'gecit', 'meydan', 'cesme', 'oyun', 'kiyi', 'plaj', 'kafe'];
+export const SUS_SIRASI: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'lamba', 'cesme', 'oyun', 'kafe', 'meydan', 'kiyi', 'plaj', 'gecit', 'otopark', 'katliOtopark'];
+/** Süs çubuğundaki sıra. Yaya geçidi Yol aracında (Not 20). */
+export const SUS_DUGME: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'lamba', 'meydan', 'cesme', 'oyun', 'kiyi', 'plaj', 'kafe', 'otopark', 'katliOtopark'];
+
+/** Bir karedeki en çok çiçek ya da ağaç öbeği. */
+export const OBEK_EN_COK = 4;
+/** Süs fırçası: 0 tek tek (dokun ya da sürükle, kare başına bir öbek), 1 seyrek alan, 2 sık alan. */
+export const SUS_FIRCA = { seyrekPay: 0.45, sik: 3 } as const;
+
+/** Gerçekçi renkler (tohumlu rastgele seçilir). */
+export const CICEK_RENK = ['#e0283c', '#ffd21f', '#9b7fd4', '#fbfbf6', '#f58fb0', '#ff8c1a', '#d6336c', '#6a8ee8'];
+export const AGAC_RENK = ['#ffb7c9', '#f6f1ee', '#c45ab3', '#f3d34a', '#d1452b', '#ff9fb8', '#e8e1ff'];
 
 export interface Sus {
   ad: string;
@@ -26,12 +35,14 @@ export interface Sus {
   kiyida?: boolean;
   /** Sürüklerken kaç karede bir konur (lambalar arası boşluk). */
   aralik?: number;
+  /** Karede 1-4 küçük öbek olur (çiçek, süs ağacı); boyut fırçası ile alan boyanabilir. */
+  obek?: boolean;
   ipucu: string;
 }
 
 export const SUSLAR: Record<SusId, Sus> = {
-  cicek: { ad: 'Çiçek', ikon: '🌷', fiyat: 8, kapsam: { mutluluk: [3, 0.05] }, ipucu: 'Çiçek tarhı: rengârenk, çevresini neşelendirir' },
-  susAgaci: { ad: 'Süs ağacı', ikon: '🌸', fiyat: 12, kapsam: { mutluluk: [3, 0.05] }, ipucu: 'Süs ağacı: çiçek açan ağaç' },
+  cicek: { ad: 'Çiçek', ikon: '🌷', fiyat: 8, kapsam: { mutluluk: [3, 0.05] }, obek: true, ipucu: 'Çiçek: dokun ya da sürükle, aynı yere dokundukça çoğalır. Büyük fırçayla alanı boya' },
+  susAgaci: { ad: 'Süs ağacı', ikon: '🌸', fiyat: 12, kapsam: { mutluluk: [3, 0.05] }, obek: true, ipucu: 'Süs ağacı: çiçek açan ağaç, her biri başka renkte. Büyük fırçayla bahçe yap' },
   cali: { ad: 'Çit', ikon: '🌿', fiyat: 6, kapsam: { mutluluk: [2, 0.03] }, ipucu: 'Bodur çit: bahçeleri ve parkları çevreler' },
   bank: { ad: 'Bank', ikon: '🪑', fiyat: 10, kapsam: { mutluluk: [2, 0.04] }, yolda: true, ipucu: 'Bank: yürüyenler oturup dinlenir. Patikaya da konur' },
   lamba: { ad: 'Lamba', ikon: '💡', fiyat: 15, kapsam: { guvenlik: [3, 0.05], mutluluk: [2, 0.02] }, yolda: true, aralik: 2, ipucu: 'Sokak lambası: gece yolu aydınlatır, güven verir. Yol boyunca sürükle' },
@@ -41,6 +52,8 @@ export const SUSLAR: Record<SusId, Sus> = {
   kiyi: { ad: 'Kıyı taşı', ikon: '🧱', fiyat: 6, kapsam: { mutluluk: [2, 0.03] }, katman: 'zemin', alan: true, kiyida: true, ipucu: 'Kıyı taşı: suyun kenarına taş rıhtım. Yürüyüş yolu olur' },
   plaj: { ad: 'Plaj', ikon: '🏖️', fiyat: 10, kapsam: { mutluluk: [5, 0.06] }, katman: 'zemin', alan: true, kiyida: true, ipucu: 'Plaj: suyun kenarına kum ve şemsiye. Gündüz insanlar yüzer, güneşlenir' },
   gecit: { ad: 'Yaya geçidi', ikon: '🦓', fiyat: 12, kapsam: {}, katman: 'yol', ipucu: 'Yaya geçidi: düz yolun üstüne. Yayalar güvenle geçer, yakındaki evlerde daha çok kişi yürür' },
+  otopark: { ad: 'Açık otopark', ikon: '🅿️', fiyat: 30, kapsam: { ekonomi: [3, 0.04] }, ipucu: 'Açık otopark: çizgili park yeri, arabalar park eder. Dükkânların yanına koy' },
+  katliOtopark: { ad: 'Katlı otopark', ikon: '🏢', fiyat: 90, kapsam: { ekonomi: [4, 0.08] }, ipucu: 'Katlı otopark: üst üste park katları, az yerde çok araba' },
   oyun: { ad: 'Oyun alanı', ikon: '🛝', fiyat: 50, kapsam: { mutluluk: [4, 0.1] }, ipucu: 'Kaydırak ve salıncak: çocuklar oynar' },
 };
 

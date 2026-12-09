@@ -45,6 +45,8 @@ export interface SaveData {
   crossings?: string;
   /** Süslerin oyuncu dönüşü (0-3). */
   decorRot?: string;
+  /** Çiçek ve süs ağacı öbek sayısı. */
+  decorN?: string;
   /** İnce dere kareleri (arazinin parçası). */
   streams?: string;
   /** Raylar (kare başına tür) ve istasyonlar. */

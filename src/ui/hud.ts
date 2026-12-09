@@ -20,6 +20,7 @@ export interface HudActions {
   selectRail(mode: number): void;
   selectService(id: HizmetId): void;
   selectDecor(id: SusId): void;
+  selectDecorSize(k: number): void;
   rotateSel(): void;
   closeSel(): void;
   toggleTraffic(): void;
@@ -104,6 +105,7 @@ export class Hud {
         <button data-a="closeSel" class="x" aria-label="${T.secim.kapat}">✖</button></div>
       <div class="roadbar" hidden>
         ${[1, 2, 3].map((r) => `<button data-road="${r}" class="r${r}"><i></i><small>${T.yolTurleri[r]}</small></button>`).join('')}
+        <button data-road="4" class="r4"><span>🦓</span><small>${SUSLAR.gecit.ad}</small></button>
       </div>
       <div class="roadbar junctionbar" hidden>
         ${[0, 1, 2].map((r) => `<button data-junction="${r}"><span>${['⚠️', '🚦', '⭕'][r]}</span><small>${T.kavsakTurleri[r]}</small></button>`).join('')}
@@ -115,6 +117,7 @@ export class Hud {
         ${HIZMET_SIRASI.map((id) => `<button data-service="${id}"><span>${HIZMETLER[id].ikon}</span><small>${HIZMETLER[id].ad}</small><small class="price" hidden>🪙${HIZMET_FIYAT[id].fiyat.toLocaleString('tr-TR')}</small></button>`).join('')}
       </div>
       <div class="roadbar decorbar" hidden>
+        <div class="sizes dsizes">${[0, 1, 2].map((k) => `<button data-dsize="${k}" aria-label="${T.susFirca[k]}" title="${T.susFirca[k]}"><i style="width:${8 + k * 7}px;height:${8 + k * 7}px"></i></button>`).join('')}</div>
         ${SUS_DUGME.map((id) => `<button data-decor="${id}"><span>${SUSLAR[id].ikon}</span><small>${SUSLAR[id].ad}</small><small class="price" hidden>🪙${SUSLAR[id].fiyat}</small></button>`).join('')}
       </div>
       <div class="roadbar terrabar" hidden>
@@ -157,6 +160,7 @@ export class Hud {
     this.railBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-rail]')];
     this.railBtns.forEach((b) => b.addEventListener('click', () => a.selectRail(Number(b.dataset.rail))));
     this.decorBar = root.querySelector('.decorbar')!;
+    root.querySelectorAll<HTMLButtonElement>('button[data-dsize]').forEach((b) => b.addEventListener('click', () => a.selectDecorSize(Number(b.dataset.dsize))));
     root.querySelectorAll<HTMLButtonElement>('button[data-decor]').forEach((b) => b.addEventListener('click', () => a.selectDecor(b.dataset.decor as SusId)));
     this.serviceBar = root.querySelector('.servicebar')!;
     this.serviceBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-service]')];
@@ -212,6 +216,15 @@ export class Hud {
   setDecor(id: SusId): void {
     this.decor = id;
     this.root.querySelectorAll<HTMLButtonElement>('button[data-decor]').forEach((b) => b.classList.toggle('active', b.dataset.decor === id));
+    // Boyut seçici yalnızca çiçek ve süs ağacında
+    this.root.querySelector<HTMLElement>('.dsizes')!.hidden = !SUSLAR[id].obek;
+    this.setTool(this.tool);
+  }
+
+  private decorSize = 0;
+  setDecorSize(k: number): void {
+    this.decorSize = k;
+    this.root.querySelectorAll<HTMLButtonElement>('button[data-dsize]').forEach((b) => b.classList.toggle('active', Number(b.dataset.dsize) === k));
     this.setTool(this.tool);
   }
 
@@ -332,7 +345,12 @@ export class Hud {
       this.hintEl.textContent = lk ? T.butce.kilitli(lk) : T.rayIpucu[this.rail] + pr;
       return;
     }
-    if (tool === 'sus') { this.hintEl.textContent = SUSLAR[this.decor].ipucu + (this.economy ? ` · 🪙${SUSLAR[this.decor].fiyat}` : ''); return; }
+    if (tool === 'sus') {
+      const size = SUSLAR[this.decor].obek && this.decorSize ? ` · ${T.susFirca[this.decorSize]}` : '';
+      this.hintEl.textContent = SUSLAR[this.decor].ipucu + size + (this.economy ? ` · 🪙${SUSLAR[this.decor].fiyat}` : '');
+      return;
+    }
+    if (tool === 'yol' && this.road === 4) { this.hintEl.textContent = SUSLAR.gecit.ipucu + (this.economy ? ` · 🪙${SUSLAR.gecit.fiyat}` : ''); return; }
     const price = !this.economy ? '' : tool === 'yol' ? ` · 🪙${EKONOMI.yol[this.road]} / kare` : tool === 'patika' ? ` · 🪙${EKONOMI.patika} / kare`
       : tool === 'kavsak' && EKONOMI.kavsak[this.junction] ? ` · 🪙${EKONOMI.kavsak[this.junction]}` : tool === 'hizmet' ? ` · 🪙${HIZMET_FIYAT[this.service].fiyat.toLocaleString('tr-TR')}` : '';
     const lock = tool === 'yol' ? this.lockOf('yol', this.road) : tool === 'kavsak' ? this.lockOf('kavsak', this.junction) : tool === 'hizmet' ? this.lockOf('hizmet', this.service) : 0;
