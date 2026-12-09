@@ -455,6 +455,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-09 | Kayak merkezi karın içine de kurulur (dağ binası) | Haritalarda kar dik kayalarla çevrili, yanında düz arazi yok; kuralı "karın yanında düz yer" yapmak kayağı neredeyse imkânsız kılardı |
 | 2026-12-09 | Katlı yol ayrı bir katman değil, kavşak türü | Trafik modeli kare tabanlı; ikinci yol katmanı bütün rota, kuyruk ve görüntü kodunu ikiye katlardı. Kavşak türü olarak çocuk için tek dokunuş, oyuna etkisi aynı (bekleme yok) |
 | 2026-12-09 | Tünel yolun bir türü (`tunnels` işareti) | Rota ve araçlar değişmeden çalışır; yalnızca görüntü ve bina bağlantısı ayrılır |
+| 2026-12-09 | Kayıtlı seslendirme, dosya adındaki metin iziyle bulunur | Çağrı yerleri değişmez; metin değişince eski kayıt kendiliğinden devre dışı kalır, yanlış cümle okunmaz. Eksik kayıtta tarayıcı sesi |
 | 2026-12-09 | Yık varsayılanı "yalnızca üstteki", alanda en üst katman seçilir | Çocuk bankı silerken patikayı kaybetmez; alanda karışık katmanlar olsa da bir seferde tek tür kalkar, önizleme bunu adıyla söyler |
 | 2026-12-09 | Taşıma ücretsiz | Yanlış yere koymanın cezası olmasın; çocuk denesin, yerleşimi düzeltsin |
 | 2026-12-09 | Yol lambası ayrı katman (`lamps`), süs değil | Yol karesine süs konamaz; kaldırım katmanı yol yıkılınca birlikte gider, yaya geçidiyle çakışmaz |

@@ -1,0 +1,68 @@
+// Seslendirme listesi: oyundaki konuşma metinlerini docs/seslendirme/konusmalar.csv dosyasına yazar
+// ve src/ses/konusma/ klasöründeki kayıtları denetler (kayıtlı / eksik / eski).
+// Çalıştır: npm run konusma
+import { createServer } from 'vite';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+
+// Konuşmada okunan metinlerin bulunduğu modüller (araç, bina, harita adları okunmaz)
+const MODULLER = ['metinler', 'gorevler', 'olaylar', 'ogutler', 'suslar', 'hizmetler', 'katmanlar'];
+/** Haber spikerinin okuduğu modüller; gerisi rehber. */
+const HABER = new Set(['olaylar']);
+/** Okunmayan alanlar (adlar, renkler, kimlikler). */
+const ATLA = /(^|\.)(id|renk|color|tur|tip|model|cls|icon|ikon|kisa|sesler?|dosya|key)$/i;
+
+const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
+try {
+  const { Speech } = await server.ssrLoadModule('/src/audio/speech.ts');
+  const { konusmaIzi, dosyaIzi } = await server.ssrLoadModule('/src/audio/konusmaKimlik.ts');
+  const rows = new Map(); // iz → satır
+  const degisken = [];
+  const seen = new Set();
+  const walk = (v, yer, kim) => {
+    if (v === null || v === undefined) return;
+    if (typeof v === 'function') { degisken.push(yer); return; }
+    if (typeof v === 'string') {
+      if (ATLA.test(yer) || v.startsWith('#') || /^[a-z0-9_.\-/]+$/.test(v)) return;
+      const temiz = Speech.clean(v);
+      if (!/\p{L}{2}/u.test(temiz)) return;
+      const iz = konusmaIzi(temiz);
+      const r = rows.get(iz);
+      if (r) { r.yerler.push(yer); return; }
+      rows.set(iz, { iz, temiz, yerler: [yer], kim });
+      return;
+    }
+    if (typeof v !== 'object' || seen.has(v)) return;
+    seen.add(v);
+    for (const [k, x] of Object.entries(v)) walk(x, `${yer}.${k}`, kim);
+  };
+  for (const m of MODULLER) {
+    const mod = await server.ssrLoadModule(`/src/data/${m}.ts`);
+    for (const [name, v] of Object.entries(mod)) walk(v, `${m}.${name}`, HABER.has(m) ? 'haber' : 'rehber');
+  }
+
+  // Kayıtlar
+  let files = [];
+  try { files = readdirSync('src/ses/konusma').filter((f) => dosyaIzi(f)); } catch { /* klasör yok */ }
+  const kayitli = new Set(files.map((f) => dosyaIzi(f)));
+  const eski = files.filter((f) => !rows.has(dosyaIzi(f)));
+
+  const slug = (yer) => yer.replace(/[^A-Za-z0-9.]+/g, '-').slice(0, 60);
+  const list = [...rows.values()].sort((a, b) => a.yerler[0].localeCompare(b.yerler[0]));
+  const esc = (s) => `"${String(s).replace(/"/g, '""')}"`;
+  const csv = ['durum,dosya,metin,konusmaci,yer'];
+  for (const r of list) {
+    csv.push([kayitli.has(r.iz) ? 'kayitli' : 'eksik', `${slug(r.yerler[0])}_${r.iz}.mp3`, r.temiz, r.kim, r.yerler.join(' ')].map(esc).join(','));
+  }
+  mkdirSync('docs/seslendirme', { recursive: true });
+  writeFileSync('docs/seslendirme/konusmalar.csv', '﻿' + csv.join('\n') + '\n'); // BOM: Excel Türkçe harfleri doğru açsın
+  writeFileSync('docs/seslendirme/degisken.txt', [
+    '# Sayı ya da ad içeren, kaydı olamayan metinler (tarayıcı sesiyle okunur).',
+    '# Kayıtlı olsun isteniyorsa metin sabit cümleye çevrilmeli.',
+    ...degisken,
+  ].join('\n') + '\n');
+  const done = list.filter((r) => kayitli.has(r.iz)).length;
+  console.log(`Metin: ${list.length} · kayıtlı: ${done} · eksik: ${list.length - done} · değişken (kayıtsız): ${degisken.length}`);
+  if (eski.length) console.log(`Eskimiş kayıt (metni değişmiş, kullanılmıyor): ${eski.length}\n  ${eski.join('\n  ')}`);
+} finally {
+  await server.close();
+}

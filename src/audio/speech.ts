@@ -1,9 +1,33 @@
 import type { SesAyar } from '../data/ses';
+import { dosyaIzi, kayitParcalari, konusmaIzi } from './konusmaKimlik';
+
+/**
+ * Kayıtlı konuşmalar: src/ses/konusma/ klasörüne konan dosyalar derlemede pakete girer.
+ * Anahtar: metnin izi (bkz. konusmaKimlik.ts, docs/seslendirme/NASIL.md).
+ */
+const KAYITLAR: Map<string, string> = (() => {
+  const files = import.meta.glob('../ses/konusma/*.{mp3,ogg,m4a,wav,webm}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+  const m = new Map<string, string>();
+  for (const [path, url] of Object.entries(files)) {
+    const iz = dosyaIzi(path.split('/').pop()!);
+    if (iz) m.set(iz, url);
+  }
+  return m;
+})();
+
+/** Metnin kayıtlı sesleri: bütün metin ya da art arda kayıtlı parçalar sırayla; bir parça bile eksikse null (tarayıcı sesi okur). */
+export function kayitliSesler(temiz: string, kayitlar: Map<string, string> = KAYITLAR): string[] | null {
+  if (!kayitlar.size) return null;
+  const whole = kayitlar.get(konusmaIzi(temiz));
+  if (whole) return [whole];
+  const parts = kayitParcalari(temiz, (iz) => kayitlar.has(iz));
+  return parts ? parts.map((iz) => kayitlar.get(iz)!) : null;
+}
 
 /**
  * Seslendirme: tarayıcının kendi Türkçe sesiyle (Web Speech API) mesajları okur.
  * Okumayı bilmeyen çocuklar için. Ses cihaza göre değişir; Türkçe ses yoksa susar ve panel uyarır.
- * Tek yerden yönetilir: ileride kaydedilmiş ses dosyalarına geçmek için yalnızca bu sınıf değişir.
+ * Kaydedilmiş ses dosyası varsa (src/ses/konusma/) önce o çalar; yoksa tarayıcı sesi okur.
  */
 export class Speech {
   private voice: SpeechSynthesisVoice | null = null;
@@ -31,12 +55,46 @@ export class Speech {
 
   apply(ayar: SesAyar): void {
     this.ayar = ayar;
-    if (!this.enabled) this.synth?.cancel();
+    if (!this.enabled) { this.synth?.cancel(); this.stopAudio(); }
   }
 
   private get enabled(): boolean {
     const k = this.ayar.kanal.konusma;
-    return !!this.synth && this.ayar.acik && k.acik && k.ses > 0 && this.ayar.ana > 0;
+    return (!!this.synth || KAYITLAR.size > 0) && this.ayar.acik && k.acik && k.ses > 0 && this.ayar.ana > 0;
+  }
+
+  /** Çalan kayıtlı ses ve sıradakiler. */
+  private audio: HTMLAudioElement | null = null;
+  private queue: string[] = [];
+
+  /** Kayıtlı dosyaları sırayla çal (kayıt yoksa false: tarayıcı sesi okur). */
+  private playRecorded(clean: string, interrupt: boolean): boolean {
+    const urls = kayitliSesler(clean);
+    if (!urls || typeof Audio === 'undefined') return false;
+    try { this.synth?.cancel(); } catch { /* yok say */ }
+    // Yeni konuşma eskisini keser (kayıtlarda kuyruk tutulmaz: çocuk geride kalanı dinlemesin)
+    void interrupt;
+    this.stopAudio();
+    this.queue = [...urls];
+    this.next();
+    return true;
+  }
+
+  private next(): void {
+    const url = this.queue.shift();
+    if (!url) { this.audio = null; this.setTalking(false); return; }
+    const a = new Audio(url);
+    a.volume = Math.min(1, this.ayar.ana * this.ayar.kanal.konusma.ses);
+    a.playbackRate = this.ayar.hiz;
+    a.onended = a.onerror = () => { if (this.audio === a) this.next(); };
+    this.audio = a;
+    this.setTalking(true);
+    a.play().catch(() => { if (this.audio === a) this.next(); });
+  }
+
+  private stopAudio(): void {
+    this.queue = [];
+    if (this.audio) { const a = this.audio; this.audio = null; a.onended = a.onerror = null; a.pause(); }
   }
 
   private pickVoice(): void {
@@ -70,13 +128,16 @@ export class Speech {
    * Aynı cümle 4 sn içinde tekrar gelirse okunmaz (balonlar üst üste binmesin).
    */
   say(text: string, interrupt = false, kim: 'rehber' | 'haber' = 'rehber'): void {
-    if (!this.enabled || !this.voice) return;
+    if (!this.enabled) return;
     const clean = Speech.clean(text).trim();
     if (!/[\p{L}\d]/u.test(clean)) return; // okunacak bir şey yok
     const now = performance.now();
     if (!interrupt && clean === this.last && now - this.lastAt < 4000) return;
     this.last = clean; this.lastAt = now;
-    const s = this.synth!;
+    if (this.playRecorded(clean, interrupt)) return;
+    if (!this.voice || !this.synth) return;
+    this.stopAudio();
+    const s = this.synth;
     // Kuyruk uzarsa eskileri at: çocuk geride kalan haberleri dinlemesin
     if (interrupt || s.pending) s.cancel();
     // Konuşma hata verse de oyun akmaya devam etsin (balon, görev, panel)
@@ -98,6 +159,7 @@ export class Speech {
   /** Konuşmayı hemen kes (çocuk ⏹ düğmesine dokundu). */
   stop(): void {
     try { this.synth?.cancel(); } catch { /* yok say */ }
+    this.stopAudio();
     this.setTalking(false);
   }
 

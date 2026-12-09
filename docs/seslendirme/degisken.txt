@@ -1,0 +1,35 @@
+# Sayı ya da ad içeren, kaydı olamayan metinler (tarayıcı sesiyle okunur).
+# Kayıtlı olsun isteniyorsa metin sabit cümleye çevrilmeli.
+metinler.T.talepKart.duzey
+metinler.T.talepKart.bekleyen
+metinler.T.butce.kilitli
+metinler.YIK_ETIKET
+metinler.TASI_ETIKET.tut
+gorevler.GOREVLER.0.olc
+gorevler.GOREVLER.1.olc
+gorevler.GOREVLER.2.olc
+gorevler.GOREVLER.3.olc
+gorevler.GOREVLER.4.olc
+gorevler.GOREVLER.5.olc
+gorevler.GOREVLER.6.olc
+gorevler.GOREVLER.7.olc
+gorevler.GOREVLER.8.olc
+gorevler.GOREVLER.9.olc
+gorevler.GOREVLER.10.olc
+gorevler.GOREVLER.11.olc
+gorevler.GOREVLER.12.olc
+gorevler.GOREVLER.13.olc
+gorevler.GOREVLER.14.olc
+gorevler.GOREVLER.15.olc
+gorevler.GOREVLER.16.olc
+gorevler.SORUN.bekleyen
+gorevler.SORUN.buyu
+gorevler.TANITIMLAR.0.olc
+gorevler.TANITIMLAR.1.olc
+gorevler.TANITIMLAR.2.olc
+gorevler.TANITIMLAR.3.olc
+gorevler.TANITIMLAR.4.olc
+gorevler.TANITIMLAR.5.olc
+olaylar.MAC_HABER.bitPark
+olaylar.MAC_HABER.bitDolasti
+suslar.obekSiniri
