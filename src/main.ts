@@ -17,7 +17,7 @@ import { GUN } from './data/zaman';
 import { Hud } from './ui/hud';
 import { ToolController, type ToolId } from './ui/tools';
 import { EditTool } from './ui/editTool';
-import type { Mod } from './data/ekonomi';
+import { kilitNufus, type Mod } from './data/ekonomi';
 import { T } from './data/metinler';
 import { HARITALAR, HARITA_TURLERI, type MapType } from './data/haritalar';
 import { Menu } from './ui/menu';
@@ -63,10 +63,13 @@ function pickTile(ndc: THREE.Vector2) {
 let dirty = false;
 const tools = new ToolController(() => world, () => cityView, pickTile, (_t, n) => {
   if (n) dirty = true;
-  if (world.refused === 'para') { world.refused = null; hud.say(T.butce.yetmez); }
+  if (world.refused === 'para') hud.say(T.butce.yetmez);
+  else if (world.refused === 'kilit') hud.say('🔒 Bu henüz kilitli. Şehrin büyüyünce açılacak');
+  world.refused = null;
 });
 input.tool = tools;
 let shaking = false;
+let seenRekor = -1;
 let eventSpots: { x: number; y: number; z: number; i: number; j: number }[] = [];
 // Gez aracıyla olaya dokununca yardım (süre kısalır) ya da ne kurulacağına dair ipucu.
 input.onTap = (ndc) => {
@@ -102,7 +105,7 @@ function showWorld(w: World): void {
   iconView = new IconView(ICONS);
   seenNeeds = -1;
   if (typeof tools !== 'undefined') syncCoverage();
-  if (typeof hud !== 'undefined') hud.setEconomy(world.mode === 'simulasyon');
+  if (typeof hud !== 'undefined') { hud.setEconomy(world.mode === 'simulasyon'); hud.refreshLocks(); seenRekor = world.rekor; }
   stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group);
   stage.fitSunToMap(world.terrain.size);
   rig.setMapSize(world.terrain.size);
@@ -201,6 +204,7 @@ const hud = new Hud(document.getElementById('hud')!, {
   finishMap: () => { stopEditing(); hud.say(T.atolye.kuruldu); dirty = true; },
   toggleTraffic: () => { trafficMode = !trafficMode; cityView.setTrafficVisible(trafficMode); hud.setTrafficMode(trafficMode); },
 });
+hud.lockOf = (kind, id) => (world.isUnlocked(kind, id) ? 0 : kilitNufus(kind, id));
 let trafficMode = false;
 /** Oyun hızı: 0 durdur, 1 normal, 3 hızlı. */
 let speed = 1;
@@ -358,6 +362,7 @@ stage.renderer.setAnimationLoop((now: number) => {
     hud.setStats(world.population, world.demand, world.traffic.score, world.traffic.cars.length);
     hud.setSupply(world.supply);
     if (world.mode === 'simulasyon') hud.setMoney(world.money, world.tax, world.budgetPerDay());
+    if (world.rekor !== seenRekor) { seenRekor = world.rekor; hud.refreshLocks(); }
     cityView.updateTraffic();
   }
 

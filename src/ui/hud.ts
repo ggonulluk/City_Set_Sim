@@ -158,6 +158,22 @@ export class Hud {
 
   /** Simülasyon modu: para göstergesi ve fiyatlar; serbest modda gizli. */
   private economy = false;
+  /** Kilitli şeyin açılacağı nüfus (0: açık). main doldurur. */
+  lockOf: (kind: 'hizmet' | 'yol' | 'kavsak', id: HizmetId | number) => number = () => 0;
+
+  /** Kilit simgelerini güncelle (nüfus değişince). */
+  refreshLocks(): void {
+    const mark = (b: HTMLButtonElement, n: number) => {
+      b.classList.toggle('locked', n > 0);
+      let tag = b.querySelector<HTMLElement>('.lock');
+      if (n > 0 && !tag) { tag = document.createElement('small'); tag.className = 'lock'; b.appendChild(tag); }
+      if (tag) { tag.hidden = n === 0; tag.textContent = `🔒 ${n}`; }
+    };
+    this.serviceBtns.forEach((b) => mark(b, this.lockOf('hizmet', b.dataset.service as HizmetId)));
+    this.roadBtns.forEach((b) => mark(b, this.lockOf('yol', Number(b.dataset.road))));
+    this.junctionBtns.forEach((b) => mark(b, this.lockOf('kavsak', Number(b.dataset.junction))));
+    this.setTool(this.tool);
+  }
   setEconomy(on: boolean): void {
     this.economy = on;
     this.moneyEl.hidden = !on;
@@ -230,6 +246,8 @@ export class Hud {
     this.serviceBar.hidden = tool !== 'hizmet';
     const price = !this.economy ? '' : tool === 'yol' ? ` · 🪙${EKONOMI.yol[this.road]} / kare` : tool === 'patika' ? ` · 🪙${EKONOMI.patika} / kare`
       : tool === 'kavsak' && EKONOMI.kavsak[this.junction] ? ` · 🪙${EKONOMI.kavsak[this.junction]}` : tool === 'hizmet' ? ` · 🪙${HIZMET_FIYAT[this.service].fiyat.toLocaleString('tr-TR')}` : '';
+    const lock = tool === 'yol' ? this.lockOf('yol', this.road) : tool === 'kavsak' ? this.lockOf('kavsak', this.junction) : tool === 'hizmet' ? this.lockOf('hizmet', this.service) : 0;
+    if (lock) { this.hintEl.textContent = T.butce.kilitli(lock); return; }
     this.hintEl.textContent = (tool === 'yol' ? T.yolIpucu[this.road] : tool === 'kavsak' ? T.kavsakIpucu[this.junction]
       : tool === 'hizmet' ? HIZMETLER[this.service].ipucu : T.ipucu[tool]) + price;
   }

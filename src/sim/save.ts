@@ -34,6 +34,8 @@ export interface SaveData {
   mode?: 'serbest' | 'simulasyon';
   money?: number;
   tax?: number;
+  /** v4: ulaşılan en yüksek nüfus (kilitler). */
+  rekor?: number;
   /** v3, yalnızca 'ozel' haritada: ağaçlar [x×100, z×100, tür, ölçek×100, dönüş×100] düz dizi. */
   treeList?: number[];
   /** [id, i, j, zone, level, facing, variant, bornTick, w?, d?, hizmet?] */

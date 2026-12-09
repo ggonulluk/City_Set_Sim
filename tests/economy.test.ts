@@ -64,7 +64,7 @@ describe('ekonomi (simülasyon modu)', () => {
   it('iflas yok: para eksiye düşünce destek gelir, haber çıkar', () => {
     const w = city('simulasyon');
     w.placeRoads(row(10, 30, 10), 1);
-    w.placeService(12, 31, 'universite');
+    expect(w.placeService(12, 31, 'itfaiye')).toBe(true);
     w.money = 5;
     for (let k = 0; k < TICKS_PER_HOUR * 3; k++) w.step();
     expect(w.money).toBeGreaterThan(0);
@@ -79,5 +79,32 @@ describe('ekonomi (simülasyon modu)', () => {
     expect([w2.mode, w2.money, w2.tax]).toEqual(['simulasyon', 1234, 2]);
     delete d.mode; delete d.money; delete d.tax; d.v = 3;
     expect(World.fromSave(d).mode).toBe('serbest');
+  });
+});
+
+describe('kilit açma (bütçeli mod)', () => {
+  it('hastane ve bulvar başta kilitli; nüfus artınca açılır, haber çıkar, sonra kapanmaz', () => {
+    const w = city('simulasyon');
+    w.placeRoads(row(10, 30, 40), 1);
+    expect(w.placeService(10, 31, 'hastane')).toBe(false);
+    expect(w.refused).toBe('kilit');
+    expect(w.placeRoads(row(10, 30, 5), 3)).toBe(0);
+    expect(w.placeService(10, 31, 'okul')).toBe(true); // baştan açık
+    w.zoneTiles(row(10, 29, 40), Zone.Residential);
+    for (let k = 0; k < 30; k++) w.placeBuilding(10 + k, 29, 2); // 360 kişi
+    for (let k = 0; k < 20; k++) w.step();
+    expect(w.rekor).toBeGreaterThanOrEqual(250);
+    expect(w.events.news.some((n) => n.text.includes('Hastane'))).toBe(true);
+    expect(w.isUnlocked('yol', 3)).toBe(true);
+    w.bulldoze(row(10, 29, 30));
+    for (let k = 0; k < 20; k++) w.step();
+    expect(w.population).toBeLessThan(100);
+    expect(w.isUnlocked('hizmet', 'hastane')).toBe(true); // rekor kalır
+    expect(w.placeService(14, 31, 'hastane')).toBe(true);
+  });
+
+  it('serbest modda her şey açık', () => {
+    const w = city('serbest');
+    expect(w.isUnlocked('hizmet', 'stadyum')).toBe(true);
   });
 });

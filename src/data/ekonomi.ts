@@ -51,3 +51,22 @@ export const HIZMET_FIYAT: Record<HizmetId, { fiyat: number; bakim: number; turi
   lunapark: { fiyat: 4000, bakim: 300, turizm: 600 },
   stadyum: { fiyat: 5000, bakim: 300, turizm: 400 },
 };
+
+/**
+ * Kilit açma (yalnızca bütçeli mod): şehrin ulaştığı en yüksek nüfus yeni şeyleri açar.
+ * Açılan kapanmaz. Seviye 2 için gerekenler (su, elektrik, okul, karakol, itfaiye) baştan, hastane 100'de açık.
+ */
+export const KILITLER: { nufus: number; hizmet?: HizmetId[]; yol?: number[]; kavsak?: number[] }[] = [
+  { nufus: 0, hizmet: ['park', 'okul', 'sukulesi', 'ruzgar', 'polis', 'itfaiye', 'cami', 'kilise'], yol: [1, 2], kavsak: [0, 1] },
+  { nufus: 100, hizmet: ['hastane', 'belediye', 'banka'] },
+  { nufus: 250, hizmet: ['lise', 'gunes'], yol: [3], kavsak: [2] },
+  { nufus: 500, hizmet: ['aritma', 'otogar'] },
+  { nufus: 800, hizmet: ['universite', 'lunapark'] },
+  { nufus: 1200, hizmet: ['stadyum'] },
+];
+
+/** Bir şeyin açıldığı nüfus (bulunamazsa 0). */
+export function kilitNufus(kind: 'hizmet' | 'yol' | 'kavsak', id: HizmetId | number): number {
+  for (const k of KILITLER) if ((k[kind] as (HizmetId | number)[] | undefined)?.includes(id)) return k.nufus;
+  return 0;
+}

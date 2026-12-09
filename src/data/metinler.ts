@@ -116,5 +116,6 @@ export const T = {
     kademe: ['Düşük', 'Normal', 'Yüksek'],
     kademeIpucu: ['Az para, ama herkes şehrine taşınmak ister', 'Dengeli', 'Çok para, ama taşınmak isteyen azalır'],
     yetmez: 'Bunun için yeterli paran yok 🪙 Biraz bekle, vergiler gelsin',
+    kilitli: (n: number) => `🔒 ${n.toLocaleString('tr-TR')} kişi olunca açılır. Şehrini büyüt!`,
   },
 };

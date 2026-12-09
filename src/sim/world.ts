@@ -7,7 +7,8 @@ import { Traffic } from './traffic';
 import { Events } from './events';
 import type { MapType } from '../data/haritalar';
 import { GUN } from '../data/zaman';
-import { EKONOMI, HIZMET_FIYAT, type Mod } from '../data/ekonomi';
+import { EKONOMI, HIZMET_FIYAT, KILITLER, kilitNufus, type Mod } from '../data/ekonomi';
+import { HIZMETLER as HZ } from '../data/hizmetler';
 import { DIS, OTOGAR } from '../data/araclar';
 import { HIZMETLER, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
@@ -86,7 +87,9 @@ export class World {
   /** Bugünkü ve dünkü gelir-gider (bütçe panelinde). */
   readonly ledger = { gelir: 0, gider: 0, dunGelir: 0, dunGider: 0 };
   /** Son komut neden yapılamadı ('para': yeterli para yok). Arayüz okur ve sıfırlar. */
-  refused: 'para' | null = null;
+  refused: 'para' | 'kilit' | null = null;
+  /** Şehrin ulaştığı en yüksek nüfus: kilitler buna göre açılır (nüfus düşse de kapanmaz). */
+  rekor = 0;
   private destekGun = -1;
   /** Su ve elektrik: bütün şehrin üretimi ve tüketimi. */
   readonly supply: Record<Kaynak, { uretim: number; tuketim: number }> = { su: { uretim: 0, tuketim: 0 }, elektrik: { uretim: 0, tuketim: 0 } };
@@ -147,7 +150,7 @@ export class World {
     return {
       v: SAVE_VERSION, seed: this.seed, map: this.map, size: this.size,
       tick: this.tick, nextId: this.nextId, rng: this.rng.state,
-      mode: this.mode, money: Math.round(this.money), tax: this.tax,
+      mode: this.mode, money: Math.round(this.money), tax: this.tax, rekor: this.rekor,
       heights: bytesToB64(new Uint8Array(t.heights.buffer, t.heights.byteOffset, t.heights.byteLength)),
       tiles: bytesToB64(t.tiles),
       trees: bytesToB64(packBits(treeTiles)),
@@ -192,6 +195,7 @@ export class World {
     w.mode = d.mode ?? 'serbest';
     w.money = d.money ?? EKONOMI.baslangic;
     w.tax = d.tax ?? 1;
+    w.rekor = d.rekor ?? 0;
     w.rng.state = d.rng;
     w.roadCount = w.roads.reduce((n, r) => n + (r ? 1 : 0), 0);
     w.zonedDirty = true;
@@ -284,6 +288,17 @@ export class World {
 
   // ---------- Komutlar ----------
 
+  /** Bütçeli modda kilit: bu şey açıldı mı? */
+  isUnlocked(kind: 'hizmet' | 'yol' | 'kavsak', id: HizmetId | number): boolean {
+    return this.mode === 'serbest' || this.rekor >= kilitNufus(kind, id);
+  }
+
+  private unlocked(kind: 'hizmet' | 'yol' | 'kavsak', id: HizmetId | number): boolean {
+    if (this.isUnlocked(kind, id)) return true;
+    this.refused = 'kilit';
+    return false;
+  }
+
   /** Simülasyon modunda parayı öde; yetmezse hiçbir şey yapılmaz (false). Serbest modda hep true. */
   private pay(cost: number): boolean {
     if (this.mode === 'serbest' || cost <= 0) return true;
@@ -334,7 +349,7 @@ export class World {
 
   /** Yol yap ya da türünü değiştir. Su üzerinde köprü olur, ormanda ağaçlar kesilir. Değişen kare sayısını döner. */
   placeRoads(tiles: [number, number][], type: number = RoadType.Sokak): number {
-    if (!this.pay(this.roadCost(tiles, type))) return 0;
+    if (!this.unlocked('yol', type) || !this.pay(this.roadCost(tiles, type))) return 0;
     let n = 0;
     for (const [i, j] of tiles) {
       if (!this.canRoad(i, j, type)) continue;
@@ -384,7 +399,7 @@ export class World {
   }
 
   setJunctions(tiles: [number, number][], type: number): number {
-    if (!this.pay(this.junctionCost(tiles, type))) return 0;
+    if (!this.unlocked('kavsak', type) || !this.pay(this.junctionCost(tiles, type))) return 0;
     let n = 0;
     for (const [i, j] of tiles) {
       if (!this.canSetJunction(i, j, type)) continue;
@@ -442,7 +457,7 @@ export class World {
   placeService(i: number, j: number, id: HizmetId): boolean {
     const facing = this.serviceFacing(i, j, id);
     if (facing < 0) return false;
-    if (!this.pay(HIZMET_FIYAT[id].fiyat)) return false;
+    if (!this.unlocked('hizmet', id) || !this.pay(HIZMET_FIYAT[id].fiyat)) return false;
     const n = HIZMETLER[id].boyut;
     for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) {
       const k = this.idx(i + di, j + dj);
@@ -659,6 +674,14 @@ export class World {
       else jobsI += cap;
     }
     this.population = pop;
+    if (pop > this.rekor) {
+      // Yeni açılanları haber ver (bütçeli mod)
+      if (this.mode === 'simulasyon') for (const k of KILITLER) if (k.nufus > this.rekor && k.nufus <= pop) {
+        const names = [...(k.hizmet ?? []).map((h) => HZ[h].ad), ...(k.yol ?? []).map(() => 'Bulvar'), ...(k.kavsak ?? []).map(() => 'Göbek kavşak')];
+        this.events.news.push({ text: `🎉 ${k.nufus} kişi oldunuz! Yeni: ${names.join(', ')}`, i: -1, j: -1 });
+      }
+      this.rekor = pop;
+    }
     this.jobs = jobsC + jobsI + jobsS;
     this.meslekler = meslek;
     // Talep: -1 (fazla) .. 1 (çok isteniyor). Konut işe, iş yerleri nüfusa bağlı.
