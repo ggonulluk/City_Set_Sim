@@ -18,6 +18,7 @@ import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } fr
 import type { EditGuard } from './mapEdit';
 import { RailNet } from './rail';
 import { BINA_AD, KATMAN_AD, KATMAN_SIRA, type Katman } from '../data/katmanlar';
+import { hesaplaRefah, turizm as turizmHesap, type Refah } from './refah';
 import { RAYLAR, Ray, TELEFERIK, type RayTuru } from '../data/raylar';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
@@ -1408,11 +1409,21 @@ export class World {
     }
   }
 
+  private refahCache: { tick: number; v: Refah } | null = null;
+
+  /** Şehrin refahı (Not 26), iki saniyede bir yeniden hesaplanır. */
+  get refah(): Refah {
+    if (!this.refahCache || this.tick - this.refahCache.tick >= 20 || this.tick < this.refahCache.tick) this.refahCache = { tick: this.tick, v: hesaplaRefah(this) };
+    return this.refahCache.v;
+  }
+
   /** Günlük bütçe tahmini (şimdiki şehirle). Bütçe paneli de bunu gösterir. */
   budgetPerDay(): { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number } {
-    let res = 0, com = 0, ind = 0, bakim = 0, turizm = 0;
+    let res = 0, com = 0, ind = 0, bakim = 0;
+    // Turizm (Not 29): şehir dışı bağlantısı şart, aynı türde azalan getiri, çeşit bonusu
+    const turizm = turizmHesap(this).gelir;
     for (const b of this.buildings.values()) {
-      if (b.service) { const f = HIZMET_FIYAT[b.service]; bakim += f.bakim; turizm += f.turizm ?? 0; continue; }
+      if (b.service) { bakim += HIZMET_FIYAT[b.service].bakim; continue; }
       if (!b.zone) continue;
       const cap = BINALAR[b.zone][b.level - 1].kapasite;
       if (b.zone === Zone.Residential) res += cap; else if (b.zone === Zone.Commercial) com += cap; else ind += cap;

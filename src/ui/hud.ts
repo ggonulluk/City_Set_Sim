@@ -8,6 +8,11 @@ import { EKONOMI, HIZMET_FIYAT } from '../data/ekonomi';
 import { SUSLAR, SUS_DUGME, type SusId } from '../data/suslar';
 import { RAYLAR, TELEFERIK } from '../data/raylar';
 import { YIK_MODLARI } from '../data/katmanlar';
+import { REFAH, REFAH_METIN } from '../data/refah';
+import type { Refah } from '../sim/refah';
+
+/** Refah puanına göre yüz. */
+const refahYuz = (v: number) => (v >= REFAH.yuz[0] ? '😄' : v >= REFAH.yuz[1] ? '🙂' : v >= REFAH.yuz[2] ? '😐' : '😟');
 
 export interface HudActions {
   rotateLeft(): void;
@@ -94,6 +99,7 @@ export class Hud {
         <div class="util" data-k="su"><span>💧</span><i><b></b></i></div>
         <div class="util" data-k="elektrik"><span>⚡</span><i><b></b></i></div>
         <div class="tface" title="${T.trafik}">🚗 <span>🙂</span></div>
+        <button class="refah" aria-label="${REFAH_METIN.baslik}" title="${REFAH_METIN.baslik}"><span>😐</span><b>0</b></button>
         <button class="demand" aria-label="${T.talep}" title="${T.talep}">
           ${(['r', 'c', 'i'] as const).map((z, k) => `<span class="dcol"><span class="bar z${k + 1}"><i></i></span><small>${T.talepKart.bolge[z].ikon}</small></span>`).join('')}
         </button>
@@ -105,6 +111,7 @@ export class Hud {
       <button class="hush" hidden aria-label="${T.sustur}" title="${T.sustur}">⏹ <small>${T.sustur}</small></button>
       <div class="budget" hidden></div>
       <div class="dcard" hidden></div>
+      <div class="dcard rcard" hidden></div>
       <div class="selcard" hidden><span class="si"></span><b></b>
         <button data-a="rotateSel" class="rot" aria-label="${T.secim.dondur}">↻ <small>${T.secim.dondur}</small></button>
         <button data-a="deleteSel" class="rot del" aria-label="${T.secim.sil}">🗑️ <small>${T.secim.sil}</small></button>
@@ -214,9 +221,18 @@ export class Hud {
     this.moneyEl = root.querySelector('.money')!;
     this.budgetEl = root.querySelector('.budget')!;
     this.demandBtn = root.querySelector('.demand')!;
-    this.dcard = root.querySelector('.dcard')!;
+    this.dcard = root.querySelector('.dcard:not(.rcard)')!;
+    this.rcard = root.querySelector('.rcard')!;
+    this.refahBtn = root.querySelector('.refah')!;
+    this.refahBtn.addEventListener('click', () => {
+      this.rcard.hidden = !this.rcard.hidden;
+      this.dcard.hidden = true;
+      if (!this.rcard.hidden) { this.renderRefah(); this.onSpeak(this.refahSpeech(), true); }
+    });
+    this.rcard.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.x')) this.rcard.hidden = true; });
     this.demandBtn.addEventListener('click', () => {
       this.dcard.hidden = !this.dcard.hidden;
+      this.rcard.hidden = true;
       if (!this.dcard.hidden) { this.renderDemand(); this.onSpeak(this.demandSpeech(), true); }
     });
     this.dcard.addEventListener('click', (e) => {
@@ -483,6 +499,53 @@ export class Hud {
   private waiting: { ikon: string; ad: string; n: number }[] = [];
 
   /** "Ne istiyorlar?" kartı: her bölge için düzey, neden ve boyama düğmesi (Not 23). */
+  private rcard!: HTMLElement;
+  private refahBtn!: HTMLButtonElement;
+  private lastRefah: Refah | null = null;
+
+  /** Refah göstergesi (Not 26): yüz ve puan; kart açıksa yenilenir. */
+  setRefah(r: Refah): void {
+    const changed = this.lastRefah?.deger !== r.deger;
+    this.lastRefah = r;
+    if (changed) {
+      this.refahBtn.querySelector('b')!.textContent = String(r.deger);
+      this.refahBtn.querySelector('span')!.textContent = refahYuz(r.deger);
+    }
+    if (!this.rcard.hidden && ++this.rcardTick % 20 === 0) this.renderRefah();
+  }
+  private rcardTick = 0;
+
+  private renderRefah(): void {
+    const r = this.lastRefah;
+    if (!r) return;
+    const M = REFAH_METIN;
+    const rows = r.parcalar.map((p) => {
+      const neg = p.puan < 0, w = Math.round((Math.abs(p.puan) / Math.max(1, p.enCok)) * 100);
+      return `<div class="rrow ${neg ? 'neg' : ''}"><span class="di">${p.ikon}</span><div><b>${p.ad}</b><i><u style="width:${w}%"></u></i></div><em>${p.puan}${p.enCok && !neg ? ` / ${p.enCok}` : ''}</em></div>`;
+    }).join('');
+    const low = this.weakest(r);
+    const tur = `<p class="wait">📷 ${r.turist ? M.turist(r.turist) : r.disBagli ? M.turistYok : M.disYok}</p>`;
+    this.rcard.innerHTML = `<h4>${refahYuz(r.deger)} ${M.baslik}: ${r.deger}</h4><button class="x" aria-label="${T.secim.kapat}">✖</button>${rows}${tur}`
+      + (low ? `<p class="tip">${M.enDusuk} ${low.ikon} ${low.ogut}</p>` : '');
+  }
+
+  /** En çok puan kaybedilen parça (öğüt için). */
+  private weakest(r: Refah): Refah['parcalar'][number] | null {
+    let best: Refah['parcalar'][number] | null = null, lost = 0;
+    for (const p of r.parcalar) {
+      const l = p.puan < 0 ? -p.puan : p.enCok - p.puan;
+      if (l > lost) { lost = l; best = p; }
+    }
+    return lost >= 2 ? best : null;
+  }
+
+  private refahSpeech(): string {
+    const r = this.lastRefah;
+    if (!r) return '';
+    const low = this.weakest(r);
+    return `${REFAH_METIN.baslik}: ${r.deger}. ${low ? `${REFAH_METIN.enDusuk} ${low.ogut}` : ''}`;
+  }
+
   private renderDemand(): void {
     const d = this.lastDemand;
     if (!d) return;

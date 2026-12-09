@@ -1,0 +1,96 @@
+import type { Building, World } from './world';
+import { HIZMETLER, type HizmetId } from '../data/hizmetler';
+import { HIZMET_FIYAT, TURIZM } from '../data/ekonomi';
+import { REFAH, REFAH_PARCA, REFAH_SIRASI, type RefahParcaId } from '../data/refah';
+import { clamp } from './math';
+
+/**
+ * Turizm (Not 29): şehir dışına yol varsa turizm geliri ve turist sayısı.
+ * Aynı türün k. yapısı 1/k getirir; farklı türler geliri artırır (çeşit bonusu).
+ */
+export function turizm(w: World): { gelir: number; turist: number; turler: number; bagli: boolean } {
+  const bagli = w.traffic.connected;
+  const sayi = new Map<HizmetId, number>();
+  let gelir = 0;
+  for (const b of w.buildings.values()) {
+    if (!b.service) continue;
+    const t = HIZMET_FIYAT[b.service].turizm;
+    if (!t || !w.serviceConnected(b)) continue;
+    const k = (sayi.get(b.service) ?? 0) + 1;
+    sayi.set(b.service, k);
+    gelir += t / k;
+  }
+  if (!bagli) return { gelir: 0, turist: 0, turler: sayi.size, bagli };
+  gelir *= 1 + Math.min(TURIZM.enCokBonus, TURIZM.cesitBonus * Math.max(0, sayi.size - 1));
+  gelir = Math.round(gelir);
+  return { gelir, turist: Math.round(gelir / TURIZM.turistBasi), turler: sayi.size, bagli };
+}
+
+export interface RefahParca { id: RefahParcaId | 'gurultu' | 'mac'; ikon: string; ad: string; puan: number; enCok: number; ogut: string }
+
+export interface Refah {
+  /** 0-100 */
+  deger: number;
+  parcalar: RefahParca[];
+  turist: number;
+  disBagli: boolean;
+}
+
+/** Refahı hesapla (pahalı değil ama her tikte değil: World önbelleğe alır). */
+export function hesaplaRefah(w: World): Refah {
+  const homes: Building[] = [];
+  const fun = new Set<HizmetId>();
+  const noisy: Building[] = [];
+  for (const b of w.buildings.values()) {
+    if (b.zone === 1) homes.push(b);
+    if (!b.service || !w.serviceConnected(b)) continue;
+    const def = HIZMETLER[b.service];
+    if (def.eglence || def.turistik) fun.add(b.service);
+    if (def.gurultu) noisy.push(b);
+  }
+  const P = REFAH_PARCA;
+  const part = (id: RefahParcaId, oran: number): RefahParca => ({ id, ...P[id], puan: Math.round(clamp(oran, 0, 1) * P[id].enCok) });
+
+  // Mutluluk: evlerin ortalama mutluluk kapsamı
+  let mut = 0;
+  for (const h of homes) mut += w.coverageAt(h.i, h.j, 'mutluluk');
+  const mutluluk = homes.length ? mut / homes.length / REFAH.mutlulukTam : 0;
+  // Hizmet: hizmet bekleyen (büyüyemeyen) ev payı
+  let bekleyen = 0;
+  for (const h of homes) if (w.blocked.has(w.idx(h.i, h.j))) bekleyen++;
+  const hizmet = homes.length ? 1 - bekleyen / homes.length : 0;
+  // Eğlence çeşidi: nüfusa göre gereken farklı tür
+  const gerek = Math.min(REFAH.enCokTur, 1 + Math.floor(w.population / REFAH.turBasinaNufus));
+  const eglence = fun.size / gerek;
+  const trafik = w.traffic.cars.length < 5 ? 1 : w.traffic.score;
+  const sup = (k: 'su' | 'elektrik') => { const s = w.supply[k]; return s.tuketim <= 0 ? 1 : s.uretim / s.tuketim; };
+  const altyapi = Math.min(sup('su'), sup('elektrik'));
+  const tz = turizm(w);
+  const turizmOran = tz.turist / Math.max(REFAH.turistEnAz, w.population * REFAH.turistPay);
+  const parcalar: RefahParca[] = [
+    part('mutluluk', mutluluk), part('hizmet', hizmet), part('eglence', eglence),
+    part('trafik', trafik), part('altyapi', altyapi), part('turizm', turizmOran),
+  ];
+  // Gürültü cezası: gürültülü yere yakın ev payı
+  if (noisy.length && homes.length) {
+    const R = REFAH.gurultuYaricap;
+    let near = 0;
+    for (const h of homes) if (noisy.some((n) => {
+      const s = HIZMETLER[n.service!].boyut;
+      return h.i >= n.i - R && h.i < n.i + s + R && h.j >= n.j - R && h.j < n.j + s + R;
+    })) near++;
+    const ceza = Math.round((near / homes.length) * REFAH.gurultuCeza * 3);
+    if (ceza > 0) parcalar.push({ id: 'gurultu', ikon: '🔊', ad: 'Gürültü', puan: -Math.min(REFAH.gurultuCeza, ceza), enCok: REFAH.gurultuCeza, ogut: 'Konser salonu, stadyum, lunapark evlere çok yakın' });
+  }
+  // Maç günü: son maçta otoparka rahat park edildi mi
+  const m = w.traffic.matchStats, tot = m.parked + m.circled;
+  if (tot >= 5) {
+    const v = Math.round((m.parked / tot - 0.5) * 2 * REFAH.mac);
+    if (v) parcalar.push({ id: 'mac', ikon: '⚽', ad: 'Maç günü', puan: v, enCok: REFAH.mac, ogut: v > 0 ? 'Taraftarlar otoparka rahat park etti' : 'Arabalar park yeri aradı: stadyumun yanına otopark kur' });
+  }
+  const deger = homes.length ? clamp(Math.round(parcalar.reduce((a, p) => a + p.puan, 0)), 0, 100) : 0;
+  return { deger, parcalar, turist: tz.turist, disBagli: tz.bagli };
+}
+
+/** Sıradaki parçalar (kartta gösterim sırası). */
+export const PARCA_SIRASI = REFAH_SIRASI;

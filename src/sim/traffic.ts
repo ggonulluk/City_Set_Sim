@@ -83,6 +83,9 @@ export interface Car {
   search?: number;
 }
 
+/** Turistik yer başına saniyede turist arabası. */
+const TURIST_ORAN = 1 / 15;
+
 /** Stadyum yakınındaki otopark (Not 24). */
 interface MatchPark { cap: number; used: number; door: number; stadium: Building }
 
@@ -243,6 +246,9 @@ export class Traffic {
     return this.stadiums.length > 0 && this.w.day % MAC.gun === 0 && this.w.day > 0 && h >= MAC.bas && h < MAC.bit;
   }
   private factories = new Weighted<Building>();
+  /** Turistik yerler (Not 29): gündüz şehir dışından turist arabası gelir. */
+  private sights: Building[] = [];
+  private touristAcc = 0;
   /** Maç günü otoparkları: otopark karesi → yer. Süs ya da bina değişince yenilenir (dolu yerler korunur). */
   private parks = new Map<number, MatchPark>();
   private seenParks = '';
@@ -539,6 +545,7 @@ export class Traffic {
     this.factories = new Weighted();
     this.stations = [];
     this.stadiums = [];
+    this.sights = [];
     this.schools = [];
     this.cityHalls = [];
     for (const b of this.w.buildings.values()) {
@@ -551,6 +558,7 @@ export class Traffic {
         if (b.service === 'okul' || b.service === 'lise') this.schools.push(b);
         if (b.service === 'belediye') this.cityHalls.push(b);
         if (b.service === 'stadyum') this.stadiums.push(b);
+        if (def.turistik) this.sights.push(b);
         continue;
       }
       if (!b.zone) continue;
@@ -781,8 +789,21 @@ export class Traffic {
     }
   }
 
+  /** Turist arabaları: gündüz harita kenarından turistik yerlere, dönüşte kenara (Not 29). */
+  private spawnTourists(dt: number): void {
+    const h = this.w.hour;
+    if (!this.sights.length || !this.edges.length || h < 8 || h >= 20) return;
+    this.touristAcc += this.sights.length * TURIST_ORAN * dt;
+    if (this.touristAcc < 1) return;
+    this.touristAcc -= 1;
+    if (this.cars.length >= this.maxCars) return;
+    const s = this.w.roadAccess(this.sights[Math.floor(this.rng.next() * this.sights.length)]);
+    if (this.rng.chance(0.5)) this.launch(this.randomEdge(), s, AracTuru.Otomobil); else this.launch(s, this.randomEdge(), AracTuru.Otomobil);
+  }
+
   private spawnTrips(dt: number): void {
     this.spawnFreight(dt);
+    this.spawnTourists(dt);
     this.spawnBuses(dt);
     this.spawnRoutine(dt);
     if (!this.homes.length) return;

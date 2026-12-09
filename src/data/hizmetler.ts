@@ -37,7 +37,8 @@ export type Ihtiyac = Kapsam | Kaynak;
 export const IHTIYAC_LISTESI: Ihtiyac[] = [...KAPSAMLAR, ...KAYNAKLAR];
 export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: string }> = { ...KAPSAM_BILGI, ...KAYNAK_BILGI };
 
-export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum' | 'kayak' | 'restoran';
+export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum' | 'kayak' | 'restoran'
+  | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat';
 
 export interface HizmetTanimi {
   ad: string;
@@ -56,6 +57,12 @@ export interface HizmetTanimi {
   dag?: boolean;
   /** Yakınında (2 kare) kar olmalı. */
   kar?: boolean;
+  /** Eğlence yeri (Not 26): refahın "eğlence çeşitliliği" parçasına sayılır. */
+  eglence?: boolean;
+  /** Turistik yer (Not 29): şehir dışına yol varsa turist çeker. */
+  turistik?: boolean;
+  /** Gürültülü: 2 kare yakınındaki evlerin refahını biraz düşürür (konser, stadyum, lunapark). */
+  gurultu?: boolean;
   ipucu: string;
 }
 
@@ -75,14 +82,27 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   ruzgar: { ad: 'Rüzgâr gülü', ikon: '🌬️', boyut: 1, kapsam: {}, uretim: { elektrik: 1000 }, calisan: 1, meslek: 'Elektrikçi', ipucu: 'Rüzgâr gülü: rüzgârdan temiz elektrik üretir' },
   gunes: { ad: 'Güneş paneli', ikon: '☀️', boyut: 2, kapsam: {}, uretim: { elektrik: 4000 }, calisan: 3, meslek: 'Elektrikçi', ipucu: 'Güneş panelleri: güneşten temiz elektrik üretir' },
   otogar: { ad: 'Otogar', ikon: '🚌', boyut: 2, kapsam: { ekonomi: [10, 0.5] }, ziyaret: 10, calisan: 15, meslek: 'Şoför', ipucu: 'Otogar: başka şehirlere otobüs. Harita kenarına giden yol gerekir' },
-  lunapark: { ad: 'Lunapark', ikon: '🎡', boyut: 3, kapsam: { mutluluk: [22, 1] }, ziyaret: 40, calisan: 25, meslek: 'Lunapark görevlisi', ipucu: 'Lunapark: bütün şehir eğlenir, ziyaretçi gelir' },
-  stadyum: { ad: 'Stadyum', ikon: '🏟️', boyut: 3, kapsam: { mutluluk: [18, 0.8], ekonomi: [10, 0.5] }, ziyaret: 15, calisan: 30, meslek: 'Sporcu', ipucu: 'Stadyum: maç akşamları herkes stadyuma akın eder' },
-  kayak: { ad: 'Kayak merkezi', ikon: '⛷️', boyut: 2, kapsam: { mutluluk: [12, 0.8] }, ziyaret: 20, calisan: 12, meslek: 'Kayak hocası', dag: true, kar: true, ipucu: 'Kayak merkezi: karlı dağa kurulur. Yol yoksa teleferikle bağla' },
-  restoran: { ad: 'Dağ restoranı', ikon: '🍽️', boyut: 1, kapsam: { mutluluk: [6, 0.6] }, ziyaret: 8, calisan: 6, meslek: 'Aşçı', dag: true, ipucu: 'Dağ restoranı: tepeye de kurulur, manzaralı. Yol yoksa teleferikle bağla' },
+  lunapark: { ad: 'Lunapark', ikon: '🎡', boyut: 3, kapsam: { mutluluk: [22, 1] }, ziyaret: 40, calisan: 25, meslek: 'Lunapark görevlisi', eglence: true, gurultu: true, ipucu: 'Lunapark: bütün şehir eğlenir, ziyaretçi gelir' },
+  stadyum: { ad: 'Stadyum', ikon: '🏟️', boyut: 3, kapsam: { mutluluk: [18, 0.8], ekonomi: [10, 0.5] }, ziyaret: 15, calisan: 30, meslek: 'Sporcu', eglence: true, gurultu: true, ipucu: 'Stadyum: maç akşamları herkes stadyuma akın eder' },
+  kayak: { ad: 'Kayak merkezi', ikon: '⛷️', boyut: 2, kapsam: { mutluluk: [12, 0.8] }, ziyaret: 20, calisan: 12, meslek: 'Kayak hocası', dag: true, eglence: true, turistik: true, kar: true, ipucu: 'Kayak merkezi: karlı dağa kurulur. Yol yoksa teleferikle bağla' },
+  restoran: { ad: 'Dağ restoranı', ikon: '🍽️', boyut: 1, kapsam: { mutluluk: [6, 0.6] }, ziyaret: 8, calisan: 6, meslek: 'Aşçı', dag: true, turistik: true, ipucu: 'Dağ restoranı: tepeye de kurulur, manzaralı. Yol yoksa teleferikle bağla' },
+  // Eğlence (Not 26): çocuk dostu; azalan getiri, çeşit bonusu
+  dondurma: { ad: 'Dondurmacı', ikon: '🍦', boyut: 1, kapsam: { mutluluk: [5, 0.5] }, ziyaret: 6, calisan: 3, meslek: 'Dondurmacı', eglence: true, ipucu: 'Dondurmacı: küçük ama herkesi sevindirir. Parkın, plajın yanına' },
+  lokanta: { ad: 'Lokanta', ikon: '🍝', boyut: 1, kapsam: { mutluluk: [5, 0.4], ekonomi: [4, 0.3] }, ziyaret: 8, calisan: 6, meslek: 'Aşçı', eglence: true, ipucu: 'Lokanta: aileler akşam yemeğe gider' },
+  sinema: { ad: 'Sinema', ikon: '🎬', boyut: 1, kapsam: { mutluluk: [8, 0.6] }, ziyaret: 12, calisan: 8, meslek: 'Makinist', eglence: true, ipucu: 'Sinema: film izlemeye gelenler mutlu döner' },
+  avm: { ad: 'Alışveriş merkezi', ikon: '🛍️', boyut: 2, kapsam: { mutluluk: [10, 0.5], ekonomi: [10, 0.6] }, ziyaret: 30, calisan: 40, meslek: 'Satıcı', eglence: true, ipucu: 'Alışveriş merkezi: çok kişi gelir, dükkânları büyütür. Trafiği de artırır' },
+  konser: { ad: 'Konser salonu', ikon: '🎵', boyut: 2, kapsam: { mutluluk: [14, 0.8] }, ziyaret: 15, calisan: 15, meslek: 'Müzisyen', eglence: true, gurultu: true, ipucu: 'Konser salonu: müzik herkesi sevindirir ama biraz gürültülü, evlerin dibine koyma' },
+  // Turistik yerler (Not 29): şehir dışına yol varsa turist ve para getirir
+  muze: { ad: 'Müze', ikon: '🏺', boyut: 2, kapsam: { mutluluk: [10, 0.6], egitim: [8, 0.4] }, ziyaret: 12, calisan: 10, meslek: 'Müze rehberi', turistik: true, ipucu: 'Müze: eski eserler. Turist çeker, çocuklar öğrenir' },
+  heykel: { ad: 'Heykel', ikon: '🗿', boyut: 1, kapsam: { mutluluk: [3, 0.3] }, calisan: 1, meslek: 'Bekçi', turistik: true, ipucu: 'Küçük heykel: meydanı süsler, birkaç turist fotoğraf çeker' },
+  anit: { ad: 'Anıt', ikon: '🗽', boyut: 1, kapsam: { mutluluk: [6, 0.5] }, calisan: 1, meslek: 'Bekçi', turistik: true, ipucu: 'Anıt: şehrin simgesi olur, turist çeker' },
+  buyukAnit: { ad: 'Büyük anıt', ikon: '🗼', boyut: 2, kapsam: { mutluluk: [12, 0.7] }, ziyaret: 10, calisan: 4, meslek: 'Rehber', turistik: true, ipucu: 'Büyük anıt: uzaktan görünen şehir simgesi. Çok turist gelir' },
+  saat: { ad: 'Saat kulesi', ikon: '🕰️', boyut: 1, kapsam: { mutluluk: [6, 0.4] }, calisan: 1, meslek: 'Saatçi', turistik: true, ipucu: 'Saat kulesi: tarihi kule, meydanın ortasına çok yakışır' },
   kilise: { ad: 'Kilise', ikon: '⛪', boyut: 2, kapsam: { mutluluk: [9, 0.8] }, ziyaret: 6, calisan: 3, meslek: 'Din görevlisi', ipucu: 'Kilise: mahalleye huzur verir' },
 };
 
-export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak'];
+export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak',
+  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit'];
 
 /** Bu kapsam değerinin altı "yok" sayılır. */
 export const YETERLI = 0.25;

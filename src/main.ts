@@ -572,6 +572,7 @@ stage.renderer.setAnimationLoop((now: number) => {
     hud.setClock(world.hour, world.day, clockIcon(world.hour));
     document.body.style.background = `radial-gradient(ellipse at 50% 35%, #${day.skyTop.getHexString()} 0%, #${day.skyBottom.getHexString()} 100%)`;
     hud.setStats(world.population, world.demand, world.traffic.score, world.traffic.cars.length, waitingNeeds());
+    hud.setRefah(world.refah);
     hud.setSupply(world.supply);
     hud.setMission(world.missions.view(world), world.mode === 'simulasyon');
     if (world.mode === 'simulasyon') hud.setMoney(world.money, world.tax, world.budgetPerDay());

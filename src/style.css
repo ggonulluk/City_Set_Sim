@@ -322,3 +322,18 @@ html, body {
 .dcard .drow.want b { color: #1f7a3a; }
 .dcard .drow button { border: 2px solid #24506a; background: #24506a; color: #fff; border-radius: 10px; padding: 6px 8px; font-size: 12px; cursor: pointer; white-space: nowrap; }
 .dcard .wait { margin: 8px 0 0; font-size: 12px; color: #9a6a10; }
+
+/* Refah göstergesi ve kartı (Not 26) */
+.refah { display: flex; align-items: center; gap: 3px; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; border-radius: 10px; padding: 2px 6px; font-size: 18px; }
+.refah b { font-size: 16px; }
+.refah:hover { background: rgba(36,80,106,.08); }
+.rcard { left: auto; right: 16px; top: 150px; }
+.rcard .rrow { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-top: 1px solid #eef3f6; }
+.rcard .rrow .di { font-size: 20px; width: 26px; text-align: center; }
+.rcard .rrow > div { flex: 1; }
+.rcard .rrow i { display: block; height: 7px; background: #e6eef3; border-radius: 4px; margin-top: 3px; overflow: hidden; }
+.rcard .rrow u { display: block; height: 100%; background: #4cc38a; border-radius: 4px; }
+.rcard .rrow.neg u { background: #ef8a5b; }
+.rcard .rrow em { font-style: normal; font-size: 12px; color: #6a8494; min-width: 44px; text-align: right; }
+.rcard .tip { margin: 8px 0 0; font-size: 13px; color: #24506a; background: #fff8e1; border-radius: 10px; padding: 7px 10px; }
+.editing .refah { display: none !important; }

@@ -54,18 +54,35 @@ export const HIZMET_FIYAT: Record<HizmetId, { fiyat: number; bakim: number; turi
   stadyum: { fiyat: 5000, bakim: 300, turizm: 400 },
   kayak: { fiyat: 3000, bakim: 250, turizm: 500 },
   restoran: { fiyat: 900, bakim: 60, turizm: 120 },
+  dondurma: { fiyat: 300, bakim: 20 },
+  lokanta: { fiyat: 500, bakim: 30, turizm: 60 },
+  sinema: { fiyat: 900, bakim: 60, turizm: 80 },
+  avm: { fiyat: 2500, bakim: 200, turizm: 300 },
+  konser: { fiyat: 2000, bakim: 150, turizm: 250 },
+  muze: { fiyat: 2200, bakim: 120, turizm: 350 },
+  heykel: { fiyat: 200, bakim: 5, turizm: 30 },
+  anit: { fiyat: 800, bakim: 20, turizm: 100 },
+  buyukAnit: { fiyat: 3000, bakim: 60, turizm: 400 },
+  saat: { fiyat: 1200, bakim: 30, turizm: 150 },
 };
+
+/**
+ * Turizm (Not 29): turizm geliri yalnızca şehir dışına yol varsa gelir.
+ * Aynı türden k. yapı 1/k kadar getirir (azalan getiri); her farklı tür geliri %6 artırır (en çok %48).
+ * Turist sayısı (📷, günlük) = turizm geliri / turistBasi.
+ */
+export const TURIZM = { cesitBonus: 0.06, enCokBonus: 0.48, turistBasi: 5 };
 
 /**
  * Kilit açma (yalnızca bütçeli mod): şehrin ulaştığı en yüksek nüfus yeni şeyleri açar.
  * Açılan kapanmaz. Seviye 2 için gerekenler (su, elektrik, okul, karakol, itfaiye) baştan, hastane 100'de açık.
  */
 export const KILITLER: { nufus: number; hizmet?: HizmetId[]; yol?: number[]; kavsak?: number[]; ray?: number[] }[] = [
-  { nufus: 0, hizmet: ['park', 'okul', 'sukulesi', 'ruzgar', 'polis', 'itfaiye', 'cami', 'kilise'], yol: [1, 2], kavsak: [0, 1] },
-  { nufus: 100, hizmet: ['hastane', 'belediye', 'banka'], ray: [2] },
-  { nufus: 250, hizmet: ['lise', 'gunes', 'restoran'], yol: [3], kavsak: [2], ray: [1] },
-  { nufus: 500, hizmet: ['aritma', 'otogar'], ray: [3], kavsak: [3], yol: [5] },
-  { nufus: 800, hizmet: ['universite', 'lunapark', 'kayak'], ray: [5] },
+  { nufus: 0, hizmet: ['park', 'okul', 'sukulesi', 'ruzgar', 'polis', 'itfaiye', 'cami', 'kilise', 'dondurma', 'heykel'], yol: [1, 2], kavsak: [0, 1] },
+  { nufus: 100, hizmet: ['hastane', 'belediye', 'banka', 'lokanta', 'sinema'], ray: [2] },
+  { nufus: 250, hizmet: ['lise', 'gunes', 'restoran', 'anit', 'saat'], yol: [3], kavsak: [2], ray: [1] },
+  { nufus: 500, hizmet: ['aritma', 'otogar', 'avm', 'konser', 'muze'], ray: [3], kavsak: [3], yol: [5] },
+  { nufus: 800, hizmet: ['universite', 'lunapark', 'kayak', 'buyukAnit'], ray: [5] },
   { nufus: 1200, hizmet: ['stadyum'] },
 ];
 

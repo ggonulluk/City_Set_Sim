@@ -287,6 +287,13 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Görev kartında 📍: kamera sorunun yerine gider (hizmet bekleyenlerin ortası, danışmanın tıkalı yeri). Kart "Görev 18" gibi toplamsız sayar.
 - Kayıt: gösterilen tanıtımlar ve biten sorun sayısı (`tanitim`, `sorun`).
 
+### Eğlence, refah ve turizm (Not 26 + 29) ✅
+- 10 yeni hizmet (`data/hizmetler.ts`): 🍦 dondurmacı, 🍝 lokanta, 🎬 sinema, 🛍️ AVM (2×2), 🎵 konser salonu (2×2), 🏺 müze (2×2, eğitime de katkı), 🗿 heykel, 🗽 anıt, 🗼 büyük anıt (2×2), 🕰️ saat kulesi. Bar ve disko yerine çocuğa uygun karşılıklar. Kilitler 0 / 100 / 250 / 500 / 800 nüfus.
+- **Şehrin refahı** 0-100 (`sim/refah.ts`, ayarlar `data/refah.ts`): mutluluk 25, hizmetler 20, eğlence çeşidi 15, trafik 15, su ve elektrik 15, turizm 10; eksiler: 🔊 gürültü (konser, stadyum, lunapark evlerin 2 kare yakınında, en çok -10), ⚽ maç günü ±5. Eğlence puanı farklı tür sayısıyla, gereken tür nüfusla artar ("her şeyden biraz"). 20 tikte bir hesaplanır (`world.refah`).
+- HUD: üst çubukta yüz + sayı; dokununca kart: parça çubukları, 📷 turist sayısı, "En çok buna bak" (en zayıf parçanın öğüdü), seslendirilir.
+- **Turizm** (`turizm(w)`): yalnızca şehir dışına yol varsa. Aynı türün k'ıncı yapısı 1/k gelir (azalan getiri), her farklı tür +%6 (en çok %48). Turist = gelir / 5. Turistler gündüz şehir kenarından turistik yerlere araçla gelir (`traffic.spawnTourists`).
+- Ertelendi: 🏞️ su kemeri (çizgi gibi çizilen yapı gerekir), refahın ev talebine etkisi (denge için önce oyuncu denemesi).
+
 ### Katmanlı Yık, Taşı aracı, bank grubu (Not 25) ✅
 - Karede üst üste duran şeyler sıralı (`data/katmanlar.ts`, `KATMAN_SIRA`): metro girişi, teleferik, tünel, süs, bina, yol lambası, yaya geçidi, zemin, bölge, tramvay rayı, yol, patika, tren rayı, metro hattı.
 - 🚜 Yık iki kipli: 🎯 Üstteki (varsayılan): seçili karelerde en üstteki katmanların en yükseği kalkar, yalnızca o (`world.bulldozePlan/bulldozeTop`). Önizlemede yalnızca silinecek kareler kırmızı, ipucunda adı: "🪑 Bank ×2 silinecek". 💥 Hepsi: eski davranış. Bölgedeki bina bölgesiyle birlikte kalkar (yoksa yerine hemen yeni bina çıkardı).
@@ -460,6 +467,9 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-09 | Taşıma ücretsiz | Yanlış yere koymanın cezası olmasın; çocuk denesin, yerleşimi düzeltsin |
 | 2026-12-09 | Yol lambası ayrı katman (`lamps`), süs değil | Yol karesine süs konamaz; kaldırım katmanı yol yıkılınca birlikte gider, yaya geçidiyle çakışmaz |
 | 2026-12-09 | Maç otoparkı yer ayırarak çalışır | Araba yola çıkarken yeri ayırır: iki araba aynı yere gitmez, yer yoksa hemen "dolaş" kararı verilir. Model basit, test edilebilir |
+| 2026-12-09 | Bar ve disko yerine dondurmacı, sinema, konser salonu | Hedef kitle 6-10 yaş; eğlence çeşitliliği aynı oyun etkisiyle korunur |
+| 2026-12-09 | Refah tek sayı ama parçaları görünür | Çocuk "neden düşük?" sorusunun cevabını kartta görür; en zayıf parça için tek öğüt verilir |
+| 2026-12-09 | Turizm geliri şehir dışı yol bağlantısı ister, azalan getirili | Bağlantıyı kurmayı öğretir; aynı yapıyı çoğaltmak yerine çeşitlilik ödüllenir |
 | 2026-12-09 | Sorun görevleri kurallı, rastgele değil | Çocuk şehrinde gerçekten olan sorunu görür ve çözünce sonucu görür; danışman ve ihtiyaç simgeleri yeniden kullanılır |
 | 2026-12-09 | Raylı yolculuk oran olarak hesaplanır, yolcu tek tek yürümez | Yürüme ve otobüs payıyla aynı model: performans sabit, etki trafik yüzünde ve danışmanda görülür |
 | 2026-12-09 | Metro ayrı yer altı katmanı | Tek katmanda metro tramvayın ya da yolun altından geçemiyordu; yer altı ayrı dizi olunca her şeyin altından geçer |

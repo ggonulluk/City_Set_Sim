@@ -327,6 +327,117 @@ const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     }
     return g.box(0.92, 0.08, 0.02, 0, 0.02, 0.46, '#7d5233').build();
   },
+  // ---------- Eğlence (Not 26) ----------
+  'hizmet-dondurma': () => {
+    // Küçük dükkân, çizgili tente, dev külah tabela, önde iki masa
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#f3e9d9');
+    g.box(0.6, 0.42, 0.4, 0, 0.02, -0.2, '#fde4ec').box(0.64, 0.04, 0.44, 0, 0.44, -0.2, '#f2f2ee');
+    for (let k = 0; k < 4; k++) g.add(new THREE.BoxGeometry(0.15, 0.025, 0.18).rotateX(0.4).translate(-0.225 + k * 0.15, 0.36, 0.05), k % 2 ? '#ffffff' : '#ff7fa8');
+    g.panel(0.36, 0.18, 0, 0.12, 0.006, '#86b7d6', 1);
+    g.add(new THREE.ConeGeometry(0.07, 0.22, 8).rotateX(Math.PI).translate(0.25, 0.6, -0.2), '#e0a35a');
+    g.add(new THREE.IcosahedronGeometry(0.08, 1).translate(0.25, 0.74, -0.2), '#ffd1e0');
+    for (const x of [-0.22, 0.18]) g.cylinder(0.07, 0.015, x, 0.13, 0.3, '#ffffff', 8).cylinder(0.01, 0.13, x, 0.02, 0.3, '#8c949c', 4);
+    return g.build();
+  },
+  'hizmet-lokanta': () => {
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#d9c7a8');
+    g.box(0.7, 0.5, 0.5, 0, 0.02, -0.16, '#f4e6c8').roof(0.78, 0.22, 0.58, 0, 0.52, -0.16, '#b5523b');
+    g.panel(0.2, 0.28, -0.15, 0.02, 0.096, '#6b4a33').panel(0.22, 0.16, 0.16, 0.16, 0.096, '#86b7d6', 1);
+    g.box(0.36, 0.08, 0.02, 0, 0.4, 0.1, '#3f8a3a'); // tabela
+    for (const x of [-0.25, 0.05, 0.3]) g.box(0.12, 0.08, 0.12, x, 0.02, 0.32, '#ffffff').box(0.04, 0.05, 0.04, x + 0.09, 0.02, 0.32, '#8a5a3a');
+    return g.build();
+  },
+  'hizmet-sinema': () => {
+    // Yüksek cephe, büyük afiş, ışıklı saçak
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#c9c3b6');
+    g.box(0.8, 0.85, 0.66, 0, 0.02, -0.1, '#6b3a8a').box(0.84, 0.05, 0.7, 0, 0.87, -0.1, '#2c2140');
+    g.panel(0.5, 0.32, 0, 0.42, 0.236, '#ffd23f', 1).panel(0.4, 0.22, 0, 0.47, 0.237, '#e8412c', 1);
+    g.box(0.8, 0.05, 0.22, 0, 0.32, 0.34, '#f2f2ee');
+    for (let k = 0; k < 6; k++) g.box(0.04, 0.03, 0.03, -0.33 + k * 0.13, 0.3, 0.45, '#fff6b0');
+    g.panel(0.36, 0.28, 0, 0.02, 0.236, '#2c2140');
+    return g.build();
+  },
+  'hizmet-avm': () => {
+    // Geniş camlı kutu, girişte kubbe, çatıda tabela, önde otopark
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#6b7178');
+    g.box(1.7, 0.75, 1.05, 0, 0.02, -0.35, '#e9edf2').box(1.74, 0.05, 1.09, 0, 0.77, -0.35, '#9aa4ae');
+    floors(g, 1.7, 1.05, 0.12, 0.3, 2, 8, '#7fb6d8', -0.35);
+    g.box(0.5, 0.55, 0.25, 0, 0.02, 0.28, '#7fb6d8');
+    dome(g, 0.22, 0, 0.57, 0.28, '#bfe0f2');
+    g.box(0.9, 0.2, 0.04, 0, 0.82, 0.16, '#e8412c').panel(0.7, 0.1, 0, 0.87, 0.181, '#ffffff', 1);
+    for (let k = 0; k < 5; k++) g.box(0.02, 0.01, 0.35, -0.8 + k * 0.4, 0.02, 0.7, '#f2f2ee'); // park çizgileri
+    return g.build();
+  },
+  'hizmet-konser': () => {
+    // Dalga çatılı salon ve açık sahne
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#d9d4c7');
+    g.box(1.5, 0.6, 1.0, 0, 0.02, -0.35, '#f2ead8');
+    for (let k = 0; k < 3; k++) g.add(new THREE.CylinderGeometry(0.25, 0.25, 1.0, 12, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).scale(1, 0.7, 1).translate(-0.5 + k * 0.5, 0.62, -0.35), ['#e8412c', '#f2c230', '#2f9e8f'][k]);
+    floors(g, 1.5, 1.0, 0.12, 0.25, 1, 6, GLASS, -0.35);
+    // Sahne ve hoparlörler
+    g.box(1.0, 0.12, 0.45, 0, 0.02, 0.5, '#3d3a36').box(1.0, 0.03, 0.05, 0, 0.6, 0.3, '#3d3a36');
+    g.box(0.12, 0.3, 0.1, -0.55, 0.02, 0.5, '#222').box(0.12, 0.3, 0.1, 0.55, 0.02, 0.5, '#222');
+    for (let k = 0; k < 4; k++) g.add(new THREE.ConeGeometry(0.04, 0.1, 6).rotateX(Math.PI).translate(-0.3 + k * 0.2, 0.55, 0.3), ['#ff5d7a', '#3fa9f5', '#ffd23f', '#57c76a'][k]);
+    return g.build();
+  },
+  // ---------- Turistik yerler (Not 29) ----------
+  'hizmet-muze': () => {
+    // Sütunlu, üçgen alınlıklı klasik yapı, geniş merdiven
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#e3dccb');
+    for (let k = 0; k < 3; k++) g.box(1.5 - k * 0.06, 0.06, 1.3 - k * 0.06, 0, 0.02 + k * 0.06, -0.1, '#efe9dc');
+    g.box(1.3, 0.7, 0.85, 0, 0.2, -0.25, '#f4efe3');
+    for (let k = 0; k < 6; k++) g.cylinder(0.045, 0.62, -0.55 + k * 0.22, 0.2, 0.3, '#fbf8f0', 8);
+    g.box(1.36, 0.08, 0.3, 0, 0.82, 0.2, '#f4efe3');
+    g.add(new THREE.CylinderGeometry(0, 0.75, 0.25, 3, 1).rotateY(Math.PI / 2).scale(1.0, 1, 0.5).translate(0, 1.02, 0.2), '#e3dccb');
+    g.box(1.36, 0.1, 0.9, 0, 0.9, -0.25, '#d9d0bd');
+    g.panel(0.24, 0.4, 0, 0.2, 0.176, DARK);
+    g.box(0.5, 0.25, 0.04, 0.65, 0.02, 0.8, '#3d6a8a').panel(0.4, 0.12, 0.65, 0.1, 0.821, '#ffffff'); // afiş
+    return g.build();
+  },
+  'hizmet-heykel': () => {
+    // Kaide üstünde küçük figür
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#cfe3b4');
+    g.box(0.5, 0.03, 0.5, 0, 0.02, 0, '#d9d4c7').box(0.26, 0.3, 0.26, 0, 0.05, 0, '#cbc4b3');
+    g.box(0.12, 0.22, 0.08, 0, 0.35, 0, '#8fa9a0').add(new THREE.IcosahedronGeometry(0.06, 0).translate(0, 0.62, 0), '#8fa9a0');
+    g.box(0.18, 0.04, 0.04, 0.06, 0.5, 0, '#8fa9a0'); // uzanan kol
+    tree(g, -0.32, 0.3, 0.8); tree(g, 0.32, -0.3, 0.8);
+    return g.build();
+  },
+  'hizmet-anit': () => {
+    // Uzun dikilitaş, çevresinde çiçek
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#e3dccb');
+    g.box(0.46, 0.08, 0.46, 0, 0.02, 0, '#cbc4b3').box(0.3, 0.12, 0.3, 0, 0.1, 0, '#d9d4c7');
+    g.add(new THREE.CylinderGeometry(0.06, 0.11, 1.4, 4, 1).rotateY(Math.PI / 4).translate(0, 0.92, 0), '#e9e1d0');
+    g.add(new THREE.ConeGeometry(0.085, 0.16, 4).rotateY(Math.PI / 4).translate(0, 1.7, 0), '#c9b26a');
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; g.add(new THREE.IcosahedronGeometry(0.04, 0).translate(Math.cos(a) * 0.32, 0.06, Math.sin(a) * 0.32), ['#e0283c', '#ffd21f', '#f58fb0'][k % 3]); }
+    return g.build();
+  },
+  'hizmet-buyukAnit': () => {
+    // Kafes kule: dört ayak, katlar, sivri tepe (uzaktan şehir simgesi)
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#cfe3b4');
+    g.box(1.9, 0.021, 0.2, 0, 0, 0, '#e3d6b4').box(0.2, 0.021, 1.9, 0, 0, 0, '#e3d6b4');
+    const C = '#8a6a4a';
+    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.add(new THREE.BoxGeometry(0.08, 1.4, 0.08).translate(0, 0.7, 0).rotateZ(x * 0.32).rotateX(-z * 0.32).translate(x * 0.7, 0, z * 0.7), C);
+    g.box(0.95, 0.06, 0.95, 0, 0.75, 0, C).box(0.6, 0.06, 0.6, 0, 1.3, 0, C);
+    g.add(new THREE.CylinderGeometry(0.04, 0.16, 1.2, 4, 1).rotateY(Math.PI / 4).translate(0, 1.95, 0), C);
+    g.add(new THREE.ConeGeometry(0.04, 0.4, 4).translate(0, 2.75, 0), '#c9b26a');
+    g.panel(0.7, 0.05, 0, 0.79, 0.481, '#fff6b0', 1); // gece ışıkları
+    return g.build();
+  },
+  'hizmet-saat': () => {
+    // Taş saat kulesi: dört yüzde saat, sivri çatı
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#d9d4c7');
+    g.box(0.4, 0.1, 0.4, 0, 0.02, 0, '#bdb4a2').box(0.32, 1.3, 0.32, 0, 0.1, 0, '#e3d3b0');
+    for (let k = 0; k < 3; k++) g.box(0.34, 0.03, 0.34, 0, 0.45 + k * 0.35, 0, '#c9b896');
+    for (let d = 0; d < 4; d++) {
+      const a = d * Math.PI / 2;
+      g.add(new THREE.CircleGeometry(0.11, 16).translate(0, 1.22, 0.162).rotateY(a), '#ffffff', 1);
+      g.add(new THREE.BoxGeometry(0.012, 0.08, 0.005).translate(0, 1.25, 0.166).rotateY(a), '#222');
+    }
+    g.add(new THREE.ConeGeometry(0.27, 0.45, 4).rotateY(Math.PI / 4).translate(0, 1.63, 0), '#5a7a8a');
+    g.panel(0.12, 0.2, 0, 0.1, 0.161, DARK);
+    return g.build();
+  },
   'hizmet-kilise': () => {
     const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#cfe3b4');
     g.box(0.8, 0.6, 1.3, -0.1, 0.02, -0.25, '#e9e1d0');
