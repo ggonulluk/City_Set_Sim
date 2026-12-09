@@ -12,6 +12,8 @@ export const SUS_DUGME: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'yolLamb
 
 /** Bir karedeki en çok çiçek ya da ağaç öbeği. */
 export const OBEK_EN_COK = 4;
+/** Bu süste bir karede en çok kaç öbek olur. */
+export const obekSiniri = (s: Sus): number => s.enCok ?? OBEK_EN_COK;
 /** Süs fırçası: 0 tek tek (dokun ya da sürükle, kare başına bir öbek), 1 seyrek alan, 2 sık alan. */
 export const SUS_FIRCA = { seyrekPay: 0.45, sik: 3 } as const;
 
@@ -37,6 +39,8 @@ export interface Sus {
   aralik?: number;
   /** Karede 1-4 küçük öbek olur (çiçek, süs ağacı); boyut fırçası ile alan boyanabilir. */
   obek?: boolean;
+  /** Öbekli süste bir karedeki en çok sayı (yoksa OBEK_EN_COK). Bank: 2 (karşılıklı). */
+  enCok?: number;
   ipucu: string;
 }
 
@@ -44,7 +48,7 @@ export const SUSLAR: Record<SusId, Sus> = {
   cicek: { ad: 'Çiçek', ikon: '🌷', fiyat: 8, kapsam: { mutluluk: [3, 0.05] }, obek: true, ipucu: 'Çiçek: dokun ya da sürükle, aynı yere dokundukça çoğalır. Büyük fırçayla alanı boya' },
   susAgaci: { ad: 'Süs ağacı', ikon: '🌸', fiyat: 12, kapsam: { mutluluk: [3, 0.05] }, obek: true, ipucu: 'Süs ağacı: çiçek açan ağaç, her biri başka renkte. Büyük fırçayla bahçe yap' },
   cali: { ad: 'Çit', ikon: '🌿', fiyat: 6, kapsam: { mutluluk: [2, 0.03] }, ipucu: 'Bodur çit: bahçeleri ve parkları çevreler' },
-  bank: { ad: 'Bank', ikon: '🪑', fiyat: 10, kapsam: { mutluluk: [2, 0.04] }, yolda: true, ipucu: 'Bank: yürüyenler oturup dinlenir. Patikaya da konur' },
+  bank: { ad: 'Bank', ikon: '🪑', fiyat: 10, kapsam: { mutluluk: [2, 0.04] }, yolda: true, obek: true, enCok: 2, ipucu: 'Bank: yürüyenler oturup dinlenir. Patikaya da konur. Aynı yere bir daha dokununca karşısına ikinci bank; büyük fırçayla bank grubu' },
   lamba: { ad: 'Fener', ikon: '🏮', fiyat: 15, kapsam: { guvenlik: [3, 0.05], mutluluk: [2, 0.02] }, yolda: true, aralik: 2, ipucu: 'Bahçe feneri: patikaya, parka, istediğin yere. Patika boyunca sürükle' },
   yolLambasi: { ad: 'Yol lambası', ikon: '💡', fiyat: 15, kapsam: { guvenlik: [3, 0.05], mutluluk: [2, 0.02] }, katman: 'kaldirim', aralik: 2, ipucu: 'Yol lambası: yolun üstünde sürükle, kaldırıma düzenli dizilir. Gece yolu aydınlatır, güven verir' },
   cesme: { ad: 'Çeşme', ikon: '⛲', fiyat: 60, kapsam: { mutluluk: [5, 0.12] }, ipucu: 'Süs havuzu: meydanların ve parkların ortasına' },

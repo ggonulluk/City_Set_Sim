@@ -134,6 +134,7 @@ export function buildDemoCity(): World {
   const walk = line(walkRow, true).filter(([i, j]) => w.isPath(i, j) && tileAt(w.terrain, i, j) !== Tile.Water);
   w.placeDecor(walk.filter((_, k) => k % 6 === 0), 'lamba');
   w.placeDecor(walk.filter((_, k) => k % 6 === 3), 'bank');
+  w.placeDecor(walk.filter((_, k) => k % 12 === 3), 'bank'); // bazıları karşılıklı iki bank (Not 25)
 
   // Bulvarda ışıklı kavşağın yanında yaya geçitleri: araçlar yayaya yol verir
   w.placeDecor([[mid + 2, mid], [mid - 2, mid], [mid, mid + 2]], 'gecit');

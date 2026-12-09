@@ -65,7 +65,7 @@ export const T = {
   trafikHaritasi: 'Trafik haritası',
   rehberMerhaba: 'Merhaba! Ben şehrin rehberiyim. Mesajları sana ben okuyacağım.',
   sustur: 'Sustur',
-  secim: { dondur: 'Döndür', kapat: 'Kapat', ipucu: 'Döndürmek için ↻ düğmesine dokun' },
+  secim: { dondur: 'Döndür', sil: 'Sil', kapat: 'Kapat', ipucu: 'Döndürmek için ↻, kaldırmak için 🗑️. Yerini değiştirmek için 🔀 Taşı aracını kullan' },
   araziFiyat: ' · 🪙 ucuz: köşe başına 1, ağaç 8',
   binaGizle: 'Ortadaki binaları gizle (yol ve kavşak için)',
   binaGizlendi: '🏗️ Ortadaki binalar gizlendi. Haritayı kaydır, daire de seninle gelir. Geri getirmek için yine bas',
@@ -105,6 +105,7 @@ export const T = {
     sanayi: 'Fabrika',
     arazi: 'Arazi',
     sus: 'Süs',
+    tasi: 'Taşı',
     yik: 'Yık',
   },
   ipucu: {
@@ -119,6 +120,7 @@ export const T = {
     sanayi: 'Fabrikalar için alan boya (yolun yanına)',
     arazi: 'Araziyi düzenle: tepe, çukur, düzlük, yokuş, gölet ve ağaç',
     sus: 'Çiçek, bank, lamba koy: çevreyi güzelleştir',
+    tasi: 'Süsü ya da hizmet binasını tut, sürükle ve yeni yerine bırak. Para ödemezsin',
     yik: 'Kaldırmak istediğin yeri seç (süsler de)',
   },
   kare: {
@@ -172,3 +174,8 @@ export const T = {
   },
   gorev: { baslik: '🎯 Görev', yeni: 'Yeni görev:', oku: 'Görev:', bitti: 'Bütün görevleri bitirdin! Şehrine bakıyorum, yeni görev geliyor…' },
 };
+
+/** Yık önizlemesi: silinecek şeyin adı (Not 25). */
+export const YIK_ETIKET = (ikon: string, ad: string, adet: number) => `${ikon} ${ad}${adet > 1 ? ` ×${adet}` : ''} silinecek`;
+/** Taşı önizlemesi. */
+export const TASI_ETIKET = { tut: (ikon: string, ad: string) => `${ikon} ${ad}: yeni yerine sürükle`, olmaz: 'Buraya konamaz', bos: 'Burada taşınacak bir şey yok: süse ya da hizmet binasına dokun' };

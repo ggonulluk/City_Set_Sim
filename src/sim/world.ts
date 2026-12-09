@@ -1,4 +1,4 @@
-import { OBEK_EN_COK, SUSLAR, SUS_FIRCA, SUS_SIRASI, SUS_SINIR, type SusId } from '../data/suslar';
+import { obekSiniri, SUSLAR, SUS_FIRCA, SUS_SIRASI, SUS_SINIR, type SusId } from '../data/suslar';
 import { clearTrees, cornerHeight, generateFlatTerrain, generateTerrain, isBuildable, Tile, tileAt, tileSlope, type Terrain } from './terrain';
 import { hash2, Rng } from './rng';
 import { clamp } from './math';
@@ -17,6 +17,7 @@ import { HIZMETLER, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, 
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
 import type { EditGuard } from './mapEdit';
 import { RailNet } from './rail';
+import { BINA_AD, KATMAN_AD, KATMAN_SIRA, type Katman } from '../data/katmanlar';
 import { RAYLAR, Ray, TELEFERIK, type RayTuru } from '../data/raylar';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
@@ -984,7 +985,7 @@ export class World {
       return !def.kiyida || this.nearWater(i, j);
     }
     // Çiçek ve süs ağacı: aynı kareye dokundukça öbek eklenir
-    if (this.decor[k]) return !!def.obek && this.decor[k] === SUS_SIRASI.indexOf(id) + 1 && this.decorN[k] < OBEK_EN_COK;
+    if (this.decor[k]) return !!def.obek && this.decor[k] === SUS_SIRASI.indexOf(id) + 1 && this.clumps(k) < obekSiniri(def);
     return !this.paths[k] || !!def.yolda;
   }
 
@@ -1004,7 +1005,7 @@ export class World {
       const h = hash2(i, j, this.seed + 401);
       return h < SUS_FIRCA.seyrekPay && have === 0 ? (h < SUS_FIRCA.seyrekPay / 2 ? 2 : 1) : 0;
     }
-    return Math.max(0, Math.min(OBEK_EN_COK, SUS_FIRCA.sik) - have);
+    return Math.max(0, Math.min(obekSiniri(SUSLAR[id]), SUS_FIRCA.sik) - have);
   }
 
   /** Sürüklenen hat ya da alan üzerinde konacak kareler (lambalar aralıklı; seyrek fırçada rastgele boşluklu). */
@@ -1025,7 +1026,7 @@ export class World {
       const k = this.idx(i, j);
       if (layer === 'yol') { this.crossings[k] = 1; continue; }
       if (layer === 'kaldirim') { this.lamps[k] = 1; continue; }
-      if (layer !== 'zemin' && SUSLAR[id].obek) this.decorN[k] = Math.min(OBEK_EN_COK, this.clumps(k) + this.clumpAdd(i, j, id, sik));
+      if (layer !== 'zemin' && SUSLAR[id].obek) this.decorN[k] = Math.min(obekSiniri(SUSLAR[id]), this.clumps(k) + this.clumpAdd(i, j, id, sik));
       (layer === 'zemin' ? this.ground : this.decor)[k] = v;
       if (clearTrees(this.terrain, i, j)) this.version.trees++;
     }
@@ -1135,6 +1136,167 @@ export class World {
     if (!this.inBounds(i, j)) return false;
     const k = this.idx(i, j);
     return this.roads[k] !== 0 || this.zones[k] !== 0 || this.paths[k] !== 0 || this.decor[k] !== 0 || this.ground[k] !== 0 || !!this.buildingAt(i, j) || this.rails[k] !== 0 || this.metro[k] !== 0 || this.cableEnds.has(k);
+  }
+
+  // ---------- Katmanlı Yık ve Taşı (Not 25) ----------
+
+  /** Karede en üstteki şey (Yık önce bunu kaldırır). */
+  topLayer(i: number, j: number): Katman | null {
+    if (!this.inBounds(i, j)) return null;
+    const k = this.idx(i, j);
+    if (this.metroStops[k]) return 'metroDurak';
+    if (this.cableEnds.has(k)) return 'teleferik';
+    if (this.tunnels[k]) return 'tunel';
+    if (this.decor[k]) return 'sus';
+    const b = this.buildingAt(i, j);
+    if (b) return b.service ? 'hizmet' : 'bina';
+    if (this.roads[k] && this.lamps[k]) return 'lamba';
+    if (this.roads[k] && this.crossings[k]) return 'gecit';
+    if (this.ground[k]) return 'zemin';
+    if (this.zones[k]) return 'bolge';
+    if (this.roads[k]) return this.rails[k] === Ray.Tramvay ? 'tramvay' : 'yol';
+    if (this.paths[k]) return 'patika';
+    if (this.rails[k] === Ray.Tren) return 'tren';
+    if (this.metro[k]) return 'metro';
+    return null;
+  }
+
+  /** Karedeki en üstteki şeyin adı ve simgesi (önizleme ve seçim kartı için). */
+  layerInfo(i: number, j: number): { ikon: string; ad: string } | null {
+    const kat = this.topLayer(i, j);
+    if (!kat) return null;
+    const k = this.idx(i, j);
+    if (kat === 'sus') return SUSLAR[SUS_SIRASI[this.decor[k] - 1]];
+    if (kat === 'zemin') return SUSLAR[SUS_SIRASI[this.ground[k] - 1]];
+    if (kat === 'hizmet') return HIZMETLER[this.buildingAt(i, j)!.service!];
+    if (kat === 'bina') return BINA_AD[this.buildingAt(i, j)!.zone as 1 | 2 | 3] ?? KATMAN_AD.bina;
+    if (kat === 'lamba') return SUSLAR.yolLambasi;
+    if (kat === 'gecit') return SUSLAR.gecit;
+    return KATMAN_AD[kat];
+  }
+
+  /**
+   * Üstteki katmanı yıkma planı: seçili karelerde en üstte olan katmanların en yükseği seçilir,
+   * yalnızca o katman kalkar (bankı silerken patika kalır). adet: kaç öğe (çok kareli bina bir sayılır).
+   */
+  bulldozePlan(tiles: [number, number][]): { kat: Katman; tiles: [number, number][]; ikon: string; ad: string; adet: number } | null {
+    let best = Infinity;
+    for (const [i, j] of tiles) { const t = this.topLayer(i, j); if (t) best = Math.min(best, KATMAN_SIRA.indexOf(t)); }
+    if (best === Infinity) return null;
+    const kat = KATMAN_SIRA[best];
+    const list = tiles.filter(([i, j]) => this.topLayer(i, j) === kat);
+    const names = new Set(list.map(([i, j]) => this.layerInfo(i, j)!.ad));
+    const info = names.size === 1 ? this.layerInfo(list[0][0], list[0][1])! : KATMAN_AD[kat];
+    const things = new Set(list.map(([i, j]) => { const b = this.buildingAt(i, j); return b && (kat === 'hizmet' || kat === 'bina') ? -1 - b.id : this.idx(i, j); }));
+    // Süste karedeki öbekler de sayılır (iki bank ×2)
+    const adet = kat === 'sus' ? list.reduce((n, [i, j]) => n + this.clumps(this.idx(i, j)), 0) : things.size;
+    return { kat, tiles: list, ikon: info.ikon, ad: info.ad, adet };
+  }
+
+  /** Yalnızca en üstteki katmanı kaldır (Yık 🎯). Kaldırılan kare sayısını döner. */
+  bulldozeTop(tiles: [number, number][]): number {
+    const plan = this.bulldozePlan(tiles);
+    if (!plan || !this.pay(plan.tiles.length * EKONOMI.yikim)) return 0;
+    for (const [i, j] of plan.tiles) this.removeLayer(i, j, plan.kat);
+    if (['yol', 'tramvay', 'tunel', 'tren'].includes(plan.kat)) this.traffic.onRoadsChanged();
+    return plan.tiles.length;
+  }
+
+  private removeLayer(i: number, j: number, kat: Katman): void {
+    const k = this.idx(i, j), v = this.version;
+    switch (kat) {
+      case 'metroDurak': this.metroStops[k] = 0; v.rails++; break;
+      case 'teleferik': this.removeCableAt(k); break;
+      case 'tunel': if (this.tunnels[k]) this.removeTunnelAt(k); break;
+      case 'sus': this.decor[k] = 0; this.decorRot[k] = 0; this.decorN[k] = 0; v.decor++; break;
+      case 'hizmet': this.removeBuildingAt(i, j); this.updateStats(); break;
+      case 'bina': this.removeBuildingAt(i, j); this.zones[k] = 0; this.zonedDirty = true; v.zones++; this.updateStats(); break;
+      case 'lamba': this.lamps[k] = 0; v.decor++; break;
+      case 'gecit': this.crossings[k] = 0; v.decor++; break;
+      case 'zemin': this.ground[k] = 0; v.decor++; break;
+      case 'bolge': this.zones[k] = 0; this.zonedDirty = true; v.zones++; break;
+      case 'tramvay': this.rails[k] = 0; this.stops[k] = 0; v.rails++; break;
+      case 'yol':
+        this.roads[k] = 0; this.junctions[k] = 0;
+        if (this.crossings[k] || this.lamps[k]) { this.crossings[k] = 0; this.lamps[k] = 0; v.decor++; }
+        this.roadCount--; v.roads++; v.junctions++;
+        break;
+      case 'patika': this.paths[k] = 0; v.paths++; break;
+      case 'tren': this.rails[k] = 0; this.stops[k] = 0; v.rails++; break;
+      case 'metro': this.metro[k] = 0; v.rails++; break;
+    }
+  }
+
+  /** Taşınabilir mi: süs ya da hizmet binası (seçim kartı ile aynı). */
+  movable(i: number, j: number): boolean {
+    return this.rotatable(i, j) !== null;
+  }
+
+  /**
+   * Süsü ya da hizmet binasını başka yere taşı (✋ Taşı, ücretsiz). (fi, fj): tutulan kare, (ti, tj): bırakılan kare.
+   * Hizmet binası tutulan karesiyle birlikte kayar. Yer uygun değilse hiçbir şey değişmez.
+   */
+  moveAt(fi: number, fj: number, ti: number, tj: number): boolean {
+    const r = this.rotatable(fi, fj);
+    if (!r || (fi === ti && fj === tj)) return false;
+    if (r.kind === 'sus') {
+      const from = this.idx(fi, fj);
+      if (!this.inBounds(ti, tj) || this.decor[this.idx(ti, tj)]) return false;
+      // Hedefi kendi kurallarıyla dene (öbekli süs dolu kareye eklenmesin)
+      const v = this.decor[from], rot = this.decorRot[from], n = this.decorN[from];
+      this.decor[from] = 0;
+      const ok = this.canDecor(ti, tj, r.id);
+      this.decor[from] = v;
+      if (!ok) return false;
+      const to = this.idx(ti, tj);
+      this.decor[to] = v; this.decorRot[to] = rot; this.decorN[to] = n;
+      this.decor[from] = 0; this.decorRot[from] = 0; this.decorN[from] = 0;
+      if (clearTrees(this.terrain, ti, tj)) this.version.trees++;
+      this.version.decor++;
+      return true;
+    }
+    const b = r.b, id = b.service!, n = HIZMETLER[id].boyut;
+    const ni = b.i + (ti - fi), nj = b.j + (tj - fj);
+    const key = this.idx(b.i, b.j);
+    // Kendi yerini boşaltıp dene; olmazsa geri koy
+    this.buildings.delete(key);
+    this.version.buildings++;
+    const facing = this.inBounds(ni, nj) ? this.serviceFacing(ni, nj, id) : -1;
+    if (facing < 0) { this.buildings.set(key, b); this.version.buildings--; this.occupantVersion = -1; return false; }
+    for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) {
+      const k = this.idx(ni + di, nj + dj);
+      this.clearDecor(k);
+      if (this.zones[k]) { this.zones[k] = Zone.None; this.zonedDirty = true; this.version.zones++; }
+      if (clearTrees(this.terrain, ni + di, nj + dj)) this.version.trees++;
+    }
+    b.i = ni; b.j = nj;
+    if (!b.turned) b.facing = facing;
+    this.buildings.set(this.idx(ni, nj), b);
+    this.version.buildings++;
+    this.updateStats();
+    return true;
+  }
+
+  /** Taşıma önizlemesi: bırakılırsa uygun mu (görüntü değişmez). */
+  canMove(fi: number, fj: number, ti: number, tj: number): boolean {
+    const r = this.rotatable(fi, fj);
+    if (!r || !this.inBounds(ti, tj)) return false;
+    if (fi === ti && fj === tj) return true;
+    if (r.kind === 'sus') {
+      const from = this.idx(fi, fj), v = this.decor[from];
+      if (this.decor[this.idx(ti, tj)]) return false;
+      this.decor[from] = 0;
+      const ok = this.canDecor(ti, tj, r.id);
+      this.decor[from] = v;
+      return ok;
+    }
+    const b = r.b, key = this.idx(b.i, b.j), ni = b.i + (ti - fi), nj = b.j + (tj - fj);
+    // Geçici olarak kaldırıp dene; sürüm sayacı geri alınır (görüntü her sürüklemede yeniden çizilmesin)
+    const v0 = this.version.buildings;
+    this.buildings.delete(key); this.version.buildings++;
+    const ok = this.inBounds(ni, nj) && this.serviceFacing(ni, nj, b.service!) >= 0;
+    this.buildings.set(key, b); this.version.buildings = v0; this.occupantVersion = -1;
+    return ok;
   }
 
   /** Yık: yol, bina ve bölgeyi kaldırır. */

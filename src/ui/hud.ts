@@ -7,6 +7,7 @@ import { BRUSHES, type Brush } from '../sim/mapEdit';
 import { EKONOMI, HIZMET_FIYAT } from '../data/ekonomi';
 import { SUSLAR, SUS_DUGME, type SusId } from '../data/suslar';
 import { RAYLAR, TELEFERIK } from '../data/raylar';
+import { YIK_MODLARI } from '../data/katmanlar';
 
 export interface HudActions {
   rotateLeft(): void;
@@ -22,7 +23,9 @@ export interface HudActions {
   selectDecor(id: SusId): void;
   selectDecorSize(k: number): void;
   rotateSel(): void;
+  deleteSel(): void;
   closeSel(): void;
+  selectYik(mode: number): void;
   toggleTraffic(): void;
   toggleXray(): void;
   selectTerraBrush(b: Brush): void;
@@ -48,6 +51,7 @@ const TOOLS: { id: ToolId; icon: string; cls?: string }[] = [
   { id: 'sanayi', icon: '🏭', cls: 'z3' },
   { id: 'arazi', icon: '⛰️' },
   { id: 'sus', icon: '🌷' },
+  { id: 'tasi', icon: '🔀' },
   { id: 'yik', icon: '🚜' },
 ];
 
@@ -103,6 +107,7 @@ export class Hud {
       <div class="dcard" hidden></div>
       <div class="selcard" hidden><span class="si"></span><b></b>
         <button data-a="rotateSel" class="rot" aria-label="${T.secim.dondur}">↻ <small>${T.secim.dondur}</small></button>
+        <button data-a="deleteSel" class="rot del" aria-label="${T.secim.sil}">🗑️ <small>${T.secim.sil}</small></button>
         <button data-a="closeSel" class="x" aria-label="${T.secim.kapat}">✖</button></div>
       <div class="roadbar" hidden>
         ${[1, 2, 3].map((r) => `<button data-road="${r}" class="r${r}"><i></i><small>${T.yolTurleri[r]}</small></button>`).join('')}
@@ -121,6 +126,9 @@ export class Hud {
       <div class="roadbar decorbar" hidden>
         <div class="sizes dsizes">${[0, 1, 2].map((k) => `<button data-dsize="${k}" aria-label="${T.susFirca[k]}" title="${T.susFirca[k]}"><i style="width:${8 + k * 7}px;height:${8 + k * 7}px"></i></button>`).join('')}</div>
         ${SUS_DUGME.map((id) => `<button data-decor="${id}"><span>${SUSLAR[id].ikon}</span><small>${SUSLAR[id].ad}</small><small class="price" hidden>🪙${SUSLAR[id].fiyat}</small></button>`).join('')}
+      </div>
+      <div class="roadbar yikbar" hidden>
+        ${YIK_MODLARI.map((m, k) => `<button data-yik="${k}"><span>${m.ikon}</span><small>${m.ad}</small></button>`).join('')}
       </div>
       <div class="roadbar terrabar" hidden>
         <div class="sizes">${[0, 1, 2].map((k) => `<button data-tsize="${k}" aria-label="${T.atolye.boyut[k]}" title="${T.atolye.boyut[k]}"><i style="width:${8 + k * 7}px;height:${8 + k * 7}px"></i></button>`).join('')}</div>
@@ -157,7 +165,12 @@ export class Hud {
     this.toolBtns.forEach((b) => b.addEventListener('click', () => a.selectTool(b.dataset.tool as ToolId)));
     this.roadBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-road]')];
     this.roadBtns.forEach((b) => b.addEventListener('click', () => a.selectRoad(Number(b.dataset.road))));
-    this.roadBar = root.querySelector('.roadbar:not(.junctionbar):not(.servicebar):not(.decorbar):not(.terrabar):not(.railbar)')!;
+    this.roadBar = root.querySelector('.roadbar:not(.junctionbar):not(.servicebar):not(.decorbar):not(.terrabar):not(.railbar):not(.yikbar)')!;
+    this.yikBar = root.querySelector('.yikbar')!;
+    root.querySelectorAll<HTMLButtonElement>('button[data-yik]').forEach((b) => {
+      b.addEventListener('click', () => a.selectYik(Number(b.dataset.yik)));
+      b.classList.toggle('active', b.dataset.yik === '0');
+    });
     this.railBar = root.querySelector('.railbar')!;
     this.railBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-rail]')];
     this.railBtns.forEach((b) => b.addEventListener('click', () => a.selectRail(Number(b.dataset.rail))));
@@ -316,7 +329,7 @@ export class Hud {
 
     this.root.classList.toggle('editing', on);
     this.editBar.hidden = !on;
-    if (on) { this.roadBar.hidden = this.railBar.hidden = this.junctionBar.hidden = this.serviceBar.hidden = this.terraBar.hidden = this.decorBar.hidden = true; }
+    if (on) { this.roadBar.hidden = this.railBar.hidden = this.junctionBar.hidden = this.serviceBar.hidden = this.terraBar.hidden = this.decorBar.hidden = this.yikBar.hidden = true; }
     else this.setTool(this.tool);
   }
 
@@ -357,6 +370,11 @@ export class Hud {
     this.serviceBar.hidden = tool !== 'hizmet';
     this.terraBar.hidden = tool !== 'arazi';
     this.decorBar.hidden = tool !== 'sus';
+    this.yikBar.hidden = tool !== 'yik';
+    if (tool === 'yik') {
+      this.hintEl.textContent = YIK_MODLARI[this.yik].ipucu + (this.economy ? ` · 🪙${EKONOMI.yikim} / kare` : '');
+      return;
+    }
     if (tool === 'ray') {
       const lk = this.rail !== 4 ? this.lockOf('ray', this.rail) : 0;
       const pr = !this.economy ? '' : this.rail < 4 ? ` · 🪙${RAYLAR[this.rail as 1].fiyat} / kare, istasyon 🪙${RAYLAR[this.rail as 1].istasyon}` : this.rail === TELEFERIK.mod ? ` · istasyon 🪙${TELEFERIK.istasyon}, halat 🪙${TELEFERIK.fiyat} / kare` : '';
@@ -376,6 +394,20 @@ export class Hud {
     if (tool === 'arazi') { this.hintEl.textContent = T.atolye.ipucu[this.terraBrush] + (this.economy ? T.araziFiyat : ''); return; }
     this.hintEl.textContent = (tool === 'yol' ? T.yolIpucu[this.road] : tool === 'kavsak' ? T.kavsakIpucu[this.junction]
       : tool === 'hizmet' ? HIZMETLER[this.service].ipucu : T.ipucu[tool]) + price;
+  }
+
+  private yikBar!: HTMLElement;
+  private yik = 0;
+  setYik(mode: number): void {
+    this.yik = mode;
+    this.root.querySelectorAll<HTMLButtonElement>('button[data-yik]').forEach((b) => b.classList.toggle('active', Number(b.dataset.yik) === mode));
+    this.setTool(this.tool);
+  }
+
+  /** Geçici ipucu (ör. Yık önizlemesi: silinecek şeyin adı). null: aracın ipucuna dön. */
+  setHint(text: string | null): void {
+    if (text === null) this.setTool(this.tool);
+    else this.hintEl.textContent = text;
   }
 
   setRoad(type: number): void {

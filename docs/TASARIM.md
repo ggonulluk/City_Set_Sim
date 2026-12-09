@@ -287,6 +287,12 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Görev kartında 📍: kamera sorunun yerine gider (hizmet bekleyenlerin ortası, danışmanın tıkalı yeri). Kart "Görev 18" gibi toplamsız sayar.
 - Kayıt: gösterilen tanıtımlar ve biten sorun sayısı (`tanitim`, `sorun`).
 
+### Katmanlı Yık, Taşı aracı, bank grubu (Not 25) ✅
+- Karede üst üste duran şeyler sıralı (`data/katmanlar.ts`, `KATMAN_SIRA`): metro girişi, teleferik, tünel, süs, bina, yol lambası, yaya geçidi, zemin, bölge, tramvay rayı, yol, patika, tren rayı, metro hattı.
+- 🚜 Yık iki kipli: 🎯 Üstteki (varsayılan): seçili karelerde en üstteki katmanların en yükseği kalkar, yalnızca o (`world.bulldozePlan/bulldozeTop`). Önizlemede yalnızca silinecek kareler kırmızı, ipucunda adı: "🪑 Bank ×2 silinecek". 💥 Hepsi: eski davranış. Bölgedeki bina bölgesiyle birlikte kalkar (yoksa yerine hemen yeni bina çıkardı).
+- 🔀 Taşı aracı: süsü ya da hizmet binasını tut, sürükle, bırak (`world.moveAt`, önizleme `canMove`, ücretsiz). Süs yönü ve öbeğiyle taşınır; hizmet binası tutulan karesiyle kayar, kendi eski yerine binebilir, oyuncu döndürmediyse yeni yola döner. Bırakılan öğe seçili kalır: kartta ↻ Döndür ve 🗑️ Sil.
+- Bank öbekli (en çok 2): aynı kareye bir daha dokununca karşısına ikinci bank (patikada iki kenarda, düzlükte yüz yüze); süs fırçasıyla bank grubu. Bank modeli %75'e küçüldü.
+
 ### Lambalar ve maç günü otoparkı (Not 24) ✅
 - 💡 Yol lambası (`yolLambasi`, `katman: 'kaldirim'`): yolun üstünde sürüklenir, iki karede bir kaldırıma dizilir (`world.lamps`). Düz yolda iki yana sırayla, kavşakta köşeye; kolu yola uzanır, gece yanar. Güvenlik ve mutluluk katkısı fenerle aynı. Yol yıkılınca lamba da gider. Eski 'Lamba' artık 🏮 Fener: patikaya, parka, serbest araziye.
 - Maç günü otoparkı: stadyuma `MAC.yakin` (6) kare yakın açık (6 yer) ve katlı (24 yer) otoparklar taraftar arabası alır. Stadyuma giden araba yer ayırır, otoparkın önündeki yola gider, park eder (görüntüde boş park yerleri dolar). Yer yoksa stadyumun çevresinde `MAC.dolasma` tur atar: yollar dolar, yolculuk uzar, trafik yüzü kötüleşir.
@@ -449,6 +455,8 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-09 | Kayak merkezi karın içine de kurulur (dağ binası) | Haritalarda kar dik kayalarla çevrili, yanında düz arazi yok; kuralı "karın yanında düz yer" yapmak kayağı neredeyse imkânsız kılardı |
 | 2026-12-09 | Katlı yol ayrı bir katman değil, kavşak türü | Trafik modeli kare tabanlı; ikinci yol katmanı bütün rota, kuyruk ve görüntü kodunu ikiye katlardı. Kavşak türü olarak çocuk için tek dokunuş, oyuna etkisi aynı (bekleme yok) |
 | 2026-12-09 | Tünel yolun bir türü (`tunnels` işareti) | Rota ve araçlar değişmeden çalışır; yalnızca görüntü ve bina bağlantısı ayrılır |
+| 2026-12-09 | Yık varsayılanı "yalnızca üstteki", alanda en üst katman seçilir | Çocuk bankı silerken patikayı kaybetmez; alanda karışık katmanlar olsa da bir seferde tek tür kalkar, önizleme bunu adıyla söyler |
+| 2026-12-09 | Taşıma ücretsiz | Yanlış yere koymanın cezası olmasın; çocuk denesin, yerleşimi düzeltsin |
 | 2026-12-09 | Yol lambası ayrı katman (`lamps`), süs değil | Yol karesine süs konamaz; kaldırım katmanı yol yıkılınca birlikte gider, yaya geçidiyle çakışmaz |
 | 2026-12-09 | Maç otoparkı yer ayırarak çalışır | Araba yola çıkarken yeri ayırır: iki araba aynı yere gitmez, yer yoksa hemen "dolaş" kararı verilir. Model basit, test edilebilir |
 | 2026-12-09 | Sorun görevleri kurallı, rastgele değil | Çocuk şehrinde gerçekten olan sorunu görür ve çözünce sonucu görür; danışman ve ihtiyaç simgeleri yeniden kullanılır |

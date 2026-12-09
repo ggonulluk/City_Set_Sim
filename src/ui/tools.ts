@@ -4,8 +4,10 @@ import { CityView } from '../render/cityView';
 import { HIZMETLER, type HizmetId } from '../data/hizmetler';
 import { SUSLAR, type SusId } from '../data/suslar';
 import { TELEFERIK, type RayTuru } from '../data/raylar';
+import { HIZMETLER as HZ } from '../data/hizmetler';
+import { TASI_ETIKET, YIK_ETIKET } from '../data/metinler';
 
-export type ToolId = 'gez' | 'yol' | 'patika' | 'kavsak' | 'ray' | 'hizmet' | 'konut' | 'ticaret' | 'sanayi' | 'arazi' | 'sus' | 'yik';
+export type ToolId = 'gez' | 'yol' | 'patika' | 'kavsak' | 'ray' | 'hizmet' | 'konut' | 'ticaret' | 'sanayi' | 'arazi' | 'sus' | 'tasi' | 'yik';
 
 const ZONE_OF: Partial<Record<ToolId, 1 | 2 | 3>> = { konut: Zone.Residential, ticaret: Zone.Commercial, sanayi: Zone.Industrial };
 
@@ -29,6 +31,12 @@ export class ToolController {
   decorSize = 0;
   /** Süs aracının koyduğu öğe. */
   decor: SusId = 'cicek';
+  /** Yık: 0 yalnızca en üstteki katman, 1 karedeki her şey. */
+  yikMode = 0;
+  /** Taşı aracının son bıraktığı kare (seçim kartı için). */
+  lastDrop: Tile | null = null;
+  /** Önizleme etiketi (silinecek ya da taşınacak şeyin adı); null: aracın ipucu. */
+  onLabel: (text: string | null) => void = () => {};
   private start: Tile | null = null;
   private current: Tile | null = null;
 
@@ -67,16 +75,26 @@ export class ToolController {
       else if (this.tool === 'yol') n = w.placeRoads(tiles, this.roadType);
       else if (this.tool === 'patika') n = w.placePaths(tiles);
       else if (this.tool === 'sus') n = w.placeDecor(tiles, this.decor, this.density());
-      else if (this.tool === 'yik') n = w.bulldoze(tiles);
+      else if (this.tool === 'yik') n = this.yikMode === 0 ? w.bulldozeTop(tiles) : w.bulldoze(tiles);
+      else if (this.tool === 'tasi') {
+        const ok = w.moveAt(this.start.i, this.start.j, this.current.i, this.current.j);
+        this.lastDrop = w.movable(this.current.i, this.current.j) && ok ? this.current : w.movable(this.start.i, this.start.j) ? this.start : null;
+        n = ok ? 1 : 0;
+      }
       else if (this.tool === 'kavsak') n = w.setJunctions(tiles, this.junctionType);
       else if (this.tool === 'ray' && this.railMode === TELEFERIK.mod) n = w.placeCable([this.start.i, this.start.j], [this.current.i, this.current.j]) ? 1 : 0;
       else if (this.tool === 'ray') n = this.railMode === 4 ? (w.placeStop(this.current.i, this.current.j) ? 1 : 0) : w.placeRails(tiles, this.railMode as RayTuru);
       else if (this.tool === 'hizmet') { const a = this.anchor(); n = w.placeService(a.i, a.j, this.service) ? 1 : 0; }
       else if (ZONE_OF[this.tool]) n = w.zoneTiles(tiles, ZONE_OF[this.tool]!);
+      this.getCity().setPreview([]);
+      this.onLabel(null);
+      this.start = this.current = null;
       this.onCommit(this.tool, n);
+      return;
     }
     this.start = this.current = null;
     this.getCity().setPreview([]);
+    this.onLabel(null);
   }
 
   /** Süs fırçası yoğunluğu (yalnızca öbekli süslerde). */
@@ -128,9 +146,36 @@ export class ToolController {
     return out;
   }
 
+  /** Taşınan şeyin kapladığı kareler (hizmet binası tutulan karesiyle kayar). */
+  private moveFootprint(): Tile[] {
+    const w = this.getWorld(), a = this.start!, b = this.current!;
+    const r = w.rotatable(a.i, a.j);
+    if (!r) return [];
+    if (r.kind === 'sus') return [b];
+    const n = HZ[r.b.service!].boyut, i0 = r.b.i + b.i - a.i, j0 = r.b.j + b.j - a.j;
+    const out: Tile[] = [];
+    for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) out.push({ i: i0 + di, j: j0 + dj });
+    return out;
+  }
+
   private refresh(): void {
     if (!this.start || !this.current) { this.getCity().setPreview([]); return; }
     const w = this.getWorld();
+    if (this.tool === 'tasi') {
+      const info = w.layerInfo(this.start.i, this.start.j);
+      if (!w.movable(this.start.i, this.start.j) || !info) { this.getCity().setPreview([]); this.onLabel(TASI_ETIKET.bos); return; }
+      const ok = w.canMove(this.start.i, this.start.j, this.current.i, this.current.j);
+      this.getCity().setPreview(this.moveFootprint().map((t) => ({ ...t, ok })));
+      this.onLabel(ok ? TASI_ETIKET.tut(info.ikon, info.ad) : TASI_ETIKET.olmaz);
+      return;
+    }
+    if (this.tool === 'yik' && this.yikMode === 0) {
+      // Yalnızca en üstteki katman kırmızı parlar, adı yazar
+      const plan = w.bulldozePlan(this.tiles().map((t) => [t.i, t.j]));
+      this.getCity().setPreview(plan ? plan.tiles.map(([i, j]) => ({ i, j, ok: true })) : [], new THREE.Color('#ff5a4a'));
+      this.onLabel(plan ? YIK_ETIKET(plan.ikon, plan.ad, plan.adet) : null);
+      return;
+    }
     const zone = ZONE_OF[this.tool];
     const serviceOk = this.tool === 'hizmet' ? w.canService(this.anchor().i, this.anchor().j, this.service) : false;
     const cableOk = this.tool === 'ray' && this.railMode === TELEFERIK.mod ? w.canCable([this.start.i, this.start.j], [this.current.i, this.current.j]) : false;

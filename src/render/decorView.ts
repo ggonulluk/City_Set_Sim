@@ -124,6 +124,8 @@ function model(m: Model): THREE.BufferGeometry {
   return g.build();
 }
 
+/** Bank insana göre büyüktü (Not 25): biraz küçültüldü. */
+const BANK_OLCEK = 0.75;
 const MODELS: Model[] = ['cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen'];
 /** Yalnızca gündüz plaj saatlerinde görünen modeller. */
 const PLAJ_INSAN: Model[] = ['yatan', 'yuzen'];
@@ -359,8 +361,20 @@ export class DecorView {
           const x = cx + di * off, z = cz + dj * off;
           // Model +z'ye bakar; d yönüne döndür (lambada kol yola uzansın: kol +x'te). Patikada içe baksın.
           const face = d < 0 ? 0 : onPath ? Math.atan2(-di, -dj) : Math.atan2(di, dj);
-          if (kind === 'bank') put('bank', x, z, face);
-          else {
+          if (kind === 'bank') {
+            const two = w.clumps(k) > 1;
+            const [ux, uz] = d >= 0 ? [di, dj] : [0, 1];
+            if (!two) put('bank', x, z, face, BANK_OLCEK);
+            else if (onPath) {
+              // Patikanın iki kenarında karşılıklı
+              put('bank', x, z, face, BANK_OLCEK);
+              put('bank', cx - ux * off, cz - uz * off, face + Math.PI, BANK_OLCEK);
+            } else {
+              // Düzlükte yüz yüze iki bank (sohbet köşesi)
+              put('bank', cx + ux * 0.2, cz + uz * 0.2, Math.atan2(-ux, -uz), BANK_OLCEK);
+              put('bank', cx - ux * 0.2, cz - uz * 0.2, Math.atan2(ux, uz), BANK_OLCEK);
+            }
+          } else {
             const arm = face - Math.PI / 2;
             put('lambaDirek', x, z, arm); put('lambaBas', x, z, arm); put('isik', x, z, arm);
           }

@@ -80,7 +80,7 @@ function pickTile(ndc: THREE.Vector2) {
 /** Bir yuvaya kaydedilmemiş değişiklik var mı (yeni harita uyarısı için). */
 let dirty = false;
 /** Kurma aracına göre ses. */
-const TOOL_SOUND: Record<ToolId, Efekt | null> = { gez: null, yol: 'yol', patika: 'bolge', kavsak: 'hizmet', ray: 'yol', hizmet: 'hizmet', konut: 'bolge', ticaret: 'bolge', sanayi: 'bolge', arazi: null, sus: 'bolge', yik: 'yik' };
+const TOOL_SOUND: Record<ToolId, Efekt | null> = { gez: null, yol: 'yol', patika: 'bolge', kavsak: 'hizmet', ray: 'yol', hizmet: 'hizmet', konut: 'bolge', ticaret: 'bolge', sanayi: 'bolge', arazi: null, sus: 'bolge', tasi: 'bolge', yik: 'yik' };
 const SEVINC = new Set<string>(['park', 'okul', 'lise', 'universite', 'lunapark', 'oyun', 'plaj']);
 const ALKIS = new Set<string>(['hastane', 'itfaiye', 'polis', 'belediye', 'stadyum', 'otogar', 'aritma']);
 const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) => {
@@ -96,7 +96,10 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
   if (world.refused === 'para') hud.say(T.butce.yetmez);
   else if (world.refused === 'kilit') hud.say('🔒 Bu henüz kilitli. Şehrin büyüyünce açılacak');
   world.refused = null;
+  // Taşı: bırakılan öğe seçili kalır (↻ döndür, 🗑️ sil)
+  if (t === 'tasi') select(tools.lastDrop);
 });
+tools.onLabel = (text) => hud.setHint(text);
 input.tool = tools;
 let shaking = false;
 let seenRekor = -1;
@@ -267,6 +270,11 @@ const hud = new Hud(document.getElementById('hud')!, {
   selectService: (id) => { tools.service = id; hud.setService(id); syncCoverage(); speakHint(); },
   rotateSel: () => { if (selected && world.rotatable(selected.i, selected.j)) { world.rotateAt(selected.i, selected.j); dirty = true; } else select(null); },
   closeSel: () => select(null),
+  deleteSel: () => {
+    if (selected && world.bulldozeTop([[selected.i, selected.j]])) { dirty = true; sound.play(world.refused ? 'olmaz' : 'yik'); }
+    select(null);
+  },
+  selectYik: (m: number) => { tools.yikMode = m; hud.setYik(m); speakHint(); },
   selectDecor: (id) => { tools.decor = id; hud.setDecor(id); syncCoverage(); speakHint(); },
   selectDecorSize: (k) => { tools.decorSize = k; hud.setDecorSize(k); speakHint(); },
   selectRail: (r: number) => { tools.railMode = r; hud.setRail(r); speakHint(); },
