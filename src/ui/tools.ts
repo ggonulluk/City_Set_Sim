@@ -63,6 +63,7 @@ export class ToolController {
       const w = this.getWorld();
       let n = 0;
       if (this.tool === 'yol' && this.roadType === 4) n = w.placeDecor(tiles, 'gecit');
+      else if (this.tool === 'yol' && this.roadType === 5) n = w.placeTunnel(tiles);
       else if (this.tool === 'yol') n = w.placeRoads(tiles, this.roadType);
       else if (this.tool === 'patika') n = w.placePaths(tiles);
       else if (this.tool === 'sus') n = w.placeDecor(tiles, this.decor, this.density());
@@ -99,6 +100,13 @@ export class ToolController {
       return out;
     }
     if (this.tool === 'ray' && this.railMode === 4) return [b];
+    if (this.tool === 'yol' && this.roadType === 5) {
+      // Tünel: yalnızca düz hat (uzun eksen)
+      const xAxis = Math.abs(b.i - a.i) >= Math.abs(b.j - a.j), n = xAxis ? Math.abs(b.i - a.i) : Math.abs(b.j - a.j);
+      const s = Math.sign(xAxis ? b.i - a.i : b.j - a.j);
+      for (let k = 0; k <= n; k++) out.push(xAxis ? { i: a.i + s * k, j: a.j } : { i: a.i, j: a.j + s * k });
+      return out;
+    }
     if (this.tool === 'ray' && this.railMode === TELEFERIK.mod) {
       // Teleferik: iki uç arası düz çizgi (önizleme için kareler)
       const n = Math.max(Math.abs(b.i - a.i), Math.abs(b.j - a.j));
@@ -129,13 +137,15 @@ export class ToolController {
     const railOk = this.tool === 'ray' && this.railMode < 4 ? new Set(w.railPlan(this.tiles().map((t) => [t.i, t.j]), this.railMode as RayTuru).map(([i, j]) => w.idx(i, j))) : null;
     const decorOk = this.tool === 'sus' || (this.tool === 'yol' && this.roadType === 4)
       ? new Set(w.decorTiles(this.tiles().map((t) => [t.i, t.j]), this.tool === 'sus' ? this.decor : 'gecit', this.tool === 'sus' ? this.density() : 0).map(([i, j]) => w.idx(i, j))) : null;
+    const tunnelOk = this.tool === 'yol' && this.roadType === 5 ? w.tunnelOk(this.tiles().map((t) => [t.i, t.j])) : false;
     const tiles = this.tiles().map((t) => ({
       ...t,
-      ok: this.tool === 'yol' && this.roadType === 4 ? decorOk!.has(w.idx(t.i, t.j)) || w.hasCrossing(t.i, t.j)
+      ok: this.tool === 'yol' && this.roadType === 5 ? tunnelOk
+        : this.tool === 'yol' && this.roadType === 4 ? decorOk!.has(w.idx(t.i, t.j)) || w.hasCrossing(t.i, t.j)
         : this.tool === 'yol' ? w.canRoad(t.i, t.j, this.roadType) || w.roadType(t.i, t.j) === this.roadType
         : this.tool === 'patika' ? w.canPath(t.i, t.j) || w.isPath(t.i, t.j)
         : this.tool === 'yik' ? w.canBulldoze(t.i, t.j)
-        : this.tool === 'kavsak' ? w.isJunction(t.i, t.j)
+        : this.tool === 'kavsak' ? w.canSetJunction(t.i, t.j, this.junctionType) || (w.junctions[w.idx(t.i, t.j)] === this.junctionType && (w.isJunction(t.i, t.j) || w.levelCrossing(t.i, t.j)))
         : this.tool === 'ray' && this.railMode === TELEFERIK.mod ? cableOk
         : this.tool === 'ray' ? (railOk ? railOk.has(w.idx(t.i, t.j)) || w.hasRail(t.i, t.j, this.railMode as RayTuru) : w.canStop(t.i, t.j))
         : this.tool === 'hizmet' ? serviceOk

@@ -106,9 +106,14 @@ export class CarView {
     }
   }
 
+  private katli = false;
+  private seenJ = -1;
+
   private place(mesh: THREE.InstancedMesh, k: number, ps: Pose, lift: number, color: THREE.Color): void {
     const t = this.world.terrain;
-    this.p.set(ps.x, deckHeightAt(t, ps.x, ps.z) + lift, ps.z);
+    // Katlı kavşak: üst eksende giden araç köprüye çıkar
+    const up = this.katli ? this.world.katliLift(ps.x, ps.z, Math.abs(ps.dz) > Math.abs(ps.dx) ? 0 : 1) : 0;
+    this.p.set(ps.x, deckHeightAt(t, ps.x, ps.z) + lift + up, ps.z);
     this.q.setFromAxisAngle(this.up, Math.atan2(ps.dx, ps.dz));
     mesh.setMatrixAt(k, this.m.compose(this.p, this.q, this.s));
     mesh.setColorAt(k, color);
@@ -117,12 +122,14 @@ export class CarView {
   /** alpha: son tikten bu yana geçen süre / tik süresi (0..1). */
   update(alpha: number, tickDt: number): void {
     const w = this.world, N = w.size, tr = w.traffic;
+    if (w.version.junctions !== this.seenJ) { this.seenJ = w.version.junctions; this.katli = w.katliCount() > 0; }
     const counts = this.kinds.map(() => 0);
     for (const c of tr.cars) {
       const mesh = this.kinds[c.kind];
       const n = counts[c.kind];
       if (n >= mesh.instanceMatrix.count) continue;
       const tile = c.path[c.k];
+      if (w.tunnels[tile]) continue; // tünelde görünmez
       const tt = Math.min(0.999, c.t + c.v * tickDt * alpha);
       pose(N, c.path[c.k - 1] ?? -1, tile, c.path[c.k + 1] ?? -1, tt, laneOffset(w.roads[tile], c.lane), this.pose);
       this.place(mesh, n, this.pose, 0.04, c.kind >= 4 ? WHITE : (c.kind === 0 ? CAR_COLORS : TRUCK_COLORS)[c.color % 8]);
@@ -131,11 +138,13 @@ export class CarView {
     this.kinds.forEach((m, k) => { m.count = counts[k]; });
 
     const ws = tr.walkers;
-    const m = Math.min(ws.length, this.walkers.instanceMatrix.count);
-    for (let k = 0; k < m; k++) {
+    const cap = this.walkers.instanceMatrix.count;
+    let m = 0;
+    for (let k = 0; k < ws.length && m < cap; k++) {
       const p = ws[k];
       walkerPose(w, p, p.wait > 0 && p.t === 0 ? 0 : TRAFIK.yayaHizi * tickDt * alpha, this.pose);
-      this.place(this.walkers, k, this.pose, 0.065, SHIRTS[p.color % SHIRTS.length]);
+      if (w.tunnels[Math.floor(this.pose.z) * N + Math.floor(this.pose.x)]) continue;
+      this.place(this.walkers, m++, this.pose, 0.065, SHIRTS[p.color % SHIRTS.length]);
     }
     this.walkers.count = m;
 

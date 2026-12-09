@@ -1,7 +1,7 @@
 import type { Rng } from './rng';
 import { findGraphPath, findPath } from './pathfind';
 import { clamp } from './math';
-import { GECIS, KAVSAK, speedFactor, TRAFIK, YOLLAR, YURUME } from '../data/yollar';
+import { GECIS, KATLI, KAVSAK, speedFactor, TRAFIK, YOLLAR, YURUME } from '../data/yollar';
 import { hash2 } from './rng';
 import type { Building } from './world';
 import { dilim, etkinlik } from '../data/zaman';
@@ -340,13 +340,14 @@ export class Traffic {
     const other = occ & (axis === 0 ? 2 : 1);
     if (type === 1) return this.lightAxis(k) === axis && !other;
     if (type === 2) return (this.junctionCount.get(k) ?? 0) < KAVSAK.gobekKapasite;
+    if (type === 3) return true; // katlı: yönler ayrı katlarda
     return !other; // yol ver: çapraz yönden gelen varsa bekle
   }
 
   private junctionSpeed(k: number): number {
     if (!this.isJunctionTile(k)) return 1;
     const type = this.w.junctions[k];
-    return type === 1 ? KAVSAK.hizIsik : type === 2 ? KAVSAK.hizGobek : KAVSAK.hizYolVer;
+    return type === 1 ? KAVSAK.hizIsik : type === 2 ? KAVSAK.hizGobek : type === 3 ? KATLI.hiz : KAVSAK.hizYolVer;
   }
 
   /** 0..1: trafik ne kadar akıcı (1 = çok iyi). */
@@ -706,7 +707,7 @@ export class Traffic {
     const a = Math.min(1, dt * 1.0);
     for (let k = 0; k < N2; k++) {
       if (!this.w.roads[k]) { this.load[k] = 0; continue; }
-      const cap = YOLLAR[this.w.roads[k] as 1 | 2 | 3].kapasite;
+      const cap = YOLLAR[this.w.roads[k] as 1 | 2 | 3].kapasite * (this.w.junctions[k] === 3 ? 2 : 1); // katlı: iki kat
       this.load[k] += (this.occ[k] / cap - this.load[k]) * a;
     }
 

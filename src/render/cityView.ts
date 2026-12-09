@@ -85,7 +85,7 @@ export class CityView {
     const under = new SurfaceQuads((x, z) => heightAt(t, x, z));
     for (let j = 0; j < w.size; j++) {
       for (let i = 0; i < w.size; i++) {
-        if (!w.isRoad(i, j)) continue;
+        if (!w.surfaceRoad(i, j)) continue; // tünel içi görünmez
         const m = w.roadMask(i, j);
         const bridge = heightAt(t, i + 0.5, j + 0.5) < t.waterLevel + 0.18;
         q.quad(i, j, i + 1, j + 1, 0.03, bridge ? COL.bridge : COL.asphalt, 2);
@@ -241,7 +241,7 @@ export class CityView {
     for (let j = 0; j < w.size; j++) {
       for (let i = 0; i < w.size; i++) {
         const k = w.idx(i, j);
-        if (!w.roads[k]) continue;
+        if (!w.roads[k] || w.tunnels[k]) continue;
         const l = load[k];
         if (l < 0.5) c.copy(COL.free).lerp(COL.busy, l / 0.5);
         else c.copy(COL.busy).lerp(COL.jam, Math.min(1, (l - 0.5) / 0.5));

@@ -161,6 +161,12 @@ describe('kavşaklar', () => {
     expect(round).toBeGreaterThan(yieldDone * 1.4);
   });
 
+  it('katlı kavşak yoğun kavşakta ışıktan da fazla araç geçirir', () => {
+    const light = run(cross(Junction.Light, 3), 2000).tripsDone;
+    const katli = run(cross(Junction.Katli, 3), 2000).tripsDone;
+    expect(katli).toBeGreaterThan(light * 1.15);
+  });
+
   it('sakin kavşakta düzen fark yaratmaz', () => {
     const a = run(cross(Junction.Yield, 1), 2000).tripsDone;
     const b = run(cross(Junction.Light, 1), 2000).tripsDone;

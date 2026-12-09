@@ -26,7 +26,7 @@ it('hazır şehirde her öğeden var', () => {
   for (const b of w.buildings.values()) { if (b.service) continue; levels.add(b.level); zones.add(b.zone); }
   console.log(`hazır şehir: ${ms.toFixed(0)} ms, bina ${w.buildings.size}, nüfus ${w.population}, köprü ${bridges}, araç ${w.traffic.cars.length}`);
   expect([...roadTypes].sort()).toEqual([1, 2, 3]);
-  expect([...junctions].sort()).toEqual([0, 1, 2]);
+  expect([...junctions].sort()).toEqual([0, 1, 2, 3]);
   expect([...levels].sort()).toEqual([1, 2, 3]);
   expect([...zones].sort()).toEqual([1, 2, 3]);
   expect(bridges).toBeGreaterThan(0);

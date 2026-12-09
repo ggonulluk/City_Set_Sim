@@ -11,6 +11,8 @@ export interface RailWorld {
   readonly metro: Uint8Array;
   readonly metroStops: Uint8Array;
   readonly roads: Uint8Array;
+  /** Kavşak düzeni; 3 (katlı) hemzemin geçitte yol rayın üstünden geçer. */
+  readonly junctions: Uint8Array;
   readonly version: { rails: number };
 }
 
@@ -129,7 +131,7 @@ export class RailNet {
         line.route = route;
         route.forEach((k, n) => {
           if (this.isStop(k, kind)) line.stopIdx.push(n);
-          if (kind === 1 && this.w.roads[k]) line.crossIdx.push(n);
+          if (kind === 1 && this.w.roads[k] && this.w.junctions[k] !== 3) line.crossIdx.push(n); // üst geçitte bariyer yok
         });
       }
       this.lines.push(line);

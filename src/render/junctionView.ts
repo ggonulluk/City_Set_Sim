@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { deckHeightAt } from '../sim/terrain';
 import { Junction, type World } from '../sim/world';
+import { KATLI } from '../data/yollar';
 import { GeoBuilder } from './geo';
 
 const GREEN = new THREE.Color('#3dff6a');
@@ -32,8 +33,9 @@ export class JunctionView {
 
   update(): void {
     const v = this.world.version;
-    if (v.junctions !== this.seen.j || v.roads !== this.seen.r || v.terrain !== this.seen.t) {
-      this.seen = { j: v.junctions, r: v.roads, t: v.terrain };
+    const rk = v.roads + v.rails * 1e6;
+    if (v.junctions !== this.seen.j || rk !== this.seen.r || v.terrain !== this.seen.t) {
+      this.seen = { j: v.junctions, r: rk, t: v.terrain };
       this.rebuild();
     }
     // Lamba renkleri
@@ -56,6 +58,11 @@ export class JunctionView {
     for (let j = 0; j < N; j++) {
       for (let i = 0; i < N; i++) {
         const k = w.idx(i, j);
+        if (w.junctions[k] === Junction.Katli) {
+          const axis = w.overAxis(i, j);
+          if (axis >= 0) { bridge(g, w, i, j, axis); parts++; }
+          continue;
+        }
         if (!w.isJunction(i, j)) continue;
         const type = w.junctions[k];
         const cx = i + 0.5, cz = j + 0.5;
@@ -84,6 +91,16 @@ export class JunctionView {
         }
       }
     }
+    // Tünel ağızları: tünel karesinin yüzey yoluna bakan kenarında kemer
+    for (let k = 0; k < N * N; k++) {
+      if (!w.tunnels[k]) continue;
+      const i = k % N, j = Math.floor(k / N);
+      for (const [di, dj] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+        if (!w.surfaceRoad(i + di, j + dj)) continue;
+        portal(g, w, i, j, di, dj);
+        parts++;
+      }
+    }
     // Şehir dışı bağlantısı: harita kenarındaki yolda yeşil yön tabelası
     if (w.traffic.connected) for (const k of w.traffic.edges) {
       const i = k % N, j = Math.floor(k / N);
@@ -109,4 +126,54 @@ export class JunctionView {
     (this.lamps.material as THREE.Material).dispose();
     this.lamps.dispose();
   }
+}
+
+/** İki nokta arasında eğik kutu (köprü tablası, rampa, korkuluk). off: yana kaydırma. */
+function slab(g: GeoBuilder, a: THREE.Vector3, b: THREE.Vector3, w: number, th: number, color: string, off = 0, lift = 0): void {
+  const d = new THREE.Vector3().subVectors(b, a);
+  const L = d.length();
+  const side = new THREE.Vector3(-d.z, 0, d.x).normalize().multiplyScalar(off);
+  const geo = new THREE.BoxGeometry(w, th, L);
+  geo.lookAt(d);
+  geo.translate((a.x + b.x) / 2 + side.x, (a.y + b.y) / 2 + lift - th / 2, (a.z + b.z) / 2 + side.z);
+  g.add(geo, color);
+}
+
+/** Katlı kavşak: üst eksende köprü tablası, iki yanda rampa, korkuluklar ve ayaklar. */
+function bridge(g: GeoBuilder, w: World, i: number, j: number, axis: number): void {
+  const t = w.terrain, H = KATLI.yukseklik;
+  const [di, dj] = axis === 0 ? [0, 1] : [1, 0];
+  const cx = i + 0.5, cz = j + 0.5, y0 = deckHeightAt(t, cx, cz) + H;
+  const at = (s: number, y: number) => new THREE.Vector3(cx + di * s, y, cz + dj * s);
+  const ground = (s: number) => deckHeightAt(t, cx + di * s, cz + dj * s) + 0.02;
+  const pts = [at(-1.5, ground(-1.45)), at(-0.5, y0), at(0.5, y0), at(1.5, ground(1.45))];
+  for (let n = 1; n < pts.length; n++) {
+    slab(g, pts[n - 1], pts[n], 0.8, 0.07, '#4a4f56', 0, 0.03); // asfalt
+    slab(g, pts[n - 1], pts[n], 0.02, 0.012, '#f2d64a', 0, 0.042); // orta çizgi
+    for (const side of [-0.42, 0.42]) slab(g, pts[n - 1], pts[n], 0.04, 0.08, '#d8d4cc', side, 0.1); // korkuluk
+  }
+  // Tabla altı ve ayaklar (alttan geçen yolun iki yanında)
+  slab(g, pts[1], pts[2], 0.86, 0.1, '#b9b4aa', 0, -0.04);
+  for (const s of [-0.45, 0.45]) for (const o of [-0.38, 0.38]) {
+    const x = cx + di * s - dj * o, z = cz + dj * s + di * o, base = deckHeightAt(t, x, z);
+    g.cylinder(0.035, y0 - base - 0.1, x, base, z, '#9aa1a8', 6);
+  }
+}
+
+/** Tünel ağzı: (i, j) tünel karesinin (di, dj) yönündeki kenarında taş kemer ve karanlık giriş. */
+function portal(g: GeoBuilder, w: World, i: number, j: number, di: number, dj: number): void {
+  const t = w.terrain;
+  const ex = i + 0.5 + di * 0.5, ez = j + 0.5 + dj * 0.5; // kenar ortası
+  const y = deckHeightAt(t, ex + di * 0.05, ez + dj * 0.05);
+  const yaw = Math.atan2(di, dj);
+  const pg = new GeoBuilder();
+  // Arka duvar (dağa gömülü), iki yan ayak, üst kemer, karanlık ağız
+  pg.box(1.1, 0.75, 0.5, 0, -0.3, -0.27, '#8f8a80');
+  pg.box(0.14, 0.5, 0.12, -0.42, 0, 0.02, '#b9b4aa').box(0.14, 0.5, 0.12, 0.42, 0, 0.02, '#b9b4aa');
+  pg.add(new THREE.CylinderGeometry(0.49, 0.49, 0.12, 12, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(0, 0.5, 0.02), '#b9b4aa');
+  pg.add(new THREE.CylinderGeometry(0.36, 0.36, 0.13, 12, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(0, 0.5, 0.03), '#1d1f22');
+  pg.box(0.72, 0.5, 0.02, 0, 0, 0.09, '#1d1f22');
+  pg.box(0.36, 0.08, 0.02, 0, 0.68, 0.09, '#f2c230'); // tabela
+  const geo = pg.build();
+  g.addBuilt(geo.rotateY(yaw).translate(ex, y, ez));
 }

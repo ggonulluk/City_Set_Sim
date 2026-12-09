@@ -182,6 +182,8 @@ export function buildDemoCity(): World {
   // Teleferik (Ulaşım 2b): kuzey caddesinin ucundan karlı dağa; üstte kayak merkezi ve dağ restoranı.
   // Dağda yol yok: ikisi de teleferikle bağlanır.
   mountain(w);
+  // Katlı yollar (Ulaşım 2c): bir kavşakta ve bir tren geçidinde köprü, kayalık sırtın içinden tünel.
+  layered(w);
 
   // Trafik yola çıksın.
   for (let k = 0; k < 600; k++) w.step();
@@ -212,4 +214,43 @@ function mountain(w: World): void {
   w.placeCable(best.a, best.b);
   w.placeService(best.b[0] - 3, best.b[1], 'kayak');
   w.placeService(best.b[0] + 2, best.b[1], 'restoran');
+}
+
+/** Katlı kavşak (yoğun bir caddede ve son tren geçidinde) ve kayanın içinden bir tünel. */
+function layered(w: World): void {
+  const N = w.size;
+  // Kavşak: tramvaysız, düzeni "yol ver" olan, üst ekseni olan ilk büyük kavşak
+  let best = -1, bestW = 0;
+  for (let k = 0; k < N * N; k++) {
+    const i = k % N, j = Math.floor(k / N);
+    if (!w.isJunction(i, j) || w.rails[k] || w.junctions[k] !== Junction.Yield || !w.canSetJunction(i, j, Junction.Katli)) continue;
+    const wt = w.roadType(i, j);
+    if (wt > bestW) { best = k; bestW = wt; }
+  }
+  if (best >= 0) w.setJunctions([[best % N, Math.floor(best / N)]], Junction.Katli);
+  // Tren geçidi: en son geçit köprü olsun (öbürleri bariyerli kalır)
+  const crossings: [number, number][] = [];
+  for (let k = 0; k < N * N; k++) if (w.levelCrossing(k % N, Math.floor(k / N))) crossings.push([k % N, Math.floor(k / N)]);
+  const last = crossings.reverse().find(([i, j]) => w.canSetJunction(i, j, Junction.Katli));
+  if (last && crossings.length > 1) w.setJunctions([last], Junction.Katli);
+  // Tünel: yüzey yolunun ucundan düz, içinde en az 3 kaya karesi olan en kısa hat
+  let tunnel: [number, number][] | null = null, score = -Infinity;
+  for (let k = 0; k < N * N; k++) {
+    const i = k % N, j = Math.floor(k / N);
+    if (!w.surfaceRoad(i, j)) continue;
+    for (const [di, dj] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+      if (w.isRoad(i + di, j + dj)) continue;
+      const line: [number, number][] = [[i, j]];
+      for (let n = 1; n <= 20; n++) {
+        line.push([i + di * n, j + dj * n]);
+        if (line.length < 5 || !w.tunnelOk(line)) continue;
+        const rock = line.filter(([x, y]) => tileAt(w.terrain, x, y) === Tile.Rock || tileAt(w.terrain, x, y) === Tile.Snow).length;
+        const joins = w.surfaceRoad(...line[line.length - 1]); // iki yolu bağlayan tünel önce
+        const sc = rock * 2 - line.length + (joins ? 100 : 0);
+        if (rock >= 3 && sc > score) { score = sc; tunnel = [...line]; }
+        break; // ilk uygun ağızda dur
+      }
+    }
+  }
+  if (tunnel) w.placeTunnel(tunnel);
 }

@@ -65,6 +65,13 @@ export const KAVSAK = {
   yayaBaslama: 1.5,
 };
 
+/** Katlı kavşak (Ulaşım 2c): üstten geçen yönün köprü yüksekliği ve rampa boyu (kare). */
+export const KATLI = {
+  yukseklik: 0.42,
+  /** Kavşak içinde hız çarpanı: kimse beklemez, rampada hafif yavaşlar. */
+  hiz: 0.95,
+};
+
 /** Yaya geçişleri. */
 export const GECIS = {
   /** Bu kadar yakında (kare) yaya geçidi varsa başka yerden karşıya geçilmez (çok pahalı). */

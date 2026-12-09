@@ -272,7 +272,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
   - Danışman: tıkanan yerin 2 kare yakınında geçit ya da yaya yeşili çağrılan ışık varsa 🚸 öğüdü (geçidi kavşaktan uzaklaştır, karşı yana patika yap, ikinci yol aç; ileride üst geçit).
   - Deneme şehri: bulvarda ışıklı kavşağın yanında üç geçit, bir bloktan inen ince dere, plaj kıyısı kumsal fırçasıyla sığ. Ölçüm (deneme şehri, 1500 tik): geçitler tamamlanan yolculuğu ~%11 azaltıyor.
   - Bedel: yaya rota araması 4 kat düğümle, testlerin süresi ~%20 arttı; perf bekçisi geçiyor.
-- **Ulaşım 2 (Not 19):** 2a raylı sistemler ✅, 2b teleferik ve kayak merkezi ✅ (aşağıda). Sırada: 2c katlı yollar (üst/alt geçit, köprülü kavşak, tünel). Liman, havalimanı ve harita büyütme Aşama 4c'de kalıyor.
+- **Ulaşım 2 (Not 19):** 2a raylı sistemler ✅, 2b teleferik ve kayak merkezi ✅, 2c katlı yollar ✅ (aşağıda). Liman, havalimanı ve harita büyütme Aşama 4c'de kalıyor.
 
 ### Peyzaj 5f ve arayüz (Notlar 20, 22, 23) ✅
 - Hayvanlar insana oranlı ("oyuncak oranı"): kedi, köpek, tavuk insanın yarısı kadar, inek insan boyunda (`animalView` OLCEK).
@@ -280,6 +280,15 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Otopark: 🅿️ açık otopark (çizgili zemin, park etmiş renkli arabalar) ve katlı otopark (üç kat). Süs öğesi; yakındaki dükkânlara küçük ekonomi katkısı. Araçlar park etmez (yolculuk modeli değişmedi).
 - Çiçek ve süs ağacı öbekleri: karede 1-4 küçük öbek (`world.decorN`, `clumps(k)`), aynı kareye dokundukça eklenir. Süs fırçası boyutu: tek tek / seyrek alan (karelerin ~%45'i, 1-2 öbek) / sık alan (3 öbek). Renkler gerçekçi paletlerden tohumlu rastgele (`CICEK_RENK`, `AGAC_RENK`), örnek rengiyle (ek çizim çağrısı yok).
 - "Ne istiyorlar?" çubuklarının altında 🏠 🏪 🏭; en çok istenen zıplar. Dokununca kart: her bölge için düzey, nedenler (`demand.why`: iş var/yok, trafik, vergi, dış bağlantı, otogar), boyama düğmesi; büyümek için bekleyen binalar (💧⚡…). Kart sesli okunur.
+
+### Ulaşım 2c: Katlı yollar (Not 19) ✅
+- 🌉 **Katlı kavşak**: Kavşak aracında dördüncü tür (`Junction.Katli`). Bir eksen köprüyle üstten geçer (`world.overAxis`: iki yanı düz yol olan, büyük yollu eksen), öbürü alttan; kimse beklemez (`junctionAllows` hep evet), karenin kapasitesi iki kat (iki kat yol). Görüntü: tabla, iki yanda rampa, korkuluk, ayaklar (`junctionView.bridge`); üst eksendeki araç rampadan çıkar (`world.katliLift`).
+- Hemzemin geçide konunca **üst geçit**: yol rayın üstünden geçer, hat o geçidi saymaz (`crossIdx`), bariyer inmez, tren ve araçlar birbirini beklemez.
+- Ölçüm (artı kavşak, seviye 3 evler, 2000 tik): yol ver 372, ışık 801, katlı 1102 yolculuk (ışığın ~1,4 katı). İlk denemede 616 çıktı: karenin doluluğu iki katı tek yola sayıyordu, herkes yavaşlıyordu.
+- ⛰️ **Tünel**: Yol aracında "Tünel" (düz çizgi, en az 3 kare). İki ucu ağız (yüzey yolu ya da yol yapılabilen kare), arası dağın içi: kaya, kar, dik yamaç, orman olur; su, bina, ray olmaz. İçi cadde hızında, yüzeyde görünmez (`world.tunnels`, `surfaceRoad`); araçlar ve yayalar içeride gizlenir, ağızda taş kemer. Tünel üstündeki kareye bina bağlanmaz. Bir karesi yıkılınca bütün tünel gider.
+- Kilit: katlı kavşak ve tünel 500 nüfus; bedel 1200 ve kare başına 60.
+- Deneme şehri: bir cadde kavşağı ve son tren geçidi katlı; kuzey caddesinden güneydeki yola kayalık sırtın içinden tünel.
+- Ertelenen: yaya üst geçidi (yaya geçidi zaten var), birden çok katlı yol katmanı (ayrı ağ gerekir), tünelin yer altı görünümü.
 
 ### Ulaşım 2b: Teleferik ve kayak merkezi (Not 19) ✅
 - 🚡 Teleferik: Raylar aracında beşinci düğme. İki uç arasına sürüklenir (3-24 kare), halat her şeyin üstünden geçer; yalnızca iki istasyon yer kaplar. Alçaktaki uç alt istasyon olur. Ayarlar `TELEFERIK` (data/raylar.ts), veri `world.cables` ([alt, üst] kare indisleri, kayıtta isteğe bağlı alan), Yık bir istasyona dokununca hat gider.
@@ -425,6 +434,8 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-09 | Talep kartı nedenleri sim'den gelir (`demand.why`) | Çocuk çubuğun neden düşük olduğunu öğrenir; metin anahtarları sim'de, cümleler data/metinler'de |
 | 2026-12-09 | Teleferik bağlantı taşır (`roadAccess` istasyon üzerinden) | Ayrı bir "dağ ağı" yerine mevcut yol erişimini genişletmek: kapsama, yolculuk ve görev araçları kod değişmeden çalışır; çocuk için kural basit: "yol yoksa teleferik" |
 | 2026-12-09 | Kayak merkezi karın içine de kurulur (dağ binası) | Haritalarda kar dik kayalarla çevrili, yanında düz arazi yok; kuralı "karın yanında düz yer" yapmak kayağı neredeyse imkânsız kılardı |
+| 2026-12-09 | Katlı yol ayrı bir katman değil, kavşak türü | Trafik modeli kare tabanlı; ikinci yol katmanı bütün rota, kuyruk ve görüntü kodunu ikiye katlardı. Kavşak türü olarak çocuk için tek dokunuş, oyuna etkisi aynı (bekleme yok) |
+| 2026-12-09 | Tünel yolun bir türü (`tunnels` işareti) | Rota ve araçlar değişmeden çalışır; yalnızca görüntü ve bina bağlantısı ayrılır |
 | 2026-12-09 | Raylı yolculuk oran olarak hesaplanır, yolcu tek tek yürümez | Yürüme ve otobüs payıyla aynı model: performans sabit, etki trafik yüzünde ve danışmanda görülür |
 | 2026-12-09 | Metro ayrı yer altı katmanı | Tek katmanda metro tramvayın ya da yolun altından geçemiyordu; yer altı ayrı dizi olunca her şeyin altından geçer |
 | 2026-12-09 | Tren yolu yolu yalnızca dik keser (hemzemin geçit) | Boylamasına ray yolu kullanılmaz yapardı; dik kesişme gerçeğe uygun ve bariyer kuralı basit kalır |

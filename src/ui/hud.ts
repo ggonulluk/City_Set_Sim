@@ -107,9 +107,10 @@ export class Hud {
       <div class="roadbar" hidden>
         ${[1, 2, 3].map((r) => `<button data-road="${r}" class="r${r}"><i></i><small>${T.yolTurleri[r]}</small></button>`).join('')}
         <button data-road="4" class="r4"><span>🦓</span><small>${SUSLAR.gecit.ad}</small></button>
+        <button data-road="5" class="r5"><span>⛰️</span><small>${T.yolTurleri[5]}</small></button>
       </div>
       <div class="roadbar junctionbar" hidden>
-        ${[0, 1, 2].map((r) => `<button data-junction="${r}"><span>${['⚠️', '🚦', '⭕'][r]}</span><small>${T.kavsakTurleri[r]}</small></button>`).join('')}
+        ${[0, 1, 2, 3].map((r) => `<button data-junction="${r}"><span>${['⚠️', '🚦', '⭕', '🌉'][r]}</span><small>${T.kavsakTurleri[r]}</small></button>`).join('')}
       </div>
       <div class="roadbar railbar" hidden>
         ${[1, 2, 3, 5, 4].map((r) => `<button data-rail="${r}"><span>${T.rayIkon[r]}</span><small>${T.rayModlari[r]}</small>${r < 4 ? `<small class="price" hidden>🪙${RAYLAR[r as 1].fiyat} / kare</small>` : r === TELEFERIK.mod ? `<small class="price" hidden>🪙${TELEFERIK.istasyon * 2}+</small>` : ''}</button>`).join('')}

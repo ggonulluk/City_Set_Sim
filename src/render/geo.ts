@@ -19,6 +19,12 @@ export class GeoBuilder {
     return this;
   }
 
+  /** Başka bir GeoBuilder'dan çıkmış (renkleri hazır) geometriyi olduğu gibi ekle. */
+  addBuilt(g: THREE.BufferGeometry): this {
+    this.parts.push(g);
+    return this;
+  }
+
   /** Kutu: (x, z) taban merkezi, y taban yüksekliği. */
   box(w: number, h: number, d: number, x: number, y: number, z: number, color: THREE.ColorRepresentation): this {
     return this.add(new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z), color);
