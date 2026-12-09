@@ -1,3 +1,4 @@
+import type { MissionView } from '../sim/missions';
 import { T } from '../data/metinler';
 import type { ToolId } from './tools';
 import type { Demand } from '../sim/world';
@@ -76,6 +77,7 @@ export class Hud {
           <div class="bar z1"><i></i></div><div class="bar z2"><i></i></div><div class="bar z3"><i></i></div>
         </div>
       </div>
+      <div class="mission" hidden><small></small><div class="mt"><span></span><b></b></div><div class="mbar"><i></i></div><em></em></div>
       <div class="debug" hidden></div>
       <div class="hint"></div>
       <div class="news" hidden></div>
@@ -297,6 +299,31 @@ export class Hud {
       this.bars[k].style.height = `${Math.max(6, h)}%`;
       this.bars[k].style.opacity = v > 0 ? '1' : '0.35';
     });
+  }
+
+  private missionKey = '';
+  /** Görev kartı: sıradaki görev, ilerleme çubuğu ve ödül. null = hepsi bitti. */
+  setMission(v: MissionView | null, odulVar: boolean): void {
+    const el = this.root.querySelector<HTMLElement>('.mission')!;
+    const key = v ? `${v.no}|${v.simdi}|${v.tutulan}|${odulVar}` : 'bitti';
+    if (key === this.missionKey) return;
+    this.missionKey = key;
+    el.hidden = false;
+    const [no, ikon, metin, bar, odul] = [el.querySelector('small')!, el.querySelector('.mt span')!, el.querySelector('.mt b')!, el.querySelector<HTMLElement>('.mbar i')!, el.querySelector('em')!];
+    if (!v) {
+      no.textContent = T.gorev.baslik; ikon.textContent = '🏆'; metin.textContent = T.gorev.bitti;
+      bar.style.width = '100%'; odul.textContent = '';
+      return;
+    }
+    const g = v.gorev;
+    no.textContent = `${T.gorev.baslik} ${v.no}/${v.toplam}`;
+    ikon.textContent = g.ikon;
+    metin.textContent = g.metin;
+    const r = g.tut ? v.tutulan / g.tut : v.simdi / g.hedef;
+    bar.style.width = `${Math.round(Math.min(1, r) * 100)}%`;
+    const f = (n: number) => n.toLocaleString('tr-TR');
+    const ilerleme = g.tut ? `${v.tutulan}/${g.tut} sn` : g.yuzde ? `%${v.simdi}` : `${f(v.simdi)}/${f(g.hedef)}`;
+    odul.textContent = odulVar ? `${ilerleme} · 🪙 ${f(g.odul)}` : ilerleme;
   }
 
   /** Su ve elektrik göstergesi: dolu = yetiyor, kırmızı = yetmiyor (yeni tesis kur). */

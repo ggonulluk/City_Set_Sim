@@ -5,6 +5,7 @@ import { BINALAR, BUYUME } from '../data/binalar';
 import { RoadType } from '../data/yollar';
 import { Traffic } from './traffic';
 import { Events } from './events';
+import { Missions } from './missions';
 import type { MapType } from '../data/haritalar';
 import { GUN } from '../data/zaman';
 import { EKONOMI, HIZMET_FIYAT, KILITLER, kilitNufus, type Mod } from '../data/ekonomi';
@@ -71,6 +72,8 @@ export class World {
   readonly buildings = new Map<number, Building>();
   readonly traffic: Traffic;
   readonly events: Events;
+  /** Görev zinciri (sırayla tek görev). */
+  readonly missions = new Missions();
   tick = 0;
   population = 0;
   jobs = 0;
@@ -150,7 +153,7 @@ export class World {
     return {
       v: SAVE_VERSION, seed: this.seed, map: this.map, size: this.size,
       tick: this.tick, nextId: this.nextId, rng: this.rng.state,
-      mode: this.mode, money: Math.round(this.money), tax: this.tax, rekor: this.rekor,
+      mode: this.mode, money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index,
       heights: bytesToB64(new Uint8Array(t.heights.buffer, t.heights.byteOffset, t.heights.byteLength)),
       tiles: bytesToB64(t.tiles),
       trees: bytesToB64(packBits(treeTiles)),
@@ -201,6 +204,8 @@ export class World {
     w.zonedDirty = true;
     for (const k of Object.keys(w.version) as (keyof typeof w.version)[]) w.version[k]++;
     w.updateStats();
+    if (d.gorev !== undefined) w.missions.index = d.gorev;
+    else w.missions.skipDone(w); // görevsiz eski kayıt: yapılmışları ödülsüz geç
     return w;
   }
 
@@ -584,6 +589,23 @@ export class World {
     this.traffic.step(1 / TICKS_PER_SECOND, this.roadCount);
     this.events.step(1 / TICKS_PER_SECOND);
     if (this.tick % TICKS_PER_HOUR === 0) this.economyHour();
+    if (this.tick % TICKS_PER_SECOND === 0) this.checkMission();
+  }
+
+  /** Görev tamamlandı mı (saniyede bir). Ödül yalnızca bütçeli modda. */
+  private checkMission(): void {
+    const g = this.missions.check(this, 1);
+    if (!g) return;
+    const pay = this.mode === 'simulasyon';
+    if (pay) this.money += g.odul;
+    this.events.news.push({ text: `🎯 Görev tamam: ${g.metin}!${pay ? ` Ödül 🪙 ${g.odul.toLocaleString('tr-TR')}` : ' 👏'}`, i: -1, j: -1 });
+  }
+
+  /** Bu türden kaç hizmet binası var. */
+  serviceCount(id: HizmetId): number {
+    let n = 0;
+    for (const b of this.buildings.values()) if (b.service === id) n++;
+    return n;
   }
 
   /** Bir oyun saatinin gelir ve gideri (günlük tutarın 1/24'ü). Gün dönünce defter kayar. */

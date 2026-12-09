@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TICKS_PER_HOUR, World, Zone } from '../src/sim/world';
 import { EKONOMI, HIZMET_FIYAT } from '../src/data/ekonomi';
+import { GOREVLER } from '../src/data/gorevler';
 
 const row = (i: number, j: number, n: number): [number, number][] => Array.from({ length: n }, (_, k) => [i + k, j]);
 
@@ -66,6 +67,7 @@ describe('ekonomi (simülasyon modu)', () => {
     w.placeRoads(row(10, 30, 10), 1);
     expect(w.placeService(12, 31, 'itfaiye')).toBe(true);
     w.money = 5;
+    w.missions.index = GOREVLER.length; // görev ödülü araya girmesin
     for (let k = 0; k < TICKS_PER_HOUR * 3; k++) w.step();
     expect(w.money).toBeGreaterThan(0);
     expect(w.events.news.some((n) => n.text.includes('Destek'))).toBe(true);

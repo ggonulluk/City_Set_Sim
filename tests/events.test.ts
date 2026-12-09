@@ -27,7 +27,7 @@ describe('olaylar', () => {
     expect(arrived).toBe(true);
     expect(w.events.list.length).toBe(0);
     expect(w.events.cozulen).toBe(1);
-    expect(w.events.news[0].text).toBe(OLAYLAR.yangin.cozuldu);
+    expect(w.events.news.map((n) => n.text)).toContain(OLAYLAR.yangin.cozuldu);
     expect(w.traffic.cars.some((c) => c.kind === AracTuru.Itfaiye && c.task === undefined)).toBe(true); // dönüş
   });
 

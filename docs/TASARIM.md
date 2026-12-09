@@ -239,7 +239,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Bütçe, vergi, bakım ücretleri, kilit açma, görevler
 - 4a. ✅ **Para ve bütçe** (`src/data/ekonomi.ts`): menüde "🪙 Bütçeli / 🎨 Serbest" seçimi (yeni şehir varsayılanı bütçeli; eski kayıtlar ve deneme şehri serbest). 🪙 10.000 ile başlanır. Yol kare başına 10/25/50 (köprü 3 kat, yükseltmede fark), patika 5, ışık 100, göbek 200, yıkım 5, hizmet binaları 100-5000; bölge boyamak bedava. Günlük vergi (kişi 2, iş 3) ve turizm (otogar, lunapark, stadyum) gelir; bina ve yol bakımı gider; her oyun saatinde 1/24'ü işlenir. Vergi kademesi (düşük/normal/yüksek) geliri ×0.7/×1/×1.3, talebi +0.1/0/−0.15 değiştirir. İflas yok: eksiye düşünce günde bir destek ve ipucu. Para yetmezse komut yapılmaz, balon uyarır. Kayıt v4.
 - ✅ 4b. Kilit açma: `KILITLER` (data/ekonomi.ts) nüfus rekoruna göre açar (0/100/250/500/800/1200). Rekor düşmez, açılan kapanmaz. Kilitli düğmede 🔒 N rozeti, ipucunda "N kişi olunca açılır". Yalnızca Simülasyon modunda.
-- 4c. Görevler.
+- ✅ 4c. Görevler (`src/data/gorevler.ts`, `sim/missions.ts`): 16 görevlik zincir, aynı anda tek görev (yol → ilk evler → su → elektrik → iş → 100 kişi → okul → herkese su → 3 park → trafiği yeşile çevir (30 sn) → 250 kişi → herkese elektrik → dış bağlantı → 500 → lunapark → 1000). Sol üstte kart: ikon, cümle, ilerleme çubuğu, ödül. Bütçeli modda ödül parası, serbestte alkış. Saniyede en fazla bir görev biter. Kayıt alanı `gorev`; görevsiz eski kayıtta yapılmışlar ödülsüz geçilir.
 - Serbest ve Simülasyon modu seçimi
 - **Bitti sayılır:** 20-30 dakikalık bir oturumda belirgin ilerleme hissi var ve bütçe dengesi test edilmiş.
 
@@ -349,6 +349,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-08 | Olaylar kayda yazılmaz | Yoldaki araçlar gibi geçici; kayıt biçimi değişmiyor |
 | 2026-12-08 | Eksik simgeleri alan başına teke indirilir (4×4, en yaygın eksik) | Yüzlerce simge ekranı boğuyordu; "ekranda örnek" ilkesi |
 | 2026-12-09 | Kilitler nüfus rekoruna bağlı (anlık nüfusa değil) | Şehir küçülünce açılan şey geri kapanırsa çocuk cezalandırılmış hisseder |
+| 2026-12-09 | Görevler zincir halinde, aynı anda tek görev | 6-10 yaş için "şimdi ne yapayım?" sorusuna tek cevap; liste kalabalığı kafa karıştırır. Yapılmış görev kendiliğinden geçilir |
 
 ---
 
