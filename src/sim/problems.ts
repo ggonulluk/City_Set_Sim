@@ -1,0 +1,88 @@
+import type { Gorev } from '../data/gorevler';
+import { SORUN, TANITIMLAR, type SorunTuru } from '../data/gorevler';
+import { IHTIYAC_BILGI, type Ihtiyac } from '../data/hizmetler';
+import { kilitNufus } from '../data/ekonomi';
+import { trafficAdvice } from './advisor';
+import type { World } from './world';
+
+/** Şehrin durumundan üretilen görev: sorun ya da yeni özellik tanıtımı. */
+export interface SorunGorev extends Gorev {
+  tur: SorunTuru;
+  /** Kamera buraya gidebilir (📍). */
+  yer?: [number, number];
+}
+
+const oran = (s: { uretim: number; tuketim: number }) => (s.tuketim > 0 ? s.uretim / s.tuketim : 1);
+
+/**
+ * Sorun görevleri (Not 21): görev zinciri bitince şehre bakılır, en önemli sorun görev olur.
+ * Sıra: su/elektrik → hizmet bekleyen binalar → trafik → bütçe → yeni özellik tanıtımı → büyüme.
+ * `skip`: az önce verilen tür (üst üste aynı tür gelmez; başka sorun yoksa gelebilir).
+ * Saf: yalnızca okur.
+ */
+export function findProblem(w: World, skip: SorunTuru | null, introsDone: Set<string>): SorunGorev | null {
+  const list = problems(w, introsDone);
+  return list.find((p) => p.tur !== skip) ?? list[0] ?? null;
+}
+
+function problems(w: World, introsDone: Set<string>): SorunGorev[] {
+  const out: SorunGorev[] = [];
+  const { su, elektrik } = w.supply;
+  // 1) Su ve elektrik yetmiyor
+  for (const [k, s] of [['su', su], ['elektrik', elektrik]] as const) {
+    if (w.population < 20 || oran(s) >= SORUN.kaynakEsik) continue;
+    out.push({
+      id: `sorun-${k}`, tur: k, ikon: IHTIYAC_BILGI[k].ikon, metin: SORUN.metin[k],
+      olc: () => Math.floor(Math.min(1, oran(w.supply[k])) * 100), hedef: 100, yuzde: true, odul: SORUN.odul,
+    });
+  }
+  // 2) Hizmet bekleyen binalar: en çok beklenen ihtiyaç (su ve elektrik yukarıda)
+  const count = new Map<Ihtiyac, number[]>();
+  for (const [key, need] of w.blocked) {
+    if (need === 'su' || need === 'elektrik') continue;
+    let a = count.get(need);
+    if (!a) count.set(need, (a = []));
+    a.push(key);
+  }
+  const top = [...count.entries()].sort((a, b) => b[1].length - a[1].length)[0];
+  if (top && top[1].length >= SORUN.enAzBekleyen) {
+    const [need, keys] = top;
+    const n0 = keys.length, N = w.size;
+    // Bekleyenlerin ortasına en yakın bina: kamera oraya
+    const cx = keys.reduce((s, k) => s + (k % N), 0) / n0, cz = keys.reduce((s, k) => s + Math.floor(k / N), 0) / n0;
+    const near = keys.reduce((b, k) => (Math.hypot((k % N) - cx, Math.floor(k / N) - cz) < Math.hypot((b % N) - cx, Math.floor(b / N) - cz) ? k : b));
+    const kalan = () => [...w.blocked.values()].filter((x) => x === need).length;
+    const hedef = n0 - Math.floor(n0 * SORUN.kalabilir);
+    out.push({
+      id: `sorun-${need}`, tur: 'hizmet', ikon: IHTIYAC_BILGI[need].ikon, metin: SORUN.bekleyen(n0, need),
+      olc: () => Math.max(0, n0 - kalan()), hedef, odul: SORUN.odul, yer: [near % N, Math.floor(near / N)],
+    });
+  }
+  // 3) Trafik sıkışık: danışmanın en önemli bulgusunun yeri
+  if (w.traffic.cars.length >= 20 && w.traffic.score < SORUN.trafikEsik) {
+    const o = trafficAdvice(w, 1)[0];
+    out.push({
+      id: 'sorun-trafik', tur: 'trafik', ikon: '🚦', metin: SORUN.metin.trafik,
+      olc: () => (w.traffic.score > 0.75 ? 1 : 0), hedef: 1, tut: 30, odul: SORUN.odul,
+      yer: o?.i !== undefined && o.j !== undefined ? [o.i, o.j] : undefined,
+    });
+  }
+  // 4) Bütçe açığı (yalnızca bütçeli oyunda)
+  if (w.mode === 'simulasyon') {
+    const b = w.budgetPerDay();
+    if (b.gelir < b.gider) out.push({
+      id: 'sorun-butce', tur: 'butce', ikon: '🪙', metin: SORUN.metin.butce,
+      olc: () => { const x = w.budgetPerDay(); return x.gelir >= x.gider ? 1 : 0; }, hedef: 1, tut: 10, odul: 0,
+    });
+  }
+  // 5) Yeni açılan özellik: daha önce kullanılmadıysa kısa tanıtım
+  for (const t of TANITIMLAR) {
+    if (introsDone.has(t.id) || w.rekor < kilitNufus(t.kilit[0], t.kilit[1])) continue;
+    if (t.olc(w) >= t.hedef) { introsDone.add(t.id); continue; } // zaten yapılmış
+    out.push({ ...t, tur: 'tanitim', olc: () => t.olc(w) });
+  }
+  // 6) Sorun yok: büyüme
+  const hedef = Math.max(50, Math.ceil((w.population * 1.2) / 50) * 50);
+  out.push({ id: `buyu-${hedef}`, tur: 'buyume', ikon: '🏙️', metin: SORUN.buyu(hedef), olc: () => w.population, hedef, odul: SORUN.odul });
+  return out;
+}

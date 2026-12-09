@@ -38,6 +38,9 @@ export interface SaveData {
   rekor?: number;
   /** Sıradaki görevin sırası (yoksa eski kayıt). */
   gorev?: number;
+  /** Gösterilmiş yeni özellik tanıtımları ve biten sorun görevi sayısı (Not 21). */
+  tanitim?: string[];
+  sorun?: number;
   /** v5: süs öğeleri (kare başına SUS_SIRASI + 1). */
   decor?: string;
   /** v5: zemin kaplaması ve yaya geçitleri. */

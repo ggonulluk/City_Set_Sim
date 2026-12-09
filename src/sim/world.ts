@@ -7,6 +7,7 @@ import { KATLI, RoadType } from '../data/yollar';
 import { Traffic } from './traffic';
 import { Events } from './events';
 import { Missions } from './missions';
+import { findProblem } from './problems';
 import type { MapType } from '../data/haritalar';
 import { GUN } from '../data/zaman';
 import { EKONOMI, HIZMET_FIYAT, KILITLER, kilitNufus, type Mod } from '../data/ekonomi';
@@ -208,7 +209,7 @@ export class World {
     return {
       v: SAVE_VERSION, seed: this.seed, map: this.map, size: this.size,
       tick: this.tick, nextId: this.nextId, rng: this.rng.state,
-      mode: this.mode, money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index,
+      mode: this.mode, money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
       heights: bytesToB64(new Uint8Array(t.heights.buffer, t.heights.byteOffset, t.heights.byteLength)),
       tiles: bytesToB64(t.tiles),
       trees: bytesToB64(packBits(treeTiles)),
@@ -284,6 +285,8 @@ export class World {
     for (const k of Object.keys(w.version) as (keyof typeof w.version)[]) w.version[k]++;
     w.updateStats();
     // v5'te 9. sıraya süs görevi eklendi: eski kayıt aynı görevde kalsın
+    for (const id of d.tanitim ?? []) w.missions.intros.add(id);
+    w.missions.solved = d.sorun ?? 0;
     if (d.gorev !== undefined) w.missions.index = d.v < 5 && d.gorev >= 9 ? d.gorev + 1 : d.gorev;
     else w.missions.skipDone(w); // görevsiz eski kayıt: yapılmışları ödülsüz geç
     return w;
@@ -1169,7 +1172,7 @@ export class World {
 
   /** Görev tamamlandı mı (saniyede bir). Ödül yalnızca bütçeli modda. */
   private checkMission(): void {
-    const g = this.missions.check(this, 1);
+    const g = this.missions.check(this, 1, (skip, intros) => findProblem(this, skip, intros));
     if (!g) return;
     const pay = this.mode === 'simulasyon';
     if (pay) this.money += g.odul;

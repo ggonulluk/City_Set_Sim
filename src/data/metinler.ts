@@ -170,5 +170,5 @@ export const T = {
     yetmez: 'Bunun için yeterli paran yok 🪙 Biraz bekle, vergiler gelsin',
     kilitli: (n: number) => `🔒 ${n.toLocaleString('tr-TR')} kişi olunca açılır. Şehrini büyüt!`,
   },
-  gorev: { baslik: '🎯 Görev', yeni: 'Yeni görev:', oku: 'Görev:', bitti: 'Bütün görevleri bitirdin! Şehrini istediğin gibi büyüt' },
+  gorev: { baslik: '🎯 Görev', yeni: 'Yeni görev:', oku: 'Görev:', bitti: 'Bütün görevleri bitirdin! Şehrine bakıyorum, yeni görev geliyor…' },
 };

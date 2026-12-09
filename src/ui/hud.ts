@@ -94,7 +94,7 @@ export class Hud {
           ${(['r', 'c', 'i'] as const).map((z, k) => `<span class="dcol"><span class="bar z${k + 1}"><i></i></span><small>${T.talepKart.bolge[z].ikon}</small></span>`).join('')}
         </button>
       </div>
-      <div class="mission" hidden><button class="mspeak" aria-label="Dinle" title="Dinle">🔈</button><small></small><div class="mt"><span></span><b></b></div><div class="mbar"><i></i></div><em></em></div>
+      <div class="mission" hidden><button class="mspeak" aria-label="Dinle" title="Dinle">🔈</button><button class="mspeak mgo" aria-label="Yerini göster" title="Yerini göster" hidden>📍</button><small></small><div class="mt"><span></span><b></b></div><div class="mbar"><i></i></div><em></em></div>
       <div class="debug" hidden></div>
       <div class="hint"></div>
       <div class="news" hidden></div>
@@ -191,6 +191,7 @@ export class Hud {
     root.querySelectorAll<HTMLButtonElement>('button[data-tbrush]').forEach((b) => b.addEventListener('click', () => a.selectTerraBrush(b.dataset.tbrush as Brush)));
     root.querySelectorAll<HTMLButtonElement>('button[data-tsize]').forEach((b) => b.addEventListener('click', () => a.selectTerraSize(Number(b.dataset.tsize))));
     root.querySelector('.mission .mspeak')!.addEventListener('click', () => this.onSpeak(this.missionText, true));
+    root.querySelector('.mission .mgo')!.addEventListener('click', () => { if (this.missionYer) this.onLocate(...this.missionYer); });
     root.querySelector('.hush')!.addEventListener('click', () => this.onHush());
     root.querySelector('.news')!.addEventListener('click', (e) => this.onSpeak((e.currentTarget as HTMLElement).textContent ?? '', true, 'haber'));
     this.moneyEl = root.querySelector('.money')!;
@@ -469,15 +470,20 @@ export class Hud {
   }
 
   private missionKey = '';
+  private missionYer: [number, number] | undefined;
+  /** Görevin yerine git (main kamerayı taşır). */
+  onLocate: (i: number, j: number) => void = () => {};
   /** Görev kartı: sıradaki görev, ilerleme çubuğu ve ödül. null = hepsi bitti. */
   setMission(v: MissionView | null, odulVar: boolean): void {
     const el = this.root.querySelector<HTMLElement>('.mission')!;
-    const key = v ? `${v.no}|${v.simdi}|${v.tutulan}|${odulVar}` : 'bitti';
+    const key = v ? `${v.no}|${v.gorev.id}|${v.simdi}|${v.tutulan}|${odulVar}` : 'bitti';
     if (key === this.missionKey) return;
     this.missionKey = key;
     el.hidden = false;
     // Yeni görev gelince sesli oku (ilk açılışta değil: ses henüz açık olmaz)
-    const missionNo = v ? v.no : 0;
+    const missionNo = v ? v.no * 1000 + (v.gorev.id.length % 997) : 0;
+    this.missionYer = v?.yer;
+    el.querySelector<HTMLElement>('.mgo')!.hidden = !v?.yer;
     this.missionText = v ? `${T.gorev.oku} ${v.gorev.metin}` : T.gorev.bitti;
     if (this.missionNo >= 0 && missionNo !== this.missionNo) this.onSpeak(v ? `${T.gorev.yeni} ${v.gorev.metin}` : T.gorev.bitti);
     this.missionNo = missionNo;
@@ -488,7 +494,7 @@ export class Hud {
       return;
     }
     const g = v.gorev;
-    no.textContent = `${T.gorev.baslik} ${v.no}/${v.toplam}`;
+    no.textContent = v.toplam ? `${T.gorev.baslik} ${v.no}/${v.toplam}` : `${T.gorev.baslik} ${v.no}`;
     ikon.textContent = g.ikon;
     metin.textContent = g.metin;
     const r = g.tut ? v.tutulan / g.tut : v.simdi / g.hedef;

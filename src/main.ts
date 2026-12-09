@@ -336,6 +336,12 @@ function soundEvents(): void {
 // ---------- Trafik danışmanı ----------
 /** Danışmanın gösterdiği yer: kısa süre 📍 simgesi. */
 let marker: { i: number; j: number; until: number } | null = null;
+hud.onLocate = (i, j) => {
+  rig.target.set(i + 0.5, cornerHeight(world.terrain, i, j), j + 0.5);
+  rig.viewHTarget = Math.min(rig.viewHTarget, 18);
+  marker = { i, j, until: performance.now() / 1000 + 6 };
+  seenNeeds = -1;
+};
 const advisor = new AdvisorPanel(hudRoot, (o: Ogut) => {
   if (o.i === undefined || o.j === undefined) return;
   rig.target.set(o.i + 0.5, cornerHeight(world.terrain, o.i, o.j), o.j + 0.5);

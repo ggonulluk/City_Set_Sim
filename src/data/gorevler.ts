@@ -53,3 +53,59 @@ export const GOREVLER: Gorev[] = [
   { id: 'lunapark', ikon: '🎡', metin: 'Bir lunapark kur', olc: (w) => w.serviceCount('lunapark'), hedef: 1, odul: 1000 },
   { id: 'nufus1000', ikon: '🏙️', metin: 'Şehrine 1.000 kişi getir', olc: (w) => w.population, hedef: 1000, odul: 2000 },
 ];
+
+// ---------- Sorun görevleri (Not 21) ----------
+
+export type SorunTuru = 'su' | 'elektrik' | 'hizmet' | 'trafik' | 'butce' | 'tanitim' | 'buyume';
+
+/** Bina hangi ihtiyaç için ne kursun (sorun görevi metni). */
+const COZUM: Record<string, string> = {
+  egitim: 'yakına okul kur', saglik: 'hastane kur', guvenlik: 'karakol kur', yangin: 'itfaiye kur',
+  mutluluk: 'park kur ya da süsle', ekonomi: 'banka kur',
+};
+const BEKLEYEN_AD: Record<string, string> = {
+  egitim: 'okul', saglik: 'hastane', guvenlik: 'karakol', yangin: 'itfaiye', mutluluk: 'park', ekonomi: 'banka',
+};
+
+export const SORUN = {
+  /** Kaynak bu oranın altındaysa sorun. */
+  kaynakEsik: 0.98,
+  /** Bu kadar bina aynı hizmeti bekliyorsa sorun. */
+  enAzBekleyen: 6,
+  /** Bekleyenlerin bu kadarı kalsa da görev biter (hepsi değil: kenar mahalleler). */
+  kalabilir: 0.2,
+  trafikEsik: 0.6,
+  /** Zincir sonrası görevler arasında bekleme (saniye). */
+  ara: 15,
+  odul: 500,
+  metin: {
+    su: 'Su yetmiyor! Bazı evler susuz: su kulesi ya da arıtma kur',
+    elektrik: 'Elektrik yetmiyor! Rüzgâr gülü ya da güneş paneli kur',
+    trafik: 'Trafik sıkıştı! 🚗 yüzüne dokun, danışman nereyi düzelteceğini söylesin',
+    butce: 'Kasa eriyor! Vergiyi biraz artır ya da bakımı pahalı binaları azalt',
+  },
+  bekleyen: (n: number, need: string) => `${n} bina büyümek için ${BEKLEYEN_AD[need] ?? need} bekliyor: ${COZUM[need] ?? 'hizmet kur'}`,
+  buyu: (n: number) => `Şehrin harika! Büyümeye devam: ${n.toLocaleString('tr-TR')} kişiye ulaş`,
+};
+
+/** Yeni özellik tanıtımı: kilidi açılınca (ya da serbest oyunda o nüfusa gelince), kullanılmadıysa bir kez. */
+export interface TanitimDunyasi {
+  serviceCount(id: HizmetId): number;
+  railNet: { activeLines: { kind: number }[] };
+  cables: unknown[];
+  katliCount(): number;
+  tunnels: Uint8Array;
+}
+export interface Tanitim extends Omit<Gorev, 'olc'> {
+  kilit: ['ray' | 'hizmet' | 'kavsak' | 'yol', HizmetId | number];
+  olc: (w: TanitimDunyasi) => number;
+}
+const hat = (kind: number) => (w: TanitimDunyasi) => (w.railNet.activeLines.some((l) => l.kind === kind) ? 1 : 0);
+export const TANITIMLAR: Tanitim[] = [
+  { id: 'tanit-tramvay', kilit: ['ray', 2], ikon: '🚋', metin: 'Yeni: tramvay! Bir yolun üstüne tramvay çiz, iki durak koy', olc: hat(2), hedef: 1, odul: 400 },
+  { id: 'tanit-tren', kilit: ['ray', 1], ikon: '🚆', metin: 'Yeni: tren! Mahalleler arasına tren yolu çiz, iki istasyon koy', olc: hat(1), hedef: 1, odul: 600 },
+  { id: 'tanit-metro', kilit: ['ray', 3], ikon: '🚇', metin: 'Yeni: metro! Evlerin altından metro çiz, iki istasyon koy', olc: hat(3), hedef: 1, odul: 800 },
+  { id: 'tanit-katli', kilit: ['kavsak', 3], ikon: '🌉', metin: 'Yeni: katlı kavşak! En kalabalık kavşağa köprü kur', olc: (w) => w.katliCount(), hedef: 1, odul: 600 },
+  { id: 'tanit-teleferik', kilit: ['ray', 5], ikon: '🚡', metin: 'Yeni: teleferik! Yolun yanından tepeye teleferik çek', olc: (w) => w.cables.length, hedef: 1, odul: 800 },
+  { id: 'tanit-kayak', kilit: ['hizmet', 'kayak'], ikon: '⛷️', metin: 'Yeni: kayak merkezi! Karlı dağa kur, teleferikle bağla', olc: (w) => w.serviceCount('kayak'), hedef: 1, odul: 800 },
+];
