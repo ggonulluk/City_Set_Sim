@@ -59,7 +59,7 @@ export const OGUT: Record<OgutTuru, OgutMetni> = {
   mac: {
     ikon: '🏟️',
     sorun: 'Maç akşamı stadyuma giden yollar doluyor.',
-    cozumler: ['🛣️ Stadyuma ikinci bir yol aç ya da bulvar yap.', '🚌 Belediye kur: otobüsle gelen taraftar arabayı evde bırakır.'],
+    cozumler: ['🅿️ Stadyumun yanına otopark kur (katlı otopark çok araba alır): taraftar yer aramak için dolaşmaz.', '🛣️ Stadyuma ikinci bir yol aç ya da bulvar yap.', '🚌 Belediye kur: otobüsle gelen taraftar arabayı evde bırakır.'],
   },
   iyi: {
     ikon: '🙂',

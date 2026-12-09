@@ -126,6 +126,8 @@ export class World {
   readonly ground: Uint8Array;
   /** Yaya geçidi olan yol kareleri (1). */
   readonly crossings: Uint8Array;
+  /** Yol lambası olan yol kareleri (1): kaldırımda durur (Not 24). */
+  readonly lamps: Uint8Array;
   /** Tünel: yol bu karede dağın içinden geçer (1). Yüzeyde görünmez, yanındaki binaya yol sayılmaz. */
   readonly tunnels: Uint8Array;
   /** Oyuncunun süse verdiği dönüş (0-3, çeyrek tur; kendiliğinden yönün üstüne eklenir). */
@@ -172,6 +174,7 @@ export class World {
     this.ground = new Uint8Array(size * size);
     this.crossings = new Uint8Array(size * size);
     this.tunnels = new Uint8Array(size * size);
+    this.lamps = new Uint8Array(size * size);
     this.decorRot = new Uint8Array(size * size);
     this.decorN = new Uint8Array(size * size);
     this.rails = new Uint8Array(size * size);
@@ -221,6 +224,7 @@ export class World {
       ...(this.ground.some((x) => x) ? { ground: bytesToB64(this.ground) } : {}),
       ...(this.crossings.some((x) => x) ? { crossings: bytesToB64(this.crossings) } : {}),
       ...(this.tunnels.some((x) => x) ? { tunnels: bytesToB64(this.tunnels) } : {}),
+      ...(this.lamps.some((x) => x) ? { lamps: bytesToB64(this.lamps) } : {}),
       ...(this.decorRot.some((x) => x) ? { decorRot: bytesToB64(this.decorRot) } : {}),
       ...(this.decorN.some((x) => x > 1) ? { decorN: bytesToB64(this.decorN) } : {}),
       ...(t.streams.some((x) => x) ? { streams: bytesToB64(t.streams) } : {}),
@@ -257,6 +261,7 @@ export class World {
     if (d.ground) w.ground.set(b64ToBytes(d.ground));
     if (d.crossings) w.crossings.set(b64ToBytes(d.crossings));
     if (d.tunnels) w.tunnels.set(b64ToBytes(d.tunnels));
+    if (d.lamps) w.lamps.set(b64ToBytes(d.lamps));
     if (d.decorRot) w.decorRot.set(b64ToBytes(d.decorRot));
     if (d.decorN) w.decorN.set(b64ToBytes(d.decorN));
     if (d.streams) t.streams.set(b64ToBytes(d.streams));
@@ -912,8 +917,9 @@ export class World {
   private addDecorCoverage(): void {
     const N = this.size;
     const extra = {} as Record<Kapsam, Float32Array>;
-    for (let k = 0; k < this.decor.length * 2; k++) {
-      const v = k < N * N ? this.decor[k] : this.ground[k - N * N];
+    const lampV = SUS_SIRASI.indexOf('yolLambasi') + 1;
+    for (let k = 0; k < this.decor.length * 3; k++) {
+      const v = k < N * N ? this.decor[k] : k < 2 * N * N ? this.ground[k - N * N] : this.lamps[k - 2 * N * N] && this.roads[k - 2 * N * N] ? lampV : 0;
       if (!v) continue;
       const def = SUSLAR[SUS_SIRASI[v - 1]];
       const kk = k % (N * N), ci = kk % N, cj = (kk - ci) / N;
@@ -964,6 +970,7 @@ export class World {
     if (!this.inBounds(i, j)) return false;
     const k = this.idx(i, j), def = SUSLAR[id];
     const g = tileAt(this.terrain, i, j);
+    if (def.katman === 'kaldirim') return this.surfaceRoad(i, j) && !this.lamps[k] && this.junctions[k] !== 3;
     if (def.katman === 'yol') {
       if (!this.roads[k] || this.crossings[k] || g === Tile.Water) return false;
       const m = this.roadMask(i, j);
@@ -1017,6 +1024,7 @@ export class World {
     for (const [i, j] of list) {
       const k = this.idx(i, j);
       if (layer === 'yol') { this.crossings[k] = 1; continue; }
+      if (layer === 'kaldirim') { this.lamps[k] = 1; continue; }
       if (layer !== 'zemin' && SUSLAR[id].obek) this.decorN[k] = Math.min(OBEK_EN_COK, this.clumps(k) + this.clumpAdd(i, j, id, sik));
       (layer === 'zemin' ? this.ground : this.decor)[k] = v;
       if (clearTrees(this.terrain, i, j)) this.version.trees++;
@@ -1063,7 +1071,7 @@ export class World {
   /** Kaç süs var (görev için): süsler, zemin kareleri, yaya geçitleri. */
   get decorCount(): number {
     let n = 0;
-    for (let k = 0; k < this.decor.length; k++) n += (this.decor[k] ? 1 : 0) + (this.ground[k] ? 1 : 0) + this.crossings[k];
+    for (let k = 0; k < this.decor.length; k++) n += (this.decor[k] ? 1 : 0) + (this.ground[k] ? 1 : 0) + this.crossings[k] + this.lamps[k];
     return n;
   }
 
@@ -1146,7 +1154,7 @@ export class World {
       if (r === Ray.Tren && !surface) { this.rails[k] = 0; this.stops[k] = 0; this.version.rails++; n++; continue; }
       if (this.metro[k] && !r && !surface) { this.metro[k] = 0; this.version.rails++; n++; continue; }
       if (this.roads[k] && this.rails[k] === Ray.Tramvay) { this.rails[k] = 0; this.stops[k] = 0; this.version.rails++; }
-      if (this.roads[k]) { this.roads[k] = 0; this.junctions[k] = 0; if (this.crossings[k]) { this.crossings[k] = 0; this.version.decor++; } this.roadCount--; this.version.roads++; this.version.junctions++; }
+      if (this.roads[k]) { this.roads[k] = 0; this.junctions[k] = 0; if (this.crossings[k] || this.lamps[k]) { this.crossings[k] = 0; this.lamps[k] = 0; this.version.decor++; } this.roadCount--; this.version.roads++; this.version.junctions++; }
       if (this.zones[k]) { this.zones[k] = 0; this.zonedDirty = true; this.version.zones++; }
       if (this.paths[k]) { this.paths[k] = 0; this.version.paths++; }
       this.clearDecor(k);

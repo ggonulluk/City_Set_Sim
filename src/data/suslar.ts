@@ -4,11 +4,11 @@ import type { Kapsam } from './hizmetler';
  * Süs öğeleri (Peyzaj 5b): tek kareye konan küçük güzellikler.
  * Çevresine az ama toplanan bir katkı verir; parkın yerini tutmaz, onu tamamlar (sınır: SUS_SINIR).
  */
-export type SusId = 'lamba' | 'bank' | 'cicek' | 'cali' | 'susAgaci' | 'cesme' | 'oyun' | 'kafe' | 'meydan' | 'kiyi' | 'plaj' | 'gecit' | 'otopark' | 'katliOtopark';
+export type SusId = 'lamba' | 'bank' | 'cicek' | 'cali' | 'susAgaci' | 'cesme' | 'oyun' | 'kafe' | 'meydan' | 'kiyi' | 'plaj' | 'gecit' | 'otopark' | 'katliOtopark' | 'yolLambasi';
 /** Sıra kayıtta saklanır: yeni öğe hep sona eklenir (düğme sırası SUS_DUGME). */
-export const SUS_SIRASI: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'lamba', 'cesme', 'oyun', 'kafe', 'meydan', 'kiyi', 'plaj', 'gecit', 'otopark', 'katliOtopark'];
+export const SUS_SIRASI: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'lamba', 'cesme', 'oyun', 'kafe', 'meydan', 'kiyi', 'plaj', 'gecit', 'otopark', 'katliOtopark', 'yolLambasi'];
 /** Süs çubuğundaki sıra. Yaya geçidi Yol aracında (Not 20). */
-export const SUS_DUGME: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'lamba', 'meydan', 'cesme', 'oyun', 'kiyi', 'plaj', 'kafe', 'otopark', 'katliOtopark'];
+export const SUS_DUGME: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'yolLambasi', 'lamba', 'meydan', 'cesme', 'oyun', 'kiyi', 'plaj', 'kafe', 'otopark', 'katliOtopark'];
 
 /** Bir karedeki en çok çiçek ya da ağaç öbeği. */
 export const OBEK_EN_COK = 4;
@@ -27,8 +27,8 @@ export interface Sus {
   kapsam: Partial<Record<Kapsam, [number, number]>>;
   /** Patika üstüne de konabilir (kenarına yerleşir). */
   yolda?: boolean;
-  /** 'zemin': karenin yer kaplaması (üstüne süs konabilir); 'yol': yol karesine (yaya geçidi). Yoksa tek karelik süs. */
-  katman?: 'zemin' | 'yol';
+  /** 'zemin': karenin yer kaplaması (üstüne süs konabilir); 'yol': yol karesine (yaya geçidi); 'kaldirim': yolun kaldırımına (yol lambası). Yoksa tek karelik süs. */
+  katman?: 'zemin' | 'yol' | 'kaldirim';
   /** Sürükleyince dikdörtgen alan (yoksa hat). */
   alan?: boolean;
   /** Suya bitişik kareye konur (kıyı, plaj). */
@@ -45,7 +45,8 @@ export const SUSLAR: Record<SusId, Sus> = {
   susAgaci: { ad: 'Süs ağacı', ikon: '🌸', fiyat: 12, kapsam: { mutluluk: [3, 0.05] }, obek: true, ipucu: 'Süs ağacı: çiçek açan ağaç, her biri başka renkte. Büyük fırçayla bahçe yap' },
   cali: { ad: 'Çit', ikon: '🌿', fiyat: 6, kapsam: { mutluluk: [2, 0.03] }, ipucu: 'Bodur çit: bahçeleri ve parkları çevreler' },
   bank: { ad: 'Bank', ikon: '🪑', fiyat: 10, kapsam: { mutluluk: [2, 0.04] }, yolda: true, ipucu: 'Bank: yürüyenler oturup dinlenir. Patikaya da konur' },
-  lamba: { ad: 'Lamba', ikon: '💡', fiyat: 15, kapsam: { guvenlik: [3, 0.05], mutluluk: [2, 0.02] }, yolda: true, aralik: 2, ipucu: 'Sokak lambası: gece yolu aydınlatır, güven verir. Yol boyunca sürükle' },
+  lamba: { ad: 'Fener', ikon: '🏮', fiyat: 15, kapsam: { guvenlik: [3, 0.05], mutluluk: [2, 0.02] }, yolda: true, aralik: 2, ipucu: 'Bahçe feneri: patikaya, parka, istediğin yere. Patika boyunca sürükle' },
+  yolLambasi: { ad: 'Yol lambası', ikon: '💡', fiyat: 15, kapsam: { guvenlik: [3, 0.05], mutluluk: [2, 0.02] }, katman: 'kaldirim', aralik: 2, ipucu: 'Yol lambası: yolun üstünde sürükle, kaldırıma düzenli dizilir. Gece yolu aydınlatır, güven verir' },
   cesme: { ad: 'Çeşme', ikon: '⛲', fiyat: 60, kapsam: { mutluluk: [5, 0.12] }, ipucu: 'Süs havuzu: meydanların ve parkların ortasına' },
   kafe: { ad: 'Kafe', ikon: '☕', fiyat: 80, kapsam: { mutluluk: [4, 0.08], ekonomi: [3, 0.05] }, ipucu: 'Kafe: masalar ve şemsiyeler. Plajın, meydanın yanına çok yakışır' },
   meydan: { ad: 'Meydan taşı', ikon: '🟫', fiyat: 4, kapsam: { mutluluk: [2, 0.015] }, katman: 'zemin', alan: true, ipucu: 'Taş döşeme: meydan ve kaldırım yap. Üstüne çeşme, bank, çiçek koyabilirsin' },

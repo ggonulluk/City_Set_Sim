@@ -46,6 +46,8 @@ export interface SaveData {
   /** v5: zemin kaplaması ve yaya geçitleri. */
   ground?: string;
   crossings?: string;
+  /** Yol lambaları (Not 24). */
+  lamps?: string;
   /** Tünel kareleri (yolun dağın içinden geçen kısmı). */
   tunnels?: string;
   /** Süslerin oyuncu dönüşü (0-3). */

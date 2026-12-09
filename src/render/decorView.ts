@@ -4,6 +4,7 @@ import type { World } from '../sim/world';
 import { hash2 } from '../sim/rng';
 import { AGAC_RENK, CICEK_RENK, SUS_SIRASI, type SusId } from '../data/suslar';
 import { GeoBuilder, SurfaceQuads } from './geo';
+import { MAC } from '../data/araclar';
 
 /** Bir süs çeşidinin modeli (kare merkezine göre, +z öne bakar). */
 type Model = 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
@@ -142,7 +143,7 @@ const WARM = new THREE.Color('#ffd58a');
 export class DecorView {
   readonly group = new THREE.Group();
   private meshes = new Map<Model, THREE.InstancedMesh>();
-  private seen = { d: -1, t: -1, r: -1, p: -1 };
+  private seen = { d: -1, t: -1, r: -1, p: -1, k: -1 };
   /** Zemin kaplaması (meydan, kıyı, plaj) ve yaya geçidi çizgileri. */
   private groundMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
   private zebraMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
@@ -164,8 +165,9 @@ export class DecorView {
     const near = viewH < DecorView.HIDE_VIEW;
     for (const m of this.meshes.values()) m.visible = near;
     const v = this.world.version;
-    if (v.decor !== this.seen.d || v.terrain !== this.seen.t || v.roads !== this.seen.r || v.paths !== this.seen.p) {
-      this.seen = { d: v.decor, t: v.terrain, r: v.roads, p: v.paths };
+    const pk = this.world.traffic.parkVersion;
+    if (v.decor !== this.seen.d || v.terrain !== this.seen.t || v.roads !== this.seen.r || v.paths !== this.seen.p || pk !== this.seen.k) {
+      this.seen = { d: v.decor, t: v.terrain, r: v.roads, p: v.paths, k: pk };
       this.rebuild();
     }
     this.headMat.color.copy(DARK).lerp(WARM, night);
@@ -264,6 +266,25 @@ export class DecorView {
         else zq.quad(i + a0, j + 0.34, i + a1, j + 0.66, 0.05, ZEBRA);
       }
     }
+    // Yol lambası (Not 24): kaldırımda, kolu yola uzanır. Düz yolda iki yana sırayla dizilir, kavşakta köşede.
+    for (let k = 0; k < w.lamps.length; k++) {
+      if (!w.lamps[k]) continue;
+      const i = k % N, j = (k - i) / N;
+      if (!w.surfaceRoad(i, j)) continue;
+      const m = w.roadMask(i, j);
+      // Bağlantısız kenarlar kaldırımdır (bit: 1 +z, 2 +x, 4 -z, 8 -x)
+      const free = [1, 2, 4, 8].map((b, d) => (m & b ? -1 : d)).filter((d) => d >= 0);
+      let ox: number, oz: number;
+      if (free.length) {
+        const d = free[((i + j) >> 1) % free.length];
+        ox = [0, 0.44, 0, -0.44][d]; oz = [0.44, 0, -0.44, 0][d];
+      } else { ox = (i + j) % 2 ? 0.44 : -0.44; oz = (i + j) % 2 ? -0.44 : 0.44; }
+      const x = i + 0.5 + ox, z = j + 0.5 + oz;
+      // Model kolu +x'te: kol karenin ortasına uzansın
+      const arm = Math.atan2(ox, oz) + Math.PI / 2;
+      const y = deckHeightAt(t, x, z) + 0.06;
+      put('lambaDirek', x, z, arm, 1.15, y); put('lambaBas', x, z, arm, 1.15, y); put('isik', x, z, arm, 1.15, y);
+    }
     this.groundMesh.geometry.dispose();
     this.groundMesh.geometry = gq.toGeometry();
     this.zebraMesh.geometry.dispose();
@@ -300,19 +321,25 @@ export class DecorView {
           const d = faceTo(i, j);
           const rot = (d >= 0 ? Math.atan2(DIRS[d][0], DIRS[d][1]) : 0) + extra;
           const base = heightAt(t, cx, cz);
+          // Maç günü taraftar arabaları boş yerleri doldurur (Not 24)
+          const slots = kind === 'otopark' ? 6 : 9;
+          const fan = Math.round(w.traffic.parkedAt(k) * slots / MAC.yer[kind]);
+          const full = Array.from({ length: slots }, (_, c) => hash2(i, j, 110 + c) < 0.35);
+          for (let c = 0, n = fan; c < slots && n > 0; c++) if (!full[c]) { full[c] = true; n--; }
+          const tint = (c: number) => PARK_RENK[Math.floor(hash2(i, j, 120 + c) * PARK_RENK.length)];
           if (kind === 'otopark') {
             put('parkZemin', cx, cz, rot, 1, base);
             for (let c = 0; c < 6; c++) {
-              if (hash2(i, j, 110 + c) > 0.7) continue;
+              if (!full[c]) continue;
               const [x, z] = local(cx, cz, rot, -0.28 + (c % 3) * 0.28, c < 3 ? -0.24 : 0.24);
-              put('parkAraba', x, z, rot, 1, base + 0.015, PARK_RENK[Math.floor(hash2(i, j, 120 + c) * PARK_RENK.length)]);
+              put('parkAraba', x, z, rot, 1, base + 0.015, tint(c));
             }
           } else {
             put('parkKat', cx, cz, rot, 1, base);
             for (let c = 0; c < 9; c++) {
-              if (hash2(i, j, 130 + c) > 0.75) continue;
+              if (!full[c]) continue;
               const [x, z] = local(cx, cz, rot, -0.24 + (c % 3) * 0.24, -0.15);
-              put('parkAraba', x, z, rot, 1, base + 0.03 + Math.floor(c / 3) * 0.17, PARK_RENK[Math.floor(hash2(i, j, 140 + c) * PARK_RENK.length)]);
+              put('parkAraba', x, z, rot, 1, base + 0.03 + Math.floor(c / 3) * 0.17, tint(c));
             }
           }
           break;

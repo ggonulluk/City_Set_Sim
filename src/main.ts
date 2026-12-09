@@ -530,7 +530,7 @@ stage.renderer.setAnimationLoop((now: number) => {
     jamHere = roads ? Math.min(1, (stuck / roads) * 3) : 0;
   }
   sound.update({ hour: world.hour, cars: world.traffic.cars.length, sirens, sikisiklik: jamHere, yakinlik: 1 - Math.min(1, Math.max(0, (rig.viewH - rig.minViewH) / (rig.maxViewH * 0.7 - rig.minViewH))) });
-  if (world.events.news.length) hud.say(world.events.news.splice(0).pop()!.text);
+  if (world.events.news.length) { const n = world.events.news.splice(0).pop()!; hud.say(n.text, n.i, n.j); }
 
   // Fare altındaki kare
   let tileInfo = '';

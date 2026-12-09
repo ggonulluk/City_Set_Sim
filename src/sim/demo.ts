@@ -138,6 +138,10 @@ export function buildDemoCity(): World {
   // Bulvarda ışıklı kavşağın yanında yaya geçitleri: araçlar yayaya yol verir
   w.placeDecor([[mid + 2, mid], [mid - 2, mid], [mid, mid + 2]], 'gecit');
 
+  // Yol lambaları (Not 24): kuzey caddesi ve bulvarın bir kolu boyunca, kaldırıma dizili
+  w.placeDecor(line(lo, true), 'yolLambasi');
+  w.placeDecor(line(mid, false).slice(0, mid - lo), 'yolLambasi');
+
   // Otoparklar (Not 20): bulvarın yanındaki dükkânların arasına açık ve katlı otopark
   const parkSpots: [number, number][] = [];
   for (const d of [1, -1, 2, -2]) for (let i = lo + 2; i < hi - 1; i += 3) if (w.canDecor(i, mid + d, 'otopark')) parkSpots.push([i, mid + d]);
@@ -184,6 +188,8 @@ export function buildDemoCity(): World {
   mountain(w);
   // Katlı yollar (Ulaşım 2c): bir kavşakta ve bir tren geçidinde köprü, kayalık sırtın içinden tünel.
   layered(w);
+  // Maç günü otoparkı (Not 24): stadyumun yakınına katlı otopark (taraftar arabaları dolar)
+  stadiumParking(w);
 
   // Trafik yola çıksın.
   for (let k = 0; k < 600; k++) w.step();
@@ -253,4 +259,21 @@ function layered(w: World): void {
     }
   }
   if (tunnel) w.placeTunnel(tunnel);
+}
+
+/** Stadyuma en yakın, yolun yanındaki boş kareye katlı otopark; boş kare yoksa bir bölge karesi açılır. */
+function stadiumParking(w: World): void {
+  const st = [...w.buildings.values()].find((b) => b.service === 'stadyum');
+  if (!st) return;
+  const roadNear = (i: number, j: number) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([di, dj]) => w.surfaceRoad(i + di, j + dj));
+  for (let r = 1; r <= 5; r++) for (let j = st.j - r; j <= st.j + 2 + r; j++) for (let i = st.i - r; i <= st.i + 2 + r; i++) {
+    if (!roadNear(i, j) || w.buildingAt(i, j)?.service) continue;
+    if (!w.canDecor(i, j, 'katliOtopark')) {
+      if (!w.zones[w.idx(i, j)]) continue;
+      w.bulldoze([[i, j]]);
+      if (!w.canDecor(i, j, 'katliOtopark')) continue;
+    }
+    w.placeDecor([[i, j]], 'katliOtopark');
+    return;
+  }
 }

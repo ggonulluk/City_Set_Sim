@@ -193,7 +193,11 @@ export class Hud {
     root.querySelector('.mission .mspeak')!.addEventListener('click', () => this.onSpeak(this.missionText, true));
     root.querySelector('.mission .mgo')!.addEventListener('click', () => { if (this.missionYer) this.onLocate(...this.missionYer); });
     root.querySelector('.hush')!.addEventListener('click', () => this.onHush());
-    root.querySelector('.news')!.addEventListener('click', (e) => this.onSpeak((e.currentTarget as HTMLElement).textContent ?? '', true, 'haber'));
+    root.querySelector('.news')!.addEventListener('click', (e) => {
+      this.onSpeak((e.currentTarget as HTMLElement).textContent ?? '', true, 'haber');
+      // Yeri olan haber (maç, olay): dokununca kamera oraya gider
+      if (this.newsAt) this.onLocate(...this.newsAt);
+    });
     this.moneyEl = root.querySelector('.money')!;
     this.budgetEl = root.querySelector('.budget')!;
     this.demandBtn = root.querySelector('.demand')!;
@@ -533,13 +537,17 @@ export class Hud {
   private missionText = '';
   private missionNo = -1;
   /** Kısa haber balonu (olay çözüldü, yardım ipucu). Sesli de okunur; balona dokununca yeniden okunur. */
-  say(text: string): void {
+  private newsAt: [number, number] | null = null;
+
+  /** Haber balonu; yeri varsa 📍 ile gösterilir ve dokununca kamera oraya gider. */
+  say(text: string, i = -1, j = -1): void {
     const el = this.root.querySelector<HTMLElement>('.news')!;
-    el.textContent = text;
+    this.newsAt = i >= 0 && j >= 0 ? [i, j] : null;
+    el.textContent = this.newsAt ? `${text} 📍` : text;
     el.hidden = false;
     el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
     clearTimeout(this.newsTimer);
-    this.newsTimer = window.setTimeout(() => { el.hidden = true; }, 3200);
+    this.newsTimer = window.setTimeout(() => { el.hidden = true; }, this.newsAt ? 5000 : 3200);
     this.onSpeak(text, false, 'haber');
   }
 

@@ -79,3 +79,14 @@ export const DEPREM = {
   sarsinti: 2.5,
   haber: 'Hafif bir sarsıntı oldu. Herkes iyi! Ekipler binaları kontrol ediyor 👷',
 };
+
+/** Maç akşamı haberleri (Not 24). */
+export const MAC_HABER = {
+  basOtopark: 'Bu akşam maç var! Taraftarlar stadyumun otoparkına park ediyor ⚽',
+  basYok: 'Bu akşam maç var! Stadyumun yanında otopark yok, arabalar yer arayacak ⚽',
+  bit: 'Maç bitti! Herkes evine dönüyor 🏁',
+  bitPark: (n: number) => `Maç bitti! Otoparktaki ${n} araba sırayla eve dönüyor 🏁`,
+  bitDolasti: (n: number) => `Maç bitti! ${n} araba park yeri bulamadı, stadyumun çevresinde dolaştı. Yanına otopark kur 🅿️`,
+  /** Bu kadardan az dolaşan araba varsa uyarı yok. */
+  azDolasan: 5,
+};

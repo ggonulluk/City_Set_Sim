@@ -10,6 +10,7 @@ import { BINALAR } from '../data/binalar';
 import { RAY, RAYLAR } from '../data/raylar';
 import type { RailNet } from './rail';
 import { HIZMETLER } from '../data/hizmetler';
+import { SUS_SIRASI } from '../data/suslar';
 
 /** Ağırlıklı seçim listesi: büyük binalar daha sık seçilir. */
 class Weighted<T> {
@@ -42,6 +43,9 @@ export interface TrafficWorld {
   readonly paths: Uint8Array;
   /** Yaya geçitleri: yürümeyi patika gibi kolaylaştırır. */
   readonly crossings: Uint8Array;
+  /** Süsler (otoparklar için) ve tüneller (otopark girişi yüzeydeki yoldan). */
+  readonly decor: Uint8Array;
+  readonly tunnels: Uint8Array;
   readonly buildings: Map<number, Building>;
   readonly version: { buildings: number; roads: number; paths: number; decor: number; rails: number };
   /** Raylı hatlar: hemzemin geçit bariyeri ve raylıya geçen yolculuklar. */
@@ -73,7 +77,14 @@ export interface Car {
   waited: number;
   /** Görev aracı ise bağlı olduğu olayın kimliği (varınca olaya haber verilir). */
   task?: number;
+  /** Maç günü: ayrılan otopark karesi (varınca araba orada park eder). */
+  park?: number;
+  /** Maç günü yer bulamadı: stadyum çevresinde kalan tur sayısı. */
+  search?: number;
 }
+
+/** Stadyum yakınındaki otopark (Not 24). */
+interface MatchPark { cap: number; used: number; door: number; stadium: Building }
 
 /**
  * Yaya: bir binadan yakındaki başka bir binaya kaldırımdan yürür, varınca kaybolur.
@@ -232,6 +243,15 @@ export class Traffic {
     return this.stadiums.length > 0 && this.w.day % MAC.gun === 0 && this.w.day > 0 && h >= MAC.bas && h < MAC.bit;
   }
   private factories = new Weighted<Building>();
+  /** Maç günü otoparkları: otopark karesi → yer. Süs ya da bina değişince yenilenir (dolu yerler korunur). */
+  private parks = new Map<number, MatchPark>();
+  private seenParks = '';
+  private leaveAcc = 0;
+  private wasMatch = false;
+  /** Otoparklardaki taraftar arabası sayısı değişince artar (görüntü yeniden çizer). */
+  parkVersion = 0;
+  /** Bu maçın özeti: otoparka giren ve yer bulamayıp dolaşan araba sayısı. */
+  matchStats = { parked: 0, circled: 0 };
   /** Harita kenarındaki yol kareleri: şehir dışı bağlantısı. */
   edges: number[] = [];
   private seenBuildings = -1;
@@ -385,10 +405,127 @@ export class Traffic {
     this.time += dt;
     this.refreshLinks();
     this.refreshBuildings();
+    this.refreshParks();
+    const m = this.matchOn;
+    if (m && !this.wasMatch) this.matchStats = { parked: 0, circled: 0 };
+    this.wasMatch = m;
     this.spawnTrips(dt);
+    this.leaveParks(dt);
     this.advanceLights(dt);
     this.moveCars(dt);
     this.moveWalkers(dt, roadCount);
+  }
+
+  // ---------- Maç günü otoparkı (Not 24) ----------
+
+  /** Stadyumun yakınındaki otoparklar; dolu yer sayısı korunur. */
+  private refreshParks(): void {
+    const key = `${this.w.version.decor}.${this.w.version.buildings}.${this.w.version.roads}`;
+    if (key === this.seenParks) return;
+    this.seenParks = key;
+    const N = this.w.size, old = this.parks;
+    this.parks = new Map();
+    if (!this.stadiums.length) { if (old.size) this.parkVersion++; return; }
+    const ids = { [SUS_SIRASI.indexOf('otopark') + 1]: 'otopark', [SUS_SIRASI.indexOf('katliOtopark') + 1]: 'katliOtopark' } as Record<number, 'otopark' | 'katliOtopark'>;
+    for (let k = 0; k < this.w.decor.length; k++) {
+      const kind = ids[this.w.decor[k]];
+      if (!kind) continue;
+      const i = k % N, j = (k - i) / N;
+      const stadium = this.nearStadium(i, j);
+      const door = this.doorOf(i, j);
+      if (!stadium || door < 0) continue;
+      const cap = MAC.yer[kind];
+      this.parks.set(k, { cap, used: Math.min(cap, old.get(k)?.used ?? 0), door, stadium });
+    }
+    this.parkVersion++;
+  }
+
+  /** MAC.yakin kare içindeki en yakın stadyum. */
+  private nearStadium(i: number, j: number): Building | null {
+    let best: Building | null = null, bd = Infinity;
+    for (const s of this.stadiums) {
+      const n = HIZMETLER.stadyum.boyut;
+      const dx = Math.max(s.i - i, 0, i - (s.i + n - 1)), dz = Math.max(s.j - j, 0, j - (s.j + n - 1));
+      const d = Math.max(dx, dz);
+      if (d <= MAC.yakin && d < bd) { bd = d; best = s; }
+    }
+    return best;
+  }
+
+  /** Otoparkın girişi: yanındaki yüzey yolu karesi (yoksa -1). */
+  private doorOf(i: number, j: number): number {
+    const N = this.w.size;
+    for (const [di, dj] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+      const x = i + di, z = j + dj;
+      if (x < 0 || z < 0 || x >= N || z >= N) continue;
+      const k = z * N + x;
+      if (this.w.roads[k] && !this.w.tunnels[k]) return k;
+    }
+    return -1;
+  }
+
+  /** Bu stadyuma en yakın boş yerli otopark; yer ayrılır. */
+  private reservePark(st: Building): [number, MatchPark] | null {
+    let best: [number, MatchPark] | null = null, bd = Infinity;
+    const N = this.w.size;
+    for (const e of this.parks) {
+      const p = e[1];
+      if (p.stadium !== st || p.used >= p.cap) continue;
+      const i = e[0] % N, j = (e[0] - i) / N;
+      const d = Math.abs(i - st.i) + Math.abs(j - st.j);
+      if (d < bd) { bd = d; best = e; }
+    }
+    if (best) { best[1].used++; this.parkVersion++; }
+    return best;
+  }
+
+  /** Otopark karesindeki taraftar arabası sayısı (görüntü için). */
+  parkedAt(k: number): number {
+    return this.parks.get(k)?.used ?? 0;
+  }
+
+  /** Otoparklardaki toplam taraftar arabası. */
+  get parkedTotal(): number {
+    let n = 0;
+    for (const p of this.parks.values()) n += p.used;
+    return n;
+  }
+
+  /** Stadyuma yakın otopark var mı (haber ve danışman için). */
+  hasMatchParking(st?: Building): boolean {
+    for (const p of this.parks.values()) if (!st || p.stadium === st) return true;
+    return false;
+  }
+
+  /** Maç bitince otoparktakiler azar azar eve döner. */
+  private leaveParks(dt: number): void {
+    if (this.matchOn) { this.leaveAcc = 0; return; }
+    const total = this.parkedTotal;
+    if (!total) return;
+    this.leaveAcc = Math.min(3, this.leaveAcc + Math.max(1, total) * MAC.cikis * dt);
+    while (this.leaveAcc >= 1) {
+      this.leaveAcc -= 1;
+      const p = [...this.parks.values()].find((x) => x.used > 0);
+      if (!p) return;
+      const to = this.homes.length ? this.w.roadAccess(this.pick(this.homes)) : this.edges.length ? this.randomEdge() : -1;
+      // Çıkış şeridi doluysa sonra dener; gidecek yer yoksa araba sessizce gider
+      if (to >= 0 && to !== p.door && (this.cars.length >= this.maxCars + 20 || !this.launch(p.door, to, AracTuru.Otomobil))) return;
+      p.used--;
+      this.parkVersion++;
+    }
+  }
+
+  /** Yer bulamayan araba için stadyum çevresinde rastgele bir yol karesi. */
+  private circleTarget(c: Car): number {
+    const N = this.w.size, here = c.path[c.path.length - 1];
+    const hi = here % N, hj = (here - hi) / N, R = MAC.dolasmaYaricap;
+    for (let n = 0; n < 12; n++) {
+      const x = hi + this.rng.int(-R, R), z = hj + this.rng.int(-R, R);
+      if (x < 0 || z < 0 || x >= N || z >= N) continue;
+      const k = z * N + x;
+      if (k !== here && this.w.roads[k] && !this.w.tunnels[k]) return k;
+    }
+    return -1;
   }
 
   private refreshBuildings(): void {
@@ -542,14 +679,14 @@ export class Traffic {
   /** Bu tikte hedefine varan görev araçlarının olay kimlikleri (olay sistemi okuyup boşaltır). */
   readonly taskArrivals: number[] = [];
 
-  private launch(from: number, to: number, kind: AracTuru): boolean {
+  private launch(from: number, to: number, kind: AracTuru, extra?: Partial<Car>): boolean {
     if (from < 0 || to < 0 || from === to) return false;
     const path = this.route(from, to);
     if (!path || path.length < 2) return false;
     let ideal = 0;
     for (const k of path) ideal += 1 / YOLLAR[this.w.roads[k] as 1 | 2 | 3].hiz;
     ideal /= ARACLAR[kind].hiz;
-    const car: Car = { id: this.nextId++, path, k: 0, t: 0, v: 0, lane: this.rng.int(0, 1), color: this.rng.int(0, 7), kind, born: this.time, ideal, waited: 0 };
+    const car: Car = { id: this.nextId++, path, k: 0, t: 0, v: 0, lane: this.rng.int(0, 1), color: this.rng.int(0, 7), kind, born: this.time, ideal, waited: 0, ...extra };
     // Çıkış şeridi doluysa bu yolculuk gerçekleşmez (araç yola çıkamaz).
     const key = this.laneKey(car, 0);
     if (this.cars.some((c) => c.t < TRAFIK.aracArasi * ARACLAR[c.kind].uzunluk && this.laneKey(c, c.k) === key)) return false;
@@ -655,7 +792,12 @@ export class Traffic {
       this.spawnAcc -= 1;
       if (this.cars.length >= this.maxCars) { this.spawnAcc = 0; return; }
       const trip = this.tripFor(this.w.hour);
-      if (trip) this.launch(trip[0], trip[1], AracTuru.Otomobil);
+      if (!trip) continue;
+      const [from, to, extra] = trip;
+      if (!this.launch(from, to, AracTuru.Otomobil, extra) && extra?.park !== undefined) {
+        const p = this.parks.get(extra.park);
+        if (p && p.used > 0) { p.used--; this.parkVersion++; } // yola çıkamadı: yer boşalsın
+      }
     }
   }
 
@@ -663,7 +805,7 @@ export class Traffic {
    * Yolculuğun amacı saate göre: sabah evden işe, öğlen alışverişe, akşam eve, gece karışık.
    * Dönüş: [nereden, nereye].
    */
-  private tripFor(hour: number): [number, number] | null {
+  private tripFor(hour: number): [number, number, Partial<Car>?] | null {
     const home = this.pick(this.homes);
     const work = this.jobs.length ? this.pick(this.jobs) : null;
     const shop = this.shops.length ? this.pick(this.shops) : work;
@@ -673,8 +815,14 @@ export class Traffic {
     else if (d === 'aksam') pair = this.rng.chance(0.8) ? [work ?? home, home] : [home, shop];
     else if (d === 'oglen') pair = this.rng.chance(0.5) ? [home, shop] : [shop ?? home, home];
     else pair = this.rng.chance(0.5) ? [home, work] : [work ?? home, home];
-    // Maç akşamı: yolculukların bir kısmı stadyuma
-    if (this.matchOn && this.rng.chance(MAC.pay)) pair = [home, this.stadiums[Math.floor(this.rng.next() * this.stadiums.length)]];
+    // Maç akşamı: yolculukların bir kısmı stadyuma. Yakında otopark varsa oraya park eder, yoksa yer arar.
+    if (this.matchOn && this.rng.chance(MAC.pay)) {
+      const st = this.stadiums[Math.floor(this.rng.next() * this.stadiums.length)];
+      const from = this.edges.length && this.rng.chance(DIS.yolculukPayi) ? this.randomEdge() : this.w.roadAccess(home);
+      const spot = this.reservePark(st);
+      if (spot) return [from, spot[1].door, { park: spot[0] }];
+      return [from, this.w.roadAccess(st), { search: MAC.dolasma }];
+    }
     let [a, b] = pair;
     if (!b || a === b) {
       // İş yeri yoksa evden eve ziyaret
@@ -783,6 +931,15 @@ export class Traffic {
     if (arrived.size) {
       for (const c of arrived) {
         if (GOREV_ARACI(c.kind)) { if (c.task !== undefined) this.taskArrivals.push(c.task); continue; }
+        // Maç günü: yer bulamayan araba stadyumun çevresinde bir tur daha atar
+        if (c.search) {
+          if (c.search === MAC.dolasma) this.matchStats.circled++;
+          const to = this.circleTarget(c);
+          const path = to >= 0 ? this.route(c.path[c.path.length - 1], to) : null;
+          c.search--;
+          if (path && path.length > 1) { c.path = path; c.k = 0; c.t = 0; arrived.delete(c); continue; }
+        }
+        if (c.park !== undefined) this.matchStats.parked++;
         const ratio = Math.max(1, (this.time - c.born) / Math.max(0.5, c.ideal));
         this.delayRatio += (ratio - this.delayRatio) * 0.05;
         const dur = this.time - c.born;

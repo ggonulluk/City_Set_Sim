@@ -50,6 +50,7 @@ it('hazır şehirde her süsten var', async () => {
   for (let j = 0; j < w.size; j++) for (let i = 0; i < w.size; i++) {
     for (const d of [w.decorAt(i, j), w.groundAt(i, j)]) if (d) have.add(d);
     if (w.hasCrossing(i, j)) have.add('gecit');
+    if (w.lamps[w.idx(i, j)]) have.add('yolLambasi');
   }
   expect([...have].sort()).toEqual([...SUS_SIRASI].sort());
 });

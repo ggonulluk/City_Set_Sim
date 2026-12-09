@@ -59,6 +59,16 @@ export const MAC = {
   bas: 18,
   bit: 21,
   pay: 0.35,
+  /** Maç günü otoparkı (Not 24): stadyuma bu kadar kare yakın otoparklar taraftar arabası alır. */
+  yakin: 6,
+  /** Otopark başına araba yeri. */
+  yer: { otopark: 6, katliOtopark: 24 } as Record<'otopark' | 'katliOtopark', number>,
+  /** Yer bulamayan araba stadyumun çevresinde kaç tur atar (sonra yol kenarına bırakır). */
+  dolasma: 2,
+  /** Dolaşırken gidilen yol karelerinin stadyuma en çok uzaklığı. */
+  dolasmaYaricap: 5,
+  /** Maç bitince otoparktan saniyede çıkan araba payı (dolu yerin). */
+  cikis: 0.12,
 };
 
 /**

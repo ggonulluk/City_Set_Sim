@@ -287,6 +287,13 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Görev kartında 📍: kamera sorunun yerine gider (hizmet bekleyenlerin ortası, danışmanın tıkalı yeri). Kart "Görev 18" gibi toplamsız sayar.
 - Kayıt: gösterilen tanıtımlar ve biten sorun sayısı (`tanitim`, `sorun`).
 
+### Lambalar ve maç günü otoparkı (Not 24) ✅
+- 💡 Yol lambası (`yolLambasi`, `katman: 'kaldirim'`): yolun üstünde sürüklenir, iki karede bir kaldırıma dizilir (`world.lamps`). Düz yolda iki yana sırayla, kavşakta köşeye; kolu yola uzanır, gece yanar. Güvenlik ve mutluluk katkısı fenerle aynı. Yol yıkılınca lamba da gider. Eski 'Lamba' artık 🏮 Fener: patikaya, parka, serbest araziye.
+- Maç günü otoparkı: stadyuma `MAC.yakin` (6) kare yakın açık (6 yer) ve katlı (24 yer) otoparklar taraftar arabası alır. Stadyuma giden araba yer ayırır, otoparkın önündeki yola gider, park eder (görüntüde boş park yerleri dolar). Yer yoksa stadyumun çevresinde `MAC.dolasma` tur atar: yollar dolar, yolculuk uzar, trafik yüzü kötüleşir.
+- Maç bitince otoparktakiler azar azar (`MAC.cikis`) eve döner.
+- Haber: maç başında "otoparka park ediyor" ya da "otopark yok"; maç sonunda park eden ya da dolaşan araba sayısı ve "otopark kur" önerisi. Haber balonunda 📍: dokununca kamera stadyuma gider (yeri olan her haber için).
+- Sonra (Not 26): `traffic.matchStats` refah göstergesine "maç keyfi" olarak bağlanacak.
+
 ### Ulaşım 2c: Katlı yollar (Not 19) ✅
 - 🌉 **Katlı kavşak**: Kavşak aracında dördüncü tür (`Junction.Katli`). Bir eksen köprüyle üstten geçer (`world.overAxis`: iki yanı düz yol olan, büyük yollu eksen), öbürü alttan; kimse beklemez (`junctionAllows` hep evet), karenin kapasitesi iki kat (iki kat yol). Görüntü: tabla, iki yanda rampa, korkuluk, ayaklar (`junctionView.bridge`); üst eksendeki araç rampadan çıkar (`world.katliLift`).
 - Hemzemin geçide konunca **üst geçit**: yol rayın üstünden geçer, hat o geçidi saymaz (`crossIdx`), bariyer inmez, tren ve araçlar birbirini beklemez.
@@ -442,6 +449,8 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-09 | Kayak merkezi karın içine de kurulur (dağ binası) | Haritalarda kar dik kayalarla çevrili, yanında düz arazi yok; kuralı "karın yanında düz yer" yapmak kayağı neredeyse imkânsız kılardı |
 | 2026-12-09 | Katlı yol ayrı bir katman değil, kavşak türü | Trafik modeli kare tabanlı; ikinci yol katmanı bütün rota, kuyruk ve görüntü kodunu ikiye katlardı. Kavşak türü olarak çocuk için tek dokunuş, oyuna etkisi aynı (bekleme yok) |
 | 2026-12-09 | Tünel yolun bir türü (`tunnels` işareti) | Rota ve araçlar değişmeden çalışır; yalnızca görüntü ve bina bağlantısı ayrılır |
+| 2026-12-09 | Yol lambası ayrı katman (`lamps`), süs değil | Yol karesine süs konamaz; kaldırım katmanı yol yıkılınca birlikte gider, yaya geçidiyle çakışmaz |
+| 2026-12-09 | Maç otoparkı yer ayırarak çalışır | Araba yola çıkarken yeri ayırır: iki araba aynı yere gitmez, yer yoksa hemen "dolaş" kararı verilir. Model basit, test edilebilir |
 | 2026-12-09 | Sorun görevleri kurallı, rastgele değil | Çocuk şehrinde gerçekten olan sorunu görür ve çözünce sonucu görür; danışman ve ihtiyaç simgeleri yeniden kullanılır |
 | 2026-12-09 | Raylı yolculuk oran olarak hesaplanır, yolcu tek tek yürümez | Yürüme ve otobüs payıyla aynı model: performans sabit, etki trafik yüzünde ve danışmanda görülür |
 | 2026-12-09 | Metro ayrı yer altı katmanı | Tek katmanda metro tramvayın ya da yolun altından geçemiyordu; yer altı ayrı dizi olunca her şeyin altından geçer |

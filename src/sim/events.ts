@@ -1,7 +1,7 @@
 import { Rng } from './rng';
 import type { Building, World } from './world';
 import { HIZMETLER } from '../data/hizmetler';
-import { DEPREM, OLAY, OLAYLAR, OLAY_TURLERI, type OlayTuru } from '../data/olaylar';
+import { DEPREM, MAC_HABER, OLAY, OLAYLAR, OLAY_TURLERI, type OlayTuru } from '../data/olaylar';
 import { GUN } from '../data/zaman';
 
 export type OlayDurumu = 'bekliyor' | 'yolda' | 'mudahale';
@@ -48,6 +48,21 @@ export class Events {
     this.rng = new Rng(seed ^ 0x2545f491);
   }
 
+  /** Maç başlarken ve biterken haber (Not 24): stadyumun yeri, otopark durumu. */
+  private matchNews(start: boolean): void {
+    const t = this.w.traffic;
+    const st = [...this.w.buildings.values()].find((b) => b.service === 'stadyum');
+    const i = st ? st.i + 1 : -1, j = st ? st.j + 1 : -1;
+    if (start) {
+      this.news.push({ text: t.hasMatchParking() ? MAC_HABER.basOtopark : MAC_HABER.basYok, i, j });
+      return;
+    }
+    const { parked, circled } = t.matchStats;
+    if (circled >= MAC_HABER.azDolasan && circled > parked) this.news.push({ text: MAC_HABER.bitDolasti(circled), i, j });
+    else if (parked > 0) this.news.push({ text: MAC_HABER.bitPark(parked), i, j });
+    else this.news.push({ text: MAC_HABER.bit, i, j });
+  }
+
   /** Dünyanın her tikinde (dt sn). */
   step(dt: number): void {
     const arrivals = this.w.traffic.taskArrivals.splice(0);
@@ -57,7 +72,7 @@ export class Events {
     }
 
     const match = this.w.traffic.matchOn;
-    if (match && !this.match) this.news.push({ text: 'Bu akşam maç var! Herkes stadyuma gidiyor ⚽', i: -1, j: -1 });
+    if (match !== this.match) this.matchNews(match);
     this.match = match;
 
     // Bir saniyede bir: yeni olay, sevk, süreler.
