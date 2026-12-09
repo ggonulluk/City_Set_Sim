@@ -95,6 +95,9 @@ export function buildDemoCity(): World {
     w.placeDecor([[bx + 2, by + 2]], 'cesme');
     w.placeDecor([[bx + 1, by + 2], [bx + 3, by + 2], [bx + 2, by + 1], [bx + 2, by + 3]], 'cicek');
     w.placeDecor([[bx + 1, by + 1], [bx + 3, by + 1], [bx + 1, by + 3], [bx + 3, by + 3]], 'susAgaci');
+    // Öbekler (Not 22): çiçeklerin ikisi sık, ağaçların biri üçlü küme
+    w.placeDecor([[bx + 1, by + 2], [bx + 3, by + 2]], 'cicek', 2);
+    w.placeDecor([[bx + 3, by + 3]], 'susAgaci', 2);
     w.placeDecor([[bx + 4, by + 4]], 'oyun');
     w.placeDecor([[bx + 4, by + 1], [bx + 4, by + 3]], 'bank');
     w.placeDecor(Array.from({ length: 5 }, (_, k) => [bx + k, by] as [number, number]), 'lamba');

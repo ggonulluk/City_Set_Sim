@@ -69,7 +69,11 @@ export interface Demand {
   r: number;
   c: number;
   i: number;
+  /** Neden böyle (Not 23): her bölge için metin anahtarları, en önemlisi önce (data/metinler.ts TALEP.neden). */
+  why?: { r: TalepNeden[]; c: TalepNeden[]; i: TalepNeden[] };
 }
+
+export type TalepNeden = 'isVar' | 'isYok' | 'trafik' | 'vergiYuksek' | 'vergiDusuk' | 'otogar' | 'alisveris' | 'dukkanBol' | 'isArayan' | 'fabrikaBol' | 'disBaglanti';
 
 /**
  * Şehrin tüm durumu. Grafik bilmez; görüntü katmanı yalnızca okur.
@@ -1129,10 +1133,23 @@ export class World {
     let otogar = 0;
     if (link) for (const b of this.buildings.values()) if (b.service === 'otogar') { otogar = 1; break; }
     const vt = this.mode === 'simulasyon' ? EKONOMI.vergiKademe[this.tax].talep : 0;
+    const jr = (this.jobs + 40 - pop) / 80, jc = (pop * 0.35 - jobsC + 8) / 40, ji = (pop * 0.45 - jobsI + 12) / 40;
+    // Nedenler: talebi en çok etkileyen önce. Görüntü bunları çocuğa anlatır (Not 23).
+    const why = { r: [] as TalepNeden[], c: [] as TalepNeden[], i: [] as TalepNeden[] };
+    why.r.push(jr >= 0 ? 'isVar' : 'isYok');
+    if (trafficPenalty > 0.15) why.r.splice(jr >= 0 ? 1 : 0, 0, 'trafik');
+    if (otogar) why.r.push('otogar');
+    why.c.push(jc >= 0 ? 'alisveris' : 'dukkanBol');
+    if (link) why.c.push('disBaglanti');
+    why.i.push(ji >= 0 ? 'isArayan' : 'fabrikaBol');
+    if (link) why.i.push('disBaglanti');
+    if (vt < 0) for (const z of [why.r, why.c, why.i]) z.push('vergiYuksek');
+    else if (vt > 0) for (const z of [why.r, why.c, why.i]) z.push('vergiDusuk');
     this.demand = {
-      r: vt + clamp((this.jobs + 40 - pop) / 80 - trafficPenalty + otogar * OTOGAR.talepKonut, -1, 1),
-      c: vt + clamp((pop * 0.35 - jobsC + 8) / 40 + link * DIS.talepTicaret + otogar * OTOGAR.talepTicaret, -1, 1),
-      i: vt + clamp((pop * 0.45 - jobsI + 12) / 40 + link * DIS.talepSanayi, -1, 1),
+      r: vt + clamp(jr - trafficPenalty + otogar * OTOGAR.talepKonut, -1, 1),
+      c: vt + clamp(jc + link * DIS.talepTicaret + otogar * OTOGAR.talepTicaret, -1, 1),
+      i: vt + clamp(ji + link * DIS.talepSanayi, -1, 1),
+      why,
     };
   }
 

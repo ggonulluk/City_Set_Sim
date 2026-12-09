@@ -17,7 +17,8 @@ const HAREKET: Record<Tur, { hiz: number; bekle: number }> = {
   kedi: { hiz: 0.25, bekle: 4 }, kopek: { hiz: 0.45, bekle: 2.5 }, tavuk: { hiz: 0.3, bekle: 0.8 }, inek: { hiz: 0.08, bekle: 5 }, kus: { hiz: 0.7, bekle: 0 },
 };
 /** Çizgi film ölçeği: gerçek oranda kareye göre görünmeyecek kadar küçük kalırlar. */
-const OLCEK: Record<Tur, number> = { kedi: 1.7, kopek: 1.6, tavuk: 1.9, inek: 1.5, kus: 1.6 };
+/** Ölçek: insan (yaya) ~0,145 kare boyunda. Kedi, köpek, tavuk insanın yarısı kadar; inek insan boyunda (Not 20). */
+const OLCEK: Record<Tur, number> = { kedi: 0.75, kopek: 0.65, tavuk: 0.75, inek: 0.8, kus: 0.9 };
 const TINT: Partial<Record<Tur, string[]>> = {
   kedi: ['#f0a050', '#8a8a8a', '#3a3a3a', '#f2ede4'],
   kopek: ['#b07a46', '#e8dcc8', '#5a4030', '#d9a066'],

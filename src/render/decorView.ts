@@ -2,33 +2,62 @@ import * as THREE from 'three';
 import { deckHeightAt, heightAt } from '../sim/terrain';
 import type { World } from '../sim/world';
 import { hash2 } from '../sim/rng';
-import { SUS_SIRASI, type SusId } from '../data/suslar';
+import { AGAC_RENK, CICEK_RENK, SUS_SIRASI, type SusId } from '../data/suslar';
 import { GeoBuilder, SurfaceQuads } from './geo';
 
 /** Bir süs çeşidinin modeli (kare merkezine göre, +z öne bakar). */
-type Model = 'cicek0' | 'cicek1' | 'cicek2' | 'susAgaci' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
+type Model = 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
   | 'kafe' | 'kiyiKenar' | 'semsiye0' | 'semsiye1' | 'semsiye2' | 'havlu' | 'yatan' | 'yuzen';
 
 const SEMSIYE = ['#ff6b5a', '#3fa9f5', '#ffd23f'];
 
-const FLOWER = ['#ff5d7a', '#ffd23f', '#b57bff'];
+/** Öbeklerin karedeki yerleri (dört çeyrek); hangisinin önce dolacağı kareye göre karışır. */
+const SLOTS: [number, number][] = [[-0.22, -0.2], [0.21, 0.19], [0.2, -0.22], [-0.2, 0.22]];
+const CAR = ['#e8412c', '#3fa9f5', '#f5c518', '#ffffff', '#4a4f57', '#3f8f5a', '#b57bff', '#ff8c1a'];
+const PARK_RENK = CAR.map((c) => new THREE.Color(c));
+const CICEK_C = CICEK_RENK.map((c) => new THREE.Color(c));
+const AGAC_C = AGAC_RENK.map((c) => new THREE.Color(c));
 
 function model(m: Model): THREE.BufferGeometry {
   const g = new GeoBuilder();
   switch (m) {
-    case 'cicek0': case 'cicek1': case 'cicek2': {
-      const c = FLOWER[Number(m[5])];
-      g.box(0.56, 0.06, 0.56, 0, 0, 0, '#8a6a4a').box(0.48, 0.03, 0.48, 0, 0.06, 0, '#5c8f3a');
-      for (let a = 0; a < 9; a++) {
-        const x = ((a % 3) - 1) * 0.15, z = (Math.floor(a / 3) - 1) * 0.15;
-        g.add(new THREE.IcosahedronGeometry(0.045, 0).translate(x, 0.12, z), a === 4 ? '#ffffff' : c);
+    // Çiçek öbeği: yeşil saplar ve yapraklar (renksiz) + taçlar (örnek rengiyle boyanır)
+    case 'cicekSap':
+      g.add(new THREE.IcosahedronGeometry(0.06, 0).scale(1, 0.45, 1).translate(0, 0.02, 0), '#4f8a34');
+      for (let a = 0; a < 6; a++) {
+        const r = a === 0 ? 0 : 0.05, t = a * 1.2;
+        g.cylinder(0.007, 0.08 + (a % 3) * 0.015, Math.cos(t) * r, 0, Math.sin(t) * r, '#3f7a2c', 4);
       }
       break;
-    }
-    case 'susAgaci':
-      g.cylinder(0.035, 0.28, 0, 0, 0, '#7a5534', 6);
-      g.add(new THREE.IcosahedronGeometry(0.2, 0).scale(1, 0.85, 1).translate(0, 0.38, 0), '#ffa9c8');
-      g.add(new THREE.IcosahedronGeometry(0.12, 0).translate(0.1, 0.48, 0.05), '#ffc3da');
+    case 'cicekTac':
+      for (let a = 0; a < 6; a++) {
+        const r = a === 0 ? 0 : 0.05, t = a * 1.2;
+        g.add(new THREE.IcosahedronGeometry(0.026, 0).translate(Math.cos(t) * r, 0.085 + (a % 3) * 0.015, Math.sin(t) * r), a === 0 ? '#fff6d8' : '#ffffff');
+      }
+      break;
+    case 'agacGovde':
+      g.cylinder(0.03, 0.26, 0, 0, 0, '#7a5534', 6);
+      break;
+    case 'agacTac':
+      g.add(new THREE.IcosahedronGeometry(0.18, 0).scale(1, 0.85, 1).translate(0, 0.36, 0), '#ffffff');
+      g.add(new THREE.IcosahedronGeometry(0.11, 0).translate(0.09, 0.45, 0.05), '#ececec');
+      break;
+    // Açık otopark: çizgili asfalt, giriş tabelası (arabalar ayrı, renkli)
+    case 'parkZemin':
+      g.box(0.92, 0.015, 0.92, 0, 0, 0, '#5d6369');
+      for (const x of [-0.42, -0.14, 0.14, 0.42]) g.box(0.014, 0.004, 0.3, x, 0.015, -0.24, '#f2f2ee');
+      for (const x of [-0.42, -0.14, 0.14, 0.42]) g.box(0.014, 0.004, 0.3, x, 0.015, 0.24, '#f2f2ee');
+      g.cylinder(0.012, 0.3, 0.4, 0, 0.42, '#7a7f86', 4).box(0.1, 0.1, 0.02, 0.4, 0.3, 0.42, '#2f6fe0').panel(0.05, 0.06, 0.4, 0.32, 0.431, '#ffffff');
+      break;
+    // Katlı otopark: üç kat, açık kenarlar, tepede tabela
+    case 'parkKat':
+      for (const y of [0, 0.17, 0.34]) g.box(0.9, 0.03, 0.9, 0, y, 0, '#b9bcc0');
+      g.box(0.9, 0.06, 0.03, 0, 0.37, 0.435, '#9aa0a6').box(0.9, 0.06, 0.03, 0, 0.37, -0.435, '#9aa0a6');
+      for (const x of [-0.42, 0, 0.42]) for (const z of [-0.42, 0.42]) g.box(0.05, 0.37, 0.05, x, 0, z, '#a3a7ad');
+      g.box(0.14, 0.14, 0.14, 0.36, 0.4, 0.36, '#2f6fe0').panel(0.07, 0.08, 0.36, 0.43, 0.431, '#ffffff');
+      break;
+    case 'parkAraba':
+      g.box(0.12, 0.05, 0.22, 0, 0.012, 0, '#ffffff').box(0.1, 0.045, 0.11, 0, 0.06, -0.015, '#dfe7ee');
       break;
     case 'caliOrta':
       g.box(0.22, 0.2, 0.22, 0, 0, 0, '#3f8a3a');
@@ -94,7 +123,7 @@ function model(m: Model): THREE.BufferGeometry {
   return g.build();
 }
 
-const MODELS: Model[] = ['cicek0', 'cicek1', 'cicek2', 'susAgaci', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen'];
+const MODELS: Model[] = ['cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen'];
 /** Yalnızca gündüz plaj saatlerinde görünen modeller. */
 const PLAJ_INSAN: Model[] = ['yatan', 'yuzen'];
 const PAVE = [new THREE.Color('#d6ccba'), new THREE.Color('#c7bba6')];
@@ -103,6 +132,7 @@ const SAND = [new THREE.Color('#f3e0a8'), new THREE.Color('#efd89a')];
 const ZEBRA = new THREE.Color('#f7f7f2');
 const DIRS: [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const DARK = new THREE.Color('#d8d4c8');
+const WHITE = new THREE.Color('#ffffff');
 const WARM = new THREE.Color('#ffd58a');
 
 /**
@@ -160,10 +190,23 @@ export class DecorView {
 
   private rebuild(): void {
     const w = this.world, t = w.terrain, N = w.size;
-    const list = new Map<Model, THREE.Matrix4[]>();
-    const put = (m: Model, x: number, z: number, rot = 0, s = 1, y = heightAt(t, x, z)) => {
+    const list = new Map<Model, { m: THREE.Matrix4; c?: THREE.Color }[]>();
+    const put = (m: Model, x: number, z: number, rot = 0, s = 1, y = heightAt(t, x, z), c?: THREE.Color) => {
       const mat = new THREE.Matrix4().makeRotationY(rot).scale(new THREE.Vector3(s, s, s)).setPosition(x, y, z);
-      (list.get(m) ?? list.set(m, []).get(m)!).push(mat);
+      (list.get(m) ?? list.set(m, []).get(m)!).push({ m: mat, c });
+    };
+    /** Yerel (lx, lz) noktası rot kadar dönmüş karede: dünya konumu. */
+    const local = (cx: number, cz: number, rot: number, lx: number, lz: number): [number, number] =>
+      [cx + lx * Math.cos(rot) + lz * Math.sin(rot), cz - lx * Math.sin(rot) + lz * Math.cos(rot)];
+    /** n öbeği karenin çeyreklerine dağıt; tek öbek ortaya yakın, kareye göre kayık. */
+    const spots = (i: number, j: number, n: number): [number, number, number][] => {
+      const first = Math.floor(hash2(i, j, 31) * 4);
+      return Array.from({ length: n }, (_, c) => {
+        const jx = (hash2(i, j, 40 + c) - 0.5) * 0.12, jz = (hash2(i, j, 50 + c) - 0.5) * 0.12;
+        if (n === 1) return [i + 0.5 + jx * 2, j + 0.5 + jz * 2, c];
+        const [sx, sz] = SLOTS[(first + c) % 4];
+        return [i + 0.5 + sx + jx, j + 0.5 + sz + jz, c];
+      });
     };
     const id = (i: number, j: number): SusId | null => w.decorAt(i, j);
     // Bank ve lamba yola, patikaya dönsün: o yöndeki kenara yaslanır
@@ -236,8 +279,44 @@ export class DecorView {
       // Oyuncunun döndürmesi (↻): kendiliğinden yönün üstüne çeyrek turlar
       const rot = w.decorRot[k], extra = rot * Math.PI / 2;
       switch (kind) {
-        case 'cicek': put(`cicek${Math.floor(h * 3) as 0 | 1 | 2}`, cx, cz, Math.floor(h * 4) * Math.PI / 2 + extra); break;
-        case 'susAgaci': put('susAgaci', cx + (h - 0.5) * 0.2, cz, h * 6 + extra, 0.9 + h * 0.3); break;
+        case 'cicek':
+          for (const [x, z, c] of spots(i, j, w.clumps(k))) {
+            const r = hash2(i, j, 60 + c), s = 0.9 + r * 0.5;
+            put('cicekSap', x, z, r * 6, s);
+            put('cicekTac', x, z, r * 6, s, undefined, CICEK_C[Math.floor(hash2(i, j, 70 + c) * CICEK_C.length)]);
+          }
+          break;
+        case 'susAgaci': {
+          const n = w.clumps(k);
+          for (const [x, z, c] of spots(i, j, n)) {
+            const r = hash2(i, j, 80 + c), s = (n === 1 ? 0.95 : 0.6) + r * 0.25;
+            put('agacGovde', x, z, r * 6, s);
+            put('agacTac', x, z, r * 6 + extra, s, undefined, AGAC_C[Math.floor(hash2(i, j, 90 + c) * AGAC_C.length)]);
+          }
+          break;
+        }
+        case 'otopark': case 'katliOtopark': {
+          // Giriş yola baksın; park yerlerinin bir kısmı dolu (kareye göre sabit)
+          const d = faceTo(i, j);
+          const rot = (d >= 0 ? Math.atan2(DIRS[d][0], DIRS[d][1]) : 0) + extra;
+          const base = heightAt(t, cx, cz);
+          if (kind === 'otopark') {
+            put('parkZemin', cx, cz, rot, 1, base);
+            for (let c = 0; c < 6; c++) {
+              if (hash2(i, j, 110 + c) > 0.7) continue;
+              const [x, z] = local(cx, cz, rot, -0.28 + (c % 3) * 0.28, c < 3 ? -0.24 : 0.24);
+              put('parkAraba', x, z, rot, 1, base + 0.015, PARK_RENK[Math.floor(hash2(i, j, 120 + c) * PARK_RENK.length)]);
+            }
+          } else {
+            put('parkKat', cx, cz, rot, 1, base);
+            for (let c = 0; c < 9; c++) {
+              if (hash2(i, j, 130 + c) > 0.75) continue;
+              const [x, z] = local(cx, cz, rot, -0.24 + (c % 3) * 0.24, -0.15);
+              put('parkAraba', x, z, rot, 1, base + 0.03 + Math.floor(c / 3) * 0.17, PARK_RENK[Math.floor(hash2(i, j, 140 + c) * PARK_RENK.length)]);
+            }
+          }
+          break;
+        }
         case 'cali': {
           put('caliOrta', cx, cz);
           DIRS.forEach(([di, dj], d) => { if (id(i + di, j + dj) === 'cali') put('caliKol', cx, cz, -d * Math.PI / 2); });
@@ -285,9 +364,11 @@ export class DecorView {
         this.meshes.set(m, mesh);
         this.group.add(mesh);
       }
-      mats.forEach((x, n) => mesh!.setMatrixAt(n, x));
+      const tinted = mats.some((x) => x.c);
+      mats.forEach((x, n) => { mesh!.setMatrixAt(n, x.m); if (tinted) mesh!.setColorAt(n, x.c ?? WHITE); });
       mesh.count = mats.length;
       mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
   }
 

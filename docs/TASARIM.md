@@ -274,6 +274,13 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
   - Bedel: yaya rota araması 4 kat düğümle, testlerin süresi ~%20 arttı; perf bekçisi geçiyor.
 - **Ulaşım 2 (Not 19):** 2a raylı sistemler ✅ (aşağıda). Sırada: 2b teleferik ve kayak merkezi, 2c katlı yollar (üst/alt geçit, köprülü kavşak, tünel). Liman, havalimanı ve harita büyütme Aşama 4c'de kalıyor.
 
+### Peyzaj 5f ve arayüz (Notlar 20, 22, 23) ✅
+- Hayvanlar insana oranlı ("oyuncak oranı"): kedi, köpek, tavuk insanın yarısı kadar, inek insan boyunda (`animalView` OLCEK).
+- Yaya geçidi Süs aracından Yol aracına taşındı (yol türü seçicide 🦓, `roadType` 4).
+- Otopark: 🅿️ açık otopark (çizgili zemin, park etmiş renkli arabalar) ve katlı otopark (üç kat). Süs öğesi; yakındaki dükkânlara küçük ekonomi katkısı. Araçlar park etmez (yolculuk modeli değişmedi).
+- Çiçek ve süs ağacı öbekleri: karede 1-4 küçük öbek (`world.decorN`, `clumps(k)`), aynı kareye dokundukça eklenir. Süs fırçası boyutu: tek tek / seyrek alan (karelerin ~%45'i, 1-2 öbek) / sık alan (3 öbek). Renkler gerçekçi paletlerden tohumlu rastgele (`CICEK_RENK`, `AGAC_RENK`), örnek rengiyle (ek çizim çağrısı yok).
+- "Ne istiyorlar?" çubuklarının altında 🏠 🏪 🏭; en çok istenen zıplar. Dokununca kart: her bölge için düzey, nedenler (`demand.why`: iş var/yok, trafik, vergi, dış bağlantı, otogar), boyama düğmesi; büyümek için bekleyen binalar (💧⚡…). Kart sesli okunur.
+
 ### Ulaşım 2a: Raylı sistemler (Not 19) ✅
 - 🚆 Raylar aracı, dört düğme: Tren, Tramvay, Metro (hat çizer, L biçimli sürükleme) ve 🚉 İstasyon (raya dokun). Ayarlar `src/data/raylar.ts`, simülasyon `src/sim/rail.ts` (`RailNet`), görüntü `src/render/railView.ts`.
 - Katmanlar: `world.rails` yer üstü (1 tren, 2 tramvay), `world.stops`; `world.metro` ve `world.metroStops` yer altı. Metro her şeyin altından geçer, yalnızca istasyon girişi yer kaplar. Tramvay yolun üstündedir, yol yıkılınca gider.
@@ -407,6 +414,8 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-09 | İnce dere arazi değil, çayır üstünde şerit | Kare ızgarada en ince su yolu bir kare + kıyı halkasıydı (~3 kare). Şerit çizmek kareyi bozmaz, yol menfezle geçer |
 | 2026-12-09 | Yaya kaldırım köşesinde yürür (kare × 4 düğüm) | "Karşıya geçmek" ancak yolun hangi yanında olduğunu bilince anlam kazanır; rota araması büyür ama kısa yürüyüşte ucuz |
 | 2026-12-09 | Yaya yeşili yalnızca çağrılınca | Her döngüde yaya fazı herkesi yavaşlatırdı; düğmeli ışık gerçeğe uygun, yaya kalabalığı trafiği yine de etkiler |
+| 2026-12-09 | Çiçek öbekleri kareye bağlı kalır (1-4 öbek) | Serbest konum kayıt ve seçimi zorlaştırır; kare içinde dağınık öbekler hem minimal hem bol görünümü verir |
+| 2026-12-09 | Talep kartı nedenleri sim'den gelir (`demand.why`) | Çocuk çubuğun neden düşük olduğunu öğrenir; metin anahtarları sim'de, cümleler data/metinler'de |
 | 2026-12-09 | Raylı yolculuk oran olarak hesaplanır, yolcu tek tek yürümez | Yürüme ve otobüs payıyla aynı model: performans sabit, etki trafik yüzünde ve danışmanda görülür |
 | 2026-12-09 | Metro ayrı yer altı katmanı | Tek katmanda metro tramvayın ya da yolun altından geçemiyordu; yer altı ayrı dizi olunca her şeyin altından geçer |
 | 2026-12-09 | Tren yolu yolu yalnızca dik keser (hemzemin geçit) | Boylamasına ray yolu kullanılmaz yapardı; dik kesişme gerçeğe uygun ve bariyer kuralı basit kalır |

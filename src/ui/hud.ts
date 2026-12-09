@@ -90,9 +90,9 @@ export class Hud {
         <div class="util" data-k="su"><span>💧</span><i><b></b></i></div>
         <div class="util" data-k="elektrik"><span>⚡</span><i><b></b></i></div>
         <div class="tface" title="${T.trafik}">🚗 <span>🙂</span></div>
-        <div class="demand">
-          <div class="bar z1"><i></i></div><div class="bar z2"><i></i></div><div class="bar z3"><i></i></div>
-        </div>
+        <button class="demand" aria-label="${T.talep}" title="${T.talep}">
+          ${(['r', 'c', 'i'] as const).map((z, k) => `<span class="dcol"><span class="bar z${k + 1}"><i></i></span><small>${T.talepKart.bolge[z].ikon}</small></span>`).join('')}
+        </button>
       </div>
       <div class="mission" hidden><button class="mspeak" aria-label="Dinle" title="Dinle">🔈</button><small></small><div class="mt"><span></span><b></b></div><div class="mbar"><i></i></div><em></em></div>
       <div class="debug" hidden></div>
@@ -100,6 +100,7 @@ export class Hud {
       <div class="news" hidden></div>
       <button class="hush" hidden aria-label="${T.sustur}" title="${T.sustur}">⏹ <small>${T.sustur}</small></button>
       <div class="budget" hidden></div>
+      <div class="dcard" hidden></div>
       <div class="selcard" hidden><span class="si"></span><b></b>
         <button data-a="rotateSel" class="rot" aria-label="${T.secim.dondur}">↻ <small>${T.secim.dondur}</small></button>
         <button data-a="closeSel" class="x" aria-label="${T.secim.kapat}">✖</button></div>
@@ -193,6 +194,17 @@ export class Hud {
     root.querySelector('.news')!.addEventListener('click', (e) => this.onSpeak((e.currentTarget as HTMLElement).textContent ?? '', true, 'haber'));
     this.moneyEl = root.querySelector('.money')!;
     this.budgetEl = root.querySelector('.budget')!;
+    this.demandBtn = root.querySelector('.demand')!;
+    this.dcard = root.querySelector('.dcard')!;
+    this.demandBtn.addEventListener('click', () => {
+      this.dcard.hidden = !this.dcard.hidden;
+      if (!this.dcard.hidden) { this.renderDemand(); this.onSpeak(this.demandSpeech(), true); }
+    });
+    this.dcard.addEventListener('click', (e) => {
+      const z = (e.target as HTMLElement).closest<HTMLElement>('[data-paint]')?.dataset.paint as ToolId | undefined;
+      if (z) { this.dcard.hidden = true; a.selectTool(z); }
+      else if ((e.target as HTMLElement).closest('.x')) this.dcard.hidden = true;
+    });
     this.moneyEl.addEventListener('click', () => { this.budgetEl.hidden = !this.budgetEl.hidden; this.renderBudget(); });
     this.budgetEl.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-tax]');
@@ -409,14 +421,50 @@ export class Hud {
     this.seedEl.textContent = `${name} #${seed}`;
   }
 
-  setStats(population: number, d: Demand, trafficScore = 1, cars = 0): void {
+  setStats(population: number, d: Demand, trafficScore = 1, cars = 0, waiting: { ikon: string; ad: string; n: number }[] = []): void {
     this.faceEl.textContent = cars < 5 || trafficScore > 0.75 ? '🙂' : trafficScore > 0.45 ? '😐' : '😣';
     this.popEl.textContent = population.toLocaleString('tr-TR');
-    [d.r, d.c, d.i].forEach((v, k) => {
+    const vals = [d.r, d.c, d.i], top = Math.max(...vals);
+    vals.forEach((v, k) => {
       const h = Math.max(0, v) * 100;
       this.bars[k].style.height = `${Math.max(6, h)}%`;
       this.bars[k].style.opacity = v > 0 ? '1' : '0.35';
+      // En çok istenen hafifçe zıplar
+      this.bars[k].parentElement!.parentElement!.classList.toggle('top', v === top && v > 0.3);
     });
+    this.lastDemand = d;
+    this.waiting = waiting;
+    if (!this.dcard.hidden && ++this.dcardTick % 20 === 0) this.renderDemand();
+  }
+
+  private demandBtn!: HTMLButtonElement;
+  private dcard!: HTMLElement;
+  private dcardTick = 0;
+  private lastDemand: Demand | null = null;
+  /** Büyümek için bekleyen binalar (main doldurur). */
+  private waiting: { ikon: string; ad: string; n: number }[] = [];
+
+  /** "Ne istiyorlar?" kartı: her bölge için düzey, neden ve boyama düğmesi (Not 23). */
+  private renderDemand(): void {
+    const d = this.lastDemand;
+    if (!d) return;
+    const K = T.talepKart, tool = { r: 'konut', c: 'ticaret', i: 'sanayi' } as const;
+    const rows = (['r', 'c', 'i'] as const).map((z) => {
+      const v = d[z], b = K.bolge[z], why = (d.why?.[z] ?? []).slice(0, 2).map((n) => `<p>${K.neden[n]}</p>`).join('');
+      return `<div class="drow ${v > 0.15 ? 'want' : ''}"><span class="di">${b.ikon}</span><div><b>${b.ad}: ${K.duzey(v)}</b>${why}</div>`
+        + (v > 0.15 ? `<button data-paint="${tool[z]}">${b.boya}</button>` : '') + '</div>';
+    }).join('');
+    const wait = this.waiting.map((x) => `<p class="wait">${K.bekleyen(x.n, x.ikon, x.ad)}</p>`).join('');
+    this.dcard.innerHTML = `<h4>${T.talep}</h4><button class="x" aria-label="${T.secim.kapat}">✖</button>${rows}${wait}`;
+  }
+
+  private demandSpeech(): string {
+    const d = this.lastDemand;
+    if (!d) return '';
+    const K = T.talepKart;
+    const best = (['r', 'c', 'i'] as const).reduce((a, b) => (d[b] > d[a] ? b : a));
+    const first = d.why?.[best]?.[0];
+    return `${K.bolge[best].ad}: ${K.duzey(d[best])}. ${first ? K.neden[first] : ''}`;
   }
 
   private missionKey = '';

@@ -131,6 +131,13 @@ function select(t: { i: number; j: number } | null): void {
   speech.say(`${info.ad}. ${T.secim.ipucu}`, true);
 }
 
+/** Büyümek için bir şey bekleyen binalar, ihtiyaca göre (en çok bekleyen önce, en çok iki tür). */
+function waitingNeeds(): { ikon: string; ad: string; n: number }[] {
+  const c = new Map<Ihtiyac, number>();
+  for (const need of world.blocked.values()) c.set(need, (c.get(need) ?? 0) + 1);
+  return [...c.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, n]) => ({ ikon: IHTIYAC_BILGI[k].ikon, ad: IHTIYAC_BILGI[k].ad, n }));
+}
+
 /** Görünümleri verilen şehre göre yeniden kur. */
 function showWorld(w: World): void {
   if (terrainView) {
@@ -546,7 +553,7 @@ stage.renderer.setAnimationLoop((now: number) => {
     statsTime = 0;
     hud.setClock(world.hour, world.day, clockIcon(world.hour));
     document.body.style.background = `radial-gradient(ellipse at 50% 35%, #${day.skyTop.getHexString()} 0%, #${day.skyBottom.getHexString()} 100%)`;
-    hud.setStats(world.population, world.demand, world.traffic.score, world.traffic.cars.length);
+    hud.setStats(world.population, world.demand, world.traffic.score, world.traffic.cars.length, waitingNeeds());
     hud.setSupply(world.supply);
     hud.setMission(world.missions.view(world), world.mode === 'simulasyon');
     if (world.mode === 'simulasyon') hud.setMoney(world.money, world.tax, world.budgetPerDay());

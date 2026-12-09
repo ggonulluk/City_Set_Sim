@@ -157,3 +157,50 @@ describe('zemin, kıyı, plaj ve yaya geçidi (Peyzaj 5c)', () => {
     expect(w2.decorCount).toBe(3);
   });
 });
+
+describe('çiçek öbekleri, süs fırçası, otopark (Not 20, 22)', () => {
+  const rect = (i0: number, j0: number, n: number) => { const o: [number, number][] = []; for (let j = j0; j < j0 + n; j++) for (let i = i0; i < i0 + n; i++) o.push([i, j]); return o; };
+
+  it('aynı kareye dokundukça öbek eklenir, en çok 4', () => {
+    const w = town();
+    const k = w.idx(12, 25);
+    for (let n = 0; n < 6; n++) w.placeDecor([[12, 25]], 'cicek');
+    expect(w.clumps(k)).toBe(4);
+    expect(w.canDecor(12, 25, 'cicek')).toBe(false);
+    expect(w.canDecor(12, 25, 'susAgaci')).toBe(false); // başka tür üstüne konmaz
+  });
+
+  it('seyrek alan karelerin bir kısmını, sık alan hepsini doldurur', () => {
+    const w = town();
+    w.placeDecor(rect(5, 5, 8), 'cicek', 1);
+    let filled = 0;
+    for (const [i, j] of rect(5, 5, 8)) if (w.decorAt(i, j)) filled++;
+    expect(filled).toBeGreaterThan(10);
+    expect(filled).toBeLessThan(54);
+    w.placeDecor(rect(20, 5, 5), 'susAgaci', 2);
+    for (const [i, j] of rect(20, 5, 5)) expect(w.clumps(w.idx(i, j))).toBe(3);
+  });
+
+  it('öbek sayısı kayda girer; otopark konur', () => {
+    const w = town();
+    w.placeDecor([[12, 25]], 'cicek', 2);
+    w.placeDecor([[14, 29]], 'otopark');
+    w.placeDecor([[16, 29]], 'katliOtopark');
+    const w2 = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
+    expect(w2.clumps(w2.idx(12, 25))).toBe(3);
+    expect(w2.decorAt(14, 29)).toBe('otopark');
+    expect(w2.decorAt(16, 29)).toBe('katliOtopark');
+  });
+});
+
+describe('talep nedenleri (Not 23)', () => {
+  it('iş yeri yoksa ev talebinin nedeni "iş yok"; nüfus varken dükkân isteniyor', () => {
+    const w = town();
+    w.zoneTiles(row(10, 29, 15), Zone.Residential);
+    for (const [i, j] of row(10, 29, 15)) w.placeBuilding(i, j, 3);
+    for (let n = 0; n < 30; n++) w.step();
+    expect(w.demand.why?.r[0]).toBe('isYok');
+    expect(w.demand.why?.c[0]).toBe('alisveris');
+    expect(w.demand.c).toBeGreaterThan(0.15);
+  });
+});
