@@ -180,6 +180,16 @@ html, body {
 .mission small { font-size: 11px; font-weight: 700; opacity: .7; }
 .mission .mspeak { pointer-events: auto; float: right; margin: -2px -4px 0 4px; width: 34px; height: 34px; border: 0; border-radius: 10px; background: #eef4f7; font-size: 17px; cursor: pointer; }
 .news { cursor: pointer; }
+/* Konuşurken: ⏹ Sustur (Not 11). Balon onun altına iner. */
+.hush {
+  position: absolute; left: 50%; top: 84px; transform: translateX(-50%); z-index: 5;
+  display: flex; align-items: center; gap: 6px; padding: 8px 16px; border: 0; border-radius: 22px;
+  background: #24506a; color: #fff; font-size: 20px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(30,60,80,.3); animation: newsIn .25s ease-out;
+}
+.hush small { font-size: 14px; }
+.hush:active { transform: translateX(-50%) scale(.94); }
+.hushing .news { top: 140px; }
 .mission .mt { display: flex; gap: 6px; align-items: flex-start; font-size: 14px; line-height: 1.25; margin: 2px 0 6px; }
 .mission .mt span { font-size: 20px; line-height: 1; }
 .mission .mbar { height: 8px; border-radius: 4px; background: rgba(36,80,106,.12); overflow: hidden; }

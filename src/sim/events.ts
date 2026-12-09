@@ -160,7 +160,7 @@ export class Events {
     const want = OLAYLAR[ev.tur].hizmet;
     let best: Building | null = null, bd = Infinity;
     for (const b of this.w.buildings.values()) {
-      if (b.service !== want) continue;
+      if (b.service !== want || this.w.roadAccess(b) < 0) continue; // yola bağlı olmayan istasyondan araç çıkamaz
       const d = Math.abs(b.i - ev.i) + Math.abs(b.j - ev.j);
       if (d < bd) { bd = d; best = b; }
     }

@@ -7,8 +7,16 @@ import { ATOLYE } from '../data/haritalar';
  * Harita atölyesi fırçaları. Saf veri: araziyi değiştirir, görüntü katmanı sürüm sayaçlarından anlar.
  * Yükseklikler köşelerde tutulur; fırça köşeleri yumuşak bir düşüşle (merkezde güçlü) değiştirir.
  */
-export type Brush = 'yukselt' | 'alcalt' | 'duzle' | 'su' | 'orman' | 'temizle';
-export const BRUSHES: Brush[] = ['yukselt', 'alcalt', 'duzle', 'su', 'orman', 'temizle'];
+export type Brush = 'yukselt' | 'alcalt' | 'duzle' | 'rampa' | 'su' | 'orman' | 'temizle';
+export const BRUSHES: Brush[] = ['yukselt', 'alcalt', 'duzle', 'rampa', 'su', 'orman', 'temizle'];
+
+/** Şehir içinde düzenleme: yol, bina ve patika altındaki köşelere dokunulmaz, ağaç yalnızca boş kareye. */
+export interface EditGuard {
+  /** Köşe (x, y) kilitli mi. */
+  lockCorner(x: number, y: number): boolean;
+  /** Bu kareye ağaç dikilebilir / buradan ağaç kaldırılabilir mi. */
+  treeOk(i: number, j: number): boolean;
+}
 
 export interface PaintResult { terrain: boolean; trees: boolean }
 
@@ -30,7 +38,11 @@ export class MapEditor {
   /** Düzle fırçasının hedef yüksekliği (sürüklemenin başındaki nokta). */
   private flatTarget: number | null = null;
 
-  constructor(private t: Terrain, seed = 1) {
+  /** Son fırça vuruşunda değişen köşe ve ağaçlı kare sayısı (ücret için). */
+  changedCorners = 0;
+  plantedTiles = 0;
+
+  constructor(private t: Terrain, seed = 1, private guard: EditGuard | null = null) {
     this.rng = new Rng(seed ^ 0x6d2b79f5);
   }
 
@@ -43,7 +55,9 @@ export class MapEditor {
   paint(brush: Brush, i: number, j: number, r: number): PaintResult {
     const t = this.t;
     const cx = i + 0.5, cz = j + 0.5;
+    this.changedCorners = this.plantedTiles = 0;
     if (brush === 'orman' || brush === 'temizle') return { terrain: false, trees: this.paintTrees(brush, cx, cz, r) };
+    if (brush === 'rampa') return { terrain: false, trees: false }; // rampa iki noktayla: ramp()
 
     const S = t.size + 1;
     if (brush === 'duzle' && this.flatTarget === null) this.flatTarget = (cornerHeight(t, i, j) + cornerHeight(t, i + 1, j + 1)) / 2;
@@ -62,12 +76,39 @@ export class MapEditor {
       else if (brush === 'duzle') n = h + (this.flatTarget! - h) * Math.min(1, w * 1.2);
       else if (brush === 'su') n = Math.min(h, h + (t.waterLevel - 0.7 - h) * Math.min(1, w * 1.5));
       n = clamp(n, ATOLYE.enAlcak, ATOLYE.enYuksek);
-      if (n !== h) { t.heights[k] = n; changed = true; }
+      if (n !== h && !this.guard?.lockCorner(x, y)) { t.heights[k] = n; changed = true; this.changedCorners++; }
     }
     if (!changed) return { terrain: false, trees: false };
     // Etkilenen kareleri yeniden sınıfla; orman olmayan karedeki ağaçlar gider.
     const trees = this.retile(i0 - 1, j0 - 1, i1, j1);
     return { terrain: true, trees };
+  }
+
+  /**
+   * Rampa: a karesinden b karesine düz bir eğim (a ve b'nin yüksekliği arasında doğrusal).
+   * Çizginin çevresinde r yarıçapında; kenarlara doğru yumuşak geçiş.
+   */
+  ramp(a: { i: number; j: number }, b: { i: number; j: number }, r: number): PaintResult {
+    const t = this.t, S = t.size + 1;
+    this.changedCorners = this.plantedTiles = 0;
+    const center = (p: { i: number; j: number }) => (cornerHeight(t, p.i, p.j) + cornerHeight(t, p.i + 1, p.j) + cornerHeight(t, p.i, p.j + 1) + cornerHeight(t, p.i + 1, p.j + 1)) / 4;
+    const ha = center(a), hb = center(b);
+    const ax = a.i + 0.5, az = a.j + 0.5, bx = b.i + 0.5, bz = b.j + 0.5;
+    const dx = bx - ax, dz = bz - az, len2 = dx * dx + dz * dz;
+    const i0 = Math.max(0, Math.floor(Math.min(ax, bx) - r)), i1 = Math.min(t.size, Math.ceil(Math.max(ax, bx) + r));
+    const j0 = Math.max(0, Math.floor(Math.min(az, bz) - r)), j1 = Math.min(t.size, Math.ceil(Math.max(az, bz) + r));
+    let changed = false;
+    for (let y = j0; y <= j1; y++) for (let x = i0; x <= i1; x++) {
+      const u = len2 > 0 ? clamp(((x - ax) * dx + (y - az) * dz) / len2, 0, 1) : 0;
+      const d = Math.hypot(x - (ax + dx * u), y - (az + dz * u)) / r;
+      if (d >= 1) continue;
+      const w = d < 0.55 ? 1 : 1 - smoothstep(0.55, 1, d);
+      const k = y * S + x, h = t.heights[k];
+      const n = clamp(h + (ha + (hb - ha) * u - h) * w, ATOLYE.enAlcak, ATOLYE.enYuksek);
+      if (Math.abs(n - h) > 1e-4 && !this.guard?.lockCorner(x, y)) { t.heights[k] = n; changed = true; this.changedCorners++; }
+    }
+    if (!changed) return { terrain: false, trees: false };
+    return { terrain: true, trees: this.retile(i0 - 1, j0 - 1, i1, j1) };
   }
 
   /** Dikdörtgendeki karelerin türünü yeniden hesapla. Ağaç listesi değiştiyse true. */
@@ -98,13 +139,16 @@ export class MapEditor {
     if (brush === 'temizle') {
       const n = t.trees.length;
       t.trees = t.trees.filter((tr) => !hit.has(Math.floor(tr.z) * N + Math.floor(tr.x)));
+      for (const k of [...hit]) if (this.guard && !this.guard.treeOk(k % N, Math.floor(k / N))) hit.delete(k);
       for (const k of hit) if (t.tiles[k] === Tile.Forest) { t.tiles[k] = Tile.Grass; changed = true; }
       return changed || t.trees.length !== n;
     }
     for (const k of hit) {
       if (t.tiles[k] !== Tile.Grass) continue; // yalnızca çayıra orman
-      t.tiles[k] = Tile.Forest;
       const i = k % N, j = Math.floor(k / N);
+      if (this.guard && !this.guard.treeOk(i, j)) continue;
+      t.tiles[k] = Tile.Forest;
+      this.plantedTiles++;
       const high = (cornerHeight(t, i, j) + cornerHeight(t, i + 1, j + 1)) / 2 > 2.0;
       for (let m = this.rng.int(2, 3); m > 0; m--) {
         t.trees.push({

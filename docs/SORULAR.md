@@ -14,7 +14,9 @@ Durum: ⏳ bekliyor · 💬 cevaplandı · ✅ yapıldı · 📌 plana eklendi
 | 7 | 2026-12-08 | Harita üreticisi / editörü: çocuk yer şekillerini ve coğrafyayı istediği gibi tasarlasın, sonra o haritada şehir kursun. | 📌 | "Harita atölyesi" olarak plana eklendi (Aşama 3 çekirdeğinden sonra). Fırçalar: yükselt, alçalt, düzle, su, orman, kaya. Kayıt biçimi v2: çizilen haritada ağaçlar da kaydedilir. |
 | 8 | 2026-12-09 | Şehir ekonomisi için üretim ve hizmet yapıları: tarım için tarla, hayvancılık için çiftlik, meyve bahçesi, balıkçılık, market, fırın, tamirci / teknik servis, benzinci; doğal kaynaklar ve bunlara yönelik çıkarma faaliyetleri (maden, taş ocağı vb.). Katkısı olsun, eksikliği hissedilsin. | 💬 | Üç zincir önerisi (gıda, ham madde, hizmet) ve kaynak yatakları. Aşağıdaki toplu değerlendirmeye bak. |
 | 9 | 2026-12-09 | Normal oyunda da (harita atölyesi dışında) peyzaj ve çevre düzenleme: yol lambaları, kıyı şeridi zemin döşemeleri, çıkıntıları tıraşlama, düzleştirme, rampa; çeşitli ağaç ve çiçekler, güzel şehir tasarımı öğeleri. Bir alanı seçip (geniş park, okul çevresi) ona odaklanıp tasarlamak. Yaya geçidi ve kaldırım düzenlemeleri. **Şart: performanstan ödün vermeden.** | 💬 | Peyzaj aşaması önerisi. Aşağıdaki toplu değerlendirmeye bak. |
-| 10 | 2026-12-09 | Rüzgâr gülü, tesis, hastane gibi hizmet binaları illa yol kenarında mı olmalı? Herhangi bir araziye kurulup yol seçenekleriyle bağlantı yapılabilir. | ⏳ | Şu an hizmet binası yola bitişik olmak zorunda (`serviceFacing`). |
+| 10 | 2026-12-09 | Rüzgâr gülü, tesis, hastane gibi hizmet binaları illa yol kenarında mı olmalı? Herhangi bir araziye kurulup yol seçenekleriyle bağlantı yapılabilir. | ✅ | Hizmet binası her boş düz araziye konur; 3 kare içinde yola (park/cami/kilise için patikaya da) bağlanınca çalışır, bağlanmayanın üstünde 🛣️ görünür. |
+| 11 | 2026-12-09 | Seslendirme sırasında kullanıcı isterse konuşmayı durdurabilsin. | ✅ | Konuşurken üstte ⏹ Sustur düğmesi çıkar. |
+| 12 | 2026-12-09 | Güvenlik olaylarına değişik senaryolar eklensin. | ⏳ | Şu an güvenlikle ilgili olaylar: kayıp kedi vb. (`data/olaylar.ts`). |
 
 ---
 

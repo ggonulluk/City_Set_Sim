@@ -10,6 +10,9 @@ export class Speech {
   private synth: SpeechSynthesis | null = typeof speechSynthesis !== 'undefined' ? speechSynthesis : null;
   private last = '';
   private lastAt = 0;
+  private talking = false;
+  /** Konuşma başladı / bitti (⏹ Sustur düğmesi için). */
+  onSpeaking: (on: boolean) => void = () => {};
 
   constructor(private ayar: SesAyar) {
     if (!this.synth) return;
@@ -59,8 +62,8 @@ export class Speech {
    */
   say(text: string, interrupt = false): void {
     if (!this.enabled || !this.voice) return;
-    const clean = Speech.clean(text);
-    if (!clean) return;
+    const clean = Speech.clean(text).trim();
+    if (!/[\p{L}\d]/u.test(clean)) return; // okunacak bir şey yok
     const now = performance.now();
     if (!interrupt && clean === this.last && now - this.lastAt < 4000) return;
     this.last = clean; this.lastAt = now;
@@ -75,8 +78,22 @@ export class Speech {
       u.rate = this.ayar.hiz;
       u.pitch = 1.05;
       u.volume = Math.min(1, this.ayar.ana * this.ayar.kanal.konusma.ses);
+      u.onstart = () => this.setTalking(true);
+      u.onend = u.onerror = () => setTimeout(() => this.setTalking(!!(s.speaking || s.pending)), 60);
       s.speak(u);
     } catch { /* ses yok sayılır */ }
+  }
+
+  /** Konuşmayı hemen kes (çocuk ⏹ düğmesine dokundu). */
+  stop(): void {
+    try { this.synth?.cancel(); } catch { /* yok say */ }
+    this.setTalking(false);
+  }
+
+  private setTalking(on: boolean): void {
+    if (on === this.talking) return;
+    this.talking = on;
+    this.onSpeaking(on);
   }
 
   /** Emojileri ve okunmayacak işaretleri temizle; para ve yüzdeyi okunur yap. */

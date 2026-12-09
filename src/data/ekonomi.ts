@@ -13,6 +13,8 @@ export const EKONOMI = {
   yol: { 1: 10, 2: 25, 3: 50 } as Record<number, number>,
   kopruCarpani: 3,
   patika: 5,
+  /** Arazi düzenleme (peyzaj): değişen köşe başına ve ağaç dikilen kare başına. Ucuz ama ücretli. */
+  arazi: { kose: 1, agac: 8 },
   /** Kavşak düzeni: 0 yol ver (bedava), 1 ışık, 2 göbek. */
   kavsak: { 0: 0, 1: 100, 2: 200 } as Record<number, number>,
   yikim: 5,

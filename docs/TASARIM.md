@@ -252,6 +252,12 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - **Bölgedeki binaları gizle (🏢 → 🏗️):** ekranın ortasındaki dairede binalar yere yassılaşır, taban izi kalır; yollar ve kavşaklar rahat görülür. Daire kamerayla gelir, yakınlaştıkça küçülür. Gölge de aynı şekilde kalkar (derinlik malzemesi). Gizleme yalnızca görüntüde, simülasyon değişmez.
 - Sonra: müzik için gerçek bestelenmiş parçalar (lisans kontrolüyle); kaydedilmiş ortam sesleri (CC0); danışmanın "bunu dene" düğmesiyle aracı hazır seçmesi.
 
+### Peyzaj ve çevre düzenleme (Not 9, 10) — 5a ✅
+- **5a Arazi düzenleme (⛰️ Arazi aracı, normal oyunda):** atölyedeki fırçalar (yükselt, alçalt, düzle, 📐 rampa, su, orman, temizle) şehirde de kullanılır. Yol, patika ve bina altındaki köşeler kilitli (`world.editGuard`), ağaç yalnızca boş ve bölgesiz kareye. Simülasyon modunda bedel: değişen köşe başına 1, dikilen kare başına 8 altın (`EKONOMI.arazi`); para biterse vuruş durur. ↶ Geri al parayı iade eder; yol, bina ya da patika değişince geri alma sıfırlanır. Rampa: sürüklemenin başı ile sonu arasında düz eğim. Normal haritada dikilen ağaçlar artık kayda girer (`treesEdited`).
+- **Hizmet binaları serbest (Not 10):** her boş düz araziye konur. 3 kare içinde yola (park, cami, kilise için patikaya da) bağlanınca çalışır ve yüzünü yola döner; bağlanmayanın üstünde 🛣️ görünür ve kapsama vermez. Olay istasyonu da bağlı olmalı.
+- **Sustur (Not 11):** konuşma sürerken üstte ⏹ Sustur düğmesi çıkar.
+- Sıradaki: 5b süs öğeleri (lamba, bank, çiçek, çit; uzaktan gizlenir, küçük mutluluk), 5c zemin kaplaması, kıyı taşı, yaya geçidi, 5d bölgeye odaklanma. Sonra üretim zincirleri (Not 8).
+
 ### Aşama 4b: Çağlar (öneri, Aşama 4'ten sonra)
 - Şehir **1900'lerden** başlar: taş/ahşap evler, at arabası ve ilk otomobiller, buharlı tren, gaz lambası.
 - Nüfus ve gelişmeyle çağ atlanır: **1950'ler** → **günümüz** → **gelecek** (güneş panelli kuleler, uçan araçlar, maglev).
@@ -363,6 +369,8 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-09 | Yürüme gerçek etki: yakın dükkân ve patika araba sayısını azaltır | Danışman "dükkân boya, patika yap" diyorsa bunun gerçekten işe yaraması gerekir; öğüt ile model aynı olmalı |
 | 2026-12-09 | Danışman her sorun için birden çok çözüm gösterir | Çocuk tek doğru yol olmadığını, aynı sorunun farklı yollarla çözüldüğünü öğrensin |
 | 2026-12-09 | Seslendirme önce tarayıcı sesiyle (Web Speech API) | Yarım günlük iş, dosya ve lisans yok; tablette Türkçe ses genelde hazır. Ses kalitesi yetmezse kayıtlı seslere geçilir |
+| 2026-12-09 | Şehirde arazi düzenleme ucuz ama paralı; yol ve bina altı kilitli | Bedava olunca ekonomi anlamsızlaşır; kilit, kurulu şeylerin havada kalmasını önler |
+| 2026-12-09 | Hizmet binası yolsuz konur, bağlanınca çalışır (🛣️) | Çocuk önce yeri seçer, sonra yolu çeker: planlama öğretir. Yasak yerine "henüz çalışmıyor" daha yapıcı |
 
 ---
 

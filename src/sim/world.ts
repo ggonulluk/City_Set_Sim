@@ -13,6 +13,7 @@ import { HIZMETLER as HZ } from '../data/hizmetler';
 import { DIS, OTOGAR } from '../data/araclar';
 import { HIZMETLER, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
+import type { EditGuard } from './mapEdit';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
 export const TICKS_PER_SECOND = 10;
@@ -30,6 +31,8 @@ export const DIRS: readonly [number, number][] = [[0, 1], [1, 0], [0, -1], [-1, 
 
 /** Bir bölge karesi yola en fazla bu kadar uzaksa bina çıkabilir. */
 export const ROAD_REACH = 3;
+/** Yalnızca patikayla bağlanması yeten hizmetler (araç gerekmez). */
+const YAYA_YETER = new Set<HizmetId>(['park', 'cami', 'kilise']);
 
 /** Yol bu eğimden dik karelere yapılamaz. */
 export const MAX_ROAD_SLOPE = 0.8;
@@ -93,6 +96,8 @@ export class World {
   refused: 'para' | 'kilit' | null = null;
   /** Şehrin ulaştığı en yüksek nüfus: kilitler buna göre açılır (nüfus düşse de kapanmaz). */
   rekor = 0;
+  /** Oyuncu ağaç dikti ya da kaldırdı: ağaçlar tek tek kaydedilir (tohumdan yeniden üretilemez). */
+  treesEdited = false;
   private destekGun = -1;
   /** Su ve elektrik: bütün şehrin üretimi ve tüketimi. */
   readonly supply: Record<Kaynak, { uretim: number; tuketim: number }> = { su: { uretim: 0, tuketim: 0 }, elektrik: { uretim: 0, tuketim: 0 } };
@@ -110,7 +115,7 @@ export class World {
   private occupant: Int32Array;
   private occupantVersion = -1;
   private coverage = {} as Record<Kapsam, Float32Array>;
-  private coverageVersion = -1;
+  private coverageVersion = '';
 
   readonly map: MapType;
 
@@ -161,7 +166,7 @@ export class World {
       zones: bytesToB64(this.zones),
       junctions: bytesToB64(this.junctions),
       paths: bytesToB64(this.paths),
-      ...(this.map === 'ozel' ? { treeList: t.trees.flatMap((tr) => [Math.round(tr.x * 100), Math.round(tr.z * 100), tr.kind, Math.round(tr.scale * 100), Math.round(tr.rot * 100)]) } : {}),
+      ...(this.map === 'ozel' || this.treesEdited ? { treeList: t.trees.flatMap((tr) => [Math.round(tr.x * 100), Math.round(tr.z * 100), tr.kind, Math.round(tr.scale * 100), Math.round(tr.rot * 100)]) } : {}),
       buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick, b.w ?? 1, b.d ?? 1, b.service ?? '']),
     };
   }
@@ -174,6 +179,7 @@ export class World {
     t.heights.set(new Float32Array(b64ToBytes(d.heights).buffer));
     t.tiles.set(b64ToBytes(d.tiles));
     if (d.treeList) {
+      w.treesEdited = w.map !== 'ozel';
       // Çizilmiş harita: ağaçlar tek tek saklı
       const L = d.treeList;
       t.trees = [];
@@ -305,12 +311,20 @@ export class World {
   }
 
   /** Simülasyon modunda parayı öde; yetmezse hiçbir şey yapılmaz (false). Serbest modda hep true. */
-  private pay(cost: number): boolean {
+  /** Bedeli öde (serbest modda bedava). Yetmezse false ve `refused = 'para'`. */
+  pay(cost: number): boolean {
     if (this.mode === 'serbest' || cost <= 0) return true;
     if (this.money < cost) { this.refused = 'para'; return false; }
     this.money -= cost;
     this.ledger.gider += cost;
     return true;
+  }
+
+  /** Geri alınan işin parasını iade et. */
+  refund(cost: number): void {
+    if (this.mode === 'serbest' || cost <= 0) return;
+    this.money += cost;
+    this.ledger.gider = Math.max(0, this.ledger.gider - cost);
   }
 
   /** Yol çizmenin bedeli (yeni kare tam fiyat, köprü katlı; yükseltme farkı). */
@@ -438,22 +452,19 @@ export class World {
   // ---------- Hizmetler ----------
 
   /** Hizmet binası konabilir mi? Tüm alan kurulabilir ve boş, en az bir kenarı araç yoluna bitişik olmalı. Dönüş: yol yönü ya da -1. */
+  /**
+   * Hizmet binası buraya kurulabilir mi; kurulursa hangi yöne baksın (en yakın yola). -1: kurulamaz.
+   * Yol şart değil (Not 10): yola bağlanana kadar kapsama vermez, üstünde 🛣️ simgesi çıkar.
+   */
   serviceFacing(i: number, j: number, id: HizmetId): number {
     const n = HIZMETLER[id].boyut;
     for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) {
       const x = i + di, y = j + dj;
       if (!isBuildable(this.terrain, x, y) || this.isRoad(x, y) || this.isPath(x, y) || this.buildingAt(x, y)) return -1;
     }
-    // Bitişik yol: önce alt kenar (+z), sonra diğerleri
-    for (let d = 0; d < 4; d++)
-      for (let s = 0; s < n; s++) {
-        const [di, dj] = DIRS[d];
-        const x = di === 0 ? i + s : di > 0 ? i + n : i - 1;
-        const y = dj === 0 ? j + s : dj > 0 ? j + n : j - 1;
-        if (this.isRoad(x, y)) return d;
-      }
-    return -1;
+    return this.edgeScan(i, j, n, 0, ROAD_REACH, (x, y) => this.isRoad(x, y))?.d ?? 0;
   }
+
 
   canService(i: number, j: number, id: HizmetId): boolean {
     return this.serviceFacing(i, j, id) >= 0;
@@ -479,22 +490,29 @@ export class World {
 
   /** Bir karedeki hizmet düzeyi (0..1). */
   coverageAt(i: number, j: number, kind: Kapsam): number {
-    if (this.coverageVersion !== this.version.buildings) this.buildCoverage();
+    if (this.coverageVersion !== this.coverageKey()) this.buildCoverage();
     return this.inBounds(i, j) ? this.coverage[kind][this.idx(i, j)] : 0;
   }
 
   /** Bütün kapsam haritası (görüntü katmanı için). */
   coverageMap(kind: Kapsam): Float32Array {
-    if (this.coverageVersion !== this.version.buildings) this.buildCoverage();
+    if (this.coverageVersion !== this.coverageKey()) this.buildCoverage();
     return this.coverage[kind];
   }
 
+  /** Kapsama, bina, yol ya da patika değişince yeniden hesaplanır (bağlantı değişebilir). */
+  private coverageKey(): string {
+    const v = this.version;
+    return `${v.buildings}.${v.roads}.${v.paths}`;
+  }
+
   private buildCoverage(): void {
-    this.coverageVersion = this.version.buildings;
+    this.coverageVersion = this.coverageKey();
+    this.refreshServiceFacing();
     const N = this.size;
     for (const k of KAPSAMLAR) this.coverage[k] = new Float32Array(N * N);
     for (const b of this.buildings.values()) {
-      if (!b.service) continue;
+      if (!b.service || !this.serviceConnected(b)) continue;
       const def = HIZMETLER[b.service];
       const cx = b.i + def.boyut / 2, cz = b.j + def.boyut / 2;
       for (const [kind, [r, power]] of Object.entries(def.kapsam) as [Kapsam, [number, number]][]) {
@@ -532,6 +550,16 @@ export class World {
   }
 
   /** Simge gösterilecek binaları güncelle: büyümeye hazır ama hizmet bekleyenler. */
+  /** Yol sonradan yapılınca hizmet binası yeni yola dönsün (görünüm ve araç çıkışı). */
+  private refreshServiceFacing(): void {
+    for (const b of this.buildings.values()) {
+      if (!b.service) continue;
+      // Baktığı yanda bitişik yol yok ama başka yanda var: o yana dön
+      const adj = this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, 1, (x, y) => this.isRoad(x, y));
+      if (adj && adj.d !== b.facing) { b.facing = adj.d; this.version.buildings++; }
+    }
+  }
+
   private updateBlocked(): void {
     let sig = 0;
     this.blocked.clear();
@@ -601,6 +629,32 @@ export class World {
     this.events.news.push({ text: `🎯 Görev tamam: ${g.metin}!${pay ? ` Ödül 🪙 ${g.odul.toLocaleString('tr-TR')}` : ' 👏'}`, i: -1, j: -1 });
   }
 
+  /** Şehir içinde arazi düzenleme kuralı: yol, patika ve bina altındaki köşeler kilitli; ağaç yalnızca boş kareye. */
+  readonly editGuard: EditGuard = {
+    lockCorner: (x, y) => {
+      for (let j = y - 1; j <= y; j++) for (let i = x - 1; i <= x; i++)
+        if (this.inBounds(i, j) && (this.isRoad(i, j) || this.isPath(i, j) || this.buildingAt(i, j))) return true;
+      return false;
+    },
+    treeOk: (i, j) => this.inBounds(i, j) && !this.isRoad(i, j) && !this.isPath(i, j) && !this.buildingAt(i, j) && !this.zones[this.idx(i, j)],
+  };
+
+  /** Arazi düzenlemenin bedeli (serbest modda 0). */
+  terraformCost(corners: number, planted: number): number {
+    if (this.mode === 'serbest') return 0;
+    return corners * EKONOMI.arazi.kose + planted * EKONOMI.arazi.agac;
+  }
+
+  /** Arazi değişti: su altında kalan bölge boyası silinir, görüntü sayaçları artar. */
+  afterTerraform(trees: boolean): void {
+    let z = false;
+    for (let k = 0; k < this.zones.length; k++)
+      if (this.zones[k] && this.terrain.tiles[k] === Tile.Water) { this.zones[k] = Zone.None; z = true; }
+    if (z) { this.zonedDirty = true; this.version.zones++; }
+    this.version.terrain++;
+    if (trees) { this.version.trees++; this.treesEdited = true; }
+  }
+
   /** Bu türden kaç hizmet binası var. */
   serviceCount(id: HizmetId): number {
     let n = 0;
@@ -648,23 +702,39 @@ export class World {
    * Önce binanın baktığı yön denenir. Yalnızca patikaya bakan binaların arabası yoksa -1 (yürüyerek yaşarlar).
    */
   roadAccess(b: Building): number {
-    const order = [b.facing, (b.facing + 1) % 4, (b.facing + 3) % 4, (b.facing + 2) % 4];
-    for (let r = 1; r <= ROAD_REACH; r++)
-      for (const d of order) {
-        const i = b.i + DIRS[d][0] * r, j = b.j + DIRS[d][1] * r;
-        if (this.isRoad(i, j)) return this.idx(i, j);
-      }
-    return -1;
+    return this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, ROAD_REACH, (i, j) => this.isRoad(i, j))?.k ?? -1;
   }
+
+  /**
+   * Binanın kenarlarından dışarı doğru düz hatta en fazla `reach` kare bak; koşulu tutan ilk kare.
+   * Önce yakın, aynı uzaklıkta önce bakış yönü. Çok kareli binalarda her kenar karesinden bakılır.
+   */
+  edgeScan(i: number, j: number, n: number, first: number, reach: number, ok: (i: number, j: number) => boolean): { k: number; d: number; r: number; s: number } | null {
+    const order = [first, (first + 1) % 4, (first + 3) % 4, (first + 2) % 4];
+    for (let r = 1; r <= reach; r++)
+      for (const d of order)
+        for (let s = 0; s < n; s++) {
+          const [di, dj] = DIRS[d];
+          const x = di === 0 ? i + s : di > 0 ? i + n - 1 + r : i - r;
+          const y = dj === 0 ? j + s : dj > 0 ? j + n - 1 + r : j - r;
+          if (this.inBounds(x, y) && ok(x, y)) return { k: this.idx(x, y), d, r, s };
+        }
+    return null;
+  }
+
+  /** Hizmet binası çalışıyor mu: yola bağlı (park, cami, kilise için patika da yeter). Tesis üretimi bundan bağımsız. */
+  serviceConnected(b: Building): boolean {
+    if (this.roadAccess(b) >= 0) return true;
+    return !!b.service && YAYA_YETER.has(b.service) && this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, 1, (i, j) => this.isPath(i, j)) !== null;
+  }
+
 
   /** Yayanın binaya girip çıktığı kare: bitişik patika ya da araç çıkışı. */
   walkAccess(b: Building): number {
-    for (let d = 0; d < 4; d++) {
-      const i = b.i + DIRS[d][0], j = b.j + DIRS[d][1];
-      if (this.isPath(i, j)) return this.idx(i, j);
-    }
-    return this.roadAccess(b);
+    const p = this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, 1, (i, j) => this.isPath(i, j));
+    return p ? p.k : this.roadAccess(b);
   }
+
 
   /** Binanın yüzünü döneceği yön: ROAD_REACH içinde düz hatta yol, yoksa bitişik patika; ikisi de yoksa -1. */
   roadFacing(i: number, j: number): number {

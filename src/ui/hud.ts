@@ -18,6 +18,9 @@ export interface HudActions {
   selectService(id: HizmetId): void;
   toggleTraffic(): void;
   toggleXray(): void;
+  selectTerraBrush(b: Brush): void;
+  selectTerraSize(k: number): void;
+  terraUndo(): void;
   setSpeed(speed: number): void;
   selectBrush(b: Brush | null): void;
   selectBrushSize(k: number): void;
@@ -35,6 +38,7 @@ const TOOLS: { id: ToolId; icon: string; cls?: string }[] = [
   { id: 'konut', icon: '🏠', cls: 'z1' },
   { id: 'ticaret', icon: '🏪', cls: 'z2' },
   { id: 'sanayi', icon: '🏭', cls: 'z3' },
+  { id: 'arazi', icon: '⛰️' },
   { id: 'yik', icon: '🚜' },
 ];
 
@@ -82,6 +86,7 @@ export class Hud {
       <div class="debug" hidden></div>
       <div class="hint"></div>
       <div class="news" hidden></div>
+      <button class="hush" hidden aria-label="${T.sustur}" title="${T.sustur}">⏹ <small>${T.sustur}</small></button>
       <div class="budget" hidden></div>
       <div class="roadbar" hidden>
         ${[1, 2, 3].map((r) => `<button data-road="${r}" class="r${r}"><i></i><small>${T.yolTurleri[r]}</small></button>`).join('')}
@@ -91,6 +96,11 @@ export class Hud {
       </div>
       <div class="roadbar servicebar" hidden>
         ${HIZMET_SIRASI.map((id) => `<button data-service="${id}"><span>${HIZMETLER[id].ikon}</span><small>${HIZMETLER[id].ad}</small><small class="price" hidden>🪙${HIZMET_FIYAT[id].fiyat.toLocaleString('tr-TR')}</small></button>`).join('')}
+      </div>
+      <div class="roadbar terrabar" hidden>
+        <div class="sizes">${[0, 1, 2].map((k) => `<button data-tsize="${k}" aria-label="${T.atolye.boyut[k]}" title="${T.atolye.boyut[k]}"><i style="width:${8 + k * 7}px;height:${8 + k * 7}px"></i></button>`).join('')}</div>
+        ${BRUSHES.map((b) => `<button data-tbrush="${b}" aria-label="${T.atolye.firca[b]}"><span>${T.atolye.ikon[b]}</span><small>${T.atolye.firca[b]}</small></button>`).join('')}
+        <button data-a="terraUndo" class="tundo" aria-label="${T.atolye.geriAl}"><span>↩️</span><small>${T.atolye.geriAl}</small></button>
       </div>
       <div class="editbar" hidden>
         <div class="row">
@@ -146,7 +156,11 @@ export class Hud {
     this.sizeBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-size]')];
     this.sizeBtns.forEach((b) => b.addEventListener('click', () => a.selectBrushSize(Number(b.dataset.size))));
     this.editBar = root.querySelector('.editbar')!;
+    this.terraBar = root.querySelector('.terrabar')!;
+    root.querySelectorAll<HTMLButtonElement>('button[data-tbrush]').forEach((b) => b.addEventListener('click', () => a.selectTerraBrush(b.dataset.tbrush as Brush)));
+    root.querySelectorAll<HTMLButtonElement>('button[data-tsize]').forEach((b) => b.addEventListener('click', () => a.selectTerraSize(Number(b.dataset.tsize))));
     root.querySelector('.mission .mspeak')!.addEventListener('click', () => this.onSpeak(this.missionText, true));
+    root.querySelector('.hush')!.addEventListener('click', () => this.onHush());
     root.querySelector('.news')!.addEventListener('click', (e) => this.onSpeak((e.currentTarget as HTMLElement).textContent ?? '', true));
     this.moneyEl = root.querySelector('.money')!;
     this.budgetEl = root.querySelector('.budget')!;
@@ -227,7 +241,7 @@ export class Hud {
 
     this.root.classList.toggle('editing', on);
     this.editBar.hidden = !on;
-    if (on) { this.roadBar.hidden = this.junctionBar.hidden = this.serviceBar.hidden = true; }
+    if (on) { this.roadBar.hidden = this.junctionBar.hidden = this.serviceBar.hidden = this.terraBar.hidden = true; }
     else this.setTool(this.tool);
   }
 
@@ -240,6 +254,21 @@ export class Hud {
     this.sizeBtns.forEach((x) => x.classList.toggle('active', Number(x.dataset.size) === k));
   }
 
+  private terraBar!: HTMLElement;
+  private terraBrush: Brush = 'yukselt';
+
+  /** Arazi aracının seçili fırçası ve boyutu. */
+  setTerra(b: Brush, size: number): void {
+    this.terraBrush = b;
+    this.root.querySelectorAll<HTMLButtonElement>('button[data-tbrush]').forEach((x) => x.classList.toggle('active', x.dataset.tbrush === b));
+    this.root.querySelectorAll<HTMLButtonElement>('button[data-tsize]').forEach((x) => x.classList.toggle('active', Number(x.dataset.tsize) === size));
+    if (this.tool === 'arazi') this.setTool('arazi');
+  }
+
+  setTerraUndo(can: boolean): void {
+    this.root.querySelector<HTMLButtonElement>('.terrabar .tundo')!.disabled = !can;
+  }
+
   setUndo(can: boolean): void {
     this.root.querySelector<HTMLButtonElement>('.editbar .undo')!.disabled = !can;
   }
@@ -250,10 +279,12 @@ export class Hud {
     this.roadBar.hidden = tool !== 'yol';
     this.junctionBar.hidden = tool !== 'kavsak';
     this.serviceBar.hidden = tool !== 'hizmet';
+    this.terraBar.hidden = tool !== 'arazi';
     const price = !this.economy ? '' : tool === 'yol' ? ` · 🪙${EKONOMI.yol[this.road]} / kare` : tool === 'patika' ? ` · 🪙${EKONOMI.patika} / kare`
       : tool === 'kavsak' && EKONOMI.kavsak[this.junction] ? ` · 🪙${EKONOMI.kavsak[this.junction]}` : tool === 'hizmet' ? ` · 🪙${HIZMET_FIYAT[this.service].fiyat.toLocaleString('tr-TR')}` : '';
     const lock = tool === 'yol' ? this.lockOf('yol', this.road) : tool === 'kavsak' ? this.lockOf('kavsak', this.junction) : tool === 'hizmet' ? this.lockOf('hizmet', this.service) : 0;
     if (lock) { this.hintEl.textContent = T.butce.kilitli(lock); return; }
+    if (tool === 'arazi') { this.hintEl.textContent = T.atolye.ipucu[this.terraBrush] + (this.economy ? T.araziFiyat : ''); return; }
     this.hintEl.textContent = (tool === 'yol' ? T.yolIpucu[this.road] : tool === 'kavsak' ? T.kavsakIpucu[this.junction]
       : tool === 'hizmet' ? HIZMETLER[this.service].ipucu : T.ipucu[tool]) + price;
   }
@@ -356,6 +387,13 @@ export class Hud {
   private newsTimer = 0;
   /** Seslendirme: metni sesli oku (interrupt: söyleneni kes). main.ts bağlar. */
   onSpeak: (text: string, interrupt?: boolean) => void = () => {};
+  onHush: () => void = () => {};
+
+  /** Konuşurken ⏹ Sustur düğmesi görünür (Not 11). */
+  setSpeaking(on: boolean): void {
+    this.root.querySelector<HTMLElement>('.hush')!.hidden = !on;
+    this.root.classList.toggle('hushing', on);
+  }
   /** Şu anki ipucu metni (araç seçilince okunur). */
   get hintText(): string {
     return this.hintEl.textContent ?? '';

@@ -61,7 +61,7 @@ let junctionView: JunctionView;
 let iconView: IconView;
 let seenNeeds = -1;
 /** Simge atlası: eksik hizmetler + ileride altyapı ve olaylar. */
-const ICONS = [...IHTIYAC_LISTESI.map((k) => IHTIYAC_BILGI[k].ikon), '🔥', '🤒', '🐱', '⚠️', '🔧', '📍'];
+const ICONS = [...IHTIYAC_LISTESI.map((k) => IHTIYAC_BILGI[k].ikon), '🔥', '🤒', '🐱', '⚠️', '🔧', '📍', '🛣️'];
 
 function pickTile(ndc: THREE.Vector2) {
   raycaster.setFromCamera(ndc, rig.camera);
@@ -71,7 +71,7 @@ function pickTile(ndc: THREE.Vector2) {
 /** Bir yuvaya kaydedilmemiş değişiklik var mı (yeni harita uyarısı için). */
 let dirty = false;
 /** Kurma aracına göre ses. */
-const TOOL_SOUND: Record<ToolId, Efekt | null> = { gez: null, yol: 'yol', patika: 'bolge', kavsak: 'hizmet', hizmet: 'hizmet', konut: 'bolge', ticaret: 'bolge', sanayi: 'bolge', yik: 'yik' };
+const TOOL_SOUND: Record<ToolId, Efekt | null> = { gez: null, yol: 'yol', patika: 'bolge', kavsak: 'hizmet', hizmet: 'hizmet', konut: 'bolge', ticaret: 'bolge', sanayi: 'bolge', arazi: null, yik: 'yik' };
 const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) => {
   if (n) dirty = true;
   if (world.refused) sound.play('olmaz');
@@ -107,6 +107,12 @@ function showWorld(w: World): void {
   }
   if (typeof editTool !== 'undefined' && editTool) stopEditing(); // atölyeden başka şehre geçiş
   world = w;
+  // Şehirde arazi düzenleme fırçası (atölyedekinin kurallı hali)
+  const prevTerra = typeof terraTool !== 'undefined' ? terraTool : null;
+  terraTool = new EditTool(world, pickTile, true);
+  if (prevTerra) { terraTool.brush = prevTerra.brush; terraTool.size = prevTerra.size; }
+  terraTool.onRefuse = () => { world.refused = null; hud.say(T.butce.yetmez); sound.play('olmaz'); };
+  if (input.tool === prevTerra) input.tool = terraTool;
   world.traffic.maxCars = quality.isTouch ? 150 : 300;
   world.traffic.maxWalkers = quality.isTouch ? 100 : 200;
   terrainView = new TerrainView(world.terrain);
@@ -140,6 +146,8 @@ function newWorld(map: MapType | 'demo', seed = randomSeed(), mode: Mod = 'serbe
 
 // ---------- Harita atölyesi ----------
 let editTool: EditTool | null = null;
+/** Şehirde ⛰️ Arazi aracı. */
+let terraTool: EditTool;
 
 function startEditing(): void {
   editTool = new EditTool(world, pickTile);
@@ -155,7 +163,7 @@ function startEditing(): void {
 function stopEditing(): void {
   if (!editTool) return;
   editTool = null;
-  input.tool = tools;
+  input.tool = tools.tool === 'arazi' ? terraTool : tools;
   hud.setEditing(false);
 }
 
@@ -207,7 +215,7 @@ const hud = new Hud(document.getElementById('hud')!, {
   zoomOut: () => rig.zoomBy(1.4),
   openMenu: () => menu.open(),
   // Araç seçilince ipucu sesli okunur (okumayı bilmeyen çocuk için)
-  selectTool: (t: ToolId) => { tools.tool = t; hud.setTool(t); syncCoverage(); speakHint(); },
+  selectTool: (t: ToolId) => { tools.tool = t; hud.setTool(t); syncCoverage(); speakHint(); if (!editTool) input.tool = t === 'arazi' ? terraTool : tools; },
   selectService: (id) => { tools.service = id; hud.setService(id); syncCoverage(); speakHint(); },
   selectRoad: (r: number) => { tools.roadType = r; hud.setRoad(r); speakHint(); },
   selectJunction: (r: number) => { tools.junctionType = r; hud.setJunction(r); speakHint(); },
@@ -218,6 +226,9 @@ const hud = new Hud(document.getElementById('hud')!, {
   setTax: (k) => { world.tax = k; dirty = true; hud.setMoney(world.money, world.tax, world.budgetPerDay()); },
   finishMap: () => { stopEditing(); hud.say(T.atolye.kuruldu); dirty = true; },
   toggleTraffic: () => { trafficMode = !trafficMode; cityView.setTrafficVisible(trafficMode); hud.setTrafficMode(trafficMode); },
+  selectTerraBrush: (b) => { terraTool.brush = b; hud.setTerra(b, terraTool.size); speakHint(); },
+  selectTerraSize: (k) => { terraTool.size = k; hud.setTerra(terraTool.brush ?? 'yukselt', k); },
+  terraUndo: () => { terraTool.undo(); dirty = true; },
   toggleXray: () => { xray = !xray; hud.setXray(xray); if (xray) hud.say(T.binaGizlendi); },
 });
 // ---------- Ses ----------
@@ -227,6 +238,8 @@ const hudRoot = document.getElementById('hud')!;
 const speech = new Speech(soundSettings);
 const speakHint = () => speech.say(hud.hintText, true);
 hud.onSpeak = (text, interrupt) => speech.say(text, interrupt);
+hud.onHush = () => speech.stop();
+speech.onSpeaking = (on) => hud.setSpeaking(on);
 new SoundPanel(hudRoot, soundSettings, (a, k) => {
   sound.apply(a);
   speech.apply(a);
@@ -312,6 +325,7 @@ function syncCoverage(): void {
   buildingView.setCoverage(kind);
 }
 hud.setJunction(1);
+hud.setTerra('yukselt', 1);
 
 function resize(): void {
   const w = window.innerWidth, h = window.innerHeight;
@@ -351,6 +365,7 @@ stage.renderer.setAnimationLoop((now: number) => {
 
   // Atölyede zaman durur, fırça basılı tutulunca işler.
   if (editTool) { editTool.update(dt); hud.setUndo(editTool.canUndo); acc = 0; }
+  else if (input.tool === terraTool) { terraTool.update(dt); hud.setTerraUndo(terraTool.canUndo); }
   else acc += dt * speed;
   for (let n = 0; acc >= TICK && n < 40; n++) {
     world.step();
@@ -384,8 +399,9 @@ stage.renderer.setAnimationLoop((now: number) => {
   buildingView.cut.radius.value = Math.min(80, Math.max(4, rig.viewH * 0.3));
   buildingView.update(time);
   carView.update(acc / TICK, TICK);
-  if (world.version.needs + world.events.version * 7919 !== seenNeeds) {
-    seenNeeds = world.version.needs + world.events.version * 7919;
+  const needKey = world.version.needs + world.events.version * 7919 + (world.version.roads + world.version.paths + world.version.buildings) * 104729;
+  if (needKey !== seenNeeds) {
+    seenNeeds = needKey;
     // Ekranda örnek: her 4×4 alanda tek simge, o alandaki en yaygın eksik (yüzlerce simge çocuğu boğmasın).
     const cells = new Map<number, { counts: Map<string, number>; b: Building }>();
     for (const [key, need] of world.blocked) {
@@ -413,6 +429,12 @@ stage.renderer.setAnimationLoop((now: number) => {
       if (evKeys.has(cell)) continue; // olay simgesi bu alanda zaten var
       const need = [...counts].sort((x, y) => y[1] - x[1])[0][0] as Ihtiyac;
       spots.push({ x: b.i + 0.5, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.05 : 1.35), z: b.j + 0.5, icon: IHTIYAC_BILGI[need].ikon });
+    }
+    // Yola bağlanmamış hizmet binası: çalışmıyor, üstünde 🛣️ (Not 10).
+    for (const b of world.buildings.values()) {
+      if (!b.service || world.serviceConnected(b)) continue;
+      const n = b.w ?? 1;
+      spots.push({ x: b.i + n / 2, y: cornerHeight(world.terrain, b.i, b.j) + 1.2 + n * 0.3, z: b.j + n / 2, icon: '🛣️', size: 1.3 });
     }
     if (marker) spots.push({ x: marker.i + 0.5, y: cornerHeight(world.terrain, marker.i, marker.j) + 1.6, z: marker.j + 0.5, icon: '📍', size: 2 });
     iconView.set(spots);

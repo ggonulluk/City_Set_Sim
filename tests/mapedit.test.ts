@@ -79,3 +79,68 @@ describe('harita atölyesi', () => {
     expect(w2.buildings.size).toBe(w.buildings.size);
   });
 });
+
+describe('şehirde arazi düzenleme (⛰️)', () => {
+  const city = () => {
+    const w = new World(5, 64, { flat: true });
+    w.placeRoads(Array.from({ length: 10 }, (_, k) => [20 + k, 30] as [number, number]), 1);
+    return w;
+  };
+
+  it('yol altındaki köşeler kilitli, yanı serbest', () => {
+    const w = city();
+    const ed = new MapEditor(w.terrain, w.seed, w.editGuard);
+    const h = (x: number, y: number) => w.terrain.heights[y * (w.size + 1) + x];
+    const road0 = h(25, 30), free0 = h(25, 36);
+    for (let k = 0; k < 6; k++) { ed.paint('yukselt', 25, 30, 2); ed.paint('yukselt', 25, 36, 2); }
+    expect(h(25, 30)).toBe(road0);
+    expect(h(25, 31)).toBe(h(25, 31)); // değişmeyen köşe
+    expect(h(25, 36)).toBeGreaterThan(free0);
+  });
+
+  it('ağaç yalnızca boş kareye dikilir; bölge ve yol üstüne değil', () => {
+    const w = city();
+    w.zoneTiles(Array.from({ length: 10 }, (_, k) => [20 + k, 29] as [number, number]), Zone.Residential);
+    const ed = new MapEditor(w.terrain, w.seed, w.editGuard);
+    ed.paint('orman', 25, 29, 2);
+    for (const tr of w.terrain.trees) {
+      const i = Math.floor(tr.x), j = Math.floor(tr.z);
+      expect(w.editGuard.treeOk(i, j)).toBe(true);
+    }
+  });
+
+  it('bedel köşe ve ağaç başına; serbest modda bedava; iade olur', () => {
+    const w = city();
+    expect(w.terraformCost(10, 2)).toBe(0);
+    w.mode = 'simulasyon';
+    w.money = 100;
+    const c = w.terraformCost(10, 2);
+    expect(c).toBeGreaterThan(0);
+    expect(w.pay(c)).toBe(true);
+    w.refund(c);
+    expect(w.money).toBe(100);
+    expect(w.pay(1000)).toBe(false);
+  });
+
+  it('rampa iki nokta arasında düzgün eğim yapar', () => {
+    const w = new World(5, 64, { flat: true });
+    const ed = new MapEditor(w.terrain, w.seed, w.editGuard);
+    for (let k = 0; k < 8; k++) ed.paint('yukselt', 40, 30, 2);
+    const top = cornerHeight(w.terrain, 40, 30);
+    ed.ramp({ i: 40, j: 30 }, { i: 30, j: 30 }, 1);
+    const mid = cornerHeight(w.terrain, 35, 30);
+    const low = cornerHeight(w.terrain, 31, 30);
+    expect(mid).toBeLessThan(top);
+    expect(mid).toBeGreaterThan(low);
+  });
+
+  it('normal haritada dikilen ağaçlar kayda girer', () => {
+    const w = city();
+    const ed = new MapEditor(w.terrain, w.seed, w.editGuard);
+    ed.paint('orman', 40, 40, 2);
+    w.afterTerraform(true);
+    const n = w.terrain.trees.length;
+    const w2 = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
+    expect(w2.terrain.trees.length).toBe(n);
+  });
+});

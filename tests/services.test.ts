@@ -13,15 +13,37 @@ function town() {
 }
 
 describe('hizmet binaları', () => {
-  it('yol kenarında boş alana konur, yolsuz yere konmaz', () => {
+  it('boş ve düz alana konur; dolu yere konmaz', () => {
     const w = town();
-    expect(w.canService(20, 32, 'okul')).toBe(false); // yola bitişik değil (j=31 bölge, j=32-33)
-    expect(w.canService(12, 27, 'okul')).toBe(false); // 2×2: 27-28, yola (30) bitişik değil
     expect(w.canService(12, 28, 'okul')).toBe(true); // 28-29, 30 yol
     expect(w.placeService(12, 28, 'okul')).toBe(true);
     expect(w.buildingAt(13, 29)?.service).toBe('okul');
     expect(w.zones[w.idx(13, 29)]).toBe(0); // bölge temizlendi
     expect(w.canService(13, 28, 'park')).toBe(false); // dolu
+    expect(w.canService(12, 30, 'park')).toBe(false); // yolun üstü
+  });
+
+  it('yolsuz yere de konur (Not 10) ama yola bağlanana kadar kapsama vermez', () => {
+    const w = town();
+    expect(w.canService(20, 12, 'okul')).toBe(true); // yoldan çok uzak
+    w.placeService(20, 12, 'okul');
+    const b = w.buildingAt(20, 12)!;
+    expect(w.serviceConnected(b)).toBe(false);
+    expect(w.coverageAt(21, 13, 'egitim')).toBe(0);
+    // Yola 3 kare içinde bir yol çekilince çalışır ve yola döner
+    w.placeRoads([[19, 14], [20, 14], [21, 14], [22, 14]], 1);
+    expect(w.serviceConnected(b)).toBe(true);
+    expect(w.coverageAt(21, 13, 'egitim')).toBeGreaterThan(0.6);
+    expect(b.facing).toBe(0); // +z yanı: yeni yol
+  });
+
+  it('park patikayla da bağlanır; karakol için patika yetmez', () => {
+    const w = town();
+    w.placeService(20, 12, 'park');
+    w.placeService(30, 12, 'polis');
+    w.placePaths([[20, 13], [30, 13]]);
+    expect(w.serviceConnected(w.buildingAt(20, 12)!)).toBe(true);
+    expect(w.serviceConnected(w.buildingAt(30, 12)!)).toBe(false);
   });
 
   it('kapsam merkezde yüksek, uzakta yok', () => {

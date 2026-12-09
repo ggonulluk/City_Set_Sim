@@ -3,7 +3,7 @@ import { Zone, type World } from '../sim/world';
 import { CityView } from '../render/cityView';
 import { HIZMETLER, type HizmetId } from '../data/hizmetler';
 
-export type ToolId = 'gez' | 'yol' | 'patika' | 'kavsak' | 'hizmet' | 'konut' | 'ticaret' | 'sanayi' | 'yik';
+export type ToolId = 'gez' | 'yol' | 'patika' | 'kavsak' | 'hizmet' | 'konut' | 'ticaret' | 'sanayi' | 'arazi' | 'yik';
 
 const ZONE_OF: Partial<Record<ToolId, 1 | 2 | 3>> = { konut: Zone.Residential, ticaret: Zone.Commercial, sanayi: Zone.Industrial };
 
