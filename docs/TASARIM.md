@@ -252,11 +252,13 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - **Bölgedeki binaları gizle (🏢 → 🏗️):** ekranın ortasındaki dairede binalar yere yassılaşır, taban izi kalır; yollar ve kavşaklar rahat görülür. Daire kamerayla gelir, yakınlaştıkça küçülür. Gölge de aynı şekilde kalkar (derinlik malzemesi). Gizleme yalnızca görüntüde, simülasyon değişmez.
 - Sonra: müzik için gerçek bestelenmiş parçalar (lisans kontrolüyle); kaydedilmiş ortam sesleri (CC0); danışmanın "bunu dene" düğmesiyle aracı hazır seçmesi.
 
-### Peyzaj ve çevre düzenleme (Not 9, 10) — 5a ✅
+### Peyzaj ve çevre düzenleme (Not 9, 10, 13) — 5a ✅ 5b ✅
 - **5a Arazi düzenleme (⛰️ Arazi aracı, normal oyunda):** atölyedeki fırçalar (yükselt, alçalt, düzle, 📐 rampa, su, orman, temizle) şehirde de kullanılır. Yol, patika ve bina altındaki köşeler kilitli (`world.editGuard`), ağaç yalnızca boş ve bölgesiz kareye. Simülasyon modunda bedel: değişen köşe başına 1, dikilen kare başına 8 altın (`EKONOMI.arazi`); para biterse vuruş durur. ↶ Geri al parayı iade eder; yol, bina ya da patika değişince geri alma sıfırlanır. Rampa: sürüklemenin başı ile sonu arasında düz eğim. Normal haritada dikilen ağaçlar artık kayda girer (`treesEdited`).
 - **Hizmet binaları serbest (Not 10):** her boş düz araziye konur. 3 kare içinde yola (park, cami, kilise için patikaya da) bağlanınca çalışır ve yüzünü yola döner; bağlanmayanın üstünde 🛣️ görünür ve kapsama vermez. Olay istasyonu da bağlı olmalı.
 - **Sustur (Not 11):** konuşma sürerken üstte ⏹ Sustur düğmesi çıkar.
-- Sıradaki: 5b süs öğeleri (lamba, bank, çiçek, çit; uzaktan gizlenir, küçük mutluluk), 5c zemin kaplaması, kıyı taşı, yaya geçidi, 5d bölgeye odaklanma. Sonra üretim zincirleri (Not 8).
+- **5b Süs öğeleri (🌷 Süs aracı, `data/suslar.ts`, `render/decorView.ts`):** çiçek tarhı (üç renk), süs ağacı, çit (yan yana konunca birleşir), bank, lamba (gece yanar, yere ışık düşer), çeşme, oyun alanı (kaydırak ve salıncak). Tek kareye konur; boş arazi ya da (bank, lamba) patika. Sürükleyince hat boyunca konur, lambalar iki karede bir. Bank ve lamba yanındaki yola dönük. Her süs çevresine küçük mutluluk verir, katkılar toplanır ama sınırlı (mutluluk en çok 0,3; lambanın güveni en çok 0,15): süs parkı tamamlar, yerini tutmaz. Bölge boyama süsü silmez; yol, hizmet binası ve Yık kaldırır. Kayıt v5 (`decor`). Yeni görev: "Parkının çevresini süsle" (9. sıra; eski kayıtların görev sırası kaydırılır). Uzaktan bakınca (görüş > 70) gizlenir.
+- **Sokak hayvanları (Not 13, `render/animalView.ts`):** yalnızca görüntü, hesapta yok. Kedi ve köpek bazı evlerin önünde dolaşır, tavuk ve inek kırsalda (boş çayır, yakında küçük ev var, şehir seyrek), kuşlar park ve süslerin üstünde küme halinde döner. Gece tavuk ve kuş görünmez. En fazla ~120 hayvan, tür başına tek InstancedMesh, görüş > 55 olunca hiç çizilmez. Yerler kareye bağlı sabit karmayla seçilir: şehir büyüyünce hayvanlar zıplamaz.
+- Sıradaki: 5c zemin kaplaması, kıyı taşı, plaj ve kafe (Not 13), yaya geçidi; 5d bölgeye odaklanma. Sonra güvenlik olayları (Not 12) ve üretim zincirleri (Not 8).
 
 ### Aşama 4b: Çağlar (öneri, Aşama 4'ten sonra)
 - Şehir **1900'lerden** başlar: taş/ahşap evler, at arabası ve ilk otomobiller, buharlı tren, gaz lambası.
@@ -370,6 +372,8 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-09 | Danışman her sorun için birden çok çözüm gösterir | Çocuk tek doğru yol olmadığını, aynı sorunun farklı yollarla çözüldüğünü öğrensin |
 | 2026-12-09 | Seslendirme önce tarayıcı sesiyle (Web Speech API) | Yarım günlük iş, dosya ve lisans yok; tablette Türkçe ses genelde hazır. Ses kalitesi yetmezse kayıtlı seslere geçilir |
 | 2026-12-09 | Şehirde arazi düzenleme ucuz ama paralı; yol ve bina altı kilitli | Bedava olunca ekonomi anlamsızlaşır; kilit, kurulu şeylerin havada kalmasını önler |
+| 2026-12-09 | Süs katkısı toplanır ama tavanlı (mutluluk 0,3) | Çiçek dikmek işe yarasın, ama park ve hizmet binası gereksizleşmesin |
+| 2026-12-09 | Hayvanlar yalnızca görüntüde | Oyuna canlılık katar; hesaba katmak yeni bir bakım yükü getirir, çocuğa yeni bir şey öğretmez |
 | 2026-12-09 | Hizmet binası yolsuz konur, bağlanınca çalışır (🛣️) | Çocuk önce yeri seçer, sonra yolu çeker: planlama öğretir. Yasak yerine "henüz çalışmıyor" daha yapıcı |
 
 ---

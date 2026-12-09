@@ -10,6 +10,9 @@ import { BuildingView } from './render/buildingView';
 import { CarView } from './render/carView';
 import { JunctionView } from './render/junctionView';
 import { IconView } from './render/iconView';
+import { DecorView } from './render/decorView';
+import { AnimalView } from './render/animalView';
+import { SUSLAR } from './data/suslar';
 import { cornerHeight } from './sim/terrain';
 import { AutoQuality, detectQuality } from './render/quality';
 import { clockIcon, daylight } from './render/daylight';
@@ -59,6 +62,8 @@ let buildingView: BuildingView;
 let carView: CarView;
 let junctionView: JunctionView;
 let iconView: IconView;
+let decorView: DecorView;
+let animalView: AnimalView;
 let seenNeeds = -1;
 /** Simge atlası: eksik hizmetler + ileride altyapı ve olaylar. */
 const ICONS = [...IHTIYAC_LISTESI.map((k) => IHTIYAC_BILGI[k].ikon), '🔥', '🤒', '🐱', '⚠️', '🔧', '📍', '🛣️'];
@@ -71,7 +76,7 @@ function pickTile(ndc: THREE.Vector2) {
 /** Bir yuvaya kaydedilmemiş değişiklik var mı (yeni harita uyarısı için). */
 let dirty = false;
 /** Kurma aracına göre ses. */
-const TOOL_SOUND: Record<ToolId, Efekt | null> = { gez: null, yol: 'yol', patika: 'bolge', kavsak: 'hizmet', hizmet: 'hizmet', konut: 'bolge', ticaret: 'bolge', sanayi: 'bolge', arazi: null, yik: 'yik' };
+const TOOL_SOUND: Record<ToolId, Efekt | null> = { gez: null, yol: 'yol', patika: 'bolge', kavsak: 'hizmet', hizmet: 'hizmet', konut: 'bolge', ticaret: 'bolge', sanayi: 'bolge', arazi: null, sus: 'bolge', yik: 'yik' };
 const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) => {
   if (n) dirty = true;
   if (world.refused) sound.play('olmaz');
@@ -101,7 +106,7 @@ input.onTap = (ndc) => {
 /** Görünümleri verilen şehre göre yeniden kur. */
 function showWorld(w: World): void {
   if (terrainView) {
-    for (const v of [terrainView, cityView, buildingView, junctionView, iconView]) { stage.scene.remove(v.group); v.dispose(); }
+    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
   }
@@ -122,11 +127,13 @@ function showWorld(w: World): void {
   carView = new CarView(world, world.traffic.maxCars, world.traffic.maxWalkers);
   junctionView = new JunctionView(world);
   iconView = new IconView(ICONS);
+  decorView = new DecorView(world);
+  animalView = new AnimalView(world);
   seenNeeds = -1;
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
   if (typeof hud !== 'undefined') { hud.setEconomy(world.mode === 'simulasyon'); hud.refreshLocks(); seenRekor = world.rekor; }
-  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group);
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group);
   stage.fitSunToMap(world.terrain.size);
   rig.setMapSize(world.terrain.size);
   hud.setMap(HARITALAR[world.map].ad, world.seed);
@@ -217,6 +224,7 @@ const hud = new Hud(document.getElementById('hud')!, {
   // Araç seçilince ipucu sesli okunur (okumayı bilmeyen çocuk için)
   selectTool: (t: ToolId) => { tools.tool = t; hud.setTool(t); syncCoverage(); speakHint(); if (!editTool) input.tool = t === 'arazi' ? terraTool : tools; },
   selectService: (id) => { tools.service = id; hud.setService(id); syncCoverage(); speakHint(); },
+  selectDecor: (id) => { tools.decor = id; hud.setDecor(id); syncCoverage(); speakHint(); },
   selectRoad: (r: number) => { tools.roadType = r; hud.setRoad(r); speakHint(); },
   selectJunction: (r: number) => { tools.junctionType = r; hud.setJunction(r); speakHint(); },
   setSpeed: (v: number) => setSpeed(v),
@@ -317,10 +325,13 @@ const menu = new Menu(document.getElementById('hud')!, {
 });
 hud.setRoad(1);
 hud.setService('okul');
+hud.setDecor('cicek');
 setSpeed(1);
 /** Hizmet aracı seçiliyken seçili binanın kapsamını haritada göster. */
 function syncCoverage(): void {
-  const kind = tools.tool === 'hizmet' ? ((Object.keys(HIZMETLER[tools.service].kapsam)[0] as Kapsam | undefined) ?? null) : null;
+  // Süs aracında da: çiçeğin mutluluğu, lambanın güveni haritada görünsün
+  const kapsam = tools.tool === 'hizmet' ? HIZMETLER[tools.service].kapsam : tools.tool === 'sus' ? SUSLAR[tools.decor].kapsam : null;
+  const kind = kapsam ? ((Object.keys(kapsam)[0] as Kapsam | undefined) ?? null) : null;
   cityView.setCoverage(kind);
   buildingView.setCoverage(kind);
 }
@@ -392,6 +403,8 @@ stage.renderer.setAnimationLoop((now: number) => {
   terrainView.syncTerrain(world.version.terrain);
   terrainView.syncTrees(world.version.trees);
   junctionView.update();
+  decorView.update(day.night, rig.viewH);
+  animalView.update(dt * (speed ? 1 : 0), time, day.night, rig.viewH);
   cityView.update();
   // Bina gizleme dairesi ekranın ortasını izler; yakınlaştıkça küçülür.
   buildingView.cut.on.value = xray ? 1 : 0;
@@ -458,7 +471,7 @@ stage.renderer.setAnimationLoop((now: number) => {
 
   // Gölge haritası yalnızca şehir değişince ya da bina büyürken yenilenir: tablette en büyük tasarruf.
   const v = world.version;
-  const shadowKey = `${v.roads}.${v.buildings}.${v.trees}.${v.terrain}.${v.junctions}.${autoQuality.level}` +
+  const shadowKey = `${v.roads}.${v.buildings}.${v.trees}.${v.terrain}.${v.junctions}.${v.decor}.${decorView.group.visible ? 1 : 0}.${autoQuality.level}` +
     (xray ? `.x${Math.round(rig.target.x * 2)}.${Math.round(rig.target.z * 2)}.${Math.round(rig.viewH)}` : '');
   if (shadowKey !== lastShadowKey || buildingView.animating) { stage.renderer.shadowMap.needsUpdate = true; lastShadowKey = shadowKey; }
   stage.renderer.render(stage.scene, rig.camera);
@@ -502,6 +515,7 @@ stage.renderer.setAnimationLoop((now: number) => {
 // Geliştirme ve otomatik test için: konsoldan erişim.
 (window as unknown as Record<string, unknown>).oyun = {
   get world() { return world; },
+  get animals() { return animalView; },
   rig,
   scene: stage.scene,
   tools,

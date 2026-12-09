@@ -18,7 +18,7 @@ function fake(o: Partial<{ pop: number; score: number; cars: number }> = {}): Go
     population: o.pop ?? 0, jobs: 0,
     supply: { su: { uretim: 0, tuketim: 0 }, elektrik: { uretim: 0, tuketim: 0 } },
     traffic: { score: o.score ?? 1, connected: false, roadCount: 0, cars: { length: o.cars ?? 0 } },
-    serviceCount: () => 0,
+    serviceCount: () => 0, decorCount: 0,
   };
 }
 

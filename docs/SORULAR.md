@@ -17,7 +17,7 @@ Durum: ⏳ bekliyor · 💬 cevaplandı · ✅ yapıldı · 📌 plana eklendi
 | 10 | 2026-12-09 | Rüzgâr gülü, tesis, hastane gibi hizmet binaları illa yol kenarında mı olmalı? Herhangi bir araziye kurulup yol seçenekleriyle bağlantı yapılabilir. | ✅ | Hizmet binası her boş düz araziye konur; 3 kare içinde yola (park/cami/kilise için patikaya da) bağlanınca çalışır, bağlanmayanın üstünde 🛣️ görünür. |
 | 11 | 2026-12-09 | Seslendirme sırasında kullanıcı isterse konuşmayı durdurabilsin. | ✅ | Konuşurken üstte ⏹ Sustur düğmesi çıkar. |
 | 12 | 2026-12-09 | Güvenlik olaylarına değişik senaryolar eklensin. | ⏳ | Şu an güvenlikle ilgili olaylar: kayıp kedi vb. (`data/olaylar.ts`). |
-| 13 | 2026-12-09 | Rastgele sokak hayvanları (kuş; kırsalda tavuk, inek, kedi, köpek). Sahillere plaj ve kafe; insanlar orada zaman geçirir, yüzer, güneşlenir. Performans sorunu yaratmazsa yapılsın; her aktivite kentsel refaha artı puan yazar. | ⏳ | Öneri: hayvanlar 5b süs öğeleriyle aynı yöntemle (tek InstancedMesh, uzaktan gizli); plaj ve kafe 5c kıyı döşemesine bağlanır, hizmet gibi mutluluk kapsaması verir. |
+| 13 | 2026-12-09 | Rastgele sokak hayvanları (kuş; kırsalda tavuk, inek, kedi, köpek). Sahillere plaj ve kafe; insanlar orada zaman geçirir, yüzer, güneşlenir. Performans sorunu yaratmazsa yapılsın; her aktivite kentsel refaha artı puan yazar. | 🔶 | Hayvanlar yapıldı (5b, yalnızca görüntü). Plaj ve kafe 5c'de. Öneri: hayvanlar 5b süs öğeleriyle aynı yöntemle (tek InstancedMesh, uzaktan gizli); plaj ve kafe 5c kıyı döşemesine bağlanır, hizmet gibi mutluluk kapsaması verir. |
 
 ---
 

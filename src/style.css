@@ -158,10 +158,10 @@ html, body {
 .speed button:active { transform: scale(.92); }
 
 /* Hizmet seçici: çok düğme, sığmazsa kayar */
-.servicebar { max-width: 96vw; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.servicebar button { width: 70px; flex: 0 0 auto; }
-.servicebar button span { font-size: 22px; line-height: 1; }
-.servicebar button small { font-size: 11px; white-space: nowrap; }
+.servicebar, .decorbar { max-width: 96vw; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.servicebar button, .decorbar button { width: 70px; flex: 0 0 auto; }
+.servicebar button span, .decorbar button span { font-size: 22px; line-height: 1; }
+.servicebar button small, .decorbar button small { font-size: 11px; white-space: nowrap; }
 
 .news {
   position: absolute; left: 50%; top: 84px; transform: translateX(-50%);

@@ -68,6 +68,7 @@ export const T = {
     ticaret: 'Dükkân',
     sanayi: 'Fabrika',
     arazi: 'Arazi',
+    sus: 'Süs',
     yik: 'Yık',
   },
   ipucu: {
@@ -80,7 +81,8 @@ export const T = {
     ticaret: 'Dükkânlar için alan boya (yolun yanına)',
     sanayi: 'Fabrikalar için alan boya (yolun yanına)',
     arazi: 'Araziyi düzenle: tepe, çukur, düzlük, yokuş, gölet ve ağaç',
-    yik: 'Kaldırmak istediğin yeri seç',
+    sus: 'Çiçek, bank, lamba koy: çevreyi güzelleştir',
+    yik: 'Kaldırmak istediğin yeri seç (süsler de)',
   },
   kare: {
     0: 'Su',

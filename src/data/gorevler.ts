@@ -7,6 +7,7 @@ export interface GorevDunyasi {
   supply: Record<Kaynak, { uretim: number; tuketim: number }>;
   traffic: { score: number; connected: boolean; roadCount: number; cars: { length: number } };
   serviceCount(id: HizmetId): number;
+  decorCount: number;
 }
 
 export interface Gorev {
@@ -40,6 +41,7 @@ export const GOREVLER: Gorev[] = [
   { id: 'okul', ikon: '🎒', metin: 'Çocuklar için ilkokul kur', olc: (w) => w.serviceCount('okul'), hedef: 1, odul: 400 },
   { id: 'suHerkese', ikon: '💧', metin: 'Tüm evlere su ulaştır', olc: (w) => Math.floor(oran(w.supply.su) * 100), hedef: 100, yuzde: true, odul: 500 },
   { id: 'park', ikon: '🌳', metin: '3 park kur', olc: (w) => w.serviceCount('park'), hedef: 3, odul: 400 },
+  { id: 'sus', ikon: '🌷', metin: 'Parkının çevresini süsle: 8 çiçek, bank ya da lamba koy', olc: (w) => w.decorCount, hedef: 8, odul: 200 },
   {
     id: 'trafik', ikon: '🚦', metin: 'Trafiği yeşile çevir (30 saniye 🙂)',
     olc: (w) => (w.traffic.cars.length >= 10 && w.traffic.score > 0.75 ? 1 : 0), hedef: 1, tut: 30, odul: 600,

@@ -32,3 +32,11 @@ it('hazır şehirde her hizmet binasından bir tane var', async () => {
   expect(new Set(w.events.list.map((e) => e.tur)).size).toBe(4); // her türden olay
   expect(w.blocked.size).toBeGreaterThan(0); // hizmet bekleyen binalar var: çocuk için çözülecek sorun
 });
+
+it('hazır şehirde her süsten var', async () => {
+  const { SUS_SIRASI } = await import('../src/data/suslar');
+  const w = buildDemoCity();
+  const have = new Set<string>();
+  for (let j = 0; j < w.size; j++) for (let i = 0; i < w.size; i++) { const d = w.decorAt(i, j); if (d) have.add(d); }
+  expect([...have].sort()).toEqual([...SUS_SIRASI].sort());
+});

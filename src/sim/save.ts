@@ -9,7 +9,7 @@ import type { MapType } from '../data/haritalar';
  * 1: ilk biçim. 2: patikalar ve bina boyutu (w, d). 3: harita atölyesi: 'ozel' haritalarda ağaç listesi
  * (tohumdan üretilemez). 4: oyun modu, para, vergi. Eski sürümler okunmaya devam eder (serbest mod).
  */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export interface SaveData {
   v: number;
@@ -38,6 +38,8 @@ export interface SaveData {
   rekor?: number;
   /** Sıradaki görevin sırası (yoksa eski kayıt). */
   gorev?: number;
+  /** v5: süs öğeleri (kare başına SUS_SIRASI + 1). */
+  decor?: string;
   /** v3, yalnızca 'ozel' haritada: ağaçlar [x×100, z×100, tür, ölçek×100, dönüş×100] düz dizi. */
   treeList?: number[];
   /** [id, i, j, zone, level, facing, variant, bornTick, w?, d?, hizmet?] */

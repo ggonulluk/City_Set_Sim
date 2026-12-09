@@ -78,6 +78,23 @@ export function buildDemoCity(): World {
     }
   }
 
+  // Süsler (Peyzaj 5b): parkın bloğu meydan olur. Ortada çeşme, çevresinde çiçek ve süs ağacı, kenarda lamba, bank, çit, oyun alanı.
+  const park = [...w.buildings.values()].find((b) => b.service === 'park');
+  if (park) {
+    const bx = park.i, by = park.j;
+    w.placeDecor([[bx + 2, by + 2]], 'cesme');
+    w.placeDecor([[bx + 1, by + 2], [bx + 3, by + 2], [bx + 2, by + 1], [bx + 2, by + 3]], 'cicek');
+    w.placeDecor([[bx + 1, by + 1], [bx + 3, by + 1], [bx + 1, by + 3], [bx + 3, by + 3]], 'susAgaci');
+    w.placeDecor([[bx + 4, by + 4]], 'oyun');
+    w.placeDecor([[bx + 4, by + 1], [bx + 4, by + 3]], 'bank');
+    w.placeDecor(Array.from({ length: 5 }, (_, k) => [bx + k, by] as [number, number]), 'lamba');
+    w.placeDecor(Array.from({ length: 4 }, (_, k) => [bx + k, by + 4] as [number, number]), 'cali');
+  }
+  // Patika boyunca lamba ve bank
+  const walk = line(walkRow, true).filter(([i, j]) => w.isPath(i, j) && tileAt(w.terrain, i, j) !== Tile.Water);
+  w.placeDecor(walk.filter((_, k) => k % 6 === 0), 'lamba');
+  w.placeDecor(walk.filter((_, k) => k % 6 === 3), 'bank');
+
   // Bölgeler: bulvar boyu dükkân, bir köşe fabrika, gerisi ev.
   const tiles: Record<number, [number, number][]> = { 1: [], 2: [], 3: [] };
   for (let j = lo; j <= hi; j++) for (let i = lo; i <= hi; i++) {

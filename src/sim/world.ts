@@ -1,3 +1,4 @@
+import { SUSLAR, SUS_SIRASI, SUS_SINIR, type SusId } from '../data/suslar';
 import { clearTrees, generateFlatTerrain, generateTerrain, isBuildable, Tile, tileAt, tileSlope, type Terrain } from './terrain';
 import { hash2, Rng } from './rng';
 import { clamp } from './math';
@@ -102,9 +103,11 @@ export class World {
   /** Su ve elektrik: bütün şehrin üretimi ve tüketimi. */
   readonly supply: Record<Kaynak, { uretim: number; tuketim: number }> = { su: { uretim: 0, tuketim: 0 }, elektrik: { uretim: 0, tuketim: 0 } };
   /** Görüntü katmanı neyin yeniden çizileceğini bu sayaçlardan anlar. */
-  readonly version = { roads: 0, zones: 0, buildings: 0, trees: 0, terrain: 0, junctions: 0, paths: 0, needs: 0 };
+  readonly version = { roads: 0, zones: 0, buildings: 0, trees: 0, terrain: 0, junctions: 0, paths: 0, needs: 0, decor: 0 };
   /** Yaya yolu (patika): araç giremez, yayalar kullanır. Suda yaya köprüsü olur. */
   readonly paths: Uint8Array;
+  /** Süs öğeleri: 0 yok, yoksa SUS_SIRASI sırası + 1. */
+  readonly decor: Uint8Array;
 
   private rng: Rng;
   private nextId = 1;
@@ -128,6 +131,7 @@ export class World {
     this.zones = new Uint8Array(size * size);
     this.junctions = new Uint8Array(size * size);
     this.paths = new Uint8Array(size * size);
+    this.decor = new Uint8Array(size * size);
     this.occupant = new Int32Array(size * size).fill(-1);
     this.rng = new Rng(seed ^ 0x9e3779b9);
     this.traffic = new Traffic(this, new Rng(seed ^ 0x51ed270b));
@@ -166,6 +170,7 @@ export class World {
       zones: bytesToB64(this.zones),
       junctions: bytesToB64(this.junctions),
       paths: bytesToB64(this.paths),
+      ...(this.decor.some((x) => x) ? { decor: bytesToB64(this.decor) } : {}),
       ...(this.map === 'ozel' || this.treesEdited ? { treeList: t.trees.flatMap((tr) => [Math.round(tr.x * 100), Math.round(tr.z * 100), tr.kind, Math.round(tr.scale * 100), Math.round(tr.rot * 100)]) } : {}),
       buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick, b.w ?? 1, b.d ?? 1, b.service ?? '']),
     };
@@ -192,6 +197,7 @@ export class World {
     w.zones.set(b64ToBytes(d.zones));
     w.junctions.set(b64ToBytes(d.junctions));
     if (d.paths) w.paths.set(b64ToBytes(d.paths)); // v1 kayıtlarda patika yok
+    if (d.decor) w.decor.set(b64ToBytes(d.decor)); // v5: süsler
     for (const row of d.buildings) {
       const [id, i, j, zone, level, facing, variant, bornTick, bw = 1, bd = 1] = row as number[];
       const b: Building = { id, i, j, zone: zone as 0 | 1 | 2 | 3, level: level as 1 | 2 | 3, facing, variant, bornTick };
@@ -210,7 +216,8 @@ export class World {
     w.zonedDirty = true;
     for (const k of Object.keys(w.version) as (keyof typeof w.version)[]) w.version[k]++;
     w.updateStats();
-    if (d.gorev !== undefined) w.missions.index = d.gorev;
+    // v5'te 9. sıraya süs görevi eklendi: eski kayıt aynı görevde kalsın
+    if (d.gorev !== undefined) w.missions.index = d.v < 5 && d.gorev >= 9 ? d.gorev + 1 : d.gorev;
     else w.missions.skipDone(w); // görevsiz eski kayıt: yapılmışları ödülsüz geç
     return w;
   }
@@ -272,6 +279,7 @@ export class World {
       if (!this.canPath(i, j)) continue;
       const k = this.idx(i, j);
       this.paths[k] = 1;
+      this.clearDecor(k, true);
       if (this.zones[k]) { this.zones[k] = Zone.None; this.zonedDirty = true; this.version.zones++; }
       if (clearTrees(this.terrain, i, j)) this.version.trees++;
       n++;
@@ -377,6 +385,7 @@ export class World {
       this.roads[k] = type;
       n++;
       if (!isNew) continue;
+      this.clearDecor(k);
       if (this.zones[k]) { this.zones[k] = Zone.None; this.zonedDirty = true; this.version.zones++; }
       if (clearTrees(this.terrain, i, j)) this.version.trees++;
       this.roadCount++;
@@ -432,6 +441,7 @@ export class World {
   canZone(i: number, j: number, zone: ZoneType): boolean {
     if (!isBuildable(this.terrain, i, j) || this.isRoad(i, j) || this.isPath(i, j)) return false;
     if (this.buildingAt(i, j)?.service) return false; // hizmet binası bölge boyamayla silinmez (Yık kullanılır)
+    if (this.decor[this.idx(i, j)]) return false; // süs de silinmez: çocuğun emeği
     return this.zones[this.idx(i, j)] !== zone;
   }
 
@@ -477,6 +487,7 @@ export class World {
     const n = HIZMETLER[id].boyut;
     for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) {
       const k = this.idx(i + di, j + dj);
+      this.clearDecor(k);
       if (this.zones[k]) { this.zones[k] = Zone.None; this.zonedDirty = true; this.version.zones++; }
       if (clearTrees(this.terrain, i + di, j + dj)) this.version.trees++;
     }
@@ -503,7 +514,7 @@ export class World {
   /** Kapsama, bina, yol ya da patika değişince yeniden hesaplanır (bağlantı değişebilir). */
   private coverageKey(): string {
     const v = this.version;
-    return `${v.buildings}.${v.roads}.${v.paths}`;
+    return `${v.buildings}.${v.roads}.${v.paths}.${v.decor}`;
   }
 
   private buildCoverage(): void {
@@ -527,6 +538,84 @@ export class World {
           }
       }
     }
+    this.addDecorCoverage();
+  }
+
+  /** Süslerin katkısı toplanır (sınırlı) ve hizmetinkinin üstüne eklenir: süslü park daha mutlu. */
+  private addDecorCoverage(): void {
+    const N = this.size;
+    const extra = {} as Record<Kapsam, Float32Array>;
+    for (let k = 0; k < this.decor.length; k++) {
+      if (!this.decor[k]) continue;
+      const def = SUSLAR[SUS_SIRASI[this.decor[k] - 1]];
+      const ci = k % N, cj = (k - ci) / N;
+      for (const [kind, [r, power]] of Object.entries(def.kapsam) as [Kapsam, [number, number]][]) {
+        const grid = (extra[kind] ??= new Float32Array(N * N));
+        for (let j = Math.max(0, cj - r); j <= Math.min(N - 1, cj + r); j++)
+          for (let i = Math.max(0, ci - r); i <= Math.min(N - 1, ci + r); i++) {
+            const d = Math.hypot(i - ci, j - cj) / (r + 0.5);
+            if (d < 1) grid[j * N + i] += power * (1 - d * 0.5);
+          }
+      }
+    }
+    for (const kind of Object.keys(extra) as Kapsam[]) {
+      const add = extra[kind], grid = this.coverage[kind], cap = SUS_SINIR[kind] ?? 0.2;
+      for (let k = 0; k < grid.length; k++) if (add[k]) grid[k] = Math.min(1, grid[k] + Math.min(cap, add[k]));
+    }
+  }
+
+  // ---------- Süsler (Peyzaj 5b) ----------
+
+  decorAt(i: number, j: number): SusId | null {
+    if (!this.inBounds(i, j)) return null;
+    const v = this.decor[this.idx(i, j)];
+    return v ? SUS_SIRASI[v - 1] : null;
+  }
+
+  /** Süs konabilir mi: boş kara (yol, bina, bölge yok). Lamba ve bank patikaya da konur. */
+  canDecor(i: number, j: number, id: SusId): boolean {
+    if (!this.inBounds(i, j)) return false;
+    const k = this.idx(i, j);
+    if (this.decor[k] || this.roads[k] || this.zones[k] || this.buildingAt(i, j)) return false;
+    if (this.paths[k] && !SUSLAR[id].yolda) return false;
+    const g = tileAt(this.terrain, i, j);
+    return g !== Tile.Water && g !== Tile.Rock && g !== Tile.Snow;
+  }
+
+  /** Sürüklenen hat üzerinde konacak kareler (lambalar aralıklı). */
+  decorTiles(tiles: [number, number][], id: SusId): [number, number][] {
+    const step = SUSLAR[id].aralik ?? 1;
+    return tiles.filter((t, n) => n % step === 0 && this.canDecor(t[0], t[1], id));
+  }
+
+  decorCost(tiles: [number, number][], id: SusId): number {
+    return this.decorTiles(tiles, id).length * SUSLAR[id].fiyat;
+  }
+
+  placeDecor(tiles: [number, number][], id: SusId): number {
+    const list = this.decorTiles(tiles, id);
+    if (!list.length || !this.pay(list.length * SUSLAR[id].fiyat)) return 0;
+    for (const [i, j] of list) {
+      this.decor[this.idx(i, j)] = SUS_SIRASI.indexOf(id) + 1;
+      if (clearTrees(this.terrain, i, j)) this.version.trees++;
+    }
+    this.version.decor++;
+    return list.length;
+  }
+
+  /** Karedeki süsü kaldır (patikada kalabilenler kalır). */
+  private clearDecor(k: number, onPath = false): void {
+    const v = this.decor[k];
+    if (!v || (onPath && SUSLAR[SUS_SIRASI[v - 1]].yolda)) return;
+    this.decor[k] = 0;
+    this.version.decor++;
+  }
+
+  /** Kaç süs var (görev için). */
+  get decorCount(): number {
+    let n = 0;
+    for (const v of this.decor) if (v) n++;
+    return n;
   }
 
   /** Binanın bir üst seviyeye çıkması için eksik olan ilk hizmet; yoksa null. */
@@ -588,7 +677,7 @@ export class World {
   canBulldoze(i: number, j: number): boolean {
     if (!this.inBounds(i, j)) return false;
     const k = this.idx(i, j);
-    return this.roads[k] !== 0 || this.zones[k] !== 0 || this.paths[k] !== 0 || !!this.buildingAt(i, j);
+    return this.roads[k] !== 0 || this.zones[k] !== 0 || this.paths[k] !== 0 || this.decor[k] !== 0 || !!this.buildingAt(i, j);
   }
 
   /** Yık: yol, bina ve bölgeyi kaldırır. */
@@ -601,6 +690,7 @@ export class World {
       if (this.roads[k]) { this.roads[k] = 0; this.junctions[k] = 0; this.roadCount--; this.version.roads++; this.version.junctions++; }
       if (this.zones[k]) { this.zones[k] = 0; this.zonedDirty = true; this.version.zones++; }
       if (this.paths[k]) { this.paths[k] = 0; this.version.paths++; }
+      this.clearDecor(k);
       this.removeBuildingAt(i, j);
       n++;
     }
@@ -636,7 +726,7 @@ export class World {
         if (this.inBounds(i, j) && (this.isRoad(i, j) || this.isPath(i, j) || this.buildingAt(i, j))) return true;
       return false;
     },
-    treeOk: (i, j) => this.inBounds(i, j) && !this.isRoad(i, j) && !this.isPath(i, j) && !this.buildingAt(i, j) && !this.zones[this.idx(i, j)],
+    treeOk: (i, j) => this.inBounds(i, j) && !this.isRoad(i, j) && !this.isPath(i, j) && !this.buildingAt(i, j) && !this.zones[this.idx(i, j)] && !this.decor[this.idx(i, j)],
   };
 
   /** Arazi düzenlemenin bedeli (serbest modda 0). */
