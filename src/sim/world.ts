@@ -48,6 +48,8 @@ export interface Building {
   service?: HizmetId;
   /** Yola bakan yön (DIRS indeksi). */
   facing: number;
+  /** Oyuncu döndürdü: yol sonradan gelse de kendiliğinden dönmez. */
+  turned?: boolean;
   /** Görsel çeşitlilik için. */
   variant: number;
   bornTick: number;
@@ -112,6 +114,8 @@ export class World {
   readonly ground: Uint8Array;
   /** Yaya geçidi olan yol kareleri (1). */
   readonly crossings: Uint8Array;
+  /** Oyuncunun süse verdiği dönüş (0-3, çeyrek tur; kendiliğinden yönün üstüne eklenir). */
+  readonly decorRot: Uint8Array;
 
   private rng: Rng;
   private nextId = 1;
@@ -138,6 +142,7 @@ export class World {
     this.decor = new Uint8Array(size * size);
     this.ground = new Uint8Array(size * size);
     this.crossings = new Uint8Array(size * size);
+    this.decorRot = new Uint8Array(size * size);
     this.occupant = new Int32Array(size * size).fill(-1);
     this.rng = new Rng(seed ^ 0x9e3779b9);
     this.traffic = new Traffic(this, new Rng(seed ^ 0x51ed270b));
@@ -179,8 +184,9 @@ export class World {
       ...(this.decor.some((x) => x) ? { decor: bytesToB64(this.decor) } : {}),
       ...(this.ground.some((x) => x) ? { ground: bytesToB64(this.ground) } : {}),
       ...(this.crossings.some((x) => x) ? { crossings: bytesToB64(this.crossings) } : {}),
+      ...(this.decorRot.some((x) => x) ? { decorRot: bytesToB64(this.decorRot) } : {}),
       ...(this.map === 'ozel' || this.treesEdited ? { treeList: t.trees.flatMap((tr) => [Math.round(tr.x * 100), Math.round(tr.z * 100), tr.kind, Math.round(tr.scale * 100), Math.round(tr.rot * 100)]) } : {}),
-      buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick, b.w ?? 1, b.d ?? 1, b.service ?? '']),
+      buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick, b.w ?? 1, b.d ?? 1, b.service ?? '', b.turned ? 1 : 0]),
     };
   }
 
@@ -208,11 +214,13 @@ export class World {
     if (d.decor) w.decor.set(b64ToBytes(d.decor)); // v5: süsler
     if (d.ground) w.ground.set(b64ToBytes(d.ground));
     if (d.crossings) w.crossings.set(b64ToBytes(d.crossings));
+    if (d.decorRot) w.decorRot.set(b64ToBytes(d.decorRot));
     for (const row of d.buildings) {
       const [id, i, j, zone, level, facing, variant, bornTick, bw = 1, bd = 1] = row as number[];
       const b: Building = { id, i, j, zone: zone as 0 | 1 | 2 | 3, level: level as 1 | 2 | 3, facing, variant, bornTick };
       if (bw > 1 || bd > 1) { b.w = bw; b.d = bd; }
       if (row[10]) b.service = row[10] as unknown as HizmetId;
+      if (row[11]) b.turned = true;
       w.buildings.set(w.idx(i, j), b);
     }
     w.tick = d.tick;
@@ -653,7 +661,32 @@ export class World {
     if (this.ground[k]) { this.ground[k] = 0; this.version.decor++; }
     if (!v || (onPath && SUSLAR[SUS_SIRASI[v - 1]].yolda)) return;
     this.decor[k] = 0;
+    this.decorRot[k] = 0;
     this.version.decor++;
+  }
+
+  /** Bu karede döndürülebilir bir şey var mı: süs ya da hizmet binası (seçim kartı için). */
+  rotatable(i: number, j: number): { kind: 'sus'; id: SusId } | { kind: 'hizmet'; b: Building } | null {
+    const d = this.decorAt(i, j);
+    if (d) return { kind: 'sus', id: d };
+    const b = this.buildingAt(i, j);
+    return b?.service ? { kind: 'hizmet', b } : null;
+  }
+
+  /** Çeyrek tur döndür. Hizmet binası artık kendiliğinden yola dönmez (oyuncunun seçimi). */
+  rotateAt(i: number, j: number): boolean {
+    const r = this.rotatable(i, j);
+    if (!r) return false;
+    if (r.kind === 'sus') {
+      const k = this.idx(i, j);
+      this.decorRot[k] = (this.decorRot[k] + 1) % 4;
+      this.version.decor++;
+    } else {
+      r.b.facing = (r.b.facing + 1) % 4;
+      r.b.turned = true;
+      this.version.buildings++;
+    }
+    return true;
   }
 
   /** Kaç süs var (görev için): süsler, zemin kareleri, yaya geçitleri. */
@@ -687,7 +720,7 @@ export class World {
   /** Yol sonradan yapılınca hizmet binası yeni yola dönsün (görünüm ve araç çıkışı). */
   private refreshServiceFacing(): void {
     for (const b of this.buildings.values()) {
-      if (!b.service) continue;
+      if (!b.service || b.turned) continue; // oyuncu kendisi döndürdüyse dokunma
       // Baktığı yanda bitişik yol yok ama başka yanda var: o yana dön
       const adj = this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, 1, (x, y) => this.isRoad(x, y));
       if (adj && adj.d !== b.facing) { b.facing = adj.d; this.version.buildings++; }

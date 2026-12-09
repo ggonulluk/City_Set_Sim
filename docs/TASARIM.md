@@ -252,7 +252,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - **Bölgedeki binaları gizle (🏢 → 🏗️):** ekranın ortasındaki dairede binalar yere yassılaşır, taban izi kalır; yollar ve kavşaklar rahat görülür. Daire kamerayla gelir, yakınlaştıkça küçülür. Gölge de aynı şekilde kalkar (derinlik malzemesi). Gizleme yalnızca görüntüde, simülasyon değişmez.
 - Sonra: müzik için gerçek bestelenmiş parçalar (lisans kontrolüyle); kaydedilmiş ortam sesleri (CC0); danışmanın "bunu dene" düğmesiyle aracı hazır seçmesi.
 
-### Peyzaj ve çevre düzenleme (Not 9, 10, 13) — 5a ✅ 5b ✅ 5c ✅
+### Peyzaj ve çevre düzenleme (Not 9, 10, 13) — 5a ✅ 5b ✅ 5c ✅ 5d ✅
 - **5a Arazi düzenleme (⛰️ Arazi aracı, normal oyunda):** atölyedeki fırçalar (yükselt, alçalt, düzle, 📐 rampa, su, orman, temizle) şehirde de kullanılır. Yol, patika ve bina altındaki köşeler kilitli (`world.editGuard`), ağaç yalnızca boş ve bölgesiz kareye. Simülasyon modunda bedel: değişen köşe başına 1, dikilen kare başına 8 altın (`EKONOMI.arazi`); para biterse vuruş durur. ↶ Geri al parayı iade eder; yol, bina ya da patika değişince geri alma sıfırlanır. Rampa: sürüklemenin başı ile sonu arasında düz eğim. Normal haritada dikilen ağaçlar artık kayda girer (`treesEdited`).
 - **Hizmet binaları serbest (Not 10):** her boş düz araziye konur. 3 kare içinde yola (park, cami, kilise için patikaya da) bağlanınca çalışır ve yüzünü yola döner; bağlanmayanın üstünde 🛣️ görünür ve kapsama vermez. Olay istasyonu da bağlı olmalı.
 - **Sustur (Not 11):** konuşma sürerken üstte ⏹ Sustur düğmesi çıkar.
@@ -260,8 +260,11 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - **Sokak hayvanları (Not 13, `render/animalView.ts`):** yalnızca görüntü, hesapta yok. Kedi ve köpek bazı evlerin önünde dolaşır, tavuk ve inek kırsalda (boş çayır, yakında küçük ev var, şehir seyrek), kuşlar park ve süslerin üstünde küme halinde döner. Gece tavuk ve kuş görünmez. En fazla ~120 hayvan, tür başına tek InstancedMesh, görüş > 55 olunca hiç çizilmez. Yerler kareye bağlı sabit karmayla seçilir: şehir büyüyünce hayvanlar zıplamaz.
 - **5c Zemin, kıyı, plaj, kafe, yaya geçidi:** Süs çubuğuna eklendi. Meydan taşı, kıyı taşı ve plaj zemin katmanıdır (`world.ground`): dikdörtgen sürüklenir, üstüne süs konur (meydanın ortasına çeşme). Kıyı taşı ve plaj yalnızca suya bitişik, dik olmayan kareye; kıyı taşının suya bakan kenarında taş rıhtım. Plajda şemsiye ve havlu; gündüz 09-19 arası güneşlenen ve simitle yüzen insanlar (yalnızca görüntü). Kafe tek karelik süs: mutluluk ve biraz ekonomi. Yaya geçidi (`world.crossings`) düz yol karesine; yürüme payında patika gibi sayılır (yakındaki evlerde daha çok kişi yürür). Tüm süsler dik yamaca konmaz.
 - **Sesler (Not 14'ün bir kısmı):** 'sevinc' (çocukların "yaşasın"ı: ünlü süzgeçli testere dalgası, birkaç ses + küçük alkış) park, okul, lise, üniversite, lunapark, oyun alanı ve plaj yapılınca; 'alkis' (yüzlerce el çırpışı) büyük hizmet binası ve görev tamamlanınca. Kayıt dosyası yok. Seslendirmede cihazda ikinci Türkçe ses varsa haberler ve öğütler onunla, yoksa aynı ses daha ince perdeyle okunur.
-- Gerçek çocuk sesi kaydı araştırıldı: Freesound'da CC0 "Kids yelling 'yeah!'" (craigsmith, 675108) adayı var; bu ortamdan freesound.org'a erişim kapalı, kullanıcı onayı bekliyor.
-- Sıradaki: 5d Arazi aracını güçlendirme (Not 15: dere ve kanal, doldur, sıfırla, öğe döndürme) ve bölgeye odaklanma; sonra yol parçaları (Not 14), güvenlik olayları ve görevlendirme (Not 12, 16), üretim zincirleri (Not 8).
+- **Gerçek çocuk sesi:** Freesound #675108 (craigsmith, CC0, lisans sayfada doğrulandı) iki bağırışa kesildi: `public/ses/cocuk-sevinc-1/2.mp3`, kaynak `public/ses/KAYNAKLAR.md`. Ses açılınca yüklenir; yüklenemezse kodla üretilen sevinç çalar. Bunun için kullanıcı onayıyla freesound.org erişimli ayrı bir bulut ortamı açıldı.
+- **5d Arazi fırçaları (Not 15):** 〰️ Dere (tek kare, sığ, yatık kıyı), 🚣 Kanal (düz kenarlı, derin; genişlik fırça boyutuyla 1-3 kare), 🪣 Doldur (su ve bataklık kumsal düzeyine çıkar, kara olur), ⬇️ Sıfırla (tepeyi su seviyesi + 0,6 zemine indirir, alçak yere dokunmaz). Atölyede ve şehirdeki ⛰️ Arazi aracında. Arazi ve süs çubukları dar ekranda kayar.
+- **Seçip döndürme:** Gez aracıyla süse ya da hizmet binasına dokununca seçim kartı (ad, ↻ Döndür, ✖); seçilen yer vurgulanır, adı okunur. Süs dönüşü `world.decorRot` (kendiliğinden yönün üstüne çeyrek tur; bank ve lamba başka kenara geçer). Döndürülen hizmet binası `turned` olur, yol sonradan gelse de kendiliğinden dönmez. İkisi de kayda girer. Bu kart Not 16'daki ekip görevlendirme panelinin de temeli.
+- Bölgeye odaklanma (Not 9) ertelendi: 🏢 bina gizleme + seçim kartı ihtiyacın çoğunu karşılıyor; kullanıcı denedikten sonra karar.
+- Sıradaki: yol parçaları (Not 14), güvenlik olayları ve görevlendirme (Not 12, 16), üretim zincirleri (Not 8).
 
 ### Aşama 4b: Çağlar (öneri, Aşama 4'ten sonra)
 - Şehir **1900'lerden** başlar: taş/ahşap evler, at arabası ve ilk otomobiller, buharlı tren, gaz lambası.
@@ -375,6 +378,8 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-09 | Danışman her sorun için birden çok çözüm gösterir | Çocuk tek doğru yol olmadığını, aynı sorunun farklı yollarla çözüldüğünü öğrensin |
 | 2026-12-09 | Seslendirme önce tarayıcı sesiyle (Web Speech API) | Yarım günlük iş, dosya ve lisans yok; tablette Türkçe ses genelde hazır. Ses kalitesi yetmezse kayıtlı seslere geçilir |
 | 2026-12-09 | Şehirde arazi düzenleme ucuz ama paralı; yol ve bina altı kilitli | Bedava olunca ekonomi anlamsızlaşır; kilit, kurulu şeylerin havada kalmasını önler |
+| 2026-12-09 | Seçim Gez aracında dokunarak, ayrı araç yok | Araç çubuğu zaten kalabalık; çocuk "dokun, seç"i doğal yapıyor. Olaya dokunmak önce gelir |
+| 2026-12-09 | Kayıtlı ses yalnızca CC0 ve kaynak dosyasıyla | Lisans derdi olmasın; yüklenemezse kodla üretilen ses yedek |
 | 2026-12-09 | Süs katkısı toplanır ama tavanlı (mutluluk 0,3) | Çiçek dikmek işe yarasın, ama park ve hizmet binası gereksizleşmesin |
 | 2026-12-09 | Hayvanlar yalnızca görüntüde | Oyuna canlılık katar; hesaba katmak yeni bir bakım yükü getirir, çocuğa yeni bir şey öğretmez |
 | 2026-12-09 | Hizmet binası yolsuz konur, bağlanınca çalışır (🛣️) | Çocuk önce yeri seçer, sonra yolu çeker: planlama öğretir. Yasak yerine "henüz çalışmıyor" daha yapıcı |

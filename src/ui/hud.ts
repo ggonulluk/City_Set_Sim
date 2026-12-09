@@ -18,6 +18,8 @@ export interface HudActions {
   selectJunction(type: number): void;
   selectService(id: HizmetId): void;
   selectDecor(id: SusId): void;
+  rotateSel(): void;
+  closeSel(): void;
   toggleTraffic(): void;
   toggleXray(): void;
   selectTerraBrush(b: Brush): void;
@@ -91,6 +93,9 @@ export class Hud {
       <div class="news" hidden></div>
       <button class="hush" hidden aria-label="${T.sustur}" title="${T.sustur}">⏹ <small>${T.sustur}</small></button>
       <div class="budget" hidden></div>
+      <div class="selcard" hidden><span class="si"></span><b></b>
+        <button data-a="rotateSel" class="rot" aria-label="${T.secim.dondur}">↻ <small>${T.secim.dondur}</small></button>
+        <button data-a="closeSel" class="x" aria-label="${T.secim.kapat}">✖</button></div>
       <div class="roadbar" hidden>
         ${[1, 2, 3].map((r) => `<button data-road="${r}" class="r${r}"><i></i><small>${T.yolTurleri[r]}</small></button>`).join('')}
       </div>
@@ -182,6 +187,15 @@ export class Hud {
 
   private decorBar!: HTMLElement;
   private decor: SusId = 'cicek';
+
+  /** Seçim kartı (Gez aracıyla dokunulan süs ya da hizmet binası). null: kapat. */
+  showSelection(sel: { ikon: string; ad: string } | null): void {
+    const el = this.root.querySelector<HTMLElement>('.selcard')!;
+    el.hidden = !sel;
+    if (!sel) return;
+    el.querySelector('.si')!.textContent = sel.ikon;
+    el.querySelector('b')!.textContent = sel.ad;
+  }
 
   setDecor(id: SusId): void {
     this.decor = id;

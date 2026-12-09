@@ -108,8 +108,26 @@ input.onTap = (ndc) => {
     if (d < best) { best = d; t = { i: sp.i, j: sp.j }; }
   }
   const msg = t ? world.events.help(t.i, t.j) : null;
-  if (msg) { hud.say(msg); seenNeeds = -1; }
+  if (msg) { hud.say(msg); seenNeeds = -1; select(null); return; }
+  // Olay yoksa: süs ya da hizmet binası seçilir (↻ döndürmek için)
+  select(t && world.rotatable(t.i, t.j) ? t : null);
 };
+
+/** Seçili süs ya da hizmet binası (seçim kartı ve vurgu). */
+let selected: { i: number; j: number } | null = null;
+function select(t: { i: number; j: number } | null): void {
+  const r = t ? world.rotatable(t.i, t.j) : null;
+  selected = r ? t : null;
+  if (!r) { hud.showSelection(null); cityView.setPreview([]); return; }
+  const b = r.kind === 'hizmet' ? r.b : null;
+  const n = b ? HIZMETLER[b.service!].boyut : 1, i0 = b ? b.i : t!.i, j0 = b ? b.j : t!.j;
+  const tiles = [];
+  for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) tiles.push({ i: i0 + di, j: j0 + dj, ok: true });
+  cityView.setPreview(tiles);
+  const info = r.kind === 'sus' ? SUSLAR[r.id] : HIZMETLER[r.b.service!];
+  hud.showSelection({ ikon: info.ikon, ad: info.ad });
+  speech.say(`${info.ad}. ${T.secim.ipucu}`, true);
+}
 
 /** Görünümleri verilen şehre göre yeniden kur. */
 function showWorld(w: World): void {
@@ -120,6 +138,7 @@ function showWorld(w: World): void {
   }
   if (typeof editTool !== 'undefined' && editTool) stopEditing(); // atölyeden başka şehre geçiş
   world = w;
+  if (typeof selected !== 'undefined' && selected) { selected = null; hud.showSelection(null); }
   // Şehirde arazi düzenleme fırçası (atölyedekinin kurallı hali)
   const prevTerra = typeof terraTool !== 'undefined' ? terraTool : null;
   terraTool = new EditTool(world, pickTile, true);
@@ -230,8 +249,10 @@ const hud = new Hud(document.getElementById('hud')!, {
   zoomOut: () => rig.zoomBy(1.4),
   openMenu: () => menu.open(),
   // Araç seçilince ipucu sesli okunur (okumayı bilmeyen çocuk için)
-  selectTool: (t: ToolId) => { tools.tool = t; hud.setTool(t); syncCoverage(); speakHint(); if (!editTool) input.tool = t === 'arazi' ? terraTool : tools; },
+  selectTool: (t: ToolId) => { select(null); tools.tool = t; hud.setTool(t); syncCoverage(); speakHint(); if (!editTool) input.tool = t === 'arazi' ? terraTool : tools; },
   selectService: (id) => { tools.service = id; hud.setService(id); syncCoverage(); speakHint(); },
+  rotateSel: () => { if (selected && world.rotatable(selected.i, selected.j)) { world.rotateAt(selected.i, selected.j); dirty = true; } else select(null); },
+  closeSel: () => select(null),
   selectDecor: (id) => { tools.decor = id; hud.setDecor(id); syncCoverage(); speakHint(); },
   selectRoad: (r: number) => { tools.roadType = r; hud.setRoad(r); speakHint(); },
   selectJunction: (r: number) => { tools.junctionType = r; hud.setJunction(r); speakHint(); },

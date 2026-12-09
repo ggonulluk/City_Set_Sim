@@ -233,9 +233,11 @@ export class DecorView {
       const cx = i + 0.5, cz = j + 0.5;
       const h = hash2(i, j, 77);
       const onPath = w.isPath(i, j);
+      // Oyuncunun döndürmesi (↻): kendiliğinden yönün üstüne çeyrek turlar
+      const rot = w.decorRot[k], extra = rot * Math.PI / 2;
       switch (kind) {
-        case 'cicek': put(`cicek${Math.floor(h * 3) as 0 | 1 | 2}`, cx, cz, Math.floor(h * 4) * Math.PI / 2); break;
-        case 'susAgaci': put('susAgaci', cx + (h - 0.5) * 0.2, cz, h * 6, 0.9 + h * 0.3); break;
+        case 'cicek': put(`cicek${Math.floor(h * 3) as 0 | 1 | 2}`, cx, cz, Math.floor(h * 4) * Math.PI / 2 + extra); break;
+        case 'susAgaci': put('susAgaci', cx + (h - 0.5) * 0.2, cz, h * 6 + extra, 0.9 + h * 0.3); break;
         case 'cali': {
           put('caliOrta', cx, cz);
           DIRS.forEach(([di, dj], d) => { if (id(i + di, j + dj) === 'cali') put('caliKol', cx, cz, -d * Math.PI / 2); });
@@ -243,25 +245,27 @@ export class DecorView {
         }
         case 'bank': case 'lamba': {
           // Patikanın üstündeyse kenara; yanında yol/patika varsa o kenara, ona bakarak
-          const d = onPath ? 0 : faceTo(i, j);
+          // Patikada: kenara, patikaya bakarak. Döndürünce başka kenara geçer.
+          const d0 = onPath ? 3 : faceTo(i, j);
+          const d = d0 < 0 && !rot ? -1 : (Math.max(d0, 0) + rot) % 4;
           const off = onPath ? 0.4 : 0.32;
           const [di, dj] = d >= 0 ? DIRS[d] : [0, 0];
-          const x = cx + (onPath ? 0 : di * off), z = cz + (onPath ? -off : dj * off);
-          // Model +z'ye bakar; d yönüne döndür (lambada kol yola uzansın: kol +x'te)
-          const face = d >= 0 ? Math.atan2(di, dj) : 0;
-          if (kind === 'bank') put('bank', x, z, onPath ? 0 : face);
+          const x = cx + di * off, z = cz + dj * off;
+          // Model +z'ye bakar; d yönüne döndür (lambada kol yola uzansın: kol +x'te). Patikada içe baksın.
+          const face = d < 0 ? 0 : onPath ? Math.atan2(-di, -dj) : Math.atan2(di, dj);
+          if (kind === 'bank') put('bank', x, z, face);
           else {
-            const arm = onPath ? 0 : face - Math.PI / 2;
+            const arm = face - Math.PI / 2;
             put('lambaDirek', x, z, arm); put('lambaBas', x, z, arm); put('isik', x, z, arm);
           }
           break;
         }
-        case 'cesme': put('cesme', cx, cz); break;
-        case 'oyun': put('oyun', cx, cz, Math.floor(h * 4) * Math.PI / 2); break;
+        case 'cesme': put('cesme', cx, cz, extra); break;
+        case 'oyun': put('oyun', cx, cz, Math.floor(h * 4) * Math.PI / 2 + extra); break;
         case 'kafe': {
           // Kafe yola ya da suya baksın (masalar önde)
           const d = faceTo(i, j);
-          put('kafe', cx, cz, d >= 0 ? Math.atan2(DIRS[d][0], DIRS[d][1]) : Math.floor(h * 4) * Math.PI / 2);
+          put('kafe', cx, cz, (d >= 0 ? Math.atan2(DIRS[d][0], DIRS[d][1]) : Math.floor(h * 4) * Math.PI / 2) + extra);
           break;
         }
       }

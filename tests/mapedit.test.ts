@@ -144,3 +144,61 @@ describe('şehirde arazi düzenleme (⛰️)', () => {
     expect(w2.terrain.trees.length).toBe(n);
   });
 });
+
+describe('5d: dere, kanal, doldur, sıfırla', () => {
+  const water = (w: World, i: number, j: number) => tileAt(w.terrain, i, j) === Tile.Water;
+
+  it('dere tek kare genişliğinde su yolu açar', () => {
+    const w = new World(5, 64, { flat: true });
+    const ed = new MapEditor(w.terrain, 1);
+    for (let i = 10; i <= 20; i++) ed.paint('dere', i, 30, 1.5);
+    expect(water(w, 15, 30)).toBe(true);
+    expect(water(w, 15, 32)).toBe(false);
+  });
+
+  it('kanalın genişliği fırça boyutuna göre, kenarı dik', () => {
+    const w = new World(5, 64, { flat: true });
+    const ed = new MapEditor(w.terrain, 1);
+    for (let i = 10; i <= 20; i++) ed.paint('kanal', i, 30, 3); // orta fırça: 2 kare
+    expect(water(w, 15, 30)).toBe(true);
+    expect(water(w, 15, 31) || water(w, 15, 29)).toBe(true);
+    expect(water(w, 15, 33)).toBe(false);
+    expect(cornerHeight(w.terrain, 15, 33)).toBe(1); // kanalın dışı hiç değişmedi
+  });
+
+  it('doldur gölü kara yapar; sıfırla tepeyi zemine indirir, çukura dokunmaz', () => {
+    const w = new World(5, 64, { flat: true });
+    const ed = new MapEditor(w.terrain, 1);
+    for (let k = 0; k < 5; k++) ed.paint('su', 30, 30, 3);
+    expect(water(w, 30, 30)).toBe(true);
+    for (let k = 0; k < 6; k++) ed.paint('doldur', 30, 30, 3);
+    expect(water(w, 30, 30)).toBe(false);
+    for (let k = 0; k < 10; k++) ed.paint('yukselt', 10, 10, 3);
+    expect(cornerHeight(w.terrain, 10, 10)).toBeGreaterThan(3);
+    const ground = w.terrain.waterLevel + 0.6;
+    for (let k = 0; k < 10; k++) ed.paint('sifirla', 10, 10, 3);
+    expect(cornerHeight(w.terrain, 10, 10)).toBeCloseTo(ground, 1);
+    const low = cornerHeight(w.terrain, 30, 30);
+    ed.paint('sifirla', 30, 30, 3);
+    expect(cornerHeight(w.terrain, 30, 30)).toBe(low);
+  });
+});
+
+describe('seçip döndürme', () => {
+  it('süs ve hizmet binası döner; dönüş kayda girer; döndürülen bina yola kendiliğinden dönmez', () => {
+    const w = new World(5, 64, { flat: true });
+    w.placeDecor([[10, 10]], 'bank');
+    expect(w.rotateAt(10, 10)).toBe(true);
+    expect(w.rotateAt(11, 11)).toBe(false); // boş kare
+    w.placeService(20, 20, 'okul');
+    const b = w.buildingAt(20, 20)!;
+    w.rotateAt(21, 21);
+    const f = b.facing;
+    w.placeRoads([[19, 22], [20, 22], [21, 22], [22, 22]], 1);
+    w.coverageAt(20, 20, 'egitim');
+    expect(b.facing).toBe(f);
+    const w2 = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
+    expect(w2.decorRot[w2.idx(10, 10)]).toBe(1);
+    expect(w2.buildingAt(20, 20)!.turned).toBe(true);
+  });
+});
