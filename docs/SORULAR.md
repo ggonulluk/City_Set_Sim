@@ -12,6 +12,7 @@ Durum: ⏳ bekliyor · 💬 cevaplandı · ✅ yapıldı · 📌 plana eklendi
 | 5 | 2026-12-08 | Binalar illa yol kenarında mı olmalı? Yerleşim yerleri basit yaya yollarıyla ana sokaklara bağlanabilir, araçlar için garaj çıkışı olabilir. | 📌 | Yaya yolu aracı ve garaj çıkışları Aşama 3'e alındı. |
 | 6 | 2026-12-08 | Büyük oyunlar performans için haritanın tamamını değil, oyuncunun gördüğü ufku çiziyor. Bu tür şehir oyunlarında da böyle bir teknik kullanılıyor mu? | ⏳ | |
 | 7 | 2026-12-08 | Harita üreticisi / editörü: çocuk yer şekillerini ve coğrafyayı istediği gibi tasarlasın, sonra o haritada şehir kursun. | 📌 | "Harita atölyesi" olarak plana eklendi (Aşama 3 çekirdeğinden sonra). Fırçalar: yükselt, alçalt, düzle, su, orman, kaya. Kayıt biçimi v2: çizilen haritada ağaçlar da kaydedilir. |
+| 8 | 2026-12-09 | Şehir ekonomisi için üretim ve hizmet yapıları: tarım için tarla, hayvancılık için çiftlik, meyve bahçesi, balıkçılık, market, fırın, tamirci / teknik servis, benzinci; doğal kaynaklar ve bunlara yönelik çıkarma faaliyetleri (maden, taş ocağı vb.). Katkısı olsun, eksikliği hissedilsin. | ⏳ | |
 
 ---
 
