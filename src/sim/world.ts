@@ -1,5 +1,5 @@
 import { OBEK_EN_COK, SUSLAR, SUS_FIRCA, SUS_SIRASI, SUS_SINIR, type SusId } from '../data/suslar';
-import { clearTrees, generateFlatTerrain, generateTerrain, isBuildable, Tile, tileAt, tileSlope, type Terrain } from './terrain';
+import { clearTrees, cornerHeight, generateFlatTerrain, generateTerrain, isBuildable, Tile, tileAt, tileSlope, type Terrain } from './terrain';
 import { hash2, Rng } from './rng';
 import { clamp } from './math';
 import { BINALAR, BUYUME } from '../data/binalar';
@@ -16,7 +16,7 @@ import { HIZMETLER, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, 
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
 import type { EditGuard } from './mapEdit';
 import { RailNet } from './rail';
-import { RAYLAR, Ray, type RayTuru } from '../data/raylar';
+import { RAYLAR, Ray, TELEFERIK, type RayTuru } from '../data/raylar';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
 export const TICKS_PER_SECOND = 10;
@@ -136,6 +136,10 @@ export class World {
   /** Yer altı: metro tüneli ve istasyon girişi (1). Yer üstündeki her şeyin altından geçer. */
   readonly metro: Uint8Array;
   readonly metroStops: Uint8Array;
+  /** Teleferik hatları: [alt istasyon, üst istasyon] kare indisleri (Ulaşım 2b). */
+  cables: [number, number][] = [];
+  /** İstasyon karesi → hattın öbür ucu. */
+  private cableEnds = new Map<number, number>();
   /** Hatlar ve trenler. */
   readonly railNet: RailNet;
 
@@ -217,6 +221,7 @@ export class World {
       ...(t.streams.some((x) => x) ? { streams: bytesToB64(t.streams) } : {}),
       ...(this.rails.some((x) => x) ? { rails: bytesToB64(this.rails), stops: bytesToB64(this.stops) } : {}),
       ...(this.metro.some((x) => x) ? { metro: bytesToB64(this.metro), metroStops: bytesToB64(this.metroStops) } : {}),
+      ...(this.cables.length ? { cables: this.cables.map(([a, b]) => [a, b] as [number, number]) } : {}),
       ...(this.map === 'ozel' || this.treesEdited ? { treeList: t.trees.flatMap((tr) => [Math.round(tr.x * 100), Math.round(tr.z * 100), tr.kind, Math.round(tr.scale * 100), Math.round(tr.rot * 100)]) } : {}),
       buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick, b.w ?? 1, b.d ?? 1, b.service ?? '', b.turned ? 1 : 0]),
     };
@@ -253,6 +258,7 @@ export class World {
     if (d.stops) w.stops.set(b64ToBytes(d.stops));
     if (d.metro) w.metro.set(b64ToBytes(d.metro));
     if (d.metroStops) w.metroStops.set(b64ToBytes(d.metroStops));
+    if (d.cables) { w.cables = d.cables.map(([a, b]) => [a, b]); w.rebuildCableEnds(); }
     for (const row of d.buildings) {
       const [id, i, j, zone, level, facing, variant, bornTick, bw = 1, bd = 1] = row as number[];
       const b: Building = { id, i, j, zone: zone as 0 | 1 | 2 | 3, level: level as 1 | 2 | 3, facing, variant, bornTick };
@@ -426,7 +432,7 @@ export class World {
     if (!this.inBounds(i, j) || this.buildingAt(i, j) || this.isPath(i, j)) return false;
     if (this.isRoad(i, j)) return this.roadType(i, j) !== type;
     const k = this.idx(i, j);
-    if (this.metroStops[k]) return false;
+    if (this.metroStops[k] || this.cableEnds.has(k)) return false;
     if (this.rails[k] === Ray.Tren && (this.stops[k] || !straight(this.railNet.mask(k)))) return false; // hemzemin geçit yalnızca düz rayda
     const ground = tileAt(this.terrain, i, j);
     if (ground === Tile.Rock || ground === Tile.Snow) return false;
@@ -486,7 +492,7 @@ export class World {
   railBlocks(i: number, j: number): boolean {
     if (!this.inBounds(i, j)) return false;
     const k = this.idx(i, j);
-    return this.rails[k] === Ray.Tren || this.metroStops[k] !== 0;
+    return this.rails[k] === Ray.Tren || this.metroStops[k] !== 0 || this.cableEnds.has(k);
   }
 
   /** Yer üstü ray türü (0, 1 tren, 2 tramvay). */
@@ -583,6 +589,64 @@ export class World {
     return true;
   }
 
+  // ---------- Teleferik (Ulaşım 2b) ----------
+
+  /** Bu kare teleferik istasyonu mu; öyleyse hattın öbür ucu, değilse -1. */
+  cableEnd(k: number): number {
+    return this.cableEnds.get(k) ?? -1;
+  }
+
+  /** Teleferik istasyonu konabilir mi: boş kara karesi. Kar, kaya ve dik yamaç olur (taş temel). */
+  canCableStation(i: number, j: number): boolean {
+    if (!this.inBounds(i, j)) return false;
+    const k = this.idx(i, j);
+    if (tileAt(this.terrain, i, j) === Tile.Water || this.terrain.streams[k]) return false;
+    return !this.roads[k] && !this.paths[k] && !this.rails[k] && !this.metroStops[k] && !this.cableEnds.has(k) && !this.buildingAt(i, j);
+  }
+
+  /** a'dan b'ye teleferik kurulabilir mi (uzunluk ve iki istasyon karesi). */
+  canCable(a: [number, number], b: [number, number]): boolean {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return len >= TELEFERIK.enKisa && len <= TELEFERIK.enUzun && this.canCableStation(a[0], a[1]) && this.canCableStation(b[0], b[1]);
+  }
+
+  cableCost(a: [number, number], b: [number, number]): number {
+    return Math.round(2 * TELEFERIK.istasyon + Math.hypot(b[0] - a[0], b[1] - a[1]) * TELEFERIK.fiyat);
+  }
+
+  /** Teleferik kur. Alçaktaki uç alt istasyon olur. */
+  placeCable(a: [number, number], b: [number, number]): boolean {
+    if (!this.canCable(a, b) || !this.unlocked('ray', TELEFERIK.mod) || !this.pay(this.cableCost(a, b))) return false;
+    for (const [i, j] of [a, b]) {
+      const k = this.idx(i, j);
+      this.clearDecor(k);
+      if (this.zones[k]) { this.zones[k] = Zone.None; this.zonedDirty = true; this.version.zones++; }
+      if (clearTrees(this.terrain, i, j)) this.version.trees++;
+    }
+    const ka = this.idx(a[0], a[1]), kb = this.idx(b[0], b[1]);
+    const h = (i: number, j: number) => cornerHeight(this.terrain, i, j) + cornerHeight(this.terrain, i + 1, j + 1);
+    const low = h(a[0], a[1]) <= h(b[0], b[1]);
+    this.cables.push(low ? [ka, kb] : [kb, ka]);
+    this.rebuildCableEnds();
+    this.version.rails++;
+    return true;
+  }
+
+  /** İstasyon karesindeki hattı kaldır (iki istasyon birlikte gider). */
+  private removeCableAt(k: number): boolean {
+    const n = this.cables.findIndex(([a, b]) => a === k || b === k);
+    if (n < 0) return false;
+    this.cables.splice(n, 1);
+    this.rebuildCableEnds();
+    this.version.rails++;
+    return true;
+  }
+
+  private rebuildCableEnds(): void {
+    this.cableEnds.clear();
+    for (const [a, b] of this.cables) { this.cableEnds.set(a, b); this.cableEnds.set(b, a); }
+  }
+
   /** Kavşak düzeni koy. Yalnızca kavşak karelerinde geçerli. */
   canSetJunction(i: number, j: number, type: number): boolean {
     return this.isJunction(i, j) && this.junctions[this.idx(i, j)] !== type;
@@ -629,12 +693,27 @@ export class World {
    * Yol şart değil (Not 10): yola bağlanana kadar kapsama vermez, üstünde 🛣️ simgesi çıkar.
    */
   serviceFacing(i: number, j: number, id: HizmetId): number {
-    const n = HIZMETLER[id].boyut;
+    const def = HIZMETLER[id], n = def.boyut;
     for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) {
       const x = i + di, y = j + dj;
-      if (!isBuildable(this.terrain, x, y) || this.isRoad(x, y) || this.isPath(x, y) || this.buildingAt(x, y) || this.railBlocks(x, y)) return -1;
+      const ground = def.dag ? this.mountainOk(x, y) : isBuildable(this.terrain, x, y);
+      if (!ground || this.isRoad(x, y) || this.isPath(x, y) || this.buildingAt(x, y) || this.railBlocks(x, y)) return -1;
     }
-    return this.edgeScan(i, j, n, 0, ROAD_REACH, (x, y) => this.isRoad(x, y))?.d ?? 0;
+    if (def.kar && !this.nearSnow(i, j, n, 2)) return -1;
+    return this.edgeScan(i, j, n, 0, ROAD_REACH, (x, y) => this.isRoad(x, y))?.d
+      ?? this.edgeScan(i, j, n, 0, TELEFERIK.yakin, (x, y) => this.cableEnds.has(this.idx(x, y)))?.d ?? 0;
+  }
+
+  /** Dağ binası karesi: su ve dere değil (eğim, kaya ve kar serbest). */
+  private mountainOk(i: number, j: number): boolean {
+    return this.inBounds(i, j) && tileAt(this.terrain, i, j) !== Tile.Water && !this.terrain.streams[this.idx(i, j)];
+  }
+
+  /** Alanın çevresinde (r kare içinde) karlı kare var mı. */
+  nearSnow(i: number, j: number, n: number, r: number): boolean {
+    for (let y = j - r; y < j + n + r; y++) for (let x = i - r; x < i + n + r; x++)
+      if (this.inBounds(x, y) && tileAt(this.terrain, x, y) === Tile.Snow) return true;
+    return false;
   }
 
 
@@ -676,7 +755,7 @@ export class World {
   /** Kapsama, bina, yol ya da patika değişince yeniden hesaplanır (bağlantı değişebilir). */
   private coverageKey(): string {
     const v = this.version;
-    return `${v.buildings}.${v.roads}.${v.paths}.${v.decor}`;
+    return `${v.buildings}.${v.roads}.${v.paths}.${v.decor}.${v.rails}`;
   }
 
   private buildCoverage(): void {
@@ -921,7 +1000,7 @@ export class World {
   canBulldoze(i: number, j: number): boolean {
     if (!this.inBounds(i, j)) return false;
     const k = this.idx(i, j);
-    return this.roads[k] !== 0 || this.zones[k] !== 0 || this.paths[k] !== 0 || this.decor[k] !== 0 || this.ground[k] !== 0 || !!this.buildingAt(i, j) || this.rails[k] !== 0 || this.metro[k] !== 0;
+    return this.roads[k] !== 0 || this.zones[k] !== 0 || this.paths[k] !== 0 || this.decor[k] !== 0 || this.ground[k] !== 0 || !!this.buildingAt(i, j) || this.rails[k] !== 0 || this.metro[k] !== 0 || this.cableEnds.has(k);
   }
 
   /** Yık: yol, bina ve bölgeyi kaldırır. */
@@ -936,6 +1015,7 @@ export class World {
       const r = this.rails[k];
       const surface = !!(this.roads[k] || this.zones[k] || this.paths[k] || this.decor[k] || this.ground[k] || this.buildingAt(i, j));
       if (this.metroStops[k]) { this.metroStops[k] = 0; this.version.rails++; n++; continue; }
+      if (this.removeCableAt(k)) { n++; continue; }
       if (r === Ray.Tren && !surface) { this.rails[k] = 0; this.stops[k] = 0; this.version.rails++; n++; continue; }
       if (this.metro[k] && !r && !surface) { this.metro[k] = 0; this.version.rails++; n++; continue; }
       if (this.roads[k] && this.rails[k] === Ray.Tramvay) { this.rails[k] = 0; this.stops[k] = 0; this.version.rails++; }
@@ -1051,7 +1131,18 @@ export class World {
    * Önce binanın baktığı yön denenir. Yalnızca patikaya bakan binaların arabası yoksa -1 (yürüyerek yaşarlar).
    */
   roadAccess(b: Building): number {
-    return this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, ROAD_REACH, (i, j) => this.isRoad(i, j))?.k ?? -1;
+    const direct = this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, ROAD_REACH, (i, j) => this.isRoad(i, j))?.k ?? -1;
+    if (direct >= 0 || !b.service || !this.cables.length) return direct;
+    // Yolu yoksa teleferikle: yakındaki istasyonun öbür ucunun yolu (yolcular teleferiğe biner).
+    const st = this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, TELEFERIK.yakin, (i, j) => this.cableEnds.has(this.idx(i, j)));
+    if (!st) return -1;
+    const other = this.cableEnds.get(st.k)!, N = this.size;
+    return this.edgeScan(other % N, Math.floor(other / N), 1, 0, ROAD_REACH, (i, j) => this.isRoad(i, j))?.k ?? -1;
+  }
+
+  /** Bu bina yola teleferikle mi bağlı (doğrudan yolu yok). */
+  viaCable(b: Building): boolean {
+    return !!b.service && this.cables.length > 0 && this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, ROAD_REACH, (i, j) => this.isRoad(i, j)) === null && this.roadAccess(b) >= 0;
   }
 
   /**

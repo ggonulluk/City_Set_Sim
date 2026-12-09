@@ -12,6 +12,7 @@ import { JunctionView } from './render/junctionView';
 import { IconView } from './render/iconView';
 import { DecorView } from './render/decorView';
 import { RailView } from './render/railView';
+import { CableView } from './render/cableView';
 import { AnimalView } from './render/animalView';
 import { SUSLAR } from './data/suslar';
 import { cornerHeight } from './sim/terrain';
@@ -65,6 +66,7 @@ let junctionView: JunctionView;
 let iconView: IconView;
 let decorView: DecorView;
 let railView: RailView;
+let cableView: CableView;
 let animalView: AnimalView;
 let seenNeeds = -1;
 /** Simge atlası: eksik hizmetler + ileride altyapı ve olaylar. */
@@ -141,7 +143,7 @@ function waitingNeeds(): { ikon: string; ad: string; n: number }[] {
 /** Görünümleri verilen şehre göre yeniden kur. */
 function showWorld(w: World): void {
   if (terrainView) {
-    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, railView]) { stage.scene.remove(v.group); v.dispose(); }
+    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, railView, cableView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
   }
@@ -165,13 +167,14 @@ function showWorld(w: World): void {
   iconView = new IconView(ICONS);
   decorView = new DecorView(world);
   railView = new RailView(world);
+  cableView = new CableView(world);
   railView.setUnderground(typeof tools !== 'undefined' && tools.tool === 'ray');
   animalView = new AnimalView(world);
   seenNeeds = -1;
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
   if (typeof hud !== 'undefined') { hud.setEconomy(world.mode === 'simulasyon'); hud.refreshLocks(); seenRekor = world.rekor; }
-  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, railView.group);
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, railView.group, cableView.group);
   stage.fitSunToMap(world.terrain.size);
   rig.setMapSize(world.terrain.size);
   hud.setMap(HARITALAR[world.map].ad, world.seed);
@@ -459,6 +462,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   buildingView.update(time);
   carView.update(acc / TICK, TICK);
   railView.update(acc / TICK);
+  cableView.update(dt * speed);
   const needKey = world.version.needs + world.events.version * 7919 + (world.version.roads + world.version.paths + world.version.buildings) * 104729;
   if (needKey !== seenNeeds) {
     seenNeeds = needKey;

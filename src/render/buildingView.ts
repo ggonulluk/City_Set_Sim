@@ -4,7 +4,7 @@ import type { Building, World } from '../sim/world';
 import { BINALAR } from '../data/binalar';
 import { hash2 } from '../sim/rng';
 import { GeoBuilder } from './geo';
-import { KAPSAM_BILGI, type Kapsam } from '../data/hizmetler';
+import { HIZMETLER, KAPSAM_BILGI, type Kapsam } from '../data/hizmetler';
 
 /*
  * Bina modelleri: şimdilik kodla üretilen low-poly modeller.
@@ -301,6 +301,32 @@ const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     }
     return g.build();
   },
+  'hizmet-kayak': () => {
+    // Dağ evi: derin taş temel (dik yamaçta havada kalmasın), ahşap gövde, karlı çatı, kayak askısı
+    const g = new GeoBuilder().box(1.92, 3, 1.92, 0, -2.98, 0, '#8f8a80').box(1.9, 0.02, 1.9, 0, 0, 0, '#eef2f5');
+    g.box(1.2, 0.55, 0.8, -0.2, 0.02, -0.3, '#9c6b45').box(1.22, 0.08, 0.82, -0.2, 0.3, -0.3, '#7d5233');
+    g.add(new THREE.CylinderGeometry(0, 0.6, 0.45, 4, 1).rotateY(Math.PI / 4).scale(1.25, 1, 0.8).translate(-0.2, 0.8, -0.3), '#f4f7fa');
+    for (let k = 0; k < 4; k++) g.panel(0.16, 0.16, -0.62 + k * 0.28, 0.25, 0.101, GLASS, 1);
+    g.panel(0.2, 0.3, 0.25, 0.02, 0.101, DARK).box(0.5, 0.12, 0.03, -0.2, 0.62, 0.11, '#e8412c');
+    // Kayak askısı ve dikili kayaklar
+    g.box(0.7, 0.04, 0.05, 0.4, 0.35, 0.5, '#7d5233').box(0.05, 0.35, 0.05, 0.08, 0.02, 0.5, '#7d5233').box(0.05, 0.35, 0.05, 0.72, 0.02, 0.5, '#7d5233');
+    ['#e8412c', '#2f6fe0', '#f2c230', '#4cc38a'].forEach((c, k) => g.box(0.04, 0.45, 0.02, 0.16 + k * 0.15, 0.02, 0.54, c));
+    // Bayraklı kapı (kayak pisti başlangıcı)
+    g.box(0.03, 0.5, 0.03, 0.75, 0.02, -0.7, '#ffffff').box(0.2, 0.12, 0.01, 0.85, 0.38, -0.7, '#e8412c');
+    g.box(0.03, 0.5, 0.03, 0.35, 0.02, -0.7, '#ffffff').box(0.2, 0.12, 0.01, 0.45, 0.38, -0.7, '#2f6fe0');
+    return g.build();
+  },
+  'hizmet-restoran': () => {
+    // Manzaralı restoran: derin temel, camlı salon, terasta şemsiyeli masalar
+    const g = new GeoBuilder().box(0.96, 3, 0.96, 0, -2.98, 0, '#8f8a80').box(0.94, 0.02, 0.94, 0, 0, 0, '#c9b79a');
+    g.box(0.6, 0.4, 0.45, 0, 0.02, -0.2, '#f2ead8').box(0.66, 0.05, 0.5, 0, 0.42, -0.2, '#9c4a3c');
+    g.panel(0.5, 0.2, 0, 0.12, 0.026, '#86b7d6', 1).box(0.4, 0.09, 0.02, 0, 0.47, 0.04, '#f2c230');
+    for (const x of [-0.25, 0.25]) {
+      g.cylinder(0.08, 0.1, x, 0.02, 0.3, '#ffffff', 8).cylinder(0.012, 0.3, x, 0.02, 0.3, '#8c949c', 4);
+      g.add(new THREE.ConeGeometry(0.17, 0.1, 8).translate(x, 0.36, 0.3), x < 0 ? '#e8412c' : '#3f9fe0');
+    }
+    return g.box(0.92, 0.08, 0.02, 0, 0.02, 0.46, '#7d5233').build();
+  },
   'hizmet-kilise': () => {
     const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#cfe3b4');
     g.box(0.8, 0.6, 1.3, -0.1, 0.02, -0.25, '#e9e1d0');
@@ -452,8 +478,10 @@ export class BuildingView {
       mesh.count = list.length;
       list.forEach((b, k) => {
         const n = b.w ?? 1;
-        let h = -Infinity;
-        for (let dj = 0; dj <= n; dj++) for (let di = 0; di <= n; di++) h = Math.max(h, cornerHeight(t, b.i + di, b.j + dj));
+        let h = -Infinity, sum = 0;
+        for (let dj = 0; dj <= n; dj++) for (let di = 0; di <= n; di++) { const c = cornerHeight(t, b.i + di, b.j + dj); h = Math.max(h, c); sum += c; }
+        // Dağ binası dik yamaçta: en yüksek köşeye değil ortalamaya otur (yamaca gömülür, taş kaide aşağı uzanır)
+        if (b.service && HIZMETLER[b.service].dag) h = Math.min(h, sum / ((n + 1) * (n + 1)) + 0.25);
         const age = (time - (this.born.get(`${b.id}:${b.level}`) ?? 0)) / GROW_TIME;
         const g = age >= 1 ? 1 : Math.max(0.01, easeOutBack(Math.max(0, age)));
         if (age < 1) this.animating = true;

@@ -46,3 +46,26 @@ export const RAY = {
   /** Vagon arası (kare). */
   vagonBoy: 0.42,
 } as const;
+
+/**
+ * Teleferik (Ulaşım 2b): iki istasyon arasında halat, her şeyin üstünden geçer.
+ * İstasyonlar karda ve yamaçta da kurulur (taş temel). Yolu olmayan tepeye bağlantı taşır:
+ * üst istasyonun yakınındaki hizmet binası (kayak merkezi, dağ restoranı) alt istasyonun yoluna bağlı sayılır.
+ */
+export const TELEFERIK = {
+  /** Ray aracındaki düğme numarası (kilit de bununla). */
+  mod: 5,
+  /** Halatın kare başına bedeli ve istasyon bedeli. */
+  fiyat: 15,
+  istasyon: 250,
+  /** Hat uzunluğu (kare). */
+  enKisa: 3,
+  enUzun: 24,
+  /** Direk aralığı (kare). */
+  direkAra: 5,
+  /** Kabin hızı (kare / saniye) ve kabin aralığı (kare). */
+  hiz: 0.9,
+  kabinAra: 3.2,
+  /** İstasyonun hizmet binasını bağladığı uzaklık (kare). */
+  yakin: 3,
+} as const;

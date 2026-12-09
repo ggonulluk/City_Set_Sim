@@ -1,6 +1,6 @@
 import { World, Zone, Junction } from './world';
 import { MapEditor } from './mapEdit';
-import { isBuildable, Tile, tileAt } from './terrain';
+import { cornerHeight, isBuildable, Tile, tileAt } from './terrain';
 import { RoadType } from '../data/yollar';
 import { Ray } from '../data/raylar';
 import { hash2 } from './rng';
@@ -79,7 +79,7 @@ export function buildDemoCity(): World {
   blocks.sort((a, b) => railBlock(a) - railBlock(b) || (homeBlock(b) ? 1 : 0) - (homeBlock(a) ? 1 : 0) || hash2(a[0], a[1], 11) - hash2(b[0], b[1], 11));
   // Büyükler önce (3×3 her blokta sığmayabilir), her blok bir kez.
   const used = new Set<number>();
-  const order = [...HIZMET_SIRASI].sort((a, b) => HIZMETLER[b].boyut - HIZMETLER[a].boyut);
+  const order = HIZMET_SIRASI.filter((id) => !HIZMETLER[id].dag).sort((a, b) => HIZMETLER[b].boyut - HIZMETLER[a].boyut);
   for (const id of order) {
     for (let k = 0; k < blocks.length; k++) {
       if (used.has(k)) continue;
@@ -179,6 +179,10 @@ export function buildDemoCity(): World {
     w.placeBuilding(i, j, level as 1 | 2 | 3);
   }
 
+  // Teleferik (Ulaşım 2b): kuzey caddesinin ucundan karlı dağa; üstte kayak merkezi ve dağ restoranı.
+  // Dağda yol yok: ikisi de teleferikle bağlanır.
+  mountain(w);
+
   // Trafik yola çıksın.
   for (let k = 0; k < 600; k++) w.step();
 
@@ -189,4 +193,23 @@ export function buildDemoCity(): World {
   const plant = [...w.buildings.values()].find((b) => b.service === 'ruzgar');
   if (plant) w.events.start(plant, 'ariza');
   return w;
+}
+
+/** Yolun yanından karlı tepeye teleferik; üst istasyonun yanına kayak merkezi ve restoran. */
+function mountain(w: World): void {
+  const N = w.size;
+  let best: { a: [number, number]; b: [number, number]; score: number } | null = null;
+  // Alt istasyon: yola bitişik boş kare; üst istasyon: kar karesi, yanında 2×2 kayak merkezi yeri.
+  const bottoms: [number, number][] = [];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++)
+    if (w.canCableStation(i, j) && !w.zones[w.idx(i, j)] && !w.buildingAt(i, j) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([di, dj]) => w.isRoad(i + di, j + dj))) bottoms.push([i, j]);
+  for (const a of bottoms) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    if (tileAt(w.terrain, i, j) !== Tile.Snow || !w.canCable(a, [i, j]) || !w.canService(i - 3, j, 'kayak') || !w.canService(i + 2, j, 'restoran')) continue;
+    const score = cornerHeight(w.terrain, i, j) + Math.min(14, Math.hypot(i - a[0], j - a[1])) * 0.3;
+    if (!best || score > best.score) best = { a, b: [i, j], score };
+  }
+  if (!best) return;
+  w.placeCable(best.a, best.b);
+  w.placeService(best.b[0] - 3, best.b[1], 'kayak');
+  w.placeService(best.b[0] + 2, best.b[1], 'restoran');
 }

@@ -77,13 +77,14 @@ export const T = {
   } as Record<number, string>,
   yolTurleri: { 1: 'Sokak', 2: 'Cadde', 3: 'Bulvar' } as Record<number, string>,
   susFirca: { 0: 'Tek tek', 1: 'Seyrek alan', 2: 'Sık alan' } as Record<number, string>,
-  rayModlari: { 1: 'Tren', 2: 'Tramvay', 3: 'Metro', 4: 'İstasyon' } as Record<number, string>,
-  rayIkon: { 1: '🚆', 2: '🚋', 3: '🚇', 4: '🚉' } as Record<number, string>,
+  rayModlari: { 1: 'Tren', 2: 'Tramvay', 3: 'Metro', 4: 'İstasyon', 5: 'Teleferik' } as Record<number, string>,
+  rayIkon: { 1: '🚆', 2: '🚋', 3: '🚇', 4: '🚉', 5: '🚡' } as Record<number, string>,
   rayIpucu: {
     1: 'Tren yolu çiz. Yolu dik keserse hemzemin geçit olur, tren geçerken arabalar bekler',
     2: 'Tramvay rayını yolun üstüne çiz. Duraklar düz yola konur',
     3: 'Metro yer altından gider: evlerin, yolların altından geçer. Mor çizgi yer altını gösterir',
     4: 'Rayın üstüne dokun, istasyon koy. Hattın iki ucuna ve evlerle işyerlerinin yakınına koy',
+    5: 'Teleferik: yolun yanından tepeye sürükle. Yolu olmayan dağdaki kayak merkezi ve restoran teleferikle bağlanır',
   } as Record<number, string>,
   yolIpucu: {
     1: 'Sokak: dar ve yavaş, mahalle içi için',

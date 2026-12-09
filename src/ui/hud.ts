@@ -6,7 +6,7 @@ import { HIZMETLER, HIZMET_SIRASI, type HizmetId } from '../data/hizmetler';
 import { BRUSHES, type Brush } from '../sim/mapEdit';
 import { EKONOMI, HIZMET_FIYAT } from '../data/ekonomi';
 import { SUSLAR, SUS_DUGME, type SusId } from '../data/suslar';
-import { RAYLAR } from '../data/raylar';
+import { RAYLAR, TELEFERIK } from '../data/raylar';
 
 export interface HudActions {
   rotateLeft(): void;
@@ -112,7 +112,7 @@ export class Hud {
         ${[0, 1, 2].map((r) => `<button data-junction="${r}"><span>${['⚠️', '🚦', '⭕'][r]}</span><small>${T.kavsakTurleri[r]}</small></button>`).join('')}
       </div>
       <div class="roadbar railbar" hidden>
-        ${[1, 2, 3, 4].map((r) => `<button data-rail="${r}"><span>${T.rayIkon[r]}</span><small>${T.rayModlari[r]}</small>${r < 4 ? `<small class="price" hidden>🪙${RAYLAR[r as 1].fiyat} / kare</small>` : ''}</button>`).join('')}
+        ${[1, 2, 3, 5, 4].map((r) => `<button data-rail="${r}"><span>${T.rayIkon[r]}</span><small>${T.rayModlari[r]}</small>${r < 4 ? `<small class="price" hidden>🪙${RAYLAR[r as 1].fiyat} / kare</small>` : r === TELEFERIK.mod ? `<small class="price" hidden>🪙${TELEFERIK.istasyon * 2}+</small>` : ''}</button>`).join('')}
       </div>
       <div class="roadbar servicebar" hidden>
         ${HIZMET_SIRASI.map((id) => `<button data-service="${id}"><span>${HIZMETLER[id].ikon}</span><small>${HIZMETLER[id].ad}</small><small class="price" hidden>🪙${HIZMET_FIYAT[id].fiyat.toLocaleString('tr-TR')}</small></button>`).join('')}
@@ -260,7 +260,7 @@ export class Hud {
     this.serviceBtns.forEach((b) => mark(b, this.lockOf('hizmet', b.dataset.service as HizmetId)));
     this.roadBtns.forEach((b) => mark(b, this.lockOf('yol', Number(b.dataset.road))));
     this.junctionBtns.forEach((b) => mark(b, this.lockOf('kavsak', Number(b.dataset.junction))));
-    this.railBtns.forEach((b) => mark(b, Number(b.dataset.rail) < 4 ? this.lockOf('ray', Number(b.dataset.rail)) : 0));
+    this.railBtns.forEach((b) => mark(b, Number(b.dataset.rail) !== 4 ? this.lockOf('ray', Number(b.dataset.rail)) : 0));
     this.setTool(this.tool);
   }
   setEconomy(on: boolean): void {
@@ -352,8 +352,8 @@ export class Hud {
     this.terraBar.hidden = tool !== 'arazi';
     this.decorBar.hidden = tool !== 'sus';
     if (tool === 'ray') {
-      const lk = this.rail < 4 ? this.lockOf('ray', this.rail) : 0;
-      const pr = !this.economy ? '' : this.rail < 4 ? ` · 🪙${RAYLAR[this.rail as 1].fiyat} / kare, istasyon 🪙${RAYLAR[this.rail as 1].istasyon}` : '';
+      const lk = this.rail !== 4 ? this.lockOf('ray', this.rail) : 0;
+      const pr = !this.economy ? '' : this.rail < 4 ? ` · 🪙${RAYLAR[this.rail as 1].fiyat} / kare, istasyon 🪙${RAYLAR[this.rail as 1].istasyon}` : this.rail === TELEFERIK.mod ? ` · istasyon 🪙${TELEFERIK.istasyon}, halat 🪙${TELEFERIK.fiyat} / kare` : '';
       this.hintEl.textContent = lk ? T.butce.kilitli(lk) : T.rayIpucu[this.rail] + pr;
       return;
     }

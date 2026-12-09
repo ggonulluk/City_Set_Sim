@@ -55,6 +55,8 @@ export interface SaveData {
   /** Yer altı: metro tüneli ve istasyonları. */
   metro?: string;
   metroStops?: string;
+  /** Teleferik hatları: [alt, üst] istasyon kare indisleri. */
+  cables?: [number, number][];
   /** v3, yalnızca 'ozel' haritada: ağaçlar [x×100, z×100, tür, ölçek×100, dönüş×100] düz dizi. */
   treeList?: number[];
   /** [id, i, j, zone, level, facing, variant, bornTick, w?, d?, hizmet?, döndürüldü?] */

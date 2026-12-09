@@ -37,7 +37,7 @@ export type Ihtiyac = Kapsam | Kaynak;
 export const IHTIYAC_LISTESI: Ihtiyac[] = [...KAPSAMLAR, ...KAYNAKLAR];
 export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: string }> = { ...KAPSAM_BILGI, ...KAYNAK_BILGI };
 
-export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum';
+export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum' | 'kayak' | 'restoran';
 
 export interface HizmetTanimi {
   ad: string;
@@ -52,6 +52,10 @@ export interface HizmetTanimi {
   ziyaret?: number;
   calisan: number;
   meslek: string;
+  /** Dağ binası: karda, kayada ve dik yamaçta da kurulur (taş temel). */
+  dag?: boolean;
+  /** Yakınında (2 kare) kar olmalı. */
+  kar?: boolean;
   ipucu: string;
 }
 
@@ -73,10 +77,12 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   otogar: { ad: 'Otogar', ikon: '🚌', boyut: 2, kapsam: { ekonomi: [10, 0.5] }, ziyaret: 10, calisan: 15, meslek: 'Şoför', ipucu: 'Otogar: başka şehirlere otobüs. Harita kenarına giden yol gerekir' },
   lunapark: { ad: 'Lunapark', ikon: '🎡', boyut: 3, kapsam: { mutluluk: [22, 1] }, ziyaret: 40, calisan: 25, meslek: 'Lunapark görevlisi', ipucu: 'Lunapark: bütün şehir eğlenir, ziyaretçi gelir' },
   stadyum: { ad: 'Stadyum', ikon: '🏟️', boyut: 3, kapsam: { mutluluk: [18, 0.8], ekonomi: [10, 0.5] }, ziyaret: 15, calisan: 30, meslek: 'Sporcu', ipucu: 'Stadyum: maç akşamları herkes stadyuma akın eder' },
+  kayak: { ad: 'Kayak merkezi', ikon: '⛷️', boyut: 2, kapsam: { mutluluk: [12, 0.8] }, ziyaret: 20, calisan: 12, meslek: 'Kayak hocası', dag: true, kar: true, ipucu: 'Kayak merkezi: karlı dağa kurulur. Yol yoksa teleferikle bağla' },
+  restoran: { ad: 'Dağ restoranı', ikon: '🍽️', boyut: 1, kapsam: { mutluluk: [6, 0.6] }, ziyaret: 8, calisan: 6, meslek: 'Aşçı', dag: true, ipucu: 'Dağ restoranı: tepeye de kurulur, manzaralı. Yol yoksa teleferikle bağla' },
   kilise: { ad: 'Kilise', ikon: '⛪', boyut: 2, kapsam: { mutluluk: [9, 0.8] }, ziyaret: 6, calisan: 3, meslek: 'Din görevlisi', ipucu: 'Kilise: mahalleye huzur verir' },
 };
 
-export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum'];
+export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak'];
 
 /** Bu kapsam değerinin altı "yok" sayılır. */
 export const YETERLI = 0.25;

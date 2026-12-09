@@ -52,6 +52,8 @@ export const HIZMET_FIYAT: Record<HizmetId, { fiyat: number; bakim: number; turi
   otogar: { fiyat: 1500, bakim: 150, turizm: 250 },
   lunapark: { fiyat: 4000, bakim: 300, turizm: 600 },
   stadyum: { fiyat: 5000, bakim: 300, turizm: 400 },
+  kayak: { fiyat: 3000, bakim: 250, turizm: 500 },
+  restoran: { fiyat: 900, bakim: 60, turizm: 120 },
 };
 
 /**
@@ -61,9 +63,9 @@ export const HIZMET_FIYAT: Record<HizmetId, { fiyat: number; bakim: number; turi
 export const KILITLER: { nufus: number; hizmet?: HizmetId[]; yol?: number[]; kavsak?: number[]; ray?: number[] }[] = [
   { nufus: 0, hizmet: ['park', 'okul', 'sukulesi', 'ruzgar', 'polis', 'itfaiye', 'cami', 'kilise'], yol: [1, 2], kavsak: [0, 1] },
   { nufus: 100, hizmet: ['hastane', 'belediye', 'banka'], ray: [2] },
-  { nufus: 250, hizmet: ['lise', 'gunes'], yol: [3], kavsak: [2], ray: [1] },
+  { nufus: 250, hizmet: ['lise', 'gunes', 'restoran'], yol: [3], kavsak: [2], ray: [1] },
   { nufus: 500, hizmet: ['aritma', 'otogar'], ray: [3] },
-  { nufus: 800, hizmet: ['universite', 'lunapark'] },
+  { nufus: 800, hizmet: ['universite', 'lunapark', 'kayak'], ray: [5] },
   { nufus: 1200, hizmet: ['stadyum'] },
 ];
 
