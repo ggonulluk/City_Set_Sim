@@ -6,7 +6,7 @@ import type { HizmetId, Kapsam } from './hizmetler';
  * Doğru hizmet binası varsa ekip aracı trafikte olay yerine gider; yoksa olay kendiliğinden ama yavaş geçer.
  * Kapsamı iyi olan mahallede olay daha seyrek çıkar.
  */
-export type OlayTuru = 'yangin' | 'hastalik' | 'kedi' | 'ariza' | 'hasar';
+export type OlayTuru = 'yangin' | 'hastalik' | 'kedi' | 'ariza' | 'hasar' | 'ordek' | 'valiz' | 'balon';
 
 export interface OlayTanimi {
   ad: string;
@@ -61,6 +61,36 @@ export const OLAYLAR: Record<OlayTuru, OlayTanimi> = {
     cozuldu: 'Ekip binayı kontrol etti: sapasağlam! 👷', yardimYok: 'Belediye yok. Belediye kurarsan ekip binaları kontrol eder 👷',
     basladi: 'Bir bina kontrol bekliyor ⚠️', yolda: 'Ekip yolda 👷', aracIkon: '🛠️',
   },
+  // ---------- Güvenlik ve yardım senaryoları (Not 12) ----------
+  ordek: {
+    ad: 'Ördek ailesi', ikon: '🦆', kapsam: 'guvenlik', hizmet: 'polis', arac: AracTuru.Polis, sure: 6, kendiliginden: 50, agirlik: 0.5,
+    cozuldu: 'Ördekler karşıya geçti, vak vak! 🦆', yardimYok: 'Karakol yok. Karakol kurarsan polis ördeklere yol açar 👮',
+    basladi: 'Bir ördek ailesi yolu geçmek istiyor! 🦆', yolda: 'Polis trafiği durdurmaya geliyor 🚓', aracIkon: '🚓',
+  },
+  valiz: {
+    ad: 'Kayıp valiz', ikon: '🧳', kapsam: 'guvenlik', hizmet: 'polis', arac: AracTuru.Polis, sure: 8, kendiliginden: 60, agirlik: 0.4, bolgeler: [2],
+    cozuldu: 'Polis valizi buldu, turist çok mutlu 🧳', yardimYok: 'Karakol yok. Karakol kurarsan polis valizi arar 👮',
+    basladi: 'Bir turistin valizi kayboldu 🧳', yolda: 'Polis valizi arıyor 🚓', aracIkon: '🚓',
+  },
+  balon: {
+    ad: 'Ağaçtaki balon', ikon: '🎈', kapsam: 'yangin', hizmet: 'itfaiye', arac: AracTuru.Itfaiye, sure: 6, kendiliginden: 50, agirlik: 0.5, bolgeler: [1],
+    cozuldu: 'İtfaiye merdivenle balonu indirdi, çocuk çok sevindi 🎈', yardimYok: 'İtfaiye yok. İtfaiye kurarsan merdivenle balonu indirir 🚒',
+    basladi: 'Bir çocuğun balonu ağaca takıldı 🎈', yolda: 'İtfaiye merdiveniyle geliyor 🚒', aracIkon: '🚒',
+  },
+};
+
+/** Olaya dokununca seçilen ekipler (Not 16). */
+export const EKIPLER: { hizmet: HizmetId; ikon: string; ad: string }[] = [
+  { hizmet: 'itfaiye', ikon: '🚒', ad: 'İtfaiye' },
+  { hizmet: 'hastane', ikon: '🚑', ad: 'Ambulans' },
+  { hizmet: 'polis', ikon: '🚓', ad: 'Polis' },
+  { hizmet: 'belediye', ikon: '🛠️', ad: 'Tamirci' },
+];
+export const EKIP_METIN = {
+  soru: 'Hangi ekip gitsin?',
+  dokun: 'Olaya dokun, doğru ekibi gönder!',
+  dogru: (ekip: string) => `Doğru seçim! ${ekip} hemen yola çıktı 👏`,
+  yanlis: (olay: string, ekip: string) => `Hmm, ${olay} için ${ekip} gerekir. Bir daha dene!`,
 };
 export const OLAY_TURLERI = Object.keys(OLAYLAR) as OlayTuru[];
 
@@ -77,6 +107,8 @@ export const OLAY = {
   yardimCarpani: 0.5,
   /** Olay haberi en sık bu kadar saniyede bir (her türün ilki hep söylenir). */
   haberAra: 90,
+  /** Kendiliğinden çıkan olayda ekip bu kadar saniye bekler: çocuk dokunup doğru ekibi seçebilsin (Not 16). */
+  kendiGonder: 12,
 };
 
 /** Hafif deprem: seyrek, kimse zarar görmez; birkaç bina kontrol edilir. */

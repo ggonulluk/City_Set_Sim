@@ -287,6 +287,12 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Görev kartında 📍: kamera sorunun yerine gider (hizmet bekleyenlerin ortası, danışmanın tıkalı yeri). Kart "Görev 18" gibi toplamsız sayar.
 - Kayıt: gösterilen tanıtımlar ve biten sorun sayısı (`tanitim`, `sorun`).
 
+### Ekip seçimi ve yeni olaylar (Not 12 + 16) ✅
+- Kendiliğinden çıkan olay 12 sn bekler (`OLAY.kendiGonder`): simgenin üstünde ❓. Çocuk olaya dokununca kart açılır: "Hangi ekip gitsin?" 🚒 İtfaiye / 🚑 Ambulans / 🚓 Polis / 🛠️ Tamirci (`EKIPLER`, `EKIP_METIN`).
+- Doğru seçim: ekip hemen ve hızlı gider (yardım çarpanı), sevinç sesi. Yanlış seçim cezasız: "Balon için İtfaiye gerekir, bir daha dene"; arcade yardımda doğru düğme parlar. Seçilmezse süre bitince en yakın ekip kendiliğinden gider: oyun kilitlenmez.
+- Yeni senaryolar: 🦆 yoldaki ördek ailesi (polis), 🧳 dükkânda unutulan valiz (polis, yalnızca ticaret), 🎈 ağaca takılan balon (itfaiye, yalnızca konut). Kimse zarar görmez.
+- Sim: `events.waitingAt`, `events.choose(ev, hizmet)`, `Olay.bekle`. Arayüz: `.evcard`, `hud.showTeams`, `hud.onTeam`.
+
 ### Dağ ormanı ve karlı ağaçlar (Not 33) ✅
 - 🌲 Orman fırçası (atölye ve şehirde ⛰️ Arazi) kaya ve kar karelerine de ağaç diker; kare türü değişmez (kayalık inşaata açılmaz). Çok dik yamaçta (köşe farkı > 1.6, `DAG_ORMANI.enDik`) tutunmaz. Yamaçta hep çam.
 - Görüntü: kar sınırına yaklaştıkça çamlar karlanır (yükseklik 4.9 ile 6.0 arası geçiş kuşağı, karışık), yukarıda hepsi karlı (`terrainView`, üçüncü ağaç türü). Performans aynı: tür başına tek InstancedMesh.
@@ -499,6 +505,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-09 | Raylı yolculuk oran olarak hesaplanır, yolcu tek tek yürümez | Yürüme ve otobüs payıyla aynı model: performans sabit, etki trafik yüzünde ve danışmanda görülür |
 | 2026-12-09 | Metro ayrı yer altı katmanı | Tek katmanda metro tramvayın ya da yolun altından geçemiyordu; yer altı ayrı dizi olunca her şeyin altından geçer |
 | 2026-12-09 | Tren yolu yolu yalnızca dik keser (hemzemin geçit) | Boylamasına ray yolu kullanılmaz yapardı; dik kesişme gerçeğe uygun ve bariyer kuralı basit kalır |
+| 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |
 | 2026-12-09 | Hizmet binası yolsuz konur, bağlanınca çalışır (🛣️) | Çocuk önce yeri seçer, sonra yolu çeker: planlama öğretir. Yasak yerine "henüz çalışmıyor" daha yapıcı |
 
 ---

@@ -75,7 +75,7 @@ export class InputController {
       if (this.toolPointer !== null) { this.tool?.end(false); this.toolPointer = null; }
     }
     if (e.pointerType !== 'mouse') this.hover = null;
-    this.down = this.pts.size === 1 ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() } : null;
+    this.down = this.pts.size === 1 ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
     const primary = e.pointerType === 'mouse' ? e.button === 0 : this.pts.size === 1;
     if (primary && this.tool?.active()) {
       this.toolPointer = e.pointerId;
@@ -130,7 +130,7 @@ export class InputController {
     this.pts.delete(e.pointerId);
     const d = this.down;
     if (d && d.id === e.pointerId && e.type === 'pointerup' && this.toolPointer === null && !this.rotating
-      && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8 && performance.now() - d.t < 450) this.onTap?.(this.ndc(e.clientX, e.clientY));
+      && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8 && e.timeStamp - d.t < 450) this.onTap?.(this.ndc(e.clientX, e.clientY));
     this.down = null;
     if (e.pointerId === this.toolPointer) {
       this.toolPointer = null;

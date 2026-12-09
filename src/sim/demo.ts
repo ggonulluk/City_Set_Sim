@@ -218,6 +218,11 @@ export function buildDemoCity(): World {
   (['yangin', 'hastalik', 'kedi'] as const).forEach((t, k) => w.events.start(homes[k], t));
   const plant = [...w.buildings.values()].find((b) => b.service === 'ruzgar');
   if (plant) w.events.start(plant, 'ariza');
+  // Not 12 + 16: yeni senaryolar. Balon ekip seçimi bekler (dokun → hangi ekip?).
+  w.events.start(homes[3], 'ordek');
+  w.events.start(homes[4], 'balon', 120);
+  const shop = [...w.buildings.values()].find((b) => b.zone === Zone.Commercial && !w.events.list.some((e) => e.key === w.idx(b.i, b.j)));
+  if (shop) w.events.start(shop, 'valiz');
   return w;
 }
 

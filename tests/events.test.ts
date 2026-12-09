@@ -109,4 +109,32 @@ describe('olaylar', () => {
     a.events.start(a.buildingAt(30, 29)!, 'kedi');
     expect(a.events.news.length).toBe(n);
   });
+
+  it('ekip seçimi: yanlışta ipucu, doğruda ekip hızlı gider; seçilmezse kendiliğinden (Not 16)', () => {
+    const w = town(true);
+    const ev = w.events.start(w.buildingAt(40, 29)!, 'balon', 12);
+    expect(ev.durum).toBe('bekliyor');
+    expect(w.events.waitingAt(40, 29)).toBe(ev);
+    expect(w.events.status(ev)).toBe('❓'); // cevabı ele vermez
+    const wrong = w.events.choose(ev, 'polis');
+    expect(wrong.ok).toBe(false);
+    expect(wrong.text).toContain('İtfaiye');
+    expect(ev.durum).toBe('bekliyor');
+    const right = w.events.choose(ev, 'itfaiye');
+    expect(right.ok).toBe(true);
+    expect(ev.durum).toBe('yolda');
+    expect(ev.yardim).toBe(true);
+    // Seçilmeyen olay: bekleme bitince ekip kendiliğinden çıkar
+    const ev2 = w.events.start(w.buildingAt(30, 29)!, 'ordek', 3);
+    run(w, 2);
+    expect(ev2.durum).toBe('bekliyor');
+    run(w, 3);
+    expect(ev2.durum).not.toBe('bekliyor');
+  });
+
+  it('yeni senaryolar doğru ekibi ister (Not 12)', () => {
+    expect(OLAYLAR.ordek.hizmet).toBe('polis');
+    expect(OLAYLAR.valiz.hizmet).toBe('polis');
+    expect(OLAYLAR.balon.hizmet).toBe('itfaiye');
+  });
 });

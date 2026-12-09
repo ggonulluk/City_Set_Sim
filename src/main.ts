@@ -29,7 +29,8 @@ import { T } from './data/metinler';
 import { HARITALAR, HARITA_TURLERI, type MapType } from './data/haritalar';
 import { Menu } from './ui/menu';
 import { buildDemoCity } from './sim/demo';
-import { OLAYLAR } from './data/olaylar';
+import { EKIP_METIN, OLAYLAR } from './data/olaylar';
+import type { Olay } from './sim/events';
 import { HIZMETLER, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
 import { deleteSave, readSave, writeSave, type SlotId } from './ui/storage';
 import { SoundEngine, type Efekt } from './audio/sound';
@@ -72,7 +73,7 @@ let cableView: CableView;
 let animalView: AnimalView;
 let seenNeeds = -1;
 /** Simge atlası: eksik hizmetler + ileride altyapı ve olaylar. */
-const ICONS = [...IHTIYAC_LISTESI.map((k) => IHTIYAC_BILGI[k].ikon), '🔥', '🤒', '🐱', '⚠️', '🔧', '📍', '🛣️', '🚑', '🚓', '🛠️', '🏛️'];
+const ICONS = [...IHTIYAC_LISTESI.map((k) => IHTIYAC_BILGI[k].ikon), '🔥', '🤒', '🐱', '⚠️', '🔧', '🦆', '🧳', '🎈', '📍', '🛣️', '🚑', '🚓', '🛠️', '🏛️', '❓'];
 
 function pickTile(ndc: THREE.Vector2) {
   raycaster.setFromCamera(ndc, rig.camera);
@@ -116,11 +117,24 @@ input.onTap = (ndc) => {
     const d = Math.hypot((v.x - ndc.x) * (innerWidth / innerHeight), v.y - ndc.y);
     if (d < best) { best = d; t = { i: sp.i, j: sp.j }; }
   }
+  // Ekip bekleyen olay: hangi ekip gitsin? (Not 16)
+  const wait = t ? world.events.waitingAt(t.i, t.j) : null;
+  if (wait) {
+    teamEv = wait;
+    const d = OLAYLAR[wait.tur];
+    hud.showTeams(`${d.ikon} ${d.ad}`);
+    speech.say(`${d.basladi} ${EKIP_METIN.soru}`, true);
+    select(null);
+    return;
+  }
+  hud.showTeams(null);
   const msg = t ? world.events.help(t.i, t.j) : null;
   if (msg) { hud.say(msg); seenNeeds = -1; select(null); return; }
   // Olay yoksa: süs ya da hizmet binası seçilir (↻ döndürmek için)
   select(t && world.rotatable(t.i, t.j) ? t : null);
 };
+
+let teamEv: Olay | null = null;
 
 /** Seçili süs ya da hizmet binası (seçim kartı ve vurgu). */
 let selected: { i: number; j: number } | null = null;
@@ -343,6 +357,17 @@ function soundEvents(): void {
   if (lc > watch.locks) sound.play('kilit');
   watch.locks = lc;
 }
+
+// Olaya ekip seçimi (Not 16)
+hud.onTeam = (h) => {
+  if (!teamEv || !world.events.list.includes(teamEv) || teamEv.durum !== 'bekliyor') { hud.showTeams(null); return; }
+  const r = world.events.choose(teamEv, h);
+  hud.say(r.text, teamEv.i, teamEv.j);
+  sound.play(r.ok ? 'sevinc' : 'olmaz');
+  seenNeeds = -1;
+  if (r.ok || OLAYLAR[teamEv.tur].hizmet === h) { hud.showTeams(null); teamEv = null; }
+  else hud.showTeams(`${OLAYLAR[teamEv.tur].ikon} ${OLAYLAR[teamEv.tur].ad}`, OLAYLAR[teamEv.tur].hizmet);
+};
 
 // ---------- Trafik danışmanı ----------
 /** Danışmanın gösterdiği yer: kısa süre 📍 simgesi. */
@@ -613,6 +638,8 @@ stage.renderer.setAnimationLoop((now: number) => {
   scene: stage.scene,
   tools,
   sound,
+  /** Dokunma (test): ekran noktasına Gez dokunuşu. */
+  tap(x: number, y: number) { input.onTap?.(new THREE.Vector2((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1)); },
   menu,
   /** Saati ayarla (deneme ve ekran görüntüsü için). */
   setHour(h: number) {

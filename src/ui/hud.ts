@@ -12,6 +12,7 @@ import { REFAH, REFAH_METIN } from '../data/refah';
 import type { Refah } from '../sim/refah';
 import { YOGUNLUK } from '../data/binalar';
 import { GRUPLAR, HIZMET_GRUPLARI, grupOf, type GrupId } from '../data/menu';
+import { EKIPLER, EKIP_METIN } from '../data/olaylar';
 import { REFAH_EYLEM, YARDIM_METIN, type Eylem, type Yardim } from '../data/eylem';
 
 /** Refah puanına göre yüz. */
@@ -116,6 +117,9 @@ export class Hud {
       <div class="budget" hidden></div>
       <div class="dcard" hidden></div>
       <div class="dcard rcard" hidden></div>
+      <div class="evcard" hidden><span class="ei"></span><b>${EKIP_METIN.soru}</b>
+        <div class="ek">${EKIPLER.map((e) => `<button data-ekip="${e.hizmet}"><span>${e.ikon}</span><small>${e.ad}</small></button>`).join('')}</div>
+        <button class="x" data-evx aria-label="${T.secim.kapat}">✖</button></div>
       <div class="selcard" hidden><span class="si"></span><b></b>
         <button data-a="rotateSel" class="rot" aria-label="${T.secim.dondur}">↻ <small>${T.secim.dondur}</small></button>
         <button data-a="deleteSel" class="rot del" aria-label="${T.secim.sil}">🗑️ <small>${T.secim.sil}</small></button>
@@ -177,6 +181,13 @@ export class Hud {
       </div>`;
     root.querySelectorAll<HTMLButtonElement>('button[data-a]').forEach((b) => {
       b.addEventListener('click', () => (a as unknown as Record<string, () => void>)[b.dataset.a!]());
+    });
+    this.evCard = root.querySelector('.evcard')!;
+    this.evCard.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+      if (!b) return;
+      if (b.dataset.evx !== undefined) { this.showTeams(null); return; }
+      if (b.dataset.ekip) this.onTeam(b.dataset.ekip as HizmetId);
     });
     this.drawer = root.querySelector('.drawer')!;
     root.querySelectorAll('.roadbar').forEach((b) => this.drawer.append(b));
@@ -402,6 +413,16 @@ export class Hud {
 
   setUndo(can: boolean): void {
     this.root.querySelector<HTMLButtonElement>('.editbar .undo')!.disabled = !can;
+  }
+
+  /** Olaya ekip seçme kartı (Not 16). null: kapat. dogru: arcade'de yanlış seçimden sonra doğru düğme parlar. */
+  private evCard!: HTMLElement;
+  onTeam: (h: HizmetId) => void = () => {};
+  showTeams(baslik: string | null, dogru?: HizmetId): void {
+    this.evCard.hidden = baslik === null;
+    if (baslik === null) return;
+    this.evCard.querySelector('.ei')!.textContent = baslik;
+    this.evCard.querySelectorAll<HTMLElement>('[data-ekip]').forEach((b) => b.classList.toggle('goster', !!dogru && this.yardim === 'arcade' && b.dataset.ekip === dogru));
   }
 
   /** Sol menü (Not 27): seçili grup, çekmece, grupta son kullanılan araç. */

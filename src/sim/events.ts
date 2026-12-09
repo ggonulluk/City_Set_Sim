@@ -1,7 +1,8 @@
 import { Rng } from './rng';
 import type { Building, World } from './world';
 import { HIZMETLER } from '../data/hizmetler';
-import { DEPREM, MAC_HABER, OLAY, OLAYLAR, OLAY_TURLERI, type OlayTuru } from '../data/olaylar';
+import { DEPREM, EKIPLER, EKIP_METIN, MAC_HABER, OLAY, OLAYLAR, OLAY_TURLERI, type OlayTuru } from '../data/olaylar';
+import type { HizmetId } from '../data/hizmetler';
 import { GUN } from '../data/zaman';
 
 export type OlayDurumu = 'bekliyor' | 'yolda' | 'mudahale';
@@ -22,6 +23,8 @@ export interface Olay {
   arac?: number;
   /** Çocuk yardım etti mi (bir kez). */
   yardim: boolean;
+  /** Ekip kendiliğinden yola çıkmadan önce kalan bekleme (sn): çocuk seçebilsin (Not 16). */
+  bekle?: number;
 }
 
 /** Çocuğa gösterilecek kısa haber (ör. "İtfaiye yangını söndürdü"). */
@@ -93,11 +96,30 @@ export class Events {
         if (!this.w.traffic.cars.some((c) => c.id === ev.arac)) { ev.durum = 'bekliyor'; ev.arac = undefined; }
         continue;
       }
-      if (ev.durum === 'bekliyor' && this.send(ev)) continue;
+      if (ev.durum === 'bekliyor' && !(ev.bekle! > 0) && this.send(ev)) continue;
+      if (ev.bekle) ev.bekle = Math.max(0, ev.bekle - sec);
       ev.kalan -= sec;
       if (ev.kalan <= 0) this.finish(ev);
     }
     this.spawn(sec);
+  }
+
+  /** Ekip bekleyen olay (dokununca ekip seçme kartı açılır, Not 16). */
+  waitingAt(i: number, j: number): Olay | null {
+    const b = this.w.buildingAt(i, j);
+    const ev = b ? this.list.find((e) => e.key === this.w.idx(b.i, b.j)) : undefined;
+    return ev && ev.durum === 'bekliyor' ? ev : null;
+  }
+
+  /** Çocuk ekip seçti. Doğruysa ekip hemen ve hızlı gider. Gösterilecek metin ve doğru mu. */
+  choose(ev: Olay, h: HizmetId): { text: string; ok: boolean } {
+    const def = OLAYLAR[ev.tur];
+    const ekip = (x: HizmetId) => { const e = EKIPLER.find((k) => k.hizmet === x)!; return `${e.ikon} ${e.ad}`; };
+    if (h !== def.hizmet) return { text: EKIP_METIN.yanlis(`${def.ikon} ${def.ad}`, ekip(def.hizmet)), ok: false };
+    ev.bekle = 0;
+    if (!ev.yardim) { ev.yardim = true; ev.kalan *= OLAY.yardimCarpani; }
+    if (!this.send(ev)) return { text: def.yardimYok, ok: false };
+    return { text: EKIP_METIN.dogru(ekip(h)), ok: true };
   }
 
   /** Çocuk olaya dokundu: süreyi kısalt. Yardım yoksa ne yapacağını söyle. Gösterilecek metni döndürür. */
@@ -138,7 +160,7 @@ export class Events {
     if (!b) return;
     // İyi kapsamlı mahallede olay seyrek: kapsamla orantılı olarak vazgeç.
     if (def.kapsam && this.rng.next() < this.w.coverageAt(b.i, b.j, def.kapsam) * (1 - OLAY.kapsamEtkisi)) return;
-    this.start(b, tur);
+    this.start(b, tur, OLAY.kendiGonder);
   }
 
   /** Ekran sarsıntısının kalan süresi (sn); görüntü katmanı okur. */
@@ -165,6 +187,7 @@ export class Events {
   status(ev: Olay): string {
     const def = OLAYLAR[ev.tur];
     if (ev.durum !== 'bekliyor') return def.aracIkon;
+    if ((ev.bekle ?? 0) > 0 && this.station(ev)) return '❓'; // ekip seçimi bekliyor (Not 16): cevabı ele verme
     return this.station(ev) ? def.aracIkon : HIZMETLER[def.hizmet].ikon;
   }
 
@@ -174,15 +197,16 @@ export class Events {
   }
 
   /** Bir binada olay başlat (rastgele çıkışta, hazır şehirde ve testlerde). */
-  start(b: Building, tur: OlayTuru): Olay {
-    const ev: Olay = { id: this.nextId++, tur, key: this.w.idx(b.i, b.j), i: b.i, j: b.j, durum: 'bekliyor', kalan: OLAYLAR[tur].kendiliginden, yardim: false };
+  start(b: Building, tur: OlayTuru, bekle = 0): Olay {
+    const ev: Olay = { id: this.nextId++, tur, key: this.w.idx(b.i, b.j), i: b.i, j: b.j, durum: 'bekliyor', kalan: OLAYLAR[tur].kendiliginden, yardim: false, ...(bekle ? { bekle } : {}) };
     this.list.push(ev);
     this.version++;
-    const sent = this.send(ev);
+    const sent = bekle ? false : this.send(ev);
+    const secilebilir = bekle > 0 && !!this.station(ev);
     // Not 28: olay kendini anlatsın. Depremdeki kontroller ayrı haberle gelir.
     if (tur !== 'hasar' && (!this.haberTur.has(tur) || this.clock - this.haberSon >= OLAY.haberAra)) {
       const def = OLAYLAR[tur];
-      this.news.push({ text: `${def.basladi} ${sent ? def.yolda : def.yardimYok}`, i: b.i, j: b.j });
+      this.news.push({ text: `${def.basladi} ${sent ? def.yolda : secilebilir ? EKIP_METIN.dokun : def.yardimYok}`, i: b.i, j: b.j });
       this.haberTur.add(tur);
       this.haberSon = this.clock;
     }
