@@ -281,6 +281,12 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Çiçek ve süs ağacı öbekleri: karede 1-4 küçük öbek (`world.decorN`, `clumps(k)`), aynı kareye dokundukça eklenir. Süs fırçası boyutu: tek tek / seyrek alan (karelerin ~%45'i, 1-2 öbek) / sık alan (3 öbek). Renkler gerçekçi paletlerden tohumlu rastgele (`CICEK_RENK`, `AGAC_RENK`), örnek rengiyle (ek çizim çağrısı yok).
 - "Ne istiyorlar?" çubuklarının altında 🏠 🏪 🏭; en çok istenen zıplar. Dokununca kart: her bölge için düzey, nedenler (`demand.why`: iş var/yok, trafik, vergi, dış bağlantı, otogar), boyama düğmesi; büyümek için bekleyen binalar (💧⚡…). Kart sesli okunur.
 
+### Sorun görevleri (Not 21) ✅
+- 18 görevlik zincir bitince şehre bakılır, en önemli sorun görev olur (`sim/problems.ts`, `findProblem`): su / elektrik yetmiyor → en çok beklenen hizmet (≥6 bina, %80'i büyüyünce biter) → trafik sıkışık (30 sn yeşil tut) → bütçe açığı (bütçeli oyunda) → yeni açılan özellik tanıtımı (`TANITIMLAR`, bir kez) → sorun yoksa büyüme (nüfusun %20 fazlası).
+- Üst üste aynı tür gelmez (başka sorun varsa). Görevler arası 15 sn. Büyüme görevindeyken gerçek sorun çıkarsa ona geçilir.
+- Görev kartında 📍: kamera sorunun yerine gider (hizmet bekleyenlerin ortası, danışmanın tıkalı yeri). Kart "Görev 18" gibi toplamsız sayar.
+- Kayıt: gösterilen tanıtımlar ve biten sorun sayısı (`tanitim`, `sorun`).
+
 ### Ulaşım 2c: Katlı yollar (Not 19) ✅
 - 🌉 **Katlı kavşak**: Kavşak aracında dördüncü tür (`Junction.Katli`). Bir eksen köprüyle üstten geçer (`world.overAxis`: iki yanı düz yol olan, büyük yollu eksen), öbürü alttan; kimse beklemez (`junctionAllows` hep evet), karenin kapasitesi iki kat (iki kat yol). Görüntü: tabla, iki yanda rampa, korkuluk, ayaklar (`junctionView.bridge`); üst eksendeki araç rampadan çıkar (`world.katliLift`).
 - Hemzemin geçide konunca **üst geçit**: yol rayın üstünden geçer, hat o geçidi saymaz (`crossIdx`), bariyer inmez, tren ve araçlar birbirini beklemez.
@@ -436,6 +442,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-09 | Kayak merkezi karın içine de kurulur (dağ binası) | Haritalarda kar dik kayalarla çevrili, yanında düz arazi yok; kuralı "karın yanında düz yer" yapmak kayağı neredeyse imkânsız kılardı |
 | 2026-12-09 | Katlı yol ayrı bir katman değil, kavşak türü | Trafik modeli kare tabanlı; ikinci yol katmanı bütün rota, kuyruk ve görüntü kodunu ikiye katlardı. Kavşak türü olarak çocuk için tek dokunuş, oyuna etkisi aynı (bekleme yok) |
 | 2026-12-09 | Tünel yolun bir türü (`tunnels` işareti) | Rota ve araçlar değişmeden çalışır; yalnızca görüntü ve bina bağlantısı ayrılır |
+| 2026-12-09 | Sorun görevleri kurallı, rastgele değil | Çocuk şehrinde gerçekten olan sorunu görür ve çözünce sonucu görür; danışman ve ihtiyaç simgeleri yeniden kullanılır |
 | 2026-12-09 | Raylı yolculuk oran olarak hesaplanır, yolcu tek tek yürümez | Yürüme ve otobüs payıyla aynı model: performans sabit, etki trafik yüzünde ve danışmanda görülür |
 | 2026-12-09 | Metro ayrı yer altı katmanı | Tek katmanda metro tramvayın ya da yolun altından geçemiyordu; yer altı ayrı dizi olunca her şeyin altından geçer |
 | 2026-12-09 | Tren yolu yolu yalnızca dik keser (hemzemin geçit) | Boylamasına ray yolu kullanılmaz yapardı; dik kesişme gerçeğe uygun ve bariyer kuralı basit kalır |
