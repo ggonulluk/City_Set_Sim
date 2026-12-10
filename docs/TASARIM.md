@@ -287,6 +287,12 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Görev kartında 📍: kamera sorunun yerine gider (hizmet bekleyenlerin ortası, danışmanın tıkalı yeri). Kart "Görev 18" gibi toplamsız sayar.
 - Kayıt: gösterilen tanıtımlar ve biten sorun sayısı (`tanitim`, `sorun`).
 
+### Silme vurgusu, geri al, uzun üst geçit (Not 38) ✅
+- Yık: fare üstündeyken (basmadan) silinecek şey kırmızı yanıp söner ve adı yazar; bina ve süs modelinin kendisi parlar (`render/highlight.ts`: kare maskesi dokusu, örneklenmiş malzemelere eklenir, yalnızca seçim değişince yazılır). Bir karelik parmak kayması dokunma sayılır: alan silmek için en az 2 kare sürükle (`tools.tiles`).
+- ↩️ Geri al (sağ alttaki düğmeler): kurma, silme, döndürme adımından önce şehrin kaydı saklanır (`sim/undo.ts` `GeriAl`, son 15 adım, deneme şehrinde ~6 ms ve ~160 KB). Geri alınca şehir kayıttan kurulur, kamera yerinde kalır; yalnızca o adımın harcaması geri döner, saat ve aradaki gelir korunur. Arazi fırçasının kendi geri alı ayrı kalır.
+- 🌉 Üst geçit (Yol aracı, tür 6, kare başına 45 🪙, nüfus 500'de): düz çizgi, istenen uzunlukta. Uçlar rampa, ara kareler havada (`world.viaduct`: eksen + 1, altından yol geçiyorsa +4). Çapraz düz yolun, suyun, çayırın, ormanın üstünden geçer; alttaki yol beklemez (kesişme karesi katlı kavşak). Havadaki kareye yalnızca kendi ekseninde girilir (`world.stepOk`, `roadMask`, `findPath` adım süzgeci), yandaki yola sapılmaz ve binalar ona bağlanmaz (`surfaceRoad`). Bir karesi yıkılınca bütün geçit gider, alttaki yol ve rampalar kalır. Görüntü: `junctionView.viaduct` (tabla, korkuluk, ayak, rampa).
+- Sınır: kesişme karesinde araç rota gereği katlar arasında dönebilir (eski katlı kavşaktaki gibi); geçit düz çizgi (dönemez).
+
 ### Posta ve kargo (Not 37) 🔶 ilk adım
 - Hizmetler → 📮 Postane (1×1, 600 🪙, nüfus 100'de açılır) ve 📦 Kargo deposu (2×2, 1500 🪙, nüfus 250'de). Kapsamları ekonomi (dükkânlar büyür) ve postane için biraz mutluluk; yeni kapsam türü eklenmedi.
 - Araçlar: sarı posta minibüsü postaneden evlere (08-18), turuncu kargo kamyoneti depodan dükkân ve evlere (08-21). Bazı kamyonetler şehir dışından depoya gelir. Var olan rutin araç düzeni kullanılır (`traffic.spawnRoutine`, `GUNDELIK.posta/kargo`), ek maliyet yok.
@@ -536,6 +542,8 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-10 | Pist zorluğu eğimden, turizm çeşitten | Çocuk zorluğu ayrıca seçmez: dağın biçimi belirler (gerçekçi, öğretici). Çeşit bonusu farklı yamaçlara pist çizmeyi özendirir; pistsiz merkez az kazanır: eksiklik hissedilir |
 | 2026-12-10 | Hizmet binası ana yol ağına bağlı olmalı; evlere uygulanmaz | Kopuk yol parçası "bağlı" sayılmasın (kullanıcı isteği). Evler patikayla da yaşar; eski kayıtlı şehirlerde mahalleler durmasın |
 | 2026-12-10 | Postane ve kargo ekonomi kapsamını kullanır | Yeni kapsam türü (iletişim) çocuk için bir gösterge daha demek; dükkân büyümesine katkı aynı işi görür. Yönetim katmanı sonraya. |
+| 2026-12-10 | Geri al tam kayıt kopyasıyla | Her komut için ayrı "geri al" yazmak yerine kaydın kopyası: yeni özellikler kendiliğinden geri alınır, bedeli bir adımda ~6 ms. Harcama geri döner, zaman geri gitmez. |
+| 2026-12-10 | Üst geçit tünelin havadaki eşi | Ayrı yol katmanı (iki kat ızgara) büyük iş; karede eksen bayrağı ve komşu geçiş kuralı aynı sonucu verir: alttaki yol akar, üstteki istenen uzunlukta. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |
 | 2026-12-09 | Hizmet binası yolsuz konur, bağlanınca çalışır (🛣️) | Çocuk önce yeri seçer, sonra yolu çeker: planlama öğretir. Yasak yerine "henüz çalışmıyor" daha yapıcı |
