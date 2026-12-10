@@ -59,10 +59,11 @@ const rig = new CameraRig();
 const input = new InputController(stage.renderer.domElement, rig);
 const raycaster = new THREE.Raycaster();
 // ?kalite=yuksek otomatik düşürmeyi kapatır (ekran görüntüsü testleri için).
-const autoQuality = new AutoQuality((level) => {
+function applyQuality(level: number): void {
   stage.renderer.setPixelRatio(level >= 2 ? quality.pixelRatio : 1);
   stage.sun.castShadow = level >= 1;
-}, 28, params.get('kalite') === 'yuksek');
+}
+const autoQuality = new AutoQuality(applyQuality, 28, params.get('kalite') === 'yuksek');
 
 let world: World;
 let terrainView: TerrainView;
@@ -487,6 +488,15 @@ function resize(): void {
 window.addEventListener('resize', resize);
 window.addEventListener('keydown', (e) => {
   if (e.key === '`') debug = !debug;
+  // Hata ayıklama: K ile o anki şehri dosya olarak indir (görüntü bozulması gibi hataları incelemek için)
+  if (debug && (e.key === 'k' || e.key === 'K') && !menu.isOpen) {
+    const blob = new Blob([JSON.stringify(world.toSave())], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `minik-sehir-${world.seed}-gun${world.day}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
   if (e.key === ' ' && !menu.isOpen) { e.preventDefault(); setSpeed(speed ? 0 : 1); }
 });
 
@@ -629,7 +639,9 @@ stage.renderer.setAnimationLoop((now: number) => {
   highlight.tick(time);
   if (tile) {
     const t = world.terrain;
-    tileInfo = `kare ${tile.i},${tile.j}  ${T.kare[tileAt(t, tile.i, tile.j)]}  eğim ${tileSlope(t, tile.i, tile.j).toFixed(2)}  ${isBuildable(t, tile.i, tile.j) ? 'kurulabilir' : '—'}`;
+    const k = world.idx(tile.i, tile.j);
+    tileInfo = `kare ${tile.i},${tile.j}  ${T.kare[tileAt(t, tile.i, tile.j)]}  eğim ${tileSlope(t, tile.i, tile.j).toFixed(2)}  ${isBuildable(t, tile.i, tile.j) ? 'kurulabilir' : '—'}`
+      + `\nyükseklik ${cornerHeight(t, tile.i, tile.j).toFixed(2)}  su ${t.waterLevel.toFixed(2)}  boya ${t.paint?.[k] ?? 0}  zemin ${world.ground[k]}  bölge ${world.zones[k]}  kalite ${autoQuality.level}  (K: kaydı indir)`;
   }
 
   // Gölge haritası yalnızca şehir değişince ya da bina büyürken yenilenir: tablette en büyük tasarruf.
@@ -684,6 +696,11 @@ stage.renderer.setAnimationLoop((now: number) => {
   get world() { return world; },
   get animals() { return animalView; },
   get bikes() { return bikeView; },
+  /** Otomatik kalite (test): seviyeyi elle ayarla. */
+  get quality() { return autoQuality; },
+  setQuality(l: number) { autoQuality.level = l; applyQuality(l); },
+  /** Test: şehri kendi kaydından yeniden kur (görüntü sıfırlanır, veri aynı). */
+  reloadWorld() { showWorld(World.fromSave(world.toSave())); },
   rig,
   scene: stage.scene,
   tools,

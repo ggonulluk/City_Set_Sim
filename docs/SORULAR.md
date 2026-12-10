@@ -47,6 +47,7 @@ Durum: ⏳ bekliyor · 💬 cevaplandı · ✅ yapıldı · 📌 plana eklendi
 | 40 | 2026-12-10 | Çağ atlayınca (yıl ilerleyince) binaların şekli değişsin, yeni hizmetler gelsin: uzay üssü, robot merkezi, uçan araç hattı. Tersine eski çağda ahır, at arabası, buharlı tren, eski arabalar, yelkenli gemi, balon ve zeplinle ulaşım. Dönüşüm kurgusunu yapalım. | 💬 | Not 2 (çağlar) ile birlikte ele alınacak. |
 | 41 | 2026-12-10 | Bisiklet yolu ve bisikletli insanlar da olmalı. | ✅ | 🚲 Bisiklet yolu Yol aracında (yolda yeşil şerit, patikada bisiklet patikası); evlerin yanından geçerse yolculukların bir kısmı bisikletle, haritada bisikletliler dolaşır. |
 | 42 | 2026-12-10 | Anıtlara ve heykellere yalnızca yol gitmesi gerekmesin, patika bile iş görsün. | ✅ | Heykel, anıt, saat kulesi ve büyük anıt bitişik patikayla da çalışır (park, cami, kilise gibi); patikaya döner. |
+| 43 | 2026-12-10 | Arazi boyamaları kare kare değil serbestçe olsun. Bunun için arazi kare sayısını artırmak mı gerekir? | 💬 | Kare sayısını artırmak gerekmez: boya ayrı, daha ince bir ızgarada (ör. kare başına 4×4) ya da köşe ağırlığıyla tutulup kenarlar yumuşak geçişle boyanabilir. Oyun kuralı (kurulur mu) yine kare kare kalır. Tartışılacak. |
 
 ---
 
