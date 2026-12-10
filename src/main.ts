@@ -482,12 +482,23 @@ hud.setRail(1);
 hud.setDecorSize(0);
 hud.setTerra('yukselt', 1);
 
+/**
+ * Tuval her zaman ekranı kaplar (CSS); çizim boyutu tuvalin gerçek boyutuna eşitlenir.
+ * Her karede denetlenir: iPad Safari'de döndürme ve adres çubuğu değişiminde 'resize' olayı gelmeyebilir
+ * ya da eski boyutu verebilir (şehir sağdan ve alttan kesik görünüyordu).
+ */
+let sizeW = 0, sizeH = 0;
 function resize(): void {
-  const w = window.innerWidth, h = window.innerHeight;
+  const c = stage.renderer.domElement;
+  const w = Math.round(c.clientWidth || innerWidth), h = Math.round(c.clientHeight || innerHeight);
+  if (!w || !h || (w === sizeW && h === sizeH)) return;
+  sizeW = w; sizeH = h;
   stage.resize(w, h);
   rig.setAspect(w / h);
 }
 window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 250));
+window.visualViewport?.addEventListener('resize', resize);
 window.addEventListener('keydown', (e) => {
   if (e.key === '`') debug = !debug;
   // Hata ayıklama: K ile o anki şehri dosya olarak indir (görüntü bozulması gibi hataları incelemek için)
@@ -525,6 +536,7 @@ let fpsFrames = 0, fpsTime = 0, fps = 0, statsTime = 0;
 stage.renderer.setAnimationLoop((now: number) => {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
+  resize(); // ucuz: boyut değişmediyse hemen döner
   const time = now / 1000;
 
   // Atölyede zaman durur, fırça basılı tutulunca işler.

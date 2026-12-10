@@ -52,7 +52,8 @@ export class Stage {
     this.hemi.groundColor.copy(d.hemiGround);
   }
 
+  /** Çizim tamponunun boyutu. Tuvalin ekrandaki boyutu CSS'te (%100): satır içi piksel yazılmaz, yoksa eski boyutta kalabilir. */
   resize(w: number, h: number): void {
-    this.renderer.setSize(w, h);
+    this.renderer.setSize(w, h, false);
   }
 }
