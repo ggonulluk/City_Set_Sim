@@ -148,8 +148,8 @@ export const T = {
   atolye: {
     baslik: 'Harita atölyesi',
     gez: 'Gez',
-    firca: { yukselt: 'Yükselt', alcalt: 'Alçalt', duzle: 'Düzle', sifirla: 'Sıfırla', rampa: 'Rampa', su: 'Su', dere: 'Dere', kanal: 'Kanal', kumsal: 'Kumsal', doldur: 'Doldur', orman: 'Orman', temizle: 'Temizle' },
-    ikon: { yukselt: '⛰️', alcalt: '🕳️', duzle: '🟫', sifirla: '⬇️', rampa: '📐', su: '💧', dere: '〰️', kanal: '🚣', kumsal: '🏖️', doldur: '🪣', orman: '🌲', temizle: '🧽' },
+    firca: { yukselt: 'Yükselt', alcalt: 'Alçalt', duzle: 'Düzle', sifirla: 'Sıfırla', rampa: 'Rampa', su: 'Su', dere: 'Dere', kanal: 'Kanal', kumsal: 'Kumsal', doldur: 'Doldur', orman: 'Orman', temizle: 'Temizle', kar: 'Kar', kaya: 'Kayalık', cayir: 'Çayır', kum: 'Kum', col: 'Çöl' },
+    ikon: { yukselt: '⛰️', alcalt: '🕳️', duzle: '🟫', sifirla: '⬇️', rampa: '📐', su: '💧', dere: '〰️', kanal: '🚣', kumsal: '🏖️', doldur: '🪣', orman: '🌲', temizle: '🧽', kar: '❄️', kaya: '🪨', cayir: '🌿', kum: '🟨', col: '🏜️' },
     ipucu: {
       gez: 'Haritayı sürükleyerek gez',
       yukselt: 'Basılı tut: tepe ve dağ yükselir. Çok yükselirse kayalık ve karlı zirve olur',
@@ -164,6 +164,11 @@ export const T = {
       sifirla: 'Tepeyi düz zemine indir (çayır düzeyi). Alçak yerlere dokunmaz',
       orman: 'Çayıra ağaç dik',
       temizle: 'Ağaçları kaldır',
+      kar: 'Karla boya: bina kurulmaz ama kayak merkezi ve pist için kar gerekir',
+      kaya: 'Kayalıkla boya: bina ve yol kurulmaz, dağ görünümü',
+      cayir: 'Çayırla boya: dik olmayan kayalık ya da karlı yer kurulabilir olur',
+      kum: 'Kumla boya: bina kurulmaz, ağaç yetişmez. Kıyıda plaj için',
+      col: 'Çölle boya: bina kurulur ama ağaç yetişmez',
     },
     boyut: ['Küçük fırça', 'Orta fırça', 'Büyük fırça'],
     geriAl: 'Geri al',

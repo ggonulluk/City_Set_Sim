@@ -226,6 +226,8 @@ export function buildDemoCity(): World {
   overpass(w);
   // Bisiklet yolu (Not 41): evlerin arasındaki bir sokakta şerit, bir patika da bisiklet patikası.
   bikeLanes(w);
+  // Coğrafi boya (Not 39): boş bir düzlükte çöl, bir başkasında kar yaması.
+  paintPatches(w);
 
   // Trafik yola çıksın.
   for (let k = 0; k < 600; k++) w.step();
@@ -277,6 +279,21 @@ function curvyRoad(w: World): void {
 }
 
 /** Not 35: kayak merkezinin çevresinden yokuş aşağı pistler: önce kıvrımlı (L) en uzun, sonra başka yöne düz. */
+/** Boş ve düz iki yere çöl ve kar yaması boya. */
+function paintPatches(w: World): void {
+  const N = w.size, ed = new MapEditor(w.terrain, w.seed, w.editGuard);
+  const free = (i: number, j: number) => w.editGuard.paintOk!(i, j, false) && tileAt(w.terrain, i, j) === Tile.Grass && !w.terrain.trees.some((t) => Math.floor(t.x) === i && Math.floor(t.z) === j);
+  const spots: [number, number][] = [];
+  for (let j = 4; j < N - 4 && spots.length < 2; j += 2) for (let i = 4; i < N - 4 && spots.length < 2; i += 2) {
+    let ok = true;
+    for (let dj = -2; dj <= 2 && ok; dj++) for (let di = -2; di <= 2 && ok; di++) ok = free(i + di, j + dj);
+    if (ok && !spots.some(([x, y]) => Math.abs(x - i) + Math.abs(y - j) < 12)) spots.push([i, j]);
+  }
+  const brushes = ['col', 'kar'] as const;
+  spots.forEach(([i, j], n) => ed.paint(brushes[n], i, j, 2.2));
+  w.afterTerraform(false);
+}
+
 /** En çok evin yanından geçen düz sokağa ve bir patikaya bisiklet yolu. */
 function bikeLanes(w: World): void {
   const N = w.size;

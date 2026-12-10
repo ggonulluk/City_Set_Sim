@@ -11,6 +11,8 @@ export const Tile = {
   Forest: 3,
   Rock: 4,
   Snow: 5,
+  /** Çöl (Not 39): yalnızca boyayla; bina kurulur, ağaç yetişmez. */
+  Desert: 6,
 } as const;
 export type TileType = (typeof Tile)[keyof typeof Tile];
 
@@ -45,6 +47,8 @@ export interface Terrain {
   river: Vec2[];
   /** İnce dere: çayırın üstünde su şeridi (kare çayır kalır; bina kurulmaz, yol menfezle geçer). */
   streams: Uint8Array;
+  /** Coğrafi boya (Not 39): 0 yok, yoksa ZEMIN_BOYA sırası + 1. Yükseklik değişse de kalır. */
+  paint?: Uint8Array;
 }
 
 export const WATER_LEVEL = 0.5;
@@ -106,7 +110,7 @@ export function isBuildable(t: Terrain, i: number, j: number): boolean {
   if (i < 0 || j < 0 || i >= t.size || j >= t.size) return false;
   const type = tileAt(t, i, j);
   if (t.streams[j * t.size + i]) return false;
-  return (type === Tile.Grass || type === Tile.Forest) && tileSlope(t, i, j) <= MAX_BUILD_SLOPE;
+  return (type === Tile.Grass || type === Tile.Forest || type === Tile.Desert) && tileSlope(t, i, j) <= MAX_BUILD_SLOPE;
 }
 
 const dist = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -263,6 +267,9 @@ export function mountainTreeOk(t: Terrain, i: number, j: number): boolean {
   return Math.max(...c) - Math.min(...c) <= DAG_ORMANI.enDik;
 }
 
+/** Coğrafi boya türleri (sıra kayıtta saklanır: yalnızca sona ekle). */
+export const BOYA_TUR: TileType[] = [Tile.Snow, Tile.Rock, Tile.Grass, Tile.Sand, Tile.Desert];
+
 export function classifyTile(t: Terrain, i: number, j: number, wasForest: boolean): TileType {
   const W = t.waterLevel;
   const c = [cornerHeight(t, i, j), cornerHeight(t, i + 1, j), cornerHeight(t, i, j + 1), cornerHeight(t, i + 1, j + 1)];
@@ -271,6 +278,9 @@ export function classifyTile(t: Terrain, i: number, j: number, wasForest: boolea
   const slope = Math.max(...c) - min;
   const below = c.filter((h) => h < W).length;
   if (below >= 3 || avg < W) return Tile.Water;
+  // Coğrafi boya (Not 39): karadaki karenin türünü belirler (çayır ormanı korur)
+  const p = t.paint?.[j * t.size + i];
+  if (p) { const b = BOYA_TUR[p - 1]; return b === Tile.Grass && wasForest ? Tile.Forest : b; }
   if (min < W + 0.15) return Tile.Sand;
   if (avg > 6.4) return Tile.Snow;
   if (slope > 1.2 || avg > 4.3) return Tile.Rock;

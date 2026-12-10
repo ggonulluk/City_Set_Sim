@@ -62,6 +62,8 @@ export interface SaveData {
   decorN?: string;
   /** İnce dere kareleri (arazinin parçası). */
   streams?: string;
+  /** Coğrafi boya (Not 39): kare başına BOYA_TUR sırası + 1. */
+  paint?: string;
   /** Raylar (kare başına tür) ve istasyonlar. */
   rails?: string;
   stops?: string;

@@ -287,6 +287,12 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Görev kartında 📍: kamera sorunun yerine gider (hizmet bekleyenlerin ortası, danışmanın tıkalı yeri). Kart "Görev 18" gibi toplamsız sayar.
 - Kayıt: gösterilen tanıtımlar ve biten sorun sayısı (`tanitim`, `sorun`).
 
+### Coğrafi boya (Not 39) ✅
+- ⛰️ Arazi aracında (ve atölyede) beş fırça: ❄️ Kar, 🪨 Kayalık, 🌿 Çayır, 🟨 Kum, 🏜️ Çöl. Kare türünü yükseklikten bağımsız belirler; boya ayrı katmanda (`terrain.paint`, `BOYA_TUR`, `classifyTile`) durduğu için yükselt/alçalt sonrası da kalır. Su boyanmaz. Ücret kare başına iki köşe kadar.
+- Oyuna etkisi: kar, kayalık ve kumda bina ve yol kurulmaz; kar kayak merkezi ve pist için kar alanı sağlar; çayır yüksek ya da kayalık düzlüğü kurulabilir yapar; yeni tür çöl (`Tile.Desert`): bina kurulur, ağaç yetişmez.
+- Kar, kayalık ve kum yalnızca boş kareye; çayır ve çöl şehrin altına da sürülür (yol, bina, bölge olan kareler: yükseklik yüzünden kayalığa dönmüş şehir alanı düzeltilebilir).
+- Sınır: boya kare kare (köşeli kenar).
+
 ### Bisiklet yolu ve bisikletliler (Not 41) ✅
 - Ulaşım → Yol → 🚲 Bisiklet yolu (tür 7, kare başına 6 🪙, nüfus 100'de): yüzeydeki yolun üstüne çizilince kaldırım yanına yeşil şerit, patikaya çizilince yeşil bisiklet patikası (`world.bikes`, `placeBikes`, `canBike`). Üst geçit ve tünelde olmaz. Yık önce şeridi kaldırır (katman 'bisiklet'), yol ya da patika yıkılınca şerit de gider.
 - Etki: evin 3 kare yakınında bisiklet yolu, 14 kare menzilde iş ya da dükkân varsa o evin yolculuklarının %10'u bisikletle (`traffic.bikeShare`, `BISIKLET`); araba yolculuğu o kadar azalır.
@@ -550,6 +556,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-10 | Geri al tam kayıt kopyasıyla | Her komut için ayrı "geri al" yazmak yerine kaydın kopyası: yeni özellikler kendiliğinden geri alınır, bedeli bir adımda ~6 ms. Harcama geri döner, zaman geri gitmez. |
 | 2026-12-10 | Üst geçit tünelin havadaki eşi | Ayrı yol katmanı (iki kat ızgara) büyük iş; karede eksen bayrağı ve komşu geçiş kuralı aynı sonucu verir: alttaki yol akar, üstteki istenen uzunlukta. |
 | 2026-12-10 | Bisiklet yolu yolun üstüne şerit | Ayrı kare türü yer kaplar ve yolla yarışır; şerit var olan yolu ve patikayı değerlendirir. Bisikletliler yürüme gibi pay olarak sayılır, görüntüdekiler yalnızca süs (ucuz). |
+| 2026-12-10 | Boya ayrı katman, tür ondan | Kare türü yükseklikten hesaplanıyor; boya doğrudan türe yazılsa ilk arazi değişikliğinde silinirdi. Boya katmanı sınıflamada önce gelir. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |
 | 2026-12-09 | Hizmet binası yolsuz konur, bağlanınca çalışır (🛣️) | Çocuk önce yeri seçer, sonra yolu çeker: planlama öğretir. Yasak yerine "henüz çalışmıyor" daha yapıcı |

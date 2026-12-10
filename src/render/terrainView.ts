@@ -9,6 +9,8 @@ const C = {
   bed: new THREE.Color('#b8a77c'),
   bedDeep: new THREE.Color('#6f8f8a'),
   sand: new THREE.Color('#e8d6a2'),
+  desert: new THREE.Color('#e2b36a'),
+  desertDark: new THREE.Color('#d39b52'),
   grass: new THREE.Color('#82c45a'),
   grassHigh: new THREE.Color('#9bb35a'),
   forest: new THREE.Color('#5d9e45'),
@@ -88,8 +90,14 @@ export function buildStreams(t: Terrain): THREE.BufferGeometry | null {
 /** Bir üçgenin rengi: kare türü + yükseklik + eğim + küçük rastgele ton farkı. */
 function triColor(t: Terrain, type: number, h: number, ny: number, i: number, j: number, k: number, out: THREE.Color) {
   const W = t.waterLevel;
+  const painted = t.paint?.[j * t.size + i];
   if (type === Tile.Water) out.copy(C.bed).lerp(C.bedDeep, Math.min(1, (W - h) / 0.8));
+  else if (type === Tile.Desert) out.copy(C.desert).lerp(C.desertDark, hash2(i, j, k + 3) * 0.6);
   else if (type === Tile.Sand) out.copy(C.sand);
+  // Coğrafi boya (Not 39): yükseklikten bağımsız renk
+  else if (painted && type === Tile.Snow) out.copy(C.snow);
+  else if (painted && type === Tile.Rock) out.copy(C.rock).lerp(C.rockDark, hash2(i, j, k + 7));
+  else if (painted && type === Tile.Grass) out.copy(C.grass).lerp(C.grassHigh, Math.min(1, Math.max(0, (h - 1.2) / 1.5)));
   else if (h > 6.2) out.copy(ny > 0.55 ? C.snow : C.rock);
   else if (ny < 0.72 || h > 4.3) out.copy(C.rock).lerp(C.rockDark, hash2(i, j, k + 7));
   else if (type === Tile.Forest) out.copy(C.forest);

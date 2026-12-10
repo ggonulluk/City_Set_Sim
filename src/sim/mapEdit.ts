@@ -7,8 +7,11 @@ import { ATOLYE } from '../data/haritalar';
  * Harita atölyesi fırçaları. Saf veri: araziyi değiştirir, görüntü katmanı sürüm sayaçlarından anlar.
  * Yükseklikler köşelerde tutulur; fırça köşeleri yumuşak bir düşüşle (merkezde güçlü) değiştirir.
  */
-export type Brush = 'yukselt' | 'alcalt' | 'duzle' | 'sifirla' | 'rampa' | 'su' | 'dere' | 'kanal' | 'kumsal' | 'doldur' | 'orman' | 'temizle';
-export const BRUSHES: Brush[] = ['yukselt', 'alcalt', 'duzle', 'sifirla', 'rampa', 'su', 'dere', 'kanal', 'kumsal', 'doldur', 'orman', 'temizle'];
+export type Brush = 'yukselt' | 'alcalt' | 'duzle' | 'sifirla' | 'rampa' | 'su' | 'dere' | 'kanal' | 'kumsal' | 'doldur' | 'orman' | 'temizle'
+  | 'kar' | 'kaya' | 'cayir' | 'kum' | 'col';
+export const BRUSHES: Brush[] = ['yukselt', 'alcalt', 'duzle', 'sifirla', 'rampa', 'su', 'dere', 'kanal', 'kumsal', 'doldur', 'orman', 'temizle', 'kar', 'kaya', 'cayir', 'kum', 'col'];
+/** Coğrafi boya fırçaları (Not 39): değer = BOYA_TUR sırası + 1. */
+export const BOYA_FIRCA: Partial<Record<Brush, number>> = { kar: 1, kaya: 2, cayir: 3, kum: 4, col: 5 };
 
 /** Kumsal fırçası: kara köşeleri su seviyesinin bu kadar üstüne (kum), su köşeleri bu kadar altına (sığ) çekilir. */
 export const KUMSAL = { kara: 0.1, sig: -0.22, enYuksek: 1.2, enDerin: 2 };
@@ -24,6 +27,8 @@ export interface EditGuard {
   treeOk(i: number, j: number): boolean;
   /** Bu kareden ince dere geçebilir mi (bina, bölge, süs yoksa; yol üstünde menfez olur). */
   streamOk?(i: number, j: number): boolean;
+  /** Bu kare boyanabilir mi. kurulur: çayır ya da çöl (şehrin altına da sürülür); öbürleri boş kareye. */
+  paintOk?(i: number, j: number, kurulur: boolean): boolean;
 }
 
 export interface PaintResult { terrain: boolean; trees: boolean }
@@ -73,6 +78,7 @@ export class MapEditor {
 
     const S = t.size + 1;
     if (brush === 'dere') return this.stream(i, j);
+    if (BOYA_FIRCA[brush]) return this.paintGround(BOYA_FIRCA[brush]!, cx, cz, Math.max(0.6, r));
     if (brush === 'kanal') return this.channel(i, j, r);
     if (brush === 'duzle' && this.flatTarget === null) this.flatTarget = (cornerHeight(t, i, j) + cornerHeight(t, i + 1, j + 1)) / 2;
     let changed = false;
@@ -188,6 +194,24 @@ export class MapEditor {
     return { terrain: true, trees: this.retile(i0 - 1, j0 - 1, i1, j1) };
   }
 
+  /** Coğrafi boya: yarıçaptaki kara kareleri bu türe boya (su boyanmaz). Ücret boyanan kare başına iki köşe. */
+  private paintGround(v: number, cx: number, cz: number, r: number): PaintResult {
+    const t = this.t, N = t.size;
+    if (!t.paint) t.paint = new Uint8Array(N * N);
+    let n = 0;
+    const i0 = Math.max(0, Math.floor(cx - r)), i1 = Math.min(N - 1, Math.ceil(cx + r)), j0 = Math.max(0, Math.floor(cz - r)), j1 = Math.min(N - 1, Math.ceil(cz + r));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const k = j * N + i;
+      if (Math.hypot(i + 0.5 - cx, j + 0.5 - cz) >= r || t.paint[k] === v || t.tiles[k] === Tile.Water) continue;
+      if (this.guard?.paintOk && !this.guard.paintOk(i, j, v === BOYA_FIRCA.cayir || v === BOYA_FIRCA.col)) continue;
+      t.paint[k] = v;
+      n++;
+    }
+    this.changedCorners = n * 2;
+    if (!n) return { terrain: false, trees: false };
+    return { terrain: true, trees: this.retile(i0, j0, i1, j1) };
+  }
+
   /** Dikdörtgendeki karelerin türünü yeniden hesapla. Ağaç listesi değiştiyse true. */
   retile(i0: number, j0: number, i1: number, j1: number): boolean {
     const t = this.t, N = t.size;
@@ -198,7 +222,7 @@ export class MapEditor {
       const after = classifyTile(t, i, j, before === Tile.Forest);
       t.tiles[k] = after;
       // Suya ve kuma ağaç dikilmez; kayada ve karda yalnızca çok dik yamaçta düşer (Not 33)
-      if (after === Tile.Water || after === Tile.Sand || ((after === Tile.Rock || after === Tile.Snow) && !mountainTreeOk(t, i, j))) gone.add(k);
+      if (after === Tile.Water || after === Tile.Sand || after === Tile.Desert || ((after === Tile.Rock || after === Tile.Snow) && !mountainTreeOk(t, i, j))) gone.add(k);
     }
     if (!gone.size) return false;
     const n = t.trees.length;

@@ -247,6 +247,7 @@ export class World {
       ...(this.decorRot.some((x) => x) ? { decorRot: bytesToB64(this.decorRot) } : {}),
       ...(this.decorN.some((x) => x > 1) ? { decorN: bytesToB64(this.decorN) } : {}),
       ...(t.streams.some((x) => x) ? { streams: bytesToB64(t.streams) } : {}),
+      ...(t.paint?.some((x) => x) ? { paint: bytesToB64(t.paint) } : {}),
       ...(this.rails.some((x) => x) ? { rails: bytesToB64(this.rails), stops: bytesToB64(this.stops) } : {}),
       ...(this.metro.some((x) => x) ? { metro: bytesToB64(this.metro), metroStops: bytesToB64(this.metroStops) } : {}),
       ...(this.cables.length ? { cables: this.cables.map(([a, b]) => [a, b] as [number, number]) } : {}),
@@ -288,6 +289,7 @@ export class World {
     if (d.decorRot) w.decorRot.set(b64ToBytes(d.decorRot));
     if (d.decorN) w.decorN.set(b64ToBytes(d.decorN));
     if (d.streams) t.streams.set(b64ToBytes(d.streams));
+    if (d.paint) t.paint = b64ToBytes(d.paint);
     if (d.rails) w.rails.set(b64ToBytes(d.rails));
     if (d.stops) w.stops.set(b64ToBytes(d.stops));
     if (d.metro) w.metro.set(b64ToBytes(d.metro));
@@ -1624,6 +1626,8 @@ export class World {
       return false;
     },
     treeOk: (i, j) => this.inBounds(i, j) && !this.railBlocks(i, j) && !this.isRoad(i, j) && !this.isPath(i, j) && !this.buildingAt(i, j) && !this.zones[this.idx(i, j)] && !this.decor[this.idx(i, j)] && !this.ground[this.idx(i, j)],
+    paintOk: (i, j, kurulur) => this.inBounds(i, j) && (kurulur || (!this.railBlocks(i, j) && !this.buildingAt(i, j) && !this.isRoad(i, j) && !this.isPath(i, j)
+      && !this.zones[this.idx(i, j)] && !this.decor[this.idx(i, j)] && !this.ground[this.idx(i, j)] && !this.pisteAt[this.idx(i, j)])),
     streamOk: (i, j) => this.inBounds(i, j) && !this.railBlocks(i, j) && !this.buildingAt(i, j) && !this.zones[this.idx(i, j)] && !this.decor[this.idx(i, j)] && !this.ground[this.idx(i, j)],
   };
 
