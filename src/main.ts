@@ -1,3 +1,4 @@
+import { CAG_SECIM, type Cag } from './data/binalar';
 import { loadYardim, saveYardim } from './ui/ayarlar';
 import { OGUT_EYLEM } from './data/eylem';
 import * as THREE from 'three';
@@ -237,9 +238,10 @@ function showWorld(w: World): void {
   autoQuality.reset();
 }
 
-function newWorld(map: MapType | 'demo', seed = randomSeed(), mode: Mod = 'serbest'): void {
+function newWorld(map: MapType | 'demo', seed = randomSeed(), mode: Mod = 'serbest', cag: Cag = 'gunumuz'): void {
   const w = map === 'demo' ? buildDemoCity() : new World(seed, 64, { map });
   if (map !== 'demo') w.mode = mode;
+  w.cag = cag;
   geriAl.clear(); hud.setCityUndo(false);
   showWorld(w);
   if (map === 'demo') { rig.target.set(32, 1, 32); rig.viewHTarget = 30; }
@@ -457,7 +459,7 @@ const menu = new Menu(document.getElementById('hud')!, {
   save: (slot) => { pendingSave = slot; },
   load: (slot) => loadFrom(slot),
   remove: (slot) => deleteSave(slot),
-  newMap: (map, mode) => newWorld(map, randomSeed(), mode),
+  newMap: (map, mode, cag) => newWorld(map, randomSeed(), mode, cag),
   dirty: () => dirty,
   yardim: () => hud.yardim,
   setYardim: (y) => { saveYardim(y); hud.setYardim(y); world.missions.zor = world.zincirZor = y === 'sim'; },
@@ -504,12 +506,13 @@ window.addEventListener('keydown', (e) => {
 
 // Açılış: adreste ?harita=tohum (&tur=ada) varsa o harita; yoksa son şehir; o da yoksa yeni vadi.
 const urlMap = params.get('tur') as MapType | null;
-if (params.has('demo')) newWorld('demo');
+const urlCag = CAG_SECIM.find((c) => c === params.get('cag')) ?? 'gunumuz'; // ?cag=1900 (deneme, ekran görüntüsü)
+if (params.has('demo')) newWorld('demo', undefined, undefined, urlCag);
 else if (params.has('atolye')) newWorld('ozel');
-else if (params.has('harita')) newWorld(urlMap && HARITA_TURLERI.includes(urlMap) ? urlMap : 'vadi', Number(params.get('harita')) || randomSeed());
+else if (params.has('harita')) newWorld(urlMap && HARITA_TURLERI.includes(urlMap) ? urlMap : 'vadi', Number(params.get('harita')) || randomSeed(), undefined, urlCag);
 else if (!loadFrom('oto')) newWorld('vadi', randomSeed(), 'simulasyon');
 // Sekme kapanırken ya da arka plana geçerken kaydet (tablette uygulama değiştirmek gibi).
-if (params.has('harita') || params.has('demo') || params.has('atolye')) { const u = new URL(location.href); for (const p of ['harita', 'tur', 'demo', 'atolye']) u.searchParams.delete(p); history.replaceState(null, '', u); }
+if (params.has('harita') || params.has('demo') || params.has('atolye')) { const u = new URL(location.href); for (const p of ['harita', 'tur', 'demo', 'atolye']) u.searchParams.delete(p); u.searchParams.delete('cag'); history.replaceState(null, '', u); }
 const saveNow = () => { saveTo('oto', false); };
 window.addEventListener('pagehide', saveNow);
 document.addEventListener('visibilitychange', () => { sound.pause(document.hidden); if (document.hidden) saveNow(); else autoQuality.reset(); });

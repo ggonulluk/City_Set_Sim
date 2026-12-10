@@ -1,8 +1,11 @@
 /**
  * Bina tanımları. Denge değerleri burada toplanır.
- * `cag`: ileride çağ sistemi (1900 → günümüz → gelecek) için; şimdilik hepsi günümüz.
+ * `cag`: bina tanımının çağı. Görüntü şehrin çağına göre model seçer (`<model>@<çağ>` varsa o, yoksa günümüz).
  */
 export type Cag = '1900' | '1950' | 'gunumuz' | 'gelecek';
+
+/** Yeni şehirde seçilebilen çağlar (Not 2, 40). İlk adım yalnızca görüntü: binalar, araçlar, yol kaplaması. */
+export const CAG_SECIM: Cag[] = ['1900', 'gunumuz'];
 
 export interface BinaTanimi {
   /** Görsel modelin anahtarı (render katmanı bununla model seçer). */

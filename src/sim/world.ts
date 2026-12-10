@@ -2,7 +2,7 @@ import { obekSiniri, SUSLAR, SUS_FIRCA, SUS_SIRASI, SUS_SINIR, type SusId } from
 import { classifyTile, MAX_BUILD_SLOPE, clearTrees, cornerHeight, generateFlatTerrain, generateTerrain, heightAt, isBuildable, Tile, tileAt, tileSlope, type Terrain } from './terrain';
 import { hash2, Rng } from './rng';
 import { clamp } from './math';
-import { YOGUNLUK, type Yogunluk, BINALAR, BUYUME } from '../data/binalar';
+import { YOGUNLUK, type Yogunluk, type Cag, BINALAR, BUYUME } from '../data/binalar';
 import { KATLI, RoadType } from '../data/yollar';
 import { Traffic } from './traffic';
 import { Events } from './events';
@@ -105,6 +105,8 @@ export class World {
   readonly blocked = new Map<number, Ihtiyac>();
   /** Oyun modu: serbest (para yok) ya da simülasyon (bütçe). */
   mode: Mod = 'serbest';
+  /** Şehrin çağı (Not 2, 40): yeni şehirde seçilir; şimdilik yalnızca görüntüyü değiştirir. */
+  cag: Cag = 'gunumuz';
   money = EKONOMI.baslangic;
   /** Vergi kademesi: 0 düşük, 1 normal, 2 yüksek. */
   tax = 1;
@@ -237,7 +239,7 @@ export class World {
     return {
       v: SAVE_VERSION, seed: this.seed, map: this.map, size: this.size,
       tick: this.tick, nextId: this.nextId, rng: this.rng.state,
-      mode: this.mode, money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
+      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
       heights: bytesToB64(new Uint8Array(t.heights.buffer, t.heights.byteOffset, t.heights.byteLength)),
       tiles: bytesToB64(t.tiles),
       trees: bytesToB64(packBits(treeTiles)),
@@ -323,6 +325,7 @@ export class World {
     w.tick = d.tick;
     w.nextId = d.nextId;
     w.mode = d.mode ?? 'serbest';
+    w.cag = d.cag ?? 'gunumuz';
     w.money = d.money ?? EKONOMI.baslangic;
     w.tax = d.tax ?? 1;
     w.rekor = d.rekor ?? 0;

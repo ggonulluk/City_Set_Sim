@@ -9,6 +9,9 @@ const CAR_COLORS = ['#e94b3c', '#2f80ed', '#f2c94c', '#27ae60', '#ffffff', '#9b5
 const WHITE = new THREE.Color('#ffffff');
 /** Ticari araçlar daha sade renklerde. */
 const TRUCK_COLORS = ['#ffffff', '#f2c94c', '#e94b3c', '#2f80ed', '#ffffff', '#6fcf97', '#f2994a', '#bdbdbd'].map((c) => new THREE.Color(c));
+/** 1900'ler: koyu boyalı otomobiller, doğal ahşap arabalar. */
+const CAR_COLORS_1900 = ['#2b2b2b', '#2f4f3a', '#6b2a2a', '#22344f', '#2b2b2b', '#4a3a2a', '#3d3d48', '#5a2f3f'].map((c) => new THREE.Color(c));
+const CART_COLORS_1900 = ['#ffffff', '#efe2c8', '#e6d3b3', '#ffffff', '#d9c7a6', '#f2e8d4', '#ffffff', '#e8dcc4'].map((c) => new THREE.Color(c));
 const SHIRTS = ['#ef6f6c', '#5b8def', '#f7c548', '#4cc38a', '#b36ae2', '#ff9f5a', '#4fc1e9', '#f2f2f2'].map((c) => new THREE.Color(c));
 
 /** Araçlar ve yayalar: her biri tek InstancedMesh. Konumlar tikler arasında yumuşatılır. */
@@ -106,7 +109,9 @@ export class CarView {
       .box(0.15, 0.14, 0.2, 0, 0.03, -0.05, '#d9822b')
       .box(0.152, 0.03, 0.08, 0, 0.09, -0.05, '#8a4f1a'), [0.11, -0.02, -0.11], 0.15).build();
     const mat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true });
-    this.kinds = [car, van, truck, tir, fire, ambulance, police, bus, repair, school, cityBus, garbage, mixerGeo, post, cargo].map((g, k) => new THREE.InstancedMesh(g, mat(), k < 4 ? carCapacity : 24));
+    const old = world.cag === '1900' ? oldVehicles() : null;
+    this.old = !!old;
+    this.kinds = [old?.car ?? car, old?.carriage ?? van, old?.truck ?? truck, old?.cart ?? tir, fire, ambulance, police, old?.omnibus ?? bus, repair, school, old?.omnibus ?? cityBus, garbage, mixerGeo, post, cargo].map((g, k) => new THREE.InstancedMesh(g, mat(), k < 4 ? carCapacity : 24));
     this.walkers = new THREE.InstancedMesh(person, mat(), walkerCapacity);
     for (const m of [...this.kinds, this.walkers]) {
       m.castShadow = false; // küçük araçların gölgesi görünmez; gölge haritası yalnızca şehir değişince yenilenir
@@ -116,6 +121,8 @@ export class CarView {
     }
   }
 
+  /** 1900 araçları (Not 2, 40). */
+  private old = false;
   private katli = false;
   private seenJ = -1;
 
@@ -142,7 +149,7 @@ export class CarView {
       if (w.tunnels[tile]) continue; // tünelde görünmez
       const tt = Math.min(0.999, c.t + c.v * tickDt * alpha);
       pose(N, c.path[c.k - 1] ?? -1, tile, c.path[c.k + 1] ?? -1, tt, laneOffset(w.roads[tile], c.lane), this.pose);
-      this.place(mesh, n, this.pose, 0.04, c.kind >= 4 ? WHITE : (c.kind === 0 ? CAR_COLORS : TRUCK_COLORS)[c.color % 8]);
+      this.place(mesh, n, this.pose, 0.04, c.kind >= 4 ? WHITE : (this.old ? (c.kind === 0 ? CAR_COLORS_1900 : CART_COLORS_1900) : c.kind === 0 ? CAR_COLORS : TRUCK_COLORS)[c.color % 8]);
       counts[c.kind]++;
     }
     this.kinds.forEach((m, k) => { m.count = counts[k]; });
@@ -171,4 +178,49 @@ export class CarView {
       mesh.dispose();
     }
   }
+}
+
+/** Atın gövdesi, bacakları, boynu ve başı; +z yönüne bakar. */
+function horse(g: GeoBuilder, x: number, z: number, color = '#7a4a2a'): GeoBuilder {
+  g.box(0.045, 0.05, 0.12, x, 0.06, z, color);
+  for (const [dx, dz] of [[-0.015, 0.045], [0.015, 0.045], [-0.015, -0.045], [0.015, -0.045]]) g.box(0.012, 0.06, 0.012, x + dx, 0, z + dz, '#4a2f1c');
+  g.add(new THREE.BoxGeometry(0.03, 0.07, 0.03).rotateX(-0.5).translate(x, 0.13, z + 0.07), color);
+  return g.box(0.03, 0.03, 0.06, x, 0.15, z + 0.1, color);
+}
+
+/** 1900'lerin araçları: eski otomobil, fayton, eski kamyon, at arabası, atlı omnibüs. Kasa beyaz: örnek rengiyle boyanır. */
+function oldVehicles() {
+  const spoke = (g: GeoBuilder, zs: number[], r = 0.035, w = 0.14) => {
+    for (const z of zs) g.add(new THREE.CylinderGeometry(r, r, w, 10).rotateZ(Math.PI / 2).translate(0, r, z), '#3a2a1e');
+    return g;
+  };
+  // Eski otomobil: uzun motor kaputu, yüksek kabin, siyah tente
+  const car = spoke(new GeoBuilder()
+    .box(0.11, 0.05, 0.1, 0, 0.04, 0.07, '#ffffff')
+    .box(0.12, 0.07, 0.12, 0, 0.04, -0.04, '#ffffff')
+    .box(0.125, 0.015, 0.13, 0, 0.14, -0.045, '#1e1e1e')
+    .box(0.01, 0.05, 0.01, 0.055, 0.09, 0.01, '#1e1e1e').box(0.01, 0.05, 0.01, -0.055, 0.09, 0.01, '#1e1e1e')
+    .box(0.03, 0.02, 0.01, 0, 0.06, 0.125, '#d8b25a'), [0.08, -0.07]).build();
+  // Fayton: önde at, arkada açık iki tekerli araba
+  const carriage = spoke(horse(new GeoBuilder(), 0, 0.12)
+    .box(0.12, 0.05, 0.13, 0, 0.05, -0.07, '#ffffff')
+    .box(0.11, 0.04, 0.03, 0, 0.1, -0.12, '#5a2f1f')
+    .box(0.005, 0.005, 0.12, 0.03, 0.07, 0.05, '#3a2a1e').box(0.005, 0.005, 0.12, -0.03, 0.07, 0.05, '#3a2a1e'), [-0.07], 0.05, 0.15).build();
+  // Eski kamyon: küçük kabin, tahta kasa
+  const truck = spoke(new GeoBuilder()
+    .box(0.12, 0.05, 0.08, 0, 0.04, 0.13, '#ffffff')
+    .box(0.13, 0.08, 0.07, 0, 0.04, 0.06, '#2b2b2b')
+    .box(0.15, 0.06, 0.2, 0, 0.05, -0.08, '#b98a52')
+    .box(0.15, 0.02, 0.2, 0, 0.11, -0.08, '#8a6a44'), [0.12, -0.12], 0.035, 0.15).build();
+  // Yük arabası: iki at, tahta kasada çuvallar
+  const cart = spoke(horse(horse(new GeoBuilder(), -0.03, 0.2), 0.03, 0.2)
+    .box(0.15, 0.04, 0.24, 0, 0.06, -0.06, '#ffffff')
+    .box(0.15, 0.05, 0.01, 0, 0.1, -0.18, '#8a6a44')
+    .box(0.06, 0.05, 0.08, -0.03, 0.1, -0.08, '#d9c79a').box(0.06, 0.05, 0.08, 0.035, 0.1, -0.02, '#cdb98a'), [0.02, -0.14], 0.045, 0.16).build();
+  // Atlı omnibüs: iki at, kapalı yolcu arabası, pencereler
+  const omnibus = spoke(horse(horse(new GeoBuilder(), -0.03, 0.26), 0.03, 0.26)
+    .box(0.15, 0.13, 0.3, 0, 0.05, -0.04, '#c8423a')
+    .box(0.152, 0.04, 0.26, 0, 0.11, -0.04, '#e8d8a8')
+    .box(0.16, 0.015, 0.32, 0, 0.18, -0.04, '#3d3a36'), [0.07, -0.15], 0.045, 0.16).build();
+  return { car, carriage, truck, cart, omnibus };
 }

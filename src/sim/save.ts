@@ -1,3 +1,4 @@
+import type { Cag } from '../data/binalar';
 import type { MapType } from '../data/haritalar';
 
 /**
@@ -32,6 +33,8 @@ export interface SaveData {
   paths?: string;
   /** v4: 'serbest' | 'simulasyon' (yoksa serbest), para, vergi kademesi. */
   mode?: 'serbest' | 'simulasyon';
+  /** Şehrin çağı (Not 2, 40); yoksa günümüz. */
+  cag?: Cag;
   money?: number;
   tax?: number;
   /** v4: ulaşılan en yüksek nüfus (kilitler). */

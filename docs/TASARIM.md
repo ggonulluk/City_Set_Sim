@@ -450,6 +450,14 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - **Şimdiden alınan önlem:** Her bina ve araç tanımında bir `cag` alanı olacak ve görsel model tanımdan ayrı tutulacak. Böylece çağ sistemi sonradan kodu yeniden yazmadan eklenir.
 - **Dürüst not:** Her çağ için ayrı 3D model seti gerekir. Ücretsiz paketler çoğunlukla günümüz şehri içindir. 1900'ler ve gelecek modellerini kendimiz basit biçimde üretmemiz ya da ayrıca bulmamız gerekecek. Bu, çağ sisteminin en büyük iş kalemidir.
 
+- **1. adım yapıldı (2026-12-10, Not 2 ve 40): çağ seçimi, yalnızca görüntü.**
+  - Yeni şehir kurarken çağ seçilir: 🕰️ 1900'ler ya da 🏙️ Günümüz (`CAG_SECIM`, Şehrim paneli). Varsayılan günümüz; eski kayıtlar günümüz açılır. `world.cag`, kayıtta `cag` (günümüzde yazılmaz). Adres: `?demo&cag=1900`.
+  - Binalar: `<model>@1900` modelleri (tek katlı kiremitli ev, cumbalı ahşap konak, taş apartman, bakkal, kemerli han, kubbeli pasaj, tuğla atölye, bacalı fabrikalar), toprak tonlu palet (`PALETTE_1900`). Kırsal modeller ortak. Bir şehir yalnızca kendi çağının modellerini yükler (ek çizim çağrısı yok).
+  - Araçlar: eski otomobil, fayton, eski kamyon, atlı yük arabası, atlı omnibüs (otobüs ve belediye otobüsü yerine). Görev araçları şimdilik günümüz.
+  - Yol: taş döşeme rengi, soluk çizgi, ahşap köprü (`ERA_COL`, cityView).
+  - Oyun kuralları değişmedi (aynı kapasite, aynı hizmetler).
+- **Sonraki adımlar:** (2) hizmet binaları, lamba, ışık ve görev araçlarının 1900 görünümü; hangi hizmetin hangi çağda açık olduğu (metro, teleferik, rüzgâr türbini yok; buharlı tren, gaz lambası var). (3) İleri çağa geçiş: Sim'de nüfus ve yılla, Arcade'de düğmeyle; binalar kademeli yenilenir. (4) 1950'ler ve gelecek.
+
 ### Aşama 4c: Ulaşım ve ticaret (Aşama 4b'den sonra)
 - Tren yolu (yolcu ve yük treni), deniz yolu (yolcu ve yük gemisi), liman, havalimanı, ticari lojistik.
 - Harita 64×64'ten 96 veya 128'e büyütülür; büyütmeden önce tablette performans ölçülür.
@@ -593,6 +601,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-10 | Gıda zinciri kapasite modeliyle, stoksuz | Su ve elektrik gibi şehir geneli hesap: çocuk zinciri (tarla → fırın → market) görür, stok ve depo yönetimi yük olmaz. Kamyonet taşıması görüntü ve trafik içindir, hesabı değiştirmez. Ekmek yalnızca 3. seviye evler için gerekli: eski şehirler bozulmaz |
 | 2026-12-10 | Ham madde zinciri yalnızca Sim yardımında engel | Kullanıcı isteği: zor gelirse oyunu tıkamasın. Arcade'de zincir süs ve trafik olarak görünür, Sim'de 3. seviye fabrika ve dükkânı bekletir. Mal fabrika ihtiyacına bağlı: ocak olmadan sanayi büyüdükçe dükkânlar da durur, çocuk zinciri sonuçtan görür |
 | 2026-12-10 | Serbest boya için ince ızgara, kare sayısı aynı | Kare sayısını artırmak yol, bina, trafik, kayıt boyutu ve performansı birlikte büyütürdü. Boya yalnızca görüntü ve kare türü için gerekli: 4×4 alt hücre ve doku yumuşak kenar verir, oyun kuralları çoğunlukla kare başına kalır |
+| 2026-12-10 | Çağ yeni şehirde seçilir, ilk adım yalnızca görüntü | Kullanıcıyla konuşuldu: çağ değişimi oyunu kastırmaz (model takımı değişir), risk içerik kısıtlarında. Önce görüntü, sonra içerik ve geçiş: her adım tek başına çalışır, eski kayıtlar günümüz açılır |
 | 2026-12-10 | Yayla çayırdır | Yüksek (4,3 üstü) ama düz kare kayalık değil çayır (üretimde ve `classifyTile`'da); kayıt yüklenirken eski düz kayalık kareler çayıra döner. Kullanıcının yükselttiği şehir alanı griye dönüp kurulamaz oluyordu. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |

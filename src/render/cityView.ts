@@ -33,6 +33,12 @@ const COL = {
   bad: new THREE.Color('#ff5a4f'),
 };
 
+/** Çağa göre yol renkleri (Not 2, 40): 1900'de taş döşeme, soluk çizgi. Yeni CityView kurulurken COL'a yazılır. */
+const ERA_COL: Record<string, Partial<Record<'asphalt' | 'stripe' | 'yellow' | 'bridge' | 'sidewalk', string>>> = {
+  gunumuz: { asphalt: '#50565d', stripe: '#f4ecc9', yellow: '#f2c230', bridge: '#6b6f75', sidewalk: '#cfccc3' },
+  '1900': { asphalt: '#857a6c', stripe: '#958a7b', yellow: '#958a7b', bridge: '#8a6f52', sidewalk: '#c9bda6' },
+};
+
 const SIDE = 0.12;
 
 /** Yollar ve bölge zeminleri. Dünya değiştikçe (version) yeniden kurulur. */
@@ -54,6 +60,8 @@ export class CityView {
   private seen = { roads: -1, zones: -1, buildings: -1, terrain: -1, paths: -1 };
 
   constructor(private world: World) {
+    const era = ERA_COL[world.cag] ?? ERA_COL.gunumuz;
+    for (const [k, v] of Object.entries({ ...ERA_COL.gunumuz, ...era })) COL[k as keyof typeof era & keyof typeof COL].set(v);
     const roadMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     this.roads = new THREE.Mesh(new THREE.BufferGeometry(), roadMat);
     this.roads.receiveShadow = true;

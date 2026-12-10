@@ -17,6 +17,8 @@ export const T = {
     yeni: 'Yeni şehir kur',
     mod: { simulasyon: '🪙 Bütçeli', serbest: '🎨 Serbest' },
     modAciklama: { simulasyon: 'Paranı iyi kullan, şehrin büyüdükçe kazan', serbest: 'Para yok, her şeyi dilediğince kur' },
+    cag: { '1900': '🕰️ 1900\'ler', '1950': '📻 1950\'ler', gunumuz: '🏙️ Günümüz', gelecek: '🚀 Gelecek' } as Record<string, string>,
+    cagAciklama: { '1900': 'Ahşap cumbalı evler, taş yollar, at arabaları ve ilk otomobiller', '1950': '', gunumuz: 'Apartmanlar, gökdelenler, asfalt yollar', gelecek: '' } as Record<string, string>,
     oto: 'Otomatik kayıt',
     yuva: 'Yuva',
     bos: 'Boş',

@@ -207,6 +207,7 @@ export class CableView {
     const colors = ['#e8412c', '#2f6fe0', '#f2c230', '#4cc38a', '#e2649b', '#7a5cff'];
     w.pistes.forEach((p, n) => {
       const path = pistePath(w, p);
+      if (path.length < 2) return; // çok kısa pist: kayakçı yok (yoksa yol noktası taşar)
       const count = Math.min(5, Math.max(2, Math.round(p.length / 3)));
       for (let k = 0; k < count; k++)
         this.skierList.push({ path, s: hash2(n * 13 + k, 5) * path.length, speed: SKI_SPEED * (0.8 + hash2(k, n + 9) * 0.4), color: new THREE.Color(colors[(n + k) % colors.length]) });
@@ -233,6 +234,7 @@ export class CableView {
       if (c >= this.skiers.instanceMatrix.count) break;
       // Yol noktaları 0.25 kare aralıklı; sona varınca baştan (teleferikle yeniden çıkmış gibi)
       sk.s = (sk.s + (dt * sk.speed) / 0.25) % (sk.path.length - 1);
+      if (!(sk.s >= 0)) sk.s = 0;
       const k = Math.floor(sk.s), f = sk.s - k, a = sk.path[k], b = sk.path[k + 1];
       this.p.lerpVectors(a, b, f);
       // Kıvrıla kıvrıla in: yola dik küçük salınım
