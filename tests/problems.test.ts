@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TICKS_PER_SECOND, World } from '../src/sim/world';
-import { GOREVLER, SORUN } from '../src/data/gorevler';
+import { GOREVLER, MOLA } from '../src/data/gorevler';
 import { findProblem } from '../src/sim/problems';
 import { buildDemoCity } from '../src/sim/demo';
 
@@ -30,7 +30,7 @@ describe('sorun görevleri (Not 21)', () => {
     seconds(w, 2);
     expect(w.missions.solved).toBe(1);
     expect(w.events.news.some((n) => n.text.includes('Görev tamam'))).toBe(true);
-    seconds(w, SORUN.ara + 2);
+    seconds(w, MOLA.arcade + 2);
     expect(w.missions.problem).not.toBeNull();
     expect(w.missions.problem!.tur).not.toBe('su'); // üst üste aynı tür gelmez
   });

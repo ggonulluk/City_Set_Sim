@@ -1,4 +1,4 @@
-import { GOREVLER, SORUN, type Gorev, type GorevDunyasi, type SorunTuru } from '../data/gorevler';
+import { GOREVLER, MOLA, type Gorev, type GorevDunyasi, type SorunTuru } from '../data/gorevler';
 import type { SorunGorev } from './problems';
 
 export interface MissionView {
@@ -11,20 +11,35 @@ export interface MissionView {
   tutulan: number;
   /** Sorun görevinin yeri (📍 düğmesi). */
   yer?: [number, number];
+  /** Mola kartı (Not 32): görev yok, çocuk kendi kurar. Çubuk molanın ne kadar geçtiğini gösterir. */
+  mola?: boolean;
 }
 
 /** Sorun görevi üreten işlev (World verir): az önceki türü atlamaya çalışır. */
 export type SorunBul = (skip: SorunTuru | null, intros: Set<string>) => SorunGorev | null;
 
 /**
- * Görev zinciri. Saniyede bir bakılır; tamamlanınca ödül (bütçeli modda) ve haber.
- * Saf: grafik bilmez, durumu yalnızca `index` (kayda yazılır).
+ * Görev akışı (Not 21, Not 32). Saniyede bir bakılır; tamamlanınca ödül (bütçeli modda) ve haber.
+ * - Hikâye görevleri sırayla; her biri koşulu gelince açılır, açıldığında zaten yapılmışsa sessizce geçilir.
+ * - Öğretici görevlerden sonra her görevin ardından mola (MOLA); sim yardımında mola uzun, hedefler büyük.
+ * - Zincir bitince şehrin durumundan gelen sorun görevleri, aralarında yine mola.
+ * Saf: grafik bilmez. Kayda yalnızca `index`, `solved` ve tanıtımlar yazılır (mola yüklemede sıfırlanır).
  */
 export class Missions {
   index = 0;
   private held = 0;
   /** Görüntü değişince artar. */
   version = 0;
+  /** Sim yardımı (Not 30): görevler daha seyrek ve daha zor. main ayarlardan verir. */
+  zor = false;
+  /** Kalan mola (sn) ve molanın toplam süresi. */
+  private mola = 0;
+  private molaToplam = 0;
+  /**
+   * Şimdiki görev açıldı mı. Bir görev bitince false olur: sıradaki açıldığı anda (mola ve koşuldan sonra)
+   * zaten yapılmışsa sessizce geçilir. Baştaki ve kayıttan gelen görev açık sayılır.
+   */
+  private opened = true;
 
   get done(): boolean {
     return this.index >= GOREVLER.length;
@@ -37,34 +52,89 @@ export class Missions {
   /** Bir kez gösterilen yeni özellik tanıtımları (kayda yazılır). */
   readonly intros = new Set<string>();
   private lastTur: SorunTuru | null = null;
-  private cool = 3;
   private recheck = 0;
 
+  /** Görevin yardım düzeyine göre hali: hedef, tutma süresi, metindeki {n}. */
+  private tuned<G extends Gorev>(g: G): G {
+    const hedef = this.zor ? g.hedefSim ?? g.hedef : g.hedef;
+    const tut = this.zor ? g.tutSim ?? g.tut : g.tut;
+    if (hedef === g.hedef && tut === g.tut && !g.metin.includes('{n}')) return g;
+    return { ...g, hedef, tut, metin: g.metin.replace('{n}', (tut ?? hedef).toLocaleString('tr-TR')) };
+  }
+
+  /** Molada mı ya da görev koşulu bekleniyor mu: o zaman mola kartı. */
+  private restCard(w: GorevDunyasi): MissionView | null {
+    if (this.mola > 0) {
+      const gecen = this.molaToplam - this.mola;
+      return { gorev: { id: 'mola', ikon: MOLA.ikon, metin: MOLA.metin, neden: MOLA.neden, olc: () => 0, hedef: this.molaToplam, odul: 0 }, no: this.cardNo(), toplam: 0, simdi: Math.round(gecen), tutulan: 0, mola: true };
+    }
+    if (!this.done) {
+      const g = GOREVLER[this.index];
+      if (g.kosul && !g.kosul(w)) return { gorev: { id: 'bekle', ikon: MOLA.ikon, metin: MOLA.metin, neden: MOLA.bekle, olc: () => 0, hedef: 1, odul: 0 }, no: this.cardNo(), toplam: 0, simdi: 0, tutulan: 0, mola: true };
+    }
+    return null;
+  }
+
+  private cardNo(): number {
+    return this.done ? GOREVLER.length + this.solved + 1 : this.index + 1;
+  }
+
   view(w: GorevDunyasi): MissionView | null {
+    const rest = this.restCard(w);
+    if (rest) return rest;
     if (this.done) {
       const p = this.problem;
       if (!p) return null;
-      return { gorev: p, no: GOREVLER.length + this.solved + 1, toplam: 0, simdi: Math.min(p.hedef, p.olc(w)), tutulan: Math.floor(this.held), yer: p.yer };
+      const g = this.tuned(p);
+      return { gorev: g, no: this.cardNo(), toplam: 0, simdi: Math.min(g.hedef, g.olc(w)), tutulan: Math.floor(this.held), yer: p.yer };
     }
-    const gorev = GOREVLER[this.index];
-    return { gorev, no: this.index + 1, toplam: GOREVLER.length, simdi: Math.min(gorev.hedef, gorev.olc(w)), tutulan: Math.floor(this.held) };
+    const g = this.tuned(GOREVLER[this.index]);
+    return { gorev: g, no: this.index + 1, toplam: GOREVLER.length, simdi: Math.min(g.hedef, g.olc(w)), tutulan: Math.floor(this.held) };
   }
 
   /** Zaten sağlanmış görevleri sessizce geç (görev sistemi öncesi kayıtlar için). */
   skipDone(w: GorevDunyasi): void {
-    while (!this.done && !GOREVLER[this.index].tut && GOREVLER[this.index].olc(w) >= GOREVLER[this.index].hedef) this.index++;
+    while (!this.done && this.satisfied(GOREVLER[this.index], w)) this.index++;
     this.version++;
+  }
+
+  private satisfied(g: Gorev, w: GorevDunyasi): boolean {
+    const t = this.tuned(g);
+    return !t.tut && t.olc(w) >= t.hedef;
   }
 
   /** dt saniye geçti. Tamamlanan görevi döndürür (en fazla bir tane: haberler üst üste binmesin). */
   check(w: GorevDunyasi, dt: number, bul?: SorunBul): Gorev | null {
+    if (this.mola > 0) {
+      const before = Math.round(this.mola);
+      this.mola = Math.max(0, this.mola - dt);
+      if (Math.round(this.mola) !== before) this.version++;
+      return null;
+    }
     if (this.done) return bul ? this.checkProblem(w, dt, bul) : null;
-    const g = GOREVLER[this.index];
-    if (!this.passed(g, w, dt)) return null;
+    let g = GOREVLER[this.index];
+    if (g.kosul && !g.kosul(w)) return null;
+    if (!this.opened) {
+      // Açıldığı anda zaten yapılmış görevler sessizce geçilir (ödül yok: hemen biten görev öğretmez)
+      while (!this.done && (!GOREVLER[this.index].kosul || GOREVLER[this.index].kosul!(w)) && this.satisfied(GOREVLER[this.index], w)) this.index++;
+      this.opened = true;
+      this.version++;
+      if (this.done) return null;
+      g = GOREVLER[this.index];
+      if (g.kosul && !g.kosul(w)) { this.opened = false; return null; }
+    }
+    const t = this.tuned(g);
+    if (!this.passed(t, w, dt)) return null;
     this.index++;
     this.held = 0;
+    this.opened = false;
+    if (this.index >= MOLA.ogretici) this.rest();
     this.version++;
-    return g;
+    return t;
+  }
+
+  private rest(): void {
+    this.mola = this.molaToplam = this.zor ? MOLA.sim : MOLA.arcade;
   }
 
   /** Görev koşulu sağlandı mı (tutma süreli görevde süre doldu mu). */
@@ -79,8 +149,6 @@ export class Missions {
 
   private checkProblem(w: GorevDunyasi, dt: number, bul: SorunBul): Gorev | null {
     if (!this.problem) {
-      this.cool -= dt;
-      if (this.cool > 0) return null;
       this.problem = bul(this.lastTur, this.intros);
       this.held = 0;
       this.version++;
@@ -88,18 +156,18 @@ export class Missions {
     }
     // Büyüme görevindeyken gerçek bir sorun çıkarsa ona geç
     this.recheck += dt;
-    if (this.problem.tur === 'buyume' && this.recheck >= 20) {
+    if (this.problem.tur === 'buyume' && this.recheck >= 5) {
       this.recheck = 0;
       const p = bul(null, this.intros);
       if (p && p.tur !== 'buyume') { this.problem = p; this.held = 0; this.version++; return null; }
     }
-    const p = this.problem;
+    const p = this.tuned(this.problem);
     if (!this.passed(p, w, dt)) return null;
     if (p.tur === 'tanitim') this.intros.add(p.id);
     this.lastTur = p.tur;
     this.problem = null;
     this.solved++;
-    this.cool = SORUN.ara;
+    this.rest();
     this.held = 0;
     this.version++;
     return p;

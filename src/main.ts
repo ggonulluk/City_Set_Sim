@@ -197,6 +197,7 @@ function showWorld(w: World): void {
   }
   if (typeof editTool !== 'undefined' && editTool) stopEditing(); // atölyeden başka şehre geçiş
   world = w;
+  w.missions.zor = loadYardim() === 'sim'; // Not 32: sim yardımında görevler seyrek ve zor
   if (typeof selected !== 'undefined' && selected) { selected = null; hud.showSelection(null); }
   // Şehirde arazi düzenleme fırçası (atölyedekinin kurallı hali)
   const prevTerra = typeof terraTool !== 'undefined' ? terraTool : null;
@@ -458,7 +459,7 @@ const menu = new Menu(document.getElementById('hud')!, {
   newMap: (map, mode) => newWorld(map, randomSeed(), mode),
   dirty: () => dirty,
   yardim: () => hud.yardim,
-  setYardim: (y) => { saveYardim(y); hud.setYardim(y); },
+  setYardim: (y) => { saveYardim(y); hud.setYardim(y); world.missions.zor = y === 'sim'; },
 });
 hud.setYardim(loadYardim());
 hud.setRoad(1);

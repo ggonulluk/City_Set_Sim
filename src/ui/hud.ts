@@ -113,7 +113,7 @@ export class Hud {
           ${(['r', 'c', 'i'] as const).map((z, k) => `<span class="dcol"><span class="bar z${k + 1}"><i></i></span><small>${T.talepKart.bolge[z].ikon}</small></span>`).join('')}
         </button>
       </div>
-      <div class="mission" hidden><button class="mspeak" aria-label="Dinle" title="Dinle">🔈</button><button class="mspeak mgo" aria-label="Yerini göster" title="Yerini göster" hidden>📍</button><button class="mspeak mdo" aria-label="${YARDIM_METIN.gotur}" title="${YARDIM_METIN.gotur}" hidden>👉</button><small></small><div class="mt"><span></span><b></b></div><div class="mbar"><i></i></div><em></em></div>
+      <div class="mission" hidden><button class="mspeak" aria-label="Dinle" title="Dinle">🔈</button><button class="mspeak mgo" aria-label="Yerini göster" title="Yerini göster" hidden>📍</button><button class="mspeak mdo" aria-label="${YARDIM_METIN.gotur}" title="${YARDIM_METIN.gotur}" hidden>👉</button><small></small><div class="mt"><span></span><b></b></div><p class="mneden" hidden></p><div class="mbar"><i></i></div><em></em></div>
       <div class="debug" hidden></div>
       <div class="hint"></div>
       <div class="news" hidden></div>
@@ -707,6 +707,17 @@ export class Hud {
     return `${K.bolge[best].ad}: ${K.duzey(d[best])}. ${first ? K.neden[first] : ''}`;
   }
 
+  /** Görev kartı uzarsa (neden satırı) sol menü kartın altına iner, üst üste binmez. */
+  readonly railWatch = window.addEventListener('resize', () => this.fitRail());
+  private fitRail(): void {
+    const rail = this.root.querySelector<HTMLElement>('.rail'), m = this.root.querySelector<HTMLElement>('.mission');
+    if (!rail || !m) return;
+    rail.style.top = '';
+    if (m.hidden) return;
+    const need = m.getBoundingClientRect().bottom + 10;
+    if (rail.getBoundingClientRect().top < need) rail.style.top = `${Math.round(need)}px`;
+  }
+
   private missionKey = '';
   private missionYer: [number, number] | undefined;
   /** Görevin yerine git (main kamerayı taşır). */
@@ -718,14 +729,19 @@ export class Hud {
     if (key === this.missionKey) return;
     this.missionKey = key;
     el.hidden = false;
+    requestAnimationFrame(() => this.fitRail());
     // Yeni görev gelince sesli oku (ilk açılışta değil: ses henüz açık olmaz)
     const missionNo = v ? v.no * 1000 + (v.gorev.id.length % 997) : 0;
     this.missionYer = v?.yer;
     this.missionEylem = v?.gorev.eylem;
     el.querySelector<HTMLElement>('.mgo')!.hidden = !v?.yer;
     el.querySelector<HTMLElement>('.mdo')!.hidden = !v?.gorev.eylem || this.yardim === 'sim';
-    this.missionText = v ? `${T.gorev.oku} ${v.gorev.metin}` : T.gorev.bitti;
-    if (this.missionNo >= 0 && missionNo !== this.missionNo) this.onSpeak(v ? `${T.gorev.yeni} ${v.gorev.metin}` : T.gorev.bitti);
+    const neden = v?.gorev.neden;
+    const nEl = el.querySelector<HTMLElement>('.mneden')!;
+    nEl.hidden = !neden; nEl.textContent = neden ?? '';
+    el.classList.toggle('molada', !!v?.mola);
+    this.missionText = v ? (v.mola ? `${v.gorev.metin}. ${neden ?? ''}` : `${T.gorev.oku} ${neden ? `${neden}. ` : ''}${v.gorev.metin}`) : T.gorev.bitti;
+    if (this.missionNo >= 0 && missionNo !== this.missionNo) this.onSpeak(v ? (v.mola ? this.missionText : `${T.gorev.yeni} ${neden ? `${neden}. ` : ''}${v.gorev.metin}`) : T.gorev.bitti);
     this.missionNo = missionNo;
     const [no, ikon, metin, bar, odul] = [el.querySelector('small')!, el.querySelector('.mt span')!, el.querySelector('.mt b')!, el.querySelector<HTMLElement>('.mbar i')!, el.querySelector('em')!];
     if (!v) {
@@ -734,9 +750,10 @@ export class Hud {
       return;
     }
     const g = v.gorev;
-    no.textContent = v.toplam ? `${T.gorev.baslik} ${v.no}/${v.toplam}` : `${T.gorev.baslik} ${v.no}`;
+    no.textContent = v.mola ? T.gorev.mola : v.toplam ? `${T.gorev.baslik} ${v.no}/${v.toplam}` : `${T.gorev.baslik} ${v.no}`;
     ikon.textContent = g.ikon;
     metin.textContent = g.metin;
+    if (v.mola) { bar.style.width = `${Math.round(Math.min(1, v.simdi / g.hedef) * 100)}%`; odul.textContent = ''; return; }
     const r = g.tut ? v.tutulan / g.tut : v.simdi / g.hedef;
     bar.style.width = `${Math.round(Math.min(1, r) * 100)}%`;
     const f = (n: number) => n.toLocaleString('tr-TR');

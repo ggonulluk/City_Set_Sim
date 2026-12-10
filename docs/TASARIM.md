@@ -302,6 +302,14 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Tarla patikayla da çalışır (traktör yolu). Not 42: anıt, heykel, saat kulesi, büyük anıt da patikayla çalışır.
 - Sonra: ham madde zinciri (maden/taş ocağı → fabrika → inşaat), hizmet zinciri (tamirci, benzinci), hayvancılık ve balıkçılık.
 
+### Görev akışı (Not 32) ✅
+- Hikâye görevleri şehirden doğar: her görevin açılma koşulu var (`Gorev.kosul`): iş görevi nüfus 20'de, okul 60'ta, park 80'de, süsleme ilk parktan sonra, trafik görevi 10 araba olunca, dış bağlantı nüfus 200'de, lunapark kilidi açılınca. Koşul gelene dek kart "☀️ Serbest zaman: şehrin büyüdükçe yeni görev gelecek" der.
+- Görevler arası mola (`MOLA`): ilk 4 öğretici görevden sonra her görevin (ve her sorun görevinin) ardından arcade'de 90 sn, sim'de 240 sn serbest zaman; kartta sarı çubuk molanın ne kadar geçtiğini gösterir.
+- Açıldığında zaten yapılmış görev ödülsüz ve sessizce geçilir (hemen biten görev bir şey öğretmez, peş peşe "görev tamam" yağmuru olmaz).
+- Her görevin kısa bir neden cümlesi var (`Gorev.neden`), kartta başlığın altında; sesli okumada önce neden, sonra görev.
+- Sim yardımında hedefler büyük (`hedefSim`, `tutSim`; metinde {n}): yol 15, iş 50, park 4, süs 12, trafik 60 sn.
+- Görev kartı uzayınca sol menü kartın altına kayar (`hud.fitRail`).
+
 ### Bisiklet yolu ve bisikletliler (Not 41) ✅
 - Ulaşım → Yol → 🚲 Bisiklet yolu (tür 7, kare başına 6 🪙, nüfus 100'de): yüzeydeki yolun üstüne çizilince kaldırım yanına yeşil şerit, patikaya çizilince yeşil bisiklet patikası (`world.bikes`, `placeBikes`, `canBike`). Üst geçit ve tünelde olmaz. Yık önce şeridi kaldırır (katman 'bisiklet'), yol ya da patika yıkılınca şerit de gider.
 - Etki: evin 3 kare yakınında bisiklet yolu, 14 kare menzilde iş ya da dükkân varsa o evin yolculuklarının %10'u bisikletle (`traffic.bikeShare`, `BISIKLET`); araba yolculuğu o kadar azalır.
@@ -566,6 +574,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-10 | Üst geçit tünelin havadaki eşi | Ayrı yol katmanı (iki kat ızgara) büyük iş; karede eksen bayrağı ve komşu geçiş kuralı aynı sonucu verir: alttaki yol akar, üstteki istenen uzunlukta. |
 | 2026-12-10 | Bisiklet yolu yolun üstüne şerit | Ayrı kare türü yer kaplar ve yolla yarışır; şerit var olan yolu ve patikayı değerlendirir. Bisikletliler yürüme gibi pay olarak sayılır, görüntüdekiler yalnızca süs (ucuz). |
 | 2026-12-10 | Boya ayrı katman, tür ondan | Kare türü yükseklikten hesaplanıyor; boya doğrudan türe yazılsa ilk arazi değişikliğinde silinirdi. Boya katmanı sınıflamada önce gelir. |
+| 2026-12-10 | Görevler şehirden doğar, arada mola | Çocuk görev yağmurunda değil kendi kurarak öğrensin: görev koşulu (nüfus, araba, kilit) gelince açılır, bitince serbest zaman. Mola kayda yazılmaz (yüklemede sıfırlanır), sade kalsın. Zaten yapılmış görev ödülsüz geçilir |
 | 2026-12-10 | Gıda zinciri kapasite modeliyle, stoksuz | Su ve elektrik gibi şehir geneli hesap: çocuk zinciri (tarla → fırın → market) görür, stok ve depo yönetimi yük olmaz. Kamyonet taşıması görüntü ve trafik içindir, hesabı değiştirmez. Ekmek yalnızca 3. seviye evler için gerekli: eski şehirler bozulmaz |
 | 2026-12-10 | Yayla çayırdır | Yüksek (4,3 üstü) ama düz kare kayalık değil çayır (üretimde ve `classifyTile`'da); kayıt yüklenirken eski düz kayalık kareler çayıra döner. Kullanıcının yükselttiği şehir alanı griye dönüp kurulamaz oluyordu. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |

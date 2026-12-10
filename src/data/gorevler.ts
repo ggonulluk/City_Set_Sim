@@ -9,17 +9,26 @@ export interface GorevDunyasi {
   traffic: { score: number; connected: boolean; roadCount: number; cars: { length: number } };
   serviceCount(id: HizmetId): number;
   decorCount: number;
+  isUnlocked(kind: 'hizmet', id: HizmetId): boolean;
 }
 
 export interface Gorev {
   id: string;
   ikon: string;
+  /** Görev metni; {n} hedefle değiştirilir (sim yardımında hedef büyüyebilir). */
   metin: string;
+  /** Neden bu görev (Not 32): kısa, şehrin derdini anlatan cümle. */
+  neden?: string;
   /** Şimdiki ilerleme (hedefle karşılaştırılır). */
   olc: (w: GorevDunyasi) => number;
   hedef: number;
+  /** Sim yardımında (daha zor) hedef. */
+  hedefSim?: number;
+  /** Görev şehir bu duruma gelince açılır (Not 32: şehirden doğan görev). Yoksa hemen. */
+  kosul?: (w: GorevDunyasi) => boolean;
   /** Koşul bu kadar saniye kesintisiz sağlanmalı (ör. trafik). */
   tut?: number;
+  tutSim?: number;
   /** İlerleme yüzde olarak gösterilsin. */
   yuzde?: boolean;
   /** Bütçeli modda ödül. */
@@ -29,33 +38,52 @@ export interface Gorev {
 }
 
 const oran = (s: { uretim: number; tuketim: number }) => (s.tuketim > 0 ? Math.min(1, s.uretim / s.tuketim) : 0);
+const nufus = (n: number) => (w: GorevDunyasi) => w.population >= n;
 
 /**
- * Sırayla açılan görevler. Aynı anda tek görev: küçük çocuk için ne yapacağı hep belli.
- * Önceden yapılmış görev hemen tamamlanır, sıradakine geçilir.
+ * Hikâye sırasıyla görevler (Not 32). Aynı anda tek görev: küçük çocuk için ne yapacağı hep belli.
+ * Bir görev koşulu (kosul) gelince açılır; açıldığında zaten yapılmışsa sessizce geçilir.
+ * Öğretici görevlerden sonra her görevin ardından mola gelir (MOLA).
  */
 export const GOREVLER: Gorev[] = [
-  { id: 'yol', ikon: '🛣️', metin: '10 kare yol yap', olc: (w) => w.traffic.roadCount, hedef: 10, odul: 300, eylem: { arac: 'yol', yol: 1 } },
-  { id: 'ilk', ikon: '🏠', metin: 'Yolun yanına ev boya, ilk 20 kişi gelsin', olc: (w) => w.population, hedef: 20, odul: 300, eylem: { arac: 'konut' } },
-  { id: 'su', ikon: '💧', metin: 'Bir su kulesi kur', olc: (w) => w.serviceCount('sukulesi') + w.serviceCount('aritma'), hedef: 1, odul: 300, eylem: { arac: 'hizmet', hizmet: 'sukulesi' } },
-  { id: 'elektrik', ikon: '⚡', metin: 'Bir rüzgâr gülü kur', olc: (w) => w.serviceCount('ruzgar') + w.serviceCount('gunes'), hedef: 1, odul: 300, eylem: { arac: 'hizmet', hizmet: 'ruzgar' } },
-  { id: 'is', ikon: '🏪', metin: 'Dükkân ve fabrika boya, 30 kişi çalışsın', olc: (w) => w.jobs, hedef: 30, odul: 400, eylem: { arac: 'ticaret' } },
-  { id: 'nufus100', ikon: '👥', metin: 'Şehrine 100 kişi getir', olc: (w) => w.population, hedef: 100, odul: 500, eylem: { arac: 'konut' } },
-  { id: 'okul', ikon: '🎒', metin: 'Çocuklar için ilkokul kur', olc: (w) => w.serviceCount('okul'), hedef: 1, odul: 400, eylem: { arac: 'hizmet', hizmet: 'okul' } },
-  { id: 'suHerkese', ikon: '💧', metin: 'Tüm evlere su ulaştır', olc: (w) => Math.floor(oran(w.supply.su) * 100), hedef: 100, yuzde: true, odul: 500, eylem: { arac: 'hizmet', hizmet: 'sukulesi' } },
-  { id: 'park', ikon: '🌳', metin: '3 park kur', olc: (w) => w.serviceCount('park'), hedef: 3, odul: 400, eylem: { arac: 'hizmet', hizmet: 'park' } },
-  { id: 'sus', ikon: '🌷', metin: 'Parkının çevresini süsle: 8 çiçek, bank ya da lamba koy', olc: (w) => w.decorCount, hedef: 8, odul: 200, eylem: { arac: 'sus', sus: 'cicek' } },
+  { id: 'yol', ikon: '🛣️', metin: '{n} kare yol yap', neden: 'Şehre gelecek insanların önce yola ihtiyacı var', olc: (w) => w.traffic.roadCount, hedef: 10, hedefSim: 15, odul: 300, eylem: { arac: 'yol', yol: 1 } },
+  { id: 'ilk', ikon: '🏠', metin: 'Yolun yanına ev boya, ilk {n} kişi gelsin', neden: 'Yol hazır, şimdi oturacak ev lazım', olc: (w) => w.population, hedef: 20, odul: 300, eylem: { arac: 'konut' } },
+  { id: 'su', ikon: '💧', metin: 'Bir su kulesi kur', neden: 'Yeni gelenler susadı, evlere su gitmeli', olc: (w) => w.serviceCount('sukulesi') + w.serviceCount('aritma'), hedef: 1, odul: 300, eylem: { arac: 'hizmet', hizmet: 'sukulesi' } },
+  { id: 'elektrik', ikon: '⚡', metin: 'Bir rüzgâr gülü kur', neden: 'Akşam oldu, evlerin ışığı yanmıyor', olc: (w) => w.serviceCount('ruzgar') + w.serviceCount('gunes'), hedef: 1, odul: 300, eylem: { arac: 'hizmet', hizmet: 'ruzgar' } },
+  { id: 'is', ikon: '🏪', metin: 'Dükkân ve fabrika boya, {n} kişi çalışsın', neden: 'Evlerdekiler iş arıyor', kosul: nufus(20), olc: (w) => w.jobs, hedef: 30, hedefSim: 50, odul: 400, eylem: { arac: 'ticaret' } },
+  { id: 'nufus100', ikon: '👥', metin: 'Şehrine {n} kişi getir', neden: 'İş var, ev var: şehrin büyüyebilir', olc: (w) => w.population, hedef: 100, odul: 500, eylem: { arac: 'konut' } },
+  { id: 'okul', ikon: '🎒', metin: 'Çocuklar için ilkokul kur', neden: 'Şehirde çocuklar çoğaldı, okula gitmek istiyorlar', kosul: nufus(60), olc: (w) => w.serviceCount('okul'), hedef: 1, odul: 400, eylem: { arac: 'hizmet', hizmet: 'okul' } },
+  { id: 'suHerkese', ikon: '💧', metin: 'Tüm evlere su ulaştır', neden: 'Şehir büyüdü, su kulesi yetmiyor', olc: (w) => Math.floor(oran(w.supply.su) * 100), hedef: 100, yuzde: true, odul: 500, eylem: { arac: 'hizmet', hizmet: 'sukulesi' } },
+  { id: 'park', ikon: '🌳', metin: '{n} park kur', neden: 'Çocuklar oynayacak yer istiyor', kosul: nufus(80), olc: (w) => w.serviceCount('park'), hedef: 3, hedefSim: 4, odul: 400, eylem: { arac: 'hizmet', hizmet: 'park' } },
+  { id: 'sus', ikon: '🌷', metin: 'Parkının çevresini süsle: {n} çiçek, bank ya da lamba koy', neden: 'Park güzel ama biraz çıplak', kosul: (w) => w.serviceCount('park') > 0, olc: (w) => w.decorCount, hedef: 8, hedefSim: 12, odul: 200, eylem: { arac: 'sus', sus: 'cicek' } },
   {
-    id: 'trafik', ikon: '🚦', metin: 'Trafiği yeşile çevir (30 saniye 🙂)',
-    olc: (w) => (w.traffic.cars.length >= 10 && w.traffic.score > 0.75 ? 1 : 0), hedef: 1, tut: 30, odul: 600, eylem: { arac: 'kavsak', kavsak: 1 },
+    id: 'trafik', ikon: '🚦', metin: 'Trafiği yeşile çevir ({n} saniye 🙂)', neden: 'Arabalar çoğaldı, yollarda kuyruk başladı',
+    kosul: (w) => w.traffic.cars.length >= 10,
+    olc: (w) => (w.traffic.cars.length >= 10 && w.traffic.score > 0.75 ? 1 : 0), hedef: 1, tut: 30, tutSim: 60, odul: 600, eylem: { arac: 'kavsak', kavsak: 1 },
   },
-  { id: 'nufus250', ikon: '👥', metin: 'Şehrine 250 kişi getir', olc: (w) => w.population, hedef: 250, odul: 800, eylem: { arac: 'konut' } },
-  { id: 'elektrikHerkese', ikon: '⚡', metin: 'Tüm evlere elektrik ulaştır', olc: (w) => Math.floor(oran(w.supply.elektrik) * 100), hedef: 100, yuzde: true, odul: 600, eylem: { arac: 'hizmet', hizmet: 'ruzgar' } },
-  { id: 'dis', ikon: '🔗', metin: 'Bir yolu haritanın kenarına uzat, şehri dışarıya bağla', olc: (w) => (w.traffic.connected ? 1 : 0), hedef: 1, odul: 500, eylem: { arac: 'yol', yol: 2 } },
-  { id: 'nufus500', ikon: '👥', metin: 'Şehrine 500 kişi getir', olc: (w) => w.population, hedef: 500, odul: 1000, eylem: { arac: 'konut' } },
-  { id: 'lunapark', ikon: '🎡', metin: 'Bir lunapark kur', olc: (w) => w.serviceCount('lunapark'), hedef: 1, odul: 1000, eylem: { arac: 'hizmet', hizmet: 'lunapark' } },
-  { id: 'nufus1000', ikon: '🏙️', metin: 'Şehrine 1.000 kişi getir', olc: (w) => w.population, hedef: 1000, odul: 2000, eylem: { arac: 'konut' } },
+  { id: 'nufus250', ikon: '👥', metin: 'Şehrine {n} kişi getir', neden: 'Şehrin adı duyuldu, taşınmak isteyenler var', olc: (w) => w.population, hedef: 250, odul: 800, eylem: { arac: 'konut' } },
+  { id: 'elektrikHerkese', ikon: '⚡', metin: 'Tüm evlere elektrik ulaştır', neden: 'Bazı evler akşamları karanlıkta kalıyor', olc: (w) => Math.floor(oran(w.supply.elektrik) * 100), hedef: 100, yuzde: true, odul: 600, eylem: { arac: 'hizmet', hizmet: 'ruzgar' } },
+  { id: 'dis', ikon: '🔗', metin: 'Bir yolu haritanın kenarına uzat, şehri dışarıya bağla', neden: 'Başka şehirlerden misafir gelmek istiyor', kosul: nufus(200), olc: (w) => (w.traffic.connected ? 1 : 0), hedef: 1, odul: 500, eylem: { arac: 'yol', yol: 2 } },
+  { id: 'nufus500', ikon: '👥', metin: 'Şehrine {n} kişi getir', neden: 'Şehrin dışarıya bağlandı, yeni aileler geliyor', olc: (w) => w.population, hedef: 500, odul: 1000, eylem: { arac: 'konut' } },
+  { id: 'lunapark', ikon: '🎡', metin: 'Bir lunapark kur', neden: 'Büyük şehrin büyük eğlencesi olmalı', kosul: (w) => w.isUnlocked('hizmet', 'lunapark'), olc: (w) => w.serviceCount('lunapark'), hedef: 1, odul: 1000, eylem: { arac: 'hizmet', hizmet: 'lunapark' } },
+  { id: 'nufus1000', ikon: '🏙️', metin: 'Şehrine {n} kişi getir', neden: 'Şehrin kocaman olmaya hazır', olc: (w) => w.population, hedef: 1000, odul: 2000, eylem: { arac: 'konut' } },
 ];
+
+/**
+ * Görevler arası mola (Not 32): öğretici görevlerden sonra bir görev bitince yeni görev hemen gelmez,
+ * çocuk biraz kendi kurar. Süre gerçek saniye (bir oyun günü 360 sn). Sim yardımında daha uzun.
+ */
+export const MOLA = {
+  arcade: 90,
+  sim: 240,
+  /** İlk bu kadar görev öğretici: aralarında mola yok. */
+  ogretici: 4,
+  ikon: '🙂',
+  metin: 'Şehrinin tadını çıkar',
+  neden: 'Yeni görev biraz sonra gelecek. Bu arada istediğini kur!',
+  /** Koşulu bekleyen görev için (şehir henüz hazır değil). */
+  bekle: 'Şehrin büyüdükçe yeni görev gelecek. Bu arada istediğini kur!',
+};
 
 // ---------- Sorun görevleri (Not 21) ----------
 
@@ -79,8 +107,6 @@ export const SORUN = {
   /** Bekleyenlerin bu kadarı kalsa da görev biter (hepsi değil: kenar mahalleler). */
   kalabilir: 0.2,
   trafikEsik: 0.6,
-  /** Zincir sonrası görevler arasında bekleme (saniye). */
-  ara: 15,
   odul: 500,
   metin: {
     su: 'Su yetmiyor! Bazı evler susuz: su kulesi ya da arıtma kur',
