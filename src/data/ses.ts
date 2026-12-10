@@ -18,12 +18,26 @@ export interface SesAyar {
   kanal: Record<Kanal, { ses: number; acik: boolean }>;
   /** Konuşma hızı (0.6 yavaş .. 1.3 hızlı). */
   hiz: number;
+  /** Neler kendiliğinden okunsun (Not 45). Oyuncunun dokunup istediği okuma (🔈, balona dokunma) her zaman okunur. */
+  oku: Record<OkuTur, boolean>;
 }
+
+/** Kendiliğinden okunan konuşma türleri (Not 45). */
+export type OkuTur = 'yapim' | 'gorev' | 'haber' | 'olay';
+export const OKU_TURLERI: OkuTur[] = ['yapim', 'gorev', 'haber', 'olay'];
+export const OKU_BILGI: Record<OkuTur, { ikon: string; ad: string; aciklama: string }> = {
+  yapim: { ikon: '🏗️', ad: 'Yapım', aciklama: 'Seçtiğin araç ne işe yarar, para yetmedi, kilitli' },
+  gorev: { ikon: '🎯', ad: 'Görevler', aciklama: 'Yeni görev gelince okur' },
+  haber: { ikon: '📰', ad: 'Haberler', aciklama: 'Şehirden haberler, trafik uyarısı' },
+  olay: { ikon: '🚒', ad: 'Olaylar', aciklama: 'Yangın, arıza gibi olaylar başlayınca ve bitince' },
+};
 
 export const VARSAYILAN_SES: SesAyar = {
   ana: 0.8,
   acik: true,
   hiz: 0.95,
+  // Varsayılan: yalnızca yapım bilgisi okunur (Not 45); geri kalanı ayarlardan açılır
+  oku: { yapim: true, gorev: false, haber: false, olay: false },
   kanal: {
     konusma: { ses: 0.9, acik: true },
     muzik: { ses: 0.35, acik: true },
@@ -45,4 +59,6 @@ export const SES_METIN = {
   turkceYok: 'Bu cihazda Türkçe ses bulunamadı. Tabletin ayarlarından Türkçe konuşma sesi eklenebilir.',
   desteklenmiyor: 'Bu tarayıcı seslendirmeyi desteklemiyor.',
   dinle: 'Dinle',
+  okuBaslik: 'Kendiliğinden ne okusun?',
+  okuNot: 'Dokunarak istediğin her şey yine okunur (🔈, haber balonu).',
 };

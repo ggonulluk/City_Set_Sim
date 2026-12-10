@@ -1,3 +1,4 @@
+import type { OkuTur } from '../data/ses';
 import type { MissionView } from '../sim/missions';
 import { T } from '../data/metinler';
 import type { ToolId } from './tools';
@@ -67,6 +68,18 @@ const TOOLS: { id: ToolId; icon: string; cls?: string }[] = [
   { id: 'tasi', icon: '🔀' },
   { id: 'yik', icon: '🚜' },
 ];
+
+/**
+ * Fare imleci (Not 46): Gez'de el, kurma araçlarında artı nişan + aracın simgesi.
+ * Böylece oyuncu kurma modunda olduğunu imleçten görür. Simge yüklenemezse artı imleç kalır.
+ */
+export function toolCursor(id: ToolId): string {
+  if (id === 'gez') return 'grab';
+  const icon = TOOLS.find((t) => t.id === id)?.icon ?? '';
+  const ring = id === 'yik' ? '#e8412c' : '#24506a';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44"><circle cx="7" cy="7" r="5" fill="none" stroke="#fff" stroke-width="4"/><circle cx="7" cy="7" r="5" fill="none" stroke="${ring}" stroke-width="2"/><circle cx="7" cy="7" r="1.3" fill="${ring}"/><circle cx="29" cy="29" r="14" fill="#fff" fill-opacity=".92" stroke="${ring}" stroke-width="2"/><text x="29" y="35.5" font-size="17" text-anchor="middle">${icon}</text></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 7 7, crosshair`;
+}
 
 /** Ekrandaki büyük, dokunmaya uygun düğmeler ve göstergeler. */
 const SAG_MENU_KEY = 'minik-sehir-sag-menu';
@@ -455,6 +468,13 @@ export class Hud {
     this.setTool(this.tool);
   }
 
+  /** Gez aracına dön (Not 46: Esc, iki parmakla dokunma). Zaten Gez'deyse false. */
+  goGez(): boolean {
+    if (this.tool === 'gez' || this.root.classList.contains('editing')) return false;
+    this.a.selectTool('gez');
+    return true;
+  }
+
   setTool(tool: ToolId): void {
     const g = grupOf(tool);
     if (tool !== this.tool && g !== 'gez') this.drawerOpen = true;
@@ -777,7 +797,7 @@ export class Hud {
     nEl.hidden = !neden; nEl.textContent = neden ?? '';
     el.classList.toggle('molada', !!v?.mola);
     this.missionText = v ? (v.mola ? `${v.gorev.metin}. ${neden ?? ''}` : `${T.gorev.oku} ${neden ? `${neden}. ` : ''}${v.gorev.metin}`) : T.gorev.bitti;
-    if (this.missionNo >= 0 && missionNo !== this.missionNo) this.onSpeak(v ? (v.mola ? this.missionText : `${T.gorev.yeni} ${neden ? `${neden}. ` : ''}${v.gorev.metin}`) : T.gorev.bitti);
+    if (this.missionNo >= 0 && missionNo !== this.missionNo) this.onSpeak(v ? (v.mola ? this.missionText : `${T.gorev.yeni} ${neden ? `${neden}. ` : ''}${v.gorev.metin}`) : T.gorev.bitti, false, 'rehber', 'gorev');
     this.missionNo = missionNo;
     const [no, ikon, metin, bar, odul] = [el.querySelector('small')!, el.querySelector('.mt span')!, el.querySelector('.mt b')!, el.querySelector<HTMLElement>('.mbar i')!, el.querySelector('em')!];
     if (!v) {
@@ -813,7 +833,8 @@ export class Hud {
 
   private newsTimer = 0;
   /** Seslendirme: metni sesli oku (interrupt: söyleneni kes). main.ts bağlar. */
-  onSpeak: (text: string, interrupt?: boolean, kim?: 'rehber' | 'haber') => void = () => {};
+  /** tur: kendiliğinden okumanın türü (Not 45, ayara bağlı); yoksa oyuncu istedi, hep okunur. */
+  onSpeak: (text: string, interrupt?: boolean, kim?: 'rehber' | 'haber', tur?: OkuTur) => void = () => {};
   onHush: () => void = () => {};
 
   /** Konuşurken ⏹ Sustur düğmesi görünür (Not 11). */
@@ -831,7 +852,8 @@ export class Hud {
   private newsAt: [number, number] | null = null;
 
   /** Haber balonu; yeri varsa 📍 ile gösterilir ve dokununca kamera oraya gider. */
-  say(text: string, i = -1, j = -1): void {
+  /** tur: hangi ayara bağlı okunur (Not 45); null: oyuncunun dokunuşuna yanıt, hep okunur. */
+  say(text: string, i = -1, j = -1, tur: OkuTur | null = 'haber'): void {
     const el = this.root.querySelector<HTMLElement>('.news')!;
     this.newsAt = i >= 0 && j >= 0 ? [i, j] : null;
     el.textContent = this.newsAt ? `${text} 📍` : text;
@@ -839,7 +861,7 @@ export class Hud {
     el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
     clearTimeout(this.newsTimer);
     this.newsTimer = window.setTimeout(() => { el.hidden = true; }, this.newsAt ? 5000 : 3200);
-    this.onSpeak(text, false, 'haber');
+    this.onSpeak(text, false, 'haber', tur ?? undefined);
   }
 
   setDebug(text: string | null): void {

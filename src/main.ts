@@ -25,7 +25,7 @@ import { cornerHeight } from './sim/terrain';
 import { AutoQuality, detectQuality } from './render/quality';
 import { clockIcon, daylight } from './render/daylight';
 import { GUN } from './data/zaman';
-import { Hud } from './ui/hud';
+import { Hud, toolCursor } from './ui/hud';
 import { ToolController, type ToolId } from './ui/tools';
 import { EditTool } from './ui/editTool';
 import { kilitNufus, type Mod } from './data/ekonomi';
@@ -40,7 +40,7 @@ import { TELEFERIK } from './data/raylar';
 import { deleteSave, readSave, writeSave, type SlotId } from './ui/storage';
 import { SoundEngine, type Efekt } from './audio/sound';
 import { Speech } from './audio/speech';
-import { SES_METIN } from './data/ses';
+import { SES_METIN, type OkuTur } from './data/ses';
 import { loadSoundSettings, SoundPanel } from './ui/soundPanel';
 import { AdvisorPanel } from './ui/advisorPanel';
 import { trafficAdvice, type Ogut } from './sim/advisor';
@@ -107,8 +107,8 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
     if (id && SEVINC.has(id)) setTimeout(() => sound.play('sevinc'), 250);
     else if (id && ALKIS.has(id)) setTimeout(() => sound.play('alkis'), 250);
   }
-  if (world.refused === 'para') hud.say(T.butce.yetmez);
-  else if (world.refused === 'kilit') hud.say('🔒 Bu henüz kilitli. Şehrin büyüyünce açılacak');
+  if (world.refused === 'para') hud.say(T.butce.yetmez, -1, -1, 'yapim');
+  else if (world.refused === 'kilit') hud.say('🔒 Bu henüz kilitli. Şehrin büyüyünce açılacak', -1, -1, 'yapim');
   world.refused = null;
   // Taşı: bırakılan öğe seçili kalır (↻ döndür, 🗑️ sil)
   if (t === 'tasi') select(tools.lastDrop);
@@ -153,13 +153,13 @@ input.onTap = (ndc) => {
     teamEv = wait;
     const d = OLAYLAR[wait.tur];
     hud.showTeams(`${d.ikon} ${d.ad}`);
-    speech.say(`${d.basladi} ${EKIP_METIN.soru}`, true);
+    speech.say(`${d.basladi} ${EKIP_METIN.soru}`, true); // dokununca soruldu: hep okunur
     select(null);
     return;
   }
   hud.showTeams(null);
   const msg = t ? world.events.help(t.i, t.j) : null;
-  if (msg) { hud.say(msg); seenNeeds = -1; select(null); return; }
+  if (msg) { hud.say(msg, -1, -1, null); seenNeeds = -1; select(null); return; }
   // Olay yoksa: süs ya da hizmet binası seçilir (↻ döndürmek için)
   select(t && world.rotatable(t.i, t.j) ? t : null);
 };
@@ -179,7 +179,7 @@ function select(t: { i: number; j: number } | null): void {
   cityView.setPreview(tiles);
   const info = r.kind === 'sus' ? SUSLAR[r.id] : HIZMETLER[r.b.service!];
   hud.showSelection({ ikon: info.ikon, ad: info.ad });
-  speech.say(`${info.ad}. ${T.secim.ipucu}`, true);
+  oku('yapim', `${info.ad}. ${T.secim.ipucu}`, true);
 }
 
 /** Büyümek için bir şey bekleyen binalar, ihtiyaca göre (en çok bekleyen önce, en çok iki tür). */
@@ -205,7 +205,7 @@ function showWorld(w: World): void {
   const prevTerra = typeof terraTool !== 'undefined' ? terraTool : null;
   terraTool = new EditTool(world, pickTile, true);
   if (prevTerra) { terraTool.brush = prevTerra.brush; terraTool.size = prevTerra.size; }
-  terraTool.onRefuse = () => { world.refused = null; hud.say(T.butce.yetmez); sound.play('olmaz'); };
+  terraTool.onRefuse = () => { world.refused = null; hud.say(T.butce.yetmez, -1, -1, 'yapim'); sound.play('olmaz'); };
   if (input.tool === prevTerra) input.tool = terraTool;
   world.traffic.maxCars = quality.isTouch ? 150 : 300;
   world.traffic.maxWalkers = quality.isTouch ? 100 : 200;
@@ -321,7 +321,7 @@ const hud = new Hud(document.getElementById('hud')!, {
   zoomOut: () => rig.zoomBy(1.4),
   openMenu: () => menu.open(),
   // Araç seçilince ipucu sesli okunur (okumayı bilmeyen çocuk için)
-  selectTool: (t: ToolId) => { select(null); tools.tool = t; hud.setTool(t); railView.setUnderground(t === 'ray'); syncCoverage(); speakHint(); if (!editTool) input.tool = t === 'arazi' ? terraTool : tools; },
+  selectTool: (t: ToolId) => { select(null); tools.tool = t; hud.setTool(t); stage.renderer.domElement.style.cursor = toolCursor(t); railView.setUnderground(t === 'ray'); syncCoverage(); speakHint(); if (!editTool) input.tool = t === 'arazi' ? terraTool : tools; },
   selectService: (id) => { tools.service = id; hud.setService(id); syncCoverage(); speakHint(); },
   rotateSel: () => { if (selected && world.rotatable(selected.i, selected.j)) { geriAl.before(world); world.rotateAt(selected.i, selected.j); geriAl.commit(world); hud.setCityUndo(true); dirty = true; } else select(null); },
   undoCity: () => undoStep(),
@@ -349,20 +349,22 @@ const hud = new Hud(document.getElementById('hud')!, {
   selectBrushSize: (k) => { if (editTool) { editTool.size = k; hud.setBrushSize(k); } },
   undo: () => { editTool?.undo(); },
   setTax: (k) => { world.tax = k; dirty = true; hud.setMoney(world.money, world.tax, world.budgetPerDay()); },
-  finishMap: () => { stopEditing(); hud.say(T.atolye.kuruldu); dirty = true; },
+  finishMap: () => { stopEditing(); hud.say(T.atolye.kuruldu, -1, -1, 'yapim'); dirty = true; },
   toggleTraffic: () => { trafficMode = !trafficMode; cityView.setTrafficVisible(trafficMode); hud.setTrafficMode(trafficMode); },
   selectTerraBrush: (b) => { terraTool.brush = b; hud.setTerra(b, terraTool.size); speakHint(); },
   selectTerraSize: (k) => { terraTool.size = k; hud.setTerra(terraTool.brush ?? 'yukselt', k); },
   terraUndo: () => { terraTool.undo(); dirty = true; },
-  toggleXray: () => { xray = !xray; hud.setXray(xray); if (xray) hud.say(T.binaGizlendi); },
+  toggleXray: () => { xray = !xray; hud.setXray(xray); if (xray) hud.say(T.binaGizlendi, -1, -1, 'yapim'); },
 });
 // ---------- Ses ----------
 const soundSettings = loadSoundSettings();
 const sound = new SoundEngine(soundSettings);
 const hudRoot = document.getElementById('hud')!;
 const speech = new Speech(soundSettings);
-const speakHint = () => speech.say(hud.hintText, true);
-hud.onSpeak = (text, interrupt, kim) => speech.say(text, interrupt, kim);
+/** Kendiliğinden okuma: türü ayarda açıksa (Not 45). Varsayılan yalnızca yapım bilgisi. */
+const oku = (tur: OkuTur, text: string, interrupt = false, kim: 'rehber' | 'haber' = 'rehber') => { if (soundSettings.oku[tur]) speech.say(text, interrupt, kim); };
+const speakHint = () => oku('yapim', hud.hintText, true);
+hud.onSpeak = (text, interrupt, kim, tur) => (tur ? oku(tur, text, interrupt, kim) : speech.say(text, interrupt, kim));
 hud.onHush = () => speech.stop();
 speech.onSpeaking = (on) => hud.setSpeaking(on);
 new SoundPanel(hudRoot, soundSettings, (a, k) => {
@@ -380,7 +382,7 @@ for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev
   speechUnlocked = true;
   speech.unlock();
   const v = world.missions.view(world);
-  if (v) setTimeout(() => speech.say(`${T.gorev.oku} ${v.gorev.metin}`), 400);
+  if (v) setTimeout(() => oku('gorev', `${T.gorev.oku} ${v.gorev.metin}`), 400);
 }, { capture: true });
 hudRoot.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button, .tface')) sound.play('tik'); }, { capture: true });
 /** Olayları sese çevirmek için son görülen durum. */
@@ -409,7 +411,7 @@ function soundEvents(): void {
 hud.onTeam = (h) => {
   if (!teamEv || !world.events.list.includes(teamEv) || teamEv.durum !== 'bekliyor') { hud.showTeams(null); return; }
   const r = world.events.choose(teamEv, h);
-  hud.say(r.text, teamEv.i, teamEv.j);
+  hud.say(r.text, teamEv.i, teamEv.j, null); // oyuncunun seçimine yanıt: hep okunur
   sound.play(r.ok ? 'sevinc' : 'olmaz');
   seenNeeds = -1;
   if (r.ok || OLAYLAR[teamEv.tur].hizmet === h) { hud.showTeams(null); teamEv = null; }
@@ -465,6 +467,9 @@ const menu = new Menu(document.getElementById('hud')!, {
   setYardim: (y) => { saveYardim(y); hud.setYardim(y); world.missions.zor = world.zincirZor = y === 'sim'; },
 });
 hud.setYardim(loadYardim());
+// Not 46: tablette iki parmakla kısa dokunuş kurma aracından Gez'e döndürür; imleç araçla değişir
+input.onTwoFingerTap = () => { if (hud.goGez()) sound.play('tik'); };
+stage.renderer.domElement.style.cursor = toolCursor('gez');
 hud.setRoad(1);
 hud.setService('okul');
 hud.setDecor('cicek');
@@ -513,6 +518,11 @@ window.addEventListener('keydown', (e) => {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   if (e.key === ' ' && !menu.isOpen) { e.preventDefault(); setSpeed(speed ? 0 : 1); }
+  // Not 46: Esc önce açık paneli kapatır, sonra kurma aracından Gez'e döner
+  if (e.key === 'Escape') {
+    if (menu.isOpen) menu.close();
+    else if (hud.goGez()) sound.play('tik');
+  }
 });
 
 // Açılış: adreste ?harita=tohum (&tur=ada) varsa o harita; yoksa son şehir; o da yoksa yeni vadi.
@@ -646,7 +656,7 @@ stage.renderer.setAnimationLoop((now: number) => {
     jamHere = roads ? Math.min(1, (stuck / roads) * 3) : 0;
   }
   sound.update({ hour: world.hour, cars: world.traffic.cars.length, sirens, sikisiklik: jamHere, yakinlik: 1 - Math.min(1, Math.max(0, (rig.viewH - rig.minViewH) / (rig.maxViewH * 0.7 - rig.minViewH))) });
-  if (world.events.news.length) { const n = world.events.news.splice(0).pop()!; hud.say(n.text, n.i, n.j); }
+  if (world.events.news.length) { const n = world.events.news.splice(0).pop()!; hud.say(n.text, n.i, n.j, 'olay'); }
 
   // Fare altındaki kare
   let tileInfo = '';

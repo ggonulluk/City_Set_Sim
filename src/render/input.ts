@@ -33,6 +33,10 @@ export class InputController {
   tool: ToolInput | null = null;
   /** Kurma aracı yokken kısa dokunuş / tık (sürüklemeden). */
   onTap: ((ndc: THREE.Vector2) => void) | null = null;
+  /** İki parmakla kısa dokunma (Not 46): kurma aracından Gez'e dönmek için. */
+  onTwoFingerTap: (() => void) | null = null;
+  /** İki parmak dokunuşu: başlangıç anı ve orta noktası; parmaklar kayar ya da üçüncüsü gelirse geçersiz. */
+  private twoTap: { t: number; x: number; y: number; dist: number; ok: boolean } | null = null;
   /** Kurma aracı basılmadan hemen önce ve bırakıldıktan hemen sonra (geri al kaydı için). */
   onToolBegin: (() => void) | null = null;
   onToolEnd: (() => void) | null = null;
@@ -69,9 +73,13 @@ export class InputController {
   }
 
   private onDown = (e: PointerEvent) => {
-    this.el.setPointerCapture(e.pointerId);
+    try { this.el.setPointerCapture(e.pointerId); } catch { /* parmak çoktan kalkmış: yakalamasız sürer */ }
     this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType, button: e.button });
     if (e.pointerType === 'mouse' && e.button === 2) this.rotating = true;
+    if (this.pts.size === 2 && e.pointerType !== 'mouse') {
+      const g = this.gesture();
+      this.twoTap = { t: e.timeStamp, x: g.mid.x, y: g.mid.y, dist: g.dist, ok: true };
+    } else if (this.pts.size > 2 && this.twoTap) this.twoTap.ok = false;
     if (this.pts.size === 2) {
       this.twistAccum = 0; this.twisting = false;
       // İkinci parmak geldi: kurmayı bırak, kamera hareketine geç.
@@ -106,6 +114,8 @@ export class InputController {
     const before = this.gesture();
     p.x = e.clientX; p.y = e.clientY;
     const after = this.gesture();
+    const tt = this.twoTap;
+    if (tt?.ok && this.pts.size === 2 && (Math.hypot(after.mid.x - tt.x, after.mid.y - tt.y) > 14 || Math.abs(after.dist - tt.dist) > 18)) tt.ok = false;
 
     if (this.pts.size >= 2) {
       // Önce yakınlaştır ve döndür, sonra parmakların altındaki zemini yerinde tut.
@@ -136,6 +146,12 @@ export class InputController {
     if (d && d.id === e.pointerId && e.type === 'pointerup' && this.toolPointer === null && !this.rotating
       && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8 && e.timeStamp - d.t < 450) this.onTap?.(this.ndc(e.clientX, e.clientY));
     this.down = null;
+    // İki parmak birlikte kısa dokunup kalktı (kaydırma, yakınlaştırma yok): Gez'e dön
+    if (this.twoTap && this.pts.size === 0) {
+      const tt = this.twoTap;
+      this.twoTap = null;
+      if (tt.ok && e.type === 'pointerup' && e.timeStamp - tt.t < 400) this.onTwoFingerTap?.();
+    }
     if (e.pointerId === this.toolPointer) {
       this.toolPointer = null;
       this.tool?.end(e.type === 'pointerup');

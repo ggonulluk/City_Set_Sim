@@ -1,4 +1,4 @@
-import { KANAL_BILGI, KANALLAR, SES_METIN as T, VARSAYILAN_SES, type Kanal, type SesAyar } from '../data/ses';
+import { KANAL_BILGI, KANALLAR, OKU_BILGI, OKU_TURLERI, SES_METIN as T, VARSAYILAN_SES, type Kanal, type OkuTur, type SesAyar } from '../data/ses';
 
 const KEY = 'minik-sehir-ses';
 
@@ -11,6 +11,7 @@ export function loadSoundSettings(): SesAyar {
     if (typeof s.ana === 'number') d.ana = s.ana;
     if (typeof s.acik === 'boolean') d.acik = s.acik;
     if (typeof s.hiz === 'number') d.hiz = s.hiz;
+    for (const k of OKU_TURLERI) if (typeof s.oku?.[k] === 'boolean') d.oku[k] = s.oku[k];
     for (const k of KANALLAR) {
       const c = s.kanal?.[k];
       if (c && typeof c.ses === 'number') d.kanal[k].ses = c.ses;
@@ -54,6 +55,7 @@ export class SoundPanel {
       if (!b) return;
       if (b.dataset.t === 'hepsi') this.ayar.acik = !this.ayar.acik;
       else if (b.dataset.t === 'kapat') { this.el.hidden = true; return; }
+      else if (b.dataset.oku) { const k = b.dataset.oku as OkuTur; this.ayar.oku[k] = !this.ayar.oku[k]; this.render(); this.commit(); return; }
       else if (b.dataset.t) { const c = this.ayar.kanal[b.dataset.t as Kanal]; c.acik = !c.acik; }
       this.render();
       this.commit(b.dataset.t && b.dataset.t !== 'hepsi' ? (b.dataset.t as Kanal) : undefined);
@@ -74,6 +76,10 @@ export class SoundPanel {
     const note = this.speechNote();
     return `<div class="srow sub ${on ? '' : 'off'}"><span>${T.yavas}</span>
       <input type="range" min="60" max="130" step="5" data-k="hiz" value="${Math.round(this.ayar.hiz * 100)}" ${on ? '' : 'disabled'} aria-label="${T.hiz}"><span>${T.hizli}</span></div>
+      <div class="soku ${on ? '' : 'off'}"><b>${T.okuBaslik}</b><div>${OKU_TURLERI.map((k) => {
+        const i = OKU_BILGI[k], a = this.ayar.oku[k];
+        return `<button data-oku="${k}" class="${a ? 'on' : ''}" aria-pressed="${a}" title="${i.aciklama}" ${on ? '' : 'disabled'}>${a ? '✅' : '⬜'} ${i.ikon} ${i.ad}</button>`;
+      }).join('')}</div><small>${T.okuNot}</small></div>
       ${note ? `<p class="snote">${note}</p>` : ''}`;
   }
 
