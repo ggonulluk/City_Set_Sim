@@ -5,6 +5,8 @@ import { SurfaceQuads } from './geo';
 import { KAPSAM_BILGI, type Kapsam } from '../data/hizmetler';
 
 const COL = {
+  bike: new THREE.Color('#3fae5a'),
+  bikePath: new THREE.Color('#78b98a'),
   cableReach: new THREE.Color('#5fb7ff'),
   cutRoad: new THREE.Color('#ff8a3d'),
   asphalt: new THREE.Color('#50565d'),
@@ -118,11 +120,12 @@ export class CityView {
    * Dönen yol karesi (Not 14): iç köşe merkezli çeyrek daire. Asfalt 0..1-s, kaldırım 1-s..1,
    * dış köşe çimen kalır. Çizgiler yol türüne göre yay boyunca.
    */
-  private drawCorner(q: SurfaceQuads, i: number, j: number, c: SoftCorner, type: number, s: number): void {
+  private drawCorner(q: SurfaceQuads, i: number, j: number, c: SoftCorner, type: number, s: number, bike = false): void {
     const { cx, cz, a0, sweep } = cornerArc(i, j, c);
     q.ring(cx, cz, 0, 0.45, a0, sweep, 0.03, COL.asphalt);
     q.ring(cx, cz, 0.45, 1 - s, a0, sweep, 0.03, COL.asphalt);
     q.ring(cx, cz, 1 - s, 1, a0, sweep, 0.06, COL.sidewalk);
+    if (bike) q.ring(cx, cz, 1 - s - 0.1, 1 - s - 0.012, a0, sweep, 0.045, COL.bike);
     const [di1, dj1] = DIRS[c[0]], [di2, dj2] = DIRS[c[1]];
     const ix = i + (di1 + di2 > 0 ? 1 - s : 0), iz = j + (dj1 + dj2 > 0 ? 1 - s : 0);
     q.quad(ix, iz, ix + s, iz + s, 0.06, COL.sidewalk); // iç köşe
@@ -153,7 +156,8 @@ export class CityView {
         const s = type === 3 ? 0.07 : SIDE;
         // Yumuşak köşe (Not 14): yalnızca dönen yol karesi çeyrek daire çizilir.
         const corner = bridge || w.hasCrossing(i, j) ? null : softCorner(m); // tramvaylı köşe de yuvarlak (Not 36)
-        if (corner) { this.drawCorner(q, i, j, corner, type, s); continue; }
+        const bike = w.bikes[w.idx(i, j)] === 1;
+        if (corner) { this.drawCorner(q, i, j, corner, type, s, bike); continue; }
         q.quad(i, j, i + 1, j + 1, 0.03, bridge ? COL.bridge : COL.asphalt, 2);
         // Kaldırımlar: bağlantı olmayan kenarlar + köşeler
         if (!(m & 1)) q.quad(i, j + 1 - s, i + 1, j + 1, 0.06, COL.sidewalk);
@@ -164,6 +168,15 @@ export class CityView {
         q.quad(i + 1 - s, j, i + 1, j + s, 0.06, COL.sidewalk);
         q.quad(i, j + 1 - s, i + s, j + 1, 0.06, COL.sidewalk);
         q.quad(i + 1 - s, j + 1 - s, i + 1, j + 1, 0.06, COL.sidewalk);
+        // Bisiklet şeridi (Not 41): kaldırımın hemen içinde yeşil şerit
+        if (bike) {
+          const a0 = m & 8 ? i : i + s, a1 = m & 2 ? i + 1 : i + 1 - s, b0 = m & 4 ? j : j + s, b1 = m & 1 ? j + 1 : j + 1 - s;
+          const L = 0.1, g = 0.012;
+          if (!(m & 1)) q.quad(a0, j + 1 - s - L, a1, j + 1 - s - g, 0.045, COL.bike);
+          if (!(m & 4)) q.quad(a0, j + s + g, a1, j + s + L, 0.045, COL.bike);
+          if (!(m & 2)) q.quad(i + 1 - s - L, b0, i + 1 - s - g, b1, 0.045, COL.bike);
+          if (!(m & 8)) q.quad(i + s + g, b0, i + s + L, b1, 0.045, COL.bike);
+        }
         // Yol çizgileri: merkezden her bağlı yöne
         const cx = i + 0.5, cz = j + 0.5;
         /** d yönünde, merkezden a..b uzaklıkta, yana off kaymış, yarı genişliği hw olan şerit. */
@@ -196,7 +209,7 @@ export class CityView {
       for (let i = 0; i < w.size; i++) {
         if (!w.isPath(i, j)) continue;
         const water = heightAt(t, i + 0.5, j + 0.5) < t.waterLevel + 0.18;
-        const c = water ? COL.wood : COL.path, hw = 0.17;
+        const c = water ? COL.wood : w.bikes[w.idx(i, j)] ? COL.bikePath : COL.path, hw = 0.17;
         q.quad(i + 0.5 - hw, j + 0.5 - hw, i + 0.5 + hw, j + 0.5 + hw, 0.035, c);
         DIRS.forEach(([di, dj]) => {
           const ni = i + di, nj = j + dj;

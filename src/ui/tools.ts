@@ -82,6 +82,7 @@ export class ToolController {
       if (this.tool === 'yol' && this.roadType === 4) n = w.placeDecor(tiles, 'gecit');
       else if (this.tool === 'yol' && this.roadType === 5) n = w.placeTunnel(tiles);
       else if (this.tool === 'yol' && this.roadType === 6) n = w.placeViaduct(tiles);
+      else if (this.tool === 'yol' && this.roadType === 7) n = w.placeBikes(tiles);
       else if (this.tool === 'yol') n = w.placeRoads(tiles, this.roadType);
       else if (this.tool === 'patika') n = w.placePaths(tiles);
       else if (this.tool === 'sus') n = w.placeDecor(tiles, this.decor, this.density());
@@ -246,6 +247,7 @@ export class ToolController {
     const tiles = this.tiles().map((t) => ({
       ...t,
       ok: this.tool === 'yol' && (this.roadType === 5 || this.roadType === 6) ? tunnelOk
+        : this.tool === 'yol' && this.roadType === 7 ? w.canBike(t.i, t.j) || w.bikes[w.idx(t.i, t.j)] === 1
         : this.tool === 'yol' && this.roadType === 4 ? decorOk!.has(w.idx(t.i, t.j)) || w.hasCrossing(t.i, t.j)
         : this.tool === 'yol' ? w.canRoad(t.i, t.j, this.roadType) || w.roadType(t.i, t.j) === this.roadType
         : this.tool === 'patika' ? w.canPath(t.i, t.j) || w.isPath(t.i, t.j)

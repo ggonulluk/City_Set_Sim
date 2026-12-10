@@ -1,7 +1,7 @@
 import type { Rng } from './rng';
 import { findGraphPath, findPath } from './pathfind';
 import { clamp } from './math';
-import { GECIS, KATLI, KAVSAK, speedFactor, TRAFIK, YOLLAR, YURUME } from '../data/yollar';
+import { GECIS, KATLI, KAVSAK, speedFactor, TRAFIK, YOLLAR, YURUME, BISIKLET } from '../data/yollar';
 import { hash2 } from './rng';
 import type { Building } from './world';
 import { dilim, etkinlik } from '../data/zaman';
@@ -41,6 +41,8 @@ export interface TrafficWorld {
   readonly junctions: Uint8Array;
   /** Yaya yolları (araç giremez). */
   readonly paths: Uint8Array;
+  /** Bisiklet yolu (Not 41): yol ya da patika karesinde. */
+  readonly bikes: Uint8Array;
   /** Yaya geçitleri: yürümeyi patika gibi kolaylaştırır. */
   readonly crossings: Uint8Array;
   /** Süsler (otoparklar için) ve tüneller (otopark girişi yüzeydeki yoldan). */
@@ -269,6 +271,8 @@ export class Traffic {
   private seenPaths = -1;
   /** 0..1: yolculukların ne kadarı yürüyerek yapılıyor (araba çıkmaz). Bina ya da patika değişince hesaplanır. */
   walkShare = 0;
+  /** Bisikletle yapılan yolculuk payı (Not 41). */
+  bikeShare = 0;
   /** 0..1: araba yolculuklarının ne kadarı trene, tramvaya, metroya geçti. */
   railShare = 0;
   /** İstasyon karesi → yakınındaki raylı kullanan kişi sayısı (görüntü ve danışman). */
@@ -588,6 +592,7 @@ export class Traffic {
       (b.zone === 2 ? this.shops : this.factories).add(b, def.kapasite);
     }
     this.walkShare = this.computeWalkShare();
+    this.bikeShare = this.computeBikeShare();
     this.railShare = this.computeRailShare();
   }
 
@@ -685,6 +690,30 @@ export class Traffic {
       walk += cap * (lv === 0 ? 0 : lv === 1 ? YURUME.pay : YURUME.pay + YURUME.patikaPay);
     }
     return total ? walk / total : 0;
+  }
+
+  /** Bisiklet payı: evin yakınında bisiklet yolu, menzilde iş ya da dükkân olan evler (destSum yürüme payında kurulur). */
+  private computeBikeShare(): number {
+    if (!this.destSum) return 0;
+    const n = this.w.size, W = n + 1, bikes = this.w.bikes;
+    let any = false;
+    for (let k = 0; k < bikes.length; k++) if (bikes[k]) { any = true; break; }
+    if (!any) return 0;
+    const sum = new Int32Array(W * W);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++)
+      sum[(j + 1) * W + i + 1] = (bikes[j * n + i] ? 1 : 0) + sum[j * W + i + 1] + sum[(j + 1) * W + i] - sum[j * W + i];
+    const box = (s: Int32Array, i: number, j: number, r: number) => {
+      const i0 = Math.max(0, i - r), j0 = Math.max(0, j - r), i1 = Math.min(n, i + r + 1), j1 = Math.min(n, j + r + 1);
+      return s[j1 * W + i1] - s[j0 * W + i1] - s[j1 * W + i0] + s[j0 * W + i0];
+    };
+    let total = 0, ride = 0;
+    for (const b of this.w.buildings.values()) {
+      if (b.zone !== 1 || b.service) continue;
+      const cap = BINALAR[1][b.level - 1].kapasite;
+      total += cap;
+      if (box(sum, b.i, b.j, BISIKLET.yakin) > 0 && box(this.destSum, b.i, b.j, BISIKLET.menzil) > 0) ride += cap * BISIKLET.pay;
+    }
+    return total ? ride / total : 0;
   }
 
   private pick(list: Weighted<Building>): Building {
@@ -847,7 +876,7 @@ export class Traffic {
     this.spawnBuses(dt);
     this.spawnRoutine(dt);
     if (!this.homes.length) return;
-    this.spawnAcc += this.homes.total * TRAFIK.yolculukOrani * etkinlik(this.w.hour) * Math.max(0.15, 1 - this.transitShare - this.walkShare - this.railShare) * dt;
+    this.spawnAcc += this.homes.total * TRAFIK.yolculukOrani * etkinlik(this.w.hour) * Math.max(0.15, 1 - this.transitShare - this.walkShare - this.bikeShare - this.railShare) * dt;
     let guard = 0;
     while (this.spawnAcc >= 1 && guard++ < 10) {
       this.spawnAcc -= 1;

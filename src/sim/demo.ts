@@ -224,6 +224,8 @@ export function buildDemoCity(): World {
   skiPistes(w);
   // Üst geçit (Not 38): bir yolun üstünden uzun köprü yol; alttaki yol beklemeden akar.
   overpass(w);
+  // Bisiklet yolu (Not 41): evlerin arasındaki bir sokakta şerit, bir patika da bisiklet patikası.
+  bikeLanes(w);
 
   // Trafik yola çıksın.
   for (let k = 0; k < 600; k++) w.step();
@@ -275,6 +277,27 @@ function curvyRoad(w: World): void {
 }
 
 /** Not 35: kayak merkezinin çevresinden yokuş aşağı pistler: önce kıvrımlı (L) en uzun, sonra başka yöne düz. */
+/** En çok evin yanından geçen düz sokağa ve bir patikaya bisiklet yolu. */
+function bikeLanes(w: World): void {
+  const N = w.size;
+  let best: [number, number][] = [], bestScore = 0;
+  for (const axis of [0, 1]) for (let a = 0; a < N; a++) {
+    let run: [number, number][] = [], score = 0;
+    const flush = () => { if (run.length >= 6 && score > bestScore) { best = run; bestScore = score; } run = []; score = 0; };
+    for (let b = 0; b < N; b++) {
+      const [i, j] = axis === 0 ? [a, b] : [b, a];
+      if (!w.canBike(i, j)) { flush(); continue; }
+      run.push([i, j]);
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (w.buildingAt(i + di, j + dj)?.zone === Zone.Residential) score++;
+    }
+    flush();
+  }
+  w.placeBikes(best.slice(0, 16));
+  const paths: [number, number][] = [];
+  for (let k = 0; k < N * N && paths.length < 10; k++) if (w.paths[k] && w.canBike(k % N, Math.floor(k / N))) paths.push([k % N, Math.floor(k / N)]);
+  w.placeBikes(paths);
+}
+
 /** Bir yolu dik kesen, iki ucu var olan yola inen en iyi üst geçidi kur (yoksa bir ucu boş arazide). */
 function overpass(w: World): void {
   const N = w.size;

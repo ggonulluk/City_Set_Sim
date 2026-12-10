@@ -54,6 +54,8 @@ export interface SaveData {
   tunnels?: string;
   /** Üst geçit kareleri (Not 38): eksen + 1, altından yol geçiyorsa +4. */
   viaduct?: string;
+  /** Bisiklet yolu kareleri (Not 41). */
+  bikes?: string;
   /** Süslerin oyuncu dönüşü (0-3). */
   decorRot?: string;
   /** Çiçek ve süs ağacı öbek sayısı. */

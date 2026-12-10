@@ -136,6 +136,8 @@ export class World {
   readonly tunnels: Uint8Array;
   /** Üst geçit (Not 38): 0 yok; 1 kuzey-güney, 2 doğu-batı ekseni; +4: altından yol geçiyor (kesişme). */
   readonly viaduct: Uint8Array;
+  /** Bisiklet yolu (Not 41): yol karesinde kenar şeridi, patikada bisiklet patikası. */
+  readonly bikes: Uint8Array;
   /** Oyuncunun süse verdiği dönüş (0-3, çeyrek tur; kendiliğinden yönün üstüne eklenir). */
   readonly decorRot: Uint8Array;
   /** Çiçek ve süs ağacı öbek sayısı (0 ya da 1: tek öbek, en çok OBEK_EN_COK). */
@@ -185,6 +187,7 @@ export class World {
     this.crossings = new Uint8Array(size * size);
     this.tunnels = new Uint8Array(size * size);
     this.viaduct = new Uint8Array(size * size);
+    this.bikes = new Uint8Array(size * size);
     this.lamps = new Uint8Array(size * size);
     this.density = new Uint8Array(size * size);
     this.decorRot = new Uint8Array(size * size);
@@ -238,6 +241,7 @@ export class World {
       ...(this.crossings.some((x) => x) ? { crossings: bytesToB64(this.crossings) } : {}),
       ...(this.tunnels.some((x) => x) ? { tunnels: bytesToB64(this.tunnels) } : {}),
       ...(this.viaduct.some((x) => x) ? { viaduct: bytesToB64(this.viaduct) } : {}),
+      ...(this.bikes.some((x) => x) ? { bikes: bytesToB64(this.bikes) } : {}),
       ...(this.lamps.some((x) => x) ? { lamps: bytesToB64(this.lamps) } : {}),
       ...(this.density.some((x) => x) ? { density: bytesToB64(this.density) } : {}),
       ...(this.decorRot.some((x) => x) ? { decorRot: bytesToB64(this.decorRot) } : {}),
@@ -278,6 +282,7 @@ export class World {
     if (d.crossings) w.crossings.set(b64ToBytes(d.crossings));
     if (d.tunnels) w.tunnels.set(b64ToBytes(d.tunnels));
     if (d.viaduct) w.viaduct.set(b64ToBytes(d.viaduct));
+    if (d.bikes) w.bikes.set(b64ToBytes(d.bikes));
     if (d.lamps) w.lamps.set(b64ToBytes(d.lamps));
     if (d.density) w.density.set(b64ToBytes(d.density));
     if (d.decorRot) w.decorRot.set(b64ToBytes(d.decorRot));
@@ -644,6 +649,31 @@ export class World {
     if (!this.isRoad(i, j)) return false;
     const k = this.idx(i, j);
     return !this.tunnels[k] && (this.viaduct[k] === 0 || (this.viaduct[k] & 4) !== 0);
+  }
+
+  // ---------- Bisiklet yolu (Not 41) ----------
+
+  /** Bisiklet yolu konur mu: yüzeydeki yol (havada ya da tünelde değil) ya da patika, henüz yoksa. */
+  canBike(i: number, j: number): boolean {
+    if (!this.inBounds(i, j) || this.bikes[this.idx(i, j)]) return false;
+    return this.surfaceRoad(i, j) || this.isPath(i, j);
+  }
+
+  bikeCost(tiles: [number, number][]): number {
+    return tiles.filter(([i, j]) => this.canBike(i, j)).length * EKONOMI.yol[7];
+  }
+
+  /** Bisiklet yolu boya (yolda kenar şeridi, patikada bisiklet patikası). Konan kare sayısı. */
+  placeBikes(tiles: [number, number][]): number {
+    if (!this.unlocked('yol', 7) || !this.pay(this.bikeCost(tiles))) return 0;
+    let n = 0;
+    for (const [i, j] of tiles) {
+      if (!this.canBike(i, j)) continue;
+      this.bikes[this.idx(i, j)] = 1;
+      n++;
+    }
+    if (n) this.version.paths++;
+    return n;
   }
 
   // ---------- Üst geçit (Not 38) ----------
@@ -1383,6 +1413,7 @@ export class World {
     if (b) return b.service ? 'hizmet' : 'bina';
     if (this.roads[k] && this.lamps[k]) return 'lamba';
     if (this.roads[k] && this.crossings[k]) return 'gecit';
+    if (this.bikes[k]) return 'bisiklet';
     if (this.ground[k]) return 'zemin';
     if (this.zones[k]) return 'bolge';
     if (this.roads[k]) return this.rails[k] === Ray.Tramvay ? 'tramvay' : 'yol';
@@ -1446,15 +1477,16 @@ export class World {
       case 'bina': this.removeBuildingAt(i, j); this.zones[k] = 0; this.zonedDirty = true; v.zones++; this.updateStats(); break;
       case 'lamba': this.lamps[k] = 0; v.decor++; break;
       case 'gecit': this.crossings[k] = 0; v.decor++; break;
+      case 'bisiklet': this.bikes[k] = 0; v.paths++; break;
       case 'zemin': this.ground[k] = 0; v.decor++; break;
       case 'bolge': this.zones[k] = 0; this.zonedDirty = true; v.zones++; break;
       case 'tramvay': this.rails[k] = 0; this.stops[k] = 0; v.rails++; break;
       case 'yol':
-        this.roads[k] = 0; this.junctions[k] = 0;
+        this.roads[k] = 0; this.junctions[k] = 0; this.bikes[k] = 0;
         if (this.crossings[k] || this.lamps[k]) { this.crossings[k] = 0; this.lamps[k] = 0; v.decor++; }
         this.roadCount--; v.roads++; v.junctions++;
         break;
-      case 'patika': this.paths[k] = 0; v.paths++; break;
+      case 'patika': this.paths[k] = 0; this.bikes[k] = 0; v.paths++; break;
       case 'tren': this.rails[k] = 0; this.stops[k] = 0; v.rails++; break;
       case 'metro': this.metro[k] = 0; v.rails++; break;
     }
@@ -1553,6 +1585,7 @@ export class World {
       if (this.roads[k]) { this.roads[k] = 0; this.junctions[k] = 0; if (this.crossings[k] || this.lamps[k]) { this.crossings[k] = 0; this.lamps[k] = 0; this.version.decor++; } this.roadCount--; this.version.roads++; this.version.junctions++; }
       if (this.zones[k]) { this.zones[k] = 0; this.zonedDirty = true; this.version.zones++; }
       if (this.paths[k]) { this.paths[k] = 0; this.version.paths++; }
+      if (this.bikes[k]) { this.bikes[k] = 0; this.version.paths++; }
       this.clearDecor(k);
       this.removeBuildingAt(i, j);
       n++;

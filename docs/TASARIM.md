@@ -287,6 +287,11 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Görev kartında 📍: kamera sorunun yerine gider (hizmet bekleyenlerin ortası, danışmanın tıkalı yeri). Kart "Görev 18" gibi toplamsız sayar.
 - Kayıt: gösterilen tanıtımlar ve biten sorun sayısı (`tanitim`, `sorun`).
 
+### Bisiklet yolu ve bisikletliler (Not 41) ✅
+- Ulaşım → Yol → 🚲 Bisiklet yolu (tür 7, kare başına 6 🪙, nüfus 100'de): yüzeydeki yolun üstüne çizilince kaldırım yanına yeşil şerit, patikaya çizilince yeşil bisiklet patikası (`world.bikes`, `placeBikes`, `canBike`). Üst geçit ve tünelde olmaz. Yık önce şeridi kaldırır (katman 'bisiklet'), yol ya da patika yıkılınca şerit de gider.
+- Etki: evin 3 kare yakınında bisiklet yolu, 14 kare menzilde iş ya da dükkân varsa o evin yolculuklarının %10'u bisikletle (`traffic.bikeShare`, `BISIKLET`); araba yolculuğu o kadar azalır.
+- Bisikletliler yalnızca görüntü (`render/bikeView.ts`): ağda dolaşır, yolda sağ şeritte, patikada ortada; sayı paya ve ağ büyüklüğüne göre, en çok 36. Ağ yalnızca yol/patika değişince kurulur.
+
 ### Silme vurgusu, geri al, uzun üst geçit (Not 38) ✅
 - Yık: fare üstündeyken (basmadan) silinecek şey kırmızı yanıp söner ve adı yazar; bina ve süs modelinin kendisi parlar (`render/highlight.ts`: kare maskesi dokusu, örneklenmiş malzemelere eklenir, yalnızca seçim değişince yazılır). Bir karelik parmak kayması dokunma sayılır: alan silmek için en az 2 kare sürükle (`tools.tiles`).
 - ↩️ Geri al (sağ alttaki düğmeler): kurma, silme, döndürme adımından önce şehrin kaydı saklanır (`sim/undo.ts` `GeriAl`, son 15 adım, deneme şehrinde ~6 ms ve ~160 KB). Geri alınca şehir kayıttan kurulur, kamera yerinde kalır; yalnızca o adımın harcaması geri döner, saat ve aradaki gelir korunur. Arazi fırçasının kendi geri alı ayrı kalır.
@@ -544,6 +549,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-10 | Postane ve kargo ekonomi kapsamını kullanır | Yeni kapsam türü (iletişim) çocuk için bir gösterge daha demek; dükkân büyümesine katkı aynı işi görür. Yönetim katmanı sonraya. |
 | 2026-12-10 | Geri al tam kayıt kopyasıyla | Her komut için ayrı "geri al" yazmak yerine kaydın kopyası: yeni özellikler kendiliğinden geri alınır, bedeli bir adımda ~6 ms. Harcama geri döner, zaman geri gitmez. |
 | 2026-12-10 | Üst geçit tünelin havadaki eşi | Ayrı yol katmanı (iki kat ızgara) büyük iş; karede eksen bayrağı ve komşu geçiş kuralı aynı sonucu verir: alttaki yol akar, üstteki istenen uzunlukta. |
+| 2026-12-10 | Bisiklet yolu yolun üstüne şerit | Ayrı kare türü yer kaplar ve yolla yarışır; şerit var olan yolu ve patikayı değerlendirir. Bisikletliler yürüme gibi pay olarak sayılır, görüntüdekiler yalnızca süs (ucuz). |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |
 | 2026-12-09 | Hizmet binası yolsuz konur, bağlanınca çalışır (🛣️) | Çocuk önce yeri seçer, sonra yolu çeker: planlama öğretir. Yasak yerine "henüz çalışmıyor" daha yapıcı |

@@ -36,6 +36,18 @@ export const TRAFIK = {
  * Yürüme: dükkân ya da iş yeri yakın olan evlerden bazı yolculuklar yürüyerek yapılır (araba çıkmaz).
  * Evin yakınında patika varsa yürüyen daha da artar. Pay ev kapasitesine göre ağırlıklıdır.
  */
+/** Bisiklet (Not 41): yol kenarında şerit ya da bisiklet patikası. */
+export const BISIKLET = {
+  /** Bisiklet yolu evin bu kadar yakınında olmalı (kare, her eksende). */
+  yakin: 3,
+  /** Gidilecek yer bu kadar uzakta olabilir (yürümekten uzak). */
+  menzil: 14,
+  /** Bisiklet yolu olan evlerde arabasız yolculuk payı. */
+  pay: 0.1,
+  /** Haritada en çok kaç bisikletli (yalnızca görüntü). */
+  enCok: 36,
+};
+
 export const YURUME = {
   /** Ev ile gidilecek yer arası en fazla (kare, her eksende). */
   yakin: 6,

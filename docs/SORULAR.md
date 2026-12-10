@@ -45,7 +45,7 @@ Durum: ⏳ bekliyor · 💬 cevaplandı · ✅ yapıldı · 📌 plana eklendi
 | 38 | 2026-12-10 | Yolu rahatlatmak için yapılan üst geçit kesişen yolu bloke etmesin; kesişen yol altından geçsin, üst geçit yolu oyuncu istediği kadar uzatabilsin. Silmede imlecin üstündeki nesne parlasın (kare kayınca çevredekiler yanlışlıkla silinmesin). Silme ve inşa için bir düğmeyle geri alma olsun. | ✅ | Yık aracında nesne parlar, küçük kayma yanındakini silmez; ↩️ geri al (15 adım); 🌉 üst geçit Yol aracında, istenen uzunlukta, alttaki yol beklemez. |
 | 39 | 2026-12-10 | Oyuncu haritaya coğrafi boyama yapabilsin (kar, kayalık, çayır, kum, çöl gibi). | 💬 | |
 | 40 | 2026-12-10 | Çağ atlayınca (yıl ilerleyince) binaların şekli değişsin, yeni hizmetler gelsin: uzay üssü, robot merkezi, uçan araç hattı. Tersine eski çağda ahır, at arabası, buharlı tren, eski arabalar, yelkenli gemi, balon ve zeplinle ulaşım. Dönüşüm kurgusunu yapalım. | 💬 | Not 2 (çağlar) ile birlikte ele alınacak. |
-| 41 | 2026-12-10 | Bisiklet yolu ve bisikletli insanlar da olmalı. | 💬 | |
+| 41 | 2026-12-10 | Bisiklet yolu ve bisikletli insanlar da olmalı. | ✅ | 🚲 Bisiklet yolu Yol aracında (yolda yeşil şerit, patikada bisiklet patikası); evlerin yanından geçerse yolculukların bir kısmı bisikletle, haritada bisikletliler dolaşır. |
 
 ---
 

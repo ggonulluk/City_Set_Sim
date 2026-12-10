@@ -18,6 +18,7 @@ import { GeriAl } from './sim/undo';
 import { RailView } from './render/railView';
 import { CableView } from './render/cableView';
 import { AnimalView } from './render/animalView';
+import { BikeView } from './render/bikeView';
 import { SUSLAR } from './data/suslar';
 import { cornerHeight } from './sim/terrain';
 import { AutoQuality, detectQuality } from './render/quality';
@@ -75,6 +76,7 @@ let railView: RailView;
 let cableView: CableView;
 let highlight: Highlight;
 let animalView: AnimalView;
+let bikeView: BikeView;
 let seenNeeds = -1;
 /** Simge atlası: eksik hizmetler + ileride altyapı ve olaylar. */
 const ICONS = [...IHTIYAC_LISTESI.map((k) => IHTIYAC_BILGI[k].ikon), '🔥', '🤒', '🐱', '⚠️', '🔧', '🦆', '🧳', '🎈', '📍', '🛣️', '🚑', '🚓', '🛠️', '🏛️', '❓'];
@@ -188,7 +190,7 @@ function waitingNeeds(): { ikon: string; ad: string; n: number }[] {
 /** Görünümleri verilen şehre göre yeniden kur. */
 function showWorld(w: World): void {
   if (terrainView) {
-    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, railView, cableView]) { stage.scene.remove(v.group); v.dispose(); }
+    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
   }
@@ -218,11 +220,12 @@ function showWorld(w: World): void {
   cableView = new CableView(world);
   railView.setUnderground(typeof tools !== 'undefined' && tools.tool === 'ray');
   animalView = new AnimalView(world);
+  bikeView = new BikeView(world);
   seenNeeds = -1;
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
   if (typeof hud !== 'undefined') { hud.setEconomy(world.mode === 'simulasyon'); hud.refreshLocks(); seenRekor = world.rekor; }
-  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, railView.group, cableView.group);
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group);
   stage.fitSunToMap(world.terrain.size);
   rig.setMapSize(world.terrain.size);
   hud.setMap(HARITALAR[world.map].ad, world.seed);
@@ -543,6 +546,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   junctionView.update();
   decorView.update(day.night, rig.viewH, world.hour, time);
   animalView.update(dt * (speed ? 1 : 0), time, day.night, rig.viewH);
+  bikeView.update(dt * (speed ? 1 : 0), rig.viewH);
   cityView.update();
   // Bina gizleme dairesi ekranın ortasını izler; yakınlaştıkça küçülür.
   buildingView.cut.on.value = xray ? 1 : 0;
@@ -677,6 +681,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   get icons() { return iconView; },
   get world() { return world; },
   get animals() { return animalView; },
+  get bikes() { return bikeView; },
   rig,
   scene: stage.scene,
   tools,

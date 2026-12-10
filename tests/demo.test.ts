@@ -30,7 +30,8 @@ it('hazır şehirde her öğeden var', () => {
   expect([...levels].sort()).toEqual([1, 2, 3]);
   expect([...zones].sort()).toEqual([1, 2, 3]);
   expect(bridges).toBeGreaterThan(0);
-  expect(w.viaduct.some((v) => (v & 4) !== 0)).toBe(true); // üst geçit, altından yol geçiyor (Not 38)
+  expect(w.viaduct.some((v) => (v & 4) !== 0)).toBe(true);
+  expect(w.bikes.some((v, k) => v && w.roads[k]) && w.bikes.some((v, k) => v && w.paths[k])).toBe(true); // bisiklet şeridi ve patikası (Not 41) // üst geçit, altından yol geçiyor (Not 38)
   expect(w.buildings.size).toBeGreaterThan(300);
   expect(w.traffic.cars.length).toBeGreaterThan(20);
 });

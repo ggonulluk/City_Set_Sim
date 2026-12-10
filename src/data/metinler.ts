@@ -77,7 +77,7 @@ export const T = {
     2: 'Göbek: araçlar durmadan döner, orta yoğunlukta iyi çalışır',
     3: 'Katlı kavşak: bir yol köprüyle üstten geçer, kimse beklemez. Tren yolunun üstüne de konur: bariyer kalkar',
   } as Record<number, string>,
-  yolTurleri: { 1: 'Sokak', 2: 'Cadde', 3: 'Bulvar', 5: 'Tünel', 6: 'Üst geçit' } as Record<number, string>,
+  yolTurleri: { 1: 'Sokak', 2: 'Cadde', 3: 'Bulvar', 5: 'Tünel', 6: 'Üst geçit', 7: 'Bisiklet yolu' } as Record<number, string>,
   /** Hazır yol parçaları (Not 14). */
   parca: {
     baslik: 'Parça',
@@ -105,6 +105,7 @@ export const T = {
     3: 'Bulvar: iki şeritli ve hızlı, kalabalık yollar için',
     5: 'Tünel: dağın bir yanındaki yoldan öbür yanına düz çiz. Ağızlar yol olur, araçlar dağın içinden geçer',
     6: 'Üst geçit: yolların, suyun üstünden düz çiz, istediğin kadar uzun. Uçlar rampa olur; alttaki yollar beklemeden akar',
+    7: 'Bisiklet yolu: yolun ya da patikanın üstüne çiz. Evlerin yanından geçerse insanlar arabayı bırakıp bisiklete biner',
   } as Record<number, string>,
   araclar: {
     gez: 'Gez',

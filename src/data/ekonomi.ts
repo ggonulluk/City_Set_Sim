@@ -10,7 +10,7 @@ export type Mod = 'serbest' | 'simulasyon';
 export const EKONOMI = {
   baslangic: 10000,
   /** Yol karesi fiyatı (türüne göre); suda köprü katı. */
-  yol: { 1: 10, 2: 25, 3: 50, 5: 60, 6: 45 } as Record<number, number>,
+  yol: { 1: 10, 2: 25, 3: 50, 5: 60, 6: 45, 7: 6 } as Record<number, number>,
   kopruCarpani: 3,
   patika: 5,
   /** Arazi düzenleme (peyzaj): değişen köşe başına ve ağaç dikilen kare başına. Ucuz ama ücretli. */
@@ -81,7 +81,7 @@ export const TURIZM = { cesitBonus: 0.06, enCokBonus: 0.48, turistBasi: 5 };
  */
 export const KILITLER: { nufus: number; hizmet?: HizmetId[]; yol?: number[]; kavsak?: number[]; ray?: number[] }[] = [
   { nufus: 0, hizmet: ['park', 'okul', 'sukulesi', 'ruzgar', 'polis', 'itfaiye', 'cami', 'kilise', 'dondurma', 'heykel'], yol: [1, 2], kavsak: [0, 1] },
-  { nufus: 100, hizmet: ['hastane', 'belediye', 'banka', 'postane', 'lokanta', 'sinema'], ray: [2] },
+  { nufus: 100, hizmet: ['hastane', 'belediye', 'banka', 'postane', 'lokanta', 'sinema'], ray: [2], yol: [7] },
   { nufus: 250, hizmet: ['lise', 'gunes', 'restoran', 'anit', 'saat', 'kargo'], yol: [3], kavsak: [2], ray: [1] },
   { nufus: 500, hizmet: ['aritma', 'otogar', 'avm', 'konser', 'muze'], ray: [3], kavsak: [3], yol: [5, 6] },
   { nufus: 800, hizmet: ['universite', 'lunapark', 'kayak', 'buyukAnit'], ray: [5] },
