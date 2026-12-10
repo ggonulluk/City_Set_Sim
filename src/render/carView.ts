@@ -111,7 +111,7 @@ export class CarView {
     const mat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true });
     const old = world.cag === '1900' ? oldVehicles() : null;
     this.old = !!old;
-    this.kinds = [old?.car ?? car, old?.carriage ?? van, old?.truck ?? truck, old?.cart ?? tir, fire, ambulance, police, old?.omnibus ?? bus, repair, school, old?.omnibus ?? cityBus, garbage, mixerGeo, post, cargo].map((g, k) => new THREE.InstancedMesh(g, mat(), k < 4 ? carCapacity : 24));
+    this.kinds = [old?.car ?? car, old?.carriage ?? van, old?.truck ?? truck, old?.cart ?? tir, old?.fire ?? fire, old?.ambulance ?? ambulance, old?.police ?? police, old?.omnibus ?? bus, old?.repair ?? repair, old?.school ?? school, old?.omnibus ?? cityBus, old?.garbage ?? garbage, old?.mixer ?? mixerGeo, old?.post ?? post, old?.cargo ?? cargo].map((g, k) => new THREE.InstancedMesh(g, mat(), k < 4 ? carCapacity : 24));
     this.walkers = new THREE.InstancedMesh(person, mat(), walkerCapacity);
     for (const m of [...this.kinds, this.walkers]) {
       m.castShadow = false; // küçük araçların gölgesi görünmez; gölge haritası yalnızca şehir değişince yenilenir
@@ -222,5 +222,43 @@ function oldVehicles() {
     .box(0.15, 0.13, 0.3, 0, 0.05, -0.04, '#c8423a')
     .box(0.152, 0.04, 0.26, 0, 0.11, -0.04, '#e8d8a8')
     .box(0.16, 0.015, 0.32, 0, 0.18, -0.04, '#3d3a36'), [0.07, -0.15], 0.045, 0.16).build();
-  return { car, carriage, truck, cart, omnibus };
+  // Görev araçları (renkleri sabit). İtfaiye: atlı tulumba arabası, pirinç kazan ve merdiven
+  const wagon = (color: string, z0 = -0.06, len = 0.22) =>
+    spoke(horse(horse(new GeoBuilder(), -0.03, 0.2), 0.03, 0.2).box(0.15, 0.06, len, 0, 0.06, z0, color), [z0 + len / 2 - 0.04, z0 - len / 2 + 0.04], 0.045, 0.16);
+  const fire = wagon('#c0302a')
+    .cylinder(0.04, 0.1, 0, 0.12, -0.1, '#d8b25a', 10)
+    .box(0.02, 0.015, 0.26, 0.05, 0.13, -0.04, '#8a6a44').box(0.02, 0.015, 0.26, -0.05, 0.13, -0.04, '#8a6a44').build();
+  // Hasta arabası: beyaz kapalı kasa, kırmızı haç
+  const ambulance = wagon('#f2f2ee', -0.06, 0.24)
+    .box(0.15, 0.08, 0.2, 0, 0.12, -0.07, '#f2f2ee')
+    .panel(0.05, 0.05, 0, 0.14, 0.031, '#d0302a')
+    .box(0.16, 0.012, 0.22, 0, 0.2, -0.07, '#9a968d').build();
+  // Polis: tek atlı kapalı siyah araba, fener
+  const police = spoke(horse(new GeoBuilder(), 0, 0.14)
+    .box(0.13, 0.12, 0.16, 0, 0.05, -0.06, '#24324a')
+    .box(0.14, 0.012, 0.17, 0, 0.17, -0.06, '#1e1e1e')
+    .box(0.03, 0.03, 0.03, 0, 0.18, -0.02, '#f2d64a'), [-0.06], 0.05, 0.15).build();
+  // Tamirci: eski kamyon, kasada merdiven
+  const repair = spoke(new GeoBuilder()
+    .box(0.12, 0.05, 0.08, 0, 0.04, 0.13, '#e8a23a')
+    .box(0.13, 0.08, 0.07, 0, 0.04, 0.06, '#2b2b2b')
+    .box(0.15, 0.05, 0.2, 0, 0.05, -0.08, '#e8a23a')
+    .box(0.02, 0.015, 0.24, 0.04, 0.12, -0.06, '#8a6a44').box(0.02, 0.015, 0.24, -0.04, 0.12, -0.06, '#8a6a44'), [0.12, -0.12], 0.035, 0.15).build();
+  // Okul arabası: sarı atlı yolcu arabası
+  const school = spoke(horse(horse(new GeoBuilder(), -0.03, 0.24), 0.03, 0.24)
+    .box(0.15, 0.11, 0.26, 0, 0.05, -0.04, '#e8b82a')
+    .box(0.152, 0.035, 0.22, 0, 0.1, -0.04, '#f2ead0')
+    .box(0.16, 0.015, 0.28, 0, 0.16, -0.04, '#3d3a36'), [0.06, -0.13], 0.045, 0.16).build();
+  // Çöp: yeşil kasalı at arabası
+  const garbage = wagon('#3f6b4a').box(0.13, 0.04, 0.18, 0, 0.12, -0.06, '#5a5a52').build();
+  // İnşaat: taş yüklü öküz arabası yerine at arabası (mikser yok)
+  const mixer = wagon('#8a6a44').box(0.06, 0.05, 0.06, -0.03, 0.12, -0.1, '#b9b4aa').box(0.06, 0.05, 0.06, 0.035, 0.12, -0.03, '#a8a39a').build();
+  // Posta arabası: kırmızı kapalı kasa, sarı şerit
+  const post = spoke(horse(new GeoBuilder(), 0, 0.14)
+    .box(0.13, 0.11, 0.16, 0, 0.05, -0.06, '#c0302a')
+    .box(0.132, 0.02, 0.16, 0, 0.12, -0.06, '#f2c230'), [-0.06], 0.05, 0.15).build();
+  // Nakliye: brandalı yük arabası
+  const cargo = wagon('#8a6a44', -0.06, 0.24)
+    .box(0.14, 0.06, 0.22, 0, 0.12, -0.06, '#e8dcc0').box(0.1, 0.02, 0.22, 0, 0.18, -0.06, '#e8dcc0').build();
+  return { car, carriage, truck, cart, omnibus, fire, ambulance, police, repair, school, garbage, mixer, post, cargo };
 }

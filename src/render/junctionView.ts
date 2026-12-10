@@ -79,8 +79,9 @@ export class JunctionView {
           const corners: [number, number, number][] = [[0.1, 0.1, 0], [0.9, 0.9, 0], [0.9, 0.1, 1], [0.1, 0.9, 1]];
           for (const [ox, oz, axis] of corners) {
             const px = i + ox, pz = j + oz, py = deckHeightAt(t, px, pz);
-            g.cylinder(0.012, 0.32, px, py + 0.05, pz, '#3a3f45', 5);
-            g.box(0.07, 0.08, 0.07, px, py + 0.37, pz, '#2a2d31');
+            const old = w.cag === '1900'; // 1900: yeşil dökme demir direk, pirinç kasa
+            g.cylinder(old ? 0.018 : 0.012, 0.32, px, py + 0.05, pz, old ? '#2f4a3a' : '#3a3f45', old ? 8 : 5);
+            g.box(0.07, 0.08, 0.07, px, py + 0.37, pz, old ? '#8a6a3a' : '#2a2d31');
             if (lamp < this.lamps.instanceMatrix.count) {
               this.lamps.setMatrixAt(lamp, m.makeTranslation(px, py + 0.48, pz));
               this.lampAxis.push(axis);

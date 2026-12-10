@@ -39,10 +39,10 @@ it('hazır şehirde her öğeden var', () => {
 });
 
 it('hazır şehirde her hizmet binasından bir tane var', async () => {
-  const { HIZMET_SIRASI } = await import('../src/data/hizmetler');
+  const { HIZMET_SIRASI, hizmetVar } = await import('../src/data/hizmetler');
   const w = buildDemoCity();
   const have = new Set([...w.buildings.values()].filter((b) => b.service).map((b) => b.service));
-  expect([...have].sort()).toEqual([...HIZMET_SIRASI].sort());
+  expect([...have].sort()).toEqual(HIZMET_SIRASI.filter((id) => hizmetVar(id, 'gunumuz')).sort());
   expect(new Set(w.events.list.map((e) => e.tur)).size).toBe(7); // her türden olay (Not 12: ördek, valiz, balon)
   expect(w.events.list.some((e) => e.tur === 'balon' && e.durum === 'bekliyor')).toBe(true); // ekip seçimi
   expect(w.blocked.size).toBeGreaterThan(0); // hizmet bekleyen binalar var: çocuk için çözülecek sorun

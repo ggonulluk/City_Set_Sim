@@ -1,3 +1,4 @@
+import type { Cag } from '../data/binalar';
 import { PARCA, pieceTiles } from './roadPieces';
 import { World, Zone, Junction } from './world';
 import { MapEditor } from './mapEdit';
@@ -14,8 +15,9 @@ import { HIZMETLER, HIZMET_SIRASI } from '../data/hizmetler';
  */
 export const DEMO = { seed: 42, map: 'vadi' as const, lo: 10, hi: 54, step: 6 };
 
-export function buildDemoCity(): World {
+export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   const w = new World(DEMO.seed, 64, { map: DEMO.map });
+  w.cag = cag; // çağda olmayan hizmetler (1900'de güneş paneli) kurulmaz, yerine o çağınki (buhar santrali)
   const { lo, hi, step } = DEMO;
   const mid = lo + Math.floor((hi - lo) / step / 2) * step;
   const line = (fixed: number, horizontal: boolean): [number, number][] =>

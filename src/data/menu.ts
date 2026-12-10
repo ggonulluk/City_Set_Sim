@@ -17,7 +17,7 @@ export const grupOf = (t: ToolId): GrupId => GRUPLAR.find((g) => g.araclar.inclu
 
 /** Hizmet çekmecesindeki başlıklar; sıra HIZMET_SIRASI'ndan bağımsız, her hizmet bir kez. */
 export const HIZMET_GRUPLARI: { ad: string; idler: HizmetId[] }[] = [
-  { ad: '💧 Su ve elektrik', idler: ['sukulesi', 'aritma', 'ruzgar', 'gunes'] },
+  { ad: '💧 Su ve elektrik', idler: ['sukulesi', 'aritma', 'ruzgar', 'gunes', 'santral'] },
   { ad: '🎒 Eğitim ve sağlık', idler: ['okul', 'lise', 'universite', 'hastane'] },
   { ad: '👮 Güvenlik ve yönetim', idler: ['polis', 'itfaiye', 'belediye', 'banka', 'postane', 'kargo', 'otogar'] },
   { ad: '🍞 Gıda', idler: ['tarla', 'firin', 'market'] },

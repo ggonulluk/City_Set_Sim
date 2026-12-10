@@ -3,7 +3,8 @@ import type { MissionView } from '../sim/missions';
 import { T } from '../data/metinler';
 import type { ToolId } from './tools';
 import type { Demand } from '../sim/world';
-import { HIZMETLER, type HizmetId } from '../data/hizmetler';
+import { cagaGore, hizmetAd, hizmetIkon, hizmetIpucu, hizmetVar, type HizmetId } from '../data/hizmetler';
+import type { Cag } from '../data/binalar';
 import { BRUSHES, type Brush } from '../sim/mapEdit';
 import { EKONOMI, HIZMET_FIYAT } from '../data/ekonomi';
 import { SUSLAR, SUS_DUGME, type SusId } from '../data/suslar';
@@ -163,7 +164,7 @@ export class Hud {
         ${[1, 2, 3, 5, 6, 4].map((r) => `<button data-rail="${r}"><span>${T.rayIkon[r]}</span><small>${T.rayModlari[r]}</small>${r < 4 ? `<small class="price" hidden>🪙${RAYLAR[r as 1].fiyat} / kare</small>` : r === TELEFERIK.mod ? `<small class="price" hidden>🪙${TELEFERIK.istasyon * 2}+</small>` : r === PIST.mod ? `<small class="price" hidden>🪙${PIST.fiyat} / kare</small>` : ''}</button>`).join('')}
       </div>
       <div class="roadbar servicebar" hidden>
-        ${HIZMET_GRUPLARI.map((g) => `<h5>${g.ad}</h5>` + g.idler.map((id) => `<button data-service="${id}"><span>${HIZMETLER[id].ikon}</span><small>${HIZMETLER[id].ad}</small><small class="price" hidden>🪙${HIZMET_FIYAT[id].fiyat.toLocaleString('tr-TR')}</small></button>`).join('')).join('')}
+        ${HIZMET_GRUPLARI.map((g) => `<h5>${g.ad}</h5>` + g.idler.map((id) => `<button data-service="${id}"><span>${hizmetIkon(id, 'gunumuz')}</span><small class="sad">${hizmetAd(id, 'gunumuz')}</small><small class="price" hidden>🪙${HIZMET_FIYAT[id].fiyat.toLocaleString('tr-TR')}</small></button>`).join('')).join('')}
       </div>
       <div class="roadbar decorbar" hidden>
         <div class="sizes dsizes">${[0, 1, 2].map((k) => `<button data-dsize="${k}" aria-label="${T.susFirca[k]}" title="${T.susFirca[k]}"><i style="width:${8 + k * 7}px;height:${8 + k * 7}px"></i></button>`).join('')}</div>
@@ -354,6 +355,19 @@ export class Hud {
   lockOf: (kind: 'hizmet' | 'yol' | 'kavsak' | 'ray', id: HizmetId | number) => number = () => 0;
 
   /** Kilit simgelerini güncelle (nüfus değişince). */
+  private cag: Cag = 'gunumuz';
+  /** Şehrin çağı: hizmet düğmelerinin adı ve simgesi ona göre; o çağda olmayanlar gizlenir. */
+  setCag(cag: Cag): void {
+    this.cag = cag;
+    this.serviceBtns.forEach((b) => {
+      const id = b.dataset.service as HizmetId;
+      b.hidden = !hizmetVar(id, cag);
+      b.querySelector('span')!.textContent = hizmetIkon(id, cag);
+      b.querySelector('.sad')!.textContent = hizmetAd(id, cag);
+    });
+    this.missionKey = '';
+  }
+
   refreshLocks(): void {
     const mark = (b: HTMLButtonElement, n: number) => {
       b.classList.toggle('locked', n > 0);
@@ -520,7 +534,7 @@ export class Hud {
     if (tool === 'arazi') { this.hintEl.textContent = T.atolye.ipucu[this.terraBrush] + (this.economy ? T.araziFiyat : ''); return; }
     if (tool === 'yol' && this.parca && this.road <= 3) { this.hintEl.textContent = T.parca.ipucu[this.parca] + price; return; }
     this.hintEl.textContent = (tool === 'yol' ? T.yolIpucu[this.road] : tool === 'kavsak' ? T.kavsakIpucu[this.junction]
-      : tool === 'hizmet' ? HIZMETLER[this.service].ipucu : T.ipucu[tool]) + price;
+      : tool === 'hizmet' ? hizmetIpucu(this.service, this.cag) : T.ipucu[tool]) + price;
   }
 
   private yikBar!: HTMLElement;
@@ -792,12 +806,13 @@ export class Hud {
     this.missionEylem = v?.gorev.eylem;
     el.querySelector<HTMLElement>('.mgo')!.hidden = !v?.yer;
     el.querySelector<HTMLElement>('.mdo')!.hidden = !v?.gorev.eylem || this.yardim === 'sim';
-    const neden = v?.gorev.neden;
+    const neden = v?.gorev.neden ? cagaGore(v.gorev.neden, this.cag) : undefined;
+    const gm = v ? cagaGore(v.gorev.metin, this.cag) : '';
     const nEl = el.querySelector<HTMLElement>('.mneden')!;
     nEl.hidden = !neden; nEl.textContent = neden ?? '';
     el.classList.toggle('molada', !!v?.mola);
-    this.missionText = v ? (v.mola ? `${v.gorev.metin}. ${neden ?? ''}` : `${T.gorev.oku} ${neden ? `${neden}. ` : ''}${v.gorev.metin}`) : T.gorev.bitti;
-    if (this.missionNo >= 0 && missionNo !== this.missionNo) this.onSpeak(v ? (v.mola ? this.missionText : `${T.gorev.yeni} ${neden ? `${neden}. ` : ''}${v.gorev.metin}`) : T.gorev.bitti, false, 'rehber', 'gorev');
+    this.missionText = v ? (v.mola ? `${gm}. ${neden ?? ''}` : `${T.gorev.oku} ${neden ? `${neden}. ` : ''}${gm}`) : T.gorev.bitti;
+    if (this.missionNo >= 0 && missionNo !== this.missionNo) this.onSpeak(v ? (v.mola ? this.missionText : `${T.gorev.yeni} ${neden ? `${neden}. ` : ''}${gm}`) : T.gorev.bitti, false, 'rehber', 'gorev');
     this.missionNo = missionNo;
     const [no, ikon, metin, bar, odul] = [el.querySelector('small')!, el.querySelector('.mt span')!, el.querySelector('.mt b')!, el.querySelector<HTMLElement>('.mbar i')!, el.querySelector('em')!];
     if (!v) {
@@ -808,7 +823,7 @@ export class Hud {
     const g = v.gorev;
     no.textContent = v.mola ? T.gorev.mola : v.toplam ? `${T.gorev.baslik} ${v.no}/${v.toplam}` : `${T.gorev.baslik} ${v.no}`;
     ikon.textContent = g.ikon;
-    metin.textContent = g.metin;
+    metin.textContent = gm;
     if (v.mola) { bar.style.width = `${Math.round(Math.min(1, v.simdi / g.hedef) * 100)}%`; odul.textContent = ''; return; }
     const r = g.tut ? v.tutulan / g.tut : v.simdi / g.hedef;
     bar.style.width = `${Math.round(Math.min(1, r) * 100)}%`;

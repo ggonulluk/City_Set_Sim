@@ -456,7 +456,12 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
   - Araçlar: eski otomobil, fayton, eski kamyon, atlı yük arabası, atlı omnibüs (otobüs ve belediye otobüsü yerine). Görev araçları şimdilik günümüz.
   - Yol: taş döşeme rengi, soluk çizgi, ahşap köprü (`ERA_COL`, cityView).
   - Oyun kuralları değişmedi (aynı kapasite, aynı hizmetler).
-- **Sonraki adımlar:** (2) hizmet binaları, lamba, ışık ve görev araçlarının 1900 görünümü; hangi hizmetin hangi çağda açık olduğu (metro, teleferik, rüzgâr türbini yok; buharlı tren, gaz lambası var). (3) İleri çağa geçiş: Sim'de nüfus ve yılla, Arcade'de düğmeyle; binalar kademeli yenilenir. (4) 1950'ler ve gelecek.
+- **2. adım yapıldı (2026-12-10): hizmetler ve sokak.**
+  - Hizmet adları çağa göre (`CAG_HIZMET`): Yel değirmeni, Kapalı çarşı, Araba durağı, Bakkal, Nakliye ambarı, Darülfünun; ipucu ve görev metni de (`cagaGore`). Menü `hud.setCag` ile yeniden adlanır, o çağda olmayan düğme gizlenir.
+  - Erişim: `HizmetTanimi.caglar`. Güneş paneli 1900'de yok; yeni 🏭 Buhar santrali (4000 elektrik, gürültülü, 250 nüfusta açılır) yalnızca 1900 ve 1950'de.
+  - Görünüm: 14 `hizmet-<id>@1900` modeli (taş mektep ve çan kulesi, hilal levhalı hastane, gözetleme kuleli itfaiye, karakol, saat kuleli belediye, sütunlu banka, posta, bakkal, sinema, kubbeli çarşı, ahır ve atlı araba, tuğla ambar, yel değirmeni) ve buhar santrali. Görev araçları atlı (tulumba arabası, hasta arabası, posta arabası, çöp, okul arabası), polis kapalı atlı araba, tamirci eski kamyon. Yol lambası kolsuz gaz feneri, trafik ışığı yeşil dökme demir direk.
+  - Deneme şehri çağla kurulur (`buildDemoCity(cag)`).
+- **Sonraki adımlar:** (2b) metro, teleferik gibi ulaşımın çağa göre açılması; buharlı tren görünümü. (3) İleri çağa geçiş: Sim'de nüfus ve yılla, Arcade'de düğmeyle; binalar kademeli yenilenir. (4) 1950'ler ve gelecek.
 
 ### Aşama 4c: Ulaşım ve ticaret (Aşama 4b'den sonra)
 - Tren yolu (yolcu ve yük treni), deniz yolu (yolcu ve yük gemisi), liman, havalimanı, ticari lojistik.
@@ -607,6 +612,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-10 | Kendiliğinden okuma türlere ayrıldı, varsayılan yalnızca yapım (Not 45) | Kullanıcı isteği: sürekli konuşan oyun yorar. Yapım (araç ne işe yarar, para yetmedi) çocuğun o anki eylemine yanıt olduğu için açık; görev, haber, olay okumaları ayarla açılır. Oyuncunun dokunarak istediği her okuma ayardan bağımsız |
 | 2026-12-10 | Kurma modundan çıkış: Esc, iki parmakla kısa dokunuş; araca göre imleç (Not 46) | Yanlışlıkla kurmayı azaltır. Tek parmak kurmaya devam eder (çocuk için en kolay); iki parmak zaten kamera, kısa iki parmak dokunuşu Gez'e döndürür. Kurma parmak kalkınca yapıldığı için ikinci parmak gelen dokunuş hiçbir şey kurmaz |
 | 2026-12-10 | Yayla çayırdır | Yüksek (4,3 üstü) ama düz kare kayalık değil çayır (üretimde ve `classifyTile`'da); kayıt yüklenirken eski düz kayalık kareler çayıra döner. Kullanıcının yükselttiği şehir alanı griye dönüp kurulamaz oluyordu. |
+| 2026-12-10 | Çağ 2. adım: hizmetler çağa göre ad, model ve erişim | Kapatmak yerine yeniden adlandırma: aynı işi gören hizmet 1900'de o zamanın adıyla çıkar (Yel değirmeni, Kapalı çarşı, Araba durağı, Bakkal, Nakliye ambarı, Darülfünun; `CAG_HIZMET`, `hizmetAd/hizmetIkon/hizmetIpucu`, görev metinleri `cagaGore`). Yalnızca karşılığı olmayan kapanır: güneş paneli 1900'de yok, yerine yalnızca eski çağlarda açık 🏭 Buhar santrali (`HizmetTanimi.caglar`, `hizmetVar`, `serviceFacing` reddeder). Çocuk menüde aynı yerde aynı işi bulur; kurallar değişmez. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |
 | 2026-12-09 | Hizmet binası yolsuz konur, bağlanınca çalışır (🛣️) | Çocuk önce yeri seçer, sonra yolu çeker: planlama öğretir. Yasak yerine "henüz çalışmıyor" daha yapıcı |

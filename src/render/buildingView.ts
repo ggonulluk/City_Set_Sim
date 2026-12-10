@@ -684,6 +684,204 @@ const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
   },
 };
 
+/**
+ * 1900'ler hizmet binaları (Not 2, 40): `hizmet-<id>@1900`. Taş, tuğla ve ahşap; kiremit çatı, kepenkli pencere.
+ * Buhar santrali yalnızca eski çağlarda kurulur, bu yüzden çağ eki yok.
+ */
+const STONE = '#ddd0b4';
+const STONE_D = '#b9a98a';
+const CREAM = '#efe6d2';
+const base2 = (c: string) => new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, c);
+const base1 = (c: string) => new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, BASE).box(0.94, 0.02, 0.94, 0, 0, 0, c);
+/** x0 ortalı, w genişliğinde n pencere. */
+function oldRow(g: GeoBuilder, x0: number, y: number, w: number, z: number, n: number, ww = 0.08, hh = 0.13, sh = true) {
+  const gap = w / n;
+  for (let k = 0; k < n; k++) oldWindow(g, x0 - w / 2 + gap * (k + 0.5), y, z, ww, hh, sh);
+}
+const flag = (g: GeoBuilder, x: number, y: number, z: number, h = 0.6) =>
+  g.cylinder(0.012, h, x, y, z, '#dcdcdc', 5).box(0.2, 0.12, 0.01, x + 0.1, y + h - 0.13, z, '#d0302a');
+/** Atlı araba: tahta kasa, iki tekerlek, at. */
+function carriage(g: GeoBuilder, x: number, z: number, c = '#6d4a2e') {
+  g.box(0.16, 0.1, 0.3, x, 0.08, z, c).box(0.17, 0.02, 0.31, x, 0.18, z, '#3d3a36');
+  for (const s of [-1, 1]) g.add(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 10).rotateZ(Math.PI / 2).translate(x + s * 0.09, 0.07, z - 0.04), '#3d2a1a');
+  g.box(0.06, 0.08, 0.2, x, 0.1, z + 0.3, '#7a5534').box(0.05, 0.08, 0.06, x, 0.16, z + 0.42, '#7a5534');
+  for (const dx of [-0.02, 0.02]) for (const dz of [0.23, 0.37]) g.box(0.015, 0.1, 0.015, x + dx, 0, z + dz, '#5a3e26');
+}
+
+Object.assign(SERVICE_MODELS, {
+  'hizmet-okul@1900': () => {
+    // Taş mektep: tek kat, çan kulesi, toprak avlu
+    const g = base2('#cfd9a8');
+    g.box(1.4, 0.5, 0.6, 0, 0.02, -0.4, STONE).roof(1.55, 0.28, 0.72, 0, 0.52, -0.4, ROOF_OLD);
+    oldRow(g, 0, 0.22, 1.3, -0.098, 6, 0.09, 0.17, false);
+    g.panel(0.16, 0.26, 0, 0.02, -0.096, WOOD);
+    g.box(0.22, 0.32, 0.22, 0, 0.62, -0.4, STONE).roof(0.3, 0.22, 0.3, 0, 0.94, -0.4, ROOF_OLD);
+    g.panel(0.08, 0.12, 0, 0.75, -0.289, DARK);
+    g.box(1.6, 0.012, 0.65, 0, 0.02, 0.45, '#d9c9a3');
+    flag(g, -0.8, 0.02, 0.75, 0.8);
+    tree(g, 0.7, 0.7); tree(g, 0.35, 0.8, 0.9);
+    return g.build();
+  },
+  'hizmet-hastane@1900': () => {
+    // İki katlı taş hastane, ortada alınlık, kırmızı hilal levhası
+    const g = base2('#cfe3b4');
+    g.box(1.6, 0.78, 0.62, 0, 0.02, -0.4, CREAM).box(1.66, 0.05, 0.68, 0, 0.8, -0.4, STONE_D).roof(1.62, 0.3, 0.64, 0, 0.85, -0.4, ROOF_OLD);
+    oldRow(g, 0, 0.14, 1.5, -0.088, 7, 0.08, 0.15);
+    oldRow(g, 0, 0.5, 1.5, -0.088, 7, 0.08, 0.15);
+    g.box(0.5, 0.86, 0.1, 0, 0.02, -0.06, STONE).roof(0.56, 0.18, 0.12, 0, 0.88, -0.06, ROOF_OLD);
+    g.panel(0.18, 0.3, 0, 0.02, -0.008, WOOD);
+    g.panel(0.26, 0.1, 0, 0.7, -0.008, '#ffffff').panel(0.07, 0.07, 0, 0.715, -0.006, '#d0302a');
+    g.box(1.0, 0.012, 0.6, 0, 0.02, 0.45, '#d9c9a3');
+    tree(g, -0.7, 0.6); tree(g, 0.7, 0.6); tree(g, -0.75, 0.85, 0.9); tree(g, 0.75, 0.85, 0.9);
+    return g.build();
+  },
+  'hizmet-itfaiye@1900': () => {
+    // Tuğla tulumba binası: iki büyük ahşap kapı ve yüksek yangın gözetleme kulesi
+    const g = base2('#c9c2b0');
+    g.box(1.1, 0.6, 0.7, -0.3, 0.02, -0.35, BRICK).roof(1.2, 0.28, 0.8, -0.3, 0.62, -0.35, ROOF_OLD);
+    for (const x of [-0.58, -0.08]) g.panel(0.36, 0.42, x, 0.02, 0.003, WOOD).panel(0.02, 0.42, x, 0.02, 0.005, '#3d2a1a');
+    oldRow(g, -0.3, 0.48, 1.0, 0.003, 4, 0.07, 0.08, false);
+    g.box(0.36, 1.5, 0.36, 0.6, 0.02, -0.5, BRICK).box(0.46, 0.26, 0.46, 0.6, 1.52, -0.5, CREAM).roof(0.56, 0.24, 0.56, 0.6, 1.78, -0.5, ROOF_OLD);
+    for (const s of [-1, 1]) g.panel(0.1, 0.16, 0.6 + s * 0.1, 1.57, -0.268, DARK);
+    g.cylinder(0.05, 0.1, 0.6, 2.02, -0.5, '#c9a43a', 6);
+    carriage(g, 0.45, 0.35, '#c0302a');
+    return g.build();
+  },
+  'hizmet-polis@1900': () => {
+    // Taş karakol: iki kat, kapı üstünde fener, bayrak
+    const g = base2('#c9c2b0');
+    g.box(1.2, 0.75, 0.6, -0.15, 0.02, -0.4, STONE_D).box(1.26, 0.05, 0.66, -0.15, 0.77, -0.4, '#8a7a60').roof(1.22, 0.24, 0.62, -0.15, 0.82, -0.4, ROOF_OLD);
+    oldRow(g, -0.15, 0.14, 1.1, -0.098, 5, 0.08, 0.15, false);
+    oldRow(g, -0.15, 0.5, 1.1, -0.098, 5, 0.08, 0.15, false);
+    g.panel(0.18, 0.28, -0.15, 0.02, -0.096, '#2f3f5a');
+    g.box(0.06, 0.08, 0.06, -0.15, 0.34, -0.06, '#f2d64a');
+    flag(g, 0.65, 0.02, -0.3, 1.0);
+    g.box(0.6, 0.012, 0.5, 0.4, 0.02, 0.45, '#d9c9a3');
+    tree(g, -0.6, 0.6); tree(g, 0.7, 0.7);
+    return g.build();
+  },
+  'hizmet-belediye@1900': () => {
+    // Sütunlu taş belediye sarayı, saat kulesi
+    const g = base2('#cfd6c0');
+    g.box(1.6, 0.8, 0.7, 0, 0.02, -0.4, CREAM).box(1.7, 0.06, 0.8, 0, 0.82, -0.4, STONE_D);
+    oldRow(g, -0.55, 0.15, 0.5, -0.048, 2, 0.08, 0.16, false); oldRow(g, 0.55, 0.15, 0.5, -0.048, 2, 0.08, 0.16, false);
+    oldRow(g, -0.55, 0.5, 0.5, -0.048, 2, 0.08, 0.16, false); oldRow(g, 0.55, 0.5, 0.5, -0.048, 2, 0.08, 0.16, false);
+    g.box(0.8, 0.04, 0.3, 0, 0.02, 0.08, STONE_D);
+    for (let k = 0; k < 5; k++) g.cylinder(0.035, 0.7, -0.32 + k * 0.16, 0.06, 0.18, '#f6f1e4', 8);
+    g.add(new THREE.ConeGeometry(0.5, 0.2, 3).rotateX(Math.PI / 2).rotateZ(Math.PI).scale(1, 1, 0.3).translate(0, 0.86, 0.12), STONE_D);
+    g.panel(0.18, 0.3, 0, 0.02, -0.047, WOOD);
+    g.box(0.36, 0.42, 0.36, 0, 0.88, -0.4, CREAM).panel(0.18, 0.18, 0, 1.0, -0.218, '#ffffff', 1);
+    dome(g, 0.2, 0, 1.3, -0.4, '#6f8f7a');
+    flag(g, 0, 1.48, -0.4, 0.35);
+    g.box(1.6, 0.012, 0.55, 0, 0.02, 0.62, '#d9c9a3');
+    return g.build();
+  },
+  'hizmet-banka@1900': () => {
+    // Küçük sütunlu taş banka
+    const g = base1('#c9c2b0');
+    g.box(0.72, 0.6, 0.5, 0, 0.02, -0.12, '#e3dac6').box(0.78, 0.06, 0.56, 0, 0.62, -0.12, STONE_D);
+    for (let k = 0; k < 4; k++) g.cylinder(0.03, 0.54, -0.24 + k * 0.16, 0.06, 0.2, '#f6f1e4', 8);
+    g.box(0.66, 0.04, 0.22, 0, 0.02, 0.2, STONE_D).box(0.7, 0.05, 0.22, 0, 0.6, 0.2, STONE_D);
+    g.panel(0.14, 0.24, 0, 0.06, 0.132, '#5a3e26');
+    g.panel(0.3, 0.06, 0, 0.5, 0.132, '#c9a43a');
+    return g.build();
+  },
+  'hizmet-postane@1900': () => {
+    // Hardal renkli posta binası, kırmızı levha, önünde posta kutusu
+    const g = base1('#c9c2b0');
+    g.box(0.66, 0.5, 0.52, 0, 0.02, -0.12, '#d9b56a').roof(0.74, 0.24, 0.6, 0, 0.52, -0.12, ROOF_OLD);
+    oldWindow(g, -0.2, 0.18, 0.142, 0.08, 0.15); oldWindow(g, 0.2, 0.18, 0.142, 0.08, 0.15);
+    g.panel(0.14, 0.24, 0, 0.02, 0.142, WOOD).panel(0.3, 0.07, 0, 0.4, 0.143, '#c0302a');
+    g.box(0.08, 0.16, 0.06, 0.3, 0.02, 0.32, '#c0302a');
+    return g.build();
+  },
+  'hizmet-market@1900': () => {
+    // Bakkal: ahşap dükkân, çizgili tente, önünde sandıklar
+    const g = base1('#c9c2b0');
+    g.box(0.62, 0.45, 0.5, 0, 0.02, -0.12, '#e8dcc0').roof(0.7, 0.22, 0.58, 0, 0.47, -0.12, ROOF_OLD);
+    g.panel(0.4, 0.22, -0.06, 0.08, 0.132, '#e0b866', 1).panel(0.12, 0.26, 0.21, 0.02, 0.132, WOOD);
+    for (let k = 0; k < 5; k++) g.box(0.13, 0.025, 0.2, -0.26 + k * 0.13, 0.33, 0.23, k % 2 ? '#ffffff' : '#c0302a');
+    g.box(0.12, 0.08, 0.1, -0.2, 0.02, 0.34, WOOD).box(0.1, 0.03, 0.08, -0.2, 0.1, 0.34, '#e8a23a');
+    g.box(0.12, 0.08, 0.1, -0.05, 0.02, 0.36, WOOD).box(0.1, 0.03, 0.08, -0.05, 0.1, 0.36, '#6fae3c');
+    return g.build();
+  },
+  'hizmet-sinema@1900': () => {
+    // Süslü cepheli sinema, ışıklı tente
+    const g = base2('#c9c2b0');
+    g.box(1.5, 0.85, 1.0, 0, 0.02, -0.3, '#d8b98a').box(1.56, 0.06, 1.06, 0, 0.87, -0.3, '#9a7a52');
+    g.box(0.7, 0.22, 0.08, 0, 0.93, 0.16, '#d8b98a');
+    dome(g, 0.12, 0, 1.15, 0.16, '#c9a43a');
+    g.box(1.1, 0.04, 0.3, 0, 0.42, 0.33, '#3d3a36').panel(1.1, 0.08, 0, 0.46, 0.481, '#f2d64a', 1);
+    g.panel(0.36, 0.3, 0, 0.02, 0.202, '#6d2a2a');
+    for (const x of [-0.5, 0.5]) g.panel(0.2, 0.28, x, 0.08, 0.202, '#e8dcc0').panel(0.16, 0.22, x, 0.11, 0.204, '#b84a3a');
+    oldRow(g, 0, 0.6, 1.2, 0.202, 5, 0.08, 0.14, false);
+    return g.build();
+  },
+  'hizmet-avm@1900': () => {
+    // Kapalı çarşı: alçak taş yapı, sıra sıra kubbe, kemerli kapı
+    const g = base2('#d9c9a3');
+    g.box(1.8, 0.45, 1.5, 0, 0.02, -0.15, STONE);
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) dome(g, 0.24, -0.58 + c * 0.58, 0.47, -0.5 + r * 0.6, '#a6aeb0');
+    g.panel(0.3, 0.34, 0, 0.02, 0.602, '#5a3e26').add(new THREE.CircleGeometry(0.15, 10, 0, Math.PI).translate(0, 0.36, 0.602), '#5a3e26');
+    for (const x of [-0.6, 0.6]) {
+      g.panel(0.36, 0.2, x, 0.06, 0.602, '#e0b866', 1);
+      g.box(0.4, 0.02, 0.18, x, 0.3, 0.69, x < 0 ? '#2f7a8a' : '#b84a3a');
+    }
+    return g.build();
+  },
+  'hizmet-otogar@1900': () => {
+    // Araba durağı: ahşap ahır, saman balyaları, bekleyen atlı araba
+    const g = base2('#c8b48a');
+    g.box(1.4, 0.5, 0.6, 0, 0.02, -0.55, WOOD).roof(1.5, 0.3, 0.72, 0, 0.52, -0.55, '#8a5a3a');
+    for (let k = 0; k < 4; k++) g.panel(0.24, 0.32, -0.5 + k * 0.33, 0.02, -0.248, '#2e221a');
+    g.panel(0.5, 0.08, 0, 0.4, -0.247, '#efe6d2');
+    for (const [x, z] of [[0.75, -0.05], [0.6, 0.1], [0.8, 0.2]]) g.add(new THREE.CylinderGeometry(0.08, 0.08, 0.16, 10).rotateZ(Math.PI / 2).translate(x, 0.1, z), '#e0c060');
+    carriage(g, -0.4, 0.1, '#2f5a3a');
+    carriage(g, 0.1, 0.3);
+    return g.build();
+  },
+  'hizmet-kargo@1900': () => {
+    // Nakliye ambarı: büyük tuğla depo, iki kanatlı kapı, sandıklar
+    const g = base2('#bdb6a6');
+    g.box(1.5, 0.7, 1.0, 0, 0.02, -0.35, BRICK).roof(1.6, 0.35, 1.1, 0, 0.72, -0.35, '#6b6560');
+    g.panel(0.5, 0.5, -0.3, 0.02, 0.152, WOOD).panel(0.02, 0.5, -0.3, 0.02, 0.154, '#3d2a1a');
+    g.panel(0.3, 0.3, 0.4, 0.02, 0.152, WOOD);
+    oldRow(g, 0, 0.55, 1.3, 0.152, 5, 0.08, 0.08, false);
+    for (const [x, z] of [[0.35, 0.45], [0.55, 0.5], [0.45, 0.68]]) g.box(0.16, 0.14, 0.16, x, 0.02, z, '#a07848');
+    carriage(g, -0.55, 0.45, '#a07848');
+    return g.build();
+  },
+  'hizmet-ruzgar@1900': () => {
+    // Yel değirmeni: taş gövde, sivri çatı, dört kanat
+    const g = base1('#a9cf8a');
+    g.add(new THREE.CylinderGeometry(0.18, 0.27, 0.95, 12).translate(0, 0.5, 0), '#e3dac6');
+    g.add(new THREE.ConeGeometry(0.23, 0.28, 12).translate(0, 1.11, 0), ROOF_OLD);
+    g.panel(0.1, 0.18, 0, 0.02, 0.255, WOOD);
+    oldWindow(g, 0, 0.5, 0.228, 0.06, 0.09, false);
+    g.box(0.05, 0.05, 0.12, 0, 0.82, 0.22, WOOD);
+    for (let k = 0; k < 4; k++) {
+      const a = Math.PI / 4 + (k * Math.PI) / 2;
+      g.add(new THREE.BoxGeometry(0.02, 0.62, 0.02).translate(0, 0.31, 0).rotateZ(a).translate(0, 0.85, 0.29), WOOD);
+      g.add(new THREE.BoxGeometry(0.11, 0.42, 0.01).translate(0.06, 0.38, 0).rotateZ(a).translate(0, 0.85, 0.3), '#efe6d2');
+    }
+    return g.build();
+  },
+  'hizmet-santral': () => {
+    // Buhar santrali: tuğla kazan dairesi, iki yüksek baca, kömür yığını
+    const g = base2('#a8a39a');
+    g.box(1.3, 0.7, 0.8, -0.2, 0.02, -0.35, BRICK).roof(1.36, 0.25, 0.86, -0.2, 0.72, -0.35, '#5f5a55');
+    oldRow(g, -0.2, 0.22, 1.2, 0.052, 5, 0.1, 0.26, false);
+    g.panel(0.22, 0.3, -0.2, 0.02, 0.054, '#3d2a1a');
+    chimney(g, 0.6, 0.02, -0.65, 1.7, 0.1);
+    chimney(g, 0.6, 0.02, -0.2, 1.35, 0.09);
+    g.box(0.06, 0.06, 0.3, 0.32, 0.5, -0.42, '#6b6560');
+    g.add(new THREE.ConeGeometry(0.32, 0.26, 8).translate(0.5, 0.15, 0.55), '#2e2b28');
+    g.add(new THREE.ConeGeometry(0.2, 0.18, 7).translate(0.15, 0.11, 0.7), '#3a3632');
+    g.box(0.3, 0.12, 0.18, -0.6, 0.02, 0.6, '#5a3e26').box(0.26, 0.06, 0.14, -0.6, 0.14, 0.6, '#2e2b28');
+    return g.build();
+  },
+} satisfies Record<string, () => THREE.BufferGeometry>);
+
 /** Duvar renkleri (zone'a göre palet). */
 const PALETTE: Record<number, string[]> = {
   1: ['#fff4dc', '#ffe1d6', '#e4f1ff', '#e6f7e1', '#fff9f0', '#f7e6ff', '#fde9b8', '#ffffff'],
@@ -765,8 +963,8 @@ export class BuildingView {
     };
     // Yalnızca şehrin çağındaki modeller (Not 2, 40): eski çağ modeli varsa günümüz karşılığı yüklenmez
     const cag = world.cag;
-    const era = (key: string) => (key.includes('@') ? key.endsWith(`@${cag}`) : !MODELS[`${key}@${cag}`]);
-    for (const [key, make] of [...Object.entries(MODELS).filter(([k]) => era(k)), ...Object.entries(SERVICE_MODELS)]) {
+    const era = (m: Record<string, unknown>) => ([key]: [string, unknown]) => (key.includes('@') ? key.endsWith(`@${cag}`) : !m[`${key}@${cag}`]);
+    for (const [key, make] of [...Object.entries(MODELS).filter(era(MODELS)), ...Object.entries(SERVICE_MODELS).filter(era(SERVICE_MODELS))]) {
       const mesh = new THREE.InstancedMesh(make(), this.material, key.startsWith('hizmet') ? 16 : 256);
       mesh.customDepthMaterial = this.depthMaterial;
       mesh.count = 0;
@@ -804,7 +1002,7 @@ export class BuildingView {
     this.lists.clear();
     const alive = new Set<string>();
     for (const b of this.world.buildings.values()) {
-      const key = b.service ? `hizmet-${b.service}` : this.world.density[this.world.idx(b.i, b.j)] === 2 ? `kirsal-${b.zone}` : this.eraKey(BINALAR[b.zone as 1 | 2 | 3][b.level - 1].model);
+      const key = b.service ? this.eraKey(`hizmet-${b.service}`) : this.world.density[this.world.idx(b.i, b.j)] === 2 ? `kirsal-${b.zone}` : this.eraKey(BINALAR[b.zone as 1 | 2 | 3][b.level - 1].model);
       if (!this.lists.has(key)) this.lists.set(key, []);
       this.lists.get(key)!.push(b);
       const bk = `${b.id}:${b.level}`;

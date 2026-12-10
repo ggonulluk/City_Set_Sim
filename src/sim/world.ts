@@ -13,7 +13,7 @@ import { GUN } from '../data/zaman';
 import { EKONOMI, HIZMET_FIYAT, KILITLER, kilitNufus, type Mod } from '../data/ekonomi';
 import { HIZMETLER as HZ } from '../data/hizmetler';
 import { DIS, OTOGAR } from '../data/araclar';
-import { GIDA, HAM, HIZMETLER, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
+import { GIDA, HAM, HIZMETLER, hizmetVar, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
 import type { EditGuard } from './mapEdit';
 import { RailNet } from './rail';
@@ -1106,6 +1106,7 @@ export class World {
    */
   serviceFacing(i: number, j: number, id: HizmetId): number {
     const def = HIZMETLER[id], n = def.boyut;
+    if (!hizmetVar(id, this.cag)) return -1;
     for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) {
       const x = i + di, y = j + dj;
       const ground = def.dag ? this.mountainOk(x, y) : isBuildable(this.terrain, x, y);

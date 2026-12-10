@@ -43,3 +43,8 @@ olaylar.EKIP_METIN.yanlis
 olaylar.MAC_HABER.bitPark
 olaylar.MAC_HABER.bitDolasti
 suslar.obekSiniri
+hizmetler.hizmetVar
+hizmetler.hizmetAd
+hizmetler.hizmetIkon
+hizmetler.hizmetIpucu
+hizmetler.cagaGore

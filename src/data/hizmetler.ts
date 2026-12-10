@@ -1,3 +1,4 @@
+import type { Cag } from './binalar';
 /**
  * Hizmet binaları. Her biri çevresindeki karelere bir "hizmet" (kapsama) sağlar.
  * Evler, dükkânlar ve fabrikalar seviye atlamak için bazı hizmetlere ihtiyaç duyar (IHTIYACLAR).
@@ -51,7 +52,7 @@ export const IHTIYAC_LISTESI: Ihtiyac[] = [...KAPSAMLAR, ...KAYNAKLAR, ...URUNLE
 export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: string }> = { ...KAPSAM_BILGI, ...KAYNAK_BILGI, ...URUN_BILGI };
 
 export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum' | 'kayak' | 'restoran'
-  | 'postane' | 'kargo' | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat'
+  | 'postane' | 'kargo' | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat' | 'santral'
   | 'tarla' | 'firin' | 'market' | 'tasocagi' | 'maden';
 
 export interface HizmetTanimi {
@@ -85,6 +86,8 @@ export interface HizmetTanimi {
   /** Gürültülü: 2 kare yakınındaki evlerin refahını biraz düşürür (konser, stadyum, lunapark). */
   gurultu?: boolean;
   ipucu: string;
+  /** Yalnızca bu çağlarda kurulur (yoksa her çağda). */
+  caglar?: Cag[];
 }
 
 export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
@@ -104,7 +107,9 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   sukulesi: { ad: 'Su kulesi', ikon: '💧', boyut: 1, kapsam: {}, uretim: { su: 1200 }, calisan: 2, meslek: 'Su teknisyeni', ipucu: 'Su kulesi: binaların büyümesi için su gerekir' },
   aritma: { ad: 'Su arıtma', ikon: '🚰', boyut: 2, kapsam: {}, uretim: { su: 5000 }, calisan: 8, meslek: 'Su teknisyeni', ipucu: 'Su arıtma: çok büyük şehre yetecek kadar temiz su' },
   ruzgar: { ad: 'Rüzgâr gülü', ikon: '🌬️', boyut: 1, kapsam: {}, uretim: { elektrik: 1000 }, calisan: 1, meslek: 'Elektrikçi', ipucu: 'Rüzgâr gülü: rüzgârdan temiz elektrik üretir' },
-  gunes: { ad: 'Güneş paneli', ikon: '☀️', boyut: 2, kapsam: {}, uretim: { elektrik: 4000 }, calisan: 3, meslek: 'Elektrikçi', ipucu: 'Güneş panelleri: güneşten temiz elektrik üretir' },
+  gunes: { ad: 'Güneş paneli', ikon: '☀️', boyut: 2, kapsam: {}, uretim: { elektrik: 4000 }, calisan: 3, meslek: 'Elektrikçi', caglar: ['gunumuz', 'gelecek'], ipucu: 'Güneş panelleri: güneşten temiz elektrik üretir' },
+  // Çağ (Not 2, 40): 1900'de güneş paneli yok; elektrik kömürlü buhar santralinden gelir
+  santral: { ad: 'Buhar santrali', ikon: '🏭', boyut: 2, kapsam: {}, uretim: { elektrik: 4000 }, calisan: 10, meslek: 'Ateşçi', gurultu: true, caglar: ['1900', '1950'], ipucu: 'Buhar santrali: kömür yakıp elektrik üretir. Dumanlı ve gürültülü, evlerden uzağa koy' },
   otogar: { ad: 'Otogar', ikon: '🚌', boyut: 2, kapsam: { ekonomi: [10, 0.5] }, ziyaret: 10, calisan: 15, meslek: 'Şoför', ipucu: 'Otogar: başka şehirlere otobüs. Harita kenarına giden yol gerekir' },
   lunapark: { ad: 'Lunapark', ikon: '🎡', boyut: 3, kapsam: { mutluluk: [22, 1] }, ziyaret: 40, calisan: 25, meslek: 'Lunapark görevlisi', eglence: true, gurultu: true, ipucu: 'Lunapark: bütün şehir eğlenir, ziyaretçi gelir' },
   stadyum: { ad: 'Stadyum', ikon: '🏟️', boyut: 3, kapsam: { mutluluk: [18, 0.8], ekonomi: [10, 0.5] }, ziyaret: 15, calisan: 30, meslek: 'Sporcu', eglence: true, gurultu: true, ipucu: 'Stadyum: maç akşamları herkes stadyuma akın eder' },
@@ -133,7 +138,54 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
 };
 
 export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'postane', 'kargo', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak',
-  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden'];
+  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden', 'santral'];
+
+/** Çağa göre ad, simge ve ipucu (Not 2, 40). Yazılmayan alan günümüzdekiyle aynı kalır. */
+export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: string; ikon?: string; ipucu?: string }>>>> = {
+  '1900': {
+    ruzgar: { ad: 'Yel değirmeni', ipucu: 'Yel değirmeni: rüzgârla döner, elektrik üretir' },
+    avm: { ad: 'Kapalı çarşı', ikon: '🧺', ipucu: 'Kapalı çarşı: yüzlerce küçük dükkân bir çatı altında. Çok kişi gelir' },
+    otogar: { ad: 'Araba durağı', ikon: '🐎', ipucu: 'Araba durağı: atlı arabalar başka şehirlere yolcu taşır. Harita kenarına giden yol gerekir' },
+    sinema: { ipucu: 'Sinema: sessiz film zamanı! Piyano çalar, herkes güler' },
+    market: { ad: 'Bakkal', ikon: '🧺', ipucu: 'Bakkal: çevresindeki evlere ekmek satar. Ekmeği fırından gelir' },
+    kargo: { ad: 'Nakliye ambarı', ipucu: 'Nakliye ambarı: atlı yük arabaları paketleri dükkânlara taşır' },
+    universite: { ad: 'Darülfünun', ipucu: 'Darülfünun: o zamanın üniversitesi. Bütün şehre eğitim verir' },
+  },
+};
+
+export function hizmetVar(id: HizmetId, cag: Cag): boolean {
+  const c = HIZMETLER[id].caglar;
+  return !c || c.includes(cag);
+}
+
+export function hizmetAd(id: HizmetId, cag: Cag): string {
+  return CAG_HIZMET[cag]?.[id]?.ad ?? HIZMETLER[id].ad;
+}
+
+export function hizmetIkon(id: HizmetId, cag: Cag): string {
+  return CAG_HIZMET[cag]?.[id]?.ikon ?? HIZMETLER[id].ikon;
+}
+
+export function hizmetIpucu(id: HizmetId, cag: Cag): string {
+  return CAG_HIZMET[cag]?.[id]?.ipucu ?? HIZMETLER[id].ipucu;
+}
+
+/** Yazıdaki günümüz hizmet adlarını çağın adlarıyla değiştirir (görev ve haber metinleri için). */
+export function cagaGore(text: string, cag: Cag): string {
+  const m = CAG_HIZMET[cag];
+  if (!m) return text;
+  for (const id of Object.keys(m) as HizmetId[]) {
+    const yeni = m[id]?.ad;
+    if (!yeni) continue;
+    const eski = HIZMETLER[id].ad;
+    text = text.split(eski).join(yeni).split(kucuk(eski)).join(kucuk(yeni));
+  }
+  return text;
+}
+
+function kucuk(s: string): string {
+  return s.charAt(0).toLocaleLowerCase('tr-TR') + s.slice(1);
+}
 
 /** Bu kapsam değerinin altı "yok" sayılır. */
 export const YETERLI = 0.25;

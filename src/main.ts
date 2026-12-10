@@ -35,7 +35,7 @@ import { Menu } from './ui/menu';
 import { buildDemoCity } from './sim/demo';
 import { EKIP_METIN, OLAYLAR } from './data/olaylar';
 import type { Olay } from './sim/events';
-import { GIDA, HIZMETLER, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
+import { GIDA, HIZMETLER, hizmetAd, hizmetIkon, hizmetVar, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
 import { TELEFERIK } from './data/raylar';
 import { deleteSave, readSave, writeSave, type SlotId } from './ui/storage';
 import { SoundEngine, type Efekt } from './audio/sound';
@@ -177,7 +177,7 @@ function select(t: { i: number; j: number } | null): void {
   const tiles = [];
   for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) tiles.push({ i: i0 + di, j: j0 + dj, ok: true });
   cityView.setPreview(tiles);
-  const info = r.kind === 'sus' ? SUSLAR[r.id] : HIZMETLER[r.b.service!];
+  const info = r.kind === 'sus' ? SUSLAR[r.id] : { ikon: hizmetIkon(r.b.service!, world.cag), ad: hizmetAd(r.b.service!, world.cag) };
   hud.showSelection({ ikon: info.ikon, ad: info.ad });
   oku('yapim', `${info.ad}. ${T.secim.ipucu}`, true);
 }
@@ -228,7 +228,7 @@ function showWorld(w: World): void {
   seenNeeds = -1;
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
-  if (typeof hud !== 'undefined') { hud.setEconomy(world.mode === 'simulasyon'); hud.refreshLocks(); seenRekor = world.rekor; }
+  if (typeof hud !== 'undefined') { hud.setCag(world.cag); if (!hizmetVar(tools.service, world.cag)) { tools.service = 'park'; hud.setService('park'); } hud.setEconomy(world.mode === 'simulasyon'); hud.refreshLocks(); seenRekor = world.rekor; }
   stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group);
   stage.fitSunToMap(world.terrain.size);
   rig.setMapSize(world.terrain.size);
@@ -239,7 +239,7 @@ function showWorld(w: World): void {
 }
 
 function newWorld(map: MapType | 'demo', seed = randomSeed(), mode: Mod = 'serbest', cag: Cag = 'gunumuz'): void {
-  const w = map === 'demo' ? buildDemoCity() : new World(seed, 64, { map });
+  const w = map === 'demo' ? buildDemoCity(cag) : new World(seed, 64, { map });
   if (map !== 'demo') w.mode = mode;
   w.cag = cag;
   geriAl.clear(); hud.setCityUndo(false);

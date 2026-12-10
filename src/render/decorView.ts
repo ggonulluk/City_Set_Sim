@@ -20,8 +20,12 @@ const PARK_RENK = CAR.map((c) => new THREE.Color(c));
 const CICEK_C = CICEK_RENK.map((c) => new THREE.Color(c));
 const AGAC_C = AGAC_RENK.map((c) => new THREE.Color(c));
 
-function model(m: Model): THREE.BufferGeometry {
+function model(m: Model, old = false): THREE.BufferGeometry {
   const g = new GeoBuilder();
+  // 1900 (Not 2, 40): kolsuz gaz lambası, tepede fener
+  if (old && m === 'lambaDirek') return g.cylinder(0.03, 0.06, 0, 0, 0, '#2f4a3a', 8).cylinder(0.014, 0.46, 0, 0.06, 0, '#2f4a3a', 6).box(0.1, 0.015, 0.1, 0, 0.6, 0, '#2f4a3a').add(new THREE.ConeGeometry(0.06, 0.06, 4).rotateY(Math.PI / 4).translate(0, 0.64, 0), '#2f4a3a').build();
+  if (old && m === 'lambaBas') return g.box(0.07, 0.09, 0.07, 0, 0.51, 0, '#ffffff').build();
+  if (old && m === 'isik') return new THREE.CircleGeometry(0.34, 16).rotateX(-Math.PI / 2).translate(0, 0.02, 0);
   switch (m) {
     // Çiçek öbeği: yeşil saplar ve yapraklar (renksiz) + taçlar (örnek rengiyle boyanır)
     case 'cicekSap':
@@ -403,7 +407,7 @@ export class DecorView {
         if (!mats.length) continue;
         const cap = Math.max(32, mats.length * 2);
         const mat = m === 'lambaBas' ? this.headMat : m === 'isik' ? this.glowMat : this.mat;
-        mesh = new THREE.InstancedMesh(model(m), mat, cap);
+        mesh = new THREE.InstancedMesh(model(m, this.world.cag === '1900'), mat, cap);
         mesh.castShadow = m !== 'isik' && m !== 'lambaBas';
         mesh.receiveShadow = m !== 'isik';
         mesh.frustumCulled = false;
