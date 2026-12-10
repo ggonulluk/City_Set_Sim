@@ -145,7 +145,9 @@ export class CityView {
     for (let j = 0; j < w.size; j++) {
       for (let i = 0; i < w.size; i++) {
         if (!w.surfaceRoad(i, j)) continue; // tünel içi görünmez
-        const m = w.roadMask(i, j);
+        // Üst geçidin altındaki yol: yerde yalnızca çapraz eksen görünür (üst eksen havada)
+        const via = w.viaduct[w.idx(i, j)];
+        const m = w.roadMask(i, j) & (via ? (via & 3) === 1 ? 0b1010 : 0b0101 : 0b1111);
         const bridge = heightAt(t, i + 0.5, j + 0.5) < t.waterLevel + 0.18;
         const type = w.roads[w.idx(i, j)];
         const s = type === 3 ? 0.07 : SIDE;

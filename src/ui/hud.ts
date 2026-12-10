@@ -131,6 +131,7 @@ export class Hud {
         ${[1, 2, 3].map((r) => `<button data-road="${r}" class="r${r}"><i></i><small>${T.yolTurleri[r]}</small></button>`).join('')}
         <button data-road="4" class="r4"><span>🦓</span><small>${SUSLAR.gecit.ad}</small></button>
         <button data-road="5" class="r5"><span>⛰️</span><small>${T.yolTurleri[5]}</small></button>
+        <button data-road="6" class="r6"><span>🌉</span><small>${T.yolTurleri[6]}</small></button>
         <h5>${T.parca.baslik}</h5>
         ${[0, 1, 2].map((k) => `<button data-parca="${k}"><span>${T.parca.ikon[k]}</span><small>${T.parca.ad[k]}</small></button>`).join('')}
       </div>

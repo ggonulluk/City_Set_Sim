@@ -222,6 +222,8 @@ export function buildDemoCity(): World {
   curvyRoad(w);
   // Kayak pistleri (Not 35): kayak merkezinin yanından aşağı iki pist (biri kıvrımlı).
   skiPistes(w);
+  // Üst geçit (Not 38): bir yolun üstünden uzun köprü yol; alttaki yol beklemeden akar.
+  overpass(w);
 
   // Trafik yola çıksın.
   for (let k = 0; k < 600; k++) w.step();
@@ -273,6 +275,38 @@ function curvyRoad(w: World): void {
 }
 
 /** Not 35: kayak merkezinin çevresinden yokuş aşağı pistler: önce kıvrımlı (L) en uzun, sonra başka yöne düz. */
+/** Bir yolu dik kesen, iki ucu var olan yola inen en iyi üst geçidi kur (yoksa bir ucu boş arazide). */
+function overpass(w: World): void {
+  const N = w.size;
+  let best: [number, number][] | null = null, bestScore = -1;
+  for (let j = 2; j < N - 2; j++) for (let i = 2; i < N - 2; i++) {
+    if (!w.isRoad(i, j) || w.isJunction(i, j)) continue;
+    const m = w.roadMask(i, j);
+    // Alttaki yol doğu-batı ise geçit kuzey-güney (ya da tersi)
+    const axis = (m & 0b0101) === 0 ? 0 : (m & 0b1010) === 0 ? 1 : -1;
+    if (axis < 0) continue;
+    const [di, dj] = axis === 0 ? [0, 1] : [1, 0];
+    for (let a = 2; a <= 6; a++) for (let b = 2; b <= 6; b++) {
+      const line: [number, number][] = [];
+      for (let s = -a; s <= b; s++) line.push([i + di * s, j + dj * s]);
+      if (!w.viaductOk(line)) continue;
+      const ends = [line[0], line[line.length - 1]];
+      const score = ends.filter(([x, y]) => w.isRoad(x, y)).length * 10 + line.filter(([x, y]) => w.isRoad(x, y)).length * 3 + line.length;
+      if (score > bestScore) { bestScore = score; best = line; }
+    }
+  }
+  if (!best || !w.placeViaduct(best)) return;
+  // Boşta kalan rampanın ucuna birkaç kare yol: geçit bir yere varsın
+  const [a, b] = [best[0], best[best.length - 1]];
+  const di = Math.sign(b[0] - a[0]), dj = Math.sign(b[1] - a[1]);
+  for (const [[x, y], s] of [[a, -1], [b, 1]] as [[number, number], number][]) {
+    if (w.roadLinks(x, y) > 1) continue;
+    const tail: [number, number][] = [];
+    for (let n = 1; n <= 4; n++) { const t: [number, number] = [x + di * s * n, y + dj * s * n]; if (!w.canRoad(t[0], t[1], 2)) break; tail.push(t); }
+    if (tail.length) w.placeRoads([[x, y], ...tail], 2);
+  }
+}
+
 function skiPistes(w: World): void {
   const b = [...w.buildings.values()].find((x) => x.service === 'kayak');
   if (!b) return;

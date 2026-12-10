@@ -81,6 +81,7 @@ export class ToolController {
       let n = 0;
       if (this.tool === 'yol' && this.roadType === 4) n = w.placeDecor(tiles, 'gecit');
       else if (this.tool === 'yol' && this.roadType === 5) n = w.placeTunnel(tiles);
+      else if (this.tool === 'yol' && this.roadType === 6) n = w.placeViaduct(tiles);
       else if (this.tool === 'yol') n = w.placeRoads(tiles, this.roadType);
       else if (this.tool === 'patika') n = w.placePaths(tiles);
       else if (this.tool === 'sus') n = w.placeDecor(tiles, this.decor, this.density());
@@ -178,8 +179,8 @@ export class ToolController {
     // Yık: bir karelik kayma dokunma sayılır (parmak kaydı yanındakini silmesin). Alan silmek için en az 2 kare sürükle.
     if (this.tool === 'yik' && Math.max(Math.abs(b.i - a.i), Math.abs(b.j - a.j)) <= 1) return [a];
     if (this.tool === 'yol' && this.roadType <= 3 && this.roadPiece) return pieceTiles(this.roadPiece, a, b);
-    if (this.tool === 'yol' && this.roadType === 5) {
-      // Tünel: yalnızca düz hat (uzun eksen)
+    if (this.tool === 'yol' && (this.roadType === 5 || this.roadType === 6)) {
+      // Tünel ve üst geçit: yalnızca düz hat (uzun eksen)
       const xAxis = Math.abs(b.i - a.i) >= Math.abs(b.j - a.j), n = xAxis ? Math.abs(b.i - a.i) : Math.abs(b.j - a.j);
       const s = Math.sign(xAxis ? b.i - a.i : b.j - a.j);
       for (let k = 0; k <= n; k++) out.push(xAxis ? { i: a.i + s * k, j: a.j } : { i: a.i, j: a.j + s * k });
@@ -240,10 +241,11 @@ export class ToolController {
     const railOk = this.tool === 'ray' && this.railMode < 4 ? new Set(w.railPlan(this.tiles().map((t) => [t.i, t.j]), this.railMode as RayTuru).map(([i, j]) => w.idx(i, j))) : null;
     const decorOk = this.tool === 'sus' || (this.tool === 'yol' && this.roadType === 4)
       ? new Set(w.decorTiles(this.tiles().map((t) => [t.i, t.j]), this.tool === 'sus' ? this.decor : 'gecit', this.tool === 'sus' ? this.density() : 0).map(([i, j]) => w.idx(i, j))) : null;
-    const tunnelOk = this.tool === 'yol' && this.roadType === 5 ? w.tunnelOk(this.tiles().map((t) => [t.i, t.j])) : false;
+    const tunnelOk = this.tool === 'yol' && this.roadType === 5 ? w.tunnelOk(this.tiles().map((t) => [t.i, t.j]))
+      : this.tool === 'yol' && this.roadType === 6 ? w.viaductOk(this.tiles().map((t) => [t.i, t.j])) : false;
     const tiles = this.tiles().map((t) => ({
       ...t,
-      ok: this.tool === 'yol' && this.roadType === 5 ? tunnelOk
+      ok: this.tool === 'yol' && (this.roadType === 5 || this.roadType === 6) ? tunnelOk
         : this.tool === 'yol' && this.roadType === 4 ? decorOk!.has(w.idx(t.i, t.j)) || w.hasCrossing(t.i, t.j)
         : this.tool === 'yol' ? w.canRoad(t.i, t.j, this.roadType) || w.roadType(t.i, t.j) === this.roadType
         : this.tool === 'patika' ? w.canPath(t.i, t.j) || w.isPath(t.i, t.j)

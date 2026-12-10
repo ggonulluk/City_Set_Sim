@@ -134,6 +134,8 @@ export class World {
   readonly density: Uint8Array;
   /** Tünel: yol bu karede dağın içinden geçer (1). Yüzeyde görünmez, yanındaki binaya yol sayılmaz. */
   readonly tunnels: Uint8Array;
+  /** Üst geçit (Not 38): 0 yok; 1 kuzey-güney, 2 doğu-batı ekseni; +4: altından yol geçiyor (kesişme). */
+  readonly viaduct: Uint8Array;
   /** Oyuncunun süse verdiği dönüş (0-3, çeyrek tur; kendiliğinden yönün üstüne eklenir). */
   readonly decorRot: Uint8Array;
   /** Çiçek ve süs ağacı öbek sayısı (0 ya da 1: tek öbek, en çok OBEK_EN_COK). */
@@ -182,6 +184,7 @@ export class World {
     this.ground = new Uint8Array(size * size);
     this.crossings = new Uint8Array(size * size);
     this.tunnels = new Uint8Array(size * size);
+    this.viaduct = new Uint8Array(size * size);
     this.lamps = new Uint8Array(size * size);
     this.density = new Uint8Array(size * size);
     this.decorRot = new Uint8Array(size * size);
@@ -234,6 +237,7 @@ export class World {
       ...(this.ground.some((x) => x) ? { ground: bytesToB64(this.ground) } : {}),
       ...(this.crossings.some((x) => x) ? { crossings: bytesToB64(this.crossings) } : {}),
       ...(this.tunnels.some((x) => x) ? { tunnels: bytesToB64(this.tunnels) } : {}),
+      ...(this.viaduct.some((x) => x) ? { viaduct: bytesToB64(this.viaduct) } : {}),
       ...(this.lamps.some((x) => x) ? { lamps: bytesToB64(this.lamps) } : {}),
       ...(this.density.some((x) => x) ? { density: bytesToB64(this.density) } : {}),
       ...(this.decorRot.some((x) => x) ? { decorRot: bytesToB64(this.decorRot) } : {}),
@@ -273,6 +277,7 @@ export class World {
     if (d.ground) w.ground.set(b64ToBytes(d.ground));
     if (d.crossings) w.crossings.set(b64ToBytes(d.crossings));
     if (d.tunnels) w.tunnels.set(b64ToBytes(d.tunnels));
+    if (d.viaduct) w.viaduct.set(b64ToBytes(d.viaduct));
     if (d.lamps) w.lamps.set(b64ToBytes(d.lamps));
     if (d.density) w.density.set(b64ToBytes(d.density));
     if (d.decorRot) w.decorRot.set(b64ToBytes(d.decorRot));
@@ -390,8 +395,24 @@ export class World {
   /** Yol bağlantı maskesi: bit 0..3 = DIRS yönlerinde yol var mı. */
   roadMask(i: number, j: number): number {
     let m = 0;
-    DIRS.forEach(([di, dj], d) => { if (this.isRoad(i + di, j + dj)) m |= 1 << d; });
+    const k = this.idx(i, j);
+    DIRS.forEach(([di, dj], d) => { if (this.isRoad(i + di, j + dj) && this.stepOk(k, d & 1, this.idx(i + di, j + dj))) m |= 1 << d; });
     return m;
+  }
+
+  /** Üst geçidin ekseni (0 kuzey-güney, 1 doğu-batı); -1 değil. */
+  viaAxis(k: number): number {
+    return this.viaduct[k] ? (this.viaduct[k] & 3) - 1 : -1;
+  }
+
+  /**
+   * İki komşu yol karesi arasında geçilir mi (axis: hareketin ekseni, 0 j yönü, 1 i yönü).
+   * Üst geçidin havadaki karesine yalnızca kendi ekseninde girilir; yanındaki yola sapılmaz.
+   * Kesişme karesinde alttaki yol çapraz eksende geçer.
+   */
+  stepOk(a: number, axis: number, b: number): boolean {
+    const ok = (k: number) => !this.viaduct[k] || this.viaAxis(k) === axis || (this.viaduct[k] & 4) !== 0;
+    return ok(a) && ok(b);
   }
 
   // ---------- Komutlar ----------
@@ -620,7 +641,98 @@ export class World {
 
   /** Yüzeyde görünen yol (tünel değil): binalar buna bağlanır. */
   surfaceRoad(i: number, j: number): boolean {
-    return this.isRoad(i, j) && !this.tunnels[this.idx(i, j)];
+    if (!this.isRoad(i, j)) return false;
+    const k = this.idx(i, j);
+    return !this.tunnels[k] && (this.viaduct[k] === 0 || (this.viaduct[k] & 4) !== 0);
+  }
+
+  // ---------- Üst geçit (Not 38) ----------
+
+  /**
+   * Üst geçit hattı: düz çizgi, en az 3 kare; iki uç rampa (yol yapılabilen ya da düz yüzey yolu).
+   * Aradakiler havada: boş arazi, su, bölge (kalkar) ya da çapraz geçen düz yol (altından geçer, kimse beklemez).
+   * Bina, ray, patika, tünel, başka üst geçit olmaz. Uzunluk sınırı yok.
+   */
+  viaductOk(tiles: [number, number][]): boolean {
+    if (tiles.length < 3) return false;
+    const [a, b] = [tiles[0], tiles[tiles.length - 1]];
+    if (a[0] !== b[0] && a[1] !== b[1]) return false;
+    const axis = a[0] === b[0] ? 0 : 1, cross = axis === 0 ? 0b1010 : 0b0101;
+    const ramp = ([i, j]: [number, number]) => {
+      if (!this.inBounds(i, j)) return false;
+      const k = this.idx(i, j);
+      if (this.viaduct[k] || this.tunnels[k]) return false;
+      if (this.isRoad(i, j)) return !this.isJunction(i, j) && !this.rails[k] && (this.roadMask(i, j) & cross) === 0;
+      return this.canRoad(i, j, RoadType.Cadde);
+    };
+    if (!ramp(a) || !ramp(b)) return false;
+    return tiles.slice(1, -1).every(([i, j]) => {
+      if (!this.inBounds(i, j)) return false;
+      const k = this.idx(i, j);
+      if (this.viaduct[k] || this.tunnels[k] || this.paths[k] || this.buildingAt(i, j) || this.rails[k] || this.metroStops[k] || this.cableEnds.has(k) || this.pisteAt[k]) return false;
+      if (!this.roads[k]) return true;
+      // Altından geçecek yol: çapraz eksende düz, kavşak değil
+      const m = this.roadMask(i, j);
+      return !this.isJunction(i, j) && m !== 0 && (m & ~cross & 0b1111) === 0;
+    });
+  }
+
+  viaductCost(tiles: [number, number][]): number {
+    return this.viaductOk(tiles) ? tiles.length * EKONOMI.yol[6] : 0;
+  }
+
+  /** Üst geçit kur: uçlar cadde rampası, ara kareler havada cadde. Çapraz yol altında kalır (katlı geçiş). */
+  placeViaduct(tiles: [number, number][]): number {
+    if (!this.viaductOk(tiles) || !this.unlocked('yol', 6) || !this.pay(this.viaductCost(tiles))) return 0;
+    const a = tiles[0], b = tiles[tiles.length - 1];
+    const axis = a[0] === b[0] ? 0 : 1;
+    const ends = [a, b];
+    tiles.forEach(([i, j], n) => {
+      const k = this.idx(i, j);
+      const end = n === 0 || n === tiles.length - 1;
+      if (!end) {
+        if (this.roads[k]) { this.viaduct[k] = axis + 1 + 4; this.junctions[k] = Junction.Katli; this.roads[k] = Math.max(this.roads[k], RoadType.Cadde); return; }
+        this.viaduct[k] = axis + 1;
+        this.roads[k] = RoadType.Cadde;
+        this.roadCount++;
+        this.clearDecor(k);
+        if (clearTrees(this.terrain, i, j)) this.version.trees++; // tablayı delmesin
+        if (this.zones[k]) { this.zones[k] = Zone.None; this.zonedDirty = true; this.version.zones++; }
+        return;
+      }
+      if (this.roads[k]) return;
+      this.roads[k] = RoadType.Cadde;
+      this.roadCount++;
+      this.clearDecor(k);
+      if (this.zones[k]) { this.zones[k] = Zone.None; this.zonedDirty = true; this.version.zones++; }
+      if (clearTrees(this.terrain, i, j)) this.version.trees++;
+    });
+    this.version.roads++;
+    this.version.junctions++;
+    this.levelRoads(ends);
+    this.traffic.onRoadsChanged();
+    return tiles.length;
+  }
+
+  /** Üst geçidin bir karesi yıkılınca bütün geçit gider: altındaki yollar ve rampalar kalır. */
+  private removeViaductAt(k0: number): void {
+    const N = this.size, axis = this.viaAxis(k0);
+    if (axis < 0) return;
+    const [di, dj] = axis === 0 ? [0, 1] : [1, 0];
+    for (const s of [1, -1]) {
+      let i = k0 % N, j = Math.floor(k0 / N);
+      if (s === -1) { i -= di; j -= dj; }
+      while (this.inBounds(i, j) && this.viaAxis(this.idx(i, j)) === axis) {
+        const k = this.idx(i, j);
+        if (this.viaduct[k] & 4) this.junctions[k] = 0;
+        else { this.roads[k] = 0; this.junctions[k] = 0; this.roadCount--; }
+        this.viaduct[k] = 0;
+        i += di * s; j += dj * s;
+      }
+    }
+    this.version.roads++;
+    this.version.junctions++;
+    this.traffic.onRoadsChanged();
   }
 
   /**
@@ -844,6 +956,7 @@ export class World {
    * iki komşu düz yol olmalı (rampa orada iner), başka kavşak ya da katlı kavşak olamaz.
    */
   overAxis(i: number, j: number): number {
+    if (this.inBounds(i, j) && this.viaduct[this.idx(i, j)]) return this.viaAxis(this.idx(i, j));
     let best = -1, bestW = -1;
     for (const axis of [0, 1]) {
       const [di, dj] = axis === 0 ? [0, 1] : [1, 0];
@@ -862,6 +975,7 @@ export class World {
   katliCount(): number {
     let n = 0;
     for (const v of this.junctions) if (v === Junction.Katli) n++;
+    for (const v of this.viaduct) if (v) n++;
     return n;
   }
 
@@ -869,7 +983,8 @@ export class World {
   katliLift(x: number, z: number, axis: number): number {
     const i = Math.floor(x), j = Math.floor(z);
     const H = KATLI.yukseklik;
-    const on = (a: number, b: number) => this.inBounds(a, b) && this.junctions[this.idx(a, b)] === Junction.Katli && this.overAxis(a, b) === axis;
+    const on = (a: number, b: number) => this.inBounds(a, b)
+      && (this.viaAxis(this.idx(a, b)) === axis || (this.junctions[this.idx(a, b)] === Junction.Katli && this.overAxis(a, b) === axis));
     if (on(i, j)) return H;
     if (axis === 0) {
       if (on(i, j + 1)) return H * (z - j);
@@ -1262,6 +1377,7 @@ export class World {
     if (this.cableEnds.has(k)) return 'teleferik';
     if (this.pisteAt[k]) return 'pist';
     if (this.tunnels[k]) return 'tunel';
+    if (this.viaduct[k]) return 'ustgecit';
     if (this.decor[k]) return 'sus';
     const b = this.buildingAt(i, j);
     if (b) return b.service ? 'hizmet' : 'bina';
@@ -1324,6 +1440,7 @@ export class World {
       case 'teleferik': this.removeCableAt(k); break;
       case 'pist': if (this.pisteAt[k]) { this.pistes.splice(this.pisteAt[k] - 1, 1); this.rebuildPisteAt(); v.rails++; } break;
       case 'tunel': if (this.tunnels[k]) this.removeTunnelAt(k); break;
+      case 'ustgecit': this.removeViaductAt(k); break;
       case 'sus': this.decor[k] = 0; this.decorRot[k] = 0; this.decorN[k] = 0; v.decor++; break;
       case 'hizmet': this.removeBuildingAt(i, j); this.updateStats(); break;
       case 'bina': this.removeBuildingAt(i, j); this.zones[k] = 0; this.zonedDirty = true; v.zones++; this.updateStats(); break;
@@ -1429,6 +1546,7 @@ export class World {
       if (this.metroStops[k]) { this.metroStops[k] = 0; this.version.rails++; n++; continue; }
       if (this.removeCableAt(k)) { n++; continue; }
       if (this.tunnels[k]) { this.removeTunnelAt(k); n++; continue; }
+      if (this.viaduct[k]) { this.removeViaductAt(k); n++; continue; }
       if (r === Ray.Tren && !surface) { this.rails[k] = 0; this.stops[k] = 0; this.version.rails++; n++; continue; }
       if (this.metro[k] && !r && !surface) { this.metro[k] = 0; this.version.rails++; n++; continue; }
       if (this.roads[k] && this.rails[k] === Ray.Tramvay) { this.rails[k] = 0; this.stops[k] = 0; this.version.rails++; }
@@ -1628,7 +1746,7 @@ export class World {
           const ni = i + di, nj = j + dj;
           if (ni < 0 || nj < 0 || ni >= N || nj >= N) continue;
           const nk = nj * N + ni;
-          if (comp[nk] === -1 && this.roads[nk]) { comp[nk] = c; stack.push(nk); }
+          if (comp[nk] === -1 && this.roads[nk] && this.stepOk(k, di !== 0 ? 1 : 0, nk)) { comp[nk] = c; stack.push(nk); }
         }
       }
     }

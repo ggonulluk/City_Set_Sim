@@ -52,6 +52,8 @@ export interface SaveData {
   density?: string;
   /** Tünel kareleri (yolun dağın içinden geçen kısmı). */
   tunnels?: string;
+  /** Üst geçit kareleri (Not 38): eksen + 1, altından yol geçiyorsa +4. */
+  viaduct?: string;
   /** Süslerin oyuncu dönüşü (0-3). */
   decorRot?: string;
   /** Çiçek ve süs ağacı öbek sayısı. */

@@ -58,6 +58,7 @@ export class JunctionView {
     for (let j = 0; j < N; j++) {
       for (let i = 0; i < N; i++) {
         const k = w.idx(i, j);
+        if (w.viaduct[k]) { viaduct(g, w, i, j); parts++; continue; }
         if (w.junctions[k] === Junction.Katli) {
           const axis = w.overAxis(i, j);
           if (axis >= 0) { bridge(g, w, i, j, axis); parts++; }
@@ -157,6 +158,40 @@ function bridge(g: GeoBuilder, w: World, i: number, j: number, axis: number): vo
   for (const s of [-0.45, 0.45]) for (const o of [-0.38, 0.38]) {
     const x = cx + di * s - dj * o, z = cz + dj * s + di * o, base = deckHeightAt(t, x, z);
     g.cylinder(0.035, y0 - base - 0.1, x, base, z, '#9aa1a8', 6);
+  }
+}
+
+/**
+ * Üst geçidin bir karesi (Not 38): kare boyu tabla, korkuluk, ayak (altından yol geçmiyorsa);
+ * geçidin ucundaysa yandaki yol karesine rampa.
+ */
+function viaduct(g: GeoBuilder, w: World, i: number, j: number): void {
+  const t = w.terrain, H = KATLI.yukseklik, axis = w.viaAxis(w.idx(i, j));
+  const [di, dj] = axis === 0 ? [0, 1] : [1, 0];
+  const cx = i + 0.5, cz = j + 0.5;
+  const at = (s: number) => { const x = cx + di * s, z = cz + dj * s; return new THREE.Vector3(x, deckHeightAt(t, x, z) + H, z); };
+  const road = (a: THREE.Vector3, b: THREE.Vector3) => {
+    slab(g, a, b, 0.8, 0.07, '#4a4f56', 0, 0.03); // asfalt
+    slab(g, a, b, 0.02, 0.012, '#f2d64a', 0, 0.042); // orta çizgi
+    for (const side of [-0.42, 0.42]) slab(g, a, b, 0.04, 0.08, '#d8d4cc', side, 0.1); // korkuluk
+  };
+  const a = at(-0.5), m = at(0), b = at(0.5);
+  road(a, m); road(m, b);
+  slab(g, a, b, 0.86, 0.1, '#b9b4aa', 0, -0.04); // tabla altı
+  if (!(w.viaduct[w.idx(i, j)] & 4)) {
+    // Ayaklar karenin ortasında, iki yanda (altı boş: su, çayır)
+    for (const o of [-0.3, 0.3]) {
+      const x = cx - dj * o, z = cz + di * o, base = Math.max(t.waterLevel - 0.05, deckHeightAt(t, x, z) - 0.05);
+      g.cylinder(0.04, m.y - base - 0.1, x, base, z, '#9aa1a8', 6);
+    }
+  }
+  // Uçta rampa: yandaki yol karesinin dış kenarından (yerde) geçidin kenarına (H)
+  for (const s of [-1, 1]) {
+    const ni = i + di * s, nj = j + dj * s;
+    if (!w.inBounds(ni, nj) || w.viaAxis(w.idx(ni, nj)) === axis) continue;
+    const ex = cx + di * s * 1.5, ez = cz + dj * s * 1.5;
+    const low = new THREE.Vector3(ex, deckHeightAt(t, ex - di * s * 0.05, ez - dj * s * 0.05) + 0.02, ez);
+    if (s < 0) road(low, a); else road(b, low);
   }
 }
 

@@ -45,7 +45,8 @@ class Heap {
  * minCost: bir kare için olası en düşük maliyet (sezgisel tahmin için).
  * Yol bulunamazsa null döner.
  */
-export function findPath(size: number, from: number, to: number, cost: (k: number) => number, minCost: number, maxVisits = 20000): number[] | null {
+export function findPath(size: number, from: number, to: number, cost: (k: number) => number, minCost: number, maxVisits = 20000,
+  step?: (a: number, axis: number, b: number) => boolean): number[] | null {
   if (from === to) return [from];
   const g = new Map<number, number>([[from, 0]]);
   const came = new Map<number, number>();
@@ -65,8 +66,11 @@ export function findPath(size: number, from: number, to: number, cost: (k: numbe
     const ci = cur % size, cj = Math.floor(cur / size);
     const gc = g.get(cur)!;
     const nb = [ci + 1 < size ? cur + 1 : -1, ci > 0 ? cur - 1 : -1, cj + 1 < size ? cur + size : -1, cj > 0 ? cur - size : -1];
-    for (const n of nb) {
+    for (let d = 0; d < 4; d++) {
+      const n = nb[d];
       if (n < 0) continue;
+      // Üst geçit: yalnızca izin verilen yönde (d 0-1 i ekseni, 2-3 j ekseni)
+      if (step && !step(cur, d < 2 ? 1 : 0, n)) continue;
       const c = cost(n);
       if (c === Infinity) continue;
       const ng = gc + c;

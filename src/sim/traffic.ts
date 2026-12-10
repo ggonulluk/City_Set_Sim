@@ -46,6 +46,9 @@ export interface TrafficWorld {
   /** Süsler (otoparklar için) ve tüneller (otopark girişi yüzeydeki yoldan). */
   readonly decor: Uint8Array;
   readonly tunnels: Uint8Array;
+  /** Üst geçit (Not 38): havadaki kareye yalnızca kendi ekseninde girilir. */
+  readonly viaduct: Uint8Array;
+  stepOk(a: number, axis: number, b: number): boolean;
   readonly buildings: Map<number, Building>;
   readonly version: { buildings: number; roads: number; paths: number; decor: number; rails: number };
   /** Raylı hatlar: hemzemin geçit bariyeri ve raylıya geçen yolculuklar. */
@@ -404,9 +407,20 @@ export class Traffic {
     return 1 / (YOLLAR[type as 1 | 2 | 3].hiz * speedFactor(this.load[k]));
   };
 
+  /** Üst geçit varken komşu geçiş kuralı (yoksa hiç sorulmaz: hız). */
+  private viaSeen = -1;
+  private viaFn: ((a: number, axis: number, b: number) => boolean) | undefined;
+  private get stepFn(): ((a: number, axis: number, b: number) => boolean) | undefined {
+    if (this.viaSeen !== this.w.version.roads) {
+      this.viaSeen = this.w.version.roads;
+      this.viaFn = this.w.viaduct.some((v) => v) ? (a, axis, b) => this.w.stepOk(a, axis, b) : undefined;
+    }
+    return this.viaFn;
+  }
+
   /** İki kare arasında rota (test ve araçlar için). */
   route(from: number, to: number): number[] | null {
-    return findPath(this.w.size, from, to, this.costOf, 1 / YOLLAR[3].hiz);
+    return findPath(this.w.size, from, to, this.costOf, 1 / YOLLAR[3].hiz, 20000, this.stepFn);
   }
 
   step(dt: number, roadCount: number): void {

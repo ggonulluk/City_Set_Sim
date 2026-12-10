@@ -44,6 +44,8 @@ Durum: ⏳ bekliyor · 💬 cevaplandı · ✅ yapıldı · 📌 plana eklendi
 | 37 | 2026-12-10 | Hizmetlere kargocu, posta binası gibi hizmetler de koyabiliriz. İlerleyen aşamalarda çocuğun kargo ve posta hizmetini yönetmesini sağlayabiliriz. | 🔶 | İlk adım yapıldı (📮 Postane, 📦 Kargo deposu, posta minibüsü, kargo kamyoneti; kapsam: ekonomi). Yönetim bekliyor. Öneri: 📮 Postane (1×1) ve 📦 Kargo deposu (2×2) hizmet binası; kapsamda "iletişim" (ya da ekonomi) katkısı, dükkânlar büyümek için ister. Haritada kargo kamyoneti ve posta motoru dolaşır (var olan rutin araç düzeniyle, `traffic.spawnRoutine`). Sonraki aşama (yönetme): çocuk dağıtım rotası çizer ya da kamyonet sayısını seçer; paketler evlere zamanında giderse mutluluk ve para, geç kalırsa "paket bekliyor" simgesi. Not 8 (üretim zincirleri) ile bağlanabilir: fabrika ürünü kargoyla dükkâna gider. Önce ilk adımı yapıp yönetimi sonraya bırakmak öneririm. |
 | 38 | 2026-12-10 | Yolu rahatlatmak için yapılan üst geçit kesişen yolu bloke etmesin; kesişen yol altından geçsin, üst geçit yolu oyuncu istediği kadar uzatabilsin. Silmede imlecin üstündeki nesne parlasın (kare kayınca çevredekiler yanlışlıkla silinmesin). Silme ve inşa için bir düğmeyle geri alma olsun. | 💬 | |
 | 39 | 2026-12-10 | Oyuncu haritaya coğrafi boyama yapabilsin (kar, kayalık, çayır, kum, çöl gibi). | 💬 | |
+| 40 | 2026-12-10 | Çağ atlayınca (yıl ilerleyince) binaların şekli değişsin, yeni hizmetler gelsin: uzay üssü, robot merkezi, uçan araç hattı. Tersine eski çağda ahır, at arabası, buharlı tren, eski arabalar, yelkenli gemi, balon ve zeplinle ulaşım. Dönüşüm kurgusunu yapalım. | 💬 | Not 2 (çağlar) ile birlikte ele alınacak. |
+| 41 | 2026-12-10 | Bisiklet yolu ve bisikletli insanlar da olmalı. | 💬 | |
 
 ---
 
