@@ -461,7 +461,8 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
   - Erişim: `HizmetTanimi.caglar`. Güneş paneli 1900'de yok; yeni 🏭 Buhar santrali (4000 elektrik, gürültülü, 250 nüfusta açılır) yalnızca 1900 ve 1950'de.
   - Görünüm: 14 `hizmet-<id>@1900` modeli (taş mektep ve çan kulesi, hilal levhalı hastane, gözetleme kuleli itfaiye, karakol, saat kuleli belediye, sütunlu banka, posta, bakkal, sinema, kubbeli çarşı, ahır ve atlı araba, tuğla ambar, yel değirmeni) ve buhar santrali. Görev araçları atlı (tulumba arabası, hasta arabası, posta arabası, çöp, okul arabası), polis kapalı atlı araba, tamirci eski kamyon. Yol lambası kolsuz gaz feneri, trafik ışığı yeşil dökme demir direk.
   - Deneme şehri çağla kurulur (`buildDemoCity(cag)`).
-- **Sonraki adımlar:** (2b) metro, teleferik gibi ulaşımın çağa göre açılması; buharlı tren görünümü. (3) İleri çağa geçiş: Sim'de nüfus ve yılla, Arcade'de düğmeyle; binalar kademeli yenilenir. (4) 1950'ler ve gelecek.
+- **2b (2026-12-10):** 1900'de buharlı lokomotif, ahşap vagon, açık tramvay, koyu kırmızı metro; istasyon ve durak eski renklerde (`railView` `old`). Metro ve teleferik 1900'de açık kaldı (Londra 1863, Paris 1900 metrosu, İstanbul Tünel 1875).
+- **Sonraki adımlar:** (3) İleri çağa geçiş: Sim'de nüfus ve yılla, Arcade'de düğmeyle; binalar kademeli yenilenir. (4) 1950'ler ve gelecek.
 
 ### Aşama 4c: Ulaşım ve ticaret (Aşama 4b'den sonra)
 - Tren yolu (yolcu ve yük treni), deniz yolu (yolcu ve yük gemisi), liman, havalimanı, ticari lojistik.

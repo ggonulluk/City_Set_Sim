@@ -57,17 +57,39 @@ export class RailView {
     this.arms.count = 0;
     this.arms.frustumCulled = false;
 
+    let old = false;
     // Vagonlar +z yönüne bakar (araçlarla aynı); boy ≈ RAY.vagonBoy
     const L = RAY.vagonBoy - 0.04;
     const wheels = (g: GeoBuilder) => g.box(0.16, 0.03, L * 0.8, 0, 0, 0, '#2b2b2b');
-    const loco = wheels(new GeoBuilder())
+    let loco = wheels(new GeoBuilder())
       .box(0.19, 0.15, L, 0, 0.03, 0, '#e8412c').box(0.195, 0.03, L, 0, 0.1, 0, '#ffffff')
       .panel(0.15, 0.05, 0, 0.12, L / 2 + 0.001, '#cfe3f2').box(0.17, 0.02, L * 0.9, 0, 0.18, 0, '#9a2a1e').build();
-    const wagon = wheels(new GeoBuilder())
+    let wagon = wheels(new GeoBuilder())
       .box(0.19, 0.15, L, 0, 0.03, 0, '#3f8f5a').box(0.195, 0.035, L * 0.92, 0, 0.11, 0, '#f2ead2').box(0.17, 0.02, L * 0.95, 0, 0.18, 0, '#2c6a42').build();
-    const tram = new GeoBuilder().box(0.17, 0.02, L * 0.8, 0, 0, 0, '#2b2b2b')
+    let tram = new GeoBuilder().box(0.17, 0.02, L * 0.8, 0, 0, 0, '#2b2b2b')
       .box(0.18, 0.15, L, 0, 0.02, 0, '#f5c518').box(0.185, 0.045, L * 0.94, 0, 0.1, 0, '#cfe3f2').box(0.12, 0.02, 0.1, 0, 0.17, 0, '#555555').build();
-    const metro = new GeoBuilder().box(0.18, 0.15, L, 0, 0.02, 0, '#d9dde3').box(0.185, 0.03, L, 0, 0.06, 0, '#2f6fe0').box(0.185, 0.04, L * 0.94, 0, 0.11, 0, '#cfe3f2').build();
+    let metro = new GeoBuilder().box(0.18, 0.15, L, 0, 0.02, 0, '#d9dde3').box(0.185, 0.03, L, 0, 0.06, 0, '#2f6fe0').box(0.185, 0.04, L * 0.94, 0, 0.11, 0, '#cfe3f2').build();
+    // 1900 (Not 2, 40): buharlı lokomotif, ahşap vagon, açık tramvay, koyu kırmızı metro
+    if (world.cag === '1900') {
+      old = true;
+      loco = new GeoBuilder().box(0.15, 0.04, L, 0, 0, 0, '#2b2b2b')
+        .add(new THREE.CylinderGeometry(0.065, 0.065, L * 0.62, 12).rotateX(Math.PI / 2).translate(0, 0.11, L * 0.17), '#1f1f22')
+        .box(0.17, 0.15, L * 0.34, 0, 0.04, -L * 0.32, '#1f1f22').box(0.18, 0.02, L * 0.38, 0, 0.19, -L * 0.32, '#6b2a22')
+        .panel(0.1, 0.05, 0, 0.12, -L * 0.15 + 0.001, '#e0b866')
+        .cylinder(0.025, 0.09, 0, 0.16, L * 0.4, '#1f1f22', 8).cylinder(0.035, 0.02, 0, 0.25, L * 0.4, '#1f1f22', 8)
+        .cylinder(0.03, 0.04, 0, 0.17, L * 0.12, '#c9a43a', 8)
+        .box(0.19, 0.03, 0.02, 0, 0.02, L / 2, '#c0302a').build();
+      wagon = wheels(new GeoBuilder())
+        .box(0.18, 0.14, L, 0, 0.03, 0, '#7a4f2e').box(0.185, 0.04, L * 0.9, 0, 0.1, 0, '#e8d8a8')
+        .box(0.19, 0.02, L * 1.02, 0, 0.17, 0, '#3d3a36').build();
+      tram = new GeoBuilder().box(0.15, 0.02, L * 0.8, 0, 0, 0, '#2b2b2b')
+        .box(0.16, 0.06, L * 0.9, 0, 0.02, 0, '#8a2a22').box(0.165, 0.02, L * 0.9, 0, 0.08, 0, '#e8d8a8')
+        .box(0.17, 0.02, L * 0.95, 0, 0.17, 0, '#e8d8a8')
+        .box(0.012, 0.09, 0.012, 0.075, 0.08, L * 0.4, '#8a2a22').box(0.012, 0.09, 0.012, -0.075, 0.08, L * 0.4, '#8a2a22')
+        .box(0.012, 0.09, 0.012, 0.075, 0.08, -L * 0.4, '#8a2a22').box(0.012, 0.09, 0.012, -0.075, 0.08, -L * 0.4, '#8a2a22')
+        .add(new THREE.BoxGeometry(0.01, 0.01, 0.2).rotateX(0.5).translate(0, 0.23, -0.05), '#3d3a36').build();
+      metro = new GeoBuilder().box(0.18, 0.15, L, 0, 0.02, 0, '#7a2a24').box(0.185, 0.04, L * 0.94, 0, 0.11, 0, '#e0b866').build();
+    }
     const inst = (g: THREE.BufferGeometry, n: number, opacity = 1) => {
       const mm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true, transparent: opacity < 1, opacity });
       const im = new THREE.InstancedMesh(g, mm, n);
@@ -75,9 +97,12 @@ export class RailView {
       im.frustumCulled = false;
       return im;
     };
+    this.old = old;
     this.cars = { loco: inst(loco, 64), wagon: inst(wagon, 64), tram: inst(tram, 64), metro: inst(metro, 64, 0.7) };
     this.group.add(this.tracks, this.statics, this.under, this.arms, ...Object.values(this.cars));
   }
+
+  private old = false;
 
   /** Yer altı görünümü (Ray aracı): metro hatları ve trenleri. */
   setUnderground(on: boolean): void {
@@ -177,14 +202,15 @@ export class RailView {
     // Perondan perona: rayın iki yanında beton peron, birinin üstünde saçak
     const along = (len: number, wide: number, h: number, off: number, yy: number, c: string) =>
       ew ? g.box(len, h, wide, cx, yy, cz + off, c) : g.box(wide, h, len, cx + off, yy, cz, c);
-    along(0.96, 0.18, 0.07, 0.36, y, '#d8d3c8');
-    along(0.96, 0.18, 0.07, -0.36, y, '#d8d3c8');
+    const o = this.old; // 1900: taş peron, yeşil dökme demir direk, kiremit saçak, krem tabela
+    along(0.96, 0.18, 0.07, 0.36, y, o ? '#c9bda6' : '#d8d3c8');
+    along(0.96, 0.18, 0.07, -0.36, y, o ? '#c9bda6' : '#d8d3c8');
     for (const s of [-0.38, 0.38]) {
       const px = ew ? cx + s : cx + 0.4, pz = ew ? cz + 0.4 : cz + s;
-      g.box(0.03, 0.26, 0.03, px, y + 0.07, pz, '#7a7f86');
+      g.box(0.03, 0.26, 0.03, px, y + 0.07, pz, o ? '#2f4a3a' : '#7a7f86');
     }
-    along(1, 0.26, 0.03, 0.37, y + 0.33, '#c8553d');
-    along(0.3, 0.02, 0.08, 0.45, y + 0.2, '#2f6fe0'); // tabela
+    along(1, 0.26, 0.03, 0.37, y + 0.33, o ? '#b5523a' : '#c8553d');
+    along(0.3, 0.02, 0.08, 0.45, y + 0.2, o ? '#efe6d2' : '#2f6fe0'); // tabela
   }
 
   private tramStop(g: GeoBuilder, i: number, j: number, ew: boolean): void {
@@ -193,8 +219,8 @@ export class RailView {
     for (const side of [-1, 1]) {
       const [x, z] = at(0, side * 0.44);
       const [bx, bz] = at(0, side * 0.47);
-      g.box(ew ? 0.36 : 0.02, 0.16, ew ? 0.02 : 0.36, bx, y + 0.06, bz, '#cfe3f2');
-      g.box(ew ? 0.4 : 0.12, 0.02, ew ? 0.12 : 0.4, x, y + 0.22, z, '#f5c518');
+      g.box(ew ? 0.36 : 0.02, 0.16, ew ? 0.02 : 0.36, bx, y + 0.06, bz, this.old ? '#7a4f2e' : '#cfe3f2');
+      g.box(ew ? 0.4 : 0.12, 0.02, ew ? 0.12 : 0.4, x, y + 0.22, z, this.old ? '#2f4a3a' : '#f5c518');
     }
   }
 
