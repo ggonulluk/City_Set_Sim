@@ -14,8 +14,9 @@ export function turizm(w: World): { gelir: number; turist: number; turler: numbe
   let gelir = 0;
   for (const b of w.buildings.values()) {
     if (!b.service) continue;
-    const t = HIZMET_FIYAT[b.service].turizm;
+    let t = HIZMET_FIYAT[b.service].turizm;
     if (!t || !w.serviceConnected(b)) continue;
+    if (b.service === 'kayak') t *= w.pisteBonus(b); // Not 35: pistler kayak turizmini artırır
     const k = (sayi.get(b.service) ?? 0) + 1;
     sayi.set(b.service, k);
     gelir += t / k;

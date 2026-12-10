@@ -211,6 +211,8 @@ export function buildDemoCity(): World {
   mountainForest(w);
   // Kıvrımlı köy yolu (Not 14): hazır S parçaları, dönen kareler yumuşak köşe.
   curvyRoad(w);
+  // Kayak pistleri (Not 35): kayak merkezinin yanından aşağı iki pist (biri kıvrımlı).
+  skiPistes(w);
 
   // Trafik yola çıksın.
   for (let k = 0; k < 600; k++) w.step();
@@ -258,6 +260,40 @@ function curvyRoad(w: World): void {
     if (!ok) continue;
     w.placeRoads(tiles.map((t) => [t.i, t.j] as [number, number]), RoadType.Sokak);
     return;
+  }
+}
+
+/** Not 35: kayak merkezinin çevresinden yokuş aşağı pistler: önce kıvrımlı (L) en uzun, sonra başka yöne düz. */
+function skiPistes(w: World): void {
+  const b = [...w.buildings.values()].find((x) => x.service === 'kayak');
+  if (!b) return;
+  const D: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const tries: [number, number][][] = [];
+  for (let j = b.j - 1; j <= b.j + 2; j++) for (let i = b.i - 1; i <= b.i + 2; i++) {
+    if (w.buildingAt(i, j)) continue;
+    for (const [di, dj] of D) for (const [ei, ej] of D) {
+      if (ei === -di && ej === -dj) continue;
+      for (const [a, c] of [[4, 4], [5, 3], [6, 0], [4, 0]]) {
+        const t: [number, number][] = [];
+        for (let k = 0; k < a; k++) t.push([i + di * k, j + dj * k]);
+        const [li, lj] = t[t.length - 1];
+        if (ei !== di || ej !== dj) for (let k = 1; k <= c; k++) t.push([li + ei * k, lj + ej * k]);
+        tries.push(t);
+      }
+    }
+  }
+  tries.sort((x, y) => y.length - x.length);
+  const used: number[] = [];
+  for (const t of tries) {
+    if (w.pistes.length >= 2) break;
+    const plan = w.pistePlan(t);
+    if (!plan) continue;
+    const lvl = w.pisteLevel(plan);
+    if (used.includes(lvl) && w.pistes.length) continue; // çeşit: ikinci pist başka zorlukta
+    // İkinci pist birincinin hemen yanından gitmesin (en az 2 kare ara, başlangıç hariç)
+    const N = w.size;
+    if (w.pistes.length && plan.slice(2).some((k) => w.pistes[0].some((q) => Math.max(Math.abs((q % N) - (k % N)), Math.abs(Math.floor(q / N) - Math.floor(k / N))) < 2))) continue;
+    if (w.placePiste(t)) used.push(lvl);
   }
 }
 

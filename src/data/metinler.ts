@@ -88,14 +88,15 @@ export const T = {
     } as Record<number, string>,
   },
   susFirca: { 0: 'Tek tek', 1: 'Seyrek alan', 2: 'Sık alan' } as Record<number, string>,
-  rayModlari: { 1: 'Tren', 2: 'Tramvay', 3: 'Metro', 4: 'İstasyon', 5: 'Teleferik' } as Record<number, string>,
-  rayIkon: { 1: '🚆', 2: '🚋', 3: '🚇', 4: '🚉', 5: '🚡' } as Record<number, string>,
+  rayModlari: { 1: 'Tren', 2: 'Tramvay', 3: 'Metro', 4: 'İstasyon', 5: 'Teleferik', 6: 'Kayak pisti' } as Record<number, string>,
+  rayIkon: { 1: '🚆', 2: '🚋', 3: '🚇', 4: '🚉', 5: '🚡', 6: '⛷️' } as Record<number, string>,
   rayIpucu: {
     1: 'Tren yolu çiz. Yolu dik keserse hemzemin geçit olur, tren geçerken arabalar bekler',
     2: 'Tramvay rayını yolun üstüne çiz. Duraklar düz yola konur',
     3: 'Metro yer altından gider: evlerin, yolların altından geçer. Mor çizgi yer altını gösterir',
     4: 'Rayın üstüne dokun, istasyon koy. Hattın iki ucuna ve evlerle işyerlerinin yakınına koy',
     5: 'Teleferik: ana yolun yanından tepeye sürükle. İstasyonların çevresindeki mavi alana konan binalar teleferikle bağlanır',
+    6: 'Kayak pisti: kayak merkezinin yanından yokuş aşağı sürükle. Dik pist zor 🔴, yatık pist kolay 🟢; çeşitli pist daha çok turist getirir',
   } as Record<number, string>,
   yolIpucu: {
     1: 'Sokak: dar ve yavaş, mahalle içi için',

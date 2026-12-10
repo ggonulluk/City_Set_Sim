@@ -1,5 +1,5 @@
 import { obekSiniri, SUSLAR, SUS_FIRCA, SUS_SIRASI, SUS_SINIR, type SusId } from '../data/suslar';
-import { clearTrees, cornerHeight, generateFlatTerrain, generateTerrain, isBuildable, Tile, tileAt, tileSlope, type Terrain } from './terrain';
+import { clearTrees, cornerHeight, generateFlatTerrain, generateTerrain, heightAt, isBuildable, Tile, tileAt, tileSlope, type Terrain } from './terrain';
 import { hash2, Rng } from './rng';
 import { clamp } from './math';
 import { YOGUNLUK, type Yogunluk, BINALAR, BUYUME } from '../data/binalar';
@@ -19,7 +19,7 @@ import type { EditGuard } from './mapEdit';
 import { RailNet } from './rail';
 import { BINA_AD, KATMAN_AD, KATMAN_SIRA, type Katman } from '../data/katmanlar';
 import { hesaplaRefah, turizm as turizmHesap, type Refah } from './refah';
-import { RAYLAR, Ray, TELEFERIK, type RayTuru } from '../data/raylar';
+import { PIST, RAYLAR, Ray, TELEFERIK, type RayTuru } from '../data/raylar';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
 export const TICKS_PER_SECOND = 10;
@@ -147,6 +147,10 @@ export class World {
   readonly metroStops: Uint8Array;
   /** Teleferik hatları: [alt istasyon, üst istasyon] kare indisleri (Ulaşım 2b). */
   cables: [number, number][] = [];
+  /** Kayak pistleri (Not 35): her biri yukarıdan aşağı sıralı kare dizisi. */
+  pistes: number[][] = [];
+  /** Karedeki pist (sıra + 1), yoksa 0. */
+  pisteAt: Int16Array;
   /** İstasyon karesi → hattın öbür ucu. */
   private cableEnds = new Map<number, number>();
   /** Hatlar ve trenler. */
@@ -186,6 +190,7 @@ export class World {
     this.stops = new Uint8Array(size * size);
     this.metro = new Uint8Array(size * size);
     this.metroStops = new Uint8Array(size * size);
+    this.pisteAt = new Int16Array(size * size);
     this.railNet = new RailNet(this);
     this.occupant = new Int32Array(size * size).fill(-1);
     this.rng = new Rng(seed ^ 0x9e3779b9);
@@ -237,6 +242,7 @@ export class World {
       ...(this.rails.some((x) => x) ? { rails: bytesToB64(this.rails), stops: bytesToB64(this.stops) } : {}),
       ...(this.metro.some((x) => x) ? { metro: bytesToB64(this.metro), metroStops: bytesToB64(this.metroStops) } : {}),
       ...(this.cables.length ? { cables: this.cables.map(([a, b]) => [a, b] as [number, number]) } : {}),
+      ...(this.pistes.length ? { pistes: this.pistes.map((p) => [...p]) } : {}),
       ...(this.map === 'ozel' || this.treesEdited ? { treeList: t.trees.flatMap((tr) => [Math.round(tr.x * 100), Math.round(tr.z * 100), tr.kind, Math.round(tr.scale * 100), Math.round(tr.rot * 100)]) } : {}),
       buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick, b.w ?? 1, b.d ?? 1, b.service ?? '', b.turned ? 1 : 0]),
     };
@@ -277,6 +283,7 @@ export class World {
     if (d.metro) w.metro.set(b64ToBytes(d.metro));
     if (d.metroStops) w.metroStops.set(b64ToBytes(d.metroStops));
     if (d.cables) { w.cables = d.cables.map(([a, b]) => [a, b]); w.rebuildCableEnds(); }
+    if (d.pistes) { w.pistes = d.pistes.map((p) => [...p]); w.rebuildPisteAt(); }
     for (const row of d.buildings) {
       const [id, i, j, zone, level, facing, variant, bornTick, bw = 1, bd = 1] = row as number[];
       const b: Building = { id, i, j, zone: zone as 0 | 1 | 2 | 3, level: level as 1 | 2 | 3, facing, variant, bornTick };
@@ -733,6 +740,91 @@ export class World {
     for (const [a, b] of this.cables) { this.cableEnds.set(a, b); this.cableEnds.set(b, a); }
   }
 
+  // ---------- Kayak pisti (Not 35) ----------
+
+  /** Pist bu kareden geçebilir mi: su ve başka yapı yok. */
+  canPisteTile(i: number, j: number): boolean {
+    if (!this.inBounds(i, j)) return false;
+    const k = this.idx(i, j);
+    return tileAt(this.terrain, i, j) !== Tile.Water && !this.roads[k] && !this.paths[k] && !this.rails[k] && !this.metroStops[k]
+      && !this.cableEnds.has(k) && !this.buildingAt(i, j) && !this.zones[k] && !this.pisteAt[k] && !this.decor[k] && !this.ground[k];
+  }
+
+  private pisteH(k: number): number {
+    const N = this.size, i = k % N, j = (k - i) / N;
+    return heightAt(this.terrain, i + 0.5, j + 0.5);
+  }
+
+  /**
+   * Çizilen kareler pist olur mu. Hangi uçtan çizildiği fark etmez: yüksek uç üst sayılır.
+   * Üst uç bir kayak merkezinin yanında olmalı, pist toplamda inmeli ve yokuş yukarı çıkmamalı.
+   * Uygunsa yukarıdan aşağı sıralı kareleri, değilse null döner.
+   */
+  pistePlan(tiles: [number, number][]): number[] | null {
+    if (tiles.length < PIST.enKisa || !tiles.every(([i, j]) => this.canPisteTile(i, j))) return null;
+    let ks = tiles.map(([i, j]) => this.idx(i, j));
+    if (this.pisteH(ks[0]) < this.pisteH(ks[ks.length - 1])) ks = ks.reverse();
+    if (this.pisteH(ks[0]) - this.pisteH(ks[ks.length - 1]) < PIST.enAzInis) return null;
+    for (let n = 1; n < ks.length; n++) if (this.pisteH(ks[n]) - this.pisteH(ks[n - 1]) > PIST.enCokCikis) return null;
+    return this.pisteResort(ks[0]) ? ks : null;
+  }
+
+  /** Bu karenin yanındaki (her yönde PIST.yakin kare) kayak merkezi. */
+  pisteResort(k: number): Building | null {
+    const N = this.size, i = k % N, j = (k - i) / N, r = PIST.yakin;
+    for (const b of this.buildings.values()) {
+      if (b.service !== 'kayak') continue;
+      const n = b.w ?? 1;
+      if (i >= b.i - r && i < b.i + n + r && j >= b.j - r && j < b.j + n + r) return b;
+    }
+    return null;
+  }
+
+  /** Pistin zorluğu: kare başına en büyük iniş (0 kolay, 1 orta, 2 zor). */
+  pisteLevel(p: number[]): 0 | 1 | 2 {
+    let worst = 0;
+    for (let n = 1; n < p.length; n++) worst = Math.max(worst, this.pisteH(p[n - 1]) - this.pisteH(p[n]));
+    return worst < PIST.zorluk[0] ? 0 : worst < PIST.zorluk[1] ? 1 : 2;
+  }
+
+  pisteCost(tiles: [number, number][]): number {
+    return tiles.length * PIST.fiyat;
+  }
+
+  placePiste(tiles: [number, number][]): boolean {
+    const plan = this.pistePlan(tiles);
+    if (!plan || !this.pay(this.pisteCost(tiles))) return false;
+    for (const k of plan) {
+      const N = this.size, i = k % N, j = (k - i) / N;
+      if (clearTrees(this.terrain, i, j)) this.version.trees++;
+    }
+    this.pistes.push(plan);
+    this.rebuildPisteAt();
+    this.version.rails++;
+    return true;
+  }
+
+  private rebuildPisteAt(): void {
+    this.pisteAt.fill(0);
+    this.pistes.forEach((p, n) => { for (const k of p) this.pisteAt[k] = n + 1; });
+  }
+
+  /**
+   * Kayak merkezinin turizm çarpanı: pistsiz az, pistler uzadıkça ve zorluk çeşitlendikçe çok.
+   * Üst ucu bu merkezin yanında olan pistler sayılır.
+   */
+  pisteBonus(b: Building): number {
+    let len = 0;
+    const kinds = new Set<number>();
+    for (const p of this.pistes) {
+      if (this.pisteResort(p[0]) !== b) continue;
+      len += p.length;
+      kinds.add(this.pisteLevel(p));
+    }
+    if (!len) return PIST.pistsiz;
+    return 1 + PIST.uzunlukKatki * Math.min(1, len / PIST.tamUzunluk) + PIST.cesitKatki * Math.max(0, kinds.size - 1);
+  }
+
   /** Kavşak düzeni koy. Yalnızca kavşak karelerinde geçerli; katlı kavşak hemzemin geçide de konur. */
   canSetJunction(i: number, j: number, type: number): boolean {
     if (!this.inBounds(i, j) || this.junctions[this.idx(i, j)] === type) return false;
@@ -1168,6 +1260,7 @@ export class World {
     const k = this.idx(i, j);
     if (this.metroStops[k]) return 'metroDurak';
     if (this.cableEnds.has(k)) return 'teleferik';
+    if (this.pisteAt[k]) return 'pist';
     if (this.tunnels[k]) return 'tunel';
     if (this.decor[k]) return 'sus';
     const b = this.buildingAt(i, j);
@@ -1229,6 +1322,7 @@ export class World {
     switch (kat) {
       case 'metroDurak': this.metroStops[k] = 0; v.rails++; break;
       case 'teleferik': this.removeCableAt(k); break;
+      case 'pist': if (this.pisteAt[k]) { this.pistes.splice(this.pisteAt[k] - 1, 1); this.rebuildPisteAt(); v.rails++; } break;
       case 'tunel': if (this.tunnels[k]) this.removeTunnelAt(k); break;
       case 'sus': this.decor[k] = 0; this.decorRot[k] = 0; this.decorN[k] = 0; v.decor++; break;
       case 'hizmet': this.removeBuildingAt(i, j); this.updateStats(); break;

@@ -3,7 +3,7 @@ import { cornerHeight, heightAt, Tile, tileAt } from '../sim/terrain';
 import type { World } from '../sim/world';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GeoBuilder } from './geo';
-import { TELEFERIK } from '../data/raylar';
+import { PIST, TELEFERIK } from '../data/raylar';
 import { hash2 } from '../sim/rng';
 
 /** İstasyonun halat çıkış yüksekliği (temelin üstünden). */
@@ -12,9 +12,8 @@ const HEAD = 0.85;
 const CLEAR = 1.1;
 /** İki halat arası (gidiş ve dönüş). */
 const GAP = 0.14;
-/** Kayakçı hızı (kare / saniye) ve kayak merkezi başına kayakçı. */
+/** Kayakçı hızı (kare / saniye). */
 const SKI_SPEED = 0.7;
-const SKIERS = 6;
 
 interface Line {
   /** Halat noktaları (istasyon başı, direk tepeleri, istasyon başı). */
@@ -36,6 +35,8 @@ interface Skier { path: THREE.Vector3[]; s: number; speed: number; color: THREE.
 export class CableView {
   readonly group = new THREE.Group();
   private statics: THREE.Mesh;
+  /** Kayak pistleri (Not 35): ezilmiş kar şeridi. */
+  private pisteMesh: THREE.Mesh;
   private cabins: THREE.InstancedMesh;
   private skiers: THREE.InstancedMesh;
   private lines: Line[] = [];
@@ -72,17 +73,22 @@ export class CableView {
     this.skiers = new THREE.InstancedMesh(skier, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, flatShading: true }), 64);
     this.skiers.count = 0;
     this.skiers.frustumCulled = false;
-    this.group.add(this.statics, this.cabins, this.skiers);
+    this.pisteMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({
+      vertexColors: true, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    }));
+    this.pisteMesh.receiveShadow = true;
+    this.group.add(this.statics, this.pisteMesh, this.cabins, this.skiers);
   }
 
   update(dt: number): void {
     const v = this.world.version;
-    if (v.rails !== this.seen.r || v.terrain !== this.seen.t) {
+    const railsChanged = v.rails !== this.seen.r, terrainChanged = v.terrain !== this.seen.t;
+    if (railsChanged || terrainChanged) {
       this.seen.r = v.rails;
       this.seen.t = v.terrain;
       this.rebuild();
     }
-    if (v.buildings !== this.seen.b || v.terrain !== this.seen.t) {
+    if (v.buildings !== this.seen.b || railsChanged || terrainChanged) {
       this.seen.b = v.buildings;
       this.buildSkiers();
     }
@@ -131,6 +137,33 @@ export class CableView {
       }
       this.lines.push({ pts, acc, len: acc[acc.length - 1], dx, dz });
     }
+    // Kayak pistleri (Not 35): şerit ayrı ağ, bayraklar statiklere
+    if (w.pistes.length) {
+      const fg = new GeoBuilder();
+      const pos: number[] = [], col: number[] = [];
+      const snow = new THREE.Color('#dbe8f7'), edge = new THREE.Color('#a9c3e0');
+      for (const p of w.pistes) {
+        const path = pistePath(w, p);
+        const lvl = PIST.seviye[w.pisteLevel(p)].renk;
+        ribbon(t, path, 0.66, snow, edge, pos, col);
+        // Bayraklar: kenarlarda sırayla sağ-sol, zorluk renginde
+        for (let n = 2; n < path.length - 1; n += 6) {
+          const a = path[n], b = path[n + 1], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1;
+          const side = (n / 6) % 2 < 1 ? 1 : -1, x = a.x + (-dz / L) * 0.36 * side, z = a.z + (dx / L) * 0.36 * side, y = heightAt(t, x, z);
+          fg.box(0.018, 0.26, 0.018, x, y, z, '#3d3a36').box(0.012, 0.08, 0.1, x, y + 0.17, z + 0.05, lvl);
+        }
+      }
+      const pg = new THREE.BufferGeometry();
+      pg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      pg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      pg.computeVertexNormals();
+      this.pisteMesh.geometry.dispose();
+      this.pisteMesh.geometry = pg;
+      parts.push(fg.build());
+    } else if (this.pisteMesh.geometry.getAttribute('position')) {
+      this.pisteMesh.geometry.dispose();
+      this.pisteMesh.geometry = new THREE.BufferGeometry();
+    }
     this.statics.geometry.dispose();
     if (w.cables.length) parts.push(g.build());
     this.statics.geometry = parts.length ? mergeGeometries(parts)! : new THREE.BufferGeometry();
@@ -164,24 +197,32 @@ export class CableView {
     this.cabins.instanceMatrix.needsUpdate = true;
   }
 
-  /** Her kayak merkezinin çevresinde karlı yamaçtan aşağı kayan kayakçı yolları (en dik iniş). */
+  /**
+   * Kayakçılar (Not 35): pist varsa pisti yukarıdan aşağı izler (sonda teleferikle yeniden çıkmış gibi baştan).
+   * Pistsiz kayak merkezinde birkaç kişi merkezin yanındaki kısa yamaçta alıştırma yapar (uzağa gitmez).
+   */
   private buildSkiers(): void {
     const w = this.world, t = w.terrain;
     this.skierList = [];
     const colors = ['#e8412c', '#2f6fe0', '#f2c230', '#4cc38a', '#e2649b', '#7a5cff'];
+    w.pistes.forEach((p, n) => {
+      const path = pistePath(w, p);
+      const count = Math.min(5, Math.max(2, Math.round(p.length / 3)));
+      for (let k = 0; k < count; k++)
+        this.skierList.push({ path, s: hash2(n * 13 + k, 5) * path.length, speed: SKI_SPEED * (0.8 + hash2(k, n + 9) * 0.4), color: new THREE.Color(colors[(n + k) % colors.length]) });
+    });
     for (const b of w.buildings.values()) {
-      if (b.service !== 'kayak') continue;
+      if (b.service !== 'kayak' || w.pistes.some((p) => w.pisteResort(p[0]) === b)) continue;
       const tops: [number, number][] = [];
-      for (let j = b.j - 7; j <= b.j + 8; j++) for (let i = b.i - 7; i <= b.i + 8; i++)
-        if (w.inBounds(i, j) && tileAt(t, i, j) === Tile.Snow) tops.push([i, j]);
+      for (let j = b.j - 3; j <= b.j + 4; j++) for (let i = b.i - 3; i <= b.i + 4; i++)
+        if (w.inBounds(i, j) && tileAt(t, i, j) === Tile.Snow && !w.buildingAt(i, j)) tops.push([i, j]);
       if (!tops.length) continue;
       tops.sort((p, q) => cornerHeight(t, q[0], q[1]) - cornerHeight(t, p[0], p[1]));
-      for (let k = 0; k < SKIERS; k++) {
-        const r = hash2(b.id * 7 + k, 11);
-        const [i, j] = tops[Math.floor(r * Math.min(tops.length, 12))];
-        const path = descent(w, i + 0.2 + hash2(k, b.id) * 0.6, j + 0.2 + hash2(b.id, k) * 0.6);
+      for (let k = 0; k < 3; k++) {
+        const [i, j] = tops[Math.floor(hash2(b.id * 7 + k, 11) * Math.min(tops.length, 6))];
+        const path = descent(w, i + 0.2 + hash2(k, b.id) * 0.6, j + 0.2 + hash2(b.id, k) * 0.6).slice(0, 10); // en çok 2.5 kare
         if (path.length < 4) continue;
-        this.skierList.push({ path, s: hash2(k, 5) * path.length, speed: SKI_SPEED * (0.8 + hash2(k, 9) * 0.4), color: new THREE.Color(colors[(b.id + k) % colors.length]) });
+        this.skierList.push({ path, s: hash2(k, 5) * path.length, speed: SKI_SPEED * 0.5, color: new THREE.Color(colors[(b.id + k) % colors.length]) });
       }
     }
   }
@@ -211,7 +252,7 @@ export class CableView {
   }
 
   dispose(): void {
-    for (const m of [this.statics, this.cabins, this.skiers]) {
+    for (const m of [this.statics, this.pisteMesh, this.cabins, this.skiers]) {
       m.geometry.dispose();
       (m.material as THREE.Material).dispose();
     }
@@ -274,4 +315,45 @@ function descent(w: World, x: number, z: number): THREE.Vector3[] {
     if (g !== Tile.Snow && g !== Tile.Rock) break;
   }
   return out;
+}
+
+/** Pistin yumuşak yolu (Not 35): kare merkezlerinden geçen eğri, 0.25 kare aralıklı noktalar. */
+function pistePath(w: World, p: number[]): THREE.Vector3[] {
+  const N = w.size;
+  const ctrl = p.map((k) => new THREE.Vector3((k % N) + 0.5, 0, Math.floor(k / N) + 0.5));
+  if (ctrl.length < 2) return ctrl;
+  const curve = new THREE.CatmullRomCurve3(ctrl, false, 'centripetal');
+  const pts = curve.getSpacedPoints(Math.max(4, Math.round(curve.getLength() / 0.25)));
+  for (const v of pts) v.y = heightAt(w.terrain, v.x, v.z);
+  return pts;
+}
+
+/** Yol boyunca araziye oturan şerit (genişlik w); kenarlar biraz koyu. */
+function ribbon(t: World['terrain'], path: THREE.Vector3[], wd: number, mid: THREE.Color, edge: THREE.Color, pos: number[], col: number[]): void {
+  const side = (n: number): [number, number] => {
+    const a = path[Math.max(0, n - 1)], b = path[Math.min(path.length - 1, n + 1)];
+    const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1;
+    return [-dz / L, dx / L];
+  };
+  // Her kesitte üç nokta: sol kenar, orta, sağ kenar
+  const row = (n: number) => {
+    const [nx, nz] = side(n), c = path[n];
+    return [-1, 0, 1].map((f) => {
+      const x = c.x + nx * f * wd / 2, z = c.z + nz * f * wd / 2;
+      return [x, heightAt(t, x, z) + 0.035, z, f === 0 ? 0 : 1] as const;
+    });
+  };
+  let prev = row(0);
+  for (let n = 1; n < path.length; n++) {
+    const cur = row(n);
+    for (let s = 0; s < 2; s++) {
+      const a = prev[s], b = prev[s + 1], c = cur[s], d = cur[s + 1];
+      for (const v of [a, b, c, b, d, c]) {
+        pos.push(v[0], v[1], v[2]);
+        const k = v[3] ? edge : mid;
+        col.push(k.r, k.g, k.b);
+      }
+    }
+    prev = cur;
+  }
 }

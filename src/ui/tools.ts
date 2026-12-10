@@ -3,7 +3,7 @@ import { Zone, type World } from '../sim/world';
 import { CityView } from '../render/cityView';
 import { HIZMETLER, type HizmetId } from '../data/hizmetler';
 import { SUSLAR, type SusId } from '../data/suslar';
-import { TELEFERIK, type RayTuru } from '../data/raylar';
+import { PIST, TELEFERIK, type RayTuru } from '../data/raylar';
 import { HIZMETLER as HZ } from '../data/hizmetler';
 import { TASI_ETIKET, YIK_ETIKET } from '../data/metinler';
 import type { Yogunluk } from '../data/binalar';
@@ -88,6 +88,7 @@ export class ToolController {
         n = ok ? 1 : 0;
       }
       else if (this.tool === 'kavsak') n = w.setJunctions(tiles, this.junctionType);
+      else if (this.tool === 'ray' && this.railMode === PIST.mod) n = w.placePiste(tiles) ? tiles.length : 0;
       else if (this.tool === 'ray' && this.railMode === TELEFERIK.mod) n = w.placeCable([this.start.i, this.start.j], [this.current.i, this.current.j]) ? 1 : 0;
       else if (this.tool === 'ray') n = this.railMode === 4 ? (w.placeStop(this.current.i, this.current.j) ? 1 : 0) : w.placeRails(tiles, this.railMode as RayTuru);
       else if (this.tool === 'hizmet') { const a = this.anchor(); n = w.placeService(a.i, a.j, this.service) ? 1 : 0; }
@@ -185,6 +186,7 @@ export class ToolController {
     }
     const zone = ZONE_OF[this.tool];
     const serviceOk = this.tool === 'hizmet' ? w.canService(this.anchor().i, this.anchor().j, this.service) : false;
+    const pisteOk = this.tool === 'ray' && this.railMode === PIST.mod ? w.pistePlan(this.tiles().map((t) => [t.i, t.j])) !== null : false;
     const cableOk = this.tool === 'ray' && this.railMode === TELEFERIK.mod ? w.canCable([this.start.i, this.start.j], [this.current.i, this.current.j]) : false;
     const railOk = this.tool === 'ray' && this.railMode < 4 ? new Set(w.railPlan(this.tiles().map((t) => [t.i, t.j]), this.railMode as RayTuru).map(([i, j]) => w.idx(i, j))) : null;
     const decorOk = this.tool === 'sus' || (this.tool === 'yol' && this.roadType === 4)
@@ -199,6 +201,7 @@ export class ToolController {
         : this.tool === 'yik' ? w.canBulldoze(t.i, t.j)
         : this.tool === 'kavsak' ? w.canSetJunction(t.i, t.j, this.junctionType) || (w.junctions[w.idx(t.i, t.j)] === this.junctionType && (w.isJunction(t.i, t.j) || w.levelCrossing(t.i, t.j)))
         : this.tool === 'ray' && this.railMode === TELEFERIK.mod ? cableOk
+        : this.tool === 'ray' && this.railMode === PIST.mod ? pisteOk
         : this.tool === 'ray' ? (railOk ? railOk.has(w.idx(t.i, t.j)) || w.hasRail(t.i, t.j, this.railMode as RayTuru) : w.canStop(t.i, t.j))
         : this.tool === 'hizmet' ? serviceOk
         : decorOk ? decorOk.has(w.idx(t.i, t.j))

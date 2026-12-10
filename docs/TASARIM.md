@@ -287,6 +287,13 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Görev kartında 📍: kamera sorunun yerine gider (hizmet bekleyenlerin ortası, danışmanın tıkalı yeri). Kart "Görev 18" gibi toplamsız sayar.
 - Kayıt: gösterilen tanıtımlar ve biten sorun sayısı (`tanitim`, `sorun`).
 
+### Kayak pisti (Not 35) ✅
+- Ulaşım → Raylar → ⛷️ Kayak pisti: kayak merkezinin yanından (her yönde 3 kare) yokuş aşağı sürüklenir; hangi uçtan çizildiği fark etmez (yüksek uç üst). Toplamda en az 0.5 inmeli, yokuş yukarı çıkmamalı (`world.pistePlan`, `PIST` data/raylar.ts). Kare başına 8 🪙, ağaçlar temizlenir.
+- Zorluk eğimden: kare başına en büyük iniş < 0.35 🟢 kolay, < 0.7 🔵 orta, üstü 🔴 zor (`pisteLevel`). Bayraklar bu renkte.
+- Turizm: pistsiz kayak merkezi ×0.6 kazanır; pist uzadıkça ×1.6'ya kadar, her farklı zorluk +0.15 (`pisteBonus`, refah.ts `turizm`).
+- Görüntü: kare merkezlerinden geçen yumuşak eğri (Catmull-Rom) boyunca ezilmiş kar şeridi; kayakçılar pisti izler. Pistsiz merkezde birkaç kişi yanındaki kısa yamaçta alıştırma yapar (artık uzağa kaybolmaz). Geometri yalnızca pist değişince kurulur (`cableView`).
+- Kayıt: `pistes` (isteğe bağlı alan). Yık: bir karesine dokunmak bütün pisti kaldırır (katman 'pist').
+
 ### Ana yol ağı ve teleferik bağlantısı (Not 34) ✅
 - Hizmet binası ancak **ana yol ağına** bağlı bir yolu sayar: şehir dışına (harita kenarına) çıkan yol ağları; hiçbiri yoksa en büyük ağ (`world.onMainRoad`, yol değişince bir kez taşkın doldurma). Kopuk tek kare yol yetmez. Evler, dükkânlar ve fabrikalar için kural değişmedi (patika da yeter).
 - Teleferik istasyonu çevresindeki binaları her yönde (çapraz dahil) 3 kare içinde bağlar (`cableStationsNear`); öbür uç ana ağa bağlı olmalı.
@@ -516,6 +523,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-09 | Raylı yolculuk oran olarak hesaplanır, yolcu tek tek yürümez | Yürüme ve otobüs payıyla aynı model: performans sabit, etki trafik yüzünde ve danışmanda görülür |
 | 2026-12-09 | Metro ayrı yer altı katmanı | Tek katmanda metro tramvayın ya da yolun altından geçemiyordu; yer altı ayrı dizi olunca her şeyin altından geçer |
 | 2026-12-09 | Tren yolu yolu yalnızca dik keser (hemzemin geçit) | Boylamasına ray yolu kullanılmaz yapardı; dik kesişme gerçeğe uygun ve bariyer kuralı basit kalır |
+| 2026-12-10 | Pist zorluğu eğimden, turizm çeşitten | Çocuk zorluğu ayrıca seçmez: dağın biçimi belirler (gerçekçi, öğretici). Çeşit bonusu farklı yamaçlara pist çizmeyi özendirir; pistsiz merkez az kazanır: eksiklik hissedilir |
 | 2026-12-10 | Hizmet binası ana yol ağına bağlı olmalı; evlere uygulanmaz | Kopuk yol parçası "bağlı" sayılmasın (kullanıcı isteği). Evler patikayla da yaşar; eski kayıtlı şehirlerde mahalleler durmasın |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |

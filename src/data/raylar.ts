@@ -69,3 +69,32 @@ export const TELEFERIK = {
   /** İstasyonun hizmet binasını bağladığı uzaklık (kare). */
   yakin: 3,
 } as const;
+
+/**
+ * Kayak pisti (Not 35): kayak merkezinin yanından yokuş aşağı çizilir. Kayakçılar pisti izler.
+ * Zorluk eğimden: kare başına en büyük iniş. Pist, kayak merkezinin turizmini artırır.
+ */
+export const PIST = {
+  /** Ray aracındaki düğme numarası. */
+  mod: 6,
+  /** Kare başına bedel. */
+  fiyat: 8,
+  enKisa: 3,
+  /** Pistin üst ucu kayak merkezine en çok bu kadar kare (her yönde). */
+  yakin: 3,
+  /** Baştan sona en az bu kadar inmeli; kare başına en çok bu kadar çıkabilir. */
+  enAzInis: 0.5,
+  enCokCikis: 0.25,
+  /** Kare başına en büyük iniş sınırları: altı kolay, arası orta, üstü zor. */
+  zorluk: [0.35, 0.7] as const,
+  seviye: [
+    { ad: 'Kolay', ikon: '🟢', renk: '#2fae5d' },
+    { ad: 'Orta', ikon: '🔵', renk: '#2f6fe0' },
+    { ad: 'Zor', ikon: '🔴', renk: '#e8412c' },
+  ],
+  /** Turizm çarpanı: pistsiz merkez az kazanır; toplam uzunluk ve çeşit arttıkça çok. */
+  pistsiz: 0.6,
+  tamUzunluk: 24,
+  uzunlukKatki: 0.6,
+  cesitKatki: 0.15,
+} as const;

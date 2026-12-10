@@ -6,7 +6,7 @@ import { HIZMETLER, type HizmetId } from '../data/hizmetler';
 import { BRUSHES, type Brush } from '../sim/mapEdit';
 import { EKONOMI, HIZMET_FIYAT } from '../data/ekonomi';
 import { SUSLAR, SUS_DUGME, type SusId } from '../data/suslar';
-import { RAYLAR, TELEFERIK } from '../data/raylar';
+import { PIST, RAYLAR, TELEFERIK } from '../data/raylar';
 import { YIK_MODLARI } from '../data/katmanlar';
 import { REFAH, REFAH_METIN } from '../data/refah';
 import type { Refah } from '../sim/refah';
@@ -136,7 +136,7 @@ export class Hud {
         ${[0, 1, 2, 3].map((r) => `<button data-junction="${r}"><span>${['⚠️', '🚦', '⭕', '🌉'][r]}</span><small>${T.kavsakTurleri[r]}</small></button>`).join('')}
       </div>
       <div class="roadbar railbar" hidden>
-        ${[1, 2, 3, 5, 4].map((r) => `<button data-rail="${r}"><span>${T.rayIkon[r]}</span><small>${T.rayModlari[r]}</small>${r < 4 ? `<small class="price" hidden>🪙${RAYLAR[r as 1].fiyat} / kare</small>` : r === TELEFERIK.mod ? `<small class="price" hidden>🪙${TELEFERIK.istasyon * 2}+</small>` : ''}</button>`).join('')}
+        ${[1, 2, 3, 5, 6, 4].map((r) => `<button data-rail="${r}"><span>${T.rayIkon[r]}</span><small>${T.rayModlari[r]}</small>${r < 4 ? `<small class="price" hidden>🪙${RAYLAR[r as 1].fiyat} / kare</small>` : r === TELEFERIK.mod ? `<small class="price" hidden>🪙${TELEFERIK.istasyon * 2}+</small>` : r === PIST.mod ? `<small class="price" hidden>🪙${PIST.fiyat} / kare</small>` : ''}</button>`).join('')}
       </div>
       <div class="roadbar servicebar" hidden>
         ${HIZMET_GRUPLARI.map((g) => `<h5>${g.ad}</h5>` + g.idler.map((id) => `<button data-service="${id}"><span>${HIZMETLER[id].ikon}</span><small>${HIZMETLER[id].ad}</small><small class="price" hidden>🪙${HIZMET_FIYAT[id].fiyat.toLocaleString('tr-TR')}</small></button>`).join('')).join('')}
@@ -469,7 +469,7 @@ export class Hud {
     }
     if (tool === 'ray') {
       const lk = this.rail !== 4 ? this.lockOf('ray', this.rail) : 0;
-      const pr = !this.economy ? '' : this.rail < 4 ? ` · 🪙${RAYLAR[this.rail as 1].fiyat} / kare, istasyon 🪙${RAYLAR[this.rail as 1].istasyon}` : this.rail === TELEFERIK.mod ? ` · istasyon 🪙${TELEFERIK.istasyon}, halat 🪙${TELEFERIK.fiyat} / kare` : '';
+      const pr = !this.economy ? '' : this.rail < 4 ? ` · 🪙${RAYLAR[this.rail as 1].fiyat} / kare, istasyon 🪙${RAYLAR[this.rail as 1].istasyon}` : this.rail === TELEFERIK.mod ? ` · istasyon 🪙${TELEFERIK.istasyon}, halat 🪙${TELEFERIK.fiyat} / kare` : this.rail === PIST.mod ? ` · 🪙${PIST.fiyat} / kare` : '';
       this.hintEl.textContent = lk ? T.butce.kilitli(lk) : T.rayIpucu[this.rail] + pr;
       return;
     }
