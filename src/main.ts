@@ -32,6 +32,7 @@ import { buildDemoCity } from './sim/demo';
 import { EKIP_METIN, OLAYLAR } from './data/olaylar';
 import type { Olay } from './sim/events';
 import { HIZMETLER, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
+import { TELEFERIK } from './data/raylar';
 import { deleteSave, readSave, writeSave, type SlotId } from './ui/storage';
 import { SoundEngine, type Efekt } from './audio/sound';
 import { Speech } from './audio/speech';
@@ -294,7 +295,7 @@ const hud = new Hud(document.getElementById('hud')!, {
   selectYogunluk: (k: number) => { tools.zoneDensity = k as 0 | 1 | 2; hud.setYogunluk(k); speakHint(); },
   selectDecor: (id) => { tools.decor = id; hud.setDecor(id); syncCoverage(); speakHint(); },
   selectDecorSize: (k) => { tools.decorSize = k; hud.setDecorSize(k); speakHint(); },
-  selectRail: (r: number) => { tools.railMode = r; hud.setRail(r); speakHint(); },
+  selectRail: (r: number) => { tools.railMode = r; hud.setRail(r); syncCoverage(); speakHint(); },
   selectRoad: (r: number) => { tools.roadType = r; hud.setRoad(r); if (r > 3) { tools.roadPiece = 0; hud.setParca(0); } speakHint(); },
   selectParca: (k: number) => {
     tools.roadPiece = k as 0 | 1 | 2; hud.setParca(k);
@@ -434,6 +435,8 @@ function syncCoverage(): void {
   const kind = kapsam ? ((Object.keys(kapsam)[0] as Kapsam | undefined) ?? null) : null;
   cityView.setCoverage(kind);
   buildingView.setCoverage(kind);
+  // Not 34: hizmet koyarken ve teleferik çekerken bağlantı görünür (istasyon alanı mavi, kopuk yol turuncu)
+  cityView.setLinkView(tools.tool === 'hizmet' || (tools.tool === 'ray' && tools.railMode === TELEFERIK.mod));
 }
 hud.setJunction(1);
 hud.setRail(1);

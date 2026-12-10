@@ -287,6 +287,11 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Görev kartında 📍: kamera sorunun yerine gider (hizmet bekleyenlerin ortası, danışmanın tıkalı yeri). Kart "Görev 18" gibi toplamsız sayar.
 - Kayıt: gösterilen tanıtımlar ve biten sorun sayısı (`tanitim`, `sorun`).
 
+### Ana yol ağı ve teleferik bağlantısı (Not 34) ✅
+- Hizmet binası ancak **ana yol ağına** bağlı bir yolu sayar: şehir dışına (harita kenarına) çıkan yol ağları; hiçbiri yoksa en büyük ağ (`world.onMainRoad`, yol değişince bir kez taşkın doldurma). Kopuk tek kare yol yetmez. Evler, dükkânlar ve fabrikalar için kural değişmedi (patika da yeter).
+- Teleferik istasyonu çevresindeki binaları her yönde (çapraz dahil) 3 kare içinde bağlar (`cableStationsNear`); öbür uç ana ağa bağlı olmalı.
+- Görünür alan: Hizmet ya da teleferik aracı seçiliyken istasyon çevresi mavi, ana ağa bağlı olmayan yollar turuncu (`cityView.setLinkView`, `world.cableReach`).
+
 ### Yol parçaları ve yumuşak köşe (Not 14) ✅
 - Dönen yol karesi (iki dik bağlantı) çeyrek daire çizilir: asfalt, kaldırım ve şerit çizgileri yay boyunca, dış köşe çimen kalır (`cityView.drawCorner`, `softCorner`, `cornerArc`, `SurfaceQuads.ring`). Yalnızca görüntü: simülasyon ızgarası aynı. Köprü, yaya geçidi ve ray olan karede köşe düz kalır.
 - Yol çekmecesinde "Parça": ✏️ Serbest (L sürükleme), ➕ Dörtlü kavşak (parmağın altında, sürükleyerek yeri seçilir), 〰️ S yol (sürükleme yönüne gider, yana kaydırınca öbür yana kıvrılır). Döndür düğmesi yok: yön sürüklemeden (`sim/roadPieces.ts`, `tools.roadPiece`).
@@ -511,6 +516,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-09 | Raylı yolculuk oran olarak hesaplanır, yolcu tek tek yürümez | Yürüme ve otobüs payıyla aynı model: performans sabit, etki trafik yüzünde ve danışmanda görülür |
 | 2026-12-09 | Metro ayrı yer altı katmanı | Tek katmanda metro tramvayın ya da yolun altından geçemiyordu; yer altı ayrı dizi olunca her şeyin altından geçer |
 | 2026-12-09 | Tren yolu yolu yalnızca dik keser (hemzemin geçit) | Boylamasına ray yolu kullanılmaz yapardı; dik kesişme gerçeğe uygun ve bariyer kuralı basit kalır |
+| 2026-12-10 | Hizmet binası ana yol ağına bağlı olmalı; evlere uygulanmaz | Kopuk yol parçası "bağlı" sayılmasın (kullanıcı isteği). Evler patikayla da yaşar; eski kayıtlı şehirlerde mahalleler durmasın |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |
 | 2026-12-09 | Hizmet binası yolsuz konur, bağlanınca çalışır (🛣️) | Çocuk önce yeri seçer, sonra yolu çeker: planlama öğretir. Yasak yerine "henüz çalışmıyor" daha yapıcı |

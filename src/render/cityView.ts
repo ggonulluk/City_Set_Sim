@@ -5,6 +5,8 @@ import { SurfaceQuads } from './geo';
 import { KAPSAM_BILGI, type Kapsam } from '../data/hizmetler';
 
 const COL = {
+  cableReach: new THREE.Color('#5fb7ff'),
+  cutRoad: new THREE.Color('#ff8a3d'),
   asphalt: new THREE.Color('#50565d'),
   bridge: new THREE.Color('#6b6f75'),
   stripe: new THREE.Color('#f4ecc9'),
@@ -42,6 +44,9 @@ export class CityView {
   private traffic: THREE.Mesh;
   /** Hizmet kapsam haritası (hizmet aracı seçiliyken). */
   private cover: THREE.Mesh;
+  /** Bağlantı görünümü (Not 34): teleferik istasyonunun bağladığı alan ve ana ağa bağlı olmayan yollar. */
+  private link: THREE.Mesh;
+  private linkSeen = '';
   private coverKind: Kapsam | null = null;
   private coverSeen = -1;
   private seen = { roads: -1, zones: -1, buildings: -1, terrain: -1, paths: -1 };
@@ -65,6 +70,10 @@ export class CityView {
     this.cover = new THREE.Mesh(new THREE.BufferGeometry(), overlay(0.5));
     this.cover.renderOrder = 2;
     this.group.add(this.cover);
+    this.link = new THREE.Mesh(new THREE.BufferGeometry(), overlay(0.45));
+    this.link.renderOrder = 2;
+    this.link.visible = false;
+    this.group.add(this.link);
     this.group.add(this.roads, this.drives, this.zones, this.preview, this.traffic);
   }
 
@@ -77,6 +86,32 @@ export class CityView {
       this.seen.zones = v.zones; this.seen.buildings = v.buildings; this.buildZones();
     }
     if (this.coverKind) this.updateCoverage();
+    if (this.link.visible) this.updateLink();
+  }
+
+  /** Bağlantı görünümünü aç/kapat (hizmet ve teleferik araçlarında açık). */
+  setLinkView(on: boolean): void {
+    this.link.visible = on;
+    if (on) { this.linkSeen = ''; this.updateLink(); }
+  }
+
+  private updateLink(): void {
+    const w = this.world, t = w.terrain, v = w.version;
+    const key = `${v.roads}.${v.rails}.${v.terrain}`;
+    if (key === this.linkSeen) return;
+    this.linkSeen = key;
+    const q = new SurfaceQuads((x, z) => deckHeightAt(t, x, z));
+    for (const k of w.cableReach()) {
+      const i = k % w.size, j = Math.floor(k / w.size);
+      q.quad(i + 0.04, j + 0.04, i + 0.96, j + 0.96, 0.1, COL.cableReach);
+    }
+    for (let k = 0; k < w.size * w.size; k++) {
+      if (!w.roads[k] || w.onMainRoad(k)) continue;
+      const i = k % w.size, j = Math.floor(k / w.size);
+      q.quad(i + 0.1, j + 0.1, i + 0.9, j + 0.9, 0.13, COL.cutRoad);
+    }
+    this.link.geometry.dispose();
+    this.link.geometry = q.toGeometry();
   }
 
   /**

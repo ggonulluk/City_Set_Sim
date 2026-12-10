@@ -51,6 +51,28 @@ describe('teleferik ve kayak merkezi', () => {
     expect(w.cableEnd(w.idx(22, 19))).toBe(-1);
   });
 
+  it('istasyon çevresini her yönde bağlar (çapraz da); alt uç ana yol ağına bağlı olmalı (Not 34)', () => {
+    const w = world();
+    // Kayak merkezi istasyonun çaprazında (27-28, 4-5; istasyon 30, 7): düz hatta değil
+    expect(w.placeService(27, 4, 'kayak')).toBe(true);
+    const b = w.buildingAt(27, 4)!;
+    expect(w.placeCable([22, 19], [30, 7])).toBe(true);
+    expect(w.cableStationsNear(b)).toEqual([w.idx(30, 7)]);
+    expect(w.serviceConnected(b)).toBe(true);
+    expect(w.cableReach().has(w.idx(27, 4))).toBe(true);
+    // Alt istasyonu yalnızca kopuk bir yola bağlı teleferik bağlamaz
+    const v = world();
+    v.placeService(27, 4, 'kayak');
+    v.placeRoads(row(6, 12, 3), 1); // kopuk parça: ana ağ (20. sıra) değil
+    expect(v.onMainRoad(v.idx(6, 12))).toBe(false);
+    expect(v.onMainRoad(v.idx(10, 20))).toBe(true);
+    expect(v.placeCable([7, 11], [30, 7])).toBe(true);
+    expect(v.serviceConnected(v.buildingAt(27, 4)!)).toBe(false);
+    // Kopuk yolu ana yola bağlayınca çalışır
+    v.placeRoads(Array.from({ length: 7 }, (_, k) => [8, 13 + k] as [number, number]), 1);
+    expect(v.serviceConnected(v.buildingAt(27, 4)!)).toBe(true);
+  });
+
   it('deneme şehrinde teleferik, kayak merkezi ve restoran çalışıyor', () => {
     const w = buildDemoCity();
     expect(w.cables.length).toBe(1);

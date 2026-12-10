@@ -1460,18 +1460,90 @@ export class World {
    * Önce binanın baktığı yön denenir. Yalnızca patikaya bakan binaların arabası yoksa -1 (yürüyerek yaşarlar).
    */
   roadAccess(b: Building): number {
-    const direct = this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, ROAD_REACH, (i, j) => this.surfaceRoad(i, j))?.k ?? -1;
+    // Hizmet binası yalnızca ana yol ağındaki yolu sayar (Not 34): kopuk tek kare yol yetmez.
+    const ok = b.service ? (i: number, j: number) => this.surfaceRoad(i, j) && this.onMainRoad(this.idx(i, j)) : (i: number, j: number) => this.surfaceRoad(i, j);
+    const direct = this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, ROAD_REACH, ok)?.k ?? -1;
     if (direct >= 0 || !b.service || !this.cables.length) return direct;
-    // Yolu yoksa teleferikle: yakındaki istasyonun öbür ucunun yolu (yolcular teleferiğe biner).
-    const st = this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, TELEFERIK.yakin, (i, j) => this.cableEnds.has(this.idx(i, j)));
-    if (!st) return -1;
-    const other = this.cableEnds.get(st.k)!, N = this.size;
-    return this.edgeScan(other % N, Math.floor(other / N), 1, 0, ROAD_REACH, (i, j) => this.surfaceRoad(i, j))?.k ?? -1;
+    // Yolu yoksa teleferikle: yakındaki (çapraz da olur) istasyonun öbür ucunun ana yolu.
+    const N = this.size;
+    for (const st of this.cableStationsNear(b)) {
+      const other = this.cableEnds.get(st)!;
+      const r = this.edgeScan(other % N, Math.floor(other / N), 1, 0, ROAD_REACH, ok);
+      if (r) return r.k;
+    }
+    return -1;
   }
 
-  /** Bu bina yola teleferikle mi bağlı (doğrudan yolu yok). */
+  /** Bu bina yola teleferikle mi bağlı (doğrudan ana yolu yok). */
   viaCable(b: Building): boolean {
-    return !!b.service && this.cables.length > 0 && this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, ROAD_REACH, (i, j) => this.surfaceRoad(i, j)) === null && this.roadAccess(b) >= 0;
+    if (!b.service || !this.cables.length) return false;
+    const direct = this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, ROAD_REACH, (i, j) => this.surfaceRoad(i, j) && this.onMainRoad(this.idx(i, j)));
+    return direct === null && this.roadAccess(b) >= 0;
+  }
+
+  /**
+   * Binanın yürüme mesafesindeki teleferik istasyonları (Not 34): her yönde, çapraz dahil,
+   * binanın kenarından en çok TELEFERIK.yakin kare. Yakından uzağa sıralı.
+   */
+  cableStationsNear(b: Building): number[] {
+    const n = b.w ?? 1, r = TELEFERIK.yakin, out: { k: number; d: number }[] = [];
+    for (let j = b.j - r; j < b.j + n + r; j++) for (let i = b.i - r; i < b.i + n + r; i++) {
+      if (!this.inBounds(i, j)) continue;
+      const k = this.idx(i, j);
+      if (!this.cableEnds.has(k)) continue;
+      const dx = Math.max(b.i - i, 0, i - (b.i + n - 1)), dz = Math.max(b.j - j, 0, j - (b.j + n - 1));
+      out.push({ k, d: Math.max(dx, dz) });
+    }
+    return out.sort((a, c) => a.d - c.d).map((o) => o.k);
+  }
+
+  /** İstasyonun bağladığı alan (görünür alan, Not 34): istasyon çevresinde TELEFERIK.yakin kare. */
+  cableReach(): Set<number> {
+    const out = new Set<number>(), r = TELEFERIK.yakin, N = this.size;
+    for (const k of this.cableEnds.keys()) {
+      const ci = k % N, cj = Math.floor(k / N);
+      for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) if (this.inBounds(i, j)) out.add(this.idx(i, j));
+    }
+    return out;
+  }
+
+  /**
+   * Ana yol ağı (Not 34): şehir dışına (harita kenarına) çıkan yol ağları; hiçbiri yoksa en büyük ağ.
+   * Yol değişince bir kez taranır (taşkın doldurma), sonra her soru tek bakış.
+   */
+  onMainRoad(k: number): boolean {
+    if (this.mainSeen !== this.version.roads) this.scanMainRoads();
+    return this.mainNet[k] === 1;
+  }
+  private mainSeen = -1;
+  private mainNet = new Uint8Array(0);
+  private scanMainRoads(): void {
+    const N = this.size, comp = new Int32Array(N * N).fill(-1);
+    const sizes: number[] = [], edge: boolean[] = [];
+    const stack: number[] = [];
+    for (let s = 0; s < N * N; s++) {
+      if (comp[s] !== -1 || !this.roads[s]) continue;
+      const c = sizes.length;
+      sizes.push(0); edge.push(false);
+      comp[s] = c; stack.push(s);
+      while (stack.length) {
+        const k = stack.pop()!, i = k % N, j = (k - i) / N;
+        sizes[c]++;
+        if (i === 0 || j === 0 || i === N - 1 || j === N - 1) edge[c] = true;
+        for (const [di, dj] of DIRS) {
+          const ni = i + di, nj = j + dj;
+          if (ni < 0 || nj < 0 || ni >= N || nj >= N) continue;
+          const nk = nj * N + ni;
+          if (comp[nk] === -1 && this.roads[nk]) { comp[nk] = c; stack.push(nk); }
+        }
+      }
+    }
+    const main = new Set<number>();
+    edge.forEach((e, c) => { if (e) main.add(c); });
+    if (!main.size && sizes.length) main.add(sizes.indexOf(Math.max(...sizes)));
+    this.mainNet = new Uint8Array(N * N);
+    for (let k = 0; k < N * N; k++) if (comp[k] >= 0 && main.has(comp[k])) this.mainNet[k] = 1;
+    this.mainSeen = this.version.roads;
   }
 
   /**

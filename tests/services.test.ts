@@ -30,8 +30,11 @@ describe('hizmet binaları', () => {
     const b = w.buildingAt(20, 12)!;
     expect(w.serviceConnected(b)).toBe(false);
     expect(w.coverageAt(21, 13, 'egitim')).toBe(0);
-    // Yola 3 kare içinde bir yol çekilince çalışır ve yola döner
+    // 3 kare içine kopuk bir yol yetmez (Not 34): ana yol ağına bağlı olmalı
     w.placeRoads([[19, 14], [20, 14], [21, 14], [22, 14]], 1);
+    expect(w.serviceConnected(b)).toBe(false);
+    // Kopuk yolu şehrin yoluna bağlayınca çalışır ve yola döner
+    w.placeRoads(Array.from({ length: 15 }, (_, k) => [22, 15 + k] as [number, number]), 1);
     expect(w.serviceConnected(b)).toBe(true);
     expect(w.coverageAt(21, 13, 'egitim')).toBeGreaterThan(0.6);
     expect(b.facing).toBe(0); // +z yanı: yeni yol
