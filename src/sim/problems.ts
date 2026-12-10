@@ -58,7 +58,7 @@ function problems(w: World, introsDone: Set<string>): SorunGorev[] {
     out.push({
       id: `sorun-${need}`, tur: 'hizmet', ikon: IHTIYAC_BILGI[need].ikon, metin: SORUN.bekleyen(n0, need),
       olc: () => Math.max(0, n0 - kalan()), hedef, odul: SORUN.odul, yer: [near % N, Math.floor(near / N)],
-      eylem: { arac: 'hizmet', hizmet: need === 'gida' ? w.foodNext() : IHTIYAC_HIZMET[need] },
+      eylem: need === 'mal' && w.goodsNext() === 'sanayi' ? { arac: 'sanayi' } : { arac: 'hizmet', hizmet: need === 'gida' ? w.foodNext() : IHTIYAC_HIZMET[need] },
     });
   }
   // 3) Trafik sıkışık: danışmanın en önemli bulgusunun yeri

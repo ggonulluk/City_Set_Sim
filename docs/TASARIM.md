@@ -300,7 +300,14 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - HUD'da 🍞 göstergesi (nüfus 100'den ya da zincirden bina kurulunca). Sorun görevi eksik halkayı önerir (`foodNext`: tarla → fırın → market). Tanıtım görevi: üçünü de kur.
 - Kargo kamyoneti 06-19 arası tarladan fırına buğday, fırından markete ekmek taşır (`GUNDELIK.gida`).
 - Tarla patikayla da çalışır (traktör yolu). Not 42: anıt, heykel, saat kulesi, büyük anıt da patikayla çalışır.
-- Sonra: ham madde zinciri (maden/taş ocağı → fabrika → inşaat), hizmet zinciri (tamirci, benzinci), hayvancılık ve balıkçılık.
+- Sonra: hizmet zinciri (tamirci, benzinci), hayvancılık ve balıkçılık.
+
+### Ham madde zinciri (Not 8, ikinci zincir) ✅
+- Hizmetler → 🏭 Ham madde: 🪨 Taş ocağı (2×2, günde 600; 2 kare yakınında kaya ya da kar yoksa yarısı, `quarryYield`), ⛏️ Maden (2×2, 1500; dağda, kayalığın yanına kurulur: `kaya` bayrağı, `nearRock`). Kilit: ocak nüfus 100, maden 250.
+- Hesap stoksuz (`world.ham`, `HAM`): fabrika ihtiyacı = sanayi işleri, mal = en az(ham madde, fabrika ihtiyacı) × 2, dükkân ihtiyacı = ticaret işleri.
+- Etki yalnızca 🧭 Sim yardımında (`world.zincirZor`, main'den `missions.zor` ile birlikte): 3. seviye fabrika 🪨 ham madde, 3. seviye dükkân 📦 mal bekler (`hasGoods`, eksik oran kadar, hep aynı binalar). Arcade'de binalar beklemez; ocak, maden ve kamyonlar yine çalışır (görüntü ve trafik).
+- HUD'da 🪨 ve 📦 göstergeleri yalnızca Sim yardımında ve zincirden bina varken. Sorun görevi eksik halkayı önerir (`goodsNext`: ham madde azsa ocak, yoksa sanayi boya).
+- Kamyon 07-19 arası ocaktan fabrikaya, kamyonet fabrikadan dükkâna (`GUNDELIK.ham`).
 
 ### Görev akışı (Not 32) ✅
 - Hikâye görevleri şehirden doğar: her görevin açılma koşulu var (`Gorev.kosul`): iş görevi nüfus 20'de, okul 60'ta, park 80'de, süsleme ilk parktan sonra, trafik görevi 10 araba olunca, dış bağlantı nüfus 200'de, lunapark kilidi açılınca. Koşul gelene dek kart "☀️ Serbest zaman: şehrin büyüdükçe yeni görev gelecek" der.
@@ -576,6 +583,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-10 | Boya ayrı katman, tür ondan | Kare türü yükseklikten hesaplanıyor; boya doğrudan türe yazılsa ilk arazi değişikliğinde silinirdi. Boya katmanı sınıflamada önce gelir. |
 | 2026-12-10 | Görevler şehirden doğar, arada mola | Çocuk görev yağmurunda değil kendi kurarak öğrensin: görev koşulu (nüfus, araba, kilit) gelince açılır, bitince serbest zaman. Mola kayda yazılmaz (yüklemede sıfırlanır), sade kalsın. Zaten yapılmış görev ödülsüz geçilir |
 | 2026-12-10 | Gıda zinciri kapasite modeliyle, stoksuz | Su ve elektrik gibi şehir geneli hesap: çocuk zinciri (tarla → fırın → market) görür, stok ve depo yönetimi yük olmaz. Kamyonet taşıması görüntü ve trafik içindir, hesabı değiştirmez. Ekmek yalnızca 3. seviye evler için gerekli: eski şehirler bozulmaz |
+| 2026-12-10 | Ham madde zinciri yalnızca Sim yardımında engel | Kullanıcı isteği: zor gelirse oyunu tıkamasın. Arcade'de zincir süs ve trafik olarak görünür, Sim'de 3. seviye fabrika ve dükkânı bekletir. Mal fabrika ihtiyacına bağlı: ocak olmadan sanayi büyüdükçe dükkânlar da durur, çocuk zinciri sonuçtan görür |
 | 2026-12-10 | Yayla çayırdır | Yüksek (4,3 üstü) ama düz kare kayalık değil çayır (üretimde ve `classifyTile`'da); kayıt yüklenirken eski düz kayalık kareler çayıra döner. Kullanıcının yükselttiği şehir alanı griye dönüp kurulamaz oluyordu. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |

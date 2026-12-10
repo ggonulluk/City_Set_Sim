@@ -291,6 +291,14 @@ function farms(w: World): void {
     }
     return true;
   };
+  // Not 8: maden kayalık yamaca; bağlı (yol ya da teleferik) ilk yere, olmazsa herhangi bir kayalığa
+  let mine: [number, number] | null = null;
+  for (let j = 1; j < N - 2 && !mine; j++) for (let i = 1; i < N - 2 && !mine; i++) {
+    if (!w.canService(i, j, 'maden') || !w.placeService(i, j, 'maden')) continue;
+    if (w.serviceConnected(w.buildingAt(i, j)!)) mine = [i, j];
+    else w.bulldozeTop([[i, j]]);
+  }
+  for (let j = 1; j < N - 2 && !mine; j++) for (let i = 1; i < N - 2 && !mine; i++) if (w.canService(i, j, 'maden') && w.placeService(i, j, 'maden')) mine = [i, j];
   let fields = 0, bakery = false;
   for (let j = 2; j < N - 3 && (fields < 3 || !bakery); j++) for (let i = 2; i < N - 3 && (fields < 3 || !bakery); i++) {
     if (!free(i, j)) continue;

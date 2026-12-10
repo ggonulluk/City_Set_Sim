@@ -86,6 +86,8 @@ export const GUNDELIK = {
   kargo: { saat: [8, 21] as [number, number], oran: 1 / 5, disaridan: 0.3 },
   /** Not 8: gıda zinciri taşıması (tarla → fırın, fırın → market), halka başına saatte. */
   gida: { saat: [6, 19] as [number, number], oran: 1 / 6 },
+  /** Not 8: ham madde (ocak/maden → fabrika) ve mal (fabrika → dükkân) taşıması, ocak başına saatte. */
+  ham: { saat: [7, 19] as [number, number], oran: 1 / 5 },
   /** Yeni bina ya da seviye atlayan bina için beton mikseri gelme olasılığı. */
   mikser: 0.25,
 };

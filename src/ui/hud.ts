@@ -107,6 +107,8 @@ export class Hud {
         <div class="util" data-k="su"><span>💧</span><i><b></b></i></div>
         <div class="util" data-k="elektrik"><span>⚡</span><i><b></b></i></div>
         <div class="util" data-k="ekmek" hidden><span>🍞</span><i><b></b></i></div>
+        <div class="util" data-k="hammadde" hidden><span>🪨</span><i><b></b></i></div>
+        <div class="util" data-k="mal" hidden><span>📦</span><i><b></b></i></div>
         <div class="tface" title="${T.trafik}">🚗 <span>🙂</span></div>
         <button class="refah" aria-label="${REFAH_METIN.baslik}" title="${REFAH_METIN.baslik}"><span>😐</span><b>0</b></button>
         <button class="demand" aria-label="${T.talep}" title="${T.talep}">
@@ -771,7 +773,7 @@ export class Hud {
       const bar = el.querySelector('b')!;
       bar.style.width = `${Math.round(Math.min(1, r) * 100)}%`;
       el.classList.toggle('short', r < 1);
-      el.title = `${T[el.dataset.k as 'su' | 'elektrik' | 'ekmek']}: ${Math.round(s.uretim).toLocaleString('tr-TR')} / ${Math.round(s.tuketim).toLocaleString('tr-TR')}`;
+      el.title = `${T[el.dataset.k as 'su' | 'elektrik' | 'ekmek' | 'hammadde' | 'mal']}: ${Math.round(s.uretim).toLocaleString('tr-TR')} / ${Math.round(s.tuketim).toLocaleString('tr-TR')}`;
     }
   }
 

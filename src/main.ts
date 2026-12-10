@@ -197,7 +197,8 @@ function showWorld(w: World): void {
   }
   if (typeof editTool !== 'undefined' && editTool) stopEditing(); // atölyeden başka şehre geçiş
   world = w;
-  w.missions.zor = loadYardim() === 'sim'; // Not 32: sim yardımında görevler seyrek ve zor
+  // Not 32: sim yardımında görevler seyrek ve zor; Not 8: ham madde zinciri yalnızca simde zorunlu
+  w.missions.zor = w.zincirZor = loadYardim() === 'sim';
   if (typeof selected !== 'undefined' && selected) { selected = null; hud.showSelection(null); }
   // Şehirde arazi düzenleme fırçası (atölyedekinin kurallı hali)
   const prevTerra = typeof terraTool !== 'undefined' ? terraTool : null;
@@ -459,7 +460,7 @@ const menu = new Menu(document.getElementById('hud')!, {
   newMap: (map, mode) => newWorld(map, randomSeed(), mode),
   dirty: () => dirty,
   yardim: () => hud.yardim,
-  setYardim: (y) => { saveYardim(y); hud.setYardim(y); world.missions.zor = y === 'sim'; },
+  setYardim: (y) => { saveYardim(y); hud.setYardim(y); world.missions.zor = world.zincirZor = y === 'sim'; },
 });
 hud.setYardim(loadYardim());
 hud.setRoad(1);
@@ -671,7 +672,13 @@ stage.renderer.setAnimationLoop((now: number) => {
     hud.setRefah(world.refah);
     // 🍞 göstergesi (Not 8): nüfus GIDA.gosterNufus'a ulaşınca ya da zincirden bir bina kurulunca
     const g = world.gida, foodOn = world.population >= GIDA.gosterNufus || g.bugday > 0 || g.ekmek > 0;
-    hud.setSupply(foodOn ? { ...world.supply, ekmek: { uretim: g.ekmek, tuketim: g.ihtiyac } } : world.supply);
+    // 🪨 📦 göstergeleri (Not 8): yalnızca Sim yardımında, fabrika ya da ocak varsa
+    const h = world.ham, hamOn = world.zincirZor && (h.fabrika > 0 || h.hammadde > 0);
+    hud.setSupply({
+      ...world.supply,
+      ...(foodOn ? { ekmek: { uretim: g.ekmek, tuketim: g.ihtiyac } } : {}),
+      ...(hamOn ? { hammadde: { uretim: h.hammadde, tuketim: h.fabrika }, mal: { uretim: h.mal, tuketim: h.dukkan } } : {}),
+    });
     hud.setMission(world.missions.view(world), world.mode === 'simulasyon');
     if (world.mode === 'simulasyon') hud.setMoney(world.money, world.tax, world.budgetPerDay());
     if (world.rekor !== seenRekor) { seenRekor = world.rekor; hud.refreshLocks(); }

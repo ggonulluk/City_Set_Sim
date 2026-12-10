@@ -63,6 +63,8 @@ export const T = {
   su: 'Su (üretim / tüketim)',
   elektrik: 'Elektrik (üretim / tüketim)',
   ekmek: 'Ekmek (fırının ekmeği / gereken). Buğday tarladan gelir',
+  hammadde: 'Ham madde (ocak ve maden / fabrikaların istediği)',
+  mal: 'Mal (fabrikaların yaptığı / dükkânların istediği)',
   trafikHaritasi: 'Trafik haritası',
   rehberMerhaba: 'Merhaba! Ben şehrin rehberiyim. Mesajları sana ben okuyacağım.',
   sustur: 'Sustur',

@@ -34,14 +34,25 @@ export const TUKETIM: Record<1 | 2 | 3, Record<Kaynak, number>> = {
   3: { su: 1.5, elektrik: 1.5 },
 };
 
-/** Seviye atlamayı engelleyebilen her şey: hizmet kapsamı ya da altyapı kaynağı. */
-export type Ihtiyac = Kapsam | Kaynak;
-export const IHTIYAC_LISTESI: Ihtiyac[] = [...KAPSAMLAR, ...KAYNAKLAR];
-export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: string }> = { ...KAPSAM_BILGI, ...KAYNAK_BILGI };
+/**
+ * Üretim zinciri ürünleri (Not 8, ham madde): şehir geneli kapasite (su gibi). Yalnızca Sim yardımında
+ * büyümeye engel olur; Arcade'de binalar beklemez (ocak ve maden yine kurulur, kamyonlar dolaşır).
+ */
+export type Urun = 'hammadde' | 'mal';
+export const URUNLER: Urun[] = ['hammadde', 'mal'];
+export const URUN_BILGI: Record<Urun, { ad: string; ikon: string; renk: string }> = {
+  hammadde: { ad: 'Ham madde', ikon: '🪨', renk: '#9a8f80' },
+  mal: { ad: 'Mal', ikon: '📦', renk: '#c79a5b' },
+};
+
+/** Seviye atlamayı engelleyebilen her şey: hizmet kapsamı, altyapı kaynağı ya da zincir ürünü. */
+export type Ihtiyac = Kapsam | Kaynak | Urun;
+export const IHTIYAC_LISTESI: Ihtiyac[] = [...KAPSAMLAR, ...KAYNAKLAR, ...URUNLER];
+export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: string }> = { ...KAPSAM_BILGI, ...KAYNAK_BILGI, ...URUN_BILGI };
 
 export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum' | 'kayak' | 'restoran'
   | 'postane' | 'kargo' | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat'
-  | 'tarla' | 'firin' | 'market';
+  | 'tarla' | 'firin' | 'market' | 'tasocagi' | 'maden';
 
 export interface HizmetTanimi {
   ad: string;
@@ -64,7 +75,9 @@ export interface HizmetTanimi {
    * Gıda zinciri (Not 8): tarla buğday üretir, fırın buğdayı ekmeğe çevirir (en çok bu kadar),
    * market ekmeği evlere dağıtır (gida kapsamı). Birimler günlük, kişi başı 1 ekmek.
    */
-  zincir?: { bugday?: number; ekmek?: number };
+  zincir?: { bugday?: number; ekmek?: number; hammadde?: number };
+  /** Yakınında (2 kare) kayalık ya da kar olmalı (maden). */
+  kaya?: boolean;
   /** Eğlence yeri (Not 26): refahın "eğlence çeşitliliği" parçasına sayılır. */
   eglence?: boolean;
   /** Turistik yer (Not 29): şehir dışına yol varsa turist çeker. */
@@ -113,11 +126,14 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   tarla: { ad: 'Buğday tarlası', ikon: '🌾', boyut: 2, kapsam: {}, zincir: { bugday: 800 }, calisan: 4, meslek: 'Çiftçi', ipucu: 'Tarla: buğday yetiştirir. Fırın buğdayı ekmek yapar. Çölde yarısı kadar ürün verir' },
   firin: { ad: 'Fırın', ikon: '🥖', boyut: 1, kapsam: {}, zincir: { ekmek: 2000 }, calisan: 5, meslek: 'Fırıncı', ipucu: 'Fırın: tarladan gelen buğdayı ekmek yapar, markete gönderir' },
   market: { ad: 'Market', ikon: '🛒', boyut: 1, kapsam: { gida: [9, 1] }, ziyaret: 8, calisan: 6, meslek: 'Kasiyer', ipucu: 'Market: çevresindeki evlere ekmek satar. Ekmeği fırından gelir' },
+  // Ham madde zinciri (Not 8): ocak ve maden → fabrika → dükkân (Sim yardımında zorunlu)
+  tasocagi: { ad: 'Taş ocağı', ikon: '🪨', boyut: 2, kapsam: {}, zincir: { hammadde: 600 }, calisan: 8, meslek: 'Taşçı', ipucu: 'Taş ocağı: fabrikalara ham madde verir. Kayalığın yanında iki kat çıkarır' },
+  maden: { ad: 'Maden', ikon: '⛏️', boyut: 2, kapsam: {}, zincir: { hammadde: 1500 }, calisan: 15, meslek: 'Madenci', dag: true, kaya: true, ipucu: 'Maden: dağın kayalık yamacına kurulur, çok ham madde çıkarır' },
   kilise: { ad: 'Kilise', ikon: '⛪', boyut: 2, kapsam: { mutluluk: [9, 0.8] }, ziyaret: 6, calisan: 3, meslek: 'Din görevlisi', ipucu: 'Kilise: mahalleye huzur verir' },
 };
 
 export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'postane', 'kargo', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak',
-  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market'];
+  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden'];
 
 /** Bu kapsam değerinin altı "yok" sayılır. */
 export const YETERLI = 0.25;
@@ -128,8 +144,8 @@ export const YETERLI = 0.25;
  */
 export const IHTIYACLAR: Record<1 | 2 | 3, Record<2 | 3, Ihtiyac[]>> = {
   1: { 2: ['su', 'elektrik', 'egitim', 'saglik'], 3: ['su', 'elektrik', 'egitim', 'saglik', 'guvenlik', 'yangin', 'mutluluk', 'gida'] },
-  2: { 2: ['su', 'elektrik', 'guvenlik'], 3: ['su', 'elektrik', 'guvenlik', 'yangin', 'ekonomi'] },
-  3: { 2: ['su', 'elektrik', 'yangin'], 3: ['su', 'elektrik', 'yangin', 'guvenlik'] },
+  2: { 2: ['su', 'elektrik', 'guvenlik'], 3: ['su', 'elektrik', 'guvenlik', 'yangin', 'ekonomi', 'mal'] },
+  3: { 2: ['su', 'elektrik', 'yangin'], 3: ['su', 'elektrik', 'yangin', 'guvenlik', 'hammadde'] },
 };
 
 /** Gıda zinciri ayarları (Not 8). */
@@ -140,4 +156,16 @@ export const GIDA = {
   colVerim: 0.5,
   /** HUD'da 🍞 göstergesi bu nüfustan sonra görünür. */
   gosterNufus: 100,
+};
+
+/**
+ * Ham madde zinciri ayarları (Not 8). Fabrika işçisi başına günde 1 ham madde ister ve 2 mal yapar
+ * (ham maddesi kadar); dükkân çalışanı başına günde 1 mal satılır.
+ */
+export const HAM = {
+  fabrikaIhtiyac: 1,
+  malBasina: 2,
+  dukkanIhtiyac: 1,
+  /** Taş ocağının yakınında (2 kare) kayalık yoksa verimi. */
+  duzVerim: 0.5,
 };

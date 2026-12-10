@@ -13,7 +13,7 @@ import { GUN } from '../data/zaman';
 import { EKONOMI, HIZMET_FIYAT, KILITLER, kilitNufus, type Mod } from '../data/ekonomi';
 import { HIZMETLER as HZ } from '../data/hizmetler';
 import { DIS, OTOGAR } from '../data/araclar';
-import { GIDA, HIZMETLER, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
+import { GIDA, HAM, HIZMETLER, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
 import type { EditGuard } from './mapEdit';
 import { RailNet } from './rail';
@@ -120,6 +120,12 @@ export class World {
   /** Su ve elektrik: bütün şehrin üretimi ve tüketimi. */
   /** Gıda zinciri (Not 8): günlük buğday, ekmek (fırın kapasitesi ve buğdayla sınırlı) ve gereken ekmek. */
   readonly gida = { bugday: 0, ekmek: 0, ihtiyac: 0 };
+  /**
+   * Ham madde zinciri (Not 8): günlük ham madde (ocak + maden), fabrikaların istediği, yapılan mal ve dükkânların istediği.
+   * Büyümeye yalnızca `zincirZor` (Sim yardımı, main ayarlar) açıkken engel olur.
+   */
+  readonly ham = { hammadde: 0, fabrika: 0, mal: 0, dukkan: 0 };
+  zincirZor = false;
   readonly supply: Record<Kaynak, { uretim: number; tuketim: number }> = { su: { uretim: 0, tuketim: 0 }, elektrik: { uretim: 0, tuketim: 0 } };
   /** Görüntü katmanı neyin yeniden çizileceğini bu sayaçlardan anlar. */
   readonly version = { roads: 0, zones: 0, buildings: 0, trees: 0, terrain: 0, junctions: 0, paths: 0, needs: 0, decor: 0, rails: 0 };
@@ -1101,6 +1107,7 @@ export class World {
       if (!ground || this.isRoad(x, y) || this.isPath(x, y) || this.buildingAt(x, y) || this.railBlocks(x, y)) return -1;
     }
     if (def.kar && !this.nearSnow(i, j, n, 2)) return -1;
+    if (def.kaya && !this.nearRock(i, j, n, 2)) return -1;
     return this.edgeScan(i, j, n, 0, ROAD_REACH, (x, y) => this.surfaceRoad(x, y))?.d
       ?? this.edgeScan(i, j, n, 0, TELEFERIK.yakin, (x, y) => this.cableEnds.has(this.idx(x, y)))?.d
       ?? (YAYA_YETER.has(id) ? this.edgeScan(i, j, n, 0, 1, (x, y) => this.isPath(x, y))?.d : undefined) ?? 0;
@@ -1351,6 +1358,7 @@ export class World {
     if (!b.zone || b.level >= this.levelCap(this.idx(b.i, b.j))) return null; // yoğunluk tavanı (Not 31)
     for (const kind of IHTIYACLAR[b.zone][(b.level + 1) as 2 | 3]) {
       if (kind === 'su' || kind === 'elektrik') { if (!this.hasSupply(b, kind)) return kind; }
+      else if (kind === 'hammadde' || kind === 'mal') { if (this.zincirZor && !this.hasGoods(b, kind)) return kind; }
       else if (kind === 'gida') { if (this.coverageAt(b.i, b.j, kind) < YETERLI || !this.hasFood(b)) return kind; }
       else if (this.coverageAt(b.i, b.j, kind) < YETERLI) return kind;
     }
@@ -1372,6 +1380,34 @@ export class World {
     const g = this.gida;
     if (g.ekmek >= g.ihtiyac) return true;
     return hash2(b.id, 3, 31) >= 1 - g.ekmek / g.ihtiyac;
+  }
+
+  /** Ham madde ya da mal yetmiyorsa eksik oran kadar fabrika/dükkân bekler (hep aynıları). */
+  hasGoods(b: Building, kind: 'hammadde' | 'mal'): boolean {
+    const h = this.ham, var_ = kind === 'hammadde' ? h.hammadde : h.mal, gerek = kind === 'hammadde' ? h.fabrika : h.dukkan;
+    if (var_ >= gerek) return true;
+    return hash2(b.id, kind === 'hammadde' ? 4 : 5, 31) >= 1 - var_ / gerek;
+  }
+
+  /** Mal eksikse önce ham madde mi (ocak kur) yoksa fabrika mı (sanayi boya) eksik. */
+  goodsNext(): 'tasocagi' | 'sanayi' {
+    return this.ham.hammadde < this.ham.fabrika ? 'tasocagi' : 'sanayi';
+  }
+
+  /** Taş ocağı verimi: yakında (2 kare) kayalık varsa tam, yoksa düşük (Not 39 boyası işe yarar). */
+  quarryYield(b: Building): number {
+    if (b.service !== 'tasocagi') return 1;
+    return this.nearRock(b.i, b.j, HIZMETLER.tasocagi.boyut, 2) ? 1 : HAM.duzVerim;
+  }
+
+  /** Alanın çevresinde kayalık ya da karlı kare var mı. */
+  nearRock(i: number, j: number, n: number, r: number): boolean {
+    for (let y = j - r; y < j + n + r; y++) for (let x = i - r; x < i + n + r; x++) {
+      if (!this.inBounds(x, y)) continue;
+      const g = tileAt(this.terrain, x, y);
+      if (g === Tile.Rock || g === Tile.Snow) return true;
+    }
+    return false;
   }
 
   /** Gıda zincirinde ilk eksik halka: buğday yoksa tarla, ekmek yetmiyorsa fırın, yoksa market. */
@@ -1872,13 +1908,14 @@ export class World {
     const meslek: Record<string, number> = {};
     let jobsS = 0;
     for (const k of KAYNAKLAR) this.supply[k].uretim = this.supply[k].tuketim = 0;
-    let bugday = 0, firin = 0;
+    let bugday = 0, firin = 0, hammadde = 0;
     for (const [key, b] of this.buildings) {
       if (b.service) {
         const def = HIZMETLER[b.service];
         if (def.zincir && this.serviceConnected(b) && !this.events?.broken(key)) {
           bugday += (def.zincir.bugday ?? 0) * (def.zincir.bugday ? this.fieldYield(b) : 0);
           firin += def.zincir.ekmek ?? 0;
+          hammadde += (def.zincir.hammadde ?? 0) * (def.zincir.hammadde ? this.quarryYield(b) : 0);
         }
         jobsS += def.calisan;
         meslek[def.meslek] = (meslek[def.meslek] ?? 0) + def.calisan;
@@ -1897,6 +1934,10 @@ export class World {
     this.gida.bugday = Math.round(bugday);
     this.gida.ekmek = Math.round(Math.min(bugday, firin));
     this.gida.ihtiyac = Math.round(pop * GIDA.kisiBasi);
+    this.ham.hammadde = Math.round(hammadde);
+    this.ham.fabrika = Math.round(jobsI * HAM.fabrikaIhtiyac);
+    this.ham.mal = Math.round(Math.min(hammadde, this.ham.fabrika) * HAM.malBasina);
+    this.ham.dukkan = Math.round(jobsC * HAM.dukkanIhtiyac);
     if (pop > this.rekor) {
       // Yeni açılanları haber ver (bütçeli mod)
       if (this.mode === 'simulasyon') for (const k of KILITLER) if (k.nufus > this.rekor && k.nufus <= pop) {

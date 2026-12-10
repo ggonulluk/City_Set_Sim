@@ -94,9 +94,11 @@ const COZUM: Record<string, string> = {
   egitim: 'yakına okul kur', saglik: 'hastane kur', guvenlik: 'karakol kur', yangin: 'itfaiye kur',
   mutluluk: 'park kur ya da süsle', ekonomi: 'banka kur',
   gida: 'tarla, fırın ve market kur (yetmiyorsa bir tane daha)',
+  hammadde: 'taş ocağı ya da maden kur',
+  mal: 'fabrikaların ham maddesi olsun ya da daha çok fabrika boya',
 };
 const BEKLEYEN_AD: Record<string, string> = {
-  egitim: 'okul', saglik: 'hastane', guvenlik: 'karakol', yangin: 'itfaiye', mutluluk: 'park', ekonomi: 'banka', gida: 'ekmek',
+  egitim: 'okul', saglik: 'hastane', guvenlik: 'karakol', yangin: 'itfaiye', mutluluk: 'park', ekonomi: 'banka', gida: 'ekmek', hammadde: 'ham madde', mal: 'mal',
 };
 
 export const SORUN = {
