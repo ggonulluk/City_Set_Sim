@@ -1,5 +1,5 @@
 import { obekSiniri, SUSLAR, SUS_FIRCA, SUS_SIRASI, SUS_SINIR, type SusId } from '../data/suslar';
-import { clearTrees, cornerHeight, generateFlatTerrain, generateTerrain, heightAt, isBuildable, Tile, tileAt, tileSlope, type Terrain } from './terrain';
+import { classifyTile, MAX_BUILD_SLOPE, clearTrees, cornerHeight, generateFlatTerrain, generateTerrain, heightAt, isBuildable, Tile, tileAt, tileSlope, type Terrain } from './terrain';
 import { hash2, Rng } from './rng';
 import { clamp } from './math';
 import { YOGUNLUK, type Yogunluk, BINALAR, BUYUME } from '../data/binalar';
@@ -290,6 +290,11 @@ export class World {
     if (d.decorN) w.decorN.set(b64ToBytes(d.decorN));
     if (d.streams) t.streams.set(b64ToBytes(d.streams));
     if (d.paint) t.paint = b64ToBytes(d.paint);
+    // Eski kayıtlar: yüksek ama düz kayalık kare artık çayır (yayla kuralı, 2026-12-10)
+    for (let j = 0; j < t.size; j++) for (let i = 0; i < t.size; i++) {
+      const k = j * t.size + i;
+      if (t.tiles[k] === Tile.Rock && !t.paint?.[k] && tileSlope(t, i, j) <= MAX_BUILD_SLOPE) t.tiles[k] = classifyTile(t, i, j, false);
+    }
     if (d.rails) w.rails.set(b64ToBytes(d.rails));
     if (d.stops) w.stops.set(b64ToBytes(d.stops));
     if (d.metro) w.metro.set(b64ToBytes(d.metro));

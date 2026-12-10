@@ -98,8 +98,8 @@ function triColor(t: Terrain, type: number, h: number, ny: number, i: number, j:
   else if (painted && type === Tile.Snow) out.copy(C.snow);
   else if (painted && type === Tile.Rock) out.copy(C.rock).lerp(C.rockDark, hash2(i, j, k + 7));
   else if (painted && type === Tile.Grass) out.copy(C.grass).lerp(C.grassHigh, Math.min(1, Math.max(0, (h - 1.2) / 1.5)));
-  else if (h > 6.2) out.copy(ny > 0.55 ? C.snow : C.rock);
-  else if (ny < 0.72 || h > 4.3) out.copy(C.rock).lerp(C.rockDark, hash2(i, j, k + 7));
+  else if (h > 6.2 && type !== Tile.Grass && type !== Tile.Forest) out.copy(ny > 0.55 ? C.snow : C.rock);
+  else if (ny < 0.72 || (h > 4.3 && type !== Tile.Grass && type !== Tile.Forest)) out.copy(C.rock).lerp(C.rockDark, hash2(i, j, k + 7));
   else if (type === Tile.Forest) out.copy(C.forest);
   else out.copy(C.grass).lerp(C.grassHigh, Math.min(1, Math.max(0, (h - 1.2) / 1.5)));
   out.offsetHSL(0, 0, (hash2(i, j, k) - 0.5) * 0.035);

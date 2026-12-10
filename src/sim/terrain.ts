@@ -216,7 +216,7 @@ export function generateTerrain(seed: number, size = 64, type: MapType = 'vadi')
       if (below >= 3 || avg < W) type = Tile.Water;
       else if (min < W + 0.15) type = Tile.Sand;
       else if (avg > 6.4) type = Tile.Snow;
-      else if (slope > 1.2 || avg > 4.3) type = Tile.Rock;
+      else if (slope > 1.2 || (avg > 4.3 && slope > MAX_BUILD_SLOPE)) type = Tile.Rock; // yayla çayırdır
       else if (avg > 2.0 && slope < 1.0 && forest > -0.25) type = Tile.Forest; // dağ eteği ormanı
       else if (forest > set.orman && slope < 0.9) type = Tile.Forest;
       else type = Tile.Grass;
@@ -283,6 +283,7 @@ export function classifyTile(t: Terrain, i: number, j: number, wasForest: boolea
   if (p) { const b = BOYA_TUR[p - 1]; return b === Tile.Grass && wasForest ? Tile.Forest : b; }
   if (min < W + 0.15) return Tile.Sand;
   if (avg > 6.4) return Tile.Snow;
-  if (slope > 1.2 || avg > 4.3) return Tile.Rock;
+  // Yüksek ama düz yer (yayla) çayırdır; kayalık yalnızca dik ya da yüksek ve eğimli yerde
+  if (slope > 1.2 || (avg > 4.3 && slope > MAX_BUILD_SLOPE)) return Tile.Rock;
   return wasForest && slope < 1.0 ? Tile.Forest : Tile.Grass;
 }
