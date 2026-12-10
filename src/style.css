@@ -424,3 +424,13 @@ html, body {
 .evcard .ek button.goster { animation: goster 0.9s ease-in-out 4; border-color: #ff9f1c; background: #fff4e0; }
 .evcard .x { position: absolute; top: 6px; right: 8px; border: 0; background: none; font-size: 15px; cursor: pointer; color: #6a8494; }
 .drawer-on .evcard { left: calc(50% + 210px); }
+/* Alçak ekranlar (küçük tablet yatay, kısa dizüstü): sol menü ve sağ düğmeler küçülür, harita daha geniş görünür */
+@media (max-height: 640px) {
+  .rail { top: 160px; gap: 4px; padding: 5px; }
+  .rail button { width: 54px; height: 46px; }
+  .rail button span { font-size: 20px; }
+  .rail button small { font-size: 10px; }
+  .drawer { top: 160px; max-height: calc(100% - 172px); }
+  .controls { grid-template-columns: repeat(2, 46px); gap: 7px; }
+  .controls button { width: 46px; height: 46px; font-size: 21px; border-radius: 14px; }
+}
