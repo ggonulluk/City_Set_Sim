@@ -293,6 +293,15 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Kar, kayalık ve kum yalnızca boş kareye; çayır ve çöl şehrin altına da sürülür (yol, bina, bölge olan kareler: yükseklik yüzünden kayalığa dönmüş şehir alanı düzeltilebilir).
 - Sınır: boya kare kare (köşeli kenar).
 
+### Gıda zinciri (Not 8, ilk zincir) ✅
+- Hizmetler → 🍞 Gıda: 🌾 Buğday tarlası (2×2, günde 800 buğday; çöl karesinde yarı ürün), 🥖 Fırın (en çok 2000 ekmek, ama buğday kadar), 🛒 Market (9 kare ekmek kapsamı). Nüfus 100'de açılır.
+- Zincir boru ve stok tutmaz (su ve elektrik gibi): ekmek = en az(buğday, fırın kapasitesi), gereken = nüfus × 1 (`world.gida`, `GIDA`).
+- Etki: evler 3. seviyeye çıkmak için market kapsamı ve ekmek ister (`IHTIYACLAR`'da 'gida'). Ekmek yetmezse eksik oran kadar ev ekmeksiz kalır (`hasFood`, hep aynı evler). Ekmeksiz ev 🍞 simgesi gösterir, refahın "hizmet" parçası düşer.
+- HUD'da 🍞 göstergesi (nüfus 100'den ya da zincirden bina kurulunca). Sorun görevi eksik halkayı önerir (`foodNext`: tarla → fırın → market). Tanıtım görevi: üçünü de kur.
+- Kargo kamyoneti 06-19 arası tarladan fırına buğday, fırından markete ekmek taşır (`GUNDELIK.gida`).
+- Tarla patikayla da çalışır (traktör yolu). Not 42: anıt, heykel, saat kulesi, büyük anıt da patikayla çalışır.
+- Sonra: ham madde zinciri (maden/taş ocağı → fabrika → inşaat), hizmet zinciri (tamirci, benzinci), hayvancılık ve balıkçılık.
+
 ### Bisiklet yolu ve bisikletliler (Not 41) ✅
 - Ulaşım → Yol → 🚲 Bisiklet yolu (tür 7, kare başına 6 🪙, nüfus 100'de): yüzeydeki yolun üstüne çizilince kaldırım yanına yeşil şerit, patikaya çizilince yeşil bisiklet patikası (`world.bikes`, `placeBikes`, `canBike`). Üst geçit ve tünelde olmaz. Yık önce şeridi kaldırır (katman 'bisiklet'), yol ya da patika yıkılınca şerit de gider.
 - Etki: evin 3 kare yakınında bisiklet yolu, 14 kare menzilde iş ya da dükkân varsa o evin yolculuklarının %10'u bisikletle (`traffic.bikeShare`, `BISIKLET`); araba yolculuğu o kadar azalır.
@@ -557,6 +566,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-10 | Üst geçit tünelin havadaki eşi | Ayrı yol katmanı (iki kat ızgara) büyük iş; karede eksen bayrağı ve komşu geçiş kuralı aynı sonucu verir: alttaki yol akar, üstteki istenen uzunlukta. |
 | 2026-12-10 | Bisiklet yolu yolun üstüne şerit | Ayrı kare türü yer kaplar ve yolla yarışır; şerit var olan yolu ve patikayı değerlendirir. Bisikletliler yürüme gibi pay olarak sayılır, görüntüdekiler yalnızca süs (ucuz). |
 | 2026-12-10 | Boya ayrı katman, tür ondan | Kare türü yükseklikten hesaplanıyor; boya doğrudan türe yazılsa ilk arazi değişikliğinde silinirdi. Boya katmanı sınıflamada önce gelir. |
+| 2026-12-10 | Gıda zinciri kapasite modeliyle, stoksuz | Su ve elektrik gibi şehir geneli hesap: çocuk zinciri (tarla → fırın → market) görür, stok ve depo yönetimi yük olmaz. Kamyonet taşıması görüntü ve trafik içindir, hesabı değiştirmez. Ekmek yalnızca 3. seviye evler için gerekli: eski şehirler bozulmaz |
 | 2026-12-10 | Yayla çayırdır | Yüksek (4,3 üstü) ama düz kare kayalık değil çayır (üretimde ve `classifyTile`'da); kayıt yüklenirken eski düz kayalık kareler çayıra döner. Kullanıcının yükselttiği şehir alanı griye dönüp kurulamaz oluyordu. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |

@@ -30,6 +30,7 @@ gorevler.TANITIMLAR.2.olc
 gorevler.TANITIMLAR.3.olc
 gorevler.TANITIMLAR.4.olc
 gorevler.TANITIMLAR.5.olc
+gorevler.TANITIMLAR.6.olc
 olaylar.EKIP_METIN.dogru
 olaylar.EKIP_METIN.yanlis
 olaylar.MAC_HABER.bitPark

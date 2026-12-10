@@ -3,8 +3,8 @@
  * Evler, dükkânlar ve fabrikalar seviye atlamak için bazı hizmetlere ihtiyaç duyar (IHTIYACLAR).
  * Çalışanlar sayı olarak tutulur ("hesapta herkes, ekranda örnek").
  */
-export type Kapsam = 'egitim' | 'saglik' | 'guvenlik' | 'yangin' | 'mutluluk' | 'ekonomi';
-export const KAPSAMLAR: Kapsam[] = ['egitim', 'saglik', 'guvenlik', 'yangin', 'mutluluk', 'ekonomi'];
+export type Kapsam = 'egitim' | 'saglik' | 'guvenlik' | 'yangin' | 'mutluluk' | 'ekonomi' | 'gida';
+export const KAPSAMLAR: Kapsam[] = ['egitim', 'saglik', 'guvenlik', 'yangin', 'mutluluk', 'ekonomi', 'gida'];
 
 export const KAPSAM_BILGI: Record<Kapsam, { ad: string; ikon: string; renk: string }> = {
   egitim: { ad: 'Eğitim', ikon: '🏫', renk: '#f2c230' },
@@ -13,6 +13,8 @@ export const KAPSAM_BILGI: Record<Kapsam, { ad: string; ikon: string; renk: stri
   yangin: { ad: 'İtfaiye', ikon: '🚒', renk: '#ff8a3d' },
   mutluluk: { ad: 'Mutluluk', ikon: '🌳', renk: '#4cc38a' },
   ekonomi: { ad: 'Ekonomi', ikon: '🏦', renk: '#9b6ae2' },
+  // Not 8: market kapsamı; marketin rafı fırının ekmeğiyle dolar (world.gida)
+  gida: { ad: 'Ekmek', ikon: '🍞', renk: '#e0a050' },
 };
 
 /**
@@ -38,7 +40,8 @@ export const IHTIYAC_LISTESI: Ihtiyac[] = [...KAPSAMLAR, ...KAYNAKLAR];
 export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: string }> = { ...KAPSAM_BILGI, ...KAYNAK_BILGI };
 
 export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum' | 'kayak' | 'restoran'
-  | 'postane' | 'kargo' | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat';
+  | 'postane' | 'kargo' | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat'
+  | 'tarla' | 'firin' | 'market';
 
 export interface HizmetTanimi {
   ad: string;
@@ -57,6 +60,11 @@ export interface HizmetTanimi {
   dag?: boolean;
   /** Yakınında (2 kare) kar olmalı. */
   kar?: boolean;
+  /**
+   * Gıda zinciri (Not 8): tarla buğday üretir, fırın buğdayı ekmeğe çevirir (en çok bu kadar),
+   * market ekmeği evlere dağıtır (gida kapsamı). Birimler günlük, kişi başı 1 ekmek.
+   */
+  zincir?: { bugday?: number; ekmek?: number };
   /** Eğlence yeri (Not 26): refahın "eğlence çeşitliliği" parçasına sayılır. */
   eglence?: boolean;
   /** Turistik yer (Not 29): şehir dışına yol varsa turist çeker. */
@@ -101,11 +109,15 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   anit: { ad: 'Anıt', ikon: '🗽', boyut: 1, kapsam: { mutluluk: [6, 0.5] }, calisan: 1, meslek: 'Bekçi', turistik: true, ipucu: 'Anıt: şehrin simgesi olur, turist çeker' },
   buyukAnit: { ad: 'Büyük anıt', ikon: '🗼', boyut: 2, kapsam: { mutluluk: [12, 0.7] }, ziyaret: 10, calisan: 4, meslek: 'Rehber', turistik: true, ipucu: 'Büyük anıt: uzaktan görünen şehir simgesi. Çok turist gelir' },
   saat: { ad: 'Saat kulesi', ikon: '🕰️', boyut: 1, kapsam: { mutluluk: [6, 0.4] }, calisan: 1, meslek: 'Saatçi', turistik: true, ipucu: 'Saat kulesi: tarihi kule, meydanın ortasına çok yakışır' },
+  // Gıda zinciri (Not 8): tarla → fırın → market; kargo kamyoneti taşır
+  tarla: { ad: 'Buğday tarlası', ikon: '🌾', boyut: 2, kapsam: {}, zincir: { bugday: 800 }, calisan: 4, meslek: 'Çiftçi', ipucu: 'Tarla: buğday yetiştirir. Fırın buğdayı ekmek yapar. Çölde yarısı kadar ürün verir' },
+  firin: { ad: 'Fırın', ikon: '🥖', boyut: 1, kapsam: {}, zincir: { ekmek: 2000 }, calisan: 5, meslek: 'Fırıncı', ipucu: 'Fırın: tarladan gelen buğdayı ekmek yapar, markete gönderir' },
+  market: { ad: 'Market', ikon: '🛒', boyut: 1, kapsam: { gida: [9, 1] }, ziyaret: 8, calisan: 6, meslek: 'Kasiyer', ipucu: 'Market: çevresindeki evlere ekmek satar. Ekmeği fırından gelir' },
   kilise: { ad: 'Kilise', ikon: '⛪', boyut: 2, kapsam: { mutluluk: [9, 0.8] }, ziyaret: 6, calisan: 3, meslek: 'Din görevlisi', ipucu: 'Kilise: mahalleye huzur verir' },
 };
 
 export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'postane', 'kargo', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak',
-  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit'];
+  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market'];
 
 /** Bu kapsam değerinin altı "yok" sayılır. */
 export const YETERLI = 0.25;
@@ -115,7 +127,17 @@ export const YETERLI = 0.25;
  * 1. seviye her zaman çıkar (çocuk hemen bir şey görsün); büyümek için hizmet gerekir.
  */
 export const IHTIYACLAR: Record<1 | 2 | 3, Record<2 | 3, Ihtiyac[]>> = {
-  1: { 2: ['su', 'elektrik', 'egitim', 'saglik'], 3: ['su', 'elektrik', 'egitim', 'saglik', 'guvenlik', 'yangin', 'mutluluk'] },
+  1: { 2: ['su', 'elektrik', 'egitim', 'saglik'], 3: ['su', 'elektrik', 'egitim', 'saglik', 'guvenlik', 'yangin', 'mutluluk', 'gida'] },
   2: { 2: ['su', 'elektrik', 'guvenlik'], 3: ['su', 'elektrik', 'guvenlik', 'yangin', 'ekonomi'] },
   3: { 2: ['su', 'elektrik', 'yangin'], 3: ['su', 'elektrik', 'yangin', 'guvenlik'] },
+};
+
+/** Gıda zinciri ayarları (Not 8). */
+export const GIDA = {
+  /** Kişi başı günlük ekmek. */
+  kisiBasi: 1,
+  /** Çöl karesindeki tarla bu oranda ürün verir. */
+  colVerim: 0.5,
+  /** HUD'da 🍞 göstergesi bu nüfustan sonra görünür. */
+  gosterNufus: 100,
 };

@@ -20,6 +20,7 @@ export const HIZMET_GRUPLARI: { ad: string; idler: HizmetId[] }[] = [
   { ad: '💧 Su ve elektrik', idler: ['sukulesi', 'aritma', 'ruzgar', 'gunes'] },
   { ad: '🎒 Eğitim ve sağlık', idler: ['okul', 'lise', 'universite', 'hastane'] },
   { ad: '👮 Güvenlik ve yönetim', idler: ['polis', 'itfaiye', 'belediye', 'banka', 'postane', 'kargo', 'otogar'] },
+  { ad: '🍞 Gıda', idler: ['tarla', 'firin', 'market'] },
   { ad: '🌳 Mahalle', idler: ['park', 'cami', 'kilise', 'dondurma', 'lokanta'] },
   { ad: '🎡 Eğlence', idler: ['sinema', 'avm', 'konser', 'lunapark', 'stadyum'] },
   { ad: '📷 Turistik yerler', idler: ['heykel', 'anit', 'saat', 'muze', 'buyukAnit'] },

@@ -13,7 +13,7 @@ import { GUN } from '../data/zaman';
 import { EKONOMI, HIZMET_FIYAT, KILITLER, kilitNufus, type Mod } from '../data/ekonomi';
 import { HIZMETLER as HZ } from '../data/hizmetler';
 import { DIS, OTOGAR } from '../data/araclar';
-import { HIZMETLER, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
+import { GIDA, HIZMETLER, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
 import type { EditGuard } from './mapEdit';
 import { RailNet } from './rail';
@@ -38,7 +38,8 @@ export const DIRS: readonly [number, number][] = [[0, 1], [1, 0], [0, -1], [-1, 
 /** Bir bölge karesi yola en fazla bu kadar uzaksa bina çıkabilir. */
 export const ROAD_REACH = 3;
 /** Yalnızca patikayla bağlanması yeten hizmetler (araç gerekmez). */
-const YAYA_YETER = new Set<HizmetId>(['park', 'cami', 'kilise']);
+// Not 42: anıt ve heykele patika da yeter; Not 8: tarlaya da (traktör yolu sayılır)
+const YAYA_YETER = new Set<HizmetId>(['park', 'cami', 'kilise', 'heykel', 'anit', 'buyukAnit', 'saat', 'tarla']);
 
 /** Yol bu eğimden dik karelere yapılamaz. */
 export const MAX_ROAD_SLOPE = 0.8;
@@ -117,6 +118,8 @@ export class World {
   treesEdited = false;
   private destekGun = -1;
   /** Su ve elektrik: bütün şehrin üretimi ve tüketimi. */
+  /** Gıda zinciri (Not 8): günlük buğday, ekmek (fırın kapasitesi ve buğdayla sınırlı) ve gereken ekmek. */
+  readonly gida = { bugday: 0, ekmek: 0, ihtiyac: 0 };
   readonly supply: Record<Kaynak, { uretim: number; tuketim: number }> = { su: { uretim: 0, tuketim: 0 }, elektrik: { uretim: 0, tuketim: 0 } };
   /** Görüntü katmanı neyin yeniden çizileceğini bu sayaçlardan anlar. */
   readonly version = { roads: 0, zones: 0, buildings: 0, trees: 0, terrain: 0, junctions: 0, paths: 0, needs: 0, decor: 0, rails: 0 };
@@ -1099,7 +1102,8 @@ export class World {
     }
     if (def.kar && !this.nearSnow(i, j, n, 2)) return -1;
     return this.edgeScan(i, j, n, 0, ROAD_REACH, (x, y) => this.surfaceRoad(x, y))?.d
-      ?? this.edgeScan(i, j, n, 0, TELEFERIK.yakin, (x, y) => this.cableEnds.has(this.idx(x, y)))?.d ?? 0;
+      ?? this.edgeScan(i, j, n, 0, TELEFERIK.yakin, (x, y) => this.cableEnds.has(this.idx(x, y)))?.d
+      ?? (YAYA_YETER.has(id) ? this.edgeScan(i, j, n, 0, 1, (x, y) => this.isPath(x, y))?.d : undefined) ?? 0;
   }
 
   /** Dağ binası karesi: su ve dere değil (eğim, kaya ve kar serbest). */
@@ -1347,6 +1351,7 @@ export class World {
     if (!b.zone || b.level >= this.levelCap(this.idx(b.i, b.j))) return null; // yoğunluk tavanı (Not 31)
     for (const kind of IHTIYACLAR[b.zone][(b.level + 1) as 2 | 3]) {
       if (kind === 'su' || kind === 'elektrik') { if (!this.hasSupply(b, kind)) return kind; }
+      else if (kind === 'gida') { if (this.coverageAt(b.i, b.j, kind) < YETERLI || !this.hasFood(b)) return kind; }
       else if (this.coverageAt(b.i, b.j, kind) < YETERLI) return kind;
     }
     return null;
@@ -1360,6 +1365,29 @@ export class World {
     const s = this.supply[kind];
     if (s.uretim >= s.tuketim) return true;
     return hash2(b.id, kind === 'su' ? 1 : 2, 31) >= 1 - s.uretim / s.tuketim;
+  }
+
+  /** Ekmek yetmiyorsa eksik oran kadar ev ekmeksiz kalır (hasSupply gibi, aynı evler). */
+  hasFood(b: Building): boolean {
+    const g = this.gida;
+    if (g.ekmek >= g.ihtiyac) return true;
+    return hash2(b.id, 3, 31) >= 1 - g.ekmek / g.ihtiyac;
+  }
+
+  /** Gıda zincirinde ilk eksik halka: buğday yoksa tarla, ekmek yetmiyorsa fırın, yoksa market. */
+  foodNext(): 'tarla' | 'firin' | 'market' {
+    const g = this.gida;
+    if (g.bugday < Math.max(1, g.ihtiyac) && g.ekmek >= g.bugday) return 'tarla';
+    if (g.ekmek < g.ihtiyac) return 'firin';
+    return 'market';
+  }
+
+  /** Tarla verimi: çöl karesi düşürür (Not 39 boyası oyunu etkiler). */
+  fieldYield(b: Building): number {
+    const n = HIZMETLER[b.service!].boyut;
+    let col = 0;
+    for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) if (this.terrain.tiles[this.idx(b.i + di, b.j + dj)] === Tile.Desert) col++;
+    return 1 - (col / (n * n)) * (1 - GIDA.colVerim);
   }
 
   /** Simge gösterilecek binaları güncelle: büyümeye hazır ama hizmet bekleyenler. */
@@ -1844,9 +1872,14 @@ export class World {
     const meslek: Record<string, number> = {};
     let jobsS = 0;
     for (const k of KAYNAKLAR) this.supply[k].uretim = this.supply[k].tuketim = 0;
+    let bugday = 0, firin = 0;
     for (const [key, b] of this.buildings) {
       if (b.service) {
         const def = HIZMETLER[b.service];
+        if (def.zincir && this.serviceConnected(b) && !this.events?.broken(key)) {
+          bugday += (def.zincir.bugday ?? 0) * (def.zincir.bugday ? this.fieldYield(b) : 0);
+          firin += def.zincir.ekmek ?? 0;
+        }
         jobsS += def.calisan;
         meslek[def.meslek] = (meslek[def.meslek] ?? 0) + def.calisan;
         if (def.uretim && !this.events?.broken(key)) for (const k of KAYNAKLAR) this.supply[k].uretim += def.uretim[k] ?? 0;
@@ -1861,6 +1894,9 @@ export class World {
       else jobsI += cap;
     }
     this.population = pop;
+    this.gida.bugday = Math.round(bugday);
+    this.gida.ekmek = Math.round(Math.min(bugday, firin));
+    this.gida.ihtiyac = Math.round(pop * GIDA.kisiBasi);
     if (pop > this.rekor) {
       // Yeni açılanları haber ver (bütçeli mod)
       if (this.mode === 'simulasyon') for (const k of KILITLER) if (k.nufus > this.rekor && k.nufus <= pop) {

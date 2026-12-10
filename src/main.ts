@@ -34,7 +34,7 @@ import { Menu } from './ui/menu';
 import { buildDemoCity } from './sim/demo';
 import { EKIP_METIN, OLAYLAR } from './data/olaylar';
 import type { Olay } from './sim/events';
-import { HIZMETLER, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
+import { GIDA, HIZMETLER, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
 import { TELEFERIK } from './data/raylar';
 import { deleteSave, readSave, writeSave, type SlotId } from './ui/storage';
 import { SoundEngine, type Efekt } from './audio/sound';
@@ -656,7 +656,9 @@ stage.renderer.setAnimationLoop((now: number) => {
     document.body.style.background = `radial-gradient(ellipse at 50% 35%, #${day.skyTop.getHexString()} 0%, #${day.skyBottom.getHexString()} 100%)`;
     hud.setStats(world.population, world.demand, world.traffic.score, world.traffic.cars.length, waitingNeeds());
     hud.setRefah(world.refah);
-    hud.setSupply(world.supply);
+    // 🍞 göstergesi (Not 8): nüfus GIDA.gosterNufus'a ulaşınca ya da zincirden bir bina kurulunca
+    const g = world.gida, foodOn = world.population >= GIDA.gosterNufus || g.bugday > 0 || g.ekmek > 0;
+    hud.setSupply(foodOn ? { ...world.supply, ekmek: { uretim: g.ekmek, tuketim: g.ihtiyac } } : world.supply);
     hud.setMission(world.missions.view(world), world.mode === 'simulasyon');
     if (world.mode === 'simulasyon') hud.setMoney(world.money, world.tax, world.budgetPerDay());
     if (world.rekor !== seenRekor) { seenRekor = world.rekor; hud.refreshLocks(); }

@@ -228,6 +228,8 @@ export function buildDemoCity(): World {
   bikeLanes(w);
   // Coğrafi boya (Not 39): boş bir düzlükte çöl, bir başkasında kar yaması.
   paintPatches(w);
+  // Gıda zinciri (Not 8): şehir kenarında birkaç tarla daha ve ikinci fırın (ekmek neredeyse yetsin).
+  farms(w);
 
   // Trafik yola çıksın.
   for (let k = 0; k < 600; k++) w.step();
@@ -280,6 +282,25 @@ function curvyRoad(w: World): void {
 
 /** Not 35: kayak merkezinin çevresinden yokuş aşağı pistler: önce kıvrımlı (L) en uzun, sonra başka yöne düz. */
 /** Boş ve düz iki yere çöl ve kar yaması boya. */
+function farms(w: World): void {
+  const N = w.size;
+  const free = (i: number, j: number) => {
+    for (let dj = 0; dj < 2; dj++) for (let di = 0; di < 2; di++) {
+      const k = w.idx(i + di, j + dj);
+      if (!w.inBounds(i + di, j + dj) || w.zones[k] || w.decor[k] || w.ground[k]) return false;
+    }
+    return true;
+  };
+  let fields = 0, bakery = false;
+  for (let j = 2; j < N - 3 && (fields < 3 || !bakery); j++) for (let i = 2; i < N - 3 && (fields < 3 || !bakery); i++) {
+    if (!free(i, j)) continue;
+    // Yola bitişik olsun (hizmet binası yolsuz da kurulabilir ama çalışmaz)
+    const road = (n: number) => w.edgeScan(i, j, n, 0, 1, (x, y) => w.surfaceRoad(x, y)) !== null;
+    if (fields < 3 && road(2) && w.placeService(i, j, 'tarla')) fields++;
+    else if (!bakery && fields >= 1 && road(1) && w.placeService(i, j, 'firin')) bakery = true;
+  }
+}
+
 function paintPatches(w: World): void {
   const N = w.size, ed = new MapEditor(w.terrain, w.seed, w.editGuard);
   const free = (i: number, j: number) => w.editGuard.paintOk!(i, j, false) && tileAt(w.terrain, i, j) === Tile.Grass && !w.terrain.trees.some((t) => Math.floor(t.x) === i && Math.floor(t.z) === j);

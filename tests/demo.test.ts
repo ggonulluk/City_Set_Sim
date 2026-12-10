@@ -45,6 +45,7 @@ it('hazır şehirde her hizmet binasından bir tane var', async () => {
   expect(new Set(w.events.list.map((e) => e.tur)).size).toBe(7); // her türden olay (Not 12: ördek, valiz, balon)
   expect(w.events.list.some((e) => e.tur === 'balon' && e.durum === 'bekliyor')).toBe(true); // ekip seçimi
   expect(w.blocked.size).toBeGreaterThan(0); // hizmet bekleyen binalar var: çocuk için çözülecek sorun
+  expect(w.gida.ekmek).toBeGreaterThan(0); // gıda zinciri çalışıyor (Not 8)
 });
 
 it('hazır şehirde her süsten var', async () => {

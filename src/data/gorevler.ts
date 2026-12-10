@@ -65,9 +65,10 @@ export type SorunTuru = 'su' | 'elektrik' | 'hizmet' | 'trafik' | 'butce' | 'tan
 const COZUM: Record<string, string> = {
   egitim: 'yakına okul kur', saglik: 'hastane kur', guvenlik: 'karakol kur', yangin: 'itfaiye kur',
   mutluluk: 'park kur ya da süsle', ekonomi: 'banka kur',
+  gida: 'tarla, fırın ve market kur (yetmiyorsa bir tane daha)',
 };
 const BEKLEYEN_AD: Record<string, string> = {
-  egitim: 'okul', saglik: 'hastane', guvenlik: 'karakol', yangin: 'itfaiye', mutluluk: 'park', ekonomi: 'banka',
+  egitim: 'okul', saglik: 'hastane', guvenlik: 'karakol', yangin: 'itfaiye', mutluluk: 'park', ekonomi: 'banka', gida: 'ekmek',
 };
 
 export const SORUN = {
@@ -110,5 +111,6 @@ export const TANITIMLAR: Tanitim[] = [
   { id: 'tanit-metro', kilit: ['ray', 3], ikon: '🚇', metin: 'Yeni: metro! Evlerin altından metro çiz, iki istasyon koy', olc: hat(3), hedef: 1, odul: 800 },
   { id: 'tanit-katli', kilit: ['kavsak', 3], ikon: '🌉', metin: 'Yeni: katlı kavşak! En kalabalık kavşağa köprü kur', olc: (w) => w.katliCount(), hedef: 1, odul: 600 },
   { id: 'tanit-teleferik', kilit: ['ray', 5], ikon: '🚡', metin: 'Yeni: teleferik! Yolun yanından tepeye teleferik çek', olc: (w) => w.cables.length, hedef: 1, odul: 800 },
+  { id: 'tanit-gida', kilit: ['hizmet', 'market'], ikon: '🍞', metin: 'Yeni: ekmek! Tarla buğday yetiştirir, fırın ekmek yapar, market evlere satar. Üçünü de kur', olc: (w) => (['tarla', 'firin', 'market'] as const).filter((h) => w.serviceCount(h) > 0).length, hedef: 3, odul: 500 },
   { id: 'tanit-kayak', kilit: ['hizmet', 'kayak'], ikon: '⛷️', metin: 'Yeni: kayak merkezi! Karlı dağa kur, teleferikle bağla', olc: (w) => w.serviceCount('kayak'), hedef: 1, odul: 800 },
 ];

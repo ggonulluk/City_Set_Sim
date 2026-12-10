@@ -240,6 +240,36 @@ const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     for (const [x, z] of [[-0.6, 0.55], [-0.4, 0.55], [-0.5, 0.75]]) g.box(0.16, 0.14, 0.16, x, 0.02, z, '#c79a5b'); // koliler
     return g.build();
   },
+  // Not 8: buğday tarlası (sarı ekin sıraları, küçük ambar, saman balyaları)
+  'hizmet-tarla': () => {
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#8a6a3e');
+    for (let k = 0; k < 7; k++) g.box(1.1, 0.12, 0.13, 0.3, 0.02, -0.8 + k * 0.23, k % 2 ? '#e2bf4a' : '#d6ae36');
+    g.box(0.55, 0.42, 0.6, -0.62, 0.02, -0.5, '#b8452e').roof(0.62, 0.22, 0.66, -0.62, 0.44, -0.5, '#6e3a2a'); // ambar
+    g.panel(0.2, 0.26, -0.62, 0.02, -0.199, '#f1e7d0');
+    g.cylinder(0.09, 0.14, -0.6, 0.02, 0.35, '#e8cf74', 10).cylinder(0.09, 0.14, -0.6, 0.02, 0.6, '#e8cf74', 10); // balyalar
+    g.box(0.2, 0.14, 0.3, -0.62, 0.04, 0.82, '#3f9b4a').cylinder(0.07, 0.04, -0.62, 0.02, 0.7, '#2f2f2f', 8); // traktör
+    return g.build();
+  },
+  // Not 8: fırın (tuğla, büyük baca, ekmek tabelası)
+  'hizmet-firin': () => {
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE);
+    g.box(0.78, 0.5, 0.62, 0, 0.02, -0.08, '#c98a5c').roof(0.86, 0.2, 0.7, 0, 0.52, -0.08, '#8a4a32');
+    g.box(0.14, 0.45, 0.14, 0.24, 0.55, -0.22, '#a0583c').box(0.18, 0.04, 0.18, 0.24, 1.0, -0.22, '#6e3a2a'); // baca
+    g.box(0.44, 0.1, 0.02, 0, 0.36, 0.235, '#f2c230');
+    g.panel(0.18, 0.26, -0.15, 0.02, 0.231, '#86b7d6', 1).panel(0.22, 0.16, 0.16, 0.12, 0.231, '#ffcf7a', 1);
+    g.box(0.5, 0.03, 0.14, 0, 0.32, 0.31, '#e8412c'); // tente
+    return g.build();
+  },
+  // Not 8: market (cam önyüz, yeşil tente, önde alışveriş arabaları)
+  'hizmet-market': () => {
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE);
+    g.box(0.84, 0.5, 0.6, 0, 0.02, -0.1, '#eef0ea').box(0.88, 0.06, 0.64, 0, 0.52, -0.1, '#5a9e4a');
+    g.panel(0.66, 0.3, 0, 0.04, 0.201, '#86b7d6', 1);
+    g.box(0.84, 0.03, 0.16, 0, 0.38, 0.28, '#4cb04a').box(0.5, 0.1, 0.02, 0, 0.42, 0.203, '#ffffff');
+    for (const x of [-0.28, -0.14]) g.box(0.1, 0.08, 0.14, x, 0.04, 0.36, '#b7bcc2');
+    g.box(0.12, 0.16, 0.1, 0.3, 0.02, 0.36, '#e0a050'); // ekmek sepeti
+    return g.build();
+  },
   'hizmet-cami': () => {
     const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#e3dccb');
     g.box(1.1, 0.6, 1.1, 0, 0.02, -0.2, '#f1ece0');

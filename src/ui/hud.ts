@@ -106,6 +106,7 @@ export class Hud {
         <button class="money" hidden aria-label="${T.butce.baslik}"><b>🪙 0</b><small></small></button>
         <div class="util" data-k="su"><span>💧</span><i><b></b></i></div>
         <div class="util" data-k="elektrik"><span>⚡</span><i><b></b></i></div>
+        <div class="util" data-k="ekmek" hidden><span>🍞</span><i><b></b></i></div>
         <div class="tface" title="${T.trafik}">🚗 <span>🙂</span></div>
         <button class="refah" aria-label="${REFAH_METIN.baslik}" title="${REFAH_METIN.baslik}"><span>😐</span><b>0</b></button>
         <button class="demand" aria-label="${T.talep}" title="${T.talep}">
@@ -747,11 +748,13 @@ export class Hud {
   setSupply(supply: Record<string, { uretim: number; tuketim: number }>): void {
     for (const el of this.root.querySelectorAll<HTMLElement>('.util')) {
       const s = supply[el.dataset.k!];
+      el.hidden = !s;
+      if (!s) continue;
       const r = s.tuketim > 0 ? s.uretim / s.tuketim : 1;
       const bar = el.querySelector('b')!;
       bar.style.width = `${Math.round(Math.min(1, r) * 100)}%`;
       el.classList.toggle('short', r < 1);
-      el.title = `${el.dataset.k === 'su' ? T.su : T.elektrik}: ${Math.round(s.uretim).toLocaleString('tr-TR')} / ${Math.round(s.tuketim).toLocaleString('tr-TR')}`;
+      el.title = `${T[el.dataset.k as 'su' | 'elektrik' | 'ekmek']}: ${Math.round(s.uretim).toLocaleString('tr-TR')} / ${Math.round(s.tuketim).toLocaleString('tr-TR')}`;
     }
   }
 

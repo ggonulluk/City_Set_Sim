@@ -62,6 +62,7 @@ export const T = {
   trafik: 'Trafik',
   su: 'Su (üretim / tüketim)',
   elektrik: 'Elektrik (üretim / tüketim)',
+  ekmek: 'Ekmek (fırının ekmeği / gereken). Buğday tarladan gelir',
   trafikHaritasi: 'Trafik haritası',
   rehberMerhaba: 'Merhaba! Ben şehrin rehberiyim. Mesajları sana ben okuyacağım.',
   sustur: 'Sustur',
