@@ -28,6 +28,7 @@ html, body {
   transition: transform .12s ease, background .12s ease;
 }
 .controls button:active { transform: scale(.92); background: #fff; }
+.controls button:disabled { opacity: .35; }
 .debug {
   position: absolute; top: 90px; left: 16px; white-space: pre;
   font: 12px/1.4 ui-monospace, monospace; color: #fff; background: rgba(0,0,0,.45);

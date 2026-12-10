@@ -14,6 +14,7 @@ import { JunctionView } from './render/junctionView';
 import { IconView } from './render/iconView';
 import { DecorView } from './render/decorView';
 import { Highlight } from './render/highlight';
+import { GeriAl } from './sim/undo';
 import { RailView } from './render/railView';
 import { CableView } from './render/cableView';
 import { AnimalView } from './render/animalView';
@@ -89,8 +90,11 @@ let dirty = false;
 const TOOL_SOUND: Record<ToolId, Efekt | null> = { gez: null, yol: 'yol', patika: 'bolge', kavsak: 'hizmet', ray: 'yol', hizmet: 'hizmet', konut: 'bolge', ticaret: 'bolge', sanayi: 'bolge', arazi: null, sus: 'bolge', tasi: 'bolge', yik: 'yik' };
 const SEVINC = new Set<string>(['park', 'okul', 'lise', 'universite', 'lunapark', 'oyun', 'plaj']);
 const ALKIS = new Set<string>(['hastane', 'itfaiye', 'polis', 'belediye', 'stadyum', 'otogar', 'aritma']);
+/** Geri al (Not 38): kurma, silme, arazi, döndürme adımlarından önceki şehir. */
+const geriAl = new GeriAl();
 const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) => {
-  if (n) dirty = true;
+  if (n) { dirty = true; geriAl.commit(world); } else geriAl.cancel();
+  hud.setCityUndo(geriAl.size > 0);
   if (world.refused) sound.play('olmaz');
   else if (n && TOOL_SOUND[t]) {
     sound.play(TOOL_SOUND[t]!);
@@ -108,6 +112,24 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
 tools.onLabel = (text) => hud.setHint(text);
 tools.onHighlight = (t) => highlight.set(t);
 input.tool = tools;
+// Arazi fırçasının kendi geri alı var (⛰️ çubuğunda); burada yalnızca kurma ve silme araçları.
+input.onToolBegin = () => { if (input.tool === tools) geriAl.before(world); };
+input.onToolEnd = () => geriAl.cancel();
+
+/** Son adımı geri al: şehir o andaki kayıttan yeniden kurulur, kamera yerinde kalır. */
+function undoStep(): void {
+  const w = geriAl.undo(world);
+  if (!w) { sound.play('olmaz'); return; }
+  const cam = { x: rig.target.x, y: rig.target.y, z: rig.target.z, h: rig.viewH, yaw: rig.yaw };
+  showWorld(w);
+  rig.target.set(cam.x, cam.y, cam.z);
+  rig.viewH = rig.viewHTarget = cam.h;
+  rig.yaw = rig.yawTarget = cam.yaw;
+  rig.apply();
+  dirty = true;
+  sound.play('yik');
+  hud.setCityUndo(geriAl.size > 0);
+}
 let shaking = false;
 let seenRekor = -1;
 let eventSpots: { x: number; y: number; z: number; i: number; j: number }[] = [];
@@ -212,6 +234,7 @@ function showWorld(w: World): void {
 function newWorld(map: MapType | 'demo', seed = randomSeed(), mode: Mod = 'serbest'): void {
   const w = map === 'demo' ? buildDemoCity() : new World(seed, 64, { map });
   if (map !== 'demo') w.mode = mode;
+  geriAl.clear(); hud.setCityUndo(false);
   showWorld(w);
   if (map === 'demo') { rig.target.set(32, 1, 32); rig.viewHTarget = 30; }
   dirty = false;
@@ -277,6 +300,7 @@ function loadFrom(slot: SlotId): boolean {
   const d = readSave(slot);
   if (!d) return false;
   try { showWorld(World.fromSave(d)); } catch { return false; }
+  geriAl.clear(); hud.setCityUndo(false);
   dirty = slot === 'oto'; // otomatik kayıt kalıcı yuva sayılmaz
   return true;
 }
@@ -291,10 +315,13 @@ const hud = new Hud(document.getElementById('hud')!, {
   // Araç seçilince ipucu sesli okunur (okumayı bilmeyen çocuk için)
   selectTool: (t: ToolId) => { select(null); tools.tool = t; hud.setTool(t); railView.setUnderground(t === 'ray'); syncCoverage(); speakHint(); if (!editTool) input.tool = t === 'arazi' ? terraTool : tools; },
   selectService: (id) => { tools.service = id; hud.setService(id); syncCoverage(); speakHint(); },
-  rotateSel: () => { if (selected && world.rotatable(selected.i, selected.j)) { world.rotateAt(selected.i, selected.j); dirty = true; } else select(null); },
+  rotateSel: () => { if (selected && world.rotatable(selected.i, selected.j)) { geriAl.before(world); world.rotateAt(selected.i, selected.j); geriAl.commit(world); hud.setCityUndo(true); dirty = true; } else select(null); },
+  undoCity: () => undoStep(),
   closeSel: () => select(null),
   deleteSel: () => {
-    if (selected && world.bulldozeTop([[selected.i, selected.j]])) { dirty = true; sound.play(world.refused ? 'olmaz' : 'yik'); }
+    if (selected) geriAl.before(world);
+    if (selected && world.bulldozeTop([[selected.i, selected.j]])) { geriAl.commit(world); hud.setCityUndo(true); dirty = true; sound.play(world.refused ? 'olmaz' : 'yik'); }
+    else geriAl.cancel();
     select(null);
   },
   selectYik: (m: number) => { tools.yikMode = m; hud.setYik(m); speakHint(); },

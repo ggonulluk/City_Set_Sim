@@ -1,0 +1,56 @@
+import { World } from './world';
+import type { SaveData } from './save';
+
+/** En çok kaç adım geri alınabilir. Bir adım ≈ kayıt boyu (deneme şehri ~160 KB). */
+export const GERI_AL_SINIR = 15;
+
+/**
+ * Geri al (Not 38): şehirdeki her kurma ve silme adımından önce kaydın bir kopyası.
+ * Geri alınca şehir o kayıttan yeniden kurulur. Aradaki gelir kaybolmaz:
+ * yalnızca o adımın harcaması geri döner, saat ve gün de olduğu yerde kalır.
+ */
+export class GeriAl {
+  private stack: { snap: string; moneyAfter: number }[] = [];
+  private pending: string | null = null;
+
+  constructor(private limit = GERI_AL_SINIR) {}
+
+  get size(): number {
+    return this.stack.length;
+  }
+
+  /** Değişiklikten hemen önce (parmak bastığında). */
+  before(w: World): void {
+    this.pending = JSON.stringify(w.toSave());
+  }
+
+  /** Değişiklik gerçekten olduysa adımı sakla. */
+  commit(w: World): void {
+    if (!this.pending) return;
+    this.stack.push({ snap: this.pending, moneyAfter: w.money });
+    if (this.stack.length > this.limit) this.stack.shift();
+    this.pending = null;
+  }
+
+  /** Değişiklik olmadı (vazgeçildi ya da yer uygun değildi). */
+  cancel(): void {
+    this.pending = null;
+  }
+
+  /** Son adımı geri al: kurulan yeni şehri döner (yoksa null). */
+  undo(cur: World): World | null {
+    const top = this.stack.pop();
+    if (!top) return null;
+    const d = JSON.parse(top.snap) as SaveData;
+    const w = World.fromSave(d);
+    // Harcanan geri gelir; adımdan sonraki gelir ve gider korunur.
+    w.money = cur.money - (top.moneyAfter - w.money);
+    w.tick = cur.tick;
+    return w;
+  }
+
+  clear(): void {
+    this.stack = [];
+    this.pending = null;
+  }
+}

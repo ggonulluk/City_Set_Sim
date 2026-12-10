@@ -68,6 +68,7 @@ export const T = {
   secim: { dondur: 'Döndür', sil: 'Sil', kapat: 'Kapat', ipucu: 'Döndürmek için ↻, kaldırmak için 🗑️. Yerini değiştirmek için 🔀 Taşı aracını kullan' },
   araziFiyat: ' · 🪙 ucuz: köşe başına 1, ağaç 8',
   binaGizle: 'Ortadaki binaları gizle (yol ve kavşak için)',
+  geriAlBtn: 'Son yaptığını geri al',
   binaGizlendi: '🏗️ Ortadaki binalar gizlendi. Haritayı kaydır, daire de seninle gelir. Geri getirmek için yine bas',
   kavsakTurleri: { 0: 'Yol ver', 1: 'Işık', 2: 'Göbek', 3: 'Katlı' } as Record<number, string>,
   kavsakIpucu: {

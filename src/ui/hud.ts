@@ -39,6 +39,8 @@ export interface HudActions {
   selectParca(k: number): void;
   toggleTraffic(): void;
   toggleXray(): void;
+  /** Son kurma ya da silme adımını geri al (Not 38). */
+  undoCity(): void;
   selectTerraBrush(b: Brush): void;
   selectTerraSize(k: number): void;
   terraUndo(): void;
@@ -180,6 +182,7 @@ export class Hud {
         <button data-a="zoomOut" aria-label="${T.uzaklas}" title="${T.uzaklas}">－</button>
         <button data-a="toggleTraffic" class="traffic" aria-label="${T.trafikHaritasi}" title="${T.trafikHaritasi}">🗺️</button>
         <button data-a="toggleXray" class="xray" aria-label="${T.binaGizle}" title="${T.binaGizle}">🏢</button>
+        <button data-a="undoCity" class="cundo" aria-label="${T.geriAlBtn}" title="${T.geriAlBtn}" disabled>↩️</button>
         <button data-a="openMenu" class="menubtn" aria-label="${T.sehrim}" title="${T.sehrim}">📁</button>
       </div>`;
     root.querySelectorAll<HTMLButtonElement>('button[data-a]').forEach((b) => {
@@ -556,6 +559,11 @@ export class Hud {
 
   setTrafficMode(on: boolean): void {
     this.trafficBtn.classList.toggle('on', on);
+  }
+
+  /** Geri al düğmesi: geri alınacak adım yoksa soluk. */
+  setCityUndo(on: boolean): void {
+    this.root.querySelector<HTMLButtonElement>('.controls .cundo')!.disabled = !on;
   }
 
   setXray(on: boolean): void {

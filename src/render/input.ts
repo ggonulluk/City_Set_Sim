@@ -33,6 +33,9 @@ export class InputController {
   tool: ToolInput | null = null;
   /** Kurma aracı yokken kısa dokunuş / tık (sürüklemeden). */
   onTap: ((ndc: THREE.Vector2) => void) | null = null;
+  /** Kurma aracı basılmadan hemen önce ve bırakıldıktan hemen sonra (geri al kaydı için). */
+  onToolBegin: (() => void) | null = null;
+  onToolEnd: (() => void) | null = null;
   private down: { id: number; x: number; y: number; t: number } | null = null;
 
   constructor(private el: HTMLElement, private rig: CameraRig) {
@@ -72,13 +75,14 @@ export class InputController {
     if (this.pts.size === 2) {
       this.twistAccum = 0; this.twisting = false;
       // İkinci parmak geldi: kurmayı bırak, kamera hareketine geç.
-      if (this.toolPointer !== null) { this.tool?.end(false); this.toolPointer = null; }
+      if (this.toolPointer !== null) { this.tool?.end(false); this.toolPointer = null; this.onToolEnd?.(); }
     }
     if (e.pointerType !== 'mouse') this.hover = null;
     this.down = this.pts.size === 1 ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
     const primary = e.pointerType === 'mouse' ? e.button === 0 : this.pts.size === 1;
     if (primary && this.tool?.active()) {
       this.toolPointer = e.pointerId;
+      this.onToolBegin?.();
       this.tool.begin(this.ndc(e.clientX, e.clientY));
     }
   };
@@ -135,6 +139,7 @@ export class InputController {
     if (e.pointerId === this.toolPointer) {
       this.toolPointer = null;
       this.tool?.end(e.type === 'pointerup');
+      this.onToolEnd?.();
     }
     // Bırakılan açıda kalır (eksene oturtmaz): ara açılardan da bakılabilir.
     if (this.rotating && e.pointerType === 'mouse') this.rotating = false;
