@@ -95,8 +95,18 @@ export class CarView {
       .box(0.045, 0.06, 0.035, 0, 0.05, 0, '#ffffff')
       .box(0.035, 0.035, 0.035, 0, 0.11, 0, '#f1c7a0')
       .build();
+    // Not 37: posta aracı (sarı küçük minibüs, zarf şeridi), kargo kamyoneti (turuncu kasa)
+    const post = wheels(new GeoBuilder()
+      .box(0.13, 0.11, 0.24, 0, 0.025, -0.01, '#f2c230')
+      .box(0.132, 0.025, 0.2, 0, 0.07, -0.03, '#2f5fb8')
+      .panel(0.11, 0.045, 0, 0.085, 0.111, '#cfe3f2'), [0.075, -0.075], 0.14).build();
+    const cargo = wheels(new GeoBuilder()
+      .box(0.14, 0.1, 0.09, 0, 0.025, 0.12, '#f2f2ee')
+      .panel(0.12, 0.045, 0, 0.08, 0.166, '#cfe3f2')
+      .box(0.15, 0.14, 0.2, 0, 0.03, -0.05, '#d9822b')
+      .box(0.152, 0.03, 0.08, 0, 0.09, -0.05, '#8a4f1a'), [0.11, -0.02, -0.11], 0.15).build();
     const mat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true });
-    this.kinds = [car, van, truck, tir, fire, ambulance, police, bus, repair, school, cityBus, garbage, mixerGeo].map((g, k) => new THREE.InstancedMesh(g, mat(), k < 4 ? carCapacity : 24));
+    this.kinds = [car, van, truck, tir, fire, ambulance, police, bus, repair, school, cityBus, garbage, mixerGeo, post, cargo].map((g, k) => new THREE.InstancedMesh(g, mat(), k < 4 ? carCapacity : 24));
     this.walkers = new THREE.InstancedMesh(person, mat(), walkerCapacity);
     for (const m of [...this.kinds, this.walkers]) {
       m.castShadow = false; // küçük araçların gölgesi görünmez; gölge haritası yalnızca şehir değişince yenilenir

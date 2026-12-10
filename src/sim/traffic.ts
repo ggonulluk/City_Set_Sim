@@ -232,7 +232,9 @@ export class Traffic {
   private busAcc = 0;
   private schools: Building[] = [];
   private cityHalls: Building[] = [];
-  private routineAcc = { servis: 0, otobus: 0, cop: 0 };
+  private postOffices: Building[] = [];
+  private cargoDepots: Building[] = [];
+  private routineAcc = { servis: 0, otobus: 0, cop: 0, posta: 0, kargo: 0 };
   /** İnşaat yerleri (bina anahtarı); beton mikseri gönderilir. */
   private sites: Building[] = [];
 
@@ -548,6 +550,8 @@ export class Traffic {
     this.sights = [];
     this.schools = [];
     this.cityHalls = [];
+    this.postOffices = [];
+    this.cargoDepots = [];
     for (const b of this.w.buildings.values()) {
       if (b.service) {
         // Hizmet binaları iş yeridir; park ve ibadet yerleri gezme/ziyaret yeridir.
@@ -557,6 +561,8 @@ export class Traffic {
         if (b.service === 'otogar') this.stations.push(b);
         if (b.service === 'okul' || b.service === 'lise') this.schools.push(b);
         if (b.service === 'belediye') this.cityHalls.push(b);
+        if (b.service === 'postane') this.postOffices.push(b);
+        if (b.service === 'kargo') this.cargoDepots.push(b);
         if (b.service === 'stadyum') this.stadiums.push(b);
         if (def.turistik) this.sights.push(b);
         continue;
@@ -742,6 +748,26 @@ export class Traffic {
       if (acc.cop >= 1) {
         acc.cop -= 1;
         if (room()) this.launch(this.w.roadAccess(pickOf(halls)), this.w.roadAccess(this.pick(this.homes)), AracTuru.Cop);
+      }
+    }
+    // Posta aracı (Not 37): postaneden evlere
+    const P = GUNDELIK.posta;
+    if (this.postOffices.length && this.homes.length && inside(P.saat)) {
+      acc.posta += this.postOffices.length * P.oran * dt;
+      if (acc.posta >= 1) {
+        acc.posta -= 1;
+        if (room()) this.launch(this.w.roadAccess(pickOf(this.postOffices)), this.w.roadAccess(this.pick(this.homes)), AracTuru.Posta);
+      }
+    }
+    // Kargo kamyoneti: depodan evlere ve dükkânlara; bir kısmı şehir dışından depoya gelir
+    const K = GUNDELIK.kargo;
+    if (this.cargoDepots.length && this.homes.length && inside(K.saat)) {
+      acc.kargo += this.cargoDepots.length * K.oran * dt;
+      if (acc.kargo >= 1) {
+        acc.kargo -= 1;
+        const depot = this.w.roadAccess(pickOf(this.cargoDepots));
+        const to = this.shops.length && this.rng.chance(0.4) ? this.w.roadAccess(this.pick(this.shops)) : this.w.roadAccess(this.pick(this.homes));
+        if (room()) this.edges.length && this.rng.chance(K.disaridan) ? this.launch(this.randomEdge(), depot, AracTuru.Kargo) : this.launch(depot, to, AracTuru.Kargo);
       }
     }
     // Beton mikseri: fabrikadan (yoksa şehir dışından) inşaata

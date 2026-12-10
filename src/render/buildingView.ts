@@ -220,6 +220,25 @@ const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     g.panel(0.2, 0.3, 0, 0.02, 0.296, '#86b7d6', 1);
     return g.build();
   },
+  // Not 37: postane (sarı tabelalı küçük bina, önünde posta kutusu)
+  'hizmet-postane': () => {
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE);
+    g.box(0.78, 0.55, 0.62, 0, 0.02, -0.08, '#efe7d6').roof(0.86, 0.2, 0.7, 0, 0.57, -0.08, '#c0563a');
+    g.box(0.5, 0.12, 0.02, 0, 0.38, 0.235, '#f2c230');
+    g.panel(0.18, 0.28, 0, 0.02, 0.231, '#86b7d6', 1).panel(0.14, 0.14, -0.25, 0.2, 0.231, '#86b7d6').panel(0.14, 0.14, 0.25, 0.2, 0.231, '#86b7d6');
+    g.box(0.1, 0.18, 0.08, 0.3, 0.02, 0.36, '#f2c230').box(0.1, 0.03, 0.08, 0.3, 0.2, 0.36, '#2f5fb8'); // posta kutusu
+    return g.build();
+  },
+  // Not 37: kargo deposu (geniş depo, yükleme kapıları, önde kamyonet)
+  'hizmet-kargo': () => {
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#b8b4ab');
+    g.box(1.6, 0.6, 1.0, 0, 0.02, -0.35, '#d7d2c6').roof(1.66, 0.18, 1.06, 0, 0.62, -0.35, '#7d8790');
+    for (const x of [-0.5, 0, 0.5]) g.panel(0.36, 0.38, x, 0.02, 0.151, '#8a8f96').box(0.38, 0.03, 0.04, x, 0.42, 0.17, '#d9822b');
+    g.box(0.6, 0.12, 0.02, -0.4, 0.5, 0.151, '#d9822b');
+    g.box(0.24, 0.24, 0.42, 0.55, 0.04, 0.6, '#d9822b').box(0.24, 0.16, 0.16, 0.55, 0.04, 0.88, '#f2f2ee'); // kamyonet
+    for (const [x, z] of [[-0.6, 0.55], [-0.4, 0.55], [-0.5, 0.75]]) g.box(0.16, 0.14, 0.16, x, 0.02, z, '#c79a5b'); // koliler
+    return g.build();
+  },
   'hizmet-cami': () => {
     const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#e3dccb');
     g.box(1.1, 0.6, 1.1, 0, 0.02, -0.2, '#f1ece0');

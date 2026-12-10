@@ -107,7 +107,8 @@ export function buildDemoCity(): World {
     // Öbekler (Not 22): çiçeklerin ikisi sık, ağaçların biri üçlü küme
     w.placeDecor([[bx + 1, by + 2], [bx + 3, by + 2]], 'cicek', 2);
     w.placeDecor([[bx + 3, by + 3]], 'susAgaci', 2);
-    w.placeDecor([[bx + 4, by + 4]], 'oyun');
+    // Oyun alanı: köşe uygun değilse bloğun başka kenar karesi
+    for (const c of [[bx + 4, by + 4], [bx, by + 4], [bx + 4, by + 2], [bx, by + 2], [bx, by + 1]] as [number, number][]) if (w.placeDecor([c], 'oyun')) break;
     w.placeDecor([[bx + 4, by + 1], [bx + 4, by + 3]], 'bank');
     w.placeDecor(Array.from({ length: 5 }, (_, k) => [bx + k, by] as [number, number]), 'lamba');
     w.placeDecor(Array.from({ length: 4 }, (_, k) => [bx + k, by + 4] as [number, number]), 'cali');

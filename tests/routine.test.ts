@@ -43,6 +43,14 @@ describe('gündelik araçlar', () => {
     expect(garbage).toBeGreaterThan(0);
   });
 
+  it('posta aracı ve kargo kamyoneti gündüz dağıtım yapar, gece çıkmaz (Not 37)', () => {
+    const w = town(); w.placeService(10, 31, 'postane'); w.placeService(38, 32, 'kargo'); at(w, 10);
+    expect(seen(w, AracTuru.Posta, 60)).toBeGreaterThan(0);
+    expect(seen(w, AracTuru.Kargo, 30)).toBeGreaterThan(0);
+    const n = town(); n.placeService(10, 31, 'postane'); at(n, 22);
+    expect(seen(n, AracTuru.Posta, 30)).toBe(0);
+  });
+
   it('şehir büyürken beton mikserleri inşaata gelir', () => {
     const w = new World(5, 64, { flat: true });
     w.placeRoads(row(8, 30, 40), 2);

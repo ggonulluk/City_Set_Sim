@@ -2,7 +2,7 @@
  * Araç türleri ve yük trafiği ayarları.
  * uzunluk: kuyruktaki yer (otomobil = 1). hiz: yol hızına çarpan.
  */
-export const AracTuru = { Otomobil: 0, Kamyonet: 1, Kamyon: 2, Tir: 3, Itfaiye: 4, Ambulans: 5, Polis: 6, Otobus: 7, Tamir: 8, Servis: 9, Belediye: 10, Cop: 11, Mikser: 12 } as const;
+export const AracTuru = { Otomobil: 0, Kamyonet: 1, Kamyon: 2, Tir: 3, Itfaiye: 4, Ambulans: 5, Polis: 6, Otobus: 7, Tamir: 8, Servis: 9, Belediye: 10, Cop: 11, Mikser: 12, Posta: 13, Kargo: 14 } as const;
 export type AracTuru = (typeof AracTuru)[keyof typeof AracTuru];
 
 export const ARACLAR: Record<AracTuru, { ad: string; uzunluk: number; hiz: number }> = {
@@ -21,6 +21,8 @@ export const ARACLAR: Record<AracTuru, { ad: string; uzunluk: number; hiz: numbe
   10: { ad: 'Belediye otobüsü', uzunluk: 1.9, hiz: 0.85 },
   11: { ad: 'Çöp kamyonu', uzunluk: 1.45, hiz: 0.7 },
   12: { ad: 'Beton mikseri', uzunluk: 1.5, hiz: 0.75 },
+  13: { ad: 'Posta aracı', uzunluk: 1, hiz: 0.95 },
+  14: { ad: 'Kargo kamyoneti', uzunluk: 1.2, hiz: 0.9 },
 };
 /** Sireni ya da tepe lambası olan araçlar (kuyruğa ve kavşağa takılmaz). */
 export const GOREV_ARACI = (k: AracTuru) => (k >= 4 && k <= 6) || k === 8;
@@ -79,6 +81,9 @@ export const GUNDELIK = {
   servis: { sabah: [7, 9] as [number, number], ogleden: [15, 17] as [number, number], oran: 1 / 8 },
   belediyeOtobusu: { saat: [6, 23] as [number, number], oran: 1 / 6, arabaAzaltma: 0.05, azamiAzaltma: 0.15 },
   cop: { saat: [6, 10] as [number, number], oran: 1 / 10 },
+  /** Not 37: postane başına saatte birkaç dağıtım (evlere), kargo deposundan evlere ve dükkânlara. */
+  posta: { saat: [8, 18] as [number, number], oran: 1 / 8 },
+  kargo: { saat: [8, 21] as [number, number], oran: 1 / 5, disaridan: 0.3 },
   /** Yeni bina ya da seviye atlayan bina için beton mikseri gelme olasılığı. */
   mikser: 0.25,
 };

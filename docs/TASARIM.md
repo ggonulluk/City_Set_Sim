@@ -287,6 +287,11 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Görev kartında 📍: kamera sorunun yerine gider (hizmet bekleyenlerin ortası, danışmanın tıkalı yeri). Kart "Görev 18" gibi toplamsız sayar.
 - Kayıt: gösterilen tanıtımlar ve biten sorun sayısı (`tanitim`, `sorun`).
 
+### Posta ve kargo (Not 37) 🔶 ilk adım
+- Hizmetler → 📮 Postane (1×1, 600 🪙, nüfus 100'de açılır) ve 📦 Kargo deposu (2×2, 1500 🪙, nüfus 250'de). Kapsamları ekonomi (dükkânlar büyür) ve postane için biraz mutluluk; yeni kapsam türü eklenmedi.
+- Araçlar: sarı posta minibüsü postaneden evlere (08-18), turuncu kargo kamyoneti depodan dükkân ve evlere (08-21). Bazı kamyonetler şehir dışından depoya gelir. Var olan rutin araç düzeni kullanılır (`traffic.spawnRoutine`, `GUNDELIK.posta/kargo`), ek maliyet yok.
+- Sonra (yönetim): çocuk dağıtım rotası ya da kamyonet sayısı seçer, geç kalan pakete simge; Not 8 ile fabrika → kargo → dükkân.
+
 ### Yumuşak ray dönüşü (Not 36) ✅
 - Dönen ray karesi (tren ve tramvay) çeyrek yay çizilir: balast, traversler ve raylar yay boyunca (`railView`, yoldaki `softCorner/cornerArc` ile aynı). İstasyon ve köprü karesi düz kalır. Tramvaylı yol köşesi de artık yuvarlak.
 - Tren ve vagonlar yayı izler, yaya teğet döner (`RailNet.pose`, dönen düğümde yay). Simülasyon ızgarası ve hat süreleri aynı.
@@ -530,6 +535,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-09 | Tren yolu yolu yalnızca dik keser (hemzemin geçit) | Boylamasına ray yolu kullanılmaz yapardı; dik kesişme gerçeğe uygun ve bariyer kuralı basit kalır |
 | 2026-12-10 | Pist zorluğu eğimden, turizm çeşitten | Çocuk zorluğu ayrıca seçmez: dağın biçimi belirler (gerçekçi, öğretici). Çeşit bonusu farklı yamaçlara pist çizmeyi özendirir; pistsiz merkez az kazanır: eksiklik hissedilir |
 | 2026-12-10 | Hizmet binası ana yol ağına bağlı olmalı; evlere uygulanmaz | Kopuk yol parçası "bağlı" sayılmasın (kullanıcı isteği). Evler patikayla da yaşar; eski kayıtlı şehirlerde mahalleler durmasın |
+| 2026-12-10 | Postane ve kargo ekonomi kapsamını kullanır | Yeni kapsam türü (iletişim) çocuk için bir gösterge daha demek; dükkân büyümesine katkı aynı işi görür. Yönetim katmanı sonraya. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |
 | 2026-12-09 | Hizmet binası yolsuz konur, bağlanınca çalışır (🛣️) | Çocuk önce yeri seçer, sonra yolu çeker: planlama öğretir. Yasak yerine "henüz çalışmıyor" daha yapıcı |
