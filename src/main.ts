@@ -13,6 +13,7 @@ import { CarView } from './render/carView';
 import { JunctionView } from './render/junctionView';
 import { IconView } from './render/iconView';
 import { DecorView } from './render/decorView';
+import { Highlight } from './render/highlight';
 import { RailView } from './render/railView';
 import { CableView } from './render/cableView';
 import { AnimalView } from './render/animalView';
@@ -71,6 +72,7 @@ let iconView: IconView;
 let decorView: DecorView;
 let railView: RailView;
 let cableView: CableView;
+let highlight: Highlight;
 let animalView: AnimalView;
 let seenNeeds = -1;
 /** Simge atlası: eksik hizmetler + ileride altyapı ve olaylar. */
@@ -104,6 +106,7 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
   if (t === 'tasi') select(tools.lastDrop);
 });
 tools.onLabel = (text) => hud.setHint(text);
+tools.onHighlight = (t) => highlight.set(t);
 input.tool = tools;
 let shaking = false;
 let seenRekor = -1;
@@ -186,6 +189,9 @@ function showWorld(w: World): void {
   junctionView = new JunctionView(world);
   iconView = new IconView(ICONS);
   decorView = new DecorView(world);
+  highlight?.tex.dispose();
+  highlight = new Highlight(world.size);
+  buildingView.highlight = decorView.highlight = highlight;
   railView = new RailView(world);
   cableView = new CableView(world);
   railView.setUnderground(typeof tools !== 'undefined' && tools.tool === 'ray');
@@ -588,6 +594,8 @@ stage.renderer.setAnimationLoop((now: number) => {
   let tileInfo = '';
   const tile = input.hover ? pickTile(input.hover) : null;
   terrainView.setHover(tile);
+  tools.hoverAt(tile);
+  highlight.tick(time);
   if (tile) {
     const t = world.terrain;
     tileInfo = `kare ${tile.i},${tile.j}  ${T.kare[tileAt(t, tile.i, tile.j)]}  eğim ${tileSlope(t, tile.i, tile.j).toFixed(2)}  ${isBuildable(t, tile.i, tile.j) ? 'kurulabilir' : '—'}`;

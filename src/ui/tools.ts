@@ -43,6 +43,9 @@ export class ToolController {
   lastDrop: Tile | null = null;
   /** Önizleme etiketi (silinecek ya da taşınacak şeyin adı); null: aracın ipucu. */
   onLabel: (text: string | null) => void = () => {};
+  /** Parlayacak nesnelerin kareleri (Yık: silinecek bina ya da süs kırmızı yanıp söner). */
+  onHighlight: (tiles: [number, number][]) => void = () => {};
+  private hoverKey = '';
   private start: Tile | null = null;
   private current: Tile | null = null;
 
@@ -95,6 +98,8 @@ export class ToolController {
       else if (ZONE_OF[this.tool]) n = w.zoneTiles(tiles, ZONE_OF[this.tool]!, this.zoneDensity);
       this.getCity().setPreview([]);
       this.onLabel(null);
+      this.onHighlight([]);
+      this.hoverKey = '';
       this.start = this.current = null;
       this.onCommit(this.tool, n);
       return;
@@ -102,6 +107,51 @@ export class ToolController {
     this.start = this.current = null;
     this.getCity().setPreview([]);
     this.onLabel(null);
+    this.onHighlight([]);
+    this.hoverKey = '';
+  }
+
+  /**
+   * Fare üstündeyken (basmadan) Yık: silinecek şey önceden parlar ve adı yazar (Not 38).
+   * Her karede çağrılır; kare ve dünya değişmedikçe bir şey yapmaz.
+   */
+  hoverAt(t: Tile | null): void {
+    if (this.start) return;
+    const w = this.getWorld(), v = w.version;
+    const key = this.tool === 'yik' && t ? `${t.i},${t.j},${this.yikMode},${v.buildings},${v.decor},${v.roads},${v.rails},${v.zones},${v.paths}` : '';
+    if (key === this.hoverKey) return;
+    const had = this.hoverKey !== '';
+    this.hoverKey = key;
+    if (!key) { if (had) { this.getCity().setPreview([]); this.onLabel(null); this.onHighlight([]); } return; }
+    this.showYik(w, [[t!.i, t!.j]]);
+  }
+
+  /** Yık önizlemesi: silinecek kareler kırmızı, nesneler parlar, etikette adı. */
+  private showYik(w: World, tiles: [number, number][]): void {
+    if (this.yikMode === 0) {
+      const plan = w.bulldozePlan(tiles);
+      this.getCity().setPreview(plan ? plan.tiles.map(([i, j]) => ({ i, j, ok: true })) : [], new THREE.Color('#ff5a4a'));
+      this.onHighlight(plan ? this.objectTiles(w, plan.tiles) : []);
+      this.onLabel(plan ? YIK_ETIKET(plan.ikon, plan.ad, plan.adet) : null);
+      return;
+    }
+    const ok = tiles.filter(([i, j]) => w.canBulldoze(i, j));
+    this.getCity().setPreview(ok.map(([i, j]) => ({ i, j, ok: true })), new THREE.Color('#ffb199'));
+    this.onHighlight(this.objectTiles(w, ok));
+    this.onLabel(null);
+  }
+
+  /** Kareler + üstlerindeki binaların bütün kareleri (2×2 hizmet binası tek kareden tutulsa da bütünüyle parlar). */
+  private objectTiles(w: World, tiles: [number, number][]): [number, number][] {
+    const out = new Map<number, [number, number]>();
+    for (const [i, j] of tiles) {
+      out.set(w.idx(i, j), [i, j]);
+      const b = w.buildingAt(i, j);
+      if (!b) continue;
+      const n = b.service ? HZ[b.service].boyut : 1;
+      for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) out.set(w.idx(b.i + di, b.j + dj), [b.i + di, b.j + dj]);
+    }
+    return [...out.values()];
   }
 
   /** Süs fırçası yoğunluğu (yalnızca öbekli süslerde). */
@@ -125,6 +175,8 @@ export class ToolController {
       return out;
     }
     if (this.tool === 'ray' && this.railMode === 4) return [b];
+    // Yık: bir karelik kayma dokunma sayılır (parmak kaydı yanındakini silmesin). Alan silmek için en az 2 kare sürükle.
+    if (this.tool === 'yik' && Math.max(Math.abs(b.i - a.i), Math.abs(b.j - a.j)) <= 1) return [a];
     if (this.tool === 'yol' && this.roadType <= 3 && this.roadPiece) return pieceTiles(this.roadPiece, a, b);
     if (this.tool === 'yol' && this.roadType === 5) {
       // Tünel: yalnızca düz hat (uzun eksen)
@@ -177,11 +229,8 @@ export class ToolController {
       this.onLabel(ok ? TASI_ETIKET.tut(info.ikon, info.ad) : TASI_ETIKET.olmaz);
       return;
     }
-    if (this.tool === 'yik' && this.yikMode === 0) {
-      // Yalnızca en üstteki katman kırmızı parlar, adı yazar
-      const plan = w.bulldozePlan(this.tiles().map((t) => [t.i, t.j]));
-      this.getCity().setPreview(plan ? plan.tiles.map(([i, j]) => ({ i, j, ok: true })) : [], new THREE.Color('#ff5a4a'));
-      this.onLabel(plan ? YIK_ETIKET(plan.ikon, plan.ad, plan.adet) : null);
+    if (this.tool === 'yik') {
+      this.showYik(w, this.tiles().map((t) => [t.i, t.j]));
       return;
     }
     const zone = ZONE_OF[this.tool];
@@ -198,7 +247,6 @@ export class ToolController {
         : this.tool === 'yol' && this.roadType === 4 ? decorOk!.has(w.idx(t.i, t.j)) || w.hasCrossing(t.i, t.j)
         : this.tool === 'yol' ? w.canRoad(t.i, t.j, this.roadType) || w.roadType(t.i, t.j) === this.roadType
         : this.tool === 'patika' ? w.canPath(t.i, t.j) || w.isPath(t.i, t.j)
-        : this.tool === 'yik' ? w.canBulldoze(t.i, t.j)
         : this.tool === 'kavsak' ? w.canSetJunction(t.i, t.j, this.junctionType) || (w.junctions[w.idx(t.i, t.j)] === this.junctionType && (w.isJunction(t.i, t.j) || w.levelCrossing(t.i, t.j)))
         : this.tool === 'ray' && this.railMode === TELEFERIK.mod ? cableOk
         : this.tool === 'ray' && this.railMode === PIST.mod ? pisteOk
@@ -206,7 +254,7 @@ export class ToolController {
         : this.tool === 'hizmet' ? serviceOk
         : decorOk ? decorOk.has(w.idx(t.i, t.j))
         : zone ? w.canZone(t.i, t.j, zone, this.zoneDensity) || w.zones[w.idx(t.i, t.j)] === zone : false,
-    })).filter((t) => (this.tool !== 'yik' && this.tool !== 'kavsak') || t.ok);
-    this.getCity().setPreview(tiles, zone ? CityView.zoneColor(zone) : this.tool === 'yik' ? new THREE.Color('#ffb199') : undefined);
+    })).filter((t) => this.tool !== 'kavsak' || t.ok);
+    this.getCity().setPreview(tiles, zone ? CityView.zoneColor(zone) : undefined);
   }
 }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Highlight } from './highlight';
 import { cornerHeight } from '../sim/terrain';
 import type { Building, World } from '../sim/world';
 import { BINALAR } from '../data/binalar';
@@ -526,6 +527,8 @@ export class BuildingView {
   readonly cut = { center: { value: new THREE.Vector2() }, radius: { value: 8 }, on: { value: 0 } };
   /** 0 gündüz .. 1 gece. Pencerelerin ışığı (main.ts saatten ayarlar). */
   readonly night = { value: 0 };
+  /** Yık aracında silinecek binayı parlatma (main.ts verir, ilk çizimden önce). */
+  highlight: Highlight | null = null;
   /** Kapsam görünümü: binalar hizmet düzeyine göre boyanır (gri = yok, renkli = var). */
   private coverKind: Kapsam | null = null;
 
@@ -552,6 +555,7 @@ export class BuildingView {
     this.material.onBeforeCompile = (sh) => {
       sh.uniforms.uNight = this.night;
       this.addCut(sh);
+      this.highlight?.inject(sh);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Highlight } from './highlight';
 import { deckHeightAt, heightAt } from '../sim/terrain';
 import type { World } from '../sim/world';
 import { hash2 } from '../sim/rng';
@@ -157,7 +158,11 @@ export class DecorView {
   /** Bu yükseklikten (kamera görüş yüksekliği) sonra süsler gizlenir. */
   static readonly HIDE_VIEW = 70;
 
+  /** Yık aracında silinecek süsü parlatma (main.ts verir, ilk çizimden önce). */
+  highlight: Highlight | null = null;
+
   constructor(private world: World) {
+    this.mat.onBeforeCompile = (sh) => this.highlight?.inject(sh);
     this.groundMesh.receiveShadow = this.zebraMesh.receiveShadow = true;
     this.group.add(this.groundMesh, this.zebraMesh);
   }
