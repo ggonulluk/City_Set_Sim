@@ -150,7 +150,7 @@ export class CityView {
         const type = w.roads[w.idx(i, j)];
         const s = type === 3 ? 0.07 : SIDE;
         // Yumuşak köşe (Not 14): yalnızca dönen yol karesi çeyrek daire çizilir.
-        const corner = bridge || w.hasCrossing(i, j) || w.railAt(i, j) ? null : softCorner(m);
+        const corner = bridge || w.hasCrossing(i, j) ? null : softCorner(m); // tramvaylı köşe de yuvarlak (Not 36)
         if (corner) { this.drawCorner(q, i, j, corner, type, s); continue; }
         q.quad(i, j, i + 1, j + 1, 0.03, bridge ? COL.bridge : COL.asphalt, 2);
         // Kaldırımlar: bağlantı olmayan kenarlar + köşeler

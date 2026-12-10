@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { deckHeightAt, heightAt, Tile, tileAt } from '../sim/terrain';
 import { DIRS, type World } from '../sim/world';
 import { GeoBuilder, SurfaceQuads } from './geo';
+import { cornerArc, softCorner } from './cityView';
 import { RAY, RAYLAR, Ray } from '../data/raylar';
 
 const COL = {
@@ -113,6 +114,20 @@ export class RailView {
       const m = net.mask(k), road = w.roads[k] !== 0;
       const arms = DIRS.map(([di, dj], d) => [di, dj, d] as const).filter(([, , d]) => m & (1 << d));
       const lone = !arms.length;
+      // Dönen ray (Not 36): çeyrek yay. İstasyon ve köprü karesi düz kalır.
+      const corner = !w.stops[k] && tileAt(t, i, j) !== Tile.Water && (r === Ray.Tramvay || !road) ? softCorner(m) : null;
+      if (corner) {
+        const { cx, cz, a0, sweep } = cornerArc(i, j, corner);
+        if (r === Ray.Tren) {
+          q.ring(cx, cz, 0.3, 0.7, a0, sweep, 0.02, COL.ballast);
+          for (let f = 0.06; f < 1; f += 0.125) q.ring(cx, cz, 0.35, 0.65, a0 + sweep * f, sweep * 0.06, 0.03, COL.sleeper, 1);
+          for (const off of [0.08, -0.08]) q.ring(cx, cz, 0.5 + off - 0.014, 0.5 + off + 0.014, a0, sweep, 0.045, COL.rail);
+        } else {
+          for (const off of [0.07, 0.15, -0.07, -0.15]) q.ring(cx, cz, 0.5 + off - 0.01, 0.5 + off + 0.01, a0, sweep, 0.058, COL.tramRail);
+          if (w.stops[k]) { this.tramStop(g, i, j, (w.roadMask(i, j) & 0b1010) !== 0); parts++; }
+        }
+        continue;
+      }
       if (r === Ray.Tren) {
         if (!road) q.quad(i + 0.3, j + 0.3, i + 0.7, j + 0.7, 0.02, COL.ballast);
         for (const [di, dj] of arms) if (!road) arm(q, i, j, di, dj, 0, 0.5, 0, 0.2, 0.02, COL.ballast);

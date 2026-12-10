@@ -229,10 +229,20 @@ export class RailNet {
     const l = this.lines[t.line], N = this.w.size, L = l.route.length - 1;
     const head = t.ps + (t.s - t.ps) * alpha;
     const s = Math.max(0, Math.min(L, head - t.dir * back));
-    const a = Math.min(L - 1, Math.floor(s)), f = s - a;
-    const ka = l.route[a], kb = l.route[Math.min(L, a + 1)];
-    const ax = ka % N, az = (ka - ax) / N, bx = kb % N, bz = (kb - bx) / N;
-    const dx = (bx - ax) * t.dir, dz = (bz - az) * t.dir;
-    return [ax + 0.5 + (bx - ax) * f, az + 0.5 + (bz - az) * f, dx, dz];
+    // En yakın düğüm n ve ondan sapma u (-0.5..0.5). Dönen düğümde yol çeyrek yay (Not 36).
+    const n = Math.round(s), u = s - n;
+    const at = (m: number) => { const k = l.route[m]; return [k % N, Math.floor(k / N)]; };
+    const [cx, cz] = at(n);
+    const inD = n > 0 ? at(n - 1) : null, outD = n < L ? at(n + 1) : null;
+    const di = inD ? [cx - inD[0], cz - inD[1]] : null, dout = outD ? [outD[0] - cx, outD[1] - cz] : null;
+    if (di && dout && (di[0] !== dout[0] || di[1] !== dout[1]) && (di[0] !== -dout[0] || di[1] !== -dout[1])) {
+      // Yay merkezi: giriş kenarı ortası + çıkış yönü × 0.5. v0 başlangıç, v1 bitiş vektörü (dik, boyu 0.5).
+      const ox = cx + 0.5 + (dout[0] - di[0]) * 0.5, oz = cz + 0.5 + (dout[1] - di[1]) * 0.5;
+      const v0x = -dout[0] * 0.5, v0z = -dout[1] * 0.5, v1x = di[0] * 0.5, v1z = di[1] * 0.5;
+      const a = (u + 0.5) * Math.PI / 2, c = Math.cos(a), sn = Math.sin(a);
+      return [ox + v0x * c + v1x * sn, oz + v0z * c + v1z * sn, (-v0x * sn + v1x * c) * t.dir, (-v0z * sn + v1z * c) * t.dir];
+    }
+    const d = (u >= 0 ? dout : di) ?? dout ?? di ?? [1, 0];
+    return [cx + 0.5 + d[0] * u, cz + 0.5 + d[1] * u, d[0] * t.dir, d[1] * t.dir];
   }
 }

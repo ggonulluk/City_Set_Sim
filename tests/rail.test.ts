@@ -25,6 +25,29 @@ describe('raylı sistemler', () => {
     expect(hi - lo).toBeGreaterThan(14); // hattın neredeyse tamamını gezdi
   });
 
+  it('dönen rayda tren çeyrek yay izler: konum kesintisiz, köşeyi kesmez (Not 36)', () => {
+    const w = flat();
+    w.placeRails([...row(5, 10, 8), ...col(12, 11, 8)], Ray.Tren);
+    w.placeStop(6, 10);
+    w.placeStop(12, 17);
+    w.step();
+    const t = w.railNet.trains[0];
+    const line = w.railNet.activeLines.find((l) => l.route.includes(w.idx(12, 10))) ?? w.railNet.lines[t.line];
+    const turn = line.route.indexOf(w.idx(12, 10));
+    expect(turn).toBeGreaterThan(0);
+    let prev: number[] | null = null, maxJump = 0, minR = Infinity;
+    for (let s = turn - 1; s <= turn + 1; s += 0.02) {
+      t.ps = t.s = s;
+      const [x, z] = w.railNet.pose(t, 0, 0);
+      if (prev) maxJump = Math.max(maxJump, Math.hypot(x - prev[0], z - prev[1]));
+      prev = [x, z];
+      // Köşe karesinde (12,10) iç köşeye (12, 11) uzaklık yay yarıçapı 0.5 kalır
+      if (x > 12 && z < 11 && x < 13 && z > 10) minR = Math.min(minR, Math.hypot(x - 12, z - 11));
+    }
+    expect(maxJump).toBeLessThan(0.05); // sıçrama yok
+    expect(minR).toBeGreaterThan(0.45);
+  });
+
   it('tren yolu bina, bölge ve süsü engeller; tramvay yalnızca yolda, metro her yerde', () => {
     const w = flat();
     w.placeRails(row(5, 10, 6), Ray.Tren);

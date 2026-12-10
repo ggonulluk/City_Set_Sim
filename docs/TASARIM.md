@@ -287,6 +287,11 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Görev kartında 📍: kamera sorunun yerine gider (hizmet bekleyenlerin ortası, danışmanın tıkalı yeri). Kart "Görev 18" gibi toplamsız sayar.
 - Kayıt: gösterilen tanıtımlar ve biten sorun sayısı (`tanitim`, `sorun`).
 
+### Yumuşak ray dönüşü (Not 36) ✅
+- Dönen ray karesi (tren ve tramvay) çeyrek yay çizilir: balast, traversler ve raylar yay boyunca (`railView`, yoldaki `softCorner/cornerArc` ile aynı). İstasyon ve köprü karesi düz kalır. Tramvaylı yol köşesi de artık yuvarlak.
+- Tren ve vagonlar yayı izler, yaya teğet döner (`RailNet.pose`, dönen düğümde yay). Simülasyon ızgarası ve hat süreleri aynı.
+- Sınır: yay yarıçapı yarım kare. Daha geniş kavis (trenin 2-3 kareye yayılan dönüşü) için ray aracının çapraz/merdiven çizmesi gerekir; ileride istenirse.
+
 ### Kayak pisti (Not 35) ✅
 - Ulaşım → Raylar → ⛷️ Kayak pisti: kayak merkezinin yanından (her yönde 3 kare) yokuş aşağı sürüklenir; hangi uçtan çizildiği fark etmez (yüksek uç üst). Toplamda en az 0.5 inmeli, yokuş yukarı çıkmamalı (`world.pistePlan`, `PIST` data/raylar.ts). Kare başına 8 🪙, ağaçlar temizlenir.
 - Zorluk eğimden: kare başına en büyük iniş < 0.35 🟢 kolay, < 0.7 🔵 orta, üstü 🔴 zor (`pisteLevel`). Bayraklar bu renkte.

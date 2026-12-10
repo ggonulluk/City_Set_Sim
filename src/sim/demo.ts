@@ -66,6 +66,14 @@ export function buildDemoCity(): World {
   // Tren yolu (Ulaşım 2a, binalardan önce): blokların içinden geçer, sokakları dik keser (hemzemin geçit).
   const tj = lo + 4 * step + 2;
   w.placeRails(line(tj, true), Ray.Tren);
+  // Not 36: hat şehrin dışında kıvrılarak devam eder (dönen ray yumuşak yay); uygun ilk uç ve yön.
+  curveRail: for (const [x0, dx] of [[hi + 1, 1], [lo - 1, -1]] as const) for (const dj of [1, -1]) {
+    const ext: [number, number][] = [];
+    for (let k = 0; k < 3; k++) ext.push([x0 + dx * k, tj]);
+    for (let k = 1; k <= 4; k++) ext.push([x0 + dx * 2, tj + dj * k]);
+    for (let k = 1; k <= 2; k++) ext.push([x0 + dx * (2 + k), tj + dj * 4]);
+    if (w.railPlan(ext, Ray.Tren).length === ext.length) { w.placeRails(ext, Ray.Tren); break curveRail; }
+  }
   const stopNear = (cands: [number, number][]) => { for (const [i, j] of cands) if (w.placeStop(i, j)) return; };
   for (const i0 of [lo + 3, mid - 3, hi - 3]) stopNear([0, 1, -1, 2, -2, 3, -3, 4].map((d) => [i0 + d, tj] as [number, number]));
 
