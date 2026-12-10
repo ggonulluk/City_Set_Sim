@@ -49,6 +49,8 @@ export interface Terrain {
   streams: Uint8Array;
   /** Coğrafi boya (Not 39): 0 yok, yoksa ZEMIN_BOYA sırası + 1. Yükseklik değişse de kalır. */
   paint?: Uint8Array;
+  /** Serbest boya (Not 43): her kare BOYA_INCE × BOYA_INCE alt hücre; karenin türü çoğunluktan (`paint`). */
+  paintFine?: Uint8Array;
 }
 
 export const WATER_LEVEL = 0.5;
@@ -267,10 +269,40 @@ export function mountainTreeOk(t: Terrain, i: number, j: number): boolean {
   return Math.max(...c) - Math.min(...c) <= DAG_ORMANI.enDik;
 }
 
+/** Serbest boya: bir kare kenarında kaç alt hücre (Not 43). */
+export const BOYA_INCE = 4;
+
+/** İnce boya ızgarası; yoksa kare boyasından genişletilmiş kopya (eski kayıtlar). Terrain'e yazmaz. */
+export function fineView(t: Terrain): Uint8Array | null {
+  if (t.paintFine) return t.paintFine;
+  if (!t.paint?.some((x) => x)) return null;
+  const F = BOYA_INCE, N = t.size, M = N * F, out = new Uint8Array(M * M);
+  for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) out[y * M + x] = t.paint[Math.floor(y / F) * N + Math.floor(x / F)];
+  return out;
+}
+
+/** İnce boya ızgarasını hazırla (yoksa kare boyasından üret). */
+export function fineOf(t: Terrain): Uint8Array {
+  if (!t.paint) t.paint = new Uint8Array(t.size * t.size);
+  if (!t.paintFine) t.paintFine = fineView(t) ?? new Uint8Array(t.size * t.size * BOYA_INCE * BOYA_INCE);
+  return t.paintFine;
+}
+
+/** Karenin boyası alt hücrelerinin çoğunluğu: en çok olan boya, boyasızdan az değilse. */
+export function tileFromFine(t: Terrain, i: number, j: number): number {
+  const F = BOYA_INCE, M = t.size * F, f = t.paintFine!;
+  const n = [0, 0, 0, 0, 0, 0, 0, 0];
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) n[f[(j * F + y) * M + i * F + x]]++;
+  let best = 0;
+  for (let v = 1; v < n.length; v++) if (n[v] > n[best] || (n[v] === n[best] && best === 0 && n[v] > 0)) best = v;
+  return best;
+}
+
 /** Coğrafi boya türleri (sıra kayıtta saklanır: yalnızca sona ekle). */
 export const BOYA_TUR: TileType[] = [Tile.Snow, Tile.Rock, Tile.Grass, Tile.Sand, Tile.Desert];
 
-export function classifyTile(t: Terrain, i: number, j: number, wasForest: boolean): TileType {
+/** Karenin türü. ignorePaint: boyasız doğal tür (serbest boya görüntüsünün zemini, Not 43). */
+export function classifyTile(t: Terrain, i: number, j: number, wasForest: boolean, ignorePaint = false): TileType {
   const W = t.waterLevel;
   const c = [cornerHeight(t, i, j), cornerHeight(t, i + 1, j), cornerHeight(t, i, j + 1), cornerHeight(t, i + 1, j + 1)];
   const avg = (c[0] + c[1] + c[2] + c[3]) / 4;
@@ -279,7 +311,7 @@ export function classifyTile(t: Terrain, i: number, j: number, wasForest: boolea
   const below = c.filter((h) => h < W).length;
   if (below >= 3 || avg < W) return Tile.Water;
   // Coğrafi boya (Not 39): karadaki karenin türünü belirler (çayır ormanı korur)
-  const p = t.paint?.[j * t.size + i];
+  const p = ignorePaint ? 0 : t.paint?.[j * t.size + i];
   if (p) { const b = BOYA_TUR[p - 1]; return b === Tile.Grass && wasForest ? Tile.Forest : b; }
   if (min < W + 0.15) return Tile.Sand;
   if (avg > 6.4) return Tile.Snow;

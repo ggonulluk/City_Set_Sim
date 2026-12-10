@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { cornerHeight, DAG_ORMANI, heightAt, Tile, TreeKind, type Terrain } from '../sim/terrain';
+import { BOYA_INCE, BOYA_TUR, classifyTile, cornerHeight, DAG_ORMANI, fineView, heightAt, Tile, TreeKind, type Terrain } from '../sim/terrain';
 import { hash2 } from '../sim/rng';
 
 const SKIRT_BOTTOM = -3;
@@ -88,9 +88,9 @@ export function buildStreams(t: Terrain): THREE.BufferGeometry | null {
 }
 
 /** Bir üçgenin rengi: kare türü + yükseklik + eğim + küçük rastgele ton farkı. */
-function triColor(t: Terrain, type: number, h: number, ny: number, i: number, j: number, k: number, out: THREE.Color) {
+function triColor(t: Terrain, type: number, h: number, ny: number, i: number, j: number, k: number, out: THREE.Color, usePaint = true) {
   const W = t.waterLevel;
-  const painted = t.paint?.[j * t.size + i];
+  const painted = usePaint && t.paint?.[j * t.size + i];
   if (type === Tile.Water) out.copy(C.bed).lerp(C.bedDeep, Math.min(1, (W - h) / 0.8));
   else if (type === Tile.Desert) out.copy(C.desert).lerp(C.desertDark, hash2(i, j, k + 3) * 0.6);
   else if (type === Tile.Sand) out.copy(C.sand);
@@ -105,9 +105,58 @@ function triColor(t: Terrain, type: number, h: number, ny: number, i: number, j:
   out.offsetHSL(0, 0, (hash2(i, j, k) - 0.5) * 0.035);
 }
 
+/**
+ * Serbest boya dokusu (Not 43): kare başına 4×4 piksel, doğrusal süzgeçle yumuşak kenar.
+ * Renk önceden alfa ile çarpılı (kenarda kararma olmaz); su karesi boş. Renkler doğrusal uzayda (köşe renkleri gibi).
+ */
+function paintTexture(t: Terrain, tex: THREE.DataTexture | null): THREE.DataTexture {
+  const fine = fineView(t);
+  const F = BOYA_INCE, N = t.size, M = fine ? N * F : 1;
+  const data = new Uint8Array(M * M * 4);
+  const c = new THREE.Color();
+  if (fine) for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) {
+    const v = fine[y * M + x];
+    const i = Math.floor(x / F), j = Math.floor(y / F);
+    if (!v || t.tiles[j * N + i] === Tile.Water) continue;
+    const type = BOYA_TUR[v - 1];
+    if (type === Tile.Snow) c.copy(C.snow);
+    else if (type === Tile.Rock) c.copy(C.rock).lerp(C.rockDark, hash2(x, y, 7) * 0.8);
+    else if (type === Tile.Sand) c.copy(C.sand);
+    else if (type === Tile.Desert) c.copy(C.desert).lerp(C.desertDark, hash2(x, y, 3) * 0.6);
+    else c.copy(C.grass).lerp(C.grassHigh, Math.min(1, Math.max(0, (heightAt(t, (x + 0.5) / F, (y + 0.5) / F) - 1.2) / 1.5)));
+    c.offsetHSL(0, 0, (hash2(x, y, 11) - 0.5) * 0.03);
+    const o = (y * M + x) * 4;
+    data[o] = Math.round(c.r * 255); data[o + 1] = Math.round(c.g * 255); data[o + 2] = Math.round(c.b * 255); data[o + 3] = 255;
+  }
+  if (tex && tex.image.width === M) { (tex.image.data as Uint8Array).set(data); tex.needsUpdate = true; return tex; }
+  tex?.dispose();
+  const nt = new THREE.DataTexture(data, M, M, THREE.RGBAFormat);
+  nt.magFilter = nt.minFilter = THREE.LinearFilter;
+  nt.generateMipmaps = false;
+  nt.wrapS = nt.wrapT = THREE.ClampToEdgeWrapping;
+  nt.colorSpace = THREE.NoColorSpace;
+  nt.needsUpdate = true;
+  return nt;
+}
+
+/** Arazi malzemesine serbest boya dokusunu kat: dünya xz / N ile örnekle, köşe renginin üstüne karıştır. */
+function withPaint(mat: THREE.MeshStandardMaterial, uni: { uPaint: { value: THREE.Texture }; uPaintN: { value: number } }): void {
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, uni);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uPaintN;\nvarying vec2 vPaintUv;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaintUv = (modelMatrix * vec4(transformed, 1.0)).xz / uPaintN;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uPaint;\nvarying vec2 vPaintUv;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nvec4 pc = texture2D(uPaint, vPaintUv);\ndiffuseColor.rgb = diffuseColor.rgb * (1.0 - pc.a) + pc.rgb;');
+  };
+  mat.customProgramCacheKey = () => 'arazi-boya';
+}
+
 /** Arazi yüzeyi: her kare 2 üçgen, köşeli (low-poly) görünüm için paylaşımsız köşeler. */
 function buildSurface(t: Terrain): THREE.BufferGeometry {
   const N = t.size;
+  const fine = fineView(t);
   const pos = new Float32Array(N * N * 18);
   const col = new Float32Array(N * N * 18);
   const c = new THREE.Color();
@@ -125,13 +174,15 @@ function buildSurface(t: Terrain): THREE.BufferGeometry {
       const p01 = new THREE.Vector3(i, cornerHeight(t, i, j + 1), j + 1);
       const p11 = new THREE.Vector3(i + 1, cornerHeight(t, i + 1, j + 1), j + 1);
       const tris = (i + j) & 1 ? [[p00, p01, p11], [p00, p11, p10]] : [[p00, p01, p10], [p10, p01, p11]];
-      const type = t.tiles[j * N + i];
+      let type = t.tiles[j * N + i];
+      // Serbest boya varsa köşe renkleri doğal türden; boya üstüne dokuyla gelir (paintTexture)
+      if (fine && t.paint?.[j * N + i] && type !== Tile.Water) type = classifyTile(t, i, j, type === Tile.Forest, true);
       tris.forEach((tri, k) => {
         a.subVectors(tri[1], tri[0]);
         b.subVectors(tri[2], tri[0]);
         d.crossVectors(a, b).normalize();
         const h = (tri[0].y + tri[1].y + tri[2].y) / 3;
-        triColor(t, type, h, d.y, i, j, k, c);
+        triColor(t, type, h, d.y, i, j, k, c, !fine);
         tri.forEach((p) => put(p, c));
       });
     }
@@ -264,9 +315,14 @@ export class TerrainView {
   private soil!: THREE.Mesh;
   private waterSide!: THREE.Mesh;
   private streams: THREE.Mesh;
+  private paintTex: THREE.DataTexture;
+  private paintUni: { uPaint: { value: THREE.Texture }; uPaintN: { value: number } };
 
   constructor(private t: Terrain) {
     const landMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
+    this.paintTex = paintTexture(t, null);
+    this.paintUni = { uPaint: { value: this.paintTex }, uPaintN: { value: t.size } };
+    withPaint(landMat, this.paintUni);
     this.surface = new THREE.Mesh(buildSurface(t), landMat);
     this.surface.receiveShadow = true;
     this.surface.castShadow = true;
@@ -308,6 +364,8 @@ export class TerrainView {
     this.terrainVersion = version;
     this.surface.geometry.dispose();
     this.surface.geometry = buildSurface(this.t);
+    this.paintTex = paintTexture(this.t, this.paintTex);
+    this.paintUni.uPaint.value = this.paintTex;
     const sides = buildSides(this.t);
     this.soil.geometry.dispose();
     this.soil.geometry = sides.soil;
@@ -336,11 +394,11 @@ export class TerrainView {
   }
 
   /** Bir ekran ışınının değdiği kare. */
-  pick(raycaster: THREE.Raycaster): { i: number; j: number } | null {
+  pick(raycaster: THREE.Raycaster): { i: number; j: number; x: number; z: number } | null {
     const hit = raycaster.intersectObject(this.surface, false)[0];
     if (!hit) return null;
     const n = this.t.size - 1;
-    return { i: Math.min(n, Math.max(0, Math.floor(hit.point.x))), j: Math.min(n, Math.max(0, Math.floor(hit.point.z))) };
+    return { i: Math.min(n, Math.max(0, Math.floor(hit.point.x))), j: Math.min(n, Math.max(0, Math.floor(hit.point.z))), x: hit.point.x, z: hit.point.z };
   }
 
   /** Hafif dalgalanan su. */

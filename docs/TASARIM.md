@@ -291,7 +291,15 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - ⛰️ Arazi aracında (ve atölyede) beş fırça: ❄️ Kar, 🪨 Kayalık, 🌿 Çayır, 🟨 Kum, 🏜️ Çöl. Kare türünü yükseklikten bağımsız belirler; boya ayrı katmanda (`terrain.paint`, `BOYA_TUR`, `classifyTile`) durduğu için yükselt/alçalt sonrası da kalır. Su boyanmaz. Ücret kare başına iki köşe kadar.
 - Oyuna etkisi: kar, kayalık ve kumda bina ve yol kurulmaz; kar kayak merkezi ve pist için kar alanı sağlar; çayır yüksek ya da kayalık düzlüğü kurulabilir yapar; yeni tür çöl (`Tile.Desert`): bina kurulur, ağaç yetişmez.
 - Kar, kayalık ve kum yalnızca boş kareye; çayır ve çöl şehrin altına da sürülür (yol, bina, bölge olan kareler: yükseklik yüzünden kayalığa dönmüş şehir alanı düzeltilebilir).
-- Sınır: boya kare kare (köşeli kenar).
+- ~~Sınır: boya kare kare~~ → serbest boya (Not 43), aşağıda.
+
+### Serbest boya (Not 43) ✅
+- Arazi kare sayısı aynı kaldı (64², 128²). Boya ayrı, ince bir ızgarada: kare başına 4×4 alt hücre (`terrain.paintFine`, `BOYA_INCE`).
+- Fırça dokunulan noktaya yuvarlak boyar (`TerrainView.pick` kesirli x, z verir; `MapEditor.paint(..., at)`); sürüklerken çeyrek kare kayınca yeniden boyar. En küçük fırça yarıçapı 0.35 kare.
+- Oyun kuralları kare başına kalır: karenin boyası alt hücrelerin çoğunluğu (`tileFromFine`), `classifyTile` değişmedi. Az boyanmış kare doğal türünde kalır (yalnızca görüntü).
+- Görüntü: köşe renkleri boyasız doğal türden (`classifyTile(..., ignorePaint)`), boya üstüne bir doku (`paintTexture`, alfa ile çarpılı RGBA, doğrusal süzgeç: yumuşak kenar) arazi malzemesine `onBeforeCompile` ile karışır. Su karesi boyanmaz.
+- Kayıt: `paintFine` isteğe bağlı; eski kayıtta kare boyasından genişletilir (`fineView`). Geri al ve "para yetmedi" geri alması artık boyayı da geri getirir (önceden getirmiyordu).
+- Ücret: 8 alt hücre başına bir köşe (tam kare eskisi gibi 2 köşe).
 
 ### Gıda zinciri (Not 8, ilk zincir) ✅
 - Hizmetler → 🍞 Gıda: 🌾 Buğday tarlası (2×2, günde 800 buğday; çöl karesinde yarı ürün), 🥖 Fırın (en çok 2000 ekmek, ama buğday kadar), 🛒 Market (9 kare ekmek kapsamı). Nüfus 100'de açılır.
@@ -584,6 +592,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-10 | Görevler şehirden doğar, arada mola | Çocuk görev yağmurunda değil kendi kurarak öğrensin: görev koşulu (nüfus, araba, kilit) gelince açılır, bitince serbest zaman. Mola kayda yazılmaz (yüklemede sıfırlanır), sade kalsın. Zaten yapılmış görev ödülsüz geçilir |
 | 2026-12-10 | Gıda zinciri kapasite modeliyle, stoksuz | Su ve elektrik gibi şehir geneli hesap: çocuk zinciri (tarla → fırın → market) görür, stok ve depo yönetimi yük olmaz. Kamyonet taşıması görüntü ve trafik içindir, hesabı değiştirmez. Ekmek yalnızca 3. seviye evler için gerekli: eski şehirler bozulmaz |
 | 2026-12-10 | Ham madde zinciri yalnızca Sim yardımında engel | Kullanıcı isteği: zor gelirse oyunu tıkamasın. Arcade'de zincir süs ve trafik olarak görünür, Sim'de 3. seviye fabrika ve dükkânı bekletir. Mal fabrika ihtiyacına bağlı: ocak olmadan sanayi büyüdükçe dükkânlar da durur, çocuk zinciri sonuçtan görür |
+| 2026-12-10 | Serbest boya için ince ızgara, kare sayısı aynı | Kare sayısını artırmak yol, bina, trafik, kayıt boyutu ve performansı birlikte büyütürdü. Boya yalnızca görüntü ve kare türü için gerekli: 4×4 alt hücre ve doku yumuşak kenar verir, oyun kuralları çoğunlukla kare başına kalır |
 | 2026-12-10 | Yayla çayırdır | Yüksek (4,3 üstü) ama düz kare kayalık değil çayır (üretimde ve `classifyTile`'da); kayıt yüklenirken eski düz kayalık kareler çayıra döner. Kullanıcının yükselttiği şehir alanı griye dönüp kurulamaz oluyordu. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |

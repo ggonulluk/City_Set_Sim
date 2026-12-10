@@ -320,6 +320,14 @@ function paintPatches(w: World): void {
   }
   const brushes = ['col', 'kar'] as const;
   spots.forEach(([i, j], n) => ed.paint(brushes[n], i, j, 2.2));
+  // Not 43: serbest boya, çölün içinden kıvrımlı ince kum şeridi (kareye bağlı değil)
+  if (spots[0]) {
+    const [ci, cj] = spots[0];
+    for (let s = 0; s <= 40; s++) {
+      const x = ci - 2 + s * 0.12, z = cj + 0.5 + Math.sin(s * 0.3) * 0.9;
+      ed.paint('kum', Math.floor(x), Math.floor(z), 0.4, { x, z });
+    }
+  }
   w.afterTerraform(false);
 }
 

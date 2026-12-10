@@ -64,6 +64,8 @@ export interface SaveData {
   streams?: string;
   /** Coğrafi boya (Not 39): kare başına BOYA_TUR sırası + 1. */
   paint?: string;
+  /** Serbest boya alt hücreleri (Not 43, kare başına 4×4); eski kayıtlarda yok. */
+  paintFine?: string;
   /** Raylar (kare başına tür) ve istasyonlar. */
   rails?: string;
   stops?: string;

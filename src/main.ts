@@ -139,7 +139,7 @@ let eventSpots: { x: number; y: number; z: number; i: number; j: number }[] = []
 // Gez aracıyla olaya dokununca yardım (süre kısalır) ya da ne kurulacağına dair ipucu.
 input.onTap = (ndc) => {
   // Önce ekranda en yakın olay simgesi (çocuk simgeye dokunur), yoksa dokunulan kare.
-  let t = pickTile(ndc);
+  let t: { i: number; j: number } | null = pickTile(ndc);
   let best = 0.12; // NDC cinsinden yakınlık sınırı
   for (const sp of eventSpots) {
     const v = new THREE.Vector3(sp.x, sp.y, sp.z).project(rig.camera);

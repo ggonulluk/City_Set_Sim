@@ -1,4 +1,4 @@
-import { mountainTreeOk, classifyTile, cornerHeight, Tile, TreeKind, type Terrain, type Tree } from './terrain';
+import { mountainTreeOk, classifyTile, cornerHeight, fineOf, tileFromFine, BOYA_INCE, Tile, TreeKind, type Terrain, type Tree } from './terrain';
 import { Rng } from './rng';
 import { clamp, smoothstep } from './math';
 import { ATOLYE } from '../data/haritalar';
@@ -34,10 +34,10 @@ export interface EditGuard {
 export interface PaintResult { terrain: boolean; trees: boolean }
 
 /** Geri al için arazinin kopyası. */
-export interface Snapshot { heights: Float32Array; tiles: Uint8Array; trees: Tree[]; streams: Uint8Array }
+export interface Snapshot { heights: Float32Array; tiles: Uint8Array; trees: Tree[]; streams: Uint8Array; paint?: Uint8Array; paintFine?: Uint8Array }
 
 export function snapshot(t: Terrain): Snapshot {
-  return { heights: t.heights.slice(), tiles: t.tiles.slice(), trees: t.trees.map((tr) => ({ ...tr })), streams: t.streams.slice() };
+  return { heights: t.heights.slice(), tiles: t.tiles.slice(), trees: t.trees.map((tr) => ({ ...tr })), streams: t.streams.slice(), paint: t.paint?.slice(), paintFine: t.paintFine?.slice() };
 }
 
 export function restore(t: Terrain, s: Snapshot): void {
@@ -45,6 +45,8 @@ export function restore(t: Terrain, s: Snapshot): void {
   t.tiles.set(s.tiles);
   t.trees = s.trees.map((tr) => ({ ...tr }));
   t.streams.set(s.streams);
+  t.paint = s.paint?.slice();
+  t.paintFine = s.paintFine?.slice();
 }
 
 export class MapEditor {
@@ -69,16 +71,16 @@ export class MapEditor {
   }
 
   /** (i, j) karesinin ortasına r yarıçaplı fırça. */
-  paint(brush: Brush, i: number, j: number, r: number): PaintResult {
+  paint(brush: Brush, i: number, j: number, r: number, at?: { x: number; z: number }): PaintResult {
     const t = this.t;
     const cx = i + 0.5, cz = j + 0.5;
+    if (BOYA_FIRCA[brush]) { this.changedCorners = this.plantedTiles = 0; return this.paintGround(BOYA_FIRCA[brush]!, at?.x ?? cx, at?.z ?? cz, Math.max(0.35, r)); }
     this.changedCorners = this.plantedTiles = 0;
     if (brush === 'orman' || brush === 'temizle') return { terrain: false, trees: this.paintTrees(brush, cx, cz, r) };
     if (brush === 'rampa') return { terrain: false, trees: false }; // rampa iki noktayla: ramp()
 
     const S = t.size + 1;
     if (brush === 'dere') return this.stream(i, j);
-    if (BOYA_FIRCA[brush]) return this.paintGround(BOYA_FIRCA[brush]!, cx, cz, Math.max(0.6, r));
     if (brush === 'kanal') return this.channel(i, j, r);
     if (brush === 'duzle' && this.flatTarget === null) this.flatTarget = (cornerHeight(t, i, j) + cornerHeight(t, i + 1, j + 1)) / 2;
     let changed = false;
@@ -194,21 +196,34 @@ export class MapEditor {
     return { terrain: true, trees: this.retile(i0 - 1, j0 - 1, i1, j1) };
   }
 
-  /** Coğrafi boya: yarıçaptaki kara kareleri bu türe boya (su boyanmaz). Ücret boyanan kare başına iki köşe. */
+  /**
+   * Coğrafi boya, serbest (Not 43): yarıçaptaki alt hücreleri (kare başına 4×4) boya; su boyanmaz.
+   * Oyun kuralları için karenin türü alt hücrelerin çoğunluğundan (`tileFromFine`). Ücret 8 alt hücre başına bir köşe.
+   */
   private paintGround(v: number, cx: number, cz: number, r: number): PaintResult {
-    const t = this.t, N = t.size;
-    if (!t.paint) t.paint = new Uint8Array(N * N);
+    const t = this.t, N = t.size, F = BOYA_INCE, M = N * F;
+    const fine = fineOf(t), paint = t.paint!;
+    const ok = new Map<number, boolean>(), touched = new Set<number>();
     let n = 0;
-    const i0 = Math.max(0, Math.floor(cx - r)), i1 = Math.min(N - 1, Math.ceil(cx + r)), j0 = Math.max(0, Math.floor(cz - r)), j1 = Math.min(N - 1, Math.ceil(cz + r));
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const k = j * N + i;
-      if (Math.hypot(i + 0.5 - cx, j + 0.5 - cz) >= r || t.paint[k] === v || t.tiles[k] === Tile.Water) continue;
-      if (this.guard?.paintOk && !this.guard.paintOk(i, j, v === BOYA_FIRCA.cayir || v === BOYA_FIRCA.col)) continue;
-      t.paint[k] = v;
+    const x0 = Math.max(0, Math.floor((cx - r) * F)), x1 = Math.min(M - 1, Math.ceil((cx + r) * F)), y0 = Math.max(0, Math.floor((cz - r) * F)), y1 = Math.min(M - 1, Math.ceil((cz + r) * F));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const f = y * M + x;
+      if (fine[f] === v || Math.hypot((x + 0.5) / F - cx, (y + 0.5) / F - cz) >= r) continue;
+      const i = Math.floor(x / F), j = Math.floor(y / F), k = j * N + i;
+      if (!ok.has(k)) ok.set(k, t.tiles[k] !== Tile.Water && (!this.guard?.paintOk || this.guard.paintOk(i, j, v === BOYA_FIRCA.cayir || v === BOYA_FIRCA.col)));
+      if (!ok.get(k)) continue;
+      fine[f] = v;
+      touched.add(k);
       n++;
     }
-    this.changedCorners = n * 2;
+    this.changedCorners = Math.ceil(n / 8);
     if (!n) return { terrain: false, trees: false };
+    let i0 = N, j0 = N, i1 = -1, j1 = -1;
+    for (const k of touched) {
+      const i = k % N, j = (k - i) / N;
+      paint[k] = tileFromFine(t, i, j);
+      i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j);
+    }
     return { terrain: true, trees: this.retile(i0, j0, i1, j1) };
   }
 

@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import type { World } from '../sim/world';
-import { MapEditor, restore, snapshot, type Brush, type Snapshot } from '../sim/mapEdit';
+import { BOYA_FIRCA, MapEditor, restore, snapshot, type Brush, type Snapshot } from '../sim/mapEdit';
 import { ATOLYE } from '../data/haritalar';
 import type { ToolInput } from '../render/input';
 
-type Tile = { i: number; j: number };
+type Tile = { i: number; j: number; x?: number; z?: number };
 
 /** Geri al adımı: arazinin kopyası ve (şehirde) ödenen ücret. */
 interface Step { snap: Snapshot; cost: number }
@@ -57,7 +57,11 @@ export class EditTool implements ToolInput {
   move(ndc: THREE.Vector2): void {
     if (!this.cur) return;
     const t = this.pick(ndc);
-    if (t && (t.i !== this.cur.i || t.j !== this.cur.j)) { this.cur = t; this.apply(); }
+    if (!t) return;
+    // Boya fırçası serbest: kare değişmese de çeyrek kare kayınca boyar (Not 43)
+    const free = !!this.brush && !!BOYA_FIRCA[this.brush] && t.x !== undefined && this.cur.x !== undefined;
+    const moved = free ? Math.hypot(t.x! - this.cur.x!, t.z! - this.cur.z!) >= 0.2 : t.i !== this.cur.i || t.j !== this.cur.j;
+    if (moved) { this.cur = t; this.apply(); }
   }
 
   end(): void {
@@ -112,13 +116,13 @@ export class EditTool implements ToolInput {
       return;
     }
     // Şehirde: vuruş öncesi kısa kopya (para yetmezse bu vuruş geri alınır)
-    const before = this.city ? { heights: t.heights.slice(), tiles: t.tiles.slice(), trees: [...t.trees], streams: t.streams.slice() } : null;
-    const r = this.editor.paint(this.brush, this.cur.i, this.cur.j, ATOLYE.boyutlar[this.size]);
+    const before = this.city ? snapshot(t) : null;
+    const r = this.editor.paint(this.brush, this.cur.i, this.cur.j, ATOLYE.boyutlar[this.size], this.cur.x !== undefined ? { x: this.cur.x, z: this.cur.z! } : undefined);
     if (!r.terrain && !r.trees) return;
     if (before) {
       const cost = this.world.terraformCost(this.editor.changedCorners, this.editor.plantedTiles);
       if (cost > 0 && !this.world.pay(cost)) {
-        t.heights.set(before.heights); t.tiles.set(before.tiles); t.trees = before.trees; t.streams.set(before.streams);
+        restore(t, before);
         this.cur = null; // para bitti: vuruş durur
         this.onRefuse();
         return;
