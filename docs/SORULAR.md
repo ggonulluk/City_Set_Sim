@@ -49,6 +49,7 @@ Durum: ⏳ bekliyor · 💬 cevaplandı · ✅ yapıldı · 📌 plana eklendi
 | 42 | 2026-12-10 | Anıtlara ve heykellere yalnızca yol gitmesi gerekmesin, patika bile iş görsün. | ✅ | Heykel, anıt, saat kulesi ve büyük anıt bitişik patikayla da çalışır (park, cami, kilise gibi); patikaya döner. |
 | 43 | 2026-12-10 | Arazi boyamaları kare kare değil serbestçe olsun. Bunun için arazi kare sayısını artırmak mı gerekir? | ✅ | Yapıldı (2026-12-10): kare sayısı aynı; boya ayrı ince ızgarada (kare başına 4×4, `paintFine`), fırça dokunulan noktaya yuvarlak boyar, kenarlar dokuyla yumuşak. Oyun kuralları için karenin türü alt hücrelerin çoğunluğu. Eski kayıtlar bozulmaz. |
 | 44 | 2026-12-10 | Menüde "gerçek şehir haritası" seçeneği: İstanbul, İzmir gibi Türk şehirlerinin coğrafyası (Boğaz, Haliç, göller gerçek yerinde) oyun kanvası olsun. | ⏳ | Mümkün: yükseklik SRTM/Copernicus, kıyı ve göller OpenStreetMap (atıf gerekir); betikle bir kez işlenip küçük dosya olarak oyuna girer. Ölçek: 64 karede İstanbul ≈ 800 m/kare, dar sular (Haliç) en az 2 kareye abartılır. Öneri: önce İstanbul bütün, sonra İzmir. Kullanıcı: sonraya bırakıldı. |
+| 45 | 2026-12-10 | Ayarlardan her haberin seslendirilme davranışı düzenlenebilsin. Varsayılan: yalnızca yapım bilgilendirmesi seslendirilsin. İstenirse tüm haber akışı ve seslendirilebilir bildirimler de seslendirilsin (ayarlardan işaretlenerek). | 💬 | |
 
 ---
 

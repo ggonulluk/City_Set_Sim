@@ -431,6 +431,33 @@ html, body {
   .rail button span { font-size: 20px; }
   .rail button small { font-size: 10px; }
   .drawer { top: 160px; max-height: calc(100% - 172px); }
-  .controls { grid-template-columns: repeat(2, 46px); gap: 7px; }
-  .controls button { width: 46px; height: 46px; font-size: 21px; border-radius: 14px; }
+}
+/* ---------- Sağ düğme şeridi: tek sütun, aç/kapa, kilit ---------- */
+.controls {
+  top: 50%; bottom: auto; transform: translateY(-50%);
+  right: max(12px, env(safe-area-inset-right));
+  grid-template-columns: 52px; grid-auto-flow: row; gap: 7px;
+  padding: 7px; border-radius: 22px; background: rgba(255,255,255,.55); box-shadow: 0 6px 20px rgba(30,60,80,.14);
+  transition: padding .15s ease, background .15s ease;
+}
+.controls button { width: 52px; height: 52px; font-size: 24px; border-radius: 16px; }
+.controls .chead { display: flex; gap: 4px; }
+.controls .chead button { width: 24px; height: 30px; border-radius: 10px; font-size: 18px; font-weight: 700; box-shadow: none; background: rgba(255,255,255,.9); padding: 0; }
+.controls .chead .cpin { font-size: 13px; opacity: .45; }
+.controls .chead .cpin.on { opacity: 1; background: #fff4e0; }
+.controls.kapali { padding: 5px; background: rgba(255,255,255,.35); }
+.controls.kapali > button { display: none; }
+.controls.kapali .cpin { display: none; }
+.controls.kapali .chead .ctoggle { width: 40px; height: 52px; font-size: 26px; box-shadow: 0 4px 14px rgba(30,60,80,.18); }
+.soundpanel { right: 96px; }
+.advisor { right: 96px; }
+/* Alçak ekran: küçük düğmeler; çok alçakta iki sütun */
+@media (max-height: 760px) {
+  .controls { grid-template-columns: 44px; gap: 5px; padding: 5px; }
+  .controls button { width: 44px; height: 44px; font-size: 20px; border-radius: 13px; }
+  .controls .chead button { width: 20px; height: 26px; font-size: 15px; }
+}
+@media (max-height: 560px) {
+  .controls { grid-template-columns: repeat(2, 44px); }
+  .controls .chead { grid-column: 1 / -1; justify-content: center; }
 }

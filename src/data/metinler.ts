@@ -8,6 +8,8 @@ export const T = {
   uzaklas: 'Uzaklaş',
   yeniHarita: 'Yeni harita',
   sehrim: 'Şehrim',
+  /** Sağdaki düğme şeridi: aç/kapa ve açık kilitle. */
+  sagMenu: { ac: 'Düğmeleri göster', kapat: 'Düğmeleri gizle', kilitle: 'Açık kalsın', coz: 'Kendiliğinden kapansın' },
   saat: 'Saat',
   gun: 'Gün',
   hiz: { 0: 'Durdur', 1: 'Normal hız', 3: 'Hızlı' } as Record<number, string>,

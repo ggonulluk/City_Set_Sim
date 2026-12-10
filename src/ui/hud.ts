@@ -69,6 +69,10 @@ const TOOLS: { id: ToolId; icon: string; cls?: string }[] = [
 ];
 
 /** Ekrandaki büyük, dokunmaya uygun düğmeler ve göstergeler. */
+const SAG_MENU_KEY = 'minik-sehir-sag-menu';
+/** Kilitli değilken sağ şerit son dokunuştan bu kadar sonra kapanır (ms). */
+const SAG_MENU_KAPAN = 6000;
+
 export class Hud {
   private seedEl: HTMLElement;
   private debugEl: HTMLElement;
@@ -181,6 +185,7 @@ export class Hud {
         <div class="dtools">${GRUPLAR.flatMap((g) => g.araclar).filter((id) => id !== 'gez').map((id) => TOOLS.find((t) => t.id === id)!).map((t) => `<button data-tool="${t.id}" data-g="${grupOf(t.id)}" class="${t.cls ?? ''}" aria-label="${T.araclar[t.id]}"><span>${t.icon}</span><small>${T.araclar[t.id]}</small></button>`).join('')}</div>
       </div>
       <div class="controls">
+        <div class="chead"><button class="ctoggle" data-c="toggle"></button><button class="cpin" data-c="pin">📌</button></div>
         <button data-a="rotateLeft" aria-label="${T.solaDondur}" title="${T.solaDondur}">⟲</button>
         <button data-a="rotateRight" aria-label="${T.sagaDondur}" title="${T.sagaDondur}">⟳</button>
         <button data-a="zoomIn" aria-label="${T.yakinlas}" title="${T.yakinlas}">＋</button>
@@ -242,6 +247,7 @@ export class Hud {
     this.speedBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-speed]')];
     this.speedBtns.forEach((b) => b.addEventListener('click', () => a.setSpeed(Number(b.dataset.speed))));
     this.trafficBtn = root.querySelector('.controls .traffic')!;
+    this.initControls(root.querySelector<HTMLElement>('.controls')!);
     this.seedEl = root.querySelector('.seed')!;
     this.debugEl = root.querySelector('.debug')!;
     this.popEl = root.querySelector('.pop b')!;
@@ -567,6 +573,34 @@ export class Hud {
   }
 
   /** Geri al düğmesi: geri alınacak adım yoksa soluk. */
+  /**
+   * Sağdaki düğme şeridi: aç/kapa (›) ve kilit (📌). Kilitli değilse son dokunuştan sonra kendiliğinden kapanır.
+   * Varsayılan açık ve kilitli; tercih tarayıcıda saklanır.
+   */
+  private ctl = { acik: true, kilit: true, timer: 0 };
+  private initControls(el: HTMLElement): void {
+    try { Object.assign(this.ctl, JSON.parse(localStorage.getItem(SAG_MENU_KEY) ?? '{}')); } catch { /* depo kapalı */ }
+    const sync = () => {
+      const M = T.sagMenu, c = this.ctl;
+      el.classList.toggle('kapali', !c.acik);
+      const tg = el.querySelector<HTMLButtonElement>('.ctoggle')!, pin = el.querySelector<HTMLButtonElement>('.cpin')!;
+      tg.textContent = c.acik ? '›' : '‹';
+      tg.title = tg.ariaLabel = c.acik ? M.kapat : M.ac;
+      pin.classList.toggle('on', c.kilit);
+      pin.title = pin.ariaLabel = c.kilit ? M.coz : M.kilitle;
+      try { localStorage.setItem(SAG_MENU_KEY, JSON.stringify({ acik: c.acik, kilit: c.kilit })); } catch { /* depo kapalı */ }
+    };
+    const arm = () => {
+      clearTimeout(this.ctl.timer);
+      if (!this.ctl.kilit && this.ctl.acik) this.ctl.timer = window.setTimeout(() => { this.ctl.acik = false; sync(); }, SAG_MENU_KAPAN);
+    };
+    el.addEventListener('pointerdown', arm);
+    el.querySelector('.ctoggle')!.addEventListener('click', () => { this.ctl.acik = !this.ctl.acik; sync(); arm(); });
+    el.querySelector('.cpin')!.addEventListener('click', () => { this.ctl.kilit = !this.ctl.kilit; sync(); arm(); });
+    sync();
+    arm();
+  }
+
   setCityUndo(on: boolean): void {
     this.root.querySelector<HTMLButtonElement>('.controls .cundo')!.disabled = !on;
   }
