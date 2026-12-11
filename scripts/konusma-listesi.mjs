@@ -5,8 +5,8 @@ import { createServer } from 'vite';
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 
 // Konuşmada okunan metinlerin bulunduğu modüller (araç, bina, harita adları okunmaz)
-const MODULLER = ['metinler', 'gorevler', 'olaylar', 'ogutler', 'suslar', 'hizmetler', 'katmanlar'];
-/** Haber spikerinin okuduğu modüller; gerisi rehber. */
+const MODULLER = ['metinler', 'gorevler', 'olaylar', 'ogutler', 'suslar', 'hizmetler', 'katmanlar', 'su'];
+/** Haber spikerinin okuduğu modüller; gerisi rehber (adı .haber ile başlayan alanlar da haber balonunda okunur). */
 const HABER = new Set(['olaylar']);
 /** Okunmayan alanlar (adlar, renkler, kimlikler). */
 const ATLA = /(^|\.)(id|renk|color|tur|tip|model|cls|icon|ikon|kisa|sesler?|dosya|key)$/i;
@@ -23,6 +23,9 @@ try {
     if (typeof v === 'function') { degisken.push(yer); return; }
     if (typeof v === 'string') {
       if (ATLA.test(yer) || v.startsWith('#') || /^[a-z0-9_.\-/]+$/.test(v)) return;
+      // {n} gibi yer tutucular oyunda sayıyla değişir: o cümle kayda uygun değil
+      if (/\{\w+\}/.test(v) || v.startsWith(' · ')) { degisken.push(yer); return; }
+      if (/\.haber[^.]*$/.test(yer)) kim = 'haber';
       const temiz = Speech.clean(v);
       if (!/\p{L}{2}/u.test(temiz)) return;
       const iz = konusmaIzi(temiz);

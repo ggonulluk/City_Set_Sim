@@ -1,0 +1,77 @@
+"""Seslendirme listesini Excel'e çevirir: docs/seslendirme/konusmalar.xlsx
+Önce `npm run konusma` (CSV'yi yeniler), sonra: python3 scripts/konusma-excel.py
+Gerekli: pip install openpyxl
+"""
+import csv
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.worksheet.table import Table, TableStyleInfo
+
+KOK = 'docs/seslendirme/'
+TON = {
+    'rehber': 'Rehber: sıcak, sakin, çocuğa anlatan ses',
+    'haber': 'Haber spikeri: neşeli, canlı, kısa haber sesi',
+}
+
+with open(KOK + 'konusmalar.csv', encoding='utf-8-sig') as f:
+    satirlar = list(csv.DictReader(f))
+degisken = [l.strip() for l in open(KOK + 'degisken.txt', encoding='utf-8') if l.strip() and not l.startswith('#')]
+
+wb = Workbook()
+bas = Font(bold=True, color='FFFFFF')
+dolgu = PatternFill('solid', fgColor='24506A')
+sar = Alignment(wrap_text=True, vertical='top')
+
+ws = wb.active
+ws.title = 'Seslendirme'
+basliklar = ['Sıra', 'Dosya adı (aynen)', 'Okunacak metin', 'Konuşmacı', 'Ton', 'Durum', 'Kelime', 'Koddaki yeri']
+ws.append(basliklar)
+for n, r in enumerate(satirlar, 1):
+    ws.append([n, r['dosya'], r['metin'], r['konusmaci'], TON.get(r['konusmaci'], ''), r['durum'], len(r['metin'].split()), r['yer']])
+for col, w in zip('ABCDEFGH', [6, 52, 70, 11, 34, 9, 8, 50]):
+    ws.column_dimensions[col].width = w
+for row in ws.iter_rows(min_row=2):
+    for c in row:
+        c.alignment = sar
+ws.freeze_panes = 'C2'
+t = Table(displayName='Seslendirme', ref=f'A1:H{len(satirlar) + 1}')
+t.tableStyleInfo = TableStyleInfo(name='TableStyleMedium2', showRowStripes=True)
+ws.add_table(t)
+
+nas = wb.create_sheet('Nasıl')
+yonerge = [
+    ['Seslendirme yönergesi'],
+    [''],
+    ['1', 'Her satırdaki "Okunacak metin" bir ses dosyasıdır. Dosyayı "Dosya adı" sütunundaki adla, harfi harfine aynı kaydet.'],
+    ['2', 'Adın sonundaki 6 harf (ör. _fx3rfe) cümlenin parmak izidir: değiştirme. Oyun dosyayı bununla bulur.'],
+    ['3', 'Biçim: mp3 (ogg, m4a, wav da olur; uzantı değişebilir, ad aynı kalmalı). Mono, 44.1 ya da 48 kHz, 96-128 kbps.'],
+    ['4', 'Başta ve sonda en çok 0,2 saniye sessizlik bırak. Metni olduğu gibi oku; kelime ekleme ya da çıkarma.'],
+    ['5', 'İki ses var: "rehber" (oyunun anlatıcısı) ve "haber" (haber spikeri). Her biri hep aynı ses olsun.'],
+    ['6', 'Hepsini birden yapmak gerekmez: kaydı olmayan cümleyi oyun tarayıcı sesiyle okur.'],
+    ['7', 'Dosyaları bir klasörde topla (ya da zip yap) ve ver; oyuna ben koyarım.'],
+    ['8', 'Kullandığın ses servisinin, üretilen sesin yayımlanan bir oyunda kullanılmasına izin verdiğini kontrol et.'],
+    ['9', '"Kayda uygun değil" sayfasındaki metinler sayı ya da ad içerir; kayıt yapılmaz.'],
+]
+for r in yonerge:
+    nas.append(r)
+nas['A1'].font = Font(bold=True, size=14)
+nas.column_dimensions['A'].width = 4
+nas.column_dimensions['B'].width = 110
+for row in nas.iter_rows(min_row=3):
+    for c in row:
+        c.alignment = sar
+
+dg = wb.create_sheet('Kayda uygun değil')
+dg.append(['Koddaki yeri (sayı ya da ad içeren metin)'])
+for y in degisken:
+    dg.append([y])
+dg.column_dimensions['A'].width = 60
+
+for s in (ws, dg):
+    for c in s[1]:
+        c.font, c.fill = bas, dolgu
+
+wb.move_sheet('Nasıl', offset=-1)
+wb.active = 0
+wb.save(KOK + 'konusmalar.xlsx')
+print(f'{len(satirlar)} satır → {KOK}konusmalar.xlsx')

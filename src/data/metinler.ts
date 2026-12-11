@@ -108,7 +108,7 @@ export const T = {
     3: 'Metro yer altından gider: evlerin, yolların altından geçer. Mor çizgi yer altını gösterir',
     4: 'Rayın üstüne dokun, istasyon koy. Hattın iki ucuna ve evlerle işyerlerinin yakınına koy',
     5: 'Teleferik: ana yolun yanından tepeye sürükle. İstasyonların çevresindeki mavi alana konan binalar teleferikle bağlanır',
-    6: 'Kayak pisti: kayak merkezinin yanından yokuş aşağı sürükle. Dik pist zor 🔴, yatık pist kolay 🟢; çeşitli pist daha çok turist getirir',
+    6: 'Kayak pisti: kayak merkezinin yanından yokuş aşağı sürükle. Dik pist 🔴 zor, yatık pist 🟢 kolay; çeşitli pist daha çok turist getirir',
   } as Record<number, string>,
   yolIpucu: {
     1: 'Sokak: dar ve yavaş, mahalle içi için',
