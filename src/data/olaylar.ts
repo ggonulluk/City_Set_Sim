@@ -6,7 +6,7 @@ import type { HizmetId, Kapsam } from './hizmetler';
  * Doğru hizmet binası varsa ekip aracı trafikte olay yerine gider; yoksa olay kendiliğinden ama yavaş geçer.
  * Kapsamı iyi olan mahallede olay daha seyrek çıkar.
  */
-export type OlayTuru = 'yangin' | 'hastalik' | 'kedi' | 'ariza' | 'hasar' | 'ordek' | 'valiz' | 'balon';
+export type OlayTuru = 'yangin' | 'hastalik' | 'kedi' | 'ariza' | 'hasar' | 'ordek' | 'valiz' | 'balon' | 'yavru';
 
 export interface OlayTanimi {
   ad: string;
@@ -77,6 +77,12 @@ export const OLAYLAR: Record<OlayTuru, OlayTanimi> = {
     cozuldu: 'İtfaiye merdivenle balonu indirdi, çocuk çok sevindi 🎈', yardimYok: 'İtfaiye yok. İtfaiye kurarsan merdivenle balonu indirir 🚒',
     basladi: 'Bir çocuğun balonu ağaca takıldı 🎈', yolda: 'İtfaiye merdiveniyle geliyor 🚒', aracIkon: '🚒',
   },
+  // Not 56: hayvan sevgisi
+  yavru: {
+    ad: 'Üşüyen yavru köpek', ikon: '🐶', hizmet: 'barinak', arac: AracTuru.Ambulans, sure: 8, kendiliginden: 60, agirlik: 0.4, bolgeler: [1],
+    cozuldu: 'Veteriner yavruyu ısıttı, barınakta ona sıcak bir yuva bulundu 🐶', yardimYok: 'Hayvan barınağı yok. Barınak kurarsan veteriner yavruya bakar 🐾',
+    basladi: 'Bir yavru köpek sokakta üşüyor 🐶', yolda: 'Hayvan ambulansı yolda 🐾', aracIkon: '🐾',
+  },
 };
 
 /** Olaya dokununca seçilen ekipler (Not 16). */
@@ -85,6 +91,7 @@ export const EKIPLER: { hizmet: HizmetId; ikon: string; ad: string }[] = [
   { hizmet: 'hastane', ikon: '🚑', ad: 'Ambulans' },
   { hizmet: 'polis', ikon: '🚓', ad: 'Polis' },
   { hizmet: 'belediye', ikon: '🛠️', ad: 'Tamirci' },
+  { hizmet: 'barinak', ikon: '🐾', ad: 'Veteriner' },
 ];
 export const EKIP_METIN = {
   soru: 'Hangi ekip gitsin?',

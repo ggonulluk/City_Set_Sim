@@ -98,7 +98,7 @@ export function hesaplaRefah(w: World): Refah {
 }
 
 /** Doğa puanının parçaları (Not 56), her biri 0..1. */
-export interface Doga { yesil: number; ulasim: number; temiz: number; toplam: number }
+export interface Doga { yesil: number; ulasim: number; temiz: number; geri: number; toplam: number }
 
 /**
  * Doğa (Not 56): evlerin ne kadarının yakınında yeşil var, yolculukların ne kadarı arabasız,
@@ -112,10 +112,12 @@ export function dogaOrani(w: World, homes?: Building[]): Doga {
   for (let k = 0; k < N * N; k++) if (w.decor[k] && yesilSus.has(w.decor[k])) green[k] = 1;
   const evler: Building[] = homes ?? [];
   let temizUretim = 0, tumUretim = 0;
+  const geriler: Building[] = [];
   for (const b of w.buildings.values()) {
     if (!homes && b.zone === 1 && !b.service) evler.push(b);
     if (!b.service) continue;
     const def = HIZMETLER[b.service];
+    if (b.service === 'geridonusum') geriler.push(b);
     if (b.service === 'park') for (let dj = 0; dj < def.boyut; dj++) for (let di = 0; di < def.boyut; di++) if (w.inBounds(b.i + di, b.j + dj)) green[(b.j + dj) * N + b.i + di] = 1;
     const e = def.uretim?.elektrik ?? 0;
     if (e) { tumUretim += e; if (!DOGA.kirli.includes(b.service)) temizUretim += e; }
@@ -124,17 +126,20 @@ export function dogaOrani(w: World, homes?: Building[]): Doga {
   const W = N + 1, sum = new Int32Array(W * W);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) sum[(j + 1) * W + i + 1] = green[j * N + i] + sum[j * W + i + 1] + sum[(j + 1) * W + i] - sum[j * W + i];
   const R = DOGA.yaricap;
-  let yesilEv = 0;
+  let yesilEv = 0, geriEv = 0;
+  const G = DOGA.geriYaricap;
   for (const h of evler) {
+    if (geriler.some((g) => Math.abs(g.i + 0.5 - h.i) <= G && Math.abs(g.j + 0.5 - h.j) <= G)) geriEv++;
     const i0 = Math.max(0, h.i - R), j0 = Math.max(0, h.j - R), i1 = Math.min(N, h.i + R + 1), j1 = Math.min(N, h.j + R + 1);
     if (sum[j1 * W + i1] - sum[j0 * W + i1] - sum[j1 * W + i0] + sum[j0 * W + i0] > 0) yesilEv++;
   }
   const yesil = evler.length ? yesilEv / evler.length : 0;
+  const geri = evler.length ? geriEv / evler.length : 0;
   const t = w.traffic;
   const ulasim = clamp((t.walkShare + t.bikeShare + t.railShare) / DOGA.ulasimTam, 0, 1);
   const temiz = tumUretim > 0 ? temizUretim / tumUretim : 0;
   const A = DOGA.agirlik;
-  return { yesil, ulasim, temiz, toplam: A.yesil * yesil + A.ulasim * ulasim + A.temiz * temiz };
+  return { yesil, ulasim, temiz, geri, toplam: A.yesil * yesil + A.ulasim * ulasim + A.temiz * temiz + A.geri * geri };
 }
 
 /** Sıradaki parçalar (kartta gösterim sırası). */

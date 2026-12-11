@@ -763,6 +763,33 @@ const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     for (const [x, z] of [[-0.6, 0.55], [-0.4, 0.55], [-0.5, 0.75]]) g.box(0.16, 0.14, 0.16, x, 0.02, z, '#c79a5b'); // koliler
     return g.build();
   },
+  // Not 56: geri dönüşüm merkezi (yeşil çatılı tesis, renkli kumbaralar, kâğıt ve şişe balyaları)
+  'hizmet-geridonusum': () => {
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#b8b4ab');
+    g.box(1.3, 0.55, 0.9, -0.2, 0.02, -0.42, '#e4e1d6').roof(1.36, 0.2, 0.96, -0.2, 0.57, -0.42, '#3f9b4a');
+    g.panel(0.42, 0.36, -0.45, 0.02, 0.031, '#7d8790').panel(0.3, 0.2, 0.15, 0.22, 0.031, '#86b7d6', 1);
+    g.box(0.34, 0.34, 0.03, 0.15, 0.6, 0.04, '#3f9b4a').box(0.2, 0.2, 0.02, 0.15, 0.67, 0.06, '#ffffff'); // ♻ tabela
+    const kumbara = ['#2f7fd6', '#f2c230', '#3f9b4a', '#e8412c'];
+    kumbara.forEach((c, k) => g.box(0.22, 0.3, 0.22, -0.7 + k * 0.3, 0.02, 0.5, c).box(0.24, 0.03, 0.24, -0.7 + k * 0.3, 0.32, 0.5, '#2f3a40'));
+    for (const [x, z, c] of [[0.6, -0.55, '#c7b48a'], [0.6, -0.25, '#c7b48a'], [0.82, -0.4, '#8fc7e8']] as const) g.box(0.2, 0.18, 0.22, x, 0.02, z, c); // balyalar
+    g.box(0.24, 0.26, 0.46, 0.7, 0.04, 0.42, '#3f9b4a').box(0.24, 0.18, 0.16, 0.7, 0.04, 0.73, '#f2f2ee'); // kamyon
+    return g.build();
+  },
+  // Not 56: hayvan barınağı (sıcak renkli ev, pati tabelası, çitli bahçe, köpek kulübesi)
+  'hizmet-barinak': () => {
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#7fb35a');
+    g.box(1.0, 0.5, 0.7, -0.4, 0.02, -0.5, '#f0c987').roof(1.08, 0.26, 0.78, -0.4, 0.52, -0.5, '#c0583c');
+    g.panel(0.2, 0.3, -0.55, 0.02, -0.149, '#8a5a3a').panel(0.24, 0.18, -0.2, 0.18, -0.149, '#86b7d6', 1);
+    g.box(0.3, 0.3, 0.03, -0.4, 0.82, -0.14, '#ffffff').box(0.12, 0.1, 0.02, -0.4, 0.88, -0.12, '#c0583c'); // pati tabela
+    for (const x of [-0.47, -0.33]) g.box(0.05, 0.05, 0.02, x, 0.98, -0.12, '#c0583c');
+    // çitli bahçe
+    for (let k = 0; k <= 6; k++) { g.box(0.04, 0.2, 0.04, -0.85 + k * 0.28, 0.02, 0.85, '#f2efe6'); g.box(0.04, 0.2, 0.04, 0.85, 0.02, -0.85 + k * 0.28, '#f2efe6'); }
+    g.box(1.72, 0.03, 0.03, 0, 0.16, 0.85, '#f2efe6').box(0.03, 0.03, 1.72, 0.85, 0.16, 0, '#f2efe6');
+    g.box(0.34, 0.22, 0.3, 0.45, 0.02, 0.1, '#b8452e').roof(0.38, 0.14, 0.34, 0.45, 0.24, 0.1, '#6e3a2a').panel(0.12, 0.12, 0.45, 0.02, 0.251, '#2f2a26'); // kulübe
+    g.cylinder(0.08, 0.04, 0.1, 0.02, 0.45, '#9aa4ad', 10).cylinder(0.08, 0.04, -0.2, 0.02, 0.5, '#e8412c', 10); // mama kapları
+    g.box(0.12, 0.1, 0.2, -0.45, 0.02, 0.4, '#d6a46a').box(0.08, 0.08, 0.08, -0.45, 0.1, 0.52, '#d6a46a'); // köpek
+    return g.build();
+  },
   // Not 8: buğday tarlası (sarı ekin sıraları, küçük ambar, saman balyaları)
   'hizmet-tarla': () => {
     const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#8a6a3e');

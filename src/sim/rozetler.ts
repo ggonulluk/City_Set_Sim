@@ -14,6 +14,8 @@ export function yeniRozetler(w: World, kazanilan: ReadonlySet<string>): RozetId[
       case 'yesilSehir': return n >= E.yesilSehir.nufus && d.toplam >= E.yesilSehir.doga;
       case 'suDostu': return w.suDostu > 0;
       case 'pedal': return n >= E.pedal.nufus && pay >= E.pedal.pay;
+      case 'geriDonusum': return n >= E.geriDonusum.nufus && d.geri >= E.geriDonusum.pay;
+      case 'hayvanDostu': return w.hayvanDostu >= E.hayvanDostu.sayi;
       case 'temizEnerji': return n >= E.temizEnerji.nufus && w.supply.elektrik.uretim > 0 && d.temiz >= 1;
     }
   });

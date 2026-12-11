@@ -505,6 +505,7 @@ Ceza yok, kutlama var. Her özellik hafif olmalı (saatlik denetim, ek görünt�
 - ☀️ **Kurak yaz**: yazların yarısı (tohumdan yıl başına) saat 9'dan sonra kurak; o gün yağmur yağmaz, su üretimi ×0.8. Haber balonu. `world.kurak/kurakYil`, `data/su.ts`.
 - 🚿 **Su tasarrufu kampanyası**: 💧 göstergesine dokun → kart (üretim, tüketim, kuraklık, düğme). 12 saat tüketim −%20, sonra 12 saat bekleme. Kayıtta `su`. `world.suKampanya()`.
 - 🏅 **Rozet albümü**: Yeşil Filiz, Yeşil Şehir, Su Dostu, Pedallı Şehir, Temiz Enerji (`data/rozetler.ts`, `sim/rozetler.ts`). Saatte bir denetlenir, kalıcı (kayıtta `rozet`), haber + sevinç sesi. Refah kartındaki 🏅 düğmesi albümü açar (şehir adıyla).
+- 2. adım: ♻️ `geridonusum` (kapsamsız; 14 kare içindeki evler doğa puanının geri payına: ağırlıklar yeşil 0.4, ulaşım 0.2, temiz 0.2, geri 0.2; 1900/1950 adı Eskici), 🐾 `barinak` (küçük mutluluk kapsamı) + olay `yavru` (hayvan ambulansı = ambulans aracı, yeni model yok; ekip seçiminde 🐾 Veteriner), `world.hayvanDostu` (kayıtta `hayvan`), rozetler `geriDonusum` (%70 ev), `hayvanDostu` (3 yavru).
 - Sıradaki adımlar: SORULAR 56 listesi.
 
 ### Aşama 5: Cilalama

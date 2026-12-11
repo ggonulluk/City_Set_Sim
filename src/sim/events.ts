@@ -245,6 +245,7 @@ export class Events {
     const def = OLAYLAR[ev.tur];
     if (ev.durum === 'mudahale') {
       this.cozulen++;
+      if (ev.tur === 'yavru') this.w.hayvanDostu++; // Not 56 rozeti
       this.news.push({ text: def.cozuldu, i: ev.i, j: ev.j });
       // Ekip istasyona döner (görev yok, varınca kaybolur).
       const st = ev.istasyon !== undefined ? this.w.buildings.get(ev.istasyon) : undefined;

@@ -13,7 +13,7 @@ export const REFAH_PARCA: Record<RefahParcaId, { ad: string; ikon: string; enCok
   turizm: { ad: 'Turizm', ikon: '📷', enCok: 10, ogut: 'Müze, anıt, saat kulesi kur; şehir dışına giden yol olsun' },
   // Not 8: süt, meyve, balık; her tür nüfusa yetince sofraya girer
   // Not 56: yeşil gelecek. Evlerin çevresinde ağaç ve park, yürüme/bisiklet/raylı payı, temiz enerji
-  doga: { ad: 'Doğa', ikon: '🌳', enCok: 10, ogut: 'Evlerin yanına ağaç, park ve çiçek koy; bisiklet yolu ve tramvay kur' },
+  doga: { ad: 'Doğa', ikon: '🌳', enCok: 10, ogut: 'Evlerin yanına ağaç, park ve çiçek koy; bisiklet yolu, tramvay ve geri dönüşüm merkezi kur' },
   sofra: { ad: 'Sofra', ikon: '🍽️', enCok: 10, ogut: 'Sofralar zenginleşsin: çiftlik 🐄, meyve bahçesi 🍎 ve kıyıya balıkçı 🎣 kur' },
 };
 export const REFAH_SIRASI: RefahParcaId[] = ['mutluluk', 'hizmet', 'doga', 'eglence', 'sofra', 'trafik', 'altyapi', 'turizm'];
@@ -22,7 +22,9 @@ export const REFAH_SIRASI: RefahParcaId[] = ['mutluluk', 'hizmet', 'doga', 'egle
 export const DOGA = {
   /** Evden bu kadar kare içinde ağaç, park ya da yeşil süs varsa ev "yeşil". */
   yaricap: 2,
-  agirlik: { yesil: 0.5, ulasim: 0.25, temiz: 0.25 },
+  agirlik: { yesil: 0.4, ulasim: 0.2, temiz: 0.2, geri: 0.2 },
+  /** Geri dönüşüm merkezi bu kadar kare içindeki evlerin atığını toplar. */
+  geriYaricap: 14,
   /** Yürüme + bisiklet + raylı yolculuk payı bu kadarsa tam puan. */
   ulasimTam: 0.3,
   /** Kirli elektrik kaynakları (1900, 1950 buhar santrali). */

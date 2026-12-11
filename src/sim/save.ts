@@ -51,6 +51,8 @@ export interface SaveData {
   tanitim?: string[];
   /** Not 56: kazanılan değer rozetleri. */
   rozet?: string[];
+  /** Not 56: ekiple kurtarılan hayvan sayısı. */
+  hayvan?: number;
   sorun?: number;
   /** v5: süs öğeleri (kare başına SUS_SIRASI + 1). */
   decor?: string;

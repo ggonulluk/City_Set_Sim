@@ -56,7 +56,7 @@ export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: st
 
 export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum' | 'kayak' | 'restoran'
   | 'postane' | 'kargo' | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat' | 'santral' | 'ciftlik' | 'bahce' | 'balikci' | 'benzinci' | 'tamirci'
-  | 'tarla' | 'firin' | 'market' | 'tasocagi' | 'maden';
+  | 'tarla' | 'firin' | 'market' | 'tasocagi' | 'maden' | 'geridonusum' | 'barinak';
 
 export interface HizmetTanimi {
   ad: string;
@@ -146,11 +146,14 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   // Hizmet zinciri (Not 8): benzinci ve tamirci
   benzinci: { ad: 'Benzinci', ikon: '⛽', boyut: 2, kapsam: { yakit: [12, 1] }, calisan: 6, meslek: 'Pompacı', ipucu: 'Benzinci: kamyonlar ve arabalar yakıt alır. Büyük fabrikalar benzinci ister' },
   tamirci: { ad: 'Tamirci', ikon: '🔧', boyut: 1, kapsam: { tamir: [10, 1] }, calisan: 4, meslek: 'Tamirci', ipucu: 'Tamirci: aletleri ve arabaları onarır. Büyük dükkânlar tamirci ister' },
+  // Not 56: değerler. Geri dönüşüm doğa puanına katılır; barınak sokak hayvanlarına bakar (olay: yavru köpek)
+  geridonusum: { ad: 'Geri dönüşüm merkezi', ikon: '♻️', boyut: 2, kapsam: {}, calisan: 10, meslek: 'Geri dönüşüm işçisi', ipucu: 'Geri dönüşüm merkezi: kâğıt, cam ve plastik yeniden kullanılır. Doğa puanını artırır' },
+  barinak: { ad: 'Hayvan barınağı', ikon: '🐾', boyut: 2, kapsam: { mutluluk: [6, 0.3] }, calisan: 6, meslek: 'Veteriner', ipucu: 'Hayvan barınağı: veteriner sokak hayvanlarına bakar, yuva bulur' },
   kilise: { ad: 'Kilise', ikon: '⛪', boyut: 2, kapsam: { mutluluk: [9, 0.8] }, ziyaret: 6, calisan: 3, meslek: 'Din görevlisi', ipucu: 'Kilise: mahalleye huzur verir' },
 };
 
 export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'postane', 'kargo', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak',
-  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci'];
+  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'geridonusum', 'barinak'];
 
 /** Çağa göre ad, simge ve ipucu (Not 2, 40). Yazılmayan alan günümüzdekiyle aynı kalır. */
 export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: string; ikon?: string; ipucu?: string }>>>> = {
@@ -163,6 +166,7 @@ export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: str
     kargo: { ad: 'Nakliye ambarı', ipucu: 'Nakliye ambarı: atlı yük arabaları paketleri dükkânlara taşır' },
     benzinci: { ad: 'Gaz yağı deposu', ikon: '🛢️', ipucu: 'Gaz yağı deposu: eski kamyonlar ve makineler yakıtı bidonla buradan alır. Büyük fabrikalar ister' },
     tamirci: { ad: 'Demirci', ikon: '⚒️', ipucu: 'Demirci: at nalı çakar, araba tekerini ve aletleri onarır. Büyük dükkânlar ister' },
+    geridonusum: { ad: 'Eskici', ikon: '🛒', ipucu: 'Eskici: eski eşyaları toplar, yeniden kullanılsın diye onarır. Doğa puanını artırır' },
     universite: { ad: 'Darülfünun', ipucu: 'Darülfünun: o zamanın üniversitesi. Bütün şehre eğitim verir' },
   },
   '1950': {
@@ -170,6 +174,7 @@ export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: str
     avm: { ad: 'Pasaj', ikon: '🛍️', ipucu: 'Pasaj: camlı çatılı dükkân sokağı. Çok kişi gelir, dükkânları büyütür' },
     market: { ad: 'Bakkal', ikon: '🧺', ipucu: 'Bakkal: çevresindeki evlere ekmek satar. Ekmeği fırından gelir' },
     sinema: { ipucu: 'Sinema: renkli filmler ve neon tabela! Çok kişi gelir' },
+    geridonusum: { ad: 'Eskici', ikon: '🛒', ipucu: 'Eskici: eski eşyaları toplar, yeniden kullanılsın diye onarır. Doğa puanını artırır' },
   },
 };
 

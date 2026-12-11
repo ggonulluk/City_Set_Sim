@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { World, Zone } from '../src/sim/world';
+import { OLAYLAR } from '../src/data/olaylar';
+import { dogaOrani } from '../src/sim/refah';
+import { yeniRozetler } from '../src/sim/rozetler';
+import { hizmetAd } from '../src/data/hizmetler';
+
+const row = (i: number, j: number, n: number): [number, number][] => Array.from({ length: n }, (_, k) => [i + k, j]);
+const run = (w: World, sec: number) => { for (let k = 0; k < sec * 10; k++) w.step(); };
+
+function town() {
+  const w = new World(5, 64, { flat: true });
+  w.terrain.trees = [];
+  w.placeRoads(row(8, 30, 40), 2);
+  w.zoneTiles(row(14, 29, 30), Zone.Residential);
+  for (let k = 0; k < 30; k++) w.placeBuilding(14 + k, 29, 1);
+  return w;
+}
+
+describe('hayvan barınağı (Not 56)', () => {
+  it('veteriner yavruya gider; üç yavru kurtarılınca Hayvan Dostu rozeti', () => {
+    const w = town();
+    expect(w.placeService(8, 31, 'barinak')).toBe(true);
+    for (let n = 0; n < 3; n++) {
+      const ev = w.events.start(w.buildingAt(30 + n, 29)!, 'yavru');
+      expect(ev.durum).toBe('yolda');
+      for (let s = 0; s < 150 && w.events.list.some((e) => e.id === ev.id); s++) run(w, 1);
+    }
+    expect(w.hayvanDostu).toBe(3);
+    expect(w.events.news.map((h) => h.text)).toContain(OLAYLAR.yavru.cozuldu);
+    expect(yeniRozetler(w, w.rozetler)).toContain('hayvanDostu');
+    expect(World.fromSave(JSON.parse(JSON.stringify(w.toSave()))).hayvanDostu).toBe(3);
+  });
+
+  it('barınak yoksa ipucu barınağı söyler; ekip seçiminde veteriner doğru', () => {
+    const w = town();
+    const ev = w.events.start(w.buildingAt(30, 29)!, 'yavru', 12);
+    expect(w.events.help(30, 29)).toBe(OLAYLAR.yavru.yardimYok);
+    w.placeService(8, 31, 'barinak');
+    expect(w.events.choose(ev, 'polis').ok).toBe(false);
+    expect(w.events.choose(ev, 'barinak').ok).toBe(true);
+  });
+});
+
+describe('geri dönüşüm (Not 56)', () => {
+  it('merkezin yakınındaki evler doğa puanının geri dönüşüm payına sayılır', () => {
+    const w = town();
+    expect(dogaOrani(w).geri).toBe(0);
+    expect(w.placeService(20, 31, 'geridonusum')).toBe(true);
+    const d = dogaOrani(w);
+    expect(d.geri).toBeGreaterThan(0.6);
+    expect(d.toplam).toBeGreaterThanOrEqual(0.2 * d.geri);
+  });
+
+  it('1900 ve 1950de adı Eskici', () => {
+    expect(hizmetAd('geridonusum', '1900')).toBe('Eskici');
+    expect(hizmetAd('geridonusum', 'gunumuz')).toBe('Geri dönüşüm merkezi');
+  });
+});
