@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { BOYA_INCE, BOYA_TUR, classifyTile, cornerHeight, DAG_ORMANI, fineView, heightAt, Tile, TreeKind, type Terrain } from '../sim/terrain';
 import { hash2 } from '../sim/rng';
 import { setActiveSurface, SmoothSurface, surfaceY } from './smoothTerrain';
+import { depthTexture, waterMaterial, type WaterUniforms } from './water';
 
 const SKIRT_BOTTOM = -3;
 
@@ -392,7 +393,8 @@ export class TerrainView {
   readonly group = new THREE.Group();
   readonly surface: THREE.Mesh;
   private waterSurface: THREE.Mesh;
-  private waterBase: Float32Array;
+  private depthTex: THREE.DataTexture;
+  private waterUni: WaterUniforms;
   private hover: THREE.Mesh;
   private treeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true });
   private trees: THREE.InstancedMesh[] = [];
@@ -421,14 +423,15 @@ export class TerrainView {
     const sides = buildSides(t);
     const soil = this.soil = new THREE.Mesh(sides.soil, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true, side: THREE.DoubleSide }));
 
-    const waterMat = new THREE.MeshStandardMaterial({
-      color: C.water, transparent: true, opacity: 0.82, roughness: 0.15, metalness: 0.05, flatShading: true, side: THREE.DoubleSide,
-    });
+    // Su (Not 50): dalga, derinlik rengi, köpük ve parıltı gölgelendiricide (render/water.ts)
+    this.depthTex = depthTexture(t, null, null);
+    this.waterUni = { uTime: { value: 0 }, uDepth: { value: this.depthTex }, uDepthW: { value: this.depthTex.image.width }, uDepthS: { value: 1 }, uFx: { value: 1 }, uSun: { value: 1 } };
+    const waterMat = waterMaterial(C.water, this.waterUni);
     const wg = new THREE.PlaneGeometry(t.size, t.size, t.size, t.size).rotateX(-Math.PI / 2).translate(t.size / 2, t.waterLevel, t.size / 2);
-    this.waterBase = (wg.getAttribute('position').array as Float32Array).slice();
     this.waterSurface = new THREE.Mesh(wg, waterMat);
     this.waterSurface.receiveShadow = true;
-    const waterSide = this.waterSide = new THREE.Mesh(sides.water, waterMat);
+    const sideMat = new THREE.MeshStandardMaterial({ color: C.water, transparent: true, opacity: 0.82, roughness: 0.15, metalness: 0.05, flatShading: true, side: THREE.DoubleSide });
+    const waterSide = this.waterSide = new THREE.Mesh(sides.water, sideMat);
 
 
     this.hover = new THREE.Mesh(
@@ -484,6 +487,10 @@ export class TerrainView {
     this.surface.geometry.dispose();
     this.surface.geometry = this.smooth ? buildSmoothSurface(this.t, this.smooth) : buildSurface(this.t);
     if (this.landMat.flatShading !== !this.smooth) { this.landMat.flatShading = !this.smooth; this.landMat.needsUpdate = true; }
+    this.depthTex = depthTexture(this.t, this.smooth, this.depthTex);
+    this.waterUni.uDepth.value = this.depthTex;
+    this.waterUni.uDepthW.value = this.depthTex.image.width;
+    this.waterUni.uDepthS.value = this.smooth ? this.smooth.S : 1;
   }
 
   private syncStreams(): void {
@@ -516,16 +523,11 @@ export class TerrainView {
     return { i: Math.min(n, Math.max(0, Math.floor(hit.point.x))), j: Math.min(n, Math.max(0, Math.floor(hit.point.z))), x: hit.point.x, z: hit.point.z };
   }
 
-  /** Hafif dalgalanan su. */
-  update(time: number): void {
-    const attr = this.waterSurface.geometry.getAttribute('position') as THREE.BufferAttribute;
-    const arr = attr.array as Float32Array;
-    const base = this.waterBase;
-    for (let k = 0; k < arr.length; k += 3) {
-      const x = base[k], z = base[k + 2];
-      arr[k + 1] = base[k + 1] + Math.sin(x * 1.3 + time * 1.1) * 0.025 + Math.cos(z * 1.1 + time * 0.8) * 0.025;
-    }
-    attr.needsUpdate = true;
+  /** Su: dalga zamanı, efektler (orta/yüksek) ve güneş (gece parıltı yok). */
+  update(time: number, fx = 1, sun = 1): void {
+    this.waterUni.uTime.value = time;
+    this.waterUni.uFx.value = fx;
+    this.waterUni.uSun.value = sun;
   }
 
   /** Fare altındaki kareyi vurgula (null: gizle). */
@@ -543,6 +545,7 @@ export class TerrainView {
 
   dispose(): void {
     this.treeMat.dispose();
+    this.depthTex.dispose();
     this.group.traverse((o) => {
       if (o instanceof THREE.Mesh) {
         o.geometry.dispose();

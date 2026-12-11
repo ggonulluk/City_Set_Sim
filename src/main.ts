@@ -614,7 +614,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   // Çağ atladı (Not 2, 40): görünümler yeni çağla yeniden kurulur (araçlar, yollar, lambalar hemen; binalar yavaş yavaş)
   if (world.version.cag !== seenCag) { const ilk = seenCag < 0; seenCag = world.version.cag; if (!ilk) { showWorld(world, true); if (world.zincirZor) sound.play('sevinc'); } }
   hud.setCagHazir(!world.zincirZor && world.cagHazir(false) ? sonrakiCag(world.cag) : null);
-  terrainView.update(time);
+  terrainView.update(time, gfx.level >= 1 ? 1 : 0, 1 - day.night);
   terrainView.syncTerrain(world.version.terrain);
   // Yumuşak arazi (Not 52): grafik düzeyi ya da şehir öğeleri değişince kilitli kareler yeniden hesaplanır
   {
