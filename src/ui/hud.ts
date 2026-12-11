@@ -13,6 +13,7 @@ import { PIST, RAYLAR, TELEFERIK } from '../data/raylar';
 import { YIK_MODLARI } from '../data/katmanlar';
 import { REFAH, REFAH_METIN } from '../data/refah';
 import { SU_METIN } from '../data/su';
+import { ROZETLER, ROZET_METIN, ROZET_SIRASI } from '../data/rozetler';
 import type { Refah } from '../sim/refah';
 import { YOGUNLUK } from '../data/binalar';
 import { GRUPLAR, HIZMET_GRUPLARI, grupOf, type GrupId } from '../data/menu';
@@ -23,6 +24,8 @@ import { REFAH_EYLEM, YARDIM_METIN, type Eylem, type Yardim } from '../data/eyle
 const refahYuz = (v: number) => (v >= REFAH.yuz[0] ? '😄' : v >= REFAH.yuz[1] ? '🙂' : v >= REFAH.yuz[2] ? '😐' : '😟');
 
 /** Su kartının durumu (Not 56). Saatler kalan oyun saati (0 = yok). */
+const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
 export interface SuDurum { uretim: number; tuketim: number; kurak: boolean; kampanyaSaat: number; bekleSaat: number }
 
 export interface HudActions {
@@ -155,6 +158,7 @@ export class Hud {
       <div class="dcard" hidden></div>
       <div class="dcard rcard" hidden></div>
       <div class="dcard scard" hidden></div>
+      <div class="dcard acard" hidden></div>
       <div class="evcard" hidden><span class="ei"></span><b>${EKIP_METIN.soru}</b>
         <div class="ek">${EKIPLER.map((e) => `<button data-ekip="${e.hizmet}"><span>${e.ikon}</span><small>${e.ad}</small></button>`).join('')}</div>
         <button class="x" data-evx aria-label="${T.secim.kapat}">✖</button></div>
@@ -304,7 +308,9 @@ export class Hud {
     this.moneyEl = root.querySelector('.money')!;
     this.budgetEl = root.querySelector('.budget')!;
     this.demandBtn = root.querySelector('.demand')!;
-    this.dcard = root.querySelector('.dcard:not(.rcard):not(.scard)')!;
+    this.dcard = root.querySelector('.dcard:not(.rcard):not(.scard):not(.acard)')!;
+    this.acard = root.querySelector('.acard')!;
+    this.acard.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.x')) this.acard.hidden = true; });
     this.scard = root.querySelector('.scard')!;
     root.querySelector('.util[data-k="su"]')!.addEventListener('click', () => {
       this.scard.hidden = !this.scard.hidden;
@@ -326,6 +332,7 @@ export class Hud {
     this.rcard.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       if (t.closest('.x')) this.rcard.hidden = true;
+      else if (t.closest('[data-album]')) { this.rcard.hidden = true; this.openAlbum(); }
       else if (t.closest('[data-go]') && this.refahEylem) { this.rcard.hidden = true; this.goTo(this.refahEylem); }
     });
     this.demandBtn.addEventListener('click', () => {
@@ -761,7 +768,8 @@ export class Hud {
     }).join('');
     const low = this.weakest(r);
     this.refahEylem = !low ? undefined : low.id === 'turizm' && !r.disBagli ? { arac: 'yol', yol: 2 } : REFAH_EYLEM[low.id];
-    const tur = `<p class="wait">📷 ${r.turist ? M.turist(r.turist) : r.disBagli ? M.turistYok : M.disYok}</p>`;
+    const tur = `<p class="wait">📷 ${r.turist ? M.turist(r.turist) : r.disBagli ? M.turistYok : M.disYok}</p>`
+      + `<button class="albumbtn" data-album>${ROZET_METIN.dugme} · ${ROZET_METIN.sayi(this.rozetler.length, ROZET_SIRASI.length)}</button>`;
     this.rcard.innerHTML = `<h4>${refahYuz(r.deger)} ${M.baslik}: ${r.deger}</h4><button class="x" aria-label="${T.secim.kapat}">✖</button>${rows}${tur}`
       + (low ? `<p class="tip">${M.enDusuk} ${low.ikon} ${low.ogut}${this.refahEylem && this.yardim === 'arcade' ? ` <button class="go" data-go>${YARDIM_METIN.gotur}</button>` : ''}</p>` : '');
   }
@@ -903,6 +911,34 @@ export class Hud {
     const f = (n: number) => n.toLocaleString('tr-TR');
     const ilerleme = g.tut ? `${v.tutulan}/${g.tut} sn` : g.yuzde ? `%${v.simdi}` : `${f(v.simdi)}/${f(g.hedef)}`;
     odul.textContent = odulVar ? `${ilerleme} · 🪙 ${f(g.odul)}` : ilerleme;
+  }
+
+  private acard!: HTMLElement;
+  private rozetler: string[] = [];
+  /** Kazanılan rozetler (Not 56); albüm açıksa yenilenir. */
+  setRozetler(ids: string[]): void {
+    if (ids.length === this.rozetler.length) return;
+    this.rozetler = ids;
+    if (!this.acard.hidden) this.renderAlbum();
+  }
+
+  openAlbum(): void {
+    this.dcard.hidden = this.rcard.hidden = this.scard.hidden = true;
+    this.acard.hidden = false;
+    this.renderAlbum();
+    const n = this.rozetler.length;
+    this.onSpeak(`${ROZET_METIN.sayi(n, ROZET_SIRASI.length)}. ${n ? this.rozetler.map((id) => ROZETLER[id as keyof typeof ROZETLER].ad).join(', ') : ''}`, true);
+  }
+
+  private renderAlbum(): void {
+    const ad = this.root.querySelector('.title .name')?.textContent ?? '';
+    const M = ROZET_METIN, var_ = new Set(this.rozetler);
+    const kartlar = ROZET_SIRASI.map((id) => {
+      const r = ROZETLER[id], ok = var_.has(id);
+      return `<div class="rozet ${ok ? 'ok' : ''}"><span>${r.ikon}</span><b>${r.ad}</b><small>${ok ? r.neden : r.ipucu}</small></div>`;
+    }).join('');
+    this.acard.innerHTML = `<h4>${M.baslik(esc(ad))}</h4><button class="x" aria-label="${T.secim.kapat}">✖</button>`
+      + `<p class="asayi">${M.sayi(var_.size, ROZET_SIRASI.length)}</p><div class="rozetler">${kartlar}</div>`;
   }
 
   private scard!: HTMLElement;

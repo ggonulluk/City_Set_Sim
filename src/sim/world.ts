@@ -12,6 +12,8 @@ import type { MapType } from '../data/haritalar';
 import { GUN, SEHIR_ADI_UZUNLUK, YIL } from '../data/zaman';
 import { havaAt, type Hava } from './hava';
 import { SU, SU_METIN } from '../data/su';
+import { ROZETLER, ROZET_METIN, type RozetId } from '../data/rozetler';
+import { yeniRozetler } from './rozetler';
 import { EKONOMI, HIZMET_FIYAT, KILITLER, kilitNufus, type Mod } from '../data/ekonomi';
 import { HIZMETLER as HZ } from '../data/hizmetler';
 import { DIS, OTOGAR } from '../data/araclar';
@@ -273,6 +275,16 @@ export class World {
   private kurakDuyuruldu = false;
   get kampanya(): boolean { return this.tick < this.kampanyaBitis; }
 
+  /** Kazanılan değer rozetleri (Not 56), kazanma sırasıyla. */
+  readonly rozetler = new Set<RozetId>();
+  private rozetSaat(): void {
+    for (const id of yeniRozetler(this, this.rozetler)) {
+      this.rozetler.add(id);
+      const r = ROZETLER[id];
+      this.events.news.push({ text: ROZET_METIN.haber(r.ikon, r.ad, r.neden), i: -1, j: -1 });
+    }
+  }
+
   /** Kampanyayı başlat: 'basladi', 'suruyor' ya da 'bekle'. */
   suKampanya(): 'basladi' | 'suruyor' | 'bekle' {
     if (this.kampanya) return 'suruyor';
@@ -315,7 +327,7 @@ export class World {
     return {
       v: SAVE_VERSION, seed: this.seed, map: this.map, size: this.size,
       tick: this.tick, nextId: this.nextId, rng: this.rng.state,
-      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
+      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
       heights: bytesToB64(new Uint8Array(t.heights.buffer, t.heights.byteOffset, t.heights.byteLength)),
       tiles: bytesToB64(t.tiles),
       trees: bytesToB64(packBits(treeTiles)),
@@ -416,6 +428,7 @@ export class World {
     w.updateStats();
     // v5'te 9. sıraya süs görevi eklendi: eski kayıt aynı görevde kalsın
     for (const id of d.tanitim ?? []) w.missions.intros.add(id);
+    for (const id of d.rozet ?? []) if (id in ROZETLER) w.rozetler.add(id as RozetId);
     w.missions.solved = d.sorun ?? 0;
     if (d.gorev !== undefined) w.missions.index = d.v < 5 && d.gorev >= 9 ? d.gorev + 1 : d.gorev;
     else w.missions.skipDone(w); // görevsiz eski kayıt: yapılmışları ödülsüz geç
@@ -1768,7 +1781,7 @@ export class World {
     this.traffic.step(1 / TICKS_PER_SECOND, this.roadCount);
     this.railNet.step(1 / TICKS_PER_SECOND, (k) => this.traffic.carsOn(k) > 0);
     this.events.step(1 / TICKS_PER_SECOND);
-    if (this.tick % TICKS_PER_HOUR === 0) { this.economyHour(); this.renewEra(); this.suSaat(); }
+    if (this.tick % TICKS_PER_HOUR === 0) { this.economyHour(); this.renewEra(); this.suSaat(); this.rozetSaat(); }
     if (this.tick === this.kampanyaBitis) { this.events.news.push({ text: SU_METIN.haberKampanyaBitti, i: -1, j: -1 }); this.updateStats(); }
     if (this.tick % TICKS_PER_SECOND === 0) { this.checkMission(); if (this.zincirZor && this.cagHazir(true)) this.cagIlerle(); }
   }

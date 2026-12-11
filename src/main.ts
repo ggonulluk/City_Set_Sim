@@ -174,6 +174,7 @@ function undoStep(): void {
 }
 let shaking = false;
 let seenRekor = -1;
+let seenRozet = -1;
 let eventSpots: { x: number; y: number; z: number; i: number; j: number }[] = [];
 // Gez aracıyla olaya dokununca yardım (süre kısalır) ya da ne kurulacağına dair ipucu.
 input.onTap = (ndc) => {
@@ -270,7 +271,7 @@ function showWorld(w: World, keepCam = false): void {
   seenNeeds = -1;
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
-  if (typeof hud !== 'undefined') { hud.setCag(world.cag); if (!hizmetVar(tools.service, world.cag)) { tools.service = 'park'; hud.setService('park'); } hud.setEconomy(world.mode === 'simulasyon'); hud.refreshLocks(); seenRekor = world.rekor; }
+  if (typeof hud !== 'undefined') { hud.setCag(world.cag); if (!hizmetVar(tools.service, world.cag)) { tools.service = 'park'; hud.setService('park'); } hud.setEconomy(world.mode === 'simulasyon'); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetler.size; }
   stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
@@ -773,6 +774,8 @@ stage.renderer.setAnimationLoop((now: number) => {
     });
     const saatKalan = (t: number) => Math.max(0, Math.ceil((t - world.tick) / TICKS_PER_HOUR));
     hud.setSu({ ...world.supply.su, kurak: world.kurak, kampanyaSaat: world.kampanya ? saatKalan(world.kampanyaBitis) : 0, bekleSaat: world.kampanya ? 0 : saatKalan(world.kampanyaSonra) });
+    if (world.rozetler.size !== seenRozet) { if (world.rozetler.size > seenRozet && seenRozet >= 0) sound.play('sevinc'); seenRozet = world.rozetler.size; }
+    hud.setRozetler([...world.rozetler]);
     hud.setMission(world.missions.view(world), world.mode === 'simulasyon');
     if (world.mode === 'simulasyon') hud.setMoney(world.money, world.tax, world.budgetPerDay());
     if (world.rekor !== seenRekor) { seenRekor = world.rekor; hud.refreshLocks(); }

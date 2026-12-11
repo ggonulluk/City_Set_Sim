@@ -1,0 +1,31 @@
+/**
+ * Değer rozetleri (Not 56): yeşil gelecek, doğa sevgisi, su bilinci.
+ * Saatte bir denetlenir; kazanılan rozet kalıcıdır (kayıtta). Koşullar sim/rozetler.ts'de.
+ */
+export type RozetId = 'filiz' | 'yesilSehir' | 'suDostu' | 'pedal' | 'temizEnerji';
+
+export const ROZETLER: Record<RozetId, { ikon: string; ad: string; neden: string; ipucu: string }> = {
+  filiz: { ikon: '🌱', ad: 'Yeşil Filiz', neden: 'Evlerin yanına ağaç ve çiçek diktin', ipucu: 'Doğa puanını 5\'e çıkar: evlerin yanına ağaç, çiçek, park' },
+  yesilSehir: { ikon: '🌳', ad: 'Yeşil Şehir', neden: 'Büyük ve yemyeşil bir şehir kurdun', ipucu: '500 kişilik şehirde doğa puanı 8 olsun' },
+  suDostu: { ikon: '💧', ad: 'Su Dostu', neden: 'Kurak yazda herkesle su biriktirdin', ipucu: 'Kurak yazda 💧 kartından su tasarrufu kampanyası başlat' },
+  pedal: { ikon: '🚲', ad: 'Pedallı Şehir', neden: 'Halkın çoğu yürüyor, bisiklete ya da trene biniyor', ipucu: 'Yolculukların dörtte biri yürüyerek, bisikletle ya da trenle olsun' },
+  temizEnerji: { ikon: '🌬️', ad: 'Temiz Enerji', neden: 'Bütün elektriğin rüzgârdan ve güneşten', ipucu: 'Elektriğin hepsini rüzgâr gülü ve güneş panelinden üret' },
+};
+
+export const ROZET_SIRASI: RozetId[] = ['filiz', 'yesilSehir', 'suDostu', 'pedal', 'temizEnerji'];
+
+/** Koşul eşikleri. */
+export const ROZET_ESIK = {
+  filiz: { doga: 0.5, nufus: 100 },
+  yesilSehir: { doga: 0.8, nufus: 500 },
+  pedal: { pay: 0.25, nufus: 200 },
+  temizEnerji: { nufus: 200 },
+};
+
+export const ROZET_METIN = {
+  dugme: '🏅 Rozetlerim',
+  baslik: (ad: string) => `🏅 ${ad} rozetleri`,
+  sayi: (n: number, toplam: number) => `${n} / ${toplam} rozet`,
+  haber: (ikon: string, ad: string, neden: string) => `🏅 Yeni rozet: ${ikon} ${ad}! ${neden} 👏`,
+  kilitli: 'Henüz kazanılmadı',
+};

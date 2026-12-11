@@ -49,6 +49,8 @@ export interface SaveData {
   gorev?: number;
   /** Gösterilmiş yeni özellik tanıtımları ve biten sorun görevi sayısı (Not 21). */
   tanitim?: string[];
+  /** Not 56: kazanılan değer rozetleri. */
+  rozet?: string[];
   sorun?: number;
   /** v5: süs öğeleri (kare başına SUS_SIRASI + 1). */
   decor?: string;
