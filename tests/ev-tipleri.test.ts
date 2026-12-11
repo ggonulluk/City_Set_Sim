@@ -3,9 +3,14 @@ import { TIP_SAYISI, TIPLER } from '../src/render/buildingView';
 import { hash2 } from '../src/sim/rng';
 
 describe('ev tipleri (Not 51)', () => {
-  it('günümüz evlerinin her seviyesinde ana model + 3 tip, geometri geçerli', () => {
-    for (const lv of [1, 2, 3]) for (let n = 1; n < TIP_SAYISI; n++) {
-      const g = TIPLER[`konut-${lv}~${n}`]();
+  it('günümüz evlerinin her seviyesinde 3 tip; 1900, 1950 ve kırsalda da tipler var', () => {
+    for (const lv of [1, 2, 3]) for (let n = 1; n < TIP_SAYISI; n++) expect(TIPLER[`konut-${lv}~${n}`]).toBeDefined();
+    for (const cag of ['1900', '1950']) for (const lv of [1, 2, 3]) expect(TIPLER[`konut-${lv}@${cag}~1`]).toBeDefined();
+    expect(TIPLER['kirsal-1~1']).toBeDefined();
+  });
+  it('her tipin geometrisi geçerli ve karesine sığar', () => {
+    for (const key of Object.keys(TIPLER)) {
+      const g = TIPLER[key]();
       const p = g.getAttribute('position').array as Float32Array;
       expect(p.length).toBeGreaterThan(0);
       expect(p.every(Number.isFinite)).toBe(true);

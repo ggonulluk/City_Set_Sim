@@ -495,7 +495,8 @@ Kullanıcı karşılaştırma görsellerinden sonra onayladı. Sıra: yaygın ar
 - **Tombul ağaçlar ✅ (Not 53):** orta/yüksekte `roundTreeGeometry` (yuvarlak ağaç 3 öbek, çam `puffTier` katları), ağaç malzemesi yumuşak gölgeli; düşükte eski köşeli ağaçlar. Bedel: ağaç başına ~4 kat üçgen; tablet takılırsa otomatik ayar düşüğe iner.
 - **Su ✅ (Not 50 ilk yarısı):** `render/water.ts` `waterMaterial` + `depthTexture` (bayt doku, yumuşak arazide ince ızgaradan, `unpackAlignment = 1`). Derinlik rengi her düzeyde; köpük ve parıltı `uFx` (orta/yüksek), parıltı gece yok (`uSun`). Dalga artık köşe gölgelendiricisinde: 128 haritada her karede ~16 bin köşelik işlemci döngüsü kalktı.
 - **Ev tipleri 1. adım ✅ (Not 51):** `TIPLER` (`konut-<seviye>~<n>`, n 1-3; 0 ana model), `TIP_SAYISI` 4, `tipKey` = `hash2(i, j, 51)`; tanımsız tip ana modele düşer. Beşik çatı `gable()`. Yalnızca günümüz çağı olan şehirde yüklenir.
-- Sonraki: ev tipleri 2. adım (kırsal, 1950, 1900), hava (Not 50 ikinci yarısı).
+- **Ev tipleri 2. adım ✅:** kırsal (`kirsal-<bölge>~n`, her çağda yüklenir), `konut-<sv>@1900~n`, `konut-<sv>@1950~n` (kendi çağında yüklenir). Eksik tip ana modele düşer (1900/1950 2. ve 3. seviyede ana model daha sık).
+- Sonraki: dükkân ve fabrika tipleri, hava (Not 50 ikinci yarısı).
 
 ### Aşama 5: Cilalama
 - Menüdeki 🧪 Deneme şehri kaldırılır (ya da ebeveyn/geliştirici ayarına taşınır)
