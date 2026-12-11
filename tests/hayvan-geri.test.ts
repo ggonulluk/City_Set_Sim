@@ -84,3 +84,19 @@ describe('komşu olayları (Not 56)', () => {
     expect(World.fromSave(JSON.parse(JSON.stringify(w.toSave()))).iyiKomsu).toBe(5);
   });
 });
+
+describe('herkes için şehir (Not 56, erişilebilirlik)', () => {
+  it('bank, gölge ve yaya geçidi üçü de yakınsa ev sayılır', async () => {
+    const { erisimOrani } = await import('../src/sim/refah');
+    const w = town();
+    expect(erisimOrani(w)).toBe(0);
+    w.placeDecor([[20, 28]], 'bank');
+    w.placeDecor([[21, 28]], 'susAgaci');
+    expect(erisimOrani(w)).toBe(0); // geçit yok
+    expect(w.placeDecor([[20, 30]], 'gecit')).toBeGreaterThan(0);
+    const e = erisimOrani(w);
+    expect(e).toBeGreaterThan(0);
+    expect(e).toBeLessThan(0.5);
+    expect(w.refah.erisim).toBeCloseTo(e);
+  });
+});

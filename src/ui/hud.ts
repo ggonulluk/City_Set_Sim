@@ -769,6 +769,7 @@ export class Hud {
     const low = this.weakest(r);
     this.refahEylem = !low ? undefined : low.id === 'turizm' && !r.disBagli ? { arac: 'yol', yol: 2 } : REFAH_EYLEM[low.id];
     const tur = `<p class="wait">📷 ${r.turist ? M.turist(r.turist) : r.disBagli ? M.turistYok : M.disYok}</p>`
+      + `<p class="wait">♿ ${M.erisim(Math.round(r.erisim * 100))}${r.erisim < 0.5 ? `. ${M.erisimIpucu}` : ''}</p>`
       + `<button class="albumbtn" data-album>${ROZET_METIN.dugme} · ${ROZET_METIN.sayi(this.rozetler.length, ROZET_SIRASI.length)}</button>`;
     this.rcard.innerHTML = `<h4>${refahYuz(r.deger)} ${M.baslik}: ${r.deger}</h4><button class="x" aria-label="${T.secim.kapat}">✖</button>${rows}${tur}`
       + (low ? `<p class="tip">${M.enDusuk} ${low.ikon} ${low.ogut}${this.refahEylem && this.yardim === 'arcade' ? ` <button class="go" data-go>${YARDIM_METIN.gotur}</button>` : ''}</p>` : '');

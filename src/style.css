@@ -494,3 +494,5 @@ html, body {
 .acard .rozet.ok span { filter: none; opacity: 1; }
 .acard .rozet.ok b { color: #24506a; }
 .acard .rozet.ok small { color: #5a7484; }
+
+.rcard, .acard { max-height: calc(100vh - 110px); overflow-y: auto; }

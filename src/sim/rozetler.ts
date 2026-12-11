@@ -1,5 +1,5 @@
 import type { World } from './world';
-import { dogaOrani } from './refah';
+import { dogaOrani, erisimOrani } from './refah';
 import { ROZET_ESIK as E, ROZET_SIRASI, type RozetId } from '../data/rozetler';
 
 /** Henüz kazanılmamış rozetlerden koşulu tutanlar (Not 56). */
@@ -17,6 +17,7 @@ export function yeniRozetler(w: World, kazanilan: ReadonlySet<string>): RozetId[
       case 'geriDonusum': return n >= E.geriDonusum.nufus && d.geri >= E.geriDonusum.pay;
       case 'hayvanDostu': return w.hayvanDostu >= E.hayvanDostu.sayi;
       case 'iyiKomsu': return w.iyiKomsu >= E.iyiKomsu.sayi;
+      case 'herkesIcin': return n >= E.herkesIcin.nufus && erisimOrani(w) >= E.herkesIcin.pay;
       case 'temizEnerji': return n >= E.temizEnerji.nufus && w.supply.elektrik.uretim > 0 && d.temiz >= 1;
     }
   });

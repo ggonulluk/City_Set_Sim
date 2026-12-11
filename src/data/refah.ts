@@ -33,6 +33,9 @@ export const DOGA = {
   yesilSus: ['susAgaci', 'cicek', 'cali'] as string[],
 };
 
+/** Herkes için şehir (Not 56): evin bu kadar kare yakınında bank, gölge (yeşil) ve yaya geçidi. */
+export const ERISIM = { bank: 3, golge: 2, gecit: 4 };
+
 export const REFAH = {
   /** Bu mutluluk düzeyi tam puan. */
   mutlulukTam: 0.6,
@@ -56,6 +59,8 @@ export const REFAH_METIN = {
   gurultu: { ad: 'Gürültü', ikon: '🔊', ogut: 'Konser salonu, stadyum, lunapark evlere çok yakın' },
   mac: { ad: 'Maç günü', ikon: '⚽', iyi: 'Taraftarlar otoparka rahat park etti', kotu: 'Arabalar park yeri aradı: stadyumun yanına otopark kur' },
   turist: (n: number) => `Günde ${n} turist geliyor`,
+  erisim: (yuzde: number) => `Herkes için şehir: %${yuzde}`,
+  erisimIpucu: 'Yaşlılar ve tekerlekli sandalye için evlerin yanına bank, ağaç ve yaya geçidi koy',
   turistYok: 'Turist gelmiyor',
   disYok: 'Turist gelmesi için harita kenarına giden yol gerekir',
   enDusuk: 'En çok buna bak:',
