@@ -87,8 +87,10 @@ const havaZorla: Hava | null = (() => {
   return { tur: z === 'gokkusagi' ? 'acik' : (z as Hava['tur']), bulut: z === 'yagmur' ? 1 : z === 'kar' ? 0.85 : z === 'bulutlu' ? 0.55 : 0, yagmur: z === 'yagmur' ? 1 : 0, kar: z === 'kar' ? 1 : 0, gokkusagi: z === 'gokkusagi' ? 1 : 0 };
 })();
 const autoQuality = new AutoQuality(applyQuality, 28, params.get('kalite') === 'yuksek');
-let havaAcik = loadHava();
+let havaAyar = loadHava();
 const ACIK_HAVA: Hava = { tur: 'acik', bulut: 0, yagmur: 0, kar: 0, gokkusagi: 0 };
+/** Hafif hava: yağış seyrek, kararma az (gökkuşağı aynı). */
+const hafiflet = (h: Hava, on: boolean): Hava => on ? { ...h, bulut: h.bulut * 0.5, yagmur: h.yagmur * 0.35, kar: h.kar * 0.4 } : h;
 let golge = params.get('kalite') === 'yuksek' || loadGolge();
 let grafik: Grafik = params.get('kalite') === 'yuksek' ? 'yuksek' : loadGrafik();
 function setGrafik(g: Grafik): void {
@@ -509,8 +511,8 @@ const menu = new Menu(document.getElementById('hud')!, {
   yardim: () => hud.yardim,
   grafik: () => grafik,
   golge: () => golge,
-  hava: () => havaAcik,
-  setHava: (on: boolean) => { havaAcik = on; saveHava(on); },
+  hava: () => havaAyar,
+  setHava: (v) => { havaAyar = v; saveHava(v); },
   setGolge: (on: boolean) => { golge = on; saveGolge(on); applyQuality(autoQuality.level); },
   setGrafik: (g) => { saveGrafik(g); setGrafik(g); },
   setYardim: (y) => { saveYardim(y); hud.setYardim(y); world.missions.zor = world.zincirZor = y === 'sim'; },
@@ -614,7 +616,7 @@ stage.renderer.setAnimationLoop((now: number) => {
 
   // Günün saati: ışıklar her karede (ucuz), arka plan ve saat yarım saniyede bir.
   // Hava (Not 50): ?hava=yagmur|kar|bulutlu|gokkusagi ekran görüntüsü denemeleri için
-  const hv = !havaAcik ? ACIK_HAVA : havaZorla ?? world.hava;
+  const hv = havaAyar === 'kapali' ? ACIK_HAVA : hafiflet(havaZorla ?? world.hava, havaAyar === 'hafif');
   const day = withWeather(daylight(world.hour), hv);
   stage.applyDaylight(day);
   buildingView.night.value = day.night;
@@ -633,7 +635,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   if (world.version.cag !== seenCag) { const ilk = seenCag < 0; seenCag = world.version.cag; if (!ilk) { showWorld(world, true); if (world.zincirZor) sound.play('sevinc'); } }
   hud.setCagHazir(!world.zincirZor && world.cagHazir(false) ? sonrakiCag(world.cag) : null);
   terrainView.update(time, gfx.level >= 1 ? 1 : 0, (1 - day.night) * (1 - hv.bulut), hv.bulut * (1 - day.night * 0.7));
-  weatherView.update(hv, time, rig.target, rig.groundRadius() * 1.1, rig.yaw, rig.pitch, gfx.level >= 1 ? 1 : 0, 1 - day.night * 0.55, gfx.level >= 2 ? 1 : 0.55);
+  weatherView.update(hv, time, rig.target, rig.groundRadius() * 1.1, rig.viewH, rig.yaw, rig.pitch, gfx.level >= 1 ? 1 : 0, 1 - day.night * 0.55, gfx.level >= 2 ? 1 : 0.55);
   terrainView.syncTerrain(world.version.terrain);
   // Yumuşak arazi (Not 52): grafik düzeyi ya da şehir öğeleri değişince kilitli kareler yeniden hesaplanır
   {

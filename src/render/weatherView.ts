@@ -5,6 +5,9 @@ import type { Hava } from '../sim/hava';
  * Hava olayları görüntüsü (Not 50): yağmur ve kar tek InstancedMesh'er (konum köşe gölgelendiricisinde,
  * işlemci her karede hiçbir şey hesaplamaz), gökkuşağı tek yay. Damlalar kameranın baktığı bölgeyi doldurur.
  */
+/** Yağmur damlası oranı (kar tanesine göre seyrek: yağmur çizgisi gözü daha çok yorar). */
+const YAGMUR_ORAN = 0.55;
+
 export class WeatherView {
   readonly group = new THREE.Group();
   private rain: THREE.InstancedMesh;
@@ -12,13 +15,13 @@ export class WeatherView {
   private bow: THREE.Mesh;
   private uni = {
     uTime: { value: 0 }, uCenter: { value: new THREE.Vector3() }, uR: { value: 20 }, uAmount: { value: 0 },
-    uSnowAmount: { value: 0 }, uLight: { value: 1 }, uShift: { value: new THREE.Vector2() },
+    uSnowAmount: { value: 0 }, uLight: { value: 1 }, uShift: { value: new THREE.Vector2() }, uScale: { value: 1 },
   };
   private bowUni = { uAlpha: { value: 0 } };
 
   constructor(max = 1800) {
-    this.rain = this.particles(new THREE.BoxGeometry(0.02, 0.45, 0.02), '#d8e8f7', 0.7, 13, 0.16, 'uAmount', max);
-    this.snow = this.particles(new THREE.IcosahedronGeometry(0.045, 0), '#ffffff', 0.95, 1.6, 0, 'uSnowAmount', max);
+    this.rain = this.particles(new THREE.BoxGeometry(0.012, 0.28, 0.012), '#d8e8f7', 0.55, 13, 0.16, 'uAmount', max);
+    this.snow = this.particles(new THREE.IcosahedronGeometry(0.035, 0), '#ffffff', 0.9, 1.6, 0, 'uSnowAmount', max);
     this.bow = this.rainbow();
     this.group.add(this.rain, this.snow, this.bow);
     this.group.userData.noAO = true;
@@ -31,19 +34,20 @@ export class WeatherView {
       Object.assign(sh.uniforms, this.uni);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>
-          uniform float uTime; uniform vec3 uCenter; uniform float uR; uniform float ${amount}; uniform float uLight; uniform vec2 uShift;
+          uniform float uTime; uniform vec3 uCenter; uniform float uR; uniform float ${amount}; uniform float uLight; uniform vec2 uShift; uniform float uScale;
           attribute vec4 aDrop; varying float vLight;`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           // aDrop: x, z (0..1 alan içinde), düşüş fazı, görünme eşiği (yoğunluk bunu geçerse görünür)
-          float H = 9.0;
-          float fall = mod(aDrop.z * H + uTime * ${speed.toFixed(2)}, H);
+          // Boy, düşüş yüksekliği ve hız yakınlaşmayla ölçeklenir: ekranda hep aynı boyda ve hızda görünür
+          float H = 9.0 * uScale;
+          float fall = fract(aDrop.z + uTime * ${(speed / 9).toFixed(3)}) * H;
           float y = uCenter.y + H - fall;
           vec2 xz = uCenter.xz + (aDrop.xy * 2.0 - 1.0) * uR;
-          ${snow ? 'xz += vec2(sin(uTime * 0.9 + aDrop.w * 40.0), cos(uTime * 0.7 + aDrop.z * 30.0)) * 0.25;' : `xz.x += fall * ${slant.toFixed(2)};`}
+          ${snow ? 'xz += vec2(sin(uTime * 0.9 + aDrop.w * 40.0), cos(uTime * 0.7 + aDrop.z * 30.0)) * 0.25 * uScale;' : `xz.x += fall * ${slant.toFixed(2)};`}
           // Yüksekteki damla eğik bakışta ekranda yukarı kayar: kameraya doğru kaydır, alan ekranı doldursun
           xz += uShift * (H - fall);
           float on = step(aDrop.w, ${amount});
-          transformed = transformed * on + vec3(xz.x, y, xz.y);
+          transformed = transformed * on * uScale + vec3(xz.x, y, xz.y);
           vLight = uLight;`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying float vLight;')
@@ -90,16 +94,17 @@ export class WeatherView {
    * Her karede. center: kameranın baktığı yer, radius: görülen alanın yarıçapı, yaw: kamera yönü,
    * fx: 0 düşük grafik (parçacık yok), light: gece kararan damlalar.
    */
-  update(h: Hava, time: number, center: THREE.Vector3, radius: number, yaw: number, pitch: number, fx: number, light: number, density = 1): void {
+  update(h: Hava, time: number, center: THREE.Vector3, radius: number, viewH: number, yaw: number, pitch: number, fx: number, light: number, density = 1): void {
     const u = this.uni;
     u.uTime.value = time;
     u.uCenter.value.copy(center);
     u.uR.value = radius;
     u.uLight.value = light;
+    u.uScale.value = Math.min(2.5, Math.max(0.3, viewH / 16));
     const k = 1 / Math.tan(Math.max(0.3, pitch));
     u.uShift.value.set(Math.sin(yaw) * k, Math.cos(yaw) * k);
     // Alan büyüdükçe aynı sayıda damla seyrekleşir: uzaktan bakınca yoğunluk yüzeye göre korunmaz, gözü yormasın
-    u.uAmount.value = h.yagmur * density;
+    u.uAmount.value = h.yagmur * density * YAGMUR_ORAN;
     u.uSnowAmount.value = h.kar * density;
     this.rain.visible = fx > 0 && h.yagmur > 0.01;
     this.snow.visible = fx > 0 && h.kar > 0.01;

@@ -35,11 +35,14 @@ export function saveGolge(on: boolean): void {
 
 const HKEY = 'minik-sehir:hava';
 
-/** Hava olayları (Not 50): varsayılan açık. Kapalıyken hep açık hava. */
-export function loadHava(): boolean {
-  try { return localStorage.getItem(HKEY) !== 'kapali'; } catch { return true; }
+/** Hava olayları (Not 50): açık, hafif (seyrek yağış, az kararma) ya da kapalı (hep güneşli). Varsayılan açık. */
+export type HavaAyar = 'acik' | 'hafif' | 'kapali';
+export const HAVA_SECIM: HavaAyar[] = ['acik', 'hafif', 'kapali'];
+
+export function loadHava(): HavaAyar {
+  try { const v = localStorage.getItem(HKEY) as HavaAyar | null; return v && HAVA_SECIM.includes(v) ? v : 'acik'; } catch { return 'acik'; }
 }
 
-export function saveHava(on: boolean): void {
-  try { localStorage.setItem(HKEY, on ? 'acik' : 'kapali'); } catch { /* depo kapalı: yalnızca bu oturum */ }
+export function saveHava(v: HavaAyar): void {
+  try { localStorage.setItem(HKEY, v); } catch { /* depo kapalı: yalnızca bu oturum */ }
 }

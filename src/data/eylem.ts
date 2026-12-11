@@ -44,9 +44,10 @@ export const GRAFIK_METIN = {
 /** Hava olayları tercihi (Not 50). */
 export const HAVA_METIN = {
   baslik: 'Hava olayları',
-  ad: { acik: '🌦️ Açık', kapali: '☀️ Hep güneşli' },
+  ad: { acik: '🌦️ Açık', hafif: '🌤️ Hafif', kapali: '☀️ Hep güneşli' },
   aciklama: {
     acik: 'Bulutlar, yağmur, kışın kar ve yağmurdan sonra gökkuşağı. Yalnızca görüntü: şehrine bir şey olmaz.',
+    hafif: 'Hava yine değişir ama yağmur ve kar seyrek, bulutlu havada şehir az kararır.',
     kapali: 'Hava hep açık.',
   },
 };
