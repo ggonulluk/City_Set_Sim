@@ -499,6 +499,14 @@ Kullanıcı karşılaştırma görsellerinden sonra onayladı. Sıra: yaygın ar
 - **Hava ✅ (Not 50 ikinci yarısı):** `sim/hava.ts` + `data/hava.ts` (yalnızca görüntü), `render/weatherView.ts` (yağmur/kar `aDrop` örnek özniteliği, `uShift` ile eğik bakışta ekranı doldurur; gökkuşağı yarım halka), `daylight.withWeather/weatherIcon`, arazide bulut gölgesi (`withPaint` uCloud). Tercih `loadHava/saveHava`, `HAVA_METIN`. Deneme için `?hava=yagmur|kar|bulutlu|gokkusagi`. Kullanıcı yakında büyük/yoğun buldu: damla boyu, düşüş yüksekliği ve hız `uScale` = viewH/16 ile ölçeklenir (ekranda hep aynı), yağmur ince ve kar tanesinin %55'i kadar sık. Ayar üç seçenekli: Açık / Hafif (yağış ~%35, kararma yarı) / Hep güneşli.
 - Sonraki: dükkân ve fabrika tipleri; mevsim görüntüsü (Not 54: kışın kar örtüsü, sonbahar ağaçları) gelince mevsim belirteci.
 
+### Değerler (Not 56) 🔶 1. adım
+Ceza yok, kutlama var. Her özellik hafif olmalı (saatlik denetim, ek görüntü yok).
+- 🌳 **Doğa puanı** refah parçası (en çok 10; diğerleri yeniden dağıtıldı, toplam 100): 0.5 × yeşil ev payı (2 kare içinde ağaç, park, ağaç/çiçek/çalı süsü; toplam tablosuyla) + 0.25 × arabasız yolculuk (yürüme + bisiklet + raylı, %30'da tam) + 0.25 × temiz elektrik (santral kirli). `sim/refah.ts dogaOrani`, `DOGA`.
+- ☀️ **Kurak yaz**: yazların yarısı (tohumdan yıl başına) saat 9'dan sonra kurak; o gün yağmur yağmaz, su üretimi ×0.8. Haber balonu. `world.kurak/kurakYil`, `data/su.ts`.
+- 🚿 **Su tasarrufu kampanyası**: 💧 göstergesine dokun → kart (üretim, tüketim, kuraklık, düğme). 12 saat tüketim −%20, sonra 12 saat bekleme. Kayıtta `su`. `world.suKampanya()`.
+- 🏅 **Rozet albümü**: Yeşil Filiz, Yeşil Şehir, Su Dostu, Pedallı Şehir, Temiz Enerji (`data/rozetler.ts`, `sim/rozetler.ts`). Saatte bir denetlenir, kalıcı (kayıtta `rozet`), haber + sevinç sesi. Refah kartındaki 🏅 düğmesi albümü açar (şehir adıyla).
+- Sıradaki adımlar: SORULAR 56 listesi.
+
 ### Aşama 5: Cilalama
 - Menüdeki 🧪 Deneme şehri kaldırılır (ya da ebeveyn/geliştirici ayarına taşınır)
 - Mevsimler ve **mevsim olayları** (kar, bayram, hasat şenliği): ayarlardan açılıp kapatılabilir (isteğe bağlı), sesler ve müzik
@@ -655,6 +663,7 @@ Kullanıcı karşılaştırma görsellerinden sonra onayladı. Sıra: yaygın ar
 | 2026-12-11 | Arazi geri alı yalnızca gerçek çakışmada engellenir | Eskisi her bina büyümesinde listeyi siliyordu; çocuk boyayı geri alamıyordu (Not 55). Engel yalnızca geri almanın yol/bina altındaki bir köşeyi oynatacağı durumda. |
 | 2026-12-11 | Takvim: çağ başına yıl, 4 gün = 1 yıl | Yıl oyunun gidişini anlatır ama çağı aşmamalı (1900'de 1980 yazmasın). 4 gün: her gün bir mevsim olabilir (Not 54 mevsim adımı). Mevsim belirteci, görüntüde mevsim yokken yanıltmasın diye şimdilik gizli. |
 | 2026-12-11 | Hava yalnızca görüntü, tohumdan hesaplanır | Çocuk yağmur yüzünden ceza almaz; kayıt biçimi değişmez ve aynı şehirde hava hep aynı akar. Yağış kışın kar: mevsim adımına hazırlık. Kapatılabilir (bazı çocuklar için yağmur karamsar olabilir). |
+| 2026-12-11 | Değerler ödülle, cezasız (Not 56) | 6-10 yaş için kutlama ve rozet yeterli motivasyon; kuraklık bile yalnızca üretimi biraz azaltır ve çözümü (kampanya) tek dokunuş. Doğa puanı refaha girdi: oyuncu yeşil seçimin etkisini hemen görür. Performans: hepsi saatlik/20 tiklik hesap, yeni görüntü katmanı yok. |
 | 2026-12-11 | Yumuşak arazi yalnızca boş doğada | Şehir öğelerinin oturduğu kareler eski düzlemde kalmazsa yol, bina, araç yüzeyden kopar ya da gömülür; sim tarafına dokunmadan (heightAt aynı) görüntü yumuşar. Düşük grafikte eski köşeli arazi: üçgen sayısı 4-9 katı. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |
