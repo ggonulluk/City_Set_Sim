@@ -142,17 +142,27 @@ function paintTexture(t: Terrain, tex: THREE.DataTexture | null): THREE.DataText
 }
 
 /** Arazi malzemesine serbest boya dokusunu kat: dünya xz / N ile örnekle, köşe renginin üstüne karıştır. */
-function withPaint(mat: THREE.MeshStandardMaterial, uni: { uPaint: { value: THREE.Texture }; uPaintN: { value: number } }): void {
+type PaintUni = { uPaint: { value: THREE.Texture }; uPaintN: { value: number }; uCloud: { value: number }; uCloudT: { value: number } };
+
+function withPaint(mat: THREE.MeshStandardMaterial, uni: PaintUni): void {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uni);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uPaintN;\nvarying vec2 vPaintUv;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaintUv = (modelMatrix * vec4(transformed, 1.0)).xz / uPaintN;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uPaint;\nvarying vec2 vPaintUv;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\nvec4 pc = texture2D(uPaint, vPaintUv);\ndiffuseColor.rgb = diffuseColor.rgb * (1.0 - pc.a) + pc.rgb;');
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uPaint;\nuniform float uPaintN;\nuniform float uCloud;\nuniform float uCloudT;\nvarying vec2 vPaintUv;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec4 pc = texture2D(uPaint, vPaintUv);
+        diffuseColor.rgb = diffuseColor.rgb * (1.0 - pc.a) + pc.rgb;
+        // Bulut gölgesi (Not 50): rüzgârla kayan yumuşak lekeler
+        if (uCloud > 0.0) {
+          vec2 cp = vPaintUv * uPaintN * 0.09 + vec2(uCloudT * 0.06, uCloudT * 0.025);
+          float n = sin(cp.x + 1.7 * sin(cp.y * 0.8)) * sin(cp.y * 1.1 + 1.3 * sin(cp.x * 0.6)) + 0.5 * sin((cp.x + cp.y) * 0.5);
+          diffuseColor.rgb *= 1.0 - uCloud * 0.32 * smoothstep(0.1, 0.7, n);
+        }`);
   };
-  mat.customProgramCacheKey = () => 'arazi-boya';
+  mat.customProgramCacheKey = () => 'arazi-boya-bulut';
 }
 
 /** Arazi yüzeyi: her kare 2 üçgen, köşeli (low-poly) görünüm için paylaşımsız köşeler. */
@@ -404,7 +414,7 @@ export class TerrainView {
   private waterSide!: THREE.Mesh;
   private streams: THREE.Mesh;
   private paintTex: THREE.DataTexture;
-  private paintUni: { uPaint: { value: THREE.Texture }; uPaintN: { value: number } };
+  private paintUni: PaintUni;
   private landMat: THREE.MeshStandardMaterial;
   /** Yumuşak arazi (Not 52): ince hücre sayısı (1 = kapalı) ve kilitli kareler. */
   private steps = 1;
@@ -414,7 +424,7 @@ export class TerrainView {
   constructor(private t: Terrain) {
     const landMat = this.landMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
     this.paintTex = paintTexture(t, null);
-    this.paintUni = { uPaint: { value: this.paintTex }, uPaintN: { value: t.size } };
+    this.paintUni = { uPaint: { value: this.paintTex }, uPaintN: { value: t.size }, uCloud: { value: 0 }, uCloudT: { value: 0 } };
     withPaint(landMat, this.paintUni);
     this.surface = new THREE.Mesh(buildSurface(t), landMat);
     this.surface.receiveShadow = true;
@@ -524,8 +534,10 @@ export class TerrainView {
   }
 
   /** Su: dalga zamanı, efektler (orta/yüksek) ve güneş (gece parıltı yok). */
-  update(time: number, fx = 1, sun = 1): void {
+  update(time: number, fx = 1, sun = 1, cloud = 0): void {
     this.waterUni.uTime.value = time;
+    this.paintUni.uCloud.value = fx ? cloud : 0;
+    this.paintUni.uCloudT.value = time;
     this.waterUni.uFx.value = fx;
     this.waterUni.uSun.value = sun;
   }

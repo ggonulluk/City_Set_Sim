@@ -496,7 +496,8 @@ Kullanıcı karşılaştırma görsellerinden sonra onayladı. Sıra: yaygın ar
 - **Su ✅ (Not 50 ilk yarısı):** `render/water.ts` `waterMaterial` + `depthTexture` (bayt doku, yumuşak arazide ince ızgaradan, `unpackAlignment = 1`). Derinlik rengi her düzeyde; köpük ve parıltı `uFx` (orta/yüksek), parıltı gece yok (`uSun`). Dalga artık köşe gölgelendiricisinde: 128 haritada her karede ~16 bin köşelik işlemci döngüsü kalktı.
 - **Ev tipleri 1. adım ✅ (Not 51):** `TIPLER` (`konut-<seviye>~<n>`, n 1-3; 0 ana model), `TIP_SAYISI` 4, `tipKey` = `hash2(i, j, 51)`; tanımsız tip ana modele düşer. Beşik çatı `gable()`. Yalnızca günümüz çağı olan şehirde yüklenir.
 - **Ev tipleri 2. adım ✅:** kırsal (`kirsal-<bölge>~n`, her çağda yüklenir), `konut-<sv>@1900~n`, `konut-<sv>@1950~n` (kendi çağında yüklenir). Eksik tip ana modele düşer (1900/1950 2. ve 3. seviyede ana model daha sık).
-- Sonraki: dükkân ve fabrika tipleri, hava (Not 50 ikinci yarısı).
+- **Hava ✅ (Not 50 ikinci yarısı):** `sim/hava.ts` + `data/hava.ts` (yalnızca görüntü), `render/weatherView.ts` (yağmur/kar `aDrop` örnek özniteliği, `uShift` ile eğik bakışta ekranı doldurur; gökkuşağı yarım halka), `daylight.withWeather/weatherIcon`, arazide bulut gölgesi (`withPaint` uCloud). Tercih `loadHava/saveHava`, `HAVA_METIN`. Deneme için `?hava=yagmur|kar|bulutlu|gokkusagi`.
+- Sonraki: dükkân ve fabrika tipleri; mevsim görüntüsü (Not 54: kışın kar örtüsü, sonbahar ağaçları) gelince mevsim belirteci.
 
 ### Aşama 5: Cilalama
 - Menüdeki 🧪 Deneme şehri kaldırılır (ya da ebeveyn/geliştirici ayarına taşınır)
@@ -653,6 +654,7 @@ Kullanıcı karşılaştırma görsellerinden sonra onayladı. Sıra: yaygın ar
 | 2026-12-11 | Ev tipi kayıtta değil, kareden seçilir | Kayıt biçimi değişmez, eski şehirler de çeşitlenir. Bina aynı karede yenilense de aynı tip kalır (çocuk evini tanır). Bedel: tip başına bir çizim çağrısı. |
 | 2026-12-11 | Arazi geri alı yalnızca gerçek çakışmada engellenir | Eskisi her bina büyümesinde listeyi siliyordu; çocuk boyayı geri alamıyordu (Not 55). Engel yalnızca geri almanın yol/bina altındaki bir köşeyi oynatacağı durumda. |
 | 2026-12-11 | Takvim: çağ başına yıl, 4 gün = 1 yıl | Yıl oyunun gidişini anlatır ama çağı aşmamalı (1900'de 1980 yazmasın). 4 gün: her gün bir mevsim olabilir (Not 54 mevsim adımı). Mevsim belirteci, görüntüde mevsim yokken yanıltmasın diye şimdilik gizli. |
+| 2026-12-11 | Hava yalnızca görüntü, tohumdan hesaplanır | Çocuk yağmur yüzünden ceza almaz; kayıt biçimi değişmez ve aynı şehirde hava hep aynı akar. Yağış kışın kar: mevsim adımına hazırlık. Kapatılabilir (bazı çocuklar için yağmur karamsar olabilir). |
 | 2026-12-11 | Yumuşak arazi yalnızca boş doğada | Şehir öğelerinin oturduğu kareler eski düzlemde kalmazsa yol, bina, araç yüzeyden kopar ya da gömülür; sim tarafına dokunmadan (heightAt aynı) görüntü yumuşar. Düşük grafikte eski köşeli arazi: üçgen sayısı 4-9 katı. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |

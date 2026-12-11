@@ -1,5 +1,5 @@
 import { CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
-import { loadGolge, loadGrafik, loadYardim, saveGolge, saveGrafik, saveYardim } from './ui/ayarlar';
+import { loadGolge, loadGrafik, loadHava, loadYardim, saveGolge, saveGrafik, saveHava, saveYardim } from './ui/ayarlar';
 import { OGUT_EYLEM } from './data/eylem';
 import * as THREE from 'three';
 import { World, TICKS_PER_SECOND, type Building } from './sim/world';
@@ -25,7 +25,9 @@ import { cornerHeight } from './sim/terrain';
 import { PostFX } from './render/post';
 import { lockMask, smoothSteps } from './render/smoothTerrain';
 import { AutoQuality, detectQuality, gfx, gfxFor, GRAFIK_DUZEY, startLevel, type Grafik } from './render/quality';
-import { clockIcon, daylight } from './render/daylight';
+import { daylight, weatherIcon, withWeather } from './render/daylight';
+import { WeatherView } from './render/weatherView';
+import type { Hava } from './sim/hava';
 import { GUN } from './data/zaman';
 import { Hud, toolCursor } from './ui/hud';
 import { ToolController, type ToolId } from './ui/tools';
@@ -76,7 +78,17 @@ function applyQuality(level: number): void {
   gfx.level = level; gfx.walk = g.walk; gfx.crowd = g.crowd;
 }
 const post = new PostFX(stage.renderer, stage.scene, rig.camera);
+// Hava olayları (Not 50): yağmur, kar, gökkuşağı; yalnızca görüntü, haritadan bağımsız
+const weatherView = new WeatherView();
+stage.scene.add(weatherView.group);
+const havaZorla: Hava | null = (() => {
+  const z = params.get('hava');
+  if (!z) return null;
+  return { tur: z === 'gokkusagi' ? 'acik' : (z as Hava['tur']), bulut: z === 'yagmur' ? 1 : z === 'kar' ? 0.85 : z === 'bulutlu' ? 0.55 : 0, yagmur: z === 'yagmur' ? 1 : 0, kar: z === 'kar' ? 1 : 0, gokkusagi: z === 'gokkusagi' ? 1 : 0 };
+})();
 const autoQuality = new AutoQuality(applyQuality, 28, params.get('kalite') === 'yuksek');
+let havaAcik = loadHava();
+const ACIK_HAVA: Hava = { tur: 'acik', bulut: 0, yagmur: 0, kar: 0, gokkusagi: 0 };
 let golge = params.get('kalite') === 'yuksek' || loadGolge();
 let grafik: Grafik = params.get('kalite') === 'yuksek' ? 'yuksek' : loadGrafik();
 function setGrafik(g: Grafik): void {
@@ -497,6 +509,8 @@ const menu = new Menu(document.getElementById('hud')!, {
   yardim: () => hud.yardim,
   grafik: () => grafik,
   golge: () => golge,
+  hava: () => havaAcik,
+  setHava: (on: boolean) => { havaAcik = on; saveHava(on); },
   setGolge: (on: boolean) => { golge = on; saveGolge(on); applyQuality(autoQuality.level); },
   setGrafik: (g) => { saveGrafik(g); setGrafik(g); },
   setYardim: (y) => { saveYardim(y); hud.setYardim(y); world.missions.zor = world.zincirZor = y === 'sim'; },
@@ -599,7 +613,9 @@ stage.renderer.setAnimationLoop((now: number) => {
   if (acc > TICK * 2) acc = 0; // yavaş cihazda hızlı modda geride kalırsa yetişmeye çalışma
 
   // Günün saati: ışıklar her karede (ucuz), arka plan ve saat yarım saniyede bir.
-  const day = daylight(world.hour);
+  // Hava (Not 50): ?hava=yagmur|kar|bulutlu|gokkusagi ekran görüntüsü denemeleri için
+  const hv = !havaAcik ? ACIK_HAVA : havaZorla ?? world.hava;
+  const day = withWeather(daylight(world.hour), hv);
   stage.applyDaylight(day);
   buildingView.night.value = day.night;
 
@@ -616,7 +632,8 @@ stage.renderer.setAnimationLoop((now: number) => {
   // Çağ atladı (Not 2, 40): görünümler yeni çağla yeniden kurulur (araçlar, yollar, lambalar hemen; binalar yavaş yavaş)
   if (world.version.cag !== seenCag) { const ilk = seenCag < 0; seenCag = world.version.cag; if (!ilk) { showWorld(world, true); if (world.zincirZor) sound.play('sevinc'); } }
   hud.setCagHazir(!world.zincirZor && world.cagHazir(false) ? sonrakiCag(world.cag) : null);
-  terrainView.update(time, gfx.level >= 1 ? 1 : 0, 1 - day.night);
+  terrainView.update(time, gfx.level >= 1 ? 1 : 0, (1 - day.night) * (1 - hv.bulut), hv.bulut * (1 - day.night * 0.7));
+  weatherView.update(hv, time, rig.target, rig.groundRadius() * 1.1, rig.yaw, rig.pitch, gfx.level >= 1 ? 1 : 0, 1 - day.night * 0.55, gfx.level >= 2 ? 1 : 0.55);
   terrainView.syncTerrain(world.version.terrain);
   // Yumuşak arazi (Not 52): grafik düzeyi ya da şehir öğeleri değişince kilitli kareler yeniden hesaplanır
   {
@@ -738,7 +755,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   statsTime += dt;
   if (statsTime > 0.5) {
     statsTime = 0;
-    hud.setClock(world.hour, world.day, clockIcon(world.hour), world.year);
+    hud.setClock(world.hour, world.day, weatherIcon(hv, world.hour), world.year);
     document.body.style.background = `radial-gradient(ellipse at 50% 35%, #${day.skyTop.getHexString()} 0%, #${day.skyBottom.getHexString()} 100%)`;
     hud.setStats(world.population, world.demand, world.traffic.score, world.traffic.cars.length, waitingNeeds());
     hud.setRefah(world.refah);

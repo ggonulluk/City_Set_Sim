@@ -1,0 +1,120 @@
+import * as THREE from 'three';
+import type { Hava } from '../sim/hava';
+
+/**
+ * Hava olayları görüntüsü (Not 50): yağmur ve kar tek InstancedMesh'er (konum köşe gölgelendiricisinde,
+ * işlemci her karede hiçbir şey hesaplamaz), gökkuşağı tek yay. Damlalar kameranın baktığı bölgeyi doldurur.
+ */
+export class WeatherView {
+  readonly group = new THREE.Group();
+  private rain: THREE.InstancedMesh;
+  private snow: THREE.InstancedMesh;
+  private bow: THREE.Mesh;
+  private uni = {
+    uTime: { value: 0 }, uCenter: { value: new THREE.Vector3() }, uR: { value: 20 }, uAmount: { value: 0 },
+    uSnowAmount: { value: 0 }, uLight: { value: 1 }, uShift: { value: new THREE.Vector2() },
+  };
+  private bowUni = { uAlpha: { value: 0 } };
+
+  constructor(max = 1800) {
+    this.rain = this.particles(new THREE.BoxGeometry(0.02, 0.45, 0.02), '#d8e8f7', 0.7, 13, 0.16, 'uAmount', max);
+    this.snow = this.particles(new THREE.IcosahedronGeometry(0.045, 0), '#ffffff', 0.95, 1.6, 0, 'uSnowAmount', max);
+    this.bow = this.rainbow();
+    this.group.add(this.rain, this.snow, this.bow);
+    this.group.userData.noAO = true;
+  }
+
+  private particles(geo: THREE.BufferGeometry, color: string, opacity: number, speed: number, slant: number, amount: string, n: number): THREE.InstancedMesh {
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
+    const snow = amount === 'uSnowAmount';
+    mat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, this.uni);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', `#include <common>
+          uniform float uTime; uniform vec3 uCenter; uniform float uR; uniform float ${amount}; uniform float uLight; uniform vec2 uShift;
+          attribute vec4 aDrop; varying float vLight;`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          // aDrop: x, z (0..1 alan içinde), düşüş fazı, görünme eşiği (yoğunluk bunu geçerse görünür)
+          float H = 9.0;
+          float fall = mod(aDrop.z * H + uTime * ${speed.toFixed(2)}, H);
+          float y = uCenter.y + H - fall;
+          vec2 xz = uCenter.xz + (aDrop.xy * 2.0 - 1.0) * uR;
+          ${snow ? 'xz += vec2(sin(uTime * 0.9 + aDrop.w * 40.0), cos(uTime * 0.7 + aDrop.z * 30.0)) * 0.25;' : `xz.x += fall * ${slant.toFixed(2)};`}
+          // Yüksekteki damla eğik bakışta ekranda yukarı kayar: kameraya doğru kaydır, alan ekranı doldursun
+          xz += uShift * (H - fall);
+          float on = step(aDrop.w, ${amount});
+          transformed = transformed * on + vec3(xz.x, y, xz.y);
+          vLight = uLight;`);
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vLight;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vLight;');
+    };
+    mat.customProgramCacheKey = () => `hava-${amount}`;
+    const mesh = new THREE.InstancedMesh(geo, mat, n);
+    const drops = new Float32Array(n * 4);
+    for (let k = 0; k < n; k++) {
+      // Tohumsuz da olur (yalnızca görüntü) ama her açılışta aynı görünsün diye basit karma
+      const h = (a: number) => { const x = Math.sin(k * 12.9898 + a * 78.233) * 43758.5453; return x - Math.floor(x); };
+      drops.set([h(1), h(2), h(3), h(4)], k * 4);
+    }
+    mesh.geometry.setAttribute('aDrop', new THREE.InstancedBufferAttribute(drops, 4));
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    mesh.renderOrder = 3;
+    return mesh;
+  }
+
+  /** Gökkuşağı: dikey duran yarım halka, renkleri yarıçapa göre. */
+  private rainbow(): THREE.Mesh {
+    const geo = new THREE.RingGeometry(0.82, 1, 48, 1, 0, Math.PI);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: this.bowUni, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform float uAlpha; varying vec2 vP;
+        vec3 hue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0); }
+        void main() {
+          float r = (length(vP) - 0.82) / 0.18;
+          float edge = smoothstep(0.0, 0.15, r) * smoothstep(1.0, 0.85, r);
+          float foot = smoothstep(0.0, 0.25, vP.y);
+          gl_FragColor = vec4(hue(r * 0.8), uAlpha * edge * foot * 0.5);
+        }`,
+    });
+    const m = new THREE.Mesh(geo, mat);
+    m.visible = false;
+    m.frustumCulled = false;
+    m.renderOrder = 2;
+    return m;
+  }
+
+  /**
+   * Her karede. center: kameranın baktığı yer, radius: görülen alanın yarıçapı, yaw: kamera yönü,
+   * fx: 0 düşük grafik (parçacık yok), light: gece kararan damlalar.
+   */
+  update(h: Hava, time: number, center: THREE.Vector3, radius: number, yaw: number, pitch: number, fx: number, light: number, density = 1): void {
+    const u = this.uni;
+    u.uTime.value = time;
+    u.uCenter.value.copy(center);
+    u.uR.value = radius;
+    u.uLight.value = light;
+    const k = 1 / Math.tan(Math.max(0.3, pitch));
+    u.uShift.value.set(Math.sin(yaw) * k, Math.cos(yaw) * k);
+    // Alan büyüdükçe aynı sayıda damla seyrekleşir: uzaktan bakınca yoğunluk yüzeye göre korunmaz, gözü yormasın
+    u.uAmount.value = h.yagmur * density;
+    u.uSnowAmount.value = h.kar * density;
+    this.rain.visible = fx > 0 && h.yagmur > 0.01;
+    this.snow.visible = fx > 0 && h.kar > 0.01;
+    this.bowUni.uAlpha.value = h.gokkusagi;
+    this.bow.visible = h.gokkusagi > 0.01;
+    if (this.bow.visible) {
+      // Kameranın karşısında, görülen alanın arka yarısında dikey duran yay
+      const s = radius * 0.4;
+      this.bow.scale.setScalar(s);
+      this.bow.position.set(center.x - Math.sin(yaw) * radius * 0.12, center.y - s * 0.3, center.z - Math.cos(yaw) * radius * 0.12);
+      this.bow.rotation.set(0, yaw, 0);
+    }
+  }
+
+  dispose(): void {
+    for (const m of [this.rain, this.snow, this.bow]) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
+  }
+}

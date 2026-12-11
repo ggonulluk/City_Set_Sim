@@ -10,6 +10,7 @@ import { Missions } from './missions';
 import { findProblem } from './problems';
 import type { MapType } from '../data/haritalar';
 import { GUN, SEHIR_ADI_UZUNLUK, YIL } from '../data/zaman';
+import { havaAt, type Hava } from './hava';
 import { EKONOMI, HIZMET_FIYAT, KILITLER, kilitNufus, type Mod } from '../data/ekonomi';
 import { HIZMETLER as HZ } from '../data/hizmetler';
 import { DIS, OTOGAR } from '../data/araclar';
@@ -243,6 +244,11 @@ export class World {
   /** Mevsim sırası 0-3 (MEVSIM): yılın kaçıncı günü. */
   get season(): number {
     return Math.max(0, this.day - this.cagGun) % YIL.gun;
+  }
+
+  /** Şu anki hava (Not 50): tohum, gün ve saatten; yalnızca görüntü. */
+  get hava(): Hava {
+    return havaAt(this.seed, this.day, this.hour, this.season, (this.season + 3) % 4);
   }
 
   /** Şehrin adını değiştir (boş: oyunun adı). */

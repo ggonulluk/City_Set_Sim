@@ -41,6 +41,16 @@ export const GRAFIK_METIN = {
   },
 };
 
+/** Hava olayları tercihi (Not 50). */
+export const HAVA_METIN = {
+  baslik: 'Hava olayları',
+  ad: { acik: '🌦️ Açık', kapali: '☀️ Hep güneşli' },
+  aciklama: {
+    acik: 'Bulutlar, yağmur, kışın kar ve yağmurdan sonra gökkuşağı. Yalnızca görüntü: şehrine bir şey olmaz.',
+    kapali: 'Hava hep açık.',
+  },
+};
+
 /** Gölge tercihi (grafik düzeyinden ayrı; düşük düzeyde her zaman kapalı). */
 export const GOLGE_METIN = {
   baslik: 'Gölgeler',

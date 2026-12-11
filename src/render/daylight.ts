@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import type { Hava } from '../sim/hava';
+import { HAVA } from '../data/hava';
 
 /** Günün bir anındaki ışık ayarları. */
 export interface Daylight {
@@ -62,4 +64,28 @@ export function daylight(hour: number): Daylight {
 export function clockIcon(hour: number): string {
   const h = ((hour % 24) + 24) % 24;
   return h < 5 || h >= 20.5 ? '🌙' : h < 7.5 ? '🌅' : h < 17.5 ? '☀️' : '🌇';
+}
+
+const GRI_GUN = new THREE.Color('#a9b4bf'), GRI_GECE = new THREE.Color('#2f3646');
+
+/** Hava olayları (Not 50): bulutlu havada güneş kısılır, gök griye döner. Gece zaten karanlık: az etkiler. */
+export function withWeather(d: Daylight, h: Hava): Daylight {
+  const b = h.bulut;
+  if (b <= 0) return d;
+  d.sun *= 1 - 0.6 * b;
+  d.hemi *= 1 - 0.1 * b;
+  tmp.copy(GRI_GUN).lerp(GRI_GECE, d.night);
+  d.skyTop.lerp(tmp, 0.65 * b);
+  d.skyBottom.lerp(tmp, 0.55 * b);
+  d.sunColor.lerp(tmp.set('#dfe6ee'), 0.5 * b);
+  return d;
+}
+
+/** Saat simgesi havaya göre (açıkta güneş/ay). */
+export function weatherIcon(h: Hava, hour: number): string {
+  if (h.gokkusagi > 0.3) return HAVA.ikon.gokkusagi;
+  if (h.kar > 0.5) return HAVA.ikon.kar;
+  if (h.yagmur > 0.5) return HAVA.ikon.yagmur;
+  if (h.bulut > 0.4) return HAVA.ikon.bulutlu;
+  return clockIcon(hour);
 }
