@@ -18,16 +18,16 @@ const sph = (r: number, w = 10, h = 7) => new THREE.SphereGeometry(r, w, h);
 /** Yuvarlak lastik + gri jant; zs: aks konumları, half: aks yarı genişliği. */
 function wheels(g: GeoBuilder, zs: number[], half: number, r = 0.024): GeoBuilder {
   for (const z of zs) for (const s of [-1, 1]) {
-    g.add(new THREE.CylinderGeometry(r, r, 0.022, 12).rotateZ(Math.PI / 2).translate(s * half, r, z), '#2b2b2b');
-    g.add(new THREE.CylinderGeometry(r * 0.5, r * 0.5, 0.024, 8).rotateZ(Math.PI / 2).translate(s * half, r, z), '#c9ccd2');
+    g.add(new THREE.CylinderGeometry(r, r, 0.022, 12).rotateZ(Math.PI / 2).translate(s * half, r, z), '#2b2b2b', 0, 0, 1);
+    g.add(new THREE.CylinderGeometry(r * 0.5, r * 0.5, 0.024, 8).rotateZ(Math.PI / 2).translate(s * half, r, z), '#c9ccd2', 0, 0, 1);
   }
   return g;
 }
 /** Ön farlar (sarımsı) ve arka stoplar (kırmızı); w: yan uzaklık. */
 function lamps(g: GeoBuilder, w: number, y: number, zf: number, zb: number): GeoBuilder {
   for (const s of [-1, 1]) {
-    g.add(sph(0.011, 8, 6).scale(1, 1, 0.5).translate(s * w, y, zf), '#fff6d0');
-    g.add(sph(0.009, 8, 6).scale(1, 1, 0.5).translate(s * w, y, zb), '#e03b2f');
+    g.add(sph(0.011, 8, 6).scale(1, 1, 0.5).translate(s * w, y, zf), '#fff6d0', 0, 0, 1);
+    g.add(sph(0.009, 8, 6).scale(1, 1, 0.5).translate(s * w, y, zb), '#e03b2f', 0, 0, 1);
   }
   return g;
 }
@@ -37,28 +37,28 @@ const LIFT = 0.012;
 
 /** Günümüzün yaygın araçları (+z'ye bakar, gövde beyaz: örnek rengiyle boyanır). */
 export function roundVehicles() {
-  const car = lamps(wheels(new GeoBuilder()
+  const car = lamps(wheels(new GeoBuilder(true)
     .add(rb(0.13, 0.055, 0.24, 0.022).translate(0, 0.05, 0), '#ffffff')
     .add(rb(0.112, 0.06, 0.13, 0.028).translate(0, 0.09, -0.012), '#ffffff')
-    .add(rb(0.116, 0.042, 0.134, 0.018).translate(0, 0.095, -0.012), GLASS), [0.075, -0.075], 0.062), 0.042, 0.055, 0.121, -0.121);
-  const van = lamps(wheels(new GeoBuilder()
+    .add(rb(0.116, 0.042, 0.134, 0.018).translate(0, 0.095, -0.012), GLASS, 0, 0, 1), [0.075, -0.075], 0.062), 0.042, 0.055, 0.121, -0.121);
+  const van = lamps(wheels(new GeoBuilder(true)
     .add(rb(0.14, 0.12, 0.27, 0.03).translate(0, 0.088, -0.01), '#ffffff')
-    .add(rb(0.142, 0.045, 0.06, 0.015).translate(0, 0.11, 0.1), GLASS)
-    .add(rb(0.144, 0.03, 0.17, 0.012).translate(0, 0.11, -0.05), GLASS), [0.085, -0.085], 0.068), 0.048, 0.06, 0.125, -0.145);
-  const truck = lamps(wheels(new GeoBuilder()
+    .add(rb(0.142, 0.045, 0.06, 0.015).translate(0, 0.11, 0.1), GLASS, 0, 0, 1)
+    .add(rb(0.144, 0.03, 0.17, 0.012).translate(0, 0.11, -0.05), GLASS, 0, 0, 1), [0.085, -0.085], 0.068), 0.048, 0.06, 0.125, -0.145);
+  const truck = lamps(wheels(new GeoBuilder(true)
     .add(rb(0.15, 0.11, 0.1, 0.03).translate(0, 0.085, 0.12), '#ffffff')
-    .add(rb(0.152, 0.045, 0.06, 0.014).translate(0, 0.11, 0.14), GLASS)
-    .add(rb(0.16, 0.15, 0.24, 0.02).translate(0, 0.11, -0.06), '#e8e4da'), [0.12, -0.02, -0.13], 0.075), 0.05, 0.06, 0.17, -0.18);
-  const tir = lamps(wheels(new GeoBuilder()
+    .add(rb(0.152, 0.045, 0.06, 0.014).translate(0, 0.11, 0.14), GLASS, 0, 0, 1)
+    .add(rb(0.16, 0.15, 0.24, 0.02).translate(0, 0.11, -0.06), '#e8e4da', 0, 0, 1), [0.12, -0.02, -0.13], 0.075), 0.05, 0.06, 0.17, -0.18);
+  const tir = lamps(wheels(new GeoBuilder(true)
     .add(rb(0.15, 0.12, 0.1, 0.03).translate(0, 0.09, 0.2), '#ffffff')
-    .add(rb(0.152, 0.048, 0.06, 0.014).translate(0, 0.118, 0.22), GLASS)
-    .add(rb(0.16, 0.16, 0.36, 0.02).translate(0, 0.12, -0.05), '#f1efe8'), [0.2, 0.08, -0.12, -0.2], 0.075), 0.05, 0.06, 0.25, -0.23);
+    .add(rb(0.152, 0.048, 0.06, 0.014).translate(0, 0.118, 0.22), GLASS, 0, 0, 1)
+    .add(rb(0.16, 0.16, 0.36, 0.02).translate(0, 0.12, -0.05), '#f1efe8', 0, 0, 1), [0.2, 0.08, -0.12, -0.2], 0.075), 0.05, 0.06, 0.25, -0.23);
   const bus = (body: string, roof?: string) => {
-    const g = new GeoBuilder()
+    const g = new GeoBuilder(true)
       .add(rb(0.16, 0.16, 0.4, 0.035).translate(0, 0.105, 0), body)
-      .add(rb(0.164, 0.055, 0.36, 0.015).translate(0, 0.135, -0.01), GLASS)
-      .add(rb(0.13, 0.07, 0.02, 0.008).translate(0, 0.13, 0.192), GLASS);
-    if (roof) g.add(rb(0.15, 0.02, 0.38, 0.008).translate(0, 0.19, 0), roof);
+      .add(rb(0.164, 0.055, 0.36, 0.015).translate(0, 0.135, -0.01), GLASS, 0, 0, 1)
+      .add(rb(0.13, 0.07, 0.02, 0.008).translate(0, 0.13, 0.192), GLASS, 0, 0, 1);
+    if (roof) g.add(rb(0.15, 0.02, 0.38, 0.008).translate(0, 0.19, 0), roof, 0, 0, 1);
     return lamps(wheels(g, [0.13, -0.13], 0.075), 0.055, 0.06, 0.201, -0.201);
   };
   const done = (g: GeoBuilder) => g.build().translate(0, LIFT, 0);
@@ -90,6 +90,17 @@ export interface Gait {
   swing: number;
 }
 
+const KEEP_COLOR = '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n  if (limb.y > 0.5) vColor.rgb = color.rgb;\n#endif';
+
+/** Örnek rengini (araç boyası) yalnızca 'limb'.y = 0 parçalara uygula: cam, tekerlek, far, yük kasası kendi renginde kalır. */
+export function keepColorMaterial(mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'attribute vec2 limb;\n' + sh.vertexShader.replace('#include <color_vertex>', KEEP_COLOR);
+  };
+  mat.customProgramCacheKey = () => 'keep-color';
+  return mat;
+}
+
 /**
  * Malzemeye yürüyüşü ekle. Geometride 'limb' (modelden) ve 'aWalk' (örnek başına) öznitelikleri olmalı.
  * 'aWalk' = (faz, yürüyor 0..1): duran figürün uzuvları düz durur.
@@ -99,7 +110,7 @@ export function walkMaterial(mat: THREE.MeshStandardMaterial, gait: Gait): THREE
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uWalkT = walkClock;
     sh.vertexShader = 'uniform float uWalkT;\nattribute vec2 limb;\nattribute vec2 aWalk;\n' + sh.vertexShader
-      .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n  if (limb.y > 0.5) vColor.rgb = color.rgb;\n#endif')
+      .replace('#include <color_vertex>', KEEP_COLOR)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
   {
     float sw = sin(uWalkT * ${f(gait.speed)} + aWalk.x) * aWalk.y;

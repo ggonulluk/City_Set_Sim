@@ -19,6 +19,10 @@ describe('görsel paket: yuvarlak modeller', () => {
       expect(b.min.y, ad).toBeCloseTo(0.012, 3);
       expect(b.max.y, ad).toBeLessThan(0.25);
       expect(g.getAttribute('position').count / 3, ad).toBeLessThan(6000);
+      // Cam, tekerlek, far kendi renginde (keep = 1), gövde araç rengini alır (keep = 0)
+      const l = g.getAttribute('limb'), keep = new Set<number>();
+      for (let k = 0; k < l.count; k++) keep.add(l.getY(k));
+      expect(keep, ad).toEqual(new Set([0, 1]));
     }
   });
 });

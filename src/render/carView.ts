@@ -3,7 +3,7 @@ import { deckHeightAt } from '../sim/terrain';
 import type { World } from '../sim/world';
 import { laneOffset, pose, walkerPose, type Pose } from '../sim/traffic';
 import { TRAFIK } from '../data/yollar';
-import { HUMAN_GAIT, addWalkAttr, roundVehicles, walkClock, walkMaterial, walkerModel } from './figures';
+import { HUMAN_GAIT, addWalkAttr, keepColorMaterial, roundVehicles, walkClock, walkMaterial, walkerModel } from './figures';
 import { GeoBuilder } from './geo';
 
 const CAR_COLORS = ['#e94b3c', '#2f80ed', '#f2c94c', '#27ae60', '#ffffff', '#9b51e0', '#f2994a', '#56ccf2'].map((c) => new THREE.Color(c));
@@ -89,7 +89,7 @@ export class CarView {
     this.fifties = !!f;
     // Görsel paket 1: günümüzün yaygın araçları yuvarlak hatlı (render/figures.ts); görev araçları sonraki adımda
     const r = roundVehicles();
-    this.kinds = [old?.car ?? f?.car ?? r.car, old?.carriage ?? f?.van ?? r.van, old?.truck ?? f?.truck ?? r.truck, old?.cart ?? r.tir, old?.fire ?? fire, old?.ambulance ?? ambulance, old?.police ?? police, old?.omnibus ?? f?.bus ?? r.bus, old?.repair ?? repair, old?.school ?? school, old?.omnibus ?? f?.bus ?? r.cityBus, old?.garbage ?? garbage, old?.mixer ?? mixerGeo, old?.post ?? post, old?.cargo ?? cargo].map((g, k) => new THREE.InstancedMesh(g, mat(), k < 4 ? carCapacity : 24));
+    this.kinds = [old?.car ?? f?.car ?? r.car, old?.carriage ?? f?.van ?? r.van, old?.truck ?? f?.truck ?? r.truck, old?.cart ?? r.tir, old?.fire ?? fire, old?.ambulance ?? ambulance, old?.police ?? police, old?.omnibus ?? f?.bus ?? r.bus, old?.repair ?? repair, old?.school ?? school, old?.omnibus ?? f?.bus ?? r.cityBus, old?.garbage ?? garbage, old?.mixer ?? mixerGeo, old?.post ?? post, old?.cargo ?? cargo].map((g, k) => new THREE.InstancedMesh(g, g.getAttribute('limb') ? keepColorMaterial(mat()) : mat(), k < 4 ? carCapacity : 24));
     this.walkers = new THREE.InstancedMesh(walkerModel(), walkMaterial(mat(), HUMAN_GAIT), walkerCapacity);
     this.walk = addWalkAttr(this.walkers);
     for (const m of [...this.kinds, this.walkers]) {
