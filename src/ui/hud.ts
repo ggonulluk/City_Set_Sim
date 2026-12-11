@@ -12,6 +12,7 @@ import { SUSLAR, SUS_DUGME, type SusId } from '../data/suslar';
 import { PIST, RAYLAR, TELEFERIK } from '../data/raylar';
 import { YIK_MODLARI } from '../data/katmanlar';
 import { REFAH, REFAH_METIN } from '../data/refah';
+import { SU_METIN } from '../data/su';
 import type { Refah } from '../sim/refah';
 import { YOGUNLUK } from '../data/binalar';
 import { GRUPLAR, HIZMET_GRUPLARI, grupOf, type GrupId } from '../data/menu';
@@ -21,9 +22,14 @@ import { REFAH_EYLEM, YARDIM_METIN, type Eylem, type Yardim } from '../data/eyle
 /** Refah puanına göre yüz. */
 const refahYuz = (v: number) => (v >= REFAH.yuz[0] ? '😄' : v >= REFAH.yuz[1] ? '🙂' : v >= REFAH.yuz[2] ? '😐' : '😟');
 
+/** Su kartının durumu (Not 56). Saatler kalan oyun saati (0 = yok). */
+export interface SuDurum { uretim: number; tuketim: number; kurak: boolean; kampanyaSaat: number; bekleSaat: number }
+
 export interface HudActions {
   /** Çağ atla (Not 2, 40; Arcade düğmesi). */
   cagIlerle(): void;
+  /** Su tasarrufu kampanyası başlat (Not 56). */
+  suKampanya(): void;
   rotateLeft(): void;
   rotateRight(): void;
   zoomIn(): void;
@@ -148,6 +154,7 @@ export class Hud {
       <div class="budget" hidden></div>
       <div class="dcard" hidden></div>
       <div class="dcard rcard" hidden></div>
+      <div class="dcard scard" hidden></div>
       <div class="evcard" hidden><span class="ei"></span><b>${EKIP_METIN.soru}</b>
         <div class="ek">${EKIPLER.map((e) => `<button data-ekip="${e.hizmet}"><span>${e.ikon}</span><small>${e.ad}</small></button>`).join('')}</div>
         <button class="x" data-evx aria-label="${T.secim.kapat}">✖</button></div>
@@ -297,12 +304,23 @@ export class Hud {
     this.moneyEl = root.querySelector('.money')!;
     this.budgetEl = root.querySelector('.budget')!;
     this.demandBtn = root.querySelector('.demand')!;
-    this.dcard = root.querySelector('.dcard:not(.rcard)')!;
+    this.dcard = root.querySelector('.dcard:not(.rcard):not(.scard)')!;
+    this.scard = root.querySelector('.scard')!;
+    root.querySelector('.util[data-k="su"]')!.addEventListener('click', () => {
+      this.scard.hidden = !this.scard.hidden;
+      this.dcard.hidden = this.rcard.hidden = true;
+      if (!this.scard.hidden) { this.renderSu(); this.onSpeak(this.suSpeech(), true); }
+    });
+    this.scard.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (t.closest('.x')) this.scard.hidden = true;
+      else if (t.closest('[data-kampanya]')) { this.a.suKampanya(); this.renderSu(); }
+    });
     this.rcard = root.querySelector('.rcard')!;
     this.refahBtn = root.querySelector('.refah')!;
     this.refahBtn.addEventListener('click', () => {
       this.rcard.hidden = !this.rcard.hidden;
-      this.dcard.hidden = true;
+      this.dcard.hidden = this.scard.hidden = true;
       if (!this.rcard.hidden) { this.renderRefah(); this.onSpeak(this.refahSpeech(), true); }
     });
     this.rcard.addEventListener('click', (e) => {
@@ -312,7 +330,7 @@ export class Hud {
     });
     this.demandBtn.addEventListener('click', () => {
       this.dcard.hidden = !this.dcard.hidden;
-      this.rcard.hidden = true;
+      this.rcard.hidden = this.scard.hidden = true;
       if (!this.dcard.hidden) { this.renderDemand(); this.onSpeak(this.demandSpeech(), true); }
     });
     this.dcard.addEventListener('click', (e) => {
@@ -885,6 +903,36 @@ export class Hud {
     const f = (n: number) => n.toLocaleString('tr-TR');
     const ilerleme = g.tut ? `${v.tutulan}/${g.tut} sn` : g.yuzde ? `%${v.simdi}` : `${f(v.simdi)}/${f(g.hedef)}`;
     odul.textContent = odulVar ? `${ilerleme} · 🪙 ${f(g.odul)}` : ilerleme;
+  }
+
+  private scard!: HTMLElement;
+  private su: SuDurum | null = null;
+  /** Su kartı (Not 56): üretim, tüketim, kuraklık, kampanya. main her yenilemede verir. */
+  setSu(d: SuDurum): void {
+    const prev = this.su;
+    this.su = d;
+    if (prev?.kurak !== d.kurak) this.root.querySelector('.util[data-k="su"]')!.classList.toggle('kurak', d.kurak);
+    if (!this.scard.hidden && (!prev || prev.kurak !== d.kurak || prev.kampanyaSaat !== d.kampanyaSaat || prev.bekleSaat !== d.bekleSaat || Math.abs(prev.uretim - d.uretim) + Math.abs(prev.tuketim - d.tuketim) > 1)) this.renderSu();
+  }
+
+  private renderSu(): void {
+    const d = this.su;
+    if (!d) return;
+    const M = SU_METIN, f = (n: number) => Math.round(n).toLocaleString('tr-TR');
+    const yeter = d.uretim >= d.tuketim;
+    const kamp = d.kampanyaSaat > 0 ? `<p class="tip">${M.kampanyaSuruyor(d.kampanyaSaat)}</p>`
+      : d.bekleSaat > 0 ? `<p class="wait">${M.kampanyaBekle(d.bekleSaat)}</p>`
+        : `<p class="tip">${M.kampanyaAciklama}</p><button class="go kampanya" data-kampanya>${M.kampanyaDugme}</button>`;
+    this.scard.innerHTML = `<h4>${M.baslik}</h4><button class="x" aria-label="${T.secim.kapat}">✖</button>`
+      + `<p>${M.uretim(f(d.uretim))} · ${M.tuketim(f(d.tuketim))}</p><p class="${yeter ? '' : 'wait'}">${yeter ? M.yetiyor : M.yetmiyor}</p>`
+      + `<p class="${d.kurak ? 'wait' : ''}">${d.kurak ? M.kurak : M.kurakYok}</p>${kamp}`;
+  }
+
+  private suSpeech(): string {
+    const d = this.su;
+    if (!d) return '';
+    const M = SU_METIN;
+    return [d.uretim >= d.tuketim ? M.yetiyor : M.yetmiyor, d.kurak ? M.kurak : '', d.kampanyaSaat > 0 ? M.kampanyaSuruyor(d.kampanyaSaat) : ''].filter(Boolean).join(' ');
   }
 
   /** Su ve elektrik göstergesi: dolu = yetiyor, kırmızı = yetmiyor (yeni tesis kur). */

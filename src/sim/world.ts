@@ -11,6 +11,7 @@ import { findProblem } from './problems';
 import type { MapType } from '../data/haritalar';
 import { GUN, SEHIR_ADI_UZUNLUK, YIL } from '../data/zaman';
 import { havaAt, type Hava } from './hava';
+import { SU, SU_METIN } from '../data/su';
 import { EKONOMI, HIZMET_FIYAT, KILITLER, kilitNufus, type Mod } from '../data/ekonomi';
 import { HIZMETLER as HZ } from '../data/hizmetler';
 import { DIS, OTOGAR } from '../data/araclar';
@@ -248,7 +249,50 @@ export class World {
 
   /** Şu anki hava (Not 50): tohum, gün ve saatten; yalnızca görüntü. */
   get hava(): Hava {
-    return havaAt(this.seed, this.day, this.hour, this.season, (this.season + 3) % 4);
+    const h = havaAt(this.seed, this.day, this.hour, this.season, (this.season + 3) % 4);
+    // Kurak yaz (Not 56): o gün yağmur yağmaz
+    if (this.season === 1 && this.kurakYil && h.tur === 'yagmur') return { tur: 'acik', bulut: 0, yagmur: 0, kar: 0, gokkusagi: 0 };
+    return h;
+  }
+
+  /** Bu yıl kurak yaz mı (tohumdan, kayıt gerekmez). */
+  get kurakYil(): boolean {
+    const yil = Math.floor(Math.max(0, this.day - this.cagGun) / YIL.gun);
+    return hash2(this.seed, yil, 0xd0) < SU.kurak.olasilik;
+  }
+
+  /** Şu an kurak yaz mı (Not 56): su üretimi azalır. */
+  get kurak(): boolean {
+    return this.season === 1 && this.hour >= SU.kurak.basSaat && this.kurakYil;
+  }
+
+  /** Su tasarrufu kampanyası (Not 56): bitiş tiki, yenisinin açılacağı tik, kuraklıkta yapılan kampanya sayısı. */
+  kampanyaBitis = 0;
+  kampanyaSonra = 0;
+  suDostu = 0;
+  private kurakDuyuruldu = false;
+  get kampanya(): boolean { return this.tick < this.kampanyaBitis; }
+
+  /** Kampanyayı başlat: 'basladi', 'suruyor' ya da 'bekle'. */
+  suKampanya(): 'basladi' | 'suruyor' | 'bekle' {
+    if (this.kampanya) return 'suruyor';
+    if (this.tick < this.kampanyaSonra) return 'bekle';
+    const K = SU.kampanya;
+    this.kampanyaBitis = this.tick + K.saat * TICKS_PER_HOUR;
+    this.kampanyaSonra = this.kampanyaBitis + K.ara * TICKS_PER_HOUR;
+    if (this.kurak) this.suDostu++;
+    this.events.news.push({ text: SU_METIN.haberKampanya, i: -1, j: -1 });
+    this.updateStats();
+    return 'basladi';
+  }
+
+  /** Saatlik: kuraklık başlayınca ve bitince haber. */
+  private suSaat(): void {
+    const k = this.kurak;
+    if (k !== this.kurakDuyuruldu) {
+      this.kurakDuyuruldu = k;
+      this.events.news.push({ text: k ? SU_METIN.haberKurak : SU_METIN.haberKurakBitti, i: -1, j: -1 });
+    }
   }
 
   /** Şehrin adını değiştir (boş: oyunun adı). */
@@ -271,7 +315,7 @@ export class World {
     return {
       v: SAVE_VERSION, seed: this.seed, map: this.map, size: this.size,
       tick: this.tick, nextId: this.nextId, rng: this.rng.state,
-      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
+      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
       heights: bytesToB64(new Uint8Array(t.heights.buffer, t.heights.byteOffset, t.heights.byteLength)),
       tiles: bytesToB64(t.tiles),
       trees: bytesToB64(packBits(treeTiles)),
@@ -361,6 +405,7 @@ export class World {
     w.cag = d.cag ?? 'gunumuz';
     w.ad = typeof d.ad === 'string' ? d.ad.slice(0, SEHIR_ADI_UZUNLUK) : '';
     w.cagGun = d.cagGun ?? 1;
+    if (Array.isArray(d.su)) [w.kampanyaBitis, w.kampanyaSonra, w.suDostu] = d.su.map((n) => Number(n) || 0);
     w.money = d.money ?? EKONOMI.baslangic;
     w.tax = d.tax ?? 1;
     w.rekor = d.rekor ?? 0;
@@ -1723,7 +1768,8 @@ export class World {
     this.traffic.step(1 / TICKS_PER_SECOND, this.roadCount);
     this.railNet.step(1 / TICKS_PER_SECOND, (k) => this.traffic.carsOn(k) > 0);
     this.events.step(1 / TICKS_PER_SECOND);
-    if (this.tick % TICKS_PER_HOUR === 0) { this.economyHour(); this.renewEra(); }
+    if (this.tick % TICKS_PER_HOUR === 0) { this.economyHour(); this.renewEra(); this.suSaat(); }
+    if (this.tick === this.kampanyaBitis) { this.events.news.push({ text: SU_METIN.haberKampanyaBitti, i: -1, j: -1 }); this.updateStats(); }
     if (this.tick % TICKS_PER_SECOND === 0) { this.checkMission(); if (this.zincirZor && this.cagHazir(true)) this.cagIlerle(); }
   }
 
@@ -2027,6 +2073,9 @@ export class World {
       else if (b.zone === Zone.Commercial) jobsC += cap;
       else jobsI += cap;
     }
+    // Not 56: kurak yazda üretim azalır, kampanyada tüketim
+    if (this.kurak) this.supply.su.uretim *= SU.kurak.uretim;
+    if (this.kampanya) this.supply.su.tuketim *= 1 - SU.kampanya.tasarruf;
     this.population = pop;
     this.gida.bugday = Math.round(bugday);
     this.gida.ekmek = Math.round(Math.min(bugday, firin));

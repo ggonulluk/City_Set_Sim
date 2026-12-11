@@ -2,7 +2,7 @@ import { CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
 import { loadGolge, loadGrafik, loadHava, loadYardim, saveGolge, saveGrafik, saveHava, saveYardim } from './ui/ayarlar';
 import { OGUT_EYLEM } from './data/eylem';
 import * as THREE from 'three';
-import { World, TICKS_PER_SECOND, type Building } from './sim/world';
+import { World, TICKS_PER_SECOND, TICKS_PER_HOUR, type Building } from './sim/world';
 import { tileAt, tileSlope, isBuildable } from './sim/terrain';
 import { Stage } from './render/stage';
 import { CameraRig } from './render/camera';
@@ -364,6 +364,7 @@ const hud = new Hud(document.getElementById('hud')!, {
   zoomOut: () => rig.zoomBy(1.4),
   openMenu: () => menu.open(),
   // Araç seçilince ipucu sesli okunur (okumayı bilmeyen çocuk için)
+  suKampanya: () => { sound.play(world.suKampanya() === 'basladi' ? 'sevinc' : 'olmaz'); },
   cagIlerle: () => { if (world.cagHazir(false) && world.cagIlerle()) sound.play('sevinc'); },
   selectTool: (t: ToolId) => { select(null); tools.tool = t; hud.setTool(t); stage.renderer.domElement.style.cursor = toolCursor(t); railView.setUnderground(t === 'ray'); syncCoverage(); speakHint(); if (!editTool) input.tool = t === 'arazi' ? terraTool : tools; },
   selectService: (id) => { tools.service = id; hud.setService(id); syncCoverage(); speakHint(); },
@@ -770,6 +771,8 @@ stage.renderer.setAnimationLoop((now: number) => {
       ...(foodOn ? { ekmek: { uretim: g.ekmek, tuketim: g.ihtiyac } } : {}),
       ...(hamOn ? { hammadde: { uretim: h.hammadde, tuketim: h.fabrika }, mal: { uretim: h.mal, tuketim: h.dukkan } } : {}),
     });
+    const saatKalan = (t: number) => Math.max(0, Math.ceil((t - world.tick) / TICKS_PER_HOUR));
+    hud.setSu({ ...world.supply.su, kurak: world.kurak, kampanyaSaat: world.kampanya ? saatKalan(world.kampanyaBitis) : 0, bekleSaat: world.kampanya ? 0 : saatKalan(world.kampanyaSonra) });
     hud.setMission(world.missions.view(world), world.mode === 'simulasyon');
     if (world.mode === 'simulasyon') hud.setMoney(world.money, world.tax, world.budgetPerDay());
     if (world.rekor !== seenRekor) { seenRekor = world.rekor; hud.refreshLocks(); }

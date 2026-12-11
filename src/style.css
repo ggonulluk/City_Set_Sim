@@ -90,6 +90,10 @@ html, body {
 .util i { display: block; width: 26px; height: 6px; border-radius: 3px; background: rgba(0,0,0,.12); overflow: hidden; }
 .util b { display: block; height: 100%; width: 100%; background: #4cc38a; transition: width .4s; }
 .util.short b { background: #ef5b5b; }
+.util[data-k="su"] { cursor: pointer; }
+.util[data-k="su"].kurak span { filter: drop-shadow(0 0 3px #ffb030); }
+.scard p { margin: 6px 0 0; font-size: 13px; }
+.scard .kampanya { margin-top: 8px; width: 100%; border: 2px solid #2a7ab0; background: #2a7ab0; color: #fff; border-radius: 12px; padding: 8px; font-size: 14px; cursor: pointer; }
 .util.short span { animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.25); } }
 .roadbar {

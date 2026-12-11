@@ -39,6 +39,8 @@ export interface SaveData {
   ad?: string;
   /** Şu anki çağın başladığı gün (takvim için). */
   cagGun?: number;
+  /** Not 56: su tasarrufu kampanyası [bitiş tiki, yenisi için tik, kuraklıkta kampanya sayısı]. */
+  su?: number[];
   money?: number;
   tax?: number;
   /** v4: ulaşılan en yüksek nüfus (kilitler). */
