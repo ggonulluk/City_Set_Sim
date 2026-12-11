@@ -1,7 +1,8 @@
 import type { Building, World } from './world';
 import { HIZMETLER, type HizmetId } from '../data/hizmetler';
 import { HIZMET_FIYAT, TURIZM } from '../data/ekonomi';
-import { REFAH, REFAH_PARCA, REFAH_SIRASI, type RefahParcaId } from '../data/refah';
+import { DOGA, REFAH, REFAH_PARCA, REFAH_SIRASI, type RefahParcaId } from '../data/refah';
+import { SUS_SIRASI } from '../data/suslar';
 import { clamp } from './math';
 
 /**
@@ -72,7 +73,7 @@ export function hesaplaRefah(w: World): Refah {
   const t = w.taze;
   const sofra = t.ihtiyac <= 0 ? 0 : (['sut', 'meyve', 'balik'] as const).filter((k) => t[k] >= t.ihtiyac).length / 3;
   const parcalar: RefahParca[] = [
-    part('mutluluk', mutluluk), part('hizmet', hizmet), part('eglence', eglence), part('sofra', sofra),
+    part('mutluluk', mutluluk), part('hizmet', hizmet), part('doga', dogaOrani(w, homes).toplam), part('eglence', eglence), part('sofra', sofra),
     part('trafik', trafik), part('altyapi', altyapi), part('turizm', turizmOran),
   ];
   // Gürültü cezası: gürültülü yere yakın ev payı
@@ -94,6 +95,46 @@ export function hesaplaRefah(w: World): Refah {
   }
   const deger = homes.length ? clamp(Math.round(parcalar.reduce((a, p) => a + p.puan, 0)), 0, 100) : 0;
   return { deger, parcalar, turist: tz.turist, disBagli: tz.bagli };
+}
+
+/** Doğa puanının parçaları (Not 56), her biri 0..1. */
+export interface Doga { yesil: number; ulasim: number; temiz: number; toplam: number }
+
+/**
+ * Doğa (Not 56): evlerin ne kadarının yakınında yeşil var, yolculukların ne kadarı arabasız,
+ * elektriğin ne kadarı temiz. Yeşil denetimi toplam tablosuyla (her ev için sabit süre).
+ */
+export function dogaOrani(w: World, homes?: Building[]): Doga {
+  const N = w.size;
+  const green = new Uint8Array(N * N);
+  for (const tr of w.terrain.trees) green[Math.floor(tr.z) * N + Math.floor(tr.x)] = 1;
+  const yesilSus = new Set(DOGA.yesilSus.map((id) => SUS_SIRASI.indexOf(id as never) + 1));
+  for (let k = 0; k < N * N; k++) if (w.decor[k] && yesilSus.has(w.decor[k])) green[k] = 1;
+  const evler: Building[] = homes ?? [];
+  let temizUretim = 0, tumUretim = 0;
+  for (const b of w.buildings.values()) {
+    if (!homes && b.zone === 1 && !b.service) evler.push(b);
+    if (!b.service) continue;
+    const def = HIZMETLER[b.service];
+    if (b.service === 'park') for (let dj = 0; dj < def.boyut; dj++) for (let di = 0; di < def.boyut; di++) if (w.inBounds(b.i + di, b.j + dj)) green[(b.j + dj) * N + b.i + di] = 1;
+    const e = def.uretim?.elektrik ?? 0;
+    if (e) { tumUretim += e; if (!DOGA.kirli.includes(b.service)) temizUretim += e; }
+  }
+  // Toplam tablosu: (N+1)² içinde [0,i)×[0,j) yeşil sayısı
+  const W = N + 1, sum = new Int32Array(W * W);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) sum[(j + 1) * W + i + 1] = green[j * N + i] + sum[j * W + i + 1] + sum[(j + 1) * W + i] - sum[j * W + i];
+  const R = DOGA.yaricap;
+  let yesilEv = 0;
+  for (const h of evler) {
+    const i0 = Math.max(0, h.i - R), j0 = Math.max(0, h.j - R), i1 = Math.min(N, h.i + R + 1), j1 = Math.min(N, h.j + R + 1);
+    if (sum[j1 * W + i1] - sum[j0 * W + i1] - sum[j1 * W + i0] + sum[j0 * W + i0] > 0) yesilEv++;
+  }
+  const yesil = evler.length ? yesilEv / evler.length : 0;
+  const t = w.traffic;
+  const ulasim = clamp((t.walkShare + t.bikeShare + t.railShare) / DOGA.ulasimTam, 0, 1);
+  const temiz = tumUretim > 0 ? temizUretim / tumUretim : 0;
+  const A = DOGA.agirlik;
+  return { yesil, ulasim, temiz, toplam: A.yesil * yesil + A.ulasim * ulasim + A.temiz * temiz };
 }
 
 /** Sıradaki parçalar (kartta gösterim sırası). */
