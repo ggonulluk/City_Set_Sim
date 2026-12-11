@@ -382,7 +382,7 @@ const hud = new Hud(document.getElementById('hud')!, {
   toggleTraffic: () => { trafficMode = !trafficMode; cityView.setTrafficVisible(trafficMode); hud.setTrafficMode(trafficMode); },
   selectTerraBrush: (b) => { terraTool.brush = b; hud.setTerra(b, terraTool.size); speakHint(); },
   selectTerraSize: (k) => { terraTool.size = k; hud.setTerra(terraTool.brush ?? 'yukselt', k); },
-  terraUndo: () => { terraTool.undo(); dirty = true; },
+  terraUndo: () => { if (terraTool.undo()) dirty = true; else sound.play('olmaz'); },
   toggleXray: () => { xray = !xray; hud.setXray(xray); if (xray) hud.say(T.binaGizlendi, -1, -1, 'yapim'); },
 });
 // ---------- Ses ----------

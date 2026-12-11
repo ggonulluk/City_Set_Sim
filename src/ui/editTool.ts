@@ -28,8 +28,6 @@ export class EditTool implements ToolInput {
   private start: Tile | null = null;
   private timer = 0;
   private strokeCost = 0;
-  /** Yol ya da bina değişince eski geri al adımları geçersiz olur (altlarındaki araziyi bozmasın). */
-  private seenKey = '';
 
   constructor(private world: World, private pick: (ndc: THREE.Vector2) => Tile | null, private city = false) {
     this.editor = new MapEditor(world.terrain, world.seed, city ? world.editGuard : null);
@@ -44,7 +42,6 @@ export class EditTool implements ToolInput {
   }
 
   begin(ndc: THREE.Vector2): void {
-    this.checkStale();
     this.undoStack.push({ snap: snapshot(this.world.terrain), cost: 0 });
     if (this.undoStack.length > ATOLYE.geriAl) this.undoStack.shift();
     this.editor.beginStroke();
@@ -78,24 +75,27 @@ export class EditTool implements ToolInput {
     if (this.timer >= 0.12) { this.timer = 0; this.apply(); }
   }
 
-  undo(): void {
-    this.checkStale();
+  /** Son vuruşu geri al. Arada üstüne yol/bina yapılmış bir köşe yükseklikle değişecekse geri alınamaz (false). */
+  undo(): boolean {
     const s = this.undoStack.pop();
-    if (!s) return;
+    if (!s) return false;
+    if (this.city && this.blocked(s.snap)) { this.undoStack.length = 0; return false; }
     restore(this.world.terrain, s.snap);
     this.world.refund(s.cost); // geri alınan düzenlemenin parası iade
     this.changed(true);
+    return true;
   }
 
-  private key(): string {
-    const v = this.world.version;
-    return `${v.roads}.${v.buildings}.${v.paths}`;
-  }
-
-  private checkStale(): void {
-    const k = this.key();
-    if (this.city && k !== this.seenKey) this.undoStack.length = 0;
-    this.seenKey = k;
+  /**
+   * Not 55: eskiden şehirde her bina büyüdüğünde liste siliniyordu (boya geri alınamıyordu).
+   * Artık yalnızca geri almak, sonradan üstüne yol, patika, ray ya da bina yapılmış bir köşenin
+   * yüksekliğini değiştirecekse engellenir. Boya ve ağaç her zaman geri alınır.
+   */
+  private blocked(snap: Snapshot): boolean {
+    const t = this.world.terrain, W = t.size + 1;
+    for (let k = 0; k < snap.heights.length; k++)
+      if (snap.heights[k] !== t.heights[k] && this.world.editGuard.lockCorner(k % W, Math.floor(k / W))) return true;
+    return false;
   }
 
   private changed(trees: boolean): void {

@@ -59,7 +59,7 @@ Durum: ⏳ bekliyor · 💬 cevaplandı · ✅ yapıldı · 📌 plana eklendi
 | 52 | 2026-12-11 | Dağ ve coğrafya (arazi) modelleri de yuvarlaklaştırılabilir mi? (Bugün arazi köşeli üçgenlerden: düz gölgelendirme, kare başına köşe yüksekliği.) | ✅ | Kullanıcı seçti (2026-12-11): araziyi daha ince ızgarada yumuşatarak çizmek. Yapıldı: orta/yüksek grafikte, şehir öğesi olan kareler eski düzlemde. |
 | 53 | 2026-12-11 | Ağaçlar daha yuvarlak ve tatlı görünümlü olsun. | ✅ | Orta ve yüksek grafikte tombul ağaçlar: yuvarlak ağaç üç öbekli, çam katları altı tombul ve tepesi yumuşak (`roundTreeGeometry`, `puffTier`), yumuşak gölgeleme. Düşükte eski köşeli ağaçlar. Deneme şehrinde ağaç üçgeni ~70 bin → ~330 bin (kopyalı çizim, çağrı sayısı aynı). |
 | 54 | 2026-12-11 | Sol üstteki şehir adı / saat alanı: şehir adını oyuncu belirleyebilsin. Saat ve gün yanında içinde bulunulan yıl da aksın. Mevsim geliştirmeleri yapılırsa mevsim belirteci de olsun. | ⏳ | |
-| 55 | 2026-12-11 | Arazi boyaması geri alınamıyor (↩️ geri al boyayı geri döndürmüyor). Hata. | ⏳ | |
+| 55 | 2026-12-11 | Arazi boyaması geri alınamıyor (↩️ geri al boyayı geri döndürmüyor). Hata. | ✅ | Sebep: ⛰️ aracının geri al listesi şehirde her bina büyüdüğünde ya da yol yapıldığında siliniyordu (`checkStale`). Artık silinmiyor; yalnızca geri almak sonradan üstüne yol, patika, ray ya da bina yapılmış bir köşenin yüksekliğini değiştirecekse o an engellenir (`EditTool.blocked`, 'olmaz' sesi). Boya ve ağaç her zaman geri alınır. Test: tests/arazi-geri-al.test.ts. |
 
 ---
 
