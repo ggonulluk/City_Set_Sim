@@ -57,3 +57,30 @@ describe('geri dönüşüm (Not 56)', () => {
     expect(hizmetAd('geridonusum', 'gunumuz')).toBe('Geri dönüşüm merkezi');
   });
 });
+
+describe('komşu olayları (Not 56)', () => {
+  it('ekip gitmez; çocuk dokununca çözülür ve sayılır', () => {
+    const w = town();
+    w.placeService(8, 31, 'belediye');
+    const ev = w.events.start(w.buildingAt(30, 29)!, 'alisveris', 12);
+    expect(w.events.waitingAt(30, 29)).toBeNull(); // ekip kartı açılmaz
+    run(w, 15);
+    expect(ev.durum).toBe('bekliyor'); // ekip gönderilmedi
+    expect(w.events.help(30, 29)).toBe(OLAYLAR.alisveris.yolda);
+    run(w, 4);
+    expect(w.events.list.includes(ev)).toBe(false);
+    expect(w.iyiKomsu).toBe(1);
+    expect(w.events.news.map((h) => h.text)).toContain(OLAYLAR.alisveris.cozuldu);
+  });
+
+  it('dokunulmazsa sessizce geçer; beş yardım İyi Komşu rozeti', () => {
+    const w = town();
+    w.events.start(w.buildingAt(31, 29)!, 'cicekSula');
+    run(w, OLAYLAR.cicekSula.kendiliginden + 2);
+    expect(w.events.list.length).toBe(0);
+    expect(w.iyiKomsu).toBe(0);
+    w.iyiKomsu = 5;
+    expect(yeniRozetler(w, w.rozetler)).toContain('iyiKomsu');
+    expect(World.fromSave(JSON.parse(JSON.stringify(w.toSave()))).iyiKomsu).toBe(5);
+  });
+});

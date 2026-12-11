@@ -6,7 +6,7 @@ import type { HizmetId, Kapsam } from './hizmetler';
  * Doğru hizmet binası varsa ekip aracı trafikte olay yerine gider; yoksa olay kendiliğinden ama yavaş geçer.
  * Kapsamı iyi olan mahallede olay daha seyrek çıkar.
  */
-export type OlayTuru = 'yangin' | 'hastalik' | 'kedi' | 'ariza' | 'hasar' | 'ordek' | 'valiz' | 'balon' | 'yavru';
+export type OlayTuru = 'yangin' | 'hastalik' | 'kedi' | 'ariza' | 'hasar' | 'ordek' | 'valiz' | 'balon' | 'yavru' | 'alisveris' | 'yeniKomsu' | 'cicekSula';
 
 export interface OlayTanimi {
   ad: string;
@@ -31,6 +31,11 @@ export interface OlayTanimi {
   /** Olay çıkınca haber (Not 28): ne oldu, ekip yolda mı. */
   basladi: string;
   yolda: string;
+  /**
+   * Komşu olayı (Not 56, empati): ekip gitmez, çocuk dokunup kendisi yardım eder.
+   * yardimYok dokunma çağrısıdır, yolda dokununca söylenen; dokunulmazsa olay sessizce geçer.
+   */
+  komsu?: boolean;
   /** Simgenin altındaki küçük işaret: ekip yoldaysa araç. */
   aracIkon: string;
 }
@@ -82,6 +87,22 @@ export const OLAYLAR: Record<OlayTuru, OlayTanimi> = {
     ad: 'Üşüyen yavru köpek', ikon: '🐶', hizmet: 'barinak', arac: AracTuru.Ambulans, sure: 8, kendiliginden: 60, agirlik: 0.4, bolgeler: [1],
     cozuldu: 'Veteriner yavruyu ısıttı, barınakta ona sıcak bir yuva bulundu 🐶', yardimYok: 'Hayvan barınağı yok. Barınak kurarsan veteriner yavruya bakar 🐾',
     basladi: 'Bir yavru köpek sokakta üşüyor 🐶', yolda: 'Hayvan ambulansı yolda 🐾', aracIkon: '🐾',
+  },
+  // Not 56: komşuluk (empati). Ekip yok: çocuk dokunup yardım eder.
+  alisveris: {
+    ad: 'Ağır çantalar', ikon: '🛍️', komsu: true, hizmet: 'belediye', arac: AracTuru.Otomobil, sure: 2, kendiliginden: 45, agirlik: 0.3, bolgeler: [1],
+    cozuldu: 'Çantaları birlikte taşıdık. Komşumuz çok teşekkür etti 💛', yardimYok: 'Dokun, komşuna yardım et! 👆',
+    basladi: 'Yaşlı komşumuzun alışveriş çantaları çok ağır 🛍️', yolda: 'Hemen yardıma koştun! 💛', aracIkon: '👆',
+  },
+  yeniKomsu: {
+    ad: 'Yeni komşu', ikon: '📦', komsu: true, hizmet: 'belediye', arac: AracTuru.Otomobil, sure: 2, kendiliginden: 45, agirlik: 0.3, bolgeler: [1],
+    cozuldu: 'Komşular hoş geldin keki götürdü, yeni arkadaşlar edindik 🍰', yardimYok: 'Dokun, yeni komşuya hoş geldin de! 👆',
+    basladi: 'Mahalleye yeni bir aile taşındı, kimseyi tanımıyorlar 📦', yolda: 'Hoş geldin keki yolda! 🍰', aracIkon: '👆',
+  },
+  cicekSula: {
+    ad: 'Susamış çiçekler', ikon: '🥀', komsu: true, hizmet: 'belediye', arac: AracTuru.Otomobil, sure: 2, kendiliginden: 45, agirlik: 0.3, bolgeler: [1],
+    cozuldu: 'Çiçekleri suladık. Komşumuz tatilden dönünce çok sevinecek 🌸', yardimYok: 'Dokun, komşunun çiçeklerini sula! 👆',
+    basladi: 'Komşumuz tatilde, balkondaki çiçekler susadı 🥀', yolda: 'Sulama kabı geldi! 💧', aracIkon: '👆',
   },
 };
 

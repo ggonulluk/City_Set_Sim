@@ -198,7 +198,11 @@ input.onTap = (ndc) => {
   }
   hud.showTeams(null);
   const msg = t ? world.events.help(t.i, t.j) : null;
-  if (msg) { hud.say(msg, -1, -1, null); seenNeeds = -1; select(null); return; }
+  if (msg) {
+    // Not 56: komşuya yardım etti
+    if (Object.values(OLAYLAR).some((d) => d.komsu && d.yolda === msg)) sound.play('sevinc');
+    hud.say(msg, -1, -1, null); seenNeeds = -1; select(null); return;
+  }
   // Olay yoksa: süs ya da hizmet binası seçilir (↻ döndürmek için)
   select(t && world.rotatable(t.i, t.j) ? t : null);
 };

@@ -2,7 +2,7 @@
  * Değer rozetleri (Not 56): yeşil gelecek, doğa sevgisi, su bilinci.
  * Saatte bir denetlenir; kazanılan rozet kalıcıdır (kayıtta). Koşullar sim/rozetler.ts'de.
  */
-export type RozetId = 'filiz' | 'yesilSehir' | 'suDostu' | 'pedal' | 'temizEnerji' | 'geriDonusum' | 'hayvanDostu';
+export type RozetId = 'filiz' | 'yesilSehir' | 'suDostu' | 'pedal' | 'temizEnerji' | 'geriDonusum' | 'hayvanDostu' | 'iyiKomsu';
 
 export const ROZETLER: Record<RozetId, { ikon: string; ad: string; neden: string; ipucu: string }> = {
   filiz: { ikon: '🌱', ad: 'Yeşil Filiz', neden: 'Evlerin yanına ağaç ve çiçek diktin', ipucu: 'Doğa puanını 5\'e çıkar: evlerin yanına ağaç, çiçek, park' },
@@ -11,10 +11,11 @@ export const ROZETLER: Record<RozetId, { ikon: string; ad: string; neden: string
   pedal: { ikon: '🚲', ad: 'Pedallı Şehir', neden: 'Halkın çoğu yürüyor, bisiklete ya da trene biniyor', ipucu: 'Yolculukların dörtte biri yürüyerek, bisikletle ya da trenle olsun' },
   geriDonusum: { ikon: '♻️', ad: 'Geri Dönüşüm Kahramanı', neden: 'Evlerin çoğunun atığı geri dönüşüyor', ipucu: 'Geri dönüşüm merkezi kur: evlerin çoğu yakınında olsun' },
   hayvanDostu: { ikon: '🐾', ad: 'Hayvan Dostu', neden: 'Üç yavru köpeğe sıcak yuva buldun', ipucu: 'Hayvan barınağı kur; üşüyen yavrulara veteriner gönder' },
+  iyiKomsu: { ikon: '🤝', ad: 'İyi Komşu', neden: 'Beş komşuna yardım ettin', ipucu: 'Evlerde 👆 işareti çıkınca dokun, komşuna yardım et' },
   temizEnerji: { ikon: '🌬️', ad: 'Temiz Enerji', neden: 'Bütün elektriğin rüzgârdan ve güneşten', ipucu: 'Elektriğin hepsini rüzgâr gülü ve güneş panelinden üret' },
 };
 
-export const ROZET_SIRASI: RozetId[] = ['filiz', 'yesilSehir', 'suDostu', 'pedal', 'temizEnerji', 'geriDonusum', 'hayvanDostu'];
+export const ROZET_SIRASI: RozetId[] = ['filiz', 'yesilSehir', 'suDostu', 'pedal', 'temizEnerji', 'geriDonusum', 'hayvanDostu', 'iyiKomsu'];
 
 /** Koşul eşikleri. */
 export const ROZET_ESIK = {
@@ -24,6 +25,7 @@ export const ROZET_ESIK = {
   temizEnerji: { nufus: 200 },
   geriDonusum: { pay: 0.7, nufus: 200 },
   hayvanDostu: { sayi: 3 },
+  iyiKomsu: { sayi: 5 },
 };
 
 export const ROZET_METIN = {

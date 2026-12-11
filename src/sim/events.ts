@@ -108,7 +108,7 @@ export class Events {
   waitingAt(i: number, j: number): Olay | null {
     const b = this.w.buildingAt(i, j);
     const ev = b ? this.list.find((e) => e.key === this.w.idx(b.i, b.j)) : undefined;
-    return ev && ev.durum === 'bekliyor' ? ev : null;
+    return ev && ev.durum === 'bekliyor' && !OLAYLAR[ev.tur].komsu ? ev : null;
   }
 
   /** Çocuk ekip seçti. Doğruysa ekip hemen ve hızlı gider. Gösterilecek metin ve doğru mu. */
@@ -128,6 +128,11 @@ export class Events {
     const ev = b ? this.list.find((e) => e.key === this.w.idx(b.i, b.j)) : undefined;
     if (!ev) return null;
     const def = OLAYLAR[ev.tur];
+    // Komşu olayı (Not 56): çocuk yardım etti, birazdan çözülür
+    if (def.komsu) {
+      if (ev.durum === 'bekliyor') { ev.durum = 'mudahale'; ev.kalan = def.sure; ev.yardim = true; this.version++; }
+      return def.yolda;
+    }
     if (ev.durum === 'bekliyor' && ev.istasyon === undefined && !this.station(ev)) return def.yardimYok;
     if (!ev.yardim) {
       ev.yardim = true;
@@ -186,7 +191,7 @@ export class Events {
   /** Simgenin altındaki işaret (Not 28): ekip yolda/işte → araç; hiç ekip gelemiyorsa gereken bina. */
   status(ev: Olay): string {
     const def = OLAYLAR[ev.tur];
-    if (ev.durum !== 'bekliyor') return def.aracIkon;
+    if (ev.durum !== 'bekliyor' || def.komsu) return def.aracIkon;
     if ((ev.bekle ?? 0) > 0 && this.station(ev)) return '❓'; // ekip seçimi bekliyor (Not 16): cevabı ele verme
     return this.station(ev) ? def.aracIkon : HIZMETLER[def.hizmet].ikon;
   }
@@ -202,7 +207,7 @@ export class Events {
     this.list.push(ev);
     this.version++;
     const sent = bekle ? false : this.send(ev);
-    const secilebilir = bekle > 0 && !!this.station(ev);
+    const secilebilir = bekle > 0 && !OLAYLAR[tur].komsu && !!this.station(ev);
     // Not 28: olay kendini anlatsın. Depremdeki kontroller ayrı haberle gelir.
     if (tur !== 'hasar' && (!this.haberTur.has(tur) || this.clock - this.haberSon >= OLAY.haberAra)) {
       const def = OLAYLAR[tur];
@@ -227,6 +232,7 @@ export class Events {
 
   /** Ekip gönder. Gönderildiyse true. */
   private send(ev: Olay): boolean {
+    if (OLAYLAR[ev.tur].komsu) return false;
     const st = this.station(ev);
     const target = this.w.buildings.get(ev.key);
     if (!st || !target) return false;
@@ -247,6 +253,7 @@ export class Events {
       this.cozulen++;
       if (ev.tur === 'yavru') this.w.hayvanDostu++; // Not 56 rozeti
       this.news.push({ text: def.cozuldu, i: ev.i, j: ev.j });
+      if (def.komsu) { this.w.iyiKomsu++; this.remove(ev); return; }
       // Ekip istasyona döner (görev yok, varınca kaybolur).
       const st = ev.istasyon !== undefined ? this.w.buildings.get(ev.istasyon) : undefined;
       const target = this.w.buildings.get(ev.key);
