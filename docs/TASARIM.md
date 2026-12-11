@@ -494,7 +494,8 @@ Kullanıcı karşılaştırma görsellerinden sonra onayladı. Sıra: yaygın ar
 - **Arazi renk sınırı ✅:** yumuşak arazide köşe rengi çevredeki 4 karenin türünden (kare ortalarına göre ağırlıklı) karışır; kum/kaya/çayır sınırları kare kenarında testere dişi yapmıyor.
 - **Tombul ağaçlar ✅ (Not 53):** orta/yüksekte `roundTreeGeometry` (yuvarlak ağaç 3 öbek, çam `puffTier` katları), ağaç malzemesi yumuşak gölgeli; düşükte eski köşeli ağaçlar. Bedel: ağaç başına ~4 kat üçgen; tablet takılırsa otomatik ayar düşüğe iner.
 - **Su ✅ (Not 50 ilk yarısı):** `render/water.ts` `waterMaterial` + `depthTexture` (bayt doku, yumuşak arazide ince ızgaradan, `unpackAlignment = 1`). Derinlik rengi her düzeyde; köpük ve parıltı `uFx` (orta/yüksek), parıltı gece yok (`uSun`). Dalga artık köşe gölgelendiricisinde: 128 haritada her karede ~16 bin köşelik işlemci döngüsü kalktı.
-- Sonraki: hava (Not 50 ikinci yarısı), ev çeşitliliği (Not 51).
+- **Ev tipleri 1. adım ✅ (Not 51):** `TIPLER` (`konut-<seviye>~<n>`, n 1-3; 0 ana model), `TIP_SAYISI` 4, `tipKey` = `hash2(i, j, 51)`; tanımsız tip ana modele düşer. Beşik çatı `gable()`. Yalnızca günümüz çağı olan şehirde yüklenir.
+- Sonraki: ev tipleri 2. adım (kırsal, 1950, 1900), hava (Not 50 ikinci yarısı).
 
 ### Aşama 5: Cilalama
 - Menüdeki 🧪 Deneme şehri kaldırılır (ya da ebeveyn/geliştirici ayarına taşınır)
@@ -648,6 +649,7 @@ Kullanıcı karşılaştırma görsellerinden sonra onayladı. Sıra: yaygın ar
 | 2026-12-11 | Grafik ayarı yalnızca görüntüyü değiştirir | Düşük ayardaki çocuk aynı şehri kurar; yaya ve araç simülasyonu ayara bakmaz, yalnızca çizilen yaya sayısı azalır. Otomatik varsayılan, elle seçim otomatik düşürmeyi kapatır (oyuncunun seçimi bozulmasın). |
 | 2026-12-11 | Gölgeler ayrı ayar, varsayılan kapalı; açıkken görülen bölgeye odaklı | Kullanıcı gezinirken bozulma gördü ve isteğe bağlı açılmasını istedi. Tüm haritayı kapsayan gölge dokusu yakın görünümde kaba kalıyordu; odaklı doku aynı boyutta 3-8 kat keskin. Bedeli: kaydırırken ara sıra (r/4 yolda bir) yeniden çizim. |
 | 2026-12-11 | Su efektleri gölgelendiricide, derinlik bayt dokudan | Yansıma/kırılma için sahneyi ikinci kez çizmek tablette pahalı. Derinlik dokusu yalnızca arazi değişince kurulur; köpük ve parıltı birkaç sinüs, ek çizim yok. |
+| 2026-12-11 | Ev tipi kayıtta değil, kareden seçilir | Kayıt biçimi değişmez, eski şehirler de çeşitlenir. Bina aynı karede yenilense de aynı tip kalır (çocuk evini tanır). Bedel: tip başına bir çizim çağrısı. |
 | 2026-12-11 | Yumuşak arazi yalnızca boş doğada | Şehir öğelerinin oturduğu kareler eski düzlemde kalmazsa yol, bina, araç yüzeyden kopar ya da gömülür; sim tarafına dokunmadan (heightAt aynı) görüntü yumuşar. Düşük grafikte eski köşeli arazi: üçgen sayısı 4-9 katı. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |
