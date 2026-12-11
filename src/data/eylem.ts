@@ -29,6 +29,18 @@ export const YARDIM_METIN = {
   gotur: '👉 Götür',
 };
 
+/** Grafik ayarı (yalnızca görüntü; oyun her ayarda aynı). */
+export const GRAFIK_METIN = {
+  baslik: 'Grafik',
+  ad: { oto: '✨ Otomatik', dusuk: '🐢 Düşük', orta: '🙂 Orta', yuksek: '🌟 Yüksek' },
+  aciklama: {
+    oto: 'Cihaza göre seçilir; oyun takılırsa kendiliğinden bir basamak düşer.',
+    dusuk: 'En akıcı: gölge yok, yürüme animasyonu yok, daha az yaya görünür. Eski tabletler için.',
+    orta: 'Gölgeler ve yürüyen yayalar açık. Çoğu tablet için.',
+    yuksek: 'Tam çözünürlük ve büyük gölgeler. Bilgisayar ve yeni tabletler için.',
+  },
+};
+
 /** Hizmet bekleyen bina için kurulacak ilk hizmet. */
 export const IHTIYAC_HIZMET: Partial<Record<Ihtiyac, HizmetId>> = {
   egitim: 'okul', saglik: 'hastane', guvenlik: 'polis', yangin: 'itfaiye', mutluluk: 'park', ekonomi: 'banka', su: 'sukulesi', elektrik: 'ruzgar', gida: 'market', hammadde: 'tasocagi', mal: 'tasocagi', yakit: 'benzinci', tamir: 'tamirci',

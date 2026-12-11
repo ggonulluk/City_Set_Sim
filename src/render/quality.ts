@@ -15,9 +15,36 @@ export function detectQuality(): Quality {
   };
 }
 
+/** Oyuncunun grafik seçimi (ayarlar, cihazda kalır). 'oto': cihaza göre başlar, takılırsa iner. */
+export type Grafik = 'oto' | 'dusuk' | 'orta' | 'yuksek';
+export const GRAFIK_SECIM: Grafik[] = ['oto', 'dusuk', 'orta', 'yuksek'];
+export const GRAFIK_DUZEY: Record<Exclude<Grafik, 'oto'>, number> = { dusuk: 0, orta: 1, yuksek: 2 };
+
+/**
+ * Görüntü katmanlarının okuduğu güncel ayrıntı ayarları (yalnızca görüntü; oyunun kendisi her düzeyde aynı).
+ * walk: yürüme animasyonu; crowd: çizilen yaya oranı.
+ */
+export const gfx = { level: 2, walk: true, crowd: 1 };
+
+/** Düzeyin görüntü ayarları: 0 düşük, 1 orta, 2 yüksek. */
+export function gfxFor(level: number, q: Quality): { pixelRatio: number; shadows: boolean; shadowMapSize: number; walk: boolean; crowd: number } {
+  return {
+    pixelRatio: level >= 2 ? q.pixelRatio : level === 1 ? Math.min(q.pixelRatio, 1.5) : 1,
+    shadows: level >= 1,
+    shadowMapSize: level >= 2 ? q.shadowMapSize : 1024,
+    walk: level >= 1,
+    crowd: level >= 1 ? 1 : 0.5,
+  };
+}
+
+/** Otomatik seçimde başlangıç düzeyi: dokunmatik cihazda orta, bilgisayarda yüksek. */
+export function startLevel(q: Quality): number {
+  return q.isTouch ? 1 : 2;
+}
+
 /**
  * Otomatik kalite: kare hızı uzun süre düşük kalırsa kaliteyi bir basamak indirir.
- * 2 = cihaza göre tam kalite, 1 = çözünürlük 1×, 0 = gölgeler de kapalı.
+ * 2 = yüksek, 1 = orta, 0 = düşük (bkz. `gfxFor`). Oyuncu düzeyi elle seçtiyse (`locked`) inmez.
  * Yalnızca aşağı iner: bir gidip bir gelen titreme olmasın.
  */
 export class AutoQuality {
@@ -26,7 +53,7 @@ export class AutoQuality {
   private frames = 0;
   private warmup = 4;
 
-  constructor(private apply: (level: number) => void, private minFps = 28, readonly locked = false) {}
+  constructor(private apply: (level: number) => void, private minFps = 28, public locked = false) {}
 
   /** Her karede çağrılır. Kaliteyi düşürdüyse true döner. */
   frame(dt: number): boolean {

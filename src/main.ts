@@ -1,5 +1,5 @@
 import { CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
-import { loadYardim, saveYardim } from './ui/ayarlar';
+import { loadGrafik, loadYardim, saveGrafik, saveYardim } from './ui/ayarlar';
 import { OGUT_EYLEM } from './data/eylem';
 import * as THREE from 'three';
 import { World, TICKS_PER_SECOND, type Building } from './sim/world';
@@ -22,7 +22,7 @@ import { AnimalView } from './render/animalView';
 import { BikeView } from './render/bikeView';
 import { SUSLAR } from './data/suslar';
 import { cornerHeight } from './sim/terrain';
-import { AutoQuality, detectQuality } from './render/quality';
+import { AutoQuality, detectQuality, gfx, gfxFor, GRAFIK_DUZEY, startLevel, type Grafik } from './render/quality';
 import { clockIcon, daylight } from './render/daylight';
 import { GUN } from './data/zaman';
 import { Hud, toolCursor } from './ui/hud';
@@ -60,11 +60,30 @@ const rig = new CameraRig();
 const input = new InputController(stage.renderer.domElement, rig);
 const raycaster = new THREE.Raycaster();
 // ?kalite=yuksek otomatik düşürmeyi kapatır (ekran görüntüsü testleri için).
+// Grafik ayarı (ayarlar menüsü): düzey 0 düşük, 1 orta, 2 yüksek; yalnızca görüntüyü değiştirir.
 function applyQuality(level: number): void {
-  stage.renderer.setPixelRatio(level >= 2 ? quality.pixelRatio : 1);
-  stage.sun.castShadow = level >= 1;
+  const g = gfxFor(level, quality);
+  stage.renderer.setPixelRatio(g.pixelRatio);
+  stage.sun.castShadow = g.shadows;
+  if (stage.sun.shadow.mapSize.x !== g.shadowMapSize) {
+    stage.sun.shadow.mapSize.set(g.shadowMapSize, g.shadowMapSize);
+    stage.sun.shadow.map?.dispose();
+    stage.sun.shadow.map = null;
+  }
+  stage.renderer.shadowMap.needsUpdate = true;
+  gfx.level = level; gfx.walk = g.walk; gfx.crowd = g.crowd;
 }
 const autoQuality = new AutoQuality(applyQuality, 28, params.get('kalite') === 'yuksek');
+let grafik: Grafik = params.get('kalite') === 'yuksek' ? 'yuksek' : loadGrafik();
+function setGrafik(g: Grafik): void {
+  grafik = g;
+  const level = g === 'oto' ? startLevel(quality) : GRAFIK_DUZEY[g];
+  autoQuality.locked = g !== 'oto';
+  autoQuality.level = level;
+  autoQuality.reset();
+  applyQuality(level);
+}
+setGrafik(grafik);
 
 let world: World;
 let terrainView: TerrainView;
@@ -467,6 +486,8 @@ const menu = new Menu(document.getElementById('hud')!, {
   newMap: (map, mode, cag) => newWorld(map, randomSeed(), mode, cag),
   dirty: () => dirty,
   yardim: () => hud.yardim,
+  grafik: () => grafik,
+  setGrafik: (g) => { saveGrafik(g); setGrafik(g); },
   setYardim: (y) => { saveYardim(y); hud.setYardim(y); world.missions.zor = world.zincirZor = y === 'sim'; },
 });
 hud.setYardim(loadYardim());

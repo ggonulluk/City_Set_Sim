@@ -4,6 +4,7 @@ import type { World } from '../sim/world';
 import { laneOffset, pose, walkerPose, type Pose } from '../sim/traffic';
 import { TRAFIK } from '../data/yollar';
 import { HUMAN_GAIT, addWalkAttr, keepColorMaterial, roundVehicles, walkClock, walkMaterial, walkerModel } from './figures';
+import { gfx } from './quality';
 import { GeoBuilder } from './geo';
 
 const CAR_COLORS = ['#e94b3c', '#2f80ed', '#f2c94c', '#27ae60', '#ffffff', '#9b51e0', '#f2994a', '#56ccf2'].map((c) => new THREE.Color(c));
@@ -139,11 +140,14 @@ export class CarView {
     const ws = tr.walkers;
     const cap = this.walkers.instanceMatrix.count;
     let m = 0;
+    // Düşük grafikte yayaların yalnızca bir kısmı çizilir (yalnızca görüntü; yaya simülasyonda yine var)
+    const every = gfx.crowd >= 1 ? 1 : Math.round(1 / gfx.crowd);
     for (let k = 0; k < ws.length && m < cap; k++) {
       const p = ws[k];
+      if (every > 1 && p.id % every) continue;
       walkerPose(w, p, p.wait > 0 && p.t === 0 ? 0 : TRAFIK.yayaHizi * tickDt * alpha, this.pose);
       if (w.tunnels[Math.floor(this.pose.z) * N + Math.floor(this.pose.x)]) continue;
-      this.walk.setXY(m, p.id * 1.37, p.wait > 0 || walkDt === 0 ? 0 : 1);
+      this.walk.setXY(m, p.id * 1.37, p.wait > 0 || walkDt === 0 || !gfx.walk ? 0 : 1);
       this.place(this.walkers, m++, this.pose, 0.065, SHIRTS[p.color % SHIRTS.length]);
     }
     this.walkers.count = m;
