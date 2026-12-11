@@ -260,6 +260,110 @@ const dome = (g: GeoBuilder, r: number, x: number, y: number, z: number, color: 
   g.add(new THREE.SphereGeometry(r, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(x, y, z), color);
 
 /**
+ * 1950'ler (Not 2, 40): pastel sıva, düz ya da hafif eğik çatı, balkon şeritleri, neon tabelalar.
+ * Anahtar `<model>@1950`. Duvar beyaz: `PALETTE_1950` ile boyanır.
+ */
+const BALCONY = '#f4f1ea';
+const NEON = '#ff5fa2';
+function balconies(g: GeoBuilder, y0: number, step: number, n: number, w: number, d: number) {
+  for (let f = 0; f < n; f++) g.box(w * 0.86, 0.025, 0.08, 0, y0 + f * step, d / 2 + 0.04, BALCONY).box(w * 0.86, 0.05, 0.01, 0, y0 + f * step + 0.025, d / 2 + 0.08, '#c9c4b8');
+}
+Object.assign(MODELS, {
+  'konut-1@1950': () => {
+    // Tek katlı bungalov: alçak eğik çatı, geniş pencere, yanda garaj, çiçek kutusu
+    const g = new GeoBuilder().box(0.66, 0.6, 0.58, 0, -0.55, 0, BASE);
+    g.box(0.44, 0.3, 0.46, -0.08, 0.05, 0, WALL).box(0.2, 0.22, 0.42, 0.24, 0.05, -0.02, '#e9e4d8');
+    g.add(new THREE.BoxGeometry(0.66, 0.04, 0.58).rotateX(0.12).translate(0, 0.4, 0), '#5f7f8f');
+    g.panel(0.2, 0.12, -0.14, 0.15, 0.236, GLASS, 1).panel(0.09, 0.2, 0.06, 0.05, 0.236, '#c2563b');
+    g.panel(0.16, 0.16, 0.24, 0.05, 0.196, '#d8d3c8');
+    g.box(0.2, 0.03, 0.04, -0.14, 0.12, 0.25, '#e0283c');
+    return g.build();
+  },
+  'konut-2@1950': () => {
+    // Dört katlı apartman: balkon şeritleri, düz çatı, merdiven camı
+    const g = new GeoBuilder().box(0.7, 0.6, 0.62, 0, -0.55, 0, BASE);
+    g.box(0.64, 0.9, 0.56, 0, 0.05, 0, WALL).box(0.68, 0.04, 0.6, 0, 0.95, 0, '#d8d2c6');
+    for (let f = 0; f < 4; f++) windowsRow(g, 0.12 + f * 0.21, 0.64, 0.56, 3, '#7fb0cf');
+    balconies(g, 0.27, 0.21, 3, 0.64, 0.56);
+    g.panel(0.1, 0.7, 0.26, 0.15, 0.286, '#a9cfe3', 1).panel(0.12, 0.14, 0, 0.05, 0.286, '#5a4632');
+    return g.build();
+  },
+  'konut-3@1950': () => {
+    // Modernist blok: yatay pencere bantları, pilotiler, çatıda su deposu
+    const g = new GeoBuilder().box(0.84, 0.6, 0.84, 0, -0.55, 0, BASE);
+    for (const [x, z] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) g.box(0.05, 0.16, 0.05, x, 0.05, z, '#b9b3a6');
+    g.box(0.5, 0.16, 0.4, 0, 0.05, 0, '#8a949c').panel(0.2, 0.12, 0, 0.05, 0.201, GLASS, 1);
+    g.box(0.8, 1.2, 0.72, 0, 0.21, 0, WALL).box(0.84, 0.04, 0.76, 0, 1.41, 0, '#d8d2c6');
+    for (let f = 0; f < 5; f++) g.panel(0.7, 0.1, 0, 0.28 + f * 0.22, 0.366, '#7fb0cf', 1);
+    balconies(g, 0.25, 0.22, 5, 0.8, 0.72);
+    g.cylinder(0.08, 0.16, 0.2, 1.45, -0.15, '#c9c4b8', 8);
+    return g.build();
+  },
+  'ticaret-1@1950': () => {
+    // Köşe dükkânı: geniş vitrin, çizgili tente, yuvarlak neon tabela
+    const g = new GeoBuilder().box(0.72, 0.6, 0.66, 0, -0.55, 0, BASE);
+    g.box(0.66, 0.44, 0.6, 0, 0.05, 0, WALL).box(0.7, 0.05, 0.64, 0, 0.49, 0, '#3f8f8f');
+    g.panel(0.54, 0.22, -0.02, 0.07, 0.301, '#a9cfe3', 1);
+    for (let k = 0; k < 6; k++) g.add(new THREE.BoxGeometry(0.11, 0.025, 0.2).rotateX(0.35).translate(-0.275 + k * 0.11, 0.35, 0.38), k % 2 ? '#ffffff' : '#3f8f8f');
+    g.cylinder(0.1, 0.02, 0.2, 0.55, 0.25, NEON, 12).panel(0.14, 0.06, 0.2, 0.57, 0.27, '#ffffff', 1);
+    return g.build();
+  },
+  'ticaret-2@1950': () => {
+    // Lokanta: yuvarlak köşe, krom şerit, büyük camlar, çatıda yazı
+    const g = new GeoBuilder().box(0.86, 0.6, 0.8, 0, -0.55, 0, BASE);
+    g.box(0.66, 0.46, 0.74, -0.07, 0.05, 0, WALL).cylinder(0.14, 0.46, 0.26, 0.05, 0.23, '#ffffff', 12);
+    g.box(0.8, 0.04, 0.76, 0, 0.27, 0.01, '#c9ccd0');
+    g.panel(0.6, 0.16, -0.08, 0.08, 0.371, '#a9cfe3', 1).panel(0.6, 0.12, -0.08, 0.31, 0.371, '#a9cfe3', 1);
+    g.box(0.7, 0.04, 0.78, -0.03, 0.51, 0, '#c2563b');
+    g.box(0.5, 0.14, 0.03, -0.08, 0.55, 0.2, '#ffd23f').panel(0.42, 0.08, -0.08, 0.58, 0.216, NEON, 1);
+    return g.build();
+  },
+  'ticaret-3@1950': () => {
+    // Büyük mağaza: kademeli kule, dikey neon tabela, saat
+    const g = new GeoBuilder().box(0.82, 0.6, 0.82, 0, -0.55, 0, BASE);
+    g.box(0.76, 0.5, 0.74, 0, 0.05, 0, WALL).box(0.8, 0.04, 0.78, 0, 0.55, 0, '#c9ccd0');
+    g.panel(0.66, 0.24, 0, 0.1, 0.371, '#a9cfe3', 1);
+    g.box(0.58, 0.8, 0.56, 0, 0.59, -0.04, WALL).box(0.62, 0.04, 0.6, 0, 1.39, -0.04, '#c9ccd0');
+    for (let f = 0; f < 3; f++) g.panel(0.5, 0.12, 0, 0.68 + f * 0.24, 0.241, '#7fb0cf', 1);
+    g.box(0.34, 0.36, 0.3, 0, 1.43, -0.06, WALL).panel(0.16, 0.16, 0, 1.52, 0.091, '#ffffff', 1);
+    g.box(0.04, 0.8, 0.12, 0.33, 0.6, 0.2, '#2b2b2b').panel(0.03, 0.72, 0.33, 0.64, 0.262, NEON, 1);
+    return g.build();
+  },
+  'sanayi-1@1950': () => {
+    // Atölye: testere dişi çatı, beton duvar, açık kapı
+    const g = new GeoBuilder().box(0.8, 0.6, 0.72, 0, -0.55, 0, BASE);
+    g.box(0.74, 0.34, 0.66, 0, 0.05, 0, WALL);
+    for (let k = 0; k < 3; k++) {
+      g.add(new THREE.BoxGeometry(0.25, 0.03, 0.66).rotateZ(0.6).translate(-0.24 + k * 0.245, 0.47, 0), '#6b6560');
+      g.add(new THREE.BoxGeometry(0.01, 0.13, 0.64).translate(-0.24 + k * 0.245 + 0.1, 0.45, 0), '#a9cfe3', 1);
+    }
+    g.panel(0.26, 0.24, -0.15, 0.05, 0.336, '#4a4f57').panel(0.12, 0.08, 0.2, 0.25, 0.336, GLASS, 1);
+    return g.build();
+  },
+  'sanayi-2@1950': () => {
+    // Fabrika: beton ve tuğla, yüksek su deposu, tek baca
+    const g = new GeoBuilder().box(0.86, 0.6, 0.8, 0, -0.55, 0, BASE);
+    g.box(0.8, 0.52, 0.74, 0, 0.05, 0, WALL).box(0.84, 0.05, 0.78, 0, 0.57, 0, '#6b6560');
+    g.panel(0.6, 0.1, 0, 0.36, 0.371, '#a9cfe3', 1);
+    for (const [x, z] of [[-0.3, -0.3], [-0.16, -0.3], [-0.3, -0.16], [-0.16, -0.16]]) g.box(0.02, 0.3, 0.02, x, 0.62, z, '#5a5a52');
+    g.cylinder(0.12, 0.16, -0.23, 0.92, -0.23, '#8a949c', 10).add(new THREE.ConeGeometry(0.13, 0.08, 10).translate(-0.23, 1.12, -0.23), '#6b6560');
+    g.cylinder(0.06, 0.7, 0.25, 0.62, -0.2, '#a9553c', 8).cylinder(0.068, 0.05, 0.25, 1.28, -0.2, '#3d3a36', 8);
+    return g.panel(0.28, 0.28, -0.12, 0.05, 0.371, '#4a4f57').build();
+  },
+  'sanayi-3@1950': () => {
+    // Büyük tesis: iki gaz tankı, iki baca, boru köprüsü
+    const g = new GeoBuilder().box(0.92, 0.6, 0.9, 0, -0.55, 0, BASE);
+    g.box(0.56, 0.66, 0.84, -0.16, 0.05, 0, WALL).box(0.6, 0.05, 0.88, -0.16, 0.71, 0, '#6b6560');
+    oldWindows(g, 0.35, 0.5, 0.421, 4, 0.08, 0.18, false);
+    g.add(new THREE.SphereGeometry(0.14, 12, 8).translate(0.3, 0.3, -0.22), '#d9d6cf').cylinder(0.03, 0.18, 0.3, 0.05, -0.22, '#8a949c', 6);
+    g.add(new THREE.SphereGeometry(0.14, 12, 8).translate(0.3, 0.3, 0.18), '#d9d6cf').cylinder(0.03, 0.18, 0.3, 0.05, 0.18, '#8a949c', 6);
+    g.box(0.36, 0.03, 0.03, 0.12, 0.5, -0.02, '#8a949c');
+    chimney(g, -0.32, 0.76, -0.28, 0.7, 0.06, '#c8553f'); chimney(g, -0.12, 0.76, -0.28, 0.55, 0.05, '#c8553f');
+    return g.panel(0.3, 0.3, -0.16, 0.05, 0.421, '#4a4f57').build();
+  },
+} satisfies Record<string, () => THREE.BufferGeometry>);
+
+/**
  * Hizmet binası modelleri. Ölçüler kare cinsinden; n×n alanın ortası orijindir, ön yüz +z (yola dönük).
  * Ayırt edici biçimler: çocuk binayı simgesinden önce şeklinden tanısın.
  */
@@ -1024,6 +1128,50 @@ const PALETTE: Record<number, string[]> = {
 };
 
 /** 1900'ler: toprak ve pastel tonlar (ahşap boya, sıva); fabrikalar tuğla. */
+/** 1950'ler hizmetleri: yalnızca dönemine göre belirgin değişenler; ötekiler günümüz modelini kullanır. */
+Object.assign(SERVICE_MODELS, {
+  'hizmet-ruzgar@1950': SERVICE_MODELS['hizmet-ruzgar@1900'],
+  'hizmet-market@1950': SERVICE_MODELS['hizmet-market@1900'],
+  'hizmet-sinema@1950': () => {
+    // Neon tabelalı sinema: dikey isim levhası, ışıklı saçak, afişler
+    const g = base2('#c9c2b0');
+    g.box(1.5, 0.8, 1.0, 0, 0.02, -0.3, '#f2d7e3').box(1.56, 0.05, 1.06, 0, 0.82, -0.3, '#3f8f8f');
+    g.box(1.2, 0.06, 0.34, 0, 0.42, 0.36, '#3f8f8f').panel(1.2, 0.08, 0, 0.36, 0.531, '#ffd23f', 1);
+    g.box(0.16, 0.9, 0.08, 0.5, 0.5, 0.25, '#2b2b2b').panel(0.12, 0.8, 0.5, 0.55, 0.291, NEON, 1);
+    g.panel(0.4, 0.3, -0.1, 0.02, 0.202, '#6d2a2a');
+    for (const x of [-0.55, 0.25]) g.panel(0.2, 0.28, x, 0.08, 0.202, '#ffffff').panel(0.16, 0.22, x, 0.11, 0.204, '#3f7fbf');
+    return g.build();
+  },
+  'hizmet-benzinci@1950': () => {
+    // Yuvarlak çatılı benzinci: kanatlı tente, yuvarlak pompalar, büro
+    const g = base2('#bdbab2');
+    g.add(new THREE.BoxGeometry(1.2, 0.04, 0.6).rotateX(-0.12).translate(0, 0.5, 0.3), '#f4f1ea');
+    g.box(1.22, 0.06, 0.04, 0, 0.47, 0.6, '#c0392b');
+    g.box(0.06, 0.48, 0.06, 0, 0.02, 0.3, '#c0392b');
+    for (const x of [-0.35, 0.35]) g.box(0.1, 0.24, 0.1, x, 0.02, 0.3, '#c0392b').add(new THREE.SphereGeometry(0.06, 10, 6).translate(x, 0.3, 0.3), '#ffffff', 1);
+    g.box(0.9, 0.36, 0.4, -0.1, 0.02, -0.62, '#f4f1ea').cylinder(0.2, 0.36, 0.35, 0.02, -0.62, '#f4f1ea', 14);
+    g.panel(0.6, 0.18, -0.15, 0.1, -0.419, GLASS, 1).box(0.94, 0.04, 0.44, -0.1, 0.38, -0.62, '#c0392b');
+    g.box(0.04, 0.8, 0.04, 0.75, 0.02, 0.75, '#8c949c').cylinder(0.14, 0.04, 0.75, 0.8, 0.77, '#c0392b', 14);
+    return g.build();
+  },
+  'hizmet-avm@1950': () => {
+    // Pasaj: camlı tonoz çatı, iki yanda dükkân vitrinleri
+    const g = base2('#d9d6cf');
+    g.box(1.8, 0.5, 1.5, 0, 0.02, -0.15, '#e9e4d8');
+    g.add(new THREE.CylinderGeometry(0.3, 0.3, 1.4, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(0, 0.52, -0.15), '#a9cfe3');
+    for (const x of [-0.6, 0.6]) g.panel(0.5, 0.26, x, 0.06, 0.602, '#a9cfe3', 1).box(0.5, 0.02, 0.15, x, 0.34, 0.68, x < 0 ? '#3f8f8f' : '#c2563b');
+    g.panel(0.36, 0.4, 0, 0.02, 0.602, '#4a4f57').panel(0.5, 0.1, 0, 0.42, 0.603, NEON, 1);
+    return g.build();
+  },
+} satisfies Record<string, () => THREE.BufferGeometry>);
+
+/** 1950'ler: pastel sıva (nane, somon, tereyağı, gök mavisi); fabrikalar beton gri ve kiremit. */
+const PALETTE_1950: Record<number, string[]> = {
+  1: ['#bfe3d0', '#f6c6b4', '#f7e3a1', '#bcd9ee', '#f2d7e3', '#e8e2cf', '#c9e7c2', '#f9d9a8'],
+  2: ['#f4f1ea', '#d9efe6', '#fbe6c2', '#e3ecf6', '#f4f1ea', '#f7dcd2', '#e9e4d8', '#ffffff'],
+  3: ['#c9c4b8', '#b9b3a6', '#d2b48c', '#a9a39a', '#c9c4b8', '#bfae94', '#b4aca0', '#cfc8ba'],
+};
+
 const PALETTE_1900: Record<number, string[]> = {
   1: ['#f1dfbf', '#e8c8a6', '#d9e2cc', '#efd5c6', '#e6d6b0', '#cfdae2', '#f3e7d1', '#e3c49e'],
   2: ['#efe3cc', '#e6d2b4', '#f2e8d8', '#dccfb7', '#efe3cc', '#e9dccb', '#e2d6bd', '#f3eadb'],
@@ -1189,7 +1337,7 @@ export class BuildingView {
         if (this.coverKind && !b.service) {
           const v = Math.min(1, this.world.coverageAt(b.i, b.j, this.coverKind) * 1.4);
           tint.set('#8d949b').lerp(coverColor.set(KAPSAM_BILGI[this.coverKind].renk), v);
-        } else tint.set(b.service ? '#ffffff' : (key.endsWith('@1900') ? PALETTE_1900 : PALETTE)[b.zone][b.variant % 8]);
+        } else tint.set(b.service ? '#ffffff' : (key.endsWith('@1900') ? PALETTE_1900 : key.endsWith('@1950') ? PALETTE_1950 : PALETTE)[b.zone][b.variant % 8]);
         mesh.setColorAt(k, tint);
       });
       mesh.instanceMatrix.needsUpdate = true;

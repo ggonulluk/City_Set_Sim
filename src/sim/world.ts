@@ -1700,7 +1700,8 @@ export class World {
   /** Sıradaki çağa geçilebilir mi (Not 2, 40). sim: Sim yardımı (nüfus ve gün şartı); yoksa Arcade (yalnızca nüfus). */
   cagHazir(sim: boolean): boolean {
     if (!sonrakiCag(this.cag)) return false;
-    return sim ? this.population >= CAG_GECIS.simNufus && this.day >= CAG_GECIS.simGun : this.population >= CAG_GECIS.arcadeNufus;
+    const e = CAG_GECIS.esik[this.cag];
+    return sim ? this.population >= e.simNufus && this.day >= e.simGun : this.population >= e.arcadeNufus;
   }
 
   /** Sıradaki çağa geç: şehir yeni çağın kurallarına geçer, binalar eski görünümde kalır ve yavaş yavaş yenilenir. */

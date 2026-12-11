@@ -165,6 +165,12 @@ export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: str
     tamirci: { ad: 'Demirci', ikon: '⚒️', ipucu: 'Demirci: at nalı çakar, araba tekerini ve aletleri onarır. Büyük dükkânlar ister' },
     universite: { ad: 'Darülfünun', ipucu: 'Darülfünun: o zamanın üniversitesi. Bütün şehre eğitim verir' },
   },
+  '1950': {
+    ruzgar: { ad: 'Yel değirmeni', ipucu: 'Yel değirmeni: rüzgârla döner, elektrik üretir' },
+    avm: { ad: 'Pasaj', ikon: '🛍️', ipucu: 'Pasaj: camlı çatılı dükkân sokağı. Çok kişi gelir, dükkânları büyütür' },
+    market: { ad: 'Bakkal', ikon: '🧺', ipucu: 'Bakkal: çevresindeki evlere ekmek satar. Ekmeği fırından gelir' },
+    sinema: { ipucu: 'Sinema: renkli filmler ve neon tabela! Çok kişi gelir' },
+  },
 };
 
 export function hizmetVar(id: HizmetId, cag: Cag): boolean {

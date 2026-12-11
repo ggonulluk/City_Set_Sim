@@ -11,6 +11,7 @@ const WHITE = new THREE.Color('#ffffff');
 const TRUCK_COLORS = ['#ffffff', '#f2c94c', '#e94b3c', '#2f80ed', '#ffffff', '#6fcf97', '#f2994a', '#bdbdbd'].map((c) => new THREE.Color(c));
 /** 1900'ler: koyu boyalı otomobiller, doğal ahşap arabalar. */
 const CAR_COLORS_1900 = ['#2b2b2b', '#2f4f3a', '#6b2a2a', '#22344f', '#2b2b2b', '#4a3a2a', '#3d3d48', '#5a2f3f'].map((c) => new THREE.Color(c));
+const CAR_COLORS_1950 = ['#7fc8b8', '#e8746a', '#f2d06b', '#6fa8dc', '#f4f1ea', '#c9496a', '#9ad0a0', '#2f4f6f'].map((c) => new THREE.Color(c));
 const CART_COLORS_1900 = ['#ffffff', '#efe2c8', '#e6d3b3', '#ffffff', '#d9c7a6', '#f2e8d4', '#ffffff', '#e8dcc4'].map((c) => new THREE.Color(c));
 const SHIRTS = ['#ef6f6c', '#5b8def', '#f7c548', '#4cc38a', '#b36ae2', '#ff9f5a', '#4fc1e9', '#f2f2f2'].map((c) => new THREE.Color(c));
 
@@ -111,7 +112,10 @@ export class CarView {
     const mat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true });
     const old = world.cag === '1900' ? oldVehicles() : null;
     this.old = !!old;
-    this.kinds = [old?.car ?? car, old?.carriage ?? van, old?.truck ?? truck, old?.cart ?? tir, old?.fire ?? fire, old?.ambulance ?? ambulance, old?.police ?? police, old?.omnibus ?? bus, old?.repair ?? repair, old?.school ?? school, old?.omnibus ?? cityBus, old?.garbage ?? garbage, old?.mixer ?? mixerGeo, old?.post ?? post, old?.cargo ?? cargo].map((g, k) => new THREE.InstancedMesh(g, mat(), k < 4 ? carCapacity : 24));
+    // 1950'ler: yuvarlak hatlı araçlar (görev araçları günümüzdeki gibi)
+    const f = world.cag === '1950' ? fiftiesVehicles() : null;
+    this.fifties = !!f;
+    this.kinds = [old?.car ?? f?.car ?? car, old?.carriage ?? f?.van ?? van, old?.truck ?? f?.truck ?? truck, old?.cart ?? tir, old?.fire ?? fire, old?.ambulance ?? ambulance, old?.police ?? police, old?.omnibus ?? f?.bus ?? bus, old?.repair ?? repair, old?.school ?? school, old?.omnibus ?? f?.bus ?? cityBus, old?.garbage ?? garbage, old?.mixer ?? mixerGeo, old?.post ?? post, old?.cargo ?? cargo].map((g, k) => new THREE.InstancedMesh(g, mat(), k < 4 ? carCapacity : 24));
     this.walkers = new THREE.InstancedMesh(person, mat(), walkerCapacity);
     for (const m of [...this.kinds, this.walkers]) {
       m.castShadow = false; // küçük araçların gölgesi görünmez; gölge haritası yalnızca şehir değişince yenilenir
@@ -123,6 +127,7 @@ export class CarView {
 
   /** 1900 araçları (Not 2, 40). */
   private old = false;
+  private fifties = false;
   private katli = false;
   private seenJ = -1;
 
@@ -149,7 +154,7 @@ export class CarView {
       if (w.tunnels[tile]) continue; // tünelde görünmez
       const tt = Math.min(0.999, c.t + c.v * tickDt * alpha);
       pose(N, c.path[c.k - 1] ?? -1, tile, c.path[c.k + 1] ?? -1, tt, laneOffset(w.roads[tile], c.lane), this.pose);
-      this.place(mesh, n, this.pose, 0.04, c.kind >= 4 ? WHITE : (this.old ? (c.kind === 0 ? CAR_COLORS_1900 : CART_COLORS_1900) : c.kind === 0 ? CAR_COLORS : TRUCK_COLORS)[c.color % 8]);
+      this.place(mesh, n, this.pose, 0.04, c.kind >= 4 ? WHITE : (this.old ? (c.kind === 0 ? CAR_COLORS_1900 : CART_COLORS_1900) : c.kind === 0 ? (this.fifties ? CAR_COLORS_1950 : CAR_COLORS) : TRUCK_COLORS)[c.color % 8]);
       counts[c.kind]++;
     }
     this.kinds.forEach((m, k) => { m.count = counts[k]; });
@@ -261,4 +266,28 @@ function oldVehicles() {
   const cargo = wagon('#8a6a44', -0.06, 0.24)
     .box(0.14, 0.06, 0.22, 0, 0.12, -0.06, '#e8dcc0').box(0.1, 0.02, 0.22, 0, 0.18, -0.06, '#e8dcc0').build();
   return { car, carriage, truck, cart, omnibus, fire, ambulance, police, repair, school, garbage, mixer, post, cargo };
+}
+
+/** 1950'ler araçları: yuvarlak tavanlı otomobil (krom şerit), kamyonet, burunlu kamyon, burunlu otobüs. */
+function fiftiesVehicles() {
+  const wheels = (g: GeoBuilder, zs: number[], w = 0.14) => { for (const z of zs) g.box(w, 0.035, 0.05, 0, 0.012, z, '#2b2b2b'); return g; };
+  const car = wheels(new GeoBuilder()
+    .box(0.13, 0.055, 0.26, 0, 0.025, 0, '#ffffff')
+    .add(new THREE.CylinderGeometry(0.055, 0.055, 0.11, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).scale(1, 0.9, 1.1).translate(0, 0.08, -0.02), '#ffffff')
+    .panel(0.1, 0.035, 0, 0.085, 0.041, '#cfe3f2')
+    .box(0.132, 0.012, 0.262, 0, 0.05, 0, '#d8dde2'), [0.08, -0.08]).build();
+  const van = wheels(new GeoBuilder()
+    .box(0.14, 0.11, 0.26, 0, 0.025, -0.01, '#ffffff')
+    .add(new THREE.CylinderGeometry(0.07, 0.07, 0.14, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).scale(1, 0.4, 1).translate(0, 0.135, -0.01), '#ffffff')
+    .panel(0.12, 0.045, 0, 0.085, 0.121, '#cfe3f2'), [0.085, -0.085], 0.15).build();
+  const truck = wheels(new GeoBuilder()
+    .box(0.12, 0.05, 0.08, 0, 0.03, 0.16, '#ffffff')
+    .box(0.15, 0.11, 0.09, 0, 0.025, 0.08, '#ffffff').panel(0.13, 0.04, 0, 0.09, 0.126, '#cfe3f2')
+    .box(0.16, 0.12, 0.22, 0, 0.035, -0.09, '#9a8f80'), [0.15, -0.04, -0.14], 0.16).build();
+  const bus = wheels(new GeoBuilder()
+    .box(0.12, 0.06, 0.08, 0, 0.03, 0.22, '#e8b82a')
+    .box(0.16, 0.16, 0.42, 0, 0.025, -0.04, '#e8b82a')
+    .box(0.162, 0.045, 0.38, 0, 0.11, -0.05, '#cfe3f2')
+    .add(new THREE.CylinderGeometry(0.08, 0.08, 0.42, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).scale(1, 0.3, 1).translate(0, 0.185, -0.04), '#f4f1ea'), [0.17, -0.18], 0.16).build();
+  return { car, van, truck, bus };
 }

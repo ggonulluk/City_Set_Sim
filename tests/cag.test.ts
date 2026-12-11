@@ -20,8 +20,8 @@ describe('çağ', () => {
     expect(World.fromSave(w.toSave()).cag).toBe('1900');
   });
 
-  it('seçilebilen çağlar: 1900 ve günümüz', () => {
-    expect(CAG_SECIM).toEqual(['1900', 'gunumuz']);
+  it('seçilebilen çağlar: 1900, 1950 ve günümüz', () => {
+    expect(CAG_SECIM).toEqual(['1900', '1950', 'gunumuz']);
   });
 
   // 2. adım: hizmetler çağa göre
@@ -50,18 +50,22 @@ describe('çağ', () => {
   });
 
   // 3. adım: çağ atlama
-  it('Arcade: nüfus yetince 1900den günümüze geçilir; binalar eski kalır, kayıtta korunur', () => {
+  it('Arcade: nüfus yetince 1900den 1950ye, sonra günümüze geçilir; binalar eski kalır, kayıtta korunur', () => {
     const w = buildDemoCity('1900');
-    expect(w.cagHazir(false)).toBe(w.population >= CAG_GECIS.arcadeNufus);
+    expect(w.cagHazir(false)).toBe(w.population >= CAG_GECIS.esik['1900'].arcadeNufus);
     expect(w.cagHazir(false)).toBe(true);
     const n = w.buildings.size;
     expect(w.cagIlerle()).toBe(true);
-    expect(w.cag).toBe('gunumuz');
+    expect(w.cag).toBe('1950');
     expect(w.eskiBina).toBe(n);
-    expect(w.cagIlerle()).toBe(false); // günümüzden sonrası henüz yok
     const l = World.fromSave(w.toSave());
-    expect(l.cag).toBe('gunumuz');
+    expect(l.cag).toBe('1950');
     expect(l.eskiBina).toBe(n);
+    // Sonraki eşik daha yüksek
+    expect(w.cagHazir(false)).toBe(w.population >= CAG_GECIS.esik['1950'].arcadeNufus);
+    expect(w.cagIlerle()).toBe(true);
+    expect(w.cag).toBe('gunumuz');
+    expect(w.cagIlerle()).toBe(false); // günümüzden sonrası henüz yok
   });
 
   it('eski binalar saat saat yenilenir; bir günde neredeyse hepsi', () => {
@@ -80,10 +84,10 @@ describe('çağ', () => {
   it('Sim: nüfus ve gün şartı tutunca kendiliğinden geçer', () => {
     const w = buildDemoCity('1900');
     w.zincirZor = true;
-    expect(w.cagHazir(true)).toBe(w.population >= CAG_GECIS.simNufus && w.day >= CAG_GECIS.simGun);
-    w.tick = TICKS_PER_SECOND * GUN.saniye * CAG_GECIS.simGun; // günler geçti
+    expect(w.cagHazir(true)).toBe(w.population >= CAG_GECIS.esik['1900'].simNufus && w.day >= CAG_GECIS.esik['1900'].simGun);
+    w.tick = TICKS_PER_SECOND * GUN.saniye * CAG_GECIS.esik['1900'].simGun; // günler geçti
     for (let k = 0; k < TICKS_PER_SECOND; k++) w.step();
-    expect(w.population).toBeGreaterThanOrEqual(CAG_GECIS.simNufus);
-    expect(w.cag).toBe('gunumuz');
+    expect(w.population).toBeGreaterThanOrEqual(CAG_GECIS.esik['1900'].simNufus);
+    expect(w.cag).toBe('1950');
   });
 });

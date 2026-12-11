@@ -5,7 +5,7 @@
 export type Cag = '1900' | '1950' | 'gunumuz' | 'gelecek';
 
 /** Yeni şehirde seçilebilen çağlar (Not 2, 40). İlk adım yalnızca görüntü: binalar, araçlar, yol kaplaması. */
-export const CAG_SECIM: Cag[] = ['1900', 'gunumuz'];
+export const CAG_SECIM: Cag[] = ['1900', '1950', 'gunumuz'];
 
 /** Çağ bilgisi (Not 2, 40). */
 export const CAG_BILGI: Record<Cag, { ad: string; ikon: string }> = {
@@ -17,11 +17,20 @@ export const CAG_BILGI: Record<Cag, { ad: string; ikon: string }> = {
 
 /**
  * Çağ atlama (Not 2, 40), 3. adım. Sıradaki çağ `CAG_SECIM` sırasından (henüz modeli olmayan çağlar atlanır).
- * Arcade: nüfus `arcadeNufus` olunca düğme çıkar, oyuncu ne zaman isterse geçer.
+ * Eşikler çağa göre (`esik`). Arcade: nüfus `arcadeNufus` olunca düğme çıkar, oyuncu ne zaman isterse geçer.
  * Sim: nüfus `simNufus` ve gün `simGun` olunca kendiliğinden geçer.
  * Geçişte binalar eski çağda kalır; her oyun saatinde kalanların `yenileOran` kadarı (en az 1) yenilenir. Büyüyen bina hemen yenilenir.
  */
-export const CAG_GECIS = { arcadeNufus: 400, simNufus: 1500, simGun: 10, yenileOran: 0.1 };
+export const CAG_GECIS = {
+  /** Bu çağdan sonrakine geçiş şartı. */
+  esik: {
+    '1900': { arcadeNufus: 400, simNufus: 1500, simGun: 10 },
+    '1950': { arcadeNufus: 1200, simNufus: 3500, simGun: 25 },
+    gunumuz: { arcadeNufus: 3000, simNufus: 8000, simGun: 50 },
+    gelecek: { arcadeNufus: Infinity, simNufus: Infinity, simGun: Infinity },
+  } as Record<Cag, { arcadeNufus: number; simNufus: number; simGun: number }>,
+  yenileOran: 0.1,
+};
 
 export function sonrakiCag(c: Cag): Cag | null {
   const k = CAG_SECIM.indexOf(c);
