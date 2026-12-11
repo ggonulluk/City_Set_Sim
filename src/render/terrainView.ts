@@ -204,17 +204,35 @@ function buildSmoothSurface(t: Terrain, sm: SmoothSurface): THREE.BufferGeometry
   const fine = fineView(t);
   const pos = new Float32Array(W * W * 3), nor = new Float32Array(W * W * 3), col = new Float32Array(W * W * 3);
   const c = new THREE.Color(), n = new THREE.Vector3();
+  const types = new Int16Array(N * N).fill(-1);
+  const tileType = (i: number, j: number): number => {
+    const k = j * N + i;
+    if (types[k] < 0) {
+      let type = t.tiles[k];
+      if (fine && t.paint?.[k] && type !== Tile.Water) type = classifyTile(t, i, j, type === Tile.Forest, true);
+      types[k] = type;
+    }
+    return types[k];
+  };
   const hAt = (a: number, b: number) => H[Math.min(Math.max(b, 0), M) * W + Math.min(Math.max(a, 0), M)];
   for (let b = 0; b <= M; b++) for (let a = 0; a <= M; a++) {
     const o = (b * W + a) * 3, h = H[b * W + a];
     pos[o] = a / S; pos[o + 1] = h; pos[o + 2] = b / S;
     n.set(-(hAt(a + 1, b) - hAt(a - 1, b)) * S / 2, 1, -(hAt(a, b + 1) - hAt(a, b - 1)) * S / 2).normalize();
     nor[o] = n.x; nor[o + 1] = n.y; nor[o + 2] = n.z;
-    const i = Math.min(Math.floor(a / S), N - 1), j = Math.min(Math.floor(b / S), N - 1);
-    let type = t.tiles[j * N + i];
-    if (fine && t.paint?.[j * N + i] && type !== Tile.Water) type = classifyTile(t, i, j, type === Tile.Forest, true);
-    triColor(t, type, h, n.y, i, j, 0, c, !fine); // ton farkı kare başına (ince köşede kumlanma olmasın)
-    col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b;
+    // Renk, çevredeki 4 karenin türünden (kare ortalarına göre) karıştırılır: kar/kaya/kum sınırları
+    // kare kenarında testere dişi yapmasın. Her tür bu köşenin kendi yüksekliği ve eğimiyle boyanır.
+    const u = a / S - 0.5, w = b / S - 0.5;
+    const i0 = Math.floor(u), j0 = Math.floor(w), fx = u - i0, fz = w - j0;
+    let r = 0, gg = 0, bb = 0;
+    for (let k = 0; k < 4; k++) {
+      const i = Math.min(Math.max(i0 + (k & 1), 0), N - 1), j = Math.min(Math.max(j0 + (k >> 1), 0), N - 1);
+      const wt = ((k & 1) ? fx : 1 - fx) * ((k >> 1) ? fz : 1 - fz);
+      if (wt <= 0) continue;
+      triColor(t, tileType(i, j), h, n.y, i, j, 0, c, !fine); // ton farkı kare başına (ince köşede kumlanma olmasın)
+      r += c.r * wt; gg += c.g * wt; bb += c.b * wt;
+    }
+    col[o] = r; col[o + 1] = gg; col[o + 2] = bb;
   }
   const idx = new Uint32Array(M * M * 6);
   let q = 0;
