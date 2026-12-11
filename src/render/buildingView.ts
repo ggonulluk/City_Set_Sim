@@ -4,6 +4,7 @@ import { cornerHeight } from '../sim/terrain';
 import type { Building, World } from '../sim/world';
 import { BINALAR, type Cag } from '../data/binalar';
 import { hash2 } from '../sim/rng';
+import { gfx } from './quality';
 import { GeoBuilder } from './geo';
 import { HIZMETLER, KAPSAM_BILGI, type Kapsam } from '../data/hizmetler';
 
@@ -1182,11 +1183,59 @@ const GROW_TIME = 0.6;
 const coverColor = new THREE.Color();
 const easeOutBack = (x: number) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
 
+const DRESS_VARY = 'varying vec3 vObjP;\nvarying vec3 vObjN;\nvarying float vHs;\nvarying float vRawGlow;';
+/**
+ * Bina giydirme (görsel paket, gölgelendiricide; üçgen eklemez):
+ * - Çeşitlilik (her düzeyde): kırmızı kiremit çatı binaya göre dört renkten birini alır, duvar tonu hafif oynar.
+ * - Sahte gölgelenme (uDress): duvar dibi koyu, saçak altı koyu.
+ * - Desen (uDress): çatıda kiremit sırası, duvarda tuğla derzi ve sıva kumu. `fwidth` ile uzakta söner (hare yok).
+ * Model uzayında çalışır: taban y = 0, birim kare.
+ */
+const DRESS_FRAG = `#include <color_fragment>
+  {
+    vec3 n = normalize(vObjN); vec3 p = vObjP;
+    bool roof = n.y > 0.3 && n.y < 0.97;
+    bool wall = abs(n.y) < 0.2 && vRawGlow < 0.5;
+    float k = 1.0;
+#if VARIETY
+    if (roof && diffuseColor.r > diffuseColor.g * 1.35 && diffuseColor.r > diffuseColor.b * 1.35) {
+      int v = int(floor(vHs * 4.0));
+      if (v == 1) diffuseColor.rgb = vec3(0.13, 0.16, 0.21);
+      else if (v == 2) diffuseColor.rgb = vec3(0.3, 0.15, 0.08);
+      else if (v == 3) diffuseColor.rgb = vec3(0.42, 0.1, 0.06);
+    }
+    if (wall) k *= 0.93 + 0.14 * fract(vHs * 7.31);
+#endif
+    if (uDress > 0.5) {
+      float ao = mix(0.68, 1.0, smoothstep(0.0, 0.3, p.y));
+      if (n.y < -0.5) ao *= 0.8;
+      k *= ao;
+      if (roof) {
+        float rr = p.y * 30.0;
+        float fade = 1.0 - smoothstep(0.25, 0.7, fwidth(rr));
+        k *= 1.0 - 0.13 * (1.0 - smoothstep(0.0, 0.3, fract(rr))) * fade;
+      } else if (wall) {
+        float hor = abs(n.x) > 0.5 ? p.z : p.x;
+        float ry = p.y * 24.0;
+        float jt = fract(hor * 12.0 + mod(floor(ry), 2.0) * 0.5);
+        float fade = 1.0 - smoothstep(0.25, 0.7, fwidth(ry));
+        float line = 1.0 - min(smoothstep(0.0, 0.1, fract(ry)), smoothstep(0.0, 0.06, jt));
+        float nz = fract(sin(dot(floor(p * 80.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        k *= (1.0 - 0.08 * line * fade) * (0.975 + 0.05 * nz);
+      }
+    }
+    diffuseColor.rgb *= k;
+  }`;
+
 /** Her model için bir InstancedMesh: binlerce bina birkaç çizim çağrısında. */
 export class BuildingView {
   readonly group = new THREE.Group();
   private meshes = new Map<string, THREE.InstancedMesh>();
   private material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true });
+  /** Hizmet binaları: aynı giydirme ama örnek çeşitliliği yok (her biri tek, tanınır kalsın). */
+  private serviceMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true });
+  /** Bina giydirme (görsel paket): 0 = yalnızca çeşitlilik (düşük grafik), 1 = gölgelenme ve desen de. */
+  readonly dress = { value: 1 };
   /** Gölge için aynı yassılaşmayı yapan derinlik malzemesi (gizlenen binanın gölgesi de kaybolsun). */
   private depthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   /** Bölgedeki binaları gizleme: merkez (dünya x,z), yarıçap (kare), açık mı (0/1). main.ts her karede ayarlar. */
@@ -1217,25 +1266,8 @@ export class BuildingView {
   private up = new THREE.Vector3(0, 1, 0);
 
   constructor(private world: World) {
-    // Gece pencere ışıkları: geometrideki 'glow' özniteliği + binaya göre sabit rastgelelik (bazı evlerde ışık kapalı).
-    this.material.onBeforeCompile = (sh) => {
-      sh.uniforms.uNight = this.night;
-      this.addCut(sh);
-      this.highlight?.inject(sh);
-      sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;')
-        .replace('#include <begin_vertex>', `#include <begin_vertex>
-          vec2 ip = instanceMatrix[3].xz;
-          float hs = fract(sin(dot(ip, vec2(12.9898, 78.233))) * 43758.5453);
-          float row = fract(sin(dot(ip + position.xy * 7.0, vec2(39.3468, 11.135))) * 24634.6345);
-          vGlow = glow * step(0.25, hs) * step(0.3, row);
-          // Bölgedeki binaları gizle: dairenin içindeki binalar yere yassılaşır, yalnızca taban izi kalır.
-          float cutF = uCutOn * (1.0 - smoothstep(uCutR * 0.8, uCutR, distance(instanceMatrix[3].xz, uCutCenter)));
-          transformed.y *= mix(1.0, 0.04, cutF);`);
-      sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uNight;\nvarying float vGlow;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.78, 0.42) * vGlow * uNight * 1.4;');
-    };
+    this.setupMaterial(this.material, true);
+    this.setupMaterial(this.serviceMaterial, false);
     this.depthMaterial.onBeforeCompile = (sh) => {
       this.addCut(sh);
       sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -1249,7 +1281,7 @@ export class BuildingView {
     const era = (m: Record<string, unknown>) => ([key]: [string, unknown]) =>
       key.includes('@') ? cags.has(key.slice(key.indexOf('@') + 1) as Cag) : [...cags].some((c) => !m[`${key}@${c}`]);
     for (const [key, make] of [...Object.entries(MODELS).filter(era(MODELS)), ...Object.entries(SERVICE_MODELS).filter(era(SERVICE_MODELS))]) {
-      const mesh = new THREE.InstancedMesh(make(), this.material, key.startsWith('hizmet') ? 16 : 256);
+      const mesh = new THREE.InstancedMesh(make(), key.startsWith('hizmet') ? this.serviceMaterial : this.material, key.startsWith('hizmet') ? 16 : 256);
       mesh.customDepthMaterial = this.depthMaterial;
       mesh.count = 0;
       mesh.castShadow = mesh.receiveShadow = true;
@@ -1257,6 +1289,35 @@ export class BuildingView {
       this.meshes.set(key, mesh);
       this.group.add(mesh);
     }
+  }
+
+  /**
+   * Bina malzemesi: gece pencere ışıkları ('glow' + binaya göre sabit rastgelelik, bazı evlerde ışık kapalı),
+   * bölgedeki binaları gizleme, Yık vurgusu ve giydirme (`DRESS_FRAG`).
+   */
+  private setupMaterial(mat: THREE.MeshStandardMaterial, variety: boolean): void {
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uNight = this.night;
+      sh.uniforms.uDress = this.dress;
+      this.addCut(sh);
+      this.highlight?.inject(sh);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;\n' + DRESS_VARY)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          vec2 ip = instanceMatrix[3].xz;
+          float hs = fract(sin(dot(ip, vec2(12.9898, 78.233))) * 43758.5453);
+          float row = fract(sin(dot(ip + position.xy * 7.0, vec2(39.3468, 11.135))) * 24634.6345);
+          vGlow = glow * step(0.25, hs) * step(0.3, row);
+          vObjP = position; vObjN = normal; vHs = hs; vRawGlow = glow;
+          // Bölgedeki binaları gizle: dairenin içindeki binalar yere yassılaşır, yalnızca taban izi kalır.
+          float cutF = uCutOn * (1.0 - smoothstep(uCutR * 0.8, uCutR, distance(instanceMatrix[3].xz, uCutCenter)));
+          transformed.y *= mix(1.0, 0.04, cutF);`);
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>\nuniform float uNight;\nuniform float uDress;\nvarying float vGlow;\n${DRESS_VARY}\n#define VARIETY ${variety ? 1 : 0}`)
+        .replace('#include <color_fragment>', DRESS_FRAG)
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.78, 0.42) * vGlow * uNight * 1.4;');
+    };
+    mat.customProgramCacheKey = () => `bina-${variety ? 'v' : 's'}`;
   }
 
   private addCut(sh: THREE.WebGLProgramParametersWithUniforms): void {
@@ -1267,6 +1328,7 @@ export class BuildingView {
   }
 
   update(time: number): void {
+    this.dress.value = gfx.level >= 1 ? 1 : 0;
     if (this.world.version.buildings !== this.seen) {
       this.seen = this.world.version.buildings;
       this.rebuild(time);
@@ -1300,7 +1362,7 @@ export class BuildingView {
       const list = this.lists.get(key) ?? [];
       if (list.length > mesh.instanceMatrix.count) {
         // Kapasite yetmezse büyüt
-        const bigger = new THREE.InstancedMesh(mesh.geometry, this.material, Math.max(list.length, mesh.instanceMatrix.count * 2));
+        const bigger = new THREE.InstancedMesh(mesh.geometry, mesh.material, Math.max(list.length, mesh.instanceMatrix.count * 2));
         bigger.customDepthMaterial = this.depthMaterial;
         bigger.castShadow = bigger.receiveShadow = true;
         bigger.frustumCulled = false;
@@ -1348,6 +1410,7 @@ export class BuildingView {
   dispose(): void {
     for (const mesh of this.meshes.values()) { mesh.geometry.dispose(); mesh.dispose(); }
     this.material.dispose();
+    this.serviceMaterial.dispose();
     this.depthMaterial.dispose();
   }
 }
