@@ -21,3 +21,14 @@ export function loadGrafik(): Grafik {
 export function saveGrafik(g: Grafik): void {
   try { localStorage.setItem(GKEY, g); } catch { /* depo kapalı: yalnızca bu oturum */ }
 }
+
+const SKEY = 'minik-sehir:golge';
+
+/** Gölgeler grafik düzeyinden ayrı bir tercih; varsayılan kapalı (isteğe bağlı açılır). */
+export function loadGolge(): boolean {
+  try { return localStorage.getItem(SKEY) === 'acik'; } catch { return false; }
+}
+
+export function saveGolge(on: boolean): void {
+  try { localStorage.setItem(SKEY, on ? 'acik' : 'kapali'); } catch { /* depo kapalı: yalnızca bu oturum */ }
+}

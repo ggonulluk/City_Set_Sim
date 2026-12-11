@@ -2,7 +2,7 @@ import { T } from '../data/metinler';
 import { HARITALAR, HARITA_TURLERI, type MapType } from '../data/haritalar';
 import type { Mod } from '../data/ekonomi';
 import { readMeta, SLOTS, type SlotId } from './storage';
-import { GRAFIK_METIN, YARDIM_METIN, type Yardim } from '../data/eylem';
+import { GOLGE_METIN, GRAFIK_METIN, YARDIM_METIN, type Yardim } from '../data/eylem';
 import { GRAFIK_SECIM, type Grafik } from '../render/quality';
 import { CAG_SECIM, type Cag } from '../data/binalar';
 
@@ -18,6 +18,8 @@ export interface MenuActions {
   setYardim(y: Yardim): void;
   /** Grafik ayarı: yalnızca görüntü. */
   grafik(): Grafik;
+  golge(): boolean;
+  setGolge(on: boolean): void;
   setGrafik(g: Grafik): void;
 }
 
@@ -93,7 +95,9 @@ export class Menu {
     const help = `<h3>${Y.baslik}</h3><div class="modes">${(['arcade', 'sim'] as Yardim[]).map((y) => `<button data-yardim="${y}" class="${yd === y ? 'active' : ''}">${Y.ad[y]}</button>`).join('')}<small>${Y.aciklama[yd]}</small></div>`;
     const G = GRAFIK_METIN, gr = this.a.grafik();
     const gfx = `<h3>${G.baslik}</h3><div class="modes">${GRAFIK_SECIM.map((g) => `<button data-grafik="${g}" class="${gr === g ? 'active' : ''}">${G.ad[g]}</button>`).join('')}<small>${G.aciklama[gr]}</small></div>`;
-    this.body.innerHTML = `${help}${gfx}<h3>${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.yeni}</h3><div class="modes">${modes}<small>${M.modAciklama[this.mode]}</small></div>${eras}${warn}<div class="maps">${maps}</div>`;
+    const S = GOLGE_METIN, sg = this.a.golge() ? 'acik' : 'kapali';
+    const shadow = `<h3>${S.baslik}</h3><div class="modes">${(['acik', 'kapali'] as const).map((k) => `<button data-golge="${k}" class="${sg === k ? 'active' : ''}">${S.ad[k]}</button>`).join('')}<small>${S.aciklama[sg]}</small></div>`;
+    this.body.innerHTML = `${help}${gfx}${shadow}<h3>${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.yeni}</h3><div class="modes">${modes}<small>${M.modAciklama[this.mode]}</small></div>${eras}${warn}<div class="maps">${maps}</div>`;
   }
 
   private onClick(e: Event): void {
@@ -111,6 +115,7 @@ export class Menu {
     else if (d.mode) { this.mode = d.mode as Mod; this.render(); }
     else if (d.cag) { this.cag = d.cag as Cag; this.render(); }
     else if (d.yardim) { this.a.setYardim(d.yardim as Yardim); this.render(); }
+    else if (d.golge) { this.a.setGolge(d.golge === 'acik'); this.render(); }
     else if (d.grafik) { this.a.setGrafik(d.grafik as Grafik); this.render(); }
     else if ('cancel' in d) this.render();
   }

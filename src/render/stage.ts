@@ -2,6 +2,22 @@ import * as THREE from 'three';
 import type { Quality } from './quality';
 import type { Daylight } from './daylight';
 
+/** Güneşin geldiği yön (sabit: gölge haritası saatle yeniden çizilmez). */
+const SUN_DIR = new THREE.Vector3(-0.6, 1.1, 0.35).normalize();
+const UP = new THREE.Vector3(0, 1, 0);
+
+/**
+ * Gölge odağı: yarıçap 1.25'in kuvvetlerine yuvarlanır (yakınlaşırken her karede değil, basamakta
+ * yeniden çizilir), merkez r/4 adımlarla ilerler; tüm haritayı aşarsa haritanın ortası.
+ */
+export function shadowFocus(cx: number, cz: number, radius: number, size: number): { r: number; x: number; z: number } {
+  const rMax = size * 0.78;
+  const r = Math.min(rMax, Math.max(12, Math.pow(1.25, Math.ceil(Math.log(Math.max(1, radius)) / Math.log(1.25)))));
+  if (r >= rMax) return { r, x: size / 2, z: size / 2 };
+  const step = r / 4;
+  return { r, x: Math.round(cx / step) * step, z: Math.round(cz / step) * step };
+}
+
 /** Çizici, sahne ve ışıklar. */
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
@@ -31,16 +47,40 @@ export class Stage {
     this.scene.add(this.sun, this.sun.target);
   }
 
-  /** Güneşi haritanın üzerine konumla; gölge kamerası tüm haritayı kapsar. */
+  private mapSize = 64;
+  /** Güneşi haritanın üzerine konumla; gölge kamerası başta tüm haritayı kapsar. */
   fitSunToMap(size: number): void {
-    const c = size / 2;
-    this.sun.target.position.set(c, 0, c);
-    this.sun.position.set(c - size * 0.6, size * 1.1, c + size * 0.35);
+    this.mapSize = size;
+    this.focusShadow(size / 2, size / 2, size * 0.78);
+  }
+
+  /**
+   * Gölge kamerasını görülen bölgeye odakla (Not: gölgeler yakında tırtıklı ve titrek görünüyordu).
+   * Yarıçap basamaklıdır, merkez gölge dokusunun piksel ızgarasına oturtulur: kamera kayarken
+   * durağan gölgeler kıpırdamaz. Dönen anahtar değişince gölge haritası yeniden çizilmeli.
+   */
+  focusShadow(cx: number, cz: number, radius: number): string {
+    const size = this.mapSize;
+    const { r, x, z } = shadowFocus(cx, cz, radius, size);
+    const dir = SUN_DIR, d = size * 1.5;
+    // Işık uzayının sağ/yukarı eksenlerinde dokunun piksel boyuna yuvarla
+    const texel = (2 * r) / this.sun.shadow.mapSize.x;
+    const c = new THREE.Vector3(x, 0, z);
+    const ax = new THREE.Vector3().crossVectors(UP, dir).normalize();
+    const ay = new THREE.Vector3().crossVectors(dir, ax).normalize();
+    const px = c.dot(ax), py = c.dot(ay);
+    c.addScaledVector(ax, Math.round(px / texel) * texel - px).addScaledVector(ay, Math.round(py / texel) * texel - py);
+    this.sun.target.position.copy(c);
+    this.sun.position.copy(c).addScaledVector(dir, d);
+    this.sun.target.updateMatrixWorld();
+    this.sun.updateMatrixWorld();
     const cam = this.sun.shadow.camera;
-    const r = size * 0.78;
     cam.left = -r; cam.right = r; cam.top = r; cam.bottom = -r;
-    cam.near = 1; cam.far = size * 3;
+    cam.near = 1; cam.far = d + size * 1.5;
     cam.updateProjectionMatrix();
+    // Ön yüz sapması doku boyuyla ölçeklenir: büyük dokuda gölge lekesi (acne) olmasın
+    this.sun.shadow.normalBias = Math.max(0.03, texel * 0.6);
+    return `${r.toFixed(2)}.${x.toFixed(2)}.${z.toFixed(2)}`;
   }
 
   /** Günün saatine göre ışıklar. Güneşin yönü değişmez (gölge haritası yeniden çizilmesin). */

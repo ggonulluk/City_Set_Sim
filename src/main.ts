@@ -1,5 +1,5 @@
 import { CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
-import { loadGrafik, loadYardim, saveGrafik, saveYardim } from './ui/ayarlar';
+import { loadGolge, loadGrafik, loadYardim, saveGolge, saveGrafik, saveYardim } from './ui/ayarlar';
 import { OGUT_EYLEM } from './data/eylem';
 import * as THREE from 'three';
 import { World, TICKS_PER_SECOND, type Building } from './sim/world';
@@ -66,7 +66,7 @@ const raycaster = new THREE.Raycaster();
 function applyQuality(level: number): void {
   const g = gfxFor(level, quality);
   stage.renderer.setPixelRatio(g.pixelRatio);
-  stage.sun.castShadow = g.shadows;
+  stage.sun.castShadow = g.shadows && golge;
   if (stage.sun.shadow.mapSize.x !== g.shadowMapSize) {
     stage.sun.shadow.mapSize.set(g.shadowMapSize, g.shadowMapSize);
     stage.sun.shadow.map?.dispose();
@@ -77,6 +77,7 @@ function applyQuality(level: number): void {
 }
 const post = new PostFX(stage.renderer, stage.scene, rig.camera);
 const autoQuality = new AutoQuality(applyQuality, 28, params.get('kalite') === 'yuksek');
+let golge = params.get('kalite') === 'yuksek' || loadGolge();
 let grafik: Grafik = params.get('kalite') === 'yuksek' ? 'yuksek' : loadGrafik();
 function setGrafik(g: Grafik): void {
   grafik = g;
@@ -493,6 +494,8 @@ const menu = new Menu(document.getElementById('hud')!, {
   dirty: () => dirty,
   yardim: () => hud.yardim,
   grafik: () => grafik,
+  golge: () => golge,
+  setGolge: (on: boolean) => { golge = on; saveGolge(on); applyQuality(autoQuality.level); },
   setGrafik: (g) => { saveGrafik(g); setGrafik(g); },
   setYardim: (y) => { saveYardim(y); hud.setYardim(y); world.missions.zor = world.zincirZor = y === 'sim'; },
 });
@@ -712,7 +715,9 @@ stage.renderer.setAnimationLoop((now: number) => {
 
   // Gölge haritası yalnızca şehir değişince ya da bina büyürken yenilenir: tablette en büyük tasarruf.
   const v = world.version;
-  const shadowKey = `${v.rails}.${v.roads}.${v.buildings}.${v.trees}.${v.terrain}.${v.junctions}.${v.decor}.${decorView.group.visible ? 1 : 0}.${autoQuality.level}` +
+  // Gölge kamerası görülen bölgeye odaklanır (uzaktaki yüksek binaların gölgesi için pay bırakılır)
+  const focusKey = stage.sun.castShadow ? stage.focusShadow(rig.target.x, rig.target.z, rig.groundRadius() * 1.3 + 4) : '';
+  const shadowKey = `${focusKey}|${v.rails}.${v.roads}.${v.buildings}.${v.trees}.${v.terrain}.${v.junctions}.${v.decor}.${decorView.group.visible ? 1 : 0}.${autoQuality.level}` +
     (xray ? `.x${Math.round(rig.target.x * 2)}.${Math.round(rig.target.z * 2)}.${Math.round(rig.viewH)}` : '');
   if (shadowKey !== lastShadowKey || buildingView.animating) { stage.renderer.shadowMap.needsUpdate = true; lastShadowKey = shadowKey; }
   // Yüksek grafikte son işlem (AO, parıltı, renk tonu); binalar gizlenirken AO kapalı

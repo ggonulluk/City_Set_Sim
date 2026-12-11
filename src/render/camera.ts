@@ -49,6 +49,12 @@ export class CameraRig {
     return lerp(PITCH_NEAR, PITCH_FAR, smoothstep(this.minViewH, this.maxViewH * 0.6, this.viewH));
   }
 
+  /** Ekranda görülen zeminin merkeze en uzak noktasına yaklaşık uzaklık (gölge odağı için). */
+  groundRadius(): number {
+    const h = this.viewH / 2;
+    return Math.hypot(h * this.aspect, h / Math.max(0.3, Math.sin(this.pitch)));
+  }
+
   /** Kamerayı mevcut duruma göre konumlandır. */
   apply(): void {
     const p = this.pitch;

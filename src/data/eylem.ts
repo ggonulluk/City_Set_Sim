@@ -36,8 +36,18 @@ export const GRAFIK_METIN = {
   aciklama: {
     oto: 'Cihaza göre seçilir; oyun takılırsa kendiliğinden bir basamak düşer.',
     dusuk: 'En akıcı: gölge yok, yürüme animasyonu yok, daha az yaya görünür. Eski tabletler için.',
-    orta: 'Gölgeler ve yürüyen yayalar açık. Çoğu tablet için.',
-    yuksek: 'Tam çözünürlük, büyük gölgeler, ortam gölgesi ve gece ışık parıltısı. Bilgisayar ve yeni tabletler için.',
+    orta: 'Yürüyen yayalar ve bina süsleri açık. Çoğu tablet için.',
+    yuksek: 'Tam çözünürlük, keskin gölgeler, ortam gölgesi ve gece ışık parıltısı. Bilgisayar ve yeni tabletler için.',
+  },
+};
+
+/** Gölge tercihi (grafik düzeyinden ayrı; düşük düzeyde her zaman kapalı). */
+export const GOLGE_METIN = {
+  baslik: 'Gölgeler',
+  ad: { acik: '🌤️ Açık', kapali: '⬜ Kapalı' },
+  aciklama: {
+    acik: 'Binalar ve ağaçlar gölge verir. Takılma ya da titreme görürsen kapat.',
+    kapali: 'Gölge çizilmez: daha akıcı. Düşük grafikte zaten kapalıdır.',
   },
 };
 
