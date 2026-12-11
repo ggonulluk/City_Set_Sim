@@ -13,7 +13,7 @@ import { GUN } from '../data/zaman';
 import { EKONOMI, HIZMET_FIYAT, KILITLER, kilitNufus, type Mod } from '../data/ekonomi';
 import { HIZMETLER as HZ } from '../data/hizmetler';
 import { DIS, OTOGAR } from '../data/araclar';
-import { GIDA, HAM, HIZMETLER, hizmetVar, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
+import { GIDA, HAM, HIZMETLER, TAZE, hizmetVar, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
 import type { EditGuard } from './mapEdit';
 import { RailNet } from './rail';
@@ -124,6 +124,8 @@ export class World {
   /** Su ve elektrik: bütün şehrin üretimi ve tüketimi. */
   /** Gıda zinciri (Not 8): günlük buğday, ekmek (fırın kapasitesi ve buğdayla sınırlı) ve gereken ekmek. */
   readonly gida = { bugday: 0, ekmek: 0, ihtiyac: 0 };
+  /** Sofra (Not 8): taze gıda üretimi ve her tür için gereken (kişi başı TAZE.kisiBasi). */
+  readonly taze = { sut: 0, meyve: 0, balik: 0, ihtiyac: 0 };
   /**
    * Ham madde zinciri (Not 8): günlük ham madde (ocak + maden), fabrikaların istediği, yapılan mal ve dükkânların istediği.
    * Büyümeye yalnızca `zincirZor` (Sim yardımı, main ayarlar) açıkken engel olur.
@@ -1117,6 +1119,7 @@ export class World {
     }
     if (def.kar && !this.nearSnow(i, j, n, 2)) return -1;
     if (def.kaya && !this.nearRock(i, j, n, 2)) return -1;
+    if (def.kiyi && !this.nearWaterArea(i, j, n, 1)) return -1;
     return this.edgeScan(i, j, n, 0, ROAD_REACH, (x, y) => this.surfaceRoad(x, y))?.d
       ?? this.edgeScan(i, j, n, 0, TELEFERIK.yakin, (x, y) => this.cableEnds.has(this.idx(x, y)))?.d
       ?? (YAYA_YETER.has(id) ? this.edgeScan(i, j, n, 0, 1, (x, y) => this.isPath(x, y))?.d : undefined) ?? 0;
@@ -1125,6 +1128,13 @@ export class World {
   /** Dağ binası karesi: su ve dere değil (eğim, kaya ve kar serbest). */
   private mountainOk(i: number, j: number): boolean {
     return this.inBounds(i, j) && tileAt(this.terrain, i, j) !== Tile.Water && !this.terrain.streams[this.idx(i, j)];
+  }
+
+  /** Alanın çevresinde (r kare içinde) su var mı (balıkçı). */
+  nearWaterArea(i: number, j: number, n: number, r: number): boolean {
+    for (let y = j - r; y < j + n + r; y++) for (let x = i - r; x < i + n + r; x++)
+      if (this.inBounds(x, y) && tileAt(this.terrain, x, y) === Tile.Water) return true;
+    return false;
   }
 
   /** Alanın çevresinde (r kare içinde) karlı kare var mı. */
@@ -1959,6 +1969,7 @@ export class World {
     let jobsS = 0;
     for (const k of KAYNAKLAR) this.supply[k].uretim = this.supply[k].tuketim = 0;
     let bugday = 0, firin = 0, hammadde = 0;
+    const taze = { sut: 0, meyve: 0, balik: 0 };
     for (const [key, b] of this.buildings) {
       if (b.service) {
         const def = HIZMETLER[b.service];
@@ -1966,6 +1977,10 @@ export class World {
           bugday += (def.zincir.bugday ?? 0) * (def.zincir.bugday ? this.fieldYield(b) : 0);
           firin += def.zincir.ekmek ?? 0;
           hammadde += (def.zincir.hammadde ?? 0) * (def.zincir.hammadde ? this.quarryYield(b) : 0);
+          // Sofra: çiftlik ve bahçe çölde yarı verir (tarla gibi)
+          taze.sut += (def.zincir.sut ?? 0) * (def.zincir.sut ? this.fieldYield(b) : 0);
+          taze.meyve += (def.zincir.meyve ?? 0) * (def.zincir.meyve ? this.fieldYield(b) : 0);
+          taze.balik += def.zincir.balik ?? 0;
         }
         jobsS += def.calisan;
         meslek[def.meslek] = (meslek[def.meslek] ?? 0) + def.calisan;
@@ -1984,6 +1999,8 @@ export class World {
     this.gida.bugday = Math.round(bugday);
     this.gida.ekmek = Math.round(Math.min(bugday, firin));
     this.gida.ihtiyac = Math.round(pop * GIDA.kisiBasi);
+    for (const t of TAZE.turler) this.taze[t] = Math.round(taze[t]);
+    this.taze.ihtiyac = Math.round(pop * TAZE.kisiBasi);
     this.ham.hammadde = Math.round(hammadde);
     this.ham.fabrika = Math.round(jobsI * HAM.fabrikaIhtiyac);
     this.ham.mal = Math.round(Math.min(hammadde, this.ham.fabrika) * HAM.malBasina);

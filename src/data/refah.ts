@@ -2,17 +2,19 @@
  * Refah (Not 26): şehrin genel iyilik puanı (0-100). Parçaların toplamı; her parçanın en çok puanı burada.
  * Çocuğa "neden" kartında parça parça gösterilir, düşük olan parçanın öğüdü yazılır.
  */
-export type RefahParcaId = 'mutluluk' | 'hizmet' | 'eglence' | 'trafik' | 'altyapi' | 'turizm';
+export type RefahParcaId = 'mutluluk' | 'hizmet' | 'eglence' | 'trafik' | 'altyapi' | 'turizm' | 'sofra';
 
 export const REFAH_PARCA: Record<RefahParcaId, { ad: string; ikon: string; enCok: number; ogut: string }> = {
-  mutluluk: { ad: 'Mutluluk', ikon: '🌳', enCok: 25, ogut: 'Evlerin yakınına park, süs, eğlence yeri koy' },
+  mutluluk: { ad: 'Mutluluk', ikon: '🌳', enCok: 20, ogut: 'Evlerin yakınına park, süs, eğlence yeri koy' },
   hizmet: { ad: 'Hizmetler', ikon: '🏥', enCok: 20, ogut: 'Büyümek isteyen evler bir hizmet bekliyor: simgelere bak' },
-  eglence: { ad: 'Eğlence çeşidi', ikon: '🎭', enCok: 15, ogut: 'Farklı eğlence yerleri kur: dondurmacı, sinema, konser salonu…' },
+  eglence: { ad: 'Eğlence çeşidi', ikon: '🎭', enCok: 10, ogut: 'Farklı eğlence yerleri kur: dondurmacı, sinema, konser salonu…' },
   trafik: { ad: 'Trafik', ikon: '🚗', enCok: 15, ogut: 'Sıkışan yollar için 🚗 trafik danışmanına dokun' },
   altyapi: { ad: 'Su ve elektrik', ikon: '💧', enCok: 15, ogut: 'Su kulesi ve elektrik santrali ekle' },
   turizm: { ad: 'Turizm', ikon: '📷', enCok: 10, ogut: 'Müze, anıt, saat kulesi kur; şehir dışına giden yol olsun' },
+  // Not 8: süt, meyve, balık; her tür nüfusa yetince sofraya girer
+  sofra: { ad: 'Sofra', ikon: '🍽️', enCok: 10, ogut: 'Sofralar zenginleşsin: çiftlik 🐄, meyve bahçesi 🍎 ve kıyıya balıkçı 🎣 kur' },
 };
-export const REFAH_SIRASI: RefahParcaId[] = ['mutluluk', 'hizmet', 'eglence', 'trafik', 'altyapi', 'turizm'];
+export const REFAH_SIRASI: RefahParcaId[] = ['mutluluk', 'hizmet', 'eglence', 'sofra', 'trafik', 'altyapi', 'turizm'];
 
 export const REFAH = {
   /** Bu mutluluk düzeyi tam puan. */

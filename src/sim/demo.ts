@@ -309,6 +309,14 @@ function farms(w: World): void {
     if (fields < 3 && road(2) && w.placeService(i, j, 'tarla')) fields++;
     else if (!bakery && fields >= 1 && road(1) && w.placeService(i, j, 'firin')) bakery = true;
   }
+  // Not 8 sofra: balıkçı kıyıya, yola bitişik ilk boş kare
+  if (![...w.buildings.values()].some((b) => b.service === 'balikci'))
+    for (let j = 2, done = false; j < N - 3 && !done; j++) for (let i = 2; i < N - 3 && !done; i++) {
+      const k = w.idx(i, j);
+      if (w.zones[k] || !w.canService(i, j, 'balikci') || !w.placeService(i, j, 'balikci')) continue;
+      if (w.serviceConnected(w.buildingAt(i, j)!)) done = true;
+      else w.bulldozeTop([[i, j]]);
+    }
 }
 
 function paintPatches(w: World): void {

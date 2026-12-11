@@ -18,7 +18,7 @@ function town(extra: string[]) {
   }
   // Dükkân ve fabrikaların yanına da polis, itfaiye, banka (kapsam yetsin)
   w.placeRoads(row(20, 26, 36), 2);
-  for (const [i, id] of [[24, 'polis'], [28, 'banka'], [38, 'itfaiye'], [42, 'polis'], [46, 'itfaiye']] as const) expect(w.placeService(i, 27, id)).toBe(true);
+  for (const [i, id] of [[24, 'polis'], [28, 'banka'], [30, 'tamirci'], [38, 'itfaiye'], [42, 'polis'], [46, 'itfaiye'], [48, 'benzinci']] as const) expect(w.placeService(i, 27, id)).toBe(true);
   for (let k = 0; k < 1500; k++) w.step();
   return w;
 }

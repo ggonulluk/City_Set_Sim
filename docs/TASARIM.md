@@ -308,7 +308,11 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - HUD'da 🍞 göstergesi (nüfus 100'den ya da zincirden bina kurulunca). Sorun görevi eksik halkayı önerir (`foodNext`: tarla → fırın → market). Tanıtım görevi: üçünü de kur.
 - Kargo kamyoneti 06-19 arası tarladan fırına buğday, fırından markete ekmek taşır (`GUNDELIK.gida`).
 - Tarla patikayla da çalışır (traktör yolu). Not 42: anıt, heykel, saat kulesi, büyük anıt da patikayla çalışır.
-- Sonra: hizmet zinciri (tamirci, benzinci), hayvancılık ve balıkçılık.
+- **Sofra ve servis yapıldı (2026-12-11):**
+  - 🐄 Çiftlik (süt 800), 🍎 Meyve bahçesi (meyve 800), 🎣 Balıkçı (balık 700; bir kare yakınında su olmalı, `kiyi`). Çiftlik ve bahçe çölde yarı verir. Her tür nüfusun kişi başı 0,2'sine yeterse sofraya girer (`TAZE`, `world.taze`). Refahta yeni 🍽️ Sofra parçası (10 puan; mutluluk 25→20, eğlence 15→10): türlerin üçte biri başına puan. Bir takımı yaklaşık 4000 kişiye yeter.
+  - ⛽ Benzinci (kapsam `yakit`, 12 kare) ve 🔧 Tamirci (kapsam `tamir`, 10 kare): 3. seviye fabrika benzinci, 3. seviye dükkân tamirci ister (her iki yardım düzeyinde). Eksikse binanın üstünde ⛽ / 🔧 simgesi.
+  - Çağ: 1900'de benzinci 🛢️ Gaz yağı deposu (varil yığını, el pompası, atlı araba), tamirci ⚒️ Demirci (taş ocak, örs); çiftlik ahşap ahır ve saman yığını, bahçe taş çit ve merdiven, balıkçı yelkenli kayık. Günümüzde kırmızı ahır ve silo, motorlu tekne, tenteli benzinci, garaj.
+  - Araç (süt kamyonu, tanker) henüz yok.
 
 ### Ham madde zinciri (Not 8, ikinci zincir) ✅
 - Hizmetler → 🏭 Ham madde: 🪨 Taş ocağı (2×2, günde 600; 2 kare yakınında kaya ya da kar yoksa yarısı, `quarryYield`), ⛏️ Maden (2×2, 1500; dağda, kayalığın yanına kurulur: `kaya` bayrağı, `nearRock`). Kilit: ocak nüfus 100, maden 250.
@@ -620,6 +624,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-10 | Yayla çayırdır | Yüksek (4,3 üstü) ama düz kare kayalık değil çayır (üretimde ve `classifyTile`'da); kayıt yüklenirken eski düz kayalık kareler çayıra döner. Kullanıcının yükselttiği şehir alanı griye dönüp kurulamaz oluyordu. |
 | 2026-12-10 | Çağ 2. adım: hizmetler çağa göre ad, model ve erişim | Kapatmak yerine yeniden adlandırma: aynı işi gören hizmet 1900'de o zamanın adıyla çıkar (Yel değirmeni, Kapalı çarşı, Araba durağı, Bakkal, Nakliye ambarı, Darülfünun; `CAG_HIZMET`, `hizmetAd/hizmetIkon/hizmetIpucu`, görev metinleri `cagaGore`). Yalnızca karşılığı olmayan kapanır: güneş paneli 1900'de yok, yerine yalnızca eski çağlarda açık 🏭 Buhar santrali (`HizmetTanimi.caglar`, `hizmetVar`, `serviceFacing` reddeder). Çocuk menüde aynı yerde aynı işi bulur; kurallar değişmez. |
 | 2026-12-11 | Çağ atlama: Arcade düğme, Sim kendiliğinden; binalar kademeli | Arcade çocuğa seçim bırakır (eski şehrini sevebilir), Sim gerçek akışa benzer. Her şey birden değişse çocuk şehrini tanımaz; binalar saat saat yenilenir, yeniden büyüme animasyonuyla değişim fark edilir. Geri dönüş yok: tek yön, sade. |
+| 2026-12-11 | Sofra refahta, benzinci ve tamirci ihtiyaçta | Süt, meyve, balık ekmek gibi zorunlu yapılmadı (çocuğa yük); eksikliği refahın Sofra parçasında hissedilir, çeşit arttıkça puan artar. Benzinci ve tamirci kapsama hizmeti: büyük fabrika ve dükkânın büyümesini bekletir, ⛽ 🔧 simgesiyle görünür. Her yapının 1900 karşılığı var (gaz yağı deposu, demirci, yelkenli). |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |
 | 2026-12-09 | Hizmet binası yolsuz konur, bağlanınca çalışır (🛣️) | Çocuk önce yeri seçer, sonra yolu çeker: planlama öğretir. Yasak yerine "henüz çalışmıyor" daha yapıcı |

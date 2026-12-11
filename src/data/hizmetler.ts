@@ -4,8 +4,8 @@ import type { Cag } from './binalar';
  * Evler, dükkânlar ve fabrikalar seviye atlamak için bazı hizmetlere ihtiyaç duyar (IHTIYACLAR).
  * Çalışanlar sayı olarak tutulur ("hesapta herkes, ekranda örnek").
  */
-export type Kapsam = 'egitim' | 'saglik' | 'guvenlik' | 'yangin' | 'mutluluk' | 'ekonomi' | 'gida';
-export const KAPSAMLAR: Kapsam[] = ['egitim', 'saglik', 'guvenlik', 'yangin', 'mutluluk', 'ekonomi', 'gida'];
+export type Kapsam = 'egitim' | 'saglik' | 'guvenlik' | 'yangin' | 'mutluluk' | 'ekonomi' | 'gida' | 'yakit' | 'tamir';
+export const KAPSAMLAR: Kapsam[] = ['egitim', 'saglik', 'guvenlik', 'yangin', 'mutluluk', 'ekonomi', 'gida', 'yakit', 'tamir'];
 
 export const KAPSAM_BILGI: Record<Kapsam, { ad: string; ikon: string; renk: string }> = {
   egitim: { ad: 'Eğitim', ikon: '🏫', renk: '#f2c230' },
@@ -16,6 +16,9 @@ export const KAPSAM_BILGI: Record<Kapsam, { ad: string; ikon: string; renk: stri
   ekonomi: { ad: 'Ekonomi', ikon: '🏦', renk: '#9b6ae2' },
   // Not 8: market kapsamı; marketin rafı fırının ekmeğiyle dolar (world.gida)
   gida: { ad: 'Ekmek', ikon: '🍞', renk: '#e0a050' },
+  // Not 8 hizmet zinciri: büyük fabrika benzinci, büyük dükkân tamirci ister
+  yakit: { ad: 'Yakıt', ikon: '⛽', renk: '#d04a3a' },
+  tamir: { ad: 'Tamir', ikon: '🔧', renk: '#7f8c99' },
 };
 
 /**
@@ -52,7 +55,7 @@ export const IHTIYAC_LISTESI: Ihtiyac[] = [...KAPSAMLAR, ...KAYNAKLAR, ...URUNLE
 export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: string }> = { ...KAPSAM_BILGI, ...KAYNAK_BILGI, ...URUN_BILGI };
 
 export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum' | 'kayak' | 'restoran'
-  | 'postane' | 'kargo' | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat' | 'santral'
+  | 'postane' | 'kargo' | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat' | 'santral' | 'ciftlik' | 'bahce' | 'balikci' | 'benzinci' | 'tamirci'
   | 'tarla' | 'firin' | 'market' | 'tasocagi' | 'maden';
 
 export interface HizmetTanimi {
@@ -76,7 +79,9 @@ export interface HizmetTanimi {
    * Gıda zinciri (Not 8): tarla buğday üretir, fırın buğdayı ekmeğe çevirir (en çok bu kadar),
    * market ekmeği evlere dağıtır (gida kapsamı). Birimler günlük, kişi başı 1 ekmek.
    */
-  zincir?: { bugday?: number; ekmek?: number; hammadde?: number };
+  zincir?: { bugday?: number; ekmek?: number; hammadde?: number; sut?: number; meyve?: number; balik?: number };
+  /** Bir kare yakınında su olmalı (balıkçı). */
+  kiyi?: boolean;
   /** Yakınında (2 kare) kayalık ya da kar olmalı (maden). */
   kaya?: boolean;
   /** Eğlence yeri (Not 26): refahın "eğlence çeşitliliği" parçasına sayılır. */
@@ -134,11 +139,18 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   // Ham madde zinciri (Not 8): ocak ve maden → fabrika → dükkân (Sim yardımında zorunlu)
   tasocagi: { ad: 'Taş ocağı', ikon: '🪨', boyut: 2, kapsam: {}, zincir: { hammadde: 600 }, calisan: 8, meslek: 'Taşçı', ipucu: 'Taş ocağı: fabrikalara ham madde verir. Kayalığın yanında iki kat çıkarır' },
   maden: { ad: 'Maden', ikon: '⛏️', boyut: 2, kapsam: {}, zincir: { hammadde: 1500 }, calisan: 15, meslek: 'Madenci', dag: true, kaya: true, ipucu: 'Maden: dağın kayalık yamacına kurulur, çok ham madde çıkarır' },
+  // Sofra (Not 8): süt, meyve, balık. Şehrin refahında "Sofra" parçası; çeşit çoğaldıkça puan artar
+  ciftlik: { ad: 'Çiftlik', ikon: '🐄', boyut: 2, kapsam: {}, zincir: { sut: 800 }, calisan: 5, meslek: 'Çiftçi', ipucu: 'Çiftlik: inekler süt verir, sofralar zenginleşir. Çölde yarısı kadar' },
+  bahce: { ad: 'Meyve bahçesi', ikon: '🍎', boyut: 2, kapsam: {}, zincir: { meyve: 800 }, calisan: 4, meslek: 'Bahçıvan', ipucu: 'Meyve bahçesi: elma, armut, kiraz. Sofralar zenginleşir. Çölde yarısı kadar' },
+  balikci: { ad: 'Balıkçı', ikon: '🎣', boyut: 1, kapsam: {}, zincir: { balik: 700 }, calisan: 4, meslek: 'Balıkçı', kiyi: true, ipucu: 'Balıkçı: göl, nehir ya da deniz kıyısına kurulur, taze balık getirir' },
+  // Hizmet zinciri (Not 8): benzinci ve tamirci
+  benzinci: { ad: 'Benzinci', ikon: '⛽', boyut: 2, kapsam: { yakit: [12, 1] }, calisan: 6, meslek: 'Pompacı', ipucu: 'Benzinci: kamyonlar ve arabalar yakıt alır. Büyük fabrikalar benzinci ister' },
+  tamirci: { ad: 'Tamirci', ikon: '🔧', boyut: 1, kapsam: { tamir: [10, 1] }, calisan: 4, meslek: 'Tamirci', ipucu: 'Tamirci: aletleri ve arabaları onarır. Büyük dükkânlar tamirci ister' },
   kilise: { ad: 'Kilise', ikon: '⛪', boyut: 2, kapsam: { mutluluk: [9, 0.8] }, ziyaret: 6, calisan: 3, meslek: 'Din görevlisi', ipucu: 'Kilise: mahalleye huzur verir' },
 };
 
 export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'postane', 'kargo', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak',
-  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden', 'santral'];
+  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci'];
 
 /** Çağa göre ad, simge ve ipucu (Not 2, 40). Yazılmayan alan günümüzdekiyle aynı kalır. */
 export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: string; ikon?: string; ipucu?: string }>>>> = {
@@ -149,6 +161,8 @@ export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: str
     sinema: { ipucu: 'Sinema: sessiz film zamanı! Piyano çalar, herkes güler' },
     market: { ad: 'Bakkal', ikon: '🧺', ipucu: 'Bakkal: çevresindeki evlere ekmek satar. Ekmeği fırından gelir' },
     kargo: { ad: 'Nakliye ambarı', ipucu: 'Nakliye ambarı: atlı yük arabaları paketleri dükkânlara taşır' },
+    benzinci: { ad: 'Gaz yağı deposu', ikon: '🛢️', ipucu: 'Gaz yağı deposu: eski kamyonlar ve makineler yakıtı bidonla buradan alır. Büyük fabrikalar ister' },
+    tamirci: { ad: 'Demirci', ikon: '⚒️', ipucu: 'Demirci: at nalı çakar, araba tekerini ve aletleri onarır. Büyük dükkânlar ister' },
     universite: { ad: 'Darülfünun', ipucu: 'Darülfünun: o zamanın üniversitesi. Bütün şehre eğitim verir' },
   },
 };
@@ -196,8 +210,8 @@ export const YETERLI = 0.25;
  */
 export const IHTIYACLAR: Record<1 | 2 | 3, Record<2 | 3, Ihtiyac[]>> = {
   1: { 2: ['su', 'elektrik', 'egitim', 'saglik'], 3: ['su', 'elektrik', 'egitim', 'saglik', 'guvenlik', 'yangin', 'mutluluk', 'gida'] },
-  2: { 2: ['su', 'elektrik', 'guvenlik'], 3: ['su', 'elektrik', 'guvenlik', 'yangin', 'ekonomi', 'mal'] },
-  3: { 2: ['su', 'elektrik', 'yangin'], 3: ['su', 'elektrik', 'yangin', 'guvenlik', 'hammadde'] },
+  2: { 2: ['su', 'elektrik', 'guvenlik'], 3: ['su', 'elektrik', 'guvenlik', 'yangin', 'ekonomi', 'tamir', 'mal'] },
+  3: { 2: ['su', 'elektrik', 'yangin'], 3: ['su', 'elektrik', 'yangin', 'guvenlik', 'yakit', 'hammadde'] },
 };
 
 /** Gıda zinciri ayarları (Not 8). */
@@ -209,6 +223,10 @@ export const GIDA = {
   /** HUD'da 🍞 göstergesi bu nüfustan sonra görünür. */
   gosterNufus: 100,
 };
+
+/** Sofra (Not 8): her taze gıda türü nüfusun bu kadarına yeterse sofrada sayılır (kişi başı günlük). */
+export const TAZE = { kisiBasi: 0.2, turler: ['sut', 'meyve', 'balik'] as const };
+export const TAZE_BILGI = { sut: { ad: 'Süt', ikon: '🥛' }, meyve: { ad: 'Meyve', ikon: '🍎' }, balik: { ad: 'Balık', ikon: '🐟' } } as const;
 
 /**
  * Ham madde zinciri ayarları (Not 8). Fabrika işçisi başına günde 1 ham madde ister ve 2 mal yapar

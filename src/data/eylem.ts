@@ -31,7 +31,7 @@ export const YARDIM_METIN = {
 
 /** Hizmet bekleyen bina için kurulacak ilk hizmet. */
 export const IHTIYAC_HIZMET: Partial<Record<Ihtiyac, HizmetId>> = {
-  egitim: 'okul', saglik: 'hastane', guvenlik: 'polis', yangin: 'itfaiye', mutluluk: 'park', ekonomi: 'banka', su: 'sukulesi', elektrik: 'ruzgar', gida: 'market', hammadde: 'tasocagi', mal: 'tasocagi',
+  egitim: 'okul', saglik: 'hastane', guvenlik: 'polis', yangin: 'itfaiye', mutluluk: 'park', ekonomi: 'banka', su: 'sukulesi', elektrik: 'ruzgar', gida: 'market', hammadde: 'tasocagi', mal: 'tasocagi', yakit: 'benzinci', tamir: 'tamirci',
 };
 
 /** Trafik danışmanının öğütleri için araç. */

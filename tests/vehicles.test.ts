@@ -8,7 +8,8 @@ describe('araç çeşitliliği ve şehir dışı', () => {
   const seen = new Set<number>();
   let fromEdge = 0, total = 0;
   const edges = new Set(w.traffic.edges);
-  for (let k = 0; k < 1500; k++) {
+  // 3000 adım: kısa ölçüm (1500) deneme şehrindeki her küçük değişiklikle %2-10 arası oynuyordu
+  for (let k = 0; k < 3000; k++) {
     w.step();
     for (const c of w.traffic.cars) {
       seen.add(c.kind);

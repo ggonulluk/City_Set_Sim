@@ -68,8 +68,11 @@ export function hesaplaRefah(w: World): Refah {
   const altyapi = Math.min(sup('su'), sup('elektrik'));
   const tz = turizm(w);
   const turizmOran = tz.turist / Math.max(REFAH.turistEnAz, w.population * REFAH.turistPay);
+  // Sofra (Not 8): nüfusa yeten taze gıda türü sayısı / 3
+  const t = w.taze;
+  const sofra = t.ihtiyac <= 0 ? 0 : (['sut', 'meyve', 'balik'] as const).filter((k) => t[k] >= t.ihtiyac).length / 3;
   const parcalar: RefahParca[] = [
-    part('mutluluk', mutluluk), part('hizmet', hizmet), part('eglence', eglence),
+    part('mutluluk', mutluluk), part('hizmet', hizmet), part('eglence', eglence), part('sofra', sofra),
     part('trafik', trafik), part('altyapi', altyapi), part('turizm', turizmOran),
   ];
   // Gürültü cezası: gürültülü yere yakın ev payı

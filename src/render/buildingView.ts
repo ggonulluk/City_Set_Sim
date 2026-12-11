@@ -882,6 +882,140 @@ Object.assign(SERVICE_MODELS, {
   },
 } satisfies Record<string, () => THREE.BufferGeometry>);
 
+/**
+ * Not 8: sofra (çiftlik, meyve bahçesi, balıkçı) ve hizmet zinciri (benzinci, tamirci).
+ * Her birinin 1900 karşılığı var: ahşap ahır, taş çit, yelkenli kayık, gaz yağı deposu, demirci.
+ */
+const cow = (g: GeoBuilder, x: number, z: number, a = 0) => {
+  const r = (dx: number, dz: number) => [x + dx * Math.cos(a) - dz * Math.sin(a), z + dx * Math.sin(a) + dz * Math.cos(a)] as const;
+  const [bx, bz] = r(0, 0), [hx, hz] = r(0, 0.11);
+  g.add(new THREE.BoxGeometry(0.07, 0.06, 0.16).rotateY(-a).translate(bx, 0.06, bz), '#f4f1ea');
+  g.add(new THREE.BoxGeometry(0.072, 0.03, 0.05).rotateY(-a).translate(bx, 0.07, bz), '#2b2b2b');
+  g.add(new THREE.BoxGeometry(0.05, 0.05, 0.05).rotateY(-a).translate(hx, 0.08, hz), '#f4f1ea');
+  for (const [dx, dz] of [[-0.025, 0.05], [0.025, 0.05], [-0.025, -0.05], [0.025, -0.05]]) { const [lx, lz] = r(dx, dz); g.box(0.015, 0.035, 0.015, lx, 0, lz, '#5a4a3a'); }
+};
+const fruitTree = (g: GeoBuilder, x: number, z: number, fruit: string) => {
+  g.cylinder(0.025, 0.12, x, 0, z, '#7a5534', 5);
+  g.add(new THREE.IcosahedronGeometry(0.13, 0).translate(x, 0.22, z), '#4f9a3c');
+  for (const [dx, dy, dz] of [[0.09, 0.2, 0.05], [-0.07, 0.25, 0.06], [0.03, 0.3, -0.09], [-0.05, 0.16, -0.08]]) g.add(new THREE.IcosahedronGeometry(0.025, 0).translate(x + dx, dy, z + dz), fruit);
+};
+const fence = (g: GeoBuilder, w: number, d: number, c: string, h = 0.08) => {
+  g.box(w, h, 0.02, 0, 0.02, -d / 2, c).box(w, h, 0.02, 0, 0.02, d / 2, c).box(0.02, h, d, -w / 2, 0.02, 0, c).box(0.02, h, d, w / 2, 0.02, 0, c);
+};
+function boat(g: GeoBuilder, x: number, z: number, sail: boolean) {
+  g.box(0.14, 0.05, 0.34, x, 0.03, z, sail ? '#8a5a3a' : '#f2f2ee').box(0.15, 0.015, 0.35, x, 0.08, z, sail ? '#5a3e26' : '#2f6fe0');
+  g.add(new THREE.ConeGeometry(0.07, 0.1, 4).rotateX(Math.PI / 2).rotateZ(Math.PI / 4).scale(1, 0.5, 1).translate(x, 0.055, z + 0.21), sail ? '#8a5a3a' : '#f2f2ee');
+  if (sail) {
+    g.cylinder(0.008, 0.42, x, 0.08, z - 0.02, '#5a3e26', 5);
+    g.add(new THREE.ConeGeometry(0.12, 0.34, 3).scale(0.12, 1, 1).translate(x, 0.3, z - 0.09), '#f2ead0'); // üçgen yelken
+  } else g.box(0.08, 0.08, 0.08, x, 0.09, z - 0.06, '#e3e7ea').panel(0.06, 0.03, x, 0.13, z - 0.019, GLASS);
+}
+
+Object.assign(SERVICE_MODELS, {
+  'hizmet-ciftlik': () => {
+    // Kırmızı ahır, silo, çitli mera, inekler
+    const g = base2('#a9cf8a');
+    g.box(0.8, 0.45, 0.6, -0.45, 0.02, -0.5, '#c0392b').roof(0.9, 0.3, 0.7, -0.45, 0.47, -0.5, '#6b6560');
+    g.panel(0.3, 0.32, -0.45, 0.02, -0.198, '#f2f2ee').panel(0.24, 0.28, -0.45, 0.03, -0.196, '#8a2a22');
+    g.cylinder(0.16, 0.9, 0.2, 0.02, -0.65, '#c9ccc8', 12); dome(g, 0.16, 0.2, 0.92, -0.65, '#8c949c');
+    const f = new GeoBuilder(); fence(f, 1.6, 0.8, '#f2f2ee'); g.add(f.build().translate(0, 0, 0.45), '#ffffff');
+    cow(g, -0.4, 0.4, 0.6); cow(g, 0.1, 0.55, -0.4); cow(g, 0.45, 0.3, 1.2);
+    g.box(0.25, 0.06, 0.08, 0.55, 0.02, 0.65, '#8a6a44'); // yemlik
+    return g.build();
+  },
+  'hizmet-ciftlik@1900': () => {
+    // Ahşap ahır, saman yığını, taş çitli ağıl
+    const g = base2('#b9cf8a');
+    g.box(0.8, 0.42, 0.6, -0.45, 0.02, -0.5, WOOD).roof(0.92, 0.34, 0.72, -0.45, 0.44, -0.5, '#b89a5a');
+    g.panel(0.26, 0.3, -0.45, 0.02, -0.198, '#4a3222');
+    g.add(new THREE.ConeGeometry(0.22, 0.4, 10).translate(0.3, 0.22, -0.6), '#e0c060');
+    const f = new GeoBuilder(); fence(f, 1.6, 0.8, '#a8a39a', 0.07); g.add(f.build().translate(0, 0, 0.45), '#ffffff');
+    cow(g, -0.4, 0.4, 0.6); cow(g, 0.1, 0.55, -0.4); cow(g, 0.45, 0.3, 1.2);
+    g.cylinder(0.05, 0.07, 0.6, 0.02, 0.65, '#7a4f2e', 8); // su kovası
+    return g.build();
+  },
+  'hizmet-bahce': () => {
+    // Sıra sıra meyve ağaçları, kasalar, küçük depo
+    const g = base2('#9fcf7a');
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) fruitTree(g, -0.6 + c * 0.5, -0.65 + r * 0.5, r === 1 ? '#f2c230' : '#e8412c');
+    g.box(0.36, 0.26, 0.26, 0.62, 0.02, 0.62, '#e8dcc0').roof(0.42, 0.14, 0.32, 0.62, 0.28, 0.62, '#4f8fb8');
+    for (const x of [0.0, 0.16]) g.box(0.12, 0.07, 0.1, x, 0.02, 0.72, '#c98a3a').box(0.1, 0.02, 0.08, x, 0.09, 0.72, '#e8412c');
+    return g.build();
+  },
+  'hizmet-bahce@1900': () => {
+    const g = base2('#a9cf8a');
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) fruitTree(g, -0.6 + c * 0.5, -0.65 + r * 0.5, r === 1 ? '#f2c230' : '#e8412c');
+    const f = new GeoBuilder(); fence(f, 1.84, 1.84, '#a8a39a', 0.06); g.add(f.build(), '#ffffff');
+    g.box(0.02, 0.3, 0.02, 0.5, 0.02, 0.6, WOOD).box(0.02, 0.3, 0.02, 0.58, 0.02, 0.6, WOOD); // merdiven
+    for (let k = 0; k < 4; k++) g.box(0.1, 0.012, 0.012, 0.54, 0.06 + k * 0.07, 0.6, WOOD);
+    for (const x of [0.0, 0.16]) g.box(0.12, 0.07, 0.1, x, 0.02, 0.72, WOOD).box(0.1, 0.02, 0.08, x, 0.09, 0.72, '#e8412c');
+    return g.build();
+  },
+  'hizmet-balikci': () => {
+    // Mavi kulübe, iskele, motorlu tekne (tekne arkada: su tarafı)
+    const g = base1('#d9cfa8');
+    g.box(0.42, 0.3, 0.34, -0.12, 0.02, 0.12, '#4f8fb8').roof(0.5, 0.16, 0.42, -0.12, 0.32, 0.12, '#f2f2ee');
+    g.panel(0.1, 0.2, -0.12, 0.02, 0.292, '#2f4a6a');
+    g.box(0.24, 0.03, 0.6, 0.28, 0.02, -0.2, '#a07848');
+    boat(g, 0.28, -0.32, false);
+    g.box(0.1, 0.06, 0.08, -0.3, 0.02, 0.38, '#c98a3a');
+    return g.build();
+  },
+  'hizmet-balikci@1900': () => {
+    const g = base1('#d9cfa8');
+    g.box(0.42, 0.3, 0.34, -0.12, 0.02, 0.12, WOOD).roof(0.5, 0.18, 0.42, -0.12, 0.32, 0.12, ROOF_OLD);
+    g.panel(0.1, 0.2, -0.12, 0.02, 0.292, '#4a3222');
+    g.box(0.24, 0.03, 0.6, 0.28, 0.02, -0.2, '#8a6a44');
+    boat(g, 0.28, -0.32, true);
+    for (const x of [-0.34, -0.26]) g.cylinder(0.01, 0.3, x, 0.02, -0.25, '#5a3e26', 4);
+    g.box(0.12, 0.08, 0.012, -0.3, 0.12, -0.25, '#c9c2b0'); // kurutulan ağ
+    return g.build();
+  },
+  'hizmet-benzinci': () => {
+    // Tente, iki pompa adası, market kulübesi, yüksek fiyat direği
+    const g = base2('#bdbab2');
+    g.box(1.2, 0.05, 0.8, 0, 0.5, 0.25, '#f2f2ee').box(1.22, 0.06, 0.82, 0, 0.45, 0.25, '#d04a3a');
+    for (const x of [-0.35, 0.35]) {
+      g.box(0.05, 0.45, 0.05, x, 0.02, 0.25, '#e3e7ea');
+      g.box(0.3, 0.03, 0.12, x, 0.02, 0.25, '#9a968d').box(0.1, 0.2, 0.08, x - 0.08, 0.05, 0.25, '#d04a3a').box(0.1, 0.2, 0.08, x + 0.08, 0.05, 0.25, '#2f6fe0');
+    }
+    g.box(0.9, 0.35, 0.35, -0.1, 0.02, -0.68, '#f2f2ee').panel(0.6, 0.18, -0.1, 0.1, -0.499, GLASS, 1).box(0.92, 0.05, 0.37, -0.1, 0.37, -0.68, '#d04a3a');
+    g.box(0.04, 0.9, 0.04, 0.75, 0.02, 0.75, '#8c949c').box(0.24, 0.28, 0.04, 0.75, 0.75, 0.75, '#d04a3a').panel(0.18, 0.12, 0.75, 0.83, 0.771, '#ffffff', 1);
+    return g.build();
+  },
+  'hizmet-benzinci@1900': () => {
+    // Gaz yağı deposu: tahta ambar, varil yığını, el pompası
+    const g = base2('#c8b48a');
+    g.box(1.0, 0.45, 0.55, -0.25, 0.02, -0.55, WOOD).roof(1.1, 0.24, 0.65, -0.25, 0.47, -0.55, '#6b6560');
+    g.panel(0.3, 0.32, -0.25, 0.02, -0.273, '#3d2a1a').panel(0.4, 0.08, -0.25, 0.37, -0.272, '#efe6d2');
+    for (const [x, z, y] of [[0.4, -0.5, 0], [0.55, -0.5, 0], [0.47, -0.5, 0.14], [0.4, -0.35, 0], [0.55, -0.35, 0]]) g.cylinder(0.065, 0.14, x, 0.02 + y, z, '#6b2a22', 10);
+    g.cylinder(0.04, 0.32, 0.1, 0.02, 0.35, '#c9a43a', 8).box(0.14, 0.02, 0.02, 0.15, 0.3, 0.35, '#3d3a36');
+    carriage(g, -0.45, 0.4, '#6b2a22');
+    return g.build();
+  },
+  'hizmet-tamirci': () => {
+    // Garaj: iki kepenk, lastik yığını, bekleyen araba
+    const g = base1('#bdbab2');
+    g.box(0.78, 0.42, 0.5, 0, 0.02, -0.18, '#e3e7ea').box(0.8, 0.05, 0.52, 0, 0.44, -0.18, '#7f8c99');
+    for (const x of [-0.19, 0.19]) g.panel(0.3, 0.3, x, 0.02, 0.072, '#9aa3ab').panel(0.3, 0.02, x, 0.18, 0.074, '#7f8c99');
+    g.panel(0.36, 0.06, 0, 0.35, 0.073, '#e8a23a');
+    for (let k = 0; k < 3; k++) g.add(new THREE.TorusGeometry(0.05, 0.02, 6, 10).rotateX(Math.PI / 2).translate(0.35, 0.03 + k * 0.04, 0.3), '#2b2b2b');
+    g.box(0.13, 0.08, 0.24, -0.2, 0.03, 0.3, '#2f6fe0').box(0.11, 0.06, 0.12, -0.2, 0.11, 0.28, '#cfe3f2');
+    return g.build();
+  },
+  'hizmet-tamirci@1900': () => {
+    // Demirci: taş ocak, baca, örs, at nalı tabelası
+    const g = base1('#c8b48a');
+    g.box(0.7, 0.38, 0.48, -0.05, 0.02, -0.2, STONE_D).roof(0.8, 0.22, 0.58, -0.05, 0.4, -0.2, ROOF_OLD);
+    g.panel(0.3, 0.28, -0.12, 0.02, 0.042, '#2e221a').panel(0.16, 0.1, -0.12, 0.06, 0.044, '#ff8a3d', 1);
+    chimney(g, 0.2, 0.3, -0.3, 0.45, 0.06);
+    g.box(0.12, 0.08, 0.06, 0.25, 0.02, 0.3, '#3d3a36').box(0.16, 0.04, 0.07, 0.25, 0.1, 0.3, '#3d3a36'); // örs
+    g.add(new THREE.TorusGeometry(0.05, 0.012, 5, 10, Math.PI * 1.4).rotateZ(-0.7 * Math.PI + Math.PI / 2).translate(-0.12, 0.38, 0.045), '#8c949c');
+    carriage(g, 0.3, -0.05, '#7a4f2e');
+    return g.build();
+  },
+} satisfies Record<string, () => THREE.BufferGeometry>);
+
 /** Duvar renkleri (zone'a göre palet). */
 const PALETTE: Record<number, string[]> = {
   1: ['#fff4dc', '#ffe1d6', '#e4f1ff', '#e6f7e1', '#fff9f0', '#f7e6ff', '#fde9b8', '#ffffff'],
