@@ -7,6 +7,27 @@ export type Cag = '1900' | '1950' | 'gunumuz' | 'gelecek';
 /** Yeni şehirde seçilebilen çağlar (Not 2, 40). İlk adım yalnızca görüntü: binalar, araçlar, yol kaplaması. */
 export const CAG_SECIM: Cag[] = ['1900', 'gunumuz'];
 
+/** Çağ bilgisi (Not 2, 40). */
+export const CAG_BILGI: Record<Cag, { ad: string; ikon: string }> = {
+  '1900': { ad: '1900\'ler', ikon: '🕰️' },
+  '1950': { ad: '1950\'ler', ikon: '📻' },
+  gunumuz: { ad: 'Günümüz', ikon: '🏙️' },
+  gelecek: { ad: 'Gelecek', ikon: '🚀' },
+};
+
+/**
+ * Çağ atlama (Not 2, 40), 3. adım. Sıradaki çağ `CAG_SECIM` sırasından (henüz modeli olmayan çağlar atlanır).
+ * Arcade: nüfus `arcadeNufus` olunca düğme çıkar, oyuncu ne zaman isterse geçer.
+ * Sim: nüfus `simNufus` ve gün `simGun` olunca kendiliğinden geçer.
+ * Geçişte binalar eski çağda kalır; her oyun saatinde kalanların `yenileOran` kadarı (en az 1) yenilenir. Büyüyen bina hemen yenilenir.
+ */
+export const CAG_GECIS = { arcadeNufus: 400, simNufus: 1500, simGun: 10, yenileOran: 0.1 };
+
+export function sonrakiCag(c: Cag): Cag | null {
+  const k = CAG_SECIM.indexOf(c);
+  return k >= 0 && k < CAG_SECIM.length - 1 ? CAG_SECIM[k + 1] : null;
+}
+
 export interface BinaTanimi {
   /** Görsel modelin anahtarı (render katmanı bununla model seçer). */
   model: string;

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Highlight } from './highlight';
 import { cornerHeight } from '../sim/terrain';
 import type { Building, World } from '../sim/world';
-import { BINALAR } from '../data/binalar';
+import { BINALAR, type Cag } from '../data/binalar';
 import { hash2 } from '../sim/rng';
 import { GeoBuilder } from './geo';
 import { HIZMETLER, KAPSAM_BILGI, type Kapsam } from '../data/hizmetler';
@@ -962,8 +962,10 @@ export class BuildingView {
           transformed.y *= mix(1.0, 0.04, cutF);`);
     };
     // Yalnızca şehrin çağındaki modeller (Not 2, 40): eski çağ modeli varsa günümüz karşılığı yüklenmez
-    const cag = world.cag;
-    const era = (m: Record<string, unknown>) => ([key]: [string, unknown]) => (key.includes('@') ? key.endsWith(`@${cag}`) : !m[`${key}@${cag}`]);
+    // Çağ atlamasından sonra yenilenmemiş binalar eski çağın modelini kullanır (Not 2, 40, 3. adım)
+    const cags = new Set([world.cag, ...[...world.buildings.values()].flatMap((b) => (b.cag ? [b.cag] : []))]);
+    const era = (m: Record<string, unknown>) => ([key]: [string, unknown]) =>
+      key.includes('@') ? cags.has(key.slice(key.indexOf('@') + 1) as Cag) : [...cags].some((c) => !m[`${key}@${c}`]);
     for (const [key, make] of [...Object.entries(MODELS).filter(era(MODELS)), ...Object.entries(SERVICE_MODELS).filter(era(SERVICE_MODELS))]) {
       const mesh = new THREE.InstancedMesh(make(), this.material, key.startsWith('hizmet') ? 16 : 256);
       mesh.customDepthMaterial = this.depthMaterial;
@@ -993,8 +995,8 @@ export class BuildingView {
   }
 
   /** Çağa göre model anahtarı: `<model>@<çağ>` varsa o. */
-  private eraKey(model: string): string {
-    const k = `${model}@${this.world.cag}`;
+  private eraKey(model: string, cag: Cag = this.world.cag): string {
+    const k = `${model}@${cag}`;
     return this.meshes.has(k) ? k : model;
   }
 
@@ -1002,10 +1004,11 @@ export class BuildingView {
     this.lists.clear();
     const alive = new Set<string>();
     for (const b of this.world.buildings.values()) {
-      const key = b.service ? this.eraKey(`hizmet-${b.service}`) : this.world.density[this.world.idx(b.i, b.j)] === 2 ? `kirsal-${b.zone}` : this.eraKey(BINALAR[b.zone as 1 | 2 | 3][b.level - 1].model);
+      const cag = b.cag ?? this.world.cag;
+      const key = b.service ? this.eraKey(`hizmet-${b.service}`, cag) : this.world.density[this.world.idx(b.i, b.j)] === 2 ? `kirsal-${b.zone}` : this.eraKey(BINALAR[b.zone as 1 | 2 | 3][b.level - 1].model, cag);
       if (!this.lists.has(key)) this.lists.set(key, []);
       this.lists.get(key)!.push(b);
-      const bk = `${b.id}:${b.level}`;
+      const bk = `${b.id}:${b.level}:${b.cag ?? ''}`; // yenilenen bina yeniden büyür
       alive.add(bk);
       if (!this.born.has(bk)) this.born.set(bk, this.seen <= 0 ? time - GROW_TIME : time);
     }
@@ -1041,7 +1044,7 @@ export class BuildingView {
         for (let dj = 0; dj <= n; dj++) for (let di = 0; di <= n; di++) { const c = cornerHeight(t, b.i + di, b.j + dj); h = Math.max(h, c); sum += c; }
         // Dağ binası dik yamaçta: en yüksek köşeye değil ortalamaya otur (yamaca gömülür, taş kaide aşağı uzanır)
         if (b.service && HIZMETLER[b.service].dag) h = Math.min(h, sum / ((n + 1) * (n + 1)) + 0.25);
-        const age = (time - (this.born.get(`${b.id}:${b.level}`) ?? 0)) / GROW_TIME;
+        const age = (time - (this.born.get(`${b.id}:${b.level}:${b.cag ?? ''}`) ?? 0)) / GROW_TIME;
         const g = age >= 1 ? 1 : Math.max(0.01, easeOutBack(Math.max(0, age)));
         if (age < 1) this.animating = true;
         const jitter = b.service ? 1 : 0.97 + hash2(b.id, 3) * 0.06;
@@ -1052,7 +1055,7 @@ export class BuildingView {
         if (this.coverKind && !b.service) {
           const v = Math.min(1, this.world.coverageAt(b.i, b.j, this.coverKind) * 1.4);
           tint.set('#8d949b').lerp(coverColor.set(KAPSAM_BILGI[this.coverKind].renk), v);
-        } else tint.set(b.service ? '#ffffff' : (this.world.cag === '1900' && !key.startsWith('kirsal') ? PALETTE_1900 : PALETTE)[b.zone][b.variant % 8]);
+        } else tint.set(b.service ? '#ffffff' : (key.endsWith('@1900') ? PALETTE_1900 : PALETTE)[b.zone][b.variant % 8]);
         mesh.setColorAt(k, tint);
       });
       mesh.instanceMatrix.needsUpdate = true;

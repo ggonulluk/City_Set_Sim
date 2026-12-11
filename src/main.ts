@@ -1,4 +1,4 @@
-import { CAG_SECIM, type Cag } from './data/binalar';
+import { CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
 import { loadYardim, saveYardim } from './ui/ayarlar';
 import { OGUT_EYLEM } from './data/eylem';
 import * as THREE from 'three';
@@ -189,8 +189,10 @@ function waitingNeeds(): { ikon: string; ad: string; n: number }[] {
   return [...c.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, n]) => ({ ikon: IHTIYAC_BILGI[k].ikon, ad: IHTIYAC_BILGI[k].ad, n }));
 }
 
+let seenCag = -1;
 /** Görünümleri verilen şehre göre yeniden kur. */
-function showWorld(w: World): void {
+function showWorld(w: World, keepCam = false): void {
+  if (w !== world) seenCag = -1;
   if (terrainView) {
     for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
@@ -231,7 +233,7 @@ function showWorld(w: World): void {
   if (typeof hud !== 'undefined') { hud.setCag(world.cag); if (!hizmetVar(tools.service, world.cag)) { tools.service = 'park'; hud.setService('park'); } hud.setEconomy(world.mode === 'simulasyon'); hud.refreshLocks(); seenRekor = world.rekor; }
   stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group);
   stage.fitSunToMap(world.terrain.size);
-  rig.setMapSize(world.terrain.size);
+  if (!keepCam) rig.setMapSize(world.terrain.size);
   hud.setMap(HARITALAR[world.map].ad, world.seed);
   autosaveTime = 0;
   lastShadowKey = '';
@@ -321,6 +323,7 @@ const hud = new Hud(document.getElementById('hud')!, {
   zoomOut: () => rig.zoomBy(1.4),
   openMenu: () => menu.open(),
   // Araç seçilince ipucu sesli okunur (okumayı bilmeyen çocuk için)
+  cagIlerle: () => { if (world.cagHazir(false) && world.cagIlerle()) sound.play('sevinc'); },
   selectTool: (t: ToolId) => { select(null); tools.tool = t; hud.setTool(t); stage.renderer.domElement.style.cursor = toolCursor(t); railView.setUnderground(t === 'ray'); syncCoverage(); speakHint(); if (!editTool) input.tool = t === 'arazi' ? terraTool : tools; },
   selectService: (id) => { tools.service = id; hud.setService(id); syncCoverage(); speakHint(); },
   rotateSel: () => { if (selected && world.rotatable(selected.i, selected.j)) { geriAl.before(world); world.rotateAt(selected.i, selected.j); geriAl.commit(world); hud.setCityUndo(true); dirty = true; } else select(null); },
@@ -577,6 +580,9 @@ stage.renderer.setAnimationLoop((now: number) => {
     rig.camera.position.x += Math.sin(time * 47) * a;
     rig.camera.position.z += Math.cos(time * 39) * a;
   } else if (shaking) { shaking = false; rig.apply(); }
+  // Çağ atladı (Not 2, 40): görünümler yeni çağla yeniden kurulur (araçlar, yollar, lambalar hemen; binalar yavaş yavaş)
+  if (world.version.cag !== seenCag) { const ilk = seenCag < 0; seenCag = world.version.cag; if (!ilk) { showWorld(world, true); if (world.zincirZor) sound.play('sevinc'); } }
+  hud.setCagHazir(!world.zincirZor && world.cagHazir(false) ? sonrakiCag(world.cag) : null);
   terrainView.update(time);
   terrainView.syncTerrain(world.version.terrain);
   terrainView.syncTrees(world.version.trees);

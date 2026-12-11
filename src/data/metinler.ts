@@ -10,6 +10,8 @@ export const T = {
   sehrim: 'Şehrim',
   /** Sağdaki düğme şeridi: aç/kapa ve açık kilitle. */
   sagMenu: { ac: 'Düğmeleri göster', kapat: 'Düğmeleri gizle', kilitle: 'Açık kalsın', coz: 'Kendiliğinden kapansın' },
+  /** Çağ atlama düğmesi (Not 2, 40). */
+  cagGec: (ad: string) => `${ad} çağına geç`,
   saat: 'Saat',
   gun: 'Gün',
   hiz: { 0: 'Durdur', 1: 'Normal hız', 3: 'Hızlı' } as Record<number, string>,

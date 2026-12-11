@@ -4,7 +4,7 @@ import { T } from '../data/metinler';
 import type { ToolId } from './tools';
 import type { Demand } from '../sim/world';
 import { cagaGore, hizmetAd, hizmetIkon, hizmetIpucu, hizmetVar, type HizmetId } from '../data/hizmetler';
-import type { Cag } from '../data/binalar';
+import { CAG_BILGI, type Cag } from '../data/binalar';
 import { BRUSHES, type Brush } from '../sim/mapEdit';
 import { EKONOMI, HIZMET_FIYAT } from '../data/ekonomi';
 import { SUSLAR, SUS_DUGME, type SusId } from '../data/suslar';
@@ -21,6 +21,8 @@ import { REFAH_EYLEM, YARDIM_METIN, type Eylem, type Yardim } from '../data/eyle
 const refahYuz = (v: number) => (v >= REFAH.yuz[0] ? '😄' : v >= REFAH.yuz[1] ? '🙂' : v >= REFAH.yuz[2] ? '😐' : '😟');
 
 export interface HudActions {
+  /** Çağ atla (Not 2, 40; Arcade düğmesi). */
+  cagIlerle(): void;
   rotateLeft(): void;
   rotateRight(): void;
   zoomIn(): void;
@@ -133,7 +135,7 @@ export class Hud {
           ${(['r', 'c', 'i'] as const).map((z, k) => `<span class="dcol"><span class="bar z${k + 1}"><i></i></span><small>${T.talepKart.bolge[z].ikon}</small></span>`).join('')}
         </button>
       </div>
-      <div class="mission" hidden><button class="mspeak" aria-label="Dinle" title="Dinle">🔈</button><button class="mspeak mgo" aria-label="Yerini göster" title="Yerini göster" hidden>📍</button><button class="mspeak mdo" aria-label="${YARDIM_METIN.gotur}" title="${YARDIM_METIN.gotur}" hidden>👉</button><small></small><div class="mt"><span></span><b></b></div><p class="mneden" hidden></p><div class="mbar"><i></i></div><em></em></div>
+      <div class="mission" hidden><button class="mspeak" aria-label="Dinle" title="Dinle">🔈</button><button class="mspeak mgo" aria-label="Yerini göster" title="Yerini göster" hidden>📍</button><button class="mspeak mdo" aria-label="${YARDIM_METIN.gotur}" title="${YARDIM_METIN.gotur}" hidden>👉</button><small></small><div class="mt"><span></span><b></b></div><p class="mneden" hidden></p><div class="mbar"><i></i></div><em></em><button class="mcag" hidden></button></div>
       <div class="debug" hidden></div>
       <div class="hint"></div>
       <div class="news" hidden></div>
@@ -277,6 +279,7 @@ export class Hud {
     root.querySelectorAll<HTMLButtonElement>('button[data-tsize]').forEach((b) => b.addEventListener('click', () => a.selectTerraSize(Number(b.dataset.tsize))));
     root.querySelector('.mission .mspeak')!.addEventListener('click', () => this.onSpeak(this.missionText, true));
     root.querySelector('.mission .mgo')!.addEventListener('click', () => { if (this.missionYer) this.onLocate(...this.missionYer); });
+    root.querySelector('.mission .mcag')!.addEventListener('click', () => this.a.cagIlerle());
     root.querySelector('.mission .mdo')!.addEventListener('click', () => { if (this.missionEylem) this.goTo({ ...this.missionEylem, yer: this.missionYer ?? this.missionEylem.yer }); });
     root.querySelector('.hush')!.addEventListener('click', () => this.onHush());
     root.querySelector('.news')!.addEventListener('click', (e) => {
@@ -707,6 +710,17 @@ export class Hud {
   /** En çok puan kaybedilen parça (öğüt için). */
   private refahEylem: Eylem | undefined;
   private missionEylem: Eylem | undefined;
+  private cagHazir: Cag | null = null;
+  /** Arcade'de çağ atlama düğmesi (görev kartının altında): sıradaki çağ ya da null (gizli). */
+  setCagHazir(next: Cag | null): void {
+    if (next === this.cagHazir) return;
+    this.cagHazir = next;
+    const b = this.root.querySelector<HTMLButtonElement>('.mission .mcag')!;
+    b.hidden = !next;
+    if (next) b.textContent = `${CAG_BILGI[next].ikon} ${T.cagGec(CAG_BILGI[next].ad)}`;
+    requestAnimationFrame(() => this.fitRail());
+  }
+
   /** Yardım düzeyi (Not 30). Sim: "Götür" düğmeleri gizli. */
   yardim: Yardim = 'arcade';
   setYardim(y: Yardim): void {

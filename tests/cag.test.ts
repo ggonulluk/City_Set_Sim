@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { World } from '../src/sim/world';
-import { CAG_SECIM } from '../src/data/binalar';
+import { TICKS_PER_SECOND, World } from '../src/sim/world';
+import { CAG_GECIS, CAG_SECIM } from '../src/data/binalar';
+import { GUN } from '../src/data/zaman';
 import { cagaGore, hizmetAd, hizmetVar } from '../src/data/hizmetler';
 import { buildDemoCity } from '../src/sim/demo';
 
@@ -46,5 +47,43 @@ describe('çağ', () => {
     const s = new Set([...w.buildings.values()].map((b) => b.service));
     expect(s.has('santral')).toBe(true);
     expect(s.has('gunes')).toBe(false);
+  });
+
+  // 3. adım: çağ atlama
+  it('Arcade: nüfus yetince 1900den günümüze geçilir; binalar eski kalır, kayıtta korunur', () => {
+    const w = buildDemoCity('1900');
+    expect(w.cagHazir(false)).toBe(w.population >= CAG_GECIS.arcadeNufus);
+    expect(w.cagHazir(false)).toBe(true);
+    const n = w.buildings.size;
+    expect(w.cagIlerle()).toBe(true);
+    expect(w.cag).toBe('gunumuz');
+    expect(w.eskiBina).toBe(n);
+    expect(w.cagIlerle()).toBe(false); // günümüzden sonrası henüz yok
+    const l = World.fromSave(w.toSave());
+    expect(l.cag).toBe('gunumuz');
+    expect(l.eskiBina).toBe(n);
+  });
+
+  it('eski binalar saat saat yenilenir; bir günde neredeyse hepsi', () => {
+    const w = buildDemoCity('1900');
+    w.cagIlerle();
+    const n = w.eskiBina;
+    w.renewEra();
+    expect(w.eskiBina).toBeLessThan(n);
+    expect(w.eskiBina).toBeGreaterThan(n * 0.8); // kademeli: bir saatte en çok onda biri
+    for (let h = 0; h < 24; h++) w.renewEra();
+    expect(w.eskiBina).toBeLessThan(n * 0.1); // bir günde onda birinden azı kalır
+    for (let h = 0; h < 48; h++) w.renewEra();
+    expect(w.eskiBina).toBe(0);
+  });
+
+  it('Sim: nüfus ve gün şartı tutunca kendiliğinden geçer', () => {
+    const w = buildDemoCity('1900');
+    w.zincirZor = true;
+    expect(w.cagHazir(true)).toBe(w.population >= CAG_GECIS.simNufus && w.day >= CAG_GECIS.simGun);
+    w.tick = TICKS_PER_SECOND * GUN.saniye * CAG_GECIS.simGun; // günler geçti
+    for (let k = 0; k < TICKS_PER_SECOND; k++) w.step();
+    expect(w.population).toBeGreaterThanOrEqual(CAG_GECIS.simNufus);
+    expect(w.cag).toBe('gunumuz');
   });
 });

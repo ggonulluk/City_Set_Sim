@@ -2,7 +2,7 @@ import { obekSiniri, SUSLAR, SUS_FIRCA, SUS_SIRASI, SUS_SINIR, type SusId } from
 import { classifyTile, MAX_BUILD_SLOPE, clearTrees, cornerHeight, generateFlatTerrain, generateTerrain, heightAt, isBuildable, Tile, tileAt, tileSlope, type Terrain } from './terrain';
 import { hash2, Rng } from './rng';
 import { clamp } from './math';
-import { YOGUNLUK, type Yogunluk, type Cag, BINALAR, BUYUME } from '../data/binalar';
+import { YOGUNLUK, type Yogunluk, type Cag, BINALAR, BUYUME, CAG_BILGI, CAG_GECIS, sonrakiCag } from '../data/binalar';
 import { KATLI, RoadType } from '../data/yollar';
 import { Traffic } from './traffic';
 import { Events } from './events';
@@ -63,6 +63,8 @@ export interface Building {
   turned?: boolean;
   /** Görsel çeşitlilik için. */
   variant: number;
+  /** Çağ atlamasından önce kurulmuş, henüz yenilenmemiş bina: kendi çağında görünür (yoksa şehrin çağı). */
+  cag?: Cag;
   bornTick: number;
   /** Kapladığı alan (kare). Bölge binaları 1×1; hizmet binaları daha büyük olabilir. (i, j) sol-üst köşe. */
   w?: number;
@@ -130,7 +132,7 @@ export class World {
   zincirZor = false;
   readonly supply: Record<Kaynak, { uretim: number; tuketim: number }> = { su: { uretim: 0, tuketim: 0 }, elektrik: { uretim: 0, tuketim: 0 } };
   /** Görüntü katmanı neyin yeniden çizileceğini bu sayaçlardan anlar. */
-  readonly version = { roads: 0, zones: 0, buildings: 0, trees: 0, terrain: 0, junctions: 0, paths: 0, needs: 0, decor: 0, rails: 0 };
+  readonly version = { roads: 0, zones: 0, buildings: 0, trees: 0, terrain: 0, junctions: 0, paths: 0, needs: 0, decor: 0, rails: 0, cag: 0 };
   /** Yaya yolu (patika): araç giremez, yayalar kullanır. Suda yaya köprüsü olur. */
   readonly paths: Uint8Array;
   /** Süs öğeleri: 0 yok, yoksa SUS_SIRASI sırası + 1. */
@@ -265,7 +267,7 @@ export class World {
       ...(this.cables.length ? { cables: this.cables.map(([a, b]) => [a, b] as [number, number]) } : {}),
       ...(this.pistes.length ? { pistes: this.pistes.map((p) => [...p]) } : {}),
       ...(this.map === 'ozel' || this.treesEdited ? { treeList: t.trees.flatMap((tr) => [Math.round(tr.x * 100), Math.round(tr.z * 100), tr.kind, Math.round(tr.scale * 100), Math.round(tr.rot * 100)]) } : {}),
-      buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick, b.w ?? 1, b.d ?? 1, b.service ?? '', b.turned ? 1 : 0]),
+      buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick, b.w ?? 1, b.d ?? 1, b.service ?? '', b.turned ? 1 : 0, b.cag ?? '']),
     };
   }
 
@@ -320,6 +322,7 @@ export class World {
       if (bw > 1 || bd > 1) { b.w = bw; b.d = bd; }
       if (row[10]) b.service = row[10] as unknown as HizmetId;
       if (row[11]) b.turned = true;
+      if (row[12]) b.cag = row[12] as Cag;
       w.buildings.set(w.idx(i, j), b);
     }
     w.tick = d.tick;
@@ -1680,8 +1683,49 @@ export class World {
     this.traffic.step(1 / TICKS_PER_SECOND, this.roadCount);
     this.railNet.step(1 / TICKS_PER_SECOND, (k) => this.traffic.carsOn(k) > 0);
     this.events.step(1 / TICKS_PER_SECOND);
-    if (this.tick % TICKS_PER_HOUR === 0) this.economyHour();
-    if (this.tick % TICKS_PER_SECOND === 0) this.checkMission();
+    if (this.tick % TICKS_PER_HOUR === 0) { this.economyHour(); this.renewEra(); }
+    if (this.tick % TICKS_PER_SECOND === 0) { this.checkMission(); if (this.zincirZor && this.cagHazir(true)) this.cagIlerle(); }
+  }
+
+  /** Sıradaki çağa geçilebilir mi (Not 2, 40). sim: Sim yardımı (nüfus ve gün şartı); yoksa Arcade (yalnızca nüfus). */
+  cagHazir(sim: boolean): boolean {
+    if (!sonrakiCag(this.cag)) return false;
+    return sim ? this.population >= CAG_GECIS.simNufus && this.day >= CAG_GECIS.simGun : this.population >= CAG_GECIS.arcadeNufus;
+  }
+
+  /** Sıradaki çağa geç: şehir yeni çağın kurallarına geçer, binalar eski görünümde kalır ve yavaş yavaş yenilenir. */
+  cagIlerle(): boolean {
+    const yeni = sonrakiCag(this.cag);
+    if (!yeni) return false;
+    const eski = this.cag;
+    for (const b of this.buildings.values()) b.cag ??= eski;
+    this.cag = yeni;
+    this.version.cag++;
+    this.version.buildings++;
+    this.events.news.push({ text: `${CAG_BILGI[yeni].ikon} Yeni çağ: ${CAG_BILGI[yeni].ad}! Binalar yavaş yavaş yenilenecek`, i: -1, j: -1 });
+    return true;
+  }
+
+  /** Eski çağdan kalan binaların bir kısmını yenile (saatte bir). */
+  renewEra(): void {
+    const old = [...this.buildings.values()].filter((b) => b.cag && b.cag !== this.cag);
+    if (!old.length) return;
+    const n = Math.max(1, Math.round(old.length * CAG_GECIS.yenileOran));
+    for (let k = 0; k < n; k++) {
+      const at = this.rng.int(0, old.length - 1);
+      const b = old[at];
+      delete b.cag;
+      old[at] = old[old.length - 1];
+      old.pop();
+    }
+    this.version.buildings++;
+  }
+
+  /** Henüz yenilenmemiş eski bina sayısı. */
+  get eskiBina(): number {
+    let n = 0;
+    for (const b of this.buildings.values()) if (b.cag && b.cag !== this.cag) n++;
+    return n;
   }
 
   /** Görev tamamlandı mı (saniyede bir). Ödül yalnızca bütçeli modda. */
@@ -2016,6 +2060,7 @@ export class World {
         if (!this.rng.chance(0.08 * demand)) continue;
         b.level = (b.level + 1) as 2 | 3;
         b.bornTick = this.tick;
+        delete b.cag; // büyüyen bina yeni çağın biçimini alır
         this.traffic.construction(b);
         this.version.buildings++;
       }

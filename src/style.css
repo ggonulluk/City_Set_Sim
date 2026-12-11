@@ -184,6 +184,8 @@ html, body {
 }
 .mission small { font-size: 11px; font-weight: 700; opacity: .7; }
 .mission .mspeak { pointer-events: auto; float: right; margin: -2px -4px 0 4px; width: 34px; height: 34px; border: 0; border-radius: 10px; background: #eef4f7; font-size: 17px; cursor: pointer; }
+.mission .mcag { pointer-events: auto; display: block; width: 100%; margin-top: 8px; padding: 8px 10px; border: 0; border-radius: 12px; background: #f2b84a; color: #4a3210; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 3px 0 #c98a1e; animation: newsIn .25s ease-out; }
+.mission .mcag:active { transform: translateY(2px); box-shadow: 0 1px 0 #c98a1e; }
 .news { cursor: pointer; }
 /* Konuşurken: ⏹ Sustur (Not 11). Balon onun altına iner. */
 .hush {
