@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { heightAt, Tile, tileAt } from '../sim/terrain';
+import { Tile, tileAt } from '../sim/terrain';
+import { surfaceY } from './smoothTerrain';
 import { DIRS, Zone, type World } from '../sim/world';
 import { hash2, Rng } from '../sim/rng';
 import { ANIMAL_GAIT, addWalkAttr, animalModel, walkMaterial } from './figures';
@@ -181,7 +182,7 @@ export class AnimalView {
         a.x = a.ax + Math.cos(a.faz) * (a.yayil + k);
         a.z = a.az + Math.sin(a.faz) * (a.yayil + k);
         a.yon = a.faz + Math.PI / 2;
-        y = heightAt(t, a.ax, a.az) + 2.2 + a.renk * 0.15 + Math.sin(time * 2 + a.faz) * 0.08;
+        y = surfaceY(t, a.ax, a.az) + 2.2 + a.renk * 0.15 + Math.sin(time * 2 + a.faz) * 0.08;
         const flap = 0.35 + 0.65 * Math.abs(Math.sin(time * 9 + a.faz * 3));
         m.compose(a.x, y, a.z, -a.yon, OLCEK.kus, flap);
         this.meshes.kus.setMatrixAt(counts.kus++, m.m);
@@ -200,7 +201,7 @@ export class AnimalView {
           a.yon = Math.atan2(dz, dx);
         }
       }
-      y = heightAt(t, a.x, a.z);
+      y = surfaceY(t, a.x, a.z);
       // Tavuk yem arar: durunca başını eğer
       if (a.tur === 'tavuk' && a.bekle > 0) tilt = Math.max(0, Math.sin(time * 6 + a.faz)) * 0.5;
       m.compose(a.x, y, a.z, -a.yon, OLCEK[a.tur], 1, tilt);

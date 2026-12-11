@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { cornerHeight, heightAt, Tile, tileAt } from '../sim/terrain';
+import { cornerHeight, Tile, tileAt } from '../sim/terrain';
+import { surfaceY } from './smoothTerrain';
 import type { World } from '../sim/world';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GeoBuilder } from './geo';
@@ -114,7 +115,7 @@ export class CableView {
       const pts = [new THREE.Vector3(ax, ha + HEAD, az)];
       for (let k = 1; k < n; k++) {
         const f = k / n, x = ax + (bx - ax) * f, z = az + (bz - az) * f;
-        const ground = heightAt(t, x, z);
+        const ground = surfaceY(t, x, z);
         const y = Math.max(ha + HEAD + (hb - ha) * f, ground + CLEAR + 0.4);
         parts.push(tower(x, ground, z, y, yaw));
         pts.push(new THREE.Vector3(x, y, z));
@@ -149,7 +150,7 @@ export class CableView {
         // Bayraklar: kenarlarda sırayla sağ-sol, zorluk renginde
         for (let n = 2; n < path.length - 1; n += 6) {
           const a = path[n], b = path[n + 1], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1;
-          const side = (n / 6) % 2 < 1 ? 1 : -1, x = a.x + (-dz / L) * 0.36 * side, z = a.z + (dx / L) * 0.36 * side, y = heightAt(t, x, z);
+          const side = (n / 6) % 2 < 1 ? 1 : -1, x = a.x + (-dz / L) * 0.36 * side, z = a.z + (dx / L) * 0.36 * side, y = surfaceY(t, x, z);
           fg.box(0.018, 0.26, 0.018, x, y, z, '#3d3a36').box(0.012, 0.08, 0.1, x, y + 0.17, z + 0.05, lvl);
         }
       }
@@ -242,7 +243,7 @@ export class CableView {
       const wig = Math.sin(sk.s * 0.9) * 0.18;
       this.p.x += (-dz / L) * wig;
       this.p.z += (dx / L) * wig;
-      this.p.y = heightAt(this.world.terrain, this.p.x, this.p.z) + 0.01;
+      this.p.y = surfaceY(this.world.terrain, this.p.x, this.p.z) + 0.01;
       this.q.setFromAxisAngle(this.up, Math.atan2(dx, dz) + Math.cos(sk.s * 0.9) * 0.5);
       this.skiers.setMatrixAt(c, this.m.compose(this.p, this.q, this.s));
       this.skiers.setColorAt(c, sk.color);
@@ -301,9 +302,9 @@ function descent(w: World, x: number, z: number): THREE.Vector3[] {
   const e = 0.3;
   let px = 0, pz = 0;
   for (let n = 0; n < 120; n++) {
-    out.push(new THREE.Vector3(x, heightAt(t, x, z), z));
-    let gx = heightAt(t, x + e, z) - heightAt(t, x - e, z);
-    let gz = heightAt(t, x, z + e) - heightAt(t, x, z - e);
+    out.push(new THREE.Vector3(x, surfaceY(t, x, z), z));
+    let gx = surfaceY(t, x + e, z) - surfaceY(t, x - e, z);
+    let gz = surfaceY(t, x, z + e) - surfaceY(t, x, z - e);
     const L = Math.hypot(gx, gz);
     if (L < 0.02) break;
     gx /= L; gz /= L;
@@ -326,7 +327,7 @@ function pistePath(w: World, p: number[]): THREE.Vector3[] {
   if (ctrl.length < 2) return ctrl;
   const curve = new THREE.CatmullRomCurve3(ctrl, false, 'centripetal');
   const pts = curve.getSpacedPoints(Math.max(4, Math.round(curve.getLength() / 0.25)));
-  for (const v of pts) v.y = heightAt(w.terrain, v.x, v.z);
+  for (const v of pts) v.y = surfaceY(w.terrain, v.x, v.z);
   return pts;
 }
 
@@ -342,7 +343,7 @@ function ribbon(t: World['terrain'], path: THREE.Vector3[], wd: number, mid: THR
     const [nx, nz] = side(n), c = path[n];
     return [-1, 0, 1].map((f) => {
       const x = c.x + nx * f * wd / 2, z = c.z + nz * f * wd / 2;
-      return [x, heightAt(t, x, z) + 0.035, z, f === 0 ? 0 : 1] as const;
+      return [x, surfaceY(t, x, z) + 0.035, z, f === 0 ? 0 : 1] as const;
     });
   };
   let prev = row(0);

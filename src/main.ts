@@ -23,6 +23,7 @@ import { BikeView } from './render/bikeView';
 import { SUSLAR } from './data/suslar';
 import { cornerHeight } from './sim/terrain';
 import { PostFX } from './render/post';
+import { lockMask, smoothSteps } from './render/smoothTerrain';
 import { AutoQuality, detectQuality, gfx, gfxFor, GRAFIK_DUZEY, startLevel, type Grafik } from './render/quality';
 import { clockIcon, daylight } from './render/daylight';
 import { GUN } from './data/zaman';
@@ -89,6 +90,7 @@ setGrafik(grafik);
 
 let world: World;
 let terrainView: TerrainView;
+let smoothKey = '';
 let cityView: CityView;
 let buildingView: BuildingView;
 let carView: CarView;
@@ -233,6 +235,7 @@ function showWorld(w: World, keepCam = false): void {
   world.traffic.maxCars = quality.isTouch ? 150 : 300;
   world.traffic.maxWalkers = quality.isTouch ? 100 : 200;
   terrainView = new TerrainView(world.terrain);
+  smoothKey = ''; // yeni arazi: yumuşak yüzey ilk karede kurulur
   cityView = new CityView(world);
   cityView.setTrafficVisible(trafficMode);
   buildingView = new BuildingView(world);
@@ -610,6 +613,11 @@ stage.renderer.setAnimationLoop((now: number) => {
   hud.setCagHazir(!world.zincirZor && world.cagHazir(false) ? sonrakiCag(world.cag) : null);
   terrainView.update(time);
   terrainView.syncTerrain(world.version.terrain);
+  // Yumuşak arazi (Not 52): grafik düzeyi ya da şehir öğeleri değişince kilitli kareler yeniden hesaplanır
+  {
+    const v = world.version, key = `${v.roads}.${v.zones}.${v.buildings}.${v.rails}.${v.decor}.${v.paths}.${v.terrain}.${gfx.level}`;
+    if (key !== smoothKey) { smoothKey = key; terrainView.syncDetail(smoothSteps(gfx.level, world.size), lockMask(world)); }
+  }
   terrainView.syncTrees(world.version.trees);
   junctionView.update();
   decorView.update(day.night, rig.viewH, world.hour, time);

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BOYA_INCE, BOYA_TUR, classifyTile, cornerHeight, DAG_ORMANI, fineView, heightAt, Tile, TreeKind, type Terrain } from '../sim/terrain';
 import { hash2 } from '../sim/rng';
+import { setActiveSurface, SmoothSurface, surfaceY } from './smoothTerrain';
 
 const SKIRT_BOTTOM = -3;
 
@@ -33,7 +34,7 @@ const streamBank = new THREE.Color('#c9b98a');
 export function buildStreams(t: Terrain): THREE.BufferGeometry | null {
   const N = t.size, st = t.streams;
   const pos: number[] = [], col: number[] = [];
-  const y = (x: number, z: number, lift: number) => heightAt(t, x, z) + lift;
+  const y = (x: number, z: number, lift: number) => surfaceY(t, x, z) + lift;
   const tri = (ax: number, az: number, bx: number, bz: number, cx: number, cz: number, lift: number, c: THREE.Color) => {
     pos.push(ax, y(ax, az, lift), az, bx, y(bx, bz, lift), bz, cx, y(cx, cz, lift), cz);
     for (let n = 0; n < 3; n++) col.push(c.r, c.g, c.b);
@@ -194,6 +195,43 @@ function buildSurface(t: Terrain): THREE.BufferGeometry {
   return g;
 }
 
+/**
+ * Yumuşak arazi yüzeyi (Not 52): ince ızgara, paylaşılan köşeler, yumuşak normaller (eğimden), köşe başına renk.
+ * Üçgen bölünmesi karenin köşegen yönünde: kilitli kareler eski düzlemlerinde kalır (bkz. SmoothSurface).
+ */
+function buildSmoothSurface(t: Terrain, sm: SmoothSurface): THREE.BufferGeometry {
+  const N = t.size, S = sm.S, M = sm.M, W = M + 1, H = sm.H;
+  const fine = fineView(t);
+  const pos = new Float32Array(W * W * 3), nor = new Float32Array(W * W * 3), col = new Float32Array(W * W * 3);
+  const c = new THREE.Color(), n = new THREE.Vector3();
+  const hAt = (a: number, b: number) => H[Math.min(Math.max(b, 0), M) * W + Math.min(Math.max(a, 0), M)];
+  for (let b = 0; b <= M; b++) for (let a = 0; a <= M; a++) {
+    const o = (b * W + a) * 3, h = H[b * W + a];
+    pos[o] = a / S; pos[o + 1] = h; pos[o + 2] = b / S;
+    n.set(-(hAt(a + 1, b) - hAt(a - 1, b)) * S / 2, 1, -(hAt(a, b + 1) - hAt(a, b - 1)) * S / 2).normalize();
+    nor[o] = n.x; nor[o + 1] = n.y; nor[o + 2] = n.z;
+    const i = Math.min(Math.floor(a / S), N - 1), j = Math.min(Math.floor(b / S), N - 1);
+    let type = t.tiles[j * N + i];
+    if (fine && t.paint?.[j * N + i] && type !== Tile.Water) type = classifyTile(t, i, j, type === Tile.Forest, true);
+    triColor(t, type, h, n.y, i, j, 0, c, !fine); // ton farkı kare başına (ince köşede kumlanma olmasın)
+    col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b;
+  }
+  const idx = new Uint32Array(M * M * 6);
+  let q = 0;
+  for (let b = 0; b < M; b++) for (let a = 0; a < M; a++) {
+    const v00 = b * W + a, v10 = v00 + 1, v01 = v00 + W, v11 = v01 + 1;
+    const i = Math.floor(a / S), j = Math.floor(b / S);
+    const tri = (i + j) & 1 ? [v00, v01, v11, v00, v11, v10] : [v00, v01, v10, v10, v01, v11];
+    for (const v of tri) idx[q++] = v;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  return g;
+}
+
 /** Haritanın kenar noktaları, saat yönünde: maketin yan duvarları için. */
 function edgeLoop(N: number): [number, number][] {
   const pts: [number, number][] = [];
@@ -286,7 +324,7 @@ function buildTrees(t: Terrain, material: THREE.Material): THREE.InstancedMesh[]
     if (!list.length) continue;
     const mesh = new THREE.InstancedMesh(treeGeometry(kind), material, list.length);
     list.forEach((tr, k) => {
-      p.set(tr.x, heightAt(t, tr.x, tr.z) - 0.02, tr.z);
+      p.set(tr.x, surfaceY(t, tr.x, tr.z) - 0.02, tr.z);
       q.setFromAxisAngle(up, tr.rot);
       s.setScalar(tr.scale);
       mesh.setMatrixAt(k, m.compose(p, q, s));
@@ -317,9 +355,14 @@ export class TerrainView {
   private streams: THREE.Mesh;
   private paintTex: THREE.DataTexture;
   private paintUni: { uPaint: { value: THREE.Texture }; uPaintN: { value: number } };
+  private landMat: THREE.MeshStandardMaterial;
+  /** Yumuşak arazi (Not 52): ince hücre sayısı (1 = kapalı) ve kilitli kareler. */
+  private steps = 1;
+  private locked: Uint8Array | null = null;
+  private smooth: SmoothSurface | null = null;
 
   constructor(private t: Terrain) {
-    const landMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
+    const landMat = this.landMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
     this.paintTex = paintTexture(t, null);
     this.paintUni = { uPaint: { value: this.paintTex }, uPaintN: { value: t.size } };
     withPaint(landMat, this.paintUni);
@@ -362,8 +405,7 @@ export class TerrainView {
   syncTerrain(version: number): void {
     if (version === this.terrainVersion) return;
     this.terrainVersion = version;
-    this.surface.geometry.dispose();
-    this.surface.geometry = buildSurface(this.t);
+    this.rebuildSurface();
     this.paintTex = paintTexture(this.t, this.paintTex);
     this.paintUni.uPaint.value = this.paintTex;
     const sides = buildSides(this.t);
@@ -372,6 +414,28 @@ export class TerrainView {
     this.waterSide.geometry.dispose();
     this.waterSide.geometry = sides.water;
     this.syncStreams();
+  }
+
+  /**
+   * Yumuşak arazi ayarı: ince hücre sayısı (grafik düzeyinden) ve kilitli kareler (şehir öğeleri).
+   * Yalnızca bir şey değiştiyse yeniden kurar (bina büyümesi kilitli kümeyi çoğu zaman değiştirmez).
+   */
+  syncDetail(steps: number, locked: Uint8Array): void {
+    const same = steps === this.steps && (steps === 1 || (this.locked && this.locked.length === locked.length && this.locked.every((v, k) => v === locked[k])));
+    this.locked = locked;
+    if (same) return;
+    this.steps = steps;
+    this.rebuildSurface();
+    this.syncStreams();
+    this.rebuildTrees();
+  }
+
+  private rebuildSurface(): void {
+    this.smooth = this.steps > 1 && this.locked ? new SmoothSurface(this.t, this.steps, this.locked) : null;
+    setActiveSurface(this.smooth);
+    this.surface.geometry.dispose();
+    this.surface.geometry = this.smooth ? buildSmoothSurface(this.t, this.smooth) : buildSurface(this.t);
+    if (this.landMat.flatShading !== !this.smooth) { this.landMat.flatShading = !this.smooth; this.landMat.needsUpdate = true; }
   }
 
   private syncStreams(): void {
