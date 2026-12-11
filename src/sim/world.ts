@@ -24,6 +24,7 @@ import { RailNet } from './rail';
 import { BINA_AD, KATMAN_AD, KATMAN_SIRA, type Katman } from '../data/katmanlar';
 import { hesaplaRefah, turizm as turizmHesap, type Refah } from './refah';
 import { PIST, RAYLAR, Ray, TELEFERIK, type RayTuru } from '../data/raylar';
+import type { BosNeden } from '../data/bosBolge';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
 export const TICKS_PER_SECOND = 10;
@@ -155,6 +156,10 @@ export class World {
   readonly lamps: Uint8Array;
   /** Bölge yoğunluğu (Not 31): 0 şehir, 1 kasaba, 2 kırsal. */
   readonly density: Uint8Array;
+  /** Not 59: ev talebi kaç saattir üst üste eksi (sorun görevi için; kayda girmez). */
+  evTalepEksi = 0;
+  /** Not 59: karenin bölgesi en son ne zaman boyandı (tik; kayda girmez, yüklenince 0). */
+  readonly zoneTick: Int32Array;
   /** Tünel: yol bu karede dağın içinden geçer (1). Yüzeyde görünmez, yanındaki binaya yol sayılmaz. */
   readonly tunnels: Uint8Array;
   /** Üst geçit (Not 38): 0 yok; 1 kuzey-güney, 2 doğu-batı ekseni; +4: altından yol geçiyor (kesişme). */
@@ -213,6 +218,7 @@ export class World {
     this.bikes = new Uint8Array(size * size);
     this.lamps = new Uint8Array(size * size);
     this.density = new Uint8Array(size * size);
+    this.zoneTick = new Int32Array(size * size);
     this.decorRot = new Uint8Array(size * size);
     this.decorN = new Uint8Array(size * size);
     this.rails = new Uint8Array(size * size);
@@ -1198,6 +1204,7 @@ export class World {
       if (!this.canZone(i, j, zone, density)) continue;
       const k = this.idx(i, j);
       const same = this.zones[k] === zone;
+      if (!same) this.zoneTick[k] = this.tick;
       this.zones[k] = zone;
       this.density[k] = density;
       n++;
@@ -1806,7 +1813,7 @@ export class World {
     this.traffic.step(1 / TICKS_PER_SECOND, this.roadCount);
     this.railNet.step(1 / TICKS_PER_SECOND, (k) => this.traffic.carsOn(k) > 0);
     this.events.step(1 / TICKS_PER_SECOND);
-    if (this.tick % TICKS_PER_HOUR === 0) { this.economyHour(); this.renewEra(); this.suSaat(); this.rozetSaat(); }
+    if (this.tick % TICKS_PER_HOUR === 0) { this.economyHour(); this.renewEra(); this.suSaat(); this.rozetSaat(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
     if (this.tick === this.kampanyaBitis) { this.events.news.push({ text: SU_METIN.haberKampanyaBitti, i: -1, j: -1 }); this.updateStats(); }
     if (this.tick % TICKS_PER_SECOND === 0) { this.checkMission(); if (this.zincirZor && this.cagHazir(true)) this.cagIlerle(); }
   }
@@ -2169,6 +2176,31 @@ export class World {
 
   private demandFor(zone: number): number {
     return zone === Zone.Residential ? this.demand.r : zone === Zone.Commercial ? this.demand.c : this.demand.i;
+  }
+
+  /**
+   * Not 59: bu bölgede neden yeni bina çıkmıyor? Talep artıdaysa null.
+   * Ev: en önemli eksi neden (trafik, iş yok, vergi). Dükkân/fabrika: önce nüfus (ev) gerek.
+   */
+  talepEngel(zone: number): BosNeden | null {
+    if (this.demandFor(zone) > 0) return null;
+    const why = this.demand.why;
+    if (zone === Zone.Residential) {
+      const r = why?.r ?? [];
+      return r.includes('trafik') && (r[0] === 'trafik' || !r.includes('isYok')) ? 'trafik'
+        : r.includes('isYok') ? 'isYok' : r.includes('vergiYuksek') ? 'vergiYuksek' : 'isYok';
+    }
+    const z = zone === Zone.Commercial ? why?.c : why?.i;
+    if (z?.includes('vergiYuksek') && !z.includes(zone === Zone.Commercial ? 'dukkanBol' : 'fabrikaBol')) return 'vergiYuksek';
+    return zone === Zone.Commercial ? 'dukkanBol' : 'fabrikaBol';
+  }
+
+  /** Not 59: boş bölge karesinde neden bina çıkmıyor (yol uzak önce). Bina varsa ya da çıkabilirse null. */
+  bosNeden(i: number, j: number): BosNeden | null {
+    const z = this.zones[this.idx(i, j)];
+    if (!z || this.buildingAt(i, j)) return null;
+    if (this.roadFacing(i, j) < 0) return 'yolUzak';
+    return this.talepEngel(z);
   }
 
   /** Bölgelerde binaların belirmesi ve büyümesi. */

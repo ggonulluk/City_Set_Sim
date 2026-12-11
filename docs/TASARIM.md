@@ -509,6 +509,14 @@ Ceza yok, kutlama var. Her özellik hafif olmalı (saatlik denetim, ek görünt�
 - 3. adım: 🤝 komşu olayları (`OlayTanimi.komsu`: ekip yok, `events.help` çözer, dokunulmazsa sessizce geçer; `world.iyiKomsu`), ♿ `erisimOrani` (`ERISIM` bank 3, gölge 2, geçit 4 kare; `Refah.erisim`, kartta satır; ortak `yakinlik` toplam tablosu), 💦 olay `sizinti` (`SU.sizinti`), 🏞️ `baraj` + 🌧️ `yagmurdeposu` (`HizmetTanimi.birikinti`, `world.baraj/barajCarpan`, Not 57).
 - Sıradaki adımlar: SORULAR 56 listesi.
 
+### Boş kalan bölgeye geri bildirim (Not 59) ✅
+Kural aynı (yol 3 kare, talep artı), yalnızca başarısızlık artık sessiz değil. Arcade'de talep yapay olarak artıda tutulmaz.
+- Sürüklerken: yola uzak bölge kareleri kırmızımsı (`cityView.setPreview` `uzak`), etiket "🛣️ Kırmızı kareler yola uzak". Yine boyanabilir.
+- Bırakınca: yol uzaksa (iki yardımda da) ya da talep yoksa (yalnızca Arcade) tek cümle neden, talepte ilgili çubuk 3 sn yanıp söner (`hud.flashDemand`). Aynı neden 90 sn susar (`BOS_BOLGE.susSn`). `world.talepEngel(zone)`, `world.bosNeden(i, j)`.
+- Simge: 6 oyun saatidir boş ve nedenli karede soluk, küçük, nabızsız simge (🛣️ 💼 🚗 🪙 🏠), 4×4 hücrede bir, hücrede başka simge yoksa (`sim/bosBolge.ts bosSimgeler`, `world.zoneTick` kayda girmez, `IconSpot.soluk`).
+- Sorun görevi `talep` (yalnızca Arcade): ev talebi 3 saattir eksi, neden iş yok, yola erişen 6+ boş ev karesi → "Dükkân boya, iş olsun", 👉 ticaret aracı, talep 10 sn artıda kalınca biter (`world.evTalepEksi`).
+- Veriler `data/bosBolge.ts`.
+
 ### Aşama 5: Cilalama
 - Menüdeki 🧪 Deneme şehri kaldırılır (ya da ebeveyn/geliştirici ayarına taşınır)
 - Mevsimler ve **mevsim olayları** (kar, bayram, hasat şenliği): ayarlardan açılıp kapatılabilir (isteğe bağlı), sesler ve müzik
@@ -667,6 +675,7 @@ Ceza yok, kutlama var. Her özellik hafif olmalı (saatlik denetim, ek görünt�
 | 2026-12-11 | Hava yalnızca görüntü, tohumdan hesaplanır | Çocuk yağmur yüzünden ceza almaz; kayıt biçimi değişmez ve aynı şehirde hava hep aynı akar. Yağış kışın kar: mevsim adımına hazırlık. Kapatılabilir (bazı çocuklar için yağmur karamsar olabilir). |
 | 2026-12-11 | Değerler ödülle, cezasız (Not 56) | 6-10 yaş için kutlama ve rozet yeterli motivasyon; kuraklık bile yalnızca üretimi biraz azaltır ve çözümü (kampanya) tek dokunuş. Doğa puanı refaha girdi: oyuncu yeşil seçimin etkisini hemen görür. Performans: hepsi saatlik/20 tiklik hesap, yeni görüntü katmanı yok. |
 | 2026-12-11 | Komşu olaylarında ekip yok (Not 56) | Empati "birini gönder" değil "ben yardım ederim" duygusuyla öğrenilir; dokunulmazsa ceza yok, olay sessizce geçer. Baraj tek ortak doluluk değeri: hesap yükü yok, stok-akış düşüncesini öğretir. |
+| 2026-12-11 | Boş bölge nedeni söylenir, talep zorlanmaz (Not 59) | Çocuk boyadığı yerde bina çıkmayınca nedenini bilmiyordu. Talebi Arcade'de yapay artıda tutmak sebep-sonuç öğretmezdi; onun yerine tek cümle + çubuk parlaması + soluk simge. Sim'de yalnızca görsel ipuçları (yol uzak kırmızısı, simgeler), konuşma ve görev yok. |
 | 2026-12-11 | Yumuşak arazi yalnızca boş doğada | Şehir öğelerinin oturduğu kareler eski düzlemde kalmazsa yol, bina, araç yüzeyden kopar ya da gömülür; sim tarafına dokunmadan (heightAt aynı) görüntü yumuşar. Düşük grafikte eski köşeli arazi: üçgen sayısı 4-9 katı. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |

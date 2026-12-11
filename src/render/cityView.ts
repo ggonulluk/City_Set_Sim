@@ -277,10 +277,12 @@ export class CityView {
   }
 
   /** Kurma önizlemesi: geçerli kareler beyaz, geçersizler kırmızı. */
-  setPreview(tiles: { i: number; j: number; ok: boolean }[], tint?: THREE.Color): void {
+  /** `uzak`: konabilir ama işe yaramaz (Not 59: yola uzak bölge karesi), kırmızımsı ton. */
+  setPreview(tiles: { i: number; j: number; ok: boolean; uzak?: boolean }[], tint?: THREE.Color): void {
     const t = this.world.terrain;
     const q = new SurfaceQuads((x, z) => deckHeightAt(t, x, z));
-    for (const { i, j, ok } of tiles) q.quad(i + 0.03, j + 0.03, i + 0.97, j + 0.97, 0.09, ok ? tint ?? COL.ok : COL.bad, 2);
+    const far = tint ? tint.clone().lerp(COL.bad, 0.85) : COL.bad;
+    for (const { i, j, ok, uzak } of tiles) q.quad(i + 0.03, j + 0.03, i + 0.97, j + 0.97, 0.09, !ok ? COL.bad : uzak ? far : tint ?? COL.ok, 2);
     this.preview.geometry.dispose();
     this.preview.geometry = q.toGeometry();
   }

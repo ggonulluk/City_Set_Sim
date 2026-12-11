@@ -4,8 +4,11 @@ import * as THREE from 'three';
  * Binaların üstünde süzülen simgeler (eksik hizmet, ileride 💧⚡🔥).
  * Tek InstancedMesh + emoji dokusu (atlas): yüzlerce simge tek çizimde. Simgeler hep kameraya döner.
  */
-/** size: büyüklük çarpanı (ör. danışmanın 📍 işareti 2, nabız gibi atar). */
-export interface IconSpot { x: number; y: number; z: number; icon: string; size?: number }
+/**
+ * size: büyüklük çarpanı (ör. danışmanın 📍 işareti 2, nabız gibi atar).
+ * soluk: nabız atmaz, donuk renkli (Not 59: boş bölgenin neden simgesi, dikkat çalmasın).
+ */
+export interface IconSpot { x: number; y: number; z: number; icon: string; size?: number; soluk?: boolean }
 
 const CELL = 96;
 
@@ -49,6 +52,7 @@ export class IconView {
     geo.setAttribute('iconUv', this.uv);
     this.mesh = new THREE.InstancedMesh(geo, mat, capacity);
     this.mesh.count = 0;
+    this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3).fill(1), 3);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 5;
     this.group.add(this.mesh);
@@ -65,6 +69,9 @@ export class IconView {
       this.uv.setXY(k, (n % this.cols) / this.cols, 1 - (Math.floor(n / this.cols) + 1) / this.rows);
     });
     this.uv.needsUpdate = true;
+    const col = this.mesh.instanceColor!;
+    this.spots.forEach((sp, k) => { const c = sp.soluk ? 0.72 : 1; col.setXYZ(k, c, c, c); });
+    col.needsUpdate = true;
     this.mesh.count = this.spots.length;
   }
 
@@ -74,7 +81,7 @@ export class IconView {
     const q = camera.quaternion;
     const sc = Math.min(2.2, Math.max(0.8, zoom));
     this.spots.forEach((sp, k) => {
-      const z = sp.size ? sc * sp.size * (1 + Math.sin(time * 6) * 0.12) : sc;
+      const z = sp.size ? sc * sp.size * (sp.soluk ? 1 : 1 + Math.sin(time * 6) * 0.12) : sc;
       this.s.set(z, z, z);
       this.p.set(sp.x, sp.y + Math.sin(time * 2 + k) * 0.06 + (sp.size ? (sp.size - 1) * 0.5 : 0), sp.z);
       this.mesh.setMatrixAt(k, this.m.compose(this.p, q, this.s));

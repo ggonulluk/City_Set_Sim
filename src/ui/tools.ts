@@ -8,10 +8,12 @@ import { HIZMETLER as HZ } from '../data/hizmetler';
 import { TASI_ETIKET, YIK_ETIKET } from '../data/metinler';
 import type { Yogunluk } from '../data/binalar';
 import { type Parca, pieceTiles } from '../sim/roadPieces';
+import { yolaUzak } from '../sim/bosBolge';
+import { BOS_METIN } from '../data/bosBolge';
 
 export type ToolId = 'gez' | 'yol' | 'patika' | 'kavsak' | 'ray' | 'hizmet' | 'konut' | 'ticaret' | 'sanayi' | 'arazi' | 'sus' | 'tasi' | 'yik';
 
-const ZONE_OF: Partial<Record<ToolId, 1 | 2 | 3>> = { konut: Zone.Residential, ticaret: Zone.Commercial, sanayi: Zone.Industrial };
+export const ZONE_OF: Partial<Record<ToolId, 1 | 2 | 3>> = { konut: Zone.Residential, ticaret: Zone.Commercial, sanayi: Zone.Industrial };
 
 type Tile = { i: number; j: number };
 
@@ -43,6 +45,8 @@ export class ToolController {
   lastDrop: Tile | null = null;
   /** Önizleme etiketi (silinecek ya da taşınacak şeyin adı); null: aracın ipucu. */
   onLabel: (text: string | null) => void = () => {};
+  /** Not 59: son boyamada yola uzak kalan kare sayısı (main uyarı için okur). */
+  lastFar = 0;
   /** Parlayacak nesnelerin kareleri (Yık: silinecek bina ya da süs kırmızı yanıp söner). */
   onHighlight: (tiles: [number, number][]) => void = () => {};
   private hoverKey = '';
@@ -97,7 +101,10 @@ export class ToolController {
       else if (this.tool === 'ray' && this.railMode === TELEFERIK.mod) n = w.placeCable([this.start.i, this.start.j], [this.current.i, this.current.j]) ? 1 : 0;
       else if (this.tool === 'ray') n = this.railMode === 4 ? (w.placeStop(this.current.i, this.current.j) ? 1 : 0) : w.placeRails(tiles, this.railMode as RayTuru);
       else if (this.tool === 'hizmet') { const a = this.anchor(); n = w.placeService(a.i, a.j, this.service) ? 1 : 0; }
-      else if (ZONE_OF[this.tool]) n = w.zoneTiles(tiles, ZONE_OF[this.tool]!, this.zoneDensity);
+      else if (ZONE_OF[this.tool]) {
+        n = w.zoneTiles(tiles, ZONE_OF[this.tool]!, this.zoneDensity);
+        this.lastFar = n ? yolaUzak(w, tiles.filter(([i, j]) => w.zones[w.idx(i, j)] === ZONE_OF[this.tool])).length : 0;
+      }
       this.getCity().setPreview([]);
       this.onLabel(null);
       this.onHighlight([]);
@@ -259,6 +266,14 @@ export class ToolController {
         : decorOk ? decorOk.has(w.idx(t.i, t.j))
         : zone ? w.canZone(t.i, t.j, zone, this.zoneDensity) || w.zones[w.idx(t.i, t.j)] === zone : false,
     })).filter((t) => this.tool !== 'kavsak' || t.ok);
-    this.getCity().setPreview(tiles, zone ? CityView.zoneColor(zone) : undefined);
+    // Not 59: yola uzak karelere boyanır ama bina çıkmaz: kırmızımsı göster, etikette söyle
+    let uzak = 0;
+    const out = zone ? tiles.map((t) => {
+      const far = t.ok && w.roadFacing(t.i, t.j) < 0;
+      if (far) uzak++;
+      return far ? { ...t, uzak: true } : t;
+    }) : tiles;
+    this.getCity().setPreview(out, zone ? CityView.zoneColor(zone) : undefined);
+    if (zone) this.onLabel(uzak ? BOS_METIN.etiketUzak : null);
   }
 }

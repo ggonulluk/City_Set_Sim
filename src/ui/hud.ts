@@ -718,6 +718,15 @@ export class Hud {
     this.seedEl.textContent = `${name} #${seed}`;
   }
 
+  /** Not 59: talep çubuğu birkaç saniye yanıp söner (boyanan bölgenin talebi yok). */
+  flashDemand(k: 0 | 1 | 2): void {
+    const col = this.bars[k].parentElement!.parentElement!;
+    col.classList.remove('flash');
+    void col.offsetWidth; // animasyonu baştan başlat
+    col.classList.add('flash');
+    setTimeout(() => col.classList.remove('flash'), 3200);
+  }
+
   setStats(population: number, d: Demand, trafficScore = 1, cars = 0, waiting: { ikon: string; ad: string; n: number }[] = []): void {
     this.faceEl.textContent = cars < 5 || trafficScore > 0.75 ? '🙂' : trafficScore > 0.45 ? '😐' : '😣';
     this.popEl.textContent = population.toLocaleString('tr-TR');

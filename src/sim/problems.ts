@@ -5,7 +5,8 @@ import { kilitNufus } from '../data/ekonomi';
 import { trafficAdvice } from './advisor';
 import { IHTIYAC_HIZMET, OGUT_EYLEM, type Eylem } from '../data/eylem';
 import type { Tanitim } from '../data/gorevler';
-import type { World } from './world';
+import { Zone, type World } from './world';
+import { BOS_BOLGE, BOS_METIN } from '../data/bosBolge';
 
 /** Şehrin durumundan üretilen görev: sorun ya da yeni özellik tanıtımı. */
 export interface SorunGorev extends Gorev {
@@ -71,6 +72,15 @@ function problems(w: World, introsDone: Set<string>): SorunGorev[] {
       eylem: (o && OGUT_EYLEM[o.tur]) ?? { arac: 'kavsak', kavsak: 1 },
     });
   }
+  // 3b) Not 59: ev talebi iş yüzünden saatlerdir eksi, boyanmış evler boş: dükkân boya (yalnızca Arcade)
+  if (!w.zincirZor && w.evTalepEksi >= BOS_BOLGE.gorevSaat && w.talepEngel(Zone.Residential) === 'isYok') {
+    const bos = bosEvler(w);
+    if (bos.length >= BOS_BOLGE.gorevEnAz) out.push({
+      id: 'sorun-talep', tur: 'talep', ikon: '💼', metin: BOS_METIN.gorev,
+      olc: () => (w.demand.r > 0 ? 1 : 0), hedef: 1, tut: BOS_BOLGE.gorevTut, odul: BOS_BOLGE.gorevOdul,
+      yer: bos[Math.floor(bos.length / 2)], eylem: { arac: 'ticaret' },
+    });
+  }
   // 4) Bütçe açığı (yalnızca bütçeli oyunda)
   if (w.mode === 'simulasyon') {
     const b = w.budgetPerDay();
@@ -88,6 +98,17 @@ function problems(w: World, introsDone: Set<string>): SorunGorev[] {
   // 6) Sorun yok: büyüme
   const hedef = Math.max(50, Math.ceil((w.population * 1.2) / 50) * 50);
   out.push({ id: `buyu-${hedef}`, tur: 'buyume', ikon: '🏙️', metin: SORUN.buyu(hedef), olc: () => w.population, hedef, odul: SORUN.odul, eylem: { arac: 'konut' } });
+  return out;
+}
+
+/** Yola erişen ama boş kalan ev kareleri. */
+function bosEvler(w: World): [number, number][] {
+  const out: [number, number][] = [];
+  for (let k = 0; k < w.zones.length; k++) {
+    if (w.zones[k] !== Zone.Residential) continue;
+    const i = k % w.size, j = Math.floor(k / w.size);
+    if (!w.buildingAt(i, j) && w.roadFacing(i, j) >= 0) out.push([i, j]);
+  }
   return out;
 }
 

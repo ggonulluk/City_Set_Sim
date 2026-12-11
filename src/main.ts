@@ -30,10 +30,12 @@ import { WeatherView } from './render/weatherView';
 import type { Hava } from './sim/hava';
 import { GUN } from './data/zaman';
 import { Hud, toolCursor } from './ui/hud';
-import { ToolController, type ToolId } from './ui/tools';
+import { ToolController, ZONE_OF, type ToolId } from './ui/tools';
 import { EditTool } from './ui/editTool';
 import { kilitNufus, type Mod } from './data/ekonomi';
 import { T } from './data/metinler';
+import { BOS_BOLGE, BOS_IKON, BOS_METIN } from './data/bosBolge';
+import { bosSimgeler } from './sim/bosBolge';
 import { HARITALAR, HARITA_TURLERI, type MapType } from './data/haritalar';
 import { Menu } from './ui/menu';
 import { buildDemoCity } from './sim/demo';
@@ -119,7 +121,7 @@ let animalView: AnimalView;
 let bikeView: BikeView;
 let seenNeeds = -1;
 /** Simge atlası: eksik hizmetler + ileride altyapı ve olaylar. */
-const ICONS = [...IHTIYAC_LISTESI.map((k) => IHTIYAC_BILGI[k].ikon), '🔥', '🤒', '🐱', '⚠️', '🔧', '🦆', '🧳', '🎈', '📍', '🛣️', '🚑', '🚓', '🛠️', '🏛️', '❓'];
+const ICONS = [...IHTIYAC_LISTESI.map((k) => IHTIYAC_BILGI[k].ikon), '🔥', '🤒', '🐱', '⚠️', '🔧', '🦆', '🧳', '🎈', '📍', '🛣️', '🚑', '🚓', '🛠️', '🏛️', '❓', ...new Set(Object.values(BOS_IKON))];
 
 function pickTile(ndc: THREE.Vector2) {
   raycaster.setFromCamera(ndc, rig.camera);
@@ -148,9 +150,24 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
   if (world.refused === 'para') hud.say(T.butce.yetmez, -1, -1, 'yapim');
   else if (world.refused === 'kilit') hud.say('🔒 Bu henüz kilitli. Şehrin büyüyünce açılacak', -1, -1, 'yapim');
   world.refused = null;
+  if (n && ZONE_OF[t]) bosBolgeUyar(ZONE_OF[t]!);
   // Taşı: bırakılan öğe seçili kalır (↻ döndür, 🗑️ sil)
   if (t === 'tasi') select(tools.lastDrop);
 });
+/**
+ * Not 59: boyanan bölgede bina çıkmayacaksa nedenini bir cümleyle söyle.
+ * Yol uzaksa her iki yardımda da; talep yoksa yalnızca Arcade'de (çubuk da yanıp söner). Aynı neden 90 sn susar.
+ */
+const bosSoylendi = new Map<string, number>();
+function bosBolgeUyar(zone: number): void {
+  const neden = tools.lastFar ? 'yolUzak' : world.talepEngel(zone);
+  if (!neden || (neden !== 'yolUzak' && hud.yardim === 'sim')) return;
+  const now = performance.now();
+  if (now - (bosSoylendi.get(neden) ?? -1e9) < BOS_BOLGE.susSn * 1000) return;
+  bosSoylendi.set(neden, now);
+  hud.say(BOS_METIN.neden[neden], -1, -1, 'yapim');
+  if (neden !== 'yolUzak') hud.flashDemand((zone - 1) as 0 | 1 | 2);
+}
 tools.onLabel = (text) => hud.setHint(text);
 tools.onHighlight = (t) => highlight.set(t);
 input.tool = tools;
@@ -662,7 +679,10 @@ stage.renderer.setAnimationLoop((now: number) => {
   carView.update(acc / TICK, TICK, dt * speed);
   railView.update(acc / TICK);
   cableView.update(dt * speed);
-  const needKey = world.version.needs + world.events.version * 7919 + (world.version.roads + world.version.paths + world.version.buildings) * 104729;
+  // Not 59: boş bölge simgeleri saatte bir, bölge ya da talep yönü değişince de tazelenir
+  const d = world.demand, talepYon = (d.r > 0 ? 1 : 0) + (d.c > 0 ? 2 : 0) + (d.i > 0 ? 4 : 0);
+  const needKey = world.version.needs + world.events.version * 7919 + (world.version.roads + world.version.paths + world.version.buildings) * 104729
+    + (world.version.zones * 31 + talepYon) * 15485863 + Math.floor(world.tick / TICKS_PER_HOUR) * 32452843;
   if (needKey !== seenNeeds) {
     seenNeeds = needKey;
     // Ekranda örnek: her 4×4 alanda tek simge, o alandaki en yaygın eksik (yüzlerce simge çocuğu boğmasın).
@@ -700,6 +720,12 @@ stage.renderer.setAnimationLoop((now: number) => {
       if (!b.service || world.serviceConnected(b)) continue;
       const n = b.w ?? 1;
       spots.push({ x: b.i + n / 2, y: cornerHeight(world.terrain, b.i, b.j) + 1.2 + n * 0.3, z: b.j + n / 2, icon: '🛣️', size: 1.3 });
+    }
+    // Not 59: uzun süredir boş kalan bölge karesinde soluk (küçük) neden simgesi; hücrede başka simge yoksa
+    const dolu = new Set([...cells.keys(), ...evKeys]);
+    for (const b of bosSimgeler(world)) {
+      if (dolu.has(Math.floor(b.i / 4) * 1000 + Math.floor(b.j / 4))) continue;
+      spots.push({ x: b.i + 0.5, y: cornerHeight(world.terrain, b.i, b.j) + 0.6, z: b.j + 0.5, icon: BOS_IKON[b.neden], size: 0.85, soluk: true });
     }
     if (marker) spots.push({ x: marker.i + 0.5, y: cornerHeight(world.terrain, marker.i, marker.j) + 1.6, z: marker.j + 0.5, icon: '📍', size: 2 });
     iconView.set(spots);
