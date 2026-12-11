@@ -55,6 +55,8 @@ export interface SaveData {
   hayvan?: number;
   /** Not 56: yardım edilen komşu sayısı. */
   komsu?: number;
+  /** Not 57: baraj doluluğu 0..1. */
+  baraj?: number;
   sorun?: number;
   /** v5: süs öğeleri (kare başına SUS_SIRASI + 1). */
   decor?: string;

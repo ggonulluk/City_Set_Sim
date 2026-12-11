@@ -853,6 +853,36 @@ const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     tree(g, -0.65, 0.65); tree(g, -0.25, 0.75, 0.8);
     return g.build();
   },
+  // Not 57: baraj (beton duvar, arkasında göl, ortada savak, önde türbin binası)
+  'hizmet-baraj': () => {
+    const g = new GeoBuilder().box(2.92, 0.6, 2.92, 0, -0.58, 0, BASE).box(2.9, 0.02, 2.9, 0, 0, 0, '#9fb08a');
+    g.box(2.86, 0.48, 1.3, 0, 0.02, -0.78, '#8aa86a').box(2.6, 0.04, 1.12, 0, 0.48, -0.8, '#4a9fd6'); // set ve göl
+    g.box(2.9, 0.75, 0.32, 0, 0.02, -0.02, '#b9b6ad').box(2.9, 0.05, 0.4, 0, 0.77, -0.02, '#d9d6cc');
+    for (let k = 0; k < 4; k++) g.box(0.6, 0.06, 0.12, 0, 0.62 - k * 0.18, 0.2 + k * 0.1, '#a9d4ef'); // savak
+    g.box(0.6, 0.03, 1.2, 0, 0.02, 0.8, '#4a9fd6'); // akan su
+    g.box(0.36, 0.3, 0.3, -1.0, 0.82, -0.02, '#e4e1d6').roof(0.4, 0.12, 0.34, -1.0, 1.12, -0.02, '#4f8fb8'); // kontrol kulübesi
+    g.box(0.7, 0.36, 0.5, 0.95, 0.02, 0.75, '#e4e1d6').roof(0.76, 0.14, 0.56, 0.95, 0.38, 0.75, '#4f8fb8'); // türbin binası
+    g.panel(0.2, 0.22, 0.85, 0.02, 1.001, '#7d8790').panel(0.18, 0.12, 1.1, 0.16, 1.001, '#86b7d6', 1);
+    for (const x of [-1.3, -0.7, 0.7, 1.3]) g.box(0.04, 0.12, 0.04, x, 0.82, 0.16, '#8c949c'); // korkuluk
+    return g.build();
+  },
+  // Not 57: yağmur suyu deposu (yeşil tank, oluk borusu, damla tabelası)
+  'hizmet-yagmurdeposu': () => {
+    const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, BASE).box(0.94, 0.02, 0.94, 0, 0, 0, '#9fc58a');
+    g.cylinder(0.28, 0.6, -0.05, 0.02, -0.05, '#5aa06a', 14).cylinder(0.3, 0.05, -0.05, 0.62, -0.05, '#3f7f4f', 14);
+    g.box(0.04, 0.75, 0.04, 0.3, 0.02, -0.3, '#8c949c').box(0.34, 0.04, 0.04, 0.14, 0.74, -0.3, '#8c949c'); // oluk
+    g.box(0.06, 0.06, 0.12, 0.2, 0.12, 0.25, '#8c949c'); // musluk
+    g.cylinder(0.08, 0.12, 0.25, 0.02, 0.36, '#2f7fd6', 10); // kova
+    return g.panel(0.2, 0.2, -0.05, 0.3, 0.231, '#3fa9e8').build();
+  },
+  // Not 57: 1900 sarnıç (taş, kubbeli)
+  'hizmet-yagmurdeposu@1900': () => {
+    const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, BASE).box(0.94, 0.02, 0.94, 0, 0, 0, '#c9bfa6');
+    g.cylinder(0.34, 0.3, 0, 0.02, 0, '#c9b89a', 12);
+    g.add(new THREE.SphereGeometry(0.32, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.32, 0), '#b8a586');
+    g.box(0.16, 0.2, 0.04, 0, 0.02, 0.34, '#6e5a44').cylinder(0.05, 0.08, 0, 0.62, 0, '#9a8a70', 8);
+    return g.build();
+  },
   'hizmet-sukulesi': () => {
     const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, BASE).box(0.94, 0.02, 0.94, 0, 0, 0, '#c9d4c0');
     for (const [x, z] of [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]]) g.cylinder(0.035, 1.1, x, 0.02, z, '#8c949c', 6);
@@ -1449,6 +1479,7 @@ const PALETTE: Record<number, string[]> = {
 Object.assign(SERVICE_MODELS, {
   'hizmet-ruzgar@1950': SERVICE_MODELS['hizmet-ruzgar@1900'],
   'hizmet-market@1950': SERVICE_MODELS['hizmet-market@1900'],
+  'hizmet-yagmurdeposu@1950': SERVICE_MODELS['hizmet-yagmurdeposu@1900'],
   'hizmet-sinema@1950': () => {
     // Neon tabelalı sinema: dikey isim levhası, ışıklı saçak, afişler
     const g = base2('#c9c2b0');

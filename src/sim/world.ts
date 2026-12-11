@@ -302,8 +302,26 @@ export class World {
     return 'basladi';
   }
 
+  /** Baraj ve depoların doluluğu (Not 57), 0..1; kayıtta. */
+  baraj = SU.baraj.baslangic;
+  get barajCarpan(): number { const B = SU.baraj; return B.taban + (1 - B.taban) * this.baraj; }
+  /** Şehirde baraj ya da yağmur suyu deposu var mı. */
+  get birikintiVar(): boolean { for (const b of this.buildings.values()) if (b.service && HIZMETLER[b.service].birikinti) return true; return false; }
+  /** Sızdıran boru sayısı (Not 56). */
+  get sizintiSayisi(): number { return this.events ? this.events.list.filter((e) => e.tur === 'sizinti').length : 0; }
+
+  /** Saatlik: hava ve kullanım birikintiyi değiştirir. */
+  private barajSaat(): void {
+    const B = SU.baraj, h = this.hava, onceki = this.baraj;
+    let d = h.tur === 'yagmur' ? B.yagmur : h.tur === 'kar' ? B.kar : this.kurak ? B.kurak : B.normal;
+    if (d < 0 && this.kampanya) d *= B.kampanya;
+    this.baraj = Math.min(1, Math.max(B.en, this.baraj + d));
+    if (onceki >= B.uyari && this.baraj < B.uyari && this.birikintiVar) this.events.news.push({ text: SU_METIN.haberBaraj, i: -1, j: -1 });
+  }
+
   /** Saatlik: kuraklık başlayınca ve bitince haber. */
   private suSaat(): void {
+    this.barajSaat();
     const k = this.kurak;
     if (k !== this.kurakDuyuruldu) {
       this.kurakDuyuruldu = k;
@@ -331,7 +349,7 @@ export class World {
     return {
       v: SAVE_VERSION, seed: this.seed, map: this.map, size: this.size,
       tick: this.tick, nextId: this.nextId, rng: this.rng.state,
-      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
+      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
       heights: bytesToB64(new Uint8Array(t.heights.buffer, t.heights.byteOffset, t.heights.byteLength)),
       tiles: bytesToB64(t.tiles),
       trees: bytesToB64(packBits(treeTiles)),
@@ -434,6 +452,7 @@ export class World {
     for (const id of d.tanitim ?? []) w.missions.intros.add(id);
     w.hayvanDostu = Number(d.hayvan) || 0;
     w.iyiKomsu = Number(d.komsu) || 0;
+    if (typeof d.baraj === 'number') w.baraj = Math.min(1, Math.max(SU.baraj.en, d.baraj));
     for (const id of d.rozet ?? []) if (id in ROZETLER) w.rozetler.add(id as RozetId);
     w.missions.solved = d.sorun ?? 0;
     if (d.gorev !== undefined) w.missions.index = d.v < 5 && d.gorev >= 9 ? d.gorev + 1 : d.gorev;
@@ -2081,7 +2100,10 @@ export class World {
         }
         jobsS += def.calisan;
         meslek[def.meslek] = (meslek[def.meslek] ?? 0) + def.calisan;
-        if (def.uretim && !this.events?.broken(key)) for (const k of KAYNAKLAR) this.supply[k].uretim += def.uretim[k] ?? 0;
+        if (def.uretim && !this.events?.broken(key)) {
+          const c = def.birikinti ? this.barajCarpan : 1; // Not 57
+          for (const k of KAYNAKLAR) this.supply[k].uretim += (def.uretim[k] ?? 0) * c;
+        }
         for (const k of KAYNAKLAR) this.supply[k].tuketim += def.calisan;
         continue;
       }
@@ -2095,6 +2117,8 @@ export class World {
     // Not 56: kurak yazda üretim azalır, kampanyada tüketim
     if (this.kurak) this.supply.su.uretim *= SU.kurak.uretim;
     if (this.kampanya) this.supply.su.tuketim *= 1 - SU.kampanya.tasarruf;
+    const siz = this.sizintiSayisi;
+    if (siz) this.supply.su.tuketim *= 1 + SU.sizinti * siz;
     this.population = pop;
     this.gida.bugday = Math.round(bugday);
     this.gida.ekmek = Math.round(Math.min(bugday, firin));

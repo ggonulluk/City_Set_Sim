@@ -6,7 +6,7 @@ import type { HizmetId, Kapsam } from './hizmetler';
  * Doğru hizmet binası varsa ekip aracı trafikte olay yerine gider; yoksa olay kendiliğinden ama yavaş geçer.
  * Kapsamı iyi olan mahallede olay daha seyrek çıkar.
  */
-export type OlayTuru = 'yangin' | 'hastalik' | 'kedi' | 'ariza' | 'hasar' | 'ordek' | 'valiz' | 'balon' | 'yavru' | 'alisveris' | 'yeniKomsu' | 'cicekSula';
+export type OlayTuru = 'yangin' | 'hastalik' | 'kedi' | 'ariza' | 'hasar' | 'ordek' | 'valiz' | 'balon' | 'yavru' | 'alisveris' | 'yeniKomsu' | 'cicekSula' | 'sizinti';
 
 export interface OlayTanimi {
   ad: string;
@@ -87,6 +87,12 @@ export const OLAYLAR: Record<OlayTuru, OlayTanimi> = {
     ad: 'Üşüyen yavru köpek', ikon: '🐶', hizmet: 'barinak', arac: AracTuru.Ambulans, sure: 8, kendiliginden: 60, agirlik: 0.4, bolgeler: [1],
     cozuldu: 'Veteriner yavruyu ısıttı, barınakta ona sıcak bir yuva bulundu 🐶', yardimYok: 'Hayvan barınağı yok. Barınak kurarsan veteriner yavruya bakar 🐾',
     basladi: 'Bir yavru köpek sokakta üşüyor 🐶', yolda: 'Hayvan ambulansı yolda 🐾', aracIkon: '🐾',
+  },
+  // Not 56: su bilinci. Sızıntı varken su boşa akar (tüketim artar)
+  sizinti: {
+    ad: 'Boru sızıntısı', ikon: '💦', hizmet: 'belediye', arac: AracTuru.Tamir, sure: 8, kendiliginden: 90, agirlik: 0.3,
+    cozuldu: 'Tamir ekibi boruyu onardı, su artık boşa akmıyor 🔧', yardimYok: 'Belediye yok. Belediye kurarsan tamir ekibi boruyu onarır 🛠️',
+    basladi: 'Bir boru sızdırıyor, su boşa akıyor 💦', yolda: 'Tamir ekibi yolda 🛠️', aracIkon: '🛠️',
   },
   // Not 56: komşuluk (empati). Ekip yok: çocuk dokunup yardım eder.
   alisveris: {

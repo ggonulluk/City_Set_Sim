@@ -26,7 +26,7 @@ const refahYuz = (v: number) => (v >= REFAH.yuz[0] ? '😄' : v >= REFAH.yuz[1] 
 /** Su kartının durumu (Not 56). Saatler kalan oyun saati (0 = yok). */
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-export interface SuDurum { uretim: number; tuketim: number; kurak: boolean; kampanyaSaat: number; bekleSaat: number }
+export interface SuDurum { uretim: number; tuketim: number; kurak: boolean; kampanyaSaat: number; bekleSaat: number; baraj?: number; sizinti: number }
 
 export interface HudActions {
   /** Çağ atla (Not 2, 40; Arcade düğmesi). */
@@ -949,7 +949,7 @@ export class Hud {
     const prev = this.su;
     this.su = d;
     if (prev?.kurak !== d.kurak) this.root.querySelector('.util[data-k="su"]')!.classList.toggle('kurak', d.kurak);
-    if (!this.scard.hidden && (!prev || prev.kurak !== d.kurak || prev.kampanyaSaat !== d.kampanyaSaat || prev.bekleSaat !== d.bekleSaat || Math.abs(prev.uretim - d.uretim) + Math.abs(prev.tuketim - d.tuketim) > 1)) this.renderSu();
+    if (!this.scard.hidden && (!prev || prev.kurak !== d.kurak || prev.baraj !== d.baraj || prev.sizinti !== d.sizinti || prev.kampanyaSaat !== d.kampanyaSaat || prev.bekleSaat !== d.bekleSaat || Math.abs(prev.uretim - d.uretim) + Math.abs(prev.tuketim - d.tuketim) > 1)) this.renderSu();
   }
 
   private renderSu(): void {
@@ -962,7 +962,9 @@ export class Hud {
         : `<p class="tip">${M.kampanyaAciklama}</p><button class="go kampanya" data-kampanya>${M.kampanyaDugme}</button>`;
     this.scard.innerHTML = `<h4>${M.baslik}</h4><button class="x" aria-label="${T.secim.kapat}">✖</button>`
       + `<p>${M.uretim(f(d.uretim))} · ${M.tuketim(f(d.tuketim))}</p><p class="${yeter ? '' : 'wait'}">${yeter ? M.yetiyor : M.yetmiyor}</p>`
-      + `<p class="${d.kurak ? 'wait' : ''}">${d.kurak ? M.kurak : M.kurakYok}</p>${kamp}`;
+      + `<p class="${d.kurak ? 'wait' : ''}">${d.kurak ? M.kurak : M.kurakYok}</p>`
+      + (d.baraj !== undefined ? `<p class="${d.baraj < 0.3 ? 'wait' : ''}">${M.baraj(Math.round(d.baraj * 100))}</p><i class="sbar"><u style="width:${Math.round(d.baraj * 100)}%"></u></i>${d.baraj < 0.3 ? `<p class="wait">${M.barajBos}</p>` : ''}` : '')
+      + (d.sizinti ? `<p class="wait">${M.sizinti(d.sizinti)}</p>` : '') + kamp;
   }
 
   private suSpeech(): string {

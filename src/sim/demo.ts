@@ -6,7 +6,7 @@ import { cornerHeight, isBuildable, Tile, tileAt } from './terrain';
 import { RoadType } from '../data/yollar';
 import { Ray } from '../data/raylar';
 import { hash2 } from './rng';
-import { HIZMETLER, HIZMET_SIRASI } from '../data/hizmetler';
+import { HIZMETLER, HIZMET_SIRASI, hizmetVar } from '../data/hizmetler';
 
 /**
  * Geliştirme için hazır şehir: her öğeden biraz (yol türleri, köprü, kavşak türleri, üç bölge, üç bina seviyesi).
@@ -90,7 +90,7 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   blocks.sort((a, b) => railBlock(a) - railBlock(b) || (homeBlock(b) ? 1 : 0) - (homeBlock(a) ? 1 : 0) || hash2(a[0], a[1], 11) - hash2(b[0], b[1], 11));
   // Büyükler önce (3×3 her blokta sığmayabilir), her blok bir kez.
   const used = new Set<number>();
-  const order = HIZMET_SIRASI.filter((id) => !HIZMETLER[id].dag).sort((a, b) => HIZMETLER[b].boyut - HIZMETLER[a].boyut);
+  const order = HIZMET_SIRASI.filter((id) => !HIZMETLER[id].dag && !HIZMETLER[id].kiyi).sort((a, b) => HIZMETLER[b].boyut - HIZMETLER[a].boyut);
   for (const id of order) {
     for (let k = 0; k < blocks.length; k++) {
       if (used.has(k)) continue;
@@ -314,6 +314,24 @@ function farms(w: World): void {
     for (let j = 2, done = false; j < N - 3 && !done; j++) for (let i = 2; i < N - 3 && !done; i++) {
       const k = w.idx(i, j);
       if (w.zones[k] || !w.canService(i, j, 'balikci') || !w.placeService(i, j, 'balikci')) continue;
+      if (w.serviceConnected(w.buildingAt(i, j)!)) done = true;
+      else w.bulldozeTop([[i, j]]);
+    }
+  // Blokta yer kalmayan hizmetler (Not 56-57): yola bağlı ilk boş yer
+  const var_ = new Set([...w.buildings.values()].map((b) => b.service));
+  for (const id of HIZMET_SIRASI) {
+    const d = HIZMETLER[id];
+    if (var_.has(id) || d.dag || d.kiyi || !hizmetVar(id, w.cag)) continue;
+    for (let j = 2, done = false; j < N - 3 && !done; j++) for (let i = 2; i < N - 3 && !done; i++) {
+      if (w.zones[w.idx(i, j)] || !w.canService(i, j, id) || !w.placeService(i, j, id)) continue;
+      if (w.serviceConnected(w.buildingAt(i, j)!)) done = true;
+      else w.bulldozeTop([[i, j]]);
+    }
+  }
+  // Not 57: baraj kıyıya (3×3), yola bağlı ilk yer
+  if (hizmetVar('baraj', w.cag) && ![...w.buildings.values()].some((b) => b.service === 'baraj'))
+    for (let j = 2, done = false; j < N - 4 && !done; j++) for (let i = 2; i < N - 4 && !done; i++) {
+      if (!w.canService(i, j, 'baraj') || !w.placeService(i, j, 'baraj')) continue;
       if (w.serviceConnected(w.buildingAt(i, j)!)) done = true;
       else w.bulldozeTop([[i, j]]);
     }

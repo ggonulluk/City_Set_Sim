@@ -64,3 +64,5 @@ su.SU_METIN.uretim
 su.SU_METIN.tuketim
 su.SU_METIN.kampanyaSuruyor
 su.SU_METIN.kampanyaBekle
+su.SU_METIN.baraj
+su.SU_METIN.sizinti

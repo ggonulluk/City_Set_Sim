@@ -56,7 +56,7 @@ export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: st
 
 export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum' | 'kayak' | 'restoran'
   | 'postane' | 'kargo' | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat' | 'santral' | 'ciftlik' | 'bahce' | 'balikci' | 'benzinci' | 'tamirci'
-  | 'tarla' | 'firin' | 'market' | 'tasocagi' | 'maden' | 'geridonusum' | 'barinak';
+  | 'tarla' | 'firin' | 'market' | 'tasocagi' | 'maden' | 'geridonusum' | 'barinak' | 'baraj' | 'yagmurdeposu';
 
 export interface HizmetTanimi {
   ad: string;
@@ -80,6 +80,8 @@ export interface HizmetTanimi {
    * market ekmeği evlere dağıtır (gida kapsamı). Birimler günlük, kişi başı 1 ekmek.
    */
   zincir?: { bugday?: number; ekmek?: number; hammadde?: number; sut?: number; meyve?: number; balik?: number };
+  /** Su üretimi barajın dolulukla değişir (Not 57: baraj, yağmur suyu deposu). */
+  birikinti?: boolean;
   /** Bir kare yakınında su olmalı (balıkçı). */
   kiyi?: boolean;
   /** Yakınında (2 kare) kayalık ya da kar olmalı (maden). */
@@ -146,6 +148,9 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   // Hizmet zinciri (Not 8): benzinci ve tamirci
   benzinci: { ad: 'Benzinci', ikon: '⛽', boyut: 2, kapsam: { yakit: [12, 1] }, calisan: 6, meslek: 'Pompacı', ipucu: 'Benzinci: kamyonlar ve arabalar yakıt alır. Büyük fabrikalar benzinci ister' },
   tamirci: { ad: 'Tamirci', ikon: '🔧', boyut: 1, kapsam: { tamir: [10, 1] }, calisan: 4, meslek: 'Tamirci', ipucu: 'Tamirci: aletleri ve arabaları onarır. Büyük dükkânlar tamirci ister' },
+  // Not 57: baraj ve yağmur suyu deposu: üretim birikintiyle (yağmurla dolar, kurakta azalır)
+  baraj: { ad: 'Baraj', ikon: '🏞️', boyut: 3, kapsam: {}, uretim: { su: 6000 }, birikinti: true, kiyi: true, calisan: 10, meslek: 'Su teknisyeni', caglar: ['1950', 'gunumuz', 'gelecek'], ipucu: 'Baraj: göl ya da nehir kıyısına kur. Yağmur suyunu biriktirir, çok su verir. Kurakta azalır' },
+  yagmurdeposu: { ad: 'Yağmur suyu deposu', ikon: '🌧️', boyut: 1, kapsam: {}, uretim: { su: 500 }, birikinti: true, calisan: 1, meslek: 'Su teknisyeni', ipucu: 'Yağmur suyu deposu: çatılardan akan yağmuru biriktirir, bahçeleri sular' },
   // Not 56: değerler. Geri dönüşüm doğa puanına katılır; barınak sokak hayvanlarına bakar (olay: yavru köpek)
   geridonusum: { ad: 'Geri dönüşüm merkezi', ikon: '♻️', boyut: 2, kapsam: {}, calisan: 10, meslek: 'Geri dönüşüm işçisi', ipucu: 'Geri dönüşüm merkezi: kâğıt, cam ve plastik yeniden kullanılır. Doğa puanını artırır' },
   barinak: { ad: 'Hayvan barınağı', ikon: '🐾', boyut: 2, kapsam: { mutluluk: [6, 0.3] }, calisan: 6, meslek: 'Veteriner', ipucu: 'Hayvan barınağı: veteriner sokak hayvanlarına bakar, yuva bulur' },
@@ -153,7 +158,7 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
 };
 
 export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'postane', 'kargo', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak',
-  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'geridonusum', 'barinak'];
+  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'baraj', 'yagmurdeposu'];
 
 /** Çağa göre ad, simge ve ipucu (Not 2, 40). Yazılmayan alan günümüzdekiyle aynı kalır. */
 export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: string; ikon?: string; ipucu?: string }>>>> = {
@@ -167,6 +172,7 @@ export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: str
     benzinci: { ad: 'Gaz yağı deposu', ikon: '🛢️', ipucu: 'Gaz yağı deposu: eski kamyonlar ve makineler yakıtı bidonla buradan alır. Büyük fabrikalar ister' },
     tamirci: { ad: 'Demirci', ikon: '⚒️', ipucu: 'Demirci: at nalı çakar, araba tekerini ve aletleri onarır. Büyük dükkânlar ister' },
     geridonusum: { ad: 'Eskici', ikon: '🛒', ipucu: 'Eskici: eski eşyaları toplar, yeniden kullanılsın diye onarır. Doğa puanını artırır' },
+    yagmurdeposu: { ad: 'Sarnıç', ikon: '🏺', ipucu: 'Sarnıç: yağmur suyunu yer altındaki taş havuzda biriktirir' },
     universite: { ad: 'Darülfünun', ipucu: 'Darülfünun: o zamanın üniversitesi. Bütün şehre eğitim verir' },
   },
   '1950': {
@@ -174,6 +180,7 @@ export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: str
     avm: { ad: 'Pasaj', ikon: '🛍️', ipucu: 'Pasaj: camlı çatılı dükkân sokağı. Çok kişi gelir, dükkânları büyütür' },
     market: { ad: 'Bakkal', ikon: '🧺', ipucu: 'Bakkal: çevresindeki evlere ekmek satar. Ekmeği fırından gelir' },
     sinema: { ipucu: 'Sinema: renkli filmler ve neon tabela! Çok kişi gelir' },
+    yagmurdeposu: { ad: 'Sarnıç', ikon: '🏺', ipucu: 'Sarnıç: yağmur suyunu yer altındaki taş havuzda biriktirir' },
     geridonusum: { ad: 'Eskici', ikon: '🛒', ipucu: 'Eskici: eski eşyaları toplar, yeniden kullanılsın diye onarır. Doğa puanını artırır' },
   },
 };

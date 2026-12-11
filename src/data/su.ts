@@ -20,6 +20,25 @@ export const SU = {
     /** Bitince yenisi için kaç oyun saati beklenir. */
     ara: 12,
   },
+  /**
+   * Baraj ve yağmur suyu deposu (Not 57): şehrin ortak su birikintisi (0..1). Yağmurla dolar, kurakta ve
+   * her gün kullanılınca boşalır; kampanya boşalmayı yavaşlatır. Tesislerin üretimi dolulukla çarpılır.
+   */
+  baraj: {
+    /** Yeni şehirde doluluk. */
+    baslangic: 0.8,
+    /** Saatlik değişim: yağmurda, karda, kuraklıkta, normal havada. */
+    yagmur: 0.06, kar: 0.02, kurak: -0.05, normal: -0.008,
+    /** Kampanyada boşalma bu oranla çarpılır. */
+    kampanya: 0.5,
+    /** Üretim çarpanı: taban + (1 - taban) × doluluk. */
+    taban: 0.3,
+    /** Bu dolulukta uyarı haberi. */
+    uyari: 0.3,
+    en: 0.05,
+  },
+  /** Boru sızıntısı (Not 56): her sızıntı su tüketimini bu oranda artırır (su boşa akar). */
+  sizinti: 0.06,
 };
 
 export const SU_METIN = {
@@ -37,5 +56,9 @@ export const SU_METIN = {
   haberKurak: '☀️ Kurak yaz başladı! Su azaldı. 💧 Su göstergesine dokun, su tasarrufu kampanyası başlat',
   haberKurakBitti: '🌦️ Kurak yaz bitti, kuyular yeniden doluyor',
   haberKampanya: '🚿 Su tasarrufu kampanyası başladı! Musluklar kapalı, duşlar kısa. Teşekkürler!',
+  baraj: (yuzde: number) => `🏞️ Baraj ve depolar: %${yuzde} dolu`,
+  barajBos: 'Barajda su azaldı: yağmur bekle ya da su tasarrufu yap',
+  haberBaraj: '🏞️ Barajda su azaldı! Su tasarrufu kampanyası barajı korur',
+  sizinti: (n: number) => `🔧 ${n} boru sızdırıyor: su boşa akıyor, tamir ekibi gönder`,
   haberKampanyaBitti: '💧 Su tasarrufu kampanyası bitti. Herkes çok güzel su biriktirdi 👏',
 };
