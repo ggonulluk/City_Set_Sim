@@ -65,6 +65,103 @@ export function roundVehicles() {
   return { car: done(car), van: done(van), truck: done(truck), tir: done(tir), bus: done(bus('#2f6fb8')), cityBus: done(bus('#3fae6a', '#f2f2ee')) };
 }
 
+/** Yuvarlatılmış kutu, eski `box` gibi taban yüksekliğiyle: (x, z) taban merkezi, y0 taban. */
+function rbox(g: GeoBuilder, w: number, h: number, d: number, x: number, y0: number, z: number, r: number, color: string): GeoBuilder {
+  return g.add(rb(w, h, d, Math.min(r, w / 2, h / 2, d / 2) * 0.999).translate(x, y0 + h / 2, z), color);
+}
+/** Tepe lambası: yuvarlak gövde, sol kırmızı sağ mavi (ya da tek renk). */
+function lightbar(g: GeoBuilder, y: number, z: number, w = 0.09, a = '#ff3b3b', b = '#3b7bff'): GeoBuilder {
+  rbox(g, w + 0.008, 0.012, 0.034, 0, y, z, 0.005, '#e8e8ea');
+  rbox(g, w / 2, 0.02, 0.03, -w / 4, y + 0.008, z, 0.009, a);
+  return rbox(g, w / 2, 0.02, 0.03, w / 4, y + 0.008, z, 0.009, b);
+}
+
+/**
+ * Günümüzün görev ve hizmet araçları (görsel paket 2). Renkler modelde: örnek rengi beyaz.
+ * Kabin + kasa düzeni eski kutu modellerle aynı ölçüde (aynı şerit, aynı uzunluk).
+ */
+export function roundMissionVehicles() {
+  const GL = GLASS;
+  // Kabinli kamyon iskeleti: kabin önde (z), kasa arkada
+  const cab = (g: GeoBuilder, color: string, z: number, h = 0.105, w = 0.15) => {
+    rbox(g, w, h, 0.1, 0, 0.03, z, 0.028, color);
+    return rbox(g, w + 0.002, 0.042, 0.05, 0, 0.03 + h - 0.058, z + 0.03, 0.012, GL);
+  };
+
+  const fire = new GeoBuilder();
+  cab(fire, '#e8412c', 0.14, 0.12, 0.16);
+  rbox(fire, 0.17, 0.13, 0.25, 0, 0.035, -0.06, 0.02, '#d63a28');
+  for (const zz of [-0.14, -0.06, 0.02]) rbox(fire, 0.172, 0.05, 0.05, 0, 0.07, zz, 0.008, '#b8b8bc'); // dolap kapakları
+  for (const s of [-1, 1]) fire.add(new THREE.BoxGeometry(0.008, 0.008, 0.3).translate(s * 0.022, 0.178, -0.06), '#d8d8d8'); // merdiven
+  for (let k = 0; k < 6; k++) fire.add(new THREE.BoxGeometry(0.044, 0.006, 0.006).translate(0, 0.178, -0.19 + k * 0.05), '#d8d8d8');
+  lightbar(fire, 0.15, 0.14, 0.1);
+  lamps(wheels(fire, [0.14, -0.02, -0.14], 0.075), 0.055, 0.06, 0.191, -0.186);
+
+  const ambulance = new GeoBuilder();
+  rbox(ambulance, 0.15, 0.13, 0.28, 0, 0.03, -0.01, 0.03, '#f7f7f4');
+  rbox(ambulance, 0.152, 0.045, 0.06, 0, 0.1, 0.1, 0.014, GL);
+  rbox(ambulance, 0.154, 0.024, 0.2, 0, 0.085, -0.04, 0.008, '#e8412c');
+  ambulance.add(new THREE.BoxGeometry(0.005, 0.04, 0.012).translate(0.078, 0.07, -0.06), '#e8412c').add(new THREE.BoxGeometry(0.005, 0.012, 0.04).translate(0.078, 0.07, -0.06), '#e8412c');
+  ambulance.add(new THREE.BoxGeometry(0.005, 0.04, 0.012).translate(-0.078, 0.07, -0.06), '#e8412c').add(new THREE.BoxGeometry(0.005, 0.012, 0.04).translate(-0.078, 0.07, -0.06), '#e8412c');
+  lightbar(ambulance, 0.158, 0.08);
+  lamps(wheels(ambulance, [0.085, -0.085], 0.072), 0.05, 0.06, 0.13, -0.15);
+
+  const police = new GeoBuilder()
+    .add(rb(0.13, 0.055, 0.24, 0.022).translate(0, 0.05, 0), '#f7f7f4')
+    .add(rb(0.133, 0.024, 0.2, 0.008).translate(0, 0.058, 0), '#2f5fb8')
+    .add(rb(0.112, 0.06, 0.13, 0.028).translate(0, 0.09, -0.012), '#f7f7f4')
+    .add(rb(0.116, 0.042, 0.134, 0.018).translate(0, 0.095, -0.012), GL);
+  lightbar(police, 0.117, -0.012, 0.08);
+  lamps(wheels(police, [0.075, -0.075], 0.062), 0.042, 0.055, 0.121, -0.121);
+
+  const repair = new GeoBuilder();
+  rbox(repair, 0.14, 0.12, 0.27, 0, 0.03, -0.01, 0.03, '#f08a24');
+  rbox(repair, 0.142, 0.045, 0.06, 0, 0.092, 0.1, 0.014, GL);
+  rbox(repair, 0.143, 0.018, 0.27, 0, 0.075, -0.01, 0.008, '#ffffff');
+  for (const zz of [-0.1, -0.03]) repair.add(new THREE.BoxGeometry(0.008, 0.006, 0.07).translate(0, 0.153, zz), '#9a9aa0'); // tavan merdiveni
+  lightbar(repair, 0.148, 0.06, 0.08, '#ffb020', '#ffb020');
+  lamps(wheels(repair, [0.085, -0.085], 0.068), 0.048, 0.06, 0.125, -0.145);
+
+  const school = new GeoBuilder();
+  rbox(school, 0.15, 0.15, 0.32, 0, 0.03, 0, 0.035, '#f6c21c');
+  rbox(school, 0.153, 0.05, 0.27, 0, 0.11, -0.015, 0.014, GL);
+  rbox(school, 0.154, 0.014, 0.31, 0, 0.075, 0, 0.006, '#2b2b2b');
+  rbox(school, 0.12, 0.06, 0.02, 0, 0.1, 0.152, 0.008, GL);
+  school.add(new THREE.BoxGeometry(0.09, 0.016, 0.004).translate(0, 0.17, 0.162), '#2b2b2b'); // "OKUL" tabelası
+  lamps(wheels(school, [0.1, -0.1], 0.072), 0.05, 0.06, 0.161, -0.161);
+
+  const garbage = new GeoBuilder();
+  cab(garbage, '#f2f2ee', 0.12);
+  rbox(garbage, 0.16, 0.15, 0.24, 0, 0.035, -0.06, 0.04, '#3f8f4f');
+  rbox(garbage, 0.162, 0.05, 0.06, 0, 0.11, -0.17, 0.02, '#2f6f3f');
+  garbage.add(new THREE.BoxGeometry(0.163, 0.012, 0.2).translate(0, 0.09, -0.06), '#f2f2ee');
+  lamps(wheels(garbage, [0.12, -0.02, -0.13], 0.075), 0.05, 0.06, 0.17, -0.2);
+
+  const mixer = new GeoBuilder();
+  cab(mixer, '#f2f2ee', 0.12);
+  rbox(mixer, 0.15, 0.03, 0.26, 0, 0.03, -0.06, 0.01, '#7a7a7a');
+  mixer.add(new THREE.CylinderGeometry(0.068, 0.045, 0.2, 14).rotateX(Math.PI / 2 - 0.25).translate(0, 0.13, -0.06), '#e8e4da');
+  mixer.add(new THREE.SphereGeometry(0.068, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(-Math.PI / 2 - 0.25).translate(0, 0.155, 0.035), '#e8e4da');
+  for (const t of [-0.05, 0.02]) mixer.add(new THREE.TorusGeometry(0.062, 0.006, 4, 16).rotateX(-0.25).translate(0, 0.13 + t * 0.25, -0.06 + t), '#d9822b'); // spiral şerit
+  lamps(wheels(mixer, [0.12, -0.02, -0.13], 0.075), 0.05, 0.06, 0.17, -0.19);
+
+  const post = new GeoBuilder();
+  rbox(post, 0.13, 0.11, 0.24, 0, 0.03, -0.01, 0.03, '#f2c230');
+  rbox(post, 0.132, 0.04, 0.05, 0, 0.085, 0.09, 0.012, GL);
+  rbox(post, 0.133, 0.022, 0.18, 0, 0.07, -0.04, 0.008, '#2f5fb8');
+  post.add(new THREE.BoxGeometry(0.004, 0.02, 0.03).translate(0.067, 0.11, -0.04), '#ffffff').add(new THREE.BoxGeometry(0.004, 0.02, 0.03).translate(-0.067, 0.11, -0.04), '#ffffff'); // zarf
+  lamps(wheels(post, [0.075, -0.075], 0.062), 0.044, 0.055, 0.11, -0.13);
+
+  const cargo = new GeoBuilder();
+  cab(cargo, '#f2f2ee', 0.12, 0.095, 0.14);
+  rbox(cargo, 0.15, 0.14, 0.2, 0, 0.035, -0.05, 0.02, '#d9822b');
+  rbox(cargo, 0.153, 0.03, 0.08, 0, 0.09, -0.05, 0.01, '#8a4f1a');
+  lamps(wheels(cargo, [0.11, -0.02, -0.11], 0.07), 0.048, 0.06, 0.17, -0.15);
+
+  const done = (g: GeoBuilder) => g.build().translate(0, LIFT, 0);
+  return { fire: done(fire), ambulance: done(ambulance), police: done(police), repair: done(repair), school: done(school), garbage: done(garbage), mixer: done(mixer), post: done(post), cargo: done(cargo) };
+}
+
 /** Yaya (+z'ye bakar, ~0,15 boy). Tişört ve kollar örnek rengini alır; ten, saç, pantolon almaz. */
 export function walkerModel(): THREE.BufferGeometry {
   const g = new GeoBuilder(true);

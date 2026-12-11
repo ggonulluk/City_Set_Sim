@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { roundVehicles, walkerModel } from '../src/render/figures';
+import { roundMissionVehicles, roundVehicles, walkerModel } from '../src/render/figures';
 
 describe('görsel paket: yuvarlak modeller', () => {
   it('yaya uzuv özniteliği taşır: iki bacak, iki kol, boyanmayan parçalar', () => {
@@ -23,6 +23,17 @@ describe('görsel paket: yuvarlak modeller', () => {
       const l = g.getAttribute('limb'), keep = new Set<number>();
       for (let k = 0; k < l.count; k++) keep.add(l.getY(k));
       expect(keep, ad).toEqual(new Set([0, 1]));
+    }
+  });
+
+  it('görev araçları da aynı tabanda ve eski boyda', () => {
+    for (const [ad, g] of Object.entries(roundMissionVehicles())) {
+      g.computeBoundingBox();
+      const b = g.boundingBox!;
+      expect(b.min.y, ad).toBeCloseTo(0.012, 3);
+      expect(b.max.y, ad).toBeLessThan(0.25);
+      expect(b.max.z - b.min.z, ad).toBeLessThan(0.45);
+      expect(b.max.x - b.min.x, ad).toBeLessThan(0.2);
     }
   });
 });

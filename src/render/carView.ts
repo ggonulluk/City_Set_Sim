@@ -3,7 +3,7 @@ import { deckHeightAt } from '../sim/terrain';
 import type { World } from '../sim/world';
 import { laneOffset, pose, walkerPose, type Pose } from '../sim/traffic';
 import { TRAFIK } from '../data/yollar';
-import { HUMAN_GAIT, addWalkAttr, keepColorMaterial, roundVehicles, walkClock, walkMaterial, walkerModel } from './figures';
+import { HUMAN_GAIT, addWalkAttr, keepColorMaterial, roundMissionVehicles, roundVehicles, walkClock, walkMaterial, walkerModel } from './figures';
 import { gfx } from './quality';
 import { GeoBuilder } from './geo';
 
@@ -33,64 +33,17 @@ export class CarView {
   private pose: Pose = { x: 0, z: 0, dx: 0, dz: 1 };
 
   constructor(private world: World, carCapacity: number, walkerCapacity: number) {
-    const wheels = (g: GeoBuilder, zs: number[], w = 0.14) => { for (const z of zs) g.box(w, 0.03, 0.05, 0, 0.012, z, '#2b2b2b'); return g; };
-    // Görev araçları: renkleri modelde (örnek rengi beyaz), tepede kırmızı-mavi tepe lambası
-    const fire = wheels(new GeoBuilder()
-      .box(0.16, 0.13, 0.11, 0, 0.025, 0.14, '#e8412c')
-      .panel(0.13, 0.05, 0, 0.095, 0.196, '#cfe3f2')
-      .box(0.17, 0.14, 0.26, 0, 0.03, -0.06, '#d63a28')
-      .box(0.05, 0.03, 0.28, 0, 0.17, -0.06, '#d8d8d8') // merdiven
-      .box(0.04, 0.025, 0.03, -0.04, 0.155, 0.14, '#ff3b3b').box(0.04, 0.025, 0.03, 0.04, 0.155, 0.14, '#3b7bff'), [0.14, -0.02, -0.14], 0.17).build();
-    const ambulance = wheels(new GeoBuilder()
-      .box(0.15, 0.13, 0.28, 0, 0.025, -0.01, '#f7f7f4')
-      .panel(0.12, 0.05, 0, 0.1, 0.131, '#cfe3f2')
-      .box(0.152, 0.025, 0.2, 0, 0.08, -0.04, '#e8412c')
-      .box(0.04, 0.025, 0.03, -0.04, 0.155, 0.08, '#ff3b3b').box(0.04, 0.025, 0.03, 0.04, 0.155, 0.08, '#3b7bff'), [0.085, -0.085], 0.16).build();
-    const police = wheels(new GeoBuilder()
-      .box(0.13, 0.06, 0.24, 0, 0.025, 0, '#f7f7f4')
-      .box(0.132, 0.025, 0.12, 0, 0.04, 0, '#2f5fb8')
-      .box(0.11, 0.055, 0.12, 0, 0.085, -0.015, '#cfe3f2')
-      .box(0.04, 0.025, 0.03, -0.03, 0.14, -0.015, '#ff3b3b').box(0.04, 0.025, 0.03, 0.03, 0.14, -0.015, '#3b7bff'), [0.075, -0.075]).build();
-    const beacon = (g: GeoBuilder, z: number, y = 0.155) => g.box(0.08, 0.025, 0.03, 0, y, z, '#ffb020');
-    const repair = wheels(beacon(new GeoBuilder()
-      .box(0.14, 0.12, 0.27, 0, 0.025, -0.01, '#f08a24')
-      .box(0.142, 0.02, 0.27, 0, 0.08, -0.01, '#ffffff')
-      .panel(0.12, 0.05, 0, 0.09, 0.126, '#cfe3f2'), 0.05), [0.085, -0.085], 0.15).build();
-    const school = wheels(new GeoBuilder()
-      .box(0.15, 0.15, 0.32, 0, 0.025, 0, '#f6c21c')
-      .box(0.152, 0.05, 0.28, 0, 0.11, -0.01, '#cfe3f2')
-      .box(0.152, 0.015, 0.3, 0, 0.07, 0, '#2b2b2b')
-      .panel(0.12, 0.07, 0, 0.09, 0.161, '#cfe3f2'), [0.1, -0.1], 0.16).build();
-    const garbage = wheels(new GeoBuilder()
-      .box(0.15, 0.11, 0.1, 0, 0.025, 0.12, '#f2f2ee')
-      .panel(0.13, 0.045, 0, 0.085, 0.171, '#cfe3f2')
-      .box(0.16, 0.16, 0.24, 0, 0.03, -0.06, '#3f8f4f')
-      .box(0.162, 0.03, 0.05, 0, 0.12, -0.17, '#2f6f3f'), [0.12, -0.02, -0.13], 0.16).build();
-    const mixer = wheels(new GeoBuilder()
-      .box(0.15, 0.11, 0.1, 0, 0.025, 0.12, '#f2f2ee')
-      .panel(0.13, 0.045, 0, 0.085, 0.171, '#cfe3f2')
-      .box(0.15, 0.03, 0.26, 0, 0.025, -0.06, '#7a7a7a'), [0.12, -0.02, -0.13], 0.16);
-    mixer.add(new THREE.CylinderGeometry(0.07, 0.05, 0.22, 10).rotateX(Math.PI / 2 - 0.25).translate(0, 0.13, -0.06), '#e8e4da');
-    const mixerGeo = mixer.build();
-    // Not 37: posta aracı (sarı küçük minibüs, zarf şeridi), kargo kamyoneti (turuncu kasa)
-    const post = wheels(new GeoBuilder()
-      .box(0.13, 0.11, 0.24, 0, 0.025, -0.01, '#f2c230')
-      .box(0.132, 0.025, 0.2, 0, 0.07, -0.03, '#2f5fb8')
-      .panel(0.11, 0.045, 0, 0.085, 0.111, '#cfe3f2'), [0.075, -0.075], 0.14).build();
-    const cargo = wheels(new GeoBuilder()
-      .box(0.14, 0.1, 0.09, 0, 0.025, 0.12, '#f2f2ee')
-      .panel(0.12, 0.045, 0, 0.08, 0.166, '#cfe3f2')
-      .box(0.15, 0.14, 0.2, 0, 0.03, -0.05, '#d9822b')
-      .box(0.152, 0.03, 0.08, 0, 0.09, -0.05, '#8a4f1a'), [0.11, -0.02, -0.11], 0.15).build();
+    // Görsel paket 2: görev araçları yuvarlak (render/figures.ts); renkler modelde, örnek rengi beyaz
+    const mv = roundMissionVehicles();
     const mat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true });
     const old = world.cag === '1900' ? oldVehicles() : null;
     this.old = !!old;
     // 1950'ler: yuvarlak hatlı araçlar (görev araçları günümüzdeki gibi)
     const f = world.cag === '1950' ? fiftiesVehicles() : null;
     this.fifties = !!f;
-    // Görsel paket 1: günümüzün yaygın araçları yuvarlak hatlı (render/figures.ts); görev araçları sonraki adımda
+    // Görsel paket 1: günümüzün yaygın araçları yuvarlak hatlı (render/figures.ts)
     const r = roundVehicles();
-    this.kinds = [old?.car ?? f?.car ?? r.car, old?.carriage ?? f?.van ?? r.van, old?.truck ?? f?.truck ?? r.truck, old?.cart ?? r.tir, old?.fire ?? fire, old?.ambulance ?? ambulance, old?.police ?? police, old?.omnibus ?? f?.bus ?? r.bus, old?.repair ?? repair, old?.school ?? school, old?.omnibus ?? f?.bus ?? r.cityBus, old?.garbage ?? garbage, old?.mixer ?? mixerGeo, old?.post ?? post, old?.cargo ?? cargo].map((g, k) => new THREE.InstancedMesh(g, g.getAttribute('limb') ? keepColorMaterial(mat()) : mat(), k < 4 ? carCapacity : 24));
+    this.kinds = [old?.car ?? f?.car ?? r.car, old?.carriage ?? f?.van ?? r.van, old?.truck ?? f?.truck ?? r.truck, old?.cart ?? r.tir, old?.fire ?? mv.fire, old?.ambulance ?? mv.ambulance, old?.police ?? mv.police, old?.omnibus ?? f?.bus ?? r.bus, old?.repair ?? mv.repair, old?.school ?? mv.school, old?.omnibus ?? f?.bus ?? r.cityBus, old?.garbage ?? mv.garbage, old?.mixer ?? mv.mixer, old?.post ?? mv.post, old?.cargo ?? mv.cargo].map((g, k) => new THREE.InstancedMesh(g, g.getAttribute('limb') ? keepColorMaterial(mat()) : mat(), k < 4 ? carCapacity : 24));
     this.walkers = new THREE.InstancedMesh(walkerModel(), walkMaterial(mat(), HUMAN_GAIT), walkerCapacity);
     this.walk = addWalkAttr(this.walkers);
     for (const m of [...this.kinds, this.walkers]) {
