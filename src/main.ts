@@ -22,6 +22,7 @@ import { AnimalView } from './render/animalView';
 import { BikeView } from './render/bikeView';
 import { SUSLAR } from './data/suslar';
 import { cornerHeight } from './sim/terrain';
+import { PostFX } from './render/post';
 import { AutoQuality, detectQuality, gfx, gfxFor, GRAFIK_DUZEY, startLevel, type Grafik } from './render/quality';
 import { clockIcon, daylight } from './render/daylight';
 import { GUN } from './data/zaman';
@@ -73,6 +74,7 @@ function applyQuality(level: number): void {
   stage.renderer.shadowMap.needsUpdate = true;
   gfx.level = level; gfx.walk = g.walk; gfx.crowd = g.crowd;
 }
+const post = new PostFX(stage.renderer, stage.scene, rig.camera);
 const autoQuality = new AutoQuality(applyQuality, 28, params.get('kalite') === 'yuksek');
 let grafik: Grafik = params.get('kalite') === 'yuksek' ? 'yuksek' : loadGrafik();
 function setGrafik(g: Grafik): void {
@@ -237,6 +239,7 @@ function showWorld(w: World, keepCam = false): void {
   carView = new CarView(world, world.traffic.maxCars, world.traffic.maxWalkers);
   junctionView = new JunctionView(world);
   iconView = new IconView(ICONS);
+  iconView.group.userData.noAO = true; // son işlemde simge balonları AO almasın (gri hale)
   decorView = new DecorView(world);
   highlight?.tex.dispose();
   highlight = new Highlight(world.size);
@@ -525,6 +528,7 @@ function resize(): void {
   if (!w || !h || (w === sizeW && h === sizeH)) return;
   sizeW = w; sizeH = h;
   stage.resize(w, h);
+  post.resize(w, h);
   rig.setAspect(w / h);
 }
 window.addEventListener('resize', resize);
@@ -703,7 +707,8 @@ stage.renderer.setAnimationLoop((now: number) => {
   const shadowKey = `${v.rails}.${v.roads}.${v.buildings}.${v.trees}.${v.terrain}.${v.junctions}.${v.decor}.${decorView.group.visible ? 1 : 0}.${autoQuality.level}` +
     (xray ? `.x${Math.round(rig.target.x * 2)}.${Math.round(rig.target.z * 2)}.${Math.round(rig.viewH)}` : '');
   if (shadowKey !== lastShadowKey || buildingView.animating) { stage.renderer.shadowMap.needsUpdate = true; lastShadowKey = shadowKey; }
-  stage.renderer.render(stage.scene, rig.camera);
+  // Yüksek grafikte son işlem (AO, parıltı, renk tonu); binalar gizlenirken AO kapalı
+  if (gfx.level >= 2) post.render(!buildingView.cut.on.value, day.night); else stage.renderer.render(stage.scene, rig.camera);
 
   // Kayıt: çizimin hemen ardından (çizim tamponu henüz temizlenmeden) küçük resim alınır.
   autosaveTime += dt;

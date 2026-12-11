@@ -1,0 +1,99 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+
+/**
+ * AO'ya katılmayanlar: saydam yüzeyler (su, vurgu) ve `userData.noAO` (simge balonları).
+ * Yoksa balonların ve suyun çevresinde gri hale çıkar.
+ */
+class CityAO extends GTAOPass {
+  /** GTAOPass'ın iç yöntemi (türlerde yok): normal/derinlik çiziminden önce gizlenecekleri seçer. */
+  _overrideVisibility(): void {
+    const cache = (this as unknown as { _visibilityCache: THREE.Object3D[] })._visibilityCache;
+    this.scene.traverse((o) => {
+      if (!o.visible) return;
+      const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+      const line = (o as THREE.Points).isPoints || (o as THREE.Line).isLine;
+      if (line || o.userData.noAO || (m && !Array.isArray(m) && m.transparent)) { o.visible = false; cache.push(o); }
+    });
+  }
+}
+
+/** Renk tonu: hafif doygun, sıcak; kenarlarda yumuşak kararma. */
+const GRADE = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+      c.rgb = mix(vec3(l), c.rgb, 1.12) * vec3(1.02, 1.0, 0.97);
+      float v = smoothstep(0.95, 0.35, length(vUv - 0.5));
+      c.rgb *= mix(0.86, 1.0, v);
+      gl_FragColor = c;
+    }`,
+};
+
+/**
+ * Son işlem (görsel paket 4): yalnızca yüksek grafikte. Ortam kapatması (GTAO), gece ışıkları için
+ * hafif parıltı, renk tonu. İlk açılışta kurulur; düşük ve ortada hiç kurulmaz (bellek ve derleme maliyeti yok).
+ */
+export class PostFX {
+  private composer: EffectComposer | null = null;
+  private ao: CityAO | null = null;
+  private bloom: UnrealBloomPass | null = null;
+  private w = 1;
+  private h = 1;
+  private pr = 1;
+
+  constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.Camera) {}
+
+  private build(): EffectComposer {
+    const c = new EffectComposer(this.renderer);
+    c.addPass(new RenderPass(this.scene, this.camera));
+    this.ao = new CityAO(this.scene, this.camera, this.w, this.h);
+    this.ao.updateGtaoMaterial({ radius: 0.6, distanceFallOff: 1, thickness: 1, scale: 1 });
+    this.ao.blendIntensity = 0.85;
+    c.addPass(this.ao);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(this.w, this.h), 0.2, 0.35, 0.93);
+    c.addPass(this.bloom);
+    c.addPass(new OutputPass());
+    c.addPass(new ShaderPass(GRADE));
+    this.composer = c;
+    this.sync();
+    return c;
+  }
+
+  private sync(): void {
+    if (!this.composer) return;
+    this.pr = this.renderer.getPixelRatio();
+    this.composer.setPixelRatio(this.pr);
+    this.composer.setSize(this.w, this.h);
+  }
+
+  /** Tuval boyutu (CSS piksel) ya da piksel oranı değişince. */
+  resize(w: number, h: number): void {
+    this.w = w; this.h = h;
+    this.sync();
+  }
+
+  /** Çiz. aoOn: binalar gizlenirken AO kapalı (gizli binanın gölgesi kalmasın). bloom: gece daha güçlü. */
+  render(aoOn: boolean, night: number): void {
+    const c = this.composer ?? this.build();
+    if (this.renderer.getPixelRatio() !== this.pr) this.sync(); // grafik düzeyi çözünürlüğü değiştirdi
+    this.ao!.enabled = aoOn;
+    this.bloom!.strength = 0.15 + 0.3 * night;
+    c.render();
+  }
+
+  dispose(): void {
+    this.composer?.dispose();
+    this.ao?.dispose();
+    this.bloom?.dispose();
+    this.composer = null;
+  }
+}

@@ -37,7 +37,7 @@ export const GRAFIK_METIN = {
     oto: 'Cihaza göre seçilir; oyun takılırsa kendiliğinden bir basamak düşer.',
     dusuk: 'En akıcı: gölge yok, yürüme animasyonu yok, daha az yaya görünür. Eski tabletler için.',
     orta: 'Gölgeler ve yürüyen yayalar açık. Çoğu tablet için.',
-    yuksek: 'Tam çözünürlük ve büyük gölgeler. Bilgisayar ve yeni tabletler için.',
+    yuksek: 'Tam çözünürlük, büyük gölgeler, ortam gölgesi ve gece ışık parıltısı. Bilgisayar ve yeni tabletler için.',
   },
 };
 
