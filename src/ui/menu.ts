@@ -26,6 +26,9 @@ export interface MenuActions {
 const M = T.menu;
 
 /** "Şehrim" paneli: kayıt yuvaları ve yeni harita seçimi. Büyük kartlar, az yazı. */
+/** Oyuncunun yazdığı metni HTML'e güvenli koy. */
+const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 export class Menu {
   private el: HTMLElement;
   private body: HTMLElement;
@@ -75,7 +78,7 @@ export class Menu {
       const m = readMeta(id);
       const name = id === 'oto' ? M.oto : `${M.yuva} ${id}`;
       const thumb = m?.thumb ? `<img src="${m.thumb}" alt="">` : `<div class="noimg">${m ? HARITALAR[m.map].ikon : '＋'}</div>`;
-      const info = m ? `<b>${name}</b><small>${HARITALAR[m.map].ikon} 👥 ${m.population.toLocaleString('tr-TR')}</small><small>${date(m.savedAt)}</small>` : `<b>${name}</b><small>${M.bos}</small>`;
+      const info = m ? `<b>${name}${m.ad ? ` · ${esc(m.ad)}` : ''}</b><small>${HARITALAR[m.map].ikon} 👥 ${m.population.toLocaleString('tr-TR')}</small><small>${date(m.savedAt)}</small>` : `<b>${name}</b><small>${M.bos}</small>`;
       const buttons = askDelete === id
         ? `<button data-del-yes="${id}" class="warn">${M.evet}</button><button data-cancel>${M.vazgec}</button>`
         : [id !== 'oto' ? `<button data-save="${id}">${M.kaydet}</button>` : '',

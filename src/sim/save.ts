@@ -35,6 +35,10 @@ export interface SaveData {
   mode?: 'serbest' | 'simulasyon';
   /** Şehrin çağı (Not 2, 40); yoksa günümüz. */
   cag?: Cag;
+  /** Oyuncunun verdiği şehir adı (Not 54). */
+  ad?: string;
+  /** Şu anki çağın başladığı gün (takvim için). */
+  cagGun?: number;
   money?: number;
   tax?: number;
   /** v4: ulaşılan en yüksek nüfus (kilitler). */
@@ -91,6 +95,8 @@ export interface SaveMeta {
   seed: number;
   population: number;
   savedAt: number;
+  /** Şehrin adı (Not 54). */
+  ad?: string;
   /** Küçük ekran görüntüsü (data URL), olmayabilir. */
   thumb?: string;
 }

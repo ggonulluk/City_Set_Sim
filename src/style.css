@@ -15,7 +15,12 @@ html, body {
   background: rgba(255,255,255,.75); padding: 8px 14px; border-radius: 16px;
   box-shadow: 0 4px 14px rgba(30,60,80,.15);
 }
-.title .name { font-size: 20px; font-weight: 700; color: #24506a; }
+.title .name { font-size: 20px; font-weight: 700; color: #24506a; background: none; border: 0; padding: 0; font-family: inherit; text-align: left; cursor: text; }
+.title { box-sizing: border-box; max-width: 168px; }
+.title .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.title .name.uzun { font-size: 15px; }
+.title .name:not(.uzun)::after { content: ' ✏️'; font-size: 13px; opacity: .45; }
+.title .name-edit { font-size: 15px; font-weight: 700; color: #24506a; font-family: inherit; width: 100%; box-sizing: border-box; border: 2px solid #7fb8d8; border-radius: 10px; padding: 2px 8px; background: #fff; }
 .title .seed { font-size: 12px; color: #5b7d90; }
 .controls {
   position: absolute; right: 16px; bottom: max(16px, env(safe-area-inset-bottom));

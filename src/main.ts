@@ -261,6 +261,7 @@ function showWorld(w: World, keepCam = false): void {
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
   hud.setMap(HARITALAR[world.map].ad, world.seed);
+  hud.setCityName(world.ad);
   autosaveTime = 0;
   lastShadowKey = '';
   autoQuality.reset();
@@ -325,7 +326,7 @@ function thumbnail(): string | undefined {
 
 function saveTo(slot: SlotId, withThumb: boolean): boolean {
   const ok = writeSave(slot, world.toSave(), {
-    map: world.map, seed: world.seed, population: world.population, savedAt: Date.now(),
+    map: world.map, seed: world.seed, population: world.population, savedAt: Date.now(), ...(world.ad ? { ad: world.ad } : {}),
     thumb: withThumb ? thumbnail() : undefined,
   });
   if (slot !== 'oto' && ok) dirty = false;
@@ -354,6 +355,7 @@ const hud = new Hud(document.getElementById('hud')!, {
   selectService: (id) => { tools.service = id; hud.setService(id); syncCoverage(); speakHint(); },
   rotateSel: () => { if (selected && world.rotatable(selected.i, selected.j)) { geriAl.before(world); world.rotateAt(selected.i, selected.j); geriAl.commit(world); hud.setCityUndo(true); dirty = true; } else select(null); },
   undoCity: () => undoStep(),
+  renameCity: (ad: string) => { world.setAd(ad); hud.setCityName(world.ad); dirty = true; },
   closeSel: () => select(null),
   deleteSel: () => {
     if (selected) geriAl.before(world);
@@ -736,7 +738,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   statsTime += dt;
   if (statsTime > 0.5) {
     statsTime = 0;
-    hud.setClock(world.hour, world.day, clockIcon(world.hour));
+    hud.setClock(world.hour, world.day, clockIcon(world.hour), world.year);
     document.body.style.background = `radial-gradient(ellipse at 50% 35%, #${day.skyTop.getHexString()} 0%, #${day.skyBottom.getHexString()} 100%)`;
     hud.setStats(world.population, world.demand, world.traffic.score, world.traffic.cars.length, waitingNeeds());
     hud.setRefah(world.refah);

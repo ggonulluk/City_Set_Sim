@@ -9,7 +9,7 @@ import { Events } from './events';
 import { Missions } from './missions';
 import { findProblem } from './problems';
 import type { MapType } from '../data/haritalar';
-import { GUN } from '../data/zaman';
+import { GUN, SEHIR_ADI_UZUNLUK, YIL } from '../data/zaman';
 import { EKONOMI, HIZMET_FIYAT, KILITLER, kilitNufus, type Mod } from '../data/ekonomi';
 import { HIZMETLER as HZ } from '../data/hizmetler';
 import { DIS, OTOGAR } from '../data/araclar';
@@ -109,6 +109,10 @@ export class World {
   mode: Mod = 'serbest';
   /** Şehrin çağı (Not 2, 40): yeni şehirde seçilir; şimdilik yalnızca görüntüyü değiştirir. */
   cag: Cag = 'gunumuz';
+  /** Oyuncunun verdiği şehir adı; boşsa oyunun adı görünür (Not 54). */
+  ad = '';
+  /** Bu çağın başladığı gün: yıl buradan sayılır. */
+  cagGun = 1;
   money = EKONOMI.baslangic;
   /** Vergi kademesi: 0 düşük, 1 normal, 2 yüksek. */
   tax = 1;
@@ -228,6 +232,24 @@ export class World {
     return (days - Math.floor(days)) * 24;
   }
 
+  /** Takvim yılı (Not 54): çağın başlangıç yılından YIL.gun günde bir artar, sonraki çağın yılına varmaz. */
+  get year(): number {
+    const base = YIL.baslangic[this.cag];
+    const next = sonrakiCag(this.cag);
+    const y = base + Math.floor(Math.max(0, this.day - this.cagGun) / YIL.gun);
+    return next ? Math.min(y, YIL.baslangic[next] - 1) : y;
+  }
+
+  /** Mevsim sırası 0-3 (MEVSIM): yılın kaçıncı günü. */
+  get season(): number {
+    return Math.max(0, this.day - this.cagGun) % YIL.gun;
+  }
+
+  /** Şehrin adını değiştir (boş: oyunun adı). */
+  setAd(ad: string): void {
+    this.ad = ad.replace(/\s+/g, ' ').trim().slice(0, SEHIR_ADI_UZUNLUK);
+  }
+
   /** Kaçıncı gün (1'den başlar). */
   get day(): number {
     return Math.floor(this.tick / TICKS_PER_SECOND / GUN.saniye + GUN.baslangicSaat / 24) + 1;
@@ -243,7 +265,7 @@ export class World {
     return {
       v: SAVE_VERSION, seed: this.seed, map: this.map, size: this.size,
       tick: this.tick, nextId: this.nextId, rng: this.rng.state,
-      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
+      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
       heights: bytesToB64(new Uint8Array(t.heights.buffer, t.heights.byteOffset, t.heights.byteLength)),
       tiles: bytesToB64(t.tiles),
       trees: bytesToB64(packBits(treeTiles)),
@@ -331,6 +353,8 @@ export class World {
     w.nextId = d.nextId;
     w.mode = d.mode ?? 'serbest';
     w.cag = d.cag ?? 'gunumuz';
+    w.ad = typeof d.ad === 'string' ? d.ad.slice(0, SEHIR_ADI_UZUNLUK) : '';
+    w.cagGun = d.cagGun ?? 1;
     w.money = d.money ?? EKONOMI.baslangic;
     w.tax = d.tax ?? 1;
     w.rekor = d.rekor ?? 0;
@@ -1711,6 +1735,7 @@ export class World {
     const eski = this.cag;
     for (const b of this.buildings.values()) b.cag ??= eski;
     this.cag = yeni;
+    this.cagGun = this.day;
     this.version.cag++;
     this.version.buildings++;
     this.events.news.push({ text: `${CAG_BILGI[yeni].ikon} Yeni çağ: ${CAG_BILGI[yeni].ad}! Binalar yavaş yavaş yenilenecek`, i: -1, j: -1 });

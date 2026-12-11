@@ -1,3 +1,4 @@
+import { SEHIR_ADI_UZUNLUK } from '../data/zaman';
 import type { OkuTur } from '../data/ses';
 import type { MissionView } from '../sim/missions';
 import { T } from '../data/metinler';
@@ -45,6 +46,8 @@ export interface HudActions {
   toggleXray(): void;
   /** Son kurma ya da silme adımını geri al (Not 38). */
   undoCity(): void;
+  /** Şehrin adını değiştir (Not 54). */
+  renameCity(ad: string): void;
   selectTerraBrush(b: Brush): void;
   selectTerraSize(k: number): void;
   terraUndo(): void;
@@ -91,6 +94,8 @@ const SAG_MENU_KAPAN = 6000;
 
 export class Hud {
   private seedEl: HTMLElement;
+  private nameEl: HTMLButtonElement;
+  private cityName = '';
   private debugEl: HTMLElement;
   private popEl: HTMLElement;
   private hintEl: HTMLElement;
@@ -118,7 +123,7 @@ export class Hud {
 
   constructor(private root: HTMLElement, private a: HudActions) {
     root.innerHTML = `
-      <div class="title"><span class="name">${T.baslik}</span><span class="seed"></span></div>
+      <div class="title"><button class="name" title="${T.sehirAdi.degistir}" aria-label="${T.sehirAdi.degistir}">${T.baslik}</button><span class="seed"></span></div>
       <div class="stats" title="${T.talep}">
         <div class="clock" title="${T.saat}"><span class="ci">☀️</span><b>07:00</b><small></small></div>
         <div class="speed">${[0, 1, 3].map((v) => `<button data-speed="${v}" aria-label="${T.hiz[v]}" title="${T.hiz[v]}">${['⏸', '▶', '⏩'][[0, 1, 3].indexOf(v)]}</button>`).join('')}</div>
@@ -265,6 +270,8 @@ export class Hud {
     this.trafficBtn = root.querySelector('.controls .traffic')!;
     this.initControls(root.querySelector<HTMLElement>('.controls')!);
     this.seedEl = root.querySelector('.seed')!;
+    this.nameEl = root.querySelector('.title .name')!;
+    this.nameEl.addEventListener('click', () => this.editName());
     this.debugEl = root.querySelector('.debug')!;
     this.popEl = root.querySelector('.pop b')!;
     this.hintEl = root.querySelector('.hint')!;
@@ -588,11 +595,11 @@ export class Hud {
     this.setTool(this.tool);
   }
 
-  setClock(hour: number, day: number, icon: string): void {
+  setClock(hour: number, day: number, icon: string, year?: number): void {
     const h = Math.floor(hour), m = Math.floor((hour - h) * 4) * 15; // çeyrek saatlik adım: sayılar titremesin
     this.clockIcon.textContent = icon;
     this.clockTime.textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-    this.clockDay.textContent = `${T.gun} ${day}`;
+    this.clockDay.textContent = year ? `${T.gun} ${day} · ${year}` : `${T.gun} ${day}`;
   }
 
   setSpeed(speed: number): void {
@@ -646,6 +653,40 @@ export class Hud {
     const b = this.root.querySelector<HTMLElement>('.controls .xray')!;
     b.classList.toggle('on', on);
     b.textContent = on ? '🏗️' : '🏢';
+  }
+
+  /** Şehrin adı (boşsa oyunun adı). */
+  setCityName(ad: string): void {
+    this.cityName = ad;
+    this.nameEl.textContent = ad || T.baslik;
+    this.nameEl.classList.toggle('uzun', ad.length > 11);
+    this.nameEl.title = ad ? `${ad} (${T.sehirAdi.degistir})` : T.sehirAdi.degistir;
+  }
+
+  /** Ada dokununca yerinde yazı kutusu: Enter ya da dışarı dokunmak kaydeder, Esc vazgeçer. */
+  private editName(): void {
+    const input = document.createElement('input');
+    input.className = 'name-edit';
+    input.maxLength = SEHIR_ADI_UZUNLUK;
+    input.value = this.cityName;
+    input.placeholder = T.sehirAdi.ipucu;
+    input.setAttribute('aria-label', T.sehirAdi.ipucu);
+    let done = false;
+    const finish = (save: boolean) => {
+      if (done) return;
+      done = true;
+      if (save) this.a.renameCity(input.value);
+      input.replaceWith(this.nameEl);
+    };
+    input.addEventListener('keydown', (e) => {
+      e.stopPropagation(); // oyun kısayolları (Esc, K) yazarken çalışmasın
+      if (e.key === 'Enter') finish(true);
+      else if (e.key === 'Escape') finish(false);
+    });
+    input.addEventListener('blur', () => finish(true));
+    this.nameEl.replaceWith(input);
+    input.focus();
+    input.select();
   }
 
   setMap(name: string, seed: number): void {

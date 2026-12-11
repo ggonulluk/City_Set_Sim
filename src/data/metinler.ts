@@ -1,6 +1,8 @@
 /** Oyundaki tüm metinler tek yerde. İleride başka dillere çevrilebilir. */
 export const T = {
   baslik: 'Minik Şehir',
+  /** Şehir adı (Not 54): sol üstte adına dokununca değişir. */
+  sehirAdi: { degistir: 'Şehrine ad ver (dokun)', ipucu: 'Şehrinin adı' },
   harita: 'Harita',
   solaDondur: 'Sola döndür',
   sagaDondur: 'Sağa döndür',

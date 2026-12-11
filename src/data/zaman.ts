@@ -2,6 +2,23 @@
  * Oyun saati. Bir oyun günü gerçek zamanda GUN.saniye sürer.
  * Saat tikten hesaplanır: ayrıca kaydedilmesi gerekmez.
  */
+/**
+ * Takvim (Not 54): her çağ kendi başlangıç yılından akar; bir yıl YIL.gun oyun günü (4 gün = 24 dk,
+ * ileride mevsimler bir gün sürer). Yıl bir sonraki çağın başlangıcını geçmez; çağ atlayınca yıl o çağdan başlar.
+ */
+/** Şehir adının en çok uzunluğu. */
+export const SEHIR_ADI_UZUNLUK = 18;
+
+export const YIL = {
+  gun: 4,
+  baslangic: { '1900': 1900, '1950': 1950, gunumuz: 2025, gelecek: 2080 } as Record<string, number>,
+};
+
+/** Mevsimler (Not 54, mevsim görüntüsü gelince gösterilecek): yılın günlerine sırayla. */
+export const MEVSIM = [
+  { ad: 'İlkbahar', ikon: '🌸' }, { ad: 'Yaz', ikon: '🌞' }, { ad: 'Sonbahar', ikon: '🍂' }, { ad: 'Kış', ikon: '❄️' },
+] as const;
+
 export const GUN = {
   /** Bir oyun günü kaç gerçek saniye (6 dk: bir oyun saati 15 sn). */
   saniye: 360,
