@@ -185,6 +185,8 @@ export interface Gait {
   /** rad/sn ve en büyük açı. */
   speed: number;
   swing: number;
+  /** Bacağın ön-arka uzaklığı (dört ayaklılarda kalça noktası ±reach; insanda 0). */
+  reach?: number;
 }
 
 const KEEP_COLOR = '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n  if (limb.y > 0.5) vColor.rgb = color.rgb;\n#endif';
@@ -217,13 +219,14 @@ export function walkMaterial(mat: THREE.MeshStandardMaterial, gait: Gait): THREE
       float pv = arm ? ${f(gait.shoulder)} : ${f(gait.hip)};
       float a = sw * ${f(gait.swing)} * sign(limb.x) * (arm ? -0.8 : 1.0);
       float c = cos(a), s = sin(a);
-      float y = transformed.y - pv, h = transformed.${gait.axis};
+      float h0 = sign(transformed.${gait.axis}) * ${f(gait.reach ?? 0)};
+      float y = transformed.y - pv, h = transformed.${gait.axis} - h0;
       transformed.y = pv + y * c - h * s;
-      transformed.${gait.axis} = h * c + y * s;
+      transformed.${gait.axis} = h0 + h * c + y * s;
     }
   }`);
   };
-  mat.customProgramCacheKey = () => `walk-${gait.axis}-${gait.speed}-${gait.swing}`;
+  mat.customProgramCacheKey = () => `walk-${gait.axis}-${gait.hip}-${gait.shoulder}-${gait.speed}-${gait.swing}-${gait.reach ?? 0}`;
   return mat;
 }
 
@@ -234,5 +237,80 @@ export function addWalkAttr(mesh: THREE.InstancedMesh): THREE.InstancedBufferAtt
   mesh.geometry.setAttribute('aWalk', a);
   return a;
 }
+
+/**
+ * Sokak hayvanları (görsel paket 3), +x'e bakar. Gövde beyaz: kedi ve köpek örnek rengiyle boyanır; göz, burun boyanmaz.
+ * Dört ayaklılarda çapraz çiftler birlikte adım atar (sol ön + sağ arka): limb ±1.
+ */
+export type HayvanTur = 'kedi' | 'kopek' | 'tavuk' | 'inek';
+export function animalModel(tur: HayvanTur): THREE.BufferGeometry {
+  const g = new GeoBuilder(true);
+  const legs = (pts: [number, number][], r: number, len: number, color: string, keep = 0) => {
+    // Bacak kalça noktasından aşağı; kod: ön-sol ve arka-sağ +1, ötekiler -1
+    for (const [x, z] of pts) g.add(cap(r, Math.max(0.001, len - 2 * r)).translate(x, len / 2, z), color, 0, x * z > 0 ? 1 : -1, keep);
+  };
+  const eyes = (x: number, y: number, dz: number, r = 0.004) => { for (const s of [-1, 1]) g.add(sph(r, 6, 4).translate(x, y, s * dz), '#222222', 0, 0, 1); };
+  switch (tur) {
+    case 'kedi': {
+      const L = 0.04;
+      g.add(cap(0.024, 0.06).rotateZ(Math.PI / 2).translate(0, L + 0.012, 0), '#ffffff');
+      g.add(sph(0.027).translate(0.058, L + 0.038, 0), '#ffffff');
+      for (const s of [-1, 1]) g.add(new THREE.ConeGeometry(0.011, 0.026, 4).translate(0.055, L + 0.07, s * 0.015), '#ffffff');
+      g.add(sph(0.005, 6, 4).translate(0.085, L + 0.034, 0), '#e88a9a', 0, 0, 1);
+      eyes(0.079, L + 0.046, 0.011);
+      g.add(cap(0.006, 0.05).rotateZ(0.45).translate(-0.058, L + 0.04, 0), '#ffffff');
+      legs([[0.032, 0.014], [0.032, -0.014], [-0.032, 0.014], [-0.032, -0.014]], 0.008, L, '#ffffff');
+      break;
+    }
+    case 'kopek': {
+      const L = 0.048;
+      g.add(cap(0.028, 0.07).rotateZ(Math.PI / 2).translate(0, L + 0.014, 0), '#ffffff');
+      g.add(sph(0.031).translate(0.075, L + 0.045, 0), '#ffffff');
+      g.add(sph(0.017).scale(1.4, 0.85, 1).translate(0.11, L + 0.036, 0), '#ffffff');
+      g.add(sph(0.007, 6, 4).translate(0.132, L + 0.042, 0), '#2a2a2a', 0, 0, 1);
+      for (const s of [-1, 1]) g.add(sph(0.014).scale(0.6, 1.5, 0.7).translate(0.068, L + 0.048, s * 0.032), '#5a4030', 0, 0, 1);
+      eyes(0.098, L + 0.056, 0.013);
+      g.add(cap(0.007, 0.045).rotateZ(-0.7).translate(-0.072, L + 0.045, 0), '#ffffff');
+      legs([[0.042, 0.017], [0.042, -0.017], [-0.042, 0.017], [-0.042, -0.017]], 0.009, L, '#ffffff');
+      break;
+    }
+    case 'tavuk': {
+      const L = 0.022;
+      g.add(sph(0.03, 10, 7).scale(1.15, 0.9, 0.85).translate(0, L + 0.026, 0), '#fbf6ea', 0, 0, 1);
+      g.add(sph(0.018).translate(0.03, L + 0.06, 0), '#fbf6ea', 0, 0, 1);
+      g.add(new THREE.ConeGeometry(0.006, 0.016, 5).rotateZ(-Math.PI / 2).translate(0.052, L + 0.058, 0), '#f2b134', 0, 0, 1);
+      g.add(sph(0.008, 6, 4).scale(1, 1.2, 0.5).translate(0.028, L + 0.079, 0), '#e3402f', 0, 0, 1);
+      eyes(0.042, L + 0.064, 0.01, 0.003);
+      g.add(new THREE.ConeGeometry(0.016, 0.03, 5).rotateZ(0.9).translate(-0.03, L + 0.04, 0), '#efe6d2', 0, 0, 1); // kuyruk
+      for (const s of [-1, 1]) g.add(cap(0.0035, L).translate(0, L / 2, s * 0.01), '#f2b134', 0, s, 1);
+      break;
+    }
+    case 'inek': {
+      const L = 0.07;
+      g.add(rb(0.21, 0.1, 0.11, 0.035).translate(0, L + 0.04, 0), '#f6f3ee', 0, 0, 1);
+      g.add(rb(0.08, 0.075, 0.075, 0.025).translate(0.135, L + 0.06, 0), '#f6f3ee', 0, 0, 1);
+      g.add(rb(0.04, 0.04, 0.068, 0.014).translate(0.18, L + 0.045, 0), '#f2b0b0', 0, 0, 1);
+      for (const s of [-1, 1]) {
+        g.add(new THREE.ConeGeometry(0.006, 0.025, 5).rotateX(s * 0.6).translate(0.125, L + 0.105, s * 0.03), '#e8dcc0', 0, 0, 1);
+        g.add(sph(0.012).scale(0.5, 0.8, 1.4).translate(0.12, L + 0.085, s * 0.045), '#f6f3ee', 0, 0, 1);
+      }
+      eyes(0.172, L + 0.075, 0.025, 0.005);
+      g.add(sph(0.032, 8, 6).scale(1, 0.7, 0.2).translate(-0.03, L + 0.05, 0.055), '#2a2a2a', 0, 0, 1);
+      g.add(sph(0.026, 8, 6).scale(1, 0.7, 0.2).translate(0.04, L + 0.04, -0.055), '#2a2a2a', 0, 0, 1);
+      g.add(cap(0.006, 0.07).rotateZ(-0.25).translate(-0.108, L + 0.02, 0), '#f6f3ee', 0, 0, 1);
+      legs([[0.075, 0.035], [0.075, -0.035], [-0.075, 0.035], [-0.075, -0.035]], 0.013, L, '#f6f3ee', 1);
+      break;
+    }
+  }
+  return g.build();
+}
+
+/** Hayvan yürüyüşleri: kalça yüksekliği modelle aynı. */
+export const ANIMAL_GAIT: Record<HayvanTur, Gait> = {
+  kedi: { axis: 'x', hip: 0.04, shoulder: 0.04, speed: 12, swing: 0.55, reach: 0.032 },
+  kopek: { axis: 'x', hip: 0.048, shoulder: 0.048, speed: 13, swing: 0.6, reach: 0.042 },
+  tavuk: { axis: 'x', hip: 0.022, shoulder: 0.022, speed: 16, swing: 0.6, reach: 0 },
+  inek: { axis: 'x', hip: 0.07, shoulder: 0.07, speed: 6, swing: 0.4, reach: 0.075 },
+};
 
 export const HUMAN_GAIT: Gait = { axis: 'z', hip: 0.05, shoulder: 0.1, speed: 9, swing: 0.6 };

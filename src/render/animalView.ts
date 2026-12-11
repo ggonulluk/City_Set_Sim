@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { heightAt, Tile, tileAt } from '../sim/terrain';
 import { DIRS, Zone, type World } from '../sim/world';
 import { hash2, Rng } from '../sim/rng';
+import { ANIMAL_GAIT, addWalkAttr, animalModel, walkMaterial } from './figures';
+import { gfx } from './quality';
 import { GeoBuilder } from './geo';
 
 /**
@@ -24,37 +26,9 @@ const TINT: Partial<Record<Tur, string[]>> = {
   kopek: ['#b07a46', '#e8dcc8', '#5a4030', '#d9a066'],
 };
 
-function model(t: Tur): THREE.BufferGeometry {
-  const g = new GeoBuilder();
-  // Model +x yönüne bakar; boyutlar kare cinsinden
-  switch (t) {
-    case 'kedi':
-      g.box(0.1, 0.045, 0.045, 0, 0.03, 0, '#ffffff').box(0.045, 0.045, 0.045, 0.06, 0.06, 0, '#ffffff');
-      g.box(0.012, 0.02, 0.012, 0.065, 0.09, 0.014, '#ffffff').box(0.012, 0.02, 0.012, 0.065, 0.09, -0.014, '#ffffff');
-      g.add(new THREE.BoxGeometry(0.012, 0.06, 0.012).rotateZ(0.5).translate(-0.06, 0.08, 0), '#ffffff');
-      g.box(0.012, 0.03, 0.04, 0.03, 0, 0, '#ffffff').box(0.012, 0.03, 0.04, -0.03, 0, 0, '#ffffff');
-      break;
-    case 'kopek':
-      g.box(0.13, 0.06, 0.055, 0, 0.045, 0, '#ffffff').box(0.06, 0.055, 0.05, 0.08, 0.08, 0, '#ffffff');
-      g.box(0.03, 0.025, 0.03, 0.115, 0.07, 0, '#3a2a20');
-      g.add(new THREE.BoxGeometry(0.012, 0.05, 0.012).rotateZ(-0.6).translate(-0.075, 0.1, 0), '#ffffff');
-      for (const [x, z] of [[0.045, 0.02], [0.045, -0.02], [-0.045, 0.02], [-0.045, -0.02]]) g.box(0.014, 0.045, 0.014, x, 0, z, '#ffffff');
-      break;
-    case 'tavuk':
-      g.box(0.06, 0.05, 0.045, 0, 0.025, 0, '#fbf6ea').box(0.03, 0.035, 0.03, 0.03, 0.065, 0, '#fbf6ea');
-      g.box(0.012, 0.015, 0.012, 0.05, 0.07, 0, '#f2b134').box(0.02, 0.015, 0.008, 0.03, 0.088, 0, '#e3402f');
-      break;
-    case 'inek':
-      g.box(0.22, 0.1, 0.11, 0, 0.07, 0, '#f6f3ee').box(0.08, 0.08, 0.08, 0.14, 0.1, 0, '#f6f3ee');
-      g.box(0.04, 0.035, 0.07, 0.185, 0.085, 0, '#f2b0b0');
-      g.box(0.07, 0.06, 0.004, -0.03, 0.09, 0.056, '#2a2a2a').box(0.05, 0.05, 0.004, 0.05, 0.08, -0.056, '#2a2a2a');
-      for (const [x, z] of [[0.08, 0.04], [0.08, -0.04], [-0.08, 0.04], [-0.08, -0.04]]) g.box(0.025, 0.07, 0.025, x, 0, z, '#f6f3ee');
-      break;
-    case 'kus':
-      g.box(0.05, 0.02, 0.025, 0, 0, 0, '#4a5565').box(0.02, 0.006, 0.12, -0.005, 0.012, 0, '#5d6a7c');
-      break;
-  }
-  return g.build();
+/** Kuş modeli (+x'e bakar). Öteki hayvanlar render/figures.ts `animalModel`. */
+function birdModel(): THREE.BufferGeometry {
+  return new GeoBuilder().box(0.05, 0.02, 0.025, 0, 0, 0, '#4a5565').box(0.02, 0.006, 0.12, -0.005, 0.012, 0, '#5d6a7c').build();
 }
 
 /** Konum + yön + ölçek → matris (her karede yüzlerce kez; nesne üretmeden). */
@@ -85,6 +59,8 @@ interface Hayvan {
 export class AnimalView {
   readonly group = new THREE.Group();
   private meshes = {} as Record<Tur, THREE.InstancedMesh>;
+  /** Örnek başına (faz, yürüyor) yürüyüş özniteliği (kuş hariç). */
+  private walk: Partial<Record<Tur, THREE.InstancedBufferAttribute>> = {};
   /** Okunur: deneme ve ekran görüntüsü için. */
   list: Hayvan[] = [];
   private rng: Rng;
@@ -95,9 +71,11 @@ export class AnimalView {
 
   constructor(private world: World) {
     this.rng = new Rng(world.seed ^ 0x51a7);
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true });
+    const mat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true });
     for (const t of TURLER) {
-      const m = new THREE.InstancedMesh(model(t), mat, SINIR[t]);
+      // Görsel paket 3: kedi, köpek, tavuk, inek yuvarlak ve yürüyen (render/figures.ts); kuş eskisi gibi
+      const m = t === 'kus' ? new THREE.InstancedMesh(birdModel(), mat(), SINIR[t]) : new THREE.InstancedMesh(animalModel(t), walkMaterial(mat(), ANIMAL_GAIT[t]), SINIR[t]);
+      if (t !== 'kus') this.walk[t] = addWalkAttr(m);
       m.count = 0;
       m.frustumCulled = false;
       m.castShadow = false; // gölge haritası yalnızca şehir değişince güncellenir: hareketli gölge bırakmasın
@@ -226,15 +204,17 @@ export class AnimalView {
       // Tavuk yem arar: durunca başını eğer
       if (a.tur === 'tavuk' && a.bekle > 0) tilt = Math.max(0, Math.sin(time * 6 + a.faz)) * 0.5;
       m.compose(a.x, y, a.z, -a.yon, OLCEK[a.tur], 1, tilt);
+      this.walk[a.tur]?.setXY(counts[a.tur], a.key * 1.37 + a.renk, a.bekle > 0 || dt === 0 || !gfx.walk ? 0 : 1);
       this.meshes[a.tur].setMatrixAt(counts[a.tur]++, m.m);
     }
     for (const tur of TURLER) {
       this.meshes[tur].count = counts[tur];
       this.meshes[tur].instanceMatrix.needsUpdate = true;
+      const w = this.walk[tur]; if (w) w.needsUpdate = true;
     }
   }
 
   dispose(): void {
-    for (const t of TURLER) { this.meshes[t].geometry.dispose(); this.meshes[t].dispose(); }
+    for (const t of TURLER) { this.meshes[t].geometry.dispose(); (this.meshes[t].material as THREE.Material).dispose(); this.meshes[t].dispose(); }
   }
 }
