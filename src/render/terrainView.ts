@@ -324,8 +324,38 @@ function treeGeometry(kind: TreeKind | typeof KARLI): THREE.BufferGeometry {
   return mergeGeometries([trunk, c1, c2])!;
 }
 
+/** Yuvarlak kenarlı bir çam katı (Not 53): altı tombul, tepesi yumuşak. */
+function puffTier(R: number, y0: number, h: number, hex: string, seg = 7): THREE.BufferGeometry {
+  const pts = [
+    new THREE.Vector2(0.001, y0), new THREE.Vector2(R * 0.85, y0), new THREE.Vector2(R, y0 + h * 0.1), new THREE.Vector2(R * 0.88, y0 + h * 0.3), new THREE.Vector2(R * 0.55, y0 + h * 0.62),
+    new THREE.Vector2(R * 0.22, y0 + h * 0.9), new THREE.Vector2(0.001, y0 + h),
+  ];
+  return colored(new THREE.LatheGeometry(pts, seg), hex);
+}
+
+/** Tombul, yuvarlak ağaçlar (Not 53): orta ve yüksek grafikte, yumuşak gölgelemeyle. */
+function roundTreeGeometry(kind: TreeKind | typeof KARLI): THREE.BufferGeometry {
+  const trunk = colored(new THREE.CylinderGeometry(0.045, 0.065, 0.3, 6).translate(0, 0.15, 0), '#80583a');
+  if (kind === TreeKind.Round) {
+    // Ana tepe + iki küçük öbek: pamuk şeker gibi
+    const a = colored(new THREE.IcosahedronGeometry(0.27, 1).scale(1, 0.95, 1).translate(0, 0.56, 0), '#62b347');
+    const b = colored(new THREE.IcosahedronGeometry(0.17, 1).translate(0.17, 0.46, 0.08), '#5aa83f');
+    const c = colored(new THREE.IcosahedronGeometry(0.15, 1).translate(-0.12, 0.44, -0.14), '#6cbb4e');
+    return mergeGeometries([trunk, a, b, c])!;
+  }
+  if (kind === KARLI) {
+    return mergeGeometries([trunk,
+      puffTier(0.29, 0.24, 0.42, '#2a6a42'), puffTier(0.2, 0.5, 0.17, '#f4f8fb'),
+      puffTier(0.21, 0.56, 0.34, '#2f7349'), puffTier(0.13, 0.78, 0.15, '#ffffff'),
+      colored(new THREE.IcosahedronGeometry(0.045, 0).translate(0, 0.93, 0), '#ffffff')])!;
+  }
+  return mergeGeometries([trunk,
+    puffTier(0.3, 0.24, 0.42, '#2f7d47'), puffTier(0.22, 0.48, 0.36, '#358a4f'), puffTier(0.14, 0.7, 0.26, '#3c9556'),
+    colored(new THREE.IcosahedronGeometry(0.04, 0).translate(0, 0.95, 0), '#3c9556')])!;
+}
+
 /** Ağaçlar: her tür için tek bir InstancedMesh (binlerce ağaç, tek çizim çağrısı). */
-function buildTrees(t: Terrain, material: THREE.Material): THREE.InstancedMesh[] {
+function buildTrees(t: Terrain, material: THREE.Material, round = false): THREE.InstancedMesh[] {
   const meshes: THREE.InstancedMesh[] = [];
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
@@ -340,7 +370,7 @@ function buildTrees(t: Terrain, material: THREE.Material): THREE.InstancedMesh[]
   for (const kind of [TreeKind.Round, TreeKind.Conifer, KARLI] as const) {
     const list = t.trees.filter((_, k) => looks[k] === kind);
     if (!list.length) continue;
-    const mesh = new THREE.InstancedMesh(treeGeometry(kind), material, list.length);
+    const mesh = new THREE.InstancedMesh(round ? roundTreeGeometry(kind) : treeGeometry(kind), material, list.length);
     list.forEach((tr, k) => {
       p.set(tr.x, surfaceY(t, tr.x, tr.z) - 0.02, tr.z);
       q.setFromAxisAngle(up, tr.rot);
@@ -471,7 +501,10 @@ export class TerrainView {
 
   private rebuildTrees(): void {
     for (const m of this.trees) { this.group.remove(m); m.geometry.dispose(); m.dispose(); }
-    this.trees = buildTrees(this.t, this.treeMat);
+    // Orta/yüksek grafikte (yumuşak arazi açıkken) tombul ağaçlar, yumuşak gölgeleme
+    const round = this.steps > 1;
+    if (this.treeMat.flatShading !== !round) { this.treeMat.flatShading = !round; this.treeMat.needsUpdate = true; }
+    this.trees = buildTrees(this.t, this.treeMat, round);
     this.group.add(...this.trees);
   }
 
