@@ -596,7 +596,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   buildingView.cut.center.value.set(rig.target.x, rig.target.z);
   buildingView.cut.radius.value = Math.min(80, Math.max(4, rig.viewH * 0.3));
   buildingView.update(time);
-  carView.update(acc / TICK, TICK);
+  carView.update(acc / TICK, TICK, dt * speed);
   railView.update(acc / TICK);
   cableView.update(dt * speed);
   const needKey = world.version.needs + world.events.version * 7919 + (world.version.roads + world.version.paths + world.version.buildings) * 104729;

@@ -5,8 +5,14 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 export class GeoBuilder {
   private parts: THREE.BufferGeometry[] = [];
 
-  /** glow: 1 olan parçalar (pencereler) gece ışık saçar (buildingView'daki gölgelendirici). */
-  add(g: THREE.BufferGeometry, color: THREE.ColorRepresentation, glow = 0): this {
+  /** limbs: parçalara 'limb' özniteliği (uzuv kodu, örnek rengini alma) eklenir: yürüyen figürler (render/figures.ts). */
+  constructor(private limbs = false) {}
+
+  /**
+   * glow: 1 olan parçalar (pencereler) gece ışık saçar (buildingView'daki gölgelendirici).
+   * limb (yalnızca limbs açıkken): ±1 bacak, ±2 kol; keep: 1 ise örnek rengiyle boyanmaz (ten, saç, pantolon).
+   */
+  add(g: THREE.BufferGeometry, color: THREE.ColorRepresentation, glow = 0, limb = 0, keep = 0): this {
     const ng = g.index ? g.toNonIndexed() : g;
     ng.deleteAttribute('uv');
     const c = new THREE.Color(color);
@@ -15,6 +21,11 @@ export class GeoBuilder {
     for (let k = 0; k < n; k++) { arr[k * 3] = c.r; arr[k * 3 + 1] = c.g; arr[k * 3 + 2] = c.b; }
     ng.setAttribute('color', new THREE.BufferAttribute(arr, 3));
     ng.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(n).fill(glow), 1));
+    if (this.limbs) {
+      const l = new Float32Array(n * 2);
+      for (let k = 0; k < n; k++) { l[k * 2] = limb; l[k * 2 + 1] = keep; }
+      ng.setAttribute('limb', new THREE.BufferAttribute(l, 2));
+    }
     this.parts.push(ng);
     return this;
   }

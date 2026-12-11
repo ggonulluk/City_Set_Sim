@@ -3,6 +3,7 @@ import { deckHeightAt } from '../sim/terrain';
 import type { World } from '../sim/world';
 import { laneOffset, pose, walkerPose, type Pose } from '../sim/traffic';
 import { TRAFIK } from '../data/yollar';
+import { HUMAN_GAIT, addWalkAttr, roundVehicles, walkClock, walkMaterial, walkerModel } from './figures';
 import { GeoBuilder } from './geo';
 
 const CAR_COLORS = ['#e94b3c', '#2f80ed', '#f2c94c', '#27ae60', '#ffffff', '#9b51e0', '#f2994a', '#56ccf2'].map((c) => new THREE.Color(c));
@@ -21,6 +22,8 @@ export class CarView {
   /** Araç türü başına bir InstancedMesh (otomobil, kamyonet, kamyon, tır). */
   private kinds: THREE.InstancedMesh[] = [];
   private walkers: THREE.InstancedMesh;
+  /** Yayaların örnek başına (faz, yürüyor) özniteliği. */
+  private walk: THREE.InstancedBufferAttribute;
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
   private s = new THREE.Vector3(1, 1, 1);
@@ -30,23 +33,6 @@ export class CarView {
 
   constructor(private world: World, carCapacity: number, walkerCapacity: number) {
     const wheels = (g: GeoBuilder, zs: number[], w = 0.14) => { for (const z of zs) g.box(w, 0.03, 0.05, 0, 0.012, z, '#2b2b2b'); return g; };
-    const car = wheels(new GeoBuilder()
-      .box(0.13, 0.06, 0.24, 0, 0.025, 0, '#ffffff')
-      .box(0.11, 0.055, 0.12, 0, 0.085, -0.015, '#cfe3f2'), [0.075, -0.075]).build();
-    // Kamyonet: yüksek gövde, öne eğik cam
-    const van = wheels(new GeoBuilder()
-      .box(0.14, 0.12, 0.27, 0, 0.025, -0.01, '#ffffff')
-      .panel(0.12, 0.05, 0, 0.09, 0.126, '#cfe3f2'), [0.085, -0.085], 0.15).build();
-    // Kamyon: kabin + kasa
-    const truck = wheels(new GeoBuilder()
-      .box(0.15, 0.11, 0.1, 0, 0.025, 0.12, '#ffffff')
-      .panel(0.13, 0.045, 0, 0.085, 0.171, '#cfe3f2')
-      .box(0.16, 0.15, 0.24, 0, 0.03, -0.06, '#e8e4da'), [0.12, -0.02, -0.13], 0.16).build();
-    // Tır: çekici + uzun dorse
-    const tir = wheels(new GeoBuilder()
-      .box(0.15, 0.12, 0.1, 0, 0.025, 0.2, '#ffffff')
-      .panel(0.13, 0.05, 0, 0.09, 0.251, '#cfe3f2')
-      .box(0.16, 0.16, 0.36, 0, 0.035, -0.05, '#f1efe8'), [0.2, 0.08, -0.12, -0.2], 0.16).build();
     // Görev araçları: renkleri modelde (örnek rengi beyaz), tepede kırmızı-mavi tepe lambası
     const fire = wheels(new GeoBuilder()
       .box(0.16, 0.13, 0.11, 0, 0.025, 0.14, '#e8412c')
@@ -64,10 +50,6 @@ export class CarView {
       .box(0.132, 0.025, 0.12, 0, 0.04, 0, '#2f5fb8')
       .box(0.11, 0.055, 0.12, 0, 0.085, -0.015, '#cfe3f2')
       .box(0.04, 0.025, 0.03, -0.03, 0.14, -0.015, '#ff3b3b').box(0.04, 0.025, 0.03, 0.03, 0.14, -0.015, '#3b7bff'), [0.075, -0.075]).build();
-    const bus = wheels(new GeoBuilder()
-      .box(0.16, 0.17, 0.4, 0, 0.025, 0, '#2f6fb8')
-      .box(0.162, 0.06, 0.36, 0, 0.11, -0.01, '#cfe3f2')
-      .panel(0.13, 0.08, 0, 0.09, 0.201, '#cfe3f2'), [0.13, -0.13], 0.17).build();
     const beacon = (g: GeoBuilder, z: number, y = 0.155) => g.box(0.08, 0.025, 0.03, 0, y, z, '#ffb020');
     const repair = wheels(beacon(new GeoBuilder()
       .box(0.14, 0.12, 0.27, 0, 0.025, -0.01, '#f08a24')
@@ -78,11 +60,6 @@ export class CarView {
       .box(0.152, 0.05, 0.28, 0, 0.11, -0.01, '#cfe3f2')
       .box(0.152, 0.015, 0.3, 0, 0.07, 0, '#2b2b2b')
       .panel(0.12, 0.07, 0, 0.09, 0.161, '#cfe3f2'), [0.1, -0.1], 0.16).build();
-    const cityBus = wheels(new GeoBuilder()
-      .box(0.16, 0.17, 0.4, 0, 0.025, 0, '#3fae6a')
-      .box(0.162, 0.06, 0.36, 0, 0.11, -0.01, '#cfe3f2')
-      .box(0.162, 0.02, 0.4, 0, 0.18, 0, '#f2f2ee')
-      .panel(0.13, 0.08, 0, 0.09, 0.201, '#cfe3f2'), [0.13, -0.13], 0.17).build();
     const garbage = wheels(new GeoBuilder()
       .box(0.15, 0.11, 0.1, 0, 0.025, 0.12, '#f2f2ee')
       .panel(0.13, 0.045, 0, 0.085, 0.171, '#cfe3f2')
@@ -94,11 +71,6 @@ export class CarView {
       .box(0.15, 0.03, 0.26, 0, 0.025, -0.06, '#7a7a7a'), [0.12, -0.02, -0.13], 0.16);
     mixer.add(new THREE.CylinderGeometry(0.07, 0.05, 0.22, 10).rotateX(Math.PI / 2 - 0.25).translate(0, 0.13, -0.06), '#e8e4da');
     const mixerGeo = mixer.build();
-    const person = new GeoBuilder()
-      .box(0.035, 0.05, 0.03, 0, 0, 0, '#3b4a63')
-      .box(0.045, 0.06, 0.035, 0, 0.05, 0, '#ffffff')
-      .box(0.035, 0.035, 0.035, 0, 0.11, 0, '#f1c7a0')
-      .build();
     // Not 37: posta aracı (sarı küçük minibüs, zarf şeridi), kargo kamyoneti (turuncu kasa)
     const post = wheels(new GeoBuilder()
       .box(0.13, 0.11, 0.24, 0, 0.025, -0.01, '#f2c230')
@@ -115,8 +87,11 @@ export class CarView {
     // 1950'ler: yuvarlak hatlı araçlar (görev araçları günümüzdeki gibi)
     const f = world.cag === '1950' ? fiftiesVehicles() : null;
     this.fifties = !!f;
-    this.kinds = [old?.car ?? f?.car ?? car, old?.carriage ?? f?.van ?? van, old?.truck ?? f?.truck ?? truck, old?.cart ?? tir, old?.fire ?? fire, old?.ambulance ?? ambulance, old?.police ?? police, old?.omnibus ?? f?.bus ?? bus, old?.repair ?? repair, old?.school ?? school, old?.omnibus ?? f?.bus ?? cityBus, old?.garbage ?? garbage, old?.mixer ?? mixerGeo, old?.post ?? post, old?.cargo ?? cargo].map((g, k) => new THREE.InstancedMesh(g, mat(), k < 4 ? carCapacity : 24));
-    this.walkers = new THREE.InstancedMesh(person, mat(), walkerCapacity);
+    // Görsel paket 1: günümüzün yaygın araçları yuvarlak hatlı (render/figures.ts); görev araçları sonraki adımda
+    const r = roundVehicles();
+    this.kinds = [old?.car ?? f?.car ?? r.car, old?.carriage ?? f?.van ?? r.van, old?.truck ?? f?.truck ?? r.truck, old?.cart ?? r.tir, old?.fire ?? fire, old?.ambulance ?? ambulance, old?.police ?? police, old?.omnibus ?? f?.bus ?? r.bus, old?.repair ?? repair, old?.school ?? school, old?.omnibus ?? f?.bus ?? r.cityBus, old?.garbage ?? garbage, old?.mixer ?? mixerGeo, old?.post ?? post, old?.cargo ?? cargo].map((g, k) => new THREE.InstancedMesh(g, mat(), k < 4 ? carCapacity : 24));
+    this.walkers = new THREE.InstancedMesh(walkerModel(), walkMaterial(mat(), HUMAN_GAIT), walkerCapacity);
+    this.walk = addWalkAttr(this.walkers);
     for (const m of [...this.kinds, this.walkers]) {
       m.castShadow = false; // küçük araçların gölgesi görünmez; gölge haritası yalnızca şehir değişince yenilenir
       m.frustumCulled = false;
@@ -142,7 +117,9 @@ export class CarView {
   }
 
   /** alpha: son tikten bu yana geçen süre / tik süresi (0..1). */
-  update(alpha: number, tickDt: number): void {
+  /** walkDt: oyun hızıyla geçen süre (adım animasyonu için; duraklatınca 0). */
+  update(alpha: number, tickDt: number, walkDt = 0): void {
+    walkClock.value += walkDt;
     const w = this.world, N = w.size, tr = w.traffic;
     if (w.version.junctions !== this.seenJ) { this.seenJ = w.version.junctions; this.katli = w.katliCount() > 0; }
     const counts = this.kinds.map(() => 0);
@@ -166,9 +143,11 @@ export class CarView {
       const p = ws[k];
       walkerPose(w, p, p.wait > 0 && p.t === 0 ? 0 : TRAFIK.yayaHizi * tickDt * alpha, this.pose);
       if (w.tunnels[Math.floor(this.pose.z) * N + Math.floor(this.pose.x)]) continue;
+      this.walk.setXY(m, p.id * 1.37, p.wait > 0 || walkDt === 0 ? 0 : 1);
       this.place(this.walkers, m++, this.pose, 0.065, SHIRTS[p.color % SHIRTS.length]);
     }
     this.walkers.count = m;
+    this.walk.needsUpdate = true;
 
     for (const mesh of [...this.kinds, this.walkers]) {
       mesh.instanceMatrix.needsUpdate = true;

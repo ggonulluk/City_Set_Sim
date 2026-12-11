@@ -479,6 +479,13 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Harita 64×64'ten 96 veya 128'e büyütülür; büyütmeden önce tablette performans ölçülür.
 - Komşu şehirlerle ticaret bu aşamada değerlendirilir.
 
+### Görsel paket (2026-12-11) 🔶 1. adım
+Kullanıcı karşılaştırma görsellerinden sonra onayladı. Sıra: yaygın araçlar ve yayalar → görev araçları → hayvanlar → son işlem efektleri → su ve hava (Not 50).
+- **1. adım ✅:** günümüzün otomobil, kamyonet, kamyon, tır ve iki otobüsü yuvarlak hatlı (`render/figures.ts` `roundVehicles`: yuvarlatılmış kutu, silindir tekerlek + jant, far/stop). 1900 ve 1950 araçları kendi modellerinde kalır. Yayalar her çağda yuvarlak (kapsül bacak/kol, küre baş, saç).
+- Yürüyüş köşe gölgelendiricisinde (`walkMaterial`, `Gait`): bacak kalça, kol omuz çevresinde `sin(zaman × hız + faz)` ile, kollar ters yönde; gövde adımla hafif zıplar. Örnek başına `aWalk` = (faz, yürüyor): bekleyen yaya ve duraklatılmış oyunda uzuvlar düz. Saat `walkClock` oyun hızıyla ilerler (`carView.update(.., walkDt)`).
+- `GeoBuilder(true)` parçalara `limb` özniteliği ekler (uzuv kodu, örnek rengi almasın): tişört örnek rengini alır, ten, saç, pantolon almaz (önceden kafa da tişört rengine boyanıyordu).
+- Sonraki adımlar: görev araçları (itfaiye, ambulans, polis, tamir, okul servisi, çöp, mikser, posta, kargo) yuvarlak; kedi, köpek, inek, tavuk yuvarlak ve yürüyen (`Gait` axis 'x', çapraz çift bacak; duranda düz); son işlem (renk tonu ve yumuşak gölge her cihazda; AO + hafif parıltı yalnızca yüksek kalitede, otomatik kalite ilk bunları kapatır; olay balonları AO dışında çizilir).
+
 ### Aşama 5: Cilalama
 - Menüdeki 🧪 Deneme şehri kaldırılır (ya da ebeveyn/geliştirici ayarına taşınır)
 - Mevsimler ve **mevsim olayları** (kar, bayram, hasat şenliği): ayarlardan açılıp kapatılabilir (isteğe bağlı), sesler ve müzik
@@ -627,6 +634,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 | 2026-12-11 | Çağ atlama: Arcade düğme, Sim kendiliğinden; binalar kademeli | Arcade çocuğa seçim bırakır (eski şehrini sevebilir), Sim gerçek akışa benzer. Her şey birden değişse çocuk şehrini tanımaz; binalar saat saat yenilenir, yeniden büyüme animasyonuyla değişim fark edilir. Geri dönüş yok: tek yön, sade. |
 | 2026-12-11 | Sofra refahta, benzinci ve tamirci ihtiyaçta | Süt, meyve, balık ekmek gibi zorunlu yapılmadı (çocuğa yük); eksikliği refahın Sofra parçasında hissedilir, çeşit arttıkça puan artar. Benzinci ve tamirci kapsama hizmeti: büyük fabrika ve dükkânın büyümesini bekletir, ⛽ 🔧 simgesiyle görünür. Her yapının 1900 karşılığı var (gaz yağı deposu, demirci, yelkenli). |
 | 2026-12-11 | 1950'ler araya girdi, eşikler çağa göre | Aynı eşik olsaydı 1900'den çıkan şehir hemen bir sonrakine de hazır olurdu; her çağ biraz daha büyük şehir ister. 1950 hizmetlerinden yalnızca dönemi belli edenler (sinema, benzinci, pasaj) yeni model aldı, ötekiler günümüz modeliyle zamansız durur. |
+| 2026-12-11 | Görsel paket: yuvarlak modeller, yürüyüş gölgelendiricide | Karşılaştırma görselleriyle kullanıcı onayladı. Yüzlerce yaya için iskelet animasyonu tablette ağır ve kopyalı çizimle (InstancedMesh) çalışmaz; uzuvları köşe gölgelendiricisinde sallamak işlemciye yük bindirmez. Yuvarlak modeller üçgen sayısını artırır ama tür başına tek kopyalı çizim olduğu için çizim çağrısı değişmez. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |
 | 2026-12-09 | Hizmet binası yolsuz konur, bağlanınca çalışır (🛣️) | Çocuk önce yeri seçer, sonra yolu çeker: planlama öğretir. Yasak yerine "henüz çalışmıyor" daha yapıcı |
