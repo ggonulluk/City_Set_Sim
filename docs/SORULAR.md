@@ -58,6 +58,7 @@ Durum: ⏳ bekliyor · 💬 cevaplandı · ✅ yapıldı · 📌 plana eklendi
 | 51 | 2026-12-11 | Ev türleri hep aynı olmasın: her seviye için 3-5 farklı tip, her çağ (1900, 1950, günümüz, gelecek) ve her yoğunluk/alan (kırsal, kasaba, şehir) için ayrı. Not: bina giydirmedeki örnek çeşitliliği (çatı/duvar rengi) tamamlayıcı, yerini tutmaz. | ⏳ | |
 | 52 | 2026-12-11 | Dağ ve coğrafya (arazi) modelleri de yuvarlaklaştırılabilir mi? (Bugün arazi köşeli üçgenlerden: düz gölgelendirme, kare başına köşe yüksekliği.) | ✅ | Kullanıcı seçti (2026-12-11): araziyi daha ince ızgarada yumuşatarak çizmek. Yapıldı: orta/yüksek grafikte, şehir öğesi olan kareler eski düzlemde. |
 | 53 | 2026-12-11 | Ağaçlar daha yuvarlak ve tatlı görünümlü olsun. | ✅ | Orta ve yüksek grafikte tombul ağaçlar: yuvarlak ağaç üç öbekli, çam katları altı tombul ve tepesi yumuşak (`roundTreeGeometry`, `puffTier`), yumuşak gölgeleme. Düşükte eski köşeli ağaçlar. Deneme şehrinde ağaç üçgeni ~70 bin → ~330 bin (kopyalı çizim, çağrı sayısı aynı). |
+| 54 | 2026-12-11 | Sol üstteki şehir adı / saat alanı: şehir adını oyuncu belirleyebilsin. Saat ve gün yanında içinde bulunulan yıl da aksın. Mevsim geliştirmeleri yapılırsa mevsim belirteci de olsun. | ⏳ | |
 
 ---
 
