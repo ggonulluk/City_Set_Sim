@@ -6,6 +6,7 @@ import { TRAFIK } from '../data/yollar';
 import { HUMAN_GAIT, addWalkAttr, keepColorMaterial, roundMissionVehicles, roundVehicles, walkClock, walkMaterial, walkerModel } from './figures';
 import { gfx } from './quality';
 import { GeoBuilder } from './geo';
+import { lodUzak, sadeArac, sadeYaya } from './lod';
 
 const CAR_COLORS = ['#e94b3c', '#2f80ed', '#f2c94c', '#27ae60', '#ffffff', '#9b51e0', '#f2994a', '#56ccf2'].map((c) => new THREE.Color(c));
 const WHITE = new THREE.Color('#ffffff');
@@ -23,6 +24,11 @@ export class CarView {
   /** Araç türü başına bir InstancedMesh (otomobil, kamyonet, kamyon, tır). */
   private kinds: THREE.InstancedMesh[] = [];
   private walkers: THREE.InstancedMesh;
+  /** Uzak görünüm (render/lod.ts): aynı sırada sade araç modelleri ve sade yaya. */
+  private lowKinds: THREE.InstancedMesh[] = [];
+  private lowWalkers: THREE.InstancedMesh;
+  /** Şu an sade modeller mi çiziliyor (histerezisli). */
+  uzak = false;
   /** Yayaların örnek başına (faz, yürüyor) özniteliği. */
   private walk: THREE.InstancedBufferAttribute;
   private m = new THREE.Matrix4();
@@ -46,7 +52,9 @@ export class CarView {
     this.kinds = [old?.car ?? f?.car ?? r.car, old?.carriage ?? f?.van ?? r.van, old?.truck ?? f?.truck ?? r.truck, old?.cart ?? r.tir, old?.fire ?? mv.fire, old?.ambulance ?? mv.ambulance, old?.police ?? mv.police, old?.omnibus ?? f?.bus ?? r.bus, old?.repair ?? mv.repair, old?.school ?? mv.school, old?.omnibus ?? f?.bus ?? r.cityBus, old?.garbage ?? mv.garbage, old?.mixer ?? mv.mixer, old?.post ?? mv.post, old?.cargo ?? mv.cargo].map((g, k) => new THREE.InstancedMesh(g, g.getAttribute('limb') ? keepColorMaterial(mat()) : mat(), k < 4 ? carCapacity : 24));
     this.walkers = new THREE.InstancedMesh(walkerModel(), walkMaterial(mat(), HUMAN_GAIT), walkerCapacity);
     this.walk = addWalkAttr(this.walkers);
-    for (const m of [...this.kinds, this.walkers]) {
+    this.lowKinds = this.kinds.map((m) => new THREE.InstancedMesh(sadeArac(m.geometry), keepColorMaterial(mat()), m.instanceMatrix.count));
+    this.lowWalkers = new THREE.InstancedMesh(sadeYaya(), keepColorMaterial(mat()), walkerCapacity);
+    for (const m of [...this.kinds, this.walkers, ...this.lowKinds, this.lowWalkers]) {
       m.castShadow = false; // küçük araçların gölgesi görünmez; gölge haritası yalnızca şehir değişince yenilenir
       m.frustumCulled = false;
       m.count = 0;
@@ -72,13 +80,17 @@ export class CarView {
 
   /** alpha: son tikten bu yana geçen süre / tik süresi (0..1). */
   /** walkDt: oyun hızıyla geçen süre (adım animasyonu için; duraklatınca 0). */
-  update(alpha: number, tickDt: number, walkDt = 0): void {
+  /** viewH: kamera görüş yüksekliği; uzaktayken sade modeller (yalnızca görüntü). */
+  update(alpha: number, tickDt: number, walkDt = 0, viewH = 0): void {
     walkClock.value += walkDt;
     const w = this.world, N = w.size, tr = w.traffic;
+    this.uzak = lodUzak(viewH, this.uzak, gfx.level === 0);
+    const kinds = this.uzak ? this.lowKinds : this.kinds, walkers = this.uzak ? this.lowWalkers : this.walkers;
+    for (const m of this.uzak ? [...this.kinds, this.walkers] : [...this.lowKinds, this.lowWalkers]) m.count = 0;
     if (w.version.junctions !== this.seenJ) { this.seenJ = w.version.junctions; this.katli = w.katliCount() > 0; }
     const counts = this.kinds.map(() => 0);
     for (const c of tr.cars) {
-      const mesh = this.kinds[c.kind];
+      const mesh = kinds[c.kind];
       const n = counts[c.kind];
       if (n >= mesh.instanceMatrix.count) continue;
       const tile = c.path[c.k];
@@ -88,10 +100,10 @@ export class CarView {
       this.place(mesh, n, this.pose, 0.04, c.kind >= 4 ? WHITE : (this.old ? (c.kind === 0 ? CAR_COLORS_1900 : CART_COLORS_1900) : c.kind === 0 ? (this.fifties ? CAR_COLORS_1950 : CAR_COLORS) : TRUCK_COLORS)[c.color % 8]);
       counts[c.kind]++;
     }
-    this.kinds.forEach((m, k) => { m.count = counts[k]; });
+    kinds.forEach((m, k) => { m.count = counts[k]; });
 
     const ws = tr.walkers;
-    const cap = this.walkers.instanceMatrix.count;
+    const cap = walkers.instanceMatrix.count;
     let m = 0;
     // Düşük grafikte yayaların yalnızca bir kısmı çizilir (yalnızca görüntü; yaya simülasyonda yine var)
     const every = gfx.crowd >= 1 ? 1 : Math.round(1 / gfx.crowd);
@@ -100,20 +112,20 @@ export class CarView {
       if (every > 1 && p.id % every) continue;
       walkerPose(w, p, p.wait > 0 && p.t === 0 ? 0 : TRAFIK.yayaHizi * tickDt * alpha, this.pose);
       if (w.tunnels[Math.floor(this.pose.z) * N + Math.floor(this.pose.x)]) continue;
-      this.walk.setXY(m, p.id * 1.37, p.wait > 0 || walkDt === 0 || !gfx.walk ? 0 : 1);
-      this.place(this.walkers, m++, this.pose, 0.065, SHIRTS[p.color % SHIRTS.length]);
+      if (!this.uzak) this.walk.setXY(m, p.id * 1.37, p.wait > 0 || walkDt === 0 || !gfx.walk ? 0 : 1);
+      this.place(walkers, m++, this.pose, 0.065, SHIRTS[p.color % SHIRTS.length]);
     }
-    this.walkers.count = m;
-    this.walk.needsUpdate = true;
+    walkers.count = m;
+    if (!this.uzak) this.walk.needsUpdate = true;
 
-    for (const mesh of [...this.kinds, this.walkers]) {
+    for (const mesh of [...kinds, walkers]) {
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
   }
 
   dispose(): void {
-    for (const mesh of [...this.kinds, this.walkers]) {
+    for (const mesh of [...this.kinds, this.walkers, ...this.lowKinds, this.lowWalkers]) {
       mesh.geometry.dispose();
       (mesh.material as THREE.Material).dispose();
       mesh.dispose();

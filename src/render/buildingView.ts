@@ -597,7 +597,7 @@ export const TIPLER: Record<string, () => THREE.BufferGeometry> = {
   },
 };
 
-const MODELS: Record<string, () => THREE.BufferGeometry> = {
+export const MODELS: Record<string, () => THREE.BufferGeometry> = {
   'konut-1': () => {
     const g = new GeoBuilder().box(0.62, 0.6, 0.55, 0, -0.55, 0, BASE);
     g.box(0.56, 0.36, 0.5, 0, 0.05, 0, WALL).roof(0.68, 0.3, 0.62, 0, 0.41, 0, '#c4553b');
@@ -942,7 +942,7 @@ Object.assign(MODELS, {
  * Hizmet binası modelleri. Ölçüler kare cinsinden; n×n alanın ortası orijindir, ön yüz +z (yola dönük).
  * Ayırt edici biçimler: çocuk binayı simgesinden önce şeklinden tanısın.
  */
-const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
+export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
   'hizmet-park': () => {
     const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, '#8fbf6a');
     g.box(0.96, 0.02, 0.14, 0, 0.02, 0, '#e3d6b4').box(0.14, 0.02, 0.96, 0, 0.02, 0, '#e3d6b4');

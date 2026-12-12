@@ -704,7 +704,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   buildingView.cut.center.value.set(rig.target.x, rig.target.z);
   buildingView.cut.radius.value = Math.min(80, Math.max(4, rig.viewH * 0.3));
   buildingView.update(time);
-  carView.update(acc / TICK, TICK, dt * speed);
+  carView.update(acc / TICK, TICK, dt * speed, rig.viewH);
   railView.update(acc / TICK);
   cableView.update(dt * speed);
   // Not 59: boş bölge simgeleri saatte bir, bölge ya da talep yönü değişince de tazelenir

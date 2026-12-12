@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { MODELS, SERVICE_MODELS, TIPLER } from '../src/render/buildingView';
+import { CarView } from '../src/render/carView';
+import { LOD, lodUzak, ucgen } from '../src/render/lod';
+import type * as THREE from 'three';
+
+/**
+ * Üçgen bütçesi bekçisi (tablet performansı). Sınırlar bugünkü değerlerin biraz üstünde:
+ * amaç fark edilmeden çok ağır bir model eklenmesini yakalamak. Aşılırsa önce modeli sadeleştir.
+ */
+const BUTCE = {
+  bina: 1500, // bölge binası ve hizmet binası, model başına
+  arac: 4000, // ayrıntılı araç (yakın görünüm)
+  yaya: 1200,
+  /** Uzak görünüm: kalabalık bir şehirde (600 araç + 400 yaya) toplam. */
+  uzakSahne: 30_000,
+};
+
+type Gorunum = { kinds: THREE.InstancedMesh[]; lowKinds: THREE.InstancedMesh[]; walkers: THREE.InstancedMesh; lowWalkers: THREE.InstancedMesh };
+const gorunum = (cag: string) => new CarView({ cag } as never, 4, 4) as unknown as Gorunum;
+
+describe('üçgen bütçesi', () => {
+  it('bina modelleri bütçede', () => {
+    for (const M of [MODELS, SERVICE_MODELS, TIPLER]) for (const [k, f] of Object.entries(M)) expect(ucgen(f()), k).toBeLessThanOrEqual(BUTCE.bina);
+  });
+
+  it('araç ve yaya modelleri bütçede; uzak modeller çok sade', () => {
+    for (const cag of ['gunumuz', '1900', '1950']) {
+      const v = gorunum(cag);
+      v.kinds.forEach((m, k) => expect(ucgen(m.geometry), `${cag} araç ${k}`).toBeLessThanOrEqual(BUTCE.arac));
+      expect(ucgen(v.walkers.geometry)).toBeLessThanOrEqual(BUTCE.yaya);
+      expect(v.lowKinds.length).toBe(v.kinds.length);
+      for (const m of [...v.lowKinds, v.lowWalkers]) expect(ucgen(m.geometry)).toBeLessThanOrEqual(LOD.azamiUcgen);
+      const enCok = Math.max(...v.lowKinds.map((m) => ucgen(m.geometry)));
+      expect(600 * enCok + 400 * ucgen(v.lowWalkers.geometry), cag).toBeLessThanOrEqual(BUTCE.uzakSahne);
+    }
+  });
+
+  it('sade model ayrıntılının boyunda ve renginde (uzaktan aynı görünür)', () => {
+    const v = gorunum('gunumuz');
+    v.kinds.forEach((m, k) => {
+      m.geometry.computeBoundingBox(); v.lowKinds[k].geometry.computeBoundingBox();
+      const a = m.geometry.boundingBox!, b = v.lowKinds[k].geometry.boundingBox!;
+      expect(b.max.z - b.min.z, `araç ${k}`).toBeCloseTo(a.max.z - a.min.z, 3);
+      expect(b.max.y, `araç ${k}`).toBeCloseTo(a.max.y, 3);
+    });
+    // Binek araç gövdesi beyaz: araç boyasını örnek renginden alır
+    const renk = (g: THREE.BufferGeometry) => g.getAttribute('color').getX(0);
+    expect(renk(v.lowKinds[0].geometry)).toBeCloseTo(1, 2);
+  });
+
+  it('geçiş eşiği titremez (histerezis), düşük grafikte daha erken', () => {
+    expect(lodUzak(LOD.uzak - 0.5, false, false)).toBe(false);
+    expect(lodUzak(LOD.uzak + 0.5, false, false)).toBe(true);
+    expect(lodUzak(LOD.uzak - 0.5, true, false)).toBe(true); // pay içinde: sade kalır
+    expect(lodUzak(LOD.uzak - LOD.pay - 0.5, true, false)).toBe(false);
+    expect(lodUzak(LOD.uzakDusuk + 0.5, false, true)).toBe(true);
+  });
+});
