@@ -157,7 +157,8 @@ export class Events {
     let b: Building | undefined;
     for (let tries = 0; tries < 8 && !b; tries++) {
       const c = this.w.buildings.get(keys[Math.floor(this.rng.next() * keys.length)])!;
-      const ok = def.hedef === 'altyapi'
+      const ok = def.gonullu ? !!c.service && def.gonullu.includes(c.service)
+        : def.hedef === 'altyapi'
         ? !!(c.service && HIZMETLER[c.service].uretim)
         : !!c.zone && (!def.bolgeler || def.bolgeler.includes(c.zone as 1 | 2 | 3));
       if (ok && !this.list.some((e) => e.key === this.w.idx(c.i, c.j))) b = c;
@@ -253,7 +254,7 @@ export class Events {
       this.cozulen++;
       if (ev.tur === 'yavru') this.w.hayvanDostu++; // Not 56 rozeti
       this.news.push({ text: def.cozuldu, i: ev.i, j: ev.j });
-      if (def.komsu) { this.w.iyiKomsu++; this.remove(ev); return; }
+      if (def.komsu) { if (def.gonullu) this.w.gonullu++; else this.w.iyiKomsu++; this.remove(ev); return; }
       // Ekip istasyona döner (görev yok, varınca kaybolur).
       const st = ev.istasyon !== undefined ? this.w.buildings.get(ev.istasyon) : undefined;
       const target = this.w.buildings.get(ev.key);

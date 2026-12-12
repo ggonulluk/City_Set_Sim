@@ -18,6 +18,7 @@ import type { Refah } from '../sim/refah';
 import { YOGUNLUK } from '../data/binalar';
 import { GRUPLAR, HIZMET_GRUPLARI, grupOf, type GrupId } from '../data/menu';
 import { EKIPLER, EKIP_METIN } from '../data/olaylar';
+import { OYLAMA_METIN, VERGI_METIN } from '../data/vatandas';
 import { REFAH_EYLEM, YARDIM_METIN, type Eylem, type Yardim } from '../data/eylem';
 
 /** Refah puanına göre yüz. */
@@ -28,7 +29,16 @@ const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 export interface SuDurum { uretim: number; tuketim: number; kurak: boolean; kampanyaSaat: number; bekleSaat: number; baraj?: number; sizinti: number }
 
+/** Mahalle oylaması kartı (Not 56). saat: bitmesine; gun: kazananı kurmaya kalan. */
+export interface OyDurum { secenek: { ikon: string; ad: string }[]; oy: number[]; cocuk?: number; kazanan?: number; saat: number; gun: number }
+/** Vergi kalemi (Not 56): bakım giderinin payı. */
+export interface VergiSatir { ikon: string; ad: string; renk: string; pay: number }
+
 export interface HudActions {
+  /** Mahalle oylamasında çocuğun oyu (Not 56). */
+  oyVer(k: number): void;
+  /** Vergim nereye gidiyor (Not 56): yalnızca kart açıkken sorulur. */
+  vergiNereye(): VergiSatir[];
   /** Çağ atla (Not 2, 40; Arcade düğmesi). */
   cagIlerle(): void;
   /** Su tasarrufu kampanyası başlat (Not 56). */
@@ -144,6 +154,7 @@ export class Hud {
         <div class="util" data-k="hammadde" hidden><span>🪨</span><i><b></b></i></div>
         <div class="util" data-k="mal" hidden><span>📦</span><i><b></b></i></div>
         <div class="tface" title="${T.trafik}">🚗 <span>🙂</span></div>
+        <button class="oybtn" hidden aria-label="${OYLAMA_METIN.baslik}" title="${OYLAMA_METIN.baslik}">🗳️</button>
         <button class="refah" aria-label="${REFAH_METIN.baslik}" title="${REFAH_METIN.baslik}"><span>😐</span><b>0</b></button>
         <button class="demand" aria-label="${T.talep}" title="${T.talep}">
           ${(['r', 'c', 'i'] as const).map((z, k) => `<span class="dcol"><span class="bar z${k + 1}"><i></i></span><small>${T.talepKart.bolge[z].ikon}</small></span>`).join('')}
@@ -158,6 +169,7 @@ export class Hud {
       <div class="dcard" hidden></div>
       <div class="dcard rcard" hidden></div>
       <div class="dcard scard" hidden></div>
+      <div class="dcard ocard" hidden></div>
       <div class="dcard acard" hidden></div>
       <div class="evcard" hidden><span class="ei"></span><b>${EKIP_METIN.soru}</b>
         <div class="ek">${EKIPLER.map((e) => `<button data-ekip="${e.hizmet}"><span>${e.ikon}</span><small>${e.ad}</small></button>`).join('')}</div>
@@ -308,13 +320,26 @@ export class Hud {
     this.moneyEl = root.querySelector('.money')!;
     this.budgetEl = root.querySelector('.budget')!;
     this.demandBtn = root.querySelector('.demand')!;
-    this.dcard = root.querySelector('.dcard:not(.rcard):not(.scard):not(.acard)')!;
+    this.dcard = root.querySelector('.dcard:not(.rcard):not(.scard):not(.acard):not(.ocard)')!;
+    this.ocard = root.querySelector('.ocard')!;
+    this.oyBtn = root.querySelector('.oybtn')!;
+    this.oyBtn.addEventListener('click', () => {
+      this.ocard.hidden = !this.ocard.hidden;
+      this.dcard.hidden = this.rcard.hidden = this.scard.hidden = this.acard.hidden = true;
+      if (!this.ocard.hidden) { this.renderOy(); this.onSpeak(this.oySpeech(), true); }
+    });
+    this.ocard.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      const b = t.closest<HTMLElement>('[data-oy]');
+      if (t.closest('.x')) this.ocard.hidden = true;
+      else if (b) { a.oyVer(Number(b.dataset.oy)); this.say(OYLAMA_METIN.cocukOy, -1, -1, null); }
+    });
     this.acard = root.querySelector('.acard')!;
     this.acard.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.x')) this.acard.hidden = true; });
     this.scard = root.querySelector('.scard')!;
     root.querySelector('.util[data-k="su"]')!.addEventListener('click', () => {
       this.scard.hidden = !this.scard.hidden;
-      this.dcard.hidden = this.rcard.hidden = true;
+      this.dcard.hidden = this.rcard.hidden = this.ocard.hidden = true;
       if (!this.scard.hidden) { this.renderSu(); this.onSpeak(this.suSpeech(), true); }
     });
     this.scard.addEventListener('click', (e) => {
@@ -326,7 +351,7 @@ export class Hud {
     this.refahBtn = root.querySelector('.refah')!;
     this.refahBtn.addEventListener('click', () => {
       this.rcard.hidden = !this.rcard.hidden;
-      this.dcard.hidden = this.scard.hidden = true;
+      this.dcard.hidden = this.scard.hidden = this.ocard.hidden = true;
       if (!this.rcard.hidden) { this.renderRefah(); this.onSpeak(this.refahSpeech(), true); }
     });
     this.rcard.addEventListener('click', (e) => {
@@ -337,7 +362,7 @@ export class Hud {
     });
     this.demandBtn.addEventListener('click', () => {
       this.dcard.hidden = !this.dcard.hidden;
-      this.rcard.hidden = this.scard.hidden = true;
+      this.rcard.hidden = this.scard.hidden = this.ocard.hidden = true;
       if (!this.dcard.hidden) { this.renderDemand(); this.onSpeak(this.demandSpeech(), true); }
     });
     this.dcard.addEventListener('click', (e) => {
@@ -349,6 +374,11 @@ export class Hud {
     this.budgetEl.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-tax]');
       if (b) a.setTax(Number(b.dataset.tax));
+      else if ((e.target as HTMLElement).closest('[data-vergi]')) {
+        this.vergiAcik = !this.vergiAcik;
+        this.renderBudget();
+        if (this.vergiAcik) this.onSpeak(this.vergiSpeech(), true);
+      }
     });
     this.setTool('gez');
   }
@@ -448,11 +478,80 @@ export class Hud {
       <tr><td>➖ ${B.yol}</td><td>${f(b.yol)}</td></tr>
       <tr class="sum"><td>${B.net}</td><td style="color:${net >= 0 ? '#2f9e5a' : '#d64532'}">${net >= 0 ? '+' : '−'}${f(Math.abs(net))}</td></tr></table>
       <div class="taxes">${[0, 1, 2].map((k) => `<button data-tax="${k}" class="${k === tax ? 'active' : ''}">${B.kademe[k]}</button>`).join('')}</div>
-      <p>${B.vergiDuzey}: ${B.kademeIpucu[tax]}</p>`;
+      <p>${B.vergiDuzey}: ${B.kademeIpucu[tax]}</p>
+      <button class="vergi ${this.vergiAcik ? 'active' : ''}" data-vergi>${VERGI_METIN.dugme}</button>${this.vergiAcik ? this.vergiHtml() : ''}`;
     // Yalnızca değişince yeniden çiz: aksi hâlde düğmeler tıklama sırasında yenilenir, dokunuş kaçar.
     if (html !== this.budgetHtml) { this.budgetHtml = html; this.budgetEl.innerHTML = html; }
   }
   private budgetHtml = '';
+  private vergiAcik = false;
+
+  /** Vergim nereye gidiyor (Not 56): kalem çubukları, en büyüğü cümleyle. */
+  private vergiHtml(): string {
+    const list = this.a.vergiNereye(), M = VERGI_METIN;
+    if (!list.length) return `<div class="vnereye"><p>${M.bos}</p></div>`;
+    const top = list[0];
+    return `<div class="vnereye"><p>${M.ust}</p><b class="vcumle">${M.pay(Math.max(1, Math.round(top.pay * 10)), top.ikon, top.ad)}</b>`
+      + list.map((v) => `<div class="vsatir"><span>${v.ikon}</span><small>${v.ad}</small><i><u style="width:${Math.max(3, Math.round(v.pay * 100))}%;background:${v.renk}"></u></i><em>%${Math.round(v.pay * 100)}</em></div>`).join('')
+      + '</div>';
+  }
+
+  private vergiSpeech(): string {
+    const list = this.a.vergiNereye();
+    if (!list.length) return VERGI_METIN.bos;
+    const t = list[0];
+    return `${VERGI_METIN.ust} ${VERGI_METIN.pay(Math.max(1, Math.round(t.pay * 10)), '', t.ad)}`;
+  }
+
+  private ocard!: HTMLElement;
+  private oyBtn!: HTMLButtonElement;
+  private oy: OyDurum | null = null;
+  private oyKey = '';
+
+  /** Mahalle oylaması (Not 56): düğme yalnızca oylama varken. main her yenilemede verir. */
+  setOylama(d: OyDurum | null): void {
+    this.oy = d;
+    this.oyBtn.hidden = !d;
+    this.oyBtn.classList.toggle('yeni', !!d && d.kazanan === undefined && d.cocuk === undefined);
+    if (!d) { this.ocard.hidden = true; return; }
+    if (!this.ocard.hidden) this.renderOy();
+  }
+
+  /**
+   * Yapı (seçenekler, çocuğun oyu, kazanan) değişince baştan çizer; oylar ve süre yerinde güncellenir.
+   * Aksi hâlde düğmeler dokunuş sırasında yenilenir, dokunuş kaçar.
+   */
+  private renderOy(): void {
+    const d = this.oy, M = OYLAMA_METIN;
+    if (!d) return;
+    const key = JSON.stringify([d.secenek, d.cocuk, d.kazanan, d.gun]);
+    const top = Math.max(1, ...d.oy);
+    if (key === this.oyKey && this.ocard.firstChild) {
+      this.ocard.querySelectorAll<HTMLElement>('.osatir').forEach((el, k) => {
+        el.querySelector<HTMLElement>('i u')!.style.width = `${Math.round((d.oy[k] / top) * 100)}%`;
+        el.querySelector('em')!.textContent = M.oySayi(d.oy[k]);
+      });
+      const w = this.ocard.querySelector('.wait');
+      if (w) w.textContent = M.sure(d.saat);
+      return;
+    }
+    this.oyKey = key;
+    const bitti = d.kazanan !== undefined;
+    const satir = d.secenek.map((s, k) => {
+      const kaz = bitti && d.kazanan === k;
+      const btn = !bitti && d.cocuk === undefined ? `<button class="go" data-oy="${k}">${M.oyVer}</button>` : d.cocuk === k ? `<small class="oyum">${M.oyVerdin}</small>` : '';
+      return `<div class="osatir ${kaz ? 'kazanan' : ''}"><span>${s.ikon}</span><b>${s.ad}</b><i><u style="width:${Math.round((d.oy[k] / top) * 100)}%"></u></i><em>${M.oySayi(d.oy[k])}</em>${btn}</div>`;
+    }).join('');
+    const alt = bitti ? `<p class="tip">${M.bekliyor(d.secenek[d.kazanan!].ikon, d.secenek[d.kazanan!].ad, d.gun)}</p>` : `<p class="wait">${M.sure(d.saat)}</p>`;
+    this.ocard.innerHTML = `<h4>${M.baslik}</h4><button class="x" aria-label="${T.secim.kapat}">✖</button><p>${M.soru}</p>${satir}${alt}<p class="ders">${M.ders}</p>`;
+  }
+
+  private oySpeech(): string {
+    const d = this.oy, M = OYLAMA_METIN;
+    if (!d) return '';
+    if (d.kazanan !== undefined) return M.bekliyor('', d.secenek[d.kazanan].ad, d.gun);
+    return `${M.soru} ${d.secenek.map((s) => s.ad).join(', ')}. ${M.sure(d.saat)}`;
+  }
 
   private brushBtns: HTMLButtonElement[];
   private sizeBtns: HTMLButtonElement[];

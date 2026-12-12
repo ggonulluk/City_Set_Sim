@@ -790,6 +790,19 @@ const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     g.box(0.12, 0.1, 0.2, -0.45, 0.02, 0.4, '#d6a46a').box(0.08, 0.08, 0.08, -0.45, 0.1, 0.52, '#d6a46a'); // köpek
     return g.build();
   },
+  // Not 56: kütüphane (sütunlu giriş, kitap tabelası, okuma bankı)
+  'hizmet-kutuphane': () => {
+    const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, BASE).box(0.94, 0.02, 0.94, 0, 0, 0, '#d9d2c3');
+    g.box(0.78, 0.6, 0.6, 0, 0.02, -0.1, '#e9dcc0').roof(0.84, 0.22, 0.66, 0, 0.62, -0.1, '#4f6f9a');
+    g.box(0.84, 0.06, 0.2, 0, 0.02, 0.28, '#cfc6b4'); // basamak
+    for (const x of [-0.3, -0.1, 0.1, 0.3]) g.cylinder(0.035, 0.46, x, 0.08, 0.3, '#f4efe4', 8);
+    g.box(0.84, 0.06, 0.2, 0, 0.54, 0.28, '#f4efe4');
+    g.panel(0.16, 0.3, 0, 0.08, 0.201, '#6b4a2f').panel(0.14, 0.14, -0.26, 0.26, 0.201, '#86b7d6', 1).panel(0.14, 0.14, 0.26, 0.26, 0.201, '#86b7d6', 1);
+    // kitap tabelası: üç renkli kitap sırtı
+    ['#e8412c', '#2f7fd6', '#f2c230'].forEach((c, k) => g.box(0.06, 0.16, 0.03, -0.07 + k * 0.07, 0.62, 0.39, c));
+    g.box(0.24, 0.04, 0.08, 0.3, 0.1, 0.42, '#8a5a3a'); // bank
+    return g.build();
+  },
   // Not 8: buğday tarlası (sarı ekin sıraları, küçük ambar, saman balyaları)
   'hizmet-tarla': () => {
     const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#8a6a3e');

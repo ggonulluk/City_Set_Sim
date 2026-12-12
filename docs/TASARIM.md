@@ -499,7 +499,7 @@ Kullanıcı karşılaştırma görsellerinden sonra onayladı. Sıra: yaygın ar
 - **Hava ✅ (Not 50 ikinci yarısı):** `sim/hava.ts` + `data/hava.ts` (yalnızca görüntü), `render/weatherView.ts` (yağmur/kar `aDrop` örnek özniteliği, `uShift` ile eğik bakışta ekranı doldurur; gökkuşağı yarım halka), `daylight.withWeather/weatherIcon`, arazide bulut gölgesi (`withPaint` uCloud). Tercih `loadHava/saveHava`, `HAVA_METIN`. Deneme için `?hava=yagmur|kar|bulutlu|gokkusagi`. Kullanıcı yakında büyük/yoğun buldu: damla boyu, düşüş yüksekliği ve hız `uScale` = viewH/16 ile ölçeklenir (ekranda hep aynı), yağmur ince ve kar tanesinin %55'i kadar sık. Ayar üç seçenekli: Açık / Hafif (yağış ~%35, kararma yarı) / Hep güneşli.
 - Sonraki: dükkân ve fabrika tipleri; mevsim görüntüsü (Not 54: kışın kar örtüsü, sonbahar ağaçları) gelince mevsim belirteci.
 
-### Değerler (Not 56) 🔶 1. adım
+### Değerler (Not 56) ✅
 Ceza yok, kutlama var. Her özellik hafif olmalı (saatlik denetim, ek görüntü yok).
 - 🌳 **Doğa puanı** refah parçası (en çok 10; diğerleri yeniden dağıtıldı, toplam 100): 0.5 × yeşil ev payı (2 kare içinde ağaç, park, ağaç/çiçek/çalı süsü; toplam tablosuyla) + 0.25 × arabasız yolculuk (yürüme + bisiklet + raylı, %30'da tam) + 0.25 × temiz elektrik (santral kirli). `sim/refah.ts dogaOrani`, `DOGA`.
 - ☀️ **Kurak yaz**: yazların yarısı (tohumdan yıl başına) saat 9'dan sonra kurak; o gün yağmur yağmaz, su üretimi ×0.8. Haber balonu. `world.kurak/kurakYil`, `data/su.ts`.
@@ -507,7 +507,9 @@ Ceza yok, kutlama var. Her özellik hafif olmalı (saatlik denetim, ek görünt�
 - 🏅 **Rozet albümü**: Yeşil Filiz, Yeşil Şehir, Su Dostu, Pedallı Şehir, Temiz Enerji (`data/rozetler.ts`, `sim/rozetler.ts`). Saatte bir denetlenir, kalıcı (kayıtta `rozet`), haber + sevinç sesi. Refah kartındaki 🏅 düğmesi albümü açar (şehir adıyla).
 - 2. adım: ♻️ `geridonusum` (kapsamsız; 14 kare içindeki evler doğa puanının geri payına: ağırlıklar yeşil 0.4, ulaşım 0.2, temiz 0.2, geri 0.2; 1900/1950 adı Eskici), 🐾 `barinak` (küçük mutluluk kapsamı) + olay `yavru` (hayvan ambulansı = ambulans aracı, yeni model yok; ekip seçiminde 🐾 Veteriner), `world.hayvanDostu` (kayıtta `hayvan`), rozetler `geriDonusum` (%70 ev), `hayvanDostu` (3 yavru).
 - 3. adım: 🤝 komşu olayları (`OlayTanimi.komsu`: ekip yok, `events.help` çözer, dokunulmazsa sessizce geçer; `world.iyiKomsu`), ♿ `erisimOrani` (`ERISIM` bank 3, gölge 2, geçit 4 kare; `Refah.erisim`, kartta satır; ortak `yakinlik` toplam tablosu), 💦 olay `sizinti` (`SU.sizinti`), 🏞️ `baraj` + 🌧️ `yagmurdeposu` (`HizmetTanimi.birikinti`, `world.baraj/barajCarpan`, Not 57).
-- Sıradaki adımlar: SORULAR 56 listesi.
+- 4. adım: 🧹 gönüllü günü (`OlayTanimi.gonullu`: komşu olayı gibi ama parkta `parkTemizlik`, kütüphanede `kitapGunu`; `world.gonullu`, kayıtta `gonullu`), 📚 `kutuphane` (eğitim 8 + mutluluk 6, 100 nüfusta açılır), 🗳️ mahalle oylaması (`sim/vatandas.ts`, `data/vatandas.ts`: 80 nüfustan sonra saat 10'da, 3 seçenek; her ev yakınında olmayana ve biraz zevkine göre oy verir, oylar 8 saatte yavaş yavaş gelir, çocuğun bir oyu var; kazanan 3 gün içinde kurulursa teşekkür; `world.oylama/sonrakiOylama/oylamaYapildi`, kayıtta `oylama`; HUD 🗳️ → `.ocard`), 🧾 "Vergim nereye gidiyor?" (bütçe kartında; `vergiNereye`, `kalemOf`, 8 kalem, en büyüğü cümleyle), 🚦 rozet Kurallara Uyan Şehir (4 yaya geçidi, 2 ışıklı kavşak, trafik ≥ 0.75; `trafikKurallari`). Rozetler 12 (+ Gönüllü, Mahallenin Sesi).
+- Ek düzeltme: simge atlası olay tanımlarından üretilir (komşu olaylarının simgeleri atlasta yoktu, ilk simge görünüyordu).
+- Kalan fikir ("Sonra"): yaban hayatı (korunan ormanda sincap, geyik), rozetin şehre özel süs açması.
 
 ### Boş kalan bölgeye geri bildirim (Not 59) ✅
 Kural aynı (yol 3 kare, talep artı), yalnızca başarısızlık artık sessiz değil. Arcade'de talep yapay olarak artıda tutulmaz.
@@ -562,6 +564,8 @@ Kural aynı (yol 3 kare, talep artı), yalnızca başarısızlık artık sessiz 
 - Komşu şehirlerle ticaret
 - Ebeveyn paneli (süre sınırı)
 - Kaydı dosyaya indirme ve dosyadan yükleme (cihazlar arası taşıma)
+- Yaban hayatı: korunan ormanda sincap, geyik, kuş (Not 56)
+- Rozet kazanınca şehre özel süs açılsın (Not 56)
 
 ---
 
@@ -676,6 +680,7 @@ Kural aynı (yol 3 kare, talep artı), yalnızca başarısızlık artık sessiz 
 | 2026-12-11 | Değerler ödülle, cezasız (Not 56) | 6-10 yaş için kutlama ve rozet yeterli motivasyon; kuraklık bile yalnızca üretimi biraz azaltır ve çözümü (kampanya) tek dokunuş. Doğa puanı refaha girdi: oyuncu yeşil seçimin etkisini hemen görür. Performans: hepsi saatlik/20 tiklik hesap, yeni görüntü katmanı yok. |
 | 2026-12-11 | Komşu olaylarında ekip yok (Not 56) | Empati "birini gönder" değil "ben yardım ederim" duygusuyla öğrenilir; dokunulmazsa ceza yok, olay sessizce geçer. Baraj tek ortak doluluk değeri: hesap yükü yok, stok-akış düşüncesini öğretir. |
 | 2026-12-11 | Boş bölge nedeni söylenir, talep zorlanmaz (Not 59) | Çocuk boyadığı yerde bina çıkmayınca nedenini bilmiyordu. Talebi Arcade'de yapay artıda tutmak sebep-sonuç öğretmezdi; onun yerine tek cümle + çubuk parlaması + soluk simge. Sim'de yalnızca görsel ipuçları (yol uzak kırmızısı, simgeler), konuşma ve görev yok. |
+| 2026-12-12 | Mahalle oylaması ihtiyaca göre, siyasetsiz (Not 56) | Seçenekler yalnızca mahalle yapıları; evler yakınında olmayanı ister (sebep-sonuç), çocuğun oyu bir evinki kadar (çoğunluk fikri). Kazanan zorunlu değil: kurulmazsa ceza yok, yalnızca yeni oylama. Oy kartı yapı değişmedikçe yeniden çizilmez (dokunuş kaçmasın). |
 | 2026-12-11 | Yumuşak arazi yalnızca boş doğada | Şehir öğelerinin oturduğu kareler eski düzlemde kalmazsa yol, bina, araç yüzeyden kopar ya da gömülür; sim tarafına dokunmadan (heightAt aynı) görüntü yumuşar. Düşük grafikte eski köşeli arazi: üçgen sayısı 4-9 katı. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |

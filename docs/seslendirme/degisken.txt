@@ -66,3 +66,9 @@ su.SU_METIN.kampanyaSuruyor
 su.SU_METIN.kampanyaBekle
 su.SU_METIN.baraj
 su.SU_METIN.sizinti
+vatandas.OYLAMA_METIN.sure
+vatandas.OYLAMA_METIN.oySayi
+vatandas.OYLAMA_METIN.sonuc
+vatandas.OYLAMA_METIN.bekliyor
+vatandas.OYLAMA_METIN.yapildi
+vatandas.VERGI_METIN.pay

@@ -56,7 +56,7 @@ export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: st
 
 export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum' | 'kayak' | 'restoran'
   | 'postane' | 'kargo' | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat' | 'santral' | 'ciftlik' | 'bahce' | 'balikci' | 'benzinci' | 'tamirci'
-  | 'tarla' | 'firin' | 'market' | 'tasocagi' | 'maden' | 'geridonusum' | 'barinak' | 'baraj' | 'yagmurdeposu';
+  | 'tarla' | 'firin' | 'market' | 'tasocagi' | 'maden' | 'geridonusum' | 'barinak' | 'baraj' | 'yagmurdeposu' | 'kutuphane';
 
 export interface HizmetTanimi {
   ad: string;
@@ -154,11 +154,13 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   // Not 56: değerler. Geri dönüşüm doğa puanına katılır; barınak sokak hayvanlarına bakar (olay: yavru köpek)
   geridonusum: { ad: 'Geri dönüşüm merkezi', ikon: '♻️', boyut: 2, kapsam: {}, calisan: 10, meslek: 'Geri dönüşüm işçisi', ipucu: 'Geri dönüşüm merkezi: kâğıt, cam ve plastik yeniden kullanılır. Doğa puanını artırır' },
   barinak: { ad: 'Hayvan barınağı', ikon: '🐾', boyut: 2, kapsam: { mutluluk: [6, 0.3] }, calisan: 6, meslek: 'Veteriner', ipucu: 'Hayvan barınağı: veteriner sokak hayvanlarına bakar, yuva bulur' },
+  // Not 56: kütüphane (toplum merkezi): kitap, masal saati, mahalle toplantısı
+  kutuphane: { ad: 'Kütüphane', ikon: '📚', boyut: 1, kapsam: { egitim: [8, 0.5], mutluluk: [6, 0.4] }, ziyaret: 8, calisan: 4, meslek: 'Kütüphaneci', ipucu: 'Kütüphane: kitap okumak, masal dinlemek ve komşularla buluşmak için. Okula da yardım eder' },
   kilise: { ad: 'Kilise', ikon: '⛪', boyut: 2, kapsam: { mutluluk: [9, 0.8] }, ziyaret: 6, calisan: 3, meslek: 'Din görevlisi', ipucu: 'Kilise: mahalleye huzur verir' },
 };
 
 export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'postane', 'kargo', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak',
-  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'baraj', 'yagmurdeposu'];
+  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'baraj', 'yagmurdeposu'];
 
 /** Çağa göre ad, simge ve ipucu (Not 2, 40). Yazılmayan alan günümüzdekiyle aynı kalır. */
 export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: string; ikon?: string; ipucu?: string }>>>> = {

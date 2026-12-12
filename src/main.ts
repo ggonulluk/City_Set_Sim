@@ -36,6 +36,8 @@ import { kilitNufus, type Mod } from './data/ekonomi';
 import { T } from './data/metinler';
 import { BOS_BOLGE, BOS_IKON, BOS_METIN } from './data/bosBolge';
 import { bosSimgeler } from './sim/bosBolge';
+import { gorunenOy, oyVer, vergiNereye } from './sim/vatandas';
+import { VERGI_KALEM } from './data/vatandas';
 import { HARITALAR, HARITA_TURLERI, type MapType } from './data/haritalar';
 import { Menu } from './ui/menu';
 import { buildDemoCity } from './sim/demo';
@@ -121,7 +123,9 @@ let animalView: AnimalView;
 let bikeView: BikeView;
 let seenNeeds = -1;
 /** Simge atlası: eksik hizmetler + ileride altyapı ve olaylar. */
-const ICONS = [...IHTIYAC_LISTESI.map((k) => IHTIYAC_BILGI[k].ikon), '🔥', '🤒', '🐱', '⚠️', '🔧', '🦆', '🧳', '🎈', '📍', '🛣️', '🚑', '🚓', '🛠️', '🏛️', '❓', ...new Set(Object.values(BOS_IKON))];
+// Olay simgeleri ve altındaki işaretler tanımlardan: yeni olay eklenince atlasa kendiliğinden girer
+const ICONS = [...new Set([...IHTIYAC_LISTESI.map((k) => IHTIYAC_BILGI[k].ikon), '⚠️', '📍', '🛣️', '❓',
+  ...Object.values(OLAYLAR).flatMap((d) => [d.ikon, d.aracIkon, HIZMETLER[d.hizmet].ikon]), ...Object.values(BOS_IKON)])];
 
 function pickTile(ndc: THREE.Vector2) {
   raycaster.setFromCamera(ndc, rig.camera);
@@ -386,6 +390,8 @@ const hud = new Hud(document.getElementById('hud')!, {
   zoomOut: () => rig.zoomBy(1.4),
   openMenu: () => menu.open(),
   // Araç seçilince ipucu sesli okunur (okumayı bilmeyen çocuk için)
+  oyVer: (k) => { if (oyVer(world, k)) { sound.play('sevinc'); dirty = true; } },
+  vergiNereye: () => vergiNereye(world).map((v) => ({ ...VERGI_KALEM[v.kalem], pay: v.pay })),
   suKampanya: () => { sound.play(world.suKampanya() === 'basladi' ? 'sevinc' : 'olmaz'); },
   cagIlerle: () => { if (world.cagHazir(false) && world.cagIlerle()) sound.play('sevinc'); },
   selectTool: (t: ToolId) => { select(null); tools.tool = t; hud.setTool(t); stage.renderer.domElement.style.cursor = toolCursor(t); railView.setUnderground(t === 'ray'); syncCoverage(); speakHint(); if (!editTool) input.tool = t === 'arazi' ? terraTool : tools; },
@@ -806,6 +812,12 @@ stage.renderer.setAnimationLoop((now: number) => {
     hud.setSu({ ...world.supply.su, kurak: world.kurak, kampanyaSaat: world.kampanya ? saatKalan(world.kampanyaBitis) : 0, bekleSaat: world.kampanya ? 0 : saatKalan(world.kampanyaSonra), ...(world.birikintiVar ? { baraj: Math.round(world.baraj * 100) / 100 } : {}), sizinti: world.sizintiSayisi });
     if (world.rozetler.size !== seenRozet) { if (world.rozetler.size > seenRozet && seenRozet >= 0) sound.play('sevinc'); seenRozet = world.rozetler.size; }
     hud.setRozetler([...world.rozetler]);
+    const oy = world.oylama;
+    hud.setOylama(oy ? {
+      secenek: oy.secenek.map((id) => ({ ikon: hizmetIkon(id, world.cag), ad: hizmetAd(id, world.cag) })),
+      oy: gorunenOy(oy, world.tick), cocuk: oy.cocuk, kazanan: oy.kazanan,
+      saat: saatKalan(oy.bit), gun: Math.max(0, Math.ceil(((oy.sonTik ?? 0) - world.tick) / (24 * TICKS_PER_HOUR))),
+    } : null);
     hud.setMission(world.missions.view(world), world.mode === 'simulasyon');
     if (world.mode === 'simulasyon') hud.setMoney(world.money, world.tax, world.budgetPerDay());
     if (world.rekor !== seenRekor) { seenRekor = world.rekor; hud.refreshLocks(); }

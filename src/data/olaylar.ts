@@ -6,7 +6,7 @@ import type { HizmetId, Kapsam } from './hizmetler';
  * Doğru hizmet binası varsa ekip aracı trafikte olay yerine gider; yoksa olay kendiliğinden ama yavaş geçer.
  * Kapsamı iyi olan mahallede olay daha seyrek çıkar.
  */
-export type OlayTuru = 'yangin' | 'hastalik' | 'kedi' | 'ariza' | 'hasar' | 'ordek' | 'valiz' | 'balon' | 'yavru' | 'alisveris' | 'yeniKomsu' | 'cicekSula' | 'sizinti';
+export type OlayTuru = 'yangin' | 'hastalik' | 'kedi' | 'ariza' | 'hasar' | 'ordek' | 'valiz' | 'balon' | 'yavru' | 'alisveris' | 'yeniKomsu' | 'cicekSula' | 'sizinti' | 'parkTemizlik' | 'kitapGunu';
 
 export interface OlayTanimi {
   ad: string;
@@ -36,6 +36,8 @@ export interface OlayTanimi {
    * yardimYok dokunma çağrısıdır, yolda dokununca söylenen; dokunulmazsa olay sessizce geçer.
    */
   komsu?: boolean;
+  /** Gönüllü günü (Not 56): komşu olayı gibi ama bu hizmet binalarında çıkar; çözülünce `world.gonullu` artar. */
+  gonullu?: HizmetId[];
   /** Simgenin altındaki küçük işaret: ekip yoldaysa araç. */
   aracIkon: string;
 }
@@ -109,6 +111,17 @@ export const OLAYLAR: Record<OlayTuru, OlayTanimi> = {
     ad: 'Susamış çiçekler', ikon: '🥀', komsu: true, hizmet: 'belediye', arac: AracTuru.Otomobil, sure: 2, kendiliginden: 45, agirlik: 0.3, bolgeler: [1],
     cozuldu: 'Çiçekleri suladık. Komşumuz tatilden dönünce çok sevinecek 🌸', yardimYok: 'Dokun, komşunun çiçeklerini sula! 👆',
     basladi: 'Komşumuz tatilde, balkondaki çiçekler susadı 🥀', yolda: 'Sulama kabı geldi! 💧', aracIkon: '👆',
+  },
+  // Not 56: gönüllü günü. Mahalle birlikte çalışır; çocuk dokununca gönüllüler gelir.
+  parkTemizlik: {
+    ad: 'Gönüllü günü', ikon: '🧹', komsu: true, gonullu: ['park'], hizmet: 'belediye', arac: AracTuru.Otomobil, sure: 3, kendiliginden: 60, agirlik: 0.25,
+    cozuldu: 'Gönüllüler parkı tertemiz yaptı! Çöpler geri dönüşüme gitti ♻️👏', yardimYok: 'Dokun, gönüllüleri çağır! 👆',
+    basladi: 'Parkta çöp birikmiş. Gönüllü günü: birlikte temizleyelim mi? 🧹', yolda: 'Eldivenler, poşetler hazır! Gönüllüler geliyor 🧤', aracIkon: '👆',
+  },
+  kitapGunu: {
+    ad: 'Kitap bağışı', ikon: '📦', komsu: true, gonullu: ['kutuphane'], hizmet: 'belediye', arac: AracTuru.Otomobil, sure: 3, kendiliginden: 60, agirlik: 0.2,
+    cozuldu: 'Bağışlanan kitaplar raflara dizildi. Herkes okuyabilir 📚👏', yardimYok: 'Dokun, kitapları raflara dizmeye yardım et! 👆',
+    basladi: 'Kütüphaneye koli koli kitap bağışlandı, raflara dizilmeyi bekliyor 📦', yolda: 'Gönüllüler kitapları sıraya koyuyor 📚', aracIkon: '👆',
   },
 };
 

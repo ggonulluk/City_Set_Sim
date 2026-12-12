@@ -25,6 +25,7 @@ import { BINA_AD, KATMAN_AD, KATMAN_SIRA, type Katman } from '../data/katmanlar'
 import { hesaplaRefah, turizm as turizmHesap, type Refah } from './refah';
 import { PIST, RAYLAR, Ray, TELEFERIK, type RayTuru } from '../data/raylar';
 import type { BosNeden } from '../data/bosBolge';
+import { oylamaSaat, type Oylama } from './vatandas';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
 export const TICKS_PER_SECOND = 10;
@@ -282,6 +283,14 @@ export class World {
   hayvanDostu = 0;
   /** Çocuğun yardım ettiği komşu sayısı (Not 56 rozeti). */
   iyiKomsu = 0;
+  /** Gönüllü günü (Not 56): çocuğun gönüllüleri çağırdığı iş sayısı (kayıtta `gonullu`). */
+  gonullu = 0;
+  /** Mahalle oylaması (Not 56, `sim/vatandas.ts`); kayıtta `oylama`. */
+  oylama: Oylama | null = null;
+  /** Bir sonraki oylama en erken bu tikte. */
+  sonrakiOylama = 0;
+  /** Kazananı kurulan oylama sayısı (rozet). */
+  oylamaYapildi = 0;
   private kurakDuyuruldu = false;
   get kampanya(): boolean { return this.tick < this.kampanyaBitis; }
 
@@ -355,7 +364,7 @@ export class World {
     return {
       v: SAVE_VERSION, seed: this.seed, map: this.map, size: this.size,
       tick: this.tick, nextId: this.nextId, rng: this.rng.state,
-      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
+      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
       heights: bytesToB64(new Uint8Array(t.heights.buffer, t.heights.byteOffset, t.heights.byteLength)),
       tiles: bytesToB64(t.tiles),
       trees: bytesToB64(packBits(treeTiles)),
@@ -458,6 +467,8 @@ export class World {
     for (const id of d.tanitim ?? []) w.missions.intros.add(id);
     w.hayvanDostu = Number(d.hayvan) || 0;
     w.iyiKomsu = Number(d.komsu) || 0;
+    w.gonullu = Number(d.gonullu) || 0;
+    if (d.oylama) { w.oylama = d.oylama.o ?? null; w.sonrakiOylama = Number(d.oylama.sonraki) || 0; w.oylamaYapildi = Number(d.oylama.yapildi) || 0; }
     if (typeof d.baraj === 'number') w.baraj = Math.min(1, Math.max(SU.baraj.en, d.baraj));
     for (const id of d.rozet ?? []) if (id in ROZETLER) w.rozetler.add(id as RozetId);
     w.missions.solved = d.sorun ?? 0;
@@ -1813,7 +1824,7 @@ export class World {
     this.traffic.step(1 / TICKS_PER_SECOND, this.roadCount);
     this.railNet.step(1 / TICKS_PER_SECOND, (k) => this.traffic.carsOn(k) > 0);
     this.events.step(1 / TICKS_PER_SECOND);
-    if (this.tick % TICKS_PER_HOUR === 0) { this.economyHour(); this.renewEra(); this.suSaat(); this.rozetSaat(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
+    if (this.tick % TICKS_PER_HOUR === 0) { this.economyHour(); this.renewEra(); this.suSaat(); oylamaSaat(this); this.rozetSaat(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
     if (this.tick === this.kampanyaBitis) { this.events.news.push({ text: SU_METIN.haberKampanyaBitti, i: -1, j: -1 }); this.updateStats(); }
     if (this.tick % TICKS_PER_SECOND === 0) { this.checkMission(); if (this.zincirZor && this.cagHazir(true)) this.cagIlerle(); }
   }

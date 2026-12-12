@@ -276,6 +276,24 @@ html, body {
 .budget .taxes button { flex: 1; border: 2px solid #cfe0ea; background: #fff; border-radius: 10px; padding: 7px 0; cursor: pointer; color: #24506a; font-size: 14px; }
 .budget .taxes button.active { background: #24506a; border-color: #24506a; color: #fff; }
 .budget p { margin: 6px 0 0; font-size: 12px; color: #6a8494; }
+.budget .vergi { margin-top: 10px; width: 100%; border: 2px solid #cfe0ea; background: #fff; border-radius: 10px; padding: 7px 0; cursor: pointer; color: #24506a; font-size: 14px; }
+.budget .vergi.active { background: #eef6fb; }
+.vnereye { margin-top: 8px; }
+.vnereye .vcumle { display: block; margin: 6px 0; font-size: 14px; color: #24506a; }
+.vsatir { display: grid; grid-template-columns: 22px 1fr 70px 34px; align-items: center; gap: 4px; font-size: 12px; margin-top: 3px; }
+.vsatir i, .osatir i { display: block; height: 8px; border-radius: 4px; background: rgba(0,0,0,.08); overflow: hidden; }
+.vsatir i u, .osatir i u { display: block; height: 100%; }
+.vsatir em, .osatir em { font-style: normal; text-align: right; color: #6a8494; }
+.oybtn { border: 0; background: none; font-size: 20px; cursor: pointer; padding: 2px 4px; border-radius: 10px; }
+.oybtn.yeni { animation: pulse 1.2s ease-in-out infinite; }
+.editing .oybtn { display: none !important; }
+.ocard p { margin: 6px 0 0; font-size: 13px; }
+.ocard .ders { color: #6a8494; font-size: 12px; }
+.osatir { display: grid; grid-template-columns: 24px 1fr 80px 44px auto; align-items: center; gap: 6px; margin-top: 8px; font-size: 14px; }
+.osatir i u { background: #f2a03a; }
+.osatir.kazanan { background: #fff4d6; border-radius: 10px; }
+.osatir .go { padding: 4px 8px; font-size: 13px; }
+.osatir .oyum { color: #2f9e5a; font-size: 12px; }
 .servicebar button .price { font-size: 10px; color: #9a7a20; }
 
 .roadbar button.locked > span, .roadbar button.locked > i, .roadbar button.locked > small:not(.lock):not(.price) { opacity: .35; }

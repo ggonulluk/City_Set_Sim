@@ -55,6 +55,8 @@ export interface SaveData {
   hayvan?: number;
   /** Not 56: yardım edilen komşu sayısı. */
   komsu?: number;
+  gonullu?: number;
+  oylama?: { o: import('./vatandas').Oylama | null; sonraki: number; yapildi: number };
   /** Not 57: baraj doluluğu 0..1. */
   baraj?: number;
   sorun?: number;

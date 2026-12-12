@@ -7,6 +7,7 @@ import { RoadType } from '../data/yollar';
 import { Ray } from '../data/raylar';
 import { hash2 } from './rng';
 import { HIZMETLER, HIZMET_SIRASI, hizmetVar } from '../data/hizmetler';
+import { oylamaBaslat } from './vatandas';
 
 /**
  * Geliştirme için hazır şehir: her öğeden biraz (yol türleri, köprü, kavşak türleri, üç bölge, üç bina seviyesi).
@@ -247,6 +248,10 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   w.events.start(homes[4], 'balon', 120);
   const shop = [...w.buildings.values()].find((b) => b.zone === Zone.Commercial && !w.events.list.some((e) => e.key === w.idx(b.i, b.j)));
   if (shop) w.events.start(shop, 'valiz');
+  // Not 56: gönüllü günü parkta, mahalle oylaması açık (🗳️ düğmesi)
+  const parkB = [...w.buildings.values()].find((b) => b.service === 'park');
+  if (parkB) w.events.start(parkB, 'parkTemizlik');
+  w.oylama = oylamaBaslat(w);
   return w;
 }
 
