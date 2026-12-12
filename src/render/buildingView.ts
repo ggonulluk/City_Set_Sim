@@ -310,6 +310,291 @@ export const TIPLER: Record<string, () => THREE.BufferGeometry> = {
     g.box(0.3, 0.12, 0.3, -0.2, 1.41, -0.1, '#e9e4d8').box(0.34, 0.02, 0.34, -0.2, 1.53, -0.1, '#c9c4b8');
     return g.panel(0.16, 0.16, 0.2, 0.05, 0.331, '#5a4632').build();
   },
+  // ---------- Dükkân tipleri (Not 51, 3. adım) ----------
+  'ticaret-1~1': () => {
+    // Köşe kafe: geniş cam, düz çatı, önünde şemsiyeli masalar
+    const g = new GeoBuilder().box(0.74, 0.6, 0.7, 0, -0.55, 0, BASE);
+    g.box(0.6, 0.38, 0.42, 0, 0.05, -0.12, WALL).box(0.66, 0.04, 0.48, 0, 0.43, -0.12, '#d9d4c9');
+    g.panel(0.46, 0.22, 0, 0.08, 0.091, '#86b7d6', 1).box(0.4, 0.08, 0.02, 0, 0.47, 0.1, '#7a4f2e');
+    for (const x of [-0.2, 0.2]) {
+      g.cylinder(0.07, 0.02, x, 0.15, 0.24, '#f4efe6', 10).cylinder(0.012, 0.32, x, 0.05, 0.24, '#8a8f96', 6);
+      g.add(new THREE.ConeGeometry(0.15, 0.08, 10).translate(x, 0.4, 0.24), x < 0 ? '#e8574a' : '#3fa36b');
+    }
+    return g.build();
+  },
+  'ticaret-1~2': () => {
+    // Çiçekçi: beşik çatılı küçük dükkân, vitrin önünde renkli saksılar
+    const g = new GeoBuilder().box(0.72, 0.6, 0.66, 0, -0.55, 0, BASE);
+    g.box(0.56, 0.36, 0.46, 0, 0.05, -0.06, WALL);
+    gable(g, 0.64, 0.24, 0.54, 0, 0.41, -0.06, '#3f8f6a');
+    g.panel(0.36, 0.2, -0.06, 0.08, 0.171, '#86b7d6', 1).panel(0.1, 0.22, 0.2, 0.05, 0.171, DARK);
+    g.box(0.5, 0.05, 0.12, 0, 0.05, 0.25, '#b58a5c');
+    for (let k = 0; k < 5; k++) g.add(new THREE.IcosahedronGeometry(0.045, 0).translate(-0.2 + k * 0.1, 0.13, 0.25), ['#e0283c', '#ffd21f', '#f58fb0', '#ffffff', '#b07ad6'][k]);
+    return g.build();
+  },
+  'ticaret-1~3': () => {
+    // Mahalle marketi: enli ve alçak, yeşil saçak, çatıda tabela, önünde alışveriş arabaları
+    const g = new GeoBuilder().box(0.8, 0.6, 0.66, 0, -0.55, 0, BASE);
+    g.box(0.76, 0.34, 0.5, 0, 0.05, -0.06, WALL).box(0.8, 0.04, 0.54, 0, 0.39, -0.06, '#d9d4c9');
+    g.panel(0.6, 0.2, 0, 0.07, 0.191, '#86b7d6', 1).box(0.76, 0.03, 0.12, 0, 0.3, 0.24, '#3fa36b');
+    g.box(0.5, 0.12, 0.03, 0, 0.43, -0.06, '#f6c945').box(0.02, 0.05, 0.02, -0.2, 0.43, -0.06, '#8a8f96');
+    for (const x of [0.22, 0.3]) g.box(0.06, 0.06, 0.09, x, 0.07, 0.32, '#c9cfd4');
+    return g.build();
+  },
+  'ticaret-2~1': () => {
+    // Cam dükkân, üstünde ofis katı: üst kat hafif geride, önde teras
+    const g = new GeoBuilder().box(0.86, 0.6, 0.8, 0, -0.55, 0, BASE);
+    g.box(0.8, 0.36, 0.72, 0, 0.05, 0, WALL).panel(0.7, 0.24, 0, 0.08, 0.366, '#86b7d6', 1);
+    g.box(0.84, 0.04, 0.76, 0, 0.41, 0, '#d0cbc0');
+    g.box(0.8, 0.4, 0.52, 0, 0.45, -0.1, WALL).box(0.84, 0.04, 0.56, 0, 0.85, -0.1, '#d0cbc0');
+    windowsRow(g, 0.58, 0.8, 0.32, 4, '#6f9fc4');
+    for (let k = 0; k < 6; k++) g.box(0.025, 0.08, 0.025, -0.36 + k * 0.144, 0.45, 0.36, '#e8eef3');
+    return g.box(0.5, 0.1, 0.03, 0, 0.3, 0.37, '#e8574a').build();
+  },
+  'ticaret-2~2': () => {
+    // Revaklı çarşı: zeminde sütunlu yürüyüş yolu, üstte iki kat
+    const g = new GeoBuilder().box(0.88, 0.6, 0.82, 0, -0.55, 0, BASE);
+    g.box(0.8, 0.3, 0.56, 0, 0.05, -0.1, WALL).panel(0.68, 0.2, 0, 0.07, 0.181, '#86b7d6', 1);
+    g.box(0.84, 0.5, 0.78, 0, 0.35, 0, WALL).box(0.88, 0.04, 0.82, 0, 0.85, 0, '#d0cbc0');
+    for (let k = 0; k < 5; k++) g.box(0.05, 0.3, 0.05, -0.36 + k * 0.18, 0.05, 0.36, '#e9e5dd');
+    windowsRow(g, 0.45, 0.84, 0.78, 5, '#6f9fc4'); windowsRow(g, 0.66, 0.84, 0.78, 5, '#6f9fc4');
+    return g.build();
+  },
+  'ticaret-2~3': () => {
+    // Cam küp ofis: çerçeveli cam cephe, çatıda yeşillik
+    const g = new GeoBuilder().box(0.84, 0.6, 0.84, 0, -0.55, 0, BASE);
+    g.box(0.74, 0.86, 0.74, 0, 0.05, 0, '#8fbad6');
+    for (let f = 1; f < 4; f++) g.box(0.76, 0.025, 0.76, 0, 0.05 + f * 0.215, 0, '#e8eef3');
+    for (const x of [-0.37, 0, 0.37]) g.box(0.025, 0.86, 0.76, x, 0.05, 0, '#e8eef3');
+    g.box(0.78, 0.04, 0.78, 0, 0.91, 0, '#e8eef3').box(0.5, 0.05, 0.5, 0, 0.95, 0, '#7cbf5a');
+    return g.panel(0.18, 0.2, 0, 0.05, 0.376, DARK).build();
+  },
+  'ticaret-3~1': () => {
+    // İkiz kule: iki ince cam kule, arada köprü
+    const g = new GeoBuilder().box(0.88, 0.6, 0.84, 0, -0.55, 0, BASE).box(0.84, 0.2, 0.7, 0, 0.05, 0, '#e9e5dd');
+    for (const x of [-0.2, 0.2]) {
+      g.box(0.3, 2.0, 0.4, x, 0.25, 0, '#7fb0d3');
+      for (let f = 0; f < 7; f++) g.box(0.32, 0.025, 0.42, x, 0.45 + f * 0.26, 0, '#e8eef3');
+      g.box(0.18, 0.12, 0.2, x, 2.25, 0, '#c9cfd4');
+    }
+    return g.box(0.12, 0.1, 0.2, 0, 1.4, 0, '#e8eef3').cylinder(0.015, 0.3, 0.2, 2.37, 0, '#888', 4).build();
+  },
+  'ticaret-3~2': () => {
+    // Basamaklı ofis kulesi: üç kademe, her kademede teras
+    const g = new GeoBuilder().box(0.9, 0.6, 0.9, 0, -0.55, 0, BASE);
+    const k = [[0.8, 0.7], [0.62, 0.7], [0.44, 0.7]];
+    let y = 0.05;
+    for (const [w, h] of k) {
+      g.box(w, h, w, 0, y, 0, '#86b3cf');
+      for (let f = 0; f < 3; f++) g.box(w + 0.02, 0.02, w + 0.02, 0, y + 0.2 + f * 0.2, 0, '#e8eef3');
+      g.box(w + 0.04, 0.04, w + 0.04, 0, y + h, 0, '#d8dee3');
+      y += h + 0.04;
+    }
+    return g.cylinder(0.015, 0.35, 0, y, 0, '#888', 4).build();
+  },
+  'ticaret-3~3': () => {
+    // Yuvarlak cam ofis kulesi: halkalar, tepede çatı kafesi ve anten
+    const g = new GeoBuilder().box(0.88, 0.6, 0.88, 0, -0.55, 0, BASE).box(0.8, 0.18, 0.8, 0, 0.05, 0, '#e9e5dd');
+    g.cylinder(0.34, 2.1, 0, 0.23, 0, '#7fb0d3', 14);
+    for (let f = 0; f < 8; f++) g.cylinder(0.355, 0.03, 0, 0.42 + f * 0.24, 0, '#e8eef3', 14);
+    g.cylinder(0.36, 0.05, 0, 2.33, 0, '#d8dee3', 14).cylinder(0.14, 0.14, 0, 2.38, 0, '#c9cfd4', 10);
+    return g.cylinder(0.012, 0.4, 0, 2.52, 0, '#888', 4).build();
+  },
+  // ---------- Fabrika tipleri (Not 51, 3. adım) ----------
+  'sanayi-1~1': () => {
+    // Kemer çatılı depo: oluklu yarım silindir, büyük kapı, paletler
+    const g = new GeoBuilder().box(0.8, 0.6, 0.76, 0, -0.55, 0, BASE);
+    g.box(0.7, 0.2, 0.62, 0, 0.05, -0.04, WALL);
+    g.add(new THREE.CylinderGeometry(0.35, 0.35, 0.62, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).scale(1, 0.75, 1).translate(0, 0.25, -0.04), '#9aa4ae');
+    g.panel(0.28, 0.24, 0, 0.05, 0.271, '#6b5d4f');
+    for (const x of [-0.26, 0.26]) g.box(0.14, 0.05, 0.12, x, 0.05, 0.32, '#c79a5b').box(0.12, 0.08, 0.1, x, 0.1, 0.32, '#d6b07a');
+    return g.build();
+  },
+  'sanayi-1~2': () => {
+    // Marangoz atölyesi: beşik çatı, yan sundurma, istif keresteler
+    const g = new GeoBuilder().box(0.8, 0.6, 0.72, 0, -0.55, 0, BASE);
+    g.box(0.5, 0.36, 0.56, -0.1, 0.05, -0.04, WALL);
+    gable(g, 0.58, 0.22, 0.64, -0.1, 0.41, -0.04, '#6f6b63');
+    g.box(0.2, 0.02, 0.5, 0.26, 0.3, -0.04, '#8a949c');
+    for (const z of [-0.22, 0.14]) g.box(0.02, 0.25, 0.02, 0.34, 0.05, z, '#8a949c');
+    for (let k = 0; k < 3; k++) g.box(0.16, 0.04, 0.4, 0.26, 0.05 + k * 0.045, -0.04, '#c9955a');
+    return g.panel(0.2, 0.24, -0.1, 0.05, 0.241, '#6b5d4f').build();
+  },
+  'sanayi-1~3': () => {
+    // Küçük kimya atölyesi: düz çatılı bina, yatık tank, boru
+    const g = new GeoBuilder().box(0.8, 0.6, 0.74, 0, -0.55, 0, BASE);
+    g.box(0.42, 0.4, 0.6, -0.16, 0.05, -0.02, WALL).box(0.46, 0.04, 0.64, -0.16, 0.45, -0.02, '#8a949c');
+    g.add(new THREE.CylinderGeometry(0.11, 0.11, 0.5, 10).rotateX(Math.PI / 2).translate(0.24, 0.2, -0.04), '#e9e5dd');
+    for (const z of [-0.2, 0.12]) g.box(0.12, 0.1, 0.04, 0.24, 0.05, z, '#8a949c');
+    g.add(new THREE.CylinderGeometry(0.025, 0.025, 0.24, 6).rotateZ(Math.PI / 2).translate(0.07, 0.36, -0.04), '#c8553f');
+    return g.panel(0.2, 0.22, -0.16, 0.05, 0.281, '#6b5d4f').build();
+  },
+  'sanayi-2~1': () => {
+    // Testere dişi çatılı fabrika ve silo
+    const g = new GeoBuilder().box(0.88, 0.6, 0.82, 0, -0.55, 0, BASE);
+    g.box(0.6, 0.42, 0.74, -0.12, 0.05, 0, WALL);
+    for (let k = 0; k < 4; k++) g.add(new THREE.BoxGeometry(0.15, 0.04, 0.74).rotateZ(0.6).translate(-0.35 + k * 0.155, 0.52, 0), '#7c8893').box(0.02, 0.1, 0.72, -0.29 + k * 0.155, 0.47, 0, '#cfe3f2');
+    g.cylinder(0.13, 0.8, 0.3, 0.05, -0.15, '#d9d6cf', 12).add(new THREE.ConeGeometry(0.13, 0.12, 12).translate(0.3, 0.91, -0.15), '#9aa4ae');
+    return g.panel(0.3, 0.28, -0.12, 0.05, 0.371, '#6b5d4f').build();
+  },
+  'sanayi-2~2': () => {
+    // Gıda fabrikası: iki silo, eğik taşıyıcı bant, beyaz bina
+    const g = new GeoBuilder().box(0.88, 0.6, 0.82, 0, -0.55, 0, BASE);
+    g.box(0.5, 0.5, 0.7, 0.14, 0.05, 0, WALL).box(0.54, 0.04, 0.74, 0.14, 0.55, 0, '#8a949c');
+    for (const z of [-0.2, 0.15]) g.cylinder(0.1, 0.85, -0.28, 0.05, z, '#e9e5dd', 10).add(new THREE.SphereGeometry(0.1, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).translate(-0.28, 0.9, z), '#c9cfd4');
+    g.add(new THREE.BoxGeometry(0.42, 0.04, 0.08).rotateZ(-0.6).translate(-0.06, 0.72, -0.02), '#8a949c');
+    windowsRow(g, 0.3, 0.5, 0.7, 3, '#6f9fc4');
+    return g.panel(0.22, 0.22, 0.14, 0.05, 0.356, '#6b5d4f').build();
+  },
+  'sanayi-2~3': () => {
+    // Lojistik deposu: uzun alçak bina, üç yükleme kapısı, tır
+    const g = new GeoBuilder().box(0.9, 0.6, 0.86, 0, -0.55, 0, BASE);
+    g.box(0.86, 0.42, 0.5, 0, 0.05, -0.16, WALL).box(0.88, 0.04, 0.52, 0, 0.47, -0.16, '#8a949c');
+    for (let k = 0; k < 3; k++) g.panel(0.18, 0.2, -0.27 + k * 0.27, 0.07, 0.091, '#6b5d4f').box(0.2, 0.03, 0.06, -0.27 + k * 0.27, 0.27, 0.12, '#e9e5dd');
+    g.box(0.18, 0.16, 0.36, 0.22, 0.07, 0.26, '#e8574a').box(0.18, 0.12, 0.12, 0.22, 0.07, 0.42, '#f2f2ee');
+    return g.build();
+  },
+  'sanayi-3~1': () => {
+    // Rafineri: küre tanklar, borular, yüksek alev bacası
+    const g = new GeoBuilder().box(0.94, 0.6, 0.92, 0, -0.55, 0, BASE);
+    g.box(0.36, 0.5, 0.5, -0.24, 0.05, 0.12, WALL).box(0.4, 0.04, 0.54, -0.24, 0.55, 0.12, '#8a949c');
+    for (const [x, z] of [[0.22, 0.2], [0.22, -0.22]]) g.add(new THREE.SphereGeometry(0.17, 12, 8).translate(x, 0.34, z), '#e9e5dd').cylinder(0.02, 0.17, x, 0.05, z, '#8a949c', 6);
+    g.cylinder(0.05, 1.5, -0.3, 0.05, -0.3, '#c8553f').cylinder(0.055, 0.06, -0.3, 1.2, -0.3, '#f1f1f1');
+    g.add(new THREE.CylinderGeometry(0.025, 0.025, 0.5, 6).rotateZ(Math.PI / 2).translate(0, 0.45, -0.22), '#9aa4ae');
+    return g.cylinder(0.03, 0.9, -0.05, 0.05, -0.32, '#9aa4ae', 6).build();
+  },
+  'sanayi-3~2': () => {
+    // Büyük fabrika: iki salon, çizgili yüksek baca, vinç
+    const g = new GeoBuilder().box(0.94, 0.6, 0.92, 0, -0.55, 0, BASE);
+    g.box(0.44, 0.7, 0.84, -0.22, 0.05, 0, WALL).box(0.48, 0.05, 0.88, -0.22, 0.75, 0, '#8a949c');
+    g.box(0.4, 0.46, 0.6, 0.24, 0.05, -0.12, WALL).box(0.44, 0.04, 0.64, 0.24, 0.51, -0.12, '#8a949c');
+    g.cylinder(0.07, 1.3, 0.3, 0.55, -0.3, '#d9d6cf', 10);
+    for (const y of [1.3, 1.6]) g.cylinder(0.075, 0.08, 0.3, y, -0.3, '#c8553f', 10);
+    g.box(0.03, 0.6, 0.03, 0.34, 0.05, 0.3, '#f2c230').box(0.4, 0.03, 0.03, 0.2, 0.65, 0.3, '#f2c230');
+    return g.panel(0.3, 0.34, -0.22, 0.05, 0.421, '#6b5d4f').build();
+  },
+  'sanayi-3~3': () => {
+    // Çelik fabrikası: yüksek döküm binası, eğik bant, üç baca
+    const g = new GeoBuilder().box(0.94, 0.6, 0.92, 0, -0.55, 0, BASE);
+    g.box(0.5, 0.95, 0.6, -0.16, 0.05, -0.1, WALL).roof(0.54, 0.18, 0.64, -0.16, 1.0, -0.1, '#6f6b63');
+    g.box(0.3, 0.4, 0.4, 0.28, 0.05, 0.2, WALL);
+    g.add(new THREE.BoxGeometry(0.5, 0.05, 0.1).rotateZ(0.7).translate(0.15, 0.6, 0.2), '#8a949c');
+    for (let k = 0; k < 3; k++) g.cylinder(0.05, 0.6, -0.34 + k * 0.18, 1.0, -0.3, '#c8553f');
+    return g.panel(0.26, 0.34, -0.16, 0.05, 0.201, '#6b5d4f').build();
+  },
+  // ---------- 1900 ve 1950 dükkân/fabrika tipleri ----------
+  'ticaret-1@1900~1': () => {
+    // Kahvehane: asmalı çardak, önünde hasır iskemleler
+    const g = new GeoBuilder().box(0.74, 0.6, 0.7, 0, -0.55, 0, BASE);
+    g.box(0.6, 0.36, 0.4, 0, 0.05, -0.14, WALL).roof(0.68, 0.22, 0.48, 0, 0.41, -0.14, ROOF_OLD);
+    g.panel(0.2, 0.24, -0.1, 0.05, 0.061, WOOD).panel(0.14, 0.14, 0.16, 0.15, 0.061, '#e8c477', 1);
+    for (const x of [-0.28, 0.28]) g.box(0.03, 0.3, 0.03, x, 0.05, 0.28, WOOD);
+    g.box(0.62, 0.05, 0.28, 0, 0.35, 0.16, '#5f9a3f');
+    for (const x of [-0.12, 0.12]) g.cylinder(0.05, 0.12, x, 0.05, 0.18, '#b98a52', 8);
+    return g.build();
+  },
+  'ticaret-2@1900~1': () => {
+    // Cumbalı dükkân: zeminde dükkân, üstte cumbalı konut
+    const g = new GeoBuilder().box(0.86, 0.6, 0.8, 0, -0.55, 0, BASE);
+    g.box(0.78, 0.7, 0.66, 0, 0.05, -0.04, WALL).roof(0.86, 0.26, 0.74, 0, 0.75, -0.04, ROOF_OLD);
+    g.panel(0.6, 0.22, 0, 0.07, 0.291, '#e3b45a', 1).box(0.62, 0.03, 0.08, 0, 0.32, 0.33, WOOD);
+    g.box(0.4, 0.3, 0.14, 0, 0.38, 0.36, WALL).roof(0.44, 0.1, 0.18, 0, 0.68, 0.36, ROOF_OLD);
+    oldWindows(g, 0.45, 0.36, 0.431, 2, 0.08, 0.14, false);
+    return g.box(0.36, 0.06, 0.02, 0, 0.3, 0.30, '#2f4f3a').build();
+  },
+  'ticaret-3@1900~1': () => {
+    // Bedesten: uzun taş yapı, sıra sıra küçük kubbeler
+    const g = new GeoBuilder().box(0.92, 0.6, 0.9, 0, -0.55, 0, BASE);
+    g.box(0.84, 0.6, 0.82, 0, 0.05, 0, WALL).box(0.88, 0.05, 0.86, 0, 0.65, 0, '#e7dfcf');
+    for (const x of [-0.28, 0, 0.28]) for (const z of [-0.22, 0.22]) dome(g, 0.12, x, 0.7, z, '#8a9aa4');
+    for (let k = 0; k < 4; k++) {
+      const x = -0.3 + k * 0.2;
+      g.panel(0.1, 0.22, x, 0.06, 0.411, '#e3b45a', 1).add(new THREE.CircleGeometry(0.05, 8, 0, Math.PI).translate(x, 0.28, 0.411), '#e3b45a', 1);
+    }
+    return g.build();
+  },
+  'sanayi-1@1900~1': () => {
+    // Su değirmeni: taş bina, büyük ahşap çark
+    const g = new GeoBuilder().box(0.8, 0.6, 0.72, 0, -0.55, 0, BASE);
+    g.box(0.5, 0.4, 0.56, -0.08, 0.05, 0, WALL).roof(0.58, 0.24, 0.64, -0.08, 0.45, 0, ROOF_OLD);
+    g.add(new THREE.CylinderGeometry(0.26, 0.26, 0.06, 12).rotateZ(Math.PI / 2).translate(0.24, 0.3, 0.02), WOOD);
+    g.add(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 8).rotateZ(Math.PI / 2).translate(0.24, 0.3, 0.02), '#4a2f1c');
+    g.box(0.06, 0.02, 0.6, 0.24, 0.05, 0.02, '#5d87a8');
+    return g.panel(0.16, 0.24, -0.08, 0.05, 0.281, WOOD).build();
+  },
+  'sanayi-2@1900~1': () => {
+    // Dokuma fabrikası: testere dişi tuğla çatı, kemerli pencereler
+    const g = new GeoBuilder().box(0.86, 0.6, 0.8, 0, -0.55, 0, BASE);
+    g.box(0.78, 0.4, 0.72, 0, 0.05, 0, WALL);
+    for (let k = 0; k < 4; k++) g.add(new THREE.BoxGeometry(0.2, 0.04, 0.72).rotateZ(0.6).translate(-0.29 + k * 0.195, 0.5, 0), '#6f6b63');
+    for (let k = 0; k < 4; k++) {
+      const x = -0.28 + k * 0.187;
+      g.panel(0.09, 0.14, x, 0.12, 0.362, '#e0b866', 1).add(new THREE.CircleGeometry(0.045, 8, 0, Math.PI).translate(x, 0.26, 0.362), '#e0b866', 1);
+    }
+    return chimney(g, -0.3, 0.45, -0.25, 0.5, 0.05).build();
+  },
+  'sanayi-3@1900~1': () => {
+    // Gazhane: çelik iskeletli gaz deposu, tuğla bina, baca
+    const g = new GeoBuilder().box(0.92, 0.6, 0.9, 0, -0.55, 0, BASE);
+    g.box(0.4, 0.5, 0.7, -0.24, 0.05, 0.04, WALL).roof(0.46, 0.2, 0.76, -0.24, 0.55, 0.04, '#6f6b63');
+    g.cylinder(0.24, 0.6, 0.18, 0.05, -0.05, '#8a8f96', 14);
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; g.box(0.025, 0.8, 0.025, 0.18 + Math.cos(a) * 0.27, 0.05, -0.05 + Math.sin(a) * 0.27, '#5a4a3a'); }
+    g.add(new THREE.TorusGeometry(0.27, 0.012, 4, 16).rotateX(Math.PI / 2).translate(0.18, 0.84, -0.05), '#5a4a3a');
+    return chimney(g, -0.35, 0.5, -0.25, 0.6, 0.05).build();
+  },
+  'ticaret-1@1950~1': () => {
+    // Büfe: kelebek saçaklı küçük kulübe, pastel, gazete standı
+    const g = new GeoBuilder().box(0.72, 0.6, 0.66, 0, -0.55, 0, BASE);
+    g.box(0.46, 0.34, 0.36, 0, 0.05, -0.06, WALL).panel(0.36, 0.16, 0, 0.14, 0.121, '#f7e3a1', 1);
+    g.add(new THREE.BoxGeometry(0.34, 0.03, 0.56).rotateZ(-0.2).translate(-0.16, 0.44, 0.02), '#e86a8a');
+    g.add(new THREE.BoxGeometry(0.34, 0.03, 0.56).rotateZ(0.2).translate(0.16, 0.44, 0.02), '#e86a8a');
+    g.box(0.16, 0.18, 0.06, 0.24, 0.05, 0.24, '#5ab3c4').box(0.12, 0.08, 0.02, 0.24, 0.12, 0.275, '#ffffff');
+    return g.build();
+  },
+  'ticaret-2@1950~1': () => {
+    // Yuvarlak köşeli mağaza: kavisli cam köşe, yatay pencere şeritleri, neon tabela
+    const g = new GeoBuilder().box(0.86, 0.6, 0.8, 0, -0.55, 0, BASE);
+    g.box(0.56, 0.7, 0.7, -0.12, 0.05, 0, WALL);
+    g.cylinder(0.22, 0.7, 0.16, 0.05, 0.13, '#8fbad6', 14).cylinder(0.24, 0.04, 0.16, 0.75, 0.13, '#e9e4d8', 14);
+    g.box(0.6, 0.04, 0.74, -0.12, 0.75, 0, '#e9e4d8');
+    for (const y of [0.2, 0.45]) g.panel(0.5, 0.1, -0.15, y, 0.351, '#7fb0cf', 1);
+    return g.box(0.06, 0.4, 0.04, 0.1, 0.3, 0.37, '#ff5f8a').build();
+  },
+  'ticaret-3@1950~1': () => {
+    // İşhanı: yatay şerit pencereli levha blok, zeminde revak
+    const g = new GeoBuilder().box(0.88, 0.6, 0.86, 0, -0.55, 0, BASE);
+    g.box(0.84, 0.24, 0.6, 0, 0.05, -0.1, WALL);
+    for (let k = 0; k < 5; k++) g.box(0.04, 0.24, 0.04, -0.38 + k * 0.19, 0.05, 0.28, '#e9e4d8');
+    g.box(0.84, 1.1, 0.7, 0, 0.29, 0, WALL).box(0.88, 0.04, 0.74, 0, 1.39, 0, '#d8d2c6');
+    for (let f = 0; f < 5; f++) g.panel(0.78, 0.09, 0, 0.36 + f * 0.21, 0.351, '#7fb0cf', 1);
+    return g.box(0.3, 0.14, 0.3, 0.2, 1.43, -0.1, '#e9e4d8').build();
+  },
+  'sanayi-1@1950~1': () => {
+    // Prefabrik hangar depo: yarım silindir, ön cephe, pastel kapı
+    const g = new GeoBuilder().box(0.8, 0.6, 0.76, 0, -0.55, 0, BASE);
+    g.add(new THREE.CylinderGeometry(0.34, 0.34, 0.66, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(0, 0.05, -0.02), '#a9b4bd');
+    g.panel(0.22, 0.22, 0, 0.05, 0.311, '#5ab3c4').panel(0.08, 0.06, -0.18, 0.18, 0.311, '#7fb0cf', 1).panel(0.08, 0.06, 0.18, 0.18, 0.311, '#7fb0cf', 1);
+    return g.build();
+  },
+  'sanayi-2@1950~1': () => {
+    // Şişe fabrikası: uzun bina, ayaklı su kulesi, kısa baca
+    const g = new GeoBuilder().box(0.86, 0.6, 0.8, 0, -0.55, 0, BASE);
+    g.box(0.56, 0.46, 0.7, -0.12, 0.05, 0, WALL).box(0.6, 0.04, 0.74, -0.12, 0.51, 0, '#8a949c');
+    for (const y of [0.15, 0.32]) g.panel(0.46, 0.08, -0.12, y, 0.351, '#7fb0cf', 1);
+    for (const [x, z] of [[0.24, -0.1], [0.36, -0.1], [0.24, 0.02], [0.36, 0.02]]) g.box(0.02, 0.6, 0.02, x, 0.05, z, '#5a6670');
+    g.cylinder(0.11, 0.2, 0.3, 0.65, -0.04, '#d64a3a', 12).add(new THREE.ConeGeometry(0.12, 0.08, 12).translate(0.3, 0.89, -0.04), '#8a949c');
+    return chimney(g, -0.32, 0.51, -0.25, 0.3, 0.04, '#c8553f').build();
+  },
+  'sanayi-3@1950~1': () => {
+    // Çimento fabrikası: yüksek silolar, eğik bant, döner fırın
+    const g = new GeoBuilder().box(0.92, 0.6, 0.9, 0, -0.55, 0, BASE);
+    for (const x of [-0.3, -0.1]) g.cylinder(0.1, 1.2, x, 0.05, -0.2, '#d9d6cf', 12);
+    g.box(0.36, 0.12, 0.26, -0.2, 1.25, -0.2, '#c9c4b8');
+    g.add(new THREE.CylinderGeometry(0.08, 0.08, 0.6, 10).rotateZ(Math.PI / 2 - 0.1).translate(0.12, 0.25, 0.22), '#9aa4ae');
+    g.add(new THREE.BoxGeometry(0.6, 0.04, 0.08).rotateZ(-0.9).translate(0.12, 0.7, -0.1), '#8a949c');
+    g.box(0.3, 0.36, 0.3, 0.3, 0.05, -0.22, WALL);
+    return chimney(g, 0.36, 0.41, -0.3, 0.6, 0.05, '#c8553f').build();
+  },
 };
 
 const MODELS: Record<string, () => THREE.BufferGeometry> = {

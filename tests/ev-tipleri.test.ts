@@ -8,6 +8,12 @@ describe('ev tipleri (Not 51)', () => {
     for (const cag of ['1900', '1950']) for (const lv of [1, 2, 3]) expect(TIPLER[`konut-${lv}@${cag}~1`]).toBeDefined();
     expect(TIPLER['kirsal-1~1']).toBeDefined();
   });
+  it('dükkân ve fabrikanın da tipleri var (3. adım)', () => {
+    for (const z of ['ticaret', 'sanayi']) for (const lv of [1, 2, 3]) {
+      for (let n = 1; n < TIP_SAYISI; n++) expect(TIPLER[`${z}-${lv}~${n}`]).toBeDefined();
+      for (const cag of ['1900', '1950']) expect(TIPLER[`${z}-${lv}@${cag}~1`]).toBeDefined();
+    }
+  });
   it('her tipin geometrisi geçerli ve karesine sığar', () => {
     for (const key of Object.keys(TIPLER)) {
       const g = TIPLER[key]();
@@ -16,7 +22,7 @@ describe('ev tipleri (Not 51)', () => {
       expect(p.every(Number.isFinite)).toBe(true);
       g.computeBoundingBox();
       // kare dışına taşmaz
-      expect(Math.max(-g.boundingBox!.min.x, g.boundingBox!.max.x, -g.boundingBox!.min.z, g.boundingBox!.max.z)).toBeLessThanOrEqual(0.5);
+      expect(Math.max(-g.boundingBox!.min.x, g.boundingBox!.max.x, -g.boundingBox!.min.z, g.boundingBox!.max.z), key).toBeLessThanOrEqual(0.5);
     }
   });
   it('tip seçimi kareye göre dengeli dağılır', () => {
