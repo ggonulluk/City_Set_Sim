@@ -518,3 +518,12 @@ html, body {
 .rcard, .acard { max-height: calc(100vh - 110px); overflow-y: auto; }
 .scard .sbar { display: block; height: 8px; border-radius: 4px; background: rgba(0,0,0,.1); overflow: hidden; margin-top: 4px; }
 .scard .sbar u { display: block; height: 100%; background: #3fa9e8; }
+/* Kargo deposu: kamyonet sayısı (Not 37) */
+.selcard:has(.kgo:not([hidden])) { flex-wrap: wrap; justify-content: center; max-width: min(480px, calc(100vw - 32px)); }
+.selcard .kgo { display: flex; align-items: center; gap: 10px; order: 10; flex-basis: 100%; justify-content: center; border-top: 1px solid #e3ecf1; padding-top: 6px; }
+.selcard .kgo[hidden] { display: none; }
+.selcard .kr { display: flex; align-items: center; gap: 6px; }
+.selcard .kr button { background: #e8874a; padding: 0; }
+.selcard .kr button:disabled { opacity: .35; cursor: default; }
+.selcard .kn { font-size: 20px; font-weight: 800; min-width: 52px; text-align: center; }
+.selcard .kd { font-size: 12px; font-weight: 700; max-width: 280px; }

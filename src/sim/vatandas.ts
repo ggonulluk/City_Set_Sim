@@ -1,5 +1,6 @@
 import { HIZMETLER, hizmetAd, hizmetIkon, hizmetVar, type HizmetId, type Kapsam } from '../data/hizmetler';
 import { HIZMET_FIYAT } from '../data/ekonomi';
+import { KARGO } from '../data/kargo';
 import { OYLAMA, OYLAMA_METIN, VERGI_OZEL, VERGI_SIRASI, type VergiKalem } from '../data/vatandas';
 import { hash2 } from './rng';
 import { TICKS_PER_HOUR, Zone, type World } from './world';
@@ -125,7 +126,7 @@ export function oylamaSaat(w: World): void {
 export function vergiNereye(w: World): { kalem: VergiKalem; tutar: number; pay: number }[] {
   const t = new Map<VergiKalem, number>();
   const ekle = (k: VergiKalem, n: number) => t.set(k, (t.get(k) ?? 0) + n);
-  for (const b of w.buildings.values()) if (b.service) ekle(kalemOf(b.service), HIZMET_FIYAT[b.service].bakim);
+  for (const [k, b] of w.buildings) if (b.service) ekle(kalemOf(b.service), HIZMET_FIYAT[b.service].bakim + (b.service === 'kargo' ? w.kamyonetOf(k) * KARGO.kamyonetBakim : 0));
   ekle('yol', w.budgetPerDay().yol);
   const top = [...t.values()].reduce((a, b) => a + b, 0);
   if (top <= 0) return [];

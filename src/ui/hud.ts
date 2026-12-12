@@ -20,6 +20,7 @@ import { GRUPLAR, HIZMET_GRUPLARI, grupOf, type GrupId } from '../data/menu';
 import { EKIPLER, EKIP_METIN } from '../data/olaylar';
 import { OYLAMA_METIN, VERGI_METIN } from '../data/vatandas';
 import { REFAH_EYLEM, YARDIM_METIN, type Eylem, type Yardim } from '../data/eylem';
+import { KARGO, KARGO_METIN } from '../data/kargo';
 
 /** Refah puanına göre yüz. */
 const refahYuz = (v: number) => (v >= REFAH.yuz[0] ? '😄' : v >= REFAH.yuz[1] ? '🙂' : v >= REFAH.yuz[2] ? '😐' : '😟');
@@ -56,6 +57,8 @@ export interface HudActions {
   selectDecor(id: SusId): void;
   selectDecorSize(k: number): void;
   rotateSel(): void;
+  /** Seçili kargo deposunda kamyonet ekle (+1) / azalt (−1) (Not 37). */
+  kamyonet(d: number): void;
   deleteSel(): void;
   closeSel(): void;
   selectYik(mode: number): void;
@@ -175,6 +178,7 @@ export class Hud {
         <div class="ek">${EKIPLER.map((e) => `<button data-ekip="${e.hizmet}"><span>${e.ikon}</span><small>${e.ad}</small></button>`).join('')}</div>
         <button class="x" data-evx aria-label="${T.secim.kapat}">✖</button></div>
       <div class="selcard" hidden><span class="si"></span><b></b>
+        <div class="kgo" hidden><div class="kr"><button data-kamyonet="-1" aria-label="${KARGO_METIN.azalt}">➖</button><span class="kn"></span><button data-kamyonet="1" aria-label="${KARGO_METIN.artir}">➕</button></div><small class="kd"></small></div>
         <button data-a="rotateSel" class="rot" aria-label="${T.secim.dondur}">↻ <small>${T.secim.dondur}</small></button>
         <button data-a="deleteSel" class="rot del" aria-label="${T.secim.sil}">🗑️ <small>${T.secim.sil}</small></button>
         <button data-a="closeSel" class="x" aria-label="${T.secim.kapat}">✖</button></div>
@@ -239,6 +243,7 @@ export class Hud {
         <button data-a="undoCity" class="cundo" aria-label="${T.geriAlBtn}" title="${T.geriAlBtn}" disabled>↩️</button>
         <button data-a="openMenu" class="menubtn" aria-label="${T.sehrim}" title="${T.sehrim}">📁</button>
       </div>`;
+    root.querySelectorAll<HTMLButtonElement>('button[data-kamyonet]').forEach((b) => b.addEventListener('click', () => a.kamyonet(Number(b.dataset.kamyonet))));
     root.querySelectorAll<HTMLButtonElement>('button[data-a]').forEach((b) => {
       b.addEventListener('click', () => (a as unknown as Record<string, () => void>)[b.dataset.a!]());
     });
@@ -387,12 +392,20 @@ export class Hud {
   private decor: SusId = 'cicek';
 
   /** Seçim kartı (Gez aracıyla dokunulan süs ya da hizmet binası). null: kapat. */
-  showSelection(sel: { ikon: string; ad: string } | null): void {
+  showSelection(sel: { ikon: string; ad: string; kargo?: { n: number; durum: string } } | null): void {
     const el = this.root.querySelector<HTMLElement>('.selcard')!;
     el.hidden = !sel;
     if (!sel) return;
     el.querySelector('.si')!.textContent = sel.ikon;
     el.querySelector('b')!.textContent = sel.ad;
+    // Kargo deposu (Not 37): kamyonet sayısı ➖ n ➕ ve durum satırı
+    const k = el.querySelector<HTMLElement>('.kgo')!;
+    k.hidden = !sel.kargo;
+    if (!sel.kargo) return;
+    k.querySelector('.kn')!.textContent = `🚚 ${sel.kargo.n}`;
+    k.querySelector('.kd')!.textContent = sel.kargo.durum;
+    k.querySelector<HTMLButtonElement>('[data-kamyonet="-1"]')!.disabled = sel.kargo.n <= KARGO.enAz;
+    k.querySelector<HTMLButtonElement>('[data-kamyonet="1"]')!.disabled = sel.kargo.n >= KARGO.enCok;
   }
 
   setDecor(id: SusId): void {
@@ -412,7 +425,7 @@ export class Hud {
 
   private moneyEl: HTMLButtonElement;
   private budgetEl: HTMLElement;
-  private budget: { money: number; tax: number; b: { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number } } | null = null;
+  private budget: { money: number; tax: number; b: { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number; kargo?: number } } | null = null;
 
   /** Simülasyon modu: para göstergesi ve fiyatlar; serbest modda gizli. */
   private economy = false;
@@ -454,7 +467,7 @@ export class Hud {
     this.root.querySelectorAll<HTMLElement>('.servicebar .price, .decorbar .price, .railbar .price').forEach((p) => { p.hidden = !on; });
   }
 
-  setMoney(money: number, tax: number, b: { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number }): void {
+  setMoney(money: number, tax: number, b: { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number; kargo?: number }): void {
     const f = (n: number) => Math.round(n).toLocaleString('tr-TR');
     this.moneyEl.querySelector('b')!.textContent = `🪙 ${f(money)}`;
     const net = b.gelir - b.gider;
@@ -474,6 +487,7 @@ export class Hud {
     const html = `<h4>${B.baslik} <small>(${B.gunluk.toLowerCase()})</small></h4><table>
       <tr><td>➕ ${B.vergi}</td><td>${f(b.vergi)}</td></tr>
       ${b.turizm ? `<tr><td>➕ ${B.turizm}</td><td>${f(b.turizm)}</td></tr>` : ''}
+      ${b.kargo ? `<tr><td>➕ ${B.kargo}</td><td>${f(b.kargo)}</td></tr>` : ''}
       <tr><td>➖ ${B.bakim}</td><td>${f(b.bakim)}</td></tr>
       <tr><td>➖ ${B.yol}</td><td>${f(b.yol)}</td></tr>
       <tr class="sum"><td>${B.net}</td><td style="color:${net >= 0 ? '#2f9e5a' : '#d64532'}">${net >= 0 ? '+' : '−'}${f(Math.abs(net))}</td></tr></table>

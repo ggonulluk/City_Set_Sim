@@ -340,10 +340,16 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - 🌉 Üst geçit (Yol aracı, tür 6, kare başına 45 🪙, nüfus 500'de): düz çizgi, istenen uzunlukta. Uçlar rampa, ara kareler havada (`world.viaduct`: eksen + 1, altından yol geçiyorsa +4). Çapraz düz yolun, suyun, çayırın, ormanın üstünden geçer; alttaki yol beklemez (kesişme karesi katlı kavşak). Havadaki kareye yalnızca kendi ekseninde girilir (`world.stepOk`, `roadMask`, `findPath` adım süzgeci), yandaki yola sapılmaz ve binalar ona bağlanmaz (`surfaceRoad`). Bir karesi yıkılınca bütün geçit gider, alttaki yol ve rampalar kalır. Görüntü: `junctionView.viaduct` (tabla, korkuluk, ayak, rampa).
 - Sınır: kesişme karesinde araç rota gereği katlar arasında dönebilir (eski katlı kavşaktaki gibi); geçit düz çizgi (dönemez).
 
-### Posta ve kargo (Not 37) 🔶 ilk adım
+### Posta ve kargo (Not 37) ✅ ilk adım + basit yönetim
 - Hizmetler → 📮 Postane (1×1, 600 🪙, nüfus 100'de açılır) ve 📦 Kargo deposu (2×2, 1500 🪙, nüfus 250'de). Kapsamları ekonomi (dükkânlar büyür) ve postane için biraz mutluluk; yeni kapsam türü eklenmedi.
 - Araçlar: sarı posta minibüsü postaneden evlere (08-18), turuncu kargo kamyoneti depodan dükkân ve evlere (08-21). Bazı kamyonetler şehir dışından depoya gelir. Var olan rutin araç düzeni kullanılır (`traffic.spawnRoutine`, `GUNDELIK.posta/kargo`), ek maliyet yok.
-- Sonra (yönetim): çocuk dağıtım rotası ya da kamyonet sayısı seçer, geç kalan pakete simge; Not 8 ile fabrika → kargo → dükkân.
+- Basit yönetim (2026-12-12): kargo deposuna Gez'le dokun → seçim kartında 🚚 ➖ n ➕ (1-6, yeni depo 2) ve durum satırı ("Bugün 30 / 42 paket dağıtılıyor · 9 bina paket bekliyor · …"). Ayarlar `src/data/kargo.ts` (`KARGO`, `KARGO_METIN`).
+  - Paket isteği: dükkân 2/4/8, ev 0/1/2 (seviye 1/2/3). Her bina 14 kare içindeki en yakın yola bağlı depoya gider; depo kamyonet × 30 paket dağıtır, önce yakındakiler (`world.kargoHesap`, büyüme tikinde). Kalanlar ve depoya uzak binalar `world.paketBekleyen`.
+  - Simge: en az bir depo varsa paket bekleyen binada küçük 🚚 (4×4 hücrede başka ihtiyaç ya da olay simgesi yoksa; gerçek eksikler önce).
+  - Arcade: paket yalnızca simge, büyümeyi durdurmaz. Sim yardımı (`zincirZor`): 3. seviye dükkân paket ister (`IHTIYACLAR` ticaret 3'te `paket`, görevlerde çözüm 📦 kargo deposu).
+  - Bütçeli oyun: kamyonet başına günlük bakım 40 (deponun bakımına eklenir, vergi kartında da), dağıtılan paket başına 2 gelir (bütçe kartında "Kargo teslimatı").
+  - Haritadaki kargo kamyonu sıklığı kamyonet sayısıyla orantılı. Kayıtta `kamyonet: [[kare, n], …]` (yalnızca başlangıçtan farklı olanlar).
+- Sonra (yönetim, 2. adım): bkz. "Sonra" listesi: rota çizme, fabrika → kargo → dükkân, geç teslimat mutluluğu, postane yönetimi.
 
 ### Yumuşak ray dönüşü (Not 36) ✅
 - Dönen ray karesi (tren ve tramvay) çeyrek yay çizilir: balast, traversler ve raylar yay boyunca (`railView`, yoldaki `softCorner/cornerArc` ile aynı). İstasyon ve köprü karesi düz kalır. Tramvaylı yol köşesi de artık yuvarlak.
@@ -566,6 +572,10 @@ Kural aynı (yol 3 kare, talep artı), yalnızca başarısızlık artık sessiz 
 - Kaydı dosyaya indirme ve dosyadan yükleme (cihazlar arası taşıma)
 - Yaban hayatı: korunan ormanda sincap, geyik, kuş (Not 56)
 - Rozet kazanınca şehre özel süs açılsın (Not 56)
+- Kargo rotası çizme: çocuk depodan çıkan kamyonetin hangi mahalleye önce gideceğini çizer/seçer (Not 37)
+- Fabrika malı dükkâna kargoyla gitsin: Not 8 ham madde zincirindeki "mal" kamyonla taşınır, depo kapasitesi zinciri de sınırlar (Not 37)
+- Geç teslimatın etkisi: paket uzun beklerse binada küçük üzgün yüz ve az mutluluk kaybı, zamanında gelirse teşekkür haberi (Not 37)
+- Postane yönetimi: mektup ve kartpostal, çocuk kendi şehrine kart yollar (Not 37)
 
 ---
 
@@ -682,6 +692,7 @@ Kural aynı (yol 3 kare, talep artı), yalnızca başarısızlık artık sessiz 
 | 2026-12-11 | Boş bölge nedeni söylenir, talep zorlanmaz (Not 59) | Çocuk boyadığı yerde bina çıkmayınca nedenini bilmiyordu. Talebi Arcade'de yapay artıda tutmak sebep-sonuç öğretmezdi; onun yerine tek cümle + çubuk parlaması + soluk simge. Sim'de yalnızca görsel ipuçları (yol uzak kırmızısı, simgeler), konuşma ve görev yok. |
 | 2026-12-12 | Mahalle oylaması ihtiyaca göre, siyasetsiz (Not 56) | Seçenekler yalnızca mahalle yapıları; evler yakınında olmayanı ister (sebep-sonuç), çocuğun oyu bir evinki kadar (çoğunluk fikri). Kazanan zorunlu değil: kurulmazsa ceza yok, yalnızca yeni oylama. Oy kartı yapı değişmedikçe yeniden çizilmez (dokunuş kaçmasın). |
 | 2026-12-12 | Dükkân ve fabrikada da tipler, eski çağlarda birer (Not 51) | Günümüz şehri en kalabalık olanı, çeşitlilik en çok orada fark edilir. 1900 ve 1950'de birer ek tip: yarıya yakın bina yine ana model, ama tekrar gözle görülür biçimde kırılıyor; gerekirse sonra artırılır. |
+| 2026-12-12 | Kargo yönetimi basit: depo başına kamyonet sayısı | Çocuğun tek kararı ➖/➕ ve sonucu hemen görünür (durum satırı, 🚚 simgesi). Rota çizme 6-10 yaş için ağır, ileriye kaldı. Arcade'de paket büyümeyi durdurmaz; Sim'de yalnızca 3. seviye dükkânda zincir halkası. 🚚 simgesi gerçek eksiklerin arkasında: aynı hücrede başka simge varsa çıkmaz. |
 | 2026-12-11 | Yumuşak arazi yalnızca boş doğada | Şehir öğelerinin oturduğu kareler eski düzlemde kalmazsa yol, bina, araç yüzeyden kopar ya da gömülür; sim tarafına dokunmadan (heightAt aynı) görüntü yumuşar. Düşük grafikte eski köşeli arazi: üçgen sayısı 4-9 katı. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |

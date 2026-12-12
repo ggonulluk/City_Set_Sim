@@ -43,6 +43,7 @@ import { Menu } from './ui/menu';
 import { buildDemoCity } from './sim/demo';
 import { EKIP_METIN, OLAYLAR } from './data/olaylar';
 import type { Olay } from './sim/events';
+import { KARGO, KARGO_METIN } from './data/kargo';
 import { GIDA, HIZMETLER, hizmetAd, hizmetIkon, hizmetVar, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
 import { TELEFERIK } from './data/raylar';
 import { deleteSave, readSave, writeSave, type SlotId } from './ui/storage';
@@ -242,8 +243,22 @@ function select(t: { i: number; j: number } | null): void {
   for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) tiles.push({ i: i0 + di, j: j0 + dj, ok: true });
   cityView.setPreview(tiles);
   const info = r.kind === 'sus' ? SUSLAR[r.id] : { ikon: hizmetIkon(r.b.service!, world.cag), ad: hizmetAd(r.b.service!, world.cag) };
-  hud.showSelection({ ikon: info.ikon, ad: info.ad });
-  oku('yapim', `${info.ad}. ${T.secim.ipucu}`, true);
+  const kargo = r.kind === 'hizmet' && r.b.service === 'kargo' ? kargoKart(world.idx(r.b.i, r.b.j)) : undefined;
+  hud.showSelection({ ikon: info.ikon, ad: info.ad, kargo });
+  oku('yapim', `${info.ad}. ${kargo ? kargo.durum : T.secim.ipucu}`, true);
+}
+
+/** Kargo deposu kartı (Not 37): kamyonet sayısı ve kısa durum. */
+function kargoKart(key: number): { n: number; durum: string } {
+  const n = world.kamyonetOf(key), d = world.kargo.depolar.get(key);
+  const parca: string[] = [];
+  if (d) {
+    parca.push(KARGO_METIN.durum(Math.min(d.istek, d.kapasite), d.istek));
+    parca.push(d.bekleyen ? KARGO_METIN.yetmiyor(d.bekleyen) : KARGO_METIN.yetiyor);
+  }
+  if (world.kargo.uzak) parca.push(KARGO_METIN.uzak(world.kargo.uzak));
+  if (world.mode === 'simulasyon') parca.push(KARGO_METIN.bakim(n * KARGO.kamyonetBakim));
+  return { n, durum: parca.join(' · ') };
 }
 
 /** Büyümek için bir şey bekleyen binalar, ihtiyaca göre (en çok bekleyen önce, en çok iki tür). */
@@ -400,6 +415,13 @@ const hud = new Hud(document.getElementById('hud')!, {
   undoCity: () => undoStep(),
   renameCity: (ad: string) => { world.setAd(ad); hud.setCityName(world.ad); dirty = true; },
   closeSel: () => select(null),
+  kamyonet: (d: number) => {
+    if (!selected) return;
+    const b = world.rotatable(selected.i, selected.j);
+    if (b?.kind !== 'hizmet' || b.b.service !== 'kargo') return;
+    if (world.kamyonetAyarla(world.idx(b.b.i, b.b.j), d)) { dirty = true; sound.play('tik'); } else sound.play('olmaz');
+    select(selected);
+  },
   deleteSel: () => {
     if (selected) geriAl.before(world);
     if (selected && world.bulldozeTop([[selected.i, selected.j]])) { geriAl.commit(world); hud.setCityUndo(true); dirty = true; sound.play(world.refused ? 'olmaz' : 'yik'); }
@@ -720,6 +742,19 @@ stage.renderer.setAnimationLoop((now: number) => {
       if (evKeys.has(cell)) continue; // olay simgesi bu alanda zaten var
       const need = [...counts].sort((x, y) => y[1] - x[1])[0][0] as Ihtiyac;
       spots.push({ x: b.i + 0.5, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.05 : 1.35), z: b.j + 0.5, icon: IHTIYAC_BILGI[need].ikon });
+    }
+    // Not 37: kargo deposu varsa paket bekleyen binalarda küçük 🚚 (hücrede başka simge yoksa; Sim'de engelliler zaten yukarıda)
+    if (world.kargo.depolar.size) {
+      const kargoHucre = new Set<number>();
+      for (const key of world.paketBekleyen) {
+        const b = world.buildings.get(key);
+        if (!b) continue;
+        const cell = Math.floor(b.i / 4) * 1000 + Math.floor(b.j / 4);
+        if (cells.has(cell) || evKeys.has(cell) || kargoHucre.has(cell)) continue;
+        kargoHucre.add(cell);
+        cells.set(cell, { counts: new Map(), b }); // boş bölge simgesi bu hücreye çıkmasın
+        spots.push({ x: b.i + 0.5, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.0 : 1.3), z: b.j + 0.5, icon: IHTIYAC_BILGI.paket.ikon, size: 0.85 });
+      }
     }
     // Yola bağlanmamış hizmet binası: çalışmıyor, üstünde 🛣️ (Not 10).
     for (const b of world.buildings.values()) {

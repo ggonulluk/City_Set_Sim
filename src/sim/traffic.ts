@@ -1,3 +1,4 @@
+import { KARGO } from '../data/kargo';
 import type { Rng } from './rng';
 import { findGraphPath, findPath } from './pathfind';
 import { clamp } from './math';
@@ -61,6 +62,8 @@ export interface TrafficWorld {
   readonly day: number;
   roadAccess(b: Building): number;
   walkAccess(b: Building): number;
+  kamyonetOf(key: number): number;
+  idx(i: number, j: number): number;
 }
 
 /** Araç: evden işe (ya da tersi) bir rota izler. */
@@ -815,10 +818,15 @@ export class Traffic {
     // Kargo kamyoneti: depodan evlere ve dükkânlara; bir kısmı şehir dışından depoya gelir
     const K = GUNDELIK.kargo;
     if (this.cargoDepots.length && this.homes.length && inside(K.saat)) {
-      acc.kargo += this.cargoDepots.length * K.oran * dt;
+      // Not 37: kamyonet sayısı arttıkça daha çok kamyon çıkar
+      const agirlik = this.cargoDepots.map((b) => this.w.kamyonetOf(this.w.idx(b.i, b.j)) / KARGO.baslangic);
+      const top = agirlik.reduce((a, b) => a + b, 0);
+      acc.kargo += top * K.oran * dt;
       if (acc.kargo >= 1) {
         acc.kargo -= 1;
-        const depot = this.w.roadAccess(pickOf(this.cargoDepots));
+        let r = this.rng.next() * top, sec = this.cargoDepots[0];
+        for (let n = 0; n < agirlik.length; n++) if ((r -= agirlik[n]) <= 0) { sec = this.cargoDepots[n]; break; }
+        const depot = this.w.roadAccess(sec);
         const to = this.shops.length && this.rng.chance(0.4) ? this.w.roadAccess(this.pick(this.shops)) : this.w.roadAccess(this.pick(this.homes));
         if (room()) this.edges.length && this.rng.chance(K.disaridan) ? this.launch(this.randomEdge(), depot, AracTuru.Kargo) : this.launch(depot, to, AracTuru.Kargo);
       }

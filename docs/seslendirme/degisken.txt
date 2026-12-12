@@ -72,3 +72,7 @@ vatandas.OYLAMA_METIN.sonuc
 vatandas.OYLAMA_METIN.bekliyor
 vatandas.OYLAMA_METIN.yapildi
 vatandas.VERGI_METIN.pay
+kargo.KARGO_METIN.durum
+kargo.KARGO_METIN.yetmiyor
+kargo.KARGO_METIN.uzak
+kargo.KARGO_METIN.bakim

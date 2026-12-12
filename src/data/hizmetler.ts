@@ -42,11 +42,13 @@ export const TUKETIM: Record<1 | 2 | 3, Record<Kaynak, number>> = {
  * Üretim zinciri ürünleri (Not 8, ham madde): şehir geneli kapasite (su gibi). Yalnızca Sim yardımında
  * büyümeye engel olur; Arcade'de binalar beklemez (ocak ve maden yine kurulur, kamyonlar dolaşır).
  */
-export type Urun = 'hammadde' | 'mal';
-export const URUNLER: Urun[] = ['hammadde', 'mal'];
+export type Urun = 'hammadde' | 'mal' | 'paket';
+export const URUNLER: Urun[] = ['hammadde', 'mal', 'paket'];
 export const URUN_BILGI: Record<Urun, { ad: string; ikon: string; renk: string }> = {
   hammadde: { ad: 'Ham madde', ikon: '🪨', renk: '#9a8f80' },
   mal: { ad: 'Mal', ikon: '📦', renk: '#c79a5b' },
+  /** Not 37: kargo deposundan paket (yalnızca Sim yardımında büyümeyi bekletir). */
+  paket: { ad: 'Paket', ikon: '🚚', renk: '#e8874a' },
 };
 
 /** Seviye atlamayı engelleyebilen her şey: hizmet kapsamı, altyapı kaynağı ya da zincir ürünü. */
@@ -230,7 +232,7 @@ export const YETERLI = 0.25;
  */
 export const IHTIYACLAR: Record<1 | 2 | 3, Record<2 | 3, Ihtiyac[]>> = {
   1: { 2: ['su', 'elektrik', 'egitim', 'saglik'], 3: ['su', 'elektrik', 'egitim', 'saglik', 'guvenlik', 'yangin', 'mutluluk', 'gida'] },
-  2: { 2: ['su', 'elektrik', 'guvenlik'], 3: ['su', 'elektrik', 'guvenlik', 'yangin', 'ekonomi', 'tamir', 'mal'] },
+  2: { 2: ['su', 'elektrik', 'guvenlik'], 3: ['su', 'elektrik', 'guvenlik', 'yangin', 'ekonomi', 'tamir', 'mal', 'paket'] },
   3: { 2: ['su', 'elektrik', 'yangin'], 3: ['su', 'elektrik', 'yangin', 'guvenlik', 'yakit', 'hammadde'] },
 };
 

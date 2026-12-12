@@ -193,6 +193,7 @@ export const T = {
     gider: 'Gider',
     vergi: 'Vergiler',
     turizm: 'Turizm',
+    kargo: 'Kargo teslimatı',
     bakim: 'Bina bakımı',
     yol: 'Yol bakımı',
     net: 'Kalan',

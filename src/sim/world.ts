@@ -12,6 +12,7 @@ import type { MapType } from '../data/haritalar';
 import { GUN, SEHIR_ADI_UZUNLUK, YIL } from '../data/zaman';
 import { havaAt, type Hava } from './hava';
 import { SU, SU_METIN } from '../data/su';
+import { KARGO } from '../data/kargo';
 import { ROZETLER, ROZET_METIN, type RozetId } from '../data/rozetler';
 import { yeniRozetler } from './rozetler';
 import { EKONOMI, HIZMET_FIYAT, KILITLER, kilitNufus, type Mod } from '../data/ekonomi';
@@ -285,6 +286,12 @@ export class World {
   iyiKomsu = 0;
   /** Gönüllü günü (Not 56): çocuğun gönüllüleri çağırdığı iş sayısı (kayıtta `gonullu`). */
   gonullu = 0;
+  /** Kargo deposu başına kamyonet sayısı (Not 37; anahtar depo karesi, yoksa `KARGO.baslangic`). Kayıtta `kamyonet`. */
+  kamyonet = new Map<number, number>();
+  /** Son kargo hesabı: günlük paket isteği ve dağıtılan, depo başına durum. */
+  kargo = { istek: 0, teslim: 0, uzak: 0, depolar: new Map<number, { istek: number; kapasite: number; bekleyen: number }>() };
+  /** Paket bekleyen binalar (kare anahtarı): depo uzak ya da kamyonet yetmiyor. */
+  paketBekleyen = new Set<number>();
   /** Mahalle oylaması (Not 56, `sim/vatandas.ts`); kayıtta `oylama`. */
   oylama: Oylama | null = null;
   /** Bir sonraki oylama en erken bu tikte. */
@@ -364,7 +371,7 @@ export class World {
     return {
       v: SAVE_VERSION, seed: this.seed, map: this.map, size: this.size,
       tick: this.tick, nextId: this.nextId, rng: this.rng.state,
-      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
+      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(this.kamyonetKayit().length ? { kamyonet: this.kamyonetKayit() } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
       heights: bytesToB64(new Uint8Array(t.heights.buffer, t.heights.byteOffset, t.heights.byteLength)),
       tiles: bytesToB64(t.tiles),
       trees: bytesToB64(packBits(treeTiles)),
@@ -468,6 +475,7 @@ export class World {
     w.hayvanDostu = Number(d.hayvan) || 0;
     w.iyiKomsu = Number(d.komsu) || 0;
     w.gonullu = Number(d.gonullu) || 0;
+    if (Array.isArray(d.kamyonet)) for (const [k, n] of d.kamyonet) w.kamyonet.set(Number(k), Number(n));
     if (d.oylama) { w.oylama = d.oylama.o ?? null; w.sonrakiOylama = Number(d.oylama.sonraki) || 0; w.oylamaYapildi = Number(d.oylama.yapildi) || 0; }
     if (typeof d.baraj === 'number') w.baraj = Math.min(1, Math.max(SU.baraj.en, d.baraj));
     for (const id of d.rozet ?? []) if (id in ROZETLER) w.rozetler.add(id as RozetId);
@@ -1503,12 +1511,73 @@ export class World {
     return n;
   }
 
+  /** Kayda girecek kamyonet ayarları: yalnızca hâlâ duran depolar. */
+  private kamyonetKayit(): [number, number][] {
+    return [...this.kamyonet].filter(([k]) => this.buildings.get(k)?.service === 'kargo');
+  }
+
+  /** Deponun kamyonet sayısı (Not 37). */
+  kamyonetOf(key: number): number {
+    return this.kamyonet.get(key) ?? KARGO.baslangic;
+  }
+
+  /** Kamyonet ekle (+1) ya da azalt (−1). Sınırda değişmezse false. */
+  kamyonetAyarla(key: number, d: number): boolean {
+    const b = this.buildings.get(key);
+    if (!b || b.service !== 'kargo') return false;
+    const n = Math.max(KARGO.enAz, Math.min(KARGO.enCok, this.kamyonetOf(key) + d));
+    if (n === this.kamyonetOf(key)) return false;
+    if (n === KARGO.baslangic) this.kamyonet.delete(key); else this.kamyonet.set(key, n);
+    this.kargoHesap();
+    this.version.needs++;
+    return true;
+  }
+
+  /**
+   * Kargo dağıtımı (Not 37): her paket isteyen bina en yakın (yola bağlı) depoya gider.
+   * Depo kapasitesi kamyonet × `KARGO.kamyonetBasi`; önce yakındakiler alır, kalanlar bekler. Saf hesap, kararlı sıra.
+   */
+  kargoHesap(): void {
+    const depolar = [...this.buildings.entries()].filter(([, b]) => b.service === 'kargo' && this.serviceConnected(b));
+    const durum = new Map<number, { istek: number; kapasite: number; bekleyen: number }>();
+    const liste = new Map<number, { k: number; d: number; n: number }[]>();
+    for (const [k] of depolar) { durum.set(k, { istek: 0, kapasite: this.kamyonetOf(k) * KARGO.kamyonetBasi, bekleyen: 0 }); liste.set(k, []); }
+    const bekleyen = new Set<number>();
+    let istek = 0, teslim = 0, uzak = 0;
+    for (const [k, b] of this.buildings) {
+      if (b.zone !== Zone.Residential && b.zone !== Zone.Commercial) continue;
+      const n = (b.zone === Zone.Commercial ? KARGO.istek.ticaret : KARGO.istek.konut)[b.level - 1];
+      if (!n) continue;
+      istek += n;
+      let best = -1, bd = Infinity;
+      for (const [dk, d] of depolar) {
+        const s = (d.w ?? 1) / 2, dist = Math.hypot(b.i + 0.5 - d.i - s, b.j + 0.5 - d.j - s);
+        if (dist <= KARGO.yaricap && dist < bd) { bd = dist; best = dk; }
+      }
+      if (best < 0) { bekleyen.add(k); uzak++; continue; }
+      liste.get(best)!.push({ k, d: bd, n });
+      durum.get(best)!.istek += n;
+    }
+    for (const [dk, l] of liste) {
+      const s = durum.get(dk)!;
+      let kalan = s.kapasite;
+      l.sort((a, b) => a.d - b.d || a.k - b.k);
+      for (const x of l) {
+        if (kalan >= x.n) { kalan -= x.n; teslim += x.n; } else { bekleyen.add(x.k); s.bekleyen++; }
+      }
+    }
+    this.kargo = { istek, teslim, uzak, depolar: durum };
+    if (bekleyen.size !== this.paketBekleyen.size || [...bekleyen].some((k) => !this.paketBekleyen.has(k))) this.version.needs++;
+    this.paketBekleyen = bekleyen;
+  }
+
   /** Binanın bir üst seviyeye çıkması için eksik olan ilk hizmet; yoksa null. */
   missingNeed(b: Building): Ihtiyac | null {
     if (!b.zone || b.level >= this.levelCap(this.idx(b.i, b.j))) return null; // yoğunluk tavanı (Not 31)
     for (const kind of IHTIYACLAR[b.zone][(b.level + 1) as 2 | 3]) {
       if (kind === 'su' || kind === 'elektrik') { if (!this.hasSupply(b, kind)) return kind; }
       else if (kind === 'hammadde' || kind === 'mal') { if (this.zincirZor && !this.hasGoods(b, kind)) return kind; }
+      else if (kind === 'paket') { if (this.zincirZor && this.paketBekleyen.has(this.idx(b.i, b.j))) return kind; }
       else if (kind === 'gida') { if (this.coverageAt(b.i, b.j, kind) < YETERLI || !this.hasFood(b)) return kind; }
       else if (this.coverageAt(b.i, b.j, kind) < YETERLI) return kind;
     }
@@ -1951,12 +2020,12 @@ export class World {
   }
 
   /** Günlük bütçe tahmini (şimdiki şehirle). Bütçe paneli de bunu gösterir. */
-  budgetPerDay(): { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number } {
+  budgetPerDay(): { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number; kargo: number } {
     let res = 0, com = 0, ind = 0, bakim = 0;
     // Turizm (Not 29): şehir dışı bağlantısı şart, aynı türde azalan getiri, çeşit bonusu
     const turizm = turizmHesap(this).gelir;
-    for (const b of this.buildings.values()) {
-      if (b.service) { bakim += HIZMET_FIYAT[b.service].bakim; continue; }
+    for (const [k, b] of this.buildings) {
+      if (b.service) { bakim += HIZMET_FIYAT[b.service].bakim + (b.service === 'kargo' ? this.kamyonetOf(k) * KARGO.kamyonetBakim : 0); continue; }
       if (!b.zone) continue;
       const cap = BINALAR[b.zone][b.level - 1].kapasite;
       if (b.zone === Zone.Residential) res += cap; else if (b.zone === Zone.Commercial) com += cap; else ind += cap;
@@ -1964,7 +2033,9 @@ export class World {
     const V = EKONOMI.vergi;
     const vergi = (res * V.konut + com * V.ticaret + ind * V.sanayi) * EKONOMI.vergiKademe[this.tax].carpan;
     const yol = this.roadCount * EKONOMI.yolBakim;
-    return { gelir: vergi + turizm, gider: bakim + yol, vergi, turizm, bakim, yol };
+    // Not 37: dağıtılan paketin geliri (kamyonet bakımı yukarıda, binanın bakımına eklendi)
+    const kargo = this.kargo.teslim * KARGO.paketGelir;
+    return { gelir: vergi + turizm + kargo, gider: bakim + yol, vergi, turizm, bakim, yol, kargo };
   }
 
   /**
@@ -2222,6 +2293,7 @@ export class World {
       this.zonedDirty = false;
     }
     this.updateStats();
+    this.kargoHesap();
     if (!this.zoned.length) return;
     const tries = 1 + Math.floor(this.zoned.length / 30);
     for (let n = 0; n < tries; n++) {

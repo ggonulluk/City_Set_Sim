@@ -56,6 +56,8 @@ export interface SaveData {
   /** Not 56: yardım edilen komşu sayısı. */
   komsu?: number;
   gonullu?: number;
+  /** Not 37: [depo karesi, kamyonet sayısı] (yalnızca başlangıçtan farklılar). */
+  kamyonet?: [number, number][];
   oylama?: { o: import('./vatandas').Oylama | null; sonraki: number; yapildi: number };
   /** Not 57: baraj doluluğu 0..1. */
   baraj?: number;
