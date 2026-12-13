@@ -527,3 +527,7 @@ html, body {
 .selcard .kr button:disabled { opacity: .35; cursor: default; }
 .selcard .kn { font-size: 20px; font-weight: 800; min-width: 52px; text-align: center; }
 .selcard .kd { font-size: 12px; font-weight: 700; max-width: 280px; }
+/* Not 49: şehir dosyası ve kayıt koruması */
+.menu .dosya .modes button { font-size: 15px; }
+.menu .koruma { margin: 6px 2px 0; font-size: 13px; font-weight: 600; color: #3f6378; }
+.menu .koruma.anaEkran { background: #fff4e6; border-radius: 12px; padding: 8px 10px; color: #7a4b12; }

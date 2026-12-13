@@ -44,6 +44,8 @@ import { buildDemoCity } from './sim/demo';
 import { EKIP_METIN, OLAYLAR } from './data/olaylar';
 import type { Olay } from './sim/events';
 import { KARGO, KARGO_METIN } from './data/kargo';
+import type { SaveData } from './sim/save';
+import { dosyaAdi, dosyaIndir, dosyaOku, dosyaSec, dosyaYap, korumaIste } from './ui/dosya';
 import { GIDA, HIZMETLER, hizmetAd, hizmetIkon, hizmetVar, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
 import { TELEFERIK } from './data/raylar';
 import { deleteSave, readSave, writeSave, type SlotId } from './ui/storage';
@@ -567,7 +569,23 @@ const menu = new Menu(document.getElementById('hud')!, {
   setGolge: (on: boolean) => { golge = on; saveGolge(on); applyQuality(autoQuality.level); },
   setGrafik: (g) => { saveGrafik(g); setGrafik(g); },
   setYardim: (y) => { saveYardim(y); hud.setYardim(y); world.missions.zor = world.zincirZor = y === 'sim'; },
+  // Not 49: şehir dosyası
+  dosyaKaydet: () => { dosyaIndir(dosyaYap(world.toSave(), world.ad), dosyaAdi(world.ad, world.day)); menu.toast(T.menu.dosyaKaydedildi); },
+  dosyaSec: () => dosyaSec((metin) => {
+    const r = dosyaOku(metin);
+    if ('hata' in r) { menu.toast(T.menu.dosyaHata[r.hata]); return; }
+    menu.dosyaGeldi(r.kayit);
+  }),
+  dosyaAc: (kayit) => {
+    try { showWorld(World.fromSave(kayit as SaveData)); } catch { return false; }
+    geriAl.clear(); hud.setCityUndo(false);
+    dirty = true; // dosyadan açılan şehir henüz bir yuvada değil
+    saveTo('oto', false);
+    return true;
+  },
 });
+// Not 49: tarayıcıdan kalıcı depolama iste; Şehrim panelinde durum yazar
+void korumaIste().then((k) => { menu.koruma = k; menu.refresh(); });
 hud.setYardim(loadYardim());
 // Not 46: tablette iki parmakla kısa dokunuş kurma aracından Gez'e döndürür; imleç araçla değişir
 input.onTwoFingerTap = () => { if (hud.goGez()) sound.play('tik'); };

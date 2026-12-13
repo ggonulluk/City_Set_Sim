@@ -3,6 +3,7 @@ import { T } from '../data/metinler';
 import { HARITALAR, HARITA_TURLERI, type MapType } from '../data/haritalar';
 import type { Mod } from '../data/ekonomi';
 import { readMeta, SLOTS, type SlotId } from './storage';
+import type { Koruma } from './dosya';
 import { GOLGE_METIN, GRAFIK_METIN, HAVA_METIN, YARDIM_METIN, type Yardim } from '../data/eylem';
 import { GRAFIK_SECIM, type Grafik } from '../render/quality';
 import { CAG_SECIM, type Cag } from '../data/binalar';
@@ -24,6 +25,12 @@ export interface MenuActions {
   hava(): HavaAyar;
   setHava(v: HavaAyar): void;
   setGrafik(g: Grafik): void;
+  /** Not 49: şimdiki şehri dosya olarak indir. */
+  dosyaKaydet(): void;
+  /** Not 49: dosya seçtir; okununca `menu.dosyaGeldi` çağrılır. */
+  dosyaSec(): void;
+  /** Okunmuş kaydı aç (false: açılamadı). */
+  dosyaAc(kayit: unknown): boolean;
 }
 
 const M = T.menu;
@@ -40,6 +47,10 @@ export class Menu {
   mode: Mod = 'simulasyon';
   /** Yeni şehrin çağı (Not 2, 40). */
   cag: Cag = 'gunumuz';
+  /** Kayıtların korunma durumu (açılışta sorulur). */
+  koruma: Koruma = 'bilinmiyor';
+  /** Seçilmiş, onay bekleyen şehir dosyası. */
+  private bekleyenDosya: unknown = null;
 
   constructor(root: HTMLElement, private a: MenuActions) {
     this.el = document.createElement('div');
@@ -75,6 +86,17 @@ export class Menu {
   /** Kayıt bittikten sonra kartları tazele (görüntü yeni). */
   refresh(): void { if (this.isOpen) this.render(); }
 
+  /** Dosyadan okunan kayıt (Not 49): kaydedilmemiş değişiklik varsa önce sorar. */
+  dosyaGeldi(kayit: unknown): void {
+    if (this.a.dirty()) { this.bekleyenDosya = kayit; this.render(); return; }
+    this.dosyaYukle(kayit);
+  }
+
+  private dosyaYukle(kayit: unknown): void {
+    this.bekleyenDosya = null;
+    if (this.a.dosyaAc(kayit)) this.close(); else { this.render(); this.toast(M.acilamadi); }
+  }
+
   private render(confirm: MapType | 'demo' | null = null, askDelete: SlotId | null = null): void {
     const date = (ms: number) => new Date(ms).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const slots = SLOTS.map((id) => {
@@ -105,7 +127,9 @@ export class Menu {
     const H = HAVA_METIN, hv = this.a.hava();
     const weather = `<h3>${H.baslik}</h3><div class="modes">${HAVA_SECIM.map((k) => `<button data-hava="${k}" class="${hv === k ? 'active' : ''}">${H.ad[k]}</button>`).join('')}<small>${H.aciklama[hv]}</small></div>`;
     const shadow = `<h3>${S.baslik}</h3><div class="modes">${(['acik', 'kapali'] as const).map((k) => `<button data-golge="${k}" class="${sg === k ? 'active' : ''}">${S.ad[k]}</button>`).join('')}<small>${S.aciklama[sg]}</small></div>`;
-    this.body.innerHTML = `${help}${gfx}${shadow}${weather}<h3>${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.yeni}</h3><div class="modes">${modes}<small>${M.modAciklama[this.mode]}</small></div>${eras}${warn}<div class="maps">${maps}</div>`;
+    const dosyaOnay = this.bekleyenDosya ? `<div class="confirm"><p>⚠️ ${M.dosyaUyari}</p><button data-dosya-yes class="warn">${M.dosyaYineDe}</button><button data-dosya-no>${M.vazgec}</button></div>` : '';
+    const dosya = `<div class="dosya"><div class="modes"><button data-dosya-kaydet>${M.dosyaKaydet}</button><button data-dosya-ac>${M.dosyaAc}</button><small>${M.dosyaAciklama}</small></div>${dosyaOnay}<p class="koruma ${this.koruma}">${M.koruma[this.koruma]}</p></div>`;
+    this.body.innerHTML = `${help}${gfx}${shadow}${weather}<h3>${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.dosya}</h3>${dosya}<h3>${M.yeni}</h3><div class="modes">${modes}<small>${M.modAciklama[this.mode]}</small></div>${eras}${warn}<div class="maps">${maps}</div>`;
   }
 
   private onClick(e: Event): void {
@@ -126,6 +150,10 @@ export class Menu {
     else if (d.hava) { this.a.setHava(d.hava as HavaAyar); this.render(); }
     else if (d.golge) { this.a.setGolge(d.golge === 'acik'); this.render(); }
     else if (d.grafik) { this.a.setGrafik(d.grafik as Grafik); this.render(); }
+    else if ('dosyaKaydet' in d) this.a.dosyaKaydet();
+    else if ('dosyaAc' in d) this.a.dosyaSec();
+    else if ('dosyaYes' in d) this.dosyaYukle(this.bekleyenDosya);
+    else if ('dosyaNo' in d) { this.bekleyenDosya = null; this.render(); }
     else if ('cancel' in d) this.render();
   }
 }

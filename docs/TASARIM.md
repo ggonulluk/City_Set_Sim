@@ -528,6 +528,18 @@ Kural aynı (yol 3 kare, talep artı), yalnızca başarısızlık artık sessiz 
 - Sorun görevi `talep` (yalnızca Arcade): ev talebi 3 saattir eksi, neden iş yok, yola erişen 6+ boş ev karesi → "Dükkân boya, iş olsun", 👉 ticaret aracı, talep 10 sn artıda kalınca biter (`world.evTalepEksi`).
 - Veriler `data/bosBolge.ts`.
 
+### Başlangıç, ayarlar ve kayıt (Not 49 + 60) 🔶
+Kullanıcı 2026-12-13'te kabul etti. Sıra:
+1. **Kayıt güvenliği (Not 49) ✅ 2026-12-13:**
+   - Şehrim'de "Şehrini dosya olarak sakla": 💾 Dosyaya kaydet (indirme; iPad'de Dosyalar'a kaydet sorar), 📂 Dosyadan aç (kaydedilmemiş değişiklik varsa önce sorar). Biçim `{ oyun: 'minik-sehir', dosya: 1, ad, kayit }` (`ui/dosya.ts` `dosyaYap/dosyaOku/dosyaAdi`); K tuşunun ham kaydı da açılır. Bozuk, başka oyunun ve yeni sürümün dosyası nedeniyle reddedilir. Açılan şehir hemen otomatik kayda yazılır.
+   - Açılışta `navigator.storage.persist()` istenir; Şehrim'de durum satırı (`korumaIste`): 🔒 korunuyor / 📲 iPad-iPhone Safari sekmesinde "Ana Ekrana Ekle" yönlendirmesi / 💡 arada bir dosyaya kaydet.
+   - Ana ekrana eklenebilir uygulama: `public/manifest.webmanifest` (göreli yollar, Pages alt klasöründe çalışır), simgeler `public/simge/` (kodla çizildi), iOS meta etiketleri. Ana ekrandan açılan site Safari'nin 7 gün silme kuralından muaftır.
+   - Bilerek yapılmayanlar: IndexedDB'ye taşıma (Safari'nin silme kuralı IndexedDB'yi de kapsar, yalnızca kota kazancı var; kayıtlar ~265 KB, 5 MB'ye uzak); çevrimdışı çalışma (service worker): geliştirme sürerken eski sürümün önbellekte takılı kalma riski, yayın öncesine (Not 48).
+2. **Başlangıç ekranı:** ▶ Devam et (son şehir), 🏙️ Yeni şehir, 📂 Şehirlerim, ⚙️ Ayarlar. Kodlamadan önce 2 taslak görsel.
+3. **Ayarlar ayrı panel:** grafik, gölge, hava, ses, yardım düzeyi. Şehrim yalnızca şehirler (yuvalar, yeni şehir, dosya).
+4. **Deneme şehri** ebeveyn/geliştirici ayarının arkasına (yayın öncesi, Not 48).
+5. **İlk oturum öğreticisi** (Aşama 5).
+
 ### Aşama 5: Cilalama
 - Menüdeki 🧪 Deneme şehri kaldırılır (ya da ebeveyn/geliştirici ayarına taşınır)
 - Mevsimler ve **mevsim olayları** (kar, bayram, hasat şenliği): ayarlardan açılıp kapatılabilir (isteğe bağlı), sesler ve müzik
@@ -697,6 +709,7 @@ Kural aynı (yol 3 kare, talep artı), yalnızca başarısızlık artık sessiz 
 | 2026-12-12 | Dükkân ve fabrikada da tipler, eski çağlarda birer (Not 51) | Günümüz şehri en kalabalık olanı, çeşitlilik en çok orada fark edilir. 1900 ve 1950'de birer ek tip: yarıya yakın bina yine ana model, ama tekrar gözle görülür biçimde kırılıyor; gerekirse sonra artırılır. |
 | 2026-12-12 | Kargo yönetimi basit: depo başına kamyonet sayısı | Çocuğun tek kararı ➖/➕ ve sonucu hemen görünür (durum satırı, 🚚 simgesi). Rota çizme 6-10 yaş için ağır, ileriye kaldı. Arcade'de paket büyümeyi durdurmaz; Sim'de yalnızca 3. seviye dükkânda zincir halkası. 🚚 simgesi gerçek eksiklerin arkasında: aynı hücrede başka simge varsa çıkmaz. |
 | 2026-12-12 | Araç ve yayada uzak görünüm (LOD), üçgen bütçesi testi | Ölçümde üçgenlerin yarıdan fazlası birkaç piksellik araç ve yayadan geliyordu. Geçiş kamera yüksekliğine göre bütün kümede (araç başına uzaklık değil): izometrik kamerada hepsi aşağı yukarı aynı boyda görünür, kod basit kalır. Sade model ayrıntılıdan otomatik türetilir: yeni araç eklenince ayrıca çizmek gerekmez. |
+| 2026-12-13 | Kayıt güvenliği: dosya + kalıcılık izni + ana ekran; IndexedDB ve service worker yok | Çocuğun şehrini kaybetmesi en büyük risk; dosya tarayıcıdan bağımsız tek gerçek yedek. IndexedDB Safari'nin 7 gün kuralından kurtarmaz, yalnızca ana ekran kurtarır. Service worker geliştirme sırasında eski sürümü önbellekte tutabilir; yayına yakın eklenir. |
 | 2026-12-11 | Yumuşak arazi yalnızca boş doğada | Şehir öğelerinin oturduğu kareler eski düzlemde kalmazsa yol, bina, araç yüzeyden kopar ya da gömülür; sim tarafına dokunmadan (heightAt aynı) görüntü yumuşar. Düşük grafikte eski köşeli arazi: üçgen sayısı 4-9 katı. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |

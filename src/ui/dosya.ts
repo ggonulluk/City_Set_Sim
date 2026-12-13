@@ -1,0 +1,89 @@
+import { SAVE_VERSION, type SaveData } from '../sim/save';
+import { HARITALAR } from '../data/haritalar';
+
+/**
+ * Şehir dosyası (Not 49): kayıt tarayıcı deposundan ayrı, cihazda dosya olarak saklanabilsin
+ * (iPad'de Dosyalar uygulaması, bilgisayarda İndirilenler). Başka cihaza taşınabilir.
+ * Biçim: { oyun: 'minik-sehir', dosya: 1, ad?, kayit: SaveData }. Hata ayıklamada K ile indirilen ham kayıt da açılır.
+ */
+export const DOSYA_SURUM = 1;
+const OYUN = 'minik-sehir';
+
+export interface SehirDosyasi {
+  oyun: typeof OYUN;
+  dosya: number;
+  ad?: string;
+  kayit: SaveData;
+}
+
+export function dosyaYap(kayit: SaveData, ad?: string): string {
+  const d: SehirDosyasi = { oyun: OYUN, dosya: DOSYA_SURUM, ...(ad ? { ad } : {}), kayit };
+  return JSON.stringify(d);
+}
+
+/** Dosya adı: şehrin adı (ya da "sehrim") + gün; dosya sisteminde sorun çıkarmayan harfler. */
+export function dosyaAdi(ad: string | undefined, gun: number): string {
+  const tr: Record<string, string> = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', Ç: 'C', Ğ: 'G', İ: 'I', Ö: 'O', Ş: 'S', Ü: 'U' };
+  const temiz = (ad ?? '').replace(/[çğıöşüÇĞİÖŞÜ]/g, (c) => tr[c]).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
+  return `minik-sehir-${temiz || 'sehrim'}-gun${gun}.json`;
+}
+
+/** Dosyayı oku ve denetle. Bozuk, başka oyunun ya da yeni sürümün dosyasıysa nedenini döndürür. */
+export function dosyaOku(metin: string): { kayit: SaveData } | { hata: 'bozuk' | 'yabanci' | 'yeni' } {
+  let d: unknown;
+  try { d = JSON.parse(metin); } catch { return { hata: 'bozuk' }; }
+  if (!d || typeof d !== 'object') return { hata: 'bozuk' };
+  const o = d as Partial<SehirDosyasi> & Partial<SaveData>;
+  // Sarmalı dosya ya da ham kayıt (K tuşu)
+  const k = (o.oyun === OYUN ? o.kayit : o.oyun === undefined && 'heights' in o ? o : null) as Partial<SaveData> | null | undefined;
+  if (!k) return { hata: o.oyun !== undefined && o.oyun !== OYUN ? 'yabanci' : 'bozuk' };
+  if (typeof o.dosya === 'number' && o.dosya > DOSYA_SURUM) return { hata: 'yeni' };
+  if (typeof k.v !== 'number' || typeof k.seed !== 'number' || typeof k.size !== 'number' || typeof k.heights !== 'string' || typeof k.tiles !== 'string' || !(k.map && k.map in HARITALAR)) return { hata: 'bozuk' };
+  if (k.v > SAVE_VERSION) return { hata: 'yeni' };
+  if (k.v < 1) return { hata: 'bozuk' };
+  return { kayit: k as SaveData };
+}
+
+/** Metni dosya olarak cihaza ver (tarayıcı indirmesi; iPad'de "Dosyalar'a kaydet" sorar). */
+export function dosyaIndir(metin: string, ad: string): void {
+  const blob = new Blob([metin], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = ad;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/** Dosya seçtir ve metnini ver (vazgeçilirse çağrılmaz). */
+export function dosyaSec(cb: (metin: string) => void): void {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.addEventListener('change', () => {
+    const f = input.files?.[0];
+    if (f) f.text().then(cb, () => cb(''));
+  });
+  input.click();
+}
+
+/**
+ * Kayıtların korunma durumu (Not 49):
+ * 'kalici': tarayıcı depoyu kendiliğinden silmeyecek; 'anaEkran': iPad/iPhone Safari'de sekmede açık,
+ * ana ekrana eklenirse korunur; 'bilinmiyor': izin verilmedi ya da tarayıcı söylemiyor.
+ */
+export type Koruma = 'kalici' | 'anaEkran' | 'bilinmiyor';
+
+export async function korumaIste(): Promise<Koruma> {
+  const nav = navigator as Navigator & { standalone?: boolean };
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const anaEkranda = nav.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  let kalici = false;
+  try {
+    kalici = (await navigator.storage?.persisted?.()) ?? false;
+    if (!kalici) kalici = (await navigator.storage?.persist?.()) ?? false;
+  } catch { /* desteklenmiyor */ }
+  if (ios && !anaEkranda) return 'anaEkran';
+  return kalici || anaEkranda ? 'kalici' : 'bilinmiyor';
+}
