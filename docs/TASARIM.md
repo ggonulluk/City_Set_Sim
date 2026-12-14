@@ -586,6 +586,12 @@ Kullanıcı 2026-12-13'te kabul etti. Sıra:
 4. **Deneme şehri** ebeveyn/geliştirici ayarının arkasına (yayın öncesi, Not 48).
 5. **İlk oturum öğreticisi** (Aşama 5).
 
+### Ortam sesi (Not 67) ✅ 1. adım
+- Kamera baktığı yerin özetini yarım saniyede bir çıkarır (`audio/ortam.ts` `ortamOlc`): su payı, karadaki orman/park payı, en yakın yer üstü tren, görülen vapur iskelesi, rüzgâr (uzaklık + kaya/kar). Büyük haritada da en fazla ~24×24 örnek.
+- Sürekli katmanlar: trafik uğultusu, deniz dalgası (yavaş kabarıp çekilir), rüzgâr (perdesi dalgalanır), yaprak hışırtısı. `ortamKarisim`: en baskın 3 katman tam, gerisi %25 (`ORTAM`). Geçişler 1-2 saniyelik yumuşak.
+- Ara sıra: kıyıda kuş yerine martı, yeşil çoksa kuş daha sık, iskele görünürse 25-60 sn'de bir vapur düdüğü, tren yakınsa ray takırtısı ve ara sıra düdük. Uzaktan tren duyulmaz.
+- Hepsi kodla üretilir (dosya yok), 🐦 Şehir sesleri kanalında. Sonraki adım (istenirse): gerçek kayıtlar (Freesound CC0), mevsim (kışın kuş yok), yağmur sesi.
+
 ### Aşama 5: Cilalama
 - Menüdeki 🧪 Deneme şehri kaldırılır (ya da ebeveyn/geliştirici ayarına taşınır)
 - Mevsimler ve **mevsim olayları** (kar, bayram, hasat şenliği): ayarlardan açılıp kapatılabilir (isteğe bağlı), sesler ve müzik
@@ -768,6 +774,7 @@ Kullanıcı 2026-12-13'te kabul etti. Sıra:
 | 2026-12-14 | İstanbul alanı 42 km (Öneri 2) | Oyun Boğaz, Haliç, tarihî yarımada ve Üsküdar çevresine odaklanacak; deniz yarıdan dörtte bire iner, önemli yerler birkaç kare genişliğe çıkar. Batı ilçeleri ve Terkos feda edildi. |
 | 2026-12-14 | Vapur hattı su üstünde kendiliğinden yol bulur (Not 64) | Çocuk yalnızca iki kıyıyı seçer; teleferik gibi düz çizgi suda karayı keserdi. Kayıtta yalnızca uçlar: arazi değişse de hat yeniden bulunur. |
 | 2026-12-14 | Ayarlar ve Şehrim aynı panelin iki görünümü (Not 60) | Ayrı bir pencere sınıfı yerine aynı panel: görünüm, kapatma ve kaydırma davranışı tek yerde. Ses paneli kendi düğmesinde kalır, Ayarlar ondan yalnızca bir kapı açar (iki yerde aynı ayar çoğaltılmaz). |
+| 2026-12-14 | Ortam sesi bakılan yere göre, en çok 3 katman (Not 67) | Çocuk kameranın gösterdiği yeri duymalı: denize bakınca dalga, ormanda yaprak. Katmanlar üst üste binerse uğultu olur; en baskın üçü yeter. Kodla üretim: indirme yok, lisans derdi yok. |
 | 2026-12-11 | Yumuşak arazi yalnızca boş doğada | Şehir öğelerinin oturduğu kareler eski düzlemde kalmazsa yol, bina, araç yüzeyden kopar ya da gömülür; sim tarafına dokunmadan (heightAt aynı) görüntü yumuşar. Düşük grafikte eski köşeli arazi: üçgen sayısı 4-9 katı. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |
