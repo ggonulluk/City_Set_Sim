@@ -12,6 +12,7 @@ Ayrıntılı tasarım, yol haritası ve kararlar: `docs/TASARIM.md`. İşe başl
 - Yeni kararlar TASARIM.md'deki Karar Günlüğü'ne, yeni fikirler "Sonra" listesine yazılır.
 - Oturum sonunda iş GitHub'a gönderilir (bulut ortamı geçicidir).
 - Kullanıcının `NOT:` ile başlayan mesajları `docs/SORULAR.md` dosyasına numaralanarak eklenir; iş bölünmez, sonra toplu bakılır.
+- Her geliştirme yanıtının sonundaki 📘 öğrenme notu `docs/OGRENME.md` dosyasına, o günün başlığı altına numarasıyla eklenir (Not 66).
 
 ## Komutlar
 - `npm run dev`: geliştirme sunucusu

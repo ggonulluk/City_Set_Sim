@@ -775,6 +775,7 @@ Kullanıcı 2026-12-13'te kabul etti. Sıra:
 ---
 
 ## 13. Öğrenme notları (sözlük)
+Her adımın uzun öğrenme notları tarih sırasıyla `docs/OGRENME.md` dosyasında; burada yalnızca kısa terimler.
 - **İzometrik / ortografik kamera:** Uzaktaki nesnelerin küçülmediği kamera. Şehir oyunlarındaki "maket" görünümünü verir.
 - **Instancing:** Aynı modeli (ör. ağaç) farklı konumlarda tek bir çizim komutuyla binlerce kez çizmek.
 - **Draw call (çizim çağrısı):** İşlemciden ekran kartına giden her "şunu çiz" komutu. Az olması performans demektir.
