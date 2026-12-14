@@ -114,4 +114,12 @@ export const VAPUR = {
   enUzun: 90,
   /** Şamandıra aralığı (kare, görüntü). */
   samandira: 3,
+  /** İskelenin yolcu topladığı alan (kare) ve evlerden vapura binenlerin payı (karşı iskelede iş varsa). */
+  yakin: 4,
+  pay: 0.3,
+  /** Vapur hızı (kare / saniye), iskelede bekleme (sn), hat uzunluğuna göre vapur sayısı (kare başına), en çok. */
+  hiz: 0.8,
+  bekle: 3,
+  hatBasina: 1 / 18,
+  azami: 3,
 };

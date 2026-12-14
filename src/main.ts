@@ -776,7 +776,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   carView.update(acc / TICK, TICK, dt * speed, rig.viewH);
   railView.update(acc / TICK);
   cableView.update(dt * speed);
-  vapurView.update();
+  vapurView.update(dt * speed);
   // Not 59: boş bölge simgeleri saatte bir, bölge ya da talep yönü değişince de tazelenir
   const d = world.demand, talepYon = (d.r > 0 ? 1 : 0) + (d.c > 0 ? 2 : 0) + (d.i > 0 ? 4 : 0);
   const needKey = world.version.needs + world.events.version * 7919 + (world.version.roads + world.version.paths + world.version.buildings) * 104729
@@ -953,6 +953,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   get icons() { return iconView; },
   get world() { return world; },
   get animals() { return animalView; },
+  get vapur() { return vapurView; },
   get bikes() { return bikeView; },
   /** Otomatik kalite (test): seviyeyi elle ayarla. */
   get quality() { return autoQuality; },

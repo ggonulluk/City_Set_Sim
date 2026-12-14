@@ -8,7 +8,7 @@ import type { Building } from './world';
 import { dilim, etkinlik } from '../data/zaman';
 import { ARACLAR, AracTuru, DIS, GOREV_ARACI, GUNDELIK, MAC, OTOGAR, YUK } from '../data/araclar';
 import { BINALAR } from '../data/binalar';
-import { RAY, RAYLAR } from '../data/raylar';
+import { RAY, RAYLAR, VAPUR } from '../data/raylar';
 import type { RailNet } from './rail';
 import { HIZMETLER } from '../data/hizmetler';
 import { SUS_SIRASI } from '../data/suslar';
@@ -56,6 +56,8 @@ export interface TrafficWorld {
   readonly version: { buildings: number; roads: number; paths: number; decor: number; rails: number };
   /** Raylı hatlar: hemzemin geçit bariyeri ve raylıya geçen yolculuklar. */
   readonly railNet: RailNet;
+  /** Not 64: vapur hatları (iki iskele karesi). */
+  readonly vapurlar: [number, number][];
   population: number;
   /** Oyun saati 0-24. */
   readonly hour: number;
@@ -621,7 +623,7 @@ export class Traffic {
   private computeRailShare(): number {
     this.stationRiders.clear();
     const lines = this.w.railNet.activeLines;
-    if (!lines.length || !this.destSum) return 0;
+    if ((!lines.length && !this.w.vapurlar.length) || !this.destSum) return 0;
     const n = this.w.size, W = n + 1, dest = this.destSum;
     const box = (i: number, j: number, r: number) => {
       const i0 = Math.max(0, i - r), j0 = Math.max(0, j - r), i1 = Math.min(n, i + r + 1), j1 = Math.min(n, j + r + 1);
@@ -637,6 +639,10 @@ export class Traffic {
       st.forEach((k, x) => {
         if (destCount - (hasDest[x] ? 1 : 0) > 0) useful.push({ k, i: k % n, j: Math.floor(k / n), r: def.yakin, pay: def.pay });
       });
+    }
+    // Not 64: vapur iskelesi, karşı iskelenin yakınında iş varsa kullanışlı
+    for (const [a, b] of this.w.vapurlar) for (const [k, o] of [[a, b], [b, a]]) {
+      if (box(o % n, Math.floor(o / n), VAPUR.yakin) > 0) useful.push({ k, i: k % n, j: Math.floor(k / n), r: VAPUR.yakin, pay: VAPUR.pay });
     }
     if (!useful.length) return 0;
     let total = 0, ride = 0;

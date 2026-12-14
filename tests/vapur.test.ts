@@ -70,3 +70,33 @@ describe('vapur', () => {
     expect(w.vapurCost([28, 20], [37, 20])).toBe(2 * VAPUR.iskele + (yol.length - 2) * VAPUR.fiyat);
   });
 });
+
+describe('vapur yolcu ve görüntü', () => {
+  it('karşı iskelede iş varsa evler vapura biner (raylı paya katılır)', async () => {
+    const w = dunya();
+    // Batı kıyısı evler, doğu kıyısı işyerleri; aralarında köprü yok
+    const ev: [number, number][] = [], is: [number, number][] = [];
+    for (let j = 18; j <= 23; j++) for (let i = 22; i <= 26; i++) ev.push([i, j]);
+    for (let j = 18; j <= 23; j++) for (let i = 39; i <= 43; i++) is.push([i, j]);
+    w.placeRoads(Array.from({ length: 8 }, (_, k) => [21, 17 + k] as [number, number]));
+    w.placeRoads(Array.from({ length: 8 }, (_, k) => [44, 17 + k] as [number, number]));
+    w.zoneTiles(ev, 1); w.zoneTiles(is, 3);
+    for (let t = 0; t < 1500; t++) w.step();
+    const once = w.traffic.railShare;
+    expect(w.placeVapur([28, 20], [37, 20])).toBe(true);
+    w.step();
+    expect(once).toBe(0);
+    expect(w.traffic.railShare).toBeGreaterThan(0);
+  });
+
+  it('hat çizgisi iskele uçlarından başlar, vapur sayısı uzunlukla', async () => {
+    const { hatYap } = await import('../src/render/vapurView');
+    const w = dunya();
+    expect(w.placeVapur([28, 15], [28, 45])).toBe(true);
+    const h = hatYap(w.vapurYollari[0], 64, w.terrain.waterLevel);
+    expect(h.pts[0].x).toBeGreaterThan(28.5); // kıyıdan suya
+    expect(h.len).toBeGreaterThan(25);
+    expect(h.sayi).toBeGreaterThanOrEqual(1);
+    expect(h.sayi).toBeLessThanOrEqual(VAPUR.azami);
+  });
+});

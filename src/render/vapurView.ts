@@ -4,29 +4,76 @@ import { Tile, tileAt } from '../sim/terrain';
 import { surfaceY } from './smoothTerrain';
 import { GeoBuilder } from './geo';
 import { VAPUR } from '../data/raylar';
+import { gorunur } from './gorus';
 import type { World } from '../sim/world';
 
+/** Bir hattın vapur yolu: iskele uçlarından su kareleri boyunca yumuşatılmış çizgi. */
+interface Hat { pts: THREE.Vector3[]; acc: number[]; len: number; sayi: number }
+
 /**
- * Vapur (Not 64): iskeleler ve hat boyunca şamandıralar. 1. adım yalnızca durağan görüntü;
- * vapurlar 2. adımda eklenir.
+ * Vapur (Not 64): iskeleler, hat boyunca şamandıralar ve gidip gelen vapurlar (yalnızca görüntü;
+ * yolcu payı simülasyonda `Traffic.computeRailShare`). Günümüz ve 1950 İstanbul vapuru, 1900 yandan çarklı.
  */
 export class VapurView {
   readonly group = new THREE.Group();
   private statics: THREE.Mesh;
+  /** Vapurlar: çağa göre iki model, her biri örneklemeli. */
+  private gemiler: Record<'yeni' | 'eski', THREE.InstancedMesh>;
+  private hatlar: Hat[] = [];
   private seen = { r: -1, t: -1, c: '' };
+  private time = 0;
+  private m = new THREE.Matrix4();
+  private q = new THREE.Quaternion();
+  private p = new THREE.Vector3();
+  private s = new THREE.Vector3(1, 1, 1);
+  private up = new THREE.Vector3(0, 1, 0);
 
   constructor(private world: World) {
     this.statics = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true }));
     this.statics.castShadow = this.statics.receiveShadow = true;
-    this.group.add(this.statics);
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true });
+    const yap = (g: THREE.BufferGeometry) => { const x = new THREE.InstancedMesh(g, mat, 48); x.count = 0; x.castShadow = true; x.frustumCulled = false; return x; };
+    this.gemiler = { yeni: yap(istanbulVapuru()), eski: yap(carkliVapur()) };
+    this.group.add(this.statics, this.gemiler.yeni, this.gemiler.eski);
   }
 
-  update(): void {
+  update(dt = 0): void {
     const v = this.world.version;
-    if (v.rails === this.seen.r && v.terrain === this.seen.t && this.world.cag === this.seen.c) return;
-    if (v.terrain !== this.seen.t) this.world.vapurYenile(); // arazi değişince su yolu yeniden
-    this.seen = { r: v.rails, t: v.terrain, c: this.world.cag };
-    this.rebuild();
+    if (v.rails !== this.seen.r || v.terrain !== this.seen.t || this.world.cag !== this.seen.c) {
+      if (v.terrain !== this.seen.t) this.world.vapurYenile(); // arazi değişince su yolu yeniden
+      this.seen = { r: v.rails, t: v.terrain, c: this.world.cag };
+      this.rebuild();
+    }
+    this.time += dt;
+    this.yazGemiler();
+  }
+
+  /** Vapurlar hattın iki ucu arasında gidip gelir; uçta `VAPUR.bekle` sn bekler. Aynı hattakiler eşit aralıklı. */
+  private yazGemiler(): void {
+    const eski = this.world.cag === '1900', mesh = this.gemiler[eski ? 'eski' : 'yeni'];
+    this.gemiler[eski ? 'yeni' : 'eski'].count = 0;
+    const W = this.world.terrain.waterLevel;
+    let n = 0;
+    for (const h of this.hatlar) {
+      const yol = h.len / VAPUR.hiz, T = 2 * (yol + VAPUR.bekle);
+      for (let g = 0; g < h.sayi && n < 48; g++) {
+        const u = (this.time + (g * T) / h.sayi) % T;
+        // Gidiş: bekle, yol; dönüş: bekle, yol (geri)
+        const yarim = yol + VAPUR.bekle, geri = u >= yarim, v = geri ? u - yarim : u;
+        const f = v < VAPUR.bekle ? 0 : Math.min(1, (v - VAPUR.bekle) / yol);
+        const d = (geri ? 1 - f : f) * h.len;
+        konum(h, d, this.p);
+        if (!gorunur(this.p.x, this.p.z, 1)) continue;
+        // Yön: yolun teğeti (iki uçlu vapur: geri giderken de aynı yöne bakar, model simetrik)
+        konum(h, Math.min(h.len, d + 0.05), tmpA); konum(h, Math.max(0, d - 0.05), tmpB);
+        const yaw = Math.atan2(tmpA.x - tmpB.x, tmpA.z - tmpB.z);
+        this.p.y = W + 0.015 * Math.sin(this.time * 1.7 + g * 2.1 + h.len); // hafif dalga
+        this.q.setFromAxisAngle(this.up, yaw);
+        mesh.setMatrixAt(n++, this.m.compose(this.p, this.q, this.s));
+      }
+    }
+    mesh.count = n;
+    mesh.instanceMatrix.needsUpdate = true;
   }
 
   private rebuild(): void {
@@ -34,8 +81,10 @@ export class VapurView {
     const parts: THREE.BufferGeometry[] = [];
     const eski = w.cag === '1900';
     const buoys = new GeoBuilder();
+    this.hatlar = [];
     w.vapurlar.forEach(([a, b], n) => {
       const yol = w.vapurYollari[n] ?? [a, b];
+      this.hatlar.push(hatYap(yol, N, W));
       for (const [uc, komsu] of [[a, yol[1]], [b, yol[yol.length - 2]]]) {
         const i = uc % N, j = Math.floor(uc / N);
         // İskelenin yüzü: hattın ilk su karesine doğru (yoksa herhangi bir su komşusu)
@@ -61,6 +110,8 @@ export class VapurView {
   dispose(): void {
     this.statics.geometry.dispose();
     (this.statics.material as THREE.Material).dispose();
+    for (const g of Object.values(this.gemiler)) g.geometry.dispose();
+    (this.gemiler.yeni.material as THREE.Material).dispose();
   }
 }
 
@@ -83,4 +134,83 @@ export function iskele(x: number, y: number, z: number, yaw: number, W: number, 
   geo.rotateY(yaw);
   geo.translate(x, y, z);
   return geo;
+}
+
+const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
+
+/**
+ * Hat çizgisi: iskelenin ucundan (kıyıdan ~1.4 kare suya) su karelerinin ortalarından karşı iskeleye;
+ * iki kez Chaikin yumuşatması (uçlar sabit). Vapur sayısı uzunlukla (`VAPUR.hatBasina`, en az 1, en çok `azami`).
+ */
+export function hatYap(yol: number[], N: number, W: number): Hat {
+  const xz = (k: number): [number, number] => [(k % N) + 0.5, Math.floor(k / N) + 0.5];
+  const ic = yol.slice(1, -1).map(xz);
+  const uc = (iskeleK: number, su: [number, number] | undefined): [number, number] => {
+    const [x, z] = xz(iskeleK);
+    if (!su) return [x, z];
+    // İskelenin ucuna burunla yanaşır: iskele ~1.08 kare uzanır, vapurun yarı boyu ~0.36
+    const L = Math.hypot(su[0] - x, su[1] - z) || 1;
+    return [x + ((su[0] - x) / L) * 1.4, z + ((su[1] - z) / L) * 1.4];
+  };
+  let p: [number, number][] = [uc(yol[0], ic[0]), ...ic, uc(yol[yol.length - 1], ic[ic.length - 1])];
+  for (let r = 0; r < 2 && p.length > 2; r++) {
+    const q: [number, number][] = [p[0]];
+    for (let k = 0; k < p.length - 1; k++) {
+      const [ax, az] = p[k], [bx, bz] = p[k + 1];
+      if (k > 0) q.push([ax * 0.75 + bx * 0.25, az * 0.75 + bz * 0.25]);
+      if (k < p.length - 2) q.push([ax * 0.25 + bx * 0.75, az * 0.25 + bz * 0.75]);
+    }
+    q.push(p[p.length - 1]);
+    p = q;
+  }
+  const pts = p.map(([x, z]) => new THREE.Vector3(x, W, z));
+  const acc = [0];
+  for (let k = 1; k < pts.length; k++) acc.push(acc[k - 1] + pts[k].distanceTo(pts[k - 1]));
+  const len = acc[acc.length - 1];
+  return { pts, acc, len, sayi: Math.max(1, Math.min(VAPUR.azami, Math.round(len * VAPUR.hatBasina))) };
+}
+
+/** Hat üzerinde d uzaklığındaki nokta. */
+export function konum(h: Hat, d: number, out: THREE.Vector3): THREE.Vector3 {
+  if (h.pts.length < 2 || h.len <= 0) return out.copy(h.pts[0] ?? out);
+  let k = 1;
+  while (k < h.acc.length - 1 && h.acc[k] < d) k++;
+  const a = h.pts[k - 1], b = h.pts[k], L = h.acc[k] - h.acc[k - 1] || 1;
+  return out.lerpVectors(a, b, Math.max(0, Math.min(1, (d - h.acc[k - 1]) / L)));
+}
+
+/**
+ * İstanbul vapuru (günümüz ve 1950): koyu su hattı, beyaz gövde, iki katlı salon (pencere şeritli),
+ * sarı baca siyah başlıklı, iki uçlu (baş ve kıç aynı). Boy +z, yaklaşık 0.72 kare.
+ */
+export function istanbulVapuru(): THREE.BufferGeometry {
+  const g = new GeoBuilder();
+  g.box(0.24, 0.05, 0.64, 0, -0.03, 0, '#23272c'); // su hattı
+  g.box(0.27, 0.06, 0.7, 0, 0.02, 0, '#f4f2ec'); // gövde
+  for (const z of [-0.37, 0.37]) g.cylinder(0.12, 0.06, 0, 0.02, z, '#f4f2ec', 10); // yuvarlak uçlar
+  g.box(0.23, 0.08, 0.48, 0, 0.08, 0, '#f7f5ef'); // alt salon
+  g.box(0.235, 0.03, 0.44, 0, 0.11, 0, '#2c4a66'); // pencere şeridi
+  g.box(0.2, 0.065, 0.32, 0, 0.16, 0, '#f7f5ef'); // üst salon
+  g.box(0.205, 0.022, 0.28, 0, 0.185, 0, '#2c4a66');
+  g.box(0.24, 0.012, 0.36, 0, 0.225, 0, '#c9c4b8'); // üst güverte tentesi
+  g.cylinder(0.035, 0.11, 0, 0.237, 0, '#e3b23c', 10).cylinder(0.037, 0.03, 0, 0.347, 0, '#1d1f22', 10); // baca
+  for (const z of [-0.2, 0.2]) g.box(0.012, 0.08, 0.012, 0, 0.237, z, '#d9d4c8'); // direkler
+  g.box(0.04, 0.03, 0.02, 0, 0.3, 0.2, '#e8412c'); // bayrak
+  return g.build();
+}
+
+/** 1900 yandan çarklı vapur: siyah gövde, alçak beyaz salon, iki yanda çark kutusu, uzun ince siyah baca. */
+export function carkliVapur(): THREE.BufferGeometry {
+  const g = new GeoBuilder();
+  g.box(0.22, 0.08, 0.66, 0, -0.03, 0, '#1f1d1b'); // gövde
+  for (const z of [-0.35, 0.35]) g.cylinder(0.1, 0.08, 0, -0.03, z, '#1f1d1b', 8);
+  g.box(0.24, 0.015, 0.68, 0, 0.05, 0, '#8a6a46'); // güverte
+  g.box(0.17, 0.08, 0.36, 0, 0.065, 0, '#efe9dc'); // salon
+  g.box(0.175, 0.025, 0.32, 0, 0.1, 0, '#5b4636');
+  for (const x of [-0.14, 0.14]) {
+    g.add(new THREE.CylinderGeometry(0.08, 0.08, 0.05, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(x, 0.04, 0), '#b8893e'); // çark kutusu
+  }
+  g.cylinder(0.025, 0.24, 0, 0.145, -0.05, '#1f1d1b', 8).cylinder(0.03, 0.02, 0, 0.385, -0.05, '#b8893e', 8); // baca
+  g.box(0.01, 0.2, 0.01, 0, 0.05, 0.26, '#5b4636'); // direk
+  return g.build();
 }

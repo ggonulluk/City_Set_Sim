@@ -319,11 +319,13 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Kare boyunu üçte bire indirmek (aynı alan 384 kare) konuşuldu: 9 kat kare, kayıt ~2 MB boş, iPad performansı riski. Gerekirse yalnızca İstanbul için 192/256 denenip ölçülür.
 - Modeller `SERVICE_MODELS['hizmet-<id>']`, `minare()` yardımcısı, `dome(.., seg)` küçük kubbeler az bölmeli (en çok Sultanahmet 1070 üçgen). Test: `tests/ikonik.test.ts`.
 
-### Vapur (Not 64) 🔶 1. adım (2026-12-14)
+### Vapur (Not 64) 🔶 1-2. adım (2026-12-14)
 - Ulaşım → Raylar → ⛴️ Vapur (mod 7, `VAPUR` data/raylar.ts, kilit 250 nüfus). Kıyıdaki bir kareden karşı kıyıya sürüklenir: iki uca iskele (suya 4 komşudan değen boş kara karesi, kumsal olur; `canIskele`), hat su karelerinden en kısa yol (`vapurYolu`: 8 komşulu Dijkstra, çaprazda iki yan da su, ikili yığın, son sonuç önbellekte; uzunluk 2-90). Bedel: iskele 300 × 2 + su karesi başına 6.
 - Kayıt: `vapur` yalnızca iki uç (kayıt biçimi sürümü değişmedi); yol yüklemede ve arazi değişince yeniden bulunur (`vapurYenile`). İskele kareyi kaplar (`ucDurak`: teleferik istasyonu ile ortak), Yık katmanı `iskele`, iki iskele birlikte gider.
 - Görüntü `render/vapurView.ts`: taş rıhtım, salon (günümüz krem + kiremit, 1900 ahşap + kurşuni), suya uzanan ahşap iskele, kazık ve babalar; hat boyunca 3 karede bir şamandıra. Deneme şehrinde bir hat (`demo.ts ferry`). Test: `tests/vapur.test.ts`.
-- Sıradaki: 2. adım vapurlar (gidip gelir, iskelede bekler) ve yolcu payı (karşıya geçmek için dolanmak yerine vapur); 3. adım modeller (İstanbul vapuru, 1900 yandan çarklı).
+- **2. adım:** vapurlar hatta gidip gelir (`VAPUR.hiz` 0.8 kare/sn, uçta `bekle` 3 sn, hat 18 karede bir vapur, en çok 3), iskelenin ucuna burunla yanaşır; yol su kare ortalarından iki kez Chaikin ile yumuşatılır (`vapurView.hatYap/konum`), ekran dışındakiler çizilmez. Modeller: günümüz ve 1950 **İstanbul vapuru** (beyaz gövde, koyu su hattı, iki katlı pencere şeritli salon, sarı baca siyah başlık, iki uçlu), 1900 **yandan çarklı** (siyah gövde, çark kutuları, uzun ince baca). Yalnızca görüntü.
+- Yolcu: karşı iskelenin `VAPUR.yakin` (4) karesinde iş varsa, bu iskelenin 4 karesindeki evlerin %30'u vapura biner; raylı paya katılır (`Traffic.computeRailShare`, `TrafficWorld.vapurlar`): araba yolculuğu azalır, refah ulaşım puanı ve rozetler de sayar. Deneme şehrinde raylı + vapur payı ~%10.
+- Sonra: iskele yamaçta yüksek kalabiliyor (rıhtım kara yüksekliğinde); vapurun kendi payı danışmanda ayrı gösterilebilir.
 - Ders: uzaklık dizisi Float32 iken yığındaki Float64 değerle karşılaştırma yuvarlama yüzünden kareleri atlatıyordu (yalnızca kısa yollar bulunuyordu); Float64Array.
 
 ### İstanbul haritası (Not 44) ✅
