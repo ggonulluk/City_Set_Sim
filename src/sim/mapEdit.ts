@@ -236,6 +236,8 @@ export class MapEditor {
       const before = t.tiles[k];
       const after = classifyTile(t, i, j, before === Tile.Forest);
       t.tiles[k] = after;
+      // Dere suya karışır (Not 62): kare göl ya da deniz olunca dere izi kalkar
+      if (after === Tile.Water) t.streams[k] = 0;
       // Suya ve kuma ağaç dikilmez; kayada ve karda yalnızca çok dik yamaçta düşer (Not 33)
       if (after === Tile.Water || after === Tile.Sand || after === Tile.Desert || ((after === Tile.Rock || after === Tile.Snow) && !mountainTreeOk(t, i, j))) gone.add(k);
     }

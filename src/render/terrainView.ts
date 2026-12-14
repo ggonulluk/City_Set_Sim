@@ -28,7 +28,8 @@ const C = {
  * İnce dere: her dere karesinin ortasından komşu dere (ya da su) karelerine kıvrımlı kollar.
  * Kumlu bir kenar ve üstünde su şeridi; yüzeye oturur, kare çayır kalır.
  */
-const STREAM = { yari: 0.15, kenar: 0.05, kivrim: 0.14, adim: 6 };
+/** agiz: suya giden kolun uzunluğu (kare merkezinden; 0.5 = kenar). */
+const STREAM = { yari: 0.15, kenar: 0.05, kivrim: 0.14, adim: 6, agiz: 0.95 };
 const streamWater = new THREE.Color('#5ab4e6');
 const streamBank = new THREE.Color('#c9b98a');
 
@@ -36,8 +37,12 @@ export function buildStreams(t: Terrain): THREE.BufferGeometry | null {
   const N = t.size, st = t.streams;
   const pos: number[] = [], col: number[] = [];
   const y = (x: number, z: number, lift: number) => surfaceY(t, x, z) + lift;
+  const W = t.waterLevel;
   const tri = (ax: number, az: number, bx: number, bz: number, cx: number, cz: number, lift: number, c: THREE.Color) => {
-    pos.push(ax, y(ax, az, lift), az, bx, y(bx, bz, lift), bz, cx, y(cx, cz, lift), cz);
+    const ya = y(ax, az, lift), yb = y(bx, bz, lift), yc = y(cx, cz, lift);
+    // Su yüzeyinin altında kalan parça çizilmez: dere kıyıda biter, ana suya karışır (Not 62)
+    if (Math.max(ya, yb, yc) - lift < W) return;
+    pos.push(ax, ya, az, bx, yb, bz, cx, yc, cz);
     for (let n = 0; n < 3; n++) col.push(c.r, c.g, c.b);
   };
   const disc = (x: number, z: number, r: number, lift: number, c: THREE.Color) => {
@@ -48,19 +53,22 @@ export function buildStreams(t: Terrain): THREE.BufferGeometry | null {
   };
   let any = false;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    if (!st[j * N + i]) continue;
+    // Su karesindeki dere çizilmez (eski kayıtlar; Not 62)
+    if (!st[j * N + i] || t.tiles[j * N + i] === Tile.Water) continue;
     any = true;
     const cx = i + 0.5, cz = j + 0.5;
-    const arms: [number, number][] = [];
+    const arms: [number, number, number][] = [];
     for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
       const ii = i + di, jj = j + dj;
       if (ii < 0 || jj < 0 || ii >= N || jj >= N) continue;
       const kk = jj * N + ii;
-      if (st[kk] || t.tiles[kk] === Tile.Water) arms.push([di, dj]);
+      // Suya giden kol su karesinin içine uzar: yüzeyin altına dalar, ana suyla birleşir (Not 62)
+      if (t.tiles[kk] === Tile.Water) arms.push([di, dj, STREAM.agiz]);
+      else if (st[kk]) arms.push([di, dj, 0.5]);
     }
     for (const [layer, hw, lift, c] of [[0, STREAM.yari + STREAM.kenar, 0.018, streamBank], [1, STREAM.yari, 0.026, streamWater]] as const) {
       disc(cx, cz, arms.length ? hw : hw + 0.08, lift, c);
-      for (const [di, dj] of arms) {
+      for (const [di, dj, L] of arms) {
         // Kıvrım: iki ucu sıfır, ortası yana kayık; yön kenara göre tohumlu (komşu karede aynı kenar aynı kalır)
         const ex = cx + di * 0.5, ez = cz + dj * 0.5;
         const sgn = hash2(Math.floor(ex * 2), Math.floor(ez * 2), 31) < 0.5 ? -1 : 1;
@@ -70,7 +78,7 @@ export function buildStreams(t: Terrain): THREE.BufferGeometry | null {
         for (let s = 1; s <= STREAM.adim; s++) {
           const u = s / STREAM.adim;
           const off = amp * Math.sin(Math.PI * u) * (di + dj > 0 ? 1 : -1);
-          const qx = cx + di * 0.5 * u + nx * off, qz = cz + dj * 0.5 * u + nz * off;
+          const qx = cx + di * L * u + nx * off, qz = cz + dj * L * u + nz * off;
           const a1x = px + nx * hw, a1z = pz + nz * hw, a2x = px - nx * hw, a2z = pz - nz * hw;
           const b1x = qx + nx * hw, b1z = qz + nz * hw, b2x = qx - nx * hw, b2z = qz - nz * hw;
           tri(a1x, a1z, b1x, b1z, a2x, a2z, lift, c);
