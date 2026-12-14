@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { generateTerrain, Tile, type Terrain } from '../src/sim/terrain';
+import { cornerHeight, generateTerrain, Tile, type Terrain } from '../src/sim/terrain';
+import { RoadType } from '../src/data/yollar';
 import { World } from '../src/sim/world';
 
 /** İstanbul haritası (Not 44): gerçek coğrafya yerinde mi, oynanabilir mi. */
@@ -54,6 +55,23 @@ describe('İstanbul haritası', () => {
     expect(orman(5, 25)).toBeGreaterThan(orman(35, 50));
     const b = generateTerrain(7, N, 'istanbul');
     expect(b.heights).toEqual(t.heights);
+  });
+
+  it('kıyı alçak: Boğaz kıyısının çoğunda sıfıra sıfır sahil yolu kurulur', () => {
+    const w = new World(42, N, { map: 'istanbul' });
+    let kiyi = 0, yol = 0, alcak = 0;
+    for (let j = 18; j <= 36; j++) for (let i = 30; i < 56; i++) {
+      if (su(w.terrain, i, j)) continue;
+      const komsu = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => su(w.terrain, i + a, j + b));
+      if (!komsu) continue;
+      kiyi++;
+      if (w.canRoad(i, j, RoadType.Sokak)) yol++;
+      const h = Math.max(cornerHeight(w.terrain, i, j), cornerHeight(w.terrain, i + 1, j), cornerHeight(w.terrain, i, j + 1), cornerHeight(w.terrain, i + 1, j + 1));
+      if (h < w.terrain.waterLevel + 0.45) alcak++;
+    }
+    expect(kiyi).toBeGreaterThan(30);
+    expect(yol / kiyi).toBeGreaterThan(0.85);
+    expect(alcak / kiyi).toBeGreaterThan(0.7);
   });
 
   it('kayıttan aynı harita geri gelir', () => {

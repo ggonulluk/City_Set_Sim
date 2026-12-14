@@ -302,6 +302,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Oyun için abartmalar: yükseklik ~4 kat, Boğaz en az 2 kare, Haliç ~1 kare; Terkos (deniz üstünde, veride yok) elle elips. Ömerli dışarıda kaldı. Orman kuzeyde sık (`ormanKuzey` eşiği kuzeyden güneye değişir).
 - Atıf: yeni şehir kartında kısa satır ve kartların altında tam metin (`HARITA_KAYNAK`), `public/KAYNAKLAR.md` (EU-DEM'in istediği cümle dahil). OpenStreetMap kullanılmadı.
 - Test: `tests/istanbul.test.ts` (Boğaz iki denizi bağlar, kıtaları ayırır, her satırda ≥2 kare; Terkos ayrı göl; Haliç ve Çekmeceler; kuzey ormanı; kayıt).
+- Alçak kıyı (2026-12-14, kullanıcı: "kıyılar aşırı yüksek"): yükseklik eğrisi üs 1.4 (alçak yerler sıkışır, tepeler içeride), denize değen ilk köşe şeridi W+0.12 (tek kare kumsal), içeride taban W+0.2 (çayır) ve kıyıdan uzaklıkla sınırlı yamaç; kıyıya yakın deniz sığ (sahanlık). Test: Boğaz kıyı karelerinin %85+ sında sokak kurulur.
 - Sonra: İzmir; gerçek orman konumları; istenirse tarihî yer simgeleri (Galata, Kız Kulesi) süs olarak.
 
 ### Serbest boya (Not 43) ✅
@@ -727,6 +728,7 @@ Kullanıcı 2026-12-13'te kabul etti. Sıra:
 | 2026-12-14 | Kar boyası ağaçları karlatır (Not 61) | Çocuk dağdaki karlı ağaçları görüp karı başka yere boyadığında aynısını bekliyor. Ağaç türü değişmez (yuvarlak ağaç çama dönmez), yalnızca kar başlığı alır; ağaçlar yalnızca görünüm imzası değişince yeniden kurulur. |
 | 2026-12-14 | İstanbul: tek veri kaynağı, elle abartma (Not 44) | Yükseklik karoları deniz altını eksi verdiği için kıyı, Boğaz ve Çekmece gölleri tek kaynaktan çıktı; OpenStreetMap bu ortamdan erişilemedi ve gerekmedi. Gerçek ölçekte Haliç ve Boğaz kaybolurdu: oynanabilirlik için genişletildi. Veri koda gömülü (22 KB): harita tohum gibi anında, ağsız kurulur. |
 | 2026-12-14 | Dere suya karışır (Not 62) | Dere şeridi su yüzeyinin altında çizilmez, suya giden kol su karesinin içine (`STREAM.agiz`) uzanır; kıyı çizgisi neredeyse dere orada biter. Kare suya dönünce `retile` dere izini siler (kayıt da temizlenir). Dere rengi göl renginden koyu kalır: kıyıda hafif bir ağız izi verir. |
+| 2026-12-14 | İstanbul kıyıları alçak (Not 44) | Gerçekte Boğaz yamaçları dik ama kıyıda yol şeridi var; oyunda çocuk sahil yolunu sıfıra sıfır kurabilmeli. Kumsal tek kare: geniş kum alanı bina kurmayı engelliyordu. |
 | 2026-12-11 | Yumuşak arazi yalnızca boş doğada | Şehir öğelerinin oturduğu kareler eski düzlemde kalmazsa yol, bina, araç yüzeyden kopar ya da gömülür; sim tarafına dokunmadan (heightAt aynı) görüntü yumuşar. Düşük grafikte eski köşeli arazi: üçgen sayısı 4-9 katı. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |

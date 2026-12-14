@@ -12,7 +12,7 @@ Atıf oyunda yeni şehir kartında ve public/KAYNAKLAR.md'de.
 Oyun kuralları için abartmalar (gerçek ölçekte kaybolurlar):
   - Boğaz en az ~2 kare, Haliç en az ~1 kare genişliğe açılır.
   - Deniz seviyesi üstündeki Terkos Gölü verde yok: yaklaşık konumuna elle eklenir.
-  - Yükseklik ~4 kat abartılır (çocuk tepeleri görsün), dağ karı yok.
+  - Yükseklik eğriyle: alçak kıyı su seviyesine yakın (kumsal, sahil yolu), tepeler içeride yükselir; dağ karı yok.
 Çalıştır: python3 scripts/istanbul-harita.py  (önbellek: /tmp/istanbul-karolar)
 """
 import base64, io, math, os, sys, urllib.request
@@ -99,10 +99,32 @@ for j in range(G):
         land = (a >= 0).mean()
         e = a[a >= 0].mean() if land >= 0.5 else a[a < 0].mean()
         if land >= 0.5:
-            h = W + 0.3 + 3.0 * (max(e, 0) / 540) ** 0.85
+            # Alçak kıyı neredeyse su seviyesinde (kumsal, sahil yolu); tepeler içeride yükselir
+            h = W + 0.2 + 3.1 * (max(e, 0) / 540) ** 1.4
         else:
-            h = W - 0.35 - 0.75 * min(1.0, -e / 40)
+            # Kıyıda sığ, açıkta derin
+            h = W - 0.12 - 0.8 * min(1.0, -e / 60) ** 0.7
         out[j, i] = h
+
+# Kıyı sahanlığı: kıyıya yakın deniz sığ (Boğaz gerçekte derin ama kıyı karesi yar olmasın, sahil yolu kurulsun)
+land = out >= W
+dist = np.where(land, 0, 10 ** 6)
+for _ in range(8):
+    d = dist.copy()
+    d[1:, :] = np.minimum(d[1:, :], dist[:-1, :] + 1); d[:-1, :] = np.minimum(d[:-1, :], dist[1:, :] + 1)
+    d[:, 1:] = np.minimum(d[:, 1:], dist[:, :-1] + 1); d[:, :-1] = np.minimum(d[:, :-1], dist[:, 1:] + 1)
+    dist = d
+out = np.where(land, out, np.maximum(out, W - 0.1 - 0.2 * np.maximum(0, dist - 2)))
+# Sahil şeridi: denize bitişik kara alçak kalır, yamaç biraz içeriden başlar (Boğaz kıyı yolu gibi)
+sdist = np.where(~land, 0, 10 ** 6)
+for _ in range(8):
+    d = sdist.copy()
+    d[1:, :] = np.minimum(d[1:, :], sdist[:-1, :] + 1); d[:-1, :] = np.minimum(d[:-1, :], sdist[1:, :] + 1)
+    d[:, 1:] = np.minimum(d[:, 1:], sdist[:, :-1] + 1); d[:, :-1] = np.minimum(d[:, :-1], sdist[:, 1:] + 1)
+    sdist = d
+# Kumsal yalnızca denize değen ilk şerit (çayırın tabanı W+0.2: sim'de kum eşiği W+0.15)
+out = np.where(land & (sdist == 1), W + 0.12, out)
+out = np.where(land & (sdist >= 2), np.minimum(np.maximum(out, W + 0.2), W + 0.2 + 0.3 * (sdist - 2)), out)
 
 lo, hi = -1.0, 5.375
 q = np.clip(np.round((out - lo) * 40), 0, 255).astype(np.uint8)
