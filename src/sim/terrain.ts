@@ -288,6 +288,18 @@ export function fineOf(t: Terrain): Uint8Array {
   return t.paintFine;
 }
 
+/** Bu nokta kar boyalı mı? (Karla boyanan yerdeki ağaçlar karlanır.) İnce ızgara yoksa kare boyası. */
+export function karBoyali(t: Terrain, x: number, z: number): boolean {
+  const kar = BOYA_TUR.indexOf(Tile.Snow) + 1;
+  const N = t.size;
+  if (x < 0 || z < 0 || x >= N || z >= N) return false;
+  if (t.paintFine) {
+    const F = BOYA_INCE, M = N * F;
+    return t.paintFine[Math.floor(z * F) * M + Math.floor(x * F)] === kar;
+  }
+  return t.paint?.[Math.floor(z) * N + Math.floor(x)] === kar;
+}
+
 /** Karenin boyası alt hücrelerinin çoğunluğu: en çok olan boya, boyasızdan az değilse. */
 export function tileFromFine(t: Terrain, i: number, j: number): number {
   const F = BOYA_INCE, M = t.size * F, f = t.paintFine!;

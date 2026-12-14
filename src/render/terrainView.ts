@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { BOYA_INCE, BOYA_TUR, classifyTile, cornerHeight, DAG_ORMANI, fineView, heightAt, Tile, TreeKind, type Terrain } from '../sim/terrain';
+import { BOYA_INCE, BOYA_TUR, classifyTile, cornerHeight, DAG_ORMANI, fineView, heightAt, karBoyali, Tile, TreeKind, type Terrain } from '../sim/terrain';
 import { hash2 } from '../sim/rng';
 import { setActiveSurface, SmoothSurface, surfaceY } from './smoothTerrain';
 import { depthTexture, waterMaterial, type WaterUniforms } from './water';
@@ -315,12 +315,20 @@ function colored(g: THREE.BufferGeometry, hex: string): THREE.BufferGeometry {
 
 /** Görüntüdeki ağaç türü: 2 = karlı çam (Not 33). */
 const KARLI = 2;
+/** Karla boyanmış yerdeki yuvarlak ağaç: tepesi karlı. */
+const KARLI_YUV = 3;
+type AgacGorunum = TreeKind | typeof KARLI | typeof KARLI_YUV;
 
-function treeGeometry(kind: TreeKind | typeof KARLI): THREE.BufferGeometry {
+function treeGeometry(kind: AgacGorunum): THREE.BufferGeometry {
   const trunk = colored(new THREE.CylinderGeometry(0.05, 0.07, 0.3, 5).translate(0, 0.15, 0), '#7a5534');
   if (kind === TreeKind.Round) {
     const crown = colored(new THREE.IcosahedronGeometry(0.28, 0).scale(1, 1.1, 1).translate(0, 0.55, 0), '#5aa83f');
     return mergeGeometries([trunk, crown])!;
+  }
+  if (kind === KARLI_YUV) {
+    const crown = colored(new THREE.IcosahedronGeometry(0.28, 0).scale(1, 1.1, 1).translate(0, 0.55, 0), '#3f8a3a');
+    const cap = colored(new THREE.IcosahedronGeometry(0.22, 0).scale(1, 0.55, 1).translate(0, 0.74, 0), '#f4f8fb');
+    return mergeGeometries([trunk, crown, cap])!;
   }
   if (kind === KARLI) {
     // Koyu çam, katların üstü ve tepe karlı
@@ -345,7 +353,7 @@ function puffTier(R: number, y0: number, h: number, hex: string, seg = 7): THREE
 }
 
 /** Tombul, yuvarlak ağaçlar (Not 53): orta ve yüksek grafikte, yumuşak gölgelemeyle. */
-function roundTreeGeometry(kind: TreeKind | typeof KARLI): THREE.BufferGeometry {
+function roundTreeGeometry(kind: AgacGorunum): THREE.BufferGeometry {
   const trunk = colored(new THREE.CylinderGeometry(0.045, 0.065, 0.3, 6).translate(0, 0.15, 0), '#80583a');
   if (kind === TreeKind.Round) {
     // Ana tepe + iki küçük öbek: pamuk şeker gibi
@@ -353,6 +361,16 @@ function roundTreeGeometry(kind: TreeKind | typeof KARLI): THREE.BufferGeometry 
     const b = colored(new THREE.IcosahedronGeometry(0.17, 1).translate(0.17, 0.46, 0.08), '#5aa83f');
     const c = colored(new THREE.IcosahedronGeometry(0.15, 1).translate(-0.12, 0.44, -0.14), '#6cbb4e');
     return mergeGeometries([trunk, a, b, c])!;
+  }
+  if (kind === KARLI_YUV) {
+    // Aynı tombul ağaç, öbeklerin üstünde kar başlıkları
+    const a = colored(new THREE.IcosahedronGeometry(0.27, 1).scale(1, 0.95, 1).translate(0, 0.56, 0), '#4c9440');
+    const b = colored(new THREE.IcosahedronGeometry(0.17, 1).translate(0.17, 0.46, 0.08), '#468a3a');
+    const c = colored(new THREE.IcosahedronGeometry(0.15, 1).translate(-0.12, 0.44, -0.14), '#549c46');
+    const sa = colored(new THREE.SphereGeometry(0.235, 10, 4, 0, Math.PI * 2, 0, Math.PI * 0.42).translate(0, 0.6, 0), '#f6f9fc');
+    const sb = colored(new THREE.SphereGeometry(0.15, 8, 3, 0, Math.PI * 2, 0, Math.PI * 0.4).translate(0.17, 0.49, 0.08), '#ffffff');
+    const sc = colored(new THREE.SphereGeometry(0.13, 8, 3, 0, Math.PI * 2, 0, Math.PI * 0.4).translate(-0.12, 0.47, -0.14), '#ffffff');
+    return mergeGeometries([trunk, a, b, c, sa, sb, sc])!;
   }
   if (kind === KARLI) {
     return mergeGeometries([trunk,
@@ -365,6 +383,19 @@ function roundTreeGeometry(kind: TreeKind | typeof KARLI): THREE.BufferGeometry 
     colored(new THREE.IcosahedronGeometry(0.04, 0).translate(0, 0.95, 0), '#3c9556')])!;
 }
 
+/**
+ * Her ağacın görünümü. Kar sınırına yaklaştıkça çamlar karlanır (geçiş kuşağında karışık);
+ * karla boyanan yerdeki her ağaç karlıdır (çam karlı çam, yuvarlak ağaç tepesi karlı).
+ */
+export function treeLooks(t: Terrain): AgacGorunum[] {
+  return t.trees.map((tr) => {
+    if (karBoyali(t, tr.x, tr.z)) return tr.kind === TreeKind.Conifer ? KARLI : KARLI_YUV;
+    if (tr.kind !== TreeKind.Conifer) return tr.kind;
+    const h = heightAt(t, tr.x, tr.z), v = hash2(Math.floor(tr.x * 7), Math.floor(tr.z * 7), 41);
+    return h > DAG_ORMANI.karBasi + (DAG_ORMANI.karTam - DAG_ORMANI.karBasi) * v ? KARLI : tr.kind;
+  });
+}
+
 /** Ağaçlar: her tür için tek bir InstancedMesh (binlerce ağaç, tek çizim çağrısı). */
 function buildTrees(t: Terrain, material: THREE.Material, round = false): THREE.InstancedMesh[] {
   const meshes: THREE.InstancedMesh[] = [];
@@ -372,13 +403,8 @@ function buildTrees(t: Terrain, material: THREE.Material, round = false): THREE.
   const up = new THREE.Vector3(0, 1, 0);
   const tint = new THREE.Color();
   // Kar sınırına yaklaştıkça çamlar karlanır (geçiş kuşağında karışık)
-  const look = (tr: Terrain['trees'][number]) => {
-    if (tr.kind !== TreeKind.Conifer) return tr.kind;
-    const h = heightAt(t, tr.x, tr.z), v = hash2(Math.floor(tr.x * 7), Math.floor(tr.z * 7), 41);
-    return h > DAG_ORMANI.karBasi + (DAG_ORMANI.karTam - DAG_ORMANI.karBasi) * v ? KARLI : tr.kind;
-  };
-  const looks = t.trees.map(look);
-  for (const kind of [TreeKind.Round, TreeKind.Conifer, KARLI] as const) {
+  const looks = treeLooks(t);
+  for (const kind of [TreeKind.Round, TreeKind.Conifer, KARLI, KARLI_YUV] as const) {
     const list = t.trees.filter((_, k) => looks[k] === kind);
     if (!list.length) continue;
     const mesh = new THREE.InstancedMesh(round ? roundTreeGeometry(kind) : treeGeometry(kind), material, list.length);
@@ -388,7 +414,7 @@ function buildTrees(t: Terrain, material: THREE.Material, round = false): THREE.
       s.setScalar(tr.scale);
       mesh.setMatrixAt(k, m.compose(p, q, s));
       const v = hash2(k, kind, 99);
-      if (kind === KARLI) tint.setRGB(1, 1, 1); else tint.setHSL(0.25 + (v - 0.5) * 0.06, 0.15, 0.85 + v * 0.25);
+      if (kind === KARLI || kind === KARLI_YUV) tint.setRGB(1, 1, 1); else tint.setHSL(0.25 + (v - 0.5) * 0.06, 0.15, 0.85 + v * 0.25);
       mesh.setColorAt(k, tint);
     });
     mesh.castShadow = true;
@@ -409,6 +435,7 @@ export class TerrainView {
   private treeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true });
   private trees: THREE.InstancedMesh[] = [];
   private treeVersion = 0;
+  private treeLookKey = '';
   private terrainVersion = 0;
   private soil!: THREE.Mesh;
   private waterSide!: THREE.Mesh;
@@ -475,6 +502,16 @@ export class TerrainView {
     this.waterSide.geometry.dispose();
     this.waterSide.geometry = sides.water;
     this.syncStreams();
+    // Kar boyası ağaçları karlatır: görünüm değiştiyse ağaçları yeniden kur
+    if (this.lookKey() !== this.treeLookKey) this.rebuildTrees();
+  }
+
+  /** Ağaç görünümlerinin kısa imzası (yalnızca karlı olanların sırası). */
+  private lookKey(): string {
+    const l = treeLooks(this.t);
+    let h = 0;
+    for (let k = 0; k < l.length; k++) h = (Math.imul(h, 31) + (l[k] >= KARLI ? k * 4 + l[k] : 0)) | 0;
+    return `${l.length}:${h}`;
   }
 
   /**
@@ -522,6 +559,7 @@ export class TerrainView {
     const round = this.steps > 1;
     if (this.treeMat.flatShading !== !round) { this.treeMat.flatShading = !round; this.treeMat.needsUpdate = true; }
     this.trees = buildTrees(this.t, this.treeMat, round);
+    this.treeLookKey = this.lookKey();
     this.group.add(...this.trees);
   }
 
