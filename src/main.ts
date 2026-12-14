@@ -427,6 +427,7 @@ const hud = new Hud(document.getElementById('hud')!, {
   zoomIn: () => rig.zoomBy(0.7),
   zoomOut: () => rig.zoomBy(1.4),
   openMenu: () => menu.open(),
+  openAyar: () => menu.open('ayar'),
   // Araç seçilince ipucu sesli okunur (okumayı bilmeyen çocuk için)
   oyVer: (k) => { if (oyVer(world, k)) { sound.play('sevinc'); dirty = true; } },
   vergiNereye: () => vergiNereye(world).map((v) => ({ ...VERGI_KALEM[v.kalem], pay: v.pay })),
@@ -486,7 +487,7 @@ const speakHint = () => oku('yapim', hud.hintText, true);
 hud.onSpeak = (text, interrupt, kim, tur) => (tur ? oku(tur, text, interrupt, kim) : speech.say(text, interrupt, kim));
 hud.onHush = () => speech.stop();
 speech.onSpeaking = (on) => hud.setSpeaking(on);
-new SoundPanel(hudRoot, soundSettings, (a, k) => {
+const sesPanel = new SoundPanel(hudRoot, soundSettings, (a, k) => {
   sound.apply(a);
   speech.apply(a);
   if (k === 'konusma') speech.say(T.rehberMerhaba, true);
@@ -597,6 +598,7 @@ const menu = new Menu(document.getElementById('hud')!, {
     if ('hata' in r) { menu.toast(T.menu.dosyaHata[r.hata]); return; }
     menu.dosyaGeldi(r.kayit);
   }),
+  sesAc: () => sesPanel.open(),
   dosyaAc: (kayit) => {
     try { showWorld(World.fromSave(kayit as SaveData)); } catch { return false; }
     geriAl.clear(); hud.setCityUndo(false);

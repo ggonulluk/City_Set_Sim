@@ -10,6 +10,7 @@ export const T = {
   uzaklas: 'Uzaklaş',
   yeniHarita: 'Yeni harita',
   sehrim: 'Şehrim',
+  ayarlar: 'Ayarlar',
   /** Sağdaki düğme şeridi: aç/kapa ve açık kilitle. */
   sagMenu: { ac: 'Düğmeleri göster', kapat: 'Düğmeleri gizle', kilitle: 'Açık kalsın', coz: 'Kendiliğinden kapansın' },
   /** Çağ atlama düğmesi (Not 2, 40). */
@@ -19,6 +20,10 @@ export const T = {
   hiz: { 0: 'Durdur', 1: 'Normal hız', 3: 'Hızlı' } as Record<number, string>,
   menu: {
     baslik: 'Şehrim',
+    ayarBaslik: 'Ayarlar',
+    sesler: '🔊 Sesleri ayarla',
+    seslerAciklama: 'Ses düzeyi, konuşma, hangi haberler okunsun',
+    sesBaslik: 'Sesler',
     kayitlar: 'Kayıtlı şehirler',
     yeni: 'Yeni şehir kur',
     mod: { simulasyon: '🪙 Bütçeli', serbest: '🎨 Serbest' },

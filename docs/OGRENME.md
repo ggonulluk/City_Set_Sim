@@ -154,3 +154,4 @@ Kural: her geliştirme yanıtının sonundaki 📘 öğrenme notu buraya, o gün
 133. Her adımı küçük tutup ayrı ayrı main'e almak (iskele, sonra vapurlar) sorun çıkınca nedenini bulmayı kolaylaştırır. Hangi değişikliğin neyi bozduğu, hangi yayında başladığına bakarak anlaşılır.
 134. Not almak geliştirmenin parçasıdır: bir karar ya da ders yalnızca sohbette kalırsa kaybolur. Depoya yazılan not, sürüm geçmişiyle birlikte büyür ve aylar sonra "bunu neden böyle yapmıştık?" sorusunun cevabı olur.
 135. Bir değeri iki yerde ayrı ayrı hesaplamak yerine bütünün içinden payını ayırmak (raylı payın ne kadarının vapur olduğu) tutarlılığı korur: parçaların toplamı her zaman bütüne eşit kalır.
+136. Arayüzde bir ayarın tek bir evi olmalı. Ses ayarlarını Ayarlar paneline kopyalamak yerine oradan ses paneline bir kapı açtım: aynı ayar iki yerde olsaydı biri güncellenip öbürü eskide kalabilirdi.

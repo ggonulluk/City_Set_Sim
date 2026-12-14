@@ -582,7 +582,7 @@ Kullanıcı 2026-12-13'te kabul etti. Sıra:
    - Açıkken şehir arkada durur (zaman akmaz, `setSpeed(0)`), HUD gizlenir (`#hud.bas-acik`), boşluk tuşu hızı değiştirmez. Panel kapatılırsa başlangıç ekranı yerinde kalır; şehir açılınca, yeni harita kurulunca ya da dosyadan yüklenince kapanır (`baslangicKapat`).
    - Geliştirme adresleri (`?demo`, `?harita`, `?atolye`) doğrudan oyuna girer; `?baslangic` zorla gösterir. Eski ekran görüntüsü betikleri etkilenmez.
    - Not: otomatik kayıt oyun zamanıyla 30 sn'de bir (kare süresi en çok 0.1 sn sayılır); çok yavaş çizen ortamda ilk resim gecikebilir, o zaman kartta 🏗️ çıkar.
-3. **Ayarlar ayrı panel:** grafik, gölge, hava, ses, yardım düzeyi. Şehrim yalnızca şehirler (yuvalar, yeni şehir, dosya).
+3. **Ayarlar ayrı panel ✅ 2026-12-14:** sağ şeritte 📁'nin altında ⚙️ (`hud` eylem `openAyar`), başlangıç ekranındaki ⚙️ Ayarlar da onu açar. Aynı panel iki görünüm (`menu.gorunum`: 'sehir' | 'ayar', `menu.open('ayar')`): ⚙️ Ayarlar = Yardım, Grafik, Gölgeler, Hava olayları, Sesler (🔊 Sesleri ayarla → ses paneli, `SoundPanel.open`); 📁 Şehrim = kayıtlı şehirler, dosya, yeni şehir. 🔊 düğmesi sağ şeritte yerinde kaldı (sık kullanılan, tek dokunuşla).
 4. **Deneme şehri** ebeveyn/geliştirici ayarının arkasına (yayın öncesi, Not 48).
 5. **İlk oturum öğreticisi** (Aşama 5).
 
@@ -767,6 +767,7 @@ Kullanıcı 2026-12-13'te kabul etti. Sıra:
 | 2026-12-14 | İkonik yapılar yalnızca İstanbul'da, birer tane, doğru yer ödüllü (Not 63) | Başka haritada anlamsız; tek olması yapıyı özel kılar. Doğru yer zorunlu değil, ödüllü: çocuk yanlış yere de kurabilir, coğrafyayı oynayarak öğrenir. Yarıçap ızgara kabalığı yüzünden cömert. |
 | 2026-12-14 | İstanbul alanı 42 km (Öneri 2) | Oyun Boğaz, Haliç, tarihî yarımada ve Üsküdar çevresine odaklanacak; deniz yarıdan dörtte bire iner, önemli yerler birkaç kare genişliğe çıkar. Batı ilçeleri ve Terkos feda edildi. |
 | 2026-12-14 | Vapur hattı su üstünde kendiliğinden yol bulur (Not 64) | Çocuk yalnızca iki kıyıyı seçer; teleferik gibi düz çizgi suda karayı keserdi. Kayıtta yalnızca uçlar: arazi değişse de hat yeniden bulunur. |
+| 2026-12-14 | Ayarlar ve Şehrim aynı panelin iki görünümü (Not 60) | Ayrı bir pencere sınıfı yerine aynı panel: görünüm, kapatma ve kaydırma davranışı tek yerde. Ses paneli kendi düğmesinde kalır, Ayarlar ondan yalnızca bir kapı açar (iki yerde aynı ayar çoğaltılmaz). |
 | 2026-12-11 | Yumuşak arazi yalnızca boş doğada | Şehir öğelerinin oturduğu kareler eski düzlemde kalmazsa yol, bina, araç yüzeyden kopar ya da gömülür; sim tarafına dokunmadan (heightAt aynı) görüntü yumuşar. Düşük grafikte eski köşeli arazi: üçgen sayısı 4-9 katı. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |

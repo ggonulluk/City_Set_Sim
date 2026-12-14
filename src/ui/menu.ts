@@ -31,6 +31,8 @@ export interface MenuActions {
   dosyaSec(): void;
   /** Okunmuş kaydı aç (false: açılamadı). */
   dosyaAc(kayit: unknown): boolean;
+  /** Ses panelini aç (Ayarlar'dan). */
+  sesAc(): void;
 }
 
 const M = T.menu;
@@ -52,13 +54,15 @@ export class Menu {
   koruma: Koruma = 'bilinmiyor';
   /** Seçilmiş, onay bekleyen şehir dosyası. */
   private bekleyenDosya: unknown = null;
+  /** Not 60: aynı panel iki görünüm: şehirler (kayıt, dosya, yeni şehir) ya da ayarlar. */
+  gorunum: 'sehir' | 'ayar' = 'sehir';
 
   constructor(root: HTMLElement, private a: MenuActions) {
     this.el = document.createElement('div');
     this.el.className = 'menu';
     this.el.hidden = true;
     this.el.innerHTML = `<div class="panel" role="dialog" aria-label="${M.baslik}">
-      <header><h2>📁 ${M.baslik}</h2><button class="close" aria-label="${M.kapat}">✕</button></header>
+      <header><h2></h2><button class="close" aria-label="${M.kapat}">✕</button></header>
       <div class="body"></div><div class="toast" hidden></div></div>`;
     root.appendChild(this.el);
     this.body = this.el.querySelector('.body')!;
@@ -71,6 +75,10 @@ export class Menu {
 
   /** bolum: açılınca o bölüme kaydır (başlangıç ekranından: yeni şehir, kayıtlar, ayarlar). */
   open(bolum?: 'yeni' | 'kayit' | 'ayar'): void {
+    this.gorunum = bolum === 'ayar' ? 'ayar' : 'sehir';
+    const baslik = this.gorunum === 'ayar' ? `⚙️ ${M.ayarBaslik}` : `📁 ${M.baslik}`;
+    this.el.querySelector('h2')!.textContent = baslik;
+    this.el.querySelector('.panel')!.setAttribute('aria-label', baslik);
     this.render();
     this.el.hidden = false;
     const hedef = bolum && this.body.querySelector<HTMLElement>(`[data-bolum="${bolum}"]`);
@@ -138,7 +146,9 @@ export class Menu {
     const shadow = `<h3>${S.baslik}</h3><div class="modes">${(['acik', 'kapali'] as const).map((k) => `<button data-golge="${k}" class="${sg === k ? 'active' : ''}">${S.ad[k]}</button>`).join('')}<small>${S.aciklama[sg]}</small></div>`;
     const dosyaOnay = this.bekleyenDosya ? `<div class="confirm"><p>⚠️ ${M.dosyaUyari}</p><button data-dosya-yes class="warn">${M.dosyaYineDe}</button><button data-dosya-no>${M.vazgec}</button></div>` : '';
     const dosya = `<div class="dosya"><div class="modes"><button data-dosya-kaydet>${M.dosyaKaydet}</button><button data-dosya-ac>${M.dosyaAc}</button><small>${M.dosyaAciklama}</small></div>${dosyaOnay}<p class="koruma ${this.koruma}">${M.koruma[this.koruma]}</p></div>`;
-    this.body.innerHTML = `${help}${gfx}${shadow}${weather}<h3 data-bolum="kayit">${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.dosya}</h3>${dosya}<h3 data-bolum="yeni">${M.yeni}</h3><div class="modes">${modes}<small>${M.modAciklama[this.mode]}</small></div>${eras}${sizes}${warn}<div class="maps">${maps}</div>${kaynaklar}`;
+    const ses = `<h3>${M.sesBaslik}</h3><div class="modes"><button data-ses-ac>${M.sesler}</button><small>${M.seslerAciklama}</small></div>`;
+    if (this.gorunum === 'ayar') { this.body.innerHTML = `${help}${gfx}${shadow}${weather}${ses}`; return; }
+    this.body.innerHTML = `<h3 data-bolum="kayit">${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.dosya}</h3>${dosya}<h3 data-bolum="yeni">${M.yeni}</h3><div class="modes">${modes}<small>${M.modAciklama[this.mode]}</small></div>${eras}${sizes}${warn}<div class="maps">${maps}</div>${kaynaklar}`;
   }
 
   private onClick(e: Event): void {
@@ -164,6 +174,7 @@ export class Menu {
     else if ('dosyaAc' in d) this.a.dosyaSec();
     else if ('dosyaYes' in d) this.dosyaYukle(this.bekleyenDosya);
     else if ('dosyaNo' in d) { this.bekleyenDosya = null; this.render(); }
+    else if ('sesAc' in d) { this.close(); this.a.sesAc(); }
     else if ('cancel' in d) this.render();
   }
 }

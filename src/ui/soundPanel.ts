@@ -61,6 +61,9 @@ export class SoundPanel {
       this.commit(b.dataset.t && b.dataset.t !== 'hepsi' ? (b.dataset.t as Kanal) : undefined);
     });
   }
+  /** Ayarlar panelinden açılır (Not 60). */
+  open(): void { this.el.hidden = false; this.render(); }
+
 
   private commit(k?: Kanal): void {
     try { localStorage.setItem(KEY, JSON.stringify(this.ayar)); } catch { /* depo dolu: yine de uygula */ }

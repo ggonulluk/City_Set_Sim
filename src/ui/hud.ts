@@ -50,6 +50,8 @@ export interface HudActions {
   zoomIn(): void;
   zoomOut(): void;
   openMenu(): void;
+  /** Not 60: ⚙️ Ayarlar paneli. */
+  openAyar(): void;
   selectTool(tool: ToolId): void;
   selectRoad(type: number): void;
   selectJunction(type: number): void;
@@ -243,6 +245,7 @@ export class Hud {
         <button data-a="toggleXray" class="xray" aria-label="${T.binaGizle}" title="${T.binaGizle}">🏢</button>
         <button data-a="undoCity" class="cundo" aria-label="${T.geriAlBtn}" title="${T.geriAlBtn}" disabled>↩️</button>
         <button data-a="openMenu" class="menubtn" aria-label="${T.sehrim}" title="${T.sehrim}">📁</button>
+        <button data-a="openAyar" class="ayarbtn" aria-label="${T.ayarlar}" title="${T.ayarlar}">⚙️</button>
       </div>`;
     root.querySelectorAll<HTMLButtonElement>('button[data-kamyonet]').forEach((b) => b.addEventListener('click', () => a.kamyonet(Number(b.dataset.kamyonet))));
     root.querySelectorAll<HTMLButtonElement>('button[data-a]').forEach((b) => {
