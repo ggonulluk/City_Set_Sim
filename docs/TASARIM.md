@@ -319,6 +319,13 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Kare boyunu üçte bire indirmek (aynı alan 384 kare) konuşuldu: 9 kat kare, kayıt ~2 MB boş, iPad performansı riski. Gerekirse yalnızca İstanbul için 192/256 denenip ölçülür.
 - Modeller `SERVICE_MODELS['hizmet-<id>']`, `minare()` yardımcısı, `dome(.., seg)` küçük kubbeler az bölmeli (en çok Sultanahmet 1070 üçgen). Test: `tests/ikonik.test.ts`.
 
+### Vapur (Not 64) 🔶 1. adım (2026-12-14)
+- Ulaşım → Raylar → ⛴️ Vapur (mod 7, `VAPUR` data/raylar.ts, kilit 250 nüfus). Kıyıdaki bir kareden karşı kıyıya sürüklenir: iki uca iskele (suya 4 komşudan değen boş kara karesi, kumsal olur; `canIskele`), hat su karelerinden en kısa yol (`vapurYolu`: 8 komşulu Dijkstra, çaprazda iki yan da su, ikili yığın, son sonuç önbellekte; uzunluk 2-90). Bedel: iskele 300 × 2 + su karesi başına 6.
+- Kayıt: `vapur` yalnızca iki uç (kayıt biçimi sürümü değişmedi); yol yüklemede ve arazi değişince yeniden bulunur (`vapurYenile`). İskele kareyi kaplar (`ucDurak`: teleferik istasyonu ile ortak), Yık katmanı `iskele`, iki iskele birlikte gider.
+- Görüntü `render/vapurView.ts`: taş rıhtım, salon (günümüz krem + kiremit, 1900 ahşap + kurşuni), suya uzanan ahşap iskele, kazık ve babalar; hat boyunca 3 karede bir şamandıra. Deneme şehrinde bir hat (`demo.ts ferry`). Test: `tests/vapur.test.ts`.
+- Sıradaki: 2. adım vapurlar (gidip gelir, iskelede bekler) ve yolcu payı (karşıya geçmek için dolanmak yerine vapur); 3. adım modeller (İstanbul vapuru, 1900 yandan çarklı).
+- Ders: uzaklık dizisi Float32 iken yığındaki Float64 değerle karşılaştırma yuvarlama yüzünden kareleri atlatıyordu (yalnızca kısa yollar bulunuyordu); Float64Array.
+
 ### İstanbul haritası (Not 44) ✅
 - Yeni harita türü `istanbul` (`HARITALAR`, `gercek: true`): yükseklikler veriden (`data/istanbul.ts`, 129×129 köşe, base64 Uint8), `realHeights(size)` çift doğrusal örnekler. Tohum yalnızca ormanı değiştirir; kayıt tohum + türden yeniden kurulur (kayıt biçimi değişmedi).
 - Veri: AWS Terrain Tiles (terrarium, z11), deniz altı eksi olduğu için kıyı ayrı veri istemedi. Üretici `scripts/istanbul-harita.py` (bir kez çalışır, çıktı depoda). Alan ~70×70 km, kare ~1.1 km.
@@ -757,6 +764,7 @@ Kullanıcı 2026-12-13'te kabul etti. Sıra:
 | 2026-12-14 | Köprü biçimi açıklık uzunluğundan (Not 63) | Çocuk yalnızca yol çizer; köprünün biçimini oyun seçer. İstanbul için ayrı kural yerine genel kural: Boğaz üstünde asma köprü, Haliç gibi dar suda fenerli köprü kendiliğinden çıkar, başka haritalarda da çalışır. |
 | 2026-12-14 | İkonik yapılar yalnızca İstanbul'da, birer tane, doğru yer ödüllü (Not 63) | Başka haritada anlamsız; tek olması yapıyı özel kılar. Doğru yer zorunlu değil, ödüllü: çocuk yanlış yere de kurabilir, coğrafyayı oynayarak öğrenir. Yarıçap ızgara kabalığı yüzünden cömert. |
 | 2026-12-14 | İstanbul alanı 42 km (Öneri 2) | Oyun Boğaz, Haliç, tarihî yarımada ve Üsküdar çevresine odaklanacak; deniz yarıdan dörtte bire iner, önemli yerler birkaç kare genişliğe çıkar. Batı ilçeleri ve Terkos feda edildi. |
+| 2026-12-14 | Vapur hattı su üstünde kendiliğinden yol bulur (Not 64) | Çocuk yalnızca iki kıyıyı seçer; teleferik gibi düz çizgi suda karayı keserdi. Kayıtta yalnızca uçlar: arazi değişse de hat yeniden bulunur. |
 | 2026-12-11 | Yumuşak arazi yalnızca boş doğada | Şehir öğelerinin oturduğu kareler eski düzlemde kalmazsa yol, bina, araç yüzeyden kopar ya da gömülür; sim tarafına dokunmadan (heightAt aynı) görüntü yumuşar. Düşük grafikte eski köşeli arazi: üçgen sayısı 4-9 katı. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |

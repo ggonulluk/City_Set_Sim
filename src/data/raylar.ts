@@ -98,3 +98,20 @@ export const PIST = {
   uzunlukKatki: 0.6,
   cesitKatki: 0.15,
 } as const;
+
+/**
+ * Vapur (Not 64): iki iskele arası su üstünden hat. İskele suya değen kara karesine kurulur.
+ * Hat su karelerinden en kısa yolu izler (`World.vapurYolu`); kayıtta yalnızca iki uç saklanır.
+ */
+export const VAPUR = {
+  /** Ray aracındaki düğme numarası (kilit de bununla). */
+  mod: 7,
+  /** İskele bedeli ve hattın su karesi başına bedeli. */
+  iskele: 300,
+  fiyat: 6,
+  /** Hat uzunluğu (su karesi). */
+  enKisa: 2,
+  enUzun: 90,
+  /** Şamandıra aralığı (kare, görüntü). */
+  samandira: 3,
+};

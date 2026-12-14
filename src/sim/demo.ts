@@ -216,6 +216,7 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   mountain(w);
   // Katlı yollar (Ulaşım 2c): bir kavşakta ve bir tren geçidinde köprü, kayalık sırtın içinden tünel.
   layered(w);
+  ferry(w);
   // Maç günü otoparkı (Not 24): stadyumun yakınına katlı otopark (taraftar arabaları dolar)
   stadiumParking(w);
 
@@ -466,6 +467,19 @@ function mountain(w: World): void {
   w.placeCable(best.a, best.b);
   w.placeService(best.b[0] - 3, best.b[1], 'kayak');
   w.placeService(best.b[0] + 2, best.b[1], 'restoran');
+}
+
+/** Not 64: gölün iki kıyısı arasında vapur hattı (yola yakın iskeleler, en uzun uygun hat). */
+function ferry(w: World): void {
+  const N = w.size, aday: [number, number][] = [];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++)
+    if (w.canIskele(i, j) && !w.zones[w.idx(i, j)] && [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2]].some(([di, dj]) => w.isRoad(i + di, j + dj))) aday.push([i, j]);
+  let best: { a: [number, number]; b: [number, number]; n: number } | null = null;
+  for (let x = 0; x < aday.length && x < 40; x++) for (let y = x + 1; y < aday.length && y < 40; y++) {
+    const yol = w.vapurYolu(aday[x], aday[y]);
+    if (yol && yol.length <= 30 && (!best || yol.length > best.n)) best = { a: aday[x], b: aday[y], n: yol.length };
+  }
+  if (best) w.placeVapur(best.a, best.b);
 }
 
 /** Katlı kavşak (yoğun bir caddede ve son tren geçidinde) ve kayanın içinden bir tünel. */

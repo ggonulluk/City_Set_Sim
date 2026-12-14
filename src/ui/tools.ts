@@ -3,7 +3,7 @@ import { Zone, type World } from '../sim/world';
 import { CityView } from '../render/cityView';
 import { HIZMETLER, type HizmetId } from '../data/hizmetler';
 import { SUSLAR, type SusId } from '../data/suslar';
-import { PIST, TELEFERIK, type RayTuru } from '../data/raylar';
+import { PIST, TELEFERIK, VAPUR, type RayTuru } from '../data/raylar';
 import { HIZMETLER as HZ } from '../data/hizmetler';
 import { TASI_ETIKET, YIK_ETIKET } from '../data/metinler';
 import type { Yogunluk } from '../data/binalar';
@@ -98,6 +98,7 @@ export class ToolController {
       }
       else if (this.tool === 'kavsak') n = w.setJunctions(tiles, this.junctionType);
       else if (this.tool === 'ray' && this.railMode === PIST.mod) n = w.placePiste(tiles) ? tiles.length : 0;
+      else if (this.tool === 'ray' && this.railMode === VAPUR.mod) n = w.placeVapur([this.start.i, this.start.j], [this.current.i, this.current.j]) ? 1 : 0;
       else if (this.tool === 'ray' && this.railMode === TELEFERIK.mod) n = w.placeCable([this.start.i, this.start.j], [this.current.i, this.current.j]) ? 1 : 0;
       else if (this.tool === 'ray') n = this.railMode === 4 ? (w.placeStop(this.current.i, this.current.j) ? 1 : 0) : w.placeRails(tiles, this.railMode as RayTuru);
       else if (this.tool === 'hizmet') { const a = this.anchor(); n = w.placeService(a.i, a.j, this.service) ? 1 : 0; }
@@ -194,6 +195,14 @@ export class ToolController {
       for (let k = 0; k <= n; k++) out.push(xAxis ? { i: a.i + s * k, j: a.j } : { i: a.i, j: a.j + s * k });
       return out;
     }
+    if (this.tool === 'ray' && this.railMode === VAPUR.mod) {
+      // Vapur: su yolu bulunursa onu göster, yoksa iki uç arası düz çizgi
+      const N = this.getWorld().size, yol = this.getWorld().vapurYolu([a.i, a.j], [b.i, b.j]);
+      if (yol) return yol.map((k) => ({ i: k % N, j: Math.floor(k / N) }));
+      const n = Math.max(Math.abs(b.i - a.i), Math.abs(b.j - a.j));
+      for (let k = 0; k <= n; k++) out.push({ i: Math.round(a.i + ((b.i - a.i) * k) / Math.max(1, n)), j: Math.round(a.j + ((b.j - a.j) * k) / Math.max(1, n)) });
+      return out;
+    }
     if (this.tool === 'ray' && this.railMode === TELEFERIK.mod) {
       // Teleferik: iki uç arası düz çizgi (önizleme için kareler)
       const n = Math.max(Math.abs(b.i - a.i), Math.abs(b.j - a.j));
@@ -245,6 +254,7 @@ export class ToolController {
     const zone = ZONE_OF[this.tool];
     const serviceOk = this.tool === 'hizmet' ? w.canService(this.anchor().i, this.anchor().j, this.service) : false;
     const pisteOk = this.tool === 'ray' && this.railMode === PIST.mod ? w.pistePlan(this.tiles().map((t) => [t.i, t.j])) !== null : false;
+    const vapurOk = this.tool === 'ray' && this.railMode === VAPUR.mod ? w.canVapur([this.start.i, this.start.j], [this.current.i, this.current.j]) : false;
     const cableOk = this.tool === 'ray' && this.railMode === TELEFERIK.mod ? w.canCable([this.start.i, this.start.j], [this.current.i, this.current.j]) : false;
     const railOk = this.tool === 'ray' && this.railMode < 4 ? new Set(w.railPlan(this.tiles().map((t) => [t.i, t.j]), this.railMode as RayTuru).map(([i, j]) => w.idx(i, j))) : null;
     const decorOk = this.tool === 'sus' || (this.tool === 'yol' && this.roadType === 4)
@@ -259,6 +269,7 @@ export class ToolController {
         : this.tool === 'yol' ? w.canRoad(t.i, t.j, this.roadType) || w.roadType(t.i, t.j) === this.roadType
         : this.tool === 'patika' ? w.canPath(t.i, t.j) || w.isPath(t.i, t.j)
         : this.tool === 'kavsak' ? w.canSetJunction(t.i, t.j, this.junctionType) || (w.junctions[w.idx(t.i, t.j)] === this.junctionType && (w.isJunction(t.i, t.j) || w.levelCrossing(t.i, t.j)))
+        : this.tool === 'ray' && this.railMode === VAPUR.mod ? vapurOk
         : this.tool === 'ray' && this.railMode === TELEFERIK.mod ? cableOk
         : this.tool === 'ray' && this.railMode === PIST.mod ? pisteOk
         : this.tool === 'ray' ? (railOk ? railOk.has(w.idx(t.i, t.j)) || w.hasRail(t.i, t.j, this.railMode as RayTuru) : w.canStop(t.i, t.j))

@@ -24,7 +24,7 @@ import type { EditGuard } from './mapEdit';
 import { RailNet } from './rail';
 import { BINA_AD, KATMAN_AD, KATMAN_SIRA, type Katman } from '../data/katmanlar';
 import { hesaplaRefah, turizm as turizmHesap, type Refah } from './refah';
-import { PIST, RAYLAR, Ray, TELEFERIK, type RayTuru } from '../data/raylar';
+import { PIST, RAYLAR, Ray, TELEFERIK, VAPUR, type RayTuru } from '../data/raylar';
 import type { BosNeden } from '../data/bosBolge';
 import { oylamaSaat, type Oylama } from './vatandas';
 
@@ -187,6 +187,11 @@ export class World {
   pisteAt: Int16Array;
   /** İstasyon karesi → hattın öbür ucu. */
   private cableEnds = new Map<number, number>();
+  /** Not 64: vapur hatları (iki iskele karesi) ve su üstündeki yolları (kare dizini, iskeleden iskeleye). */
+  vapurlar: [number, number][] = [];
+  vapurYollari: number[][] = [];
+  /** İskele karesi → hat sırası. */
+  private iskeleUc = new Map<number, number>();
   /** Hatlar ve trenler. */
   readonly railNet: RailNet;
 
@@ -396,6 +401,7 @@ export class World {
       ...(this.rails.some((x) => x) ? { rails: bytesToB64(this.rails), stops: bytesToB64(this.stops) } : {}),
       ...(this.metro.some((x) => x) ? { metro: bytesToB64(this.metro), metroStops: bytesToB64(this.metroStops) } : {}),
       ...(this.cables.length ? { cables: this.cables.map(([a, b]) => [a, b] as [number, number]) } : {}),
+      ...(this.vapurlar.length ? { vapur: this.vapurlar.map(([a, b]) => [a, b] as [number, number]) } : {}),
       ...(this.pistes.length ? { pistes: this.pistes.map((p) => [...p]) } : {}),
       ...(this.map === 'ozel' || this.treesEdited ? { treeList: t.trees.flatMap((tr) => [Math.round(tr.x * 100), Math.round(tr.z * 100), tr.kind, Math.round(tr.scale * 100), Math.round(tr.rot * 100)]) } : {}),
       buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick, b.w ?? 1, b.d ?? 1, b.service ?? '', b.turned ? 1 : 0, b.cag ?? '']),
@@ -446,6 +452,7 @@ export class World {
     if (d.metro) w.metro.set(b64ToBytes(d.metro));
     if (d.metroStops) w.metroStops.set(b64ToBytes(d.metroStops));
     if (d.cables) { w.cables = d.cables.map(([a, b]) => [a, b]); w.rebuildCableEnds(); }
+    if (d.vapur) { w.vapurlar = d.vapur.map(([a, b]) => [a, b]); w.vapurYenile(); }
     if (d.pistes) { w.pistes = d.pistes.map((p) => [...p]); w.rebuildPisteAt(); }
     for (const row of d.buildings) {
       const [id, i, j, zone, level, facing, variant, bornTick, bw = 1, bd = 1] = row as number[];
@@ -650,7 +657,7 @@ export class World {
     if (!this.inBounds(i, j) || this.buildingAt(i, j) || this.isPath(i, j)) return false;
     if (this.isRoad(i, j)) return !this.tunnels[this.idx(i, j)] && this.roadType(i, j) !== type;
     const k = this.idx(i, j);
-    if (this.metroStops[k] || this.cableEnds.has(k)) return false;
+    if (this.metroStops[k] || this.ucDurak(k)) return false;
     if (this.rails[k] === Ray.Tren && (this.stops[k] || !straight(this.railNet.mask(k)))) return false; // hemzemin geçit yalnızca düz rayda
     const ground = tileAt(this.terrain, i, j);
     if (ground === Tile.Rock || ground === Tile.Snow) return false;
@@ -710,7 +717,7 @@ export class World {
   railBlocks(i: number, j: number): boolean {
     if (!this.inBounds(i, j)) return false;
     const k = this.idx(i, j);
-    return this.rails[k] === Ray.Tren || this.metroStops[k] !== 0 || this.cableEnds.has(k);
+    return this.rails[k] === Ray.Tren || this.metroStops[k] !== 0 || this.ucDurak(k);
   }
 
   /** Yer üstü ray türü (0, 1 tren, 2 tramvay). */
@@ -864,7 +871,7 @@ export class World {
     return tiles.slice(1, -1).every(([i, j]) => {
       if (!this.inBounds(i, j)) return false;
       const k = this.idx(i, j);
-      if (this.viaduct[k] || this.tunnels[k] || this.paths[k] || this.buildingAt(i, j) || this.rails[k] || this.metroStops[k] || this.cableEnds.has(k) || this.pisteAt[k]) return false;
+      if (this.viaduct[k] || this.tunnels[k] || this.paths[k] || this.buildingAt(i, j) || this.rails[k] || this.metroStops[k] || this.ucDurak(k) || this.pisteAt[k]) return false;
       if (!this.roads[k]) return true;
       // Altından geçecek yol: çapraz eksende düz, kavşak değil
       const m = this.roadMask(i, j);
@@ -944,7 +951,7 @@ export class World {
       if (!this.inBounds(i, j)) return false;
       const k = this.idx(i, j);
       return tileAt(this.terrain, i, j) !== Tile.Water && !this.roads[k] && !this.paths[k] && !this.buildingAt(i, j)
-        && !this.rails[k] && !this.metroStops[k] && !this.cableEnds.has(k) && !this.zones[k];
+        && !this.rails[k] && !this.metroStops[k] && !this.ucDurak(k) && !this.zones[k];
     });
   }
 
@@ -1001,7 +1008,7 @@ export class World {
     if (!this.inBounds(i, j)) return false;
     const k = this.idx(i, j);
     if (tileAt(this.terrain, i, j) === Tile.Water || this.terrain.streams[k]) return false;
-    return !this.roads[k] && !this.paths[k] && !this.rails[k] && !this.metroStops[k] && !this.cableEnds.has(k) && !this.buildingAt(i, j);
+    return !this.roads[k] && !this.paths[k] && !this.rails[k] && !this.metroStops[k] && !this.ucDurak(k) && !this.buildingAt(i, j);
   }
 
   /** a'dan b'ye teleferik kurulabilir mi (uzunluk ve iki istasyon karesi). */
@@ -1047,6 +1054,147 @@ export class World {
     for (const [a, b] of this.cables) { this.cableEnds.set(a, b); this.cableEnds.set(b, a); }
   }
 
+  /** Teleferik istasyonu ya da vapur iskelesi: kareyi kaplar (yol, bina, bölge konmaz). */
+  private ucDurak(k: number): boolean {
+    return this.cableEnds.has(k) || this.iskeleUc.has(k);
+  }
+
+  // ---------- Vapur (Not 64) ----------
+
+  /** Bu kare vapur iskelesi mi. */
+  isIskele(k: number): boolean {
+    return this.iskeleUc.has(k);
+  }
+
+  /** İskele konabilir mi: suya (4 komşudan biri) değen boş kara karesi; kumsal da olur. */
+  canIskele(i: number, j: number): boolean {
+    if (!this.inBounds(i, j) || tileAt(this.terrain, i, j) === Tile.Water) return false;
+    const k = this.idx(i, j);
+    if (this.roads[k] || this.paths[k] || this.rails[k] || this.metroStops[k] || this.ucDurak(k) || this.buildingAt(i, j)) return false;
+    return this.iskeleSulari(i, j).length > 0;
+  }
+
+  /** İskelenin değdiği su kareleri (4 komşu). */
+  private iskeleSulari(i: number, j: number): number[] {
+    const out: number[] = [];
+    for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]])
+      if (this.inBounds(a, b) && tileAt(this.terrain, a, b) === Tile.Water) out.push(this.idx(a, b));
+    return out;
+  }
+
+  /**
+   * a iskelesinden b iskelesine su üstünden en kısa yol (8 komşu; çaprazda iki yanı da su olmalı, kıyı köşesi kesilmez).
+   * Dönüş: [a, ...su kareleri, b] ya da null (su bağlı değil ya da uzunluk sınır dışı).
+   */
+  vapurYolu(a: [number, number], b: [number, number]): number[] | null {
+    const ka = this.idx(a[0], a[1]), kb = this.idx(b[0], b[1]);
+    if (ka === kb || !this.inBounds(a[0], a[1]) || !this.inBounds(b[0], b[1])) return null;
+    // Önizleme her harekette sorar: son sonucu (arazi değişmediyse) yeniden kullan
+    const anahtar = `${ka},${kb},${this.version.terrain}`;
+    if (this.vapurOnbellek?.k === anahtar) return this.vapurOnbellek.y;
+    const y = this.vapurAra(ka, kb, a, b);
+    this.vapurOnbellek = { k: anahtar, y };
+    return y;
+  }
+  private vapurOnbellek: { k: string; y: number[] | null } | null = null;
+
+  private vapurAra(ka: number, kb: number, a: [number, number], b: [number, number]): number[] | null {
+    const N = this.size;
+    const hedef = new Set(this.iskeleSulari(b[0], b[1]));
+    const bas = this.iskeleSulari(a[0], a[1]);
+    if (!bas.length || !hedef.size) return null;
+    const su = (x: number, y: number) => this.inBounds(x, y) && tileAt(this.terrain, x, y) === Tile.Water;
+    const dist = new Float64Array(N * N).fill(Infinity), from = new Int32Array(N * N).fill(-1); // 64 bit: yığındaki uzaklıkla birebir karşılaştırılır
+    // Dijkstra (düz 1, çapraz 1.41), ikili yığın: [uzaklık, kare] çiftleri
+    const yigin: [number, number][] = [];
+    const ekle = (d: number, k: number) => {
+      yigin.push([d, k]);
+      for (let c = yigin.length - 1; c > 0;) { const p = (c - 1) >> 1; if (yigin[p][0] <= yigin[c][0]) break; [yigin[p], yigin[c]] = [yigin[c], yigin[p]]; c = p; }
+    };
+    const al = (): [number, number] => {
+      const ust = yigin[0], son = yigin.pop()!;
+      if (yigin.length) {
+        yigin[0] = son;
+        for (let c = 0; ;) {
+          const l = 2 * c + 1, r = l + 1; let m = c;
+          if (l < yigin.length && yigin[l][0] < yigin[m][0]) m = l;
+          if (r < yigin.length && yigin[r][0] < yigin[m][0]) m = r;
+          if (m === c) break;
+          [yigin[m], yigin[c]] = [yigin[c], yigin[m]]; c = m;
+        }
+      }
+      return ust;
+    };
+    for (const k of bas) { dist[k] = 0; ekle(0, k); }
+    let son = -1;
+    while (yigin.length) {
+      const [d, k] = al();
+      if (d > dist[k]) continue;
+      if (hedef.has(k)) { son = k; break; }
+      const x = k % N, y = (k - x) / N;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = x + dx, ny = y + dy;
+        if (!su(nx, ny) || (dx && dy && (!su(x + dx, y) || !su(x, y + dy)))) continue;
+        const nk = ny * N + nx, nd = dist[k] + (dx && dy ? 1.41 : 1);
+        if (nd >= dist[nk]) continue;
+        dist[nk] = nd; from[nk] = k; ekle(nd, nk);
+      }
+    }
+    if (son < 0) return null;
+    const yol: number[] = [];
+    for (let k = son; k >= 0; k = from[k]) yol.push(k);
+    yol.reverse();
+    if (yol.length < VAPUR.enKisa || yol.length > VAPUR.enUzun) return null;
+    return [ka, ...yol, kb];
+  }
+
+  /** a'dan b'ye vapur hattı kurulabilir mi (iki iskele yeri ve su yolu). */
+  canVapur(a: [number, number], b: [number, number]): boolean {
+    return this.canIskele(a[0], a[1]) && this.canIskele(b[0], b[1]) && this.vapurYolu(a, b) !== null;
+  }
+
+  vapurCost(a: [number, number], b: [number, number]): number {
+    const y = this.vapurYolu(a, b);
+    return y ? 2 * VAPUR.iskele + (y.length - 2) * VAPUR.fiyat : 0;
+  }
+
+  /** Vapur hattı kur: iki uca iskele. */
+  placeVapur(a: [number, number], b: [number, number]): boolean {
+    if (!this.canVapur(a, b) || !this.unlocked('ray', VAPUR.mod) || !this.pay(this.vapurCost(a, b))) return false;
+    for (const [i, j] of [a, b]) {
+      const k = this.idx(i, j);
+      this.clearDecor(k);
+      if (this.zones[k]) { this.zones[k] = Zone.None; this.zonedDirty = true; this.version.zones++; }
+      if (this.ground[k]) { this.ground[k] = 0; this.version.decor++; }
+      if (clearTrees(this.terrain, i, j)) this.version.trees++;
+    }
+    this.vapurlar.push([this.idx(a[0], a[1]), this.idx(b[0], b[1])]);
+    this.vapurYenile();
+    this.version.rails++;
+    return true;
+  }
+
+  /** İskele karesindeki hattı kaldır (iki iskele birlikte gider). */
+  private removeVapurAt(k: number): boolean {
+    const n = this.iskeleUc.get(k);
+    if (n === undefined) return false;
+    this.vapurlar.splice(n, 1);
+    this.vapurYenile();
+    this.version.rails++;
+    return true;
+  }
+
+  /** Uçlardan yolları yeniden bul (yüklemede ve değişince). Su artık bağlamıyorsa düz çizgi kalır, görüntü yine çizer. */
+  vapurYenile(): void {
+    this.iskeleUc.clear();
+    this.vapurYollari = this.vapurlar.map(([a, b], n) => {
+      this.iskeleUc.set(a, n); this.iskeleUc.set(b, n);
+      const N = this.size;
+      return this.vapurYolu([a % N, Math.floor(a / N)], [b % N, Math.floor(b / N)]) ?? [a, b];
+    });
+  }
+
   // ---------- Kayak pisti (Not 35) ----------
 
   /** Pist bu kareden geçebilir mi: su ve başka yapı yok. */
@@ -1054,7 +1202,7 @@ export class World {
     if (!this.inBounds(i, j)) return false;
     const k = this.idx(i, j);
     return tileAt(this.terrain, i, j) !== Tile.Water && !this.roads[k] && !this.paths[k] && !this.rails[k] && !this.metroStops[k]
-      && !this.cableEnds.has(k) && !this.buildingAt(i, j) && !this.zones[k] && !this.pisteAt[k] && !this.decor[k] && !this.ground[k];
+      && !this.ucDurak(k) && !this.buildingAt(i, j) && !this.zones[k] && !this.pisteAt[k] && !this.decor[k] && !this.ground[k];
   }
 
   private pisteH(k: number): number {
@@ -1686,7 +1834,7 @@ export class World {
   canBulldoze(i: number, j: number): boolean {
     if (!this.inBounds(i, j)) return false;
     const k = this.idx(i, j);
-    return this.roads[k] !== 0 || this.zones[k] !== 0 || this.paths[k] !== 0 || this.decor[k] !== 0 || this.ground[k] !== 0 || !!this.buildingAt(i, j) || this.rails[k] !== 0 || this.metro[k] !== 0 || this.cableEnds.has(k);
+    return this.roads[k] !== 0 || this.zones[k] !== 0 || this.paths[k] !== 0 || this.decor[k] !== 0 || this.ground[k] !== 0 || !!this.buildingAt(i, j) || this.rails[k] !== 0 || this.metro[k] !== 0 || this.ucDurak(k);
   }
 
   // ---------- Katmanlı Yık ve Taşı (Not 25) ----------
@@ -1697,6 +1845,7 @@ export class World {
     const k = this.idx(i, j);
     if (this.metroStops[k]) return 'metroDurak';
     if (this.cableEnds.has(k)) return 'teleferik';
+    if (this.iskeleUc.has(k)) return 'iskele';
     if (this.pisteAt[k]) return 'pist';
     if (this.tunnels[k]) return 'tunel';
     if (this.viaduct[k]) return 'ustgecit';
@@ -1761,6 +1910,7 @@ export class World {
     switch (kat) {
       case 'metroDurak': this.metroStops[k] = 0; v.rails++; break;
       case 'teleferik': this.removeCableAt(k); break;
+      case 'iskele': this.removeVapurAt(k); break;
       case 'pist': if (this.pisteAt[k]) { this.pistes.splice(this.pisteAt[k] - 1, 1); this.rebuildPisteAt(); v.rails++; } break;
       case 'tunel': if (this.tunnels[k]) this.removeTunnelAt(k); break;
       case 'ustgecit': this.removeViaductAt(k); break;
@@ -1869,6 +2019,7 @@ export class World {
       const surface = !!(this.roads[k] || this.zones[k] || this.paths[k] || this.decor[k] || this.ground[k] || this.buildingAt(i, j));
       if (this.metroStops[k]) { this.metroStops[k] = 0; this.version.rails++; n++; continue; }
       if (this.removeCableAt(k)) { n++; continue; }
+      if (this.removeVapurAt(k)) { n++; continue; }
       if (this.tunnels[k]) { this.removeTunnelAt(k); n++; continue; }
       if (this.viaduct[k]) { this.removeViaductAt(k); n++; continue; }
       if (r === Ray.Tren && !surface) { this.rails[k] = 0; this.stops[k] = 0; this.version.rails++; n++; continue; }

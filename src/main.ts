@@ -20,6 +20,7 @@ import { Highlight } from './render/highlight';
 import { GeriAl } from './sim/undo';
 import { RailView } from './render/railView';
 import { CableView } from './render/cableView';
+import { VapurView } from './render/vapurView';
 import { AnimalView } from './render/animalView';
 import { BikeView } from './render/bikeView';
 import { SUSLAR } from './data/suslar';
@@ -124,6 +125,9 @@ let iconView: IconView;
 let decorView: DecorView;
 let railView: RailView;
 let cableView: CableView;
+/** Çizim komutlarını göndermenin süresi (ms, yumuşatılmış; hata ayıklama satırı). GPU süresi değil. */
+let cizimMs = 0;
+let vapurView: VapurView;
 let highlight: Highlight;
 let animalView: AnimalView;
 let bikeView: BikeView;
@@ -291,7 +295,7 @@ let seenCag = -1;
 function showWorld(w: World, keepCam = false): void {
   if (w !== world) seenCag = -1;
   if (terrainView) {
-    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView]) { stage.scene.remove(v.group); v.dispose(); }
+    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
   }
@@ -323,6 +327,7 @@ function showWorld(w: World, keepCam = false): void {
   buildingView.highlight = decorView.highlight = highlight;
   railView = new RailView(world);
   cableView = new CableView(world);
+  vapurView = new VapurView(world);
   railView.setUnderground(typeof tools !== 'undefined' && tools.tool === 'ray');
   animalView = new AnimalView(world);
   bikeView = new BikeView(world);
@@ -330,7 +335,7 @@ function showWorld(w: World, keepCam = false): void {
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
   if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } hud.setEconomy(world.mode === 'simulasyon'); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetler.size; }
-  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group);
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
   hud.setMap(HARITALAR[world.map].ad, world.seed);
@@ -771,6 +776,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   carView.update(acc / TICK, TICK, dt * speed, rig.viewH);
   railView.update(acc / TICK);
   cableView.update(dt * speed);
+  vapurView.update();
   // Not 59: boş bölge simgeleri saatte bir, bölge ya da talep yönü değişince de tazelenir
   const d = world.demand, talepYon = (d.r > 0 ? 1 : 0) + (d.c > 0 ? 2 : 0) + (d.i > 0 ? 4 : 0);
   const needKey = world.version.needs + world.events.version * 7919 + (world.version.roads + world.version.paths + world.version.buildings) * 104729
@@ -879,7 +885,12 @@ stage.renderer.setAnimationLoop((now: number) => {
     (xray ? `.x${Math.round(rig.target.x * 2)}.${Math.round(rig.target.z * 2)}.${Math.round(rig.viewH)}` : '');
   if (shadowKey !== lastShadowKey || buildingView.animating) { stage.renderer.shadowMap.needsUpdate = true; lastShadowKey = shadowKey; }
   // Yüksek grafikte son işlem (AO, parıltı, renk tonu); binalar gizlenirken AO kapalı
+  // Sayaçlar kare başında elle sıfırlanır: son işlem birkaç geçiş çizer, kendiliğinden sıfırlansa yalnızca son geçiş görünürdü
+  stage.renderer.info.autoReset = false;
+  stage.renderer.info.reset();
+  const t0 = performance.now();
   if (gfx.level >= 2) post.render(!buildingView.cut.on.value, day.night); else stage.renderer.render(stage.scene, rig.camera);
+  cizimMs += (performance.now() - t0 - cizimMs) * 0.1;
 
   // Kayıt: çizimin hemen ardından (çizim tamponu henüz temizlenmeden) küçük resim alınır.
   autosaveTime += dt;
@@ -932,7 +943,8 @@ stage.renderer.setAnimationLoop((now: number) => {
   if (fpsTime >= 0.5) { fps = fpsFrames / fpsTime; fpsFrames = 0; fpsTime = 0; }
   if (debug) {
     const info = stage.renderer.info.render;
-    hud.setDebug(`FPS ${fps.toFixed(0)}  kalite ${autoQuality.level}  çizim ${info.calls}  üçgen ${(info.triangles / 1000).toFixed(1)}k\ntik ${world.tick}  bina ${world.buildings.size}  araç ${world.traffic.cars.length}  yaya ${world.traffic.walkers.length}  gecikme x${world.traffic.delayRatio.toFixed(2)}  iş ${world.jobs}\n${tileInfo}`);
+    const gec = gfx.level >= 2 ? '  son işlem açık' : '';
+    hud.setDebug(`FPS ${fps.toFixed(0)}  kalite ${autoQuality.level}  çizim ${info.calls}  üçgen ${(info.triangles / 1000).toFixed(1)}k  gönderim ${cizimMs.toFixed(1)} ms${gec}  gölge ${stage.renderer.shadowMap.enabled ? 'açık' : 'kapalı'}  hava ${world.hava?.tur ?? '-'}\ntik ${world.tick}  bina ${world.buildings.size}  araç ${world.traffic.cars.length}  yaya ${world.traffic.walkers.length}  gecikme x${world.traffic.delayRatio.toFixed(2)}  iş ${world.jobs}\n${tileInfo}`);
   } else hud.setDebug(null);
 });
 

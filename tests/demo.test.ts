@@ -34,6 +34,7 @@ it('hazır şehirde her öğeden var', () => {
   expect(w.bikes.some((v, k) => v && w.roads[k]) && w.bikes.some((v, k) => v && w.paths[k])).toBe(true); // bisiklet şeridi ve patikası (Not 41)
   expect(w.terrain.paint?.includes(5) && w.terrain.paint?.includes(1)).toBe(true); // çöl ve kar boyası (Not 39) // üst geçit, altından yol geçiyor (Not 38)
   expect(w.terrain.paintFine?.includes(4)).toBe(true); // serbest boya: kıvrımlı kum şeridi (Not 43)
+  expect(w.vapurlar.length).toBe(1); // vapur hattı (Not 64)
   expect(w.buildings.size).toBeGreaterThan(300);
   expect(w.traffic.cars.length).toBeGreaterThan(20);
 });
