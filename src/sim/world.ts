@@ -1251,7 +1251,8 @@ export class World {
    */
   serviceFacing(i: number, j: number, id: HizmetId): number {
     const def = HIZMETLER[id], n = def.boyut;
-    if (!hizmetVar(id, this.cag)) return -1;
+    if (!hizmetVar(id, this.cag, this.map)) return -1;
+    if (def.tek && [...this.buildings.values()].some((b) => b.service === id)) return -1;
     for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) {
       const x = i + di, y = j + dj;
       const ground = def.dag ? this.mountainOk(x, y) : isBuildable(this.terrain, x, y);
@@ -1273,7 +1274,7 @@ export class World {
   /** Alanın çevresinde (r kare içinde) su var mı (balıkçı). */
   nearWaterArea(i: number, j: number, n: number, r: number): boolean {
     for (let y = j - r; y < j + n + r; y++) for (let x = i - r; x < i + n + r; x++)
-      if (this.inBounds(x, y) && tileAt(this.terrain, x, y) === Tile.Water) return true;
+      if (this.inBounds(x, y) && (tileAt(this.terrain, x, y) === Tile.Water || tileAt(this.terrain, x, y) === Tile.Sand)) return true; // kumsal da kıyı (Not 63)
     return false;
   }
 

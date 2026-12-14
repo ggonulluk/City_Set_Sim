@@ -64,6 +64,11 @@ export const HIZMET_FIYAT: Record<HizmetId, { fiyat: number; bakim: number; turi
   muze: { fiyat: 2200, bakim: 120, turizm: 350 },
   heykel: { fiyat: 200, bakim: 5, turizm: 30 },
   anit: { fiyat: 800, bakim: 20, turizm: 100 },
+  ayasofya: { fiyat: 1500, bakim: 35, turizm: 250 },
+  sultanahmet: { fiyat: 1500, bakim: 35, turizm: 250 },
+  suleymaniye: { fiyat: 1200, bakim: 30, turizm: 200 },
+  galata: { fiyat: 800, bakim: 20, turizm: 150 },
+  kizkulesi: { fiyat: 800, bakim: 20, turizm: 150 },
   buyukAnit: { fiyat: 3000, bakim: 60, turizm: 400 },
   saat: { fiyat: 1200, bakim: 30, turizm: 150 },
   tarla: { fiyat: 300, bakim: 15 },
@@ -97,8 +102,8 @@ export const TURIZM = { cesitBonus: 0.06, enCokBonus: 0.48, turistBasi: 5 };
  */
 export const KILITLER: { nufus: number; hizmet?: HizmetId[]; yol?: number[]; kavsak?: number[]; ray?: number[] }[] = [
   { nufus: 0, hizmet: ['park', 'okul', 'sukulesi', 'ruzgar', 'polis', 'itfaiye', 'cami', 'kilise', 'dondurma', 'heykel'], yol: [1, 2], kavsak: [0, 1] },
-  { nufus: 100, hizmet: ['hastane', 'belediye', 'banka', 'postane', 'lokanta', 'sinema', 'tarla', 'firin', 'market', 'tasocagi', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'barinak', 'yagmurdeposu', 'kutuphane'], ray: [2], yol: [7] },
-  { nufus: 250, hizmet: ['lise', 'gunes', 'restoran', 'anit', 'saat', 'kargo', 'maden', 'santral', 'geridonusum'], yol: [3], kavsak: [2], ray: [1] },
+  { nufus: 100, hizmet: ['hastane', 'belediye', 'banka', 'postane', 'lokanta', 'sinema', 'tarla', 'firin', 'market', 'tasocagi', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'barinak', 'yagmurdeposu', 'kutuphane', 'galata', 'kizkulesi'], ray: [2], yol: [7] },
+  { nufus: 250, hizmet: ['lise', 'gunes', 'restoran', 'anit', 'saat', 'kargo', 'maden', 'santral', 'geridonusum', 'ayasofya', 'sultanahmet', 'suleymaniye'], yol: [3], kavsak: [2], ray: [1] },
   { nufus: 500, hizmet: ['baraj', 'aritma', 'otogar', 'avm', 'konser', 'muze'], ray: [3], kavsak: [3], yol: [5, 6] },
   { nufus: 800, hizmet: ['universite', 'lunapark', 'kayak', 'buyukAnit'], ray: [5] },
   { nufus: 1200, hizmet: ['stadyum'] },

@@ -832,8 +832,13 @@ const tree = (g: GeoBuilder, x: number, z: number, s = 1) => {
   g.cylinder(0.025 * s, 0.12 * s, x, 0, z, '#7a5534', 5);
   g.add(new THREE.IcosahedronGeometry(0.11 * s, 0).translate(x, 0.2 * s, z), '#4f9a3c');
 };
-const dome = (g: GeoBuilder, r: number, x: number, y: number, z: number, color: string) =>
-  g.add(new THREE.SphereGeometry(r, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(x, y, z), color);
+/** Minare (Not 63): ince gövde, şerefe, kurşun külah. */
+const minare = (g: GeoBuilder, x: number, z: number, h: number, color: string) => {
+  g.cylinder(0.045, h, x, 0.02, z, color, 8).cylinder(0.07, 0.04, x, 0.02 + h * 0.72, z, color, 8);
+  g.add(new THREE.ConeGeometry(0.05, 0.26, 8).translate(x, 0.02 + h + 0.13, z), '#7f8c96');
+};
+const dome = (g: GeoBuilder, r: number, x: number, y: number, z: number, color: string, seg = 12) =>
+  g.add(new THREE.SphereGeometry(r, seg, seg / 2, 0, Math.PI * 2, 0, Math.PI / 2).translate(x, y, z), color);
 
 /**
  * 1950'ler (Not 2, 40): pastel sıva, düz ya da hafif eğik çatı, balkon şeritleri, neon tabelalar.
@@ -1150,6 +1155,64 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     g.add(new THREE.ConeGeometry(0.08, 0.3, 10).translate(0.75, 1.87, 0.4), '#8fa9b8');
     g.panel(0.26, 0.35, 0, 0.02, 0.356, '#6a8a9a');
     tree(g, -0.65, 0.65); tree(g, -0.25, 0.75, 0.8);
+    return g.build();
+  },
+  // Not 63: İstanbul'un ikonik yapıları (yalnızca İstanbul haritasında)
+  'hizmet-ayasofya': () => {
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#d9cfbd');
+    g.box(1.2, 0.62, 1.2, 0, 0.02, -0.05, '#d99a78'); // pembe-toprak duvar
+    g.box(1.3, 0.3, 0.5, 0, 0.02, 0.6, '#cf8f6d').box(0.5, 0.3, 1.3, 0, 0.02, -0.05, '#cf8f6d'); // yan yapılar
+    g.cylinder(0.5, 0.14, 0, 0.64, -0.05, '#c98c6a', 16); // kubbe kasnağı
+    dome(g, 0.52, 0, 0.78, -0.05, '#8d9aa6');
+    for (const [x, z] of [[0, -0.62], [0, 0.52]]) dome(g, 0.3, x, 0.64, z, '#8d9aa6', 8); // yarım kubbeler
+    for (const [x, z] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.75], [0.8, 0.75]]) minare(g, x, z, 1.55, '#e9e2d3');
+    g.panel(0.24, 0.3, 0, 0.02, 0.851, '#5b4636');
+    return g.build();
+  },
+  'hizmet-sultanahmet': () => {
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#e1dccf');
+    g.box(1.1, 0.55, 1.1, 0, 0.02, -0.15, '#cfcac0'); // gri taş
+    dome(g, 0.45, 0, 0.72, -0.15, '#7f97ad');
+    g.cylinder(0.42, 0.16, 0, 0.57, -0.15, '#c7c1b5', 16);
+    for (const [x, z] of [[-0.42, -0.15], [0.42, -0.15], [0, -0.57], [0, 0.27]]) dome(g, 0.24, x, 0.57, z, '#7f97ad', 8); // basamaklı kubbeler
+    for (const [x, z] of [[-0.42, -0.57], [0.42, -0.57], [-0.42, 0.27], [0.42, 0.27]]) dome(g, 0.12, x, 0.57, z, '#7f97ad', 6);
+    g.box(1.1, 0.3, 0.5, 0, 0.02, 0.62, '#d8d3c8'); // avlu revakı
+    // altı minare (Sultanahmet'i tanıtan)
+    for (const [x, z] of [[-0.75, -0.8], [0.75, -0.8], [-0.75, 0.45], [0.75, 0.45], [-0.75, 0.88], [0.75, 0.88]]) minare(g, x, z, 1.55, '#f1ede4');
+    g.panel(0.22, 0.24, 0, 0.02, 0.871, '#4f6a86');
+    return g.build();
+  },
+  'hizmet-suleymaniye': () => {
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#ddd6c4');
+    g.box(1.0, 0.6, 1.0, 0, 0.02, -0.2, '#ece3cc'); // krem taş
+    g.cylinder(0.4, 0.12, 0, 0.62, -0.2, '#e3d9bf', 16);
+    dome(g, 0.44, 0, 0.74, -0.2, '#8899a6');
+    for (const [x, z] of [[0, -0.72], [0, 0.32]]) dome(g, 0.24, x, 0.62, z, '#8899a6', 8);
+    g.box(1.0, 0.26, 0.56, 0, 0.02, 0.58, '#e6ddc5'); // avlu
+    // dört minare: avluda kısa, caminin yanında uzun
+    for (const [x, z, h] of [[-0.62, -0.08, 1.6], [0.62, -0.08, 1.6], [-0.62, 0.86, 1.15], [0.62, 0.86, 1.15]]) minare(g, x, z, h, '#f4efe2');
+    tree(g, -0.75, -0.75, 0.8); tree(g, 0.75, -0.75, 0.8);
+    return g.build();
+  },
+  'hizmet-galata': () => {
+    const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, BASE).box(0.94, 0.02, 0.94, 0, 0, 0, '#cfc6b4');
+    g.cylinder(0.27, 1.5, 0, 0.02, 0, '#b9a68a', 14); // taş gövde
+    for (let k = 0; k < 4; k++) g.cylinder(0.275, 0.03, 0, 0.3 + k * 0.3, 0, '#a8957a', 14); // kat çizgileri
+    g.cylinder(0.33, 0.05, 0, 1.52, 0, '#8a7a66', 14).cylinder(0.3, 0.16, 0, 1.57, 0, '#d8ccb4', 14); // balkon ve seyir katı
+    g.add(new THREE.ConeGeometry(0.31, 0.55, 14).translate(0, 2.0, 0), '#5a6670'); // konik külah
+    g.cylinder(0.012, 0.14, 0, 2.27, 0, '#c9b26a', 4);
+    g.panel(0.1, 0.18, 0, 0.02, 0.271, '#5b4636');
+    tree(g, -0.36, 0.34, 0.6); tree(g, 0.36, -0.34, 0.6);
+    return g.build();
+  },
+  'hizmet-kizkulesi': () => {
+    const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, BASE).box(0.94, 0.02, 0.94, 0, 0, 0, '#4a9fd6'); // deniz
+    g.cylinder(0.4, 0.14, 0, 0.02, 0, '#8d8a84', 9); // kayalık ada
+    g.box(0.5, 0.32, 0.36, -0.04, 0.16, 0.06, '#f3efe8').roof(0.54, 0.1, 0.4, -0.04, 0.48, 0.06, '#9aa3a8'); // beyaz yapı
+    g.box(0.2, 0.62, 0.2, 0.14, 0.16, -0.16, '#f3efe8'); // kule
+    g.add(new THREE.ConeGeometry(0.15, 0.26, 8).translate(0.14, 0.91, -0.16), '#8f9aa0'); // kurşun külah
+    g.cylinder(0.008, 0.16, 0.14, 1.04, -0.16, '#777', 4).box(0.08, 0.05, 0.005, 0.18, 1.16, -0.16, '#e8412c'); // bayrak
+    for (const x of [-0.2, 0.0]) g.panel(0.06, 0.1, x, 0.26, 0.241, '#86b7d6', 1);
     return g.build();
   },
   // Not 57: baraj (beton duvar, arkasında göl, ortada savak, önde türbin binası)

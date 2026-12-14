@@ -1,5 +1,5 @@
 import type { Building, World } from './world';
-import { HIZMETLER, type HizmetId } from '../data/hizmetler';
+import { HIZMETLER, gercekYerde, IKONIK, type HizmetId } from '../data/hizmetler';
 import { HIZMET_FIYAT, TURIZM } from '../data/ekonomi';
 import { DOGA, ERISIM, REFAH, REFAH_PARCA, REFAH_SIRASI, type RefahParcaId } from '../data/refah';
 import { SUS_SIRASI } from '../data/suslar';
@@ -18,6 +18,7 @@ export function turizm(w: World): { gelir: number; turist: number; turler: numbe
     let t = HIZMET_FIYAT[b.service].turizm;
     if (!t || !w.serviceConnected(b)) continue;
     if (b.service === 'kayak') t *= w.pisteBonus(b); // Not 35: pistler kayak turizmini artırır
+    if (gercekYerde(b.service, b.i, b.j, w.size)) t *= IKONIK.turizm; // Not 63: gerçek yerindeki ikonik yapı
     const k = (sayi.get(b.service) ?? 0) + 1;
     sayi.set(b.service, k);
     gelir += t / k;

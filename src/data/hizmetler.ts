@@ -1,3 +1,4 @@
+import type { MapType } from './haritalar';
 import type { Cag } from './binalar';
 /**
  * Hizmet binaları. Her biri çevresindeki karelere bir "hizmet" (kapsama) sağlar.
@@ -58,7 +59,8 @@ export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: st
 
 export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum' | 'kayak' | 'restoran'
   | 'postane' | 'kargo' | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat' | 'santral' | 'ciftlik' | 'bahce' | 'balikci' | 'benzinci' | 'tamirci'
-  | 'tarla' | 'firin' | 'market' | 'tasocagi' | 'maden' | 'geridonusum' | 'barinak' | 'baraj' | 'yagmurdeposu' | 'kutuphane';
+  | 'tarla' | 'firin' | 'market' | 'tasocagi' | 'maden' | 'geridonusum' | 'barinak' | 'baraj' | 'yagmurdeposu' | 'kutuphane'
+  | 'ayasofya' | 'sultanahmet' | 'suleymaniye' | 'galata' | 'kizkulesi';
 
 export interface HizmetTanimi {
   ad: string;
@@ -97,6 +99,15 @@ export interface HizmetTanimi {
   ipucu: string;
   /** Yalnızca bu çağlarda kurulur (yoksa her çağda). */
   caglar?: Cag[];
+  /** Yalnızca bu haritalarda kurulur (Not 63: İstanbul'un ikonik yapıları). */
+  harita?: MapType[];
+  /** Şehirde yalnızca bir tane olur. */
+  tek?: boolean;
+  /**
+   * Gerçek yeri (Not 63): haritada [batıdan doğuya, kuzeyden güneye] oran (0..1).
+   * Oraya yakın kurulursa "doğru yer" haberi ve turizm artışı (`IKONIK`).
+   */
+  gercekYer?: [number, number];
 }
 
 export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
@@ -158,11 +169,17 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   barinak: { ad: 'Hayvan barınağı', ikon: '🐾', boyut: 2, kapsam: { mutluluk: [6, 0.3] }, calisan: 6, meslek: 'Veteriner', ipucu: 'Hayvan barınağı: veteriner sokak hayvanlarına bakar, yuva bulur' },
   // Not 56: kütüphane (toplum merkezi): kitap, masal saati, mahalle toplantısı
   kutuphane: { ad: 'Kütüphane', ikon: '📚', boyut: 1, kapsam: { egitim: [8, 0.5], mutluluk: [6, 0.4] }, ziyaret: 8, calisan: 4, meslek: 'Kütüphaneci', ipucu: 'Kütüphane: kitap okumak, masal dinlemek ve komşularla buluşmak için. Okula da yardım eder' },
+  // Not 63: İstanbul'un ikonik yapıları (yalnızca İstanbul haritasında, birer tane). Gerçek yer: scripts/istanbul-harita.py alanına göre oran.
+  ayasofya: { ad: 'Ayasofya', ikon: '🕌', boyut: 2, kapsam: { mutluluk: [14, 1] }, ziyaret: 30, calisan: 12, meslek: 'Rehber', turistik: true, harita: ['istanbul'], tek: true, gercekYer: [0.5717, 0.6213], ipucu: 'Ayasofya: 1500 yıllık dev kubbe. Gerçek yeri tarihî yarımadanın ucu, Sultanahmet Camii\'nin karşısı' },
+  sultanahmet: { ad: 'Sultanahmet Camii', ikon: '🕌', boyut: 2, kapsam: { mutluluk: [14, 1] }, ziyaret: 30, calisan: 12, meslek: 'Rehber', turistik: true, harita: ['istanbul'], tek: true, gercekYer: [0.5676, 0.6264], ipucu: 'Sultanahmet Camii: altı minareli, içi mavi çinili. Gerçek yeri Ayasofya\'nın hemen yanı' },
+  suleymaniye: { ad: 'Süleymaniye Camii', ikon: '🕌', boyut: 2, kapsam: { mutluluk: [12, 1] }, ziyaret: 24, calisan: 10, meslek: 'Rehber', turistik: true, harita: ['istanbul'], tek: true, gercekYer: [0.5523, 0.6092], ipucu: 'Süleymaniye: Mimar Sinan\'ın eseri. Gerçek yeri Haliç\'e bakan tepede, tarihî yarımadada' },
+  galata: { ad: 'Galata Kulesi', ikon: '🗼', boyut: 1, kapsam: { mutluluk: [8, 0.8] }, ziyaret: 16, calisan: 4, meslek: 'Rehber', turistik: true, harita: ['istanbul'], tek: true, gercekYer: [0.5644, 0.5943], ipucu: 'Galata Kulesi: taş kule, tepesinden bütün şehir görünür. Gerçek yeri Haliç\'in kuzey kıyısı' },
+  kizkulesi: { ad: 'Kız Kulesi', ikon: '🏝️', boyut: 1, kapsam: { mutluluk: [8, 0.8] }, ziyaret: 16, calisan: 4, meslek: 'Rehber', turistik: true, kiyi: true, harita: ['istanbul'], tek: true, gercekYer: [0.6001, 0.6014], ipucu: 'Kız Kulesi: denizin içinde küçük kule. Kıyıya kurulur; gerçek yeri Üsküdar kıyısı, Boğaz\'ın girişi' },
   kilise: { ad: 'Kilise', ikon: '⛪', boyut: 2, kapsam: { mutluluk: [9, 0.8] }, ziyaret: 6, calisan: 3, meslek: 'Din görevlisi', ipucu: 'Kilise: mahalleye huzur verir' },
 };
 
 export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'postane', 'kargo', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak',
-  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'baraj', 'yagmurdeposu'];
+  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi'];
 
 /** Çağa göre ad, simge ve ipucu (Not 2, 40). Yazılmayan alan günümüzdekiyle aynı kalır. */
 export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: string; ikon?: string; ipucu?: string }>>>> = {
@@ -189,9 +206,29 @@ export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: str
   },
 };
 
-export function hizmetVar(id: HizmetId, cag: Cag): boolean {
-  const c = HIZMETLER[id].caglar;
-  return !c || c.includes(cag);
+/** Bu çağda (ve haritada) kurulur mu. Harita verilmezse haritaya özel yapılar yok sayılır. */
+export function hizmetVar(id: HizmetId, cag: Cag, map?: MapType): boolean {
+  const d = HIZMETLER[id];
+  return (!d.caglar || d.caglar.includes(cag)) && (!d.harita || (!!map && d.harita.includes(map)));
+}
+
+/**
+ * Gerçek yerine yakınlık ödülü (Not 63): yarıçap harita kenarına oran (en az `enAz` kare); turizm çarpanı.
+ * 64'lük haritada bir kare ~1.1 km: tarihî yarımada birkaç kare, bu yüzden "doğru semt" kadar cömert.
+ */
+export const IKONIK = { yaricap: 0.05, enAz: 6, turizm: 1.5 };
+
+export const IKONIK_METIN = {
+  dogru: (ad: string) => `📍 Doğru yer! ${ad} gerçekten burada. Turistler daha çok gelecek`,
+  ipucu: (ad: string) => `${ad} kuruldu. İpucu: gerçek yerine kursan turistler daha çok gelir`,
+};
+
+/** Bina gerçek yerine yakın mı (bina ortası ile gerçek yer arası, harita boyuna göre). */
+export function gercekYerde(id: HizmetId, i: number, j: number, size: number): boolean {
+  const g = HIZMETLER[id].gercekYer;
+  if (!g) return false;
+  const n = HIZMETLER[id].boyut;
+  return Math.hypot(i + n / 2 - g[0] * size, j + n / 2 - g[1] * size) <= Math.max(IKONIK.enAz, IKONIK.yaricap * size);
 }
 
 export function hizmetAd(id: HizmetId, cag: Cag): string {

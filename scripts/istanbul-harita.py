@@ -69,7 +69,7 @@ def box(lon_a, lon_b, lat_a, lat_b):
 cell_px = (px(LON1, LAT0)[0] - px(LON0, LAT0)[0]) / 64
 sea = elev <= 0  # açık deniz verisi çoğu yerde tam 0
 # Boğaz: ~2 kare genişlik (her yandan ~0.7 kare)
-bogaz = box(28.97, 29.16, 41.0, 41.26)
+bogaz = box(28.97, 29.16, 41.035, 41.26)  # güney ağzı zaten geniş: Sarayburnu ve Üsküdar kıyısı kalsın (Not 63)
 sea |= dilate(sea, int(cell_px * 1.0)) & bogaz
 # Haliç: ~1 kare
 halic = box(28.925, 28.985, 41.013, 41.075)

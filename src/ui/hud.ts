@@ -1,3 +1,4 @@
+import type { MapType } from '../data/haritalar';
 import { SEHIR_ADI_UZUNLUK } from '../data/zaman';
 import type { OkuTur } from '../data/ses';
 import type { MissionView } from '../sim/missions';
@@ -435,13 +436,19 @@ export class Hud {
   /** Kilit simgelerini güncelle (nüfus değişince). */
   private cag: Cag = 'gunumuz';
   /** Şehrin çağı: hizmet düğmelerinin adı ve simgesi ona göre; o çağda olmayanlar gizlenir. */
-  setCag(cag: Cag): void {
+  setCag(cag: Cag, map?: MapType): void {
     this.cag = cag;
     this.serviceBtns.forEach((b) => {
       const id = b.dataset.service as HizmetId;
-      b.hidden = !hizmetVar(id, cag);
+      b.hidden = !hizmetVar(id, cag, map);
       b.querySelector('span')!.textContent = hizmetIkon(id, cag);
       b.querySelector('.sad')!.textContent = hizmetAd(id, cag);
+    });
+    // Bütün düğmeleri gizli grubun başlığı da gizlenir (İstanbul grubu yalnızca İstanbul haritasında).
+    this.root.querySelectorAll<HTMLElement>('.servicebar h5').forEach((h) => {
+      let el = h.nextElementSibling as HTMLElement | null, gor = false;
+      while (el && el.tagName !== 'H5') { if (!el.hidden) gor = true; el = el.nextElementSibling as HTMLElement | null; }
+      h.hidden = !gor;
     });
     this.missionKey = '';
   }

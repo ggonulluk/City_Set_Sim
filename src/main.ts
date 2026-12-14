@@ -49,7 +49,7 @@ import { KARGO, KARGO_METIN } from './data/kargo';
 import type { SaveData } from './sim/save';
 import { Baslangic, type DevamBilgi } from './ui/baslangic';
 import { dosyaAdi, dosyaIndir, dosyaOku, dosyaSec, dosyaYap, korumaIste } from './ui/dosya';
-import { GIDA, HIZMETLER, hizmetAd, hizmetIkon, hizmetVar, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
+import { GIDA, HIZMETLER, hizmetAd, hizmetIkon, hizmetVar, gercekYerde, IKONIK_METIN, type HizmetId as HizmetIdT, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
 import { TELEFERIK } from './data/raylar';
 import { deleteSave, readMeta, readSave, writeSave, type SlotId } from './ui/storage';
 import { SoundEngine, type Efekt } from './audio/sound';
@@ -156,6 +156,7 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
     const id = t === 'hizmet' ? tools.service : t === 'sus' ? tools.decor : null;
     if (id && SEVINC.has(id)) setTimeout(() => sound.play('sevinc'), 250);
     else if (id && ALKIS.has(id)) setTimeout(() => sound.play('alkis'), 250);
+    if (t === 'hizmet') ikonikHaber(tools.service);
   }
   if (world.refused === 'para') hud.say(T.butce.yetmez, -1, -1, 'yapim');
   else if (world.refused === 'kilit') hud.say('🔒 Bu henüz kilitli. Şehrin büyüyünce açılacak', -1, -1, 'yapim');
@@ -164,6 +165,16 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
   // Taşı: bırakılan öğe seçili kalır (↻ döndür, 🗑️ sil)
   if (t === 'tasi') select(tools.lastDrop);
 });
+/** Not 63: ikonik yapı gerçek yerine kurulduysa "doğru yer" haberi (değilse gerçek yerini söyler). */
+function ikonikHaber(id: HizmetIdT): void {
+  if (!HIZMETLER[id].gercekYer) return;
+  const b = [...world.buildings.values()].find((x) => x.service === id);
+  if (!b) return;
+  if (gercekYerde(id, b.i, b.j, world.size)) {
+    hud.say(IKONIK_METIN.dogru(HIZMETLER[id].ad), b.i, b.j, 'yapim');
+    setTimeout(() => sound.play('alkis'), 600);
+  } else hud.say(IKONIK_METIN.ipucu(HIZMETLER[id].ad), b.i, b.j, 'yapim');
+}
 /**
  * Not 59: boyanan bölgede bina çıkmayacaksa nedenini bir cümleyle söyle.
  * Yol uzaksa her iki yardımda da; talep yoksa yalnızca Arcade'de (çubuk da yanıp söner). Aynı neden 90 sn susar.
@@ -318,7 +329,7 @@ function showWorld(w: World, keepCam = false): void {
   seenNeeds = -1;
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
-  if (typeof hud !== 'undefined') { hud.setCag(world.cag); if (!hizmetVar(tools.service, world.cag)) { tools.service = 'park'; hud.setService('park'); } hud.setEconomy(world.mode === 'simulasyon'); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetler.size; }
+  if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } hud.setEconomy(world.mode === 'simulasyon'); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetler.size; }
   stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
