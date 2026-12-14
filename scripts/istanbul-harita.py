@@ -20,8 +20,12 @@ import numpy as np
 from PIL import Image
 
 Z = 11
-LON0, LON1 = 28.50, 29.34   # ~70 km
-LAT0, LAT1 = 40.77, 41.40   # ~70 km
+# Alan (2026-12-14, kullanıcı seçimi "Öneri 2"): Boğaz, Haliç, tarihî yarımada ve Üsküdar merkezde; deniz ~%27.
+# Önceki alan 28.50-29.34 / 40.77-41.40 (~70 km, deniz %50; Terkos ve Büyükçekmece içerideydi).
+LON0, LON1 = 28.77, 29.27   # ~42 km
+LAT0, LAT1 = 40.88, 41.26   # ~42 km
+if os.environ.get('ALAN'):  # deneme: ALAN="lon0,lon1,lat0,lat1"
+    LON0, LON1, LAT0, LAT1 = map(float, os.environ['ALAN'].split(','))
 G = 129                      # köşe sayısı (128 kare); oyun 64 kareye örnekler
 W = 0.5                      # su seviyesi (sim/terrain WATER_LEVEL)
 CACHE = '/tmp/istanbul-karolar'
@@ -71,6 +75,8 @@ sea = elev <= 0  # açık deniz verisi çoğu yerde tam 0
 # Boğaz: ~2 kare genişlik (her yandan ~0.7 kare)
 bogaz = box(28.97, 29.16, 41.035, 41.26)  # güney ağzı zaten geniş: Sarayburnu ve Üsküdar kıyısı kalsın (Not 63)
 sea |= dilate(sea, int(cell_px * 1.0)) & bogaz
+# Güney ağzı (Sarayburnu-Üsküdar): yarım kare, yarımada ve Üsküdar kıyısı yenmesin
+sea |= dilate(sea, int(cell_px * 0.5)) & box(28.985, 29.02, 41.0, 41.035)
 # Haliç: ~1 kare
 halic = box(28.925, 28.985, 41.013, 41.075)
 sea |= dilate(sea, int(cell_px * 0.45)) & halic
@@ -131,7 +137,7 @@ q = np.clip(np.round((out - lo) * 40), 0, 255).astype(np.uint8)
 b64 = base64.b64encode(q.tobytes()).decode()
 ts = f'''/**
  * İstanbul haritası (Not 44): gerçek yükseklik verisinden üretildi, elle düzenleme yapma.
- * Üretici: scripts/istanbul-harita.py. Alan: boylam {LON0}-{LON1}, enlem {LAT0}-{LAT1} (~70 km x 70 km).
+ * Üretici: scripts/istanbul-harita.py. Alan: boylam {LON0}-{LON1}, enlem {LAT0}-{LAT1} (~42 km x 42 km).
  * {G}x{G} köşe; değer = (yükseklik - ({lo})) * 40, Uint8, base64. Kuzey üstte (z küçük), doğu sağda (x büyük).
  * Kaynak ve atıf: HARITA_KAYNAK (data/haritalar.ts), public/KAYNAKLAR.md.
  */
@@ -139,6 +145,8 @@ export const ISTANBUL_VERI = {{
   boyut: {G},
   taban: {lo},
   olcek: 40,
+  /** Coğrafi alan: [batı boylam, doğu boylam, güney enlem, kuzey enlem]. */
+  alan: [{LON0}, {LON1}, {LAT0}, {LAT1}] as const,
   veri: '{b64}',
 }};
 '''
@@ -151,4 +159,4 @@ for j in range(G):
         h = out[j, i]
         p[i, j] = (40, 90, 200) if h < W else (int(90 + (h - W) * 45),) * 3
 img.resize((G * 4, G * 4), Image.NEAREST).save(sys.argv[1] if len(sys.argv) > 1 else '/tmp/istanbul-onizleme.png')
-print('tamam', len(b64), 'karakter')
+print('tamam', len(b64), 'karakter', 'deniz %.0f%%' % (100 * (out < W).mean()))

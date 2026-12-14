@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cornerHeight, generateTerrain, Tile, type Terrain } from '../src/sim/terrain';
 import { RoadType } from '../src/data/yollar';
 import { World } from '../src/sim/world';
+import { ISTANBUL_YER, istanbulKare } from '../src/data/istanbulYer';
 
 /** İstanbul haritası (Not 44): gerçek coğrafya yerinde mi, oynanabilir mi. */
 const N = 64;
@@ -23,31 +24,40 @@ function bolge(t: Terrain, i0: number, j0: number): Set<number> {
 describe('İstanbul haritası', () => {
   const t = generateTerrain(42, N, 'istanbul');
 
+  const k = (yer: keyof typeof ISTANBUL_YER) => istanbulKare(ISTANBUL_YER[yer][0], ISTANBUL_YER[yer][1], N).map(Math.floor) as [number, number];
+
   it('Boğaz Karadeniz ile Marmara\'yı bağlar, Avrupa ile Asya\'yı ayırır', () => {
-    const karadeniz = bolge(t, 60, 2);          // kuzeydoğu köşe: Karadeniz
-    expect(karadeniz.has(63 * N + 10)).toBe(true); // güneybatı: Marmara
-    const avrupa = bolge(t, 20, 25), asya = bolge(t, 56, 30);
-    expect(su(t, 20, 25) || su(t, 56, 30)).toBe(false);
-    expect(avrupa.has(30 * N + 56)).toBe(false);
-    expect(asya.size).toBeGreaterThan(300);
+    const karadeniz = bolge(t, ...k('karadeniz'));
+    const [mi, mj] = k('marmara');
+    expect(su(t, ...k('karadeniz')) && su(t, mi, mj)).toBe(true);
+    expect(karadeniz.has(mj * N + mi)).toBe(true);
+    const avrupa = bolge(t, ...k('avrupa')), [ai, aj] = k('asya');
+    expect(su(t, ...k('avrupa')) || su(t, ai, aj)).toBe(false);
+    expect(avrupa.has(aj * N + ai)).toBe(false);
+    expect(bolge(t, ai, aj).size).toBeGreaterThan(800);
+  });
+
+  it('deniz azınlıkta: kara çoğunlukta (alan Boğaz çevresine odaklı)', () => {
+    let s = 0; for (let x = 0; x < N * N; x++) if (t.tiles[x] === Tile.Water) s++;
+    expect(s / (N * N)).toBeLessThan(0.35);
   });
 
   it('Boğaz her yerde en az 2 kare geniş (köprü ve gemi yeri)', () => {
-    // Boğazın geçtiği satırlarda, iki kara arasındaki su şeridi
-    for (let j = 18; j <= 36; j++) {
+    const j0 = k('bogazKuzey')[1], j1 = Math.floor(istanbulKare(29.0, 41.012, N)[1]);
+    const i0 = Math.floor(istanbulKare(28.98, 41, N)[0]), i1 = Math.floor(istanbulKare(29.16, 41, N)[0]);
+    for (let j = j0; j <= j1; j++) {
       let en = 0, run = 0;
-      for (let i = 36; i < 52; i++) { run = su(t, i, j) ? run + 1 : 0; en = Math.max(en, run); }
+      for (let i = i0; i < i1; i++) { run = su(t, i, j) ? run + 1 : 0; en = Math.max(en, run); }
       expect(en, `satır ${j}`).toBeGreaterThanOrEqual(2);
     }
   });
 
-  it('Terkos denizden ayrı bir göl; Haliç ve Çekmece gölleri var', () => {
-    const terkos = bolge(t, 6, 8);
-    expect(su(t, 6, 8)).toBe(true);
-    expect(terkos.has(2 * N + 60)).toBe(false);
-    expect([0, 1, 2].some((d) => su(t, 34 + d, 36))).toBe(true); // Haliç
-    expect(su(t, 18, 40)).toBe(true); // Küçükçekmece
-    expect(su(t, 5, 41)).toBe(true);  // Büyükçekmece
+  it('Haliç su; tarihî yarımada, Galata yakası ve Üsküdar kara', () => {
+    expect(su(t, ...k('halic'))).toBe(true);
+    const kara = (lon: number, lat: number) => !su(t, ...istanbulKare(lon, lat, N).map(Math.floor) as [number, number]);
+    expect(kara(28.955, 41.010)).toBe(true); // tarihî yarımada (Beyazıt)
+    expect(kara(28.980, 41.040)).toBe(true); // Beyoğlu
+    expect(kara(29.025, 41.025)).toBe(true); // Üsküdar
   });
 
   it('kuzey ormanlık, güney açık; tohum yalnızca ağaçları değiştirir', () => {
@@ -60,7 +70,7 @@ describe('İstanbul haritası', () => {
   it('kıyı alçak: Boğaz kıyısının çoğunda sıfıra sıfır sahil yolu kurulur', () => {
     const w = new World(42, N, { map: 'istanbul' });
     let kiyi = 0, yol = 0, alcak = 0;
-    for (let j = 18; j <= 36; j++) for (let i = 30; i < 56; i++) {
+    for (let j = 6; j <= 38; j++) for (let i = 28; i < 52; i++) {
       if (su(w.terrain, i, j)) continue;
       const komsu = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => su(w.terrain, i + a, j + b));
       if (!komsu) continue;

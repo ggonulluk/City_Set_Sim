@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { World } from '../src/sim/world';
 import { HIZMETLER, HIZMET_SIRASI, gercekYerde, hizmetVar } from '../src/data/hizmetler';
+import { istanbulKare } from '../src/data/istanbulYer';
 import { turizm } from '../src/sim/refah';
 import { SERVICE_MODELS } from '../src/render/buildingView';
 import { ucgen } from '../src/render/lod';
@@ -40,8 +41,8 @@ describe('ikonik yapılar', () => {
       expect(w.placeService(i, j, 'sultanahmet')).toBe(true);
       return turizm(w).gelir;
     };
-    const [u, v] = HIZMETLER.sultanahmet.gercekYer!;
-    const i = Math.round(u * 64) - 1, j = Math.round(v * 64) - 1;
+    const [x, z] = istanbulKare(...HIZMETLER.sultanahmet.gercekYer!, 64);
+    const i = Math.round(x) - 1, j = Math.round(z) - 1;
     expect(gercekYerde('sultanahmet', i, j, 64)).toBe(true);
     expect(gercekYerde('sultanahmet', 5, 5, 64)).toBe(false);
     expect(gercekYerde('sultanahmet', i + 7, j, 64)).toBe(false);

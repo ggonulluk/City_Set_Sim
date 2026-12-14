@@ -1,3 +1,4 @@
+import { ISTANBUL_YER, istanbulKare } from './istanbulYer';
 import type { MapType } from './haritalar';
 import type { Cag } from './binalar';
 /**
@@ -104,10 +105,10 @@ export interface HizmetTanimi {
   /** Şehirde yalnızca bir tane olur. */
   tek?: boolean;
   /**
-   * Gerçek yeri (Not 63): haritada [batıdan doğuya, kuzeyden güneye] oran (0..1).
+   * Gerçek yeri (Not 63): [boylam, enlem]; kareye `istanbulKare` çevirir (harita alanı değişse de doğru kalır).
    * Oraya yakın kurulursa "doğru yer" haberi ve turizm artışı (`IKONIK`).
    */
-  gercekYer?: [number, number];
+  gercekYer?: readonly [number, number];
 }
 
 export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
@@ -170,11 +171,11 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   // Not 56: kütüphane (toplum merkezi): kitap, masal saati, mahalle toplantısı
   kutuphane: { ad: 'Kütüphane', ikon: '📚', boyut: 1, kapsam: { egitim: [8, 0.5], mutluluk: [6, 0.4] }, ziyaret: 8, calisan: 4, meslek: 'Kütüphaneci', ipucu: 'Kütüphane: kitap okumak, masal dinlemek ve komşularla buluşmak için. Okula da yardım eder' },
   // Not 63: İstanbul'un ikonik yapıları (yalnızca İstanbul haritasında, birer tane). Gerçek yer: scripts/istanbul-harita.py alanına göre oran.
-  ayasofya: { ad: 'Ayasofya', ikon: '🕌', boyut: 2, kapsam: { mutluluk: [14, 1] }, ziyaret: 30, calisan: 12, meslek: 'Rehber', turistik: true, harita: ['istanbul'], tek: true, gercekYer: [0.5717, 0.6213], ipucu: 'Ayasofya: 1500 yıllık dev kubbe. Gerçek yeri tarihî yarımadanın ucu, Sultanahmet Camii\'nin karşısı' },
-  sultanahmet: { ad: 'Sultanahmet Camii', ikon: '🕌', boyut: 2, kapsam: { mutluluk: [14, 1] }, ziyaret: 30, calisan: 12, meslek: 'Rehber', turistik: true, harita: ['istanbul'], tek: true, gercekYer: [0.5676, 0.6264], ipucu: 'Sultanahmet Camii: altı minareli, içi mavi çinili. Gerçek yeri Ayasofya\'nın hemen yanı' },
-  suleymaniye: { ad: 'Süleymaniye Camii', ikon: '🕌', boyut: 2, kapsam: { mutluluk: [12, 1] }, ziyaret: 24, calisan: 10, meslek: 'Rehber', turistik: true, harita: ['istanbul'], tek: true, gercekYer: [0.5523, 0.6092], ipucu: 'Süleymaniye: Mimar Sinan\'ın eseri. Gerçek yeri Haliç\'e bakan tepede, tarihî yarımadada' },
-  galata: { ad: 'Galata Kulesi', ikon: '🗼', boyut: 1, kapsam: { mutluluk: [8, 0.8] }, ziyaret: 16, calisan: 4, meslek: 'Rehber', turistik: true, harita: ['istanbul'], tek: true, gercekYer: [0.5644, 0.5943], ipucu: 'Galata Kulesi: taş kule, tepesinden bütün şehir görünür. Gerçek yeri Haliç\'in kuzey kıyısı' },
-  kizkulesi: { ad: 'Kız Kulesi', ikon: '🏝️', boyut: 1, kapsam: { mutluluk: [8, 0.8] }, ziyaret: 16, calisan: 4, meslek: 'Rehber', turistik: true, kiyi: true, harita: ['istanbul'], tek: true, gercekYer: [0.6001, 0.6014], ipucu: 'Kız Kulesi: denizin içinde küçük kule. Kıyıya kurulur; gerçek yeri Üsküdar kıyısı, Boğaz\'ın girişi' },
+  ayasofya: { ad: 'Ayasofya', ikon: '🕌', boyut: 2, kapsam: { mutluluk: [14, 1] }, ziyaret: 30, calisan: 12, meslek: 'Rehber', turistik: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.ayasofya, ipucu: 'Ayasofya: 1500 yıllık dev kubbe. Gerçek yeri tarihî yarımadanın ucu, Sultanahmet Camii\'nin karşısı' },
+  sultanahmet: { ad: 'Sultanahmet Camii', ikon: '🕌', boyut: 2, kapsam: { mutluluk: [14, 1] }, ziyaret: 30, calisan: 12, meslek: 'Rehber', turistik: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.sultanahmet, ipucu: 'Sultanahmet Camii: altı minareli, içi mavi çinili. Gerçek yeri Ayasofya\'nın hemen yanı' },
+  suleymaniye: { ad: 'Süleymaniye Camii', ikon: '🕌', boyut: 2, kapsam: { mutluluk: [12, 1] }, ziyaret: 24, calisan: 10, meslek: 'Rehber', turistik: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.suleymaniye, ipucu: 'Süleymaniye: Mimar Sinan\'ın eseri. Gerçek yeri Haliç\'e bakan tepede, tarihî yarımadada' },
+  galata: { ad: 'Galata Kulesi', ikon: '🗼', boyut: 1, kapsam: { mutluluk: [8, 0.8] }, ziyaret: 16, calisan: 4, meslek: 'Rehber', turistik: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.galata, ipucu: 'Galata Kulesi: taş kule, tepesinden bütün şehir görünür. Gerçek yeri Haliç\'in kuzey kıyısı' },
+  kizkulesi: { ad: 'Kız Kulesi', ikon: '🏝️', boyut: 1, kapsam: { mutluluk: [8, 0.8] }, ziyaret: 16, calisan: 4, meslek: 'Rehber', turistik: true, kiyi: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.kizkulesi, ipucu: 'Kız Kulesi: denizin içinde küçük kule. Kıyıya kurulur; gerçek yeri Üsküdar kıyısı, Boğaz\'ın girişi' },
   kilise: { ad: 'Kilise', ikon: '⛪', boyut: 2, kapsam: { mutluluk: [9, 0.8] }, ziyaret: 6, calisan: 3, meslek: 'Din görevlisi', ipucu: 'Kilise: mahalleye huzur verir' },
 };
 
@@ -214,7 +215,7 @@ export function hizmetVar(id: HizmetId, cag: Cag, map?: MapType): boolean {
 
 /**
  * Gerçek yerine yakınlık ödülü (Not 63): yarıçap harita kenarına oran (en az `enAz` kare); turizm çarpanı.
- * 64'lük haritada bir kare ~1.1 km: tarihî yarımada birkaç kare, bu yüzden "doğru semt" kadar cömert.
+ * 64'lük haritada bir kare ~660 m: yarıçap "doğru semt" kadar cömert (kıyı şeridi kurulamaz, yakın kara aranır).
  */
 export const IKONIK = { yaricap: 0.05, enAz: 6, turizm: 1.5 };
 
@@ -227,8 +228,8 @@ export const IKONIK_METIN = {
 export function gercekYerde(id: HizmetId, i: number, j: number, size: number): boolean {
   const g = HIZMETLER[id].gercekYer;
   if (!g) return false;
-  const n = HIZMETLER[id].boyut;
-  return Math.hypot(i + n / 2 - g[0] * size, j + n / 2 - g[1] * size) <= Math.max(IKONIK.enAz, IKONIK.yaricap * size);
+  const n = HIZMETLER[id].boyut, [x, z] = istanbulKare(g[0], g[1], size);
+  return Math.hypot(i + n / 2 - x, j + n / 2 - z) <= Math.max(IKONIK.enAz, IKONIK.yaricap * size);
 }
 
 export function hizmetAd(id: HizmetId, cag: Cag): string {
