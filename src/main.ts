@@ -54,6 +54,7 @@ import { GIDA, HIZMETLER, hizmetAd, hizmetIkon, hizmetVar, gercekYerde, IKONIK_M
 import { TELEFERIK } from './data/raylar';
 import { deleteSave, readMeta, readSave, writeSave, type SlotId } from './ui/storage';
 import { SoundEngine, type Efekt } from './audio/sound';
+import { ortamOlc, ORTAM_YOK, type Ortam } from './audio/ortam';
 import { Speech } from './audio/speech';
 import { SES_METIN, type OkuTur } from './data/ses';
 import { loadSoundSettings, SoundPanel } from './ui/soundPanel';
@@ -568,7 +569,9 @@ function updateAdvisor(): void {
 /** Trafik uzun süre sıkışık kalırsa danışmanı hatırlat (en fazla 3 oyun saatinde bir). */
 let jamTime = 0, jamWarnTick = -Infinity;
 /** Korna için ekrandaki sıkışıklık. */
-let jamClock = 0, jamHere = 0;
+let jamClock = 0, jamHere = 0, ortamHere: Ortam = ORTAM_YOK;
+/** 0 uzak .. 1 yakın: şehir sesleri yakınlaşınca artar. */
+const yakinlikOf = () => 1 - Math.min(1, Math.max(0, (rig.viewH - rig.minViewH) / (rig.maxViewH * 0.7 - rig.minViewH)));
 
 hud.lockOf = (kind, id) => (world.isUnlocked(kind, id) ? 0 : kilitNufus(kind, id));
 let trafficMode = false;
@@ -862,8 +865,10 @@ stage.renderer.setAnimationLoop((now: number) => {
         if (load[k] > 0.75) stuck++;
       }
     jamHere = roads ? Math.min(1, (stuck / roads) * 3) : 0;
+    // Ortam sesi (Not 67): görülen alanda su, yeşil, ray, vapur
+    ortamHere = ortamOlc(world, rig.target.x, rig.target.z, Math.max(4, rig.viewH * 0.45), 1 - yakinlikOf());
   }
-  sound.update({ hour: world.hour, cars: world.traffic.cars.length, sirens, sikisiklik: jamHere, yakinlik: 1 - Math.min(1, Math.max(0, (rig.viewH - rig.minViewH) / (rig.maxViewH * 0.7 - rig.minViewH))) });
+  sound.update({ hour: world.hour, cars: world.traffic.cars.length, sirens, sikisiklik: jamHere, yakinlik: yakinlikOf(), ortam: ortamHere });
   if (world.events.news.length) { const n = world.events.news.splice(0).pop()!; hud.say(n.text, n.i, n.j, 'olay'); }
 
   // Fare altındaki kare
@@ -956,6 +961,8 @@ stage.renderer.setAnimationLoop((now: number) => {
   get world() { return world; },
   get animals() { return animalView; },
   get vapur() { return vapurView; },
+  /** Ortam sesi ölçümü (Not 67): kameranın baktığı yerde su, doğa, ray, vapur, rüzgâr. */
+  get ortam() { return ortamHere; },
   get bikes() { return bikeView; },
   /** Otomatik kalite (test): seviyeyi elle ayarla. */
   get quality() { return autoQuality; },

@@ -5,7 +5,7 @@ export const KANALLAR: Kanal[] = ['konusma', 'muzik', 'sehir', 'olay', 'arayuz']
 export const KANAL_BILGI: Record<Kanal, { ikon: string; ad: string; aciklama: string }> = {
   konusma: { ikon: '🗣️', ad: 'Seslendirme', aciklama: 'Mesajları, görevleri ve öğütleri okur' },
   muzik: { ikon: '🎵', ad: 'Müzik', aciklama: 'Gündüz neşeli, gece sakin' },
-  sehir: { ikon: '🐦', ad: 'Şehir sesleri', aciklama: 'Kuşlar, cırcır böcekleri, trafik uğultusu' },
+  sehir: { ikon: '🐦', ad: 'Şehir sesleri', aciklama: 'Baktığın yere göre: trafik, deniz, rüzgâr, kuşlar, tren, vapur' },
   olay: { ikon: '🚒', ad: 'Olaylar ve görevler', aciklama: 'Siren, uyarı, görev ve kutlama' },
   arayuz: { ikon: '🖱️', ad: 'Düğmeler ve kurma', aciklama: 'Tıklama, yol, bina, yıkım' },
 };

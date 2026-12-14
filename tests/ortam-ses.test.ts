@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { World } from '../src/sim/world';
+import { MapEditor } from '../src/sim/mapEdit';
+import { Tile } from '../src/sim/terrain';
+import { ORTAM, ORTAM_YOK, ortamKarisim, ortamOlc } from '../src/audio/ortam';
+
+/** Not 67: ortam sesi baktığın yere göre. Batı yarısı deniz, doğuda bir orman parçası. */
+function dunya() {
+  const w = new World(5, 64, { flat: true });
+  const t = w.terrain, S = t.size + 1;
+  for (let j = 0; j <= 64; j++) for (let i = 0; i <= 24; i++) t.heights[j * S + i] = t.waterLevel - 0.7;
+  new MapEditor(t, w.seed).retile(0, 0, 63, 63);
+  for (let j = 40; j < 56; j++) for (let i = 44; i < 60; i++) t.tiles[j * 64 + i] = Tile.Forest;
+  return w;
+}
+
+describe('ortam sesi', () => {
+  it('denize bakınca su, ormana bakınca doğa baskın', () => {
+    const w = dunya();
+    const deniz = ortamOlc(w, 10, 32, 8, 0);
+    expect(deniz.su).toBeGreaterThan(0.9);
+    const orman = ortamOlc(w, 52, 48, 6, 0);
+    expect(orman.su).toBe(0);
+    expect(orman.doga).toBeGreaterThan(0.8);
+    const kara = ortamOlc(w, 36, 12, 6, 0);
+    expect(kara.su + kara.doga).toBeLessThan(0.1);
+  });
+
+  it('uzaklaşınca rüzgâr artar', () => {
+    const w = dunya();
+    expect(ortamOlc(w, 36, 12, 6, 0).ruzgar).toBe(0);
+    expect(ortamOlc(w, 36, 12, 6, 1).ruzgar).toBe(1);
+  });
+
+  it('vapur iskelesi görülen alandaysa vapur sesi', () => {
+    const w = dunya();
+    w.vapurlar.push([w.idx(25, 20), w.idx(25, 40)]);
+    expect(ortamOlc(w, 26, 20, 8, 0).vapur).toBeGreaterThan(0.8);
+    expect(ortamOlc(w, 55, 5, 8, 0).vapur).toBe(0);
+  });
+
+  it('en çok üç sürekli katman tam duyulur', () => {
+    const k = ortamKarisim({ su: 1, doga: 1, ray: 0, vapur: 0, ruzgar: 1 }, { cars: 150, yakinlik: 1, night: false });
+    const tam = Object.entries(k).filter(([id, v]) => v >= ORTAM.tavan[id as keyof typeof ORTAM.tavan] * 0.9);
+    expect(tam.length).toBe(ORTAM.enCok);
+    // Sessiz yerde yalnızca trafik
+    const bos = ortamKarisim(ORTAM_YOK, { cars: 0, yakinlik: 1, night: false });
+    expect(bos.hum + bos.deniz + bos.ruzgar + bos.yaprak).toBe(0);
+  });
+
+  it('büyük haritada az örnekle ölçer', () => {
+    const w = new World(5, 128, { flat: true });
+    const t0 = performance.now();
+    for (let n = 0; n < 50; n++) ortamOlc(w, 64, 64, 60, 1);
+    expect((performance.now() - t0) / 50).toBeLessThan(2);
+  });
+});
+
+describe('ortam sesi uzaklık', () => {
+  it('çok uzaktan tren duyulmaz', () => {
+    const w = dunya();
+    w.vapurlar.push([w.idx(25, 20), w.idx(25, 40)]);
+    expect(ortamOlc(w, 26, 20, 8, 1).vapur).toBeLessThan(0.5);
+    expect(ortamOlc(w, 26, 20, 8, 1).ray).toBe(0);
+  });
+});
