@@ -153,3 +153,4 @@ Kural: her geliştirme yanıtının sonundaki 📘 öğrenme notu buraya, o gün
 132. Yolu yumuşatmak için kullandığım Chaikin yöntemi, kırık bir çizginin her köşesini iki yeni noktayla keser. İki tur sonra kare kare giden yol, kıyıyı izleyen doğal bir kavise döner, uç noktalar ise yerinde kalır.
 133. Her adımı küçük tutup ayrı ayrı main'e almak (iskele, sonra vapurlar) sorun çıkınca nedenini bulmayı kolaylaştırır. Hangi değişikliğin neyi bozduğu, hangi yayında başladığına bakarak anlaşılır.
 134. Not almak geliştirmenin parçasıdır: bir karar ya da ders yalnızca sohbette kalırsa kaybolur. Depoya yazılan not, sürüm geçmişiyle birlikte büyür ve aylar sonra "bunu neden böyle yapmıştık?" sorusunun cevabı olur.
+135. Bir değeri iki yerde ayrı ayrı hesaplamak yerine bütünün içinden payını ayırmak (raylı payın ne kadarının vapur olduğu) tutarlılığı korur: parçaların toplamı her zaman bütüne eşit kalır.

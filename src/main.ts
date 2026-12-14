@@ -562,7 +562,7 @@ const advisor = new AdvisorPanel(hudRoot, (o: Ogut) => {
 }, () => updateAdvisor(), (text, interrupt) => speech.say(text, interrupt, 'haber'));
 function updateAdvisor(): void {
   const t = world.traffic;
-  advisor.update({ score: t.score, cars: t.cars.length, walk: t.walkShare, transit: t.transitShare, rail: t.railShare, ogutler: trafficAdvice(world) });
+  advisor.update({ score: t.score, cars: t.cars.length, walk: t.walkShare, transit: t.transitShare, rail: t.railShare, vapur: t.vapurShare, ogutler: trafficAdvice(world) });
 }
 /** Trafik uzun süre sıkışık kalırsa danışmanı hatırlat (en fazla 3 oyun saatinde bir). */
 let jamTime = 0, jamWarnTick = -Infinity;

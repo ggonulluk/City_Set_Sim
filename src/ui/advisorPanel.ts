@@ -7,6 +7,8 @@ export interface DanismanDurumu {
   walk: number;
   transit: number;
   rail: number;
+  /** rail içindeki vapur payı (Not 64). */
+  vapur: number;
   ogutler: Ogut[];
 }
 
@@ -58,7 +60,7 @@ export class AdvisorPanel {
     const pct = (v: number) => `%${Math.round(v * 100)}`;
     const html = `
       <h4>${T.baslik}<button data-x class="x" aria-label="Kapat">✕</button></h4>
-      <div class="flow"><b>${T.akis[face]}</b><span>🚶 ${T.yuruyen} ${pct(d.walk)}</span><span>🚌 ${T.otobusle} ${pct(d.transit)}</span>${d.rail > 0 ? `<span>🚆 ${T.raylıyla} ${pct(d.rail)}</span>` : ''}</div>
+      <div class="flow"><b>${T.akis[face]}</b><span>🚶 ${T.yuruyen} ${pct(d.walk)}</span><span>🚌 ${T.otobusle} ${pct(d.transit)}</span>${d.rail - d.vapur > 0.005 ? `<span>🚆 ${T.raylıyla} ${pct(d.rail - d.vapur)}</span>` : ''}${d.vapur > 0.005 ? `<span>⛴️ ${T.vapurla} ${pct(d.vapur)}</span>` : ''}</div>
       ${d.ogutler.map((o, k) => {
         const m = OGUT[o.tur];
         return `<div class="tip ${o.tur}">

@@ -84,6 +84,7 @@ export const DANISMAN = {
   yuruyen: 'Yürüyerek',
   otobusle: 'Otobüsle',
   raylıyla: 'Raylıyla',
+  vapurla: 'Vapurla',
   goster: '📍 Göster',
   biliyor: '💡 Biliyor musun?',
   sikisti: '🚗 Trafik sıkıştı! Üstteki 🚗 yüzüne dokun, sana fikir vereyim',

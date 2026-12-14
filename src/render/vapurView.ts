@@ -121,15 +121,24 @@ export class VapurView {
  */
 export function iskele(x: number, y: number, z: number, yaw: number, W: number, eski: boolean): THREE.BufferGeometry {
   const g = new GeoBuilder();
-  const deck = Math.max(W + 0.08, y) - y; // iskele tahtası su üstünde, kara yüksekse karayla aynı
-  g.box(0.9, 0.4, 0.9, 0, -0.38, 0, '#9a968d'); // taş rıhtım
+  // İskele tahtası hep su seviyesinin hemen üstünde; kara yüksekse salondan basamaklarla inilir
+  const deck = W + 0.08 - y, fark = -deck;
+  g.box(0.9, 0.4 + Math.max(0, fark), 0.9, 0, -0.38 - Math.max(0, fark), 0, '#9a968d'); // taş rıhtım (suya kadar)
   g.box(0.66, 0.34, 0.4, 0, 0.02, -0.18, eski ? '#b98d5e' : '#f1e6cf');
   g.roof(0.74, 0.16, 0.48, 0, 0.36, -0.18, eski ? '#6d767c' : '#b5533c');
   g.panel(0.14, 0.22, 0, 0.02, 0.021, '#5b4636').panel(0.12, 0.1, -0.2, 0.16, 0.021, '#86b7d6', 1).panel(0.12, 0.1, 0.2, 0.16, 0.021, '#86b7d6', 1);
   g.box(0.24, 0.07, 0.02, 0, 0.27, 0.025, '#2f6fb0'); // tabela
-  g.box(0.46, 0.05, 1.05, 0, deck + 0.02, 0.55, '#8a6a46'); // suya uzanan iskele
-  for (const sx of [-0.2, 0.2]) for (const sz of [0.45, 0.8, 1.05]) g.cylinder(0.03, 0.3, sx, deck - 0.28, sz, '#5e4630', 6); // kazık
-  for (const sx of [-0.2, 0.2]) g.cylinder(0.03, 0.07, sx, deck + 0.07, 1.0, '#3d3a36', 6); // baba
+  if (fark > 0.06) {
+    // Basamaklar: salonun önünden (yerel z 0.05) rıhtım kenarına (0.45) doğru iner
+    const n = Math.min(8, Math.max(2, Math.round(fark / 0.06)));
+    for (let k = 0; k < n; k++) {
+      const h = fark * (1 - (k + 1) / n);
+      g.box(0.3, h + 0.04, 0.4 / n, 0, deck + 0.02, 0.05 + (k + 0.5) * (0.4 / n), '#b9b3a6');
+    }
+  }
+  g.box(0.46, 0.05, 1.05, 0, deck + 0.02, 0.65, '#8a6a46'); // suya uzanan iskele (0.12-1.17)
+  for (const sx of [-0.2, 0.2]) for (const sz of [0.5, 0.85, 1.12]) g.cylinder(0.03, 0.3, sx, deck - 0.28, sz, '#5e4630', 6); // kazık
+  for (const sx of [-0.2, 0.2]) g.cylinder(0.03, 0.07, sx, deck + 0.07, 1.1, '#3d3a36', 6); // baba
   const geo = g.build();
   geo.rotateY(yaw);
   geo.translate(x, y, z);
@@ -139,7 +148,7 @@ export function iskele(x: number, y: number, z: number, yaw: number, W: number, 
 const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
 
 /**
- * Hat çizgisi: iskelenin ucundan (kıyıdan ~1.4 kare suya) su karelerinin ortalarından karşı iskeleye;
+ * Hat çizgisi: iskelenin ucundan (kıyıdan ~1.55 kare suya) su karelerinin ortalarından karşı iskeleye;
  * iki kez Chaikin yumuşatması (uçlar sabit). Vapur sayısı uzunlukla (`VAPUR.hatBasina`, en az 1, en çok `azami`).
  */
 export function hatYap(yol: number[], N: number, W: number): Hat {
@@ -148,9 +157,9 @@ export function hatYap(yol: number[], N: number, W: number): Hat {
   const uc = (iskeleK: number, su: [number, number] | undefined): [number, number] => {
     const [x, z] = xz(iskeleK);
     if (!su) return [x, z];
-    // İskelenin ucuna burunla yanaşır: iskele ~1.08 kare uzanır, vapurun yarı boyu ~0.36
+    // İskelenin ucuna burunla yanaşır: iskele 1.17 kare uzanır, vapurun yarı boyu ~0.37
     const L = Math.hypot(su[0] - x, su[1] - z) || 1;
-    return [x + ((su[0] - x) / L) * 1.4, z + ((su[1] - z) / L) * 1.4];
+    return [x + ((su[0] - x) / L) * 1.55, z + ((su[1] - z) / L) * 1.55];
   };
   let p: [number, number][] = [uc(yol[0], ic[0]), ...ic, uc(yol[yol.length - 1], ic[ic.length - 1])];
   for (let r = 0; r < 2 && p.length > 2; r++) {

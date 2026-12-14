@@ -285,6 +285,8 @@ export class Traffic {
   bikeShare = 0;
   /** 0..1: araba yolculuklarının ne kadarı trene, tramvaya, metroya geçti. */
   railShare = 0;
+  /** railShare'in vapurla yapılan kısmı (Not 64; danışmanda ayrı gösterilir). */
+  vapurShare = 0;
   /** İstasyon karesi → yakınındaki raylı kullanan kişi sayısı (görüntü ve danışman). */
   readonly stationRiders = new Map<number, number>();
   private nextId = 1;
@@ -622,6 +624,7 @@ export class Traffic {
    */
   private computeRailShare(): number {
     this.stationRiders.clear();
+    this.vapurShare = 0;
     const lines = this.w.railNet.activeLines;
     if ((!lines.length && !this.w.vapurlar.length) || !this.destSum) return 0;
     const n = this.w.size, W = n + 1, dest = this.destSum;
@@ -630,7 +633,7 @@ export class Traffic {
       return dest[j1 * W + i1] - dest[j0 * W + i1] - dest[j1 * W + i0] + dest[j0 * W + i0];
     };
     // Kullanışlı istasyonlar: hattında başka bir istasyon iş/dükkân yakınında olanlar
-    const useful: { k: number; i: number; j: number; r: number; pay: number }[] = [];
+    const useful: { k: number; i: number; j: number; r: number; pay: number; vapur?: boolean }[] = [];
     for (const l of lines) {
       const def = RAYLAR[l.kind];
       const st = l.stopIdx.map((x) => l.route[x]);
@@ -642,10 +645,10 @@ export class Traffic {
     }
     // Not 64: vapur iskelesi, karşı iskelenin yakınında iş varsa kullanışlı
     for (const [a, b] of this.w.vapurlar) for (const [k, o] of [[a, b], [b, a]]) {
-      if (box(o % n, Math.floor(o / n), VAPUR.yakin) > 0) useful.push({ k, i: k % n, j: Math.floor(k / n), r: VAPUR.yakin, pay: VAPUR.pay });
+      if (box(o % n, Math.floor(o / n), VAPUR.yakin) > 0) useful.push({ k, i: k % n, j: Math.floor(k / n), r: VAPUR.yakin, pay: VAPUR.pay, vapur: true });
     }
     if (!useful.length) return 0;
-    let total = 0, ride = 0;
+    let total = 0, ride = 0, vapurRide = 0;
     for (const b of this.w.buildings.values()) {
       if (b.zone !== 1 || b.service) continue;
       const cap = BINALAR[1][b.level - 1].kapasite;
@@ -654,9 +657,13 @@ export class Traffic {
       for (const u of useful) if (Math.abs(u.i - b.i) <= u.r && Math.abs(u.j - b.j) <= u.r && (!best || u.pay > best.pay)) best = u;
       if (!best) continue;
       ride += cap * best.pay;
+      if (best.vapur) vapurRide += cap * best.pay;
       this.stationRiders.set(best.k, (this.stationRiders.get(best.k) ?? 0) + Math.round(cap * best.pay));
     }
-    return total ? Math.min(RAY.azamiPay, ride / total) : 0;
+    if (!total) return 0;
+    const pay = Math.min(RAY.azamiPay, ride / total);
+    this.vapurShare = ride ? pay * (vapurRide / ride) : 0;
+    return pay;
   }
 
   /** Belediye sayısı (danışman için). */

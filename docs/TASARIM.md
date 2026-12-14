@@ -325,7 +325,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Görüntü `render/vapurView.ts`: taş rıhtım, salon (günümüz krem + kiremit, 1900 ahşap + kurşuni), suya uzanan ahşap iskele, kazık ve babalar; hat boyunca 3 karede bir şamandıra. Deneme şehrinde bir hat (`demo.ts ferry`). Test: `tests/vapur.test.ts`.
 - **2. adım:** vapurlar hatta gidip gelir (`VAPUR.hiz` 0.8 kare/sn, uçta `bekle` 3 sn, hat 18 karede bir vapur, en çok 3), iskelenin ucuna burunla yanaşır; yol su kare ortalarından iki kez Chaikin ile yumuşatılır (`vapurView.hatYap/konum`), ekran dışındakiler çizilmez. Modeller: günümüz ve 1950 **İstanbul vapuru** (beyaz gövde, koyu su hattı, iki katlı pencere şeritli salon, sarı baca siyah başlık, iki uçlu), 1900 **yandan çarklı** (siyah gövde, çark kutuları, uzun ince baca). Yalnızca görüntü.
 - Yolcu: karşı iskelenin `VAPUR.yakin` (4) karesinde iş varsa, bu iskelenin 4 karesindeki evlerin %30'u vapura biner; raylı paya katılır (`Traffic.computeRailShare`, `TrafficWorld.vapurlar`): araba yolculuğu azalır, refah ulaşım puanı ve rozetler de sayar. Deneme şehrinde raylı + vapur payı ~%10.
-- Sonra: iskele yamaçta yüksek kalabiliyor (rıhtım kara yüksekliğinde); vapurun kendi payı danışmanda ayrı gösterilebilir.
+- Rötuş (2026-12-14): iskele tahtası hep su seviyesinde (W+0.08), kara yüksekse taş rıhtım suya kadar iner ve salondan basamaklarla inilir; vapur iskele ucuna 1.55 karede yanaşır. Danışmanda ⛴️ Vapurla payı ayrı (`Traffic.vapurShare`, railShare'in vapur kısmı).
 - Ders: uzaklık dizisi Float32 iken yığındaki Float64 değerle karşılaştırma yuvarlama yüzünden kareleri atlatıyordu (yalnızca kısa yollar bulunuyordu); Float64Array.
 
 ### İstanbul haritası (Not 44) ✅

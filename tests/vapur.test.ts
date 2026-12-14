@@ -87,6 +87,7 @@ describe('vapur yolcu ve görüntü', () => {
     w.step();
     expect(once).toBe(0);
     expect(w.traffic.railShare).toBeGreaterThan(0);
+    expect(w.traffic.vapurShare).toBeCloseTo(w.traffic.railShare, 5); // başka raylı yok: hepsi vapur
   });
 
   it('hat çizgisi iskele uçlarından başlar, vapur sayısı uzunlukla', async () => {
