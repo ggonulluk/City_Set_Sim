@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { deckHeightAt, heightAt } from '../sim/terrain';
 import { DIRS, Zone, type World } from '../sim/world';
 import { SurfaceQuads } from './geo';
+import { aciklikKareleri, KOPRU, kopruAcikliklari, kopruYapilari } from './kopru';
 import { KAPSAM_BILGI, type Kapsam } from '../data/hizmetler';
 
 const COL = {
@@ -153,6 +154,11 @@ export class CityView {
     const w = this.world, t = w.terrain;
     const q = new SurfaceQuads((x, z) => deckHeightAt(t, x, z));
     const under = new SurfaceQuads((x, z) => heightAt(t, x, z));
+    // Köprü biçimleri (Not 63): uzun açıklık asma köprü (ayak yerine kule), orta açıklık fenerli
+    const eski = w.cag === '1900';
+    const acikliklar = kopruAcikliklari(w);
+    const asmaKare = new Set<number>();
+    for (const a of acikliklar) if (a.uzunluk >= KOPRU.asma && !eski) for (const [i, j] of aciklikKareleri(a)) asmaKare.add(w.idx(i, j));
     for (let j = 0; j < w.size; j++) {
       for (let i = 0; i < w.size; i++) {
         if (!w.surfaceRoad(i, j)) continue; // tünel içi görünmez
@@ -205,7 +211,7 @@ export class CityView {
           }
         });
         // Köprü ayağı
-        if (bridge && (i + j) % 2 === 0) {
+        if (bridge && (i + j) % 2 === 0 && !asmaKare.has(w.idx(i, j))) {
           const top = deckHeightAt(t, cx, cz);
           const bottom = heightAt(t, cx, cz);
           pillar(under, cx, cz, bottom, top);
@@ -229,6 +235,7 @@ export class CityView {
         if (water && (i + j) % 2 === 0) pillar(under, i + 0.5, j + 0.5, heightAt(t, i + 0.5, j + 0.5), deckHeightAt(t, i + 0.5, j + 0.5), 0.04, COL.wood);
       }
     }
+    kopruYapilari(w, acikliklar, under.pos, under.col, eski);
     q.pos.push(...under.pos);
     q.col.push(...under.col);
     this.roads.geometry.dispose();

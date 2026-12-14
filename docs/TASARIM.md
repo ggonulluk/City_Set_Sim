@@ -304,6 +304,10 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - İstanbul 128'de veri ızgarasıyla birebir (kare ~550 m); Boğaz ve Haliç genişletmesi 64'e göre ayarlı olduğundan 128'de Boğaz en az ~4 kare.
 - Test: `tests/harita-boyu.test.ts`.
 
+### Köprü biçimleri (Not 63, 1. kısım) ✅ (2026-12-14)
+- Yalnızca görüntü (`render/kopru.ts`): yol suda yine köprü olur. Düz açıklık (`kopruAcikliklari`: aynı eksende bağlı ardışık köprü kareleri) 4 ve daha uzunsa **asma köprü**: açıklığın 1/5 ve 4/5'inde iki bacaklı kule (yükseklik açıklıkla büyür, en çok 1.6), kıyıdan kuleye çıkan ve arada sarkan ana halatlar, çeyrek karede bir askı; bu karelerde sütun ayağı yok. 2-3 kare açıklık **fenerli alçak köprü** (Galata Köprüsü gibi): iki yanda korkuluk ve yarım karede bir fener. 1900 çağında asma köprü yok (fenerli).
+- Her haritada çalışır (göl, ada, nehir). Test: `tests/kopru.test.ts`.
+
 ### İstanbul haritası (Not 44) ✅
 - Yeni harita türü `istanbul` (`HARITALAR`, `gercek: true`): yükseklikler veriden (`data/istanbul.ts`, 129×129 köşe, base64 Uint8), `realHeights(size)` çift doğrusal örnekler. Tohum yalnızca ormanı değiştirir; kayıt tohum + türden yeniden kurulur (kayıt biçimi değişmedi).
 - Veri: AWS Terrain Tiles (terrarium, z11), deniz altı eksi olduğu için kıyı ayrı veri istemedi. Üretici `scripts/istanbul-harita.py` (bir kez çalışır, çıktı depoda). Alan ~70×70 km, kare ~1.1 km.
@@ -739,6 +743,7 @@ Kullanıcı 2026-12-13'te kabul etti. Sıra:
 | 2026-12-14 | İstanbul kıyıları alçak (Not 44) | Gerçekte Boğaz yamaçları dik ama kıyıda yol şeridi var; oyunda çocuk sahil yolunu sıfıra sıfır kurabilmeli. Kumsal tek kare: geniş kum alanı bina kurmayı engelliyordu. |
 | 2026-12-14 | Görüş eleme daireyle, örnek sıkıştırmayla (performans 2) | Haritayı parçalara bölmek çizim çağrısı sayısını katlardı; tek mesh içinde görünen örnekleri başa toplamak çağrı sayısını değiştirmez, kamera kayınca yalnızca dizi kopyası. Daire, döndürmede de doğru kalır. Orta ayrıntı aynı model kurucusundan (dilim sayısı düşük): ayrı model çizmeye gerek yok. |
 | 2026-12-14 | Büyük harita 128, 256 değil | 6-10 yaş 64 kareyi bile zor dolduruyor; 128 "kocaman şehir" isteyene yeter. 256 tablette ağır (30 bin ağaç) ve dolu şehir tarayıcı kaydına sığmaz. Büyük harita performans 2. adımından (görüş eleme) sonra açıldı. |
+| 2026-12-14 | Köprü biçimi açıklık uzunluğundan (Not 63) | Çocuk yalnızca yol çizer; köprünün biçimini oyun seçer. İstanbul için ayrı kural yerine genel kural: Boğaz üstünde asma köprü, Haliç gibi dar suda fenerli köprü kendiliğinden çıkar, başka haritalarda da çalışır. |
 | 2026-12-11 | Yumuşak arazi yalnızca boş doğada | Şehir öğelerinin oturduğu kareler eski düzlemde kalmazsa yol, bina, araç yüzeyden kopar ya da gömülür; sim tarafına dokunmadan (heightAt aynı) görüntü yumuşar. Düşük grafikte eski köşeli arazi: üçgen sayısı 4-9 katı. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |
