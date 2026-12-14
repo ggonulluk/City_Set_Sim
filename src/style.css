@@ -531,3 +531,22 @@ html, body {
 .menu .dosya .modes button { font-size: 15px; }
 .menu .koruma { margin: 6px 2px 0; font-size: 13px; font-weight: 600; color: #3f6378; }
 .menu .koruma.anaEkran { background: #fff4e6; border-radius: 12px; padding: 8px 10px; color: #7a4b12; }
+/* Başlangıç ekranı (Not 60, taslak A): şehir arkada, ortada kart */
+#hud.bas-acik > *:not(.baslangic):not(.menu) { visibility: hidden; }
+.baslangic { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, rgba(191,227,242,.12), rgba(20,45,60,.38)); }
+.baslangic[hidden] { display: none; }
+.baslangic .bkart { width: min(440px, 92vw); max-height: 92vh; overflow-y: auto; box-sizing: border-box; background: rgba(251,253,254,.95); border-radius: 28px; padding: 24px 26px 22px; box-shadow: 0 18px 44px rgba(20,45,60,.35); text-align: center; color: #24506a; animation: newsIn .3s ease-out; }
+.baslangic h1 { margin: 0; font-size: 38px; }
+.baslangic h1 span { font-size: 42px; }
+.baslangic .bsub { margin: 2px 0 18px; font-size: 15px; color: #5b7c8f; font-weight: 600; }
+.baslangic .bdevam { display: flex; align-items: center; gap: 14px; width: 100%; border: 0; border-radius: 22px; background: #2f9e5b; color: #fff; padding: 12px 16px; font: inherit; cursor: pointer; box-shadow: 0 6px 0 #227445; text-align: left; }
+.baslangic .bdevam:active { transform: translateY(3px); box-shadow: 0 3px 0 #227445; }
+.baslangic .bdevam img, .baslangic .bres { width: 112px; height: 70px; border-radius: 12px; object-fit: cover; border: 3px solid rgba(255,255,255,.7); flex: none; }
+.baslangic .bres { display: flex; align-items: center; justify-content: center; font-size: 40px; background: rgba(255,255,255,.18); box-sizing: border-box; }
+.baslangic .bdevam b { display: block; font-size: 26px; }
+.baslangic .bdevam small { display: block; font-size: 14px; opacity: .92; font-weight: 600; }
+.baslangic .bsira { display: flex; gap: 10px; margin-top: 16px; }
+.baslangic .bsira button { flex: 1; border: 0; border-radius: 18px; background: #eef4f7; color: #24506a; font: inherit; font-weight: 700; font-size: 15px; padding: 12px 6px; cursor: pointer; box-shadow: 0 4px 0 #cfdde5; min-height: 48px; }
+.baslangic .bsira button:active { transform: translateY(2px); box-shadow: 0 2px 0 #cfdde5; }
+.baslangic .bsira button span { display: block; font-size: 30px; margin-bottom: 2px; }
+@media (max-height: 480px) { .baslangic .bkart { padding: 14px 18px; } .baslangic h1 { font-size: 28px; } .baslangic .bsub { margin-bottom: 10px; } }

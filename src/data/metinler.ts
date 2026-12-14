@@ -57,6 +57,18 @@ export const T = {
       bilinmiyor: '💡 Tarayıcı uzun süre açılmayan sitelerin kaydını silebilir. Arada bir dosyaya kaydet.',
     } as Record<string, string>,
   },
+  /** Başlangıç ekranı (Not 60). */
+  baslangic: {
+    baslik: 'Minik Şehir',
+    alt: 'Kendi şehrini kur, büyüt, mutlu et',
+    devam: 'Devam et',
+    basla: 'Başla',
+    yeniBekliyor: 'Yeni bir şehir seni bekliyor',
+    gun: 'Gün',
+    yeni: 'Yeni şehir',
+    sehirlerim: 'Şehirlerim',
+    ayarlar: 'Ayarlar',
+  },
   nufus: 'Nüfus',
   talep: 'Ne istiyorlar?',
   talepKart: {

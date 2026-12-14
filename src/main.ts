@@ -45,10 +45,11 @@ import { EKIP_METIN, OLAYLAR } from './data/olaylar';
 import type { Olay } from './sim/events';
 import { KARGO, KARGO_METIN } from './data/kargo';
 import type { SaveData } from './sim/save';
+import { Baslangic, type DevamBilgi } from './ui/baslangic';
 import { dosyaAdi, dosyaIndir, dosyaOku, dosyaSec, dosyaYap, korumaIste } from './ui/dosya';
 import { GIDA, HIZMETLER, hizmetAd, hizmetIkon, hizmetVar, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
 import { TELEFERIK } from './data/raylar';
-import { deleteSave, readSave, writeSave, type SlotId } from './ui/storage';
+import { deleteSave, readMeta, readSave, writeSave, type SlotId } from './ui/storage';
 import { SoundEngine, type Efekt } from './audio/sound';
 import { Speech } from './audio/speech';
 import { SES_METIN, type OkuTur } from './data/ses';
@@ -557,9 +558,9 @@ let speed = 1;
 function setSpeed(v: number): void { speed = v; hud.setSpeed(v); }
 const menu = new Menu(document.getElementById('hud')!, {
   save: (slot) => { pendingSave = slot; },
-  load: (slot) => loadFrom(slot),
+  load: (slot) => { const ok = loadFrom(slot); if (ok) baslangicKapat(); return ok; },
   remove: (slot) => deleteSave(slot),
-  newMap: (map, mode, cag) => newWorld(map, randomSeed(), mode, cag),
+  newMap: (map, mode, cag) => { newWorld(map, randomSeed(), mode, cag); baslangicKapat(); },
   dirty: () => dirty,
   yardim: () => hud.yardim,
   grafik: () => grafik,
@@ -581,9 +582,28 @@ const menu = new Menu(document.getElementById('hud')!, {
     geriAl.clear(); hud.setCityUndo(false);
     dirty = true; // dosyadan açılan şehir henüz bir yuvada değil
     saveTo('oto', false);
+    baslangicKapat();
     return true;
   },
 });
+// Not 60: başlangıç ekranı (taslak A). Açıkken şehir arkada durur (zaman akmaz), HUD gizlenir.
+const baslangic = new Baslangic(hudRoot, {
+  devam: () => { sound.play('tik'); baslangicKapat(); },
+  yeni: () => menu.open('yeni'),
+  sehirlerim: () => menu.open('kayit'),
+  ayarlar: () => menu.open('ayar'),
+});
+function baslangicAc(devam: DevamBilgi | null): void {
+  setSpeed(0);
+  hudRoot.classList.add('bas-acik');
+  baslangic.open(devam);
+}
+function baslangicKapat(): void {
+  if (!baslangic.isOpen) return;
+  baslangic.close();
+  hudRoot.classList.remove('bas-acik');
+  setSpeed(1);
+}
 // Not 49: tarayıcıdan kalıcı depolama iste; Şehrim panelinde durum yazar
 void korumaIste().then((k) => { menu.koruma = k; menu.refresh(); });
 hud.setYardim(loadYardim());
@@ -638,7 +658,7 @@ window.addEventListener('keydown', (e) => {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
-  if (e.key === ' ' && !menu.isOpen) { e.preventDefault(); setSpeed(speed ? 0 : 1); }
+  if (e.key === ' ' && !menu.isOpen && !baslangic.isOpen) { e.preventDefault(); setSpeed(speed ? 0 : 1); }
   // Not 46: Esc önce açık paneli kapatır, sonra kurma aracından Gez'e döner
   if (e.key === 'Escape') {
     if (menu.isOpen) menu.close();
@@ -653,6 +673,13 @@ if (params.has('demo')) newWorld('demo', undefined, undefined, urlCag);
 else if (params.has('atolye')) newWorld('ozel');
 else if (params.has('harita')) newWorld(urlMap && HARITA_TURLERI.includes(urlMap) ? urlMap : 'vadi', Number(params.get('harita')) || randomSeed(), undefined, urlCag);
 else if (!loadFrom('oto')) newWorld('vadi', randomSeed(), 'simulasyon');
+// Başlangıç ekranı: geliştirme adresleri (?demo, ?harita, ?atolye) doğrudan oyuna girer; ?baslangic zorla gösterir.
+/** Son şehrin bilgisi (boş yeni şehirde null: "Başla"). */
+function devamBilgi(): DevamBilgi | null {
+  const m = readMeta('oto');
+  return world.buildings.size > 0 || m ? { ad: world.ad || undefined, nufus: world.population, gun: world.day, thumb: m?.thumb } : null;
+}
+if (params.has('baslangic') || !(params.has('demo') || params.has('atolye') || params.has('harita'))) baslangicAc(devamBilgi());
 // Sekme kapanırken ya da arka plana geçerken kaydet (tablette uygulama değiştirmek gibi).
 if (params.has('harita') || params.has('demo') || params.has('atolye')) { const u = new URL(location.href); for (const p of ['harita', 'tur', 'demo', 'atolye']) u.searchParams.delete(p); u.searchParams.delete('cag'); history.replaceState(null, '', u); }
 const saveNow = () => { saveTo('oto', false); };

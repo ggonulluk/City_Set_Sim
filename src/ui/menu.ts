@@ -68,9 +68,13 @@ export class Menu {
 
   get isOpen(): boolean { return !this.el.hidden; }
 
-  open(): void {
+  /** bolum: açılınca o bölüme kaydır (başlangıç ekranından: yeni şehir, kayıtlar, ayarlar). */
+  open(bolum?: 'yeni' | 'kayit' | 'ayar'): void {
     this.render();
     this.el.hidden = false;
+    const hedef = bolum && this.body.querySelector<HTMLElement>(`[data-bolum="${bolum}"]`);
+    if (hedef) hedef.scrollIntoView({ block: 'start' });
+    else this.el.querySelector('.panel')!.scrollTop = 0;
   }
 
   close(): void { this.el.hidden = true; }
@@ -120,7 +124,7 @@ export class Menu {
     const modes = (['simulasyon', 'serbest'] as Mod[]).map((m) => `<button data-mode="${m}" class="${this.mode === m ? 'active' : ''}">${M.mod[m]}</button>`).join('');
     const eras = `<div class="modes">${CAG_SECIM.map((c) => `<button data-cag="${c}" class="${this.cag === c ? 'active' : ''}">${M.cag[c]}</button>`).join('')}<small>${M.cagAciklama[this.cag]}</small></div>`;
     const Y = YARDIM_METIN, yd = this.a.yardim();
-    const help = `<h3>${Y.baslik}</h3><div class="modes">${(['arcade', 'sim'] as Yardim[]).map((y) => `<button data-yardim="${y}" class="${yd === y ? 'active' : ''}">${Y.ad[y]}</button>`).join('')}<small>${Y.aciklama[yd]}</small></div>`;
+    const help = `<h3 data-bolum="ayar">${Y.baslik}</h3><div class="modes">${(['arcade', 'sim'] as Yardim[]).map((y) => `<button data-yardim="${y}" class="${yd === y ? 'active' : ''}">${Y.ad[y]}</button>`).join('')}<small>${Y.aciklama[yd]}</small></div>`;
     const G = GRAFIK_METIN, gr = this.a.grafik();
     const gfx = `<h3>${G.baslik}</h3><div class="modes">${GRAFIK_SECIM.map((g) => `<button data-grafik="${g}" class="${gr === g ? 'active' : ''}">${G.ad[g]}</button>`).join('')}<small>${G.aciklama[gr]}</small></div>`;
     const S = GOLGE_METIN, sg = this.a.golge() ? 'acik' : 'kapali';
@@ -129,7 +133,7 @@ export class Menu {
     const shadow = `<h3>${S.baslik}</h3><div class="modes">${(['acik', 'kapali'] as const).map((k) => `<button data-golge="${k}" class="${sg === k ? 'active' : ''}">${S.ad[k]}</button>`).join('')}<small>${S.aciklama[sg]}</small></div>`;
     const dosyaOnay = this.bekleyenDosya ? `<div class="confirm"><p>⚠️ ${M.dosyaUyari}</p><button data-dosya-yes class="warn">${M.dosyaYineDe}</button><button data-dosya-no>${M.vazgec}</button></div>` : '';
     const dosya = `<div class="dosya"><div class="modes"><button data-dosya-kaydet>${M.dosyaKaydet}</button><button data-dosya-ac>${M.dosyaAc}</button><small>${M.dosyaAciklama}</small></div>${dosyaOnay}<p class="koruma ${this.koruma}">${M.koruma[this.koruma]}</p></div>`;
-    this.body.innerHTML = `${help}${gfx}${shadow}${weather}<h3>${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.dosya}</h3>${dosya}<h3>${M.yeni}</h3><div class="modes">${modes}<small>${M.modAciklama[this.mode]}</small></div>${eras}${warn}<div class="maps">${maps}</div>`;
+    this.body.innerHTML = `${help}${gfx}${shadow}${weather}<h3 data-bolum="kayit">${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.dosya}</h3>${dosya}<h3 data-bolum="yeni">${M.yeni}</h3><div class="modes">${modes}<small>${M.modAciklama[this.mode]}</small></div>${eras}${warn}<div class="maps">${maps}</div>`;
   }
 
   private onClick(e: Event): void {
