@@ -40,7 +40,7 @@ import { BOS_BOLGE, BOS_IKON, BOS_METIN } from './data/bosBolge';
 import { bosSimgeler } from './sim/bosBolge';
 import { gorunenOy, oyVer, vergiNereye } from './sim/vatandas';
 import { VERGI_KALEM } from './data/vatandas';
-import { HARITALAR, HARITA_TURLERI, type MapType } from './data/haritalar';
+import { HARITA_BOYU, HARITALAR, HARITA_TURLERI, type MapType } from './data/haritalar';
 import { Menu } from './ui/menu';
 import { buildDemoCity } from './sim/demo';
 import { EKIP_METIN, OLAYLAR } from './data/olaylar';
@@ -329,8 +329,8 @@ function showWorld(w: World, keepCam = false): void {
   autoQuality.reset();
 }
 
-function newWorld(map: MapType | 'demo', seed = randomSeed(), mode: Mod = 'serbest', cag: Cag = 'gunumuz'): void {
-  const w = map === 'demo' ? buildDemoCity(cag) : new World(seed, 64, { map });
+function newWorld(map: MapType | 'demo', seed = randomSeed(), mode: Mod = 'serbest', cag: Cag = 'gunumuz', size: number = HARITA_BOYU.normal): void {
+  const w = map === 'demo' ? buildDemoCity(cag) : new World(seed, size, { map });
   if (map !== 'demo') w.mode = mode;
   w.cag = cag;
   geriAl.clear(); hud.setCityUndo(false);
@@ -564,7 +564,7 @@ const menu = new Menu(document.getElementById('hud')!, {
   save: (slot) => { pendingSave = slot; },
   load: (slot) => { const ok = loadFrom(slot); if (ok) baslangicKapat(); return ok; },
   remove: (slot) => deleteSave(slot),
-  newMap: (map, mode, cag) => { newWorld(map, randomSeed(), mode, cag); baslangicKapat(); },
+  newMap: (map, mode, cag, size) => { newWorld(map, randomSeed(), mode, cag, size); baslangicKapat(); },
   dirty: () => dirty,
   yardim: () => hud.yardim,
   grafik: () => grafik,
@@ -675,7 +675,7 @@ const urlMap = params.get('tur') as MapType | null;
 const urlCag = CAG_SECIM.find((c) => c === params.get('cag')) ?? 'gunumuz'; // ?cag=1900 (deneme, ekran görüntüsü)
 if (params.has('demo')) newWorld('demo', undefined, undefined, urlCag);
 else if (params.has('atolye')) newWorld('ozel');
-else if (params.has('harita')) newWorld(urlMap && HARITA_TURLERI.includes(urlMap) ? urlMap : 'vadi', Number(params.get('harita')) || randomSeed(), undefined, urlCag);
+else if (params.has('harita')) newWorld(urlMap && HARITA_TURLERI.includes(urlMap) ? urlMap : 'vadi', Number(params.get('harita')) || randomSeed(), undefined, urlCag, params.get('boyut') === '128' ? HARITA_BOYU.buyuk : HARITA_BOYU.normal);
 else if (!loadFrom('oto')) newWorld('vadi', randomSeed(), 'simulasyon');
 // Başlangıç ekranı: geliştirme adresleri (?demo, ?harita, ?atolye) doğrudan oyuna girer; ?baslangic zorla gösterir.
 /** Son şehrin bilgisi (boş yeni şehirde null: "Başla"). */

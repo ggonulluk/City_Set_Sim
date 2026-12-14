@@ -1,6 +1,6 @@
 import { HAVA_SECIM, type HavaAyar } from './ayarlar';
 import { T } from '../data/metinler';
-import { HARITA_KAYNAK, HARITALAR, HARITA_TURLERI, type MapType } from '../data/haritalar';
+import { HARITA_BOYU, HARITA_KAYNAK, HARITALAR, HARITA_TURLERI, type HaritaBoyu, type MapType } from '../data/haritalar';
 import type { Mod } from '../data/ekonomi';
 import { readMeta, SLOTS, type SlotId } from './storage';
 import type { Koruma } from './dosya';
@@ -12,7 +12,7 @@ export interface MenuActions {
   save(slot: SlotId): void;
   load(slot: SlotId): boolean;
   remove(slot: SlotId): void;
-  newMap(type: MapType | 'demo', mode: Mod, cag: Cag): void;
+  newMap(type: MapType | 'demo', mode: Mod, cag: Cag, size: number): void;
   /** Şimdiki şehir bir yuvaya kaydedilmemiş değişiklik içeriyor mu? */
   dirty(): boolean;
   /** Yardım düzeyi (Not 30): arcade / sim. */
@@ -47,6 +47,7 @@ export class Menu {
   mode: Mod = 'simulasyon';
   /** Yeni şehrin çağı (Not 2, 40). */
   cag: Cag = 'gunumuz';
+  boyu: HaritaBoyu = 'normal';
   /** Kayıtların korunma durumu (açılışta sorulur). */
   koruma: Koruma = 'bilinmiyor';
   /** Seçilmiş, onay bekleyen şehir dosyası. */
@@ -125,6 +126,7 @@ export class Menu {
     const kaynaklar = Object.entries(HARITA_KAYNAK).map(([t, k]) => `<p class="kaynak">🌍 ${HARITALAR[t as MapType].ikon} ${k.uzun}</p>`).join('');
     const warn = confirm ? `<div class="confirm"><p>⚠️ ${M.uyari}</p><button data-map-yes="${confirm}" class="warn">${confirm === 'demo' ? '🧪' : HARITALAR[confirm].ikon} ${M.yineDe}</button><button data-cancel>${M.vazgec}</button></div>` : '';
     const modes = (['simulasyon', 'serbest'] as Mod[]).map((m) => `<button data-mode="${m}" class="${this.mode === m ? 'active' : ''}">${M.mod[m]}</button>`).join('');
+    const sizes = `<div class="modes">${(Object.keys(HARITA_BOYU) as HaritaBoyu[]).map((b) => `<button data-boyu="${b}" class="${this.boyu === b ? 'active' : ''}">${M.boyu[b]}</button>`).join('')}<small>${M.boyuAciklama[this.boyu]}</small></div>`;
     const eras = `<div class="modes">${CAG_SECIM.map((c) => `<button data-cag="${c}" class="${this.cag === c ? 'active' : ''}">${M.cag[c]}</button>`).join('')}<small>${M.cagAciklama[this.cag]}</small></div>`;
     const Y = YARDIM_METIN, yd = this.a.yardim();
     const help = `<h3 data-bolum="ayar">${Y.baslik}</h3><div class="modes">${(['arcade', 'sim'] as Yardim[]).map((y) => `<button data-yardim="${y}" class="${yd === y ? 'active' : ''}">${Y.ad[y]}</button>`).join('')}<small>${Y.aciklama[yd]}</small></div>`;
@@ -136,7 +138,7 @@ export class Menu {
     const shadow = `<h3>${S.baslik}</h3><div class="modes">${(['acik', 'kapali'] as const).map((k) => `<button data-golge="${k}" class="${sg === k ? 'active' : ''}">${S.ad[k]}</button>`).join('')}<small>${S.aciklama[sg]}</small></div>`;
     const dosyaOnay = this.bekleyenDosya ? `<div class="confirm"><p>⚠️ ${M.dosyaUyari}</p><button data-dosya-yes class="warn">${M.dosyaYineDe}</button><button data-dosya-no>${M.vazgec}</button></div>` : '';
     const dosya = `<div class="dosya"><div class="modes"><button data-dosya-kaydet>${M.dosyaKaydet}</button><button data-dosya-ac>${M.dosyaAc}</button><small>${M.dosyaAciklama}</small></div>${dosyaOnay}<p class="koruma ${this.koruma}">${M.koruma[this.koruma]}</p></div>`;
-    this.body.innerHTML = `${help}${gfx}${shadow}${weather}<h3 data-bolum="kayit">${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.dosya}</h3>${dosya}<h3 data-bolum="yeni">${M.yeni}</h3><div class="modes">${modes}<small>${M.modAciklama[this.mode]}</small></div>${eras}${warn}<div class="maps">${maps}</div>${kaynaklar}`;
+    this.body.innerHTML = `${help}${gfx}${shadow}${weather}<h3 data-bolum="kayit">${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.dosya}</h3>${dosya}<h3 data-bolum="yeni">${M.yeni}</h3><div class="modes">${modes}<small>${M.modAciklama[this.mode]}</small></div>${eras}${sizes}${warn}<div class="maps">${maps}</div>${kaynaklar}`;
   }
 
   private onClick(e: Event): void {
@@ -149,10 +151,11 @@ export class Menu {
     else if (d.delYes) { this.a.remove(d.delYes as SlotId); this.render(); }
     else if (d.map) {
       if (this.a.dirty()) this.render(d.map as MapType | 'demo');
-      else { this.a.newMap(d.map as MapType | 'demo', this.mode, this.cag); this.close(); }
-    } else if (d.mapYes) { this.a.newMap(d.mapYes as MapType | 'demo', this.mode, this.cag); this.close(); }
+      else { this.a.newMap(d.map as MapType | 'demo', this.mode, this.cag, HARITA_BOYU[this.boyu]); this.close(); }
+    } else if (d.mapYes) { this.a.newMap(d.mapYes as MapType | 'demo', this.mode, this.cag, HARITA_BOYU[this.boyu]); this.close(); }
     else if (d.mode) { this.mode = d.mode as Mod; this.render(); }
     else if (d.cag) { this.cag = d.cag as Cag; this.render(); }
+    else if (d.boyu) { this.boyu = d.boyu as HaritaBoyu; this.render(); }
     else if (d.yardim) { this.a.setYardim(d.yardim as Yardim); this.render(); }
     else if (d.hava) { this.a.setHava(d.hava as HavaAyar); this.render(); }
     else if (d.golge) { this.a.setGolge(d.golge === 'acik'); this.render(); }

@@ -48,6 +48,12 @@ export const HARITA_KAYNAK: Partial<Record<MapType, { kisa: string; uzun: string
 /** Yeni şehir kartlarında gösterilen, tohumdan üretilen harita türleri. */
 export const HARITA_TURLERI: MapType[] = (Object.keys(HARITALAR) as MapType[]).filter((t) => t !== 'ozel');
 
+/** Harita büyüklüğü (kare): büyük harita 4 kat alan (performans 2. adımından sonra). */
+export const HARITA_BOYU = { normal: 64, buyuk: 128 } as const;
+export type HaritaBoyu = keyof typeof HARITA_BOYU;
+/** Büyük haritada aynı anda yoldaki araç ve yaya üst sınırı (normalde 300 / 200). */
+export const BUYUK_TRAFIK = { arac: 600, yaya: 400 };
+
 /** Harita atölyesi ayarları. */
 export const ATOLYE = {
   /** Boş haritanın yüksekliği (su seviyesinin biraz üstü, düz çayır). */

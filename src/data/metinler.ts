@@ -25,6 +25,8 @@ export const T = {
     modAciklama: { simulasyon: 'Paranı iyi kullan, şehrin büyüdükçe kazan', serbest: 'Para yok, her şeyi dilediğince kur' },
     cag: { '1900': '🕰️ 1900\'ler', '1950': '📻 1950\'ler', gunumuz: '🏙️ Günümüz', gelecek: '🚀 Gelecek' } as Record<string, string>,
     cagAciklama: { '1900': 'Ahşap cumbalı evler, taş yollar, at arabaları ve ilk otomobiller', '1950': 'Balkonlu pastel apartmanlar, neon tabelalar, yuvarlak arabalar', gunumuz: 'Apartmanlar, gökdelenler, asfalt yollar', gelecek: '' } as Record<string, string>,
+    boyu: { normal: '🗺️ Normal harita', buyuk: '🌍 Büyük harita' } as Record<string, string>,
+    boyuAciklama: { normal: '64 × 64 kare: rahat kurulur, her tablette akıcı', buyuk: '128 × 128 kare: 4 kat alan, kocaman bir şehir için (eski tabletlerde yavaşlayabilir)' } as Record<string, string>,
     oto: 'Otomatik kayıt',
     yuva: 'Yuva',
     bos: 'Boş',

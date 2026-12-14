@@ -297,6 +297,13 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Kar, kayalık ve kum yalnızca boş kareye; çayır ve çöl şehrin altına da sürülür (yol, bina, bölge olan kareler: yükseklik yüzünden kayalığa dönmüş şehir alanı düzeltilebilir).
 - ~~Sınır: boya kare kare~~ → serbest boya (Not 43), aşağıda.
 
+### Büyük harita (128 × 128) ✅ (2026-12-14)
+- Yeni şehir kurarken "🗺️ Normal harita / 🌍 Büyük harita" (`HARITA_BOYU`, menü `boyu`, `newMap(.., size)`, adres `?boyut=128`). Kod zaten boyuttan bağımsızdı; kayıt `size` taşıyordu.
+- Büyük haritada yol trafiği tavanı 600 araç / 400 yaya (`BUYUK_TRAFIK`). Deneme şehri 64'te kalır.
+- Ölçüm (boş harita): 128'de 6.800 ağaç, boş tik 0.1 ms, kayıt 196 KB; 256 bu yaş ve tabletler için ağır bulundu (30 bin ağaç, 782 KB boş kayıt).
+- İstanbul 128'de veri ızgarasıyla birebir (kare ~550 m); Boğaz ve Haliç genişletmesi 64'e göre ayarlı olduğundan 128'de Boğaz en az ~4 kare.
+- Test: `tests/harita-boyu.test.ts`.
+
 ### İstanbul haritası (Not 44) ✅
 - Yeni harita türü `istanbul` (`HARITALAR`, `gercek: true`): yükseklikler veriden (`data/istanbul.ts`, 129×129 köşe, base64 Uint8), `realHeights(size)` çift doğrusal örnekler. Tohum yalnızca ormanı değiştirir; kayıt tohum + türden yeniden kurulur (kayıt biçimi değişmedi).
 - Veri: AWS Terrain Tiles (terrarium, z11), deniz altı eksi olduğu için kıyı ayrı veri istemedi. Üretici `scripts/istanbul-harita.py` (bir kez çalışır, çıktı depoda). Alan ~70×70 km, kare ~1.1 km.
@@ -731,6 +738,7 @@ Kullanıcı 2026-12-13'te kabul etti. Sıra:
 | 2026-12-14 | Dere suya karışır (Not 62) | Dere şeridi su yüzeyinin altında çizilmez, suya giden kol su karesinin içine (`STREAM.agiz`) uzanır; kıyı çizgisi neredeyse dere orada biter. Kare suya dönünce `retile` dere izini siler (kayıt da temizlenir). Dere rengi göl renginden koyu kalır: kıyıda hafif bir ağız izi verir. |
 | 2026-12-14 | İstanbul kıyıları alçak (Not 44) | Gerçekte Boğaz yamaçları dik ama kıyıda yol şeridi var; oyunda çocuk sahil yolunu sıfıra sıfır kurabilmeli. Kumsal tek kare: geniş kum alanı bina kurmayı engelliyordu. |
 | 2026-12-14 | Görüş eleme daireyle, örnek sıkıştırmayla (performans 2) | Haritayı parçalara bölmek çizim çağrısı sayısını katlardı; tek mesh içinde görünen örnekleri başa toplamak çağrı sayısını değiştirmez, kamera kayınca yalnızca dizi kopyası. Daire, döndürmede de doğru kalır. Orta ayrıntı aynı model kurucusundan (dilim sayısı düşük): ayrı model çizmeye gerek yok. |
+| 2026-12-14 | Büyük harita 128, 256 değil | 6-10 yaş 64 kareyi bile zor dolduruyor; 128 "kocaman şehir" isteyene yeter. 256 tablette ağır (30 bin ağaç) ve dolu şehir tarayıcı kaydına sığmaz. Büyük harita performans 2. adımından (görüş eleme) sonra açıldı. |
 | 2026-12-11 | Yumuşak arazi yalnızca boş doğada | Şehir öğelerinin oturduğu kareler eski düzlemde kalmazsa yol, bina, araç yüzeyden kopar ya da gömülür; sim tarafına dokunmadan (heightAt aynı) görüntü yumuşar. Düşük grafikte eski köşeli arazi: üçgen sayısı 4-9 katı. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |

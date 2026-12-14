@@ -8,7 +8,7 @@ import { Traffic } from './traffic';
 import { Events } from './events';
 import { Missions } from './missions';
 import { findProblem } from './problems';
-import type { MapType } from '../data/haritalar';
+import { BUYUK_TRAFIK, HARITA_BOYU, type MapType } from '../data/haritalar';
 import { GUN, SEHIR_ADI_UZUNLUK, YIL } from '../data/zaman';
 import { havaAt, type Hava } from './hava';
 import { SU, SU_METIN } from '../data/su';
@@ -234,6 +234,7 @@ export class World {
     this.traffic = new Traffic(this, new Rng(seed ^ 0x51ed270b));
     this.events = new Events(this, seed);
     this.traffic.maxCars = BUYUME.azamiArac;
+    if (size > HARITA_BOYU.normal) { this.traffic.maxCars = BUYUK_TRAFIK.arac; this.traffic.maxWalkers = BUYUK_TRAFIK.yaya; }
   }
 
   // ---------- Saat ----------
