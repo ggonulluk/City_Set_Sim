@@ -56,6 +56,9 @@ olaylar.MAC_HABER.bitPark
 olaylar.MAC_HABER.bitDolasti
 suslar.obekSiniri
 hizmetler.hizmetVar
+hizmetler.IKONIK_METIN.dogru
+hizmetler.IKONIK_METIN.ipucu
+hizmetler.gercekYerde
 hizmetler.hizmetAd
 hizmetler.hizmetIkon
 hizmetler.hizmetIpucu
