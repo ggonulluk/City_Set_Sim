@@ -296,6 +296,14 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 - Kar, kayalık ve kum yalnızca boş kareye; çayır ve çöl şehrin altına da sürülür (yol, bina, bölge olan kareler: yükseklik yüzünden kayalığa dönmüş şehir alanı düzeltilebilir).
 - ~~Sınır: boya kare kare~~ → serbest boya (Not 43), aşağıda.
 
+### İstanbul haritası (Not 44) ✅
+- Yeni harita türü `istanbul` (`HARITALAR`, `gercek: true`): yükseklikler veriden (`data/istanbul.ts`, 129×129 köşe, base64 Uint8), `realHeights(size)` çift doğrusal örnekler. Tohum yalnızca ormanı değiştirir; kayıt tohum + türden yeniden kurulur (kayıt biçimi değişmedi).
+- Veri: AWS Terrain Tiles (terrarium, z11), deniz altı eksi olduğu için kıyı ayrı veri istemedi. Üretici `scripts/istanbul-harita.py` (bir kez çalışır, çıktı depoda). Alan ~70×70 km, kare ~1.1 km.
+- Oyun için abartmalar: yükseklik ~4 kat, Boğaz en az 2 kare, Haliç ~1 kare; Terkos (deniz üstünde, veride yok) elle elips. Ömerli dışarıda kaldı. Orman kuzeyde sık (`ormanKuzey` eşiği kuzeyden güneye değişir).
+- Atıf: yeni şehir kartında kısa satır ve kartların altında tam metin (`HARITA_KAYNAK`), `public/KAYNAKLAR.md` (EU-DEM'in istediği cümle dahil). OpenStreetMap kullanılmadı.
+- Test: `tests/istanbul.test.ts` (Boğaz iki denizi bağlar, kıtaları ayırır, her satırda ≥2 kare; Terkos ayrı göl; Haliç ve Çekmeceler; kuzey ormanı; kayıt).
+- Sonra: İzmir; gerçek orman konumları; istenirse tarihî yer simgeleri (Galata, Kız Kulesi) süs olarak.
+
 ### Serbest boya (Not 43) ✅
 - Arazi kare sayısı aynı kaldı (64², 128²). Boya ayrı, ince bir ızgarada: kare başına 4×4 alt hücre (`terrain.paintFine`, `BOYA_INCE`).
 - Fırça dokunulan noktaya yuvarlak boyar (`TerrainView.pick` kesirli x, z verir; `MapEditor.paint(..., at)`); sürüklerken çeyrek kare kayınca yeniden boyar. En küçük fırça yarıçapı 0.35 kare.
@@ -717,6 +725,7 @@ Kullanıcı 2026-12-13'te kabul etti. Sıra:
 | 2026-12-13 | Kayıt güvenliği: dosya + kalıcılık izni + ana ekran; IndexedDB ve service worker yok | Çocuğun şehrini kaybetmesi en büyük risk; dosya tarayıcıdan bağımsız tek gerçek yedek. IndexedDB Safari'nin 7 gün kuralından kurtarmaz, yalnızca ana ekran kurtarır. Service worker geliştirme sırasında eski sürümü önbellekte tutabilir; yayına yakın eklenir. |
 | 2026-12-14 | Başlangıç ekranı: taslak A (şehir arkada, ortada kart) | Kullanıcı seçti. Çocuk şehrini hemen görür, "Devam et" tek ve en büyük düğme; oyuna geçiş kesintisiz (şehir zaten yüklü). Ayarlar ve Şehirlerim şimdilik Şehrim panelinin bölümleri; ayrı Ayarlar paneli 3. adımda. |
 | 2026-12-14 | Kar boyası ağaçları karlatır (Not 61) | Çocuk dağdaki karlı ağaçları görüp karı başka yere boyadığında aynısını bekliyor. Ağaç türü değişmez (yuvarlak ağaç çama dönmez), yalnızca kar başlığı alır; ağaçlar yalnızca görünüm imzası değişince yeniden kurulur. |
+| 2026-12-14 | İstanbul: tek veri kaynağı, elle abartma (Not 44) | Yükseklik karoları deniz altını eksi verdiği için kıyı, Boğaz ve Çekmece gölleri tek kaynaktan çıktı; OpenStreetMap bu ortamdan erişilemedi ve gerekmedi. Gerçek ölçekte Haliç ve Boğaz kaybolurdu: oynanabilirlik için genişletildi. Veri koda gömülü (22 KB): harita tohum gibi anında, ağsız kurulur. |
 | 2026-12-11 | Yumuşak arazi yalnızca boş doğada | Şehir öğelerinin oturduğu kareler eski düzlemde kalmazsa yol, bina, araç yüzeyden kopar ya da gömülür; sim tarafına dokunmadan (heightAt aynı) görüntü yumuşar. Düşük grafikte eski köşeli arazi: üçgen sayısı 4-9 katı. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |

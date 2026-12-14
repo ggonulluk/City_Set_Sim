@@ -37,7 +37,7 @@ describe('arazi üretimi', () => {
   });
 
   // Her harita türü kendi karakterini taşımalı ama hepsinde şehir kurulabilmeli.
-  const LIMITS = { vadi: [0.6, 0.03], ova: [0.75, 0.0], ada: [0.28, 0.03], dag: [0.5, 0.1] } as const;
+  const LIMITS = { vadi: [0.6, 0.03], ova: [0.75, 0.0], ada: [0.28, 0.03], dag: [0.5, 0.1], istanbul: [0.25, 0.0] } as const;
   it.each(HARITA_TURLERI.flatMap((m) => [1, 42, 2024, 31337].map((seed) => [m, seed] as const)))('%s haritası (tohum %i) oynanabilir', (type, seed) => {
     const t = generateTerrain(seed, 64, type);
     const n = t.tiles.length;

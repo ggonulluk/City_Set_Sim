@@ -3,7 +3,7 @@
  * Sayılar oyun dengesi içindir: değiştirince tests/terrain.test.ts oynanabilirliği denetler.
  */
 /** 'ozel': çocuğun harita atölyesinde çizdiği harita (tohumdan üretilmez, kayıtta tam saklanır). */
-export type MapType = 'vadi' | 'ova' | 'ada' | 'dag' | 'ozel';
+export type MapType = 'vadi' | 'ova' | 'ada' | 'dag' | 'istanbul' | 'ozel';
 
 export interface MapSettings {
   ad: string;
@@ -19,6 +19,10 @@ export interface MapSettings {
   ada: boolean;
   /** Orman eşiği: küçüldükçe orman artar. */
   orman: number;
+  /** Gerçek şehir haritası (Not 44): yükseklikler veriden gelir, tohum yalnızca ağaçları değiştirir. */
+  gercek?: boolean;
+  /** Varsa orman eşiği kuzeyden (bu değer) güneye (`orman`) değişir: İstanbul'da kuzey ormanları. */
+  ormanKuzey?: number;
 }
 
 export const HARITALAR: Record<MapType, MapSettings> = {
@@ -26,7 +30,19 @@ export const HARITALAR: Record<MapType, MapSettings> = {
   ova: { ad: 'Geniş ova', ikon: '🌾', aciklama: 'Düz ve geniş. Kurmaya en çok yer burada.', dagYaricap: 0.3, dagYukseklik: 0.35, gol: 0.7, ada: false, orman: 0.3 },
   ada: { ad: 'Ada', ikon: '🏝️', aciklama: 'Her yer deniz. Yerini iyi kullan!', dagYaricap: 0.3, dagYukseklik: 0.7, gol: 0.4, ada: true, orman: 0.15 },
   dag: { ad: 'Dağ köyü', ikon: '⛰️', aciklama: 'Yüksek dağlar ve ormanlar. Yollar zorlu.', dagYaricap: 0.6, dagYukseklik: 1.25, gol: 0.8, ada: false, orman: 0.05 },
+  istanbul: { ad: 'İstanbul', ikon: '🌉', aciklama: 'Gerçek İstanbul: Boğaz, Haliç, Adalar, göller.', dagYaricap: 0, dagYukseklik: 0, gol: 0, ada: false, orman: 0.35, gercek: true, ormanKuzey: -0.3 },
   ozel: { ad: 'Kendi haritam', ikon: '✏️', aciklama: 'Dağları, gölleri, ormanları sen çiz!', dagYaricap: 0, dagYukseklik: 0, gol: 0, ada: false, orman: 1 },
+};
+
+/**
+ * Gerçek haritaların veri kaynağı (atıf). Yeni şehir kartında küçük yazıyla görünür;
+ * ayrıntısı public/KAYNAKLAR.md'de. Veri üreticisi: scripts/istanbul-harita.py.
+ */
+export const HARITA_KAYNAK: Partial<Record<MapType, { kisa: string; uzun: string }>> = {
+  istanbul: {
+    kisa: 'Gerçek veri: NASA, Copernicus, USGS, NOAA',
+    uzun: 'İstanbul haritasının yükseklikleri AWS Terrain Tiles (Mapzen) verisinden: SRTM (NASA), EU-DEM (Copernicus, Avrupa Birliği), GMTED2010 (USGS), ETOPO1 (NOAA). Oyun için ölçek küçültüldü; Boğaz, Haliç ve tepeler abartıldı, Terkos Gölü elle eklendi.',
+  },
 };
 
 /** Yeni şehir kartlarında gösterilen, tohumdan üretilen harita türleri. */

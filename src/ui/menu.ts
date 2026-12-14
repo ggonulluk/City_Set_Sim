@@ -1,6 +1,6 @@
 import { HAVA_SECIM, type HavaAyar } from './ayarlar';
 import { T } from '../data/metinler';
-import { HARITALAR, HARITA_TURLERI, type MapType } from '../data/haritalar';
+import { HARITA_KAYNAK, HARITALAR, HARITA_TURLERI, type MapType } from '../data/haritalar';
 import type { Mod } from '../data/ekonomi';
 import { readMeta, SLOTS, type SlotId } from './storage';
 import type { Koruma } from './dosya';
@@ -117,9 +117,12 @@ export class Menu {
     }).join('');
     const maps = HARITA_TURLERI.map((t) => {
       const h = HARITALAR[t];
-      return `<button class="map" data-map="${t}"><span>${h.ikon}</span><b>${h.ad}</b><small>${h.aciklama}</small></button>`;
+      const k = HARITA_KAYNAK[t];
+      return `<button class="map${k ? ' gercek' : ''}" data-map="${t}"><span>${h.ikon}</span><b>${h.ad}</b><small>${h.aciklama}</small>${k ? `<small class="kaynak">🌍 ${k.kisa}</small>` : ''}</button>`;
     }).join('') + `<button class="map atolye" data-map="ozel"><span>${HARITALAR.ozel.ikon}</span><b>${HARITALAR.ozel.ad}</b><small>${HARITALAR.ozel.aciklama}</small></button>`
       + `<button class="map demo" data-map="demo"><span>🧪</span><b>${M.demo}</b><small>${M.demoAciklama}</small></button>`;
+    // Gerçek harita verisinin atfı (lisans gereği görünür olmalı)
+    const kaynaklar = Object.entries(HARITA_KAYNAK).map(([t, k]) => `<p class="kaynak">🌍 ${HARITALAR[t as MapType].ikon} ${k.uzun}</p>`).join('');
     const warn = confirm ? `<div class="confirm"><p>⚠️ ${M.uyari}</p><button data-map-yes="${confirm}" class="warn">${confirm === 'demo' ? '🧪' : HARITALAR[confirm].ikon} ${M.yineDe}</button><button data-cancel>${M.vazgec}</button></div>` : '';
     const modes = (['simulasyon', 'serbest'] as Mod[]).map((m) => `<button data-mode="${m}" class="${this.mode === m ? 'active' : ''}">${M.mod[m]}</button>`).join('');
     const eras = `<div class="modes">${CAG_SECIM.map((c) => `<button data-cag="${c}" class="${this.cag === c ? 'active' : ''}">${M.cag[c]}</button>`).join('')}<small>${M.cagAciklama[this.cag]}</small></div>`;
@@ -133,7 +136,7 @@ export class Menu {
     const shadow = `<h3>${S.baslik}</h3><div class="modes">${(['acik', 'kapali'] as const).map((k) => `<button data-golge="${k}" class="${sg === k ? 'active' : ''}">${S.ad[k]}</button>`).join('')}<small>${S.aciklama[sg]}</small></div>`;
     const dosyaOnay = this.bekleyenDosya ? `<div class="confirm"><p>⚠️ ${M.dosyaUyari}</p><button data-dosya-yes class="warn">${M.dosyaYineDe}</button><button data-dosya-no>${M.vazgec}</button></div>` : '';
     const dosya = `<div class="dosya"><div class="modes"><button data-dosya-kaydet>${M.dosyaKaydet}</button><button data-dosya-ac>${M.dosyaAc}</button><small>${M.dosyaAciklama}</small></div>${dosyaOnay}<p class="koruma ${this.koruma}">${M.koruma[this.koruma]}</p></div>`;
-    this.body.innerHTML = `${help}${gfx}${shadow}${weather}<h3 data-bolum="kayit">${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.dosya}</h3>${dosya}<h3 data-bolum="yeni">${M.yeni}</h3><div class="modes">${modes}<small>${M.modAciklama[this.mode]}</small></div>${eras}${warn}<div class="maps">${maps}</div>`;
+    this.body.innerHTML = `${help}${gfx}${shadow}${weather}<h3 data-bolum="kayit">${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.dosya}</h3>${dosya}<h3 data-bolum="yeni">${M.yeni}</h3><div class="modes">${modes}<small>${M.modAciklama[this.mode]}</small></div>${eras}${warn}<div class="maps">${maps}</div>${kaynaklar}`;
   }
 
   private onClick(e: Event): void {

@@ -2,6 +2,7 @@ import { Rng } from './rng';
 import { createNoise2D, fbm } from './noise';
 import { clamp, lerp, smoothstep } from './math';
 import { ATOLYE, HARITALAR, type MapType } from '../data/haritalar';
+import { ISTANBUL_VERI } from '../data/istanbul';
 
 /** Kare (tile) türleri. Sayı olarak saklanır, böylece büyük haritalar az yer kaplar. */
 export const Tile = {
@@ -164,8 +165,9 @@ export function generateTerrain(seed: number, size = 64, type: MapType = 'vadi')
   const lakeR = size * rng.range(0.08, 0.11) * set.gol;
 
   const s = size + 1;
-  const heights = new Float32Array(s * s);
-  for (let j = 0; j <= size; j++) {
+  const heights = set.gercek ? realHeights(size) : new Float32Array(s * s);
+  if (set.gercek) river.length = 0;
+  for (let j = 0; j <= size && !set.gercek; j++) {
     for (let i = 0; i <= size; i++) {
       const p = { x: i, z: j };
 
@@ -212,7 +214,8 @@ export function generateTerrain(seed: number, size = 64, type: MapType = 'vadi')
       const min = Math.min(...c);
       const slope = Math.max(...c) - min;
       const below = c.filter((h) => h < W).length;
-      const forest = fbm(nForest, i * 0.09, j * 0.09, 3);
+      // Gerçek haritada gürültü kaydırılır: x = 0 sütununda gürültü düz bir şerit veriyordu
+      const forest = set.gercek ? fbm(nForest, i * 0.09 + 3.7, j * 0.09 + 1.3, 3) : fbm(nForest, i * 0.09, j * 0.09, 3);
 
       let type: TileType;
       if (below >= 3 || avg < W) type = Tile.Water;
@@ -220,7 +223,7 @@ export function generateTerrain(seed: number, size = 64, type: MapType = 'vadi')
       else if (avg > 6.4) type = Tile.Snow;
       else if (slope > 1.2 || (avg > 4.3 && slope > MAX_BUILD_SLOPE)) type = Tile.Rock; // yayla çayırdır
       else if (avg > 2.0 && slope < 1.0 && forest > -0.25) type = Tile.Forest; // dağ eteği ormanı
-      else if (forest > set.orman && slope < 0.9) type = Tile.Forest;
+      else if (forest > (set.ormanKuzey === undefined ? set.orman : lerp(set.ormanKuzey, set.orman, j / size)) && slope < 0.9) type = Tile.Forest;
       else type = Tile.Grass;
       t.tiles[j * size + i] = type;
 
@@ -242,6 +245,25 @@ export function generateTerrain(seed: number, size = 64, type: MapType = 'vadi')
     }
   }
   return t;
+}
+
+/** Gerçek harita (Not 44) köşe yükseklikleri: veri ızgarasından çift doğrusal örnekleme. */
+let realCache: Uint8Array | null = null;
+export function realHeights(size: number): Float32Array {
+  const V = ISTANBUL_VERI, G = V.boyut;
+  if (!realCache) {
+    const bin = atob(V.veri);
+    realCache = new Uint8Array(bin.length);
+    for (let k = 0; k < bin.length; k++) realCache[k] = bin.charCodeAt(k);
+  }
+  const q = realCache, s = size + 1, out = new Float32Array(s * s);
+  const at = (i: number, j: number) => V.taban + q[j * G + i] / V.olcek;
+  for (let j = 0; j <= size; j++) for (let i = 0; i <= size; i++) {
+    const x = (i / size) * (G - 1), z = (j / size) * (G - 1);
+    const i0 = Math.min(G - 2, Math.floor(x)), j0 = Math.min(G - 2, Math.floor(z)), fx = x - i0, fz = z - j0;
+    out[j * s + i] = lerp(lerp(at(i0, j0), at(i0 + 1, j0), fx), lerp(at(i0, j0 + 1), at(i0 + 1, j0 + 1), fx), fz);
+  }
+  return out;
 }
 
 /** Düz, ağaçsız çayır: testler ve deneme için. */
