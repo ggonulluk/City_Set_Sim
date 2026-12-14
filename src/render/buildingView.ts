@@ -6,6 +6,7 @@ import { BINALAR, type Cag } from '../data/binalar';
 import { hash2 } from '../sim/rng';
 import { gfx } from './quality';
 import { GeoBuilder } from './geo';
+import { Suzgec } from './gorus';
 import { HIZMETLER, KAPSAM_BILGI, type Kapsam } from '../data/hizmetler';
 
 /*
@@ -1983,7 +1984,12 @@ export class BuildingView {
       this.seenTerrain = this.world.version.terrain;
       this.writeMatrices(time);
     }
+    // Görüş dairesi değiştiyse ekrandaki binaları yeniden süz (performans 2. adım)
+    for (const f of this.suzgec.values()) f.uygula();
   }
+
+  /** Görüş süzgeci (model başına): tam liste saklanır, yalnızca ekrandakiler çizilir. */
+  private suzgec = new Map<string, Suzgec>();
 
   /** Ev tipi (Not 51): karenin sabit karmasından; tanımlı değilse ana model. */
   private tipKey(base: string, i: number, j: number): string {
@@ -2057,8 +2063,9 @@ export class BuildingView {
         } else tint.set(b.service ? '#ffffff' : (key.endsWith('@1900') ? PALETTE_1900 : key.endsWith('@1950') ? PALETTE_1950 : PALETTE)[b.zone][b.variant % 8]);
         mesh.setColorAt(k, tint);
       });
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      let f = this.suzgec.get(key);
+      if (!f || f.mesh !== mesh) { f = new Suzgec(mesh); this.suzgec.set(key, f); }
+      f.yakala(list.length);
     }
   }
 

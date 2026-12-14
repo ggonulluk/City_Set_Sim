@@ -2,6 +2,8 @@ import { CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
 import { loadGolge, loadGrafik, loadHava, loadYardim, saveGolge, saveGrafik, saveHava, saveYardim } from './ui/ayarlar';
 import { OGUT_EYLEM } from './data/eylem';
 import * as THREE from 'three';
+import { gorusAyarla } from './render/gorus';
+import { lodUzak } from './render/lod';
 import { World, TICKS_PER_SECOND, TICKS_PER_HOUR, type Building } from './sim/world';
 import { tileAt, tileSlope, isBuildable } from './sim/terrain';
 import { Stage } from './render/stage';
@@ -198,6 +200,8 @@ function undoStep(): void {
   hud.setCityUndo(geriAl.size > 0);
 }
 let shaking = false;
+/** Uzak görünümde sade ağaçlar (performans 2. adım). */
+let agacUzak = false;
 let seenRekor = -1;
 let seenRozet = -1;
 let eventSpots: { x: number; y: number; z: number; i: number; j: number }[] = [];
@@ -727,6 +731,8 @@ stage.renderer.setAnimationLoop((now: number) => {
     rig.camera.position.x += Math.sin(time * 47) * a;
     rig.camera.position.z += Math.cos(time * 39) * a;
   } else if (shaking) { shaking = false; rig.apply(); }
+  // Görüş alanı eleme (performans 2. adım): ekran dışındaki araç, yaya, ağaç ve bina çizilmez
+  gorusAyarla(rig.target.x, rig.target.z, rig.groundRadius());
   // Çağ atladı (Not 2, 40): görünümler yeni çağla yeniden kurulur (araçlar, yollar, lambalar hemen; binalar yavaş yavaş)
   if (world.version.cag !== seenCag) { const ilk = seenCag < 0; seenCag = world.version.cag; if (!ilk) { showWorld(world, true); if (world.zincirZor) sound.play('sevinc'); } }
   hud.setCagHazir(!world.zincirZor && world.cagHazir(false) ? sonrakiCag(world.cag) : null);
@@ -739,6 +745,8 @@ stage.renderer.setAnimationLoop((now: number) => {
     if (key !== smoothKey) { smoothKey = key; terrainView.syncDetail(smoothSteps(gfx.level, world.size), lockMask(world)); }
   }
   terrainView.syncTrees(world.version.trees);
+  agacUzak = lodUzak(rig.viewH, agacUzak, gfx.level === 0);
+  terrainView.setTreeView(agacUzak);
   junctionView.update();
   decorView.update(day.night, rig.viewH, world.hour, time);
   animalView.update(dt * (speed ? 1 : 0), time, day.night, rig.viewH);

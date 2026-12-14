@@ -11,6 +11,8 @@ export const LOD = {
   uzakDusuk: 12,
   /** Titremesin diye geri dönüşte pay (yakınlaşırken uzak − pay altına inince ayrıntılı). */
   pay: 2,
+  /** Bu görüş yüksekliğinin altında tam ayrıntı; arada orta ayrıntı (performans 2. adım). */
+  yakin: 6,
   /** Sade modelin üçgen bütçesi (test bekçisi). */
   azamiUcgen: 40,
 };
@@ -19,6 +21,11 @@ export const LOD = {
 export function lodUzak(viewH: number, onceki: boolean, dusuk: boolean): boolean {
   const esik = dusuk ? LOD.uzakDusuk : LOD.uzak;
   return onceki ? viewH > esik - LOD.pay : viewH > esik;
+}
+
+/** Tam ayrıntıya geçilsin mi (çok yakın): payla. */
+export function lodYakin(viewH: number, onceki: boolean): boolean {
+  return onceki ? viewH < LOD.yakin + 1 : viewH < LOD.yakin;
 }
 
 /** Geometrinin alanca en baskın rengi; 'limb' varsa yalnızca örnek rengini alan (keep = 0) parçalardan. */

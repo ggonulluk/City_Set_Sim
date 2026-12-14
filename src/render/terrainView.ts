@@ -4,6 +4,7 @@ import { BOYA_INCE, BOYA_TUR, classifyTile, cornerHeight, DAG_ORMANI, fineView, 
 import { hash2 } from '../sim/rng';
 import { setActiveSurface, SmoothSurface, surfaceY } from './smoothTerrain';
 import { depthTexture, waterMaterial, type WaterUniforms } from './water';
+import { Suzgec } from './gorus';
 
 const SKIRT_BOTTOM = -3;
 
@@ -442,6 +443,11 @@ export class TerrainView {
   private hover: THREE.Mesh;
   private treeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true });
   private trees: THREE.InstancedMesh[] = [];
+  /** Uzak görünüm ağaçları (performans): sade, köşeli; yakında tombul ağaçlar. */
+  private farTrees: THREE.InstancedMesh[] = [];
+  private farTreeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true });
+  private treeSuzgec = new Map<THREE.InstancedMesh, Suzgec>();
+  private treeFar = false;
   private treeVersion = 0;
   private treeLookKey = '';
   private terrainVersion = 0;
@@ -562,13 +568,32 @@ export class TerrainView {
   }
 
   private rebuildTrees(): void {
-    for (const m of this.trees) { this.group.remove(m); m.geometry.dispose(); m.dispose(); }
+    for (const m of [...this.trees, ...this.farTrees]) { this.group.remove(m); m.geometry.dispose(); m.dispose(); }
     // Orta/yüksek grafikte (yumuşak arazi açıkken) tombul ağaçlar, yumuşak gölgeleme
     const round = this.steps > 1;
     if (this.treeMat.flatShading !== !round) { this.treeMat.flatShading = !round; this.treeMat.needsUpdate = true; }
     this.trees = buildTrees(this.t, this.treeMat, round);
+    // Uzakta sade ağaç (tombul ağacın ~1/6 üçgeni); düşük grafikte zaten sade
+    this.farTrees = round ? buildTrees(this.t, this.farTreeMat, false) : [];
     this.treeLookKey = this.lookKey();
-    this.group.add(...this.trees);
+    this.treeSuzgec.clear();
+    for (const m of [...this.trees, ...this.farTrees]) { const f = new Suzgec(m); f.yakala(m.count); this.treeSuzgec.set(m, f); }
+    this.group.add(...this.trees, ...this.farTrees);
+    this.setTreeView(this.treeFar, true);
+  }
+
+  /**
+   * Ağaç görünümü (performans 2. adım): uzakta sade ağaçlar, yakında tombul; yalnızca görüş dairesindekiler çizilir.
+   * main her karede çağırır; görüş değişmediyse iş yapmaz.
+   */
+  setTreeView(far: boolean, force = false): void {
+    const useFar = far && this.farTrees.length > 0;
+    if (useFar !== this.treeFar || force) {
+      this.treeFar = useFar;
+      for (const m of this.trees) m.visible = !useFar;
+      for (const m of this.farTrees) m.visible = useFar;
+    }
+    for (const m of useFar ? this.farTrees : this.trees) this.treeSuzgec.get(m)?.uygula(force);
   }
 
   /** Bir ekran ışınının değdiği kare. */
@@ -603,6 +628,7 @@ export class TerrainView {
 
   dispose(): void {
     this.treeMat.dispose();
+    this.farTreeMat.dispose();
     this.depthTex.dispose();
     this.group.traverse((o) => {
       if (o instanceof THREE.Mesh) {

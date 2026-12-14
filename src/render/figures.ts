@@ -11,15 +11,22 @@ import { GeoBuilder } from './geo';
 /** Yürüyüş saati: oyun hızıyla ilerler (duraklatınca adımlar da durur). */
 export const walkClock = { value: 0 };
 
-const rb = (w: number, h: number, d: number, r: number) => new RoundedBoxGeometry(w, h, d, 2, r);
-const cap = (r: number, len: number) => new THREE.CapsuleGeometry(r, len, 3, 8);
-const sph = (r: number, w = 10, h = 7) => new THREE.SphereGeometry(r, w, h);
+/** Orta mesafe ayrıntısı (performans 2. adım): aynı biçim, daha az kenar. `ortaAyrinti(fn)` içinde 1. */
+let orta = 0;
+/** fn'in kurduğu modeller orta ayrıntıyla (yuvarlatma tek basamak, küre ve kapsül az dilimli) kurulur. */
+export function ortaAyrinti<T>(fn: () => T): T {
+  orta = 1;
+  try { return fn(); } finally { orta = 0; }
+}
+const rb = (w: number, h: number, d: number, r: number) => new RoundedBoxGeometry(w, h, d, orta ? 1 : 2, r);
+const cap = (r: number, len: number) => orta ? new THREE.CapsuleGeometry(r, len, 1, 5) : new THREE.CapsuleGeometry(r, len, 3, 8);
+const sph = (r: number, w = 10, h = 7) => orta ? new THREE.SphereGeometry(r, Math.max(4, Math.round(w / 2)), Math.max(3, Math.round(h / 2))) : new THREE.SphereGeometry(r, w, h);
 
 /** Yuvarlak lastik + gri jant; zs: aks konumları, half: aks yarı genişliği. */
 function wheels(g: GeoBuilder, zs: number[], half: number, r = 0.024): GeoBuilder {
   for (const z of zs) for (const s of [-1, 1]) {
-    g.add(new THREE.CylinderGeometry(r, r, 0.022, 12).rotateZ(Math.PI / 2).translate(s * half, r, z), '#2b2b2b', 0, 0, 1);
-    g.add(new THREE.CylinderGeometry(r * 0.5, r * 0.5, 0.024, 8).rotateZ(Math.PI / 2).translate(s * half, r, z), '#c9ccd2', 0, 0, 1);
+    g.add(new THREE.CylinderGeometry(r, r, 0.022, orta ? 6 : 12).rotateZ(Math.PI / 2).translate(s * half, r, z), '#2b2b2b', 0, 0, 1);
+    if (!orta) g.add(new THREE.CylinderGeometry(r * 0.5, r * 0.5, 0.024, 8).rotateZ(Math.PI / 2).translate(s * half, r, z), '#c9ccd2', 0, 0, 1);
   }
   return g;
 }
