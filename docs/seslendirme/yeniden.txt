@@ -21,5 +21,5 @@ metinler.T.atolye.firca.yukselt | Telaffuz pürüzü (Peyzaj > Arazi fırçası 
 metinler.T.atolye.ipucu.yukselt | Telaffuz: "karlı" kelimesi "kârlı" gibi okunmuş; kar (yağan kar) diye okunmalı | birikim
 metinler.T.atolye.firca.col | Telaffuz pürüzü (Peyzaj > Arazi fırçası adı: Çöl) | birikim
 metinler.T.atolye.ipucu.col | Okurken kelime atlanmış; cümle eksiksiz okunmalı | birikim
-suslar.SUSLAR.bank.ad | Telaffuz pürüzü (süs adı: Bank, Türkçe "bank" diye okunmalı) | birikim
-hizmetler.HIZMETLER.heykel.ad | Telaffuz pürüzü (bina adı: Heykel) | birikim
+suslar.SUSLAR.bank.ad | İngilizce okunmuş (süs adı: Bank, Türkçe okunmalı) | birikim
+hizmetler.HIZMETLER.heykel.ad | İngilizce okunmuş (bina adı: Heykel, Türkçe okunmalı) | birikim
