@@ -25,7 +25,7 @@ import { AnimalView } from './render/animalView';
 import { BikeView } from './render/bikeView';
 import { SUSLAR } from './data/suslar';
 import { cornerHeight } from './sim/terrain';
-import { PostFX } from './render/post';
+import { AO_AYAR, PostFX } from './render/post';
 import { lockMask, smoothSteps } from './render/smoothTerrain';
 import { AutoQuality, detectQuality, gfx, gfxFor, GRAFIK_DUZEY, startLevel, type Grafik } from './render/quality';
 import { daylight, weatherIcon, withWeather } from './render/daylight';
@@ -968,7 +968,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   if (fpsTime >= 0.5) { fps = fpsFrames / fpsTime; fpsFrames = 0; fpsTime = 0; }
   if (debug) {
     const info = stage.renderer.info.render;
-    const gec = gfx.level >= 2 ? '  son işlem açık' : '';
+    const gec = gfx.level >= 2 ? `  son işlem açık (AO x${AO_AYAR.olcek})` : '';
     hud.setDebug(`FPS ${fps.toFixed(0)}  kalite ${autoQuality.level}  çizim ${info.calls}  üçgen ${(info.triangles / 1000).toFixed(1)}k  gönderim ${cizimMs.toFixed(1)} ms${gec}  gölge ${stage.renderer.shadowMap.enabled ? 'açık' : 'kapalı'}  hava ${world.hava?.tur ?? '-'}\ntik ${world.tick}  bina ${world.buildings.size}  araç ${world.traffic.cars.length}  yaya ${world.traffic.walkers.length}  gecikme x${world.traffic.delayRatio.toFixed(2)}  iş ${world.jobs}\n${tileInfo}`);
   } else hud.setDebug(null);
 });
@@ -982,6 +982,9 @@ stage.renderer.setAnimationLoop((now: number) => {
   /** Ortam sesi ölçümü (Not 67): kameranın baktığı yerde su, doğa, ray, vapur, rüzgâr. */
   get ortam() { return ortamHere; },
   get bikes() { return bikeView; },
+  /** Son işlem (Not 65 ölçümü): oyun.post.deneme.ao / .bloom. */
+  get post() { return post; },
+  get renderer() { return stage.renderer; },
   /** Otomatik kalite (test): seviyeyi elle ayarla. */
   get quality() { return autoQuality; },
   setQuality(l: number) { autoQuality.level = l; applyQuality(l); },

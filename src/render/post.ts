@@ -11,6 +11,11 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
  * Yoksa balonların ve suyun çevresinde gri hale çıkar.
  */
 class CityAO extends GTAOPass {
+  /** AO çözünürlük oranı (Not 65): yarım çözünürlükte dolgu maliyeti 1/4; bulanık gölge olduğu için fark az görünür. */
+  olcek = AO_AYAR.olcek;
+  setSize(width: number, height: number): void {
+    super.setSize(Math.max(1, Math.round(width * this.olcek)), Math.max(1, Math.round(height * this.olcek)));
+  }
   /** GTAOPass'ın iç yöntemi (türlerde yok): normal/derinlik çiziminden önce gizlenecekleri seçer. */
   _overrideVisibility(): void {
     const cache = (this as unknown as { _visibilityCache: THREE.Object3D[] })._visibilityCache;
@@ -22,6 +27,12 @@ class CityAO extends GTAOPass {
     });
   }
 }
+
+/**
+ * AO ayarı (Not 65). Ölçüm (yazılımla çizim, gece yağmur, demo, 1000×640): tam AO kareyi ~3 kat
+ * yavaşlatıyordu (son işlemin %90'ı). olcek: çözünürlük oranı; ornek: AO ve gürültü süzgeci örnek sayısı.
+ */
+export const AO_AYAR = { olcek: 0.5, ornek: 8, suzgec: 8 };
 
 /** Renk tonu: hafif doygun, sıcak; kenarlarda yumuşak kararma. */
 const GRADE = {
@@ -49,6 +60,8 @@ export class PostFX {
   private w = 1;
   private h = 1;
   private pr = 1;
+  /** Ölçüm (Not 65): geçişleri tek tek kapatıp maliyetini görmek için. */
+  readonly deneme = { ao: true, bloom: true };
 
   constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.Camera) {}
 
@@ -56,7 +69,8 @@ export class PostFX {
     const c = new EffectComposer(this.renderer);
     c.addPass(new RenderPass(this.scene, this.camera));
     this.ao = new CityAO(this.scene, this.camera, this.w, this.h);
-    this.ao.updateGtaoMaterial({ radius: 0.6, distanceFallOff: 1, thickness: 1, scale: 1 });
+    this.ao.updateGtaoMaterial({ radius: 0.6, distanceFallOff: 1, thickness: 1, scale: 1, samples: AO_AYAR.ornek });
+    this.ao.updatePdMaterial({ samples: AO_AYAR.suzgec });
     this.ao.blendIntensity = 0.85;
     c.addPass(this.ao);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(this.w, this.h), 0.2, 0.35, 0.93);
@@ -85,9 +99,19 @@ export class PostFX {
   render(aoOn: boolean, night: number): void {
     const c = this.composer ?? this.build();
     if (this.renderer.getPixelRatio() !== this.pr) this.sync(); // grafik düzeyi çözünürlüğü değiştirdi
-    this.ao!.enabled = aoOn;
+    this.ao!.enabled = aoOn && this.deneme.ao;
+    this.bloom!.enabled = this.deneme.bloom;
     this.bloom!.strength = 0.15 + 0.3 * night;
     c.render();
+  }
+
+  /** Ölçüm ve karşılaştırma (Not 65): AO çözünürlüğü ve örnek sayıları. */
+  aoAyarla(olcek: number, ornek: number, suzgec: number): void {
+    if (!this.ao) return;
+    this.ao.olcek = olcek;
+    this.ao.updateGtaoMaterial({ samples: ornek });
+    this.ao.updatePdMaterial({ samples: suzgec });
+    this.sync();
   }
 
   dispose(): void {
