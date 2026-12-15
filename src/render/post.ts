@@ -13,6 +13,14 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 class CityAO extends GTAOPass {
   /** AO çözünürlük oranı (Not 65): yarım çözünürlükte dolgu maliyeti 1/4; bulanık gölge olduğu için fark az görünür. */
   olcek = AO_AYAR.olcek;
+  /** Ana çizimin derinliği kullanılıyorsa: her karede okunan tamponun derinliği (ping-pong). */
+  anaDerinlik = AO_AYAR.anaDerinlik;
+  render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget, dt?: number, mask?: boolean): void {
+    if (this.anaDerinlik && readBuffer.depthTexture) {
+      if (this.depthTexture !== readBuffer.depthTexture) this.setGBuffer(readBuffer.depthTexture);
+    } else if (!this.anaDerinlik && this.depthTexture !== (this as unknown as { normalRenderTarget?: THREE.WebGLRenderTarget }).normalRenderTarget?.depthTexture) this.setGBuffer(undefined);
+    super.render(renderer, writeBuffer, readBuffer, dt ?? 0, mask ?? false);
+  }
   setSize(width: number, height: number): void {
     super.setSize(Math.max(1, Math.round(width * this.olcek)), Math.max(1, Math.round(height * this.olcek)));
   }
@@ -31,8 +39,11 @@ class CityAO extends GTAOPass {
 /**
  * AO ayarı (Not 65). Ölçüm (yazılımla çizim, gece yağmur, demo, 1000×640): tam AO kareyi ~3 kat
  * yavaşlatıyordu (son işlemin %90'ı). olcek: çözünürlük oranı; ornek: AO ve gürültü süzgeci örnek sayısı.
+ * anaDerinlik: AO, sahneyi ikinci kez çizmek yerine ana çizimin derinliğini kullanır (normaller derinlikten).
+ * Ana derinlikte yalnızca su (saydam ama derinlik yazar) fazladan var; balon, yağmur, vurgu derinlik yazmaz.
+ * Yazılımla çizimde kazanç yok (253-273 ms ikisi de); varsayılan kapalı, gerçek GPU'da `?ao=ana` ile denenir.
  */
-export const AO_AYAR = { olcek: 0.5, ornek: 8, suzgec: 8 };
+export const AO_AYAR = { olcek: 0.5, ornek: 8, suzgec: 8, anaDerinlik: false };
 
 /** Renk tonu: hafif doygun, sıcak; kenarlarda yumuşak kararma. */
 const GRADE = {
@@ -66,7 +77,10 @@ export class PostFX {
   constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.Camera) {}
 
   private build(): EffectComposer {
-    const c = new EffectComposer(this.renderer);
+    // Derinlik dokulu hedef: AO ana çizimin derinliğini okuyabilsin (ikinci sahne çizimi yok)
+    const sz = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+    const rt = new THREE.WebGLRenderTarget(sz.x, sz.y, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(sz.x, sz.y) });
+    const c = new EffectComposer(this.renderer, rt);
     c.addPass(new RenderPass(this.scene, this.camera));
     this.ao = new CityAO(this.scene, this.camera, this.w, this.h);
     this.ao.updateGtaoMaterial({ radius: 0.6, distanceFallOff: 1, thickness: 1, scale: 1, samples: AO_AYAR.ornek });
@@ -106,9 +120,10 @@ export class PostFX {
   }
 
   /** Ölçüm ve karşılaştırma (Not 65): AO çözünürlüğü ve örnek sayıları. */
-  aoAyarla(olcek: number, ornek: number, suzgec: number): void {
+  aoAyarla(olcek: number, ornek: number, suzgec: number, anaDerinlik = AO_AYAR.anaDerinlik): void {
     if (!this.ao) return;
     this.ao.olcek = olcek;
+    this.ao.anaDerinlik = anaDerinlik;
     this.ao.updateGtaoMaterial({ samples: ornek });
     this.ao.updatePdMaterial({ samples: suzgec });
     this.sync();

@@ -1206,9 +1206,10 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     return g.build();
   },
   'hizmet-kizkulesi': () => {
-    // Kaide kaya rengi: denize kurulunca su altında kayalık görünür
-    const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, '#7d7a74').box(0.94, 0.02, 0.94, 0, 0, 0, '#4a9fd6'); // deniz
-    g.cylinder(0.4, 0.14, 0, 0.02, 0, '#8d8a84', 9); // kayalık ada
+    // Yuvarlak kayalık ada, kare kaide yok: denizde su altından kare görünmesin (kullanıcı görüntüsü 2026-12-15)
+    const g = new GeoBuilder().cylinder(0.46, 0.62, 0, -0.6, 0, '#6f6b65', 11); // suya inen kaya
+    g.add(new THREE.CylinderGeometry(0.36, 0.44, 0.06, 10).translate(0, 0.01, 0), '#8d8a84'); // kıyı taşları
+    g.cylinder(0.33, 0.03, 0, 0.02, 0, '#a9a49b', 10); // taş avlu
     g.box(0.5, 0.32, 0.36, -0.04, 0.16, 0.06, '#f3efe8').roof(0.54, 0.1, 0.4, -0.04, 0.48, 0.06, '#9aa3a8'); // beyaz yapı
     g.box(0.2, 0.62, 0.2, 0.14, 0.16, -0.16, '#f3efe8'); // kule
     g.add(new THREE.ConeGeometry(0.15, 0.26, 8).translate(0.14, 0.91, -0.16), '#8f9aa0'); // kurşun külah

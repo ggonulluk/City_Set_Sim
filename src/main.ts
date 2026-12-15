@@ -90,6 +90,7 @@ function applyQuality(level: number): void {
   stage.renderer.shadowMap.needsUpdate = true;
   gfx.level = level; gfx.walk = g.walk; gfx.crowd = g.crowd;
 }
+if (params.get('ao') === 'ana') AO_AYAR.anaDerinlik = true; // Not 65 ölçümü: AO ana çizimin derinliğiyle
 const post = new PostFX(stage.renderer, stage.scene, rig.camera);
 // Hava olayları (Not 50): yağmur, kar, gökkuşağı; yalnızca görüntü, haritadan bağımsız
 const weatherView = new WeatherView();
@@ -968,7 +969,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   if (fpsTime >= 0.5) { fps = fpsFrames / fpsTime; fpsFrames = 0; fpsTime = 0; }
   if (debug) {
     const info = stage.renderer.info.render;
-    const gec = gfx.level >= 2 ? `  son işlem açık (AO x${AO_AYAR.olcek})` : '';
+    const gec = gfx.level >= 2 ? `  son işlem açık (AO x${AO_AYAR.olcek}${AO_AYAR.anaDerinlik ? ' ana' : ''})` : '';
     hud.setDebug(`FPS ${fps.toFixed(0)}  kalite ${autoQuality.level}  çizim ${info.calls}  üçgen ${(info.triangles / 1000).toFixed(1)}k  gönderim ${cizimMs.toFixed(1)} ms${gec}  gölge ${stage.renderer.shadowMap.enabled ? 'açık' : 'kapalı'}  hava ${world.hava?.tur ?? '-'}\ntik ${world.tick}  bina ${world.buildings.size}  araç ${world.traffic.cars.length}  yaya ${world.traffic.walkers.length}  gecikme x${world.traffic.delayRatio.toFixed(2)}  iş ${world.jobs}\n${tileInfo}`);
   } else hud.setDebug(null);
 });
