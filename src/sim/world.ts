@@ -48,6 +48,12 @@ export const ROAD_REACH = 3;
 // Not 42: anıt ve heykele patika da yeter; Not 8: tarlaya da (traktör yolu sayılır)
 // Yayayla gidilen yapılar: patika da yeter. Tarihî yarımadanın camileri ve Ayasofya da (Not 69: dar sokaklı, yaya bölgesi)
 const YAYA_YETER = new Set<HizmetId>(['park', 'cami', 'kilise', 'heykel', 'anit', 'buyukAnit', 'saat', 'tarla', 'ayasofya', 'sultanahmet', 'suleymaniye']);
+/**
+ * Not 72: araç çıkaran hizmetler (ekip aracı, kamyon, otobüs, otopark). Bunlar yol ister; geri kalanlara
+ * ana yola bağlanan patika ağı da yeter (patika binalar arasında dolanıp sonunda ana yola çıkıyorsa).
+ */
+export const ARAC_ISTER = new Set<HizmetId>(['hastane', 'itfaiye', 'polis', 'belediye', 'barinak', 'postane', 'kargo', 'otogar', 'stadyum',
+  'firin', 'market', 'tasocagi', 'maden', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'geridonusum', 'kayak']);
 
 /** Yol bu eğimden dik karelere yapılamaz. */
 export const MAX_ROAD_SLOPE = 0.8;
@@ -1461,7 +1467,7 @@ export class World {
     return this.edgeScan(i, j, n, 0, ROAD_REACH, (x, y) => this.surfaceRoad(x, y))?.d
       ?? yon
       ?? this.edgeScan(i, j, n, 0, TELEFERIK.yakin, (x, y) => this.cableEnds.has(this.idx(x, y)))?.d
-      ?? (YAYA_YETER.has(id) ? this.edgeScan(i, j, n, 0, 1, (x, y) => this.isPath(x, y))?.d : undefined) ?? 0;
+      ?? (YAYA_YETER.has(id) || !ARAC_ISTER.has(id) ? this.edgeScan(i, j, n, 0, 1, (x, y) => this.isPath(x, y))?.d : undefined) ?? 0;
   }
 
   /** Dağ binası karesi: su ve dere değil (eğim, kaya ve kar serbest). */
@@ -2351,10 +2357,50 @@ export class World {
     return null;
   }
 
-  /** Hizmet binası çalışıyor mu: yola bağlı (park, cami, kilise için patika da yeter). Tesis üretimi bundan bağımsız. */
+  /**
+   * Hizmet binası çalışıyor mu: yola bağlı. Park, cami, anıt gibi yaya yapılarına bitişik patika yeter (YAYA_YETER);
+   * araç çıkarmayan öteki yapılara ana yola bağlanan patika ağı yeter (Not 72). Tesis üretimi bundan bağımsız.
+   */
   serviceConnected(b: Building): boolean {
     if (this.roadAccess(b) >= 0) return true;
-    return !!b.service && YAYA_YETER.has(b.service) && this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, 1, (i, j) => this.isPath(i, j)) !== null;
+    if (!b.service || ARAC_ISTER.has(b.service)) return false;
+    const n = b.w ?? 1;
+    if (YAYA_YETER.has(b.service) && this.edgeScan(b.i, b.j, n, b.facing, 1, (i, j) => this.isPath(i, j))) return true;
+    return this.edgeScan(b.i, b.j, n, b.facing, 1, (i, j) => this.isPath(i, j) && this.onMainPath(this.idx(i, j))) !== null;
+  }
+
+  /**
+   * Not 72: patika karesi ana yola bağlanan bir patika ağında mı (ağdaki bir patika ana yol ağındaki bir yola bitişik).
+   * Yol ya da patika değişince bir kez taranır.
+   */
+  onMainPath(k: number): boolean {
+    const key = this.version.roads * 1000003 + this.version.paths;
+    if (this.pathSeen !== key) this.scanMainPaths(key);
+    return this.pathNet[k] === 1;
+  }
+  private pathSeen = -1;
+  private pathNet = new Uint8Array(0);
+  private scanMainPaths(key: number): void {
+    const N = this.size, comp = new Int32Array(N * N).fill(-1), main: boolean[] = [], stack: number[] = [];
+    for (let s = 0; s < N * N; s++) {
+      if (comp[s] !== -1 || !this.paths[s]) continue;
+      const c = main.length;
+      main.push(false);
+      comp[s] = c; stack.push(s);
+      while (stack.length) {
+        const k = stack.pop()!, i = k % N, j = (k - i) / N;
+        for (const [di, dj] of DIRS) {
+          const ni = i + di, nj = j + dj;
+          if (ni < 0 || nj < 0 || ni >= N || nj >= N) continue;
+          const nk = nj * N + ni;
+          if (this.paths[nk]) { if (comp[nk] === -1) { comp[nk] = c; stack.push(nk); } }
+          else if (!main[c] && this.surfaceRoad(ni, nj) && this.onMainRoad(nk)) main[c] = true;
+        }
+      }
+    }
+    this.pathNet = new Uint8Array(N * N);
+    for (let k = 0; k < N * N; k++) if (comp[k] >= 0 && main[comp[k]]) this.pathNet[k] = 1;
+    this.pathSeen = key;
   }
 
 

@@ -17,7 +17,7 @@ function town() {
 
 describe('ihtiyaç açıklaması (Not 71)', () => {
   it('her ihtiyacın sayısız, sabit bir açıklaması var (kayda uygun)', () => {
-    for (const k of [...IHTIYAC_LISTESI, 'yol' as const]) {
+    for (const k of [...IHTIYAC_LISTESI, 'yol' as const, 'patika' as const]) {
       expect(IHTIYAC_ACIKLAMA[k]).toBeTruthy();
       expect(IHTIYAC_ACIKLAMA[k]).not.toMatch(/\d/);
     }
@@ -28,8 +28,10 @@ describe('ihtiyaç açıklaması (Not 71)', () => {
     expect(ihtiyacAt(w, 14, 20)).toEqual({ tur: 'bos', neden: 'yolUzak' });
     expect(ihtiyacAt(w, 5, 5)).toBeNull();
     expect(w.placeService(40, 10, 'okul')).toBe(true);
-    expect(ihtiyacAt(w, 40, 10)).toEqual({ tur: 'ihtiyac', ne: 'yol' });
-    expect(ihtiyacAt(w, 41, 11)).toEqual({ tur: 'ihtiyac', ne: 'yol' }); // binanın öteki karesi de
+    expect(ihtiyacAt(w, 40, 10)).toEqual({ tur: 'ihtiyac', ne: 'patika' }); // okul araç çıkarmaz: patika da yeter
+    expect(ihtiyacAt(w, 41, 11)).toEqual({ tur: 'ihtiyac', ne: 'patika' }); // binanın öteki karesi de
+    expect(w.placeService(50, 10, 'itfaiye')).toBe(true);
+    expect(ihtiyacAt(w, 50, 10)).toEqual({ tur: 'ihtiyac', ne: 'yol' });
     for (let k = 0; k < 20000 && ![...w.buildings.values()].some((x) => !x.service); k++) w.step();
     const b = [...w.buildings.values()].find((x) => !x.service);
     expect(b).toBeTruthy();
