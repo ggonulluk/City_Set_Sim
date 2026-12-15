@@ -606,6 +606,39 @@ Kullanıcı 2026-12-13'te kabul etti. Sıra:
 
 ---
 
+### Yaşayan şehir paketi (2026-12-15, plan; beyin fırtınası 1-2-3)
+Kullanıcı kararı: hepsi yapılacak, performansı bozmadan, planlı ve aşamalı. Seslendirme metinleri biriktirilir, toplu Excel ile kaydettirilir (kadın/erkek karma, duruma göre).
+
+**Performans maliyeti (ön değerlendirme):**
+- Çoğu iş simülasyon verisi ve arayüz (HTML kart): kare hızına etkisi yok denecek kadar az. Takvim denetimi saatte bir, günlük günde bir çalışır.
+- Görüntü getiren tek kısımlar: süs ışıkları, havai fişek, kardan adam, gökkuşağı, takip modunun kamerası. Kural: her biri tek InstancedMesh ya da tek parçacık sistemi (1-2 çizim çağrısı), yalnızca etkinlik sürerken sahnede, `gfx.level` düşükte sade ya da kapalı, görüş elemesine uyar. Bütçe: etkinlik başına ≤ 2 çizim çağrısı, ≤ 20 bin üçgen.
+- İsimli komşular yeni yaya modeli istemez: mevcut yayalardan biri renkle/şapkayla işaretlenir (ek üçgen ~0).
+- Fotoğraf albümü: tuvalden küçük JPEG (ör. 480×300, ~40 KB). Kayıt dosyasına değil, ayrı localStorage anahtarına; en çok 12 foto (~0.5 MB, localStorage sınırı ~5 MB). Fotoğraf çekmek tek bir karelik iş.
+- Bekçi: `tests/perf.test.ts` ve `ucgen-butcesi` yeni öğeleri de kapsayacak.
+
+**Oyunun boyutu (ölçüm 2026-12-15):**
+- Yayın paketi `dist` 36 MB; bunun 35 MB'ı 824 ses kaydı (ort. 40 KB, mp3 128 kbps mono). Kod (JS) 1.3 MB.
+- Ses dosyaları açılışta indirilmez: `import.meta.glob(..., '?url')` yalnızca adresleri koyar, kayıt ilk çalındığında indirilir. Açılış süresi kayıt sayısıyla büyümez.
+- Paket için tahmini yeni metin: 300-400 satır → +12-16 MB (bugünkü kalitede), toplam ~50 MB. GitHub Pages sınırı 1 GB, sorun değil.
+- Öneri (ayrı adım): konuşma için 48 kbps mono yeterli; mevcut kayıtlar `ffmpeg` ile dönüştürülürse 35 MB → ~13 MB, yeni paketle toplam ~20 MB. Gözle (kulakla) karşılaştırıp kullanıcı onaylarsa.
+- Depo (`.git`) 104 MB; her zip yüklemesi geçmişte kalır. Zipler hep kaldırılıyor ama geçmişten silinmiyor. Sorun değil; 1 GB'a yaklaşırsa geçmiş temizliği düşünülür.
+
+**Takvim notu:** bir oyun günü bir ay (6 dk), bir yıl 72 dk. Takvim olayları oyun takvimine bağlanır (gerçek takvime değil): her çocuk oynadığı sürece görür. Ör. "23 Nisan" = Nisan gününün bir bölümü.
+
+**Aşamalar (sırayla, her biri ayrı main birleştirmesi):**
+1. **A. Takvim altyapısı + yılbaşı (Not 85) + 23 Nisan.** `data/takvim.ts` (ay, saat aralığı, süs, haber, ses); `world.takvimOlay`; yılbaşı süs ışıkları ve yumuşak havai fişek, yılın özeti kartı; 23 Nisan: bayraklar, çocuk korosu sesi, "bugün şehri çocuklar yönetiyor" (çocuğun seçtiği bir hizmet bedava ya da bir dilek kabul). Sonra 29 Ekim, ilk kar, karne günü veri satırı olarak eklenir.
+2. **B. İsimli komşular.** `data/komsular.ts`: 5 sabit karakter (ör. fırıncı, öğretmen, çiftçi, itfaiyeci, emekli dede/nine); her birinin evi/işi bir binaya bağlanır, istekleri şehir düzeyine göre aşamalı (liste, rastgele değil tohumlu). Teşekkür ve hatıra. Oylama ve komşu olaylarıyla ortak dil. Ses: kişi başına sabit ses (kadın/erkek), cümleler kalıp; isim cümlenin başında sabit kayıt.
+3. **C. Şehir Günlüğü.** Açılışta (ve istenince 📰) kısa kart: dün ne oldu (sim kaydından 2-3 olay), bugün özel (takvim), komşudan 1-2 rica. Kaçırınca kayıp yok, seri yok. Oturum hedefleri burada.
+4. **D. Takip modu.** Bir araca/yayaya/zincir ürününe dokun → kamera izler, altta adım adım anlatım (tarla → fırın → market; su; çöp). Yalnızca kamera ve arayüz.
+5. **E. Neden-sonuç ve kumbara.** Mutsuz binada okla nedenini göster (ihtiyaç açıklamasının görsel hâli, tek çizgi katmanı); bütçede gelir/gider kavanozu (HTML/SVG, 3B değil).
+6. **F. Fotoğraf albümü + çağ karşılaştırma.** 📷 çek, albüme koy, önce/sonra; çağ kaydırıcısı (modeller hazır, yalnızca görüntü anahtarı).
+7. **G. Küçük hikâyeler ve mevsim izleri.** Kayıp kedi, pazar kurulması, gökkuşağı, düğün konvoyu (olay sistemi); kışın kardan adam, sonbaharda yaprak gönüllüleri, havuzun kapanması (var).
+8. **H. Ebeveyn özeti.** 👪 bölümünde "bu hafta neleri denedi" (yerel, dışarı gönderilmez).
+
+**İlkeler:** seri/kaçırma baskısı yok; quiz yok; her yeni öğe demo şehre ve testlere girer; metinler `src/data/` altında, konuşma listesine modül olarak eklenir.
+
+**Seslendirme yöntemi:** her aşamanın metinleri `--toplu <etiket>` tablosunda birikir. Tabloya **Ses** sütunu eklenecek (Kadın/Erkek/Çocuk; komşularda kişinin sesi). Kayıt sistemi metin izine göre çalıştığı için ses seçimi koda dokunmaz; aynı cümle iki farklı sesle gerekirse metin ayrıştırılır.
+
 ## 8. Riskler ve önlemler
 
 | Risk | Etki | Önlem |
@@ -807,6 +840,7 @@ Kullanıcı 2026-12-13'te kabul etti. Sıra:
 | 2026-12-15 | Bina ipucu sesi kendiliğinden susar (Not 83) | Ad ve ipucu ayrı ayarda; ipucu ilk 3 kez okunur, sonra 💡 İpuçları kapanır (panelde görünür, yeniden açılabilir). Gizli sayaç yerine ayarın kendisini kapatmak: oyuncu neden susduğunu panelde görür. |
 | 2026-12-15 | Komşu olayları çocuğu bekler (Not 82) | Süre 210 gerçek saniye (⏩ kısaltmaz), 60 sn kala bir hatırlatma; komşu haberi aralık sınırına takılmaz. Üst çubukta 📍 n düğmesi: yardım bekleyen komşu olayları ve ekip seçimi bekleyenler, her dokunuşta sıradakine gider ve olayı anlatır. Ödül: çevrede 1 gün mutluluk +0.15 (yarıçap 4), bütçeli modda +50 bağış. Yapılmazsa ceza yok, yalnızca "komşun kendi halletti". |
 | 2026-12-15 | Spor alanları (Not 84) | 🏅 Spor grubu: basketbol sahası 1×1, tenis kortu 1×2 (uzun yapı), açık yüzme havuzu 2×2. Patika yeter, eğlence sayılır. Havuz mevsimlik (mayıs-eylül tam, kışın kapsam ×0.3, açılış ve kapanış haberi). Basketbol ve havuz 1950 ve sonrası; tenis her çağda (1900 çim kort). Rozet 🏅 Sporcu Şehir. |
+| 2026-12-15 | Yaşayan şehir paketi aşamalı, oyun takvimiyle | Geri getiren şey (isimli komşular, günlük), öğrenme (takip, neden-sonuç, kumbara), yaşayan şehir (takvim olayları) tek pakette, 8 aşama; görüntü getiren her öğe ≤ 2 çizim çağrısı ve yalnızca etkinlikte sahnede. Sesler isteğe bağlı indirildiği için kayıt sayısı açılışı yavaşlatmaz. Seri/kaçırma baskısı yok. |
 | 2026-12-11 | Yumuşak arazi yalnızca boş doğada | Şehir öğelerinin oturduğu kareler eski düzlemde kalmazsa yol, bina, araç yüzeyden kopar ya da gömülür; sim tarafına dokunmadan (heightAt aynı) görüntü yumuşar. Düşük grafikte eski köşeli arazi: üçgen sayısı 4-9 katı. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |
