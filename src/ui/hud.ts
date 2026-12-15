@@ -18,6 +18,8 @@ import { YIK_MODLARI } from '../data/katmanlar';
 import { REFAH, REFAH_METIN } from '../data/refah';
 import { SU_METIN } from '../data/su';
 import { ROZETLER, ROZET_METIN, ROZET_SIRASI } from '../data/rozetler';
+import { KOMSULAR, KOMSULAR_METIN } from '../data/komsular';
+import type { KomsuKart } from '../sim/komsular';
 import type { Refah } from '../sim/refah';
 import { YOGUNLUK } from '../data/binalar';
 import { GRUPLAR, HIZMET_GRUPLARI, grupOf, type GrupId } from '../data/menu';
@@ -358,7 +360,15 @@ export class Hud {
       else if (b) { a.oyVer(Number(b.dataset.oy)); this.say(OYLAMA_METIN.cocukOy, -1, -1, null); }
     });
     this.acard = root.querySelector('.acard')!;
-    this.acard.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.x')) this.acard.hidden = true; });
+    this.acard.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (t.closest('.x')) { this.acard.hidden = true; return; }
+      const yer = t.closest<HTMLElement>('[data-kyer]');
+      const k = this.komsular.find((x) => x.id === (yer ?? t.closest<HTMLElement>('[data-komsu]'))?.dataset[yer ? 'kyer' : 'komsu']);
+      if (!k) return;
+      if (yer) { if (k.yer[0] >= 0) { this.acard.hidden = true; this.onLocate(...k.yer); } return; }
+      this.onSpeak(k.rica ?? (k.bitti ? KOMSULAR_METIN.tamam : KOMSULAR_METIN.sonra), true, k.sesi);
+    });
     this.scard = root.querySelector('.scard')!;
     root.querySelector('.util[data-k="su"]')!.addEventListener('click', () => {
       this.scard.hidden = !this.scard.hidden;
@@ -381,6 +391,7 @@ export class Hud {
       const t = e.target as HTMLElement;
       if (t.closest('.x')) this.rcard.hidden = true;
       else if (t.closest('[data-album]')) { this.rcard.hidden = true; this.openAlbum(); }
+      else if (t.closest('[data-komsular]')) { this.rcard.hidden = true; this.openAlbum(true); }
       else if (t.closest('[data-go]') && this.refahEylem) { this.rcard.hidden = true; this.goTo(this.refahEylem); }
     });
     this.demandBtn.addEventListener('click', () => {
@@ -957,7 +968,8 @@ export class Hud {
     this.refahEylem = !low ? undefined : low.id === 'turizm' && !r.disBagli ? { arac: 'yol', yol: 2 } : REFAH_EYLEM[low.id];
     const tur = `<p class="wait">📷 ${r.turist ? M.turist(r.turist) : r.disBagli ? M.turistYok : M.disYok}</p>`
       + `<p class="wait">♿ ${M.erisim(Math.round(r.erisim * 100))}${r.erisim < 0.5 ? `. ${M.erisimIpucu}` : ''}</p>`
-      + `<button class="albumbtn" data-album>${ROZET_METIN.dugme} · ${ROZET_METIN.sayi(this.rozetler.length, ROZET_SIRASI.length)}</button>`;
+      + `<div class="abtns"><button class="albumbtn" data-komsular>${KOMSULAR_METIN.dugme} · ${this.komsular.length}/${KOMSULAR.length}</button>`
+      + `<button class="albumbtn" data-album>${ROZET_METIN.dugme} · ${ROZET_METIN.sayi(this.rozetler.length, ROZET_SIRASI.length)}</button></div>`;
     this.rcard.innerHTML = `<h4>${refahYuz(r.deger)} ${M.baslik}: ${r.deger}</h4><button class="x" aria-label="${T.secim.kapat}">✖</button>${rows}${tur}`
       + (low ? `<p class="tip">${M.enDusuk} ${low.ikon} ${low.ogut}${this.refahEylem && this.yardim === 'arcade' ? ` <button class="go" data-go>${YARDIM_METIN.gotur}</button>` : ''}</p>` : '');
   }
@@ -1141,10 +1153,22 @@ export class Hud {
     if (!this.acard.hidden) this.renderAlbum();
   }
 
-  openAlbum(): void {
+  private komsular: KomsuKart[] = [];
+  private komsuKey = '';
+  /** İsimli komşular (Yaşayan şehir B): albümün ilk bölümü. */
+  setKomsular(k: KomsuKart[]): void {
+    const key = JSON.stringify(k);
+    if (key === this.komsuKey) return;
+    this.komsuKey = key;
+    this.komsular = k;
+    if (!this.acard.hidden) this.renderAlbum();
+  }
+
+  openAlbum(komsular = false): void {
     this.dcard.hidden = this.rcard.hidden = this.scard.hidden = true;
     this.acard.hidden = false;
     this.renderAlbum();
+    if (komsular) { this.acard.scrollTop = 0; return; }
     const n = this.rozetler.length;
     this.onSpeak(`${ROZET_METIN.sayi(n, ROZET_SIRASI.length)}. ${n ? this.rozetler.map((id) => ROZETLER[id as keyof typeof ROZETLER].ad).join(', ') : ''}`, true);
   }
@@ -1156,7 +1180,14 @@ export class Hud {
       const r = ROZETLER[id], ok = var_.has(id);
       return `<div class="rozet ${ok ? 'ok' : ''}"><span>${r.ikon}</span><b>${r.ad}</b><small>${ok ? r.neden : r.ipucu}</small></div>`;
     }).join('');
+    const KM = KOMSULAR_METIN;
+    const komsu = this.komsular.length ? this.komsular.map((k) => `<div class="komsu" data-komsu="${k.id}"><span class="kik">${k.ikon}</span>`
+      + `<div><b>${k.ad}</b>${k.yer[0] >= 0 ? ` <button class="kyer" data-kyer="${k.id}" aria-label="📍">📍</button>` : ''}`
+      + `<small>${k.rica ? `💬 ${k.rica}` : k.bitti ? `💛 ${KM.tamam}` : KM.sonra}</small>`
+      + (k.hatiralar.length ? `<i>${k.hatiralar.map((h) => `<u title="${h.kisa}">${h.ikon}</u>`).join('')}</i>` : '') + `</div></div>`).join('')
+      : `<p class="asayi">${KM.bos}</p>`;
     this.acard.innerHTML = `<h4>${M.baslik(esc(ad))}</h4><button class="x" aria-label="${T.secim.kapat}">✖</button>`
+      + `<h5>${KM.dugme}</h5><div class="komsular">${komsu}</div><h5>${ROZET_METIN.dugme}</h5>`
       + `<p class="asayi">${M.sayi(var_.size, ROZET_SIRASI.length)}</p><div class="rozetler">${kartlar}</div>`;
   }
 
@@ -1229,7 +1260,7 @@ export class Hud {
 
   /** Haber balonu; yeri varsa 📍 ile gösterilir ve dokununca kamera oraya gider. */
   /** tur: hangi ayara bağlı okunur (Not 45); null: oyuncunun dokunuşuna yanıt, hep okunur. */
-  say(text: string, i = -1, j = -1, tur: OkuTur | null = 'haber'): void {
+  say(text: string, i = -1, j = -1, tur: OkuTur | null = 'haber', kim: 'rehber' | 'haber' = 'haber', soz = text): void {
     const el = this.root.querySelector<HTMLElement>('.news')!;
     this.newsAt = i >= 0 && j >= 0 ? [i, j] : null;
     el.textContent = this.newsAt ? `${text} 📍` : text;
@@ -1237,7 +1268,7 @@ export class Hud {
     el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
     clearTimeout(this.newsTimer);
     this.newsTimer = window.setTimeout(() => { el.hidden = true; }, this.newsAt ? 5000 : 3200);
-    this.onSpeak(text, false, 'haber', tur ?? undefined);
+    this.onSpeak(soz, false, kim, tur ?? undefined);
   }
 
   setDebug(text: string | null): void {

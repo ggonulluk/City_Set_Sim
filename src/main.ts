@@ -65,6 +65,7 @@ import { ortamOlc, ORTAM_YOK, type Ortam } from './audio/ortam';
 import { Ogretici, ogreticiBitti, type OgreticiDurum } from './ui/ogretici';
 import { Speech } from './audio/speech';
 import { SES_METIN, type OkuTur } from './data/ses';
+import { komsuKartlari } from './sim/komsular';
 import { ipucuSaydi, loadSoundSettings, secimOkunacak, SoundPanel } from './ui/soundPanel';
 import { AdvisorPanel } from './ui/advisorPanel';
 import { trafficAdvice, type Ogut } from './sim/advisor';
@@ -971,7 +972,7 @@ stage.renderer.setAnimationLoop((now: number) => {
     ortamHere = ortamOlc(world, rig.target.x, rig.target.z, Math.max(4, rig.viewH * 0.45), 1 - yakinlikOf());
   }
   sound.update({ hour: world.hour, cars: world.traffic.cars.length, sirens, sikisiklik: jamHere, yakinlik: yakinlikOf(), ortam: ortamHere });
-  if (world.events.news.length) { const n = world.events.news.splice(0).pop()!; hud.say(n.text, n.i, n.j, 'olay'); }
+  if (world.events.news.length) { const n = world.events.news.splice(0).pop()!; hud.say(n.text, n.i, n.j, n.kim ? 'komsu' : 'olay', n.kim, n.soz); }
 
   // Fare altındaki kare
   let tileInfo = '';
@@ -1031,6 +1032,7 @@ stage.renderer.setAnimationLoop((now: number) => {
     hud.setSu({ ...world.supply.su, kurak: world.kurak, kampanyaSaat: world.kampanya ? saatKalan(world.kampanyaBitis) : 0, bekleSaat: world.kampanya ? 0 : saatKalan(world.kampanyaSonra), ...(world.birikintiVar ? { baraj: Math.round(world.baraj * 100) / 100 } : {}), sizinti: world.sizintiSayisi });
     if (world.rozetler.size !== seenRozet) { if (world.rozetler.size > seenRozet && seenRozet >= 0) sound.play('sevinc'); seenRozet = world.rozetler.size; }
     hud.setRozetler([...world.rozetler]);
+    hud.setKomsular(komsuKartlari(world.komsular, (id) => world.komsuYeri(id)));
     const oy = world.oylama;
     hud.setOylama(oy ? {
       secenek: oy.secenek.map((id) => ({ ikon: hizmetIkon(id, world.cag), ad: hizmetAd(id, world.cag) })),

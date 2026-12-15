@@ -6,7 +6,7 @@ import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 
 // Konuşmada okunan metinlerin bulunduğu modüller (araç, bina, harita adları okunmaz)
 // 'modül:Ad' yalnızca o dışa aktarımı alır (binalar modülünde yalnızca yoğunluk ipuçları okunur).
-const MODULLER = ['binalar:YOGUNLUK', 'metinler', 'gorevler', 'olaylar', 'ogutler', 'suslar', 'hizmetler', 'katmanlar', 'su', 'bosBolge', 'vatandas', 'kargo', 'ogretici', 'ihtiyac', 'ekran', 'refah', 'gemi', 'havalimani', 'mod', 'takvim'];
+const MODULLER = ['binalar:YOGUNLUK', 'metinler', 'gorevler', 'olaylar', 'ogutler', 'suslar', 'hizmetler', 'katmanlar', 'su', 'bosBolge', 'vatandas', 'kargo', 'ogretici', 'ihtiyac', 'ekran', 'refah', 'gemi', 'havalimani', 'mod', 'takvim', 'komsular'];
 /** Haber spikerinin okuduğu modüller; gerisi rehber (adı .haber ile başlayan alanlar da haber balonunda okunur). */
 const HABER = new Set(['olaylar', 'takvim']);
 /** Okunmayan alanlar (adlar, renkler, kimlikler). */
@@ -37,6 +37,8 @@ try {
     }
     if (typeof v !== 'object' || seen.has(v)) return;
     seen.add(v);
+    // İsimli komşu kendi sesiyle konuşur (sesi: rehber/haber)
+    if (v.sesi === 'rehber' || v.sesi === 'haber') kim = v.sesi;
     for (const [k, x] of Object.entries(v)) walk(x, `${yer}.${k}`, kim);
   };
   for (const girdi of MODULLER) {

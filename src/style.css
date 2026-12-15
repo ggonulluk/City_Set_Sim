@@ -641,3 +641,17 @@ html, body {
   .cevir { display: flex; align-items: center; gap: 6px; position: absolute; left: 50%; transform: translateX(-50%); top: 45%; z-index: 7; border: 0; border-radius: 16px; padding: 10px 14px; background: #24506a; color: #fff; font: inherit; font-size: 15px; font-weight: 700; max-width: calc(100vw - 40px); box-shadow: 0 6px 18px rgba(20,45,60,.3); animation: newsIn .3s ease-out; }
   .cevir[hidden] { display: none; }
 }
+
+/* İsimli komşular (Yaşayan şehir B): albümün ilk bölümü */
+.acard { max-height: min(78vh, 640px); overflow-y: auto; }
+.acard h5 { margin: 6px 0; font-size: 14px; color: #7a5410; }
+.acard .komsular { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.acard .komsu { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(160,110,20,.15); cursor: pointer; text-align: left; }
+.acard .komsu .kik { font-size: 30px; line-height: 1; }
+.acard .komsu b { font-size: 14px; color: #24506a; }
+.acard .komsu small { display: block; font-size: 12px; color: #5a7484; margin-top: 2px; }
+.acard .komsu i { display: flex; gap: 4px; margin-top: 4px; font-style: normal; font-size: 18px; }
+.acard .komsu u { text-decoration: none; }
+.acard .kyer { border: 0; background: #eef4f7; border-radius: 8px; font-size: 13px; padding: 2px 6px; cursor: pointer; }
+.rcard .abtns { display: flex; gap: 6px; }
+.rcard .abtns .albumbtn { flex: 1; }

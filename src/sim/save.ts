@@ -59,6 +59,8 @@ export interface SaveData {
   ucus?: 1;
   /** Not 56: yardım edilen komşu sayısı. */
   komsu?: number;
+  /** İsimli komşular: [id, adim, acik, duyuruldu] */
+  komsular?: [string, number, number, number][];
   gonullu?: number;
   /** Not 37: [depo karesi, kamyonet sayısı] (yalnızca başlangıçtan farklılar). */
   kamyonet?: [number, number][];

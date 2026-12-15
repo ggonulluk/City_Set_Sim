@@ -30,7 +30,13 @@ export interface Olay {
 }
 
 /** Çocuğa gösterilecek kısa haber (ör. "İtfaiye yangını söndürdü"). */
-export interface Haber { text: string; i: number; j: number }
+export interface Haber {
+  text: string; i: number; j: number;
+  /** Okuyan ses (yoksa haber spikeri); isimli komşular kendi sesiyle konuşur */
+  kim?: 'rehber' | 'haber';
+  /** Okunan hâl (yoksa text): komşunun adı balonda görünür, okunmaz */
+  soz?: string;
+}
 
 /**
  * Olaylar: arka planda sayılarla. Kayda yazılmaz (yoldaki araçlar gibi); yüklenince yenileri çıkar.

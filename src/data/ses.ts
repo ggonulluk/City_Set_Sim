@@ -25,13 +25,14 @@ export interface SesAyar {
 }
 
 /** Kendiliğinden okunan konuşma türleri (Not 45). */
-export type OkuTur = 'yapim' | 'ipucu' | 'gorev' | 'haber' | 'olay';
-export const OKU_TURLERI: OkuTur[] = ['yapim', 'ipucu', 'gorev', 'haber', 'olay'];
+export type OkuTur = 'yapim' | 'ipucu' | 'komsu' | 'gorev' | 'haber' | 'olay';
+export const OKU_TURLERI: OkuTur[] = ['yapim', 'ipucu', 'komsu', 'gorev', 'haber', 'olay'];
 /** İpuçları ilk bu kadar okunuştan sonra kendiliğinden susar (Not 83). */
 export const IPUCU_SINIR = 3;
 export const OKU_BILGI: Record<OkuTur, { ikon: string; ad: string; aciklama: string }> = {
   yapim: { ikon: '🏗️', ad: 'Yapım', aciklama: 'Seçtiğin araç ne işe yarar, para yetmedi, kilitli' },
   ipucu: { ikon: '💡', ad: 'İpuçları', aciklama: 'Binaya dokununca ne yapabileceğini anlatır. İlk birkaç kez okur, sonra kendiliğinden susar; açarsan yeniden okur' },
+  komsu: { ikon: '🏘️', ad: 'Komşular', aciklama: 'Komşuların tanışma, rica ve teşekkür sözleri' },
   gorev: { ikon: '🎯', ad: 'Görevler', aciklama: 'Yeni görev gelince okur' },
   haber: { ikon: '📰', ad: 'Haberler', aciklama: 'Şehirden haberler, trafik uyarısı' },
   olay: { ikon: '🚒', ad: 'Olaylar', aciklama: 'Yangın, arıza gibi olaylar başlayınca ve bitince' },
@@ -42,7 +43,7 @@ export const VARSAYILAN_SES: SesAyar = {
   acik: true,
   hiz: 0.95,
   // Varsayılan: yalnızca yapım bilgisi okunur (Not 45); geri kalanı ayarlardan açılır
-  oku: { yapim: true, ipucu: true, gorev: false, haber: false, olay: false },
+  oku: { yapim: true, ipucu: true, komsu: true, gorev: false, haber: false, olay: false },
   ipucuSay: 0,
   kanal: {
     konusma: { ses: 0.9, acik: true },

@@ -25,7 +25,24 @@ SES = {'rehber': 'Kadın', 'haber': 'Erkek'}
 SES_OZEL = [
     (r'^takvim\.TAKVIM\.0\.anlar\.1', 'Kadın + erkek birlikte (coşkulu)'),
     (r'^takvim\.ARMAGAN', 'Kadın'),
+    # İsimli komşular: her biri kendi sesiyle (rehber ve spikerden farklı bir ses seç, hep aynı kalsın)
+    (r'^komsular\.KOMSULAR\.0\.', 'Erkek (Hasan Usta)'),
+    (r'^komsular\.KOMSULAR\.1\.', 'Kadın (Elif Öğretmen)'),
+    (r'^komsular\.KOMSULAR\.2\.', 'Erkek, yaşlı (Ali Amca)'),
+    (r'^komsular\.KOMSULAR\.3\.', 'Kadın, genç (Zeynep)'),
+    (r'^komsular\.KOMSULAR\.4\.', 'Kadın, yaşlı (Fatma Nine)'),
 ]
+TON_OZEL = [
+    (r'^komsular\.KOMSULAR\.0\.', 'Fırıncı Hasan Usta: güler yüzlü, tok sesli usta'),
+    (r'^komsular\.KOMSULAR\.1\.', 'Elif Öğretmen: tatlı, sabırlı öğretmen'),
+    (r'^komsular\.KOMSULAR\.2\.', 'Çiftçi Ali Amca: yavaş, babacan köylü amca'),
+    (r'^komsular\.KOMSULAR\.3\.', 'İtfaiyeci Zeynep: enerjik, güven veren'),
+    (r'^komsular\.KOMSULAR\.4\.', 'Fatma Nine: şefkatli, ağır konuşan nine'),
+]
+def ton(r):
+    for desen, deger in TON_OZEL:
+        if re.match(desen, r['yer']): return deger
+    return TON.get(r['konusmaci'], '')
 def ses(r):
     for desen, deger in SES_OZEL:
         if re.match(desen, r['yer']): return deger
@@ -84,7 +101,7 @@ if TOPLU:
     basliklar.append('Neden')
 ws.append(basliklar)
 for n, r in enumerate(satirlar, 1):
-    ws.append([n, r['dosya'], r['metin'], r['konusmaci'], ses(r), TON.get(r['konusmaci'], ''), r['durum'], len(r['metin'].split()), r['yer']] + ([NEDEN[r['dosya']]] if TOPLU else []))
+    ws.append([n, r['dosya'], r['metin'], r['konusmaci'], ses(r), ton(r), r['durum'], len(r['metin'].split()), r['yer']] + ([NEDEN[r['dosya']]] if TOPLU else []))
 SON = 'J' if TOPLU else 'I'
 for col, w in zip('ABCDEFGHIJ', [6, 52, 70, 11, 16, 34, 9, 8, 50, 42]):
     ws.column_dimensions[col].width = w
@@ -104,7 +121,7 @@ yonerge = [
     ['2', 'Adın sonundaki 6 harf (ör. _fx3rfe) cümlenin parmak izidir: değiştirme. Oyun dosyayı bununla bulur.'],
     ['3', 'Biçim: mp3 (ogg, m4a, wav da olur; uzantı değişebilir, ad aynı kalmalı). Mono, 44.1 ya da 48 kHz, 96-128 kbps.'],
     ['4', 'Başta ve sonda en çok 0,2 saniye sessizlik bırak. Metni olduğu gibi oku; kelime ekleme ya da çıkarma.'],
-    ['5', 'İki ses var: "rehber" (oyunun anlatıcısı) ve "haber" (haber spikeri). Her biri hep aynı ses olsun. "Ses" sütunu hangi sesle okunacağını söyler (Kadın, Erkek ya da ikisi birlikte).'],
+    ['5', 'İki ses var: "rehber" (oyunun anlatıcısı) ve "haber" (haber spikeri). Her biri hep aynı ses olsun. "Ses" sütunu hangi sesle okunacağını söyler (Kadın, Erkek ya da ikisi birlikte). Komşuların (Hasan Usta, Elif Öğretmen, Ali Amca, Zeynep, Fatma Nine) her biri için rehberden ve spikerden farklı bir ses seç; o komşunun bütün satırlarında aynı sesi kullan. "Ton" sütunu karakteri anlatır.'],
     ['6', 'Hepsini birden yapmak gerekmez: kaydı olmayan cümleyi oyun tarayıcı sesiyle okur.'],
     ['7', 'Dosyaları bir klasörde topla (ya da zip yap) ve ver; oyuna ben koyarım.'],
     ['8', 'Kullandığın ses servisinin, üretilen sesin yayımlanan bir oyunda kullanılmasına izin verdiğini kontrol et.'],
