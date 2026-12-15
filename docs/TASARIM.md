@@ -570,7 +570,7 @@ Kural aynı (yol 3 kare, talep artı), yalnızca başarısızlık artık sessiz 
 - Sorun görevi `talep` (yalnızca Arcade): ev talebi 3 saattir eksi, neden iş yok, yola erişen 6+ boş ev karesi → "Dükkân boya, iş olsun", 👉 ticaret aracı, talep 10 sn artıda kalınca biter (`world.evTalepEksi`).
 - Veriler `data/bosBolge.ts`.
 
-### Başlangıç, ayarlar ve kayıt (Not 49 + 60) 🔶
+### Başlangıç, ayarlar ve kayıt (Not 49 + 60) ✅
 Kullanıcı 2026-12-13'te kabul etti. Sıra:
 1. **Kayıt güvenliği (Not 49) ✅ 2026-12-13:**
    - Şehrim'de "Şehrini dosya olarak sakla": 💾 Dosyaya kaydet (indirme; iPad'de Dosyalar'a kaydet sorar), 📂 Dosyadan aç (kaydedilmemiş değişiklik varsa önce sorar). Biçim `{ oyun: 'minik-sehir', dosya: 1, ad, kayit }` (`ui/dosya.ts` `dosyaYap/dosyaOku/dosyaAdi`); K tuşunun ham kaydı da açılır. Bozuk, başka oyunun ve yeni sürümün dosyası nedeniyle reddedilir. Açılan şehir hemen otomatik kayda yazılır.
@@ -584,7 +584,11 @@ Kullanıcı 2026-12-13'te kabul etti. Sıra:
    - Not: otomatik kayıt oyun zamanıyla 30 sn'de bir (kare süresi en çok 0.1 sn sayılır); çok yavaş çizen ortamda ilk resim gecikebilir, o zaman kartta 🏗️ çıkar.
 3. **Ayarlar ayrı panel ✅ 2026-12-14:** sağ şeritte 📁'nin altında ⚙️ (`hud` eylem `openAyar`), başlangıç ekranındaki ⚙️ Ayarlar da onu açar. Aynı panel iki görünüm (`menu.gorunum`: 'sehir' | 'ayar', `menu.open('ayar')`): ⚙️ Ayarlar = Yardım, Grafik, Gölgeler, Hava olayları, Sesler (🔊 Sesleri ayarla → ses paneli, `SoundPanel.open`); 📁 Şehrim = kayıtlı şehirler, dosya, yeni şehir. 🔊 düğmesi sağ şeritte yerinde kaldı (sık kullanılan, tek dokunuşla).
 4. **Deneme şehri ebeveyn sorusunun arkasında ✅ 2026-12-15:** ⚙️ Ayarlar'ın sonunda 👪 Ebeveyn bölümü. 🧪 Deneme şehrini göster → "Bu bölüm büyükler için. 13 × 6 kaç eder?" (12-19 × 3-8, cevap yazılır, yanlışta yeni soru; `ebeveynSorusu`). Doğruysa tercih cihazda kalır ('minik-sehir:gelistirici') ve 🧪 kartı Şehrim > Yeni şehir'de çıkar; aynı yerden gizlenir. Varsayılan gizli. Geliştirme adresi `?demo` çalışmaya devam eder.
-5. **İlk oturum öğreticisi** (Aşama 5).
+5. **İlk oturum öğreticisi ✅ 2026-12-15:** 🦉 rehber, altta ortada balon, 6 kısa adım (`data/ogretici.ts` `OGRETICI`, `ui/ogretici.ts` `Ogretici`):
+   - gez (haritayı sürükle, el animasyonu) → yakın (yakınlaştır, + düğmesi parlar) → görev (görev kartı parlar, 👉 ya da Ulaşım > Yol) → yol (4 kare yol yap) → ev (Bölgeler parlar, 4 kare Ev boya) → talep (üstteki çubuklar, Tamam).
+   - Adım yazıyla değil gerçek eylemle ilerler (`adimBitti`: kamera kayması, yükseklik oranı, araç, yol sayısı, konut sayısı; eşikler `OGRETICI_ESIK`); her adımda Geç. Adım değişiminde 0.6 sn bekleme ve 'cozuldu' sesi; metin seslendirilir (yapım kanalı, 🔈 tekrar).
+   - Fare ve dokunmatik için ayrı metin (dokun/sürükle). Bitince ya da geçilince cihazda kalır ('minik-sehir:ogretici'='bitti').
+   - Yalnızca boş şehirde (yol yok), özel harita (atölye) dışında, demo dışında kendiliğinden başlar; ⚙️ Ayarlar > Yardım altında 🎓 Öğreticiyi yeniden oyna (`ogreticiDene(true)`).
 
 ### Ortam sesi (Not 67) ✅ 1. adım
 - Kamera baktığı yerin özetini yarım saniyede bir çıkarır (`audio/ortam.ts` `ortamOlc`): su payı, karadaki orman/park payı, en yakın yer üstü tren, görülen vapur iskelesi, rüzgâr (uzaklık + kaya/kar). Büyük haritada da en fazla ~24×24 örnek.
@@ -595,7 +599,7 @@ Kullanıcı 2026-12-13'te kabul etti. Sıra:
 ### Aşama 5: Cilalama
 - Menüdeki 🧪 Deneme şehri kaldırılır (ya da ebeveyn/geliştirici ayarına taşınır)
 - Mevsimler ve **mevsim olayları** (kar, bayram, hasat şenliği): ayarlardan açılıp kapatılabilir (isteğe bağlı), sesler ve müzik
-- Sesli yönlendirme, öğretici ilk oturum
+- Sesli yönlendirme, öğretici ilk oturum (✅ öğretici 2026-12-15)
 - Çocuklarla oyun testi ve denge ayarları, performans iyileştirme
 
 ---
@@ -780,6 +784,7 @@ Kullanıcı 2026-12-13'te kabul etti. Sıra:
 | 2026-12-15 | Deneme şehri ebeveyn sorusunun arkasında (Not 60 4. adım) | Hazır şehir çocuğun kendi kurma sevincini elinden alır; ama geliştirme ve gösteri için gerekli. Çarpma sorusu çocuk uygulamalarında yaygın ebeveyn kapısı: okuma yazma bilen ama iki basamaklı çarpmayı zor yapan yaşa uygun, ek ekran gerektirmez. |
 | 2026-12-15 | Denizdeki yapı çevredeki yola bağlanır | Kıyı eğri: düz çizgi taraması yolu kaçırıyordu. Kayıkla geçilir varsayımıyla 5 kare çevre. |
 | 2026-12-15 | Tarihî yarımada yapılarına patika yeter (Not 69) | Gerçekte yaya bölgesi, dar sokaklar; çocuk da anıtı meydanla, patikayla çevirmek istiyor. Cami ve anıtla aynı kural. |
+| 2026-12-15 | Öğretici gerçek eylemle ilerler, her adım geçilebilir | 6-10 yaş okumayı atlar; Sonraki düğmesine basmak öğretmez. Çocuk eylemi yapınca adım kendiliğinden geçer (yap-öğren), balon hep kısa ve sesli. Geç düğmesi sabırsızı ve tekrar oynayanı rahatlatır; yalnızca boş şehirde başlar ki kurulu şehri olanı rahatsız etmesin. |
 | 2026-12-11 | Yumuşak arazi yalnızca boş doğada | Şehir öğelerinin oturduğu kareler eski düzlemde kalmazsa yol, bina, araç yüzeyden kopar ya da gömülür; sim tarafına dokunmadan (heightAt aynı) görüntü yumuşar. Düşük grafikte eski köşeli arazi: üçgen sayısı 4-9 katı. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |

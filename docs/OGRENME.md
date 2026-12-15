@@ -175,3 +175,5 @@ Kural: her geliştirme yanıtının sonundaki 📘 öğrenme notu buraya, o gün
 **144.** Kuralları veriyle yönetmenin faydası: "hangi yapıya patika yeter?" sorusunun cevabı tek bir listede (`YAYA_YETER`) duruyor. Yeni bir yapıyı eklemek tek kelime ekleyip bir test yazmak demek; bağlantı, simge ve kapsam kodlarının hepsi o listeye baktığı için kendiliğinden doğru davranıyor.
 
 **145.** Küçük değişiklikleri biriktirip birlikte yayına almak (batch) da, her birini tek tek almak da geçerlidir. Tek tek almak hatanın hangi değişiklikten geldiğini bulmayı kolaylaştırır. Birlikte almak ise daha az yayın ve daha az bekleme demektir. Değişiklikler küçük ve birbirinden bağımsızsa birlikte almak güvenlidir.
+
+**146.** İyi bir öğretici okutmaz, yaptırır. Her adım bir koşulla biter (kamera kaydı mı, 4 kare yol var mı?) ve oyunun gerçek durumuna bakılarak denetlenir: buna olay tabanlı değil durum tabanlı ilerleme denir. Durum tabanlı olmanın faydası: çocuk adımı başka bir yoldan da yapsa (👉 yerine menüden Yol seçse) öğretici yine anlar. Koşul saf bir fonksiyonda (`adimBitti`) durduğu için Three.js açmadan test edilebilir.
