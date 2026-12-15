@@ -387,6 +387,7 @@ function newWorld(map: MapType | 'demo', seed = randomSeed(), mode: Mod = 'serbe
   if (map !== 'demo') w.mode = mode;
   w.cag = cag;
   geriAl.clear(); hud.setCityUndo(false);
+  otoYok = map === 'demo';
   showWorld(w);
   if (map === 'demo') { rig.target.set(32, 1, 32); rig.viewHTarget = 30; }
   dirty = false;
@@ -420,6 +421,8 @@ function stopEditing(): void {
 /** Kayıt bir sonraki çizimden hemen sonra yapılır: o anki ekran küçük resim olarak saklanır. */
 let pendingSave: SlotId | null = null;
 let autosaveTime = 0;
+/** Deneme şehri otomatik kayda yazılmaz (çocuğun şehrinin üstüne geçmesin). */
+let otoYok = false;
 const AUTOSAVE_SECONDS = 30;
 const thumbCanvas = document.createElement('canvas');
 thumbCanvas.width = 192; thumbCanvas.height = 120;
@@ -440,6 +443,7 @@ function thumbnail(): string | undefined {
 }
 
 function saveTo(slot: SlotId, withThumb: boolean): boolean {
+  if (slot === 'oto' && otoYok) return false;
   const ok = writeSave(slot, world.toSave(), {
     map: world.map, seed: world.seed, population: world.population, savedAt: Date.now(), ...(world.ad ? { ad: world.ad } : {}),
     thumb: withThumb ? thumbnail() : undefined,
@@ -452,6 +456,7 @@ function loadFrom(slot: SlotId): boolean {
   const d = readSave(slot);
   if (!d) return false;
   try { showWorld(World.fromSave(d)); } catch { return false; }
+  otoYok = false;
   geriAl.clear(); hud.setCityUndo(false);
   dirty = slot === 'oto'; // otomatik kayıt kalıcı yuva sayılmaz
   return true;
@@ -659,6 +664,7 @@ const menu = new Menu(document.getElementById('hud')!, {
   ogretici: () => ogreticiDene(true),
   dosyaAc: (kayit) => {
     try { showWorld(World.fromSave(kayit as SaveData)); } catch { return false; }
+    otoYok = false;
     geriAl.clear(); hud.setCityUndo(false);
     dirty = true; // dosyadan açılan şehir henüz bir yuvada değil
     saveTo('oto', false);

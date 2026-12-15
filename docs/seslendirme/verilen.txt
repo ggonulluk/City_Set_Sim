@@ -96,3 +96,4 @@ takvim.TAKVIM.0.anlar.1.metin_3kl3ii.mp3
 takvim.TAKVIM.0.haberBas_txy1ic.mp3
 takvim.TAKVIM.1.haberBas_7eih5y.mp3
 takvim.TAKVIM.1.haberBit_xbh0oh.mp3
+metinler.T.menu.onceki_s308i3.mp3

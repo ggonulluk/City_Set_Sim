@@ -117,16 +117,16 @@ export class Menu {
 
   private render(confirm: MapType | 'demo' | null = null, askDelete: SlotId | null = null): void {
     const date = (ms: number) => new Date(ms).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    const slots = SLOTS.map((id) => {
+    const slots = SLOTS.filter((id) => id !== 'onceki' || readMeta(id)).map((id) => {
       const m = readMeta(id);
-      const name = id === 'oto' ? M.oto : `${M.yuva} ${id}`;
+      const name = id === 'oto' ? M.oto : id === 'onceki' ? M.onceki : `${M.yuva} ${id}`;
       const thumb = m?.thumb ? `<img src="${m.thumb}" alt="">` : `<div class="noimg">${m ? HARITALAR[m.map].ikon : '＋'}</div>`;
       const info = m ? `<b>${name}${m.ad ? ` · ${esc(m.ad)}` : ''}</b><small>${HARITALAR[m.map].ikon} 👥 ${m.population.toLocaleString('tr-TR')}</small><small>${date(m.savedAt)}</small>` : `<b>${name}</b><small>${M.bos}</small>`;
       const buttons = askDelete === id
         ? `<button data-del-yes="${id}" class="warn">${M.evet}</button><button data-cancel>${M.vazgec}</button>`
-        : [id !== 'oto' ? `<button data-save="${id}">${M.kaydet}</button>` : '',
+        : [id !== 'oto' && id !== 'onceki' ? `<button data-save="${id}">${M.kaydet}</button>` : '',
            m ? `<button data-load="${id}" class="go">${M.ac}</button>` : '',
-           m && id !== 'oto' ? `<button data-del="${id}" class="icon" aria-label="sil">${M.sil}</button>` : ''].join('');
+           m && id !== 'oto' && id !== 'onceki' ? `<button data-del="${id}" class="icon" aria-label="sil">${M.sil}</button>` : ''].join('');
       return `<div class="slot${m ? '' : ' empty'}">${thumb}<div class="info">${info}${askDelete === id ? `<small>${M.silSor}</small>` : ''}</div><div class="btns">${buttons}</div></div>`;
     }).join('');
     const maps = HARITA_TURLERI.map((t) => {

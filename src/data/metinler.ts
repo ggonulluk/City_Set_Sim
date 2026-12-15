@@ -33,6 +33,7 @@ export const T = {
     boyu: { normal: '🗺️ Normal harita', buyuk: '🌍 Büyük harita' } as Record<string, string>,
     boyuAciklama: { normal: '64 × 64 kare: rahat kurulur, her tablette akıcı', buyuk: '128 × 128 kare: 4 kat alan, kocaman bir şehir için (eski tabletlerde yavaşlayabilir)' } as Record<string, string>,
     oto: 'Otomatik kayıt',
+    onceki: 'Önceki şehir (yedek)',
     yuva: 'Yuva',
     bos: 'Boş',
     kaydet: '💾 Kaydet',
