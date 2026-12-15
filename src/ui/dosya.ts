@@ -58,13 +58,22 @@ export function dosyaIndir(metin: string, ad: string): void {
 
 /** Dosya seçtir ve metnini ver (vazgeçilirse çağrılmaz). */
 export function dosyaSec(cb: (metin: string) => void): void {
+  // iPad Safari: sayfaya eklenmemiş seçicide "change" olayı bazen hiç gelmez; görünmez olarak eklenir, sonra kaldırılır.
+  // Süzgeç (accept) yok: iOS bazı .json dosyalarını gri gösterebiliyor; yanlış dosya seçilirse dosyaOku nedenini söyler.
   const input = document.createElement('input');
   input.type = 'file';
-  input.accept = '.json,application/json';
+  input.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+  document.body.appendChild(input);
   input.addEventListener('change', () => {
     const f = input.files?.[0];
-    if (f) f.text().then(cb, () => cb(''));
-  });
+    input.remove();
+    if (!f) return;
+    // Eski Safari'de File.text() yok: FileReader ile oku
+    const r = new FileReader();
+    r.onload = () => cb(typeof r.result === 'string' ? r.result : '');
+    r.onerror = () => cb('');
+    r.readAsText(f);
+  }, { once: true });
   input.click();
 }
 

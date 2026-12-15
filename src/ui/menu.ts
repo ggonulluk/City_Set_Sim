@@ -106,7 +106,12 @@ export class Menu {
 
   /** Dosyadan okunan kayıt (Not 49): kaydedilmemiş değişiklik varsa önce sorar. */
   dosyaGeldi(kayit: unknown): void {
-    if (this.a.dirty()) { this.bekleyenDosya = kayit; this.render(); return; }
+    if (this.a.dirty()) {
+      // Onay kutusu menünün altında kalıyordu (görünmeyince "hiçbir şey olmadı" sanılıyor): görünür yere kaydır
+      this.bekleyenDosya = kayit; this.render();
+      this.el.querySelector('.dosya .confirm')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
     this.dosyaYukle(kayit);
   }
 
