@@ -97,3 +97,5 @@ takvim.TAKVIM.0.haberBas_txy1ic.mp3
 takvim.TAKVIM.1.haberBas_7eih5y.mp3
 takvim.TAKVIM.1.haberBit_xbh0oh.mp3
 metinler.T.menu.onceki_s308i3.mp3
+metinler.T.cevir_bo4fmx.mp3
+metinler.T.gostergeler_3xmcmf.mp3
