@@ -39,6 +39,8 @@ import { kilitNufus, type Mod } from './data/ekonomi';
 import { T } from './data/metinler';
 import { BOS_BOLGE, BOS_IKON, BOS_METIN } from './data/bosBolge';
 import { bosSimgeler } from './sim/bosBolge';
+import { ihtiyacAt } from './sim/ihtiyac';
+import { IHTIYAC_ACIKLAMA } from './data/ihtiyac';
 import { gorunenOy, oyVer, vergiNereye } from './sim/vatandas';
 import { VERGI_KALEM } from './data/vatandas';
 import { HARITA_BOYU, HARITALAR, HARITA_TURLERI, type MapType } from './data/haritalar';
@@ -224,6 +226,18 @@ let agacUzak = false;
 let seenRekor = -1;
 let seenRozet = -1;
 let eventSpots: { x: number; y: number; z: number; i: number; j: number }[] = [];
+/** Not 71: ihtiyaç simgeleri (dokununca açıklama). */
+let ihtiyacSpots: { x: number; y: number; z: number; i: number; j: number }[] = [];
+/** Ekranda dokunulan noktaya en yakın simge (NDC yakınlık sınırı içinde). */
+function yakinSimge<T extends { x: number; y: number; z: number }>(list: T[], ndc: THREE.Vector2, sinir = 0.12): T | null {
+  let best = sinir, out: T | null = null;
+  for (const sp of list) {
+    const v = new THREE.Vector3(sp.x, sp.y, sp.z).project(rig.camera);
+    const d = Math.hypot((v.x - ndc.x) * (innerWidth / innerHeight), v.y - ndc.y);
+    if (d < best) { best = d; out = sp; }
+  }
+  return out;
+}
 // Gez aracıyla olaya dokununca yardım (süre kısalır) ya da ne kurulacağına dair ipucu.
 input.onTap = (ndc) => {
   // Önce ekranda en yakın olay simgesi (çocuk simgeye dokunur), yoksa dokunulan kare.
@@ -253,6 +267,10 @@ input.onTap = (ndc) => {
   }
   // Olay yoksa: süs ya da hizmet binası seçilir (↻ döndürmek için)
   select(t && world.rotatable(t.i, t.j) ? t : null);
+  // Not 71: ihtiyaç simgesine ya da binasına dokununca ne istediği (seçim kartının sesinden sonra söylenir)
+  const yer = yakinSimge(ihtiyacSpots, ndc) ?? t;
+  const ih = yer ? ihtiyacAt(world, yer.i, yer.j) : null;
+  if (ih) hud.say(ih.tur === 'bos' ? BOS_METIN.neden[ih.neden] : IHTIYAC_ACIKLAMA[ih.ne], -1, -1, null);
 };
 
 let teamEv: Olay | null = null;
@@ -820,6 +838,7 @@ stage.renderer.setAnimationLoop((now: number) => {
     // Olaylar önce: her biri ayrı simge, biraz daha yukarıda.
     const evKeys = new Set<number>();
     eventSpots = [];
+    ihtiyacSpots = [];
     for (const ev of world.events.list) {
       const b = world.buildings.get(ev.key);
       if (!b) continue;
@@ -834,7 +853,9 @@ stage.renderer.setAnimationLoop((now: number) => {
     for (const [cell, { counts, b }] of cells) {
       if (evKeys.has(cell)) continue; // olay simgesi bu alanda zaten var
       const need = [...counts].sort((x, y) => y[1] - x[1])[0][0] as Ihtiyac;
-      spots.push({ x: b.i + 0.5, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.05 : 1.35), z: b.j + 0.5, icon: IHTIYAC_BILGI[need].ikon });
+      const sp = { x: b.i + 0.5, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.05 : 1.35), z: b.j + 0.5 };
+      spots.push({ ...sp, icon: IHTIYAC_BILGI[need].ikon });
+      ihtiyacSpots.push({ ...sp, i: b.i, j: b.j });
     }
     // Not 37: kargo deposu varsa paket bekleyen binalarda küçük 🚚 (hücrede başka simge yoksa; Sim'de engelliler zaten yukarıda)
     if (world.kargo.depolar.size) {
@@ -846,20 +867,26 @@ stage.renderer.setAnimationLoop((now: number) => {
         if (cells.has(cell) || evKeys.has(cell) || kargoHucre.has(cell)) continue;
         kargoHucre.add(cell);
         cells.set(cell, { counts: new Map(), b }); // boş bölge simgesi bu hücreye çıkmasın
-        spots.push({ x: b.i + 0.5, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.0 : 1.3), z: b.j + 0.5, icon: IHTIYAC_BILGI.paket.ikon, size: 0.85 });
+        const sp = { x: b.i + 0.5, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.0 : 1.3), z: b.j + 0.5 };
+        spots.push({ ...sp, icon: IHTIYAC_BILGI.paket.ikon, size: 0.85 });
+        ihtiyacSpots.push({ ...sp, i: b.i, j: b.j });
       }
     }
     // Yola bağlanmamış hizmet binası: çalışmıyor, üstünde 🛣️ (Not 10).
     for (const b of world.buildings.values()) {
       if (!b.service || world.serviceConnected(b)) continue;
       const n = b.w ?? 1;
-      spots.push({ x: b.i + n / 2, y: cornerHeight(world.terrain, b.i, b.j) + 1.2 + n * 0.3, z: b.j + n / 2, icon: '🛣️', size: 1.3 });
+      const sp = { x: b.i + n / 2, y: cornerHeight(world.terrain, b.i, b.j) + 1.2 + n * 0.3, z: b.j + n / 2 };
+      spots.push({ ...sp, icon: '🛣️', size: 1.3 });
+      ihtiyacSpots.push({ ...sp, i: b.i, j: b.j });
     }
     // Not 59: uzun süredir boş kalan bölge karesinde soluk (küçük) neden simgesi; hücrede başka simge yoksa
     const dolu = new Set([...cells.keys(), ...evKeys]);
     for (const b of bosSimgeler(world)) {
       if (dolu.has(Math.floor(b.i / 4) * 1000 + Math.floor(b.j / 4))) continue;
-      spots.push({ x: b.i + 0.5, y: cornerHeight(world.terrain, b.i, b.j) + 0.6, z: b.j + 0.5, icon: BOS_IKON[b.neden], size: 0.85, soluk: true });
+      const sp = { x: b.i + 0.5, y: cornerHeight(world.terrain, b.i, b.j) + 0.6, z: b.j + 0.5 };
+      spots.push({ ...sp, icon: BOS_IKON[b.neden], size: 0.85, soluk: true });
+      ihtiyacSpots.push({ ...sp, i: b.i, j: b.j });
     }
     if (marker) spots.push({ x: marker.i + 0.5, y: cornerHeight(world.terrain, marker.i, marker.j) + 1.6, z: marker.j + 0.5, icon: '📍', size: 2 });
     iconView.set(spots);

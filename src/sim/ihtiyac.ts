@@ -1,0 +1,23 @@
+import type { BosNeden } from '../data/bosBolge';
+import type { Ihtiyac } from '../data/hizmetler';
+import type { World } from './world';
+
+/** Not 71: dokunulan karedeki binanın derdi (simgesiyle aynı sırayla). */
+export type IhtiyacDurum = { tur: 'ihtiyac'; ne: Ihtiyac | 'yol' } | { tur: 'bos'; neden: BosNeden };
+
+/**
+ * Karede ne eksik: yola bağlı olmayan hizmet binası (🛣️), büyümeyi bekleten ihtiyaç,
+ * paket bekleyen bina (🚚), boş kalan bölge karesi. Yoksa null. Saf: yalnızca okur.
+ */
+export function ihtiyacAt(w: World, i: number, j: number): IhtiyacDurum | null {
+  if (!w.inBounds(i, j)) return null;
+  const b = w.buildingAt(i, j);
+  if (!b) {
+    const neden = w.bosNeden(i, j);
+    return neden ? { tur: 'bos', neden } : null;
+  }
+  if (b.service) return w.serviceConnected(b) ? null : { tur: 'ihtiyac', ne: 'yol' };
+  const key = w.idx(b.i, b.j);
+  const ne = w.blocked.get(key) ?? (w.kargo.depolar.size && w.paketBekleyen.has(key) ? 'paket' : null);
+  return ne ? { tur: 'ihtiyac', ne } : null;
+}

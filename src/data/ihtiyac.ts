@@ -1,0 +1,23 @@
+import type { Ihtiyac } from './hizmetler';
+
+/**
+ * Not 71: ihtiyaç simgesi olan binaya Gez'de dokununca ne istediği ve ne yapılacağı.
+ * Sabit cümleler (sayı yok): seslendirmede kayda uygun.
+ */
+export const IHTIYAC_ACIKLAMA: Record<Ihtiyac | 'yol', string> = {
+  egitim: '🏫 Bu bina okul istiyor. Hizmetler bölümünden yakına bir okul kur',
+  saglik: '🏥 Bu bina hastane istiyor. Hizmetler bölümünden yakına bir hastane kur',
+  guvenlik: '👮 Bu bina karakol istiyor. Hizmetler bölümünden yakına bir karakol kur',
+  yangin: '🚒 Bu bina itfaiye istiyor. Hizmetler bölümünden yakına bir itfaiye kur',
+  mutluluk: '🌳 Burada oturanlar park istiyor. Yakına bir park kur',
+  ekonomi: '🏦 Bu bina banka istiyor. Hizmetler bölümünden yakına bir banka kur',
+  gida: '🍞 Bu ev ekmek istiyor. Yakına market kur. Marketin rafını fırın, fırını da tarla doldurur',
+  yakit: '⛽ Bu fabrika yakıt istiyor. Yakına bir benzinci kur',
+  tamir: '🔧 Bu dükkân tamirci istiyor. Yakına bir tamirci kur',
+  su: '💧 Şehirde su yetmiyor. Bir su kulesi daha kur',
+  elektrik: '⚡ Şehirde elektrik yetmiyor. Rüzgâr gülü ya da güneş paneli kur',
+  hammadde: '🪨 Fabrikalar ham madde bekliyor. Taş ocağı ya da maden kur',
+  mal: '📦 Dükkânlar mal bekliyor. Fabrikalar ham maddeden mal yapar: fabrika ve taş ocağı kur',
+  paket: '🚚 Bu bina paket bekliyor. Kargo deposuna dokunup kamyonet ekle ya da yakına kargo deposu kur',
+  yol: '🛣️ Bu yapı yola bağlı değil, o yüzden çalışmıyor. Önüne yol yap, ana yola bağlansın',
+};
