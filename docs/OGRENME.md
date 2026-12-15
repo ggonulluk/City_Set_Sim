@@ -173,3 +173,5 @@ Kural: her geliştirme yanıtının sonundaki 📘 öğrenme notu buraya, o gün
 **143.** Birçok şehir kurma oyunu ızgara kullanır, çünkü komşuluk, bitişiklik ve yol bulma çok kolaylaşır. Çapraz ve eğri yol isteyen oyunlar ya yolu ızgaradan bağımsız eğriler olarak tutar (çok daha karmaşık), ya da bir hile yapar: simülasyon ızgarada kalır, yalnızca görüntü düzeltilir. "Simülasyon ile görüntü farklı olabilir" fikri oyun geliştirmede çok sık kullanılır.
 
 **144.** Kuralları veriyle yönetmenin faydası: "hangi yapıya patika yeter?" sorusunun cevabı tek bir listede (`YAYA_YETER`) duruyor. Yeni bir yapıyı eklemek tek kelime ekleyip bir test yazmak demek; bağlantı, simge ve kapsam kodlarının hepsi o listeye baktığı için kendiliğinden doğru davranıyor.
+
+**145.** Küçük değişiklikleri biriktirip birlikte yayına almak (batch) da, her birini tek tek almak da geçerlidir. Tek tek almak hatanın hangi değişiklikten geldiğini bulmayı kolaylaştırır. Birlikte almak ise daha az yayın ve daha az bekleme demektir. Değişiklikler küçük ve birbirinden bağımsızsa birlikte almak güvenlidir.
