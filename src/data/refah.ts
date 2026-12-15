@@ -64,4 +64,6 @@ export const REFAH_METIN = {
   turistYok: 'Turist gelmiyor',
   disYok: 'Turist gelmesi için harita kenarına giden yol gerekir',
   enDusuk: 'En çok buna bak:',
+  /** Okunan refah düzeyi (sayı yerine; yüz simgesiyle aynı eşikler). */
+  duzey: ['Şehrin refahı çok iyi', 'Şehrin refahı iyi', 'Şehrin refahı orta', 'Şehrin refahı düşük'],
 };

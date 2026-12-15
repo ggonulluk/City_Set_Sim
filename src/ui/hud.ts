@@ -24,7 +24,8 @@ import { REFAH_EYLEM, YARDIM_METIN, type Eylem, type Yardim } from '../data/eyle
 import { KARGO, KARGO_METIN } from '../data/kargo';
 
 /** Refah puanına göre yüz. */
-const refahYuz = (v: number) => (v >= REFAH.yuz[0] ? '😄' : v >= REFAH.yuz[1] ? '🙂' : v >= REFAH.yuz[2] ? '😐' : '😟');
+const refahDuzey = (v: number) => (v >= REFAH.yuz[0] ? 0 : v >= REFAH.yuz[1] ? 1 : v >= REFAH.yuz[2] ? 2 : 3);
+const refahYuz = (v: number) => ['😄', '🙂', '😐', '😟'][refahDuzey(v)];
 
 /** Su kartının durumu (Not 56). Saatler kalan oyun saati (0 = yok). */
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -968,7 +969,7 @@ export class Hud {
     if (!r) return '';
     const low = this.weakest(r);
     this.refahEylem = !low ? undefined : low.id === 'turizm' && !r.disBagli ? { arac: 'yol', yol: 2 } : REFAH_EYLEM[low.id];
-    return `${REFAH_METIN.baslik}: ${r.deger}. ${low ? `${REFAH_METIN.enDusuk} ${low.ogut}` : ''}`;
+    return `${REFAH_METIN.duzey[refahDuzey(r.deger)]}. ${low ? `${REFAH_METIN.enDusuk} ${low.ogut}` : ''}`;
   }
 
   private renderDemand(): void {
@@ -1024,11 +1025,12 @@ export class Hud {
     el.querySelector<HTMLElement>('.mdo')!.hidden = !v?.gorev.eylem || this.yardim === 'sim';
     const neden = v?.gorev.neden ? cagaGore(v.gorev.neden, this.cag) : undefined;
     const gm = v ? cagaGore(v.gorev.metin, this.cag) : '';
+    const gs = v ? cagaGore(v.gorev.soz ?? v.gorev.metin, this.cag) : ''; // okunan hali (sayısız)
     const nEl = el.querySelector<HTMLElement>('.mneden')!;
     nEl.hidden = !neden; nEl.textContent = neden ?? '';
     el.classList.toggle('molada', !!v?.mola);
-    this.missionText = v ? (v.mola ? `${gm}. ${neden ?? ''}` : `${T.gorev.oku} ${neden ? `${neden}. ` : ''}${gm}`) : T.gorev.bitti;
-    if (this.missionNo >= 0 && missionNo !== this.missionNo) this.onSpeak(v ? (v.mola ? this.missionText : `${T.gorev.yeni} ${neden ? `${neden}. ` : ''}${gm}`) : T.gorev.bitti, false, 'rehber', 'gorev');
+    this.missionText = v ? (v.mola ? `${gs}. ${neden ?? ''}` : `${T.gorev.oku} ${neden ? `${neden}. ` : ''}${gs}`) : T.gorev.bitti;
+    if (this.missionNo >= 0 && missionNo !== this.missionNo) this.onSpeak(v ? (v.mola ? this.missionText : `${T.gorev.yeni} ${neden ? `${neden}. ` : ''}${gs}`) : T.gorev.bitti, false, 'rehber', 'gorev');
     this.missionNo = missionNo;
     const [no, ikon, metin, bar, odul] = [el.querySelector('small')!, el.querySelector('.mt span')!, el.querySelector('.mt b')!, el.querySelector<HTMLElement>('.mbar i')!, el.querySelector('em')!];
     if (!v) {

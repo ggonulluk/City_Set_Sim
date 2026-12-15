@@ -92,7 +92,9 @@ export const T = {
       c: { ikon: '🏪', ad: 'Dükkân', boya: 'Dükkân boya' },
       i: { ikon: '🏭', ad: 'Fabrika', boya: 'Fabrika boya' },
     },
-    duzey: (v: number) => (v > 0.5 ? 'çok istiyorlar' : v > 0.15 ? 'biraz istiyorlar' : v > -0.1 ? 'şimdilik yeter' : 'fazlası var'),
+    /** Talep düzeyi sözleri (sabit: seslendirme kaydına uygun); `duzey(v)` bunlardan birini seçer. */
+    duzeyler: { cok: 'çok istiyorlar', biraz: 'biraz istiyorlar', yeter: 'şimdilik yeter', fazla: 'fazlası var' },
+    duzey: (v: number) => T.talepKart.duzeyler[v > 0.5 ? 'cok' : v > 0.15 ? 'biraz' : v > -0.1 ? 'yeter' : 'fazla'],
     neden: {
       isVar: 'İş var: yeni aileler gelip burada çalışmak istiyor',
       isYok: 'İş yeri az: gelenler çalışacak yer bulamaz. Dükkân ya da fabrika boya',

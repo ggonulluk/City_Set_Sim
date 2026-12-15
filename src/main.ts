@@ -525,7 +525,7 @@ for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev
   speechUnlocked = true;
   speech.unlock();
   const v = world.missions.view(world);
-  if (v) setTimeout(() => oku('gorev', `${T.gorev.oku} ${v.gorev.metin}`), 400);
+  if (v) setTimeout(() => oku('gorev', `${T.gorev.oku} ${v.gorev.soz ?? v.gorev.metin}`), 400);
 }, { capture: true });
 hudRoot.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button, .tface')) sound.play('tik'); }, { capture: true });
 /** Olayları sese çevirmek için son görülen durum. */
