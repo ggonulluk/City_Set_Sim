@@ -20,6 +20,9 @@ describe('kayıtlı konuşmalar (seslendirme)', () => {
     expect(kayitliSesler(Speech.clean(ipucu), m)).toEqual([`url:${ipucu}`]);
     expect(kayitliSesler(Speech.clean(`Bank. ${ipucu}`), m)).toEqual(['url:Bank.', `url:${ipucu}`]);
     expect(kayitliSesler(Speech.clean('Yeni görev: Bir park kur'), m)).toEqual(['url:Yeni görev:', 'url:Bir park kur']);
+    // Kayıt noktasız ad ("İlkokul"), oyun noktayla birleştirir ("İlkokul. ...") (2026-12-15)
+    const m2 = kayit('İlkokul', ipucu);
+    expect(kayitliSesler(Speech.clean(`İlkokul. ${ipucu}`), m2)).toEqual(['url:İlkokul', `url:${ipucu}`]);
     // Bir parça eksikse hiç çalmaz (yarısı kayıt yarısı tarayıcı sesi karışmasın)
     expect(kayitliSesler(Speech.clean('Bank. Başka bir cümle.'), m)).toBeNull();
     expect(cumleler('A b. C d! E f')).toEqual(['A b.', 'C d!', 'E f']);

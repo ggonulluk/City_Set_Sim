@@ -32,16 +32,30 @@ export function cumleler(temizMetin: string): string[] {
 export function kayitParcalari(temizMetin: string, var_: (iz: string) => boolean): string[] | null {
   const c = cumleler(temizMetin), n = c.length;
   if (!n) return null;
-  // best[k]: ilk k cümleyi kaplayan en az parça; from[k]: son parçanın başı
-  const best = new Array<number>(n + 1).fill(Infinity), from = new Array<number>(n + 1).fill(-1);
+  /**
+   * Parçanın kayıtlı izi. Birleşik cümlede ad sonuna nokta alır ("İlkokul." + ipucu), kayıt ise noktasız
+   * ("İlkokul"): bulunmazsa sondaki nokta ya da iki nokta atılıp yeniden denenir.
+   */
+  const izOf = (b: number, e: number): string | null => {
+    const t = c.slice(b, e).join(' ');
+    const iz = konusmaIzi(t);
+    if (var_(iz)) return iz;
+    const kisa = t.replace(/[.:]$/, '');
+    if (kisa !== t) { const iz2 = konusmaIzi(kisa); if (var_(iz2)) return iz2; }
+    return null;
+  };
+  // best[k]: ilk k cümleyi kaplayan en az parça; from[k]: son parçanın başı; iz[k]: o parçanın izi
+  const best = new Array<number>(n + 1).fill(Infinity), from = new Array<number>(n + 1).fill(-1), izler = new Array<string>(n + 1).fill('');
   best[0] = 0;
   for (let e = 1; e <= n; e++)
     for (let b = 0; b < e; b++) {
-      if (best[b] + 1 >= best[e] || !var_(konusmaIzi(c.slice(b, e).join(' ')))) continue;
-      best[e] = best[b] + 1; from[e] = b;
+      if (best[b] + 1 >= best[e]) continue;
+      const iz = izOf(b, e);
+      if (!iz) continue;
+      best[e] = best[b] + 1; from[e] = b; izler[e] = iz;
     }
   if (best[n] === Infinity) return null;
   const out: string[] = [];
-  for (let e = n; e > 0; e = from[e]) out.unshift(konusmaIzi(c.slice(from[e], e).join(' ')));
+  for (let e = n; e > 0; e = from[e]) out.unshift(izler[e]);
   return out;
 }

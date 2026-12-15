@@ -191,3 +191,5 @@ Kural: her geliştirme yanıtının sonundaki 📘 öğrenme notu buraya, o gün
 **152.** Ses dosyasını adıyla değil, metnin parmak iziyle (hash) eşleştirmek sağlamdır: 692 dosyanın hepsi tek tek elle bakılmadan doğru cümleye bağlandı. Metin değişirse iz de değişir, eski kayıt yanlış cümleyi okumaz. Bir de: Vite'ta `import.meta.glob(..., { query: '?url' })` dosyanın yalnızca adresini pakete koyar; 28 MB ses açılışta inmez, çalınacağı an iner.
 
 **153.** Dokunma hedefi görünen şeyle eşleşmeli. Simge binanın üstünde havada duruyor; ekranda simgeye dokunulan nokta, haritada binanın arkasındaki bir kareye denk gelir. Bu yüzden önce simgelerin ekran konumuna bakıp (3B noktayı ekrana yansıtma, `project`) en yakınını seçiyoruz, yoksa dokunulan kareye bakıyoruz. Oyunlarda buna 'picking' denir.
+
+**154.** Parmak izi (hash) tam eşleşme ister: "İlkokul" ile "İlkokul." arasındaki tek nokta bambaşka bir iz verir. Bu yüzden karşılaştırmadan önce metni bir kurala göre aynı biçime getirmek gerekir (normalleştirme). Burada kayıt bulunmazsa sondaki noktayı atıp bir daha deniyoruz.

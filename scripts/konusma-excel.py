@@ -1,8 +1,10 @@
 """Seslendirme listesini Excel'e çevirir: docs/seslendirme/konusmalar.xlsx
 Önce `npm run konusma` (CSV'yi yeniler), sonra: python3 scripts/konusma-excel.py
 Gerekli: pip install openpyxl
+Yalnızca kaydı eksik olanlar: python3 scripts/konusma-excel.py --eksik → konusmalar-eksik.xlsx
 """
 import csv
+import sys
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.worksheet.table import Table, TableStyleInfo
@@ -15,6 +17,10 @@ TON = {
 
 with open(KOK + 'konusmalar.csv', encoding='utf-8-sig') as f:
     satirlar = list(csv.DictReader(f))
+EKSIK = '--eksik' in sys.argv
+if EKSIK:
+    satirlar = [r for r in satirlar if r['durum'] != 'kayitli']
+CIKTI = 'konusmalar-eksik.xlsx' if EKSIK else 'konusmalar.xlsx'
 degisken = [l.strip() for l in open(KOK + 'degisken.txt', encoding='utf-8') if l.strip() and not l.startswith('#')]
 
 wb = Workbook()
@@ -73,5 +79,5 @@ for s in (ws, dg):
 
 wb.move_sheet('Nasıl', offset=-1)
 wb.active = 0
-wb.save(KOK + 'konusmalar.xlsx')
-print(f'{len(satirlar)} satır → {KOK}konusmalar.xlsx')
+wb.save(KOK + CIKTI)
+print(f'{len(satirlar)} satır → {KOK}{CIKTI}')
