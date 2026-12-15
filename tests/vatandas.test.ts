@@ -40,7 +40,7 @@ describe('kütüphane ve gönüllü günü (Not 56)', () => {
     }
     expect(w.gonullu).toBe(3);
     expect(w.iyiKomsu).toBe(0);
-    expect(w.events.news.map((h) => h.text)).toContain(OLAYLAR.parkTemizlik.cozuldu);
+    expect(w.events.news.some((h) => h.text.startsWith(OLAYLAR.parkTemizlik.cozuldu))).toBe(true);
     expect(yeniRozetler(w, w.rozetler)).toContain('gonullu');
     expect(World.fromSave(JSON.parse(JSON.stringify(w.toSave()))).gonullu).toBe(3);
   });

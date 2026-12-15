@@ -158,6 +158,32 @@ export const OLAY = {
   kendiGonder: 12,
 };
 
+/**
+ * Komşu olayları (Not 82): çocuğa yardım etmesi için zaman. Süre gerçek saniyedir (⏩ kısaltmaz).
+ * Yardım edilirse o mahalle bir gün daha mutlu olur, bütçeli modda küçük bir bağış gelir.
+ * Yardım edilmezse ceza yok: komşu işi kendi halleder, yalnızca ödül kaçar.
+ */
+export const KOMSU = {
+  /** Komşu olayının bekleme süresi (gerçek saniye). */
+  bekle: 210,
+  /** Bitmeden bu kadar saniye önce bir kez hatırlatılır. */
+  hatirlat: 60,
+  /** Ödül: yardım edilen yerin çevresinde mutluluk artışı. */
+  sevincYaricap: 4,
+  sevincGuc: 0.15,
+  /** Mutluluk artışı kaç oyun günü sürer. */
+  sevincGun: 1,
+  /** Bütçeli modda teşekkür bağışı. */
+  bagis: 50,
+};
+export const KOMSU_METIN = {
+  hatirlat: 'Komşun hâlâ yardımını bekliyor! Haritadaki işarete dokun 👆',
+  gecti: 'Komşun işi kendi halletti. Bir dahaki sefere sen de yardım edebilirsin 💛',
+  sevinc: 'Mahalle bir gün boyunca daha mutlu 😊',
+  bagis: 'Komşular teşekkür için şehir kasasına bağış yaptı 🪙',
+  dugme: 'Yardım bekleyen olaylar',
+};
+
 /** Hafif deprem: seyrek, kimse zarar görmez; birkaç bina kontrol edilir. */
 export const DEPREM = {
   /** Ortalama kaç oyun gününde bir (yeterince büyük şehirde). */

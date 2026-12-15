@@ -462,6 +462,15 @@ const hud = new Hud(document.getElementById('hud')!, {
   openMenu: () => menu.open(),
   openAyar: () => menu.open('ayar'),
   // Araç seçilince ipucu sesli okunur (okumayı bilmeyen çocuk için)
+  olayaGit: () => {
+    // Not 82: sıradaki yardım bekleyen olay; her dokunuşta bir sonrakine geçer, kamera gider ve olay anlatılır.
+    const L = world.events.bekleyenler();
+    if (!L.length) return;
+    const ev = L[olaySira++ % L.length];
+    const def = OLAYLAR[ev.tur];
+    hud.onLocate(ev.i, ev.j);
+    hud.say(`${def.basladi} ${def.komsu ? def.yardimYok : EKIP_METIN.dokun}`, ev.i, ev.j, null);
+  },
   oyVer: (k) => { if (oyVer(world, k)) { sound.play('sevinc'); dirty = true; } },
   vergiNereye: () => vergiNereye(world).map((v) => ({ ...VERGI_KALEM[v.kalem], pay: v.pay })),
   suKampanya: () => { sound.play(world.suKampanya() === 'basladi' ? 'sevinc' : 'olmaz'); },
@@ -618,6 +627,8 @@ let trafficMode = false;
 let xray = false;
 /** Oyun hızı: 0 durdur, 1 normal, 3 hızlı. */
 let speed = 1;
+/** Not 82: 📍 düğmesinde sıradaki olay. */
+let olaySira = 0;
 function setSpeed(v: number): void { speed = v; hud.setSpeed(v); }
 const menu = new Menu(document.getElementById('hud')!, {
   save: (slot) => { pendingSave = slot; },
@@ -790,6 +801,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   if (editTool) { editTool.update(dt); hud.setUndo(editTool.canUndo); acc = 0; }
   else if (input.tool === terraTool) { terraTool.update(dt); hud.setTerraUndo(terraTool.canUndo); }
   else acc += dt * speed;
+  world.hiz = speed; // Not 82: komşu olayları gerçek saniyeyle
   for (let n = 0; acc >= TICK && n < 40; n++) {
     world.step();
     acc -= TICK;
@@ -1009,6 +1021,7 @@ stage.renderer.setAnimationLoop((now: number) => {
       saat: saatKalan(oy.bit), gun: Math.max(0, Math.ceil(((oy.sonTik ?? 0) - world.tick) / (24 * TICKS_PER_HOUR))),
     } : null);
     hud.setMission(world.missions.view(world), world.mode === 'simulasyon');
+    hud.setOlaylar(world.events.bekleyenler().length);
     if (world.mode === 'simulasyon') hud.setMoney(world.money, world.tax, world.budgetPerDay());
     if (world.rekor !== seenRekor) { seenRekor = world.rekor; hud.refreshLocks(); }
     cityView.updateTraffic();

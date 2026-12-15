@@ -67,3 +67,8 @@ mod.MOD-METIN.gecti_2s4dqu.mp3
 mod.MOD-METIN.onay_ntqpu4.mp3
 katmanlar.KATMAN-AD.agac.ad_44zr8t.mp3
 katmanlar.YIK-MODLARI.0.ipucu_ly925c.mp3
+olaylar.KOMSU-METIN.bagis_edbqie.mp3
+olaylar.KOMSU-METIN.dugme_l2bhqe.mp3
+olaylar.KOMSU-METIN.gecti_uwj3s1.mp3
+olaylar.KOMSU-METIN.hatirlat_hw685u.mp3
+olaylar.KOMSU-METIN.sevinc_kovovh.mp3

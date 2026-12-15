@@ -229,3 +229,5 @@ Kural: her geliştirme yanıtının sonundaki 📘 öğrenme notu buraya, o gün
 **171.** Üzerine yazma ve doğrulama: yeni 5 kayıt eskileriyle aynı adı taşıdığı için kopyalamak eskilerin yerine geçirdi; kod hiç değişmedi. Önce `cmp` ile dosyaların gerçekten farklı olduğunu (yani yeni kayıt geldiğini) denetledik, sonra eksik listesinin 0 kaldığını gördük.
 
 **172.** Ses dosyası ve tarayıcı önbelleği: yayına giden yeni mp3'ler eskileriyle aynı adı taşıdığından, Vite derlemede dosya adına içeriğe göre bir karma (hash) ekler. İçerik değişince karma da değişir, böylece tarayıcı eski kaydı önbellekten çalmaz, yenisini indirir.
+
+**173.** Oyun zamanı ve gerçek zaman: simülasyon her şeyi oyun saniyesiyle sayar; ⏩ basınca bir gerçek saniyede 3 oyun saniyesi geçer. Çocuğu bekleyen bir iş (komşu olayı) bu yüzden hızlı modda 3 kat kısalıyordu. Çözüm, o sayacı oyunun hızına bölmek (`sec / hiz`): böylece yalnızca bu sayaç gerçek saniyeyle akar, geri kalan şehir hızlı kalır.

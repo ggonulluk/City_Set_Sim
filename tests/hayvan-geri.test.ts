@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { World, Zone } from '../src/sim/world';
-import { OLAYLAR } from '../src/data/olaylar';
+import { KOMSU, OLAYLAR } from '../src/data/olaylar';
 import { dogaOrani } from '../src/sim/refah';
 import { yeniRozetler } from '../src/sim/rozetler';
 import { hizmetAd } from '../src/data/hizmetler';
@@ -70,13 +70,13 @@ describe('komşu olayları (Not 56)', () => {
     run(w, 4);
     expect(w.events.list.includes(ev)).toBe(false);
     expect(w.iyiKomsu).toBe(1);
-    expect(w.events.news.map((h) => h.text)).toContain(OLAYLAR.alisveris.cozuldu);
+    expect(w.events.news.some((h) => h.text.startsWith(OLAYLAR.alisveris.cozuldu))).toBe(true);
   });
 
-  it('dokunulmazsa sessizce geçer; beş yardım İyi Komşu rozeti', () => {
+  it('dokunulmazsa geçer (Not 82: süre KOMSU.bekle); beş yardım İyi Komşu rozeti', () => {
     const w = town();
     w.events.start(w.buildingAt(31, 29)!, 'cicekSula');
-    run(w, OLAYLAR.cicekSula.kendiliginden + 2);
+    run(w, KOMSU.bekle + 2);
     expect(w.events.list.length).toBe(0);
     expect(w.iyiKomsu).toBe(0);
     w.iyiKomsu = 5;

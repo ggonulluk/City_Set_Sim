@@ -288,6 +288,9 @@ html, body {
 .vsatir i u, .osatir i u { display: block; height: 100%; }
 .vsatir em, .osatir em { font-style: normal; text-align: right; color: #6a8494; }
 .oybtn { border: 0; background: none; font-size: 20px; cursor: pointer; padding: 2px 4px; border-radius: 10px; }
+.olaybtn { border: 0; background: #ffe9a8; font-size: 17px; cursor: pointer; padding: 2px 8px; border-radius: 12px; animation: pulse 1.6s ease-in-out infinite; }
+.olaybtn b { font-size: 14px; margin-left: 2px; color: #7a4a00; }
+.editing .olaybtn { display: none !important; }
 .oybtn.yeni { animation: pulse 1.2s ease-in-out infinite; }
 .editing .oybtn { display: none !important; }
 .ocard p { margin: 6px 0 0; font-size: 13px; }

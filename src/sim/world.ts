@@ -10,6 +10,7 @@ import { Missions } from './missions';
 import { findProblem } from './problems';
 import { BUYUK_TRAFIK, HARITA_BOYU, type MapType } from '../data/haritalar';
 import { GUN, OCAK, SEHIR_ADI_UZUNLUK, YIL } from '../data/zaman';
+import { KOMSU } from '../data/olaylar';
 import { havaAt, type Hava } from './hava';
 import { SU, SU_METIN } from '../data/su';
 import { KARGO } from '../data/kargo';
@@ -315,6 +316,11 @@ export class World {
   iyiKomsu = 0;
   /** Gönüllü günü (Not 56): çocuğun gönüllüleri çağırdığı iş sayısı (kayıtta `gonullu`). */
   gonullu = 0;
+  /** Oyunun hızı (main yazar: 0, 1, 3). Komşu olayları gerçek saniyeyle geçsin diye (Not 82). */
+  hiz = 1;
+  /** Not 82: komşuya yardım edilen yerler, bitiş tikine kadar çevrede mutluluk artar (kayda yazılmaz). */
+  sevincler: { i: number; j: number; bitis: number }[] = [];
+  private sevincSurum = 0;
   /** Kargo deposu başına kamyonet sayısı (Not 37; anahtar depo karesi, yoksa `KARGO.baslangic`). Kayıtta `kamyonet`. */
   kamyonet = new Map<number, number>();
   /** Son kargo hesabı: günlük paket isteği ve dağıtılan, depo başına durum. */
@@ -1670,7 +1676,7 @@ export class World {
   /** Kapsama, bina, yol ya da patika değişince yeniden hesaplanır (bağlantı değişebilir). */
   private coverageKey(): string {
     const v = this.version;
-    return `${v.buildings}.${v.roads}.${v.paths}.${v.decor}.${v.rails}`;
+    return `${v.buildings}.${v.roads}.${v.paths}.${v.decor}.${v.rails}.${this.sevincSurum}`;
   }
 
   private buildCoverage(): void {
@@ -1696,6 +1702,27 @@ export class World {
     }
     this.addDecorCoverage();
     this.ucakSesiUygula();
+    this.sevincUygula();
+  }
+
+  /** Not 82: komşuya yardım edildi. Çevre bir gün daha mutlu; bütçeli modda bağış gelir (geldiyse true). */
+  komsuSevinci(i: number, j: number): boolean {
+    this.sevincler.push({ i, j, bitis: this.tick + Math.round(KOMSU.sevincGun * GUN.saniye * TICKS_PER_SECOND) });
+    this.sevincSurum++;
+    if (this.mode === 'serbest') return false;
+    this.money += KOMSU.bagis;
+    this.ledger.gelir += KOMSU.bagis;
+    return true;
+  }
+
+  private sevincUygula(): void {
+    const N = this.size, R = KOMSU.sevincYaricap, mut = this.coverage.mutluluk;
+    for (const s of this.sevincler)
+      for (let j = Math.max(0, s.j - R); j <= Math.min(N - 1, s.j + R); j++)
+        for (let i = Math.max(0, s.i - R); i <= Math.min(N - 1, s.i + R); i++) {
+          const d = Math.hypot(i - s.i, j - s.j) / (R + 0.5);
+          if (d < 1) mut[j * N + i] = Math.min(1, mut[j * N + i] + KOMSU.sevincGuc * (1 - d * 0.5));
+        }
   }
 
   /** Süslerin katkısı toplanır (sınırlı) ve hizmetinkinin üstüne eklenir: süslü park daha mutlu. */
@@ -2269,6 +2296,7 @@ export class World {
     this.traffic.step(1 / TICKS_PER_SECOND, this.roadCount);
     this.railNet.step(1 / TICKS_PER_SECOND, (k) => this.traffic.carsOn(k) > 0);
     this.events.step(1 / TICKS_PER_SECOND);
+    if (this.sevincler.length && this.sevincler[0].bitis <= this.tick) { this.sevincler = this.sevincler.filter((s) => s.bitis > this.tick); this.sevincSurum++; }
     this.gemi.adim(this, 1 / TICKS_PER_HOUR);
     if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); oylamaSaat(this); this.rozetSaat(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
     if (this.tick === this.kampanyaBitis) { this.events.news.push({ text: SU_METIN.haberKampanyaBitti, i: -1, j: -1 }); this.updateStats(); }

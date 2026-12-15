@@ -21,7 +21,7 @@ import { ROZETLER, ROZET_METIN, ROZET_SIRASI } from '../data/rozetler';
 import type { Refah } from '../sim/refah';
 import { YOGUNLUK } from '../data/binalar';
 import { GRUPLAR, HIZMET_GRUPLARI, grupOf, type GrupId } from '../data/menu';
-import { EKIPLER, EKIP_METIN } from '../data/olaylar';
+import { EKIPLER, EKIP_METIN, KOMSU_METIN } from '../data/olaylar';
 import { OYLAMA_METIN, VERGI_METIN } from '../data/vatandas';
 import { REFAH_EYLEM, YARDIM_METIN, type Eylem, type Yardim } from '../data/eylem';
 import { KARGO, KARGO_METIN } from '../data/kargo';
@@ -41,6 +41,8 @@ export interface OyDurum { secenek: { ikon: string; ad: string }[]; oy: number[]
 export interface VergiSatir { ikon: string; ad: string; renk: string; pay: number }
 
 export interface HudActions {
+  /** Not 82: 📍 düğmesi, sıradaki yardım bekleyen olaya git. */
+  olayaGit(): void;
   /** Mahalle oylamasında çocuğun oyu (Not 56). */
   oyVer(k: number): void;
   /** Vergim nereye gidiyor (Not 56): yalnızca kart açıkken sorulur. */
@@ -166,6 +168,7 @@ export class Hud {
         <div class="util" data-k="hammadde" hidden><span>🪨</span><i><b></b></i></div>
         <div class="util" data-k="mal" hidden><span>📦</span><i><b></b></i></div>
         <div class="tface" title="${T.trafik}">🚗 <span>🙂</span></div>
+        <button class="olaybtn" hidden aria-label="${KOMSU_METIN.dugme}" title="${KOMSU_METIN.dugme}">📍<b>0</b></button>
         <button class="oybtn" hidden aria-label="${OYLAMA_METIN.baslik}" title="${OYLAMA_METIN.baslik}">🗳️</button>
         <button class="refah" aria-label="${REFAH_METIN.baslik}" title="${REFAH_METIN.baslik}"><span>😐</span><b>0</b></button>
         <button class="demand" aria-label="${T.talep}" title="${T.talep}">
@@ -338,6 +341,8 @@ export class Hud {
     this.dcard = root.querySelector('.dcard:not(.rcard):not(.scard):not(.acard):not(.ocard)')!;
     this.ocard = root.querySelector('.ocard')!;
     this.oyBtn = root.querySelector('.oybtn')!;
+    this.olayBtn = root.querySelector('.olaybtn')!;
+    this.olayBtn.addEventListener('click', () => a.olayaGit());
     this.oyBtn.addEventListener('click', () => {
       this.ocard.hidden = !this.ocard.hidden;
       this.dcard.hidden = this.rcard.hidden = this.scard.hidden = this.acard.hidden = true;
@@ -557,6 +562,13 @@ export class Hud {
     if (!list.length) return VERGI_METIN.bos;
     const t = list[0];
     return `${VERGI_METIN.ust} ${VERGI_METIN.pay(Math.max(1, Math.round(t.pay * 10)), '', t.ad)}`;
+  }
+
+  private olayBtn!: HTMLButtonElement;
+  /** Not 82: yardım bekleyen olay sayısı (0 ise düğme gizli). */
+  setOlaylar(n: number): void {
+    this.olayBtn.hidden = n === 0;
+    this.olayBtn.querySelector('b')!.textContent = String(n);
   }
 
   private ocard!: HTMLElement;

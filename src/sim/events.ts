@@ -1,7 +1,7 @@
 import { Rng } from './rng';
 import type { Building, World } from './world';
 import { HIZMETLER } from '../data/hizmetler';
-import { DEPREM, EKIPLER, EKIP_METIN, MAC_HABER, OLAY, OLAYLAR, OLAY_TURLERI, type OlayTuru } from '../data/olaylar';
+import { DEPREM, EKIPLER, EKIP_METIN, KOMSU, KOMSU_METIN, MAC_HABER, OLAY, OLAYLAR, OLAY_TURLERI, type OlayTuru } from '../data/olaylar';
 import type { HizmetId } from '../data/hizmetler';
 import { GUN } from '../data/zaman';
 
@@ -25,6 +25,8 @@ export interface Olay {
   yardim: boolean;
   /** Ekip kendiliğinden yola çıkmadan önce kalan bekleme (sn): çocuk seçebilsin (Not 16). */
   bekle?: number;
+  /** Komşu olayı (Not 82): bitmeden hatırlatıldı mı. */
+  hatirlatildi?: boolean;
 }
 
 /** Çocuğa gösterilecek kısa haber (ör. "İtfaiye yangını söndürdü"). */
@@ -98,10 +100,28 @@ export class Events {
       }
       if (ev.durum === 'bekliyor' && !(ev.bekle! > 0) && this.send(ev)) continue;
       if (ev.bekle) ev.bekle = Math.max(0, ev.bekle - sec);
-      ev.kalan -= sec;
+      const def = OLAYLAR[ev.tur];
+      // Not 82: çocuğu bekleyen komşu olayı gerçek saniyeyle geçer (⏩ kısaltmaz) ve bir kez hatırlatılır.
+      if (def.komsu && ev.durum === 'bekliyor') {
+        ev.kalan -= sec / Math.max(1, this.w.hiz);
+        if (!ev.hatirlatildi && ev.kalan <= KOMSU.hatirlat && ev.kalan > 0) {
+          ev.hatirlatildi = true;
+          this.news.push({ text: KOMSU_METIN.hatirlat, i: ev.i, j: ev.j });
+        }
+      } else ev.kalan -= sec;
       if (ev.kalan <= 0) this.finish(ev);
     }
     this.spawn(sec);
+  }
+
+  /**
+   * Çocuğun dokunarak bir şey yapabileceği olaylar (Not 82, 📍 düğmesi): yardım bekleyen komşu olayları
+   * ve ekip seçimi bekleyenler. En az kalan süre önce.
+   */
+  bekleyenler(): Olay[] {
+    return this.list
+      .filter((e) => e.durum === 'bekliyor' && (OLAYLAR[e.tur].komsu || ((e.bekle ?? 0) > 0 && !!this.station(e))))
+      .sort((a, b) => a.kalan - b.kalan);
   }
 
   /** Ekip bekleyen olay (dokununca ekip seçme kartı açılır, Not 16). */
@@ -204,13 +224,14 @@ export class Events {
 
   /** Bir binada olay başlat (rastgele çıkışta, hazır şehirde ve testlerde). */
   start(b: Building, tur: OlayTuru, bekle = 0): Olay {
-    const ev: Olay = { id: this.nextId++, tur, key: this.w.idx(b.i, b.j), i: b.i, j: b.j, durum: 'bekliyor', kalan: OLAYLAR[tur].kendiliginden, yardim: false, ...(bekle ? { bekle } : {}) };
+    const ev: Olay = { id: this.nextId++, tur, key: this.w.idx(b.i, b.j), i: b.i, j: b.j, durum: 'bekliyor', kalan: OLAYLAR[tur].komsu ? KOMSU.bekle : OLAYLAR[tur].kendiliginden, yardim: false, ...(bekle ? { bekle } : {}) };
     this.list.push(ev);
     this.version++;
     const sent = bekle ? false : this.send(ev);
     const secilebilir = bekle > 0 && !OLAYLAR[tur].komsu && !!this.station(ev);
     // Not 28: olay kendini anlatsın. Depremdeki kontroller ayrı haberle gelir.
-    if (tur !== 'hasar' && (!this.haberTur.has(tur) || this.clock - this.haberSon >= OLAY.haberAra)) {
+    // Not 82: komşu olayları hep haber verir (çocuk yapabilsin diye), aralık sınırına takılmaz.
+    if (tur !== 'hasar' && (OLAYLAR[tur].komsu || !this.haberTur.has(tur) || this.clock - this.haberSon >= OLAY.haberAra)) {
       const def = OLAYLAR[tur];
       this.news.push({ text: `${def.basladi} ${sent ? def.yolda : secilebilir ? EKIP_METIN.dokun : def.yardimYok}`, i: b.i, j: b.j });
       this.haberTur.add(tur);
@@ -253,13 +274,21 @@ export class Events {
     if (ev.durum === 'mudahale') {
       this.cozulen++;
       if (ev.tur === 'yavru') this.w.hayvanDostu++; // Not 56 rozeti
+      if (def.komsu) {
+        if (def.gonullu) this.w.gonullu++; else this.w.iyiKomsu++;
+        // Not 82: ödül. Mahalle bir gün daha mutlu; bütçeli modda bağış.
+        const bagis = this.w.komsuSevinci(ev.i, ev.j);
+        this.news.push({ text: `${def.cozuldu} ${bagis ? KOMSU_METIN.bagis : KOMSU_METIN.sevinc}`, i: ev.i, j: ev.j });
+        this.remove(ev);
+        return;
+      }
       this.news.push({ text: def.cozuldu, i: ev.i, j: ev.j });
-      if (def.komsu) { if (def.gonullu) this.w.gonullu++; else this.w.iyiKomsu++; this.remove(ev); return; }
       // Ekip istasyona döner (görev yok, varınca kaybolur).
       const st = ev.istasyon !== undefined ? this.w.buildings.get(ev.istasyon) : undefined;
       const target = this.w.buildings.get(ev.key);
       if (st && target && HIZMETLER[st.service!]) this.w.traffic.dispatch(this.w.roadAccess(target), this.w.roadAccess(st), def.arac);
     }
+    else if (def.komsu) this.news.push({ text: KOMSU_METIN.gecti, i: ev.i, j: ev.j }); // Not 82: ceza yok
     this.remove(ev);
   }
 
