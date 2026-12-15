@@ -89,3 +89,10 @@ binalar.YOGUNLUK.1.ad_4ervbg.mp3
 binalar.YOGUNLUK.1.ipucu_e8c62g.mp3
 binalar.YOGUNLUK.2.ad_o4ljz7.mp3
 binalar.YOGUNLUK.2.ipucu_6yx4hy.mp3
+takvim.ARMAGAN.haber_idqyin.mp3
+takvim.ARMAGAN.kullanildi_fatgcp.mp3
+takvim.TAKVIM.0.anlar.0.metin_x1yip5.mp3
+takvim.TAKVIM.0.anlar.1.metin_3kl3ii.mp3
+takvim.TAKVIM.0.haberBas_txy1ic.mp3
+takvim.TAKVIM.1.haberBas_7eih5y.mp3
+takvim.TAKVIM.1.haberBit_xbh0oh.mp3

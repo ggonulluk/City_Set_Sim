@@ -591,3 +591,7 @@ html, body {
 /* Not 78: serbest modda gösterge "🎨 Serbest" yazar */
 .money.serbest { align-items: center; }
 .money.serbest small { color: #6b7a86; }
+
+/* Yaşayan şehir A: yeni yılda takvim satırı büyüyüp parlar */
+.yilpop { display: inline-block; animation: yilpop 1.6s ease-out; }
+@keyframes yilpop { 0% { transform: scale(1); } 25% { transform: scale(1.6); color: #ffd23f; text-shadow: 0 0 8px #ffb347; } 100% { transform: scale(1); } }

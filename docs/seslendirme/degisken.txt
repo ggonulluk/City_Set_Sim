@@ -90,3 +90,7 @@ kargo.KARGO_METIN.uzak
 kargo.KARGO_METIN.bakim
 refah.REFAH_METIN.turist
 refah.REFAH_METIN.erisim
+takvim.takvimSaati
+takvim.takvimAt
+takvim.fisekAt
+takvim.takvimOlayi

@@ -10,6 +10,7 @@ import { Missions } from './missions';
 import { findProblem } from './problems';
 import { BUYUK_TRAFIK, HARITA_BOYU, type MapType } from '../data/haritalar';
 import { GUN, OCAK, SEHIR_ADI_UZUNLUK, YIL } from '../data/zaman';
+import { ARMAGAN, takvimAt, takvimOlayi, takvimSaati, type TakvimOlay } from '../data/takvim';
 import { KOMSU } from '../data/olaylar';
 import { havaAt, type Hava } from './hava';
 import { SU, SU_METIN } from '../data/su';
@@ -1632,7 +1633,8 @@ export class World {
     const plan = def.kiyi || def.duzle ? this.kiyiDuzlem(i, j, n, m, !!def.duzle) : null;
     if (plan === undefined) return false;
     const eski = plan ? plan.koseler.map((k) => this.terrain.heights[k]) : [];
-    const bedel = HIZMET_FIYAT[id].fiyat + (plan ? this.terraformCost(plan.koseler.length, 0) : 0);
+    const armagan = this.armaganVar(id);
+    const bedel = (armagan ? 0 : HIZMET_FIYAT[id].fiyat) + (plan ? this.terraformCost(plan.koseler.length, 0) : 0);
     if (this.mode !== 'serbest' && this.money < bedel) { this.refused = 'para'; return false; }
     let agac = false;
     if (plan) {
@@ -1657,6 +1659,7 @@ export class World {
     if (n > 1 || m > 1) { b.w = n; b.d = m; }
     this.buildings.set(this.idx(i, j), b);
     this.version.buildings++;
+    if (armagan) { this.armaganGun = this.day; this.events.news.push({ text: ARMAGAN.kullanildi, i, j }); }
     this.updateStats();
     return true;
   }
@@ -1705,6 +1708,39 @@ export class World {
     this.addDecorCoverage();
     this.ucakSesiUygula();
     this.sevincUygula();
+  }
+
+  /** Yaşayan şehir A: o anki takvim olayı (yılbaşı, 23 Nisan...), yoksa null. Yalnızca takvimden; kayıt gerekmez. */
+  get takvimOlay(): TakvimOlay | null {
+    return takvimAt(this.ay, this.hour, this.year);
+  }
+  private takvimSon: string | null | undefined = undefined;
+  /** 23 Nisan armağanı bu bayramda kullanıldı mı (bayram günü sırası; kayda yazılmaz). */
+  private armaganGun = -1;
+
+  /** 23 Nisan armağanı şu an geçerli mi (bütçeli modda, bayramda, henüz kullanılmadı). */
+  armaganVar(id: HizmetId): boolean {
+    const o = this.takvimOlay;
+    return !!o?.armagan && this.mode !== 'serbest' && this.armaganGun !== this.day && (id === 'park' || !!HIZMETLER[id].eglence);
+  }
+
+  /** Saatlik: takvim olayı başlarken/biterken ve olayın anlarında haber. Yüklemeden sonraki ilk saat yalnızca durumu öğrenir. */
+  private takvimSaatlik(): void {
+    const o = this.takvimOlay, id = o?.id ?? null;
+    if (this.takvimSon !== undefined && id !== this.takvimSon) {
+      if (o) {
+        // Tek balon (aynı tikteki son haber gösterilir); ses cümle cümle kayıttan çalar
+        this.events.news.push({ text: o.armagan && this.mode !== 'serbest' ? `${o.haberBas} ${ARMAGAN.haber}` : o.haberBas, i: -1, j: -1 });
+      } else {
+        const eski = this.takvimSon ? takvimOlayi(this.takvimSon) : null;
+        if (eski?.haberBit) this.events.news.push({ text: eski.haberBit, i: -1, j: -1 });
+      }
+    }
+    if (o?.anlar && this.takvimSon !== undefined) {
+      const t = takvimSaati(this.ay, Math.round(this.hour) % 24);
+      for (const an of o.anlar) if (an.t === t) this.events.news.push({ text: an.metin, i: -1, j: -1 });
+    }
+    this.takvimSon = id;
   }
 
   /** Not 84: açık havuz mevsimi (mayıs-eylül). */
@@ -2316,7 +2352,7 @@ export class World {
     this.events.step(1 / TICKS_PER_SECOND);
     if (this.sevincler.length && this.sevincler[0].bitis <= this.tick) { this.sevincler = this.sevincler.filter((s) => s.bitis > this.tick); this.sevincSurum++; }
     this.gemi.adim(this, 1 / TICKS_PER_HOUR);
-    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); oylamaSaat(this); this.rozetSaat(); this.yazSaat(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
+    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); oylamaSaat(this); this.rozetSaat(); this.yazSaat(); this.takvimSaatlik(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
     if (this.tick === this.kampanyaBitis) { this.events.news.push({ text: SU_METIN.haberKampanyaBitti, i: -1, j: -1 }); this.updateStats(); }
     if (this.tick % TICKS_PER_SECOND === 0) { this.checkMission(); if (this.zincirZor && this.cagHazir(true)) this.cagIlerle(); }
   }

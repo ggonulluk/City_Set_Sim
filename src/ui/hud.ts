@@ -788,6 +788,8 @@ export class Hud {
     this.setTool(this.tool);
   }
 
+  private sonYil = 0;
+
   setClock(hour: number, day: number, icon: string, year?: number, ay?: number): void {
     const h = Math.floor(hour), m = Math.floor((hour - h) * 4) * 15; // çeyrek saatlik adım: sayılar titremesin
     this.clockIcon.textContent = icon;
@@ -795,6 +797,9 @@ export class Hud {
     // Not 70: ay ve mevsim (bir gün bir ay); gün sayısı üstüne gelince
     const text = ay !== undefined && year ? `${MEVSIM[Math.floor(ay / 3)].ikon} ${AYLAR[ay]} ${year}` : year ? `${T.gun} ${day} · ${year}` : `${T.gun} ${day}`;
     if (this.clockDay.textContent !== text) { this.clockDay.textContent = text; this.clockDay.title = `${T.gun} ${day}`; }
+    // Yaşayan şehir A: yeni yıla girince yıl büyüyüp küçülür
+    if (year && this.sonYil && year > this.sonYil) { const el = this.clockDay; el.classList.remove('yilpop'); void el.offsetWidth; el.classList.add('yilpop'); }
+    if (year) this.sonYil = year;
   }
 
   setSpeed(speed: number): void {

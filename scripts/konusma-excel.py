@@ -8,6 +8,7 @@ Toplu (Not 81): python3 scripts/konusma-excel.py --toplu <etiket> → konusmalar
   kaydı eksik olan her şey + yeniden.txt'de o etiketli yeniden okunacak kayıtlar (Neden sütunuyla).
 """
 import csv
+import re
 import os
 import sys
 from openpyxl import Workbook
@@ -19,6 +20,16 @@ TON = {
     'rehber': 'Rehber: sıcak, sakin, çocuğa anlatan ses',
     'haber': 'Haber spikeri: neşeli, canlı, kısa haber sesi',
 }
+# Yaşayan şehir: ses cinsiyeti (kadın/erkek karma). Varsayılan konuşmacıya göre; özel durumlar koddaki yere göre.
+SES = {'rehber': 'Kadın', 'haber': 'Erkek'}
+SES_OZEL = [
+    (r'^takvim\.TAKVIM\.0\.anlar\.1', 'Kadın + erkek birlikte (coşkulu)'),
+    (r'^takvim\.ARMAGAN', 'Kadın'),
+]
+def ses(r):
+    for desen, deger in SES_OZEL:
+        if re.match(desen, r['yer']): return deger
+    return SES.get(r['konusmaci'], '')
 
 with open(KOK + 'konusmalar.csv', encoding='utf-8-sig') as f:
     satirlar = list(csv.DictReader(f))
@@ -68,14 +79,14 @@ sar = Alignment(wrap_text=True, vertical='top')
 
 ws = wb.active
 ws.title = 'Seslendirme'
-basliklar = ['Sıra', 'Dosya adı (aynen)', 'Okunacak metin', 'Konuşmacı', 'Ton', 'Durum', 'Kelime', 'Koddaki yeri']
+basliklar = ['Sıra', 'Dosya adı (aynen)', 'Okunacak metin', 'Konuşmacı', 'Ses', 'Ton', 'Durum', 'Kelime', 'Koddaki yeri']
 if TOPLU:
     basliklar.append('Neden')
 ws.append(basliklar)
 for n, r in enumerate(satirlar, 1):
-    ws.append([n, r['dosya'], r['metin'], r['konusmaci'], TON.get(r['konusmaci'], ''), r['durum'], len(r['metin'].split()), r['yer']] + ([NEDEN[r['dosya']]] if TOPLU else []))
-SON = 'I' if TOPLU else 'H'
-for col, w in zip('ABCDEFGHI', [6, 52, 70, 11, 34, 9, 8, 50, 42]):
+    ws.append([n, r['dosya'], r['metin'], r['konusmaci'], ses(r), TON.get(r['konusmaci'], ''), r['durum'], len(r['metin'].split()), r['yer']] + ([NEDEN[r['dosya']]] if TOPLU else []))
+SON = 'J' if TOPLU else 'I'
+for col, w in zip('ABCDEFGHIJ', [6, 52, 70, 11, 16, 34, 9, 8, 50, 42]):
     ws.column_dimensions[col].width = w
 for row in ws.iter_rows(min_row=2):
     for c in row:
@@ -93,7 +104,7 @@ yonerge = [
     ['2', 'Adın sonundaki 6 harf (ör. _fx3rfe) cümlenin parmak izidir: değiştirme. Oyun dosyayı bununla bulur.'],
     ['3', 'Biçim: mp3 (ogg, m4a, wav da olur; uzantı değişebilir, ad aynı kalmalı). Mono, 44.1 ya da 48 kHz, 96-128 kbps.'],
     ['4', 'Başta ve sonda en çok 0,2 saniye sessizlik bırak. Metni olduğu gibi oku; kelime ekleme ya da çıkarma.'],
-    ['5', 'İki ses var: "rehber" (oyunun anlatıcısı) ve "haber" (haber spikeri). Her biri hep aynı ses olsun.'],
+    ['5', 'İki ses var: "rehber" (oyunun anlatıcısı) ve "haber" (haber spikeri). Her biri hep aynı ses olsun. "Ses" sütunu hangi sesle okunacağını söyler (Kadın, Erkek ya da ikisi birlikte).'],
     ['6', 'Hepsini birden yapmak gerekmez: kaydı olmayan cümleyi oyun tarayıcı sesiyle okur.'],
     ['7', 'Dosyaları bir klasörde topla (ya da zip yap) ve ver; oyuna ben koyarım.'],
     ['8', 'Kullandığın ses servisinin, üretilen sesin yayımlanan bir oyunda kullanılmasına izin verdiğini kontrol et.'],

@@ -23,6 +23,7 @@ import { CableView } from './render/cableView';
 import { VapurView } from './render/vapurView';
 import { GemiView } from './render/gemiView';
 import { UcakView } from './render/ucakView';
+import { TakvimView } from './render/takvimView';
 import { MOD_METIN } from './data/mod';
 import { AnimalView } from './render/animalView';
 import { BikeView } from './render/bikeView';
@@ -139,6 +140,8 @@ let cizimMs = 0;
 let vapurView: VapurView;
 let gemiView: GemiView;
 let ucakView: UcakView;
+let takvimView: TakvimView;
+let fisekSesi = false;
 let highlight: Highlight;
 let animalView: AnimalView;
 let bikeView: BikeView;
@@ -326,7 +329,7 @@ let seenCag = -1;
 function showWorld(w: World, keepCam = false): void {
   if (w !== world) seenCag = -1;
   if (terrainView) {
-    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, gemiView, ucakView]) { stage.scene.remove(v.group); v.dispose(); }
+    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, gemiView, ucakView, takvimView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
   }
@@ -361,6 +364,7 @@ function showWorld(w: World, keepCam = false): void {
   vapurView = new VapurView(world);
   gemiView = new GemiView(world);
   ucakView = new UcakView(world);
+  takvimView = new TakvimView(world);
   railView.setUnderground(typeof tools !== 'undefined' && tools.tool === 'ray');
   animalView = new AnimalView(world);
   bikeView = new BikeView(world);
@@ -368,7 +372,7 @@ function showWorld(w: World, keepCam = false): void {
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
   if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } hud.setEconomy(world.mode === 'simulasyon'); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetler.size; }
-  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group, ucakView.group);
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group, ucakView.group, takvimView.group);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
   hud.setMap(HARITALAR[world.map].ad, world.seed);
@@ -857,6 +861,13 @@ stage.renderer.setAnimationLoop((now: number) => {
   vapurView.update(dt * speed);
   gemiView.update(dt * speed);
   ucakView.update(dt * speed);
+  // Yaşayan şehir A: takvim süsleri ve havai fişek; fişek başlarken bir kez alkış ve sevinç
+  {
+    // Dik izdüşümde nokta boyu pikseldir: dünya birimini piksele çevir
+    const c = rig.camera, px = stage.renderer.domElement.height / ((c.top - c.bottom) / c.zoom);
+    takvimView.update(time, rig.target, rig.groundRadius(), px);
+  }
+  if (takvimView.fisekVar !== fisekSesi) { fisekSesi = takvimView.fisekVar; if (fisekSesi) { sound.play('alkis'); setTimeout(() => sound.play('sevinc'), 700); } }
   // Not 59: boş bölge simgeleri saatte bir, bölge ya da talep yönü değişince de tazelenir
   const d = world.demand, talepYon = (d.r > 0 ? 1 : 0) + (d.c > 0 ? 2 : 0) + (d.i > 0 ? 4 : 0);
   const needKey = world.version.needs + world.events.version * 7919 + (world.version.roads + world.version.paths + world.version.buildings) * 104729
@@ -1050,6 +1061,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   get speech() { return speech; },
   get gemiView() { return gemiView; },
   get ucakView() { return ucakView; },
+  get takvimView() { return takvimView; },
   /** Ortam sesi ölçümü (Not 67): kameranın baktığı yerde su, doğa, ray, vapur, rüzgâr. */
   get ortam() { return ortamHere; },
   get bikes() { return bikeView; },
