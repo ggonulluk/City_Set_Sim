@@ -83,3 +83,9 @@ hizmetler.HIZMETLER.tenis.ipucu_7t7s7i.mp3
 hizmetler.HIZMETLER.tenis.meslek_ovn0h5.mp3
 hizmetler.YAZ-METIN.acildi_cqcvmi.mp3
 hizmetler.YAZ-METIN.kapandi_f1r1b4.mp3
+binalar.YOGUNLUK.0.ad_2dyref.mp3
+binalar.YOGUNLUK.0.ipucu_0n3aub.mp3
+binalar.YOGUNLUK.1.ad_4ervbg.mp3
+binalar.YOGUNLUK.1.ipucu_e8c62g.mp3
+binalar.YOGUNLUK.2.ad_o4ljz7.mp3
+binalar.YOGUNLUK.2.ipucu_6yx4hy.mp3

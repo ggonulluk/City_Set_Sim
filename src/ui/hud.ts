@@ -1180,8 +1180,9 @@ export class Hud {
     this.root.classList.toggle('hushing', on);
   }
   /** Şu anki ipucu metni (araç seçilince okunur). */
+  /** Okunan ipucu: " · " ile eklenen parçalar ayrı cümle olur, fiyat gibi sayılı parçalar okunmaz (kayıtlı sesler bulunsun). */
   get hintText(): string {
-    return this.hintEl.textContent ?? '';
+    return ipucuSozu(this.hintEl.textContent ?? '');
   }
   private missionText = '';
   private missionNo = -1;
@@ -1205,4 +1206,13 @@ export class Hud {
     this.debugEl.hidden = text === null;
     if (text !== null) this.debugEl.textContent = text;
   }
+}
+
+/**
+ * Ekrandaki ipucundan okunacak metin. Ekran "Evler için alan boya · Şehir: ..." ya da "... · 🪙300 / kare" gösterir;
+ * birleşik hâlin kaydı olmaz (bütün metin tarayıcı sesine düşerdi). Parçalar ayrı cümle olur, sayılı parçalar atlanır.
+ */
+export function ipucuSozu(ekran: string): string {
+  return ekran.split(' · ').map((p) => p.trim()).filter((p) => p && !/\d/.test(p))
+    .map((p) => (/[.!?…:]$/.test(p) ? p : `${p}.`)).join(' ');
 }

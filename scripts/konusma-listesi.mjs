@@ -5,7 +5,8 @@ import { createServer } from 'vite';
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 
 // Konuşmada okunan metinlerin bulunduğu modüller (araç, bina, harita adları okunmaz)
-const MODULLER = ['metinler', 'gorevler', 'olaylar', 'ogutler', 'suslar', 'hizmetler', 'katmanlar', 'su', 'bosBolge', 'vatandas', 'kargo', 'ogretici', 'ihtiyac', 'ekran', 'refah', 'gemi', 'havalimani', 'mod'];
+// 'modül:Ad' yalnızca o dışa aktarımı alır (binalar modülünde yalnızca yoğunluk ipuçları okunur).
+const MODULLER = ['binalar:YOGUNLUK', 'metinler', 'gorevler', 'olaylar', 'ogutler', 'suslar', 'hizmetler', 'katmanlar', 'su', 'bosBolge', 'vatandas', 'kargo', 'ogretici', 'ihtiyac', 'ekran', 'refah', 'gemi', 'havalimani', 'mod'];
 /** Haber spikerinin okuduğu modüller; gerisi rehber (adı .haber ile başlayan alanlar da haber balonunda okunur). */
 const HABER = new Set(['olaylar']);
 /** Okunmayan alanlar (adlar, renkler, kimlikler). */
@@ -38,9 +39,10 @@ try {
     seen.add(v);
     for (const [k, x] of Object.entries(v)) walk(x, `${yer}.${k}`, kim);
   };
-  for (const m of MODULLER) {
+  for (const girdi of MODULLER) {
+    const [m, yalniz] = girdi.split(':');
     const mod = await server.ssrLoadModule(`/src/data/${m}.ts`);
-    for (const [name, v] of Object.entries(mod)) walk(v, `${m}.${name}`, HABER.has(m) ? 'haber' : 'rehber');
+    for (const [name, v] of Object.entries(mod)) if (!yalniz || name === yalniz) walk(v, `${m}.${name}`, HABER.has(m) ? 'haber' : 'rehber');
   }
 
   // Kayıtlar

@@ -7,6 +7,8 @@ import { OGUT } from '../src/data/ogutler';
 import { T } from '../src/data/metinler';
 import { OYLAMA_METIN } from '../src/data/vatandas';
 import { HIZMETLER } from '../src/data/hizmetler';
+import { YOGUNLUK } from '../src/data/binalar';
+import { ipucuSozu } from '../src/ui/hud';
 
 /**
  * Not 83: danışman, "Ne istiyorlar?" ve oylama okunan metinleri kayda uygun olmalı:
@@ -30,6 +32,11 @@ describe('okunan panel metinleri kayda uygun', () => {
     const K = T.talepKart;
     for (const b of ['r', 'c', 'i'] as const) for (const v of [1, 0.3, 0, -1]) for (const n of ['', ...Object.keys(K.neden)])
       expect(uygun(`${K.sozler[b][K.duzeyAnahtar(v)]}. ${n ? K.neden[n] : ''}`), `${b} ${v} ${n}`).toEqual([]);
+  });
+  it('bölge araçları: araç ipucu ve yoğunluk ipucu ayrı cümle, fiyat okunmaz', () => {
+    for (const t of ['konut', 'ticaret', 'sanayi'] as const) for (const y of YOGUNLUK)
+      expect(uygun(ipucuSozu(`${T.ipucu[t]} · ${y.ipucu}`)), `${t} ${y.ad}`).toEqual([]);
+    expect(ipucuSozu('Yol çizmek için sürükle · 🪙20 / kare')).toBe('Yol çizmek için sürükle.');
   });
   it('oylama: soru, seçenekler, süre, kazanan ve haberler', () => {
     const M = OYLAMA_METIN, ad = HIZMETLER.park.ad, ad2 = HIZMETLER.kutuphane.ad;
