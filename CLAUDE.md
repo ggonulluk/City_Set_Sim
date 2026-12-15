@@ -12,6 +12,7 @@ Ayrıntılı tasarım, yol haritası ve kararlar: `docs/TASARIM.md`. İşe başl
 - Yeni kararlar TASARIM.md'deki Karar Günlüğü'ne, yeni fikirler "Sonra" listesine yazılır.
 - Oturum sonunda iş GitHub'a gönderilir (bulut ortamı geçicidir).
 - Kullanıcının `NOT:` ile başlayan mesajları `docs/SORULAR.md` dosyasına numaralanarak eklenir; iş bölünmez, sonra toplu bakılır.
+- Seslendirme: yeni ya da değişen oyun metni olan her adımda `npm run konusma` + `python3 scripts/konusma-excel.py --eksik`; `docs/seslendirme/konusmalar-eksik.xlsx` kullanıcıya gönderilir (Not 74), kullanıcı kalanları seslendirir.
 - Her geliştirme yanıtının sonundaki 📘 öğrenme notu `docs/OGRENME.md` dosyasına, o günün başlığı altına numarasıyla eklenir (Not 66).
 
 ## Komutlar
