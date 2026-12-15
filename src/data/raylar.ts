@@ -122,4 +122,13 @@ export const VAPUR = {
   bekle: 3,
   hatBasina: 1 / 18,
   azami: 3,
+  /** Not 76: iskelenin bu kadar yakınındaki (kare, çapraz da) yol vapurla karşıya bağlanır; ana yol ağı karşıya geçer. */
+  yolUzak: 2,
+  /** Not 75: dokunulan kare iskele olamıyorsa bu kadar çevrede en yakın kıyı karesi aranır. */
+  kiyiAra: 2,
+};
+
+/** Vapur aracının önizleme etiketi (Not 75; okunur, sayısız). */
+export const VAPUR_METIN = {
+  olmaz: 'İskeleleri suya değen boş kıyıya koy. İki iskele aynı suya bakmalı',
 };

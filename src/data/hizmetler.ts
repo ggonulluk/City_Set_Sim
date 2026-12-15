@@ -183,6 +183,12 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   kilise: { ad: 'Kilise', ikon: '⛪', boyut: 2, kapsam: { mutluluk: [9, 0.8] }, ziyaret: 6, calisan: 3, meslek: 'Din görevlisi', ipucu: 'Kilise: mahalleye huzur verir' },
 };
 
+/**
+ * Not 75: kıyı yapısı (liman, balıkçı, baraj) kumsala ve eğimli kıyıya da kurulur; altındaki köşeler bir yüksekliğe düzlenir.
+ * azami: köşeler arasındaki en büyük fark (daha diki olmaz); ustSu: düzlem su seviyesinin en az bu kadar üstünde.
+ */
+export const KIYI_DUZLE = { azami: 1.6, ustSu: 0.08, kilitPay: 0.05 };
+
 /** Denize kurulan yapı (Kız Kulesi): kıyıdan en çok kaç kare açıkta. */
 export const ADA = { uzak: 2 };
 
@@ -194,6 +200,8 @@ export const HIZMET_RED = {
   kar: (ad: string) => `${ad} karlı dağın yanına kurulur`,
   kaya: (ad: string) => `${ad} kayalık yerin yanına kurulur`,
   yer: 'Burası dolu ya da çok eğimli',
+  dolu: 'Burası dolu. Boş bir yer seç',
+  dik: 'Burası çok dik. Biraz daha düz bir kıyı seç',
   gemi: () => GEMI_METIN.limanYer,
   gemiYok: () => GEMI_METIN.gemiYok,
 };

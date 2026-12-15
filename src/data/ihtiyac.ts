@@ -19,6 +19,6 @@ export const IHTIYAC_ACIKLAMA: Record<Ihtiyac | 'yol' | 'patika', string> = {
   hammadde: '🪨 Fabrikalar ham madde bekliyor. Taş ocağı ya da maden kur',
   mal: '📦 Dükkânlar mal bekliyor. Fabrikalar ham maddeden mal yapar: fabrika ve taş ocağı kur',
   paket: '🚚 Bu bina paket bekliyor. Kargo deposuna dokunup kamyonet ekle ya da yakına kargo deposu kur',
-  yol: '🛣️ Bu yapı yola bağlı değil, o yüzden çalışmıyor. Araçları var: önüne yol yap, ana yola bağlansın',
-  patika: '🛣️ Bu yapı yola bağlı değil, o yüzden çalışmıyor. Önüne yol ya da patika yap. Patika sonunda ana yola çıkmalı',
+  yol: '🛣️ Bu yapı yola bağlı değil, o yüzden çalışmıyor. Araçları var: önüne yol yap, ana yola bağlansın. Adadaysan yolu iskeleye götür, vapur karşıya bağlar',
+  patika: '🛣️ Bu yapı yola bağlı değil, o yüzden çalışmıyor. Önüne yol ya da patika yap. Patika sonunda ana yola çıkmalı. Adadaysan yolu iskeleye götür',
 };

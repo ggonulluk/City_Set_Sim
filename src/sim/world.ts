@@ -20,9 +20,9 @@ import { yeniRozetler } from './rozetler';
 import { EKONOMI, HIZMET_FIYAT, KILITLER, kilitNufus, type Mod } from '../data/ekonomi';
 import { HIZMETLER as HZ } from '../data/hizmetler';
 import { DIS, OTOGAR } from '../data/araclar';
-import { ADA, GIDA, HAM, HIZMETLER, TAZE, hizmetVar, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type HizmetRed, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
+import { ADA, KIYI_DUZLE, GIDA, HAM, HIZMETLER, TAZE, hizmetVar, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type HizmetRed, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
-import type { EditGuard } from './mapEdit';
+import { MapEditor, type EditGuard } from './mapEdit';
 import { RailNet } from './rail';
 import { BINA_AD, KATMAN_AD, KATMAN_SIRA, type Katman } from '../data/katmanlar';
 import { hesaplaRefah, turizm as turizmHesap, type Refah } from './refah';
@@ -1169,19 +1169,39 @@ export class World {
     return [ka, ...yol, kb];
   }
 
+  /**
+   * Not 75: dokunulan kare iskele olamıyorsa (suya ya da kıyıdan biraz içeriye dokunuldu)
+   * VAPUR.kiyiAra kare çevresinde en yakın iskele yeri. Yoksa null.
+   */
+  iskeleYeri(i: number, j: number): [number, number] | null {
+    if (this.canIskele(i, j)) return [i, j];
+    const k = this.yakinYol(i, j, VAPUR.kiyiAra, (x, y) => this.canIskele(x, y));
+    return k < 0 ? null : [k % this.size, Math.floor(k / this.size)];
+  }
+
+  /** İki dokunuşun iskele yerleri (en yakın kıyıya kayar) ve aralarında su yolu varsa. */
+  vapurUclari(a: [number, number], b: [number, number]): [[number, number], [number, number]] | null {
+    const x = this.iskeleYeri(a[0], a[1]), y = this.iskeleYeri(b[0], b[1]);
+    if (!x || !y || this.vapurYolu(x, y) === null) return null;
+    return [x, y];
+  }
+
   /** a'dan b'ye vapur hattı kurulabilir mi (iki iskele yeri ve su yolu). */
   canVapur(a: [number, number], b: [number, number]): boolean {
-    return this.canIskele(a[0], a[1]) && this.canIskele(b[0], b[1]) && this.vapurYolu(a, b) !== null;
+    return this.vapurUclari(a, b) !== null;
   }
 
   vapurCost(a: [number, number], b: [number, number]): number {
-    const y = this.vapurYolu(a, b);
+    const u = this.vapurUclari(a, b);
+    const y = u && this.vapurYolu(u[0], u[1]);
     return y ? 2 * VAPUR.iskele + (y.length - 2) * VAPUR.fiyat : 0;
   }
 
-  /** Vapur hattı kur: iki uca iskele. */
-  placeVapur(a: [number, number], b: [number, number]): boolean {
-    if (!this.canVapur(a, b) || !this.unlocked('ray', VAPUR.mod) || !this.pay(this.vapurCost(a, b))) return false;
+  /** Vapur hattı kur: iki uca iskele (en yakın kıyı karesine). */
+  placeVapur(a0: [number, number], b0: [number, number]): boolean {
+    const u = this.vapurUclari(a0, b0);
+    if (!u || !this.unlocked('ray', VAPUR.mod) || !this.pay(this.vapurCost(a0, b0))) return false;
+    const [a, b] = u;
     for (const [i, j] of [a, b]) {
       const k = this.idx(i, j);
       this.clearDecor(k);
@@ -1428,10 +1448,11 @@ export class World {
     if (def.tek && [...this.buildings.values()].some((b) => b.service === id)) return 'tek';
     for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) {
       const x = i + di, y = j + dj;
-      const ground = def.dag ? this.mountainOk(x, y) : isBuildable(this.terrain, x, y) || (def.ada && this.adaOk(x, y));
+      const ground = def.dag ? this.mountainOk(x, y) : isBuildable(this.terrain, x, y) || (def.ada && this.adaOk(x, y)) || (def.kiyi && this.kiyiZemin(x, y));
       if (!ground) return def.ada && this.inBounds(x, y) && tileAt(this.terrain, x, y) === Tile.Water ? 'ada' : 'yer';
-      if (this.isRoad(x, y) || this.isPath(x, y) || this.buildingAt(x, y) || this.railBlocks(x, y)) return 'yer';
+      if (this.isRoad(x, y) || this.isPath(x, y) || this.buildingAt(x, y) || this.railBlocks(x, y) || this.isIskele(this.idx(x, y))) return 'dolu';
     }
+    if (def.kiyi && this.kiyiDuzlem(i, j, n) === undefined) return 'dik';
     if (def.kar && !this.nearSnow(i, j, n, 2)) return 'kar';
     if (def.kaya && !this.nearRock(i, j, n, 2)) return 'kaya';
     if (def.kiyi && !this.nearWaterArea(i, j, n, 1)) return def.ada ? 'ada' : 'kiyi';
@@ -1483,6 +1504,47 @@ export class World {
       ?? (YAYA_YETER.has(id) || !ARAC_ISTER.has(id) ? this.edgeScan(i, j, n, 0, 1, (x, y) => this.isPath(x, y))?.d : undefined) ?? 0;
   }
 
+  /** Not 75: kıyı yapısının karesi: kara (kum, kaya, eğim serbest), dere değil. Kurulurken düzlenir. */
+  private kiyiZemin(i: number, j: number): boolean {
+    return this.inBounds(i, j) && tileAt(this.terrain, i, j) !== Tile.Water && !this.terrain.streams[this.idx(i, j)];
+  }
+
+  /**
+   * Not 75: kıyı yapısının altını düzleme planı. null: düzlemeye gerek yok (zaten kurulabilir ya da denizde);
+   * undefined: düzlenemez (çok dik ya da kilitli köşeler farklı yükseklikte); yoksa hedef yükseklik ve değişecek köşeler.
+   */
+  kiyiDuzlem(i: number, j: number, n: number): { h: number; koseler: number[] } | null | undefined {
+    let gerek = false;
+    for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) {
+      const x = i + di, y = j + dj;
+      if (!this.inBounds(x, y) || tileAt(this.terrain, x, y) === Tile.Water) return null;
+      if (!isBuildable(this.terrain, x, y)) gerek = true;
+    }
+    if (!gerek) return null;
+    const t = this.terrain, S = this.size + 1, W = t.waterLevel;
+    const hs: number[] = [], kilitli: number[] = [], kara: number[] = [];
+    for (let y = j; y <= j + n; y++) for (let x = i; x <= i + n; x++) {
+      const h = t.heights[y * S + x];
+      hs.push(h);
+      if (h >= W) kara.push(h);
+      if (this.editGuard.lockCorner(x, y)) kilitli.push(h);
+    }
+    if (Math.max(...hs) - Math.min(...hs) > KIYI_DUZLE.azami) return undefined;
+    let h: number;
+    if (kilitli.length) {
+      const lo = Math.min(...kilitli), hi = Math.max(...kilitli);
+      if (hi - lo > KIYI_DUZLE.kilitPay) return undefined;
+      h = (lo + hi) / 2;
+      if (h < W + KIYI_DUZLE.ustSu) return undefined;
+    } else {
+      h = Math.max(W + KIYI_DUZLE.ustSu, kara.length ? kara.reduce((a, b) => a + b, 0) / kara.length : W);
+    }
+    const koseler: number[] = [];
+    for (let y = j; y <= j + n; y++) for (let x = i; x <= i + n; x++)
+      if (Math.abs(t.heights[y * S + x] - h) > 1e-4) koseler.push(y * S + x);
+    return { h, koseler };
+  }
+
   /** Dağ binası karesi: su ve dere değil (eğim, kaya ve kar serbest). */
   private mountainOk(i: number, j: number): boolean {
     return this.inBounds(i, j) && tileAt(this.terrain, i, j) !== Tile.Water && !this.terrain.streams[this.idx(i, j)];
@@ -1509,9 +1571,27 @@ export class World {
 
   placeService(i: number, j: number, id: HizmetId): boolean {
     const facing = this.serviceFacing(i, j, id);
-    if (facing < 0) return false;
-    if (!this.unlocked('hizmet', id) || !this.pay(HIZMET_FIYAT[id].fiyat)) return false;
+    if (facing < 0 || !this.unlocked('hizmet', id)) return false;
     const n = HIZMETLER[id].boyut;
+    // Not 75: kıyı yapısının altı düzlenir (köşe başına arazi bedeli); sonra yer yine uygun değilse geri alınır
+    const plan = HIZMETLER[id].kiyi ? this.kiyiDuzlem(i, j, n) : null;
+    if (plan === undefined) return false;
+    const eski = plan ? plan.koseler.map((k) => this.terrain.heights[k]) : [];
+    const bedel = HIZMET_FIYAT[id].fiyat + (plan ? this.terraformCost(plan.koseler.length, 0) : 0);
+    if (this.mode !== 'serbest' && this.money < bedel) { this.refused = 'para'; return false; }
+    let agac = false;
+    if (plan) {
+      for (const k of plan.koseler) this.terrain.heights[k] = plan.h;
+      agac = new MapEditor(this.terrain).retile(i - 1, j - 1, i + n, j + n);
+      const geriAl = () => { plan.koseler.forEach((k, m) => { this.terrain.heights[k] = eski[m]; }); new MapEditor(this.terrain).retile(i - 1, j - 1, i + n, j + n); };
+      let tamam = true;
+      for (let dj = 0; dj < n && tamam; dj++) for (let di = 0; di < n; di++) if (tileAt(this.terrain, i + di, j + dj) === Tile.Water) { tamam = false; break; }
+      if (tamam && !this.nearWaterArea(i, j, n, 1)) tamam = false;
+      if (tamam && id === 'liman') { this.gemi.guncelle(this); tamam = !!this.gemi.yol && this.gemi.limanSuyu(this, { i, j, w: n }) >= 0; }
+      if (!tamam) { geriAl(); return false; }
+    }
+    if (!this.pay(bedel)) return false;
+    if (plan) this.afterTerraform(agac);
     for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) {
       const k = this.idx(i + di, j + dj);
       this.clearDecor(k);
@@ -2329,7 +2409,7 @@ export class World {
    * Yol değişince bir kez taranır (taşkın doldurma), sonra her soru tek bakış.
    */
   onMainRoad(k: number): boolean {
-    if (this.mainSeen !== this.version.roads) this.scanMainRoads();
+    if (this.mainSeen !== this.mainKey()) this.scanMainRoads();
     return this.mainNet[k] === 1;
   }
   private mainSeen = -1;
@@ -2355,12 +2435,34 @@ export class World {
         }
       }
     }
-    const main = new Set<number>();
-    edge.forEach((e, c) => { if (e) main.add(c); });
-    if (!main.size && sizes.length) main.add(sizes.indexOf(Math.max(...sizes)));
+    // Not 76: vapur hattı iki iskelenin çevresindeki yolları birleştirir (adadaki yol karşı kıyıdaki ana yola bağlanır)
+    const kok = sizes.map((_, c) => c);
+    const bul = (c: number): number => (kok[c] === c ? c : (kok[c] = bul(kok[c])));
+    for (const [a, b] of this.vapurlar) {
+      const ca = this.iskeleYollari(a, comp), cb = this.iskeleYollari(b, comp);
+      const hepsi = [...ca, ...cb];
+      if (!ca.length || !cb.length) continue;
+      for (const c of hepsi) kok[bul(c)] = bul(hepsi[0]);
+    }
+    const ana = new Set<number>();
+    edge.forEach((e, c) => { if (e) ana.add(bul(c)); });
+    if (!ana.size && sizes.length) ana.add(bul(sizes.indexOf(Math.max(...sizes))));
     this.mainNet = new Uint8Array(N * N);
-    for (let k = 0; k < N * N; k++) if (comp[k] >= 0 && main.has(comp[k])) this.mainNet[k] = 1;
-    this.mainSeen = this.version.roads;
+    for (let k = 0; k < N * N; k++) if (comp[k] >= 0 && ana.has(bul(comp[k]))) this.mainNet[k] = 1;
+    this.mainSeen = this.mainKey();
+  }
+
+  /** Ana yol ağının anahtarı: yollar ve vapur hatları (raylar sayacı). */
+  private mainKey(): number {
+    return this.version.roads * 1000003 + this.version.rails;
+  }
+
+  /** İskele karesinin çevresindeki (VAPUR.yolUzak kare, çapraz da) yol parçalarının numaraları. */
+  private iskeleYollari(k: number, comp: Int32Array): number[] {
+    const N = this.size, i = k % N, j = (k - i) / N, R = VAPUR.yolUzak, out = new Set<number>();
+    for (let y = j - R; y <= j + R; y++) for (let x = i - R; x <= i + R; x++)
+      if (this.inBounds(x, y) && comp[this.idx(x, y)] >= 0) out.add(comp[this.idx(x, y)]);
+    return [...out];
   }
 
   /**
@@ -2397,7 +2499,7 @@ export class World {
    * Yol ya da patika değişince bir kez taranır.
    */
   onMainPath(k: number): boolean {
-    const key = this.version.roads * 1000003 + this.version.paths;
+    const key = this.mainKey() * 1009 + this.version.paths;
     if (this.pathSeen !== key) this.scanMainPaths(key);
     return this.pathNet[k] === 1;
   }

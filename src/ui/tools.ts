@@ -3,7 +3,7 @@ import { Zone, type World } from '../sim/world';
 import { CityView } from '../render/cityView';
 import { HIZMETLER, HIZMET_RED, hizmetAd, type HizmetId } from '../data/hizmetler';
 import { SUSLAR, type SusId } from '../data/suslar';
-import { PIST, TELEFERIK, VAPUR, type RayTuru } from '../data/raylar';
+import { PIST, TELEFERIK, VAPUR, VAPUR_METIN, type RayTuru } from '../data/raylar';
 import { HIZMETLER as HZ } from '../data/hizmetler';
 import { TASI_ETIKET, YIK_ETIKET } from '../data/metinler';
 import type { Yogunluk } from '../data/binalar';
@@ -302,6 +302,10 @@ export class ToolController {
     // Hizmet binası kurulamıyorsa nedenini söyle (Kız Kulesi denize mi kıyıya mı?)
     else if (this.tool === 'hizmet') {
       this.onLabel(serviceOk ? null : this.redText(this.anchor().i, this.anchor().j));
+    }
+    else if (this.tool === 'ray' && this.railMode === VAPUR.mod) {
+      const ayni = this.start.i === this.current.i && this.start.j === this.current.j;
+      this.onLabel(vapurOk || ayni ? null : VAPUR_METIN.olmaz);
     }
   }
 }
