@@ -1,4 +1,5 @@
 import { GEMI_METIN } from './gemi';
+import { HAVALIMANI } from './havalimani';
 import { ISTANBUL_YER, istanbulKare } from './istanbulYer';
 import type { MapType } from './haritalar';
 import type { Cag } from './binalar';
@@ -62,7 +63,7 @@ export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: st
 export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum' | 'kayak' | 'restoran'
   | 'postane' | 'kargo' | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat' | 'santral' | 'ciftlik' | 'bahce' | 'balikci' | 'benzinci' | 'tamirci' | 'liman'
   | 'tarla' | 'firin' | 'market' | 'tasocagi' | 'maden' | 'geridonusum' | 'barinak' | 'baraj' | 'yagmurdeposu' | 'kutuphane'
-  | 'ayasofya' | 'sultanahmet' | 'suleymaniye' | 'galata' | 'kizkulesi';
+  | 'ayasofya' | 'sultanahmet' | 'suleymaniye' | 'galata' | 'kizkulesi' | 'havalimani';
 
 export interface HizmetTanimi {
   ad: string;
@@ -98,8 +99,15 @@ export interface HizmetTanimi {
   eglence?: boolean;
   /** Turistik yer (Not 29): şehir dışına yol varsa turist çeker. */
   turistik?: boolean;
-  /** Gürültülü: 2 kare yakınındaki evlerin refahını biraz düşürür (konser, stadyum, lunapark). */
-  gurultu?: boolean;
+  /** Gürültülü: 2 kare yakınındaki evlerin refahını biraz düşürür (konser, stadyum, lunapark). Sayı: yarıçap (havalimanı). */
+  gurultu?: boolean | number;
+  /**
+   * Not 77: uzun yapı (havalimanı): `boyut` × `uzun` kare. Yatay ya da dikey kurulur (`World.hizmetYeri` sığan yönü seçer).
+   * Ön yüzü uzun kenara bakar; model uzun kenarı x ekseninde çizilir.
+   */
+  uzun?: number;
+  /** Düz yer ister: eğimli ya da kumlu yerde altı düzlenir (Not 75 düzlemesi, Not 77). */
+  duzle?: boolean;
   ipucu: string;
   /** Yalnızca bu çağlarda kurulur (yoksa her çağda). */
   caglar?: Cag[];
@@ -161,6 +169,7 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   // Sofra (Not 8): süt, meyve, balık. Şehrin refahında "Sofra" parçası; çeşit çoğaldıkça puan artar
   ciftlik: { ad: 'Çiftlik', ikon: '🐄', boyut: 2, kapsam: {}, zincir: { sut: 800 }, calisan: 5, meslek: 'Çiftçi', ipucu: 'Çiftlik: inekler süt verir, sofralar zenginleşir. Çölde yarısı kadar' },
   bahce: { ad: 'Meyve bahçesi', ikon: '🍎', boyut: 2, kapsam: {}, zincir: { meyve: 800 }, calisan: 4, meslek: 'Bahçıvan', ipucu: 'Meyve bahçesi: elma, armut, kiraz. Sofralar zenginleşir. Çölde yarısı kadar' },
+  havalimani: { ad: 'Havalimanı', ikon: '✈️', boyut: 3, uzun: HAVALIMANI.uzun, duzle: true, gurultu: HAVALIMANI.sesYaricap, kapsam: { ekonomi: [16, 0.6] }, calisan: 60, meslek: 'Pilot', ipucu: 'Havalimanı: uçaklar iner, kalkar. Turist ve para getirir. Uçak sesi yakın evleri rahatsız eder, evlerden biraz uzağa kur' },
   liman: { ad: 'Liman', ikon: '⚓', boyut: 2, kapsam: {}, calisan: 24, meslek: 'Liman işçisi', kiyi: true, ipucu: 'Liman: gemilerin geçtiği geniş suyun kıyısına kur. Gemiler uğrar, dükkânlara mal getirir, şehre para bırakır' },
   balikci: { ad: 'Balıkçı', ikon: '🎣', boyut: 1, kapsam: {}, zincir: { balik: 700 }, calisan: 4, meslek: 'Balıkçı', kiyi: true, ipucu: 'Balıkçı: göl, nehir ya da deniz kıyısına kurulur, taze balık getirir' },
   // Hizmet zinciri (Not 8): benzinci ve tamirci
@@ -208,11 +217,12 @@ export const HIZMET_RED = {
 export type HizmetRed = keyof typeof HIZMET_RED;
 
 export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'postane', 'kargo', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak',
-  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'liman', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi'];
+  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'liman', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'havalimani'];
 
 /** Çağa göre ad, simge ve ipucu (Not 2, 40). Yazılmayan alan günümüzdekiyle aynı kalır. */
 export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: string; ikon?: string; ipucu?: string }>>>> = {
   '1900': {
+    havalimani: { ad: 'Zeplin iskelesi', ikon: '🎈', ipucu: 'Zeplin iskelesi: dev balon gemiler kuleye bağlanır. Turist ve para getirir. Motor sesi yakın evleri rahatsız eder' },
     ruzgar: { ad: 'Yel değirmeni', ipucu: 'Yel değirmeni: rüzgârla döner, elektrik üretir' },
     avm: { ad: 'Kapalı çarşı', ikon: '🧺', ipucu: 'Kapalı çarşı: yüzlerce küçük dükkân bir çatı altında. Çok kişi gelir' },
     otogar: { ad: 'Araba durağı', ikon: '🐎', ipucu: 'Araba durağı: atlı arabalar başka şehirlere yolcu taşır. Harita kenarına giden yol gerekir' },

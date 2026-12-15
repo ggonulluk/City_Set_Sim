@@ -1148,8 +1148,8 @@ export class Traffic {
 
   /** Bir binanın kapı karesinde binaya bakan köşeler. */
   private doorNodes(b: Building, k: number): number[] {
-    const N = this.w.size, s = b.w ?? 1;
-    const dx = b.i + s / 2 - (k % N + 0.5), dz = b.j + s / 2 - (Math.floor(k / N) + 0.5);
+    const N = this.w.size, s = b.w ?? 1, t = b.d ?? s;
+    const dx = b.i + s / 2 - (k % N + 0.5), dz = b.j + t / 2 - (Math.floor(k / N) + 0.5);
     const q = Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? [1, 3] : [0, 2]) : (dz > 0 ? [2, 3] : [0, 1]);
     return q.map((x) => k * 4 + x);
   }

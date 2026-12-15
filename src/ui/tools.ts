@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import { Zone, type World } from '../sim/world';
 import { CityView } from '../render/cityView';
-import { HIZMETLER, HIZMET_RED, hizmetAd, type HizmetId } from '../data/hizmetler';
+import { HIZMET_RED, hizmetAd, type HizmetId } from '../data/hizmetler';
 import { SUSLAR, type SusId } from '../data/suslar';
 import { PIST, TELEFERIK, VAPUR, VAPUR_METIN, type RayTuru } from '../data/raylar';
-import { HIZMETLER as HZ } from '../data/hizmetler';
 import { TASI_ETIKET, YIK_ETIKET } from '../data/metinler';
 import type { Yogunluk } from '../data/binalar';
 import { type Parca, pieceTiles } from '../sim/roadPieces';
@@ -35,8 +34,8 @@ export class ToolController {
   lastRed: string | null = null;
 
   /** Hizmet binası buraya neden kurulamaz: çocuğun okuyacağı cümle, kurulursa null. */
-  redText(i: number, j: number): string | null {
-    const w = this.getWorld(), why = w.serviceWhy(i, j, this.service);
+  redText(i: number, j: number, yon = 0): string | null {
+    const w = this.getWorld(), why = w.serviceWhy(i, j, this.service, yon);
     const r = why ? HIZMET_RED[why] : null;
     return r === null ? null : typeof r === 'string' ? r : r(hizmetAd(this.service, w.cag));
   }
@@ -112,8 +111,8 @@ export class ToolController {
       else if (this.tool === 'ray') n = this.railMode === 4 ? (w.placeStop(this.current.i, this.current.j) ? 1 : 0) : w.placeRails(tiles, this.railMode as RayTuru);
       else if (this.tool === 'hizmet') {
         const a = this.anchor();
-        this.lastRed = this.redText(a.i, a.j);
-        n = w.placeService(a.i, a.j, this.service) ? 1 : 0;
+        this.lastRed = this.redText(a.i, a.j, a.yon);
+        n = w.placeService(a.i, a.j, this.service, a.yon) ? 1 : 0;
       }
       else if (ZONE_OF[this.tool]) {
         n = w.zoneTiles(tiles, ZONE_OF[this.tool]!, this.zoneDensity);
@@ -171,8 +170,8 @@ export class ToolController {
       out.set(w.idx(i, j), [i, j]);
       const b = w.buildingAt(i, j);
       if (!b) continue;
-      const n = b.service ? HZ[b.service].boyut : 1;
-      for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) out.set(w.idx(b.i + di, b.j + dj), [b.i + di, b.j + dj]);
+      const n = b.w ?? 1, m = b.d ?? n;
+      for (let dj = 0; dj < m; dj++) for (let di = 0; di < n; di++) out.set(w.idx(b.i + di, b.j + dj), [b.i + di, b.j + dj]);
     }
     return [...out.values()];
   }
@@ -182,10 +181,10 @@ export class ToolController {
     return SUSLAR[this.decor].obek ? this.decorSize : 0;
   }
 
-  /** Hizmet binasının sol-üst köşesi: parmak binanın ortasında olsun. */
-  private anchor(): Tile {
-    const n = HIZMETLER[this.service].boyut, c = this.current!;
-    return { i: c.i - Math.floor((n - 1) / 2), j: c.j - Math.floor((n - 1) / 2) };
+  /** Hizmet binasının sol-üst köşesi, yönü ve alanı: parmak binanın ortasında olsun (uzun yapı sığan yöne döner, Not 77). */
+  private anchor(): Tile & { yon: number; w: number; d: number } {
+    const c = this.current!, y = this.getWorld().hizmetYeri(c.i, c.j, this.service);
+    return { i: y.i, j: y.j, yon: y.yon, w: y.w, d: y.d };
   }
 
   /** Seçili kareler. */
@@ -193,8 +192,8 @@ export class ToolController {
     const a = this.start!, b = this.current!;
     const out: Tile[] = [];
     if (this.tool === 'hizmet') {
-      const o = this.anchor(), n = HIZMETLER[this.service].boyut;
-      for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) out.push({ i: o.i + di, j: o.j + dj });
+      const o = this.anchor();
+      for (let dj = 0; dj < o.d; dj++) for (let di = 0; di < o.w; di++) out.push({ i: o.i + di, j: o.j + dj });
       return out;
     }
     if (this.tool === 'ray' && this.railMode === 4) return [b];
@@ -243,9 +242,9 @@ export class ToolController {
     const r = w.rotatable(a.i, a.j);
     if (!r) return [];
     if (r.kind === 'sus') return [b];
-    const n = HZ[r.b.service!].boyut, i0 = r.b.i + b.i - a.i, j0 = r.b.j + b.j - a.j;
+    const n = r.b.w ?? 1, m = r.b.d ?? n, i0 = r.b.i + b.i - a.i, j0 = r.b.j + b.j - a.j;
     const out: Tile[] = [];
-    for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) out.push({ i: i0 + di, j: j0 + dj });
+    for (let dj = 0; dj < m; dj++) for (let di = 0; di < n; di++) out.push({ i: i0 + di, j: j0 + dj });
     return out;
   }
 
@@ -265,7 +264,8 @@ export class ToolController {
       return;
     }
     const zone = ZONE_OF[this.tool];
-    const serviceOk = this.tool === 'hizmet' ? w.canService(this.anchor().i, this.anchor().j, this.service) : false;
+    const hy = this.tool === 'hizmet' ? this.anchor() : null;
+    const serviceOk = hy ? w.canService(hy.i, hy.j, this.service, hy.yon) : false;
     const pisteOk = this.tool === 'ray' && this.railMode === PIST.mod ? w.pistePlan(this.tiles().map((t) => [t.i, t.j])) !== null : false;
     const vapurOk = this.tool === 'ray' && this.railMode === VAPUR.mod ? w.canVapur([this.start.i, this.start.j], [this.current.i, this.current.j]) : false;
     const cableOk = this.tool === 'ray' && this.railMode === TELEFERIK.mod ? w.canCable([this.start.i, this.start.j], [this.current.i, this.current.j]) : false;
@@ -301,7 +301,7 @@ export class ToolController {
     if (zone) this.onLabel(uzak ? BOS_METIN.etiketUzak : null);
     // Hizmet binası kurulamıyorsa nedenini söyle (Kız Kulesi denize mi kıyıya mı?)
     else if (this.tool === 'hizmet') {
-      this.onLabel(serviceOk ? null : this.redText(this.anchor().i, this.anchor().j));
+      this.onLabel(serviceOk ? null : this.redText(hy!.i, hy!.j, hy!.yon));
     }
     else if (this.tool === 'ray' && this.railMode === VAPUR.mod) {
       const ayni = this.start.i === this.current.i && this.start.j === this.current.j;

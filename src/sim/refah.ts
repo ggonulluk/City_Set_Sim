@@ -1,6 +1,7 @@
 import type { Building, World } from './world';
 import { HIZMETLER, gercekYerde, IKONIK, type HizmetId } from '../data/hizmetler';
 import { HIZMET_FIYAT, TURIZM } from '../data/ekonomi';
+import { HAVALIMANI } from '../data/havalimani';
 import { DOGA, ERISIM, REFAH, REFAH_PARCA, REFAH_SIRASI, type RefahParcaId } from '../data/refah';
 import { SUS_SIRASI } from '../data/suslar';
 import { clamp } from './math';
@@ -10,7 +11,9 @@ import { clamp } from './math';
  * Aynı türün k. yapısı 1/k getirir; farklı türler geliri artırır (çeşit bonusu).
  */
 export function turizm(w: World): { gelir: number; turist: number; turler: number; bagli: boolean } {
-  const bagli = w.traffic.connected;
+  // Not 77: havalimanı da dış bağlantıdır (turist uçakla gelir) ve turizmi artırır
+  const ucak = w.havalimanlari().length > 0;
+  const bagli = w.traffic.connected || ucak;
   const sayi = new Map<HizmetId, number>();
   let gelir = 0;
   for (const b of w.buildings.values()) {
@@ -25,6 +28,7 @@ export function turizm(w: World): { gelir: number; turist: number; turler: numbe
   }
   if (!bagli) return { gelir: 0, turist: 0, turler: sayi.size, bagli };
   gelir *= 1 + Math.min(TURIZM.enCokBonus, TURIZM.cesitBonus * Math.max(0, sayi.size - 1));
+  if (ucak) gelir *= HAVALIMANI.turizm;
   gelir = Math.round(gelir);
   return { gelir, turist: Math.round(gelir / TURIZM.turistBasi), turler: sayi.size, bagli };
 }
@@ -81,11 +85,11 @@ export function hesaplaRefah(w: World): Refah {
   ];
   // Gürültü cezası: gürültülü yere yakın ev payı
   if (noisy.length && homes.length) {
-    const R = REFAH.gurultuYaricap;
     let near = 0;
     for (const h of homes) if (noisy.some((n) => {
-      const s = HIZMETLER[n.service!].boyut;
-      return h.i >= n.i - R && h.i < n.i + s + R && h.j >= n.j - R && h.j < n.j + s + R;
+      const g = HIZMETLER[n.service!].gurultu, R = typeof g === 'number' ? g : REFAH.gurultuYaricap;
+      const s = n.w ?? 1, t = n.d ?? s;
+      return h.i >= n.i - R && h.i < n.i + s + R && h.j >= n.j - R && h.j < n.j + t + R;
     })) near++;
     const ceza = Math.round((near / homes.length) * REFAH.gurultuCeza * 3);
     if (ceza > 0) parcalar.push({ id: 'gurultu', ikon: '🔊', ad: 'Gürültü', puan: -Math.min(REFAH.gurultuCeza, ceza), enCok: REFAH.gurultuCeza, ogut: 'Konser salonu, stadyum, lunapark evlere çok yakın' });

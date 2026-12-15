@@ -3,7 +3,7 @@ import type { Ihtiyac } from '../data/hizmetler';
 import { ARAC_ISTER, type World } from './world';
 
 /** Not 71: dokunulan karedeki binanın derdi (simgesiyle aynı sırayla). */
-export type IhtiyacDurum = { tur: 'ihtiyac'; ne: Ihtiyac | 'yol' | 'patika' } | { tur: 'bos'; neden: BosNeden };
+export type IhtiyacDurum = { tur: 'ihtiyac'; ne: Ihtiyac | 'yol' | 'patika' | 'ucak' } | { tur: 'bos'; neden: BosNeden };
 
 /**
  * Karede ne eksik: yola bağlı olmayan hizmet binası (🛣️), büyümeyi bekleten ihtiyaç,
@@ -19,5 +19,6 @@ export function ihtiyacAt(w: World, i: number, j: number): IhtiyacDurum | null {
   if (b.service) return w.serviceConnected(b) ? null : { tur: 'ihtiyac', ne: ARAC_ISTER.has(b.service) ? 'yol' : 'patika' };
   const key = w.idx(b.i, b.j);
   const ne = w.blocked.get(key) ?? (w.kargo.depolar.size && w.paketBekleyen.has(key) ? 'paket' : null);
+  if (ne === 'mutluluk' && w.ucakSesiVar(b.i, b.j)) return { tur: 'ihtiyac', ne: 'ucak' }; // Not 77
   return ne ? { tur: 'ihtiyac', ne } : null;
 }

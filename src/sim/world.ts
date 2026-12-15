@@ -14,6 +14,7 @@ import { havaAt, type Hava } from './hava';
 import { SU, SU_METIN } from '../data/su';
 import { KARGO } from '../data/kargo';
 import { GEMI, GEMI_METIN } from '../data/gemi';
+import { HAVALIMANI, HAVALIMANI_METIN } from '../data/havalimani';
 import { GemiTrafik } from './gemi';
 import { ROZETLER, ROZET_METIN, type RozetId } from '../data/rozetler';
 import { yeniRozetler } from './rozetler';
@@ -306,6 +307,10 @@ export class World {
   readonly gemi = new GemiTrafik();
   /** İlk gemi ve limana ilk yanaşan gemi haber verildi mi (kayıtta `gemi`). */
   gemiHaber = { ilk: false, liman: false };
+  /** Not 77: ilk uçuş haberi verildi mi. */
+  ucusHaber = false;
+  /** Not 77: uçak sesi duyulan kareler (mutluluk biraz az). */
+  private ucakSesi = new Uint8Array(0);
   /** Çocuğun yardım ettiği komşu sayısı (Not 56 rozeti). */
   iyiKomsu = 0;
   /** Gönüllü günü (Not 56): çocuğun gönüllüleri çağırdığı iş sayısı (kayıtta `gonullu`). */
@@ -395,7 +400,7 @@ export class World {
     return {
       v: SAVE_VERSION, seed: this.seed, map: this.map, size: this.size,
       tick: this.tick, nextId: this.nextId, rng: this.rng.state,
-      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.gemiHaber.ilk || this.gemiHaber.liman ? { gemi: [this.gemiHaber.ilk ? 1 : 0, this.gemiHaber.liman ? 1 : 0] } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(this.kamyonetKayit().length ? { kamyonet: this.kamyonetKayit() } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
+      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.gemiHaber.ilk || this.gemiHaber.liman ? { gemi: [this.gemiHaber.ilk ? 1 : 0, this.gemiHaber.liman ? 1 : 0] } : {}), ...(this.ucusHaber ? { ucus: 1 as const } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(this.kamyonetKayit().length ? { kamyonet: this.kamyonetKayit() } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
       heights: bytesToB64(new Uint8Array(t.heights.buffer, t.heights.byteOffset, t.heights.byteLength)),
       tiles: bytesToB64(t.tiles),
       trees: bytesToB64(packBits(treeTiles)),
@@ -500,6 +505,7 @@ export class World {
     for (const id of d.tanitim ?? []) w.missions.intros.add(id);
     w.hayvanDostu = Number(d.hayvan) || 0;
     if (Array.isArray(d.gemi)) w.gemiHaber = { ilk: !!d.gemi[0], liman: !!d.gemi[1] };
+    w.ucusHaber = !!d.ucus;
     w.iyiKomsu = Number(d.komsu) || 0;
     w.gonullu = Number(d.gonullu) || 0;
     if (Array.isArray(d.kamyonet)) for (const [k, n] of d.kamyonet) w.kamyonet.set(Number(k), Number(n));
@@ -1437,22 +1443,52 @@ export class World {
    * Hizmet binası buraya kurulabilir mi; kurulursa hangi yöne baksın (en yakın yola). -1: kurulamaz.
    * Yol şart değil (Not 10): yola bağlanana kadar kapsama vermez, üstünde 🛣️ simgesi çıkar.
    */
-  serviceFacing(i: number, j: number, id: HizmetId): number {
-    return this.serviceWhy(i, j, id) ? -1 : this.serviceDir(i, j, id);
+  serviceFacing(i: number, j: number, id: HizmetId, yon = 0): number {
+    return this.serviceWhy(i, j, id, yon) ? -1 : this.serviceDir(i, j, id, yon);
+  }
+
+  /** Not 77: hizmetin kapladığı alan [en (i), boy (j)]. yon 0: uzun kenar i boyunca, 1: j boyunca. */
+  hizmetEbat(id: HizmetId, yon = 0): [number, number] {
+    const def = HIZMETLER[id], u = def.uzun ?? def.boyut;
+    return yon ? [def.boyut, u] : [u, def.boyut];
+  }
+
+  /** Binanın yönü (uzun yapıda uzun kenar j boyuncaysa 1). */
+  binaYon(b: Building): number {
+    return (b.d ?? 1) > (b.w ?? 1) ? 1 : 0;
+  }
+
+  /**
+   * Not 77: parmağın altındaki kareye göre hizmetin yeri (parmak binanın ortasında).
+   * Uzun yapıda önce yatay, sığmazsa dikey denenir. Dönüş: sol-üst köşe, yön, alan ve kurulamazsa nedeni.
+   */
+  hizmetYeri(ci: number, cj: number, id: HizmetId): { i: number; j: number; yon: number; w: number; d: number; why: HizmetRed | null } {
+    const yonler = HIZMETLER[id].uzun ? [0, 1] : [0];
+    let ilk: { i: number; j: number; yon: number; w: number; d: number; why: HizmetRed | null } | null = null;
+    for (const yon of yonler) {
+      const [w, d] = this.hizmetEbat(id, yon);
+      const i = ci - Math.floor((w - 1) / 2), j = cj - Math.floor((d - 1) / 2);
+      const why = this.serviceWhy(i, j, id, yon);
+      const r = { i, j, yon, w, d, why };
+      if (!why) return r;
+      ilk ??= r;
+    }
+    return ilk!;
   }
 
   /** Hizmet binası neden kurulamaz (önizleme etiketi); kurulabilirse null. */
-  serviceWhy(i: number, j: number, id: HizmetId): HizmetRed | null {
-    const def = HIZMETLER[id], n = def.boyut;
+  serviceWhy(i: number, j: number, id: HizmetId, yon = 0): HizmetRed | null {
+    const def = HIZMETLER[id], n = def.boyut, [ew, ed] = this.hizmetEbat(id, yon);
     if (!hizmetVar(id, this.cag, this.map)) return 'yer';
     if (def.tek && [...this.buildings.values()].some((b) => b.service === id)) return 'tek';
-    for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) {
+    const duzle = def.kiyi || def.duzle;
+    for (let dj = 0; dj < ed; dj++) for (let di = 0; di < ew; di++) {
       const x = i + di, y = j + dj;
-      const ground = def.dag ? this.mountainOk(x, y) : isBuildable(this.terrain, x, y) || (def.ada && this.adaOk(x, y)) || (def.kiyi && this.kiyiZemin(x, y));
+      const ground = def.dag ? this.mountainOk(x, y) : isBuildable(this.terrain, x, y) || (def.ada && this.adaOk(x, y)) || (duzle && this.kiyiZemin(x, y));
       if (!ground) return def.ada && this.inBounds(x, y) && tileAt(this.terrain, x, y) === Tile.Water ? 'ada' : 'yer';
       if (this.isRoad(x, y) || this.isPath(x, y) || this.buildingAt(x, y) || this.railBlocks(x, y) || this.isIskele(this.idx(x, y))) return 'dolu';
     }
-    if (def.kiyi && this.kiyiDuzlem(i, j, n) === undefined) return 'dik';
+    if (duzle && this.kiyiDuzlem(i, j, ew, ed, !!def.duzle) === undefined) return 'dik';
     if (def.kar && !this.nearSnow(i, j, n, 2)) return 'kar';
     if (def.kaya && !this.nearRock(i, j, n, 2)) return 'kaya';
     if (def.kiyi && !this.nearWaterArea(i, j, n, 1)) return def.ada ? 'ada' : 'kiyi';
@@ -1494,12 +1530,18 @@ export class World {
   }
 
   /** Kurulabilir hizmet binasının bakacağı yön (en yakın yol). */
-  private serviceDir(i: number, j: number, id: HizmetId): number {
+  private serviceDir(i: number, j: number, id: HizmetId, yon = 0): number {
     const def = HIZMETLER[id], n = def.boyut;
+    // Not 77: uzun yapı uzun kenarındaki yola bakar (model uzun kenarı önde çizilir)
+    if (def.uzun) {
+      const [w, d] = this.hizmetEbat(id, yon);
+      const r = this.edgeScan(i, j, w, yon ? 1 : 0, ROAD_REACH, (x, y) => this.surfaceRoad(x, y), d)?.d;
+      return yon ? (r === 3 ? 3 : 1) : (r === 2 ? 2 : 0);
+    }
     // Denizdeki yapıya kıyıdaki yol biraz daha uzaktan da ulaşır (kayıkla)
-    const yon = def.ada ? this.adaYon(i, j) : undefined;
+    const adaY = def.ada ? this.adaYon(i, j) : undefined;
     return this.edgeScan(i, j, n, 0, ROAD_REACH, (x, y) => this.surfaceRoad(x, y))?.d
-      ?? yon
+      ?? adaY
       ?? this.edgeScan(i, j, n, 0, TELEFERIK.yakin, (x, y) => this.cableEnds.has(this.idx(x, y)))?.d
       ?? (YAYA_YETER.has(id) || !ARAC_ISTER.has(id) ? this.edgeScan(i, j, n, 0, 1, (x, y) => this.isPath(x, y))?.d : undefined) ?? 0;
   }
@@ -1513,17 +1555,24 @@ export class World {
    * Not 75: kıyı yapısının altını düzleme planı. null: düzlemeye gerek yok (zaten kurulabilir ya da denizde);
    * undefined: düzlenemez (çok dik ya da kilitli köşeler farklı yükseklikte); yoksa hedef yükseklik ve değişecek köşeler.
    */
-  kiyiDuzlem(i: number, j: number, n: number): { h: number; koseler: number[] } | null | undefined {
+  kiyiDuzlem(i: number, j: number, n: number, m = n, tamDuz = false): { h: number; koseler: number[] } | null | undefined {
     let gerek = false;
-    for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) {
+    for (let dj = 0; dj < m; dj++) for (let di = 0; di < n; di++) {
       const x = i + di, y = j + dj;
       if (!this.inBounds(x, y) || tileAt(this.terrain, x, y) === Tile.Water) return null;
       if (!isBuildable(this.terrain, x, y)) gerek = true;
     }
+    // Not 77: düz yer isteyen yapı (havalimanı) hafif eğimde de düzlenir (pist dümdüz olmalı)
+    if (!gerek && tamDuz) {
+      const S0 = this.size + 1;
+      let lo = Infinity, hi = -Infinity;
+      for (let y = j; y <= j + m; y++) for (let x = i; x <= i + n; x++) { const h = this.terrain.heights[y * S0 + x]; lo = Math.min(lo, h); hi = Math.max(hi, h); }
+      gerek = hi - lo > KIYI_DUZLE.kilitPay;
+    }
     if (!gerek) return null;
     const t = this.terrain, S = this.size + 1, W = t.waterLevel;
     const hs: number[] = [], kilitli: number[] = [], kara: number[] = [];
-    for (let y = j; y <= j + n; y++) for (let x = i; x <= i + n; x++) {
+    for (let y = j; y <= j + m; y++) for (let x = i; x <= i + n; x++) {
       const h = t.heights[y * S + x];
       hs.push(h);
       if (h >= W) kara.push(h);
@@ -1540,7 +1589,7 @@ export class World {
       h = Math.max(W + KIYI_DUZLE.ustSu, kara.length ? kara.reduce((a, b) => a + b, 0) / kara.length : W);
     }
     const koseler: number[] = [];
-    for (let y = j; y <= j + n; y++) for (let x = i; x <= i + n; x++)
+    for (let y = j; y <= j + m; y++) for (let x = i; x <= i + n; x++)
       if (Math.abs(t.heights[y * S + x] - h) > 1e-4) koseler.push(y * S + x);
     return { h, koseler };
   }
@@ -1565,16 +1614,16 @@ export class World {
   }
 
 
-  canService(i: number, j: number, id: HizmetId): boolean {
-    return this.serviceFacing(i, j, id) >= 0;
+  canService(i: number, j: number, id: HizmetId, yon = 0): boolean {
+    return this.serviceFacing(i, j, id, yon) >= 0;
   }
 
-  placeService(i: number, j: number, id: HizmetId): boolean {
-    const facing = this.serviceFacing(i, j, id);
+  placeService(i: number, j: number, id: HizmetId, yon = 0): boolean {
+    const facing = this.serviceFacing(i, j, id, yon);
     if (facing < 0 || !this.unlocked('hizmet', id)) return false;
-    const n = HIZMETLER[id].boyut;
-    // Not 75: kıyı yapısının altı düzlenir (köşe başına arazi bedeli); sonra yer yine uygun değilse geri alınır
-    const plan = HIZMETLER[id].kiyi ? this.kiyiDuzlem(i, j, n) : null;
+    const def = HIZMETLER[id], [n, m] = this.hizmetEbat(id, yon);
+    // Not 75: kıyı yapısının altı düzlenir (köşe başına arazi bedeli); sonra yer yine uygun değilse geri alınır. Not 77: havalimanı da
+    const plan = def.kiyi || def.duzle ? this.kiyiDuzlem(i, j, n, m, !!def.duzle) : null;
     if (plan === undefined) return false;
     const eski = plan ? plan.koseler.map((k) => this.terrain.heights[k]) : [];
     const bedel = HIZMET_FIYAT[id].fiyat + (plan ? this.terraformCost(plan.koseler.length, 0) : 0);
@@ -1582,24 +1631,24 @@ export class World {
     let agac = false;
     if (plan) {
       for (const k of plan.koseler) this.terrain.heights[k] = plan.h;
-      agac = new MapEditor(this.terrain).retile(i - 1, j - 1, i + n, j + n);
-      const geriAl = () => { plan.koseler.forEach((k, m) => { this.terrain.heights[k] = eski[m]; }); new MapEditor(this.terrain).retile(i - 1, j - 1, i + n, j + n); };
+      agac = new MapEditor(this.terrain).retile(i - 1, j - 1, i + n, j + m);
+      const geriAl = () => { plan.koseler.forEach((k, x) => { this.terrain.heights[k] = eski[x]; }); new MapEditor(this.terrain).retile(i - 1, j - 1, i + n, j + m); };
       let tamam = true;
-      for (let dj = 0; dj < n && tamam; dj++) for (let di = 0; di < n; di++) if (tileAt(this.terrain, i + di, j + dj) === Tile.Water) { tamam = false; break; }
-      if (tamam && !this.nearWaterArea(i, j, n, 1)) tamam = false;
+      for (let dj = 0; dj < m && tamam; dj++) for (let di = 0; di < n; di++) if (tileAt(this.terrain, i + di, j + dj) === Tile.Water) { tamam = false; break; }
+      if (tamam && def.kiyi && !this.nearWaterArea(i, j, n, 1)) tamam = false;
       if (tamam && id === 'liman') { this.gemi.guncelle(this); tamam = !!this.gemi.yol && this.gemi.limanSuyu(this, { i, j, w: n }) >= 0; }
       if (!tamam) { geriAl(); return false; }
     }
     if (!this.pay(bedel)) return false;
     if (plan) this.afterTerraform(agac);
-    for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) {
+    for (let dj = 0; dj < m; dj++) for (let di = 0; di < n; di++) {
       const k = this.idx(i + di, j + dj);
       this.clearDecor(k);
       if (this.zones[k]) { this.zones[k] = Zone.None; this.zonedDirty = true; this.version.zones++; }
       if (clearTrees(this.terrain, i + di, j + dj)) this.version.trees++;
     }
     const b: Building = { id: this.nextId++, i, j, zone: 0, level: 1, service: id, facing, variant: this.rng.int(0, 7), bornTick: this.tick };
-    if (n > 1) { b.w = n; b.d = n; }
+    if (n > 1 || m > 1) { b.w = n; b.d = m; }
     this.buildings.set(this.idx(i, j), b);
     this.version.buildings++;
     this.updateStats();
@@ -1632,7 +1681,7 @@ export class World {
     for (const b of this.buildings.values()) {
       if (!b.service || !this.serviceConnected(b)) continue;
       const def = HIZMETLER[b.service];
-      const cx = b.i + def.boyut / 2, cz = b.j + def.boyut / 2;
+      const cx = b.i + (b.w ?? 1) / 2, cz = b.j + (b.d ?? 1) / 2;
       for (const [kind, [r, power]] of Object.entries(def.kapsam) as [Kapsam, [number, number]][]) {
         const grid = this.coverage[kind];
         for (let j = Math.max(0, Math.floor(cz - r)); j < Math.min(N, Math.ceil(cz + r)); j++)
@@ -1646,6 +1695,7 @@ export class World {
       }
     }
     this.addDecorCoverage();
+    this.ucakSesiUygula();
   }
 
   /** Süslerin katkısı toplanır (sınırlı) ve hizmetinkinin üstüne eklenir: süslü park daha mutlu. */
@@ -1938,7 +1988,7 @@ export class World {
 
   /** Tarla verimi: çöl karesi düşürür (Not 39 boyası oyunu etkiler). */
   fieldYield(b: Building): number {
-    const n = HIZMETLER[b.service!].boyut;
+    const n = b.w ?? 1;
     let col = 0;
     for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) if (this.terrain.tiles[this.idx(b.i + di, b.j + dj)] === Tile.Desert) col++;
     return 1 - (col / (n * n)) * (1 - GIDA.colVerim);
@@ -1950,8 +2000,9 @@ export class World {
     for (const b of this.buildings.values()) {
       if (!b.service || b.turned) continue; // oyuncu kendisi döndürdüyse dokunma
       // Baktığı yanda bitişik yol yok ama başka yanda var: o yana dön
-      const adj = this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, 1, (x, y) => this.surfaceRoad(x, y));
-      if (adj && adj.d !== b.facing) { b.facing = adj.d; this.version.buildings++; }
+      const adj = this.binaKenar(b, b.facing, 1, (x, y) => this.surfaceRoad(x, y));
+      // Uzun yapı (havalimanı) yalnızca uzun kenarlarından birine bakar
+      if (adj && adj.d !== b.facing && (!HIZMETLER[b.service].uzun || adj.d % 2 === b.facing % 2)) { b.facing = adj.d; this.version.buildings++; }
     }
   }
 
@@ -2111,15 +2162,15 @@ export class World {
       this.version.decor++;
       return true;
     }
-    const b = r.b, id = b.service!, n = HIZMETLER[id].boyut;
+    const b = r.b, id = b.service!, yon = this.binaYon(b), [n, m] = this.hizmetEbat(id, yon);
     const ni = b.i + (ti - fi), nj = b.j + (tj - fj);
     const key = this.idx(b.i, b.j);
     // Kendi yerini boşaltıp dene; olmazsa geri koy
     this.buildings.delete(key);
     this.version.buildings++;
-    const facing = this.inBounds(ni, nj) ? this.serviceFacing(ni, nj, id) : -1;
+    const facing = this.inBounds(ni, nj) ? this.serviceFacing(ni, nj, id, yon) : -1;
     if (facing < 0) { this.buildings.set(key, b); this.version.buildings--; this.occupantVersion = -1; return false; }
-    for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) {
+    for (let dj = 0; dj < m; dj++) for (let di = 0; di < n; di++) {
       const k = this.idx(ni + di, nj + dj);
       this.clearDecor(k);
       if (this.zones[k]) { this.zones[k] = Zone.None; this.zonedDirty = true; this.version.zones++; }
@@ -2196,7 +2247,7 @@ export class World {
     this.railNet.step(1 / TICKS_PER_SECOND, (k) => this.traffic.carsOn(k) > 0);
     this.events.step(1 / TICKS_PER_SECOND);
     this.gemi.adim(this, 1 / TICKS_PER_HOUR);
-    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.economyHour(); this.renewEra(); this.suSaat(); oylamaSaat(this); this.rozetSaat(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
+    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); oylamaSaat(this); this.rozetSaat(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
     if (this.tick === this.kampanyaBitis) { this.events.news.push({ text: SU_METIN.haberKampanyaBitti, i: -1, j: -1 }); this.updateStats(); }
     if (this.tick % TICKS_PER_SECOND === 0) { this.checkMission(); if (this.zincirZor && this.cagHazir(true)) this.cagIlerle(); }
   }
@@ -2314,6 +2365,41 @@ export class World {
     }
   }
 
+  /** Not 77: çalışan (yola bağlı) havalimanları. */
+  havalimanlari(): Building[] {
+    return [...this.buildings.values()].filter((b) => b.service === 'havalimani' && this.serviceConnected(b));
+  }
+
+  /** Not 77: uçak sesi: havalimanı çevresinde (HAVALIMANI.sesYaricap) mutluluk kapsamı biraz azalır. */
+  private ucakSesiUygula(): void {
+    const N = this.size, R = HAVALIMANI.sesYaricap, mut = this.coverage.mutluluk;
+    this.ucakSesi = new Uint8Array(N * N);
+    for (const b of this.havalimanlari()) {
+      const w = b.w ?? 1, d = b.d ?? 1;
+      for (let j = Math.max(0, b.j - R); j < Math.min(N, b.j + d + R); j++)
+        for (let i = Math.max(0, b.i - R); i < Math.min(N, b.i + w + R); i++) {
+          const k = j * N + i;
+          if (this.ucakSesi[k]) continue;
+          this.ucakSesi[k] = 1;
+          mut[k] = Math.max(0, mut[k] - HAVALIMANI.sesEksi);
+        }
+    }
+  }
+
+  /** Bu karede uçak sesi var mı (ihtiyaç açıklaması). */
+  ucakSesiVar(i: number, j: number): boolean {
+    if (this.coverageVersion !== this.coverageKey()) this.buildCoverage();
+    return this.inBounds(i, j) && this.ucakSesi[this.idx(i, j)] === 1;
+  }
+
+  /** Not 77: saatlik: ilk çalışan havalimanında haber (1900'de zeplin). */
+  private ucusSaat(): void {
+    if (this.ucusHaber || !this.buildings.size) return;
+    if (!this.havalimanlari().length) return;
+    this.ucusHaber = true;
+    this.events.news.push({ text: this.cag === '1900' ? HAVALIMANI_METIN.haberIlkZeplin : HAVALIMANI_METIN.haberIlk, i: -1, j: -1 });
+  }
+
   /** Gemi yolun sonuna vardı (Not 74): para ve ilk geçişte haber. */
   gemiGelir(para: number, liman: boolean): void {
     if (this.mode !== 'serbest') { this.money += para; this.ledger.gelir += para; }
@@ -2330,7 +2416,7 @@ export class World {
   }
 
   /** Günlük bütçe tahmini (şimdiki şehirle). Bütçe paneli de bunu gösterir. */
-  budgetPerDay(): { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number; kargo: number; gemi: number } {
+  budgetPerDay(): { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number; kargo: number; gemi: number; ucus: number } {
     let res = 0, com = 0, ind = 0, bakim = 0;
     // Turizm (Not 29): şehir dışı bağlantısı şart, aynı türde azalan getiri, çeşit bonusu
     const turizm = turizmHesap(this).gelir;
@@ -2347,7 +2433,9 @@ export class World {
     const kargo = this.kargo.teslim * KARGO.paketGelir;
     // Not 74: ticaret gemileri (tahmin; para her geçişte `gemiGelir` ile gelir)
     const gemi = this.mode === 'serbest' ? 0 : this.gemi.gunluk(this);
-    return { gelir: vergi + turizm + kargo + gemi, gider: bakim + yol, vergi, turizm, bakim, yol, kargo, gemi };
+    // Not 77: uçuşlar (yola bağlı havalimanı başına)
+    const ucus = this.mode === 'serbest' ? 0 : this.havalimanlari().length * HAVALIMANI.gunlukUcus * HAVALIMANI.ucusGelir;
+    return { gelir: vergi + turizm + kargo + gemi + ucus, gider: bakim + yol, vergi, turizm, bakim, yol, kargo, gemi, ucus };
   }
 
   /**
@@ -2357,7 +2445,7 @@ export class World {
   roadAccess(b: Building): number {
     // Hizmet binası yalnızca ana yol ağındaki yolu sayar (Not 34): kopuk tek kare yol yetmez.
     const ok = b.service ? (i: number, j: number) => this.surfaceRoad(i, j) && this.onMainRoad(this.idx(i, j)) : (i: number, j: number) => this.surfaceRoad(i, j);
-    const direct = this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, ROAD_REACH, ok)?.k ?? -1;
+    const direct = this.binaKenar(b, b.facing, ROAD_REACH, ok)?.k ?? -1;
     // Denizdeki yapı (Kız Kulesi, Not 68): kıyı eğri olabilir, düz çizgide değil çevrede ara (kayıkla geçilir)
     if (direct < 0 && b.service && HIZMETLER[b.service].ada) return this.yakinYol(b.i, b.j, ROAD_REACH + ADA.uzak, ok);
     if (direct >= 0 || !b.service || !this.cables.length) return direct;
@@ -2374,7 +2462,7 @@ export class World {
   /** Bu bina yola teleferikle mi bağlı (doğrudan ana yolu yok). */
   viaCable(b: Building): boolean {
     if (!b.service || !this.cables.length) return false;
-    const direct = this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, ROAD_REACH, (i, j) => this.surfaceRoad(i, j) && this.onMainRoad(this.idx(i, j)));
+    const direct = this.binaKenar(b, b.facing, ROAD_REACH, (i, j) => this.surfaceRoad(i, j) && this.onMainRoad(this.idx(i, j)));
     return direct === null && this.roadAccess(b) >= 0;
   }
 
@@ -2469,17 +2557,23 @@ export class World {
    * Binanın kenarlarından dışarı doğru düz hatta en fazla `reach` kare bak; koşulu tutan ilk kare.
    * Önce yakın, aynı uzaklıkta önce bakış yönü. Çok kareli binalarda her kenar karesinden bakılır.
    */
-  edgeScan(i: number, j: number, n: number, first: number, reach: number, ok: (i: number, j: number) => boolean): { k: number; d: number; r: number; s: number } | null {
+  edgeScan(i: number, j: number, n: number, first: number, reach: number, ok: (i: number, j: number) => boolean, m = n): { k: number; d: number; r: number; s: number } | null {
     const order = [first, (first + 1) % 4, (first + 3) % 4, (first + 2) % 4];
     for (let r = 1; r <= reach; r++)
-      for (const d of order)
-        for (let s = 0; s < n; s++) {
-          const [di, dj] = DIRS[d];
+      for (const d of order) {
+        const [di, dj] = DIRS[d];
+        for (let s = 0; s < (di === 0 ? n : m); s++) {
           const x = di === 0 ? i + s : di > 0 ? i + n - 1 + r : i - r;
-          const y = dj === 0 ? j + s : dj > 0 ? j + n - 1 + r : j - r;
+          const y = dj === 0 ? j + s : dj > 0 ? j + m - 1 + r : j - r;
           if (this.inBounds(x, y) && ok(x, y)) return { k: this.idx(x, y), d, r, s };
         }
+      }
     return null;
+  }
+
+  /** Binanın kenarlarından tarama (uzun yapı da: w × d). */
+  binaKenar(b: Building, first: number, reach: number, ok: (i: number, j: number) => boolean): { k: number; d: number; r: number; s: number } | null {
+    return this.edgeScan(b.i, b.j, b.w ?? 1, first, reach, ok, b.d ?? b.w ?? 1);
   }
 
   /**
@@ -2489,9 +2583,8 @@ export class World {
   serviceConnected(b: Building): boolean {
     if (this.roadAccess(b) >= 0) return true;
     if (!b.service || ARAC_ISTER.has(b.service)) return false;
-    const n = b.w ?? 1;
-    if (YAYA_YETER.has(b.service) && this.edgeScan(b.i, b.j, n, b.facing, 1, (i, j) => this.isPath(i, j))) return true;
-    return this.edgeScan(b.i, b.j, n, b.facing, 1, (i, j) => this.isPath(i, j) && this.onMainPath(this.idx(i, j))) !== null;
+    if (YAYA_YETER.has(b.service) && this.binaKenar(b, b.facing, 1, (i, j) => this.isPath(i, j))) return true;
+    return this.binaKenar(b, b.facing, 1, (i, j) => this.isPath(i, j) && this.onMainPath(this.idx(i, j))) !== null;
   }
 
   /**
@@ -2531,7 +2624,7 @@ export class World {
 
   /** Yayanın binaya girip çıktığı kare: bitişik patika ya da araç çıkışı. */
   walkAccess(b: Building): number {
-    const p = this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, 1, (i, j) => this.isPath(i, j));
+    const p = this.binaKenar(b, b.facing, 1, (i, j) => this.isPath(i, j));
     return p ? p.k : this.roadAccess(b);
   }
 

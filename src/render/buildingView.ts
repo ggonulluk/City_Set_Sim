@@ -2141,18 +2141,18 @@ export class BuildingView {
       const list = this.lists.get(key) ?? [];
       mesh.count = list.length;
       list.forEach((b, k) => {
-        const n = b.w ?? 1;
+        const n = b.w ?? 1, m = b.d ?? n;
         let h = -Infinity, sum = 0;
-        for (let dj = 0; dj <= n; dj++) for (let di = 0; di <= n; di++) { const c = cornerHeight(t, b.i + di, b.j + dj); h = Math.max(h, c); sum += c; }
+        for (let dj = 0; dj <= m; dj++) for (let di = 0; di <= n; di++) { const c = cornerHeight(t, b.i + di, b.j + dj); h = Math.max(h, c); sum += c; }
         // Dağ binası dik yamaçta: en yüksek köşeye değil ortalamaya otur (yamaca gömülür, taş kaide aşağı uzanır)
-        if (b.service && HIZMETLER[b.service].dag) h = Math.min(h, sum / ((n + 1) * (n + 1)) + 0.25);
+        if (b.service && HIZMETLER[b.service].dag) h = Math.min(h, sum / ((n + 1) * (m + 1)) + 0.25);
         // Denizdeki yapı (Kız Kulesi): su yüzüne otur, kaya kaide suya iner
         else if (b.service && HIZMETLER[b.service].ada && tileAt(t, b.i, b.j) === Tile.Water) h = t.waterLevel - 0.02;
         const age = (time - (this.born.get(`${b.id}:${b.level}:${b.cag ?? ''}`) ?? 0)) / GROW_TIME;
         const g = age >= 1 ? 1 : Math.max(0.01, easeOutBack(Math.max(0, age)));
         if (age < 1) this.animating = true;
         const jitter = b.service ? 1 : 0.97 + hash2(b.id, 3) * 0.06;
-        this.p.set(b.i + n / 2, h, b.j + n / 2);
+        this.p.set(b.i + n / 2, h, b.j + m / 2);
         this.q.setFromAxisAngle(this.up, Math.atan2(DIR_X[b.facing], DIR_Z[b.facing]));
         this.s.set(jitter * (0.6 + 0.4 * g), jitter * g, jitter * (0.6 + 0.4 * g));
         mesh.setMatrixAt(k, this.m.compose(this.p, this.q, this.s));
@@ -2178,3 +2178,73 @@ export class BuildingView {
 
 const DIR_X = [0, 1, 0, -1];
 const DIR_Z = [1, 0, -1, 0];
+
+/**
+ * Not 77: ✈️ havalimanı (3 × 8 kare). Model uzun kenarı x ekseninde: önde (+z) terminal ve kule, arkada pist.
+ * 1900'de zeplin iskelesi: çayır alan, demir kule, hangar. Uçaklar ve zeplin ayrı katmanda uçar (render/ucakView.ts).
+ */
+Object.assign(SERVICE_MODELS, {
+  'hizmet-havalimani': () => {
+    const g = new GeoBuilder().box(7.94, 0.6, 2.94, 0, -0.58, 0, BASE).box(7.92, 0.02, 2.92, 0, 0, 0, '#8fbf6a');
+    // Pist: koyu asfalt, beyaz orta çizgi ve uç işaretleri
+    g.box(7.6, 0.02, 0.78, 0, 0.02, -0.85, '#4a4d52');
+    for (let k = 0; k < 9; k++) g.box(0.4, 0.005, 0.05, -3.2 + k * 0.8, 0.04, -0.85, '#f2f2ee');
+    for (const x of [-3.6, 3.6]) for (let k = 0; k < 4; k++) g.box(0.25, 0.005, 0.07, x, 0.04, -1.1 + k * 0.17, '#f2f2ee');
+    for (let k = 0; k < 12; k++) for (const z of [-1.27, -0.43]) g.box(0.05, 0.04, 0.05, -3.7 + k * 0.67, 0.02, z, k % 2 ? '#f2c230' : '#e8412c'); // pist ışıkları
+    // Apron ve taksi yolu
+    g.box(5.2, 0.02, 0.6, -0.6, 0.02, -0.15, '#8d9196').box(0.3, 0.02, 0.4, 2.4, 0.02, -0.4, '#8d9196');
+    // Terminal: uzun cam bina, dalgalı çatı
+    g.box(4.6, 0.55, 0.8, -0.8, 0.02, 0.85, '#e4e8ea');
+    g.box(4.7, 0.08, 0.9, -0.8, 0.57, 0.85, '#3e6f9a');
+    for (let k = 0; k < 10; k++) g.panel(0.34, 0.32, -2.85 + k * 0.45, 0.14, 1.252, '#86b7d6', 1);
+    g.panel(0.5, 0.36, -0.8, 0.02, 1.253, '#5a6a78');
+    g.box(1.2, 0.14, 0.03, -0.8, 0.42, 1.27, '#2f6fb0'); // tabela
+    // Yolcu köprüleri
+    for (const x of [-2.2, -0.8, 0.6]) g.box(0.12, 0.12, 0.42, x, 0.22, 0.3, '#c9ced2');
+    // Kontrol kulesi
+    g.cylinder(0.14, 1.5, 2.6, 0.02, 0.8, '#e4e8ea', 10);
+    g.cylinder(0.3, 0.26, 2.6, 1.52, 0.8, '#86b7d6', 10);
+    g.cylinder(0.33, 0.06, 2.6, 1.78, 0.8, '#3e6f9a', 10);
+    g.box(0.02, 0.25, 0.02, 2.6, 1.84, 0.8, '#d0433a');
+    // Otopark
+    g.box(1.1, 0.02, 0.7, 3.4, 0.02, 0.9, '#6e7276');
+    const renk = ['#d0433a', '#2f6fb0', '#e8a23a', '#f2f2ee', '#3f9b4a'];
+    for (let k = 0; k < 8; k++) g.box(0.12, 0.08, 0.2, 2.98 + (k % 4) * 0.28, 0.04, 0.72 + Math.floor(k / 4) * 0.36, renk[k % renk.length]);
+    // Apronda duran uçak
+    ucakGovde(g, 1.2, 0.04, -0.15, 0.55);
+    return g.build();
+  },
+  'hizmet-havalimani@1900': () => {
+    const g = new GeoBuilder().box(7.94, 0.6, 2.94, 0, -0.58, 0, '#9a8f7a').box(7.92, 0.02, 2.92, 0, 0, 0, '#86b35a');
+    // Çayır iniş alanı, toprak yol
+    g.box(7.4, 0.012, 1.2, 0, 0.02, -0.75, '#9cc46c');
+    g.box(6.5, 0.02, 0.3, -0.4, 0.02, 0.45, '#b59a6e');
+    // Demir bağlama kulesi (kafes): dört ayak, kuşaklar, tepede halka
+    const kx = 1.8, kz = -0.75;
+    for (const [dx, dz] of [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]]) g.box(0.05, 2.1, 0.05, kx + dx * 0.7, 0.02, kz + dz * 0.7, '#4a4f55');
+    for (let k = 1; k < 5; k++) g.box(0.4, 0.03, 0.4, kx, k * 0.42, kz, '#4a4f55');
+    g.cylinder(0.12, 0.18, kx, 2.1, kz, '#7a5230', 8);
+    // Hangar: yarım silindir çatılı uzun yapı
+    g.box(2.4, 0.5, 1.0, -2.3, 0.02, -0.65, '#8a8f95');
+    g.add(new THREE.CylinderGeometry(0.5, 0.5, 2.4, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2).translate(-2.3, 0.52, -0.65), '#6e747a');
+    g.panel(0.6, 0.45, -2.3, 0.02, -0.149, '#4a3a2a');
+    // Bekleme binası (tuğla) ve bayrak
+    g.box(1.6, 0.5, 0.6, -0.6, 0.02, 1.0, BRICK).roof(1.7, 0.3, 0.7, -0.6, 0.52, 1.0, ROOF_OLD);
+    for (let k = 0; k < 4; k++) g.panel(0.18, 0.22, -1.2 + k * 0.4, 0.14, 1.302, '#e8d9a8', 1);
+    g.cylinder(0.02, 1.0, 0.6, 0.02, 1.1, '#e4e1d6', 6).box(0.3, 0.18, 0.01, 0.75, 0.82, 1.1, '#d0433a');
+    return g.build();
+  },
+});
+
+/** Not 77: küçük yolcu uçağı (burun +x), görüntü katmanı da kullanır. s: ölçek. */
+export function ucakGovde(g: GeoBuilder, x: number, y: number, z: number, s: number): GeoBuilder {
+  const box = (w: number, h: number, d: number, bx: number, by: number, bz: number, c: string) => g.box(w * s, h * s, d * s, x + bx * s, y + by * s, z + bz * s, c);
+  g.add(new THREE.CylinderGeometry(0.16 * s, 0.13 * s, 1.8 * s, 10).rotateZ(Math.PI / 2).translate(x, y + 0.3 * s, z), '#f2f4f5'); // gövde
+  g.add(new THREE.ConeGeometry(0.16 * s, 0.3 * s, 10).rotateZ(-Math.PI / 2).translate(x + 1.05 * s, y + 0.3 * s, z), '#f2f4f5'); // burun
+  box(0.4, 0.03, 1.9, 0.05, 0.26, 0, '#d9dde0'); // kanat
+  box(0.25, 0.03, 0.7, -0.78, 0.33, 0, '#d9dde0'); // yatay kuyruk
+  box(0.3, 0.38, 0.03, -0.8, 0.36, 0, '#2f6fb0'); // dikey kuyruk
+  box(1.5, 0.04, 0.02, 0.05, 0.33, 0.155, '#2f6fb0'); box(1.5, 0.04, 0.02, 0.05, 0.33, -0.155, '#2f6fb0'); // şerit
+  for (const zz of [-0.45, 0.45]) g.add(new THREE.CylinderGeometry(0.06 * s, 0.06 * s, 0.25 * s, 8).rotateZ(Math.PI / 2).translate(x + 0.1 * s, y + 0.2 * s, z + zz * s), '#9aa4ad');
+  return g;
+}

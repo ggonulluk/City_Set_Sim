@@ -91,7 +91,7 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   blocks.sort((a, b) => railBlock(a) - railBlock(b) || (homeBlock(b) ? 1 : 0) - (homeBlock(a) ? 1 : 0) || hash2(a[0], a[1], 11) - hash2(b[0], b[1], 11));
   // Büyükler önce (3×3 her blokta sığmayabilir), her blok bir kez.
   const used = new Set<number>();
-  const order = HIZMET_SIRASI.filter((id) => !HIZMETLER[id].dag && !HIZMETLER[id].kiyi).sort((a, b) => HIZMETLER[b].boyut - HIZMETLER[a].boyut);
+  const order = HIZMET_SIRASI.filter((id) => !HIZMETLER[id].dag && !HIZMETLER[id].kiyi && !HIZMETLER[id].uzun).sort((a, b) => HIZMETLER[b].boyut - HIZMETLER[a].boyut);
   for (const id of order) {
     for (let k = 0; k < blocks.length; k++) {
       if (used.has(k)) continue;
@@ -217,6 +217,7 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   // Katlı yollar (Ulaşım 2c): bir kavşakta ve bir tren geçidinde köprü, kayalık sırtın içinden tünel.
   layered(w);
   ferry(w);
+  havalimani(w);
   // Maç günü otoparkı (Not 24): stadyumun yakınına katlı otopark (taraftar arabaları dolar)
   stadiumParking(w);
 
@@ -548,4 +549,15 @@ function mountainForest(w: World): void {
     if (ed.paint('orman', i, j, 1.2).trees) any = true;
   }
   if (any) w.afterTerraform(true);
+}
+
+/** Not 77: havalimanı şehrin kenarında, bir yola bakan ilk uygun yere (bloklara sığmaz). */
+function havalimani(w: World): void {
+  const N = w.size;
+  for (let j = 1; j < N - 4; j++) for (let i = 1; i < N - 4; i++) for (const yon of [0, 1]) {
+    if (w.serviceWhy(i, j, 'havalimani', yon) || !w.placeService(i, j, 'havalimani', yon)) continue;
+    const b = w.buildingAt(i, j)!;
+    if (w.serviceConnected(b)) return;
+    w.bulldoze([[i, j]]);
+  }
 }

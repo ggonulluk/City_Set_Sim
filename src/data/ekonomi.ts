@@ -81,6 +81,7 @@ export const HIZMET_FIYAT: Record<HizmetId, { fiyat: number; bakim: number; turi
   bahce: { fiyat: 500, bakim: 30 },
   balikci: { fiyat: 400, bakim: 30 },
   liman: { fiyat: 1500, bakim: 60 },
+  havalimani: { fiyat: 6000, bakim: 200, turizm: 200 },
   benzinci: { fiyat: 700, bakim: 50 },
   tamirci: { fiyat: 400, bakim: 30 },
   geridonusum: { fiyat: 900, bakim: 60 },
@@ -108,6 +109,7 @@ export const KILITLER: { nufus: number; hizmet?: HizmetId[]; yol?: number[]; kav
   { nufus: 250, hizmet: ['lise', 'gunes', 'restoran', 'anit', 'saat', 'kargo', 'maden', 'santral', 'geridonusum', 'ayasofya', 'sultanahmet', 'suleymaniye'], yol: [3], kavsak: [2], ray: [1, 7] },
   { nufus: 500, hizmet: ['baraj', 'aritma', 'otogar', 'avm', 'konser', 'muze'], ray: [3], kavsak: [3], yol: [5, 6] },
   { nufus: 800, hizmet: ['universite', 'lunapark', 'kayak', 'buyukAnit'], ray: [5] },
+  { nufus: 1000, hizmet: ['havalimani'] },
   { nufus: 1200, hizmet: ['stadyum'] },
 ];
 

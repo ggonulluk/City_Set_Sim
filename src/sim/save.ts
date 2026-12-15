@@ -55,6 +55,8 @@ export interface SaveData {
   hayvan?: number;
   /** Not 74: ilk gemi ve ilk liman haberi verildi (1/0). */
   gemi?: number[];
+  /** Not 77: ilk uçuş haberi verildi. */
+  ucus?: 1;
   /** Not 56: yardım edilen komşu sayısı. */
   komsu?: number;
   gonullu?: number;

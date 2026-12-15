@@ -22,6 +22,7 @@ import { RailView } from './render/railView';
 import { CableView } from './render/cableView';
 import { VapurView } from './render/vapurView';
 import { GemiView } from './render/gemiView';
+import { UcakView } from './render/ucakView';
 import { AnimalView } from './render/animalView';
 import { BikeView } from './render/bikeView';
 import { SUSLAR } from './data/suslar';
@@ -136,6 +137,7 @@ let cableView: CableView;
 let cizimMs = 0;
 let vapurView: VapurView;
 let gemiView: GemiView;
+let ucakView: UcakView;
 let highlight: Highlight;
 let animalView: AnimalView;
 let bikeView: BikeView;
@@ -285,9 +287,9 @@ function select(t: { i: number; j: number } | null): void {
   selected = r ? t : null;
   if (!r) { hud.showSelection(null); cityView.setPreview([]); return; }
   const b = r.kind === 'hizmet' ? r.b : null;
-  const n = b ? HIZMETLER[b.service!].boyut : 1, i0 = b ? b.i : t!.i, j0 = b ? b.j : t!.j;
+  const n = b ? b.w ?? 1 : 1, m = b ? b.d ?? n : 1, i0 = b ? b.i : t!.i, j0 = b ? b.j : t!.j;
   const tiles = [];
-  for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) tiles.push({ i: i0 + di, j: j0 + dj, ok: true });
+  for (let dj = 0; dj < m; dj++) for (let di = 0; di < n; di++) tiles.push({ i: i0 + di, j: j0 + dj, ok: true });
   cityView.setPreview(tiles);
   const info = r.kind === 'sus' ? SUSLAR[r.id] : { ikon: hizmetIkon(r.b.service!, world.cag), ad: hizmetAd(r.b.service!, world.cag) };
   const kargo = r.kind === 'hizmet' && r.b.service === 'kargo' ? kargoKart(world.idx(r.b.i, r.b.j)) : undefined;
@@ -320,7 +322,7 @@ let seenCag = -1;
 function showWorld(w: World, keepCam = false): void {
   if (w !== world) seenCag = -1;
   if (terrainView) {
-    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, gemiView]) { stage.scene.remove(v.group); v.dispose(); }
+    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, gemiView, ucakView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
   }
@@ -354,6 +356,7 @@ function showWorld(w: World, keepCam = false): void {
   cableView = new CableView(world);
   vapurView = new VapurView(world);
   gemiView = new GemiView(world);
+  ucakView = new UcakView(world);
   railView.setUnderground(typeof tools !== 'undefined' && tools.tool === 'ray');
   animalView = new AnimalView(world);
   bikeView = new BikeView(world);
@@ -361,7 +364,7 @@ function showWorld(w: World, keepCam = false): void {
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
   if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } hud.setEconomy(world.mode === 'simulasyon'); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetler.size; }
-  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group);
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group, ucakView.group);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
   hud.setMap(HARITALAR[world.map].ad, world.seed);
@@ -830,6 +833,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   cableView.update(dt * speed);
   vapurView.update(dt * speed);
   gemiView.update(dt * speed);
+  ucakView.update(dt * speed);
   // Not 59: boş bölge simgeleri saatte bir, bölge ya da talep yönü değişince de tazelenir
   const d = world.demand, talepYon = (d.r > 0 ? 1 : 0) + (d.c > 0 ? 2 : 0) + (d.i > 0 ? 4 : 0);
   const needKey = world.version.needs + world.events.version * 7919 + (world.version.roads + world.version.paths + world.version.buildings) * 104729
@@ -855,8 +859,8 @@ stage.renderer.setAnimationLoop((now: number) => {
       const b = world.buildings.get(ev.key);
       if (!b) continue;
       evKeys.add(Math.floor(b.i / 4) * 1000 + Math.floor(b.j / 4));
-      const n = b.w ?? 1;
-      const sp = { x: b.i + n / 2, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.3 : b.level === 2 ? 1.7 : 2.8), z: b.j + n / 2, icon: OLAYLAR[ev.tur].ikon };
+      const n = b.w ?? 1, m = b.d ?? n;
+      const sp = { x: b.i + n / 2, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.3 : b.level === 2 ? 1.7 : 2.8), z: b.j + m / 2, icon: OLAYLAR[ev.tur].ikon };
       spots.push(sp);
       eventSpots.push({ ...sp, i: b.i, j: b.j });
       // Not 28: altında küçük işaret: ekip yolda (araç) ya da gereken bina (yoksa)
@@ -887,8 +891,8 @@ stage.renderer.setAnimationLoop((now: number) => {
     // Yola bağlanmamış hizmet binası: çalışmıyor, üstünde 🛣️ (Not 10).
     for (const b of world.buildings.values()) {
       if (!b.service || world.serviceConnected(b)) continue;
-      const n = b.w ?? 1;
-      const sp = { x: b.i + n / 2, y: cornerHeight(world.terrain, b.i, b.j) + 1.2 + n * 0.3, z: b.j + n / 2 };
+      const n = b.w ?? 1, m = b.d ?? n;
+      const sp = { x: b.i + n / 2, y: cornerHeight(world.terrain, b.i, b.j) + 1.2 + Math.min(n, m) * 0.3, z: b.j + m / 2 };
       spots.push({ ...sp, icon: '🛣️', size: 1.3 });
       ihtiyacSpots.push({ ...sp, i: b.i, j: b.j });
     }
@@ -1020,6 +1024,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   get animals() { return animalView; },
   get vapur() { return vapurView; },
   get gemiView() { return gemiView; },
+  get ucakView() { return ucakView; },
   /** Ortam sesi ölçümü (Not 67): kameranın baktığı yerde su, doğa, ray, vapur, rüzgâr. */
   get ortam() { return ortamHere; },
   get bikes() { return bikeView; },
