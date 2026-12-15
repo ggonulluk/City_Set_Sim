@@ -187,3 +187,5 @@ Kural: her geliştirme yanıtının sonundaki 📘 öğrenme notu buraya, o gün
 **150.** Gönderim süresi ile FPS birlikte okununca darboğaz bulunur. İşlemci kareyi 6 ms'de hazırlıyor ama kare 33 ms'de çıkıyorsa, aradaki fark ekran kartının işidir; o zaman kodu hızlandırmak değil, çizilen piksel ve geçiş sayısını azaltmak gerekir.
 
 **151.** Olumsuz sonuç da sonuçtur. Ana derinliği kullanma fikri kâğıt üstünde iyiydi ama ölçüm kazanç göstermedi; varsayılan yapmadık, yalnızca bir deneme anahtarı (`?ao=ana`) bıraktık. Kanıt yoksa kod karmaşıklığını üstlenmemek, sonra geri almak zorunda kalmaktan iyidir.
+
+**152.** Ses dosyasını adıyla değil, metnin parmak iziyle (hash) eşleştirmek sağlamdır: 692 dosyanın hepsi tek tek elle bakılmadan doğru cümleye bağlandı. Metin değişirse iz de değişir, eski kayıt yanlış cümleyi okumaz. Bir de: Vite'ta `import.meta.glob(..., { query: '?url' })` dosyanın yalnızca adresini pakete koyar; 28 MB ses açılışta inmez, çalınacağı an iner.

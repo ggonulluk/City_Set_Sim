@@ -9,7 +9,7 @@ const MODULLER = ['metinler', 'gorevler', 'olaylar', 'ogutler', 'suslar', 'hizme
 /** Haber spikerinin okuduğu modüller; gerisi rehber (adı .haber ile başlayan alanlar da haber balonunda okunur). */
 const HABER = new Set(['olaylar']);
 /** Okunmayan alanlar (adlar, renkler, kimlikler). */
-const ATLA = /(^|\.)(id|renk|color|tur|tip|model|cls|icon|ikon|kisa|sesler?|dosya|key)$/i;
+const ATLA = /(^|\.)(id|renk|color|tur|tip|model|cls|icon|ikon|kisa|sesler?|dosya|key|hedef)$/i;
 
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 try {
