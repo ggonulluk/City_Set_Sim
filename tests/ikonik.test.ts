@@ -91,6 +91,21 @@ describe('Kız Kulesi denizde (Not 68)', () => {
     expect(HIZMET_RED.tek('Kız Kulesi')).toContain('zaten');
   });
 
+  it('eğri kıyıda çaprazdaki yola da bağlanır', () => {
+    const w = denizli();
+    // Yol kulenin hizasında değil: düz taramayla bulunmaz, çevrede bulunur
+    w.placeRoads(Array.from({ length: 30 }, (_, k) => [26, k + 22] as [number, number]));
+    expect(w.placeService(30, 20, 'kizkulesi')).toBe(true);
+    const b = w.buildingAt(30, 20)!;
+    expect(w.serviceConnected(b)).toBe(true);
+    expect(b.facing).toBe(3); // batıdaki kıyıya bakar
+    // Çok uzaktaki yol yetmez
+    const w2 = denizli();
+    w2.placeRoads(Array.from({ length: 30 }, (_, k) => [20, k + 30] as [number, number]));
+    expect(w2.placeService(30, 20, 'kizkulesi')).toBe(true);
+    expect(w2.serviceConnected(w2.buildingAt(30, 20)!)).toBe(false);
+  });
+
   it('vapur yolunun üstüne kurulmaz, vapur kulenin çevresinden dolaşır', () => {
     const w = denizli();
     expect(w.placeService(30, 20, 'kizkulesi')).toBe(true);

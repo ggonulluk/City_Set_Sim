@@ -1,4 +1,4 @@
-import { HAVA_SECIM, type HavaAyar } from './ayarlar';
+import { ebeveynSorusu, HAVA_SECIM, loadGelistirici, saveGelistirici, type HavaAyar } from './ayarlar';
 import { T } from '../data/metinler';
 import { HARITA_BOYU, HARITA_KAYNAK, HARITALAR, HARITA_TURLERI, type HaritaBoyu, type MapType } from '../data/haritalar';
 import type { Mod } from '../data/ekonomi';
@@ -54,6 +54,8 @@ export class Menu {
   koruma: Koruma = 'bilinmiyor';
   /** Seçilmiş, onay bekleyen şehir dosyası. */
   private bekleyenDosya: unknown = null;
+  /** Açık ebeveyn sorusu (Not 60 4. adım). */
+  private kapi: { a: number; b: number; cevap: number } | null = null;
   /** Not 60: aynı panel iki görünüm: şehirler (kayıt, dosya, yeni şehir) ya da ayarlar. */
   gorunum: 'sehir' | 'ayar' = 'sehir';
 
@@ -129,7 +131,7 @@ export class Menu {
       const k = HARITA_KAYNAK[t];
       return `<button class="map${k ? ' gercek' : ''}" data-map="${t}"><span>${h.ikon}</span><b>${h.ad}</b><small>${h.aciklama}</small>${k ? `<small class="kaynak">🌍 ${k.kisa}</small>` : ''}</button>`;
     }).join('') + `<button class="map atolye" data-map="ozel"><span>${HARITALAR.ozel.ikon}</span><b>${HARITALAR.ozel.ad}</b><small>${HARITALAR.ozel.aciklama}</small></button>`
-      + `<button class="map demo" data-map="demo"><span>🧪</span><b>${M.demo}</b><small>${M.demoAciklama}</small></button>`;
+      + (loadGelistirici() ? `<button class="map demo" data-map="demo"><span>🧪</span><b>${M.demo}</b><small>${M.demoAciklama}</small></button>` : '');
     // Gerçek harita verisinin atfı (lisans gereği görünür olmalı)
     const kaynaklar = Object.entries(HARITA_KAYNAK).map(([t, k]) => `<p class="kaynak">🌍 ${HARITALAR[t as MapType].ikon} ${k.uzun}</p>`).join('');
     const warn = confirm ? `<div class="confirm"><p>⚠️ ${M.uyari}</p><button data-map-yes="${confirm}" class="warn">${confirm === 'demo' ? '🧪' : HARITALAR[confirm].ikon} ${M.yineDe}</button><button data-cancel>${M.vazgec}</button></div>` : '';
@@ -147,8 +149,27 @@ export class Menu {
     const dosyaOnay = this.bekleyenDosya ? `<div class="confirm"><p>⚠️ ${M.dosyaUyari}</p><button data-dosya-yes class="warn">${M.dosyaYineDe}</button><button data-dosya-no>${M.vazgec}</button></div>` : '';
     const dosya = `<div class="dosya"><div class="modes"><button data-dosya-kaydet>${M.dosyaKaydet}</button><button data-dosya-ac>${M.dosyaAc}</button><small>${M.dosyaAciklama}</small></div>${dosyaOnay}<p class="koruma ${this.koruma}">${M.koruma[this.koruma]}</p></div>`;
     const ses = `<h3>${M.sesBaslik}</h3><div class="modes"><button data-ses-ac>${M.sesler}</button><small>${M.seslerAciklama}</small></div>`;
-    if (this.gorunum === 'ayar') { this.body.innerHTML = `${help}${gfx}${shadow}${weather}${ses}`; return; }
+    const kapi = this.kapi
+      ? `<div class="confirm kapi"><p>${M.kapiSoru(this.kapi.a, this.kapi.b)}</p><input type="text" inputmode="numeric" maxlength="4" data-kapi-giris aria-label="cevap"><button data-kapi-tamam class="go">${M.kapiTamam}</button><button data-cancel>${M.vazgec}</button></div>` : '';
+    const ebeveyn = `<h3 data-bolum="ebeveyn">${M.ebeveynBaslik}</h3><div class="modes">${loadGelistirici() ? `<button data-demo-gizle>${M.demoGizle}</button>` : `<button data-demo-goster>${M.demoGoster}</button>`}<small>${M.demoAyarAciklama}</small></div>${kapi}`;
+    if (this.gorunum === 'ayar') {
+      this.body.innerHTML = `${help}${gfx}${shadow}${weather}${ses}${ebeveyn}`;
+      const giris = this.body.querySelector<HTMLInputElement>('[data-kapi-giris]');
+      giris?.addEventListener('keydown', (e) => {
+        e.stopPropagation(); // oyun kısayolları yazarken çalışmasın
+        if (e.key === 'Enter') this.kapiDene();
+      });
+      giris?.focus();
+      return;
+    }
     this.body.innerHTML = `<h3 data-bolum="kayit">${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.dosya}</h3>${dosya}<h3 data-bolum="yeni">${M.yeni}</h3><div class="modes">${modes}<small>${M.modAciklama[this.mode]}</small></div>${eras}${sizes}${warn}<div class="maps">${maps}</div>${kaynaklar}`;
+  }
+
+  /** Ebeveyn sorusunun cevabı: doğruysa deneme şehri açılır. */
+  private kapiDene(): void {
+    const v = Number(this.body.querySelector<HTMLInputElement>('[data-kapi-giris]')?.value.trim());
+    if (this.kapi && v === this.kapi.cevap) { saveGelistirici(true); this.kapi = null; this.render(); }
+    else { this.kapi = ebeveynSorusu(Date.now() + 7); this.render(); this.toast(M.kapiYanlis); }
   }
 
   private onClick(e: Event): void {
@@ -175,6 +196,9 @@ export class Menu {
     else if ('dosyaYes' in d) this.dosyaYukle(this.bekleyenDosya);
     else if ('dosyaNo' in d) { this.bekleyenDosya = null; this.render(); }
     else if ('sesAc' in d) { this.close(); this.a.sesAc(); }
-    else if ('cancel' in d) this.render();
+    else if ('demoGoster' in d) { this.kapi = ebeveynSorusu(Date.now()); this.render(); }
+    else if ('demoGizle' in d) { saveGelistirici(false); this.render(); }
+    else if ('kapiTamam' in d) this.kapiDene();
+    else if ('cancel' in d) { this.kapi = null; this.render(); }
   }
 }

@@ -1433,12 +1433,32 @@ export class World {
     return false;
   }
 
+  /** Denizdeki yapı en yakın kıyı yoluna baksın (DIRS: 0 güney j+1, 1 doğu, 2 kuzey, 3 batı). */
+  private adaYon(i: number, j: number): number | undefined {
+    const k = this.yakinYol(i, j, ROAD_REACH + ADA.uzak, (x, y) => this.surfaceRoad(x, y));
+    if (k < 0) return undefined;
+    const dx = (k % this.size) - i, dz = Math.floor(k / this.size) - j;
+    return Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : (dz > 0 ? 0 : 2);
+  }
+
+  /** r kare çevresindeki (çapraz da) en yakın uygun yol karesi; yoksa -1. */
+  yakinYol(i: number, j: number, r: number, ok: (i: number, j: number) => boolean): number {
+    let best = -1, bd = Infinity;
+    for (let y = j - r; y <= j + r; y++) for (let x = i - r; x <= i + r; x++) {
+      if (!this.inBounds(x, y) || !ok(x, y)) continue;
+      const d = (x - i) ** 2 + (y - j) ** 2;
+      if (d < bd) { bd = d; best = this.idx(x, y); }
+    }
+    return best;
+  }
+
   /** Kurulabilir hizmet binasının bakacağı yön (en yakın yol). */
   private serviceDir(i: number, j: number, id: HizmetId): number {
     const def = HIZMETLER[id], n = def.boyut;
     // Denizdeki yapıya kıyıdaki yol biraz daha uzaktan da ulaşır (kayıkla)
-    const reach = def.ada ? ROAD_REACH + ADA.uzak : ROAD_REACH;
-    return this.edgeScan(i, j, n, 0, reach, (x, y) => this.surfaceRoad(x, y))?.d
+    const yon = def.ada ? this.adaYon(i, j) : undefined;
+    return this.edgeScan(i, j, n, 0, ROAD_REACH, (x, y) => this.surfaceRoad(x, y))?.d
+      ?? yon
       ?? this.edgeScan(i, j, n, 0, TELEFERIK.yakin, (x, y) => this.cableEnds.has(this.idx(x, y)))?.d
       ?? (YAYA_YETER.has(id) ? this.edgeScan(i, j, n, 0, 1, (x, y) => this.isPath(x, y))?.d : undefined) ?? 0;
   }
@@ -2227,8 +2247,9 @@ export class World {
   roadAccess(b: Building): number {
     // Hizmet binası yalnızca ana yol ağındaki yolu sayar (Not 34): kopuk tek kare yol yetmez.
     const ok = b.service ? (i: number, j: number) => this.surfaceRoad(i, j) && this.onMainRoad(this.idx(i, j)) : (i: number, j: number) => this.surfaceRoad(i, j);
-    const reach = b.service && HIZMETLER[b.service].ada ? ROAD_REACH + ADA.uzak : ROAD_REACH; // denizdeki yapıya kayıkla
-    const direct = this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, reach, ok)?.k ?? -1;
+    const direct = this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, ROAD_REACH, ok)?.k ?? -1;
+    // Denizdeki yapı (Kız Kulesi, Not 68): kıyı eğri olabilir, düz çizgide değil çevrede ara (kayıkla geçilir)
+    if (direct < 0 && b.service && HIZMETLER[b.service].ada) return this.yakinYol(b.i, b.j, ROAD_REACH + ADA.uzak, ok);
     if (direct >= 0 || !b.service || !this.cables.length) return direct;
     // Yolu yoksa teleferikle: yakındaki (çapraz da olur) istasyonun öbür ucunun ana yolu.
     const N = this.size;

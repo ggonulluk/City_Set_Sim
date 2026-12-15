@@ -46,3 +46,25 @@ export function loadHava(): HavaAyar {
 export function saveHava(v: HavaAyar): void {
   try { localStorage.setItem(HKEY, v); } catch { /* depo kapalı: yalnızca bu oturum */ }
 }
+
+const DKEY = 'minik-sehir:gelistirici';
+
+/** Not 60 4. adım: deneme şehri (🧪) ebeveyn sorusunun arkasında; varsayılan gizli. */
+export function loadGelistirici(): boolean {
+  try { return localStorage.getItem(DKEY) === 'acik'; } catch { return false; }
+}
+
+export function saveGelistirici(on: boolean): void {
+  try { localStorage.setItem(DKEY, on ? 'acik' : 'kapali'); } catch { /* depo kapalı: yalnızca bu oturum */ }
+}
+
+/**
+ * Ebeveyn sorusu: 6-10 yaşın zor çözeceği iki basamaklı çarpma, cevap yazılır.
+ * Tohum dışarıdan (saat): her açılışta başka soru, Math.random yok.
+ */
+export function ebeveynSorusu(tohum: number): { a: number; b: number; cevap: number } {
+  let s = (tohum >>> 0) || 1;
+  const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  const a = 12 + Math.floor(r() * 8), b = 3 + Math.floor(r() * 6); // 12-19 × 3-8
+  return { a, b, cevap: a * b };
+}

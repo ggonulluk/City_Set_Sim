@@ -159,6 +159,7 @@ html, body {
 .menu .map small { font-size: 11px; color: #5b7d90; }
 .menu .confirm { background: #fff4e6; border-radius: 14px; padding: 10px; margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
 .menu .confirm p { margin: 0 0 4px; width: 100%; font-size: 14px; }
+.menu .confirm.kapi input { width: 90px; font: inherit; font-size: 18px; padding: 6px 10px; border-radius: 10px; border: 2px solid #e2c9a6; text-align: center; }
 .menu .toast { position: sticky; bottom: 0; margin-top: 10px; background: #24506a; color: #fff; padding: 8px 12px; border-radius: 12px; text-align: center; }
 @media (max-width: 620px) { .menu .slots { grid-template-columns: 1fr; } .menu .maps { grid-template-columns: 1fr 1fr; } }
 

@@ -49,6 +49,14 @@ export const T = {
     evet: 'Evet, sil',
     demo: 'Deneme şehri',
     demoAciklama: 'Geliştirme için: her şeyden biraz kurulu hazır şehir.',
+    // Not 60 4. adım: ebeveyn bölümü
+    ebeveynBaslik: '👪 Ebeveyn',
+    demoGoster: '🧪 Deneme şehrini göster',
+    demoGizle: '🧪 Deneme şehrini gizle',
+    demoAyarAciklama: 'Her şeyden biraz kurulu hazır şehir. Açınca Şehrim > Yeni şehir kartlarında çıkar.',
+    kapiSoru: (a: number, b: number) => `Bu bölüm büyükler için. ${a} × ${b} kaç eder?`,
+    kapiTamam: 'Tamam',
+    kapiYanlis: 'Olmadı. Bir büyüğünden yardım iste.',
     // Not 49: şehir dosyası ve kayıtların korunması
     dosya: 'Şehrini dosya olarak sakla',
     dosyaKaydet: '💾 Dosyaya kaydet',
