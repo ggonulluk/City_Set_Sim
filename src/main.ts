@@ -64,7 +64,7 @@ import { ortamOlc, ORTAM_YOK, type Ortam } from './audio/ortam';
 import { Ogretici, ogreticiBitti, type OgreticiDurum } from './ui/ogretici';
 import { Speech } from './audio/speech';
 import { SES_METIN, type OkuTur } from './data/ses';
-import { loadSoundSettings, SoundPanel } from './ui/soundPanel';
+import { ipucuSaydi, loadSoundSettings, secimOkunacak, SoundPanel } from './ui/soundPanel';
 import { AdvisorPanel } from './ui/advisorPanel';
 import { trafficAdvice, type Ogut } from './sim/advisor';
 import { DANISMAN } from './data/ogutler';
@@ -295,7 +295,10 @@ function select(t: { i: number; j: number } | null): void {
   const info = r.kind === 'sus' ? SUSLAR[r.id] : { ikon: hizmetIkon(r.b.service!, world.cag), ad: hizmetAd(r.b.service!, world.cag) };
   const kargo = r.kind === 'hizmet' && r.b.service === 'kargo' ? kargoKart(world.idx(r.b.i, r.b.j)) : undefined;
   hud.showSelection({ ikon: info.ikon, ad: info.ad, kargo });
-  oku('yapim', `${info.ad}. ${kargo ? kargo.durum : T.secim.ipucu}`, true);
+  // Not 83: ad 🏗️ Yapım ile, ipucu 💡 İpuçları ile; ipucu ilk birkaç kez okunur, sonra kendiliğinden susar
+  const s = secimOkunacak(soundSettings, info.ad, T.secim.ipucu, kargo?.durum);
+  if (s.metin) speech.say(s.metin, true);
+  if (s.ipucuOkundu) { ipucuSaydi(soundSettings); sesPanel.kaydet(); }
 }
 
 /** Kargo deposu kartı (Not 37): kamyonet sayısı ve kısa durum. */

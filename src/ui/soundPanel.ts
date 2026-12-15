@@ -1,4 +1,4 @@
-import { KANAL_BILGI, KANALLAR, OKU_BILGI, OKU_TURLERI, SES_METIN as T, VARSAYILAN_SES, type Kanal, type OkuTur, type SesAyar } from '../data/ses';
+import { IPUCU_SINIR, KANAL_BILGI, KANALLAR, OKU_BILGI, OKU_TURLERI, SES_METIN as T, VARSAYILAN_SES, type Kanal, type OkuTur, type SesAyar } from '../data/ses';
 
 const KEY = 'minik-sehir-ses';
 
@@ -11,6 +11,7 @@ export function loadSoundSettings(): SesAyar {
     if (typeof s.ana === 'number') d.ana = s.ana;
     if (typeof s.acik === 'boolean') d.acik = s.acik;
     if (typeof s.hiz === 'number') d.hiz = s.hiz;
+    if (typeof s.ipucuSay === 'number') d.ipucuSay = s.ipucuSay;
     for (const k of OKU_TURLERI) if (typeof s.oku?.[k] === 'boolean') d.oku[k] = s.oku[k];
     for (const k of KANALLAR) {
       const c = s.kanal?.[k];
@@ -19,6 +20,28 @@ export function loadSoundSettings(): SesAyar {
     }
   } catch { /* varsayılan */ }
   return d;
+}
+
+/**
+ * Binaya dokununca ne okunur (Not 83): ad 🏗️ Yapım ile, ipucu 💡 İpuçları ile ayrı ayrı.
+ * `durum` (kargo deposu) ipucunun yerine geçer ve adla birlikte okunur.
+ * ipucuOkundu: sayaç bu okumayla artmalı (ses gerçekten açıksa).
+ */
+export function secimOkunacak(a: SesAyar, ad: string, ipucu: string, durum?: string): { metin: string; ipucuOkundu: boolean } {
+  const parca: string[] = [];
+  let ipucuOkundu = false;
+  if (a.oku.yapim) { parca.push(`${ad}.`); if (durum) parca.push(durum); }
+  const sesVar = a.acik && a.ana > 0 && a.kanal.konusma.acik && a.kanal.konusma.ses > 0;
+  if (!durum && a.oku.ipucu && a.ipucuSay < IPUCU_SINIR && sesVar) { parca.push(ipucu); ipucuOkundu = true; }
+  return { metin: parca.join(' '), ipucuOkundu };
+}
+
+/** İpucu bir kez daha okundu: sayaç artar, sınıra varınca ipuçları kapanır. Kapandıysa true. */
+export function ipucuSaydi(a: SesAyar): boolean {
+  a.ipucuSay++;
+  if (a.ipucuSay < IPUCU_SINIR) return false;
+  a.oku.ipucu = false;
+  return true;
 }
 
 /**
@@ -55,12 +78,20 @@ export class SoundPanel {
       if (!b) return;
       if (b.dataset.t === 'hepsi') this.ayar.acik = !this.ayar.acik;
       else if (b.dataset.t === 'kapat') { this.el.hidden = true; return; }
-      else if (b.dataset.oku) { const k = b.dataset.oku as OkuTur; this.ayar.oku[k] = !this.ayar.oku[k]; this.render(); this.commit(); return; }
+      else if (b.dataset.oku) {
+        const k = b.dataset.oku as OkuTur;
+        this.ayar.oku[k] = !this.ayar.oku[k];
+        if (k === 'ipucu' && this.ayar.oku.ipucu) this.ayar.ipucuSay = 0; // yeniden açıldı: baştan okur
+        this.render(); this.commit(); return;
+      }
       else if (b.dataset.t) { const c = this.ayar.kanal[b.dataset.t as Kanal]; c.acik = !c.acik; }
       this.render();
       this.commit(b.dataset.t && b.dataset.t !== 'hepsi' ? (b.dataset.t as Kanal) : undefined);
     });
   }
+  /** Ayar oyun içinde değişti (ipucu sayacı): sakla, panel açıksa yenile. */
+  kaydet(): void { if (!this.el.hidden) this.render(); this.commit(); }
+
   /** Ayarlar panelinden açılır (Not 60). */
   open(): void { this.el.hidden = false; this.render(); }
 

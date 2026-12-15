@@ -4,9 +4,9 @@ import { loadSoundSettings } from '../src/ui/soundPanel';
 
 /** Not 45: kendiliğinden okuma ayarı. */
 describe('seslendirme ayarı', () => {
-  it('varsayılan: yalnızca yapım bilgisi okunur', () => {
-    expect(VARSAYILAN_SES.oku).toEqual({ yapim: true, gorev: false, haber: false, olay: false });
-    expect(OKU_TURLERI).toEqual(['yapim', 'gorev', 'haber', 'olay']);
+  it('varsayılan: yapım bilgisi ve (ilk birkaç kez) ipuçları okunur', () => {
+    expect(VARSAYILAN_SES.oku).toEqual({ yapim: true, ipucu: true, gorev: false, haber: false, olay: false });
+    expect(OKU_TURLERI).toEqual(['yapim', 'ipucu', 'gorev', 'haber', 'olay']);
   });
 
   it('eski kayıtta oku alanı yoksa varsayılan gelir; kayıtlı seçim korunur', () => {
