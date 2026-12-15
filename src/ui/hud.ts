@@ -162,6 +162,7 @@ export class Hud {
         <div class="speed">${[0, 1, 3].map((v) => `<button data-speed="${v}" aria-label="${T.hiz[v]}" title="${T.hiz[v]}">${['⏸', '▶', '⏩'][[0, 1, 3].indexOf(v)]}</button>`).join('')}</div>
         <div class="pop">👥 <b>0</b></div>
         <button class="money" hidden aria-label="${T.butce.baslik}"><b>🪙 0</b><small></small></button>
+        <button class="statsmore" aria-label="${T.gostergeler}" title="${T.gostergeler}">📊</button>
         <div class="util" data-k="su"><span>💧</span><i><b></b></i></div>
         <div class="util" data-k="elektrik"><span>⚡</span><i><b></b></i></div>
         <div class="util" data-k="ekmek" hidden><span>🍞</span><i><b></b></i></div>
@@ -175,6 +176,7 @@ export class Hud {
           ${(['r', 'c', 'i'] as const).map((z, k) => `<span class="dcol"><span class="bar z${k + 1}"><i></i></span><small>${T.talepKart.bolge[z].ikon}</small></span>`).join('')}
         </button>
       </div>
+      <button class="cevir" hidden>📱↻ <span>${T.cevir}</span></button>
       <div class="mission" hidden><button class="mspeak" aria-label="Dinle" title="Dinle">🔈</button><button class="mspeak mgo" aria-label="Yerini göster" title="Yerini göster" hidden>📍</button><button class="mspeak mdo" aria-label="${YARDIM_METIN.gotur}" title="${YARDIM_METIN.gotur}" hidden>👉</button><small></small><div class="mt"><span></span><b></b></div><p class="mneden" hidden></p><div class="mbar"><i></i></div><em></em><button class="mcag" hidden></button></div>
       <div class="debug" hidden></div>
       <div class="hint"></div>
@@ -325,6 +327,7 @@ export class Hud {
     this.terraBar = root.querySelector('.terrabar')!;
     root.querySelectorAll<HTMLButtonElement>('button[data-tbrush]').forEach((b) => b.addEventListener('click', () => a.selectTerraBrush(b.dataset.tbrush as Brush)));
     root.querySelectorAll<HTMLButtonElement>('button[data-tsize]').forEach((b) => b.addEventListener('click', () => a.selectTerraSize(Number(b.dataset.tsize))));
+    this.initTelefon(root);
     root.querySelector('.mission .mspeak')!.addEventListener('click', () => this.onSpeak(this.missionText, true));
     root.querySelector('.mission .mgo')!.addEventListener('click', () => { if (this.missionYer) this.onLocate(...this.missionYer); });
     root.querySelector('.mission .mcag')!.addEventListener('click', () => this.a.cagIlerle());
@@ -1043,15 +1046,45 @@ export class Hud {
     return `${K.sozler[best][K.duzeyAnahtar(d[best])]}. ${first ? K.neden[first] : ''}`;
   }
 
+  /** Telefon düzeni (Not 88): dar ya da alçak ekranda üst şerit sadeleşir, görev kartı rozete döner. */
+  static readonly TELEFON = '(max-width: 560px), (max-height: 460px)';
+  private initTelefon(root: HTMLElement): void {
+    const stats = root.querySelector<HTMLElement>('.stats')!, m = root.querySelector<HTMLElement>('.mission')!;
+    root.querySelector('.statsmore')!.addEventListener('click', (e) => { e.stopPropagation(); stats.classList.toggle('acik'); this.fitRail(); });
+    // Kart açıkken bir göstergeye dokunulunca kart kendi kartını açar; şerit kapanır
+    stats.addEventListener('click', (e) => { if (stats.classList.contains('acik') && (e.target as HTMLElement).closest('.util, .tface, .refah, .demand')) stats.classList.remove('acik'); });
+    m.addEventListener('click', (e) => {
+      if (!matchMedia(Hud.TELEFON).matches || (e.target as HTMLElement).closest('button')) return;
+      m.classList.toggle('acik');
+      requestAnimationFrame(() => this.fitRail());
+    });
+    const cevir = root.querySelector<HTMLButtonElement>('.cevir')!;
+    let kapandi = false;
+    cevir.addEventListener('click', () => { kapandi = true; cevir.hidden = true; });
+    const bak = () => { cevir.hidden = kapandi || !matchMedia('(max-width: 560px) and (orientation: portrait)').matches; this.fitRail(); };
+    addEventListener('resize', bak); bak();
+    setTimeout(() => { kapandi = true; cevir.hidden = true; }, 12000);
+  }
+
   /** Görev kartı uzarsa (neden satırı) sol menü kartın altına iner, üst üste binmez. */
   readonly railWatch = window.addEventListener('resize', () => this.fitRail());
   private fitRail(): void {
     const rail = this.root.querySelector<HTMLElement>('.rail'), m = this.root.querySelector<HTMLElement>('.mission');
     if (!rail || !m) return;
     rail.style.top = '';
-    if (m.hidden) return;
-    const need = m.getBoundingClientRect().bottom + 10;
-    if (rail.getBoundingClientRect().top < need) rail.style.top = `${Math.round(need)}px`;
+    // Görev kartı üst şeridin altında kalmasın (telefonda şerit iki satıra iner)
+    const st = this.root.querySelector<HTMLElement>('.stats');
+    if (m && st) {
+      m.style.top = '';
+      const a = m.getBoundingClientRect(), b = st.getBoundingClientRect();
+      if (!m.hidden && a.left < b.right && b.left < a.right && a.top < b.bottom + 6) m.style.top = `${Math.round(b.bottom + 8)}px`;
+    }
+    if (!m.hidden) {
+      const need = m.getBoundingClientRect().bottom + 10;
+      if (rail.getBoundingClientRect().top < need) rail.style.top = `${Math.round(need)}px`;
+    }
+    // Alçak ekranda (telefon yatay) sol menü sığmazsa kaydırılır
+    rail.style.maxHeight = `${Math.max(120, Math.round(innerHeight - rail.getBoundingClientRect().top - 12))}px`;
   }
 
   private missionKey = '';

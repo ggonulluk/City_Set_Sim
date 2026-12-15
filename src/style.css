@@ -595,3 +595,49 @@ html, body {
 /* Yaşayan şehir A: yeni yılda takvim satırı büyüyüp parlar */
 .yilpop { display: inline-block; animation: yilpop 1.6s ease-out; }
 @keyframes yilpop { 0% { transform: scale(1); } 25% { transform: scale(1.6); color: #ffd23f; text-shadow: 0 0 8px #ffb347; } 100% { transform: scale(1); } }
+
+/* ---------- Telefon düzeni (Not 88) ---------- */
+.statsmore, .cevir { display: none; }
+.rail { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.rail::-webkit-scrollbar { display: none; }
+.rail button { flex: 0 0 auto; }
+@media (max-width: 560px), (max-height: 460px) {
+  .title { max-width: 140px; padding: 6px 10px; }
+  .title .name { font-size: 16px; }
+  .title .seed { display: none; }
+  .stats { left: 160px; top: max(8px, env(safe-area-inset-top)); gap: 8px; padding: 4px 10px; font-size: 16px; flex-wrap: wrap; max-width: calc(100vw - 230px); box-sizing: border-box; }
+  .stats > .util, .stats > .tface, .stats > .refah, .stats > .demand { display: none; }
+  .stats.acik > .util:not([hidden]), .stats.acik > .tface, .stats.acik > .refah { display: flex; }
+  .stats.acik > .demand { display: flex; }
+  .stats.acik { z-index: 6; }
+  .speed button { min-width: 40px; min-height: 40px; }
+  .statsmore { display: block; position: relative; border: 0; background: #eef4f7; border-radius: 12px; font-size: 20px; min-width: 44px; min-height: 40px; cursor: pointer; }
+  .stats.acik .statsmore { background: #24506a; }
+  /* Uyarı varken nokta: su/elektrik eksik ya da trafik sıkışık */
+  .stats:not(.acik):has(.util.short) .statsmore::after { content: ''; position: absolute; top: 3px; right: 3px; width: 10px; height: 10px; border-radius: 50%; background: #ef5b5b; box-shadow: 0 0 0 2px #fff; }
+  /* Görev kartı rozet: dokununca açılır */
+  .mission { pointer-events: auto; cursor: pointer; width: auto; max-width: 140px; box-sizing: border-box; top: calc(max(8px, env(safe-area-inset-top)) + 56px); padding: 5px 9px; }
+  .mission:not(.acik) .mt b, .mission:not(.acik) .mneden, .mission:not(.acik) em, .mission:not(.acik) .mspeak:not(.mdo) { display: none; }
+  .mission:not(.acik) .mt { display: inline; margin-left: 4px; }
+  .mission:not(.acik) .mcag { display: block; }
+  .mission.acik { width: 230px; max-width: calc(100vw - 32px); z-index: 6; }
+  .rail { top: 120px; gap: 5px; padding: 5px; border-radius: 18px; }
+  .rail button { width: 52px; height: 46px; }
+  .rail button span { font-size: 20px; }
+  .rail button small { font-size: 9px; }
+  .drawer { top: 56px; left: calc(max(12px, env(safe-area-inset-left)) + 70px); width: min(300px, calc(100vw - 150px)); max-height: calc(100% - 68px); }
+  .controls { gap: 4px; padding: 4px; }
+  .controls button { width: 44px; height: 44px; font-size: 20px; }
+  .soundpanel, .advisor { right: 112px; }
+}
+/* Dik telefon: göstergeler kendi satırında, çevir önerisi */
+@media (max-width: 560px) {
+  .stats { left: 12px; top: calc(max(8px, env(safe-area-inset-top)) + 46px); max-width: calc(100vw - 24px); }
+  .controls { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); transform: none; grid-template-columns: repeat(2, 44px); }
+  .controls .chead { grid-column: 1 / -1; justify-content: center; }
+  .speed button { min-width: 36px; }
+  .money small { display: none; }
+  .hint, .selcard { left: 12px; right: 112px; transform: none; max-width: none; text-align: center; }
+  .cevir { display: flex; align-items: center; gap: 6px; position: absolute; left: 50%; transform: translateX(-50%); top: 45%; z-index: 7; border: 0; border-radius: 16px; padding: 10px 14px; background: #24506a; color: #fff; font: inherit; font-size: 15px; font-weight: 700; max-width: calc(100vw - 40px); box-shadow: 0 6px 18px rgba(20,45,60,.3); animation: newsIn .3s ease-out; }
+  .cevir[hidden] { display: none; }
+}

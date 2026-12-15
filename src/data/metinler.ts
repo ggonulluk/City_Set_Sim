@@ -119,6 +119,9 @@ export const T = {
     bekleyen: (n: number, ikon: string, ad: string) => `${ikon} ${n} bina büyümek için ${ad.toLocaleLowerCase('tr-TR')} bekliyor`,
   },
   trafik: 'Trafik',
+  gostergeler: 'Göstergeler',
+  /** Telefon dik tutulunca (Not 88) */
+  cevir: 'Telefonu yan çevir, daha rahat oynarsın.',
   su: 'Su (üretim / tüketim)',
   elektrik: 'Elektrik (üretim / tüketim)',
   ekmek: 'Ekmek (fırının ekmeği / gereken). Buğday tarladan gelir',
