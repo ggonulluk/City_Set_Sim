@@ -1,0 +1,13 @@
+# Yeniden seslendirilecek kayıtlar (Not 81). Satır: koddaki yer | neden
+# Koddaki yer konusmalar.csv "yer" sütunundaki adlardan biri; dosya adı değişmez, yeni ses eskinin üstüne yazılır.
+olaylar.EKIPLER.0.ad | Türkçe telaffuz bozuk (bina adı: İtfaiye)
+hizmetler.HIZMETLER.otogar.ad | Türkçe telaffuz bozuk (bina adı)
+olaylar.EKIPLER.3.ad | Türkçe telaffuz bozuk (bina adı: Tamirci)
+hizmetler.HIZMETLER.lokanta.ad | Türkçe telaffuz bozuk (bina adı)
+hizmetler.HIZMETLER.lise.ad | Türkçe telaffuz bozuk (bina adı)
+suslar.SUSLAR.cesme.ad | Türkçe telaffuz bozuk (süs adı)
+hizmetler.HIZMETLER.yagmurdeposu.ad | Türkçe telaffuz bozuk (bina adı)
+hizmetler.HIZMETLER.market.ad | Türkçe telaffuz bozuk (bina adı)
+hizmetler.HIZMETLER.sinema.ad | Türkçe telaffuz bozuk (bina adı)
+hizmetler.HIZMETLER.polis.ad | Türkçe telaffuz bozuk (bina adı: Karakol)
+hizmetler.HIZMETLER.park.ad | Türkçe telaffuz bozuk (bina adı)

@@ -4,6 +4,8 @@ Gerekli: pip install openpyxl
 Yalnızca kaydı eksik olanlar: python3 scripts/konusma-excel.py --eksik → konusmalar-eksik.xlsx
 Yalnızca yeni geliştirmenin eksikleri (daha önce verilmemiş): python3 scripts/konusma-excel.py --yeni not74
   → konusmalar-yeni-not74.xlsx; verilen satırlar verilen.txt'ye eklenir (bir sonraki --yeni onları atlar).
+Toplu (Not 81): python3 scripts/konusma-excel.py --toplu <etiket> → konusmalar-toplu-<etiket>.xlsx:
+  kaydı eksik olan her şey + yeniden.txt'deki yeniden okunacak kayıtlar (Neden sütunuyla).
 """
 import csv
 import os
@@ -21,15 +23,40 @@ TON = {
 with open(KOK + 'konusmalar.csv', encoding='utf-8-sig') as f:
     satirlar = list(csv.DictReader(f))
 EKSIK = '--eksik' in sys.argv
+TOPLU = sys.argv[sys.argv.index('--toplu') + 1] if '--toplu' in sys.argv else None
 YENI = sys.argv[sys.argv.index('--yeni') + 1] if '--yeni' in sys.argv else None
 VERILEN = KOK + 'verilen.txt'
 verilen = {l.strip() for l in open(VERILEN, encoding='utf-8')} if YENI and os.path.exists(VERILEN) else set()
-if EKSIK or YENI:
+NEDEN = {}
+if TOPLU:
+    yeniden = {}
+    for l in open(KOK + 'yeniden.txt', encoding='utf-8'):
+        l = l.strip()
+        if l and not l.startswith('#'):
+            yer, _, neden = l.partition('|')
+            yeniden[yer.strip()] = neden.strip() or 'Yeniden oku'
+    bulunan = set()
+    secili = []
+    for r in satirlar:
+        yerler = set(r['yer'].split())
+        hit = yerler & set(yeniden)
+        if hit:
+            bulunan |= hit
+            NEDEN[r['dosya']] = 'Yeniden: ' + yeniden[sorted(hit)[0]]
+            secili.append(r)
+        elif r['durum'] != 'kayitli':
+            NEDEN[r['dosya']] = 'Kaydı yok'
+            secili.append(r)
+    for y in sorted(set(yeniden) - bulunan):
+        print('UYARI: yeniden.txt satırı bulunamadı:', y)
+    # Önce yeniden okunacaklar, sonra eksikler
+    satirlar = sorted(secili, key=lambda r: not NEDEN[r['dosya']].startswith('Yeniden'))
+elif EKSIK or YENI:
     satirlar = [r for r in satirlar if r['durum'] != 'kayitli']
 if YENI:
     # Dosya adının sonundaki iz (_abc123.mp3) metinle değişir: metni değişen satır yeniden verilir
     satirlar = [r for r in satirlar if r['dosya'] not in verilen]
-CIKTI = f'konusmalar-yeni-{YENI}.xlsx' if YENI else 'konusmalar-eksik.xlsx' if EKSIK else 'konusmalar.xlsx'
+CIKTI = f'konusmalar-toplu-{TOPLU}.xlsx' if TOPLU else f'konusmalar-yeni-{YENI}.xlsx' if YENI else 'konusmalar-eksik.xlsx' if EKSIK else 'konusmalar.xlsx'
 degisken = [l.strip() for l in open(KOK + 'degisken.txt', encoding='utf-8') if l.strip() and not l.startswith('#')]
 
 wb = Workbook()
@@ -40,16 +67,19 @@ sar = Alignment(wrap_text=True, vertical='top')
 ws = wb.active
 ws.title = 'Seslendirme'
 basliklar = ['Sıra', 'Dosya adı (aynen)', 'Okunacak metin', 'Konuşmacı', 'Ton', 'Durum', 'Kelime', 'Koddaki yeri']
+if TOPLU:
+    basliklar.append('Neden')
 ws.append(basliklar)
 for n, r in enumerate(satirlar, 1):
-    ws.append([n, r['dosya'], r['metin'], r['konusmaci'], TON.get(r['konusmaci'], ''), r['durum'], len(r['metin'].split()), r['yer']])
-for col, w in zip('ABCDEFGH', [6, 52, 70, 11, 34, 9, 8, 50]):
+    ws.append([n, r['dosya'], r['metin'], r['konusmaci'], TON.get(r['konusmaci'], ''), r['durum'], len(r['metin'].split()), r['yer']] + ([NEDEN[r['dosya']]] if TOPLU else []))
+SON = 'I' if TOPLU else 'H'
+for col, w in zip('ABCDEFGHI', [6, 52, 70, 11, 34, 9, 8, 50, 42]):
     ws.column_dimensions[col].width = w
 for row in ws.iter_rows(min_row=2):
     for c in row:
         c.alignment = sar
 ws.freeze_panes = 'C2'
-t = Table(displayName='Seslendirme', ref=f'A1:H{len(satirlar) + 1}')
+t = Table(displayName='Seslendirme', ref=f'A1:{SON}{len(satirlar) + 1}')
 t.tableStyleInfo = TableStyleInfo(name='TableStyleMedium2', showRowStripes=True)
 ws.add_table(t)
 
@@ -67,6 +97,11 @@ yonerge = [
     ['8', 'Kullandığın ses servisinin, üretilen sesin yayımlanan bir oyunda kullanılmasına izin verdiğini kontrol et.'],
     ['9', '"Kayda uygun değil" sayfasındaki metinler sayı ya da ad içerir; kayıt yapılmaz.'],
 ]
+if TOPLU:
+    yonerge += [
+        ['10', '"Neden" sütunu "Yeniden" olan satırların sesi oyunda var ama kötü çıkmış. Aynı dosya adıyla yeniden kaydet; yenisi eskinin üstüne yazılır.'],
+        ['11', 'Tek kelimelik adlarda (İtfaiye, Lise, Park...) ses servisine "Türkçe, Türkiye Türkçesi telaffuzuyla oku" yönergesi ver. Gerekirse bir cümle içinde okutup ("Bu bir lise.") yalnızca adı kesip kaydet.'],
+    ]
 for r in yonerge:
     nas.append(r)
 nas['A1'].font = Font(bold=True, size=14)
