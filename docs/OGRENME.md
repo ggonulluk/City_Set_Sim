@@ -177,3 +177,7 @@ Kural: her geliştirme yanıtının sonundaki 📘 öğrenme notu buraya, o gün
 **145.** Küçük değişiklikleri biriktirip birlikte yayına almak (batch) da, her birini tek tek almak da geçerlidir. Tek tek almak hatanın hangi değişiklikten geldiğini bulmayı kolaylaştırır. Birlikte almak ise daha az yayın ve daha az bekleme demektir. Değişiklikler küçük ve birbirinden bağımsızsa birlikte almak güvenlidir.
 
 **146.** İyi bir öğretici okutmaz, yaptırır. Her adım bir koşulla biter (kamera kaydı mı, 4 kare yol var mı?) ve oyunun gerçek durumuna bakılarak denetlenir: buna olay tabanlı değil durum tabanlı ilerleme denir. Durum tabanlı olmanın faydası: çocuk adımı başka bir yoldan da yapsa (👉 yerine menüden Yol seçse) öğretici yine anlar. Koşul saf bir fonksiyonda (`adimBitti`) durduğu için Three.js açmadan test edilebilir.
+
+**147.** Fast-forward birleştirme: main'de yeni bir şey yoksa Git birleştirme commit'i yapmadan main'i dalın ucuna taşır. `--ff-only` bunu şart koşar; iki dal ayrılmışsa birleştirmeyi reddeder ve geçmişin sessizce karışmasını önler.
+
+**148.** Performansta ilk kural: tahmin etme, ölç. Bir parçayı kapatıp süreyi karşılaştırmak (ablation) en basit profil yöntemidir. Burada şüpheliler gölge, parıltı ve yağmurdu; ölçüm suçlunun AO olduğunu gösterdi. AO gibi bulanık efektler yarım çözünürlükte çizilebilir: piksel sayısı dörtte bire iner, sonuç zaten yumuşak olduğu için fark görünmez.
