@@ -167,3 +167,5 @@ Kural: her geliştirme yanıtının sonundaki 📘 öğrenme notu buraya, o gün
 **140.** "Sessiz ret" kötü bir deneyimdir: oyuncu bir şey dener, olmaz ve nedenini bilemez. İyi oyunlar reddi her zaman açıklar, örneğin "kıyıya kurulur" ya da "zaten var". Kodda bunun kolay yolu, "olur mu?" sorusunu (true/false) "neden olmaz?" sorusundan türetmektir: tek fonksiyon nedeni döner, öteki ona bakıp evet ya da hayır der. Böylece kural ile açıklama hiç ayrışmaz.
 
 **141.** Hata bildirimi "kuramıyorum" gibi kısa olduğunda önce hatayı yeniden üretmeye çalış. Burada kurallar kâğıt üstünde doğruydu (246 kare kurulabiliyordu), sorun beklenti ile kural arasındaki farktı. Bazen "hata" kodda değil, oyuncuya verilen sözde (ipucu metninde) olur.
+
+**142.** Çocuk uygulamalarında "ebeveyn kapısı" (parental gate) yaygın bir kalıptır. Satın alma, dış bağlantı ya da ayar gibi büyüklere ait bölümlerin önüne, çocuğun kolay geçemeyeceği küçük bir görev konur, örneğin iki basamaklı bir çarpma. Bu bir güvenlik kilidi değildir, kararlı bir çocuk geçebilir. Amacı yanlışlıkla girilmesini önlemektir; dükkân rafındaki üst raf gibi.

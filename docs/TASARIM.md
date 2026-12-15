@@ -583,7 +583,7 @@ Kullanıcı 2026-12-13'te kabul etti. Sıra:
    - Geliştirme adresleri (`?demo`, `?harita`, `?atolye`) doğrudan oyuna girer; `?baslangic` zorla gösterir. Eski ekran görüntüsü betikleri etkilenmez.
    - Not: otomatik kayıt oyun zamanıyla 30 sn'de bir (kare süresi en çok 0.1 sn sayılır); çok yavaş çizen ortamda ilk resim gecikebilir, o zaman kartta 🏗️ çıkar.
 3. **Ayarlar ayrı panel ✅ 2026-12-14:** sağ şeritte 📁'nin altında ⚙️ (`hud` eylem `openAyar`), başlangıç ekranındaki ⚙️ Ayarlar da onu açar. Aynı panel iki görünüm (`menu.gorunum`: 'sehir' | 'ayar', `menu.open('ayar')`): ⚙️ Ayarlar = Yardım, Grafik, Gölgeler, Hava olayları, Sesler (🔊 Sesleri ayarla → ses paneli, `SoundPanel.open`); 📁 Şehrim = kayıtlı şehirler, dosya, yeni şehir. 🔊 düğmesi sağ şeritte yerinde kaldı (sık kullanılan, tek dokunuşla).
-4. **Deneme şehri** ebeveyn/geliştirici ayarının arkasına (yayın öncesi, Not 48).
+4. **Deneme şehri ebeveyn sorusunun arkasında ✅ 2026-12-15:** ⚙️ Ayarlar'ın sonunda 👪 Ebeveyn bölümü. 🧪 Deneme şehrini göster → "Bu bölüm büyükler için. 13 × 6 kaç eder?" (12-19 × 3-8, cevap yazılır, yanlışta yeni soru; `ebeveynSorusu`). Doğruysa tercih cihazda kalır ('minik-sehir:gelistirici') ve 🧪 kartı Şehrim > Yeni şehir'de çıkar; aynı yerden gizlenir. Varsayılan gizli. Geliştirme adresi `?demo` çalışmaya devam eder.
 5. **İlk oturum öğreticisi** (Aşama 5).
 
 ### Ortam sesi (Not 67) ✅ 1. adım
@@ -776,6 +776,8 @@ Kullanıcı 2026-12-13'te kabul etti. Sıra:
 | 2026-12-14 | Ayarlar ve Şehrim aynı panelin iki görünümü (Not 60) | Ayrı bir pencere sınıfı yerine aynı panel: görünüm, kapatma ve kaydırma davranışı tek yerde. Ses paneli kendi düğmesinde kalır, Ayarlar ondan yalnızca bir kapı açar (iki yerde aynı ayar çoğaltılmaz). |
 | 2026-12-14 | Ortam sesi bakılan yere göre, en çok 3 katman (Not 67) | Çocuk kameranın gösterdiği yeri duymalı: denize bakınca dalga, ormanda yaprak. Katmanlar üst üste binerse uğultu olur; en baskın üçü yeter. Kodla üretim: indirme yok, lisans derdi yok. |
 | 2026-12-15 | Kız Kulesi denize kurulur; kurulamayan hizmet nedenini söyler (Not 68) | Gerçeği denizde, çocuk da oraya dokunuyor. Sessiz ret çocuğu şaşırtır: kırmızı önizleme neden kırmızı, söylenmeli. Tek dokunuşta etiket görünmeden kaybolduğu için neden balonda da söylenir. |
+| 2026-12-15 | Deneme şehri ebeveyn sorusunun arkasında (Not 60 4. adım) | Hazır şehir çocuğun kendi kurma sevincini elinden alır; ama geliştirme ve gösteri için gerekli. Çarpma sorusu çocuk uygulamalarında yaygın ebeveyn kapısı: okuma yazma bilen ama iki basamaklı çarpmayı zor yapan yaşa uygun, ek ekran gerektirmez. |
+| 2026-12-15 | Denizdeki yapı çevredeki yola bağlanır | Kıyı eğri: düz çizgi taraması yolu kaçırıyordu. Kayıkla geçilir varsayımıyla 5 kare çevre. |
 | 2026-12-11 | Yumuşak arazi yalnızca boş doğada | Şehir öğelerinin oturduğu kareler eski düzlemde kalmazsa yol, bina, araç yüzeyden kopar ya da gömülür; sim tarafına dokunmadan (heightAt aynı) görüntü yumuşar. Düşük grafikte eski köşeli arazi: üçgen sayısı 4-9 katı. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |

@@ -1,6 +1,7 @@
 # Sayı ya da ad içeren, kaydı olamayan metinler (tarayıcı sesiyle okunur).
 # Kayıtlı olsun isteniyorsa metin sabit cümleye çevrilmeli.
 metinler.T.cagGec
+metinler.T.menu.kapiSoru
 metinler.T.talepKart.duzey
 metinler.T.talepKart.bekleyen
 metinler.T.araziFiyat
