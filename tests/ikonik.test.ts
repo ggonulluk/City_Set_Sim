@@ -120,3 +120,17 @@ describe('Kız Kulesi denizde (Not 68)', () => {
     expect(w2.serviceWhy(ustu! % 64, Math.floor(ustu! / 64), 'kizkulesi')).not.toBeNull();
   });
 });
+
+describe('tarihî yarımada patikayla çalışır (Not 69)', () => {
+  it('Ayasofya, Sultanahmet, Süleymaniye patikaya bağlanır; Galata yol ister', () => {
+    for (const id of ['ayasofya', 'sultanahmet', 'suleymaniye', 'galata'] as const) {
+      const w = dunya('istanbul');
+      expect(w.placeService(20, 20, id)).toBe(true);
+      const b = w.buildingAt(20, 20)!;
+      expect(w.serviceConnected(b)).toBe(false);
+      const n = b.w ?? 1;
+      w.placePaths(Array.from({ length: n + 2 }, (_, k) => [19 + k, 20 + n] as [number, number]));
+      expect(w.serviceConnected(b)).toBe(id !== 'galata');
+    }
+  });
+});

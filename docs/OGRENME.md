@@ -171,3 +171,5 @@ Kural: her geliştirme yanıtının sonundaki 📘 öğrenme notu buraya, o gün
 **142.** Çocuk uygulamalarında "ebeveyn kapısı" (parental gate) yaygın bir kalıptır. Satın alma, dış bağlantı ya da ayar gibi büyüklere ait bölümlerin önüne, çocuğun kolay geçemeyeceği küçük bir görev konur, örneğin iki basamaklı bir çarpma. Bu bir güvenlik kilidi değildir, kararlı bir çocuk geçebilir. Amacı yanlışlıkla girilmesini önlemektir; dükkân rafındaki üst raf gibi.
 
 **143.** Birçok şehir kurma oyunu ızgara kullanır, çünkü komşuluk, bitişiklik ve yol bulma çok kolaylaşır. Çapraz ve eğri yol isteyen oyunlar ya yolu ızgaradan bağımsız eğriler olarak tutar (çok daha karmaşık), ya da bir hile yapar: simülasyon ızgarada kalır, yalnızca görüntü düzeltilir. "Simülasyon ile görüntü farklı olabilir" fikri oyun geliştirmede çok sık kullanılır.
+
+**144.** Kuralları veriyle yönetmenin faydası: "hangi yapıya patika yeter?" sorusunun cevabı tek bir listede (`YAYA_YETER`) duruyor. Yeni bir yapıyı eklemek tek kelime ekleyip bir test yazmak demek; bağlantı, simge ve kapsam kodlarının hepsi o listeye baktığı için kendiliğinden doğru davranıyor.
