@@ -652,6 +652,7 @@ Kullanıcı 2026-12-13'te kabul etti. Sıra:
 
 ---
 - Çapraz köprü (2026-12-15, kullanıcı: şimdilik gerek yok): su üzerinde iki kıyı arası düz çapraz köprü yalnızca görüntüde (sim ızgarada kalır, arabalar düz çizgide; vapur hattı `hatYap` gibi). Her yerde 45° yol önerilmedi (çok büyük değişiklik).
+- **Godot sürümü (2026-12-15, kullanıcı kararı: bu proje bitince başlanacak).** Tablet ve PC'de daha akıcı ve gerçekçi grafik için ayrı bir kardeş proje. Motor: Godot (ücretsiz, açık kaynak, C#; bulut ortamında ekransız derleme, test ve ekran görüntüsü alınabildiği için Unity'ye tercih edildi). Plan: (1) önce küçük deneme (arazi + yol + birkaç bina), iPad'de FPS ölçümü; (2) `src/sim` C#'a birebir taşınır (Three'ye bağlı değil), testler de taşınır ve aynı tohumla iki sürümün aynı sonucu verdiği denetlenir; (3) görüntü, arayüz ve girdi yeniden yazılır, modeller Blender ya da hazır varlıklarla; (4) metinler, tasarım belgeleri ve ses kayıtları aynen kullanılır. iPad dağıtımı için Mac, Xcode ve Apple geliştirici hesabı gerekir. Web sürümü sürer; iki sürüm aynı simülasyon mantığını paylaşır. Süre: aylar.
 
 ## 12. Karar günlüğü
 | Tarih | Karar | Gerekçe |
@@ -800,6 +801,7 @@ Kullanıcı 2026-12-13'te kabul etti. Sıra:
 | 2026-12-15 | Görüş elemesinde sınır küresi sıfırlanır | Kullanıcı yakınlaşınca ağaçların kaybolduğunu gördü: bilinçli değil, hataydı. Three.js örnekli kümenin sınır küresini bir kez hesaplayıp saklıyor; süzgeç örnekleri başka bölgeye taşıyınca eski küre ekran dışında kalıyor, bütün küme çizilmiyordu (gölgesi kalıyordu). `Suzgec.uygula` artık `boundingSphere`/`boundingBox` sıfırlar. |
 | 2026-12-15 | Yık ağaçları da keser (Not 79) | Çocuk silmeyi Yık'ta arar; ağaç ayrı katman (en altta, bölgeden sonra), Hepsi modu da keser, geri al kapsar. Temizle fırçası Arazi'de kalır. |
 | 2026-12-15 | Gemi, vapur, uçak yuvarlak (Not 80) | Araçlarla aynı görsel dil: tekne gövdesi çizgiden çekilir (sivri baş, yuvarlak kıç, pah); eğri 4 parça, pah tek basamak ki bina bütçesi (havalimanındaki park uçağı) tutsun. |
+| 2026-12-15 | Sonraki sürüm Godot ile | Bu proje bitince ayrı proje; Unity yerine Godot, çünkü ücretsiz ve bulutta ekransız derleme/test mümkün (Sonra listesinde ayrıntı). |
 | 2026-12-11 | Yumuşak arazi yalnızca boş doğada | Şehir öğelerinin oturduğu kareler eski düzlemde kalmazsa yol, bina, araç yüzeyden kopar ya da gömülür; sim tarafına dokunmadan (heightAt aynı) görüntü yumuşar. Düşük grafikte eski köşeli arazi: üçgen sayısı 4-9 katı. |
 | 2026-12-09 | Yumuşak köşe yalnızca görüntüde, ızgara aynı | Kavisli yol için serbest geometri büyük iş (yol bulma, bölge, kayıt); dönen kareyi yay çizmek aynı tatlı görüntüyü sıfır sim maliyetiyle verir. Hazır parçanın yönü sürüklemeden: çocuk için döndür düğmesinden kolay |
 | 2026-12-09 | Ekip seçimi beklemeli, cezasız ve kendiliğinden biten | Seçim öğretir (yangına itfaiye); yanlışta yol gösterir, çocuk seçmezse ekip yine gider: oyun hiç kilitlenmez. Bekleyen olayda simge ❓ gösterir, cevabı ele vermez |
