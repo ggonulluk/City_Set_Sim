@@ -2034,7 +2034,27 @@ export class World {
   canBulldoze(i: number, j: number): boolean {
     if (!this.inBounds(i, j)) return false;
     const k = this.idx(i, j);
-    return this.roads[k] !== 0 || this.zones[k] !== 0 || this.paths[k] !== 0 || this.decor[k] !== 0 || this.ground[k] !== 0 || !!this.buildingAt(i, j) || this.rails[k] !== 0 || this.metro[k] !== 0 || this.ucDurak(k);
+    return this.roads[k] !== 0 || this.zones[k] !== 0 || this.paths[k] !== 0 || this.decor[k] !== 0 || this.ground[k] !== 0 || !!this.buildingAt(i, j) || this.rails[k] !== 0 || this.metro[k] !== 0 || this.ucDurak(k) || this.agacVar(k);
+  }
+
+  /** Not 79: karede ağaç var mı (kare başına sayım, ağaç listesi değişince yenilenir). */
+  agacVar(k: number): boolean {
+    if (this.agacSurum !== this.version.trees || this.agacSay.length !== this.size * this.size) {
+      this.agacSurum = this.version.trees;
+      this.agacSay = new Uint8Array(this.size * this.size);
+      for (const t of this.terrain.trees) {
+        const i = Math.floor(t.x), j = Math.floor(t.z);
+        if (this.inBounds(i, j)) this.agacSay[this.idx(i, j)] = 1;
+      }
+    }
+    return this.agacSay[k] === 1;
+  }
+  private agacSurum = -1;
+  private agacSay = new Uint8Array(0);
+
+  /** Not 79: karedeki ağaçları kes (Yık); kayda geçer (hazır orman da). */
+  private agacKes(i: number, j: number): void {
+    if (clearTrees(this.terrain, i, j)) { this.version.trees++; this.treesEdited = true; }
   }
 
   // ---------- Katmanlı Yık ve Taşı (Not 25) ----------
@@ -2057,6 +2077,7 @@ export class World {
     if (this.bikes[k]) return 'bisiklet';
     if (this.ground[k]) return 'zemin';
     if (this.zones[k]) return 'bolge';
+    if (this.agacVar(k)) return 'agac';
     if (this.roads[k]) return this.rails[k] === Ray.Tramvay ? 'tramvay' : 'yol';
     if (this.paths[k]) return 'patika';
     if (this.rails[k] === Ray.Tren) return 'tren';
@@ -2122,6 +2143,7 @@ export class World {
       case 'bisiklet': this.bikes[k] = 0; v.paths++; break;
       case 'zemin': this.ground[k] = 0; v.decor++; break;
       case 'bolge': this.zones[k] = 0; this.zonedDirty = true; v.zones++; break;
+      case 'agac': this.agacKes(i, j); break;
       case 'tramvay': this.rails[k] = 0; this.stops[k] = 0; v.rails++; break;
       case 'yol':
         this.roads[k] = 0; this.junctions[k] = 0; this.bikes[k] = 0;
@@ -2231,6 +2253,7 @@ export class World {
       if (this.bikes[k]) { this.bikes[k] = 0; this.version.paths++; }
       this.clearDecor(k);
       this.removeBuildingAt(i, j);
+      if (this.agacVar(k)) this.agacKes(i, j); // Not 79: ağaçlar da
       n++;
     }
     if (n) this.traffic.onRoadsChanged();

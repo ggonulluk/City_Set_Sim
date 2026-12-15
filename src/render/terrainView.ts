@@ -1,3 +1,4 @@
+import type { Highlight } from './highlight';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BOYA_INCE, BOYA_TUR, classifyTile, cornerHeight, DAG_ORMANI, fineView, heightAt, karBoyali, Tile, TreeKind, type Terrain } from '../sim/terrain';
@@ -446,6 +447,9 @@ export class TerrainView {
   /** Uzak görünüm ağaçları (performans): sade, köşeli; yakında tombul ağaçlar. */
   private farTrees: THREE.InstancedMesh[] = [];
   private farTreeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true });
+  /** Not 79: Yık aracında kesilecek ağaçlar kırmızı parlar (main atar, ilk çizimden önce). */
+  highlight: Highlight | null = null;
+
   private treeSuzgec = new Map<THREE.InstancedMesh, Suzgec>();
   private treeFar = false;
   private treeVersion = 0;
@@ -463,6 +467,7 @@ export class TerrainView {
   private smooth: SmoothSurface | null = null;
 
   constructor(private t: Terrain) {
+    for (const m of [this.treeMat, this.farTreeMat]) m.onBeforeCompile = (sh) => { this.highlight?.inject(sh); };
     const landMat = this.landMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
     this.paintTex = paintTexture(t, null);
     this.paintUni = { uPaint: { value: this.paintTex }, uPaintN: { value: t.size }, uCloud: { value: 0 }, uCloudT: { value: 0 } };

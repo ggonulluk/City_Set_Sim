@@ -352,7 +352,7 @@ function showWorld(w: World, keepCam = false): void {
   decorView = new DecorView(world);
   highlight?.tex.dispose();
   highlight = new Highlight(world.size);
-  buildingView.highlight = decorView.highlight = highlight;
+  buildingView.highlight = decorView.highlight = terrainView.highlight = highlight;
   railView = new RailView(world);
   cableView = new CableView(world);
   vapurView = new VapurView(world);

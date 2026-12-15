@@ -65,3 +65,5 @@ mod.MOD-METIN.dugme_ubrhpv.mp3
 mod.MOD-METIN.evet_rvd62w.mp3
 mod.MOD-METIN.gecti_2s4dqu.mp3
 mod.MOD-METIN.onay_ntqpu4.mp3
+katmanlar.KATMAN-AD.agac.ad_44zr8t.mp3
+katmanlar.YIK-MODLARI.0.ipucu_ly925c.mp3

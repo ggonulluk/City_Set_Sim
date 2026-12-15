@@ -2,9 +2,9 @@
  * Bir karede üst üste duran şeyler (Not 25): Yık en üsttekini kaldırır.
  * Sıra yukarıdan aşağıya: önce süs ve bina, en son yol ve raylar.
  */
-export type Katman = 'metroDurak' | 'teleferik' | 'iskele' | 'pist' | 'tunel' | 'ustgecit' | 'sus' | 'hizmet' | 'bina' | 'lamba' | 'gecit' | 'bisiklet' | 'zemin' | 'bolge' | 'tramvay' | 'yol' | 'patika' | 'tren' | 'metro';
+export type Katman = 'metroDurak' | 'teleferik' | 'iskele' | 'pist' | 'tunel' | 'ustgecit' | 'sus' | 'hizmet' | 'bina' | 'lamba' | 'gecit' | 'bisiklet' | 'zemin' | 'bolge' | 'agac' | 'tramvay' | 'yol' | 'patika' | 'tren' | 'metro';
 
-export const KATMAN_SIRA: Katman[] = ['metroDurak', 'teleferik', 'iskele', 'pist', 'tunel', 'ustgecit', 'sus', 'hizmet', 'bina', 'lamba', 'gecit', 'bisiklet', 'zemin', 'bolge', 'tramvay', 'yol', 'patika', 'tren', 'metro'];
+export const KATMAN_SIRA: Katman[] = ['metroDurak', 'teleferik', 'iskele', 'pist', 'tunel', 'ustgecit', 'sus', 'hizmet', 'bina', 'lamba', 'gecit', 'bisiklet', 'zemin', 'bolge', 'agac', 'tramvay', 'yol', 'patika', 'tren', 'metro'];
 
 /** Süs, hizmet ve zemin kendi adını taşır; buradakiler geri kalanlar. */
 export const KATMAN_AD: Record<Katman, { ikon: string; ad: string }> = {
@@ -22,6 +22,7 @@ export const KATMAN_AD: Record<Katman, { ikon: string; ad: string }> = {
   gecit: { ikon: '🦓', ad: 'Yaya geçidi' },
   zemin: { ikon: '🟫', ad: 'Zemin' },
   bolge: { ikon: '🟩', ad: 'Bölge' },
+  agac: { ikon: '🌲', ad: 'Ağaç' },
   tramvay: { ikon: '🚋', ad: 'Tramvay rayı' },
   yol: { ikon: '🛣️', ad: 'Yol' },
   patika: { ikon: '🚶', ad: 'Patika' },
@@ -38,6 +39,6 @@ export const BINA_AD: Record<1 | 2 | 3, { ikon: string; ad: string }> = {
 
 /** Yık aracının iki biçimi: yalnızca en üstteki ya da karedeki her şey. */
 export const YIK_MODLARI = [
-  { ikon: '🎯', ad: 'Üstteki', ipucu: 'Yalnızca en üstteki şey kalkar (bank kalkar, patika kalır). Silinecek şey kırmızı parlar' },
+  { ikon: '🎯', ad: 'Üstteki', ipucu: 'Yalnızca en üstteki şey kalkar (bank kalkar, patika kalır). Ağaçları da keser. Silinecek şey kırmızı parlar' },
   { ikon: '💥', ad: 'Hepsi', ipucu: 'Seçilen karelerdeki her şey kalkar' },
 ] as const;
