@@ -159,3 +159,7 @@ Kural: her geliştirme yanıtının sonundaki 📘 öğrenme notu buraya, o gün
 **137.** Fast-forward birleştirme (`--ff-only`), main dalını yeni bir birleştirme kaydı oluşturmadan ses-ogut ucuna taşır. Geçmiş düz kalır ve yayına giden kod, test edilen kodla bayt bayt aynıdır. Dallar ayrıştıysa komut hata verir; bu bir emniyet kemeridir.
 
 **138.** Oyunlarda ortam sesi çoğu zaman tek bir kayıt değildir. Birkaç sürekli katman (deniz, rüzgâr, uğultu) her zaman çalar, düzeyleri ise kameranın gördüğüne göre yumuşakça açılıp kısılır. Buna ses karıştırma (mixing) denir. Kalabalığı önlemenin en basit kuralı şudur: aynı anda yalnızca en baskın birkaç katman tam sesle çalar, gerisi kısılır. Kulak her şeyi birden duyunca hiçbirini ayırt edemez.
+
+## 15 Aralık 2026
+
+**139.** Ses gibi "duyulan" bir özelliği otomatik testle tam doğrulayamazsın. Ölçüm kısmı (kamera ne görüyor, hangi katman ne kadar açık) saf fonksiyon olarak ayrılırsa test edilebilir; kulağa nasıl geldiği ise insan denemesi ister. Bu yüzden kodu "hesap" ve "çalma" diye ikiye bölmek iyi bir alışkanlıktır.
