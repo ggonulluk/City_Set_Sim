@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GeoBuilder } from './geo';
+import { tekneGovde, yuvarlakKutu } from './tekne';
 import { gorunur } from './gorus';
 import type { Gemi } from '../sim/gemi';
 import type { World } from '../sim/world';
@@ -107,32 +108,35 @@ function konum(h: Yol, d: number, out: THREE.Vector3): THREE.Vector3 {
   return out.lerpVectors(a, b, Math.max(0, Math.min(1, (d - h.acc[k - 1]) / L)));
 }
 
-/** Konteyner gemisi (günümüz, 1950): koyu kırmızı gövde, sivri baş, renkli konteynerler, kıçta beyaz köprü üstü. Boy +z ~1.5 kare. */
+/** Konteyner gemisi (günümüz, 1950): koyu kırmızı gövde, sivri baş, yuvarlak kıç, renkli konteynerler, kıçta beyaz köprü üstü. Boy +z ~1.6 kare. */
 export function konteynerGemisi(): THREE.BufferGeometry {
   const g = new GeoBuilder();
-  g.box(0.36, 0.05, 1.3, 0, -0.04, -0.05, '#23272c'); // su hattı
-  g.box(0.4, 0.12, 1.3, 0, 0.0, -0.05, '#9b2f2a'); // gövde
-  g.add(new THREE.ConeGeometry(0.2, 0.36, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 0.6).rotateX(Math.PI / 2).translate(0, 0.06, 0.71), '#9b2f2a'); // baş
-  g.box(0.4, 0.012, 1.3, 0, 0.12, -0.05, '#6b6f73'); // güverte
+  const tek = { bas: 0.42, kic: 0.12 };
+  g.add(tekneGovde(0.37, 1.56, 0.06, { ...tek, r: 0.02 }).translate(0, -0.05, 0.1), '#23272c'); // su hattı
+  g.add(tekneGovde(0.4, 1.6, 0.13, { ...tek, r: 0.025 }).translate(0, 0.0, 0.1), '#9b2f2a'); // gövde
+  g.add(tekneGovde(0.37, 1.54, 0.012, { ...tek, r: 0.004 }).translate(0, 0.125, 0.1), '#6b6f73'); // güverte
   const renk = ['#2f6fb0', '#e8a23a', '#3f9b4a', '#d0433a', '#e4e1d6', '#8b4fa0'];
   let n = 0;
   for (let z = 0.45; z >= -0.25; z -= 0.175) for (let x = -0.11; x <= 0.12; x += 0.11) for (let k = 0; k < 2; k++)
-    g.box(0.1, 0.07, 0.16, x, 0.13 + k * 0.072, z, renk[(n++ * 7 + k) % renk.length]);
-  g.box(0.34, 0.22, 0.16, 0, 0.13, -0.53, '#f2f2ee').box(0.36, 0.03, 0.06, 0, 0.32, -0.49, '#2c4a66'); // köprü üstü
-  g.cylinder(0.04, 0.12, 0, 0.35, -0.6, '#d0433a', 8); // baca
+    g.box(0.1, 0.07, 0.16, x, 0.137 + k * 0.072, z, renk[(n++ * 7 + k) % renk.length]);
+  yuvarlakKutu(g, 0.32, 0.2, 0.15, 0, 0.137, -0.53, 0.03, '#f2f2ee'); // köprü üstü
+  yuvarlakKutu(g, 0.36, 0.035, 0.07, 0, 0.3, -0.49, 0.015, '#2c4a66'); // köprü camı
+  g.add(new THREE.CylinderGeometry(0.035, 0.045, 0.13, 10).translate(0, 0.4, -0.6), '#d0433a'); // baca
   return g.build();
 }
 
 /** 1900 buharlı yük gemisi: siyah gövde, kırmızı su hattı, ortada beyaz köşk, uzun baca, iki direk, ambar kapakları. */
 export function buharliGemi(): THREE.BufferGeometry {
   const g = new GeoBuilder();
-  g.box(0.32, 0.06, 1.2, 0, -0.05, 0, '#9b2f2a'); // su hattı
-  g.box(0.34, 0.13, 1.2, 0, 0.0, 0, '#1f1d1b'); // gövde
-  g.add(new THREE.ConeGeometry(0.17, 0.3, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 0.6).rotateX(Math.PI / 2).translate(0, 0.06, 0.66), '#1f1d1b');
-  g.box(0.34, 0.012, 1.2, 0, 0.13, 0, '#8a6a46'); // güverte
-  g.box(0.2, 0.12, 0.26, 0, 0.14, -0.05, '#efe9dc').box(0.205, 0.03, 0.22, 0, 0.21, -0.05, '#5b4636'); // köşk
-  g.cylinder(0.045, 0.3, 0, 0.26, -0.05, '#1f1d1b', 8).cylinder(0.05, 0.04, 0, 0.5, -0.05, '#b8893e', 8); // baca
+  const tek = { bas: 0.34, kic: 0.14 };
+  g.add(tekneGovde(0.31, 1.46, 0.07, { ...tek, r: 0.02 }).translate(0, -0.06, 0.06), '#9b2f2a'); // su hattı
+  g.add(tekneGovde(0.34, 1.5, 0.14, { ...tek, r: 0.025 }).translate(0, 0.0, 0.06), '#1f1d1b'); // gövde
+  g.add(tekneGovde(0.31, 1.44, 0.012, { ...tek, r: 0.004 }).translate(0, 0.135, 0.06), '#8a6a46'); // güverte
+  yuvarlakKutu(g, 0.2, 0.12, 0.26, 0, 0.147, -0.05, 0.025, '#efe9dc'); // köşk
+  yuvarlakKutu(g, 0.21, 0.03, 0.23, 0, 0.215, -0.05, 0.012, '#5b4636');
+  g.add(new THREE.CylinderGeometry(0.04, 0.048, 0.3, 10).translate(0, 0.39, -0.05), '#1f1d1b'); // baca
+  g.cylinder(0.05, 0.04, 0, 0.5, -0.05, '#b8893e', 10);
   for (const z of [0.35, -0.4]) g.cylinder(0.015, 0.5, 0, 0.14, z, '#5b4636', 6).box(0.22, 0.01, 0.01, 0, 0.5, z, '#5b4636'); // direk, seren
-  for (const z of [0.2, -0.25]) g.box(0.16, 0.03, 0.12, 0, 0.14, z, '#6d5a3e'); // ambar kapağı
+  for (const z of [0.2, -0.25]) yuvarlakKutu(g, 0.16, 0.03, 0.12, 0, 0.147, z, 0.01, '#6d5a3e'); // ambar kapağı
   return g.build();
 }

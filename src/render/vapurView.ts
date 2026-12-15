@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Tile, tileAt } from '../sim/terrain';
 import { surfaceY } from './smoothTerrain';
 import { GeoBuilder } from './geo';
+import { tekneGovde, yuvarlakKutu } from './tekne';
 import { VAPUR } from '../data/raylar';
 import { gorunur } from './gorus';
 import type { World } from '../sim/world';
@@ -194,32 +195,34 @@ export function konum(h: Hat, d: number, out: THREE.Vector3): THREE.Vector3 {
  */
 export function istanbulVapuru(): THREE.BufferGeometry {
   const g = new GeoBuilder();
-  g.box(0.24, 0.05, 0.64, 0, -0.03, 0, '#23272c'); // su hattı
-  g.box(0.27, 0.06, 0.7, 0, 0.02, 0, '#f4f2ec'); // gövde
-  for (const z of [-0.37, 0.37]) g.cylinder(0.12, 0.06, 0, 0.02, z, '#f4f2ec', 10); // yuvarlak uçlar
-  g.box(0.23, 0.08, 0.48, 0, 0.08, 0, '#f7f5ef'); // alt salon
-  g.box(0.235, 0.03, 0.44, 0, 0.11, 0, '#2c4a66'); // pencere şeridi
-  g.box(0.2, 0.065, 0.32, 0, 0.16, 0, '#f7f5ef'); // üst salon
-  g.box(0.205, 0.022, 0.28, 0, 0.185, 0, '#2c4a66');
-  g.box(0.24, 0.012, 0.36, 0, 0.225, 0, '#c9c4b8'); // üst güverte tentesi
-  g.cylinder(0.035, 0.11, 0, 0.237, 0, '#e3b23c', 10).cylinder(0.037, 0.03, 0, 0.347, 0, '#1d1f22', 10); // baca
-  for (const z of [-0.2, 0.2]) g.box(0.012, 0.08, 0.012, 0, 0.237, z, '#d9d4c8'); // direkler
-  g.box(0.04, 0.03, 0.02, 0, 0.3, 0.2, '#e8412c'); // bayrak
+  const tek = { bas: 0.16, kic: 0.16, ikiBas: true }; // iki başlı: iskeleye dönmeden yanaşır
+  g.add(tekneGovde(0.25, 0.82, 0.05, { ...tek, r: 0.018 }).translate(0, -0.03, 0), '#23272c'); // su hattı
+  g.add(tekneGovde(0.28, 0.86, 0.065, { ...tek, r: 0.02 }).translate(0, 0.015, 0), '#f4f2ec'); // gövde
+  yuvarlakKutu(g, 0.23, 0.085, 0.5, 0, 0.078, 0, 0.03, '#f7f5ef'); // alt salon
+  yuvarlakKutu(g, 0.236, 0.03, 0.46, 0, 0.105, 0, 0.012, '#2c4a66'); // pencere şeridi
+  yuvarlakKutu(g, 0.2, 0.068, 0.34, 0, 0.158, 0, 0.026, '#f7f5ef'); // üst salon
+  yuvarlakKutu(g, 0.206, 0.022, 0.3, 0, 0.18, 0, 0.01, '#2c4a66');
+  yuvarlakKutu(g, 0.24, 0.014, 0.38, 0, 0.223, 0, 0.007, '#c9c4b8'); // üst güverte tentesi
+  g.add(new THREE.CylinderGeometry(0.03, 0.038, 0.11, 12).translate(0, 0.292, 0), '#e3b23c'); // baca
+  g.cylinder(0.031, 0.03, 0, 0.347, 0, '#1d1f22', 12);
+  for (const z of [-0.2, 0.2]) g.cylinder(0.006, 0.08, 0, 0.237, z, '#d9d4c8', 6); // direkler
+  yuvarlakKutu(g, 0.04, 0.03, 0.02, 0, 0.3, 0.2, 0.006, '#e8412c'); // bayrak
   return g.build();
 }
 
 /** 1900 yandan çarklı vapur: siyah gövde, alçak beyaz salon, iki yanda çark kutusu, uzun ince siyah baca. */
 export function carkliVapur(): THREE.BufferGeometry {
   const g = new GeoBuilder();
-  g.box(0.22, 0.08, 0.66, 0, -0.03, 0, '#1f1d1b'); // gövde
-  for (const z of [-0.35, 0.35]) g.cylinder(0.1, 0.08, 0, -0.03, z, '#1f1d1b', 8);
-  g.box(0.24, 0.015, 0.68, 0, 0.05, 0, '#8a6a46'); // güverte
-  g.box(0.17, 0.08, 0.36, 0, 0.065, 0, '#efe9dc'); // salon
-  g.box(0.175, 0.025, 0.32, 0, 0.1, 0, '#5b4636');
+  const tek = { bas: 0.18, kic: 0.12 };
+  g.add(tekneGovde(0.22, 0.86, 0.085, { ...tek, r: 0.02 }).translate(0, -0.035, 0), '#1f1d1b'); // gövde
+  g.add(tekneGovde(0.235, 0.84, 0.015, { ...tek, r: 0.005 }).translate(0, 0.045, 0), '#8a6a46'); // güverte
+  yuvarlakKutu(g, 0.17, 0.08, 0.36, 0, 0.06, 0, 0.025, '#efe9dc'); // salon
+  yuvarlakKutu(g, 0.176, 0.025, 0.32, 0, 0.095, 0, 0.01, '#5b4636');
   for (const x of [-0.14, 0.14]) {
-    g.add(new THREE.CylinderGeometry(0.08, 0.08, 0.05, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(x, 0.04, 0), '#b8893e'); // çark kutusu
+    g.add(new THREE.CylinderGeometry(0.08, 0.08, 0.05, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(x, 0.04, 0), '#b8893e'); // çark kutusu
   }
-  g.cylinder(0.025, 0.24, 0, 0.145, -0.05, '#1f1d1b', 8).cylinder(0.03, 0.02, 0, 0.385, -0.05, '#b8893e', 8); // baca
-  g.box(0.01, 0.2, 0.01, 0, 0.05, 0.26, '#5b4636'); // direk
+  g.add(new THREE.CylinderGeometry(0.022, 0.028, 0.24, 10).translate(0, 0.265, -0.05), '#1f1d1b'); // baca
+  g.cylinder(0.03, 0.02, 0, 0.385, -0.05, '#b8893e', 10);
+  g.cylinder(0.006, 0.2, 0, 0.05, 0.26, '#5b4636', 6); // direk
   return g.build();
 }

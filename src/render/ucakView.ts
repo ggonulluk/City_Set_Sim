@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GeoBuilder } from './geo';
 import { gorunur } from './gorus';
 import { ucakGovde } from './buildingView';
+import { kanat, yuvarlakKutu } from './tekne';
 import { cornerHeight } from '../sim/terrain';
 import { HAVALIMANI } from '../data/havalimani';
 import { GUN } from '../data/zaman';
@@ -107,11 +108,16 @@ export function zeplinYeri(f: number): { x: number; y: number; olcek: number } |
 /** Zeplin: uzun gümüş balon (burun +x), altında sepet, kuyrukta dört yüzgeç. */
 function zeplinModel(): THREE.BufferGeometry {
   const g = new GeoBuilder();
-  g.add(new THREE.SphereGeometry(0.4, 14, 8).scale(2.9, 1, 1), '#c8ccd0');
-  g.add(new THREE.CylinderGeometry(0.405, 0.405, 0.06, 14).rotateZ(Math.PI / 2).translate(0.4, 0, 0), '#d0433a');
-  g.box(0.5, 0.12, 0.16, 0.1, -0.5, 0, '#7a5230');
-  g.box(0.02, 0.1, 0.02, -0.05, -0.4, 0, '#3d3a36').box(0.02, 0.1, 0.02, 0.25, -0.4, 0, '#3d3a36');
-  for (const [y, z, w, h] of [[0.18, 0, 0.03, 0.35], [-0.53, 0, 0.03, 0.35]] as const) g.box(0.35, h, w, -1.0, y, z, '#9aa0a6');
-  g.box(0.35, 0.03, 0.7, -1.0, -0.015, 0, '#9aa0a6');
+  g.add(new THREE.SphereGeometry(0.4, 18, 10).scale(2.9, 1, 1), '#c8ccd0');
+  g.add(new THREE.CylinderGeometry(0.405, 0.405, 0.06, 18).rotateZ(Math.PI / 2).translate(0.4, 0, 0), '#d0433a');
+  yuvarlakKutu(g, 0.5, 0.12, 0.16, 0.1, -0.5, 0, 0.04, '#7a5230'); // kabin
+  yuvarlakKutu(g, 0.4, 0.035, 0.165, 0.1, -0.45, 0, 0.012, '#2c3e50'); // kabin camı
+  g.cylinder(0.01, 0.1, -0.05, -0.4, 0, '#3d3a36', 6).cylinder(0.01, 0.1, 0.25, -0.4, 0, '#3d3a36', 6);
+  // Kuyruk yüzgeçleri: dört yöne, oklu
+  const fin = () => kanat(0.42, 0.2, 0.36, 0.16, 0.03);
+  g.add(fin().translate(-0.95, -0.015, 0), '#9aa0a6');
+  g.add(fin().rotateX(Math.PI).translate(-0.95, 0.015, 0), '#9aa0a6');
+  g.add(fin().rotateX(-Math.PI / 2).translate(-0.95, 0, 0.015), '#9aa0a6');
+  g.add(fin().rotateX(Math.PI / 2).translate(-0.95, 0, -0.015), '#9aa0a6');
   return g.build();
 }

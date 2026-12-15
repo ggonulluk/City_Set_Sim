@@ -6,6 +6,7 @@ import { BINALAR, type Cag } from '../data/binalar';
 import { hash2 } from '../sim/rng';
 import { gfx } from './quality';
 import { GeoBuilder } from './geo';
+import { kanat } from './tekne';
 import { Suzgec } from './gorus';
 import { HIZMETLER, KAPSAM_BILGI, type Kapsam } from '../data/hizmetler';
 
@@ -2236,15 +2237,18 @@ Object.assign(SERVICE_MODELS, {
   },
 });
 
-/** Not 77: küçük yolcu uçağı (burun +x), görüntü katmanı da kullanır. s: ölçek. */
+/** Not 77: küçük yolcu uçağı (burun +x), görüntü katmanı da kullanır. s: ölçek. Not 80: yuvarlak gövde, oklu kanat. */
 export function ucakGovde(g: GeoBuilder, x: number, y: number, z: number, s: number): GeoBuilder {
-  const box = (w: number, h: number, d: number, bx: number, by: number, bz: number, c: string) => g.box(w * s, h * s, d * s, x + bx * s, y + by * s, z + bz * s, c);
-  g.add(new THREE.CylinderGeometry(0.16 * s, 0.13 * s, 1.8 * s, 10).rotateZ(Math.PI / 2).translate(x, y + 0.3 * s, z), '#f2f4f5'); // gövde
-  g.add(new THREE.ConeGeometry(0.16 * s, 0.3 * s, 10).rotateZ(-Math.PI / 2).translate(x + 1.05 * s, y + 0.3 * s, z), '#f2f4f5'); // burun
-  box(0.4, 0.03, 1.9, 0.05, 0.26, 0, '#d9dde0'); // kanat
-  box(0.25, 0.03, 0.7, -0.78, 0.33, 0, '#d9dde0'); // yatay kuyruk
-  box(0.3, 0.38, 0.03, -0.8, 0.36, 0, '#2f6fb0'); // dikey kuyruk
-  box(1.5, 0.04, 0.02, 0.05, 0.33, 0.155, '#2f6fb0'); box(1.5, 0.04, 0.02, 0.05, 0.33, -0.155, '#2f6fb0'); // şerit
-  for (const zz of [-0.45, 0.45]) g.add(new THREE.CylinderGeometry(0.06 * s, 0.06 * s, 0.25 * s, 8).rotateZ(Math.PI / 2).translate(x + 0.1 * s, y + 0.2 * s, z + zz * s), '#9aa4ad');
+  const p = (geo: THREE.BufferGeometry, c: string) => g.add(geo.scale(s, s, s).translate(x, y, z), c);
+  p(new THREE.CapsuleGeometry(0.15, 1.5, 3, 10).rotateZ(Math.PI / 2).translate(0.1, 0.3, 0), '#f2f4f5'); // gövde
+  p(new THREE.ConeGeometry(0.15, 0.5, 10).rotateZ(Math.PI / 2).scale(1, 0.8, 1).translate(-0.9, 0.33, 0), '#f2f4f5'); // kuyruk konisi
+  p(new THREE.CapsuleGeometry(0.06, 0.1, 2, 6).scale(1.4, 0.7, 1.9).rotateY(Math.PI / 2).translate(0.88, 0.37, 0), '#2c3e50'); // kokpit camı
+  for (const zz of [-1, 1]) p(new THREE.BoxGeometry(1.25, 0.035, 0.02).translate(0.02, 0.36, zz * 0.142), '#2c4a66'); // pencere şeridi
+  for (const yon of [1, -1] as const) {
+    p(kanat(0.42, 0.15, 0.95, 0.3, 0.04, yon).translate(0.08, 0.24, 0), '#d9dde0'); // kanat
+    p(kanat(0.24, 0.1, 0.34, 0.14, 0.03, yon).translate(-0.98, 0.36, 0), '#d9dde0'); // yatay kuyruk
+    p(new THREE.CapsuleGeometry(0.055, 0.17, 2, 8).rotateZ(Math.PI / 2).translate(0.12, 0.19, yon * 0.42), '#9aa4ad'); // motor
+  }
+  p(kanat(0.36, 0.14, 0.38, 0.22, 0.03).rotateX(-Math.PI / 2).translate(-0.92, 0.38, 0.015), '#2f6fb0'); // dikey kuyruk
   return g;
 }
