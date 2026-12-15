@@ -645,6 +645,7 @@ Kullanıcı 2026-12-13'te kabul etti. Sıra:
 - Postane yönetimi: mektup ve kartpostal, çocuk kendi şehrine kart yollar (Not 37)
 
 ---
+- Çapraz köprü (2026-12-15, kullanıcı: şimdilik gerek yok): su üzerinde iki kıyı arası düz çapraz köprü yalnızca görüntüde (sim ızgarada kalır, arabalar düz çizgide; vapur hattı `hatYap` gibi). Her yerde 45° yol önerilmedi (çok büyük değişiklik).
 
 ## 12. Karar günlüğü
 | Tarih | Karar | Gerekçe |
