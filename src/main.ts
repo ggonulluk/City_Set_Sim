@@ -28,7 +28,11 @@ import { MOD_METIN } from './data/mod';
 import { AnimalView } from './render/animalView';
 import { BikeView } from './render/bikeView';
 import { SUSLAR } from './data/suslar';
-import { cornerHeight } from './sim/terrain';
+import { cornerHeight, deckHeightAt } from './sim/terrain';
+import { TAKIP_AYAR, type TakipAmac } from './data/takip';
+import type { AracTuru } from './data/araclar';
+import { aracKonum, enYakinAday, ilerlemeOf, takipKart, yayaKonum, type Takip } from './sim/takip';
+import type { Pose } from './sim/traffic';
 import { AO_AYAR, PostFX } from './render/post';
 import { lockMask, smoothSteps } from './render/smoothTerrain';
 import { AutoQuality, detectQuality, gfx, gfxFor, GRAFIK_DUZEY, startLevel, type Grafik } from './render/quality';
@@ -277,6 +281,10 @@ input.onTap = (ndc) => {
     if (Object.values(OLAYLAR).some((d) => d.komsu && d.yolda === msg)) sound.play('sevinc');
     hud.say(msg, -1, -1, null); seenNeeds = -1; select(null); return;
   }
+  // Takip modu (Yaşayan şehir D): araca ya da yayaya dokununca kamera izler
+  const izle = takipAday(ndc);
+  if (izle) { takipBasla(izle); select(null); return; }
+  takipBitir();
   // Olay yoksa: süs ya da hizmet binası seçilir (↻ döndürmek için)
   select(t && world.rotatable(t.i, t.j) ? t : null);
   // Not 71: ihtiyaç simgesine ya da binasına dokununca ne istediği (seçim kartının sesinden sonra söylenir)
@@ -286,6 +294,66 @@ input.onTap = (ndc) => {
 };
 
 let teamEv: Olay | null = null;
+
+// Takip modu (Yaşayan şehir D): yalnızca kamera ve arayüz
+let takip: Takip | null = null;
+let takipPan = 0;
+const takipPose: Pose = { x: 0, z: 0, dx: 0, dz: 1 };
+const takipV = new THREE.Vector3();
+/** Son görülen tür ve amaç: araç kaybolunca varış kartı bunlarla yazılır. */
+let kartTur: AracTuru | null = null;
+let kartAmac: TakipAmac | undefined;
+/** Dokunuşa en yakın araç ya da yaya (ekranda yaklaşık 28 piksel içinde). */
+function takipAday(ndc: THREE.Vector2): Takip | null {
+  const tr = world.traffic, N = world.size, ad: { x: number; y: number; v: Takip }[] = [];
+  const ekle = (p: Pose, v: Takip) => {
+    takipV.set(p.x, deckHeightAt(world.terrain, p.x, p.z), p.z).project(rig.camera);
+    if (Math.abs(takipV.x) <= 1 && Math.abs(takipV.y) <= 1) ad.push({ x: takipV.x, y: takipV.y, v });
+  };
+  for (const c of tr.cars) if (!world.tunnels[c.path[c.k]]) ekle(aracKonum(N, world.roads, c, takipPose), { tur: 'arac', id: c.id, vardi: null });
+  for (const w of tr.walkers) ekle(yayaKonum(world, w, takipPose), { tur: 'yaya', id: w.id, vardi: null });
+  return enYakinAday(ad, ndc.x, ndc.y, innerWidth / innerHeight, 28 / (innerHeight / 2));
+}
+function takipBasla(t: Takip): void {
+  takip = t;
+  takipPan = rig.panSay;
+  hud.showTakip(null); // yeni kart: metni yeniden okunsun
+  if (rig.viewHTarget > TAKIP_AYAR.yakinlik) rig.viewHTarget = TAKIP_AYAR.yakinlik;
+}
+function takipBitir(): void {
+  if (!takip) return;
+  takip = null;
+  hud.showTakip(null);
+  hud.takipIsaret(null);
+}
+/** Her karede: kamera izlenene kayar, kart güncellenir. Varınca kart biraz kalır, sonra kapanır. */
+function takipKare(dt: number, time: number): void {
+  if (!takip) return;
+  if (rig.panSay !== takipPan || tools.tool !== 'gez' || editTool !== null) { takipBitir(); return; } // oyuncu kamerayı kaydırdı ya da araç seçti
+  const tr = world.traffic;
+  const c = takip.tur === 'arac' ? tr.cars.find((x) => x.id === takip!.id) : undefined;
+  const w = takip.tur === 'yaya' ? tr.walkers.find((x) => x.id === takip!.id) : undefined;
+  if (!c && !w) {
+    if (takip.vardi === null) takip.vardi = time;
+    if (time - takip.vardi > TAKIP_AYAR.vardiBekle) { takipBitir(); return; }
+  }
+  if (c) aracKonum(world.size, world.roads, c, takipPose);
+  else if (w) yayaKonum(world, w, takipPose);
+  if (c || w) {
+    const k = 1 - Math.exp(-dt * TAKIP_AYAR.yumusak);
+    rig.target.x += (takipPose.x - rig.target.x) * k;
+    rig.target.z += (takipPose.z - rig.target.z) * k;
+    rig.target.y += (deckHeightAt(world.terrain, takipPose.x, takipPose.z) - rig.target.y) * k;
+    rig.apply();
+    takipV.set(takipPose.x, deckHeightAt(world.terrain, takipPose.x, takipPose.z) + 0.25, takipPose.z).project(rig.camera);
+    hud.takipIsaret((takipV.x + 1) / 2 * innerWidth, (1 - takipV.y) / 2 * innerHeight);
+  } else hud.takipIsaret(null);
+  const kart = c ? takipKart('arac', c.kind, c.amac, ilerlemeOf(c.path.length, c.k, c.t), false)
+    : w ? takipKart('yaya', null, w.amac, ilerlemeOf(w.nodes.length - 1, w.k, w.t), false)
+    : takipKart(takip.tur, kartTur, kartAmac, 1, true);
+  if (c) { kartTur = c.kind; kartAmac = c.amac; } else if (w) { kartTur = null; kartAmac = w.amac; }
+  hud.showTakip(kart);
+}
 
 /** Seçili süs ya da hizmet binası (seçim kartı ve vurgu). */
 let selected: { i: number; j: number } | null = null;
@@ -724,6 +792,7 @@ function gunlukAc(): void {
   hud.openGunluk(gunlukGorunum());
 }
 hud.onGunluk = gunlukAc;
+hud.onTakipBirak = takipBitir;
 function ogreticiDene(zorla = false): void {
   if (ogretici.aktif || world.map === 'ozel') return;
   if (!zorla && (ogreticiBitti() || world.traffic.roadCount > 0)) return;
@@ -851,6 +920,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   buildingView.night.value = day.night;
 
   input.update(dt);
+  takipKare(dt, time);
   rig.update(dt);
   // Hafif deprem: kamera kısa süre titrer (sonra kendiliğinden yerine oturur).
   if (world.events.shake > 0) {
@@ -1111,6 +1181,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   tools,
   sound,
   /** Dokunma (test): ekran noktasına Gez dokunuşu. */
+  get takip() { return takip; },
   tap(x: number, y: number) { input.onTap?.(new THREE.Vector2((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1)); },
   menu,
   /** Saati ayarla (deneme ve ekran görüntüsü için). */

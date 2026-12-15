@@ -17,6 +17,8 @@ const DISTANCE = 200;
 export class CameraRig {
   readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 600);
   readonly target = new THREE.Vector3();
+  /** Oyuncu kamerayı kaydırdıkça artar (takip modu bırakmak için). */
+  panSay = 0;
   yaw = ISO_YAW;
   yawTarget = ISO_YAW;
   /** Görünen alanın yüksekliği (dünya birimi). Küçük = yakın. */
@@ -88,6 +90,7 @@ export class CameraRig {
     const b = this.groundAt(to, this.tmp);
     if (a && b) {
       this.target.add(a.sub(b));
+      this.panSay++;
       this.apply();
     }
   }
@@ -120,6 +123,7 @@ export class CameraRig {
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     this.target.x += c * right - s * forward;
     this.target.z += -s * right - c * forward;
+    this.panSay++;
     this.apply();
   }
 

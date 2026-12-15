@@ -28,6 +28,8 @@ import { EKIPLER, EKIP_METIN, KOMSU_METIN } from '../data/olaylar';
 import { OYLAMA_METIN, VERGI_METIN } from '../data/vatandas';
 import { REFAH_EYLEM, YARDIM_METIN, type Eylem, type Yardim } from '../data/eylem';
 import { KARGO, KARGO_METIN } from '../data/kargo';
+import { TAKIP_METIN } from '../data/takip';
+import type { TakipKart } from '../sim/takip';
 
 /** Refah puanına göre yüz. */
 const refahDuzey = (v: number) => (v >= REFAH.yuz[0] ? 0 : v >= REFAH.yuz[1] ? 1 : v >= REFAH.yuz[2] ? 2 : 3);
@@ -204,6 +206,7 @@ export class Hud {
       <div class="evcard" hidden><span class="ei"></span><b>${EKIP_METIN.soru}</b>
         <div class="ek">${EKIPLER.map((e) => `<button data-ekip="${e.hizmet}"><span>${e.ikon}</span><small>${e.ad}</small></button>`).join('')}</div>
         <button class="x" data-evx aria-label="${T.secim.kapat}">✖</button></div>
+      <div class="tkcard" hidden></div><div class="tkisaret" hidden>▼</div>
       <div class="selcard" hidden><span class="si"></span><b></b>
         <div class="kgo" hidden><div class="kr"><button data-kamyonet="-1" aria-label="${KARGO_METIN.azalt}">➖</button><span class="kn"></span><button data-kamyonet="1" aria-label="${KARGO_METIN.artir}">➕</button></div><small class="kd"></small></div>
         <button data-a="rotateSel" class="rot" aria-label="${T.secim.dondur}">↻ <small>${T.secim.dondur}</small></button>
@@ -357,6 +360,11 @@ export class Hud {
     this.dcard = root.querySelector('.dcard:not(.rcard):not(.scard):not(.acard):not(.ocard):not(.gcard)')!;
     this.ocard = root.querySelector('.ocard')!;
     this.gcard = root.querySelector('.gcard')!;
+    this.tkcard = root.querySelector('.tkcard')!;
+    this.tkcard.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('[data-tkbirak]')) this.onTakipBirak();
+      else if (this.takipMetin) this.onSpeak(this.takipMetin, true);
+    });
     this.gcard.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       if (t.closest('.x')) { this.gcard.hidden = true; return; }
@@ -1173,6 +1181,38 @@ export class Hud {
   }
 
   private gcard!: HTMLElement;
+  private tkcard!: HTMLElement;
+  private takipAnahtar = '';
+  private takipMetin = '';
+  /** Takip kartında ✖ Bırak */
+  onTakipBirak: () => void = () => {};
+
+  /** İzlenen aracın üstündeki işaret (ekran pikseli; null = gizle). */
+  takipIsaret(x: number | null, y = 0): void {
+    const el = this.root.querySelector<HTMLElement>('.tkisaret')!;
+    el.hidden = x === null;
+    if (x !== null) el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  }
+
+  /** Takip modu kartı (Yaşayan şehir D). Metin değişince okunur; her karede çağrılabilir. */
+  showTakip(k: TakipKart | null): void {
+    this.root.classList.toggle('takipte', !!k);
+    if (!k) { this.tkcard.hidden = true; this.takipAnahtar = this.takipMetin = ''; return; }
+    const anahtar = `${k.ad}|${k.metin}|${k.zincir?.simdi ?? ''}`;
+    if (anahtar !== this.takipAnahtar) {
+      const yeniMetin = k.metin !== this.takipMetin;
+      this.takipAnahtar = anahtar;
+      this.takipMetin = k.metin;
+      const z = k.zincir ? `<div class="tkz">${k.zincir.adimlar.map((a, n) => `<span class="${n === k.zincir!.simdi ? 'on' : n < k.zincir!.simdi ? 'gecti' : ''}">${a}</span>`).join('<i>›</i>')}</div>` : '';
+      this.tkcard.innerHTML = `<div class="tkh"><span class="tki">${k.ikon}</span><b>${k.ad}</b><small>${TAKIP_METIN.izliyor}</small>`
+        + `<button data-tkbirak class="x" aria-label="${TAKIP_METIN.birak}">${TAKIP_METIN.birak}</button></div>`
+        + `<p>${esc(k.metin)}</p>${z}<div class="tkbar"><i></i></div>`;
+      this.tkcard.classList.toggle('bitti', k.bitti);
+      this.tkcard.hidden = false;
+      if (yeniMetin) this.onSpeak(k.metin, false);
+    }
+    this.tkcard.querySelector<HTMLElement>('.tkbar i')!.style.width = `${Math.round(k.ilerleme * 100)}%`;
+  }
   private gunluk: GunlukGorunum | null = null;
   /** Saate dokununca main günlüğü hazırlayıp openGunluk çağırır. */
   onGunluk: () => void = () => {};

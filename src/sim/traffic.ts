@@ -12,6 +12,7 @@ import { RAY, RAYLAR, VAPUR } from '../data/raylar';
 import type { RailNet } from './rail';
 import { HIZMETLER } from '../data/hizmetler';
 import { SUS_SIRASI } from '../data/suslar';
+import type { TakipAmac } from '../data/takip';
 
 /** Ağırlıklı seçim listesi: büyük binalar daha sık seçilir. */
 class Weighted<T> {
@@ -91,6 +92,8 @@ export interface Car {
   park?: number;
   /** Maç günü yer bulamadı: stadyum çevresinde kalan tur sayısı. */
   search?: number;
+  /** Takip modu için yolculuğun amacı (yalnızca anlatım; simülasyonu etkilemez). */
+  amac?: TakipAmac;
 }
 
 /** Turistik yer başına saniyede turist arabası. */
@@ -117,6 +120,8 @@ export interface Walker {
   wait: number;
   /** Şu an karşıya geçtiği kare, yoksa -1. */
   crossing: number;
+  /** Takip modu için yürüyüşün amacı. */
+  amac?: TakipAmac;
 }
 
 export interface Pose { x: number; z: number; dx: number; dz: number }
@@ -754,7 +759,7 @@ export class Traffic {
     if (!path || path.length < 2) return -1;
     let ideal = 0;
     for (const k of path) ideal += 1 / YOLLAR[this.w.roads[k] as 1 | 2 | 3].hiz;
-    const car: Car = { id: this.nextId++, path, k: 0, t: 0, v: 0, lane: this.rng.int(0, 1), color: 0, kind, born: this.time, ideal: ideal / ARACLAR[kind].hiz, waited: 0, task };
+    const car: Car = { id: this.nextId++, path, k: 0, t: 0, v: 0, lane: this.rng.int(0, 1), color: 0, kind, born: this.time, ideal: ideal / ARACLAR[kind].hiz, waited: 0, task, amac: 'gorev' };
     this.cars.push(car);
     return car.id;
   }
@@ -796,7 +801,7 @@ export class Traffic {
       if (acc.servis >= 1) {
         acc.servis -= 1;
         const school = this.w.roadAccess(pickOf(this.schools)), home = this.w.roadAccess(this.pick(this.homes));
-        if (room()) inside(S.sabah) ? this.launch(home, school, AracTuru.Servis) : this.launch(school, home, AracTuru.Servis);
+        if (room()) inside(S.sabah) ? this.launch(home, school, AracTuru.Servis, { amac: 'servisSabah' }) : this.launch(school, home, AracTuru.Servis, { amac: 'servisAksam' });
       }
     }
     const halls = this.cityHalls;
@@ -807,7 +812,7 @@ export class Traffic {
       if (acc.otobus >= 1) {
         acc.otobus -= 1;
         const a = this.w.roadAccess(this.pick(this.homes)), b = this.w.roadAccess(this.pick(this.shops));
-        if (room()) this.rng.chance(0.5) ? this.launch(a, b, AracTuru.Belediye) : this.launch(b, a, AracTuru.Belediye);
+        if (room()) this.rng.chance(0.5) ? this.launch(a, b, AracTuru.Belediye, { amac: 'belediye' }) : this.launch(b, a, AracTuru.Belediye, { amac: 'belediye' });
       }
     }
     // Çöp kamyonu: sabah belediyeden evlere
@@ -816,7 +821,7 @@ export class Traffic {
       acc.cop += halls.length * C.oran * dt;
       if (acc.cop >= 1) {
         acc.cop -= 1;
-        if (room()) this.launch(this.w.roadAccess(pickOf(halls)), this.w.roadAccess(this.pick(this.homes)), AracTuru.Cop);
+        if (room()) this.launch(this.w.roadAccess(pickOf(halls)), this.w.roadAccess(this.pick(this.homes)), AracTuru.Cop, { amac: 'cop' });
       }
     }
     // Posta aracı (Not 37): postaneden evlere
@@ -825,7 +830,7 @@ export class Traffic {
       acc.posta += this.postOffices.length * P.oran * dt;
       if (acc.posta >= 1) {
         acc.posta -= 1;
-        if (room()) this.launch(this.w.roadAccess(pickOf(this.postOffices)), this.w.roadAccess(this.pick(this.homes)), AracTuru.Posta);
+        if (room()) this.launch(this.w.roadAccess(pickOf(this.postOffices)), this.w.roadAccess(this.pick(this.homes)), AracTuru.Posta, { amac: 'posta' });
       }
     }
     // Kargo kamyoneti: depodan evlere ve dükkânlara; bir kısmı şehir dışından depoya gelir
@@ -841,7 +846,7 @@ export class Traffic {
         for (let n = 0; n < agirlik.length; n++) if ((r -= agirlik[n]) <= 0) { sec = this.cargoDepots[n]; break; }
         const depot = this.w.roadAccess(sec);
         const to = this.shops.length && this.rng.chance(0.4) ? this.w.roadAccess(this.pick(this.shops)) : this.w.roadAccess(this.pick(this.homes));
-        if (room()) this.edges.length && this.rng.chance(K.disaridan) ? this.launch(this.randomEdge(), depot, AracTuru.Kargo) : this.launch(depot, to, AracTuru.Kargo);
+        if (room()) this.edges.length && this.rng.chance(K.disaridan) ? this.launch(this.randomEdge(), depot, AracTuru.Kargo, { amac: 'kargoDepo' }) : this.launch(depot, to, AracTuru.Kargo, { amac: 'kargo' });
       }
     }
     // Gıda zinciri (Not 8): kamyonet tarladan fırına buğday, fırından markete ekmek taşır
@@ -853,7 +858,7 @@ export class Traffic {
         const bake = this.w.roadAccess(pickOf(this.bakeries));
         const fromField = this.fields.length && (!this.markets.length || this.rng.chance(0.5));
         const other = this.w.roadAccess(pickOf(fromField ? this.fields : this.markets));
-        if (room() && bake >= 0 && other >= 0) fromField ? this.launch(other, bake, AracTuru.Kargo) : this.launch(bake, other, AracTuru.Kargo);
+        if (room() && bake >= 0 && other >= 0) fromField ? this.launch(other, bake, AracTuru.Kargo, { amac: 'bugday' }) : this.launch(bake, other, AracTuru.Kargo, { amac: 'ekmek' });
       }
     }
     // Ham madde zinciri (Not 8): damperli kamyon ocaktan fabrikaya, kamyonet fabrikadan dükkâna
@@ -864,8 +869,8 @@ export class Traffic {
         acc.ham -= 1;
         const q = this.w.roadAccess(pickOf(this.quarries)), f = this.w.roadAccess(this.pick(this.factories));
         if (room() && q >= 0 && f >= 0) {
-          if (this.shops.length && this.rng.chance(0.4)) this.launch(f, this.w.roadAccess(this.pick(this.shops)), AracTuru.Kargo);
-          else this.launch(q, f, AracTuru.Kamyon);
+          if (this.shops.length && this.rng.chance(0.4)) this.launch(f, this.w.roadAccess(this.pick(this.shops)), AracTuru.Kargo, { amac: 'urun' });
+          else this.launch(q, f, AracTuru.Kamyon, { amac: 'tas' });
         }
       }
     }
@@ -874,7 +879,7 @@ export class Traffic {
       const site = this.sites.pop()!;
       if (!room() || !this.rng.chance(GUNDELIK.mikser)) continue;
       const from = this.factories.length ? this.w.roadAccess(this.pick(this.factories)) : this.edges.length ? this.randomEdge() : -1;
-      this.launch(from, this.w.roadAccess(site), AracTuru.Mikser);
+      this.launch(from, this.w.roadAccess(site), AracTuru.Mikser, { amac: 'mikser' });
     }
   }
 
@@ -894,7 +899,7 @@ export class Traffic {
     if (this.cars.length >= this.maxCars) return;
     const st = this.w.roadAccess(this.stations[Math.floor(this.rng.next() * this.stations.length)]);
     const e = this.randomEdge();
-    if (this.rng.chance(0.5)) this.launch(st, e, AracTuru.Otobus); else this.launch(e, st, AracTuru.Otobus);
+    if (this.rng.chance(0.5)) this.launch(st, e, AracTuru.Otobus, { amac: 'sehirlerarasi' }); else this.launch(e, st, AracTuru.Otobus, { amac: 'sehirlerarasi' });
   }
 
   private spawnFreight(dt: number): void {
@@ -910,7 +915,7 @@ export class Traffic {
       const kind = (f.level === 1 ? AracTuru.Kamyonet : f.level === 2 ? AracTuru.Kamyon : AracTuru.Tir) as AracTuru;
       const out = this.edges.length && (this.rng.chance(YUK.disariPayi) || !this.shops.length);
       const to = out ? this.randomEdge() : this.shops.length ? this.w.roadAccess(this.pick(this.shops)) : -1;
-      this.launch(this.w.roadAccess(f), to, kind);
+      this.launch(this.w.roadAccess(f), to, kind, { amac: out ? 'ihracat' : 'urun' });
     }
   }
 
@@ -923,7 +928,7 @@ export class Traffic {
     this.touristAcc -= 1;
     if (this.cars.length >= this.maxCars) return;
     const s = this.w.roadAccess(this.sights[Math.floor(this.rng.next() * this.sights.length)]);
-    if (this.rng.chance(0.5)) this.launch(this.randomEdge(), s, AracTuru.Otomobil); else this.launch(s, this.randomEdge(), AracTuru.Otomobil);
+    if (this.rng.chance(0.5)) this.launch(this.randomEdge(), s, AracTuru.Otomobil, { amac: 'turist' }); else this.launch(s, this.randomEdge(), AracTuru.Otomobil, { amac: 'disaridan' });
   }
 
   private spawnTrips(dt: number): void {
@@ -966,22 +971,24 @@ export class Traffic {
       const st = this.stadiums[Math.floor(this.rng.next() * this.stadiums.length)];
       const from = this.edges.length && this.rng.chance(DIS.yolculukPayi) ? this.randomEdge() : this.w.roadAccess(home);
       const spot = this.reservePark(st);
-      if (spot) return [from, spot[1].door, { park: spot[0] }];
-      return [from, this.w.roadAccess(st), { search: MAC.dolasma }];
+      if (spot) return [from, spot[1].door, { park: spot[0], amac: 'mac' }];
+      return [from, this.w.roadAccess(st), { search: MAC.dolasma, amac: 'mac' }];
     }
     let [a, b] = pair;
+    let amac: TakipAmac = b === home ? 'eve' : b === shop && shop !== work ? 'alisveris' : 'ise';
     if (!b || a === b) {
       // İş yeri yoksa evden eve ziyaret
       const other = this.pick(this.homes);
       if (other === home) return null;
       [a, b] = [home, other];
+      amac = 'ziyaret';
     }
     const from = this.w.roadAccess(a), to = this.w.roadAccess(b!);
     // Şehir dışından işe gelenler ve ziyaretçiler: ev ucu harita kenarına taşınır.
     if (this.edges.length && this.rng.chance(DIS.yolculukPayi)) {
-      return a === home ? [this.randomEdge(), to] : [from, this.randomEdge()];
+      return a === home ? [this.randomEdge(), to, { amac }] : [from, this.randomEdge(), { amac: 'disaridan' }];
     }
-    return [from, to];
+    return [from, to, { amac }];
   }
 
   /** Şerit anahtarı: aynı karede aynı yöne aynı şeritte gidenler bir kuyruktur. */
@@ -1193,15 +1200,20 @@ export class Traffic {
       }
       return null;
     };
-    let a: Building, b: Building | null;
-    if (d === 'aksam' && this.jobs.length) { a = this.pick(this.jobs); b = near(a, this.homes); }
-    else { a = this.pick(this.homes); b = near(a, d === 'sabah' ? this.jobs : this.shops.length ? this.shops : this.homes); }
+    let a: Building, b: Building | null, amac: TakipAmac;
+    if (d === 'aksam' && this.jobs.length) { a = this.pick(this.jobs); b = near(a, this.homes); amac = 'yayaEv'; }
+    else {
+      a = this.pick(this.homes);
+      const hedef = d === 'sabah' ? this.jobs : this.shops.length ? this.shops : this.homes;
+      b = near(a, hedef);
+      amac = hedef === this.jobs ? 'yayaIs' : hedef === this.shops ? 'yayaDukkan' : 'yayaZiyaret';
+    }
     if (!b) return;
     const from = this.w.walkAccess(a), to = this.w.walkAccess(b);
     if (from < 0 || to < 0 || from === to) return;
     const nodes = this.walkPath(a, from, b, to);
     if (!nodes || nodes.length < 2 || nodes.length > Traffic.WALK_RANGE * 6) return;
-    this.walkers.push({ id: this.nextId++, nodes, k: 0, t: 0, cur: from, color: this.rng.int(0, 7), wait: 0, crossing: -1 });
+    this.walkers.push({ id: this.nextId++, nodes, k: 0, t: 0, cur: from, color: this.rng.int(0, 7), wait: 0, crossing: -1, amac });
   }
 
   private moveWalkers(dt: number, roadCount: number): void {

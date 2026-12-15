@@ -1,0 +1,95 @@
+// Takip modu (Yaşayan şehir D): Gez'de bir araca ya da yayaya dokununca kamera onu izler,
+// altta ne yaptığı adım adım anlatılır. Yalnızca kamera ve arayüz; simülasyon değişmez.
+// Okunan cümlelerde sayı yok (kayda uygun).
+
+export type TakipAmac =
+  | 'ise' | 'eve' | 'alisveris' | 'ziyaret' | 'disaridan' | 'turist' | 'mac'
+  | 'servisSabah' | 'servisAksam' | 'belediye' | 'cop' | 'posta' | 'kargo' | 'kargoDepo'
+  | 'bugday' | 'ekmek' | 'tas' | 'urun' | 'ihracat' | 'mikser' | 'sehirlerarasi' | 'gorev'
+  | 'yayaIs' | 'yayaEv' | 'yayaDukkan' | 'yayaZiyaret';
+
+export interface TakipAnlatim {
+  ikon: string;
+  /** Yolda: ne yapıyor */
+  yolda: string;
+  /** Varınca: ne olacak (zincirde sonraki adım) */
+  vardi: string;
+  /** Zincir adımları (varsa): kartta sırayla gösterilir, şu anki adım vurgulanır */
+  zincir?: { adimlar: string[]; simdi: number };
+}
+
+export const TAKIP: Record<TakipAmac, TakipAnlatim> = {
+  ise: { ikon: '💼', yolda: 'Evinden çıktı, işe gidiyor.', vardi: 'İşine vardı. Bugün çok çalışacak!' },
+  eve: { ikon: '🏠', yolda: 'İş bitti, evine dönüyor.', vardi: 'Evine vardı. Akşam yemeği zamanı!' },
+  alisveris: { ikon: '🛍️', yolda: 'Alışverişe gidiyor.', vardi: 'Dükkâna vardı. Alışveriş başlasın!' },
+  ziyaret: { ikon: '👋', yolda: 'Bir arkadaşını ziyarete gidiyor.', vardi: 'Arkadaşının evine vardı. Hoş geldin!' },
+  disaridan: { ikon: '🛣️', yolda: 'Şehrin dışına doğru gidiyor.', vardi: 'Şehirden çıktı. Yine gel!' },
+  turist: { ikon: '📸', yolda: 'Turistler şehrini gezmeye geldi.', vardi: 'Turistler vardı. Fotoğraf çekiyorlar!' },
+  mac: { ikon: '⚽', yolda: 'Maçı izlemeye stadyuma gidiyor.', vardi: 'Stadyuma vardı. Haydi takım!' },
+  servisSabah: {
+    ikon: '🚸', yolda: 'Okul servisi çocukları okula götürüyor.', vardi: 'Okula vardı. Dersler başlıyor!',
+    zincir: { adimlar: ['🏠 Ev', '🚌 Servis', '🏫 Okul'], simdi: 1 },
+  },
+  servisAksam: {
+    ikon: '🚸', yolda: 'Okul bitti, servis çocukları evlerine götürüyor.', vardi: 'Çocuklar evine vardı.',
+    zincir: { adimlar: ['🏫 Okul', '🚌 Servis', '🏠 Ev'], simdi: 1 },
+  },
+  belediye: { ikon: '🚌', yolda: 'Belediye otobüsü yolcu taşıyor.', vardi: 'Durağa vardı. Yolcular iniyor.' },
+  cop: {
+    ikon: '🗑️', yolda: 'Çöp kamyonu evlerin çöpünü topluyor.', vardi: 'Çöpler toplandı. Sokaklar tertemiz!',
+    zincir: { adimlar: ['🏛️ Belediye', '🗑️ Kamyon', '🏠 Evler'], simdi: 1 },
+  },
+  posta: {
+    ikon: '✉️', yolda: 'Posta aracı mektup götürüyor.', vardi: 'Mektup teslim edildi!',
+    zincir: { adimlar: ['📮 Postane', '🚐 Posta aracı', '🏠 Ev'], simdi: 1 },
+  },
+  kargo: {
+    ikon: '📦', yolda: 'Kargo kamyoneti paket götürüyor.', vardi: 'Paket teslim edildi!',
+    zincir: { adimlar: ['📦 Depo', '🚚 Kamyonet', '🏠 Ev'], simdi: 1 },
+  },
+  kargoDepo: {
+    ikon: '📦', yolda: 'Şehir dışından kargo deposuna paket getiriyor.', vardi: 'Paketler depoya vardı.',
+    zincir: { adimlar: ['🛣️ Şehir dışı', '🚚 Kamyonet', '📦 Depo'], simdi: 1 },
+  },
+  bugday: {
+    ikon: '🌾', yolda: 'Tarladan buğday aldı, fırına götürüyor.', vardi: 'Buğday fırına vardı. Fırında ekmek olacak!',
+    zincir: { adimlar: ['🌾 Tarla', '🥖 Fırın', '🛒 Market'], simdi: 0 },
+  },
+  ekmek: {
+    ikon: '🥖', yolda: 'Fırından taze ekmek aldı, markete götürüyor.', vardi: 'Ekmek markete vardı. Afiyet olsun!',
+    zincir: { adimlar: ['🌾 Tarla', '🥖 Fırın', '🛒 Market'], simdi: 1 },
+  },
+  tas: {
+    ikon: '🪨', yolda: 'Ocaktan taş aldı, fabrikaya götürüyor.', vardi: 'Taş fabrikaya vardı. Fabrikada eşya yapılacak!',
+    zincir: { adimlar: ['🪨 Ocak', '🏭 Fabrika', '🏪 Dükkân'], simdi: 0 },
+  },
+  urun: {
+    ikon: '🏭', yolda: 'Fabrikada yapılan eşyaları dükkâna götürüyor.', vardi: 'Eşyalar dükkâna vardı. Satışa hazır!',
+    zincir: { adimlar: ['🪨 Ocak', '🏭 Fabrika', '🏪 Dükkân'], simdi: 1 },
+  },
+  ihracat: { ikon: '🌍', yolda: 'Fabrikanın ürünlerini başka şehirlere götürüyor.', vardi: 'Ürünler yola çıktı. Şehrin para kazandı!' },
+  mikser: { ikon: '🏗️', yolda: 'Beton mikseri inşaata beton götürüyor.', vardi: 'Beton geldi. Yeni bina yükseliyor!' },
+  sehirlerarasi: { ikon: '🚌', yolda: 'Şehirlerarası otobüs yolcu taşıyor.', vardi: 'Otobüs vardı. Yolcular iniyor.' },
+  gorev: { ikon: '🚨', yolda: 'Yardıma koşuyor!', vardi: 'Yardım geldi. Her şey yolunda!' },
+  yayaIs: { ikon: '🚶', yolda: 'Yürüyerek işe gidiyor.', vardi: 'İşine vardı.' },
+  yayaEv: { ikon: '🚶', yolda: 'Yürüyerek evine dönüyor.', vardi: 'Evine vardı.' },
+  yayaDukkan: { ikon: '🚶', yolda: 'Yürüyerek dükkâna gidiyor.', vardi: 'Dükkâna vardı.' },
+  yayaZiyaret: { ikon: '🚶', yolda: 'Yürüyerek komşusuna gidiyor.', vardi: 'Komşusuna vardı.' },
+};
+
+export const TAKIP_AYAR = {
+  /** Dokunuşta araca yakınlık sınırı (NDC, ekran oranıyla düzeltilmiş) */
+  yakin: 0.07,
+  /** Varınca kart bu kadar saniye kalır, sonra kapanır */
+  vardiBekle: 5,
+  /** Takip başlayınca kamera en az bu kadar yakınlaşır (görüş yüksekliği) */
+  yakinlik: 11,
+  /** Kamera yumuşatma hızı */
+  yumusak: 4,
+};
+
+export const TAKIP_METIN = {
+  yaya: 'Yaya',
+  birak: '✖ Bırak',
+  izliyor: '🎥 İzliyorsun',
+};
