@@ -18,6 +18,6 @@ hizmetler.HIZMETLER.suleymaniye.ad | İngilizce okunmuş (bina adı) | ses2
 hizmetler.HIZMETLER.sultanahmet.ad | İngilizce okunmuş (bina adı) | ses2
 suslar.SUSLAR.kafe.ad | İngilizce okunmuş (süs adı) | ses2
 metinler.T.atolye.firca.yukselt | Telaffuz pürüzü (Peyzaj > Arazi fırçası adı: Yükselt) | bolgeler
-metinler.T.atolye.ipucu.yukselt | Telaffuz pürüzü (Yükselt fırçasının ipucu) | bolgeler
+metinler.T.atolye.ipucu.yukselt | Telaffuz: "karlı" kelimesi "kârlı" gibi okunmuş; kar (yağan kar) diye okunmalı | bolgeler
 metinler.T.atolye.firca.col | Telaffuz pürüzü (Peyzaj > Arazi fırçası adı: Çöl) | bolgeler
-metinler.T.atolye.ipucu.col | Telaffuz pürüzü (Çöl fırçasının ipucu) | bolgeler
+metinler.T.atolye.ipucu.col | Okurken kelime atlanmış; cümle eksiksiz okunmalı | bolgeler
