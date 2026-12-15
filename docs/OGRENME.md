@@ -193,3 +193,5 @@ Kural: her geliştirme yanıtının sonundaki 📘 öğrenme notu buraya, o gün
 **153.** Dokunma hedefi görünen şeyle eşleşmeli. Simge binanın üstünde havada duruyor; ekranda simgeye dokunulan nokta, haritada binanın arkasındaki bir kareye denk gelir. Bu yüzden önce simgelerin ekran konumuna bakıp (3B noktayı ekrana yansıtma, `project`) en yakınını seçiyoruz, yoksa dokunulan kareye bakıyoruz. Oyunlarda buna 'picking' denir.
 
 **154.** Parmak izi (hash) tam eşleşme ister: "İlkokul" ile "İlkokul." arasındaki tek nokta bambaşka bir iz verir. Bu yüzden karşılaştırmadan önce metni bir kurala göre aynı biçime getirmek gerekir (normalleştirme). Burada kayıt bulunmazsa sondaki noktayı atıp bir daha deniyoruz.
+
+**155.** Bağlılık sorusu (bu patika ana yola çıkıyor mu?) her seferinde yol aranarak değil, bir kez boyayarak çözülür: birbirine değen patikaları aynı renge boya (taşkın doldurma, flood fill), bir rengin herhangi bir karesi ana yola değiyorsa o rengin tamamı bağlı. Sonra her soru tek bakış. Yol ya da patika değişince boya yenilenir.
