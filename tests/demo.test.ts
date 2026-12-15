@@ -43,7 +43,9 @@ it('hazır şehirde her hizmet binasından bir tane var', async () => {
   const { HIZMET_SIRASI, hizmetVar } = await import('../src/data/hizmetler');
   const w = buildDemoCity();
   const have = new Set([...w.buildings.values()].filter((b) => b.service).map((b) => b.service));
-  expect([...have].sort()).toEqual(HIZMET_SIRASI.filter((id) => hizmetVar(id, 'gunumuz')).sort());
+  // Liman yalnızca gemi yolu olan haritada kurulur (Not 74; deneme haritası vadide geniş su yok)
+  w.gemi.guncelle(w);
+  expect([...have].sort()).toEqual(HIZMET_SIRASI.filter((id) => hizmetVar(id, 'gunumuz') && (id !== 'liman' || w.gemi.yol)).sort());
   expect(new Set(w.events.list.map((e) => e.tur)).size).toBe(8); // (+ gönüllü günü) her türden olay (Not 12: ördek, valiz, balon)
   expect(w.events.list.some((e) => e.tur === 'balon' && e.durum === 'bekliyor')).toBe(true); // ekip seçimi
   expect(w.blocked.size).toBeGreaterThan(0); // hizmet bekleyen binalar var: çocuk için çözülecek sorun

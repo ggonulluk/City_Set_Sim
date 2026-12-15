@@ -1054,6 +1054,38 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     for (const [x, z] of [[-0.6, 0.55], [-0.4, 0.55], [-0.5, 0.75]]) g.box(0.16, 0.14, 0.16, x, 0.02, z, '#c79a5b'); // koliler
     return g.build();
   },
+  // Not 74: liman (ön +z yol tarafı, arka -z su tarafı): ambar, renkli konteyner yığınları, rıhtım vinci, babalar
+  'hizmet-liman': () => {
+    const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#a9adb0');
+    g.box(1.3, 0.42, 0.5, -0.2, 0.02, 0.6, '#cfd5d8').roof(1.36, 0.14, 0.56, -0.2, 0.44, 0.6, '#3e6f9a'); // ambar
+    for (const x of [-0.6, -0.2, 0.2]) g.panel(0.26, 0.3, x, 0.02, 0.851, '#7d8790');
+    g.box(0.5, 0.1, 0.02, -0.2, 0.33, 0.852, '#2f6fb0'); // tabela
+    const renk = ['#d0433a', '#2f6fb0', '#e8a23a', '#3f9b4a', '#e4e1d6', '#8b4fa0'];
+    let n = 0;
+    for (const [x, z, kat] of [[-0.55, 0.05, 2], [-0.55, -0.25, 3], [0.05, 0.05, 1], [0.05, -0.25, 2], [0.55, 0.15, 2]] as const)
+      for (let k = 0; k < kat; k++) g.box(0.5, 0.14, 0.24, x, 0.02 + k * 0.145, z, renk[n++ % renk.length]); // konteyner
+    g.box(1.9, 0.04, 0.16, 0, 0.0, -0.87, '#cfc9bd'); // rıhtım kenarı
+    for (const x of [-0.7, -0.1, 0.5]) g.cylinder(0.035, 0.06, x, 0.02, -0.86, '#2f2f33', 6); // babalar
+    // Rıhtım vinci: iki ayak, üst kiriş, suya uzanan kol
+    for (const x of [0.45, 0.85]) g.box(0.06, 0.95, 0.06, x, 0.02, -0.55, '#e8a23a').box(0.06, 0.95, 0.06, x, 0.02, -0.25, '#e8a23a');
+    g.box(0.5, 0.08, 0.4, 0.65, 0.97, -0.4, '#e8a23a').box(0.12, 0.06, 1.1, 0.65, 1.02, -0.75, '#e8a23a');
+    g.box(0.16, 0.12, 0.16, 0.65, 0.88, -0.85, '#45494e').box(0.01, 0.3, 0.01, 0.65, 0.58, -0.85, '#2f2f33');
+    return g.build();
+  },
+  'hizmet-liman@1900': () => {
+    // Eski liman: taş ambar, ahşap rıhtım, ahşap vinç (bumba), fıçı ve sandıklar
+    const g = base2('#bdb6a6');
+    g.box(1.2, 0.55, 0.55, -0.25, 0.02, 0.55, BRICK).roof(1.3, 0.3, 0.65, -0.25, 0.57, 0.55, ROOF_OLD);
+    g.panel(0.36, 0.38, -0.25, 0.02, 0.83, WOOD);
+    oldRow(g, -0.25, 0.42, 1.0, 0.83, 4, 0.08, 0.08, false);
+    g.box(1.9, 0.05, 0.7, 0, 0.0, -0.6, '#8a6a46'); // ahşap rıhtım
+    for (const [x, z] of [[-0.6, -0.1], [-0.45, -0.05], [-0.52, 0.12], [0.1, -0.05]]) g.cylinder(0.07, 0.15, x, 0.02, z, '#7a5230', 8); // fıçılar
+    for (const [x, z] of [[0.3, 0.1], [0.48, 0.12], [0.39, 0.28]]) g.box(0.16, 0.14, 0.16, x, 0.02, z, '#a07848');
+    g.cylinder(0.04, 0.8, 0.7, 0.05, -0.5, WOOD, 6); // direk
+    g.box(0.05, 0.05, 0.75, 0.7, 0.72, -0.78, WOOD).box(0.01, 0.3, 0.01, 0.7, 0.42, -1.1, '#3d3a36'); // bumba ve halat
+    for (const x of [-0.7, -0.1]) g.cylinder(0.035, 0.07, x, 0.05, -0.9, '#3d3a36', 6);
+    return g.build();
+  },
   // Not 56: geri dönüşüm merkezi (yeşil çatılı tesis, renkli kumbaralar, kâğıt ve şişe balyaları)
   'hizmet-geridonusum': () => {
     const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#b8b4ab');

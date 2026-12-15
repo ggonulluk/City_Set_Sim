@@ -2,8 +2,11 @@
 Önce `npm run konusma` (CSV'yi yeniler), sonra: python3 scripts/konusma-excel.py
 Gerekli: pip install openpyxl
 Yalnızca kaydı eksik olanlar: python3 scripts/konusma-excel.py --eksik → konusmalar-eksik.xlsx
+Yalnızca yeni geliştirmenin eksikleri (daha önce verilmemiş): python3 scripts/konusma-excel.py --yeni not74
+  → konusmalar-yeni-not74.xlsx; verilen satırlar verilen.txt'ye eklenir (bir sonraki --yeni onları atlar).
 """
 import csv
+import os
 import sys
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -18,9 +21,15 @@ TON = {
 with open(KOK + 'konusmalar.csv', encoding='utf-8-sig') as f:
     satirlar = list(csv.DictReader(f))
 EKSIK = '--eksik' in sys.argv
-if EKSIK:
+YENI = sys.argv[sys.argv.index('--yeni') + 1] if '--yeni' in sys.argv else None
+VERILEN = KOK + 'verilen.txt'
+verilen = {l.strip() for l in open(VERILEN, encoding='utf-8')} if YENI and os.path.exists(VERILEN) else set()
+if EKSIK or YENI:
     satirlar = [r for r in satirlar if r['durum'] != 'kayitli']
-CIKTI = 'konusmalar-eksik.xlsx' if EKSIK else 'konusmalar.xlsx'
+if YENI:
+    # Dosya adının sonundaki iz (_abc123.mp3) metinle değişir: metni değişen satır yeniden verilir
+    satirlar = [r for r in satirlar if r['dosya'] not in verilen]
+CIKTI = f'konusmalar-yeni-{YENI}.xlsx' if YENI else 'konusmalar-eksik.xlsx' if EKSIK else 'konusmalar.xlsx'
 degisken = [l.strip() for l in open(KOK + 'degisken.txt', encoding='utf-8') if l.strip() and not l.startswith('#')]
 
 wb = Workbook()
@@ -81,3 +90,7 @@ wb.move_sheet('Nasıl', offset=-1)
 wb.active = 0
 wb.save(KOK + CIKTI)
 print(f'{len(satirlar)} satır → {KOK}{CIKTI}')
+if YENI and satirlar:
+    with open(VERILEN, 'a', encoding='utf-8') as f:
+        for r in satirlar:
+            f.write(r['dosya'] + '\n')

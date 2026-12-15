@@ -1,3 +1,4 @@
+import { GEMI_METIN } from './gemi';
 import { ISTANBUL_YER, istanbulKare } from './istanbulYer';
 import type { MapType } from './haritalar';
 import type { Cag } from './binalar';
@@ -59,7 +60,7 @@ export const IHTIYAC_LISTESI: Ihtiyac[] = [...KAPSAMLAR, ...KAYNAKLAR, ...URUNLE
 export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: string }> = { ...KAPSAM_BILGI, ...KAYNAK_BILGI, ...URUN_BILGI };
 
 export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum' | 'kayak' | 'restoran'
-  | 'postane' | 'kargo' | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat' | 'santral' | 'ciftlik' | 'bahce' | 'balikci' | 'benzinci' | 'tamirci'
+  | 'postane' | 'kargo' | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat' | 'santral' | 'ciftlik' | 'bahce' | 'balikci' | 'benzinci' | 'tamirci' | 'liman'
   | 'tarla' | 'firin' | 'market' | 'tasocagi' | 'maden' | 'geridonusum' | 'barinak' | 'baraj' | 'yagmurdeposu' | 'kutuphane'
   | 'ayasofya' | 'sultanahmet' | 'suleymaniye' | 'galata' | 'kizkulesi';
 
@@ -160,6 +161,7 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   // Sofra (Not 8): süt, meyve, balık. Şehrin refahında "Sofra" parçası; çeşit çoğaldıkça puan artar
   ciftlik: { ad: 'Çiftlik', ikon: '🐄', boyut: 2, kapsam: {}, zincir: { sut: 800 }, calisan: 5, meslek: 'Çiftçi', ipucu: 'Çiftlik: inekler süt verir, sofralar zenginleşir. Çölde yarısı kadar' },
   bahce: { ad: 'Meyve bahçesi', ikon: '🍎', boyut: 2, kapsam: {}, zincir: { meyve: 800 }, calisan: 4, meslek: 'Bahçıvan', ipucu: 'Meyve bahçesi: elma, armut, kiraz. Sofralar zenginleşir. Çölde yarısı kadar' },
+  liman: { ad: 'Liman', ikon: '⚓', boyut: 2, kapsam: {}, calisan: 24, meslek: 'Liman işçisi', kiyi: true, ipucu: 'Liman: gemilerin geçtiği geniş suyun kıyısına kur. Gemiler uğrar, dükkânlara mal getirir, şehre para bırakır' },
   balikci: { ad: 'Balıkçı', ikon: '🎣', boyut: 1, kapsam: {}, zincir: { balik: 700 }, calisan: 4, meslek: 'Balıkçı', kiyi: true, ipucu: 'Balıkçı: göl, nehir ya da deniz kıyısına kurulur, taze balık getirir' },
   // Hizmet zinciri (Not 8): benzinci ve tamirci
   benzinci: { ad: 'Benzinci', ikon: '⛽', boyut: 2, kapsam: { yakit: [12, 1] }, calisan: 6, meslek: 'Pompacı', ipucu: 'Benzinci: kamyonlar ve arabalar yakıt alır. Büyük fabrikalar benzinci ister' },
@@ -192,11 +194,13 @@ export const HIZMET_RED = {
   kar: (ad: string) => `${ad} karlı dağın yanına kurulur`,
   kaya: (ad: string) => `${ad} kayalık yerin yanına kurulur`,
   yer: 'Burası dolu ya da çok eğimli',
+  gemi: () => GEMI_METIN.limanYer,
+  gemiYok: () => GEMI_METIN.gemiYok,
 };
 export type HizmetRed = keyof typeof HIZMET_RED;
 
 export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'postane', 'kargo', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak',
-  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi'];
+  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'liman', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi'];
 
 /** Çağa göre ad, simge ve ipucu (Not 2, 40). Yazılmayan alan günümüzdekiyle aynı kalır. */
 export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: string; ikon?: string; ipucu?: string }>>>> = {

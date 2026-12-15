@@ -21,6 +21,7 @@ import { GeriAl } from './sim/undo';
 import { RailView } from './render/railView';
 import { CableView } from './render/cableView';
 import { VapurView } from './render/vapurView';
+import { GemiView } from './render/gemiView';
 import { AnimalView } from './render/animalView';
 import { BikeView } from './render/bikeView';
 import { SUSLAR } from './data/suslar';
@@ -134,6 +135,7 @@ let cableView: CableView;
 /** Çizim komutlarını göndermenin süresi (ms, yumuşatılmış; hata ayıklama satırı). GPU süresi değil. */
 let cizimMs = 0;
 let vapurView: VapurView;
+let gemiView: GemiView;
 let highlight: Highlight;
 let animalView: AnimalView;
 let bikeView: BikeView;
@@ -318,7 +320,7 @@ let seenCag = -1;
 function showWorld(w: World, keepCam = false): void {
   if (w !== world) seenCag = -1;
   if (terrainView) {
-    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView]) { stage.scene.remove(v.group); v.dispose(); }
+    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, gemiView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
   }
@@ -351,6 +353,7 @@ function showWorld(w: World, keepCam = false): void {
   railView = new RailView(world);
   cableView = new CableView(world);
   vapurView = new VapurView(world);
+  gemiView = new GemiView(world);
   railView.setUnderground(typeof tools !== 'undefined' && tools.tool === 'ray');
   animalView = new AnimalView(world);
   bikeView = new BikeView(world);
@@ -358,7 +361,7 @@ function showWorld(w: World, keepCam = false): void {
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
   if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } hud.setEconomy(world.mode === 'simulasyon'); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetler.size; }
-  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group);
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
   hud.setMap(HARITALAR[world.map].ad, world.seed);
@@ -826,6 +829,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   railView.update(acc / TICK);
   cableView.update(dt * speed);
   vapurView.update(dt * speed);
+  gemiView.update(dt * speed);
   // Not 59: boş bölge simgeleri saatte bir, bölge ya da talep yönü değişince de tazelenir
   const d = world.demand, talepYon = (d.r > 0 ? 1 : 0) + (d.c > 0 ? 2 : 0) + (d.i > 0 ? 4 : 0);
   const needKey = world.version.needs + world.events.version * 7919 + (world.version.roads + world.version.paths + world.version.buildings) * 104729
@@ -1015,6 +1019,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   get world() { return world; },
   get animals() { return animalView; },
   get vapur() { return vapurView; },
+  get gemiView() { return gemiView; },
   /** Ortam sesi ölçümü (Not 67): kameranın baktığı yerde su, doğa, ray, vapur, rüzgâr. */
   get ortam() { return ortamHere; },
   get bikes() { return bikeView; },

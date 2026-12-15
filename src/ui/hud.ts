@@ -1,3 +1,4 @@
+import { GEMI_METIN } from '../data/gemi';
 import type { MapType } from '../data/haritalar';
 import { AYLAR, MEVSIM, SEHIR_ADI_UZUNLUK } from '../data/zaman';
 import type { OkuTur } from '../data/ses';
@@ -430,7 +431,7 @@ export class Hud {
 
   private moneyEl: HTMLButtonElement;
   private budgetEl: HTMLElement;
-  private budget: { money: number; tax: number; b: { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number; kargo?: number } } | null = null;
+  private budget: { money: number; tax: number; b: { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number; kargo?: number; gemi?: number } } | null = null;
 
   /** Simülasyon modu: para göstergesi ve fiyatlar; serbest modda gizli. */
   private economy = false;
@@ -478,7 +479,7 @@ export class Hud {
     this.root.querySelectorAll<HTMLElement>('.servicebar .price, .decorbar .price, .railbar .price').forEach((p) => { p.hidden = !on; });
   }
 
-  setMoney(money: number, tax: number, b: { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number; kargo?: number }): void {
+  setMoney(money: number, tax: number, b: { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number; kargo?: number; gemi?: number }): void {
     const f = (n: number) => Math.round(n).toLocaleString('tr-TR');
     this.moneyEl.querySelector('b')!.textContent = `🪙 ${f(money)}`;
     const net = b.gelir - b.gider;
@@ -499,6 +500,7 @@ export class Hud {
       <tr><td>➕ ${B.vergi}</td><td>${f(b.vergi)}</td></tr>
       ${b.turizm ? `<tr><td>➕ ${B.turizm}</td><td>${f(b.turizm)}</td></tr>` : ''}
       ${b.kargo ? `<tr><td>➕ ${B.kargo}</td><td>${f(b.kargo)}</td></tr>` : ''}
+      ${b.gemi ? `<tr><td>🚢 ${GEMI_METIN.butce}</td><td>${f(b.gemi)}</td></tr>` : ''}
       <tr><td>➖ ${B.bakim}</td><td>${f(b.bakim)}</td></tr>
       <tr><td>➖ ${B.yol}</td><td>${f(b.yol)}</td></tr>
       <tr class="sum"><td>${B.net}</td><td style="color:${net >= 0 ? '#2f9e5a' : '#d64532'}">${net >= 0 ? '+' : '−'}${f(Math.abs(net))}</td></tr></table>

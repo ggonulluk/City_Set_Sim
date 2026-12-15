@@ -19,7 +19,7 @@ export const grupOf = (t: ToolId): GrupId => GRUPLAR.find((g) => g.araclar.inclu
 export const HIZMET_GRUPLARI: { ad: string; idler: HizmetId[] }[] = [
   { ad: '💧 Su ve elektrik', idler: ['sukulesi', 'aritma', 'yagmurdeposu', 'baraj', 'ruzgar', 'gunes', 'santral'] },
   { ad: '🎒 Eğitim ve sağlık', idler: ['okul', 'lise', 'universite', 'hastane'] },
-  { ad: '👮 Güvenlik ve yönetim', idler: ['polis', 'itfaiye', 'belediye', 'banka', 'postane', 'kargo', 'otogar'] },
+  { ad: '👮 Güvenlik ve yönetim', idler: ['polis', 'itfaiye', 'belediye', 'banka', 'postane', 'kargo', 'otogar', 'liman'] },
   { ad: '🍞 Gıda', idler: ['tarla', 'firin', 'market', 'ciftlik', 'bahce', 'balikci'] },
   { ad: '🏭 Ham madde ve servis', idler: ['tasocagi', 'maden', 'benzinci', 'tamirci'] },
   { ad: '🌳 Mahalle', idler: ['park', 'cami', 'kilise', 'dondurma', 'lokanta', 'geridonusum', 'barinak', 'kutuphane'] },

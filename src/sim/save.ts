@@ -53,6 +53,8 @@ export interface SaveData {
   rozet?: string[];
   /** Not 56: ekiple kurtarılan hayvan sayısı. */
   hayvan?: number;
+  /** Not 74: ilk gemi ve ilk liman haberi verildi (1/0). */
+  gemi?: number[];
   /** Not 56: yardım edilen komşu sayısı. */
   komsu?: number;
   gonullu?: number;

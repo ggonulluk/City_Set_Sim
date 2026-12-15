@@ -13,6 +13,8 @@ import { GUN, OCAK, SEHIR_ADI_UZUNLUK, YIL } from '../data/zaman';
 import { havaAt, type Hava } from './hava';
 import { SU, SU_METIN } from '../data/su';
 import { KARGO } from '../data/kargo';
+import { GEMI, GEMI_METIN } from '../data/gemi';
+import { GemiTrafik } from './gemi';
 import { ROZETLER, ROZET_METIN, type RozetId } from '../data/rozetler';
 import { yeniRozetler } from './rozetler';
 import { EKONOMI, HIZMET_FIYAT, KILITLER, kilitNufus, type Mod } from '../data/ekonomi';
@@ -53,7 +55,7 @@ const YAYA_YETER = new Set<HizmetId>(['park', 'cami', 'kilise', 'heykel', 'anit'
  * ana yola bağlanan patika ağı da yeter (patika binalar arasında dolanıp sonunda ana yola çıkıyorsa).
  */
 export const ARAC_ISTER = new Set<HizmetId>(['hastane', 'itfaiye', 'polis', 'belediye', 'barinak', 'postane', 'kargo', 'otogar', 'stadyum',
-  'firin', 'market', 'tasocagi', 'maden', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'geridonusum', 'kayak']);
+  'firin', 'market', 'tasocagi', 'maden', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'geridonusum', 'kayak', 'liman']);
 
 /** Yol bu eğimden dik karelere yapılamaz. */
 export const MAX_ROAD_SLOPE = 0.8;
@@ -300,6 +302,10 @@ export class World {
   suDostu = 0;
   /** Ekiple kurtarılan hayvan sayısı (Not 56 rozeti). */
   hayvanDostu = 0;
+  /** Ticaret gemileri (Not 74): gemi yolu, gemiler, limana uğrayınca mal süresi. Kayda girmez. */
+  readonly gemi = new GemiTrafik();
+  /** İlk gemi ve limana ilk yanaşan gemi haber verildi mi (kayıtta `gemi`). */
+  gemiHaber = { ilk: false, liman: false };
   /** Çocuğun yardım ettiği komşu sayısı (Not 56 rozeti). */
   iyiKomsu = 0;
   /** Gönüllü günü (Not 56): çocuğun gönüllüleri çağırdığı iş sayısı (kayıtta `gonullu`). */
@@ -389,7 +395,7 @@ export class World {
     return {
       v: SAVE_VERSION, seed: this.seed, map: this.map, size: this.size,
       tick: this.tick, nextId: this.nextId, rng: this.rng.state,
-      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(this.kamyonetKayit().length ? { kamyonet: this.kamyonetKayit() } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
+      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.gemiHaber.ilk || this.gemiHaber.liman ? { gemi: [this.gemiHaber.ilk ? 1 : 0, this.gemiHaber.liman ? 1 : 0] } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(this.kamyonetKayit().length ? { kamyonet: this.kamyonetKayit() } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
       heights: bytesToB64(new Uint8Array(t.heights.buffer, t.heights.byteOffset, t.heights.byteLength)),
       tiles: bytesToB64(t.tiles),
       trees: bytesToB64(packBits(treeTiles)),
@@ -493,6 +499,7 @@ export class World {
     // v5'te 9. sıraya süs görevi eklendi: eski kayıt aynı görevde kalsın
     for (const id of d.tanitim ?? []) w.missions.intros.add(id);
     w.hayvanDostu = Number(d.hayvan) || 0;
+    if (Array.isArray(d.gemi)) w.gemiHaber = { ilk: !!d.gemi[0], liman: !!d.gemi[1] };
     w.iyiKomsu = Number(d.komsu) || 0;
     w.gonullu = Number(d.gonullu) || 0;
     if (Array.isArray(d.kamyonet)) for (const [k, n] of d.kamyonet) w.kamyonet.set(Number(k), Number(n));
@@ -1428,6 +1435,7 @@ export class World {
     if (def.kar && !this.nearSnow(i, j, n, 2)) return 'kar';
     if (def.kaya && !this.nearRock(i, j, n, 2)) return 'kaya';
     if (def.kiyi && !this.nearWaterArea(i, j, n, 1)) return def.ada ? 'ada' : 'kiyi';
+    if (id === 'liman') { this.gemi.guncelle(this); if (!this.gemi.yol) return 'gemiYok'; if (this.gemi.limanSuyu(this, { i, j, w: n }) < 0) return 'gemi'; }
     return null;
   }
 
@@ -2107,7 +2115,8 @@ export class World {
     this.traffic.step(1 / TICKS_PER_SECOND, this.roadCount);
     this.railNet.step(1 / TICKS_PER_SECOND, (k) => this.traffic.carsOn(k) > 0);
     this.events.step(1 / TICKS_PER_SECOND);
-    if (this.tick % TICKS_PER_HOUR === 0) { this.economyHour(); this.renewEra(); this.suSaat(); oylamaSaat(this); this.rozetSaat(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
+    this.gemi.adim(this, 1 / TICKS_PER_HOUR);
+    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.economyHour(); this.renewEra(); this.suSaat(); oylamaSaat(this); this.rozetSaat(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
     if (this.tick === this.kampanyaBitis) { this.events.news.push({ text: SU_METIN.haberKampanyaBitti, i: -1, j: -1 }); this.updateStats(); }
     if (this.tick % TICKS_PER_SECOND === 0) { this.checkMission(); if (this.zincirZor && this.cagHazir(true)) this.cagIlerle(); }
   }
@@ -2209,7 +2218,7 @@ export class World {
   private economyHour(): void {
     if (this.mode === 'serbest') return;
     const b = this.budgetPerDay();
-    const gelir = b.gelir / 24, gider = b.gider / 24;
+    const gelir = (b.gelir - b.gemi) / 24, gider = b.gider / 24; // gemi geliri geçişte gelir (gemiGelir)
     this.money += gelir - gider;
     this.ledger.gelir += gelir;
     this.ledger.gider += gider;
@@ -2225,6 +2234,13 @@ export class World {
     }
   }
 
+  /** Gemi yolun sonuna vardı (Not 74): para ve ilk geçişte haber. */
+  gemiGelir(para: number, liman: boolean): void {
+    if (this.mode !== 'serbest') { this.money += para; this.ledger.gelir += para; }
+    if (liman && !this.gemiHaber.liman) { this.gemiHaber.liman = this.gemiHaber.ilk = true; this.events.news.push({ text: GEMI_METIN.haberIlkLiman, i: -1, j: -1 }); }
+    else if (!this.gemiHaber.ilk) { this.gemiHaber.ilk = true; this.events.news.push({ text: GEMI_METIN.haberIlk, i: -1, j: -1 }); }
+  }
+
   private refahCache: { tick: number; v: Refah } | null = null;
 
   /** Şehrin refahı (Not 26), iki saniyede bir yeniden hesaplanır. */
@@ -2234,7 +2250,7 @@ export class World {
   }
 
   /** Günlük bütçe tahmini (şimdiki şehirle). Bütçe paneli de bunu gösterir. */
-  budgetPerDay(): { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number; kargo: number } {
+  budgetPerDay(): { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number; kargo: number; gemi: number } {
     let res = 0, com = 0, ind = 0, bakim = 0;
     // Turizm (Not 29): şehir dışı bağlantısı şart, aynı türde azalan getiri, çeşit bonusu
     const turizm = turizmHesap(this).gelir;
@@ -2249,7 +2265,9 @@ export class World {
     const yol = this.roadCount * EKONOMI.yolBakim;
     // Not 37: dağıtılan paketin geliri (kamyonet bakımı yukarıda, binanın bakımına eklendi)
     const kargo = this.kargo.teslim * KARGO.paketGelir;
-    return { gelir: vergi + turizm + kargo, gider: bakim + yol, vergi, turizm, bakim, yol, kargo };
+    // Not 74: ticaret gemileri (tahmin; para her geçişte `gemiGelir` ile gelir)
+    const gemi = this.mode === 'serbest' ? 0 : this.gemi.gunluk(this);
+    return { gelir: vergi + turizm + kargo + gemi, gider: bakim + yol, vergi, turizm, bakim, yol, kargo, gemi };
   }
 
   /**
@@ -2472,7 +2490,7 @@ export class World {
     this.taze.ihtiyac = Math.round(pop * TAZE.kisiBasi);
     this.ham.hammadde = Math.round(hammadde);
     this.ham.fabrika = Math.round(jobsI * HAM.fabrikaIhtiyac);
-    this.ham.mal = Math.round(Math.min(hammadde, this.ham.fabrika) * HAM.malBasina);
+    this.ham.mal = Math.round(Math.min(hammadde, this.ham.fabrika) * HAM.malBasina + (this.gemi.malSaat > 0 ? GEMI.limanMal : 0));
     this.ham.dukkan = Math.round(jobsC * HAM.dukkanIhtiyac);
     if (pop > this.rekor) {
       // Yeni açılanları haber ver (bütçeli mod)
