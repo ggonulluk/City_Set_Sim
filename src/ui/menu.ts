@@ -1,5 +1,6 @@
 import { ebeveynSorusu, HAVA_SECIM, loadGelistirici, saveGelistirici, type HavaAyar } from './ayarlar';
 import { T } from '../data/metinler';
+import { OGRETICI_METIN } from '../data/ogretici';
 import { HARITA_BOYU, HARITA_KAYNAK, HARITALAR, HARITA_TURLERI, type HaritaBoyu, type MapType } from '../data/haritalar';
 import type { Mod } from '../data/ekonomi';
 import { readMeta, SLOTS, type SlotId } from './storage';
@@ -33,6 +34,8 @@ export interface MenuActions {
   dosyaAc(kayit: unknown): boolean;
   /** Ses panelini aç (Ayarlar'dan). */
   sesAc(): void;
+  /** Öğreticiyi yeniden oynat (Not 60 5. adım). */
+  ogretici(): void;
 }
 
 const M = T.menu;
@@ -139,7 +142,8 @@ export class Menu {
     const sizes = `<div class="modes">${(Object.keys(HARITA_BOYU) as HaritaBoyu[]).map((b) => `<button data-boyu="${b}" class="${this.boyu === b ? 'active' : ''}">${M.boyu[b]}</button>`).join('')}<small>${M.boyuAciklama[this.boyu]}</small></div>`;
     const eras = `<div class="modes">${CAG_SECIM.map((c) => `<button data-cag="${c}" class="${this.cag === c ? 'active' : ''}">${M.cag[c]}</button>`).join('')}<small>${M.cagAciklama[this.cag]}</small></div>`;
     const Y = YARDIM_METIN, yd = this.a.yardim();
-    const help = `<h3 data-bolum="ayar">${Y.baslik}</h3><div class="modes">${(['arcade', 'sim'] as Yardim[]).map((y) => `<button data-yardim="${y}" class="${yd === y ? 'active' : ''}">${Y.ad[y]}</button>`).join('')}<small>${Y.aciklama[yd]}</small></div>`;
+    const help = `<h3 data-bolum="ayar">${Y.baslik}</h3><div class="modes">${(['arcade', 'sim'] as Yardim[]).map((y) => `<button data-yardim="${y}" class="${yd === y ? 'active' : ''}">${Y.ad[y]}</button>`).join('')}<small>${Y.aciklama[yd]}</small></div>`
+      + `<div class="modes"><button data-ogretici>${OGRETICI_METIN.yeniden}</button><small>${OGRETICI_METIN.yenidenAciklama}</small></div>`;
     const G = GRAFIK_METIN, gr = this.a.grafik();
     const gfx = `<h3>${G.baslik}</h3><div class="modes">${GRAFIK_SECIM.map((g) => `<button data-grafik="${g}" class="${gr === g ? 'active' : ''}">${G.ad[g]}</button>`).join('')}<small>${G.aciklama[gr]}</small></div>`;
     const S = GOLGE_METIN, sg = this.a.golge() ? 'acik' : 'kapali';
@@ -196,6 +200,7 @@ export class Menu {
     else if ('dosyaYes' in d) this.dosyaYukle(this.bekleyenDosya);
     else if ('dosyaNo' in d) { this.bekleyenDosya = null; this.render(); }
     else if ('sesAc' in d) { this.close(); this.a.sesAc(); }
+    else if ('ogretici' in d) { this.close(); this.a.ogretici(); }
     else if ('demoGoster' in d) { this.kapi = ebeveynSorusu(Date.now()); this.render(); }
     else if ('demoGizle' in d) { saveGelistirici(false); this.render(); }
     else if ('kapiTamam' in d) this.kapiDene();

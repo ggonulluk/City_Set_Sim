@@ -4,7 +4,7 @@ import { OGUT_EYLEM } from './data/eylem';
 import * as THREE from 'three';
 import { gorusAyarla } from './render/gorus';
 import { lodUzak } from './render/lod';
-import { World, TICKS_PER_SECOND, TICKS_PER_HOUR, type Building } from './sim/world';
+import { World, Zone, TICKS_PER_SECOND, TICKS_PER_HOUR, type Building } from './sim/world';
 import { tileAt, tileSlope, isBuildable } from './sim/terrain';
 import { Stage } from './render/stage';
 import { CameraRig } from './render/camera';
@@ -55,6 +55,7 @@ import { TELEFERIK } from './data/raylar';
 import { deleteSave, readMeta, readSave, writeSave, type SlotId } from './ui/storage';
 import { SoundEngine, type Efekt } from './audio/sound';
 import { ortamOlc, ORTAM_YOK, type Ortam } from './audio/ortam';
+import { Ogretici, ogreticiBitti, type OgreticiDurum } from './ui/ogretici';
 import { Speech } from './audio/speech';
 import { SES_METIN, type OkuTur } from './data/ses';
 import { loadSoundSettings, SoundPanel } from './ui/soundPanel';
@@ -585,7 +586,7 @@ const menu = new Menu(document.getElementById('hud')!, {
   save: (slot) => { pendingSave = slot; },
   load: (slot) => { const ok = loadFrom(slot); if (ok) baslangicKapat(); return ok; },
   remove: (slot) => deleteSave(slot),
-  newMap: (map, mode, cag, size) => { newWorld(map, randomSeed(), mode, cag, size); baslangicKapat(); },
+  newMap: (map, mode, cag, size) => { newWorld(map, randomSeed(), mode, cag, size); baslangicKapat(); if (map !== 'demo') ogreticiDene(); },
   dirty: () => dirty,
   yardim: () => hud.yardim,
   grafik: () => grafik,
@@ -603,6 +604,7 @@ const menu = new Menu(document.getElementById('hud')!, {
     menu.dosyaGeldi(r.kayit);
   }),
   sesAc: () => sesPanel.open(),
+  ogretici: () => ogreticiDene(true),
   dosyaAc: (kayit) => {
     try { showWorld(World.fromSave(kayit as SaveData)); } catch { return false; }
     geriAl.clear(); hud.setCityUndo(false);
@@ -629,6 +631,20 @@ function baslangicKapat(): void {
   baslangic.close();
   hudRoot.classList.remove('bas-acik');
   setSpeed(1);
+  ogreticiDene();
+}
+// Not 60 5. adım: ilk oturum öğreticisi. Yeni (boş) şehirde, daha önce bitmediyse açılır.
+const ogretici = new Ogretici(hudRoot);
+ogretici.onSpeak = (t) => oku('yapim', t, true);
+ogretici.onStep = () => sound.play('cozuldu');
+const ogrDurum = (): OgreticiDurum => ({
+  x: rig.target.x, z: rig.target.z, viewH: rig.viewH, tool: tools.tool, yol: world.traffic.roadCount,
+  konut: () => { let n = 0; for (const z of world.zones) if (z === Zone.Residential) n++; return n; },
+});
+function ogreticiDene(zorla = false): void {
+  if (ogretici.aktif || world.map === 'ozel') return;
+  if (!zorla && (ogreticiBitti() || world.traffic.roadCount > 0)) return;
+  ogretici.baslat(ogrDurum());
 }
 // Not 49: tarayıcıdan kalıcı depolama iste; Şehrim panelinde durum yazar
 void korumaIste().then((k) => { menu.koruma = k; menu.refresh(); });
@@ -850,6 +866,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   iconView.update(rig.camera, time, rig.viewH / 22);
   if (marker && time > marker.until) { marker = null; seenNeeds = -1; }
   soundEvents();
+  ogretici.update(dt, ogrDurum());
   let sirens = 0;
   for (const c of world.traffic.cars) if (c.task !== undefined && GOREV_ARACI(c.kind)) sirens++;
   // Ekrandaki yolların tıkalı payı (yarım saniyede bir; korna sesi için)

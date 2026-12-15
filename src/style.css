@@ -553,3 +553,27 @@ html, body {
 .baslangic .bsira button:active { transform: translateY(2px); box-shadow: 0 2px 0 #cfdde5; }
 .baslangic .bsira button span { display: block; font-size: 30px; margin-bottom: 2px; }
 @media (max-height: 480px) { .baslangic .bkart { padding: 14px 18px; } .baslangic h1 { font-size: 28px; } .baslangic .bsub { margin-bottom: 10px; } }
+
+/* Not 60 5. adım: ilk oturum öğreticisi */
+.ogretici { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); z-index: 30; display: flex; gap: 10px; align-items: flex-start;
+  width: min(540px, calc(100% - 180px)); background: #fffdf6; border-radius: 18px; padding: 12px 14px; box-shadow: 0 6px 22px rgba(30, 50, 70, 0.25);
+  border: 3px solid #ffd36b; pointer-events: auto; animation: ogr-gir 0.35s ease-out; }
+.ogretici[hidden] { display: none; }
+.ogretici .ogr-yuz { font-size: 34px; line-height: 1; }
+.ogretici .ogr-govde { flex: 1; }
+.ogretici p { margin: 0 0 8px; font-size: 16px; line-height: 1.35; color: #24394d; }
+.ogretici .ogr-alt { display: flex; align-items: center; gap: 8px; }
+.ogretici .ogr-nokta { flex: 1; display: flex; gap: 5px; }
+.ogretici .ogr-nokta i { width: 9px; height: 9px; border-radius: 50%; background: #e3e7ea; }
+.ogretici .ogr-nokta i.tam { background: #7cc47f; }
+.ogretici .ogr-nokta i.simdi { background: #ffb800; }
+.ogretici button { border: 0; border-radius: 12px; padding: 7px 12px; font: inherit; font-size: 14px; background: #eef2f5; color: #24394d; cursor: pointer; }
+.ogretici button.go { background: #4caf50; color: #fff; font-weight: 700; }
+@keyframes ogr-gir { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.ogr-hedef { position: relative; z-index: 31; animation: ogr-parla 1.2s ease-in-out infinite; border-radius: 14px; }
+@keyframes ogr-parla { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 184, 0, 0.9); } 50% { box-shadow: 0 0 0 9px rgba(255, 184, 0, 0); } }
+.ogr-el { position: absolute; left: 50%; top: 50%; z-index: 29; font-size: 44px; pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.3));
+  animation: ogr-surukle 2.2s ease-in-out infinite; }
+.ogr-el[hidden] { display: none; }
+@keyframes ogr-surukle { 0% { transform: translate(-60px, 10px); opacity: 0; } 15% { opacity: 1; } 70% { transform: translate(60px, -20px); opacity: 1; } 100% { transform: translate(60px, -20px); opacity: 0; } }
+@media (max-width: 700px) { .ogretici { width: calc(100% - 24px); bottom: 70px; } }
