@@ -638,6 +638,7 @@ Kullanıcı 2026-12-13'te kabul etti. Sıra:
 
 ## 11. Sonra (fikir deposu)
 Şimdilik yapılmayacak ama kaybolmasın diye not edilen fikirler:
+- Spor ve sağlık (Not 84 sonrası, kullanıcı "şu an kalsın" dedi): spor tesisinin çevresinde 🤒 Hasta komşu olayı daha seyrek çıksın ("spor yapan mahallede daha az hasta"). Sağlık kapsamı vermez, hastanenin yerini almaz.
 - Otobüs/tramvay hatları
 - Şehrin fotoğrafını çekip kaydetme
 - Komşu şehirlerle ticaret
