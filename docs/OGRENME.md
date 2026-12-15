@@ -225,3 +225,5 @@ Kural: her geliştirme yanıtının sonundaki 📘 öğrenme notu buraya, o gün
 **169.** Görünür durum, gizli sayaçtan iyidir: ipucunu 3 kez okuduktan sonra susturmak için iki yol vardı. Birincisi gizli bir sayaç: ayar "açık" görünür ama ses gelmez; oyuncu neden sustuğunu anlamaz. İkincisi ayarın kendisini kapatmak: panelde 💡 İpuçları kapalı görünür, merak eden açar ve sayaç sıfırlanır. İkincisini seçtik. Kararı da ayrı, saf bir fonksiyona (`secimOkunacak`) koyduk: ekran, ses ya da tarayıcı olmadan test edilebiliyor.
 
 **170.** Hızlı ileri birleştirme (fast-forward): `main`'e alırken `--ff-only` kullanıyoruz. Bu, main'de olmayan yeni bir birleştirme kaydı yaratmaz; main'in işaretçisini ses-ogut'un ucuna kaydırır. Böylece iki dalın geçmişi aynı kalır, yayındaki sürümün hangi kayıt (1f293cb) olduğu tam bellidir. Main'de bizim bilmediğimiz bir değişiklik varsa komut durur; sessizce karıştırmaz.
+
+**171.** Üzerine yazma ve doğrulama: yeni 5 kayıt eskileriyle aynı adı taşıdığı için kopyalamak eskilerin yerine geçirdi; kod hiç değişmedi. Önce `cmp` ile dosyaların gerçekten farklı olduğunu (yani yeni kayıt geldiğini) denetledik, sonra eksik listesinin 0 kaldığını gördük.
