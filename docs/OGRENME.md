@@ -181,3 +181,9 @@ Kural: her geliştirme yanıtının sonundaki 📘 öğrenme notu buraya, o gün
 **147.** Fast-forward birleştirme: main'de yeni bir şey yoksa Git birleştirme commit'i yapmadan main'i dalın ucuna taşır. `--ff-only` bunu şart koşar; iki dal ayrılmışsa birleştirmeyi reddeder ve geçmişin sessizce karışmasını önler.
 
 **148.** Performansta ilk kural: tahmin etme, ölç. Bir parçayı kapatıp süreyi karşılaştırmak (ablation) en basit profil yöntemidir. Burada şüpheliler gölge, parıltı ve yağmurdu; ölçüm suçlunun AO olduğunu gösterdi. AO gibi bulanık efektler yarım çözünürlükte çizilebilir: piksel sayısı dörtte bire iner, sonuç zaten yumuşak olduğu için fark görünmez.
+
+**149.** Her adımı ayrı yayına almak, bir sorun çıktığında suçluyu bulmayı kolaylaştırır: büyük ihtimalle son alınan tek değişikliktir.
+
+**150.** Gönderim süresi ile FPS birlikte okununca darboğaz bulunur. İşlemci kareyi 6 ms'de hazırlıyor ama kare 33 ms'de çıkıyorsa, aradaki fark ekran kartının işidir; o zaman kodu hızlandırmak değil, çizilen piksel ve geçiş sayısını azaltmak gerekir.
+
+**151.** Olumsuz sonuç da sonuçtur. Ana derinliği kullanma fikri kâğıt üstünde iyiydi ama ölçüm kazanç göstermedi; varsayılan yapmadık, yalnızca bir deneme anahtarı (`?ao=ana`) bıraktık. Kanıt yoksa kod karmaşıklığını üstlenmemek, sonra geri almak zorunda kalmaktan iyidir.
