@@ -51,6 +51,7 @@ import type { Olay } from './sim/events';
 import { KARGO, KARGO_METIN } from './data/kargo';
 import type { SaveData } from './sim/save';
 import { Baslangic, type DevamBilgi } from './ui/baslangic';
+import { EkranKaybi } from './ui/ekranKaybi';
 import { dosyaAdi, dosyaIndir, dosyaOku, dosyaSec, dosyaYap, korumaIste } from './ui/dosya';
 import { GIDA, HIZMETLER, hizmetAd, hizmetIkon, hizmetVar, gercekYerde, IKONIK_METIN, type HizmetId as HizmetIdT, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
 import { TELEFERIK } from './data/raylar';
@@ -740,10 +741,17 @@ function devamBilgi(): DevamBilgi | null {
   const m = readMeta('oto');
   return world.buildings.size > 0 || m ? { ad: world.ad || undefined, nufus: world.population, gun: world.day, thumb: m?.thumb } : null;
 }
-if (params.has('baslangic') || !(params.has('demo') || params.has('atolye') || params.has('harita'))) baslangicAc(devamBilgi());
+if (params.has('baslangic') || !(params.has('demo') || params.has('atolye') || params.has('harita') || params.has('devam'))) baslangicAc(devamBilgi());
 // Sekme kapanırken ya da arka plana geçerken kaydet (tablette uygulama değiştirmek gibi).
-if (params.has('harita') || params.has('demo') || params.has('atolye')) { const u = new URL(location.href); for (const p of ['harita', 'tur', 'demo', 'atolye']) u.searchParams.delete(p); u.searchParams.delete('cag'); history.replaceState(null, '', u); }
+if (params.has('harita') || params.has('demo') || params.has('atolye') || params.has('devam')) { const u = new URL(location.href); for (const p of ['harita', 'tur', 'demo', 'atolye', 'devam']) u.searchParams.delete(p); u.searchParams.delete('cag'); history.replaceState(null, '', u); }
 const saveNow = () => { saveTo('oto', false); };
+// Ekran kaybı (webglcontextlost): bağlam geri gelirse Three.js yeniden yükler; gelmezse düğmeyle kayıttan yeniden aç.
+new EkranKaybi(hudRoot, stage.renderer.domElement, {
+  kaydet: saveNow,
+  geldi: () => autoQuality.reset(),
+  yenile: () => { saveNow(); const u = new URL(location.href); u.search = '?devam'; location.replace(u.href); },
+  oku: (t) => oku('yapim', t, true),
+});
 window.addEventListener('pagehide', saveNow);
 document.addEventListener('visibilitychange', () => { sound.pause(document.hidden); if (document.hidden) saveNow(); else autoQuality.reset(); });
 resize();
