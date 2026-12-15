@@ -45,6 +45,8 @@ export interface Haber {
 export class Events {
   readonly list: Olay[] = [];
   readonly news: Haber[] = [];
+  /** Şehir Günlüğü için çözülen olaylar [ikon, metin]; dünya saatte bir alır */
+  readonly gunluk: [string, string][] = [];
   cozulen = 0;
   /** Görüntü katmanı için: olay listesi değişince artar. */
   version = 0;
@@ -285,10 +287,12 @@ export class Events {
         // Not 82: ödül. Mahalle bir gün daha mutlu; bütçeli modda bağış.
         const bagis = this.w.komsuSevinci(ev.i, ev.j);
         this.news.push({ text: `${def.cozuldu} ${bagis ? KOMSU_METIN.bagis : KOMSU_METIN.sevinc}`, i: ev.i, j: ev.j });
+        this.gunluk.push([def.ikon, def.cozuldu]);
         this.remove(ev);
         return;
       }
       this.news.push({ text: def.cozuldu, i: ev.i, j: ev.j });
+      this.gunluk.push([def.ikon, def.cozuldu]);
       // Ekip istasyona döner (görev yok, varınca kaybolur).
       const st = ev.istasyon !== undefined ? this.w.buildings.get(ev.istasyon) : undefined;
       const target = this.w.buildings.get(ev.key);

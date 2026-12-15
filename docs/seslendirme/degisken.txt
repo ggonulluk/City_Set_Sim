@@ -94,3 +94,16 @@ takvim.takvimSaati
 takvim.takvimAt
 takvim.fisekAt
 takvim.takvimOlayi
+gunluk.GUNLUK_METIN.gecenAy
+gunluk.GUNLUK_METIN.nufus
+gunluk.GUNLUK_METIN.yilOzeti
+gunluk.GUNLUK_METIN.yilNufus
+gunluk.GUNLUK_METIN.yilRozet
+gunluk.GUNLUK_METIN.yilGorev
+gunluk.GUNLUK_METIN.yilHatira
+gunluk.GUNLUK_METIN.hatira
+gunluk.GUNLUK_METIN.rozet
+gunluk.GUNLUK_METIN.gorev
+gunluk.GUNLUK_METIN.cag
+gunluk.GUNLUK_METIN.acildi
+gunluk.GUNLUK_METIN.tanisti

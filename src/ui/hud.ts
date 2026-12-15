@@ -19,6 +19,7 @@ import { REFAH, REFAH_METIN } from '../data/refah';
 import { SU_METIN } from '../data/su';
 import { ROZETLER, ROZET_METIN, ROZET_SIRASI } from '../data/rozetler';
 import { KOMSULAR, KOMSULAR_METIN } from '../data/komsular';
+import { GUNLUK_METIN } from '../data/gunluk';
 import type { KomsuKart } from '../sim/komsular';
 import type { Refah } from '../sim/refah';
 import { YOGUNLUK } from '../data/binalar';
@@ -38,6 +39,15 @@ const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 export interface SuDurum { uretim: number; tuketim: number; kurak: boolean; kampanyaSaat: number; bekleSaat: number; baraj?: number; sizinti: number }
 
 /** Mahalle oylaması kartı (Not 56). saat: bitmesine; gun: kazananı kurmaya kalan. */
+/** Şehir Günlüğü kartı (Yaşayan şehir C): main hazırlar. */
+export interface GunlukGorunum {
+  baslik: string;
+  gecen: { ay: string; nufusBas: number; nufusSon: number; satirlar: [string, string][] } | null;
+  buAy: { ikon: string; kisa: string } | null;
+  mevsim: string;
+  komsu: { ikon: string; ad: string; rica: string; sesi: 'rehber' | 'haber' } | null;
+  yil: { yil: number; nufus: number; nufusSon: number; rozetYeni: number; gorevYeni: number; hatiraYeni: number } | null;
+}
 export interface OyDurum { secenek: { ikon: string; ad: string }[]; oy: number[]; cocuk?: number; kazanan?: number; saat: number; gun: number }
 /** Vergi kalemi (Not 56): bakım giderinin payı. */
 export interface VergiSatir { ikon: string; ad: string; renk: string; pay: number }
@@ -190,6 +200,7 @@ export class Hud {
       <div class="dcard scard" hidden></div>
       <div class="dcard ocard" hidden></div>
       <div class="dcard acard" hidden></div>
+      <div class="dcard gcard" hidden></div>
       <div class="evcard" hidden><span class="ei"></span><b>${EKIP_METIN.soru}</b>
         <div class="ek">${EKIPLER.map((e) => `<button data-ekip="${e.hizmet}"><span>${e.ikon}</span><small>${e.ad}</small></button>`).join('')}</div>
         <button class="x" data-evx aria-label="${T.secim.kapat}">✖</button></div>
@@ -343,8 +354,16 @@ export class Hud {
     this.moneyEl = root.querySelector('.money')!;
     this.budgetEl = root.querySelector('.budget')!;
     this.demandBtn = root.querySelector('.demand')!;
-    this.dcard = root.querySelector('.dcard:not(.rcard):not(.scard):not(.acard):not(.ocard)')!;
+    this.dcard = root.querySelector('.dcard:not(.rcard):not(.scard):not(.acard):not(.ocard):not(.gcard)')!;
     this.ocard = root.querySelector('.ocard')!;
+    this.gcard = root.querySelector('.gcard')!;
+    this.gcard.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (t.closest('.x')) { this.gcard.hidden = true; return; }
+      if (t.closest('[data-gkomsu]') && this.gunluk?.komsu) this.onSpeak(this.gunluk.komsu.rica, true, this.gunluk.komsu.sesi);
+    });
+    const saat = root.querySelector<HTMLElement>('.clock')!;
+    saat.addEventListener('click', () => { if (this.gcard.hidden) this.onGunluk(); else this.gcard.hidden = true; });
     this.oyBtn = root.querySelector('.oybtn')!;
     this.olayBtn = root.querySelector('.olaybtn')!;
     this.olayBtn.addEventListener('click', () => a.olayaGit());
@@ -1151,6 +1170,33 @@ export class Hud {
     if (ids.length === this.rozetler.length) return;
     this.rozetler = ids;
     if (!this.acard.hidden) this.renderAlbum();
+  }
+
+  private gcard!: HTMLElement;
+  private gunluk: GunlukGorunum | null = null;
+  /** Saate dokununca main günlüğü hazırlayıp openGunluk çağırır. */
+  onGunluk: () => void = () => {};
+  /** Yeni ay geldi, günlük henüz açılmadı: saatte nokta. */
+  setGunlukYeni(on: boolean): void { this.root.querySelector('.clock')!.classList.toggle('yeni', on); }
+
+  openGunluk(v: GunlukGorunum): void {
+    this.gunluk = v;
+    this.dcard.hidden = this.rcard.hidden = this.scard.hidden = this.acard.hidden = this.ocard.hidden = true;
+    const M = GUNLUK_METIN, f = (n: number) => n.toLocaleString('tr-TR');
+    const g = v.gecen;
+    const gecen = g ? `<h5>${M.gecenAy(g.ay)}</h5><p>${M.nufus(f(g.nufusBas), f(g.nufusSon))}</p>`
+      + (g.satirlar.length ? `<ul>${g.satirlar.map(([ik, m]) => `<li><span>${ik}</span>${esc(m)}</li>`).join('')}</ul>` : `<p class="wait">${M.sakin}</p>`) : '';
+    const y = v.yil;
+    const yil = y ? `<div class="gyil"><h5>${M.yilOzeti(y.yil)}</h5><p>${M.yilNufus(f(y.nufus), f(y.nufusSon))}</p>`
+      + (y.rozetYeni > 0 ? `<p>${M.yilRozet(y.rozetYeni)}</p>` : '') + (y.gorevYeni > 0 ? `<p>${M.yilGorev(y.gorevYeni)}</p>` : '')
+      + (y.hatiraYeni > 0 ? `<p>${M.yilHatira(y.hatiraYeni)}</p>` : '') + '</div>' : '';
+    const bu = `<h5>${M.buAy}</h5><p>${v.buAy ? `${v.buAy.ikon} ${v.buAy.kisa}` : v.mevsim}</p>`;
+    const k = v.komsu ? `<h5>${M.komsundan}</h5><button class="gkomsu" data-gkomsu><span>${v.komsu.ikon}</span><b>${v.komsu.ad}</b> 💬 ${v.komsu.rica}</button>` : '';
+    this.gcard.innerHTML = `<h4>${M.baslik}</h4><button class="x" aria-label="${T.secim.kapat}">✖</button><small class="gtarih">${v.baslik}</small>${yil}${gecen}${bu}${k}`;
+    this.gcard.hidden = false;
+    this.setGunlukYeni(false);
+    this.onSpeak(`${M.soz.acilis} ${y ? M.soz.yil : ''} ${v.buAy ? M.soz.ozelGun : v.mevsim}`, true);
+    if (v.komsu) this.onSpeak(v.komsu.rica, false, v.komsu.sesi);
   }
 
   private komsular: KomsuKart[] = [];

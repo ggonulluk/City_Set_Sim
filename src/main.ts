@@ -35,8 +35,10 @@ import { AutoQuality, detectQuality, gfx, gfxFor, GRAFIK_DUZEY, startLevel, type
 import { daylight, weatherIcon, withWeather } from './render/daylight';
 import { WeatherView } from './render/weatherView';
 import type { Hava } from './sim/hava';
-import { GUN } from './data/zaman';
-import { Hud, toolCursor } from './ui/hud';
+import { AYLAR, GUN } from './data/zaman';
+import { Hud, toolCursor, type GunlukGorunum } from './ui/hud';
+import { TAKVIM } from './data/takvim';
+import { GUNLUK, GUNLUK_METIN } from './data/gunluk';
 import { ToolController, ZONE_OF, type ToolId } from './ui/tools';
 import { EditTool } from './ui/editTool';
 import { kilitNufus, type Mod } from './data/ekonomi';
@@ -691,6 +693,8 @@ function baslangicKapat(): void {
   hudRoot.classList.remove('bas-acik');
   setSpeed(1);
   ogreticiDene();
+  // Kayıtlı şehre dönünce günlük kendiliğinden açılır (geçen ay varsa)
+  if (!ogretici.aktif && world.gunluk?.gecen) gunlukAc();
 }
 // Not 60 5. adım: ilk oturum öğreticisi. Yeni (boş) şehirde, daha önce bitmediyse açılır.
 const ogretici = new Ogretici(hudRoot);
@@ -700,6 +704,26 @@ const ogrDurum = (): OgreticiDurum => ({
   x: rig.target.x, z: rig.target.z, viewH: rig.viewH, tool: tools.tool, yol: world.traffic.roadCount,
   konut: () => { let n = 0; for (const z of world.zones) if (z === Zone.Residential) n++; return n; },
 });
+// Şehir Günlüğü (Yaşayan şehir C): açılışta ve saate dokununca
+let gunlukGorulen: number | undefined;
+function gunlukGorunum(): GunlukGorunum {
+  const g = world.gunluk, ay = world.ay, yil = world.year;
+  const bu = TAKVIM.find((o) => Math.floor(o.bas / 24) === ay && (!o.yildan || yil >= o.yildan));
+  const k = komsuKartlari(world.komsular).find((x) => x.rica);
+  return {
+    baslik: `${AYLAR[ay]} ${yil}`,
+    gecen: g?.gecen ? { ay: AYLAR[g.gecen.ay], nufusBas: g.gecen.nufusBas, nufusSon: g.gecen.nufusSon, satirlar: g.gecen.satirlar.slice(-GUNLUK.enCok) } : null,
+    buAy: bu ? { ikon: bu.ikon, kisa: bu.kisa } : null,
+    mevsim: GUNLUK_METIN.mevsim[world.season],
+    komsu: k?.rica ? { ikon: k.ikon, ad: k.ad, rica: k.rica, sesi: k.sesi } : null,
+    yil: g?.yilOzeti ?? null,
+  };
+}
+function gunlukAc(): void {
+  gunlukGorulen = world.gunluk?.gun;
+  hud.openGunluk(gunlukGorunum());
+}
+hud.onGunluk = gunlukAc;
 function ogreticiDene(zorla = false): void {
   if (ogretici.aktif || world.map === 'ozel') return;
   if (!zorla && (ogreticiBitti() || world.traffic.roadCount > 0)) return;
@@ -1033,6 +1057,7 @@ stage.renderer.setAnimationLoop((now: number) => {
     if (world.rozetler.size !== seenRozet) { if (world.rozetler.size > seenRozet && seenRozet >= 0) sound.play('sevinc'); seenRozet = world.rozetler.size; }
     hud.setRozetler([...world.rozetler]);
     hud.setKomsular(komsuKartlari(world.komsular, (id) => world.komsuYeri(id)));
+    hud.setGunlukYeni(!!world.gunluk?.gecen && world.gunluk.gun !== gunlukGorulen);
     const oy = world.oylama;
     hud.setOylama(oy ? {
       secenek: oy.secenek.map((id) => ({ ikon: hizmetIkon(id, world.cag), ad: hizmetAd(id, world.cag) })),

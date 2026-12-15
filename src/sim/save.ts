@@ -61,6 +61,8 @@ export interface SaveData {
   komsu?: number;
   /** İsimli komşular: [id, adim, acik, duyuruldu] */
   komsular?: [string, number, number, number][];
+  /** Şehir Günlüğü (sim/gunluk.ts Gunluk) */
+  gunluk?: unknown;
   gonullu?: number;
   /** Not 37: [depo karesi, kamyonet sayısı] (yalnızca başlangıçtan farklılar). */
   kamyonet?: [number, number][];

@@ -34,6 +34,8 @@ import type { BosNeden } from '../data/bosBolge';
 import { oylamaSaat, type Oylama } from './vatandas';
 import { komsuKayit, komsuSaat, komsuYukle, type KomsuDurum } from './komsular';
 import { KOMSULAR, type KomsuId } from '../data/komsular';
+import { gunlugeYaz, gunlukSaat, gunlukYukle, yeniGunluk, type Gunluk, type YilAni } from './gunluk';
+import { GUNLUK_METIN } from '../data/gunluk';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
 export const TICKS_PER_SECOND = 10;
@@ -319,6 +321,8 @@ export class World {
   iyiKomsu = 0;
   /** İsimli komşular (Yaşayan şehir B) */
   komsular = new Map<KomsuId, KomsuDurum>();
+  /** Şehir Günlüğü (Yaşayan şehir C); ilk saatte kurulur */
+  gunluk: Gunluk | null = null;
   /** Gönüllü günü (Not 56): çocuğun gönüllüleri çağırdığı iş sayısı (kayıtta `gonullu`). */
   gonullu = 0;
   /** Oyunun hızı (main yazar: 0, 1, 3). Komşu olayları gerçek saniyeyle geçsin diye (Not 82). */
@@ -348,6 +352,7 @@ export class World {
       this.rozetler.add(id);
       const r = ROZETLER[id];
       this.events.news.push({ text: ROZET_METIN.haber(r.ikon, r.ad, r.neden), i: -1, j: -1 });
+      this.gunlugeYaz(r.ikon, GUNLUK_METIN.rozet(r.ad));
     }
   }
 
@@ -411,7 +416,7 @@ export class World {
     return {
       v: SAVE_VERSION, seed: this.seed, map: this.map, size: this.size,
       tick: this.tick, nextId: this.nextId, rng: this.rng.state,
-      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.gemiHaber.ilk || this.gemiHaber.liman ? { gemi: [this.gemiHaber.ilk ? 1 : 0, this.gemiHaber.liman ? 1 : 0] } : {}), ...(this.ucusHaber ? { ucus: 1 as const } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.komsular.size ? { komsular: komsuKayit(this.komsular) } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(this.kamyonetKayit().length ? { kamyonet: this.kamyonetKayit() } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
+      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.gemiHaber.ilk || this.gemiHaber.liman ? { gemi: [this.gemiHaber.ilk ? 1 : 0, this.gemiHaber.liman ? 1 : 0] } : {}), ...(this.ucusHaber ? { ucus: 1 as const } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.komsular.size ? { komsular: komsuKayit(this.komsular) } : {}), ...(this.gunluk ? { gunluk: this.gunluk } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(this.kamyonetKayit().length ? { kamyonet: this.kamyonetKayit() } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
       heights: bytesToB64(new Uint8Array(t.heights.buffer, t.heights.byteOffset, t.heights.byteLength)),
       tiles: bytesToB64(t.tiles),
       trees: bytesToB64(packBits(treeTiles)),
@@ -519,6 +524,7 @@ export class World {
     w.ucusHaber = !!d.ucus;
     w.iyiKomsu = Number(d.komsu) || 0;
     w.komsular = komsuYukle(d.komsular);
+    w.gunluk = gunlukYukle(d.gunluk);
     w.gonullu = Number(d.gonullu) || 0;
     if (Array.isArray(d.kamyonet)) for (const [k, n] of d.kamyonet) w.kamyonet.set(Number(k), Number(n));
     if (d.oylama) { w.oylama = d.oylama.o ?? null; w.sonrakiOylama = Number(d.oylama.sonraki) || 0; w.oylamaYapildi = Number(d.oylama.yapildi) || 0; }
@@ -1954,6 +1960,28 @@ export class World {
     if (!s) return;
     const [i, j] = this.komsuYeri(s.komsu.id);
     this.events.news.push({ text: `${s.komsu.ikon} ${s.komsu.kisa}: ${s.metin}`, i, j, kim: s.komsu.sesi, soz: s.metin });
+    if (s.tur === 'tesekkur') {
+      const h = s.komsu.istekler[this.komsular.get(s.komsu.id)!.adim - 1].hatira;
+      this.gunlugeYaz(s.komsu.ikon, GUNLUK_METIN.hatira(s.komsu.kisa, h.ikon, h.kisa));
+    } else if (s.tur === 'tanisma') this.gunlugeYaz(s.komsu.ikon, GUNLUK_METIN.tanisti(s.komsu.kisa));
+  }
+
+  private gunlugeYaz(ikon: string, metin: string): void {
+    if (this.gunluk) gunlugeYaz(this.gunluk, [ikon, metin]);
+  }
+
+  /** Yıl özeti için bugünkü sayılar. */
+  yilAni(): YilAni {
+    let hatira = 0;
+    for (const d of this.komsular.values()) hatira += d.adim;
+    return { yil: this.year, nufus: this.population, rozet: this.rozetler.size, gorev: this.missions.index, hatira };
+  }
+
+  /** Şehir Günlüğü: ay dönünce geçen ay saklanır, çözülen olaylar günlüğe yazılır. */
+  private gunlukSaatlik(): void {
+    if (!this.gunluk) this.gunluk = yeniGunluk(this.day, this.ay, this.yilAni());
+    else gunlukSaat(this.gunluk, this.day, this.ay, OCAK, this.yilAni());
+    for (const [ikon, metin] of this.events.gunluk.splice(0)) this.gunlugeYaz(ikon, metin);
   }
 
   /** Komşunun evi ya da işi: geldiği hizmet binası; nine için ilk ev. Yoksa -1. */
@@ -2383,7 +2411,7 @@ export class World {
     this.events.step(1 / TICKS_PER_SECOND);
     if (this.sevincler.length && this.sevincler[0].bitis <= this.tick) { this.sevincler = this.sevincler.filter((s) => s.bitis > this.tick); this.sevincSurum++; }
     this.gemi.adim(this, 1 / TICKS_PER_HOUR);
-    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); oylamaSaat(this); this.rozetSaat(); this.yazSaat(); this.takvimSaatlik(); this.komsuSaatlik(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
+    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); oylamaSaat(this); this.rozetSaat(); this.yazSaat(); this.takvimSaatlik(); this.komsuSaatlik(); this.gunlukSaatlik(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
     if (this.tick === this.kampanyaBitis) { this.events.news.push({ text: SU_METIN.haberKampanyaBitti, i: -1, j: -1 }); this.updateStats(); }
     if (this.tick % TICKS_PER_SECOND === 0) { this.checkMission(); if (this.zincirZor && this.cagHazir(true)) this.cagIlerle(); }
   }
@@ -2405,6 +2433,7 @@ export class World {
     this.cagGun = this.day;
     this.version.cag++;
     this.version.buildings++;
+    this.gunlugeYaz(CAG_BILGI[yeni].ikon, GUNLUK_METIN.cag(CAG_BILGI[yeni].ad));
     this.events.news.push({ text: `${CAG_BILGI[yeni].ikon} Yeni çağ: ${CAG_BILGI[yeni].ad}! Binalar yavaş yavaş yenilenecek`, i: -1, j: -1 });
     return true;
   }
@@ -2437,6 +2466,7 @@ export class World {
     if (!g) return;
     const pay = this.mode === 'simulasyon';
     if (pay) this.money += g.odul;
+    this.gunlugeYaz('🎯', GUNLUK_METIN.gorev(g.metin));
     this.events.news.push({ text: `🎯 Görev tamam: ${g.metin}!${pay ? ` Ödül 🪙 ${g.odul.toLocaleString('tr-TR')}` : ' 👏'}`, i: -1, j: -1 });
   }
 
@@ -2841,6 +2871,7 @@ export class World {
       if (this.mode === 'simulasyon') for (const k of KILITLER) if (k.nufus > this.rekor && k.nufus <= pop) {
         const names = [...(k.hizmet ?? []).map((h) => HZ[h].ad), ...(k.yol ?? []).map(() => 'Bulvar'), ...(k.kavsak ?? []).map(() => 'Göbek kavşak')];
         this.events.news.push({ text: `🎉 ${k.nufus} kişi oldunuz! Yeni: ${names.join(', ')}`, i: -1, j: -1 });
+        this.gunlugeYaz('🎉', GUNLUK_METIN.acildi(names.join(', ')));
       }
       this.rekor = pop;
     }
