@@ -94,7 +94,14 @@ export const T = {
     },
     /** Talep düzeyi sözleri (sabit: seslendirme kaydına uygun); `duzey(v)` bunlardan birini seçer. */
     duzeyler: { cok: 'çok istiyorlar', biraz: 'biraz istiyorlar', yeter: 'şimdilik yeter', fazla: 'fazlası var' },
-    duzey: (v: number) => T.talepKart.duzeyler[v > 0.5 ? 'cok' : v > 0.15 ? 'biraz' : v > -0.1 ? 'yeter' : 'fazla'],
+    duzey: (v: number) => T.talepKart.duzeyler[T.talepKart.duzeyAnahtar(v)],
+    duzeyAnahtar: (v: number): 'cok' | 'biraz' | 'yeter' | 'fazla' => (v > 0.5 ? 'cok' : v > 0.15 ? 'biraz' : v > -0.1 ? 'yeter' : 'fazla'),
+    /** Okunan söz (Not 83): bölge ve düzey tek cümlede, tek kelimeleri yapıştırmadan (kayıt doğal duyulsun). */
+    sozler: {
+      r: { cok: 'İnsanlar çok ev istiyor', biraz: 'İnsanlar biraz ev istiyor', yeter: 'Şimdilik ev yeter', fazla: 'Boş ev fazla' },
+      c: { cok: 'İnsanlar çok dükkân istiyor', biraz: 'İnsanlar biraz dükkân istiyor', yeter: 'Şimdilik dükkân yeter', fazla: 'Dükkân fazla' },
+      i: { cok: 'İnsanlar çok fabrika istiyor', biraz: 'İnsanlar biraz fabrika istiyor', yeter: 'Şimdilik fabrika yeter', fazla: 'Fabrika fazla' },
+    },
     neden: {
       isVar: 'İş var: yeni aileler gelip burada çalışmak istiyor',
       isYok: 'İş yeri az: gelenler çalışacak yer bulamaz. Dükkân ya da fabrika boya',

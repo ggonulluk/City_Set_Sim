@@ -67,6 +67,9 @@ export class Speech {
   private audio: HTMLAudioElement | null = null;
   private queue: string[] = [];
 
+  /** Kaydı bulunamayıp tarayıcı sesine düşen son cümleler (seslendirme denetimi). */
+  readonly kayitsiz: string[] = [];
+
   /** Kayıtlı dosyaları sırayla çal (kayıt yoksa false: tarayıcı sesi okur). */
   private playRecorded(clean: string, interrupt: boolean): boolean {
     const urls = kayitliSesler(clean);
@@ -135,6 +138,8 @@ export class Speech {
     if (!interrupt && clean === this.last && now - this.lastAt < 4000) return;
     this.last = clean; this.lastAt = now;
     if (this.playRecorded(clean, interrupt)) return;
+    // Kaydı olmayan cümle (tarayıcı sesine düşer): denetim için son 50'si (`oyun.speech.kayitsiz`)
+    this.kayitsiz.push(clean); if (this.kayitsiz.length > 50) this.kayitsiz.shift();
     if (!this.voice || !this.synth) return;
     this.stopAudio();
     const s = this.synth;

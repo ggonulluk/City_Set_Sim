@@ -3,6 +3,7 @@
 metinler.T.cagGec
 metinler.T.menu.kapiSoru
 metinler.T.talepKart.duzey
+metinler.T.talepKart.duzeyAnahtar
 metinler.T.talepKart.bekleyen
 metinler.T.araziFiyat
 metinler.T.butce.kilitli

@@ -78,6 +78,6 @@ export class AdvisorPanel {
   /** Bir öğüdün sesli hali: sorun ve çözümler. */
   static speech(o: Ogut): string {
     const m = OGUT[o.tur];
-    return `${m.sorun} ${m.cozumler.length > 1 ? 'Şunları deneyebilirsin.' : ''} ${m.cozumler.join(' ')}`;
+    return `${m.sorun} ${m.cozumler.length > 1 ? T.dene : ''} ${m.cozumler.join(' ')}`;
   }
 }

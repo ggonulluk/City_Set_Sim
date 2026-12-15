@@ -36,9 +36,21 @@ export const OYLAMA_METIN = {
   oyVerdin: 'Oyunu verdin ✔',
   cocukOy: 'Senin oyun da sayıldı. Her oy önemli!',
   oySayi: (n: number) => `${n} oy`,
-  sonuc: (ikon: string, ad: string, oy: number) => `🗳️ Mahalle oyladı: ${ikon} ${ad} kazandı (${oy} oy)! Kurarsan komşular çok sevinir`,
+  // Okunan cümleler sabit (Not 83): ad kendi kaydından, kalan sabit cümleler kayıtlı; sayı okunmaz
+  sonuc: (ikon: string, ad: string) => `🗳️ ${OYLAMA_METIN.parca.oyladi} ${OYLAMA_METIN.parca.kazanan}: ${ikon} ${ad}. ${OYLAMA_METIN.parca.sevinir}`,
   bekliyor: (ikon: string, ad: string, gun: number) => `Kazanan: ${ikon} ${ad}. Kurmak için ${gun} gün var`,
-  yapildi: (ikon: string, ad: string) => `🎉 ${ikon} ${ad} yapıldı! Mahalle, sözünü tuttuğun için teşekkür ediyor 💛`,
+  yapildi: (ikon: string, ad: string) => `🎉 ${ikon} ${ad}: ${OYLAMA_METIN.parca.yapildi} ${OYLAMA_METIN.parca.tesekkur} 💛`,
+  /** Haberlerin sabit cümleleri: her biri ayrı kayıt; aradaki ad kendi kaydından okunur (Not 83). */
+  parca: {
+    oyladi: 'Mahalle oyladı!',
+    kazanan: 'Kazanan',
+    sevinir: 'Kurarsan komşular çok sevinir',
+    yapildi: 'Oylamanın kazananı yapıldı!',
+    tesekkur: 'Mahalle, sözünü tuttuğun için teşekkür ediyor',
+  },
+  /** Kartı açınca okunan süre (sayısız). */
+  sureSoz: { uzun: 'Oylama daha sürüyor', az: 'Oylama birazdan bitiyor' },
+  kurSoz: { var: 'Kurmak için birkaç gün var', az: 'Acele et, kurmak için az zaman kaldı' },
   gecti: 'Oylamanın kazananı kurulmadı. Olsun, yakında yeni bir oylama olacak 🗳️',
   ders: 'Oylamada en çok oyu alan kazanır. Herkes aynı şeyi istemez; çoğunluğun seçtiğini yapmak adildir.',
 };

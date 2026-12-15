@@ -605,8 +605,9 @@ export class Hud {
   private oySpeech(): string {
     const d = this.oy, M = OYLAMA_METIN;
     if (!d) return '';
-    if (d.kazanan !== undefined) return M.bekliyor('', d.secenek[d.kazanan].ad, d.gun);
-    return `${M.soru} ${d.secenek.map((s) => s.ad).join(', ')}. ${M.sure(d.saat)}`;
+    // Okunan hali sayısız (Not 83): her seçenek ayrı cümle, kendi ad kaydıyla
+    if (d.kazanan !== undefined) return `${M.parca.kazanan}: ${d.secenek[d.kazanan].ad}. ${d.gun > 1 ? M.kurSoz.var : M.kurSoz.az}`;
+    return `${M.soru} ${d.secenek.map((s) => `${s.ad}.`).join(' ')} ${d.saat > 3 ? M.sureSoz.uzun : M.sureSoz.az}`;
   }
 
   private brushBtns: HTMLButtonElement[];
@@ -1022,7 +1023,7 @@ export class Hud {
     const K = T.talepKart;
     const best = (['r', 'c', 'i'] as const).reduce((a, b) => (d[b] > d[a] ? b : a));
     const first = d.why?.[best]?.[0];
-    return `${K.bolge[best].ad}: ${K.duzey(d[best])}. ${first ? K.neden[first] : ''}`;
+    return `${K.sozler[best][K.duzeyAnahtar(d[best])]}. ${first ? K.neden[first] : ''}`;
   }
 
   /** Görev kartı uzarsa (neden satırı) sol menü kartın altına iner, üst üste binmez. */

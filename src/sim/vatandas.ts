@@ -105,7 +105,7 @@ export function oylamaSaat(w: World): void {
     if (yer && yer[2]) o.yer = [Math.round(yer[0] / yer[2]), Math.round(yer[1] / yer[2])];
     delete o.yerler;
     const [ikon, a] = ad(o.secenek[k]);
-    w.events.news.push({ text: OYLAMA_METIN.sonuc(ikon, a, oy[k]), i: o.yer?.[0] ?? -1, j: o.yer?.[1] ?? -1 });
+    w.events.news.push({ text: OYLAMA_METIN.sonuc(ikon, a), i: o.yer?.[0] ?? -1, j: o.yer?.[1] ?? -1 });
     return;
   }
   const id = o.secenek[o.kazanan];

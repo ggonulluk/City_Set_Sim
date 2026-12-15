@@ -1031,6 +1031,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   get world() { return world; },
   get animals() { return animalView; },
   get vapur() { return vapurView; },
+  get speech() { return speech; },
   get gemiView() { return gemiView; },
   get ucakView() { return ucakView; },
   /** Ortam sesi ölçümü (Not 67): kameranın baktığı yerde su, doğa, ray, vapur, rüzgâr. */

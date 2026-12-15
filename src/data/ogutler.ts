@@ -88,4 +88,6 @@ export const DANISMAN = {
   goster: '📍 Göster',
   biliyor: '💡 Biliyor musun?',
   sikisti: '🚗 Trafik sıkıştı! Üstteki 🚗 yüzüne dokun, sana fikir vereyim',
+  /** Birden çok çözümü olan öğütte sorun ile çözümler arasında okunur (kayıtlı ses). */
+  dene: 'Şunları deneyebilirsin.',
 };
