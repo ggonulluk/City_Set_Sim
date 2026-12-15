@@ -5,7 +5,7 @@ Yalnızca kaydı eksik olanlar: python3 scripts/konusma-excel.py --eksik → kon
 Yalnızca yeni geliştirmenin eksikleri (daha önce verilmemiş): python3 scripts/konusma-excel.py --yeni not74
   → konusmalar-yeni-not74.xlsx; verilen satırlar verilen.txt'ye eklenir (bir sonraki --yeni onları atlar).
 Toplu (Not 81): python3 scripts/konusma-excel.py --toplu <etiket> → konusmalar-toplu-<etiket>.xlsx:
-  kaydı eksik olan her şey + yeniden.txt'deki yeniden okunacak kayıtlar (Neden sütunuyla).
+  kaydı eksik olan her şey + yeniden.txt'de o etiketli yeniden okunacak kayıtlar (Neden sütunuyla).
 """
 import csv
 import os
@@ -33,8 +33,10 @@ if TOPLU:
     for l in open(KOK + 'yeniden.txt', encoding='utf-8'):
         l = l.strip()
         if l and not l.startswith('#'):
-            yer, _, neden = l.partition('|')
-            yeniden[yer.strip()] = neden.strip() or 'Yeniden oku'
+            parca = [x.strip() for x in l.split('|')]
+            etiket = parca[2] if len(parca) > 2 and parca[2] else 'not81'
+            if etiket == TOPLU:
+                yeniden[parca[0]] = (parca[1] if len(parca) > 1 else '') or 'Yeniden oku'
     bulunan = set()
     secili = []
     for r in satirlar:
