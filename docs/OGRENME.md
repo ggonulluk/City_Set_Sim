@@ -195,3 +195,5 @@ Kural: her geliştirme yanıtının sonundaki 📘 öğrenme notu buraya, o gün
 **154.** Parmak izi (hash) tam eşleşme ister: "İlkokul" ile "İlkokul." arasındaki tek nokta bambaşka bir iz verir. Bu yüzden karşılaştırmadan önce metni bir kurala göre aynı biçime getirmek gerekir (normalleştirme). Burada kayıt bulunmazsa sondaki noktayı atıp bir daha deniyoruz.
 
 **155.** Bağlılık sorusu (bu patika ana yola çıkıyor mu?) her seferinde yol aranarak değil, bir kez boyayarak çözülür: birbirine değen patikaları aynı renge boya (taşkın doldurma, flood fill), bir rengin herhangi bir karesi ana yola değiyorsa o rengin tamamı bağlı. Sonra her soru tek bakış. Yol ya da patika değişince boya yenilenir.
+
+**156.** Zamanı ölçeklemek: oyunda gerçek zaman sıkıştırılır, ama her şey aynı oranda sıkışmak zorunda değil. Burada bir gün bir aya eşitlendi; mevsim artık 3 gün sürüyor ve havayı ay seçiyor. Tek bir sayıyı (`YIL.gun`) değiştirince ona bağlı her şey (yıl sayacı, kurak yaz, hava) etkilenir; bu yüzden bu sayıya bağlı testler de güncellendi. Geçişin yumuşak olması için ara aylara karışık olasılıklar verildi (Mart: çoğunlukla yağmur, bazen kar).
