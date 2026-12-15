@@ -60,3 +60,8 @@ hizmetler.HIZMETLER.havalimani.ad_178qzb.mp3
 hizmetler.HIZMETLER.havalimani.ipucu_qa9w3e.mp3
 hizmetler.HIZMETLER.havalimani.meslek_jorxxd.mp3
 ihtiyac.IHTIYAC-ACIKLAMA.ucak_o0i5yf.mp3
+mod.MOD-METIN.aciklama_gkgrqs.mp3
+mod.MOD-METIN.dugme_ubrhpv.mp3
+mod.MOD-METIN.evet_rvd62w.mp3
+mod.MOD-METIN.gecti_2s4dqu.mp3
+mod.MOD-METIN.onay_ntqpu4.mp3

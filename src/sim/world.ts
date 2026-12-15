@@ -2365,6 +2365,19 @@ export class World {
     }
   }
 
+  /**
+   * Not 78: serbest şehirden bütçeli oyuna geçiş. Başlangıç parası verilir; kilitler şehrin bugünkü nüfusuna göre açık
+   * (kurulmuş olan her şey yerinde kalır). Geri dönüş yok (oyuncu yeni şehirde seçer).
+   */
+  butceliyeGec(): boolean {
+    if (this.mode !== 'serbest') return false;
+    this.mode = 'simulasyon';
+    this.money = EKONOMI.baslangic;
+    this.rekor = Math.max(this.rekor, this.population);
+    this.ledger.gelir = this.ledger.gider = 0;
+    return true;
+  }
+
   /** Not 77: çalışan (yola bağlı) havalimanları. */
   havalimanlari(): Building[] {
     return [...this.buildings.values()].filter((b) => b.service === 'havalimani' && this.serviceConnected(b));

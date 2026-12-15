@@ -69,6 +69,10 @@ export class Suzgec {
     }
     m.count = c;
     m.instanceMatrix.needsUpdate = true;
+    // Three.js örnekli kümenin sınır küresini bir kez hesaplayıp saklar; süzülen örnekler başka yere kayınca eski küre
+    // ekran dışında kalır ve bütün küme (yakındaki ağaçlar) hiç çizilmez. Sıfırla: bir sonraki çizimde yeniden hesaplanır.
+    m.boundingSphere = null;
+    m.boundingBox = null;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }
 

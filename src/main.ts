@@ -23,6 +23,7 @@ import { CableView } from './render/cableView';
 import { VapurView } from './render/vapurView';
 import { GemiView } from './render/gemiView';
 import { UcakView } from './render/ucakView';
+import { MOD_METIN } from './data/mod';
 import { AnimalView } from './render/animalView';
 import { BikeView } from './render/bikeView';
 import { SUSLAR } from './data/suslar';
@@ -498,6 +499,13 @@ const hud = new Hud(document.getElementById('hud')!, {
   selectBrushSize: (k) => { if (editTool) { editTool.size = k; hud.setBrushSize(k); } },
   undo: () => { editTool?.undo(); },
   setTax: (k) => { world.tax = k; dirty = true; hud.setMoney(world.money, world.tax, world.budgetPerDay()); },
+  butceliOyna: () => {
+    if (!world.butceliyeGec()) return;
+    hud.setEconomy(true); hud.refreshLocks(); seenRekor = world.rekor;
+    hud.setMoney(world.money, world.tax, world.budgetPerDay());
+    hud.say(MOD_METIN.gecti, -1, -1, null); sound.play('sevinc');
+    dirty = true;
+  },
   finishMap: () => { stopEditing(); hud.say(T.atolye.kuruldu, -1, -1, 'yapim'); dirty = true; },
   toggleTraffic: () => { trafficMode = !trafficMode; cityView.setTrafficVisible(trafficMode); hud.setTrafficMode(trafficMode); },
   selectTerraBrush: (b) => { terraTool.brush = b; hud.setTerra(b, terraTool.size); speakHint(); },

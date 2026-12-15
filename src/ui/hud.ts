@@ -1,5 +1,6 @@
 import { GEMI_METIN } from '../data/gemi';
 import { HAVALIMANI_METIN } from '../data/havalimani';
+import { MOD_METIN } from '../data/mod';
 import type { MapType } from '../data/haritalar';
 import { AYLAR, MEVSIM, SEHIR_ADI_UZUNLUK } from '../data/zaman';
 import type { OkuTur } from '../data/ses';
@@ -46,6 +47,8 @@ export interface HudActions {
   vergiNereye(): VergiSatir[];
   /** Çağ atla (Not 2, 40; Arcade düğmesi). */
   cagIlerle(): void;
+  /** Not 78: serbest şehirden bütçeli oyuna geç (onaydan sonra). */
+  butceliOyna(): void;
   /** Su tasarrufu kampanyası başlat (Not 56). */
   suKampanya(): void;
   rotateLeft(): void;
@@ -382,9 +385,19 @@ export class Hud {
       if (z) { this.dcard.hidden = true; a.selectTool(z); }
       else if ((e.target as HTMLElement).closest('.x')) this.dcard.hidden = true;
     });
-    this.moneyEl.addEventListener('click', () => { this.budgetEl.hidden = !this.budgetEl.hidden; this.renderBudget(); });
+    this.moneyEl.addEventListener('click', () => {
+      this.budgetEl.hidden = !this.budgetEl.hidden;
+      this.modOnay = false;
+      if (this.economy) this.renderBudget();
+      else { this.renderSerbest(); if (!this.budgetEl.hidden) this.onSpeak(MOD_METIN.aciklama, true); }
+    });
     this.budgetEl.addEventListener('click', (e) => {
-      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-tax]');
+      const t = e.target as HTMLElement;
+      // Not 78: serbest kartı: geçiş düğmesi önce onay sorar
+      if (t.closest('[data-mod="sor"]')) { this.modOnay = true; this.renderSerbest(); this.onSpeak(MOD_METIN.onay, true); return; }
+      if (t.closest('[data-mod="vazgec"]')) { this.modOnay = false; this.renderSerbest(); return; }
+      if (t.closest('[data-mod="evet"]')) { this.modOnay = false; this.budgetEl.hidden = true; a.butceliOyna(); return; }
+      const b = t.closest<HTMLButtonElement>('button[data-tax]');
       if (b) a.setTax(Number(b.dataset.tax));
       else if ((e.target as HTMLElement).closest('[data-vergi]')) {
         this.vergiAcik = !this.vergiAcik;
@@ -474,9 +487,13 @@ export class Hud {
   }
   setEconomy(on: boolean): void {
     this.economy = on;
-    this.moneyEl.hidden = !on;
+    // Not 78: serbest modda gösterge gizlenmez: "🎨 Serbest" yazar, dokununca açıklar
+    this.moneyEl.hidden = false;
+    this.moneyEl.classList.toggle('serbest', !on);
+    if (!on) { this.moneyEl.querySelector('b')!.textContent = '🎨'; const sm = this.moneyEl.querySelector('small')!; sm.textContent = MOD_METIN.kisa; sm.className = ''; this.moneyEl.classList.remove('low'); }
     this.setTool(this.tool);
-    if (!on) this.budgetEl.hidden = true;
+    this.budgetEl.hidden = true;
+    this.budgetHtml = '';
     this.root.querySelectorAll<HTMLElement>('.servicebar .price, .decorbar .price, .railbar .price').forEach((p) => { p.hidden = !on; });
   }
 
@@ -514,6 +531,16 @@ export class Hud {
   }
   private budgetHtml = '';
   private vergiAcik = false;
+  private modOnay = false;
+
+  /** Not 78: serbest modda bütçe kartı yerine açıklama ve bütçeli oyuna geçiş. */
+  private renderSerbest(): void {
+    const M = MOD_METIN;
+    this.budgetHtml = '';
+    this.budgetEl.innerHTML = this.modOnay
+      ? `<h4>${M.dugme}</h4><p>${M.onay}</p><div class="taxes"><button data-mod="evet">${M.evet}</button><button data-mod="vazgec">${M.vazgec}</button></div>`
+      : `<h4>${M.serbest}</h4><p>${M.aciklama}</p><button class="vergi" data-mod="sor">${M.dugme}</button>`;
+  }
 
   /** Vergim nereye gidiyor (Not 56): kalem çubukları, en büyüğü cümleyle. */
   private vergiHtml(): string {
