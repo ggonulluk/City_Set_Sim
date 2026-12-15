@@ -163,3 +163,5 @@ Kural: her geliştirme yanıtının sonundaki 📘 öğrenme notu buraya, o gün
 ## 15 Aralık 2026
 
 **139.** Ses gibi "duyulan" bir özelliği otomatik testle tam doğrulayamazsın. Ölçüm kısmı (kamera ne görüyor, hangi katman ne kadar açık) saf fonksiyon olarak ayrılırsa test edilebilir; kulağa nasıl geldiği ise insan denemesi ister. Bu yüzden kodu "hesap" ve "çalma" diye ikiye bölmek iyi bir alışkanlıktır.
+
+**140.** "Sessiz ret" kötü bir deneyimdir: oyuncu bir şey dener, olmaz ve nedenini bilemez. İyi oyunlar reddi her zaman açıklar, örneğin "kıyıya kurulur" ya da "zaten var". Kodda bunun kolay yolu, "olur mu?" sorusunu (true/false) "neden olmaz?" sorusundan türetmektir: tek fonksiyon nedeni döner, öteki ona bakıp evet ya da hayır der. Böylece kural ile açıklama hiç ayrışmaz.

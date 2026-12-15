@@ -55,6 +55,11 @@ olaylar.EKIP_METIN.yanlis
 olaylar.MAC_HABER.bitPark
 olaylar.MAC_HABER.bitDolasti
 suslar.obekSiniri
+hizmetler.HIZMET_RED.tek
+hizmetler.HIZMET_RED.kiyi
+hizmetler.HIZMET_RED.ada
+hizmetler.HIZMET_RED.kar
+hizmetler.HIZMET_RED.kaya
 hizmetler.hizmetVar
 hizmetler.IKONIK_METIN.dogru
 hizmetler.IKONIK_METIN.ipucu
