@@ -9,7 +9,7 @@ import { Events } from './events';
 import { Missions } from './missions';
 import { findProblem } from './problems';
 import { BUYUK_TRAFIK, HARITA_BOYU, type MapType } from '../data/haritalar';
-import { GUN, SEHIR_ADI_UZUNLUK, YIL } from '../data/zaman';
+import { GUN, OCAK, SEHIR_ADI_UZUNLUK, YIL } from '../data/zaman';
 import { havaAt, type Hava } from './hava';
 import { SU, SU_METIN } from '../data/su';
 import { KARGO } from '../data/kargo';
@@ -257,24 +257,29 @@ export class World {
     return (days - Math.floor(days)) * 24;
   }
 
-  /** Takvim yılı (Not 54): çağın başlangıç yılından YIL.gun günde bir artar, sonraki çağın yılına varmaz. */
+  /** Takvim yılı (Not 54): çağın başlangıç yılından, Ocak'ta artar (Not 70); sonraki çağın yılına varmaz. */
   get year(): number {
     const base = YIL.baslangic[this.cag];
     const next = sonrakiCag(this.cag);
-    const y = base + Math.floor(Math.max(0, this.day - this.cagGun) / YIL.gun);
+    const y = base + Math.floor((Math.max(0, this.day - this.cagGun) + YIL.gun - OCAK) / YIL.gun);
     return next ? Math.min(y, YIL.baslangic[next] - 1) : y;
   }
 
-  /** Mevsim sırası 0-3 (MEVSIM): yılın kaçıncı günü. */
-  get season(): number {
+  /** Ay sırası 0-11 (AYLAR: 0 Mart .. 11 Şubat, Not 70): bir oyun günü bir ay. */
+  get ay(): number {
     return Math.max(0, this.day - this.cagGun) % YIL.gun;
+  }
+
+  /** Mevsim sırası 0-3 (MEVSIM): her mevsim 3 ay. */
+  get season(): number {
+    return Math.floor(this.ay / 3);
   }
 
   /** Şu anki hava (Not 50): tohum, gün ve saatten; yalnızca görüntü. */
   get hava(): Hava {
-    const h = havaAt(this.seed, this.day, this.hour, this.season, (this.season + 3) % 4);
+    const h = havaAt(this.seed, this.day, this.hour, this.ay, (this.ay + 11) % 12);
     // Kurak yaz (Not 56): o gün yağmur yağmaz
-    if (this.season === 1 && this.kurakYil && h.tur === 'yagmur') return { tur: 'acik', bulut: 0, yagmur: 0, kar: 0, gokkusagi: 0 };
+    if (this.ay === SU.kurak.ay && this.kurakYil && h.tur === 'yagmur') return { tur: 'acik', bulut: 0, yagmur: 0, kar: 0, gokkusagi: 0 };
     return h;
   }
 
@@ -286,7 +291,7 @@ export class World {
 
   /** Şu an kurak yaz mı (Not 56): su üretimi azalır. */
   get kurak(): boolean {
-    return this.season === 1 && this.hour >= SU.kurak.basSaat && this.kurakYil;
+    return this.ay === SU.kurak.ay && this.hour >= SU.kurak.basSaat && this.kurakYil;
   }
 
   /** Su tasarrufu kampanyası (Not 56): bitiş tiki, yenisinin açılacağı tik, kuraklıkta yapılan kampanya sayısı. */

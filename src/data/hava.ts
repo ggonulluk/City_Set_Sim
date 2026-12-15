@@ -6,12 +6,23 @@ export const HAVA = {
   dilim: 6,
   /** Dilimler arası geçiş süresi (oyun saati). */
   gecis: 1,
-  /** Mevsime göre olasılıklar (MEVSIM sırası: ilkbahar, yaz, sonbahar, kış). Kalan açık. Kışta yağış kar olur. */
-  olasilik: [
-    { bulutlu: 0.25, yagis: 0.22 },
-    { bulutlu: 0.15, yagis: 0.08 },
-    { bulutlu: 0.3, yagis: 0.25 },
-    { bulutlu: 0.25, yagis: 0.3 },
+  /**
+   * Aya göre olasılıklar (Not 70, AYLAR sırası: Mart ... Şubat). Kalan açık. kar: yağışın kar olma payı.
+   * Geçiş ayları karışık: Mart'ta ve Kasım'da ara sıra kar, kışın yağış çoğunlukla kar.
+   */
+  ay: [
+    { bulutlu: 0.25, yagis: 0.22, kar: 0.3 }, // Mart
+    { bulutlu: 0.25, yagis: 0.22, kar: 0 }, // Nisan
+    { bulutlu: 0.2, yagis: 0.15, kar: 0 }, // Mayıs
+    { bulutlu: 0.15, yagis: 0.08, kar: 0 }, // Haziran
+    { bulutlu: 0.12, yagis: 0.06, kar: 0 }, // Temmuz
+    { bulutlu: 0.15, yagis: 0.08, kar: 0 }, // Ağustos
+    { bulutlu: 0.25, yagis: 0.18, kar: 0 }, // Eylül
+    { bulutlu: 0.3, yagis: 0.25, kar: 0 }, // Ekim
+    { bulutlu: 0.3, yagis: 0.28, kar: 0.2 }, // Kasım
+    { bulutlu: 0.25, yagis: 0.3, kar: 0.75 }, // Aralık
+    { bulutlu: 0.25, yagis: 0.3, kar: 1 }, // Ocak
+    { bulutlu: 0.25, yagis: 0.3, kar: 0.85 }, // Şubat
   ],
   /** Türün bulutluluğu (0 açık .. 1 kapalı). */
   bulut: { acik: 0, bulutlu: 0.55, yagmur: 1, kar: 0.85 } as Record<HavaTur, number>,

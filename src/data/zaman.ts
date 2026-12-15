@@ -9,12 +9,21 @@
 /** Şehir adının en çok uzunluğu. */
 export const SEHIR_ADI_UZUNLUK = 18;
 
+/**
+ * Takvim (Not 70): bir oyun günü bir ay, yıl 12 gün. Şehir Mart'ta (ilkbahar) başlar; mevsim 3 ay sürer.
+ * Önceden yıl 4 gündü ve her mevsim 1 gün sürüyordu: bir gün kar, ertesi gün bahar.
+ */
 export const YIL = {
-  gun: 4,
+  gun: 12,
   baslangic: { '1900': 1900, '1950': 1950, gunumuz: 2025, gelecek: 2080 } as Record<string, number>,
 };
 
-/** Mevsimler (Not 54, mevsim görüntüsü gelince gösterilecek): yılın günlerine sırayla. */
+/** Aylar, şehrin başladığı aydan sırayla (Not 70). Takvim yılı Ocak'ta artar. */
+export const AYLAR = ['Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık', 'Ocak', 'Şubat'] as const;
+/** Ocak, AYLAR içinde kaçıncı (takvim yılının başı). */
+export const OCAK = 10;
+
+/** Mevsimler (Not 54): her biri 3 ay (AYLAR sırasıyla: Mart-Mayıs ilkbahar ...). */
 export const MEVSIM = [
   { ad: 'İlkbahar', ikon: '🌸' }, { ad: 'Yaz', ikon: '🌞' }, { ad: 'Sonbahar', ikon: '🍂' }, { ad: 'Kış', ikon: '❄️' },
 ] as const;

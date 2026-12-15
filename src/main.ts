@@ -958,7 +958,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   statsTime += dt;
   if (statsTime > 0.5) {
     statsTime = 0;
-    hud.setClock(world.hour, world.day, weatherIcon(hv, world.hour), world.year);
+    hud.setClock(world.hour, world.day, weatherIcon(hv, world.hour), world.year, world.ay);
     document.body.style.background = `radial-gradient(ellipse at 50% 35%, #${day.skyTop.getHexString()} 0%, #${day.skyBottom.getHexString()} 100%)`;
     hud.setStats(world.population, world.demand, world.traffic.score, world.traffic.cars.length, waitingNeeds());
     hud.setRefah(world.refah);

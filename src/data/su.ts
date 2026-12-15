@@ -7,6 +7,8 @@ export const SU = {
   kurak: {
     /** Yazların ne kadarı kurak geçer. */
     olasilik: 0.5,
+    /** Kurak geçebilen ay (Not 70: AYLAR'da 4 = Temmuz; yılda bir gün, eski dengeyle aynı). */
+    ay: 4,
     /** Kurak yaz günü bu saatten sonra başlar (sabah serinliği). */
     basSaat: 9,
     /** Kuraklıkta su üretiminin çarpanı. */

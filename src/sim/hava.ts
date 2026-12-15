@@ -14,12 +14,12 @@ export interface Hava {
   gokkusagi: number;
 }
 
-/** Bir dilimin türü: şehrin tohumu ve dilim sırasından (kayıt gerekmez, hep aynı çıkar). */
-export function dilimTuru(seed: number, dilim: number, mevsim: number): HavaTur {
-  const o = HAVA.olasilik[((mevsim % 4) + 4) % 4];
+/** Bir dilimin türü: şehrin tohumu, dilim sırası ve ay (0 Mart .. 11 Şubat) (kayıt gerekmez, hep aynı çıkar). */
+export function dilimTuru(seed: number, dilim: number, ay: number): HavaTur {
+  const o = HAVA.ay[((ay % 12) + 12) % 12];
   const r = hash2(seed, dilim, 0x4a7a);
   if (dilim <= 0) return 'acik'; // yeni şehir açık havayla başlar
-  if (r < o.yagis) return mevsim === 3 ? 'kar' : 'yagmur';
+  if (r < o.yagis) return hash2(seed, dilim, 0x5e0) < o.kar ? 'kar' : 'yagmur';
   if (r < o.yagis + o.bulutlu) return 'bulutlu';
   return 'acik';
 }
@@ -27,15 +27,15 @@ export function dilimTuru(seed: number, dilim: number, mevsim: number): HavaTur 
 const smooth = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
 
 /**
- * Havanın durumu. gun 1'den, saat 0-24; mevsim: o günün mevsimi (world.season).
+ * Havanın durumu. gun 1'den, saat 0-24; ay: o günün ayı (world.ay, 0 Mart .. 11 Şubat).
  * Dilim başında bir saat içinde önceki dilimden yumuşakça geçilir.
  */
-export function havaAt(seed: number, gun: number, saat: number, mevsim: number, oncekiMevsim = mevsim): Hava {
+export function havaAt(seed: number, gun: number, saat: number, ay: number, oncekiAy = ay): Hava {
   const D = 24 / HAVA.dilim;
   const dilim = (gun - 1) * D + Math.floor(saat / HAVA.dilim);
   const ici = saat - Math.floor(saat / HAVA.dilim) * HAVA.dilim;
-  const tur = dilimTuru(seed, dilim, mevsim);
-  const onceki = dilimTuru(seed, dilim - 1, ici < HAVA.gecis && Math.floor(saat / HAVA.dilim) === 0 ? oncekiMevsim : mevsim);
+  const tur = dilimTuru(seed, dilim, ay);
+  const onceki = dilimTuru(seed, dilim - 1, ici < HAVA.gecis && Math.floor(saat / HAVA.dilim) === 0 ? oncekiAy : ay);
   const f = smooth(ici / HAVA.gecis);
   const mix = (a: number, b: number) => a + (b - a) * f;
   const deger = (t: HavaTur) => ({ bulut: HAVA.bulut[t], yagmur: t === 'yagmur' ? 1 : 0, kar: t === 'kar' ? 1 : 0 });

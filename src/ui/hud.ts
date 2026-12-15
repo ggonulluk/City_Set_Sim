@@ -1,5 +1,5 @@
 import type { MapType } from '../data/haritalar';
-import { SEHIR_ADI_UZUNLUK } from '../data/zaman';
+import { AYLAR, MEVSIM, SEHIR_ADI_UZUNLUK } from '../data/zaman';
 import type { OkuTur } from '../data/ses';
 import type { MissionView } from '../sim/missions';
 import { T } from '../data/metinler';
@@ -743,11 +743,13 @@ export class Hud {
     this.setTool(this.tool);
   }
 
-  setClock(hour: number, day: number, icon: string, year?: number): void {
+  setClock(hour: number, day: number, icon: string, year?: number, ay?: number): void {
     const h = Math.floor(hour), m = Math.floor((hour - h) * 4) * 15; // çeyrek saatlik adım: sayılar titremesin
     this.clockIcon.textContent = icon;
     this.clockTime.textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-    this.clockDay.textContent = year ? `${T.gun} ${day} · ${year}` : `${T.gun} ${day}`;
+    // Not 70: ay ve mevsim (bir gün bir ay); gün sayısı üstüne gelince
+    const text = ay !== undefined && year ? `${MEVSIM[Math.floor(ay / 3)].ikon} ${AYLAR[ay]} ${year}` : year ? `${T.gun} ${day} · ${year}` : `${T.gun} ${day}`;
+    if (this.clockDay.textContent !== text) { this.clockDay.textContent = text; this.clockDay.title = `${T.gun} ${day}`; }
   }
 
   setSpeed(speed: number): void {

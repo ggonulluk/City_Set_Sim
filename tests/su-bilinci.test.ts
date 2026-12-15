@@ -20,14 +20,14 @@ function at(w: World, gun: number, saat: number) {
   w.tick = Math.round(((gun - 1) * 24 + saat - GUN.baslangicSaat) * TICKS_PER_HOUR);
 }
 /** Yaz gününün öğleden sonrasına git. */
-const yaz = (w: World) => at(w, w.cagGun + 1, 14);
+const yaz = (w: World) => at(w, w.cagGun + SU.kurak.ay, 14);
 
 describe('su bilinci (Not 56)', () => {
   it('kurak yaz yalnızca bazı yıllar, yazın ve sabahtan sonra; o gün yağmur yağmaz', () => {
     let kurakYillar = 0;
     const w = town();
     for (let y = 0; y < 40; y++) {
-      const gun = w.cagGun + y * YIL.gun + 1;
+      const gun = w.cagGun + y * YIL.gun + SU.kurak.ay;
       at(w, gun, 14);
       if (w.kurak) {
         kurakYillar++;
@@ -35,7 +35,7 @@ describe('su bilinci (Not 56)', () => {
         at(w, gun, SU.kurak.basSaat - 1);
         expect(w.kurak).toBe(false);
       }
-      at(w, gun - 1, 14); // ilkbahar
+      at(w, gun - 1, 14); // Haziran: kurak değil
       expect(w.kurak).toBe(false);
     }
     expect(kurakYillar).toBeGreaterThan(5);

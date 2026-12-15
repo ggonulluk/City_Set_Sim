@@ -12,11 +12,15 @@ describe('hava olayları (Not 50)', () => {
       for (let d = 1; d < 2000; d++) c[dilimTuru(11, d, m)]++;
       return c;
     };
-    const yaz = say(1), kis = say(3);
+    // Not 70: ay sırası 0 Mart .. 11 Şubat
+    const yaz = say(4), kis = say(10);
     expect(yaz.kar).toBe(0);
     expect(kis.yagmur).toBe(0);
     expect(kis.kar).toBeGreaterThan(400);
     expect(yaz.acik).toBeGreaterThan(yaz.yagmur * 4);
+    // Geçiş ayları karışık: Mart'ta ve Kasım'da hem kar hem yağmur; Nisan-Ekim kar yok
+    for (const m of [0, 8]) { const c = say(m); expect(c.kar).toBeGreaterThan(0); expect(c.yagmur).toBeGreaterThan(c.kar); }
+    for (let m = 1; m <= 7; m++) expect(say(m).kar).toBe(0);
   });
   it('dilim sınırında sıçrama yok (yumuşak geçiş)', () => {
     for (let gun = 1; gun < 40; gun++) for (let s = 0; s < 24; s += 0.05) {
