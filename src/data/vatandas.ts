@@ -19,7 +19,7 @@ export const OYLAMA = {
   /** Seçenek sayısı. */
   secenek: 3,
   /** Oylanabilecek mahalle yapıları ve evlerin "eksikliğini" ölçen kapsam (yoksa en yakın aynı yapı). */
-  havuz: ['park', 'kutuphane', 'dondurma', 'sinema', 'barinak', 'geridonusum', 'lokanta', 'market'] as HizmetId[],
+  havuz: ['park', 'kutuphane', 'dondurma', 'sinema', 'barinak', 'geridonusum', 'lokanta', 'market', 'basketbol', 'havuz'] as HizmetId[],
   /** Bu kadar kare içinde aynı yapı varsa ev ona daha az ister. */
   yakin: 8,
   /** Oy kararındaki tohumlu kişisel zevk payı (0..1). */

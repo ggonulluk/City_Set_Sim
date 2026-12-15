@@ -2,7 +2,7 @@
  * Değer rozetleri (Not 56): yeşil gelecek, doğa sevgisi, su bilinci.
  * Saatte bir denetlenir; kazanılan rozet kalıcıdır (kayıtta). Koşullar sim/rozetler.ts'de.
  */
-export type RozetId = 'filiz' | 'yesilSehir' | 'suDostu' | 'pedal' | 'temizEnerji' | 'geriDonusum' | 'hayvanDostu' | 'iyiKomsu' | 'herkesIcin' | 'gonullu' | 'mahalleSesi' | 'trafikKurali';
+export type RozetId = 'filiz' | 'yesilSehir' | 'suDostu' | 'pedal' | 'temizEnerji' | 'geriDonusum' | 'hayvanDostu' | 'iyiKomsu' | 'herkesIcin' | 'gonullu' | 'mahalleSesi' | 'trafikKurali' | 'sporcu';
 
 export const ROZETLER: Record<RozetId, { ikon: string; ad: string; neden: string; ipucu: string }> = {
   filiz: { ikon: '🌱', ad: 'Yeşil Filiz', neden: 'Evlerin yanına ağaç ve çiçek diktin', ipucu: 'Doğa puanını 5\'e çıkar: evlerin yanına ağaç, çiçek, park' },
@@ -16,10 +16,11 @@ export const ROZETLER: Record<RozetId, { ikon: string; ad: string; neden: string
   gonullu: { ikon: '🧹', ad: 'Gönüllü', neden: 'Üç kez gönüllüleri toplayıp mahalleye yardım ettin', ipucu: 'Parkta 🧹 ya da kütüphanede 📦 çıkınca dokun, gönüllüleri çağır' },
   mahalleSesi: { ikon: '🗳️', ad: 'Mahallenin Sesi', neden: 'Mahallenin oyladığını iki kez yaptın', ipucu: 'Mahalle oylamasında kazananı kur (🗳️ düğmesi)' },
   trafikKurali: { ikon: '🚦', ad: 'Kurallara Uyan Şehir', neden: 'Yaya geçitleri ve ışıklar sayesinde herkes güvenle yolda', ipucu: '4 yaya geçidi ve 2 ışıklı kavşak yap, trafik akıcı olsun' },
+  sporcu: { ikon: '🏅', ad: 'Sporcu Şehir', neden: 'Şehrinde basketbol sahası, tenis kortu ve yüzme havuzu var', ipucu: 'Basketbol sahası, tenis kortu ve açık yüzme havuzu kur' },
   temizEnerji: { ikon: '🌬️', ad: 'Temiz Enerji', neden: 'Bütün elektriğin rüzgârdan ve güneşten', ipucu: 'Elektriğin hepsini rüzgâr gülü ve güneş panelinden üret' },
 };
 
-export const ROZET_SIRASI: RozetId[] = ['filiz', 'yesilSehir', 'suDostu', 'pedal', 'temizEnerji', 'geriDonusum', 'hayvanDostu', 'iyiKomsu', 'herkesIcin', 'gonullu', 'mahalleSesi', 'trafikKurali'];
+export const ROZET_SIRASI: RozetId[] = ['filiz', 'yesilSehir', 'suDostu', 'pedal', 'temizEnerji', 'geriDonusum', 'hayvanDostu', 'iyiKomsu', 'herkesIcin', 'gonullu', 'mahalleSesi', 'trafikKurali', 'sporcu'];
 
 /** Koşul eşikleri. */
 export const ROZET_ESIK = {

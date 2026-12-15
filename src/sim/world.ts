@@ -22,7 +22,7 @@ import { yeniRozetler } from './rozetler';
 import { EKONOMI, HIZMET_FIYAT, KILITLER, kilitNufus, type Mod } from '../data/ekonomi';
 import { HIZMETLER as HZ } from '../data/hizmetler';
 import { DIS, OTOGAR } from '../data/araclar';
-import { ADA, KIYI_DUZLE, GIDA, HAM, HIZMETLER, TAZE, hizmetVar, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type HizmetRed, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
+import { ADA, YAZ, YAZ_METIN, KIYI_DUZLE, GIDA, HAM, HIZMETLER, TAZE, hizmetVar, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type HizmetRed, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
 import { MapEditor, type EditGuard } from './mapEdit';
 import { RailNet } from './rail';
@@ -51,7 +51,7 @@ export const ROAD_REACH = 3;
 /** Yalnızca patikayla bağlanması yeten hizmetler (araç gerekmez). */
 // Not 42: anıt ve heykele patika da yeter; Not 8: tarlaya da (traktör yolu sayılır)
 // Yayayla gidilen yapılar: patika da yeter. Tarihî yarımadanın camileri ve Ayasofya da (Not 69: dar sokaklı, yaya bölgesi)
-const YAYA_YETER = new Set<HizmetId>(['park', 'cami', 'kilise', 'heykel', 'anit', 'buyukAnit', 'saat', 'tarla', 'ayasofya', 'sultanahmet', 'suleymaniye']);
+const YAYA_YETER = new Set<HizmetId>(['park', 'cami', 'kilise', 'heykel', 'anit', 'buyukAnit', 'saat', 'tarla', 'ayasofya', 'sultanahmet', 'suleymaniye', 'basketbol', 'tenis', 'havuz']);
 /**
  * Not 72: araç çıkaran hizmetler (ekip aracı, kamyon, otobüs, otopark). Bunlar yol ister; geri kalanlara
  * ana yola bağlanan patika ağı da yeter (patika binalar arasında dolanıp sonunda ana yola çıkıyorsa).
@@ -1676,7 +1676,7 @@ export class World {
   /** Kapsama, bina, yol ya da patika değişince yeniden hesaplanır (bağlantı değişebilir). */
   private coverageKey(): string {
     const v = this.version;
-    return `${v.buildings}.${v.roads}.${v.paths}.${v.decor}.${v.rails}.${this.sevincSurum}`;
+    return `${v.buildings}.${v.roads}.${v.paths}.${v.decor}.${v.rails}.${this.sevincSurum}.${this.yazAcik ? 1 : 0}`;
   }
 
   private buildCoverage(): void {
@@ -1688,7 +1688,9 @@ export class World {
       if (!b.service || !this.serviceConnected(b)) continue;
       const def = HIZMETLER[b.service];
       const cx = b.i + (b.w ?? 1) / 2, cz = b.j + (b.d ?? 1) / 2;
-      for (const [kind, [r, power]] of Object.entries(def.kapsam) as [Kapsam, [number, number]][]) {
+      const kat = def.yaz && !this.yazAcik ? YAZ.kis : 1; // Not 84: açık havuz kışın kapalı
+      for (const [kind, [r, p0]] of Object.entries(def.kapsam) as [Kapsam, [number, number]][]) {
+        const power = p0 * kat;
         const grid = this.coverage[kind];
         for (let j = Math.max(0, Math.floor(cz - r)); j < Math.min(N, Math.ceil(cz + r)); j++)
           for (let i = Math.max(0, Math.floor(cx - r)); i < Math.min(N, Math.ceil(cx + r)); i++) {
@@ -1703,6 +1705,22 @@ export class World {
     this.addDecorCoverage();
     this.ucakSesiUygula();
     this.sevincUygula();
+  }
+
+  /** Not 84: açık havuz mevsimi (mayıs-eylül). */
+  get yazAcik(): boolean {
+    return YAZ.aylar.includes(this.ay);
+  }
+  private yazSon: boolean | null = null;
+
+  /** Not 84: havuz açılınca ve kapanınca haber (şehirde açık havuz varsa). */
+  private yazSaat(): void {
+    const acik = this.yazAcik;
+    if (this.yazSon !== null && acik !== this.yazSon) {
+      const h = [...this.buildings.values()].find((b) => b.service && HIZMETLER[b.service].yaz && this.serviceConnected(b));
+      if (h) this.events.news.push({ text: acik ? YAZ_METIN.acildi : YAZ_METIN.kapandi, i: h.i, j: h.j });
+    }
+    this.yazSon = acik;
   }
 
   /** Not 82: komşuya yardım edildi. Çevre bir gün daha mutlu; bütçeli modda bağış gelir (geldiyse true). */
@@ -2298,7 +2316,7 @@ export class World {
     this.events.step(1 / TICKS_PER_SECOND);
     if (this.sevincler.length && this.sevincler[0].bitis <= this.tick) { this.sevincler = this.sevincler.filter((s) => s.bitis > this.tick); this.sevincSurum++; }
     this.gemi.adim(this, 1 / TICKS_PER_HOUR);
-    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); oylamaSaat(this); this.rozetSaat(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
+    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); oylamaSaat(this); this.rozetSaat(); this.yazSaat(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
     if (this.tick === this.kampanyaBitis) { this.events.news.push({ text: SU_METIN.haberKampanyaBitti, i: -1, j: -1 }); this.updateStats(); }
     if (this.tick % TICKS_PER_SECOND === 0) { this.checkMission(); if (this.zincirZor && this.cagHazir(true)) this.cagIlerle(); }
   }

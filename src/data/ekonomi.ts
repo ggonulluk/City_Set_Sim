@@ -87,6 +87,9 @@ export const HIZMET_FIYAT: Record<HizmetId, { fiyat: number; bakim: number; turi
   geridonusum: { fiyat: 900, bakim: 60 },
   barinak: { fiyat: 600, bakim: 40 },
   kutuphane: { fiyat: 500, bakim: 30 },
+  basketbol: { fiyat: 300, bakim: 15 },
+  tenis: { fiyat: 500, bakim: 25 },
+  havuz: { fiyat: 1200, bakim: 80 },
   baraj: { fiyat: 5000, bakim: 250 },
   yagmurdeposu: { fiyat: 250, bakim: 10 },
 };
@@ -103,10 +106,10 @@ export const TURIZM = { cesitBonus: 0.06, enCokBonus: 0.48, turistBasi: 5 };
  * Açılan kapanmaz. Seviye 2 için gerekenler (su, elektrik, okul, karakol, itfaiye) baştan, hastane 100'de açık.
  */
 export const KILITLER: { nufus: number; hizmet?: HizmetId[]; yol?: number[]; kavsak?: number[]; ray?: number[] }[] = [
-  { nufus: 0, hizmet: ['park', 'okul', 'sukulesi', 'ruzgar', 'polis', 'itfaiye', 'cami', 'kilise', 'dondurma', 'heykel'], yol: [1, 2], kavsak: [0, 1] },
-  { nufus: 100, hizmet: ['hastane', 'belediye', 'banka', 'postane', 'lokanta', 'sinema', 'tarla', 'firin', 'market', 'tasocagi', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'barinak', 'yagmurdeposu', 'kutuphane', 'galata', 'kizkulesi'], ray: [2], yol: [7] },
+  { nufus: 0, hizmet: ['park', 'okul', 'sukulesi', 'ruzgar', 'polis', 'itfaiye', 'cami', 'kilise', 'dondurma', 'heykel', 'basketbol'], yol: [1, 2], kavsak: [0, 1] },
+  { nufus: 100, hizmet: ['hastane', 'belediye', 'banka', 'postane', 'lokanta', 'sinema', 'tarla', 'firin', 'market', 'tasocagi', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'barinak', 'yagmurdeposu', 'kutuphane', 'tenis', 'galata', 'kizkulesi'], ray: [2], yol: [7] },
   { nufus: 150, hizmet: ['liman'] },
-  { nufus: 250, hizmet: ['lise', 'gunes', 'restoran', 'anit', 'saat', 'kargo', 'maden', 'santral', 'geridonusum', 'ayasofya', 'sultanahmet', 'suleymaniye'], yol: [3], kavsak: [2], ray: [1, 7] },
+  { nufus: 250, hizmet: ['lise', 'gunes', 'restoran', 'anit', 'saat', 'kargo', 'maden', 'santral', 'geridonusum', 'havuz', 'ayasofya', 'sultanahmet', 'suleymaniye'], yol: [3], kavsak: [2], ray: [1, 7] },
   { nufus: 500, hizmet: ['baraj', 'aritma', 'otogar', 'avm', 'konser', 'muze'], ray: [3], kavsak: [3], yol: [5, 6] },
   { nufus: 800, hizmet: ['universite', 'lunapark', 'kayak', 'buyukAnit'], ray: [5] },
   { nufus: 1000, hizmet: ['havalimani'] },

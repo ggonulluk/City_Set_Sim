@@ -231,3 +231,5 @@ Kural: her geliştirme yanıtının sonundaki 📘 öğrenme notu buraya, o gün
 **172.** Ses dosyası ve tarayıcı önbelleği: yayına giden yeni mp3'ler eskileriyle aynı adı taşıdığından, Vite derlemede dosya adına içeriğe göre bir karma (hash) ekler. İçerik değişince karma da değişir, böylece tarayıcı eski kaydı önbellekten çalmaz, yenisini indirir.
 
 **173.** Oyun zamanı ve gerçek zaman: simülasyon her şeyi oyun saniyesiyle sayar; ⏩ basınca bir gerçek saniyede 3 oyun saniyesi geçer. Çocuğu bekleyen bir iş (komşu olayı) bu yüzden hızlı modda 3 kat kısalıyordu. Çözüm, o sayacı oyunun hızına bölmek (`sec / hiz`): böylece yalnızca bu sayaç gerçek saniyeyle akar, geri kalan şehir hızlı kalır.
+
+**174.** Önbellek anahtarına mevsimi katmak: kapsama haritası pahalıdır, yalnızca anahtarı değişince yeniden hesaplanır (bina, yol, patika sürümleri). Havuz kışın daha az hizmet verince harita da değişmeli; bu yüzden anahtara bir bit daha ekledik (`yazAcik`). Ay değişip mevsim dönünce anahtar değişir, harita bir kez yeniden hesaplanır; ötekiler aynı kalır.

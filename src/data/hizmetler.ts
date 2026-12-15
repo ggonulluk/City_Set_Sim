@@ -62,7 +62,7 @@ export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: st
 
 export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum' | 'kayak' | 'restoran'
   | 'postane' | 'kargo' | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat' | 'santral' | 'ciftlik' | 'bahce' | 'balikci' | 'benzinci' | 'tamirci' | 'liman'
-  | 'tarla' | 'firin' | 'market' | 'tasocagi' | 'maden' | 'geridonusum' | 'barinak' | 'baraj' | 'yagmurdeposu' | 'kutuphane'
+  | 'tarla' | 'firin' | 'market' | 'tasocagi' | 'maden' | 'geridonusum' | 'barinak' | 'baraj' | 'yagmurdeposu' | 'kutuphane' | 'basketbol' | 'tenis' | 'havuz'
   | 'ayasofya' | 'sultanahmet' | 'suleymaniye' | 'galata' | 'kizkulesi' | 'havalimani';
 
 export interface HizmetTanimi {
@@ -106,6 +106,8 @@ export interface HizmetTanimi {
    * Ön yüzü uzun kenara bakar; model uzun kenarı x ekseninde çizilir.
    */
   uzun?: number;
+  /** Not 84: yalnızca sıcak aylarda tam hizmet verir (açık yüzme havuzu); öteki aylarda kapsamı `YAZ.kis` katına iner. */
+  yaz?: boolean;
   /** Düz yer ister: eğimli ya da kumlu yerde altı düzlenir (Not 75 düzlemesi, Not 77). */
   duzle?: boolean;
   ipucu: string;
@@ -183,6 +185,10 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   barinak: { ad: 'Hayvan barınağı', ikon: '🐾', boyut: 2, kapsam: { mutluluk: [6, 0.3] }, calisan: 6, meslek: 'Veteriner', ipucu: 'Hayvan barınağı: veteriner sokak hayvanlarına bakar, yuva bulur' },
   // Not 56: kütüphane (toplum merkezi): kitap, masal saati, mahalle toplantısı
   kutuphane: { ad: 'Kütüphane', ikon: '📚', boyut: 1, kapsam: { egitim: [8, 0.5], mutluluk: [6, 0.4] }, ziyaret: 8, calisan: 4, meslek: 'Kütüphaneci', ipucu: 'Kütüphane: kitap okumak, masal dinlemek ve komşularla buluşmak için. Okula da yardım eder' },
+  // Not 84: mahalle sporu. Patika yeter; çocuklar ve gençler gelir
+  basketbol: { ad: 'Basketbol sahası', ikon: '🏀', boyut: 1, kapsam: { mutluluk: [6, 0.5] }, ziyaret: 6, calisan: 1, meslek: 'Antrenör', eglence: true, caglar: ['1950', 'gunumuz', 'gelecek'], ipucu: 'Basketbol sahası: gençler top oynar, mahalle neşelenir. Evlerin arasına küçük bir yer yeter' },
+  tenis: { ad: 'Tenis kortu', ikon: '🎾', boyut: 1, uzun: 2, duzle: true, kapsam: { mutluluk: [7, 0.5] }, ziyaret: 6, calisan: 2, meslek: 'Tenis hocası', eglence: true, ipucu: 'Tenis kortu: iki kare uzunluğunda düz bir yer ister. Raketler, toplar, alkışlar' },
+  havuz: { ad: 'Açık yüzme havuzu', ikon: '🏊', boyut: 2, duzle: true, yaz: true, kapsam: { mutluluk: [10, 0.7] }, ziyaret: 14, calisan: 6, meslek: 'Cankurtaran', eglence: true, caglar: ['1950', 'gunumuz', 'gelecek'], ipucu: 'Açık yüzme havuzu: yazın herkes serinlemeye gelir. Kışın kapalıdır, mayıs ayında yeniden açılır' },
   // Not 63: İstanbul'un ikonik yapıları (yalnızca İstanbul haritasında, birer tane). Gerçek yer: scripts/istanbul-harita.py alanına göre oran.
   ayasofya: { ad: 'Ayasofya', ikon: '🕌', boyut: 2, kapsam: { mutluluk: [14, 1] }, ziyaret: 30, calisan: 12, meslek: 'Rehber', turistik: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.ayasofya, ipucu: 'Ayasofya: 1500 yıllık dev kubbe. Gerçek yeri tarihî yarımadanın ucu, Sultanahmet Camii\'nin karşısı. Patika da yeter' },
   sultanahmet: { ad: 'Sultanahmet Camii', ikon: '🕌', boyut: 2, kapsam: { mutluluk: [14, 1] }, ziyaret: 30, calisan: 12, meslek: 'Rehber', turistik: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.sultanahmet, ipucu: 'Sultanahmet Camii: altı minareli, içi mavi çinili. Gerçek yeri Ayasofya\'nın hemen yanı. Patika da yeter' },
@@ -197,6 +203,13 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
  * azami: köşeler arasındaki en büyük fark (daha diki olmaz); ustSu: düzlem su seviyesinin en az bu kadar üstünde.
  */
 export const KIYI_DUZLE = { azami: 1.6, ustSu: 0.08, kilitPay: 0.05 };
+
+/** Not 84: açık havuzun açık olduğu aylar (AYLAR sırası: 2 Mayıs .. 6 Eylül) ve kışın kalan kapsam payı. */
+export const YAZ = { aylar: [2, 3, 4, 5, 6], kis: 0.3 };
+export const YAZ_METIN = {
+  acildi: 'Açık yüzme havuzu yaz için açıldı! Haydi serinlemeye 🏊',
+  kapandi: 'Yaz bitti, açık yüzme havuzu kapandı. Mayısta görüşmek üzere 🍂',
+};
 
 /** Denize kurulan yapı (Kız Kulesi): kıyıdan en çok kaç kare açıkta. */
 export const ADA = { uzak: 2 };
@@ -217,7 +230,7 @@ export const HIZMET_RED = {
 export type HizmetRed = keyof typeof HIZMET_RED;
 
 export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'postane', 'kargo', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak',
-  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'liman', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'havalimani'];
+  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'liman', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'basketbol', 'tenis', 'havuz', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'havalimani'];
 
 /** Çağa göre ad, simge ve ipucu (Not 2, 40). Yazılmayan alan günümüzdekiyle aynı kalır. */
 export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: string; ikon?: string; ipucu?: string }>>>> = {

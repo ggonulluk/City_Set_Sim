@@ -2252,3 +2252,93 @@ export function ucakGovde(g: GeoBuilder, x: number, y: number, z: number, s: num
   p(kanat(0.36, 0.14, 0.38, 0.22, 0.03).rotateX(-Math.PI / 2).translate(-0.92, 0.38, 0.015), '#2f6fb0'); // dikey kuyruk
   return g;
 }
+
+/** Not 84: küçük oyuncu figürü (gövde, baş). Hareketsiz; sahayı ilk bakışta tanıtır. */
+function oyuncu(g: GeoBuilder, x: number, z: number, renk: string, y = 0.02): void {
+  g.cylinder(0.022, 0.07, x, y, z, '#3b4a6b', 5).cylinder(0.026, 0.06, x, y + 0.07, z, renk, 5);
+  g.add(new THREE.SphereGeometry(0.024, 6, 4).translate(x, y + 0.155, z), '#e8b98f');
+}
+
+/** Not 84: tel örgü direkleri ve üst tel (dikdörtgen çevresi). */
+function cit(g: GeoBuilder, w: number, d: number, h: number, renk = '#5d6b63'): void {
+  const nx = Math.max(2, Math.round(w / 0.32)), nz = Math.max(2, Math.round(d / 0.32));
+  for (let k = 0; k <= nx; k++) for (const z of [-d / 2, d / 2]) g.box(0.02, h, 0.02, -w / 2 + (k * w) / nx, 0.02, z, renk);
+  for (let k = 1; k < nz; k++) for (const x of [-w / 2, w / 2]) g.box(0.02, h, 0.02, x, 0.02, -d / 2 + (k * d) / nz, renk);
+  g.box(w, 0.015, 0.015, 0, h, -d / 2, renk).box(0.015, 0.015, d, -w / 2, h, 0, renk).box(0.015, 0.015, d, w / 2, h, 0, renk);
+}
+
+/** Not 84: tenis kortu (2 × 1, uzun kenar x). zemin: sert kort ya da çim (1900). */
+function tenisKortu(zemin: string, cizgi: string, dis: string): THREE.BufferGeometry {
+  const g = new GeoBuilder().box(1.94, 0.6, 0.94, 0, -0.58, 0, BASE).box(1.92, 0.02, 0.92, 0, 0, 0, dis);
+  g.box(1.5, 0.012, 0.66, 0, 0.02, 0, zemin);
+  const L = 0.004, y = 0.033;
+  for (const z of [-0.33, 0.33, -0.25, 0.25]) g.box(1.5, L, 0.015, 0, y, z, cizgi);
+  for (const x of [-0.75, 0.75]) g.box(0.015, L, 0.66, x, y, 0, cizgi);
+  for (const x of [-0.42, 0.42]) g.box(0.015, L, 0.5, x, y, 0, cizgi);
+  g.box(0.84, L, 0.015, 0, y, 0, cizgi);
+  // file: iki direk, ağ, beyaz üst bant
+  for (const z of [-0.36, 0.36]) g.cylinder(0.012, 0.12, 0, 0.02, z, '#3c3c3c', 5);
+  g.box(0.012, 0.08, 0.72, 0, 0.04, 0, '#2b2b2b').box(0.016, 0.014, 0.72, 0, 0.115, 0, '#f4f4f0');
+  cit(g, 1.84, 0.84, 0.3);
+  // hakem sandalyesi ve bank
+  g.box(0.05, 0.2, 0.05, 0, 0.02, -0.4, '#e8e1d3').box(0.08, 0.03, 0.07, 0, 0.22, -0.4, '#2f6fb0');
+  g.box(0.24, 0.04, 0.07, 0.55, 0.06, 0.4, '#8a5a3a');
+  oyuncu(g, -0.55, -0.1, '#f2f2ee'); oyuncu(g, 0.5, 0.15, '#e8412c');
+  g.add(new THREE.SphereGeometry(0.014, 5, 3).translate(-0.2, 0.14, 0.02), '#d7f03a'); // top
+  return g.build();
+}
+
+Object.assign(SERVICE_MODELS, {
+  // 🏀 Basketbol sahası (1 × 1): turuncu saha, beyaz çizgiler, iki pota, tel çit, iki genç
+  'hizmet-basketbol': () => {
+    const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, BASE).box(0.94, 0.02, 0.94, 0, 0, 0, '#8fbf6a');
+    g.box(0.86, 0.012, 0.66, 0, 0.02, 0, '#d97a3a');
+    const L = 0.004, y = 0.033, W = '#f6f1e6';
+    for (const z of [-0.31, 0.31]) g.box(0.8, L, 0.015, 0, y, z, W);
+    for (const x of [-0.4, 0.4]) g.box(0.015, L, 0.62, x, y, 0, W);
+    g.box(0.015, L, 0.62, 0, y, 0, W);
+    g.cylinder(0.09, L, 0, y - 0.002, 0, W, 12).cylinder(0.075, L + 0.001, 0, y - 0.001, 0, '#d97a3a', 12); // orta yuvarlak
+    for (const s of [-1, 1]) {
+      g.box(0.2, L + 0.001, 0.2, s * 0.3, y, 0, '#c4622b'); // boya alanı
+      g.cylinder(0.014, 0.34, s * 0.44, 0.02, 0, '#4a5560', 5); // direk
+      g.box(0.012, 0.12, 0.17, s * 0.41, 0.3, 0, '#f4f4f0'); // pano
+      g.cylinder(0.03, 0.008, s * 0.38, 0.32, 0, '#e8412c', 8); // çember
+    }
+    cit(g, 0.9, 0.9, 0.18);
+    oyuncu(g, -0.15, 0.08, '#2f6fb0'); oyuncu(g, 0.18, -0.1, '#f2c230');
+    g.add(new THREE.SphereGeometry(0.02, 6, 4).translate(0.02, 0.2, 0), '#e0702a'); // top havada
+    return g.build();
+  },
+  // 🎾 Tenis kortu (2 × 1): mavi sert kort, yeşil dış alan
+  'hizmet-tenis': () => tenisKortu('#3f73b8', '#f6f6f2', '#5f9f6a'),
+  // 1900: çim kort, kumaş tenteli seyirci bankı yerine aynı düzen
+  'hizmet-tenis@1900': () => tenisKortu('#6fae5a', '#f6f6f2', '#8fbf6a'),
+  // 🏊 Açık yüzme havuzu (2 × 2): taş kenarlı mavi havuz, kulvar ipleri, atlama tahtası, şemsiyeler, soyunma kabini
+  'hizmet-havuz': () => {
+    const g = new GeoBuilder().box(1.94, 0.6, 1.94, 0, -0.58, 0, BASE).box(1.92, 0.02, 1.92, 0, 0, 0, '#e9e2d2');
+    g.box(1.3, 0.03, 0.96, 0, 0.02, -0.18, '#dcd5c4'); // kenar taşı
+    g.box(1.2, 0.03, 0.86, 0, 0.025, -0.18, '#4fb3e8'); // su
+    for (const z of [-0.44, -0.18, 0.08]) g.box(1.2, 0.012, 0.012, 0, 0.055, z, k(z)); // kulvar ipleri
+    function k(z: number): string { return z < -0.2 ? '#e8412c' : z > 0 ? '#f2c230' : '#f4f4f0'; }
+    g.box(0.24, 0.02, 0.08, -0.72, 0.1, -0.3, '#f4f4f0').box(0.04, 0.08, 0.06, -0.82, 0.02, -0.3, '#9aa4ad'); // atlama tahtası
+    for (const x of [0.5, 0.6]) g.box(0.012, 0.1, 0.012, x, 0.02, 0.29, '#c9ced2'); // merdiven
+    // yüzenler (yalnızca baş ve omuz suyun üstünde)
+    for (const [x, z, c] of [[-0.25, -0.31, '#e8412c'], [0.2, -0.05, '#2f6fb0'], [-0.05, -0.45, '#f2c230']] as const) {
+      g.add(new THREE.SphereGeometry(0.03, 6, 4).translate(x, 0.07, z), '#e8b98f');
+      g.box(0.07, 0.01, 0.04, x, 0.055, z, c);
+    }
+    // şemsiyeler ve şezlonglar
+    for (const [x, c] of [[-0.6, '#e8412c'], [-0.1, '#2f9f8f'], [0.4, '#f2c230']] as const) {
+      g.cylinder(0.012, 0.3, x, 0.02, 0.55, '#f4f4f0', 5);
+      g.add(new THREE.ConeGeometry(0.18, 0.08, 8).translate(x, 0.34, 0.55), c);
+      g.box(0.1, 0.03, 0.22, x + 0.16, 0.04, 0.58, '#f4f4f0');
+    }
+    // soyunma kabini ve cankurtaran kulesi
+    g.box(0.46, 0.34, 0.3, 0.62, 0.02, 0.72, '#f2efe6').roof(0.5, 0.12, 0.34, 0.62, 0.36, 0.72, '#2f6fb0');
+    g.panel(0.12, 0.22, 0.52, 0.02, 0.571, '#2f6fb0').panel(0.12, 0.22, 0.72, 0.02, 0.571, '#e8412c');
+    g.box(0.04, 0.34, 0.04, 0.78, 0.02, -0.05, '#e8e1d3').box(0.14, 0.03, 0.12, 0.78, 0.36, -0.05, '#e8412c');
+    oyuncu(g, 0.78, -0.05, '#e8412c', 0.39);
+    tree(g, -0.78, 0.78, 0.9); tree(g, 0.85, -0.75, 0.8);
+    return g.build();
+  },
+} satisfies Record<string, () => THREE.BufferGeometry>);

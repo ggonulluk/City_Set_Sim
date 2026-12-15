@@ -72,3 +72,14 @@ olaylar.KOMSU-METIN.dugme_l2bhqe.mp3
 olaylar.KOMSU-METIN.gecti_uwj3s1.mp3
 olaylar.KOMSU-METIN.hatirlat_hw685u.mp3
 olaylar.KOMSU-METIN.sevinc_kovovh.mp3
+hizmetler.HIZMETLER.basketbol.ad_pbm36z.mp3
+hizmetler.HIZMETLER.basketbol.ipucu_x0nhen.mp3
+hizmetler.HIZMETLER.basketbol.meslek_8mh57f.mp3
+hizmetler.HIZMETLER.havuz.ad_vuhhvt.mp3
+hizmetler.HIZMETLER.havuz.ipucu_j02w89.mp3
+hizmetler.HIZMETLER.havuz.meslek_3qjooj.mp3
+hizmetler.HIZMETLER.tenis.ad_hgi53r.mp3
+hizmetler.HIZMETLER.tenis.ipucu_7t7s7i.mp3
+hizmetler.HIZMETLER.tenis.meslek_ovn0h5.mp3
+hizmetler.YAZ-METIN.acildi_cqcvmi.mp3
+hizmetler.YAZ-METIN.kapandi_f1r1b4.mp3
