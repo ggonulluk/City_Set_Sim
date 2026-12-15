@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Highlight } from './highlight';
-import { cornerHeight } from '../sim/terrain';
+import { cornerHeight, Tile, tileAt } from '../sim/terrain';
 import type { Building, World } from '../sim/world';
 import { BINALAR, type Cag } from '../data/binalar';
 import { hash2 } from '../sim/rng';
@@ -1206,7 +1206,8 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     return g.build();
   },
   'hizmet-kizkulesi': () => {
-    const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, BASE).box(0.94, 0.02, 0.94, 0, 0, 0, '#4a9fd6'); // deniz
+    // Kaide kaya rengi: denize kurulunca su altında kayalık görünür
+    const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, '#7d7a74').box(0.94, 0.02, 0.94, 0, 0, 0, '#4a9fd6'); // deniz
     g.cylinder(0.4, 0.14, 0, 0.02, 0, '#8d8a84', 9); // kayalık ada
     g.box(0.5, 0.32, 0.36, -0.04, 0.16, 0.06, '#f3efe8').roof(0.54, 0.1, 0.4, -0.04, 0.48, 0.06, '#9aa3a8'); // beyaz yapı
     g.box(0.2, 0.62, 0.2, 0.14, 0.16, -0.16, '#f3efe8'); // kule
@@ -2112,6 +2113,8 @@ export class BuildingView {
         for (let dj = 0; dj <= n; dj++) for (let di = 0; di <= n; di++) { const c = cornerHeight(t, b.i + di, b.j + dj); h = Math.max(h, c); sum += c; }
         // Dağ binası dik yamaçta: en yüksek köşeye değil ortalamaya otur (yamaca gömülür, taş kaide aşağı uzanır)
         if (b.service && HIZMETLER[b.service].dag) h = Math.min(h, sum / ((n + 1) * (n + 1)) + 0.25);
+        // Denizdeki yapı (Kız Kulesi): su yüzüne otur, kaya kaide suya iner
+        else if (b.service && HIZMETLER[b.service].ada && tileAt(t, b.i, b.j) === Tile.Water) h = t.waterLevel - 0.02;
         const age = (time - (this.born.get(`${b.id}:${b.level}:${b.cag ?? ''}`) ?? 0)) / GROW_TIME;
         const g = age >= 1 ? 1 : Math.max(0.01, easeOutBack(Math.max(0, age)));
         if (age < 1) this.animating = true;

@@ -89,6 +89,8 @@ export interface HizmetTanimi {
   birikinti?: boolean;
   /** Bir kare yakınında su olmalı (balıkçı). */
   kiyi?: boolean;
+  /** Denizin içine de kurulur (Kız Kulesi): kıyıya en çok `ADA.uzak` kare açıkta, vapur yolunun üstüne değil. */
+  ada?: boolean;
   /** Yakınında (2 kare) kayalık ya da kar olmalı (maden). */
   kaya?: boolean;
   /** Eğlence yeri (Not 26): refahın "eğlence çeşitliliği" parçasına sayılır. */
@@ -175,9 +177,23 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   sultanahmet: { ad: 'Sultanahmet Camii', ikon: '🕌', boyut: 2, kapsam: { mutluluk: [14, 1] }, ziyaret: 30, calisan: 12, meslek: 'Rehber', turistik: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.sultanahmet, ipucu: 'Sultanahmet Camii: altı minareli, içi mavi çinili. Gerçek yeri Ayasofya\'nın hemen yanı' },
   suleymaniye: { ad: 'Süleymaniye Camii', ikon: '🕌', boyut: 2, kapsam: { mutluluk: [12, 1] }, ziyaret: 24, calisan: 10, meslek: 'Rehber', turistik: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.suleymaniye, ipucu: 'Süleymaniye: Mimar Sinan\'ın eseri. Gerçek yeri Haliç\'e bakan tepede, tarihî yarımadada' },
   galata: { ad: 'Galata Kulesi', ikon: '🗼', boyut: 1, kapsam: { mutluluk: [8, 0.8] }, ziyaret: 16, calisan: 4, meslek: 'Rehber', turistik: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.galata, ipucu: 'Galata Kulesi: taş kule, tepesinden bütün şehir görünür. Gerçek yeri Haliç\'in kuzey kıyısı' },
-  kizkulesi: { ad: 'Kız Kulesi', ikon: '🏝️', boyut: 1, kapsam: { mutluluk: [8, 0.8] }, ziyaret: 16, calisan: 4, meslek: 'Rehber', turistik: true, kiyi: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.kizkulesi, ipucu: 'Kız Kulesi: denizin içinde küçük kule. Kıyıya kurulur; gerçek yeri Üsküdar kıyısı, Boğaz\'ın girişi' },
+  kizkulesi: { ad: 'Kız Kulesi', ikon: '🏝️', boyut: 1, kapsam: { mutluluk: [8, 0.8] }, ziyaret: 16, calisan: 4, meslek: 'Rehber', turistik: true, kiyi: true, ada: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.kizkulesi, ipucu: 'Kız Kulesi: denizin içinde küçük kule. Kıyıya yakın denize ya da kıyıya kurulur; gerçek yeri Üsküdar açığı, Boğaz\'ın girişi' },
   kilise: { ad: 'Kilise', ikon: '⛪', boyut: 2, kapsam: { mutluluk: [9, 0.8] }, ziyaret: 6, calisan: 3, meslek: 'Din görevlisi', ipucu: 'Kilise: mahalleye huzur verir' },
 };
+
+/** Denize kurulan yapı (Kız Kulesi): kıyıdan en çok kaç kare açıkta. */
+export const ADA = { uzak: 2 };
+
+/** Hizmet binası neden kurulamıyor: önizleme etiketinde söylenir. */
+export const HIZMET_RED = {
+  tek: (ad: string) => `${ad} şehirde zaten var: bir tane olur`,
+  kiyi: (ad: string) => `${ad} kıyıya kurulur`,
+  ada: (ad: string) => `${ad} kıyıya ya da kıyıya yakın denize kurulur`,
+  kar: (ad: string) => `${ad} karlı dağın yanına kurulur`,
+  kaya: (ad: string) => `${ad} kayalık yerin yanına kurulur`,
+  yer: 'Burası dolu ya da çok eğimli',
+};
+export type HizmetRed = keyof typeof HIZMET_RED;
 
 export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'postane', 'kargo', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak',
   'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi'];

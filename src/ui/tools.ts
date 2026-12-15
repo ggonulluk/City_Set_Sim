@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Zone, type World } from '../sim/world';
 import { CityView } from '../render/cityView';
-import { HIZMETLER, type HizmetId } from '../data/hizmetler';
+import { HIZMETLER, HIZMET_RED, hizmetAd, type HizmetId } from '../data/hizmetler';
 import { SUSLAR, type SusId } from '../data/suslar';
 import { PIST, TELEFERIK, VAPUR, type RayTuru } from '../data/raylar';
 import { HIZMETLER as HZ } from '../data/hizmetler';
@@ -31,6 +31,15 @@ export class ToolController {
   junctionType = 1;
   /** Hizmet aracının koyduğu bina. */
   service: HizmetId = 'okul';
+  /** Son hizmet kurma denemesi neden olmadı (Not 68: tek dokunuşta etiket görünmeden kaybolur, balonda söylenir). */
+  lastRed: string | null = null;
+
+  /** Hizmet binası buraya neden kurulamaz: çocuğun okuyacağı cümle, kurulursa null. */
+  redText(i: number, j: number): string | null {
+    const w = this.getWorld(), why = w.serviceWhy(i, j, this.service);
+    const r = why ? HIZMET_RED[why] : null;
+    return r === null ? null : typeof r === 'string' ? r : r(hizmetAd(this.service, w.cag));
+  }
   /** Ray aracı: 1 tren, 2 tramvay, 3 metro hattı çizer; 4 istasyon koyar; 5 teleferik (iki uç arası halat). */
   railMode = 1;
   /** Süs fırçası (çiçek, süs ağacı): 0 tek tek, 1 seyrek alan, 2 sık alan. */
@@ -101,7 +110,11 @@ export class ToolController {
       else if (this.tool === 'ray' && this.railMode === VAPUR.mod) n = w.placeVapur([this.start.i, this.start.j], [this.current.i, this.current.j]) ? 1 : 0;
       else if (this.tool === 'ray' && this.railMode === TELEFERIK.mod) n = w.placeCable([this.start.i, this.start.j], [this.current.i, this.current.j]) ? 1 : 0;
       else if (this.tool === 'ray') n = this.railMode === 4 ? (w.placeStop(this.current.i, this.current.j) ? 1 : 0) : w.placeRails(tiles, this.railMode as RayTuru);
-      else if (this.tool === 'hizmet') { const a = this.anchor(); n = w.placeService(a.i, a.j, this.service) ? 1 : 0; }
+      else if (this.tool === 'hizmet') {
+        const a = this.anchor();
+        this.lastRed = this.redText(a.i, a.j);
+        n = w.placeService(a.i, a.j, this.service) ? 1 : 0;
+      }
       else if (ZONE_OF[this.tool]) {
         n = w.zoneTiles(tiles, ZONE_OF[this.tool]!, this.zoneDensity);
         this.lastFar = n ? yolaUzak(w, tiles.filter(([i, j]) => w.zones[w.idx(i, j)] === ZONE_OF[this.tool])).length : 0;
@@ -286,5 +299,9 @@ export class ToolController {
     }) : tiles;
     this.getCity().setPreview(out, zone ? CityView.zoneColor(zone) : undefined);
     if (zone) this.onLabel(uzak ? BOS_METIN.etiketUzak : null);
+    // Hizmet binası kurulamıyorsa nedenini söyle (Kız Kulesi denize mi kıyıya mı?)
+    else if (this.tool === 'hizmet') {
+      this.onLabel(serviceOk ? null : this.redText(this.anchor().i, this.anchor().j));
+    }
   }
 }

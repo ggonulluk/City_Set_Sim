@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { World } from '../src/sim/world';
-import { HIZMETLER, HIZMET_SIRASI, gercekYerde, hizmetVar } from '../src/data/hizmetler';
+import { HIZMETLER, HIZMET_RED, HIZMET_SIRASI, gercekYerde, hizmetVar } from '../src/data/hizmetler';
+import { MapEditor } from '../src/sim/mapEdit';
+import { Tile } from '../src/sim/terrain';
 import { istanbulKare } from '../src/data/istanbulYer';
 import { turizm } from '../src/sim/refah';
 import { SERVICE_MODELS } from '../src/render/buildingView';
@@ -56,5 +58,50 @@ describe('ikonik yapılar', () => {
       const geo = SERVICE_MODELS[`hizmet-${id}`]();
       expect(ucgen(geo)).toBeLessThanOrEqual(1500);
     }
+  });
+});
+
+/** Not 68: Kız Kulesi denize de kurulur. Deniz x 29-50 (kara x 28'e kadar). */
+function denizli() {
+  const w = new World(5, 64, { flat: true, map: 'istanbul' });
+  w.mode = 'serbest';
+  const t = w.terrain, S = t.size + 1;
+  for (let j = 0; j <= 64; j++) for (let i = 30; i <= 50; i++) t.heights[j * S + i] = t.waterLevel - 0.7;
+  new MapEditor(t, w.seed).retile(0, 0, 63, 63);
+  w.version.terrain++;
+  return w;
+}
+
+describe('Kız Kulesi denizde (Not 68)', () => {
+  it('kıyıya yakın denize kurulur, açık denize kurulmaz', () => {
+    const w = denizli();
+    expect(w.terrain.tiles[w.idx(30, 20)]).toBe(Tile.Water);
+    expect(w.serviceWhy(30, 20, 'kizkulesi')).toBeNull();
+    expect(w.serviceWhy(40, 20, 'kizkulesi')).toBe('ada');
+    expect(w.serviceWhy(30, 20, 'balikci')).toBe('yer'); // öteki kıyı yapıları denize kurulmaz
+    expect(w.serviceWhy(20, 20, 'kizkulesi')).toBe('ada'); // içeride kara
+  });
+
+  it('kıyıdaki yola bağlanır, nedeni söylenir, tek olur', () => {
+    const w = denizli();
+    w.placeRoads(Array.from({ length: 40 }, (_, k) => [26, k + 5] as [number, number]));
+    expect(w.placeService(30, 20, 'kizkulesi')).toBe(true);
+    expect(w.serviceConnected(w.buildingAt(30, 20)!)).toBe(true);
+    expect(w.serviceWhy(30, 30, 'kizkulesi')).toBe('tek');
+    expect(HIZMET_RED.tek('Kız Kulesi')).toContain('zaten');
+  });
+
+  it('vapur yolunun üstüne kurulmaz, vapur kulenin çevresinden dolaşır', () => {
+    const w = denizli();
+    expect(w.placeService(30, 20, 'kizkulesi')).toBe(true);
+    const yol = w.vapurYolu([28, 10], [28, 30]);
+    expect(yol).not.toBeNull();
+    expect(yol!.includes(w.idx(30, 20))).toBe(false);
+    w.placeVapur([28, 10], [28, 30]);
+    const w2 = denizli();
+    w2.placeVapur([28, 10], [28, 30]);
+    const ustu = w2.vapurYollari[0].find((k) => w2.adaOk(k % 64, Math.floor(k / 64)) === false && w2.terrain.tiles[k] === Tile.Water);
+    expect(ustu).toBeDefined();
+    expect(w2.serviceWhy(ustu! % 64, Math.floor(ustu! / 64), 'kizkulesi')).not.toBeNull();
   });
 });

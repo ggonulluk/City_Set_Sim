@@ -18,7 +18,7 @@ import { yeniRozetler } from './rozetler';
 import { EKONOMI, HIZMET_FIYAT, KILITLER, kilitNufus, type Mod } from '../data/ekonomi';
 import { HIZMETLER as HZ } from '../data/hizmetler';
 import { DIS, OTOGAR } from '../data/araclar';
-import { GIDA, HAM, HIZMETLER, TAZE, hizmetVar, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
+import { ADA, GIDA, HAM, HIZMETLER, TAZE, hizmetVar, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type HizmetRed, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
 import type { EditGuard } from './mapEdit';
 import { RailNet } from './rail';
@@ -1103,7 +1103,8 @@ export class World {
     const hedef = new Set(this.iskeleSulari(b[0], b[1]));
     const bas = this.iskeleSulari(a[0], a[1]);
     if (!bas.length || !hedef.size) return null;
-    const su = (x: number, y: number) => this.inBounds(x, y) && tileAt(this.terrain, x, y) === Tile.Water;
+    // Denizdeki yapının (Kız Kulesi) çevresinden dolaşır
+    const su = (x: number, y: number) => this.inBounds(x, y) && tileAt(this.terrain, x, y) === Tile.Water && !this.buildingAt(x, y);
     const dist = new Float64Array(N * N).fill(Infinity), from = new Int32Array(N * N).fill(-1); // 64 bit: yığındaki uzaklıkla birebir karşılaştırılır
     // Dijkstra (düz 1, çapraz 1.41), ikili yığın: [uzaklık, kare] çiftleri
     const yigin: [number, number][] = [];
@@ -1398,18 +1399,46 @@ export class World {
    * Yol şart değil (Not 10): yola bağlanana kadar kapsama vermez, üstünde 🛣️ simgesi çıkar.
    */
   serviceFacing(i: number, j: number, id: HizmetId): number {
+    return this.serviceWhy(i, j, id) ? -1 : this.serviceDir(i, j, id);
+  }
+
+  /** Hizmet binası neden kurulamaz (önizleme etiketi); kurulabilirse null. */
+  serviceWhy(i: number, j: number, id: HizmetId): HizmetRed | null {
     const def = HIZMETLER[id], n = def.boyut;
-    if (!hizmetVar(id, this.cag, this.map)) return -1;
-    if (def.tek && [...this.buildings.values()].some((b) => b.service === id)) return -1;
+    if (!hizmetVar(id, this.cag, this.map)) return 'yer';
+    if (def.tek && [...this.buildings.values()].some((b) => b.service === id)) return 'tek';
     for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) {
       const x = i + di, y = j + dj;
-      const ground = def.dag ? this.mountainOk(x, y) : isBuildable(this.terrain, x, y);
-      if (!ground || this.isRoad(x, y) || this.isPath(x, y) || this.buildingAt(x, y) || this.railBlocks(x, y)) return -1;
+      const ground = def.dag ? this.mountainOk(x, y) : isBuildable(this.terrain, x, y) || (def.ada && this.adaOk(x, y));
+      if (!ground) return def.ada && this.inBounds(x, y) && tileAt(this.terrain, x, y) === Tile.Water ? 'ada' : 'yer';
+      if (this.isRoad(x, y) || this.isPath(x, y) || this.buildingAt(x, y) || this.railBlocks(x, y)) return 'yer';
     }
-    if (def.kar && !this.nearSnow(i, j, n, 2)) return -1;
-    if (def.kaya && !this.nearRock(i, j, n, 2)) return -1;
-    if (def.kiyi && !this.nearWaterArea(i, j, n, 1)) return -1;
-    return this.edgeScan(i, j, n, 0, ROAD_REACH, (x, y) => this.surfaceRoad(x, y))?.d
+    if (def.kar && !this.nearSnow(i, j, n, 2)) return 'kar';
+    if (def.kaya && !this.nearRock(i, j, n, 2)) return 'kaya';
+    if (def.kiyi && !this.nearWaterArea(i, j, n, 1)) return def.ada ? 'ada' : 'kiyi';
+    return null;
+  }
+
+  /**
+   * Denize kurulan yapının karesi (Kız Kulesi): su, köprü/iskele/vapur yolu değil,
+   * en çok ADA.uzak kare ötede kara var.
+   */
+  adaOk(i: number, j: number): boolean {
+    if (!this.inBounds(i, j) || tileAt(this.terrain, i, j) !== Tile.Water) return false;
+    const k = this.idx(i, j);
+    if (this.roads[k] || this.rails[k] || this.vapurYollari.some((y) => y.includes(k))) return false;
+    const R = ADA.uzak;
+    for (let y = j - R; y <= j + R; y++) for (let x = i - R; x <= i + R; x++)
+      if (this.inBounds(x, y) && tileAt(this.terrain, x, y) !== Tile.Water) return true;
+    return false;
+  }
+
+  /** Kurulabilir hizmet binasının bakacağı yön (en yakın yol). */
+  private serviceDir(i: number, j: number, id: HizmetId): number {
+    const def = HIZMETLER[id], n = def.boyut;
+    // Denizdeki yapıya kıyıdaki yol biraz daha uzaktan da ulaşır (kayıkla)
+    const reach = def.ada ? ROAD_REACH + ADA.uzak : ROAD_REACH;
+    return this.edgeScan(i, j, n, 0, reach, (x, y) => this.surfaceRoad(x, y))?.d
       ?? this.edgeScan(i, j, n, 0, TELEFERIK.yakin, (x, y) => this.cableEnds.has(this.idx(x, y)))?.d
       ?? (YAYA_YETER.has(id) ? this.edgeScan(i, j, n, 0, 1, (x, y) => this.isPath(x, y))?.d : undefined) ?? 0;
   }
@@ -2198,7 +2227,8 @@ export class World {
   roadAccess(b: Building): number {
     // Hizmet binası yalnızca ana yol ağındaki yolu sayar (Not 34): kopuk tek kare yol yetmez.
     const ok = b.service ? (i: number, j: number) => this.surfaceRoad(i, j) && this.onMainRoad(this.idx(i, j)) : (i: number, j: number) => this.surfaceRoad(i, j);
-    const direct = this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, ROAD_REACH, ok)?.k ?? -1;
+    const reach = b.service && HIZMETLER[b.service].ada ? ROAD_REACH + ADA.uzak : ROAD_REACH; // denizdeki yapıya kayıkla
+    const direct = this.edgeScan(b.i, b.j, b.w ?? 1, b.facing, reach, ok)?.k ?? -1;
     if (direct >= 0 || !b.service || !this.cables.length) return direct;
     // Yolu yoksa teleferikle: yakındaki (çapraz da olur) istasyonun öbür ucunun ana yolu.
     const N = this.size;

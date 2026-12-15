@@ -165,6 +165,7 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
   }
   if (world.refused === 'para') hud.say(T.butce.yetmez, -1, -1, 'yapim');
   else if (world.refused === 'kilit') hud.say('🔒 Bu henüz kilitli. Şehrin büyüyünce açılacak', -1, -1, 'yapim');
+  else if (t === 'hizmet' && !n && tools.lastRed) { hud.say(tools.lastRed, -1, -1, 'yapim'); sound.play('olmaz'); }
   world.refused = null;
   if (n && ZONE_OF[t]) bosBolgeUyar(ZONE_OF[t]!);
   // Taşı: bırakılan öğe seçili kalır (↻ döndür, 🗑️ sil)
