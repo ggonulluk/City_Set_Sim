@@ -227,3 +227,5 @@ Kural: her geliştirme yanıtının sonundaki 📘 öğrenme notu buraya, o gün
 **170.** Hızlı ileri birleştirme (fast-forward): `main`'e alırken `--ff-only` kullanıyoruz. Bu, main'de olmayan yeni bir birleştirme kaydı yaratmaz; main'in işaretçisini ses-ogut'un ucuna kaydırır. Böylece iki dalın geçmişi aynı kalır, yayındaki sürümün hangi kayıt (1f293cb) olduğu tam bellidir. Main'de bizim bilmediğimiz bir değişiklik varsa komut durur; sessizce karıştırmaz.
 
 **171.** Üzerine yazma ve doğrulama: yeni 5 kayıt eskileriyle aynı adı taşıdığı için kopyalamak eskilerin yerine geçirdi; kod hiç değişmedi. Önce `cmp` ile dosyaların gerçekten farklı olduğunu (yani yeni kayıt geldiğini) denetledik, sonra eksik listesinin 0 kaldığını gördük.
+
+**172.** Ses dosyası ve tarayıcı önbelleği: yayına giden yeni mp3'ler eskileriyle aynı adı taşıdığından, Vite derlemede dosya adına içeriğe göre bir karma (hash) ekler. İçerik değişince karma da değişir, böylece tarayıcı eski kaydı önbellekten çalmaz, yenisini indirir.
