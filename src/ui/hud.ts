@@ -1118,13 +1118,15 @@ export class Hud {
     this.dcard.innerHTML = `<h4>${T.talep}</h4><button class="x" aria-label="${T.secim.kapat}">✖</button>${rows}${wait}`;
   }
 
-  private demandSpeech(): string {
+  /** Talep kartı açılınca okunan cümleler (testte de kullanılır). */
+  demandSpeech(): string {
     const d = this.lastDemand;
     if (!d) return '';
     const K = T.talepKart;
-    const best = (['r', 'c', 'i'] as const).reduce((a, b) => (d[b] > d[a] ? b : a));
-    const first = d.why?.[best]?.[0];
-    return `${K.sozler[best][K.duzeyAnahtar(d[best])]}. ${first ? K.neden[first] : ''}`;
+    // Not 109: üç bölge de okunur (en çok istenen önce), sonra en çok istenenin nedeni. Hepsi kayıtlı sabit cümleler.
+    const sira = (['r', 'c', 'i'] as const).slice().sort((a, b) => d[b] - d[a]);
+    const first = d.why?.[sira[0]]?.[0];
+    return `${sira.map((z) => K.sozler[z][K.duzeyAnahtar(d[z])]).join('. ')}. ${first ? K.neden[first] : ''}`;
   }
 
   /** Telefon düzeni (Not 88): dar ya da alçak ekranda üst şerit sadeleşir, görev kartı rozete döner. */
