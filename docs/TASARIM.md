@@ -674,6 +674,7 @@ Kullanıcı kararı: hepsi yapılacak, performansı bozmadan, planlı ve aşamal
 - Spor ve sağlık (Not 84 sonrası, kullanıcı "şu an kalsın" dedi): spor tesisinin çevresinde 🤒 Hasta komşu olayı daha seyrek çıksın ("spor yapan mahallede daha az hasta"). Sağlık kapsamı vermez, hastanenin yerini almaz.
 - Otobüs/tramvay hatları
 - **Akademiler (Not 94, 2026-12-16):** alan başına kısa sesli dersler + gerçek şehirde “dene” görevi; ders bitince gelişmiş öğeler açılır (trafik: tek yön, katılım rampası, alt geçit, karmaşık kavşak, akıllı sinyal; su: yer altı boru ağı, yağmur suyu, kanalizasyon, pompa, arıtma, baraj). Gelişmiş sistemler Sim yardımında, isteğe bağlı, ölçülebilir fayda verir; Arcade sade kalır; açık öğeler eski kayıtlarda kapanmaz. Sıra ve ayrıntı SORULAR 94.
+- **Kamuya yayın (2026-12-16, kullanıcı: zamanı gelince konuşulacak):** statik site olduğu için ücretsiz barındırma yeter. Öneri: Cloudflare Pages (trafik sınırsız) + kendi alan adı, keşif için itch.io sayfası; Vercel Hobby yalnızca ticari olmayan kullanım. Öncesinde: ses kayıtlarının (Gemini) yayın izni, veri toplanmadığını söyleyen gizlilik notu (KVKK/COPPA; analitik ve reklam yok), atıflar, deneme şehrinin menüden kaldırılması, deponun açık mı gizli mi kalacağı (gizliyse yalnızca `dist` yüklenir).
 - Şehrin fotoğrafını çekip kaydetme
 - Komşu şehirlerle ticaret
 - Ebeveyn paneli (süre sınırı)
