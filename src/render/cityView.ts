@@ -4,7 +4,7 @@ import { DIRS, Zone, type World } from '../sim/world';
 import { SurfaceQuads } from './geo';
 import { aciklikKareleri, KOPRU, kopruAcikliklari, kopruYapilari } from './kopru';
 import { KAPSAM_BILGI, type Kapsam } from '../data/hizmetler';
-import { BANKET } from '../data/yollar';
+import { BANKET, OTOYOL } from '../data/yollar';
 
 const COL = {
   bike: new THREE.Color('#3fae5a'),
@@ -148,7 +148,7 @@ export class CityView {
     else if (type === 2) { arc(0.47, 0.014, 0, 1, COL.yellow); arc(0.53, 0.014, 0, 1, COL.yellow); }
     else {
       arc(0.5, 0.06, 0, 1, COL.curb, 0.05);
-      arc(0.5, 0.045, 0, 1, COL.median, 0.055);
+      arc(0.5, 0.045, 0, 1, type === OTOYOL.tur ? COL.banket : COL.median, type === OTOYOL.tur ? 0.09 : 0.055);
       for (const [a, b] of dashes) { arc(0.26, 0.016, a, b, COL.stripe); arc(0.74, 0.016, a, b, COL.stripe); }
     }
   }
@@ -171,7 +171,7 @@ export class CityView {
         const m = w.roadMask(i, j) & (via ? (via & 3) === 1 ? 0b1010 : 0b0101 : 0b1111);
         const bridge = heightAt(t, i + 0.5, j + 0.5) < t.waterLevel + 0.18;
         const type = w.roads[w.idx(i, j)];
-        const s = type === 3 ? 0.07 : SIDE;
+        const s = type === 3 || type === OTOYOL.tur ? 0.07 : SIDE;
         // Yumuşak köşe (Not 14): yalnızca dönen yol karesi çeyrek daire çizilir.
         const corner = bridge || w.hasCrossing(i, j) ? null : softCorner(m); // tramvaylı köşe de yuvarlak (Not 36)
         const bike = w.bikes[w.idx(i, j)] === 1;
@@ -226,7 +226,8 @@ export class CityView {
           else if (type === 2) { line(di, dj, 0, 0.5, 0.03, 0.014, COL.yellow); line(di, dj, 0, 0.5, -0.03, 0.014, COL.yellow); }
           else {
             line(di, dj, 0, 0.5, 0, 0.06, COL.curb, 0.05);
-            line(di, dj, 0, 0.5, 0, 0.045, COL.median, 0.055);
+            // Otoyolda orta refüj beton bariyer (Not 103)
+            line(di, dj, 0, 0.5, 0, 0.045, type === OTOYOL.tur ? COL.banket : COL.median, type === OTOYOL.tur ? 0.09 : 0.055);
             for (const [a, b] of dashes) { line(di, dj, a, b, 0.24, 0.016, COL.stripe); line(di, dj, a, b, -0.24, 0.016, COL.stripe); }
           }
         });

@@ -44,7 +44,9 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   };
   for (const [a, b, horiz] of [[lo, -1, true], [hi, 64, true], [lo, -1, false], [hi, 64, false]] as const) {
     const road = toEdge(a, b, mid, horiz);
-    if (road.every(([i, j]) => w.canRoad(i, j, RoadType.Cadde))) w.placeRoads(road, RoadType.Cadde);
+    // Batı çıkışı otoyol (Not 103): şehre kavşakla bağlanır, yanına bina bağlanmaz
+    const tur = a === lo && horiz ? RoadType.Otoyol : RoadType.Cadde;
+    if (road.every(([i, j]) => w.canRoad(i, j, tur))) w.placeRoads(road, tur);
   }
 
   // Patika: bir sıra boyunca yaya yolu (yollarda kesilir, suda yaya köprüsü olur).

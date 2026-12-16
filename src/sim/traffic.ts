@@ -2,7 +2,7 @@ import { KARGO } from '../data/kargo';
 import type { Rng } from './rng';
 import { findGraphPath, findPath } from './pathfind';
 import { clamp } from './math';
-import { BANKET, GECIS, KATLI, KAVSAK, speedFactor, TRAFIK, YOLLAR, YURUME, BISIKLET } from '../data/yollar';
+import { BANKET, OTOYOL, GECIS, KATLI, KAVSAK, speedFactor, TRAFIK, YOLLAR, YURUME, BISIKLET } from '../data/yollar';
 import { hash2 } from './rng';
 import type { Building } from './world';
 import { dilim, etkinlik } from '../data/zaman';
@@ -441,7 +441,7 @@ export class Traffic {
 
   /** İki kare arasında rota (test ve araçlar için). */
   route(from: number, to: number): number[] | null {
-    return findPath(this.w.size, from, to, this.costOf, 1 / YOLLAR[3].hiz, 20000, this.stepFn);
+    return findPath(this.w.size, from, to, this.costOf, 1 / OTOYOL.enHizli, 20000, this.stepFn);
   }
 
   step(dt: number, roadCount: number): void {
@@ -1152,6 +1152,7 @@ export class Traffic {
     if (this.w.junctions[k] === 1 && this.isJunctionTile(k)) return GECIS.isikli;
     // Not 103: banketli yolda (bulvar) yalnızca geçitten ve kavşaktan karşıya geçilir
     if (BANKET.turler.includes(this.w.roads[k]) && !this.isJunctionTile(k)) return Infinity;
+    if (this.w.roads[k] === OTOYOL.tur) return Infinity;
     return this.nearZebra[k] ? GECIS.yasak : GECIS.isaretsiz;
   }
 
@@ -1169,7 +1170,8 @@ export class Traffic {
     const N = this.w.size, r = this.w.roads, pa = this.w.paths;
     const goals = new Set(this.doorNodes(b, to));
     const tx = to % N, tz = Math.floor(to / N);
-    const enter = (m: number) => (pa[m] && !r[m] ? 0.8 : r[m] ? 1 : Infinity);
+    // Otoyolda kaldırım yok: yaya hiç girmez
+    const enter = (m: number) => (pa[m] && !r[m] ? 0.8 : r[m] === OTOYOL.tur ? Infinity : r[m] ? 1 : Infinity);
     return findGraphPath(
       this.doorNodes(a, from),
       (n) => goals.has(n),

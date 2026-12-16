@@ -1,5 +1,5 @@
 /** Yol türleri. Denge değerleri burada. */
-export const RoadType = { None: 0, Sokak: 1, Cadde: 2, Bulvar: 3 } as const;
+export const RoadType = { None: 0, Sokak: 1, Cadde: 2, Bulvar: 3, Otoyol: 8 } as const;
 export type RoadType = (typeof RoadType)[keyof typeof RoadType];
 
 export interface YolTanimi {
@@ -14,10 +14,12 @@ export interface YolTanimi {
   seritOfset: number[];
 }
 
-export const YOLLAR: Record<1 | 2 | 3, YolTanimi> = {
+export const YOLLAR: Record<number, YolTanimi> = {
   1: { ad: 'Sokak', hiz: 1.2, kapasite: 3, serit: 1, seritOfset: [0.2] },
   2: { ad: 'Cadde', hiz: 2.0, kapasite: 4, serit: 1, seritOfset: [0.2] },
   3: { ad: 'Bulvar', hiz: 2.4, kapasite: 8, serit: 2, seritOfset: [0.16, 0.32] },
+  // Otoyol (Not 103, 3. parça): en hızlı; yanına bina bağlanmaz, yaya hiç geçemez, yalnızca kavşakta bağlanır
+  8: { ad: 'Otoyol', hiz: 3.2, kapasite: 10, serit: 2, seritOfset: [0.16, 0.32] },
 };
 
 export const TRAFIK = {
@@ -100,7 +102,10 @@ export const YOL_ISIK = {
   aralik: 2,
 };
 
-export const BANKET = { turler: [3] as number[] };
+export const BANKET = { turler: [3, 8] as number[] };
+
+/** Otoyol (Not 103, 3. parça): yanındaki bina buna bağlanmaz; yaya kavşakta bile karşıya geçemez. */
+export const OTOYOL = { tur: 8, enHizli: 3.2 };
 
 export const GECIS = {
   /** Bu kadar yakında (kare) yaya geçidi varsa başka yerden karşıya geçilmez (çok pahalı). */

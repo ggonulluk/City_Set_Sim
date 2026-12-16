@@ -3,7 +3,7 @@ import { classifyTile, MAX_BUILD_SLOPE, clearTrees, cornerHeight, generateFlatTe
 import { hash2, Rng } from './rng';
 import { clamp } from './math';
 import { YOGUNLUK, type Yogunluk, type Cag, BINALAR, BUYUME, CAG_BILGI, CAG_GECIS, sonrakiCag } from '../data/binalar';
-import { KATLI, RoadType } from '../data/yollar';
+import { KATLI, OTOYOL, RoadType } from '../data/yollar';
 import { Traffic } from './traffic';
 import { Events } from './events';
 import { Missions } from './missions';
@@ -859,7 +859,12 @@ export class World {
 
   // ---------- Tünel (Ulaşım 2c) ----------
 
-  /** Yüzeyde görünen yol (tünel değil): binalar buna bağlanır. */
+  /** Binanın bağlanabileceği yol: yüzeydeki yol, otoyol değil (Not 103: otoyolun yanına bina bağlanmaz). */
+  binaYolu(i: number, j: number): boolean {
+    return this.surfaceRoad(i, j) && this.roads[this.idx(i, j)] !== OTOYOL.tur;
+  }
+
+  /** Yüzeyde görünen yol (tünel değil). Binalar `binaYolu`na bağlanır. */
   surfaceRoad(i: number, j: number): boolean {
     if (!this.isRoad(i, j)) return false;
     const k = this.idx(i, j);
@@ -1530,7 +1535,7 @@ export class World {
 
   /** Denizdeki yapı en yakın kıyı yoluna baksın (DIRS: 0 güney j+1, 1 doğu, 2 kuzey, 3 batı). */
   private adaYon(i: number, j: number): number | undefined {
-    const k = this.yakinYol(i, j, ROAD_REACH + ADA.uzak, (x, y) => this.surfaceRoad(x, y));
+    const k = this.yakinYol(i, j, ROAD_REACH + ADA.uzak, (x, y) => this.binaYolu(x, y));
     if (k < 0) return undefined;
     const dx = (k % this.size) - i, dz = Math.floor(k / this.size) - j;
     return Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : (dz > 0 ? 0 : 2);
@@ -1553,12 +1558,12 @@ export class World {
     // Not 77: uzun yapı uzun kenarındaki yola bakar (model uzun kenarı önde çizilir)
     if (def.uzun) {
       const [w, d] = this.hizmetEbat(id, yon);
-      const r = this.edgeScan(i, j, w, yon ? 1 : 0, ROAD_REACH, (x, y) => this.surfaceRoad(x, y), d)?.d;
+      const r = this.edgeScan(i, j, w, yon ? 1 : 0, ROAD_REACH, (x, y) => this.binaYolu(x, y), d)?.d;
       return yon ? (r === 3 ? 3 : 1) : (r === 2 ? 2 : 0);
     }
     // Denizdeki yapıya kıyıdaki yol biraz daha uzaktan da ulaşır (kayıkla)
     const adaY = def.ada ? this.adaYon(i, j) : undefined;
-    return this.edgeScan(i, j, n, 0, ROAD_REACH, (x, y) => this.surfaceRoad(x, y))?.d
+    return this.edgeScan(i, j, n, 0, ROAD_REACH, (x, y) => this.binaYolu(x, y))?.d
       ?? adaY
       ?? this.edgeScan(i, j, n, 0, TELEFERIK.yakin, (x, y) => this.cableEnds.has(this.idx(x, y)))?.d
       ?? (YAYA_YETER.has(id) || !ARAC_ISTER.has(id) ? this.edgeScan(i, j, n, 0, 1, (x, y) => this.isPath(x, y))?.d : undefined) ?? 0;
@@ -2140,7 +2145,7 @@ export class World {
     for (const b of this.buildings.values()) {
       if (!b.service || b.turned) continue; // oyuncu kendisi döndürdüyse dokunma
       // Baktığı yanda bitişik yol yok ama başka yanda var: o yana dön
-      const adj = this.binaKenar(b, b.facing, 1, (x, y) => this.surfaceRoad(x, y));
+      const adj = this.binaKenar(b, b.facing, 1, (x, y) => this.binaYolu(x, y));
       // Uzun yapı (havalimanı) yalnızca uzun kenarlarından birine bakar
       if (adj && adj.d !== b.facing && (!HIZMETLER[b.service].uzun || adj.d % 2 === b.facing % 2)) { b.facing = adj.d; this.version.buildings++; }
     }
@@ -2623,7 +2628,7 @@ export class World {
    */
   roadAccess(b: Building): number {
     // Hizmet binası yalnızca ana yol ağındaki yolu sayar (Not 34): kopuk tek kare yol yetmez.
-    const ok = b.service ? (i: number, j: number) => this.surfaceRoad(i, j) && this.onMainRoad(this.idx(i, j)) : (i: number, j: number) => this.surfaceRoad(i, j);
+    const ok = b.service ? (i: number, j: number) => this.binaYolu(i, j) && this.onMainRoad(this.idx(i, j)) : (i: number, j: number) => this.binaYolu(i, j);
     const direct = this.binaKenar(b, b.facing, ROAD_REACH, ok)?.k ?? -1;
     // Denizdeki yapı (Kız Kulesi, Not 68): kıyı eğri olabilir, düz çizgide değil çevrede ara (kayıkla geçilir)
     if (direct < 0 && b.service && HIZMETLER[b.service].ada) return this.yakinYol(b.i, b.j, ROAD_REACH + ADA.uzak, ok);
@@ -2641,7 +2646,7 @@ export class World {
   /** Bu bina yola teleferikle mi bağlı (doğrudan ana yolu yok). */
   viaCable(b: Building): boolean {
     if (!b.service || !this.cables.length) return false;
-    const direct = this.binaKenar(b, b.facing, ROAD_REACH, (i, j) => this.surfaceRoad(i, j) && this.onMainRoad(this.idx(i, j)));
+    const direct = this.binaKenar(b, b.facing, ROAD_REACH, (i, j) => this.binaYolu(i, j) && this.onMainRoad(this.idx(i, j)));
     return direct === null && this.roadAccess(b) >= 0;
   }
 
@@ -2791,7 +2796,7 @@ export class World {
           if (ni < 0 || nj < 0 || ni >= N || nj >= N) continue;
           const nk = nj * N + ni;
           if (this.paths[nk]) { if (comp[nk] === -1) { comp[nk] = c; stack.push(nk); } }
-          else if (!main[c] && this.surfaceRoad(ni, nj) && this.onMainRoad(nk)) main[c] = true;
+          else if (!main[c] && this.binaYolu(ni, nj) && this.onMainRoad(nk)) main[c] = true;
         }
       }
     }
@@ -2811,7 +2816,7 @@ export class World {
   /** Binanın yüzünü döneceği yön: ROAD_REACH içinde düz hatta yol, yoksa bitişik patika; ikisi de yoksa -1. */
   roadFacing(i: number, j: number): number {
     for (let r = 1; r <= ROAD_REACH; r++)
-      for (let d = 0; d < 4; d++) if (this.surfaceRoad(i + DIRS[d][0] * r, j + DIRS[d][1] * r)) return d;
+      for (let d = 0; d < 4; d++) if (this.binaYolu(i + DIRS[d][0] * r, j + DIRS[d][1] * r)) return d;
     for (let d = 0; d < 4; d++) if (this.isPath(i + DIRS[d][0], j + DIRS[d][1])) return d;
     return -1;
   }
