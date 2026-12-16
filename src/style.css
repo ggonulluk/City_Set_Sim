@@ -701,3 +701,17 @@ html, body {
   .tkcard p { font-size: 14px; margin: 3px 0; }
   .tkcard .tkz { display: none; }
 }
+
+/* Yaşayan şehir E: bütçe kartında kumbara (gelen/giden kavanozları) */
+.budget .kumbara { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 10px; margin: 2px 0 8px; }
+.budget .kumbara figure { margin: 0; text-align: center; }
+.budget .kumbara figcaption { font-size: 12px; font-weight: 700; color: #24506a; }
+.budget .kumbara .ok { font-size: 24px; align-self: center; }
+.budget .kumbara p { flex-basis: 100%; margin: 2px 0 0; text-align: center; font-size: 13px; font-weight: 600; color: #24506a; }
+.budget .kumbara.bosaliyor p { color: #b5452e; }
+.budget .kumbara.doluyor p { color: #2f7d4a; }
+.budget { max-height: calc(100vh - 100px); overflow-y: auto; z-index: 7; }
+@media (max-width: 560px), (max-height: 460px) {
+  .budget .kumbara svg { width: 36px; height: 58px; }
+  .budget .kumbara .ok { font-size: 18px; }
+}

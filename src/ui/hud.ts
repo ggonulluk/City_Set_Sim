@@ -29,6 +29,8 @@ import { OYLAMA_METIN, VERGI_METIN } from '../data/vatandas';
 import { REFAH_EYLEM, YARDIM_METIN, type Eylem, type Yardim } from '../data/eylem';
 import { KARGO, KARGO_METIN } from '../data/kargo';
 import { TAKIP_METIN } from '../data/takip';
+import { KUMBARA_METIN } from '../data/neden';
+import { kumbara } from '../sim/kumbara';
 import type { TakipKart } from '../sim/takip';
 
 /** Refah puanına göre yüz. */
@@ -434,7 +436,7 @@ export class Hud {
     this.moneyEl.addEventListener('click', () => {
       this.budgetEl.hidden = !this.budgetEl.hidden;
       this.modOnay = false;
-      if (this.economy) this.renderBudget();
+      if (this.economy) { this.renderBudget(); if (!this.budgetEl.hidden && this.budget) this.onSpeak(KUMBARA_METIN[kumbara(this.budget.b.gelir, this.budget.b.gider).durum], true); }
       else { this.renderSerbest(); if (!this.budgetEl.hidden) this.onSpeak(MOD_METIN.aciklama, true); }
     });
     this.budgetEl.addEventListener('click', (e) => {
@@ -560,7 +562,7 @@ export class Hud {
     const { tax, b } = this.budget, B = T.butce;
     const f = (n: number) => Math.round(n).toLocaleString('tr-TR');
     const net = b.gelir - b.gider;
-    const html = `<h4>${B.baslik} <small>(${B.gunluk.toLowerCase()})</small></h4><table>
+    const html = `<h4>${B.baslik} <small>(${B.gunluk.toLowerCase()})</small></h4>${this.kumbaraHtml(b.gelir, b.gider)}<table>
       <tr><td>➕ ${B.vergi}</td><td>${f(b.vergi)}</td></tr>
       ${b.turizm ? `<tr><td>➕ ${B.turizm}</td><td>${f(b.turizm)}</td></tr>` : ''}
       ${b.kargo ? `<tr><td>➕ ${B.kargo}</td><td>${f(b.kargo)}</td></tr>` : ''}
@@ -574,6 +576,19 @@ export class Hud {
       <button class="vergi ${this.vergiAcik ? 'active' : ''}" data-vergi>${VERGI_METIN.dugme}</button>${this.vergiAcik ? this.vergiHtml() : ''}`;
     // Yalnızca değişince yeniden çiz: aksi hâlde düğmeler tıklama sırasında yenilenir, dokunuş kaçar.
     if (html !== this.budgetHtml) { this.budgetHtml = html; this.budgetEl.innerHTML = html; }
+  }
+  /** Yaşayan şehir E: gelen ve giden para iki kavanozda (SVG); yükseklikler göreli, sayı yok. */
+  private kumbaraHtml(gelir: number, gider: number): string {
+    const k = kumbara(gelir, gider), M = KUMBARA_METIN;
+    const kavanoz = (dolu: number, renk: string, ad: string, ikon: string) => {
+      const h = Math.round(dolu * 46);
+      const paralar = Array.from({ length: Math.max(0, Math.floor(h / 8)) }, (_, n) => `<ellipse cx="${22 + (n % 2 ? 3 : -3)}" cy="${60 - n * 8}" rx="9" ry="3.2" fill="#ffd166" stroke="#c9952b" stroke-width="1"/>`).join('');
+      return `<figure><svg viewBox="0 0 44 72" width="52" height="84" aria-hidden="true">
+        <rect x="4" y="14" width="36" height="54" rx="9" fill="#eef6fa" stroke="#9cc3d6" stroke-width="2"/>
+        <rect x="6" y="${66 - h}" width="32" height="${h}" rx="7" fill="${renk}" opacity=".35"/>${paralar}
+        <rect x="9" y="6" width="26" height="9" rx="3" fill="#9cc3d6"/></svg><figcaption>${ikon} ${ad}</figcaption></figure>`;
+    };
+    return `<div class="kumbara ${k.durum}">${kavanoz(k.gelen, '#4caf50', M.gelen, '➕')}<span class="ok">${k.durum === 'doluyor' ? '🐷⬆️' : k.durum === 'bosaliyor' ? '🐷⬇️' : '🐷'}</span>${kavanoz(k.giden, '#e76f51', M.giden, '➖')}<p>${M[k.durum]}</p></div>`;
   }
   private budgetHtml = '';
   private vergiAcik = false;

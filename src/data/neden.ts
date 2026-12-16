@@ -1,0 +1,30 @@
+// Yaşayan şehir E: neden-sonuç oku ve kumbara. Okunan cümlelerde sayı yok (kayda uygun).
+import type { HizmetId, Kapsam } from './hizmetler';
+
+/** Halka hesabında kullanılan temel hizmet: ihtiyaç açıklamasında önerilen yapı. */
+export const NEDEN_TEMEL: Record<Kapsam, HizmetId> = {
+  egitim: 'okul', saglik: 'hastane', guvenlik: 'polis', yangin: 'itfaiye', mutluluk: 'park',
+  ekonomi: 'banka', gida: 'market', yakit: 'benzinci', tamir: 'tamirci',
+};
+
+export const NEDEN_AYAR = {
+  /** Ok ve halka bu kadar saniye görünür */
+  sure: 9,
+  /** Kaynak bu kadar kareden uzaksa ok çizilmez (ekrana sığmaz, anlamı kalmaz) */
+  enUzak: 40,
+};
+
+export const NEDEN_METIN = {
+  uzak: 'Turuncu ok en yakın yapıyı gösteriyor. Oradan buraya yetişemiyor.',
+  halka: 'Yeşil halkanın içine kurarsan yetişir.',
+  ucak: 'Turuncu ok sesin geldiği havalimanını gösteriyor.',
+  paket: 'Turuncu ok en yakın kargo deposunu gösteriyor.',
+};
+
+export const KUMBARA_METIN = {
+  gelen: 'Gelen',
+  giden: 'Giden',
+  doluyor: 'Kumbaran doluyor. Gelen para gidenden çok.',
+  bosaliyor: 'Kumbaran boşalıyor. Giden para gelenden çok. Vergiyi biraz artır ya da yeni yapıları yavaş kur.',
+  dengede: 'Kumbaran dengede. Gelen ve giden para neredeyse eşit.',
+};

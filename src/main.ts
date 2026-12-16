@@ -24,6 +24,9 @@ import { VapurView } from './render/vapurView';
 import { GemiView } from './render/gemiView';
 import { UcakView } from './render/ucakView';
 import { TakvimView } from './render/takvimView';
+import { NedenView } from './render/nedenView';
+import { nedenAt } from './sim/neden';
+import { NEDEN_AYAR, NEDEN_METIN } from './data/neden';
 import { MOD_METIN } from './data/mod';
 import { AnimalView } from './render/animalView';
 import { BikeView } from './render/bikeView';
@@ -109,6 +112,9 @@ const post = new PostFX(stage.renderer, stage.scene, rig.camera);
 // Hava olayları (Not 50): yağmur, kar, gökkuşağı; yalnızca görüntü, haritadan bağımsız
 const weatherView = new WeatherView();
 stage.scene.add(weatherView.group);
+// Yaşayan şehir E: mutsuz binanın derdini gösteren ok ve halka (haritadan bağımsız, dokununca kurulur)
+const nedenView = new NedenView();
+stage.scene.add(nedenView.group);
 const havaZorla: Hava | null = (() => {
   const z = params.get('hava');
   if (!z) return null;
@@ -282,15 +288,25 @@ input.onTap = (ndc) => {
     hud.say(msg, -1, -1, null); seenNeeds = -1; select(null); return;
   }
   // Takip modu (Yaşayan şehir D): araca ya da yayaya dokununca kamera izler
-  const izle = takipAday(ndc);
+  // Simgeye ya da derdi olan binaya dokunuş takipten önce gelir (yanından geçen yaya yakalanmasın)
+  const simge = yakinSimge(ihtiyacSpots, ndc);
+  const dertli = !!simge || (!!t && ihtiyacAt(world, t.i, t.j)?.tur === 'ihtiyac');
+  const izle = dertli ? null : takipAday(ndc);
   if (izle) { takipBasla(izle); select(null); return; }
   takipBitir();
   // Olay yoksa: süs ya da hizmet binası seçilir (↻ döndürmek için)
   select(t && world.rotatable(t.i, t.j) ? t : null);
   // Not 71: ihtiyaç simgesine ya da binasına dokununca ne istediği (seçim kartının sesinden sonra söylenir)
-  const yer = yakinSimge(ihtiyacSpots, ndc) ?? t;
+  const yer = simge ?? t;
   const ih = yer ? ihtiyacAt(world, yer.i, yer.j) : null;
   if (ih) hud.say(ih.tur === 'bos' ? BOS_METIN.neden[ih.neden] : IHTIYAC_ACIKLAMA[ih.ne], -1, -1, null);
+  // Yaşayan şehir E: derdin nedeni okla (en yakın yapı) ve halkayla (buraya kurarsan yetişir) gösterilir
+  const ng = yer && ih?.tur === 'ihtiyac' ? nedenAt(world, yer.i, yer.j) : null;
+  nedenView.show(ng, world.terrain, performance.now() / 1000, NEDEN_AYAR.sure, Math.max(1, rig.viewH / 16)); // uzakta kalın çiz, seçilsin
+  if (ng) {
+    const ek = ng.tur === 'uzak' ? [ng.kaynak ? NEDEN_METIN.uzak : '', ng.halka ? NEDEN_METIN.halka : ''] : [NEDEN_METIN[ng.tur]];
+    for (const c of ek) if (c) speech.say(c, false);
+  }
 };
 
 let teamEv: Olay | null = null;
@@ -1074,6 +1090,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   terrainView.setHover(tile);
   tools.hoverAt(tile);
   highlight.tick(time);
+  nedenView.update(time);
   if (tile) {
     const t = world.terrain;
     const k = world.idx(tile.i, tile.j);
@@ -1182,6 +1199,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   sound,
   /** Dokunma (test): ekran noktasına Gez dokunuşu. */
   get takip() { return takip; },
+  nedenView,
   tap(x: number, y: number) { input.onTap?.(new THREE.Vector2((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1)); },
   menu,
   /** Saati ayarla (deneme ve ekran görüntüsü için). */
