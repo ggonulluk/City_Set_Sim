@@ -671,6 +671,11 @@ Kullanıcı kararı: hepsi yapılacak, performansı bozmadan, planlı ve aşamal
 
 ## 11. Sonra (fikir deposu)
 Şimdilik yapılmayacak ama kaybolmasın diye not edilen fikirler:
+- **Cuma planı (kullanıcı kararı, 2026-12-16), sırayla:**
+  1. Bina duvar renk paleti (Not 105 ilk adım; gölgelendiricide, ek yük yok).
+  2. Rozetler ve mahalle puanı (Not 96 sayılı rozetler, Not 104 tasarım puanı; Not 112 adlandırılmış plan alanlarıyla birlikte düşün).
+  3. Su paketi (Not 108 + 110): yağmur deposu sayısı yağmurda dolmayı hızlandırır (depo başına küçük ek, üst sınırlı; baraj daha çok); su kartında “suyu ne azaltıyor” satırları (sızıntı, kuraklık, baraj doluluğu, tüketim artışı); kuraklıkta danışman önerisi (depo kur, kampanya başlat, sızıntıyı tamir et). Kampanya boşalmayı, depo dolmayı etkiler: iki ayrı araç.
+  4. Yol ve kavşak sistemi planı (Not 90 + 107 + 111): tek yönlü yol kuralı (rampa için şart); katlı kavşakta üstten yalnızca düz geçiş, dönüş yandaki bağlantı rampalarından; elmas, yarım yonca, yonca hazır parçaları; akademi dersi “kavşak türleri” (Not 94). Önce plan ve taslak görseller, kullanıcı onayıyla kod. Eski kayıtlardaki tek kare katlı kavşaklar çalışmaya devam eder.
 - Spor ve sağlık (Not 84 sonrası, kullanıcı "şu an kalsın" dedi): spor tesisinin çevresinde 🤒 Hasta komşu olayı daha seyrek çıksın ("spor yapan mahallede daha az hasta"). Sağlık kapsamı vermez, hastanenin yerini almaz.
 - Otobüs/tramvay hatları
 - **Akademiler (Not 94, 2026-12-16):** alan başına kısa sesli dersler + gerçek şehirde “dene” görevi; ders bitince gelişmiş öğeler açılır (trafik: tek yön, katılım rampası, alt geçit, karmaşık kavşak, akıllı sinyal; su: yer altı boru ağı, yağmur suyu, kanalizasyon, pompa, arıtma, baraj). Gelişmiş sistemler Sim yardımında, isteğe bağlı, ölçülebilir fayda verir; Arcade sade kalır; açık öğeler eski kayıtlarda kapanmaz. Sıra ve ayrıntı SORULAR 94.
