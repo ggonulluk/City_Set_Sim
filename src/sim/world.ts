@@ -16,6 +16,7 @@ import { havaAt, type Hava } from './hava';
 import { SU, SU_METIN } from '../data/su';
 import { KARGO } from '../data/kargo';
 import { GEMI, GEMI_METIN } from '../data/gemi';
+import { GISE, GISE_METIN } from '../data/gise';
 import { HAVALIMANI, HAVALIMANI_METIN } from '../data/havalimani';
 import { GemiTrafik } from './gemi';
 import { ROZETLER, ROZET_METIN, type RozetId } from '../data/rozetler';
@@ -172,6 +173,15 @@ export class World {
   readonly crossings: Uint8Array;
   /** Yol lambası olan yol kareleri (1): kaldırımda durur (Not 24). */
   readonly lamps: Uint8Array;
+  /** Ücret gişesi (Not 103): otoyolun düz karesinde 1. */
+  readonly gise: Uint8Array;
+  /** Gişe ücret kademesi (GISE.ucret sırası); bütçe kartından seçilir. */
+  giseKademe = GISE.varsayilan;
+  /** İlk geçiş haberi verildi mi. */
+  giseHaber = false;
+  /** Gişe geliri: bugün ve dün (bütçe tahmini için). */
+  private giseBugun = 0;
+  private giseDun = 0;
   /** Bölge yoğunluğu (Not 31): 0 şehir, 1 kasaba, 2 kırsal. */
   readonly density: Uint8Array;
   /** Not 59: ev talebi kaç saattir üst üste eksi (sorun görevi için; kayda girmez). */
@@ -240,6 +250,7 @@ export class World {
     this.viaduct = new Uint8Array(size * size);
     this.bikes = new Uint8Array(size * size);
     this.lamps = new Uint8Array(size * size);
+    this.gise = new Uint8Array(size * size);
     this.density = new Uint8Array(size * size);
     this.zoneTick = new Int32Array(size * size);
     this.decorRot = new Uint8Array(size * size);
@@ -431,6 +442,7 @@ export class World {
       ...(this.viaduct.some((x) => x) ? { viaduct: bytesToB64(this.viaduct) } : {}),
       ...(this.bikes.some((x) => x) ? { bikes: bytesToB64(this.bikes) } : {}),
       ...(this.lamps.some((x) => x) ? { lamps: bytesToB64(this.lamps) } : {}),
+      ...(this.gise.some((x) => x) || this.giseHaber || this.giseKademe !== GISE.varsayilan ? { gise: { k: bytesToB64(this.gise), u: this.giseKademe, h: this.giseHaber ? 1 as const : 0 as const } } : {}),
       ...(this.density.some((x) => x) ? { density: bytesToB64(this.density) } : {}),
       ...(this.decorRot.some((x) => x) ? { decorRot: bytesToB64(this.decorRot) } : {}),
       ...(this.decorN.some((x) => x > 1) ? { decorN: bytesToB64(this.decorN) } : {}),
@@ -475,6 +487,7 @@ export class World {
     if (d.viaduct) w.viaduct.set(b64ToBytes(d.viaduct));
     if (d.bikes) w.bikes.set(b64ToBytes(d.bikes));
     if (d.lamps) w.lamps.set(b64ToBytes(d.lamps));
+    if (d.gise) { w.gise.set(b64ToBytes(d.gise.k)); w.giseKademe = d.gise.u; w.giseHaber = !!d.gise.h; }
     if (d.density) w.density.set(b64ToBytes(d.density));
     if (d.decorRot) w.decorRot.set(b64ToBytes(d.decorRot));
     if (d.decorN) w.decorN.set(b64ToBytes(d.decorN));
@@ -715,6 +728,7 @@ export class World {
       if (!this.canRoad(i, j, type)) continue;
       const k = this.idx(i, j);
       const isNew = this.roads[k] === 0;
+      if (this.gise[k] && type !== OTOYOL.tur) { this.gise[k] = 0; this.version.decor++; }
       this.roads[k] = type;
       n++;
       if (!isNew) continue;
@@ -2217,6 +2231,7 @@ export class World {
     if (this.decor[k]) return 'sus';
     const b = this.buildingAt(i, j);
     if (b) return b.service ? 'hizmet' : 'bina';
+    if (this.roads[k] && this.gise[k]) return 'gise';
     if (this.roads[k] && this.lamps[k]) return 'lamba';
     if (this.roads[k] && this.crossings[k]) return 'gecit';
     if (this.bikes[k]) return 'bisiklet';
@@ -2283,6 +2298,7 @@ export class World {
       case 'sus': this.decor[k] = 0; this.decorRot[k] = 0; this.decorN[k] = 0; v.decor++; break;
       case 'hizmet': this.removeBuildingAt(i, j); this.updateStats(); break;
       case 'bina': this.removeBuildingAt(i, j); this.zones[k] = 0; this.zonedDirty = true; v.zones++; this.updateStats(); break;
+      case 'gise': this.gise[k] = 0; v.decor++; break;
       case 'lamba': this.lamps[k] = 0; v.decor++; break;
       case 'gecit': this.crossings[k] = 0; v.decor++; break;
       case 'bisiklet': this.bikes[k] = 0; v.paths++; break;
@@ -2292,7 +2308,7 @@ export class World {
       case 'tramvay': this.rails[k] = 0; this.stops[k] = 0; v.rails++; break;
       case 'yol':
         this.roads[k] = 0; this.junctions[k] = 0; this.bikes[k] = 0;
-        if (this.crossings[k] || this.lamps[k]) { this.crossings[k] = 0; this.lamps[k] = 0; v.decor++; }
+        if (this.crossings[k] || this.lamps[k] || this.gise[k]) { this.crossings[k] = 0; this.lamps[k] = 0; this.gise[k] = 0; v.decor++; }
         this.roadCount--; v.roads++; v.junctions++;
         break;
       case 'patika': this.paths[k] = 0; this.bikes[k] = 0; v.paths++; break;
@@ -2392,7 +2408,7 @@ export class World {
       if (r === Ray.Tren && !surface) { this.rails[k] = 0; this.stops[k] = 0; this.version.rails++; n++; continue; }
       if (this.metro[k] && !r && !surface) { this.metro[k] = 0; this.version.rails++; n++; continue; }
       if (this.roads[k] && this.rails[k] === Ray.Tramvay) { this.rails[k] = 0; this.stops[k] = 0; this.version.rails++; }
-      if (this.roads[k]) { this.roads[k] = 0; this.junctions[k] = 0; if (this.crossings[k] || this.lamps[k]) { this.crossings[k] = 0; this.lamps[k] = 0; this.version.decor++; } this.roadCount--; this.version.roads++; this.version.junctions++; }
+      if (this.roads[k]) { this.roads[k] = 0; this.junctions[k] = 0; if (this.crossings[k] || this.lamps[k] || this.gise[k]) { this.crossings[k] = 0; this.lamps[k] = 0; this.gise[k] = 0; this.version.decor++; } this.roadCount--; this.version.roads++; this.version.junctions++; }
       if (this.zones[k]) { this.zones[k] = 0; this.zonedDirty = true; this.version.zones++; }
       if (this.paths[k]) { this.paths[k] = 0; this.version.paths++; }
       if (this.bikes[k]) { this.bikes[k] = 0; this.version.paths++; }
@@ -2520,13 +2536,14 @@ export class World {
   private economyHour(): void {
     if (this.mode === 'serbest') return;
     const b = this.budgetPerDay();
-    const gelir = (b.gelir - b.gemi) / 24, gider = b.gider / 24; // gemi geliri geçişte gelir (gemiGelir)
+    const gelir = (b.gelir - b.gemi - b.gise) / 24, gider = b.gider / 24; // gemi ve gişe geliri geçişte gelir
     this.money += gelir - gider;
     this.ledger.gelir += gelir;
     this.ledger.gider += gider;
     if (Math.round(this.hour) % 24 === 0) {
       this.ledger.dunGelir = this.ledger.gelir; this.ledger.dunGider = this.ledger.gider;
       this.ledger.gelir = this.ledger.gider = 0;
+      this.giseDun = this.giseBugun; this.giseBugun = 0;
     }
     // İflas yok: eksiye düşünce günde bir kez destek ve ipucu
     if (this.money < 0 && this.destekGun !== this.day) {
@@ -2584,6 +2601,41 @@ export class World {
     this.events.news.push({ text: this.cag === '1900' ? HAVALIMANI_METIN.haberIlkZeplin : HAVALIMANI_METIN.haberIlk, i: -1, j: -1 });
   }
 
+  // ---------- Ücret gişesi (Not 103, 3. parça) ----------
+
+  /** Gişe konur mu: otoyolun düz, kavşak olmayan karesi (tünel, üst geçit, yaya geçidi değil). */
+  canGise(i: number, j: number): boolean {
+    if (!this.inBounds(i, j)) return false;
+    const k = this.idx(i, j), m = this.roadMask(i, j);
+    return this.roads[k] === OTOYOL.tur && !this.gise[k] && !this.tunnels[k] && !this.viaduct[k] && !this.crossings[k] && m !== 0 && straight(m) && !this.isJunction(i, j);
+  }
+
+  /** Gişe kur; kurulan sayı. */
+  placeGise(tiles: [number, number][]): number {
+    if (!this.unlocked('yol', 9)) return 0;
+    const ok = tiles.filter(([i, j]) => this.canGise(i, j));
+    if (!ok.length || !this.pay(ok.length * EKONOMI.yol[9])) return 0;
+    for (const [i, j] of ok) this.gise[this.idx(i, j)] = 1;
+    this.version.decor++;
+    return ok.length;
+  }
+
+  /** Sürücünün gözünde gişe ücretinin süre karşılığı (rota maliyeti). */
+  giseSure(): number {
+    return GISE.sure[this.giseKademe];
+  }
+
+  /** Bir araç gişeden geçti: para (bütçeli oyunda) ve ilk geçişte haber. */
+  giseGecti(): void {
+    const p = GISE.ucret[this.giseKademe];
+    if (this.mode !== 'serbest') { this.money += p; this.ledger.gelir += p; this.giseBugun += p; }
+    if (!this.giseHaber) { this.giseHaber = true; this.events.news.push({ text: GISE_METIN.haberIlk, i: -1, j: -1 }); }
+  }
+
+  giseAyarla(k: number): void {
+    this.giseKademe = Math.max(0, Math.min(GISE.ucret.length - 1, k));
+  }
+
   /** Gemi yolun sonuna vardı (Not 74): para ve ilk geçişte haber. */
   gemiGelir(para: number, liman: boolean): void {
     if (this.mode !== 'serbest') { this.money += para; this.ledger.gelir += para; }
@@ -2600,7 +2652,7 @@ export class World {
   }
 
   /** Günlük bütçe tahmini (şimdiki şehirle). Bütçe paneli de bunu gösterir. */
-  budgetPerDay(): { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number; kargo: number; gemi: number; ucus: number } {
+  budgetPerDay(): { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number; kargo: number; gemi: number; ucus: number; gise: number; giseKademe: number } {
     let res = 0, com = 0, ind = 0, bakim = 0;
     // Turizm (Not 29): şehir dışı bağlantısı şart, aynı türde azalan getiri, çeşit bonusu
     const turizm = turizmHesap(this).gelir;
@@ -2619,7 +2671,10 @@ export class World {
     const gemi = this.mode === 'serbest' ? 0 : this.gemi.gunluk(this);
     // Not 77: uçuşlar (yola bağlı havalimanı başına)
     const ucus = this.mode === 'serbest' ? 0 : this.havalimanlari().length * HAVALIMANI.gunlukUcus * HAVALIMANI.ucusGelir;
-    return { gelir: vergi + turizm + kargo + gemi + ucus, gider: bakim + yol, vergi, turizm, bakim, yol, kargo, gemi, ucus };
+    // Not 103: gişe (tahmin = dünkü gelir, ilk gün bugünkü; para her geçişte `giseGecti` ile gelir)
+    const giseVar = this.gise.some((x) => x);
+    const gise = this.mode === 'serbest' || !giseVar ? 0 : this.giseDun || this.giseBugun;
+    return { gelir: vergi + turizm + kargo + gemi + ucus + gise, gider: bakim + yol, vergi, turizm, bakim, yol, kargo, gemi, ucus, gise, giseKademe: giseVar ? this.giseKademe : -1 };
   }
 
   /**

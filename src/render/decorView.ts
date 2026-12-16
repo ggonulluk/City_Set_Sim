@@ -7,9 +7,10 @@ import { AGAC_RENK, CICEK_RENK, SUS_SIRASI, type SusId } from '../data/suslar';
 import { GeoBuilder, SurfaceQuads } from './geo';
 import { MAC } from '../data/araclar';
 import { yolLambalari } from '../sim/yolIsik';
+import { OTOYOL } from '../data/yollar';
 
 /** Bir süs çeşidinin modeli (kare merkezine göre, +z öne bakar). */
-type Model = 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
+type Model = 'gise' | 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
   | 'kafe' | 'kiyiKenar' | 'semsiye0' | 'semsiye1' | 'semsiye2' | 'havlu' | 'yatan' | 'yuzen';
 
 const SEMSIYE = ['#ff6b5a', '#3fa9f5', '#ffd23f'];
@@ -76,6 +77,11 @@ function model(m: Model, old = false): THREE.BufferGeometry {
       g.box(0.36, 0.03, 0.12, 0, 0.1, 0, '#a8693a').box(0.36, 0.1, 0.025, 0, 0.13, -0.06, '#a8693a');
       g.box(0.025, 0.1, 0.1, -0.15, 0, 0, '#3a3f45').box(0.025, 0.1, 0.1, 0.15, 0, 0, '#3a3f45');
       break;
+    case 'gise': // Not 103: yol z boyunca; iki yanda kulübe, ortada kabin, üstte sundurma, kırmızı-beyaz şerit
+      for (const x of [-0.44, 0, 0.44]) g.box(0.1, 0.24, 0.18, x, 0.06, 0, '#e8e4da').box(0.11, 0.05, 0.19, x, 0.22, 0, '#3b7fc4');
+      for (const x of [-0.44, 0.44]) for (const z of [-0.2, 0.2]) g.box(0.03, 0.42, 0.03, x, 0.06, z, '#9aa0a6');
+      g.box(1.0, 0.04, 0.5, 0, 0.48, 0, '#f2f0ea').box(1.0, 0.06, 0.02, 0, 0.44, 0.25, '#d64532').box(1.0, 0.06, 0.02, 0, 0.44, -0.25, '#d64532');
+      break;
     case 'lambaDirek':
       g.cylinder(0.018, 0.55, 0, 0, 0, '#3a4048', 6).box(0.14, 0.02, 0.03, 0.05, 0.55, 0, '#3a4048');
       break;
@@ -132,7 +138,7 @@ function model(m: Model, old = false): THREE.BufferGeometry {
 
 /** Bank insana göre büyüktü (Not 25): biraz küçültüldü. */
 const BANK_OLCEK = 0.75;
-const MODELS: Model[] = ['cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen'];
+const MODELS: Model[] = ['gise', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen'];
 /** Yalnızca gündüz plaj saatlerinde görünen modeller. */
 const PLAJ_INSAN: Model[] = ['yatan', 'yuzen'];
 const PAVE = [new THREE.Color('#d6ccba'), new THREE.Color('#c7bba6')];
@@ -299,10 +305,17 @@ export class DecorView {
       const i = k % N, j = (k - i) / N;
       if (w.surfaceRoad(i, j)) lambaKoy(i, j);
     }
+    // Ücret gişesi (Not 103): sundurma yolun karşısına uzanır
+    for (let k = 0; k < w.gise.length; k++) {
+      if (!w.gise[k] || w.roads[k] !== OTOYOL.tur) continue;
+      const i = k % N, j = (k - i) / N;
+      const ew = (w.roadMask(i, j) & 0b1010) !== 0;
+      put('gise', i + 0.5, j + 0.5, ew ? Math.PI / 2 : 0, 1, deckHeightAt(t, i + 0.5, j + 0.5) + 0.03);
+    }
     // Şehirlerarası yol (Not 103): kenardan şehre kadar kendiliğinden lamba; kavşakta ve elle konmuş lambada atlanır
     for (const k of yolLambalari(w)) {
       const i = k % N, j = (k - i) / N;
-      if (!w.lamps[k] && w.surfaceRoad(i, j) && !w.isJunction(i, j)) lambaKoy(i, j);
+      if (!w.lamps[k] && !w.gise[k] && w.surfaceRoad(i, j) && !w.isJunction(i, j)) lambaKoy(i, j);
     }
     this.groundMesh.geometry.dispose();
     this.groundMesh.geometry = gq.toGeometry();

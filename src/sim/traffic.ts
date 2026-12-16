@@ -2,6 +2,7 @@ import { KARGO } from '../data/kargo';
 import type { Rng } from './rng';
 import { findGraphPath, findPath } from './pathfind';
 import { clamp } from './math';
+import { GISE } from '../data/gise';
 import { BANKET, OTOYOL, GECIS, KATLI, KAVSAK, speedFactor, TRAFIK, YOLLAR, YURUME, BISIKLET } from '../data/yollar';
 import { hash2 } from './rng';
 import type { Building } from './world';
@@ -67,6 +68,10 @@ export interface TrafficWorld {
   walkAccess(b: Building): number;
   kamyonetOf(key: number): number;
   idx(i: number, j: number): number;
+  /** Not 103: ücret gişesi kareleri, sürücünün gözündeki ek süre ve geçişte para. */
+  readonly gise: Uint8Array;
+  giseSure(): number;
+  giseGecti(): void;
 }
 
 /** Araç: evden işe (ya da tersi) bir rota izler. */
@@ -425,7 +430,8 @@ export class Traffic {
   costOf = (k: number): number => {
     const type = this.w.roads[k];
     if (!type) return Infinity;
-    return 1 / (YOLLAR[type as 1 | 2 | 3].hiz * speedFactor(this.load[k]));
+    const c = 1 / (YOLLAR[type].hiz * speedFactor(this.load[k]));
+    return this.w.gise[k] && type === OTOYOL.tur ? c + this.w.giseSure() : c;
   };
 
   /** Üst geçit varken komşu geçiş kuralı (yoksa hiç sorulmaz: hız). */
@@ -1046,7 +1052,8 @@ export class Traffic {
         const tile = c.path[c.k];
         const len = ARACLAR[c.kind].uzunluk;
         const siren = GOREV_ARACI(c.kind); // diğerleri yol verir: kuyruğa ve kalabalığa takılmaz
-        const speed = YOLLAR[this.w.roads[tile] as 1 | 2 | 3].hiz * (siren ? 1 : speedFactor(this.load[tile]) * this.junctionSpeed(tile)) * ARACLAR[c.kind].hiz;
+        const gise = this.w.gise[tile] && this.w.roads[tile] === OTOYOL.tur;
+        const speed = YOLLAR[this.w.roads[tile]].hiz * (siren ? 1 : speedFactor(this.load[tile]) * this.junctionSpeed(tile) * (gise ? GISE.yavas : 1)) * ARACLAR[c.kind].hiz;
         const t0 = c.t;
         let t = c.t + speed * dt;
         if (ahead !== Infinity && !siren) t = Math.min(t, ahead - gap * (aheadLen + len) / 2);
@@ -1065,6 +1072,7 @@ export class Traffic {
               this.junctionCount.set(next, (this.junctionCount.get(next) ?? 0) + 1);
             }
             c.k++;
+            if (!siren && this.w.gise[next] && this.w.roads[next] === OTOYOL.tur) this.w.giseGecti();
             c.t = Math.max(0, Math.min(t - 1, free, 0.999));
             c.waited = 0;
             tail.set(nk, Math.min(tail.get(nk) ?? Infinity, c.t));

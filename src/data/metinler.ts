@@ -172,6 +172,7 @@ export const T = {
     5: 'Tünel: dağın bir yanındaki yoldan öbür yanına düz çiz. Ağızlar yol olur, araçlar dağın içinden geçer',
     6: 'Üst geçit: yolların, suyun üstünden düz çiz, istediğin kadar uzun. Uçlar rampa olur; alttaki yollar beklemeden akar',
     7: 'Bisiklet yolu: yolun ya da patikanın üstüne çiz. Evlerin yanından geçerse insanlar arabayı bırakıp bisiklete biner',
+    9: 'Gişe: otoyolun düz bir karesine koy. Geçen her araç ücret öder · Ücreti bütçe kartından seç: pahalı gişeden kaçan araçlar bedava yola gider',
     8: 'Otoyol: en hızlı yol, şehirleri birbirine bağlar · Yanına ev ve dükkân bağlanmaz, yayalar karşıya geçemez · Şehre bir kavşakla bağla',
   } as Record<number, string>,
   araclar: {

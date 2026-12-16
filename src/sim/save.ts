@@ -77,6 +77,8 @@ export interface SaveData {
   crossings?: string;
   /** Yol lambaları (Not 24). */
   lamps?: string;
+  /** Ücret gişeleri (Not 103): kareler, ücret kademesi, ilk haber. */
+  gise?: { k: string; u: number; h: 0 | 1 };
   /** Bölge yoğunluğu (Not 31), yoksa hepsi şehir. */
   density?: string;
   /** Tünel kareleri (yolun dağın içinden geçen kısmı). */

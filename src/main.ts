@@ -611,6 +611,7 @@ const hud = new Hud(document.getElementById('hud')!, {
   selectBrushSize: (k) => { if (editTool) { editTool.size = k; hud.setBrushSize(k); } },
   undo: () => { editTool?.undo(); },
   setTax: (k) => { world.tax = k; dirty = true; hud.setMoney(world.money, world.tax, world.budgetPerDay()); },
+  setGise: (k) => { world.giseAyarla(k); dirty = true; hud.setMoney(world.money, world.tax, world.budgetPerDay()); },
   butceliOyna: () => {
     if (!world.butceliyeGec()) return;
     hud.setEconomy(true); hud.refreshLocks(); seenRekor = world.rekor;

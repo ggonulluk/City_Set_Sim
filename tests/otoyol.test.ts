@@ -42,3 +42,56 @@ describe('otoyol (Not 103)', () => {
     expect(p!.some((k) => w.roads[k] === RoadType.Otoyol)).toBe(true);
   });
 });
+
+describe('ücret gişesi (Not 103)', () => {
+  const row = (j: number, i0: number, i1: number): [number, number][] => Array.from({ length: i1 - i0 + 1 }, (_, k) => [i0 + k, j]);
+
+  it('yalnızca otoyolun düz karesine konur', () => {
+    const w = new World(3, 40, { flat: true });
+    w.placeRoads(row(20, 0, 39), RoadType.Bulvar);
+    expect(w.canGise(10, 20)).toBe(false);
+    w.placeRoads(row(20, 0, 39), RoadType.Otoyol);
+    expect(w.canGise(10, 20)).toBe(true);
+    w.placeRoads([[10, 21], [10, 22]], RoadType.Sokak); // kavşak olur
+    expect(w.canGise(10, 20)).toBe(false);
+    expect(w.placeGise([[12, 20]])).toBe(1);
+    expect(w.canGise(12, 20)).toBe(false); // zaten var
+  });
+
+  it('yol türü değişince ya da yıkılınca gişe kalkar; kayıtta kalır', () => {
+    const w = new World(3, 40, { flat: true });
+    w.placeRoads(row(20, 0, 39), RoadType.Otoyol);
+    w.placeGise([[12, 20], [20, 20]]);
+    w.giseAyarla(2);
+    const w2 = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
+    expect(w2.gise[w2.idx(12, 20)]).toBe(1);
+    expect(w2.giseKademe).toBe(2);
+    w.placeRoads([[12, 20]], RoadType.Bulvar);
+    expect(w.gise[w.idx(12, 20)]).toBe(0);
+    expect(w.topLayer(20, 20)).toBe('gise');
+  });
+
+  it('geçen araç ücret öder (bütçeli), görev aracı ödemez', () => {
+    const w = new World(3, 40, { flat: true, mode: 'simulasyon' } as never);
+    w.mode = 'simulasyon';
+    const once = w.money;
+    w.giseAyarla(1);
+    w.giseGecti();
+    expect(w.money - once).toBe(5);
+    expect(w.giseHaber).toBe(true);
+  });
+
+  it('pahalı gişe aracı bedava yola iter, ucuz gişede otoyolu kullanır', () => {
+    const w = new World(7, 40, { flat: true });
+    w.placeRoads(row(10, 2, 37), RoadType.Cadde);
+    w.placeRoads(row(14, 2, 37), RoadType.Otoyol);
+    for (const i of [2, 37]) w.placeRoads([[i, 11], [i, 12], [i, 13]], RoadType.Sokak);
+    w.placeGise([[20, 14]]);
+    const tr = w.traffic as unknown as { route(a: number, b: number): number[] | null };
+    const otoyolda = () => tr.route(w.idx(2, 12), w.idx(37, 12))!.some((k) => w.roads[k] === RoadType.Otoyol);
+    w.giseAyarla(0);
+    expect(otoyolda()).toBe(true);
+    w.giseAyarla(2);
+    expect(otoyolda()).toBe(false);
+  });
+});

@@ -2,9 +2,9 @@
  * Bir karede üst üste duran şeyler (Not 25): Yık en üsttekini kaldırır.
  * Sıra yukarıdan aşağıya: önce süs ve bina, en son yol ve raylar.
  */
-export type Katman = 'metroDurak' | 'teleferik' | 'iskele' | 'pist' | 'tunel' | 'ustgecit' | 'sus' | 'hizmet' | 'bina' | 'lamba' | 'gecit' | 'bisiklet' | 'zemin' | 'bolge' | 'agac' | 'tramvay' | 'yol' | 'patika' | 'tren' | 'metro';
+export type Katman = 'metroDurak' | 'teleferik' | 'iskele' | 'pist' | 'tunel' | 'ustgecit' | 'sus' | 'hizmet' | 'bina' | 'gise' | 'lamba' | 'gecit' | 'bisiklet' | 'zemin' | 'bolge' | 'agac' | 'tramvay' | 'yol' | 'patika' | 'tren' | 'metro';
 
-export const KATMAN_SIRA: Katman[] = ['metroDurak', 'teleferik', 'iskele', 'pist', 'tunel', 'ustgecit', 'sus', 'hizmet', 'bina', 'lamba', 'gecit', 'bisiklet', 'zemin', 'bolge', 'agac', 'tramvay', 'yol', 'patika', 'tren', 'metro'];
+export const KATMAN_SIRA: Katman[] = ['metroDurak', 'teleferik', 'iskele', 'pist', 'tunel', 'ustgecit', 'sus', 'hizmet', 'bina', 'gise', 'lamba', 'gecit', 'bisiklet', 'zemin', 'bolge', 'agac', 'tramvay', 'yol', 'patika', 'tren', 'metro'];
 
 /** Süs, hizmet ve zemin kendi adını taşır; buradakiler geri kalanlar. */
 export const KATMAN_AD: Record<Katman, { ikon: string; ad: string }> = {
@@ -18,6 +18,7 @@ export const KATMAN_AD: Record<Katman, { ikon: string; ad: string }> = {
   sus: { ikon: '🌷', ad: 'Süs' },
   hizmet: { ikon: '🏛️', ad: 'Hizmet binası' },
   bina: { ikon: '🏠', ad: 'Bina' },
+  gise: { ikon: '🎫', ad: 'Gişe' },
   lamba: { ikon: '💡', ad: 'Yol lambası' },
   gecit: { ikon: '🚸', ad: 'Yaya geçidi' },
   zemin: { ikon: '🟫', ad: 'Zemin' },

@@ -1,4 +1,5 @@
 import { GEMI_METIN } from '../data/gemi';
+import { GISE_METIN } from '../data/gise';
 import { HAVALIMANI_METIN } from '../data/havalimani';
 import { MOD_METIN } from '../data/mod';
 import type { MapType } from '../data/haritalar';
@@ -109,6 +110,8 @@ export interface HudActions {
   undo(): void;
   finishMap(): void;
   setTax(k: number): void;
+  /** Not 103: gişe ücret kademesi. */
+  setGise(k: number): void;
 }
 
 const TOOLS: { id: ToolId; icon: string; cls?: string }[] = [
@@ -223,6 +226,7 @@ export class Hud {
         <button data-road="5" class="r5"><span>⛰️</span><small>${T.yolTurleri[5]}</small></button>
         <button data-road="6" class="r6"><span>🌉</span><small>${T.yolTurleri[6]}</small></button>
         <button data-road="7" class="r7"><span>🚲</span><small>${T.yolTurleri[7]}</small></button>
+        <button data-road="9" class="r9"><span>🎫</span><small>${GISE_METIN.ad}</small></button>
         <h5>${T.parca.baslik}</h5>
         ${[0, 1, 2].map((k) => `<button data-parca="${k}"><span>${T.parca.ikon[k]}</span><small>${T.parca.ad[k]}</small></button>`).join('')}
       </div>
@@ -451,6 +455,8 @@ export class Hud {
       if (t.closest('[data-mod="vazgec"]')) { this.modOnay = false; this.renderSerbest(); return; }
       if (t.closest('[data-mod="evet"]')) { this.modOnay = false; this.budgetEl.hidden = true; a.butceliOyna(); return; }
       const b = t.closest<HTMLButtonElement>('button[data-tax]');
+      const g = t.closest<HTMLButtonElement>('button[data-gise]');
+      if (g) { a.setGise(Number(g.dataset.gise)); this.onSpeak(GISE_METIN.kademeIpucu[Number(g.dataset.gise)], true); return; }
       if (b) a.setTax(Number(b.dataset.tax));
       else if ((e.target as HTMLElement).closest('[data-vergi]')) {
         this.vergiAcik = !this.vergiAcik;
@@ -498,7 +504,7 @@ export class Hud {
 
   private moneyEl: HTMLButtonElement;
   private budgetEl: HTMLElement;
-  private budget: { money: number; tax: number; b: { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number; kargo?: number; gemi?: number; ucus?: number } } | null = null;
+  private budget: { money: number; tax: number; b: { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number; kargo?: number; gemi?: number; ucus?: number; gise?: number; giseKademe?: number } } | null = null;
 
   /** Simülasyon modu: para göstergesi ve fiyatlar; serbest modda gizli. */
   private economy = false;
@@ -550,7 +556,7 @@ export class Hud {
     this.root.querySelectorAll<HTMLElement>('.servicebar .price, .decorbar .price, .railbar .price').forEach((p) => { p.hidden = !on; });
   }
 
-  setMoney(money: number, tax: number, b: { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number; kargo?: number; gemi?: number; ucus?: number }): void {
+  setMoney(money: number, tax: number, b: { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number; kargo?: number; gemi?: number; ucus?: number; gise?: number; giseKademe?: number }): void {
     const f = (n: number) => Math.round(n).toLocaleString('tr-TR');
     this.moneyEl.querySelector('b')!.textContent = `🪙 ${f(money)}`;
     const net = b.gelir - b.gider;
@@ -573,11 +579,13 @@ export class Hud {
       ${b.kargo ? `<tr><td>➕ ${B.kargo}</td><td>${f(b.kargo)}</td></tr>` : ''}
       ${b.gemi ? `<tr><td>🚢 ${GEMI_METIN.butce}</td><td>${f(b.gemi)}</td></tr>` : ''}
       ${b.ucus ? `<tr><td>✈️ ${HAVALIMANI_METIN.butce}</td><td>${f(b.ucus)}</td></tr>` : ''}
+      ${b.gise ? `<tr><td>🎫 ${GISE_METIN.butce}</td><td>${f(b.gise)}</td></tr>` : ''}
       <tr><td>➖ ${B.bakim}</td><td>${f(b.bakim)}</td></tr>
       <tr><td>➖ ${B.yol}</td><td>${f(b.yol)}</td></tr>
       <tr class="sum"><td>${B.net}</td><td style="color:${net >= 0 ? '#2f9e5a' : '#d64532'}">${net >= 0 ? '+' : '−'}${f(Math.abs(net))}</td></tr></table>
       <div class="taxes">${[0, 1, 2].map((k) => `<button data-tax="${k}" class="${k === tax ? 'active' : ''}">${B.kademe[k]}</button>`).join('')}</div>
       <p>${B.vergiDuzey}: ${B.kademeIpucu[tax]}</p>
+      ${(b.giseKademe ?? -1) >= 0 ? `<h5>🎫 ${GISE_METIN.baslik}</h5><div class="taxes">${GISE_METIN.kademe.map((ad, k) => `<button data-gise="${k}" class="${k === b.giseKademe ? 'active' : ''}">${ad}</button>`).join('')}</div><p>${GISE_METIN.kademeIpucu[b.giseKademe!]}</p>` : ''}
       <button class="vergi ${this.vergiAcik ? 'active' : ''}" data-vergi>${VERGI_METIN.dugme}</button>${this.vergiAcik ? this.vergiHtml() : ''}`;
     // Yalnızca değişince yeniden çiz: aksi hâlde düğmeler tıklama sırasında yenilenir, dokunuş kaçar.
     if (html !== this.budgetHtml) { this.budgetHtml = html; this.budgetEl.innerHTML = html; }
