@@ -673,6 +673,7 @@ Kullanıcı kararı: hepsi yapılacak, performansı bozmadan, planlı ve aşamal
 Şimdilik yapılmayacak ama kaybolmasın diye not edilen fikirler:
 - Spor ve sağlık (Not 84 sonrası, kullanıcı "şu an kalsın" dedi): spor tesisinin çevresinde 🤒 Hasta komşu olayı daha seyrek çıksın ("spor yapan mahallede daha az hasta"). Sağlık kapsamı vermez, hastanenin yerini almaz.
 - Otobüs/tramvay hatları
+- **Akademiler (Not 94, 2026-12-16):** alan başına kısa sesli dersler + gerçek şehirde “dene” görevi; ders bitince gelişmiş öğeler açılır (trafik: tek yön, katılım rampası, alt geçit, karmaşık kavşak, akıllı sinyal; su: yer altı boru ağı, yağmur suyu, kanalizasyon, pompa, arıtma, baraj). Gelişmiş sistemler Sim yardımında, isteğe bağlı, ölçülebilir fayda verir; Arcade sade kalır; açık öğeler eski kayıtlarda kapanmaz. Sıra ve ayrıntı SORULAR 94.
 - Şehrin fotoğrafını çekip kaydetme
 - Komşu şehirlerle ticaret
 - Ebeveyn paneli (süre sınırı)
