@@ -1,0 +1,2 @@
+# Açık seslendirme paketinin numarası (Not 99). Sesler entegre edilince --paket-kapat artırır.
+1

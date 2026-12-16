@@ -6,6 +6,10 @@ Yalnızca yeni geliştirmenin eksikleri (daha önce verilmemiş): python3 script
   → konusmalar-yeni-not74.xlsx; verilen satırlar verilen.txt'ye eklenir (bir sonraki --yeni onları atlar).
 Toplu (Not 81): python3 scripts/konusma-excel.py --toplu <etiket> → konusmalar-toplu-<etiket>.xlsx:
   kaydı eksik olan her şey + yeniden.txt'de o etiketli yeniden okunacak kayıtlar (Neden sütunuyla).
+Numaralı paket (Not 99): python3 scripts/konusma-excel.py --paket → konusmalar-paket-NN.xlsx
+  NN docs/seslendirme/paket.txt'de. Açık paket, sesler entegre edilene kadar aynı numarayla yenilenir
+  (kaydı eksikler + yeniden.txt'de 'paket' etiketliler). Sesler entegre edilince:
+  python3 scripts/konusma-excel.py --paket-kapat → numara bir artar; sonraki metinler yeni pakete gider.
 """
 import csv
 import re
@@ -48,10 +52,26 @@ def ses(r):
         if re.match(desen, r['yer']): return deger
     return SES.get(r['konusmaci'], '')
 
+PAKET_DOSYA = KOK + 'paket.txt'
+def paket_no():
+    for l in open(PAKET_DOSYA, encoding='utf-8'):
+        l = l.strip()
+        if l and not l.startswith('#'):
+            return int(l)
+    return 1
+if '--paket-kapat' in sys.argv:
+    n = paket_no()
+    with open(PAKET_DOSYA, 'w', encoding='utf-8') as f:
+        f.write('# Açık seslendirme paketinin numarası (Not 99). Sesler entegre edilince --paket-kapat artırır.\n')
+        f.write(f'{n + 1}\n')
+    print(f'Paket {n:02d} kapandı; açık paket artık {n + 1:02d}.')
+    sys.exit(0)
+PAKET = f'paket-{paket_no():02d}' if '--paket' in sys.argv else None
+
 with open(KOK + 'konusmalar.csv', encoding='utf-8-sig') as f:
     satirlar = list(csv.DictReader(f))
 EKSIK = '--eksik' in sys.argv
-TOPLU = sys.argv[sys.argv.index('--toplu') + 1] if '--toplu' in sys.argv else None
+TOPLU = PAKET or (sys.argv[sys.argv.index('--toplu') + 1] if '--toplu' in sys.argv else None)
 YENI = sys.argv[sys.argv.index('--yeni') + 1] if '--yeni' in sys.argv else None
 VERILEN = KOK + 'verilen.txt'
 verilen = {l.strip() for l in open(VERILEN, encoding='utf-8')} if YENI and os.path.exists(VERILEN) else set()
@@ -63,7 +83,7 @@ if TOPLU:
         if l and not l.startswith('#'):
             parca = [x.strip() for x in l.split('|')]
             etiket = parca[2] if len(parca) > 2 and parca[2] else 'not81'
-            if etiket == TOPLU:
+            if etiket == TOPLU or (PAKET and etiket == 'paket'):
                 yeniden[parca[0]] = (parca[1] if len(parca) > 1 else '') or 'Yeniden oku'
     bulunan = set()
     secili = []
@@ -86,7 +106,7 @@ elif EKSIK or YENI:
 if YENI:
     # Dosya adının sonundaki iz (_abc123.mp3) metinle değişir: metni değişen satır yeniden verilir
     satirlar = [r for r in satirlar if r['dosya'] not in verilen]
-CIKTI = f'konusmalar-toplu-{TOPLU}.xlsx' if TOPLU else f'konusmalar-yeni-{YENI}.xlsx' if YENI else 'konusmalar-eksik.xlsx' if EKSIK else 'konusmalar.xlsx'
+CIKTI = f'konusmalar-{PAKET}.xlsx' if PAKET else f'konusmalar-toplu-{TOPLU}.xlsx' if TOPLU else f'konusmalar-yeni-{YENI}.xlsx' if YENI else 'konusmalar-eksik.xlsx' if EKSIK else 'konusmalar.xlsx'
 degisken = [l.strip() for l in open(KOK + 'degisken.txt', encoding='utf-8') if l.strip() and not l.startswith('#')]
 
 wb = Workbook()

@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "test": "vitest run",
-    "konusma": "node scripts/konusma-listesi.mjs"
+    "konusma": "node scripts/konusma-listesi.mjs",
+    "ses-paket": "node scripts/konusma-listesi.mjs && python3 scripts/konusma-excel.py && python3 scripts/konusma-excel.py --paket"
   },
   "dependencies": {
     "three": "^0.187.0"

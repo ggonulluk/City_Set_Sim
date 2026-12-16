@@ -1,6 +1,6 @@
 # Yeniden seslendirilecek kayıtlar (Not 81). Satır: koddaki yer | neden
 # Koddaki yer konusmalar.csv "yer" sütunundaki adlardan biri; dosya adı değişmez, yeni ses eskinin üstüne yazılır.
-# Üçüncü alan etiket: --toplu <etiket> yalnızca o etiketli satırları alır (etiketsiz = not81).
+# Üçüncü alan etiket: `paket` yazılan satırlar açık numaralı pakete girer (--paket, Not 99); --toplu <etiket> eski yöntem (etiketsiz = not81).
 olaylar.EKIPLER.0.ad | Türkçe telaffuz bozuk (bina adı: İtfaiye)
 hizmetler.HIZMETLER.otogar.ad | Türkçe telaffuz bozuk (bina adı)
 olaylar.EKIPLER.3.ad | Türkçe telaffuz bozuk (bina adı: Tamirci)

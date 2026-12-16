@@ -12,7 +12,7 @@ Ayrıntılı tasarım, yol haritası ve kararlar: `docs/TASARIM.md`. İşe başl
 - Yeni kararlar TASARIM.md'deki Karar Günlüğü'ne, yeni fikirler "Sonra" listesine yazılır.
 - Oturum sonunda iş GitHub'a gönderilir (bulut ortamı geçicidir).
 - Kullanıcının `NOT:` ile başlayan mesajları `docs/SORULAR.md` dosyasına numaralanarak eklenir; iş bölünmez, sonra toplu bakılır.
-- Seslendirme: yeni ya da değişen oyun metni olan her adımda `npm run konusma` + `python3 scripts/konusma-excel.py --eksik` + `python3 scripts/konusma-excel.py --yeni <etiket>` (ör. not75); yalnızca daha önce verilmemiş eksikler `docs/seslendirme/konusmalar-yeni-<etiket>.xlsx`e çıkar, `verilen.txt`ye eklenir. Kullanıcı toplu seslendirir: bekleyenler tek tabloda birikir, `--toplu birikim` ile yenilenir (`konusmalar-toplu-birikim.xlsx`); kullanıcı isteyince gönderilir. Yeni modülün metinleri için `scripts/konusma-listesi.mjs` MODULLER listesine ekle.
+- Seslendirme (Not 99, numaralı paketler): yeni ya da değişen oyun metni olan her adımda `npm run ses-paket` (CSV + tam liste + açık paket). Açık paket `docs/seslendirme/konusmalar-paket-NN.xlsx` (NN `paket.txt`de): kaydı eksik her şey + `yeniden.txt`de `paket` etiketli yeniden okunacaklar; entegre edilene kadar aynı numarayla birikir, kullanıcı isteyince gönderilir. Kullanıcının zipi entegre edilince `python3 scripts/konusma-excel.py --paket-kapat` (numara artar; yeniden.txt'deki `paket` satırları silinir); sonraki metinler yeni numaralı pakete gider. Entegre edilmiş cümle tabloya hiç girmez (yalnızca kaydı olmayanlar). Yeni modülün metinleri için `scripts/konusma-listesi.mjs` MODULLER listesine ekle.
 - Her geliştirme yanıtının sonundaki 📘 öğrenme notu `docs/OGRENME.md` dosyasına, o günün başlığı altına numarasıyla eklenir (Not 66).
 
 ## Komutlar
