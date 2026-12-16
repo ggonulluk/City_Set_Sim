@@ -19,7 +19,7 @@ export const KATMAN_AD: Record<Katman, { ikon: string; ad: string }> = {
   hizmet: { ikon: '🏛️', ad: 'Hizmet binası' },
   bina: { ikon: '🏠', ad: 'Bina' },
   lamba: { ikon: '💡', ad: 'Yol lambası' },
-  gecit: { ikon: '🦓', ad: 'Yaya geçidi' },
+  gecit: { ikon: '🚸', ad: 'Yaya geçidi' },
   zemin: { ikon: '🟫', ad: 'Zemin' },
   bolge: { ikon: '🟩', ad: 'Bölge' },
   agac: { ikon: '🌲', ad: 'Ağaç' },

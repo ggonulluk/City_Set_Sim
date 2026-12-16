@@ -41,7 +41,7 @@ export type ErisimOge = 'bank' | 'golge' | 'gecit';
 export const ERISIM_OGE: ErisimOge[] = ['bank', 'golge', 'gecit'];
 /** Not 95: eksik öğenin simgesi (evin üstünde) ve okunan cümlesi (sayısız, kayda uygun). */
 export const ERISIM_METIN = {
-  ikon: { bank: '🪑', golge: '🌳', gecit: '🦓' } as Record<ErisimOge, string>,
+  ikon: { bank: '🪑', golge: '🌳', gecit: '🚸' } as Record<ErisimOge, string>,
   eksik: {
     bank: 'Bu evin yanında dinlenecek bank yok',
     golge: 'Bu evin yanında gölge yapan ağaç yok',

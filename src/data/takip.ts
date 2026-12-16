@@ -27,11 +27,11 @@ export const TAKIP: Record<TakipAmac, TakipAnlatim> = {
   turist: { ikon: '📸', yolda: 'Turistler şehrini gezmeye geldi.', vardi: 'Turistler vardı. Fotoğraf çekiyorlar!' },
   mac: { ikon: '⚽', yolda: 'Maçı izlemeye stadyuma gidiyor.', vardi: 'Stadyuma vardı. Haydi takım!' },
   servisSabah: {
-    ikon: '🚸', yolda: 'Okul servisi çocukları okula götürüyor.', vardi: 'Okula vardı. Dersler başlıyor!',
+    ikon: '🚌', yolda: 'Okul servisi çocukları okula götürüyor.', vardi: 'Okula vardı. Dersler başlıyor!',
     zincir: { adimlar: ['🏠 Ev', '🚌 Servis', '🏫 Okul'], simdi: 1 },
   },
   servisAksam: {
-    ikon: '🚸', yolda: 'Okul bitti, servis çocukları evlerine götürüyor.', vardi: 'Çocuklar evine vardı.',
+    ikon: '🚌', yolda: 'Okul bitti, servis çocukları evlerine götürüyor.', vardi: 'Çocuklar evine vardı.',
     zincir: { adimlar: ['🏫 Okul', '🚌 Servis', '🏠 Ev'], simdi: 1 },
   },
   belediye: { ikon: '🚌', yolda: 'Belediye otobüsü yolcu taşıyor.', vardi: 'Durağa vardı. Yolcular iniyor.' },

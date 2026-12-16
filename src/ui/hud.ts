@@ -219,7 +219,7 @@ export class Hud {
         <button data-a="closeSel" class="x" aria-label="${T.secim.kapat}">✖</button></div>
       <div class="roadbar" hidden>
         ${[1, 2, 3].map((r) => `<button data-road="${r}" class="r${r}"><i></i><small>${T.yolTurleri[r]}</small></button>`).join('')}
-        <button data-road="4" class="r4"><span>🦓</span><small>${SUSLAR.gecit.ad}</small></button>
+        <button data-road="4" class="r4"><span>🚸</span><small>${SUSLAR.gecit.ad}</small></button>
         <button data-road="5" class="r5"><span>⛰️</span><small>${T.yolTurleri[5]}</small></button>
         <button data-road="6" class="r6"><span>🌉</span><small>${T.yolTurleri[6]}</small></button>
         <button data-road="7" class="r7"><span>🚲</span><small>${T.yolTurleri[7]}</small></button>
