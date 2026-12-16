@@ -16,6 +16,7 @@ import { SUSLAR, SUS_DUGME, type SusId } from '../data/suslar';
 import { PIST, RAYLAR, TELEFERIK, VAPUR } from '../data/raylar';
 import { YIK_MODLARI } from '../data/katmanlar';
 import { ERISIM_METIN, REFAH, REFAH_METIN } from '../data/refah';
+import { MOLA_METIN } from '../data/mola';
 import { SU_METIN } from '../data/su';
 import { ROZETLER, ROZET_METIN, ROZET_SIRASI } from '../data/rozetler';
 import { KOMSULAR, KOMSULAR_METIN } from '../data/komsular';
@@ -208,7 +209,7 @@ export class Hud {
       <div class="evcard" hidden><span class="ei"></span><b>${EKIP_METIN.soru}</b>
         <div class="ek">${EKIPLER.map((e) => `<button data-ekip="${e.hizmet}"><span>${e.ikon}</span><small>${e.ad}</small></button>`).join('')}</div>
         <button class="x" data-evx aria-label="${T.secim.kapat}">✖</button></div>
-      <div class="tkcard" hidden></div><div class="tkisaret" hidden>▼</div><div class="yetiket" hidden></div>
+      <div class="tkcard" hidden></div><div class="tkisaret" hidden>▼</div><div class="yetiket" hidden></div><div class="gozisaret" hidden></div><div class="molakart" hidden></div>
       <div class="selcard" hidden><span class="si"></span><b></b>
         <div class="kgo" hidden><div class="kr"><button data-kamyonet="-1" aria-label="${KARGO_METIN.azalt}">➖</button><span class="kn"></span><button data-kamyonet="1" aria-label="${KARGO_METIN.artir}">➕</button></div><small class="kd"></small></div>
         <button data-a="rotateSel" class="rot" aria-label="${T.secim.dondur}">↻ <small>${T.secim.dondur}</small></button>
@@ -1219,6 +1220,24 @@ export class Hud {
     const el = this.root.querySelector<HTMLElement>('.tkisaret')!;
     el.hidden = x === null;
     if (x !== null) el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  }
+
+  /** Not 97: sağ üstte minik göz dinlendirme işareti; birkaç saniye sonra söner, oyunu kesmez. */
+  gozIsaret(saniye: number): void {
+    const el = this.root.querySelector<HTMLElement>('.gozisaret')!;
+    el.textContent = MOLA_METIN.goz;
+    el.hidden = false;
+    clearTimeout(this.gozZaman);
+    this.gozZaman = setTimeout(() => { el.hidden = true; }, saniye * 1000);
+  }
+  private gozZaman: ReturnType<typeof setTimeout> | undefined;
+
+  /** Not 97: mola kartı (oyun durmuşken); Devam'a basınca kapanır. */
+  molaKart(devam: () => void): void {
+    const el = this.root.querySelector<HTMLElement>('.molakart')!;
+    el.innerHTML = `<div><h4>${MOLA_METIN.baslik}</h4><p>${MOLA_METIN.mola}</p><button class="go">${MOLA_METIN.devam}</button></div>`;
+    el.hidden = false;
+    el.querySelector('button')!.addEventListener('click', () => { el.hidden = true; devam(); }, { once: true });
   }
 
   /** Haritadaki bir yerin üstünde kısa etiket (Not 95: eksik erişim öğeleri). null = gizle. */

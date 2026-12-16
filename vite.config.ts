@@ -1,8 +1,17 @@
 import { defineConfig } from 'vitest/config';
+// @ts-ignore: projede Node tür tanımları yok; yalnızca derleme anında çalışır
+import { execSync } from 'node:child_process';
+
+/** Hakkında bölümündeki sürüm: derleme günü ve kısa commit kodu (git yoksa yalnızca gün). */
+function surum(): string {
+  const gun = new Date().toISOString().slice(0, 10);
+  try { return `${gun} · ${execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()}`; } catch { return gun; }
+}
 
 export default defineConfig({
   // Göreli yol: GitHub Pages alt klasöründe de çalışır.
   base: './',
   build: { target: 'es2022', chunkSizeWarningLimit: 1000 },
+  define: { __SURUM__: JSON.stringify(surum()) },
   test: { include: ['tests/**/*.test.ts'] },
 });

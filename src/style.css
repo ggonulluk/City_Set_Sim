@@ -695,6 +695,14 @@ html, body {
 .tkcard.bitti .tkbar i { background: #4caf7d; }
 .drawer-on .tkcard { left: calc(50% + 210px); max-width: calc(100vw - 560px); }
 .takipte .hint, .takipte .selcard { display: none; }
+.gozisaret { position: absolute; top: 84px; right: 76px; z-index: 8; padding: 5px 12px; border-radius: 14px; background: #e8f6ff; color: #24506a; font-size: 13px; font-weight: 700; box-shadow: 0 2px 6px rgba(36,80,106,.3); pointer-events: none; animation: gozgel .6s ease-out; }
+@keyframes gozgel { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.molakart { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(36,80,106,.35); }
+.molakart[hidden] { display: none; }
+.molakart > div { background: #fffbe9; border-radius: 22px; padding: 22px 26px; max-width: 380px; text-align: center; box-shadow: 0 8px 30px rgba(36,80,106,.4); }
+.molakart h4 { margin: 0 0 10px; font-size: 22px; color: #24506a; }
+.molakart p { margin: 0 0 16px; font-size: 17px; line-height: 1.4; color: #24506a; }
+.molakart .go { border: 0; border-radius: 16px; min-height: 48px; padding: 0 22px; font-size: 18px; font-weight: 700; background: #4caf7d; color: #fff; cursor: pointer; }
 .yetiket { position: absolute; left: 0; top: 0; pointer-events: none; font-size: 22px; padding: 2px 8px; border-radius: 14px; background: #fffbe9; box-shadow: 0 2px 6px rgba(36,80,106,.45); border: 2px solid #ffb703; z-index: 5; white-space: nowrap; animation: tkzipla 1s ease-in-out infinite alternate; }
 .tkisaret { position: absolute; left: -11px; top: -30px; pointer-events: none; font-size: 18px; color: #ffb703; text-shadow: 0 0 3px #24506a, 0 1px 2px #24506a; animation: tkzipla 1s ease-in-out infinite alternate; z-index: 5; }
 @keyframes tkzipla { from { margin-top: 0; } to { margin-top: -6px; } }
@@ -717,3 +725,8 @@ html, body {
   .budget .kumbara svg { width: 36px; height: 58px; }
   .budget .kumbara .ok { font-size: 18px; }
 }
+
+/* Not 100: Hakkında */
+.menu .hakkinda p { margin: 4px 0 8px; font-size: 13px; line-height: 1.45; color: #24506a; }
+.menu .hakkinda a { color: #2f7dff; }
+.menu .modes button:disabled { opacity: .55; cursor: default; }

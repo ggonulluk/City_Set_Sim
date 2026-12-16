@@ -6,13 +6,13 @@ import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 
 // Konuşmada okunan metinlerin bulunduğu modüller (araç, bina, harita adları okunmaz)
 // 'modül:Ad' yalnızca o dışa aktarımı alır (binalar modülünde yalnızca yoğunluk ipuçları okunur).
-const MODULLER = ['binalar:YOGUNLUK', 'metinler', 'gorevler', 'olaylar', 'ogutler', 'suslar', 'hizmetler', 'katmanlar', 'su', 'bosBolge', 'vatandas', 'kargo', 'ogretici', 'ihtiyac', 'ekran', 'refah', 'gemi', 'havalimani', 'mod', 'takvim', 'komsular', 'gunluk', 'takip', 'neden'];
+const MODULLER = ['binalar:YOGUNLUK', 'metinler', 'gorevler', 'olaylar', 'ogutler', 'suslar', 'hizmetler', 'katmanlar', 'su', 'bosBolge', 'vatandas', 'kargo', 'ogretici', 'ihtiyac', 'ekran', 'refah', 'gemi', 'havalimani', 'mod', 'takvim', 'komsular', 'gunluk', 'takip', 'neden', 'mola'];
 /** Haber spikerinin okuduğu modüller; gerisi rehber (adı .haber ile başlayan alanlar da haber balonunda okunur). */
 const HABER = new Set(['olaylar', 'takvim']);
 /** Okunmayan alanlar (adlar, renkler, kimlikler). */
 const ATLA = /(^|\.)(id|renk|color|tur|tip|model|cls|icon|ikon|kisa|sesler?|dosya|key|hedef)$/i;
 /** Okunmayan, yalnızca ekranda duran etiketler (takip kartı başlığı, zincir adımları). */
-const EKRANDA = /^refah\.ERISIM_METIN\.(goster|ikon)|^takip\.TAKIP_METIN\.|^neden\.KUMBARA_METIN\.(gelen|giden)$|\.zincir\.adimlar\.\d+$/;
+const EKRANDA = /^mola\.MOLA_METIN\.(goz|devam|ayarBaslik|ad\.\d+|aciklama|kilitli)$|^refah\.ERISIM_METIN\.(goster|ikon)|^takip\.TAKIP_METIN\.|^neden\.KUMBARA_METIN\.(gelen|giden)$|\.zincir\.adimlar\.\d+$/;
 
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 try {

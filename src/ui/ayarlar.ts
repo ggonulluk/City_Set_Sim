@@ -1,4 +1,5 @@
 import type { Yardim } from '../data/eylem';
+import { EKRAN_MOLA, type MolaSure } from '../data/mola';
 import { GRAFIK_SECIM, type Grafik } from '../render/quality';
 
 /** Oyuncu tercihleri (şehirden bağımsız, cihazda kalır). */
@@ -67,4 +68,19 @@ export function ebeveynSorusu(tohum: number): { a: number; b: number; cevap: num
   const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   const a = 12 + Math.floor(r() * 8), b = 3 + Math.floor(r() * 6); // 12-19 × 3-8
   return { a, b, cevap: a * b };
+}
+
+const MKEY = 'minik-sehir:mola';
+
+/** Not 97: ekran molası süresi (dakika; 0 kapalı). Ebeveyn sorusuyla değişir. */
+export function loadMola(): MolaSure {
+  try {
+    const v = localStorage.getItem(MKEY);
+    const n = v === null ? EKRAN_MOLA.varsayilan : Number(v);
+    return (EKRAN_MOLA.secim as readonly number[]).includes(n) ? n as MolaSure : EKRAN_MOLA.varsayilan as MolaSure;
+  } catch { return EKRAN_MOLA.varsayilan as MolaSure; }
+}
+
+export function saveMola(v: MolaSure): void {
+  try { localStorage.setItem(MKEY, String(v)); } catch { /* depo kapalı: yalnızca bu oturum */ }
 }

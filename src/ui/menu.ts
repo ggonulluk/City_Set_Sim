@@ -1,4 +1,6 @@
-import { ebeveynSorusu, HAVA_SECIM, loadGelistirici, saveGelistirici, type HavaAyar } from './ayarlar';
+import { ebeveynSorusu, HAVA_SECIM, loadGelistirici, loadMola, saveGelistirici, saveMola, type HavaAyar } from './ayarlar';
+import { EKRAN_MOLA, MOLA_METIN, type MolaSure } from '../data/mola';
+import { HAKKINDA } from '../data/hakkinda';
 import { T } from '../data/metinler';
 import { OGRETICI_METIN } from '../data/ogretici';
 import { HARITA_BOYU, HARITA_KAYNAK, HARITALAR, HARITA_TURLERI, type HaritaBoyu, type MapType } from '../data/haritalar';
@@ -36,6 +38,8 @@ export interface MenuActions {
   sesAc(): void;
   /** Öğreticiyi yeniden oynat (Not 60 5. adım). */
   ogretici(): void;
+  /** Not 97: ekran molası süresi değişti. */
+  setMola(v: MolaSure): void;
 }
 
 const M = T.menu;
@@ -59,6 +63,10 @@ export class Menu {
   private bekleyenDosya: unknown = null;
   /** Açık ebeveyn sorusu (Not 60 4. adım). */
   private kapi: { a: number; b: number; cevap: number } | null = null;
+  /** Ebeveyn sorusu ne için açıldı: deneme şehri ya da ekran molası (Not 97). */
+  private kapiNe: 'demo' | 'mola' = 'demo';
+  /** Bu açılışta ebeveyn sorusu çözüldü: mola süresi değiştirilebilir. */
+  private molaAcik = false;
   /** Not 60: aynı panel iki görünüm: şehirler (kayıt, dosya, yeni şehir) ya da ayarlar. */
   gorunum: 'sehir' | 'ayar' = 'sehir';
 
@@ -91,7 +99,7 @@ export class Menu {
     else this.el.querySelector('.panel')!.scrollTop = 0;
   }
 
-  close(): void { this.el.hidden = true; }
+  close(): void { this.el.hidden = true; this.molaAcik = false; this.kapi = null; }
 
   toast(text: string): void {
     const t = this.el.querySelector<HTMLElement>('.toast')!;
@@ -160,9 +168,14 @@ export class Menu {
     const ses = `<h3>${M.sesBaslik}</h3><div class="modes"><button data-ses-ac>${M.sesler}</button><small>${M.seslerAciklama}</small></div>`;
     const kapi = this.kapi
       ? `<div class="confirm kapi"><p>${M.kapiSoru(this.kapi.a, this.kapi.b)}</p><input type="text" inputmode="numeric" maxlength="4" data-kapi-giris aria-label="cevap"><button data-kapi-tamam class="go">${M.kapiTamam}</button><button data-cancel>${M.vazgec}</button></div>` : '';
-    const ebeveyn = `<h3 data-bolum="ebeveyn">${M.ebeveynBaslik}</h3><div class="modes">${loadGelistirici() ? `<button data-demo-gizle>${M.demoGizle}</button>` : `<button data-demo-goster>${M.demoGoster}</button>`}<small>${M.demoAyarAciklama}</small></div>${kapi}`;
+    const ebeveyn = `<h3 data-bolum="ebeveyn">${M.ebeveynBaslik}</h3><div class="modes">${loadGelistirici() ? `<button data-demo-gizle>${M.demoGizle}</button>` : `<button data-demo-goster>${M.demoGoster}</button>`}<small>${M.demoAyarAciklama}</small></div>${this.kapiNe === 'demo' ? kapi : ''}`;
+    const ML = MOLA_METIN, md = loadMola();
+    const mola = `<h3>${ML.ayarBaslik}</h3><div class="modes">${EKRAN_MOLA.secim.map((v) => `<button data-mola="${v}" class="${md === v ? 'active' : ''}"${this.molaAcik ? '' : ' disabled'}>${ML.ad[v]}</button>`).join('')}`
+      + `${this.molaAcik ? '' : `<button data-mola-kilit>${ML.kilitli}</button>`}<small>${ML.aciklama}</small></div>`;
+    const H2 = HAKKINDA;
+    const hakkinda = `<h3>${H2.baslik}</h3><div class="hakkinda"><p><b>${H2.oyun}</b> · ${H2.surum(__SURUM__)}</p><p>${H2.hazirlayan}</p><p>${H2.teknoloji}</p><p>${H2.seslendirme}</p><p>${H2.kaynaklar} <a href="KAYNAKLAR.md" target="_blank" rel="noopener">${H2.kaynakBag}</a></p><p>🔒 ${H2.gizlilik}</p></div>`;
     if (this.gorunum === 'ayar') {
-      this.body.innerHTML = `${help}${gfx}${shadow}${weather}${ses}${ebeveyn}`;
+      this.body.innerHTML = `${help}${gfx}${shadow}${weather}${ses}${ebeveyn}${mola}${this.kapiNe === 'mola' ? kapi : ''}${hakkinda}`;
       const giris = this.body.querySelector<HTMLInputElement>('[data-kapi-giris]');
       giris?.addEventListener('keydown', (e) => {
         e.stopPropagation(); // oyun kısayolları yazarken çalışmasın
@@ -177,7 +190,10 @@ export class Menu {
   /** Ebeveyn sorusunun cevabı: doğruysa deneme şehri açılır. */
   private kapiDene(): void {
     const v = Number(this.body.querySelector<HTMLInputElement>('[data-kapi-giris]')?.value.trim());
-    if (this.kapi && v === this.kapi.cevap) { saveGelistirici(true); this.kapi = null; this.render(); }
+    if (this.kapi && v === this.kapi.cevap) {
+      if (this.kapiNe === 'mola') this.molaAcik = true; else saveGelistirici(true);
+      this.kapi = null; this.render();
+    }
     else { this.kapi = ebeveynSorusu(Date.now() + 7); this.render(); this.toast(M.kapiYanlis); }
   }
 
@@ -206,7 +222,9 @@ export class Menu {
     else if ('dosyaNo' in d) { this.bekleyenDosya = null; this.render(); }
     else if ('sesAc' in d) { this.close(); this.a.sesAc(); }
     else if ('ogretici' in d) { this.close(); this.a.ogretici(); }
-    else if ('demoGoster' in d) { this.kapi = ebeveynSorusu(Date.now()); this.render(); }
+    else if ('demoGoster' in d) { this.kapiNe = 'demo'; this.kapi = ebeveynSorusu(Date.now()); this.render(); }
+    else if ('molaKilit' in d) { this.kapiNe = 'mola'; this.kapi = ebeveynSorusu(Date.now() + 3); this.render(); }
+    else if (d.mola !== undefined && this.molaAcik) { const v = Number(d.mola) as MolaSure; saveMola(v); this.a.setMola(v); this.render(); }
     else if ('demoGizle' in d) { saveGelistirici(false); this.render(); }
     else if ('kapiTamam' in d) this.kapiDene();
     else if ('cancel' in d) { this.kapi = null; this.render(); }

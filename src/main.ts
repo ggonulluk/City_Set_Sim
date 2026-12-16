@@ -1,5 +1,5 @@
 import { CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
-import { loadGolge, loadGrafik, loadHava, loadYardim, saveGolge, saveGrafik, saveHava, saveYardim } from './ui/ayarlar';
+import { loadGolge, loadGrafik, loadHava, loadMola, loadYardim, saveGolge, saveGrafik, saveHava, saveYardim } from './ui/ayarlar';
 import { OGUT_EYLEM } from './data/eylem';
 import * as THREE from 'three';
 import { gorusAyarla } from './render/gorus';
@@ -28,6 +28,8 @@ import { NedenView } from './render/nedenView';
 import { nedenAt } from './sim/neden';
 import { NEDEN_AYAR, NEDEN_METIN } from './data/neden';
 import { ERISIM, ERISIM_METIN } from './data/refah';
+import { EKRAN_MOLA, MOLA_METIN } from './data/mola';
+import { molaAdim, yeniMola } from './ui/ekranMola';
 import { MOD_METIN } from './data/mod';
 import { AnimalView } from './render/animalView';
 import { BikeView } from './render/bikeView';
@@ -767,6 +769,7 @@ const menu = new Menu(document.getElementById('hud')!, {
   }),
   sesAc: () => sesPanel.open(),
   ogretici: () => ogreticiDene(true),
+  setMola: (v) => { molaDk = v; },
   dosyaAc: (kayit) => {
     try { showWorld(World.fromSave(kayit as SaveData)); } catch { return false; }
     otoYok = false;
@@ -929,7 +932,28 @@ let last = performance.now();
 let lastShadowKey = '';
 let fpsFrames = 0, fpsTime = 0, fps = 0, statsTime = 0;
 
+// Not 97: ekran molası (gerçek süre; görünmeyen zaman sayılmaz)
+let molaDk: number = loadMola();
+const molaSayac = yeniMola();
+let molaKartAcik = false;
+function ekranMola(gercekDt: number): void {
+  if (molaKartAcik) return;
+  const olay = molaAdim(molaSayac, gercekDt, molaDk);
+  if (olay === 'goz') {
+    hud.gozIsaret(EKRAN_MOLA.gozSaniye);
+    speech.say(MOLA_METIN.gozSoz, false);
+  } else if (olay === 'mola') {
+    molaKartAcik = true;
+    saveTo('oto', false);
+    const onceki = speed;
+    setSpeed(0);
+    speech.say(`${MOLA_METIN.baslik}. ${MOLA_METIN.mola}`, true);
+    hud.molaKart(() => { molaKartAcik = false; setSpeed(onceki || 1); });
+  }
+}
+
 stage.renderer.setAnimationLoop((now: number) => {
+  ekranMola((now - last) / 1000);
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   resize(); // ucuz: boyut değişmediyse hemen döner
@@ -1228,6 +1252,8 @@ stage.renderer.setAnimationLoop((now: number) => {
     world.tick = Math.round(dayStart + ((h - GUN.baslangicSaat + 24) % 24) * tph);
   },
   setSpeed,
+  /** Not 97 denemesi: `oyun.ekranMola(sn)` sayacı ileri sarar. */
+  ekranMola: (sn: number) => { for (let t = 0; t < sn; t += 1) ekranMola(1); },
   save: (slot: SlotId) => saveTo(slot, true),
   load: loadFrom,
   /** Bir karenin ekrandaki konumu (piksel). */
