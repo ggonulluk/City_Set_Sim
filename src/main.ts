@@ -346,7 +346,7 @@ function takipBasla(t: Takip): void {
   takip = t;
   takipPan = rig.panSay;
   hud.showTakip(null); // yeni kart: metni yeniden okunsun
-  if (rig.viewHTarget > TAKIP_AYAR.yakinlik) rig.viewHTarget = TAKIP_AYAR.yakinlik;
+  rig.yakinlas(TAKIP_AYAR.yakinlik);
 }
 function takipBitir(): void {
   if (!takip) return;
@@ -703,8 +703,8 @@ hud.onTeam = (h) => {
 /** Danışmanın gösterdiği yer: kısa süre 📍 simgesi. */
 let marker: { i: number; j: number; until: number } | null = null;
 hud.onLocate = (i, j) => {
-  rig.target.set(i + 0.5, cornerHeight(world.terrain, i, j), j + 0.5);
-  rig.viewHTarget = Math.min(rig.viewHTarget, 18);
+  takipBitir(); // izlenen araç kamerayı geri çekmesin (Not 115)
+  rig.odakla(i + 0.5, cornerHeight(world.terrain, i, j), j + 0.5, 18);
   marker = { i, j, until: performance.now() / 1000 + 6 };
   seenNeeds = -1;
 };
@@ -727,8 +727,8 @@ function erisimKare(time: number): void {
 }
 const advisor = new AdvisorPanel(hudRoot, (o: Ogut) => {
   if (o.i === undefined || o.j === undefined) return;
-  rig.target.set(o.i + 0.5, cornerHeight(world.terrain, o.i, o.j), o.j + 0.5);
-  rig.viewHTarget = Math.min(rig.viewHTarget, 18);
+  takipBitir();
+  rig.odakla(o.i + 0.5, cornerHeight(world.terrain, o.i, o.j), o.j + 0.5, 18);
   marker = { i: o.i, j: o.j, until: performance.now() / 1000 + 6 };
   seenNeeds = -1;
   // Arcade yardım (Not 30): öğüdün aracı da açılır

@@ -101,6 +101,22 @@ export class CameraRig {
     this.zoomAnchor = anchor ? anchor.clone() : null;
   }
 
+  /** En çok bu kadar yakına gel (yumuşak). İmleç noktası bırakılır: kamera ekranın ortasına yakınlaşır. */
+  yakinlas(h: number): void {
+    this.viewHTarget = Math.min(this.viewHTarget, clamp(h, this.minViewH, this.maxViewH));
+    this.zoomAnchor = null;
+  }
+
+  /**
+   * Bir yeri göster (📍): hedef oraya taşınır, gerekirse yakınlaşılır.
+   * Eski tekerlek yakınlaştırmasının imleç noktası silinir; yoksa yakınlaşırken kamera o noktaya geri kayardı (Not 115).
+   */
+  odakla(x: number, y: number, z: number, h: number): void {
+    this.target.set(x, y, z);
+    this.yakinlas(h);
+    this.apply();
+  }
+
   /** Anında yakınlaştırma (iki parmak). */
   setViewH(v: number): void {
     this.viewH = this.viewHTarget = clamp(v, this.minViewH, this.maxViewH);
