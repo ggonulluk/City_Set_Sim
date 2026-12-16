@@ -168,7 +168,7 @@ export const T = {
   yolIpucu: {
     1: 'Sokak: dar ve yavaş, mahalle içi için',
     2: 'Cadde: daha hızlı, mahalleleri bağlar',
-    3: 'Bulvar: iki şeritli ve hızlı, kalabalık yollar için',
+    3: 'Bulvar: iki şeritli ve hızlı, kalabalık yollar için · Kenarında banket var: yayalar yalnızca yaya geçidinden ve kavşaktan karşıya geçer',
     5: 'Tünel: dağın bir yanındaki yoldan öbür yanına düz çiz. Ağızlar yol olur, araçlar dağın içinden geçer',
     6: 'Üst geçit: yolların, suyun üstünden düz çiz, istediğin kadar uzun. Uçlar rampa olur; alttaki yollar beklemeden akar',
     7: 'Bisiklet yolu: yolun ya da patikanın üstüne çiz. Evlerin yanından geçerse insanlar arabayı bırakıp bisiklete biner',

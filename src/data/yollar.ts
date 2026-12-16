@@ -85,6 +85,12 @@ export const KATLI = {
 };
 
 /** Yaya geçişleri. */
+/**
+ * Banket (Not 103): bu yol türlerinin iki yanında alçak beton banket var; yayalar yalnızca yaya geçidinden
+ * ve kavşaktan karşıya geçer (yolun ortasından geçemez). Sokak ve caddede yok: mahallede yürümek kolay kalsın.
+ */
+export const BANKET = { turler: [3] as number[] };
+
 export const GECIS = {
   /** Bu kadar yakında (kare) yaya geçidi varsa başka yerden karşıya geçilmez (çok pahalı). */
   gecitYakin: 5,

@@ -81,3 +81,37 @@ describe('yaya geçişleri', () => {
     expect(startedOn).toBe(-2);
   });
 });
+
+describe('banket (Not 103)', () => {
+  const bulvar = () => {
+    const w = new World(3, 40, { flat: true });
+    w.placeRoads(row(0, 20, 40), 3);
+    home(w);
+    w.step();
+    return w;
+  };
+  it('bulvarın ortasından karşıya geçilmez; geçit varsa oradan', () => {
+    const w = bulvar();
+    const from = w.idx(10, 20);
+    // ortadan geçemez: yolun ucundan dolaşır (banket yol bitince biter)
+    const p0 = path(w, bld(10, 19), bld(10, 21), from, from);
+    expect(crossings(w, p0)).toEqual([]);
+    expect(p0.length).toBeGreaterThan(30);
+    w.placeDecor([[14, 20]], 'gecit');
+    const p = path(w, bld(10, 19), bld(10, 21), from, from);
+    expect(crossings(w, p)).toEqual([w.idx(14, 20)]);
+  });
+  it('kavşakta karşıya geçilir', () => {
+    const w = bulvar();
+    w.placeRoads([[16, 21], [16, 22], [16, 23]], 1);
+    w.step();
+    const from = w.idx(10, 20);
+    const p = path(w, bld(10, 19), bld(10, 21), from, from);
+    expect(crossings(w, p)).toContain(w.idx(16, 20));
+  });
+  it('sokakta banket yok', () => {
+    const w = street();
+    const from = w.idx(10, 20);
+    expect(path(w, bld(10, 19), bld(10, 21), from, from)).not.toBeNull();
+  });
+});

@@ -2,7 +2,7 @@ import { KARGO } from '../data/kargo';
 import type { Rng } from './rng';
 import { findGraphPath, findPath } from './pathfind';
 import { clamp } from './math';
-import { GECIS, KATLI, KAVSAK, speedFactor, TRAFIK, YOLLAR, YURUME, BISIKLET } from '../data/yollar';
+import { BANKET, GECIS, KATLI, KAVSAK, speedFactor, TRAFIK, YOLLAR, YURUME, BISIKLET } from '../data/yollar';
 import { hash2 } from './rng';
 import type { Building } from './world';
 import { dilim, etkinlik } from '../data/zaman';
@@ -1150,6 +1150,8 @@ export class Traffic {
   private crossCost(k: number): number {
     if (this.w.crossings[k]) return GECIS.gecit;
     if (this.w.junctions[k] === 1 && this.isJunctionTile(k)) return GECIS.isikli;
+    // Not 103: banketli yolda (bulvar) yalnızca geçitten ve kavşaktan karşıya geçilir
+    if (BANKET.turler.includes(this.w.roads[k]) && !this.isJunctionTile(k)) return Infinity;
     return this.nearZebra[k] ? GECIS.yasak : GECIS.isaretsiz;
   }
 

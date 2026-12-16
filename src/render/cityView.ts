@@ -4,6 +4,7 @@ import { DIRS, Zone, type World } from '../sim/world';
 import { SurfaceQuads } from './geo';
 import { aciklikKareleri, KOPRU, kopruAcikliklari, kopruYapilari } from './kopru';
 import { KAPSAM_BILGI, type Kapsam } from '../data/hizmetler';
+import { BANKET } from '../data/yollar';
 
 const COL = {
   bike: new THREE.Color('#3fae5a'),
@@ -16,6 +17,8 @@ const COL = {
   yellow: new THREE.Color('#f2c230'),
   median: new THREE.Color('#6fbf4f'),
   curb: new THREE.Color('#e2ded4'),
+  banket: new THREE.Color('#ecebe6'),
+  banketDikme: new THREE.Color('#d0563c'),
   free: new THREE.Color('#3ccf4e'),
   busy: new THREE.Color('#f5c518'),
   jam: new THREE.Color('#e8412c'),
@@ -151,6 +154,7 @@ export class CityView {
   }
 
   private buildRoads(): void {
+    const bitSay = (m: number) => (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1) + ((m >> 3) & 1);
     const w = this.world, t = w.terrain;
     const q = new SurfaceQuads((x, z) => deckHeightAt(t, x, z));
     const under = new SurfaceQuads((x, z) => heightAt(t, x, z));
@@ -182,6 +186,22 @@ export class CityView {
         q.quad(i + 1 - s, j, i + 1, j + s, 0.06, COL.sidewalk);
         q.quad(i, j + 1 - s, i + s, j + 1, 0.06, COL.sidewalk);
         q.quad(i + 1 - s, j + 1 - s, i + 1, j + 1, 0.06, COL.sidewalk);
+        // Banket (Not 103): bulvarın düz parçasında kaldırımla asfalt arasında alçak beton şerit ve dikmeler
+        // (kavşakta ve yaya geçidinde açık: yayalar oradan geçer)
+        if (BANKET.turler.includes(type) && !w.hasCrossing(i, j) && bitSay(m) <= 2 && !bridge) {
+          const B = 0.035, H = 0.1;
+          const yan = (x0: number, z0: number, x1: number, z1: number, boyuna: boolean) => {
+            q.quad(x0, z0, x1, z1, H, COL.banket);
+            for (let u = 0.125; u < 1; u += 0.25) {
+              const px = boyuna ? x0 + (x1 - x0) * u : (x0 + x1) / 2, pz = boyuna ? (z0 + z1) / 2 : z0 + (z1 - z0) * u;
+              q.quad(px - 0.018, pz - 0.018, px + 0.018, pz + 0.018, H + 0.012, COL.banketDikme);
+            }
+          };
+          if (!(m & 1)) yan(i, j + 1 - s - B, i + 1, j + 1 - s, true);
+          if (!(m & 4)) yan(i, j + s, i + 1, j + s + B, true);
+          if (!(m & 2)) yan(i + 1 - s - B, j, i + 1 - s, j + 1, false);
+          if (!(m & 8)) yan(i + s, j, i + s + B, j + 1, false);
+        }
         // Bisiklet şeridi (Not 41): kaldırımın hemen içinde yeşil şerit
         if (bike) {
           const a0 = m & 8 ? i : i + s, a1 = m & 2 ? i + 1 : i + 1 - s, b0 = m & 4 ? j : j + s, b1 = m & 1 ? j + 1 : j + 1 - s;
