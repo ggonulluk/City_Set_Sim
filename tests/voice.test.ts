@@ -28,3 +28,15 @@ describe('kayıtlı konuşmalar (seslendirme)', () => {
     expect(cumleler('A b. C d! E f')).toEqual(['A b.', 'C d!', 'E f']);
   });
 });
+
+describe('emojiyle ayrılmış cümleler (çiçek olayı)', () => {
+  it('başladı + yardım cümlesi ayrı kayıtlardan okunur', async () => {
+    const { konusmaIzi } = await import('../src/audio/konusmaKimlik');
+    const { OLAYLAR } = await import('../src/data/olaylar');
+    const d = OLAYLAR.cicekSula;
+    const m = new Map([[konusmaIzi(Speech.clean(d.basladi)), 'a.mp3'], [konusmaIzi(Speech.clean(d.yardimYok)), 'b.mp3']]);
+    const metin = `${d.basladi} ${d.yardimYok}`;
+    expect(kayitliSesler(Speech.clean(metin), m)).toBeNull();
+    expect(kayitliSesler(Speech.cleanCumle(metin), m)).toEqual(['a.mp3', 'b.mp3']);
+  });
+});

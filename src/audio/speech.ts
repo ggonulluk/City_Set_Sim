@@ -24,6 +24,9 @@ export function kayitliSesler(temiz: string, kayitlar: Map<string, string> = KAY
   return parts ? parts.map((iz) => kayitlar.get(iz)!) : null;
 }
 
+/** Çalanın ardından en çok kaç konuşma bekler. */
+export const SIRA_EN_COK = 2;
+
 /**
  * Seslendirme: tarayıcının kendi Türkçe sesiyle (Web Speech API) mesajları okur.
  * Okumayı bilmeyen çocuklar için. Ses cihaza göre değişir; Türkçe ses yoksa susar ve panel uyarır.
@@ -63,41 +66,74 @@ export class Speech {
     return (!!this.synth || KAYITLAR.size > 0) && this.ayar.acik && k.acik && k.ses > 0 && this.ayar.ana > 0;
   }
 
-  /** Çalan kayıtlı ses ve sıradakiler. */
+  /** Çalan kayıtlı ses, o konuşmanın kalan parçaları ve sırada bekleyen konuşmalar. */
   private audio: HTMLAudioElement | null = null;
-  private queue: string[] = [];
+  private parcalar: string[] = [];
+  private sira: { clean: string; cumle: string; kim: 'rehber' | 'haber' }[] = [];
+  /** Tarayıcı sesi konuşuyor mu (bizim başlattığımız cümle). */
+  private synthBusy = false;
 
   /** Kaydı bulunamayıp tarayıcı sesine düşen son cümleler (seslendirme denetimi). */
   readonly kayitsiz: string[] = [];
 
-  /** Kayıtlı dosyaları sırayla çal (kayıt yoksa false: tarayıcı sesi okur). */
-  private playRecorded(clean: string, interrupt: boolean): boolean {
-    const urls = kayitliSesler(clean);
-    if (!urls || typeof Audio === 'undefined') return false;
-    try { this.synth?.cancel(); } catch { /* yok say */ }
-    // Yeni konuşma eskisini keser (kayıtlarda kuyruk tutulmaz: çocuk geride kalanı dinlemesin)
-    void interrupt;
-    this.stopAudio();
-    this.queue = [...urls];
-    this.next();
-    return true;
+  private get mesgul(): boolean {
+    return !!this.audio || this.parcalar.length > 0 || this.synthBusy;
   }
 
-  private next(): void {
-    const url = this.queue.shift();
-    if (!url) { this.audio = null; this.setTalking(false); return; }
+  /** Sıradaki konuşmayı başlat: kaydı varsa dosyalar, yoksa tarayıcı sesi. */
+  private sonraki(): void {
+    const k = this.sira.shift();
+    if (!k) { this.setTalking(false); return; }
+    const urls = kayitliSesler(k.clean) ?? (k.cumle !== k.clean ? kayitliSesler(k.cumle) : null);
+    if (urls && typeof Audio !== 'undefined') {
+      this.parcalar = [...urls];
+      this.parca();
+      return;
+    }
+    this.kayitsiz.push(k.clean); if (this.kayitsiz.length > 50) this.kayitsiz.shift();
+    if (!this.voice || !this.synth) { this.sonraki(); return; }
+    // Konuşma hata verse de oyun akmaya devam etsin (balon, görev, panel)
+    try {
+      const u = new SpeechSynthesisUtterance(k.clean);
+      // Haber sesi: ikinci ses varsa o, yoksa aynı ses biraz daha ince (iki ayrı konuşmacı gibi)
+      const v = k.kim === 'haber' && this.voice2 ? this.voice2 : this.voice;
+      u.voice = v;
+      u.lang = v.lang;
+      u.rate = this.ayar.hiz;
+      u.pitch = k.kim === 'haber' && !this.voice2 ? 1.3 : 1.05;
+      u.volume = Math.min(1, this.ayar.ana * this.ayar.kanal.konusma.ses);
+      u.onstart = () => this.setTalking(true);
+      const bitti = () => { if (u !== this.utt) return; this.utt = null; this.synthBusy = false; this.sonraki(); };
+      u.onend = u.onerror = bitti;
+      // Bazı tarayıcılar bitişi bildirmez: sıra takılmasın diye metnin uzunluğuna göre bir üst süre
+      setTimeout(bitti, (3 + k.clean.length * 0.1 / Math.max(0.5, this.ayar.hiz)) * 1000);
+      this.utt = u;
+      this.synthBusy = true;
+      this.setTalking(true);
+      this.synth.speak(u);
+    } catch { this.synthBusy = false; this.sonraki(); }
+  }
+  private utt: SpeechSynthesisUtterance | null = null;
+
+  /** Konuşmanın sıradaki kayıt parçası; bitince sıradaki konuşma. */
+  private parca(): void {
+    const url = this.parcalar.shift();
+    if (!url) { this.audio = null; this.sonraki(); return; }
     const a = new Audio(url);
     a.volume = Math.min(1, this.ayar.ana * this.ayar.kanal.konusma.ses);
     a.playbackRate = this.ayar.hiz;
-    a.onended = a.onerror = () => { if (this.audio === a) this.next(); };
+    a.onended = a.onerror = () => { if (this.audio === a) this.parca(); };
     this.audio = a;
     this.setTalking(true);
-    a.play().catch(() => { if (this.audio === a) this.next(); });
+    a.play().catch(() => { if (this.audio === a) this.parca(); });
   }
 
+  /** Her şeyi sustur: çalan ses, tarayıcı sesi ve sıra. */
   private stopAudio(): void {
-    this.queue = [];
+    this.sira = [];
+    this.parcalar = [];
     if (this.audio) { const a = this.audio; this.audio = null; a.onended = a.onerror = null; a.pause(); }
+    if (this.utt) { this.utt = null; this.synthBusy = false; try { this.synth?.cancel(); } catch { /* yok say */ } }
   }
 
   private pickVoice(): void {
@@ -136,29 +172,14 @@ export class Speech {
     if (!/[\p{L}\d]/u.test(clean)) return; // okunacak bir şey yok
     const now = performance.now();
     if (!interrupt && clean === this.last && now - this.lastAt < 4000) return;
+    if (!interrupt && this.sira.some((k) => k.clean === clean)) return;
     this.last = clean; this.lastAt = now;
-    if (this.playRecorded(clean, interrupt)) return;
-    // Kaydı olmayan cümle (tarayıcı sesine düşer): denetim için son 50'si (`oyun.speech.kayitsiz`)
-    this.kayitsiz.push(clean); if (this.kayitsiz.length > 50) this.kayitsiz.shift();
-    if (!this.voice || !this.synth) return;
-    this.stopAudio();
-    const s = this.synth;
-    // Kuyruk uzarsa eskileri at: çocuk geride kalan haberleri dinlemesin
-    if (interrupt || s.pending) s.cancel();
-    // Konuşma hata verse de oyun akmaya devam etsin (balon, görev, panel)
-    try {
-      const u = new SpeechSynthesisUtterance(clean);
-      // Haber sesi: ikinci ses varsa o, yoksa aynı ses biraz daha ince (iki ayrı konuşmacı gibi)
-      const v = kim === 'haber' && this.voice2 ? this.voice2 : this.voice;
-      u.voice = v;
-      u.lang = v.lang;
-      u.rate = this.ayar.hiz;
-      u.pitch = kim === 'haber' && !this.voice2 ? 1.3 : 1.05;
-      u.volume = Math.min(1, this.ayar.ana * this.ayar.kanal.konusma.ses);
-      u.onstart = () => this.setTalking(true);
-      u.onend = u.onerror = () => setTimeout(() => this.setTalking(!!(s.speaking || s.pending)), 60);
-      s.speak(u);
-    } catch { /* ses yok sayılır */ }
+    if (interrupt) this.stopAudio();
+    // Çocuk dokunmadan gelen konuşma çalanı kesmez, sıraya girer (deprem haberini trafik uyarısı ezmesin).
+    // Sıra kısa tutulur: en eskiler atılır, çocuk geride kalan haberleri dinlemesin.
+    this.sira.push({ clean, cumle: Speech.cleanCumle(text).trim(), kim });
+    while (this.sira.length > SIRA_EN_COK) this.sira.shift();
+    if (!this.mesgul) this.sonraki();
   }
 
   /** Konuşmayı hemen kes (çocuk ⏹ düğmesine dokundu). */
@@ -172,6 +193,14 @@ export class Speech {
     if (on === this.talking) return;
     this.talking = on;
     this.onSpeaking(on);
+  }
+
+  /**
+   * İki cümle emojiyle ayrılmışsa ("…susadı 🥀 Dokun…") emoji yerine cümle sonu koyup temizle:
+   * kaydı cümle cümle bulmak için ikinci deneme (ana temizlik değişmez, eski kayıtların izi bozulmasın).
+   */
+  static cleanCumle(text: string): string {
+    return Speech.clean(text.replace(/(?<=[\p{L}\d])\s*[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}\u{1F3FB}-\u{1F3FF}]+\s+(?=\p{Lu})/gu, '. '));
   }
 
   /** Emojileri ve okunmayacak işaretleri temizle; para ve yüzdeyi okunur yap. */
