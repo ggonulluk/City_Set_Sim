@@ -17,9 +17,3 @@ hizmetler.HIZMETLER.stadyum.ad | İngilizce okunmuş (bina adı) | ses2
 hizmetler.HIZMETLER.suleymaniye.ad | İngilizce okunmuş (bina adı) | ses2
 hizmetler.HIZMETLER.sultanahmet.ad | İngilizce okunmuş (bina adı) | ses2
 suslar.SUSLAR.kafe.ad | İngilizce okunmuş (süs adı) | ses2
-metinler.T.atolye.firca.yukselt | Telaffuz pürüzü (Peyzaj > Arazi fırçası adı: Yükselt) | birikim
-metinler.T.atolye.ipucu.yukselt | Telaffuz: "karlı" kelimesi "kârlı" gibi okunmuş; kar (yağan kar) diye okunmalı | birikim
-metinler.T.atolye.firca.col | Telaffuz pürüzü (Peyzaj > Arazi fırçası adı: Çöl) | birikim
-metinler.T.atolye.ipucu.col | Okurken kelime atlanmış; cümle eksiksiz okunmalı | birikim
-suslar.SUSLAR.bank.ad | İngilizce okunmuş (süs adı: Bank, Türkçe okunmalı) | birikim
-hizmetler.HIZMETLER.heykel.ad | İngilizce okunmuş (bina adı: Heykel, Türkçe okunmalı) | birikim
