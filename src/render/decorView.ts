@@ -6,6 +6,7 @@ import { hash2 } from '../sim/rng';
 import { AGAC_RENK, CICEK_RENK, SUS_SIRASI, type SusId } from '../data/suslar';
 import { GeoBuilder, SurfaceQuads } from './geo';
 import { MAC } from '../data/araclar';
+import { yolLambalari } from '../sim/yolIsik';
 
 /** Bir süs çeşidinin modeli (kare merkezine göre, +z öne bakar). */
 type Model = 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
@@ -150,7 +151,7 @@ const WARM = new THREE.Color('#ffd58a');
 export class DecorView {
   readonly group = new THREE.Group();
   private meshes = new Map<Model, THREE.InstancedMesh>();
-  private seen = { d: -1, t: -1, r: -1, p: -1, k: -1 };
+  private seen = { d: -1, t: -1, r: -1, p: -1, k: -1, z: -1 };
   /** Zemin kaplaması (meydan, kıyı, plaj) ve yaya geçidi çizgileri. */
   private groundMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
   private zebraMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
@@ -177,8 +178,8 @@ export class DecorView {
     for (const m of this.meshes.values()) m.visible = near;
     const v = this.world.version;
     const pk = this.world.traffic.parkVersion;
-    if (v.decor !== this.seen.d || v.terrain !== this.seen.t || v.roads !== this.seen.r || v.paths !== this.seen.p || pk !== this.seen.k) {
-      this.seen = { d: v.decor, t: v.terrain, r: v.roads, p: v.paths, k: pk };
+    if (v.decor !== this.seen.d || v.terrain !== this.seen.t || v.roads !== this.seen.r || v.paths !== this.seen.p || pk !== this.seen.k || v.zones !== this.seen.z) {
+      this.seen = { d: v.decor, t: v.terrain, r: v.roads, p: v.paths, k: pk, z: v.zones };
       this.rebuild();
     }
     this.headMat.color.copy(DARK).lerp(WARM, night);
@@ -278,10 +279,7 @@ export class DecorView {
       }
     }
     // Yol lambası (Not 24): kaldırımda, kolu yola uzanır. Düz yolda iki yana sırayla dizilir, kavşakta köşede.
-    for (let k = 0; k < w.lamps.length; k++) {
-      if (!w.lamps[k]) continue;
-      const i = k % N, j = (k - i) / N;
-      if (!w.surfaceRoad(i, j)) continue;
+    const lambaKoy = (i: number, j: number) => {
       const m = w.roadMask(i, j);
       // Bağlantısız kenarlar kaldırımdır (bit: 1 +z, 2 +x, 4 -z, 8 -x)
       const free = [1, 2, 4, 8].map((b, d) => (m & b ? -1 : d)).filter((d) => d >= 0);
@@ -295,6 +293,16 @@ export class DecorView {
       const arm = Math.atan2(ox, oz) + Math.PI / 2;
       const y = deckHeightAt(t, x, z) + 0.06;
       put('lambaDirek', x, z, arm, 1.15, y); put('lambaBas', x, z, arm, 1.15, y); put('isik', x, z, arm, 1.15, y);
+    };
+    for (let k = 0; k < w.lamps.length; k++) {
+      if (!w.lamps[k]) continue;
+      const i = k % N, j = (k - i) / N;
+      if (w.surfaceRoad(i, j)) lambaKoy(i, j);
+    }
+    // Şehirlerarası yol (Not 103): kenardan şehre kadar kendiliğinden lamba; kavşakta ve elle konmuş lambada atlanır
+    for (const k of yolLambalari(w)) {
+      const i = k % N, j = (k - i) / N;
+      if (!w.lamps[k] && w.surfaceRoad(i, j) && !w.isJunction(i, j)) lambaKoy(i, j);
     }
     this.groundMesh.geometry.dispose();
     this.groundMesh.geometry = gq.toGeometry();

@@ -89,6 +89,17 @@ export const KATLI = {
  * Banket (Not 103): bu yol türlerinin iki yanında alçak beton banket var; yayalar yalnızca yaya geçidinden
  * ve kavşaktan karşıya geçer (yolun ortasından geçemez). Sokak ve caddede yok: mahallede yürümek kolay kalsın.
  */
+/**
+ * Şehirlerarası yol aydınlatması (Not 103, 2. parça): harita kenarından gelen yol, yerleşime (bölge) varana
+ * kadar kendiliğinden lambalıdır. Yalnızca görüntü.
+ */
+export const YOL_ISIK = {
+  /** Bölgeye bu kadar yakın kare şehir içi sayılır (kare, her eksende). */
+  sehirYakin: 2,
+  /** Lamba kaç karede bir. */
+  aralik: 2,
+};
+
 export const BANKET = { turler: [3] as number[] };
 
 export const GECIS = {
