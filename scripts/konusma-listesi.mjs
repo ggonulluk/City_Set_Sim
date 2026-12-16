@@ -12,7 +12,7 @@ const HABER = new Set(['olaylar', 'takvim']);
 /** Okunmayan alanlar (adlar, renkler, kimlikler). */
 const ATLA = /(^|\.)(id|renk|color|tur|tip|model|cls|icon|ikon|kisa|sesler?|dosya|key|hedef)$/i;
 /** Okunmayan, yalnızca ekranda duran etiketler (takip kartı başlığı, zincir adımları). */
-const EKRANDA = /^takip\.TAKIP_METIN\.|^neden\.KUMBARA_METIN\.(gelen|giden)$|\.zincir\.adimlar\.\d+$/;
+const EKRANDA = /^refah\.ERISIM_METIN\.(goster|ikon)|^takip\.TAKIP_METIN\.|^neden\.KUMBARA_METIN\.(gelen|giden)$|\.zincir\.adimlar\.\d+$/;
 
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 try {

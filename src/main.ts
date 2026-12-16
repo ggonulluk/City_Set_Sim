@@ -27,6 +27,7 @@ import { TakvimView } from './render/takvimView';
 import { NedenView } from './render/nedenView';
 import { nedenAt } from './sim/neden';
 import { NEDEN_AYAR, NEDEN_METIN } from './data/neden';
+import { ERISIM, ERISIM_METIN } from './data/refah';
 import { MOD_METIN } from './data/mod';
 import { AnimalView } from './render/animalView';
 import { BikeView } from './render/bikeView';
@@ -692,6 +693,23 @@ hud.onLocate = (i, j) => {
   marker = { i, j, until: performance.now() / 1000 + 6 };
   seenNeeds = -1;
 };
+// Not 95: refah kartında "Eksik evi göster": kamera eve gider, eksik öğeler evin üstünde, halka bankın yetişeceği alan
+let erisimEtiket: { x: number; z: number; metin: string; bitis: number } | null = null;
+const erisimV = new THREE.Vector3();
+hud.onErisim = (h) => {
+  takipBitir();
+  hud.onLocate(h.i, h.j);
+  const now = performance.now() / 1000;
+  nedenView.show({ bina: { x: h.i + 0.5, z: h.j + 0.5 }, kaynak: null, halka: { x: h.i + 0.5, z: h.j + 0.5, r: ERISIM.bank }, tur: 'uzak' }, world.terrain, now, NEDEN_AYAR.sure, Math.max(1, rig.viewH / 16), ERISIM_METIN.halkaRenk);
+  erisimEtiket = { x: h.i + 0.5, z: h.j + 0.5, metin: h.eksik.map((o) => ERISIM_METIN.ikon[o]).join(' '), bitis: now + NEDEN_AYAR.sure };
+  h.eksik.forEach((o, k) => speech.say(ERISIM_METIN.eksik[o], k === 0));
+};
+function erisimKare(time: number): void {
+  if (!erisimEtiket) return;
+  if (time > erisimEtiket.bitis) { erisimEtiket = null; hud.yerEtiketi(null); return; }
+  erisimV.set(erisimEtiket.x, deckHeightAt(world.terrain, erisimEtiket.x, erisimEtiket.z) + 1.2, erisimEtiket.z).project(rig.camera);
+  hud.yerEtiketi(erisimEtiket.metin, (erisimV.x + 1) / 2 * innerWidth, (1 - erisimV.y) / 2 * innerHeight);
+}
 const advisor = new AdvisorPanel(hudRoot, (o: Ogut) => {
   if (o.i === undefined || o.j === undefined) return;
   rig.target.set(o.i + 0.5, cornerHeight(world.terrain, o.i, o.j), o.j + 0.5);
@@ -937,6 +955,7 @@ stage.renderer.setAnimationLoop((now: number) => {
 
   input.update(dt);
   takipKare(dt, time);
+  erisimKare(time);
   rig.update(dt);
   // Hafif deprem: kamera kısa süre titrer (sonra kendiliğinden yerine oturur).
   if (world.events.shake > 0) {

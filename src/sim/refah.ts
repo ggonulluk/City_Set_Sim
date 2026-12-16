@@ -2,7 +2,7 @@ import type { Building, World } from './world';
 import { HIZMETLER, gercekYerde, IKONIK, type HizmetId } from '../data/hizmetler';
 import { HIZMET_FIYAT, TURIZM } from '../data/ekonomi';
 import { HAVALIMANI } from '../data/havalimani';
-import { DOGA, ERISIM, REFAH, REFAH_PARCA, REFAH_SIRASI, type RefahParcaId } from '../data/refah';
+import { DOGA, ERISIM, ERISIM_METIN, ERISIM_OGE, REFAH, REFAH_PARCA, REFAH_SIRASI, type ErisimOge, type RefahParcaId } from '../data/refah';
 import { SUS_SIRASI } from '../data/suslar';
 import { clamp } from './math';
 
@@ -41,8 +41,11 @@ export interface Refah {
   parcalar: RefahParca[];
   turist: number;
   disBagli: boolean;
-  /** Herkes için şehir (Not 56): bank, gölge ve yaya geçidi yakın evlerin payı. */
+  /** Herkes için şehir (Not 56): bank, gölge ve yaya geçidi üçü de yakın evlerin payı. */
   erisim: number;
+  /** Not 95: kısmi puan (her öğe üçte bir) ve en çok komşusu eksik olan ev. */
+  erisimKismi: number;
+  erisimHedef: ErisimHedef | null;
 }
 
 /** Refahı hesapla (pahalı değil ama her tikte değil: World önbelleğe alır). */
@@ -79,8 +82,9 @@ export function hesaplaRefah(w: World): Refah {
   // Sofra (Not 8): nüfusa yeten taze gıda türü sayısı / 3
   const t = w.taze;
   const sofra = t.ihtiyac <= 0 ? 0 : (['sut', 'meyve', 'balik'] as const).filter((k) => t[k] >= t.ihtiyac).length / 3;
+  const ed = erisimDetay(w, homes);
   const parcalar: RefahParca[] = [
-    part('mutluluk', mutluluk), part('hizmet', hizmet), part('doga', dogaOrani(w, homes).toplam), part('eglence', eglence), part('sofra', sofra),
+    part('mutluluk', mutluluk), part('hizmet', hizmet), part('doga', dogaOrani(w, homes).toplam), part('erisim', ed.kismi), part('eglence', eglence), part('sofra', sofra),
     part('trafik', trafik), part('altyapi', altyapi), part('turizm', turizmOran),
   ];
   // Gürültü cezası: gürültülü yere yakın ev payı
@@ -101,7 +105,7 @@ export function hesaplaRefah(w: World): Refah {
     if (v) parcalar.push({ id: 'mac', ikon: '⚽', ad: 'Maç günü', puan: v, enCok: REFAH.mac, ogut: v > 0 ? 'Taraftarlar otoparka rahat park etti' : 'Arabalar park yeri aradı: stadyumun yanına otopark kur' });
   }
   const deger = homes.length ? clamp(Math.round(parcalar.reduce((a, p) => a + p.puan, 0)), 0, 100) : 0;
-  return { deger, parcalar, turist: tz.turist, disBagli: tz.bagli, erisim: erisimOrani(w, homes) };
+  return { deger, parcalar, turist: tz.turist, disBagli: tz.bagli, erisim: ed.tam, erisimKismi: ed.kismi, erisimHedef: ed.hedef };
 }
 
 /** Doğa puanının parçaları (Not 56), her biri 0..1. */
@@ -172,16 +176,61 @@ export function dogaOrani(w: World, homes?: Building[]): Doga {
  * rampalı yaya geçidi olan evlerin payı (0..1). Yaşlılar, bebek arabası ve tekerlekli sandalye için.
  */
 export function erisimOrani(w: World, homes?: Building[]): number {
+  return erisimDetay(w, homes).tam;
+}
+
+export interface ErisimHedef { i: number; j: number; eksik: ErisimOge[] }
+export interface ErisimDetay {
+  /** Üçü de yakın evlerin payı. */
+  tam: number;
+  /** Evlerin ortalama kısmi puanı: her öğe üçte bir (Not 95). */
+  kismi: number;
+  /** Gösterilecek eksik ev: çevresinde en çok eksik ev olan (bir öğe koymak çok evi düzeltir). */
+  hedef: ErisimHedef | null;
+}
+
+/** Toplam tablosuyla "bu karenin R çevresinde kaç işaretli kare var?" */
+function sayac(N: number, grid: Uint8Array): (i: number, j: number, R: number) => number {
+  const W = N + 1, sum = new Int32Array(W * W);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) sum[(j + 1) * W + i + 1] = grid[j * N + i] + sum[j * W + i + 1] + sum[(j + 1) * W + i] - sum[j * W + i];
+  return (i, j, R) => {
+    const i0 = Math.max(0, i - R), j0 = Math.max(0, j - R), i1 = Math.min(N, i + R + 1), j1 = Math.min(N, j + R + 1);
+    return i1 > i0 && j1 > j0 ? sum[j1 * W + i1] - sum[j0 * W + i1] - sum[j1 * W + i0] + sum[j0 * W + i0] : 0;
+  };
+}
+
+/** Her evin eksikleri, kısmi puan ve gösterilecek ev (Not 95). */
+export function erisimDetay(w: World, homes?: Building[]): ErisimDetay {
   const evler = homes ?? evlerOf(w);
-  if (!evler.length) return 0;
+  if (!evler.length) return { tam: 0, kismi: 0, hedef: null };
   const N = w.size, bankK = SUS_SIRASI.indexOf('bank') + 1;
   const bank = new Uint8Array(N * N);
   for (let k = 0; k < N * N; k++) if (w.decor[k] === bankK) bank[k] = 1;
-  const yBank = yakinlik(N, bank), yGolge = yakinlik(N, yesilIzgara(w)), yGecit = yakinlik(N, w.crossings);
-  const E = ERISIM;
-  let n = 0;
-  for (const h of evler) if (yBank(h.i, h.j, E.bank) && yGolge(h.i, h.j, E.golge) && yGecit(h.i, h.j, E.gecit)) n++;
-  return n / evler.length;
+  const yak: Record<ErisimOge, (i: number, j: number) => boolean> = {
+    bank: ((f) => (i: number, j: number) => f(i, j, ERISIM.bank))(yakinlik(N, bank)),
+    golge: ((f) => (i: number, j: number) => f(i, j, ERISIM.golge))(yakinlik(N, yesilIzgara(w))),
+    gecit: ((f) => (i: number, j: number) => f(i, j, ERISIM.gecit))(yakinlik(N, w.crossings)),
+  };
+  let tam = 0, puan = 0;
+  const eksikler: { h: Building; eksik: ErisimOge[] }[] = [];
+  const eksikIzgara = new Uint8Array(N * N);
+  for (const h of evler) {
+    const eksik = ERISIM_OGE.filter((o) => !yak[o](h.i, h.j));
+    puan += (3 - eksik.length) / 3;
+    if (!eksik.length) { tam++; continue; }
+    eksikler.push({ h, eksik });
+    eksikIzgara[h.j * N + h.i] = 1;
+  }
+  let hedef: ErisimHedef | null = null, enIyi = -1;
+  if (eksikler.length) {
+    const say = sayac(N, eksikIzgara), R = ERISIM_METIN.pencere;
+    for (const { h, eksik } of eksikler) {
+      // çok komşusu eksik olan önce; eşitse eksiği az olan (çabuk tamamlanır), sonra konuma göre (kararlı)
+      const v = say(h.i, h.j, R) * 4 + (3 - eksik.length);
+      if (v > enIyi) { enIyi = v; hedef = { i: h.i, j: h.j, eksik }; }
+    }
+  }
+  return { tam: tam / evler.length, kismi: puan / evler.length, hedef };
 }
 
 /** Sıradaki parçalar (kartta gösterim sırası). */

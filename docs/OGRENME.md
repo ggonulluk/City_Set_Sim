@@ -255,3 +255,5 @@ Kural: her geliştirme yanıtının sonundaki 📘 öğrenme notu buraya, o gün
 ## 16 Aralık 2026
 
 **184.** Okun yanındaki yeşil halkanın yarıçapını elle seçmedik; oyunun kapsam formülünden hesapladık. Okulun gücü uzaklıkla `güç × (1 − 0,7 × (uzaklık/menzil)²)` diye azalıyor; bunu “yeterli” eşiğine eşitleyip uzaklığı çözünce halkanın yarıçapı çıkıyor. Böylece ekranda gösterilen ile oyunun gerçekten uyguladığı kural aynı kaynaktan geliyor: biri değişirse öteki de kendiliğinden değişir. Elle yazılmış bir sayı olsaydı, ileride kapsam ayarlanınca halka yalan söylemeye başlardı. Test de tam bunu denetliyor: halkanın kenarında kapsam tam eşikte mi?
+
+185. **Kısmi puan ve “en etkili yer”.** Erişilebilirlikte bir ev ya tam ya hiç sayılınca çocuk bir bank koyduğunda hiçbir şey değişmiyordu: geri bildirim yoktu. Her öğeye üçte bir puan verince her adım çubukta görünür (oyun tasarımında “ilerleme hissi”). Gösterilecek evi seçerken de her eve tek tek bakmak yerine bir toplam tablosuyla (integral image) “bu evin çevresinde kaç eksik ev var” sorusu sabit sürede yanıtlandı; en kalabalık eksik bölge seçilince tek bir bank birçok evi birden düzeltir.

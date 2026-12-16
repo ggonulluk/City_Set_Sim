@@ -15,13 +15,13 @@ import { EKONOMI, HIZMET_FIYAT } from '../data/ekonomi';
 import { SUSLAR, SUS_DUGME, type SusId } from '../data/suslar';
 import { PIST, RAYLAR, TELEFERIK, VAPUR } from '../data/raylar';
 import { YIK_MODLARI } from '../data/katmanlar';
-import { REFAH, REFAH_METIN } from '../data/refah';
+import { ERISIM_METIN, REFAH, REFAH_METIN } from '../data/refah';
 import { SU_METIN } from '../data/su';
 import { ROZETLER, ROZET_METIN, ROZET_SIRASI } from '../data/rozetler';
 import { KOMSULAR, KOMSULAR_METIN } from '../data/komsular';
 import { GUNLUK_METIN } from '../data/gunluk';
 import type { KomsuKart } from '../sim/komsular';
-import type { Refah } from '../sim/refah';
+import type { ErisimHedef, Refah } from '../sim/refah';
 import { YOGUNLUK } from '../data/binalar';
 import { GRUPLAR, HIZMET_GRUPLARI, grupOf, type GrupId } from '../data/menu';
 import { EKIPLER, EKIP_METIN, KOMSU_METIN } from '../data/olaylar';
@@ -208,7 +208,7 @@ export class Hud {
       <div class="evcard" hidden><span class="ei"></span><b>${EKIP_METIN.soru}</b>
         <div class="ek">${EKIPLER.map((e) => `<button data-ekip="${e.hizmet}"><span>${e.ikon}</span><small>${e.ad}</small></button>`).join('')}</div>
         <button class="x" data-evx aria-label="${T.secim.kapat}">✖</button></div>
-      <div class="tkcard" hidden></div><div class="tkisaret" hidden>▼</div>
+      <div class="tkcard" hidden></div><div class="tkisaret" hidden>▼</div><div class="yetiket" hidden></div>
       <div class="selcard" hidden><span class="si"></span><b></b>
         <div class="kgo" hidden><div class="kr"><button data-kamyonet="-1" aria-label="${KARGO_METIN.azalt}">➖</button><span class="kn"></span><button data-kamyonet="1" aria-label="${KARGO_METIN.artir}">➕</button></div><small class="kd"></small></div>
         <button data-a="rotateSel" class="rot" aria-label="${T.secim.dondur}">↻ <small>${T.secim.dondur}</small></button>
@@ -422,6 +422,7 @@ export class Hud {
       else if (t.closest('[data-album]')) { this.rcard.hidden = true; this.openAlbum(); }
       else if (t.closest('[data-komsular]')) { this.rcard.hidden = true; this.openAlbum(true); }
       else if (t.closest('[data-go]') && this.refahEylem) { this.rcard.hidden = true; this.goTo(this.refahEylem); }
+      else if (t.closest('[data-erisim]') && this.lastRefah?.erisimHedef) { this.rcard.hidden = true; this.onErisim(this.lastRefah.erisimHedef); }
     });
     this.demandBtn.addEventListener('click', () => {
       this.dcard.hidden = !this.dcard.hidden;
@@ -1007,14 +1008,25 @@ export class Hud {
       return `<div class="rrow ${neg ? 'neg' : ''}"><span class="di">${p.ikon}</span><div><b>${p.ad}</b><i><u style="width:${w}%"></u></i></div><em>${p.puan}${p.enCok && !neg ? ` / ${p.enCok}` : ''}</em></div>`;
     }).join('');
     const low = this.weakest(r);
-    this.refahEylem = !low ? undefined : low.id === 'turizm' && !r.disBagli ? { arac: 'yol', yol: 2 } : REFAH_EYLEM[low.id];
+    this.refahEylem = this.refahEylemOf(r, low);
     const tur = `<p class="wait">📷 ${r.turist ? M.turist(r.turist) : r.disBagli ? M.turistYok : M.disYok}</p>`
-      + `<p class="wait">♿ ${M.erisim(Math.round(r.erisim * 100))}${r.erisim < 0.5 ? `. ${M.erisimIpucu}` : ''}</p>`
+      + `<p class="wait">♿ ${M.erisim(Math.round(r.erisim * 100))}${r.erisimHedef ? ` <button class="go" data-erisim>${ERISIM_METIN.goster}</button>` : ''}</p>`
       + `<div class="abtns"><button class="albumbtn" data-komsular>${KOMSULAR_METIN.dugme} · ${this.komsular.length}/${KOMSULAR.length}</button>`
       + `<button class="albumbtn" data-album>${ROZET_METIN.dugme} · ${ROZET_METIN.sayi(this.rozetler.length, ROZET_SIRASI.length)}</button></div>`;
     this.rcard.innerHTML = `<h4>${refahYuz(r.deger)} ${M.baslik}: ${r.deger}</h4><button class="x" aria-label="${T.secim.kapat}">✖</button>${rows}${tur}`
       + (low ? `<p class="tip">${M.enDusuk} ${low.ikon} ${low.ogut}${this.refahEylem && this.yardim === 'arcade' ? ` <button class="go" data-go>${YARDIM_METIN.gotur}</button>` : ''}</p>` : '');
   }
+
+  /** "En çok buna bak" düğmesinin eylemi; erişimde eksik eve de gider (Not 95). */
+  private refahEylemOf(r: Refah, low: Refah['parcalar'][number] | null): Eylem | undefined {
+    if (!low) return undefined;
+    if (low.id === 'turizm' && !r.disBagli) return { arac: 'yol', yol: 2 };
+    const e = REFAH_EYLEM[low.id];
+    if (low.id === 'erisim' && e && r.erisimHedef) return { ...e, sus: r.erisimHedef.eksik[0] === 'bank' ? 'bank' : r.erisimHedef.eksik[0] === 'golge' ? 'susAgaci' : 'gecit', yer: [r.erisimHedef.i, r.erisimHedef.j] };
+    return e;
+  }
+  /** Refah kartında 📍 Eksik evi göster (Not 95). */
+  onErisim: (h: ErisimHedef) => void = () => {};
 
   /** En çok puan kaybedilen parça (öğüt için). */
   private refahEylem: Eylem | undefined;
@@ -1074,7 +1086,7 @@ export class Hud {
     const r = this.lastRefah;
     if (!r) return '';
     const low = this.weakest(r);
-    this.refahEylem = !low ? undefined : low.id === 'turizm' && !r.disBagli ? { arac: 'yol', yol: 2 } : REFAH_EYLEM[low.id];
+    this.refahEylem = this.refahEylemOf(r, low);
     return `${REFAH_METIN.duzey[refahDuzey(r.deger)]}. ${low ? `${REFAH_METIN.enDusuk} ${low.ogut}` : ''}`;
   }
 
@@ -1207,6 +1219,15 @@ export class Hud {
     const el = this.root.querySelector<HTMLElement>('.tkisaret')!;
     el.hidden = x === null;
     if (x !== null) el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  }
+
+  /** Haritadaki bir yerin üstünde kısa etiket (Not 95: eksik erişim öğeleri). null = gizle. */
+  yerEtiketi(metin: string | null, x = 0, y = 0): void {
+    const el = this.root.querySelector<HTMLElement>('.yetiket')!;
+    el.hidden = metin === null;
+    if (metin === null) return;
+    if (el.textContent !== metin) el.textContent = metin;
+    el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
   }
 
   /** Takip modu kartı (Yaşayan şehir D). Metin değişince okunur; her karede çağrılabilir. */

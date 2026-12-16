@@ -20,8 +20,9 @@ export class NedenView {
   }
 
   /** Ok ve halkayı kur; `sure` saniye sonra söner. null: hemen gizle. */
-  show(g: NedenGorunum | null, t: Terrain, now: number, sure: number, kalin = 1): void {
+  show(g: NedenGorunum | null, t: Terrain, now: number, sure: number, kalin = 1, halkaRenk = 0x3ddc5a): void {
     this.clear();
+    this.halkaMat.color.setHex(halkaRenk);
     if (!g) { this.group.visible = false; return; }
     const lift = 0.12;
     const y = (x: number, z: number) => deckHeightAt(t, Math.max(0, Math.min(t.size - 0.01, x)), Math.max(0, Math.min(t.size - 0.01, z))) + lift;
