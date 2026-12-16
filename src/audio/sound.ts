@@ -1,9 +1,12 @@
 import { KANALLAR, type Kanal, type SesAyar } from '../data/ses';
-import { ORTAM_YOK, ortamKarisim, type Ortam } from './ortam';
+import { ORTAM, ORTAM_YOK, ortamKarisim, type Ortam } from './ortam';
 
 /** Kısa ses efektleri. */
 /** Çocuk sevinci kayıtları (Freesound 675108, CC0). Göreli yol: GitHub Pages alt klasöründe de çalışır. */
 const SEVINC_DOSYALARI = ['ses/cocuk-sevinc-1.mp3', 'ses/cocuk-sevinc-2.mp3'];
+/** Not 98: okul bahçesi cıvıltısı (Freesound 738778, döngü) ve teneffüs zili (Freesound 882928), ikisi de CC0. */
+const BAHCE_DOSYA = 'ses/cocuk-bahce.mp3';
+const ZIL_DOSYA = 'ses/okul-zili.mp3';
 
 export type Efekt = 'tik' | 'yol' | 'bolge' | 'hizmet' | 'yik' | 'olmaz' | 'olay' | 'cozuldu' | 'gorev' | 'kilit' | 'deprem' | 'alkis' | 'sevinc';
 
@@ -43,6 +46,10 @@ export class SoundEngine {
   private ruzgar!: GainNode;
   private ruzgarSuz!: BiquadFilterNode;
   private yaprak!: GainNode;
+  /** Not 98: çocuk cıvıltısı katmanı (kayıt yüklenince döngüde çalar) ve zil kaydı. */
+  private cocuk: GainNode | null = null;
+  private zil: AudioBuffer | null = null;
+  private sonSaat = -1;
   private nextVapur = 0;
   private nextTren = 0;
   private nextClack = 0;
@@ -72,6 +79,7 @@ export class SoundEngine {
     if (!AC) return;
     const ctx = (this.ctx = new AC());
     void this.loadSamples();
+    void this.loadOrtamKayit();
     const comp = ctx.createDynamicsCompressor();
     comp.connect(ctx.destination);
     this.master = ctx.createGain();
@@ -207,6 +215,30 @@ export class SoundEngine {
     }
   }
 
+  /** Not 98: bahçe döngüsü ve zil; yüklenemezse bu katmanlar sessiz kalır. */
+  private async loadOrtamKayit(): Promise<void> {
+    const ctx = this.ctx!;
+    const yukle = async (f: string) => {
+      try {
+        const res = await fetch(f);
+        if (!res.ok) return null;
+        const buf = await res.arrayBuffer();
+        return await new Promise<AudioBuffer>((ok, no) => ctx.decodeAudioData(buf, ok, no));
+      } catch { return null; }
+    };
+    const bahce = await yukle(BAHCE_DOSYA);
+    if (bahce) {
+      const src = ctx.createBufferSource();
+      src.buffer = bahce; src.loop = true;
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      src.connect(g).connect(this.bus.sehir);
+      src.start(0, this.rand() * bahce.duration);
+      this.cocuk = g;
+    }
+    this.zil = await yukle(ZIL_DOSYA);
+  }
+
   /** Kayıttan bir "yaşasın" (her seferinde biraz farklı perde). Kayıt yoksa false. */
   private sample(out: AudioNode, t: number): boolean {
     if (!this.samples.length) return false;
@@ -316,6 +348,8 @@ export class SoundEngine {
     this.ruzgar.gain.setTargetAtTime(k.ruzgar * esinti, now, 1.2);
     this.ruzgarSuz.frequency.setTargetAtTime(320 + 260 * esinti, now, 1.5);
     this.yaprak.gain.setTargetAtTime(k.yaprak * (0.5 + 0.5 * esinti), now, 1);
+    this.cocuk?.gain.setTargetAtTime(k.cocuk, now, 1.2);
+    this.okulZili(o, s.hour, now);
     // Siren: görev aracı yoldayken yumuşak iki tonlu
     this.siren.gain.setTargetAtTime(s.sirens > 0 ? 0.045 : 0, now, 0.3);
 
@@ -367,6 +401,19 @@ export class SoundEngine {
       this.beat++;
       this.nextBeat += step;
     }
+  }
+
+  /** Not 98: okul yakınındayken teneffüs saatine gelince zil bir kez çalar (saat atlarsa çalmaz). */
+  private okulZili(o: Ortam, saat: number, now: number): void {
+    const once = this.sonSaat;
+    this.sonSaat = saat;
+    if (!this.zil || !this.heard('sehir') || o.okul < 0.15 || once < 0 || saat < once || saat - once > 0.5) return;
+    if (!ORTAM.cocuk.zil.some((z) => once < z && saat >= z)) return;
+    const ctx = this.ctx!, src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = this.zil;
+    g.gain.value = ORTAM.cocuk.zilTavan * o.okul;
+    src.connect(g).connect(this.bus.sehir);
+    src.start(now);
   }
 
   /** Martı: iki üç kez inen tiz çığlık. */

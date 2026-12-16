@@ -40,7 +40,7 @@ describe('ortam sesi', () => {
   });
 
   it('en çok üç sürekli katman tam duyulur', () => {
-    const k = ortamKarisim({ su: 1, doga: 1, ray: 0, vapur: 0, ruzgar: 1 }, { cars: 150, yakinlik: 1, night: false });
+    const k = ortamKarisim({ su: 1, doga: 1, ray: 0, vapur: 0, ruzgar: 1, cocuk: 0, okul: 0 }, { cars: 150, yakinlik: 1, night: false });
     const tam = Object.entries(k).filter(([id, v]) => v >= ORTAM.tavan[id as keyof typeof ORTAM.tavan] * 0.9);
     expect(tam.length).toBe(ORTAM.enCok);
     // Sessiz yerde yalnızca trafik
@@ -62,5 +62,37 @@ describe('ortam sesi uzaklık', () => {
     w.vapurlar.push([w.idx(25, 20), w.idx(25, 40)]);
     expect(ortamOlc(w, 26, 20, 8, 1).vapur).toBeLessThan(0.5);
     expect(ortamOlc(w, 26, 20, 8, 1).ray).toBe(0);
+  });
+});
+
+describe('çocuk sesi (Not 98)', () => {
+  const kasaba = () => {
+    const w = new World(5, 64, { flat: true });
+    w.placeRoads(Array.from({ length: 30 }, (_, k) => [20 + k, 30] as [number, number]), 2);
+    expect(w.placeService(30, 31, 'okul')).toBe(true);
+    return w;
+  };
+  const saat = (w: World, ay: number, h: number) => { w.tick = ((ay * 24 + h) - 7) * 150; };
+  it('okul açıkken ve yakından bakınca cıvıltı; gece, uzaktan ve yaz tatilinde yok', () => {
+    const w = kasaba();
+    saat(w, 1, 10); // Nisan, sabah
+    expect(w.hour).toBeCloseTo(10);
+    const yakin = ortamOlc(w, 31, 32, 6, 0);
+    expect(yakin.cocuk).toBeGreaterThan(0.6);
+    expect(yakin.okul).toBeGreaterThan(0.6);
+    expect(ortamOlc(w, 31, 32, 6, 0.8).cocuk).toBe(0);
+    expect(ortamOlc(w, 5, 5, 6, 0).cocuk).toBe(0);
+    saat(w, 1, 22);
+    expect(ortamOlc(w, 31, 32, 6, 0).cocuk).toBe(0);
+    saat(w, 4, 10); // Temmuz: tatil
+    expect(ortamOlc(w, 31, 32, 6, 0).cocuk).toBe(0);
+    expect(ortamOlc(w, 31, 32, 6, 0).okul).toBe(0);
+    expect(ortamKarisim({ ...ORTAM_YOK, cocuk: 1 }, { cars: 0, yakinlik: 1, night: true }).cocuk).toBe(0);
+  });
+  it('oyun alanı süsü yazın da öğleden sonra cıvıldar', () => {
+    const w = new World(5, 64, { flat: true });
+    w.placeDecor([[30, 30]], 'oyun');
+    saat(w, 4, 15);
+    expect(ortamOlc(w, 30.5, 30.5, 6, 0).cocuk).toBeGreaterThan(0.8);
   });
 });

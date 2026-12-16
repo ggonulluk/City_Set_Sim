@@ -1,6 +1,7 @@
 import { Tile } from '../sim/terrain';
 import { Ray } from '../data/raylar';
 import type { World } from '../sim/world';
+import { SUS_SIRASI } from '../data/suslar';
 
 /**
  * Ortam sesi (Not 67): kameranın baktığı yerde ne var? Her şey 0..1.
@@ -17,9 +18,13 @@ export interface Ortam {
   vapur: number;
   /** Yükseklik ve uzaklıktan rüzgâr. */
   ruzgar: number;
+  /** Not 98: okul bahçesi, park ya da oyun alanında çocuk cıvıltısı (saate ve aya göre; yalnızca yakından). */
+  cocuk: number;
+  /** Not 98: okul ne kadar yakın (teneffüs zili için; yalnızca yakından, okulun açık olduğu aylarda). */
+  okul: number;
 }
 
-export const ORTAM_YOK: Ortam = { su: 0, doga: 0, ray: 0, vapur: 0, ruzgar: 0 };
+export const ORTAM_YOK: Ortam = { su: 0, doga: 0, ray: 0, vapur: 0, ruzgar: 0, cocuk: 0, okul: 0 };
 
 /** Ayarlar: katman tavanları ve aynı anda duyulan sürekli katman sayısı. */
 export const ORTAM = {
@@ -27,7 +32,25 @@ export const ORTAM = {
   enCok: 3,
   /** Baskın olmayan katmanın kalan payı. */
   kisik: 0.25,
-  tavan: { hum: 0.5, deniz: 0.32, ruzgar: 0.22, yaprak: 0.16 },
+  tavan: { hum: 0.5, deniz: 0.32, ruzgar: 0.22, yaprak: 0.16, cocuk: 0.3 },
+  /** Not 98: çocuk sesleri. Saatler oyun saati; aylar AYLAR sırası (Mart = 0). */
+  cocuk: {
+    okul: ['okul', 'lise'] as string[],
+    oyun: ['park', 'basketbol'] as string[],
+    sus: 'oyun',
+    /** Okul açık saatler ve yaz tatili (Temmuz, Ağustos). */
+    okulSaat: [8, 16] as const,
+    tatil: [4, 5],
+    /** Parkta çocuklar bu saatlerde; kışın (Aralık-Şubat) daha az. */
+    oyunSaat: [9, 19] as const,
+    kis: [9, 10, 11],
+    kisPay: 0.5,
+    /** Yakınlaştırma eşiği: uzak bu değerin altındaysa duyulmaya başlar (0 en yakın). */
+    yakin: 0.55,
+    /** Teneffüs zili saatleri. */
+    zil: [8.5, 10, 11.5, 13, 14.5, 16],
+    zilTavan: 0.35,
+  },
   /** Ölçüm her kaç karede bir örnek alır (büyük haritada hızlı kalsın). */
   adimBol: 24,
 };
@@ -64,7 +87,30 @@ export function ortamOlc(w: World, cx: number, cz: number, r: number, uzak: numb
   let vapur = 0;
   for (const [a, b] of w.vapurlar)
     for (const k of [a, b]) vapur = Math.max(vapur, 1 - Math.hypot((k % N) + 0.5 - cx, Math.floor(k / N) + 0.5 - cz) / (r * 1.3));
+  // Not 98: en yakın okul ve oyun yeri (bina merkezi ya da oyun alanı süsü)
+  const C = ORTAM.cocuk;
+  let okulY = 0, oyunY = 0;
+  const yakinOf = (x: number, z: number) => clamp01(1 - Math.hypot(x - cx, z - cz) / (r * 0.8));
+  for (const b of w.buildings.values()) {
+    if (!b.service) continue;
+    const okul = C.okul.includes(b.service), oyun = C.oyun.includes(b.service);
+    if (!okul && !oyun) continue;
+    const y = yakinOf(b.i + (b.w ?? 1) / 2, b.j + (b.d ?? b.w ?? 1) / 2);
+    if (okul) okulY = Math.max(okulY, y); else oyunY = Math.max(oyunY, y);
+  }
+  const oyunK = SUS_SIRASI.indexOf(C.sus as never) + 1;
+  for (let j = Math.max(0, Math.floor(cz - r)); j < Math.min(N, cz + r); j++)
+    for (let i = Math.max(0, Math.floor(cx - r)); i < Math.min(N, cx + r); i++)
+      if (w.decor[j * N + i] === oyunK) oyunY = Math.max(oyunY, yakinOf(i + 0.5, j + 0.5));
+  const yakin = clamp01((C.yakin - uzak) / C.yakin);
+  const saat = w.hour, ay = w.ay;
+  const okulAcik = !C.tatil.includes(ay);
+  const okulVakti = okulAcik && saat >= C.okulSaat[0] && saat < C.okulSaat[1];
+  const oyunVakti = saat >= C.oyunSaat[0] && saat < C.oyunSaat[1] ? (C.kis.includes(ay) ? C.kisPay : 1) : 0;
+  const cocuk = Math.max(okulVakti ? okulY : 0, oyunY * oyunVakti) * yakin;
   return {
+    cocuk,
+    okul: okulAcik ? okulY * yakin : 0,
     su: top ? su / top : 0,
     doga: kara ? yesil / kara : 0,
     // Uzaktan bakınca tren takırtısı duyulmaz, vapur düdüğü kısık duyulur
@@ -75,7 +121,7 @@ export function ortamOlc(w: World, cx: number, cz: number, r: number, uzak: numb
 }
 
 /** Sürekli katmanların düzeyleri. */
-export interface Karisim { hum: number; deniz: number; ruzgar: number; yaprak: number }
+export interface Karisim { hum: number; deniz: number; ruzgar: number; yaprak: number; cocuk: number }
 
 /**
  * Ortamdan sürekli katman düzeyleri. Yalnızca en baskın `ORTAM.enCok` katman tam duyulur,
@@ -88,6 +134,7 @@ export function ortamKarisim(o: Ortam, s: { cars: number; yakinlik: number; nigh
     deniz: Math.pow(o.su, 0.7) * T.deniz * (0.55 + 0.45 * y),
     ruzgar: o.ruzgar * T.ruzgar,
     yaprak: o.doga * T.yaprak * (0.3 + 0.7 * y) * (s.night ? 0.5 : 1),
+    cocuk: Math.pow(o.cocuk, 0.8) * T.cocuk * (s.night ? 0 : 1),
   };
   const sira = (Object.keys(k) as (keyof Karisim)[]).sort((a, b) => k[b] - k[a]);
   for (let n = ORTAM.enCok; n < sira.length; n++) k[sira[n]] *= ORTAM.kisik;
