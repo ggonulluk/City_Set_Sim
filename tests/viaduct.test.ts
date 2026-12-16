@@ -65,3 +65,38 @@ describe('üst geçit (Not 38)', () => {
     expect(w.junctions[w.idx(20, 20)]).toBe(0);
   });
 });
+
+describe('üst geçit yıkma (Not 106)', () => {
+  const kur = () => {
+    const w = new World(3, 40, { flat: true });
+    w.placeRoads(Array.from({ length: 30 }, (_, i) => [i + 5, 20] as [number, number]), 2);
+    w.placeViaduct(Array.from({ length: 9 }, (_, j) => [15, j + 16] as [number, number]));
+    return w;
+  };
+
+  it('rampa üst geçidin parçasıdır: rampaya dokununca bütün geçit kalkar, alttaki yol kalır', () => {
+    const w = kur();
+    expect(w.topLayer(15, 16)).toBe('ustgecit');
+    const plan = w.bulldozePlan([[15, 16]])!;
+    expect(plan.kat).toBe('ustgecit');
+    expect(plan.adet).toBe(1);
+    expect(plan.tiles.length).toBe(9);
+    w.bulldozeTop([[15, 16]]);
+    expect([...w.viaduct].some((v) => v)).toBe(false);
+    expect(w.roads[w.idx(14, 20)]).toBeGreaterThan(0);
+    expect(w.roads[w.idx(15, 20)]).toBeGreaterThan(0);
+  });
+
+  it('eğik bakışta havadaki tabla yakalanır (zemindeki kare değil)', async () => {
+    const { ustGecitIsabet, gecitYuksekligi } = await import('../src/sim/ustGecitSec');
+    const w = kur();
+    const h = gecitYuksekligi(w, 15.5, 18.5)!;
+    expect(h).toBeGreaterThan(0.3);
+    // Tablanın üstündeki noktaya yukarıdan eğik bakış: ışın zemine (15.5, 18.5)'ten 2 kare ötede değer
+    const hedef: [number, number, number] = [15.5, h, 18.5];
+    const d: [number, number, number] = [0, -Math.SQRT1_2, Math.SQRT1_2];
+    const o: [number, number, number] = [hedef[0] - d[0] * 10, hedef[1] - d[1] * 10, hedef[2] - d[2] * 10];
+    const zemin = (o[1] - 0) / -d[1];
+    expect(ustGecitIsabet(w, o, d, zemin)).toEqual([15, 18]);
+  });
+});

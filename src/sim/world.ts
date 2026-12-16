@@ -638,6 +638,36 @@ export class World {
     return this.viaduct[k] ? (this.viaduct[k] & 3) - 1 : -1;
   }
 
+  /** Üst geçit rampası (Not 106): geçidin ucundaki yol karesi (havada değil). Bağlı geçit karesi; değilse -1. */
+  rampaOf(k: number): number {
+    if (k < 0 || !this.roads[k] || this.viaduct[k]) return -1;
+    const N = this.size, i = k % N, j = (k - i) / N;
+    for (const [di, dj] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+      if (!this.inBounds(i + di, j + dj)) continue;
+      const n = this.idx(i + di, j + dj);
+      if (this.viaduct[n] && this.viaAxis(n) === (dj ? 0 : 1)) return n;
+    }
+    return -1;
+  }
+
+  /** Bir üst geçidin bütün kareleri (havadakiler ve iki uçtaki rampa), k geçidin ya da rampasının karesi. */
+  ustGecitKareleri(k: number): number[] {
+    const k0 = this.viaduct[k] ? k : this.rampaOf(k);
+    const axis = this.viaAxis(k0);
+    if (axis < 0) return [];
+    const N = this.size, [di, dj] = axis === 0 ? [0, 1] : [1, 0], out = [k0];
+    for (const s of [1, -1]) {
+      let i = k0 % N + di * s, j = Math.floor(k0 / N) + dj * s;
+      while (this.inBounds(i, j)) {
+        const n = this.idx(i, j);
+        if (this.viaAxis(n) === axis) { out.push(n); i += di * s; j += dj * s; continue; }
+        if (this.rampaOf(n) >= 0) out.push(n);
+        break;
+      }
+    }
+    return out;
+  }
+
   /**
    * İki komşu yol karesi arasında geçilir mi (axis: hareketin ekseni, 0 j yönü, 1 i yönü).
    * Üst geçidin havadaki karesine yalnızca kendi ekseninde girilir; yanındaki yola sapılmaz.
@@ -2227,7 +2257,7 @@ export class World {
     if (this.iskeleUc.has(k)) return 'iskele';
     if (this.pisteAt[k]) return 'pist';
     if (this.tunnels[k]) return 'tunel';
-    if (this.viaduct[k]) return 'ustgecit';
+    if (this.viaduct[k] || this.rampaOf(k) >= 0) return 'ustgecit';
     if (this.decor[k]) return 'sus';
     const b = this.buildingAt(i, j);
     if (b) return b.service ? 'hizmet' : 'bina';
@@ -2268,10 +2298,15 @@ export class World {
     for (const [i, j] of tiles) { const t = this.topLayer(i, j); if (t) best = Math.min(best, KATMAN_SIRA.indexOf(t)); }
     if (best === Infinity) return null;
     const kat = KATMAN_SIRA[best];
-    const list = tiles.filter(([i, j]) => this.topLayer(i, j) === kat);
+    let list = tiles.filter(([i, j]) => this.topLayer(i, j) === kat);
+    // Not 106: üst geçit bir bütündür: bir karesine (ya da rampasına) dokununca hepsi seçilir
+    if (kat === 'ustgecit') {
+      const hepsi = new Set(list.flatMap(([i, j]) => this.ustGecitKareleri(this.idx(i, j))));
+      list = [...hepsi].map((k) => [k % this.size, Math.floor(k / this.size)] as [number, number]);
+    }
     const names = new Set(list.map(([i, j]) => this.layerInfo(i, j)!.ad));
     const info = names.size === 1 ? this.layerInfo(list[0][0], list[0][1])! : KATMAN_AD[kat];
-    const things = new Set(list.map(([i, j]) => { const b = this.buildingAt(i, j); return b && (kat === 'hizmet' || kat === 'bina') ? -1 - b.id : this.idx(i, j); }));
+    const things = new Set(list.map(([i, j]) => { const b = this.buildingAt(i, j); return b && (kat === 'hizmet' || kat === 'bina') ? -1 - b.id : kat === 'ustgecit' ? Math.min(...this.ustGecitKareleri(this.idx(i, j))) : this.idx(i, j); }));
     // Süste karedeki öbekler de sayılır (iki bank ×2)
     const adet = kat === 'sus' ? list.reduce((n, [i, j]) => n + this.clumps(this.idx(i, j)), 0) : things.size;
     return { kat, tiles: list, ikon: info.ikon, ad: info.ad, adet };
@@ -2294,7 +2329,7 @@ export class World {
       case 'iskele': this.removeVapurAt(k); break;
       case 'pist': if (this.pisteAt[k]) { this.pistes.splice(this.pisteAt[k] - 1, 1); this.rebuildPisteAt(); v.rails++; } break;
       case 'tunel': if (this.tunnels[k]) this.removeTunnelAt(k); break;
-      case 'ustgecit': this.removeViaductAt(k); break;
+      case 'ustgecit': { const v = this.viaduct[k] ? k : this.rampaOf(k); if (v >= 0) this.removeViaductAt(v); break; }
       case 'sus': this.decor[k] = 0; this.decorRot[k] = 0; this.decorN[k] = 0; v.decor++; break;
       case 'hizmet': this.removeBuildingAt(i, j); this.updateStats(); break;
       case 'bina': this.removeBuildingAt(i, j); this.zones[k] = 0; this.zonedDirty = true; v.zones++; this.updateStats(); break;

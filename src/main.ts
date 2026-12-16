@@ -1,4 +1,5 @@
 import { CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
+import { ustGecitIsabet } from './sim/ustGecitSec';
 import { loadGolge, loadGrafik, loadHava, loadMola, loadYardim, saveGolge, saveGrafik, saveHava, saveYardim } from './ui/ayarlar';
 import { OGUT_EYLEM } from './data/eylem';
 import * as THREE from 'three';
@@ -169,7 +170,15 @@ const ICONS = [...new Set([...IHTIYAC_LISTESI.map((k) => IHTIYAC_BILGI[k].ikon),
 
 function pickTile(ndc: THREE.Vector2) {
   raycaster.setFromCamera(ndc, rig.camera);
-  return terrainView.pick(raycaster);
+  const p = terrainView.pick(raycaster);
+  // Not 106: Yık'ta havadaki üst geçit (ve rampası) zeminden önce yakalanır
+  if (p && tools.tool === 'yik' && world.viaduct.some((v) => v)) {
+    const { origin: o, direction: d } = raycaster.ray;
+    const zemin = Math.hypot(p.x - o.x, p.z - o.z) / Math.max(1e-6, Math.hypot(d.x, d.z)); // ışın boyunca zemine uzaklık
+    const hit = ustGecitIsabet(world, [o.x, o.y, o.z], [d.x, d.y, d.z], zemin);
+    if (hit) return { i: hit[0], j: hit[1], x: hit[0] + 0.5, z: hit[1] + 0.5 };
+  }
+  return p;
 }
 
 /** Bir yuvaya kaydedilmemiş değişiklik var mı (yeni harita uyarısı için). */
