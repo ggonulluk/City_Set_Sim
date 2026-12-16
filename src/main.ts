@@ -574,6 +574,7 @@ const hud = new Hud(document.getElementById('hud')!, {
   vergiNereye: () => vergiNereye(world).map((v) => ({ ...VERGI_KALEM[v.kalem], pay: v.pay })),
   suKampanya: () => { sound.play(world.suKampanya() === 'basladi' ? 'sevinc' : 'olmaz'); },
   cagIlerle: () => { if (world.cagHazir(false) && world.cagIlerle()) sound.play('sevinc'); },
+  sessiz: (f: () => void) => { const once = ipucuSus; ipucuSus = true; try { f(); } finally { ipucuSus = once; } },
   selectTool: (t: ToolId) => { select(null); tools.tool = t; hud.setTool(t); stage.renderer.domElement.style.cursor = toolCursor(t); railView.setUnderground(t === 'ray'); syncCoverage(); speakHint(); if (!editTool) input.tool = t === 'arazi' ? terraTool : tools; },
   selectService: (id) => { tools.service = id; hud.setService(id); syncCoverage(); speakHint(); },
   rotateSel: () => { if (selected && world.rotatable(selected.i, selected.j)) { geriAl.before(world); world.rotateAt(selected.i, selected.j); geriAl.commit(world); hud.setCityUndo(true); dirty = true; } else select(null); },
@@ -631,7 +632,9 @@ const hudRoot = document.getElementById('hud')!;
 const speech = new Speech(soundSettings);
 /** Kendiliğinden okuma: türü ayarda açıksa (Not 45). Varsayılan yalnızca yapım bilgisi. */
 const oku = (tur: OkuTur, text: string, interrupt = false, kim: 'rehber' | 'haber' = 'rehber') => { if (soundSettings.oku[tur]) speech.say(text, interrupt, kim); };
-const speakHint = () => oku('yapim', hud.hintText, true);
+/** Not 101: menü açılışında ya da Götür'de oyun seçer; o seçimler ipucunu okutmaz. */
+let ipucuSus = false;
+const speakHint = () => { if (!ipucuSus) oku('yapim', hud.hintText, true); };
 hud.onSpeak = (text, interrupt, kim, tur) => (tur ? oku(tur, text, interrupt, kim) : speech.say(text, interrupt, kim));
 hud.onHush = () => speech.stop();
 speech.onSpeaking = (on) => hud.setSpeaking(on);

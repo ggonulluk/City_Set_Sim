@@ -78,6 +78,8 @@ export interface HudActions {
   /** Not 60: ⚙️ Ayarlar paneli. */
   openAyar(): void;
   selectTool(tool: ToolId): void;
+  /** Not 101: içindeki seçimler ipucunu okutmaz (menü açılışı, Götür: çocuk öğeye dokunmadı). */
+  sessiz(f: () => void): void;
   selectRoad(type: number): void;
   selectJunction(type: number): void;
   selectRail(mode: number): void;
@@ -296,7 +298,8 @@ export class Hud {
       if (g === 'gez') { this.drawerOpen = false; a.selectTool('gez'); return; }
       if (grupOf(this.tool) === g) { this.drawerOpen = !this.drawerOpen; this.setTool(this.tool); return; }
       this.drawerOpen = true;
-      a.selectTool(this.lastOf[g] ?? GRUPLAR.find((x) => x.id === g)!.araclar[0]);
+      // Not 101: son kullanılan öğe seçili gelir ama okunmaz; açıklama öğeye dokununca
+      a.sessiz(() => a.selectTool(this.lastOf[g] ?? GRUPLAR.find((x) => x.id === g)!.araclar[0]));
     }));
     this.toolBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-tool]')];
     this.toolBtns.forEach((b) => b.addEventListener('click', () => a.selectTool(b.dataset.tool as ToolId)));
@@ -1055,12 +1058,15 @@ export class Hud {
   /** Arcade "Götür": aracı ve alt seçeneği aç, çekmecede düğmeyi parlat, yere git. */
   goTo(e: Eylem): void {
     const a = this.a;
-    a.selectTool(e.arac);
-    if (e.hizmet) a.selectService(e.hizmet);
-    if (e.sus) a.selectDecor(e.sus);
-    if (e.yol !== undefined) a.selectRoad(e.yol);
-    if (e.kavsak !== undefined) a.selectJunction(e.kavsak);
-    if (e.ray !== undefined) a.selectRail(e.ray);
+    // Not 101: oyun seçiyor, ipucu okunmaz (yönlendirme cümlesi yeter)
+    a.sessiz(() => {
+      a.selectTool(e.arac);
+      if (e.hizmet) a.selectService(e.hizmet);
+      if (e.sus) a.selectDecor(e.sus);
+      if (e.yol !== undefined) a.selectRoad(e.yol);
+      if (e.kavsak !== undefined) a.selectJunction(e.kavsak);
+      if (e.ray !== undefined) a.selectRail(e.ray);
+    });
     this.openDrawer(true);
     const sel = e.hizmet ? `[data-service="${e.hizmet}"]` : e.sus ? `[data-decor="${e.sus}"]` : e.yol !== undefined && e.arac === 'yol' ? `[data-road="${e.yol}"]`
       : e.kavsak !== undefined ? `[data-junction="${e.kavsak}"]` : e.ray !== undefined ? `[data-rail="${e.ray}"]` : `[data-tool="${e.arac}"]`;
