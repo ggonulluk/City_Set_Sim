@@ -20,6 +20,13 @@ const CART_COLORS_1900 = ['#ffffff', '#efe2c8', '#e6d3b3', '#ffffff', '#d9c7a6',
 const SHIRTS = ['#ef6f6c', '#5b8def', '#f7c548', '#4cc38a', '#b36ae2', '#ff9f5a', '#4fc1e9', '#f2f2f2'].map((c) => new THREE.Color(c));
 
 /** Araçlar ve yayalar: her biri tek InstancedMesh. Konumlar tikler arasında yumuşatılır. */
+/**
+ * Her araç türüne tam yer (Not 120): eskiden görev ve hizmet araçlarına 24 yer vardı; kargo kamyonetleri
+ * (kargo, buğday, ekmek, ürün) 100'ü geçince çoğu görünmüyordu, takip edilen araç da kayboluyordu.
+ * Pay: trafik, az sayıdaki araçlara tavanın 20 üstüne kadar izin veriyor (traffic `room`).
+ */
+export const CAR_PAY = 40;
+
 export class CarView {
   readonly group = new THREE.Group();
   /** Araç türü başına bir InstancedMesh (otomobil, kamyonet, kamyon, tır). */
@@ -58,7 +65,7 @@ export class CarView {
       // Görsel paket 1: günümüzün yaygın araçları yuvarlak hatlı (render/figures.ts)
       const r = roundVehicles();
       return [old?.car ?? f?.car ?? r.car, old?.carriage ?? f?.van ?? r.van, old?.truck ?? f?.truck ?? r.truck, old?.cart ?? r.tir, old?.fire ?? mv.fire, old?.ambulance ?? mv.ambulance, old?.police ?? mv.police, old?.omnibus ?? f?.bus ?? r.bus, old?.repair ?? mv.repair, old?.school ?? mv.school, old?.omnibus ?? f?.bus ?? r.cityBus, old?.garbage ?? mv.garbage, old?.mixer ?? mv.mixer, old?.post ?? mv.post, old?.cargo ?? mv.cargo]
-        .map((g, k) => new THREE.InstancedMesh(g, g.getAttribute('limb') ? keepColorMaterial(mat()) : mat(), k < 4 ? carCapacity : 24));
+        .map((g) => new THREE.InstancedMesh(g, g.getAttribute('limb') ? keepColorMaterial(mat()) : mat(), carCapacity + CAR_PAY));
     };
     this.kinds = kur();
     this.midKinds = ortaAyrinti(kur);
