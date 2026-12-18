@@ -838,6 +838,24 @@ const minare = (g: GeoBuilder, x: number, z: number, h: number, color: string) =
   g.cylinder(0.045, h, x, 0.02, z, color, 8).cylinder(0.07, 0.04, x, 0.02 + h * 0.72, z, color, 8);
   g.add(new THREE.ConeGeometry(0.05, 0.26, 8).translate(x, 0.02 + h + 0.13, z), '#7f8c96');
 };
+/** Duvara yapışık pencere levhası; rotY: yüzün baktığı yön (0 = +z). */
+const yuzPencere = (g: GeoBuilder, x: number, y: number, z: number, rotY: number, w: number, h: number, color: string, glow = 0) =>
+  g.add(new THREE.PlaneGeometry(w, h).rotateY(rotY).translate(x, y + h / 2, z), color, glow);
+/** Yarım kubbe (çeyrek küre); rotY: açık değil, dışa bakan yüzün yönü (0 = +z). */
+const yarimKubbe = (g: GeoBuilder, r: number, x: number, y: number, z: number, rotY: number, color: string, seg = 16) =>
+  g.add(new THREE.SphereGeometry(r, seg, Math.max(3, seg / 3), 0, Math.PI, 0, Math.PI / 2).scale(1, 0.85, 1).rotateY(rotY).translate(x, y, z), color);
+/** Ayrıntılı minare (Not 121): kaide, gövde, şerefeler (korkuluklu), petek, külah ve alem. */
+const minareAyrinti = (g: GeoBuilder, x: number, z: number, h: number, color: string, serefe: number, r: number) => {
+  g.box(r * 2.6, 0.14, r * 2.6, x, 0.02, z, color);
+  g.cylinder(r, h, x, 0.02, z, color, 10);
+  for (let k = 0; k < serefe; k++) {
+    const y = 0.02 + h * (0.62 + k * 0.18);
+    g.cylinder(r * 1.7, 0.025, x, y, z, color, 10).cylinder(r * 1.75, 0.035, x, y + 0.025, z, '#d6cdbd', 10);
+  }
+  g.cylinder(r * 0.85, 0.08, x, 0.02 + h, z, color, 10);
+  g.add(new THREE.ConeGeometry(r * 1.1, 0.3, 10).translate(x, 0.02 + h + 0.08 + 0.15, z), '#7f8c96');
+  g.cylinder(0.006, 0.06, x, 0.02 + h + 0.38, z, '#c9b26a', 4);
+};
 const dome = (g: GeoBuilder, r: number, x: number, y: number, z: number, color: string, seg = 12) =>
   g.add(new THREE.SphereGeometry(r, seg, seg / 2, 0, Math.PI * 2, 0, Math.PI / 2).translate(x, y, z), color);
 
@@ -1191,15 +1209,48 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     return g.build();
   },
   // Not 63: İstanbul'un ikonik yapıları (yalnızca İstanbul haritasında)
+  // Not 121: ikonik yapılar daha ayrıntılı (şehirde birer tane; bütçe `IKONIK_BUTCE`)
   'hizmet-ayasofya': () => {
     const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#d9cfbd');
-    g.box(1.2, 0.62, 1.2, 0, 0.02, -0.05, '#d99a78'); // pembe-toprak duvar
-    g.box(1.3, 0.3, 0.5, 0, 0.02, 0.6, '#cf8f6d').box(0.5, 0.3, 1.3, 0, 0.02, -0.05, '#cf8f6d'); // yan yapılar
-    g.cylinder(0.5, 0.14, 0, 0.64, -0.05, '#c98c6a', 16); // kubbe kasnağı
-    dome(g, 0.52, 0, 0.78, -0.05, '#8d9aa6');
-    for (const [x, z] of [[0, -0.62], [0, 0.52]]) dome(g, 0.3, x, 0.64, z, '#8d9aa6', 8); // yarım kubbeler
-    for (const [x, z] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.75], [0.8, 0.75]]) minare(g, x, z, 1.55, '#e9e2d3');
-    g.panel(0.24, 0.3, 0, 0.02, 0.851, '#5b4636');
+    const DUVAR = '#d99a78', KOYU = '#c27d5c', KURSUN = '#8d9aa6', PEN = '#4a3a30', TAS = '#efe8da';
+    // Gövde (giriş +z, mihrap −z) ve kubbeyi taşıyan üst kat
+    g.box(1.06, 0.46, 1.24, 0, 0.02, -0.05, DUVAR).box(1.12, 0.03, 1.3, 0, 0.48, -0.05, KOYU);
+    g.box(0.8, 0.12, 0.8, 0, 0.51, -0.05, KOYU);
+    // Yanlarda dev payandalar (iki basamaklı)
+    for (const sx of [-1, 1]) for (const z of [-0.5, -0.05, 0.4]) {
+      g.box(0.14, 0.5, 0.17, sx * 0.6, 0.02, z, KOYU).box(0.1, 0.12, 0.13, sx * 0.58, 0.52, z, KOYU);
+    }
+    // Pencere sıraları: yan yüzler (iki kat) ve ön/arka
+    for (const sx of [-1, 1]) for (const z of [-0.32, -0.18, 0.08, 0.22]) for (const y of [0.12, 0.3]) yuzPencere(g, sx * 0.531, y, z, sx * Math.PI / 2, 0.05, 0.09, PEN);
+    for (const x of [-0.3, -0.15, 0, 0.15, 0.3]) yuzPencere(g, x, 0.32, -0.671, Math.PI, 0.05, 0.08, PEN);
+    // Kubbe kasnağı, çevresinde ışıklı pencere halkası (geceleri yanar)
+    g.cylinder(0.42, 0.11, 0, 0.63, -0.05, KOYU, 24);
+    for (let k = 0; k < 20; k++) {
+      const a = (k / 20) * Math.PI * 2;
+      g.add(new THREE.PlaneGeometry(0.04, 0.06).rotateY(a).translate(Math.sin(a) * 0.422, 0.685, -0.05 + Math.cos(a) * 0.422), PEN, 1);
+    }
+    // Ana kubbe: geniş ve basık, kurşun; tepede alem
+    g.add(new THREE.SphereGeometry(0.44, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.72, 1).translate(0, 0.74, -0.05), KURSUN);
+    g.cylinder(0.012, 0.08, 0, 1.05, -0.05, '#c9b26a', 4);
+    g.add(new THREE.SphereGeometry(0.022, 6, 4).translate(0, 1.14, -0.05), '#c9b26a');
+    // Yarım kubbeler (doğu ve batı) ve köşelerdeki küçük yarım kubbeler (eksedra)
+    for (const sz of [-1, 1]) {
+      yarimKubbe(g, 0.34, 0, 0.56, -0.05 + sz * 0.36, sz > 0 ? 0 : Math.PI, KURSUN);
+      for (const sx of [-1, 1]) yarimKubbe(g, 0.15, sx * 0.24, 0.48, -0.05 + sz * 0.56, Math.atan2(sx, sz), KURSUN, 10);
+    }
+    // Giriş revakı (narteks): alçak, pencereli, ortada kapı
+    g.box(1.0, 0.28, 0.2, 0, 0.02, 0.67, DUVAR).box(1.04, 0.03, 0.24, 0, 0.3, 0.67, KOYU);
+    for (const x of [-0.36, -0.22, 0.22, 0.36]) g.panel(0.06, 0.1, x, 0.12, 0.771, PEN);
+    g.panel(0.14, 0.2, 0, 0.02, 0.771, '#5b4636');
+    // Dört farklı minare: batıda iki ince beyaz (iki şerefe), güneydoğuda kalın tuğla, kuzeydoğuda kısa taş
+    minareAyrinti(g, -0.8, 0.78, 1.62, TAS, 2, 0.045);
+    minareAyrinti(g, 0.8, 0.78, 1.62, TAS, 2, 0.045);
+    minareAyrinti(g, -0.8, -0.8, 1.42, '#b9674a', 1, 0.06);
+    minareAyrinti(g, 0.8, -0.8, 1.5, '#e4dccb', 1, 0.052);
+    // Bahçede türbe ve ağaçlar
+    g.cylinder(0.11, 0.18, 0.55, 0.02, -0.78, TAS, 8);
+    g.add(new THREE.SphereGeometry(0.11, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).translate(0.55, 0.2, -0.78), KURSUN);
+    tree(g, -0.55, 0.85, 0.6); tree(g, 0.55, 0.85, 0.6); tree(g, -0.75, 0.1, 0.7);
     return g.build();
   },
   'hizmet-sultanahmet': () => {

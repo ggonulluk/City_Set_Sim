@@ -3,6 +3,7 @@ import { MODELS, SERVICE_MODELS, TIPLER } from '../src/render/buildingView';
 import { CarView } from '../src/render/carView';
 import { LOD, lodUzak, ucgen } from '../src/render/lod';
 import type * as THREE from 'three';
+import { HIZMETLER, type HizmetId } from '../src/data/hizmetler';
 
 /**
  * Üçgen bütçesi bekçisi (tablet performansı). Sınırlar bugünkü değerlerin biraz üstünde:
@@ -10,6 +11,8 @@ import type * as THREE from 'three';
  */
 const BUTCE = {
   bina: 1500, // bölge binası ve hizmet binası, model başına
+  /** Not 121: İstanbul'un ikonik yapıları şehirde birer tane; daha ayrıntılı olabilir. */
+  ikonik: 5000,
   arac: 4000, // ayrıntılı araç (yakın görünüm)
   yaya: 1200,
   /** Uzak görünüm: kalabalık bir şehirde (600 araç + 400 yaya) toplam. */
@@ -21,7 +24,11 @@ const gorunum = (cag: string) => new CarView({ cag } as never, 4, 4) as unknown 
 
 describe('üçgen bütçesi', () => {
   it('bina modelleri bütçede', () => {
-    for (const M of [MODELS, SERVICE_MODELS, TIPLER]) for (const [k, f] of Object.entries(M)) expect(ucgen(f()), k).toBeLessThanOrEqual(BUTCE.bina);
+    for (const M of [MODELS, SERVICE_MODELS, TIPLER]) for (const [k, f] of Object.entries(M)) {
+      const id = k.replace(/^hizmet-/, '').split('@')[0] as HizmetId;
+      const ikonik = M === SERVICE_MODELS && !!HIZMETLER[id]?.tek;
+      expect(ucgen(f()), k).toBeLessThanOrEqual(ikonik ? BUTCE.ikonik : BUTCE.bina);
+    }
   });
 
   it('araç ve yaya modelleri bütçede; uzak modeller çok sade', () => {

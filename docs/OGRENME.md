@@ -287,3 +287,7 @@ Kural: her geliştirme yanıtının sonundaki 📘 öğrenme notu buraya, o gün
 ## 17 Aralık 2026
 
 199. **Sessiz sınır.** Çizimde her araç türüne önceden bir “koltuk sayısı” ayrılır (GPU’ya her karede kaç kopya gideceği). Görev araçlarına 24 koltuk vermiştik, çünkü itfaiye, ambulans azdır. Sonra kargo kamyoneti işleri arttı (kargo, buğday, ekmek, ürün) ve aynı anda 100’ü geçti; 24’ten sonrakiler sessizce çizilmedi. Hata yok, uyarı yok, yalnızca görünmeyen araçlar. Takipte fark edildi, çünkü kamera görünmeyen aracı izlemeye devam etti. Ders: sabit bir sınır koyduğunda, o sınırın aşıldığını söyleyen bir test de yaz. Buradaki test bir gün boyunca her türün en çok sayısını ölçüp koltuk sayısıyla karşılaştırıyor.
+
+## 18 Aralık 2026
+
+200. **Bütçe bir kural değil, bir karardır.** Her bina modeline 1.500 üçgen sınırı koymuştuk, çünkü bir evden şehirde yüzlerce kopya olur: 100 bin üçgen fazlası FPS’i düşürür. Ayasofya ise şehirde tek. 2.500 üçgen, ekranda zaten çizilen 300-400 binin %1’inden az. Aynı sınırı herkese uygulamak yerine “kaç kopyası olacak?” diye sormak gerekir: çok kopyalı şey ucuz olmalı, tek ve göz alıcı olan pahalı olabilir. Oyun geliştiricileri buna “kahraman nesne” (hero asset) der. Testte de bunu yazılı kural yaptık: `tek` işaretli yapıya 5.000, ötekilere 1.500.

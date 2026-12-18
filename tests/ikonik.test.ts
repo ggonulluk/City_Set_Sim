@@ -56,7 +56,7 @@ describe('ikonik yapılar', () => {
   it('modeller üçgen bütçesinde', () => {
     for (const id of IKONLAR) {
       const geo = SERVICE_MODELS[`hizmet-${id}`]();
-      expect(ucgen(geo)).toBeLessThanOrEqual(1500);
+      expect(ucgen(geo)).toBeLessThanOrEqual(5000);
     }
   });
 });
