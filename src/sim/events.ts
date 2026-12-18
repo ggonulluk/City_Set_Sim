@@ -168,7 +168,7 @@ export class Events {
       ev.yardim = true;
       if (ev.durum !== 'yolda') ev.kalan *= OLAY.yardimCarpani;
     }
-    return ev.durum === 'yolda' ? `${def.ad}: ekip yolda, acele ediyor!` : `${def.ad}: ek ekip geldi, iş hızlandı!`;
+    return `${def.ad}: ${ev.durum === 'yolda' ? EKIP_METIN.yolda : EKIP_METIN.ekGeldi}`;
   }
 
   private spawn(sec: number): void {

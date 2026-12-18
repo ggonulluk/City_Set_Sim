@@ -31,4 +31,7 @@ export const KARGO_METIN = {
   uzak: (n: number) => `${n} bina depoya uzak: yakınına yeni kargo deposu kur`,
   bekliyor: 'Paket bekliyor',
   bakim: (n: number) => `Kamyonet bakımı: günde 🪙 ${n}`,
+  /** Okunan hâl (Not 133): sayısız, kayda uygun cümleler. */
+  sozBekleyen: 'Paket bekleyen binalar var. Kamyonet ekle.',
+  sozUzak: 'Bazı binalar depoya uzak: yakınına yeni kargo deposu kur.',
 };

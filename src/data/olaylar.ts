@@ -183,6 +183,9 @@ export const EKIP_METIN = {
   dokun: 'Olaya dokun, doğru ekibi gönder!',
   dogru: (ekip: string) => `Doğru seçim! ${ekip} hemen yola çıktı 👏`,
   yanlis: (olay: string, ekip: string) => `Hmm, ${olay} için ${ekip} gerekir. Bir daha dene!`,
+  /** Çocuk olaya dokununca (olay adından sonra; ayrı cümle, kaydı bir kez yapılır: Not 133). */
+  yolda: 'Ekip yolda, acele ediyor!',
+  ekGeldi: 'Ek ekip geldi, iş hızlandı!',
 };
 export const OLAY_TURLERI = Object.keys(OLAYLAR) as OlayTuru[];
 

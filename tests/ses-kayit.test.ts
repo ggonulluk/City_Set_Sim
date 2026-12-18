@@ -9,6 +9,8 @@ import { OYLAMA_METIN } from '../src/data/vatandas';
 import { HIZMETLER } from '../src/data/hizmetler';
 import { YOGUNLUK } from '../src/data/binalar';
 import { ipucuSozu } from '../src/ui/hud';
+import { EKIP_METIN, OLAYLAR } from '../src/data/olaylar';
+import { KARGO_METIN } from '../src/data/kargo';
 
 /**
  * Not 83: danışman, "Ne istiyorlar?" ve oylama okunan metinleri kayda uygun olmalı:
@@ -45,5 +47,10 @@ describe('okunan panel metinleri kayda uygun', () => {
       `${M.parca.kazanan}: ${ad}. ${M.kurSoz.var}`, `${M.parca.kazanan}: ${ad}. ${M.kurSoz.az}`,
       M.sonuc('🌳', ad), M.yapildi('🌳', ad), M.basladi, M.cocukOy, M.gecti,
     ]) expect(uygun(t), t).toEqual([]);
+  });
+  it('olaya dokununca ve kargo deposu seçilince (Not 133)', () => {
+    for (const d of Object.values(OLAYLAR)) for (const e of [EKIP_METIN.yolda, EKIP_METIN.ekGeldi])
+      expect(uygun(`${d.ad}: ${e}`), d.ad).toEqual([]);
+    for (const t of [KARGO_METIN.sozBekleyen, `${KARGO_METIN.yetiyor}.`, KARGO_METIN.sozUzak]) expect(uygun(`${HIZMETLER.kargo.ad}. ${t}`)).toEqual([]);
   });
 });

@@ -422,22 +422,24 @@ function select(t: { i: number; j: number } | null): void {
   const kargo = r.kind === 'hizmet' && r.b.service === 'kargo' ? kargoKart(world.idx(r.b.i, r.b.j)) : undefined;
   hud.showSelection({ ikon: info.ikon, ad: info.ad, kargo });
   // Not 83: ad 🏗️ Yapım ile, ipucu 💡 İpuçları ile; ipucu ilk birkaç kez okunur, sonra kendiliğinden susar
-  const s = secimOkunacak(soundSettings, info.ad, T.secim.ipucu, kargo?.durum);
+  const s = secimOkunacak(soundSettings, info.ad, T.secim.ipucu, kargo?.soz || undefined);
   if (s.metin) speech.say(s.metin, true);
   if (s.ipucuOkundu) { ipucuSaydi(soundSettings); sesPanel.kaydet(); }
 }
 
 /** Kargo deposu kartı (Not 37): kamyonet sayısı ve kısa durum. */
-function kargoKart(key: number): { n: number; durum: string } {
+/** soz: okunan hâl, sayısız (sayılı cümlenin kaydı olmaz, bütünü tarayıcı sesine düşerdi; Not 133). */
+function kargoKart(key: number): { n: number; durum: string; soz: string } {
   const n = world.kamyonetOf(key), d = world.kargo.depolar.get(key);
-  const parca: string[] = [];
+  const parca: string[] = [], soz: string[] = [];
   if (d) {
     parca.push(KARGO_METIN.durum(Math.min(d.istek, d.kapasite), d.istek));
     parca.push(d.bekleyen ? KARGO_METIN.yetmiyor(d.bekleyen) : KARGO_METIN.yetiyor);
+    soz.push(d.bekleyen ? KARGO_METIN.sozBekleyen : `${KARGO_METIN.yetiyor}.`);
   }
-  if (world.kargo.uzak) parca.push(KARGO_METIN.uzak(world.kargo.uzak));
+  if (world.kargo.uzak) { parca.push(KARGO_METIN.uzak(world.kargo.uzak)); soz.push(KARGO_METIN.sozUzak); }
   if (world.mode === 'simulasyon') parca.push(KARGO_METIN.bakim(n * KARGO.kamyonetBakim));
-  return { n, durum: parca.join(' · ') };
+  return { n, durum: parca.join(' · '), soz: soz.join(' ') };
 }
 
 /** Büyümek için bir şey bekleyen binalar, ihtiyaca göre (en çok bekleyen önce, en çok iki tür). */
