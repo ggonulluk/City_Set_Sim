@@ -22,6 +22,7 @@ export const GUNLUK_METIN = {
   yilHatira: (n: number) => `🎁 Komşulardan ${n} hatıra`,
   hatira: (ad: string, hIkon: string, hAd: string) => `${ad} sana ${hIkon} ${hAd} verdi`,
   rozet: (ad: string) => `${ad} rozetini kazandın`,
+  rozetKat: (ad: string) => `${ad} rozeti bir kat daha parladı`,
   gorev: (metin: string) => `Görev tamam: ${metin}`,
   cag: (ad: string) => `Yeni çağ: ${ad}`,
   acildi: (adlar: string) => `Yeni açıldı: ${adlar}`,

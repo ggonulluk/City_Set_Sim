@@ -20,7 +20,9 @@ import { YIK_MODLARI } from '../data/katmanlar';
 import { ERISIM_METIN, REFAH, REFAH_METIN } from '../data/refah';
 import { MOLA_METIN } from '../data/mola';
 import { SU_METIN } from '../data/su';
-import { ROZETLER, ROZET_METIN, ROZET_SIRASI } from '../data/rozetler';
+import { MAHALLE_METIN, MAHALLE_OLCUT, MAHALLE_SIRASI } from '../data/mahalle';
+import type { Mahalle } from '../sim/mahalle';
+import { ROZETLER, ROZET_KADEME, ROZET_METIN, ROZET_SIRASI } from '../data/rozetler';
 import { KOMSULAR, KOMSULAR_METIN } from '../data/komsular';
 import { GUNLUK_METIN } from '../data/gunluk';
 import type { KomsuKart } from '../sim/komsular';
@@ -402,6 +404,15 @@ export class Hud {
     this.acard.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       if (t.closest('.x')) { this.acard.hidden = true; return; }
+      const mah = t.closest<HTMLElement>('[data-mah]');
+      if (mah) {
+        const m = this.mahalleListe[Number(mah.dataset.mah)];
+        if (!m) return;
+        if (t.closest('[data-myer]')) { this.acard.hidden = true; this.onLocate(m.i, m.j); return; }
+        const eksik = MAHALLE_SIRASI.find((o) => !m.gecen.includes(o));
+        this.onSpeak(eksik ? MAHALLE_OLCUT[eksik].eksik : MAHALLE_METIN.tam, true);
+        return;
+      }
       const yer = t.closest<HTMLElement>('[data-kyer]');
       const k = this.komsular.find((x) => x.id === (yer ?? t.closest<HTMLElement>('[data-komsu]'))?.dataset[yer ? 'kyer' : 'komsu']);
       if (!k) return;
@@ -1222,10 +1233,15 @@ export class Hud {
 
   private acard!: HTMLElement;
   private rozetler: string[] = [];
-  /** Kazanılan rozetler (Not 56); albüm açıksa yenilenir. */
-  setRozetler(ids: string[]): void {
-    if (ids.length === this.rozetler.length) return;
+  private rozetKat: Record<string, number> = {};
+  private rozetAnahtar = '';
+  /** Kazanılan rozetler (Not 56) ve katları (Not 96); albüm açıksa yenilenir. */
+  setRozetler(ids: string[], katlar: Record<string, number> = {}): void {
+    const anahtar = ids.map((id) => `${id}${katlar[id] ?? 1}`).join();
+    if (anahtar === this.rozetAnahtar) return;
+    this.rozetAnahtar = anahtar;
     this.rozetler = ids;
+    this.rozetKat = katlar;
     if (!this.acard.hidden) this.renderAlbum();
   }
 
@@ -1335,12 +1351,31 @@ export class Hud {
     this.onSpeak(`${ROZET_METIN.sayi(n, ROZET_SIRASI.length)}. ${n ? this.rozetler.map((id) => ROZETLER[id as keyof typeof ROZETLER].ad).join(', ') : ''}`, true);
   }
 
+  /** Mahalle puanları (Not 104); main verir, albüm açılınca okunur. */
+  mahalleKaynak: () => Mahalle[] = () => [];
+  private mahalleListe: Mahalle[] = [];
+
+  private mahalleHtml(): string {
+    const MM = MAHALLE_METIN, l = (this.mahalleListe = this.mahalleKaynak());
+    if (!l.length) return `<p class="asayi">${MM.bos}</p>`;
+    const ornek = l.filter((m) => m.yildiz === 3).length;
+    return `<p class="asayi">${MM.sayi(ornek, l.length)}</p><div class="komsular">` + l.map((m, n) => {
+      const eksik = MAHALLE_SIRASI.find((o) => !m.gecen.includes(o));
+      const olc = MAHALLE_SIRASI.map((o) => `<u class="${m.gecen.includes(o) ? 'ok' : ''}" title="${MAHALLE_OLCUT[o].ad}">${MAHALLE_OLCUT[o].ikon}</u>`).join('');
+      return `<div class="komsu mah" data-mah="${n}"><span class="kik">🏘️</span><div><b>${MM.ad(n + 1)}</b> <span class="myil">${MM.yildiz(m.yildiz)}</span>`
+        + ` <button class="kyer" data-myer aria-label="📍">📍</button><i class="molc">${olc}</i>`
+        + `<small>${eksik ? `💡 ${MAHALLE_OLCUT[eksik].eksik}` : MM.tam}</small></div></div>`;
+    }).join('') + '</div>';
+  }
+
   private renderAlbum(): void {
     const ad = this.root.querySelector('.title .name')?.textContent ?? '';
     const M = ROZET_METIN, var_ = new Set(this.rozetler);
     const kartlar = ROZET_SIRASI.map((id) => {
-      const r = ROZETLER[id], ok = var_.has(id);
-      return `<div class="rozet ${ok ? 'ok' : ''}"><span>${r.ikon}</span><b>${r.ad}</b><small>${ok ? r.neden : r.ipucu}</small></div>`;
+      const r = ROZETLER[id], ok = var_.has(id), k = ok ? this.rozetKat[id] ?? 1 : 0;
+      const kat = k > 1 ? `<em class="rkat k${k}">${M.rozetKat(k)}</em>` : '';
+      const alt = ok ? `${r.neden}<i>${k >= ROZET_KADEME ? M.enUst : M.sonraki}</i>` : r.ipucu;
+      return `<div class="rozet ${ok ? 'ok' : ''}">${kat}<span>${r.ikon}</span><b>${r.ad}</b><small>${alt}</small></div>`;
     }).join('');
     const KM = KOMSULAR_METIN;
     const komsu = this.komsular.length ? this.komsular.map((k) => `<div class="komsu" data-komsu="${k.id}"><span class="kik">${k.ikon}</span>`
@@ -1349,7 +1384,7 @@ export class Hud {
       + (k.hatiralar.length ? `<i>${k.hatiralar.map((h) => `<u title="${h.kisa}">${h.ikon}</u>`).join('')}</i>` : '') + `</div></div>`).join('')
       : `<p class="asayi">${KM.bos}</p>`;
     this.acard.innerHTML = `<h4>${M.baslik(esc(ad))}</h4><button class="x" aria-label="${T.secim.kapat}">✖</button>`
-      + `<h5>${KM.dugme}</h5><div class="komsular">${komsu}</div><h5>${ROZET_METIN.dugme}</h5>`
+      + `<h5>${KM.dugme}</h5><div class="komsular">${komsu}</div><h5>${MAHALLE_METIN.baslik}</h5>${this.mahalleHtml()}<h5>${ROZET_METIN.dugme}</h5>`
       + `<p class="asayi">${M.sayi(var_.size, ROZET_SIRASI.length)}</p><div class="rozetler">${kartlar}</div>`;
   }
 

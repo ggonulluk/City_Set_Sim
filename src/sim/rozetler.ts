@@ -1,34 +1,71 @@
 import { Junction, type World } from './world';
 import { dogaOrani, erisimOrani } from './refah';
-import { ROZET_ESIK as E, ROZET_SIRASI, type RozetId } from '../data/rozetler';
+import { ornekMahalle } from './mahalle';
+import { ROZET_ESIK as E, ROZET_KADEME, ROZET_SIRASI, type RozetId } from '../data/rozetler';
 import type { HizmetId } from '../data/hizmetler';
 
 /** Not 84: Sporcu Şehir rozeti için üç spor alanı (1900'de basketbol ve havuz yok: rozet o çağda kazanılmaz). */
 const SPOR: HizmetId[] = ['basketbol', 'tenis', 'havuz'];
 
+/** Rozetin şu an tutan en yüksek katı (0 = hiç tutmuyor). Not 96. */
+export function rozetKati(w: World, id: RozetId, on?: OnBilgi): number {
+  const o = on ?? onBilgi(w);
+  for (let k = ROZET_KADEME; k >= 1; k--) if (tutar(w, id, k - 1, o)) return k;
+  return 0;
+}
+
+interface OnBilgi { d: ReturnType<typeof dogaOrani>; n: number; pay: number; kural?: { gecit: number; isik: number }; erisim?: number; ornek?: number }
+function onBilgi(w: World): OnBilgi {
+  const t = w.traffic;
+  return { d: dogaOrani(w), n: w.population, pay: t.walkShare + t.bikeShare + t.railShare };
+}
+
+function tutar(w: World, id: RozetId, k: number, o: OnBilgi): boolean {
+  const { d, n, pay } = o, t = w.traffic;
+  switch (id) {
+    case 'filiz': { const e = E.filiz[k]; return n >= e.nufus && d.toplam >= e.doga; }
+    case 'yesilSehir': { const e = E.yesilSehir[k]; return n >= e.nufus && d.toplam >= e.doga; }
+    case 'suDostu': return w.suDostu >= E.suDostu[k].sayi;
+    case 'pedal': { const e = E.pedal[k]; return n >= e.nufus && pay >= e.pay; }
+    case 'geriDonusum': { const e = E.geriDonusum[k]; return n >= e.nufus && d.geri >= e.pay; }
+    case 'hayvanDostu': return w.hayvanDostu >= E.hayvanDostu[k].sayi;
+    case 'iyiKomsu': return w.iyiKomsu >= E.iyiKomsu[k].sayi;
+    case 'herkesIcin': { const e = E.herkesIcin[k]; return n >= e.nufus && (o.erisim ??= erisimOrani(w)) >= e.pay; }
+    case 'gonullu': return w.gonullu >= E.gonullu[k].sayi;
+    case 'mahalleSesi': return w.oylamaYapildi >= E.mahalleSesi[k].sayi;
+    case 'trafikKurali': {
+      const e = E.trafikKurali[k];
+      if (n < e.nufus || t.score < e.skor) return false;
+      const r = (o.kural ??= trafikKurallari(w));
+      return r.gecit >= e.gecit && r.isik >= e.isik;
+    }
+    case 'sporcu': {
+      const say = new Map<HizmetId, number>();
+      for (const b of w.buildings.values()) if (b.service && SPOR.includes(b.service) && w.serviceConnected(b)) say.set(b.service, (say.get(b.service) ?? 0) + 1);
+      return SPOR.every((s) => (say.get(s) ?? 0) >= E.sporcu[k].sayi);
+    }
+    case 'ornekMahalle': return (o.ornek ??= ornekMahalle(w)) >= E.ornekMahalle[k].sayi;
+    case 'temizEnerji': return n >= E.temizEnerji[k].nufus && w.supply.elektrik.uretim > 0 && d.temiz >= 1;
+  }
+}
+
 /** Henüz kazanılmamış rozetlerden koşulu tutanlar (Not 56). */
 export function yeniRozetler(w: World, kazanilan: ReadonlySet<string>): RozetId[] {
   const bekleyen = ROZET_SIRASI.filter((id) => !kazanilan.has(id));
   if (!bekleyen.length) return [];
-  const d = dogaOrani(w), n = w.population, t = w.traffic;
-  const pay = t.walkShare + t.bikeShare + t.railShare;
-  return bekleyen.filter((id) => {
-    switch (id) {
-      case 'filiz': return n >= E.filiz.nufus && d.toplam >= E.filiz.doga;
-      case 'yesilSehir': return n >= E.yesilSehir.nufus && d.toplam >= E.yesilSehir.doga;
-      case 'suDostu': return w.suDostu > 0;
-      case 'pedal': return n >= E.pedal.nufus && pay >= E.pedal.pay;
-      case 'geriDonusum': return n >= E.geriDonusum.nufus && d.geri >= E.geriDonusum.pay;
-      case 'hayvanDostu': return w.hayvanDostu >= E.hayvanDostu.sayi;
-      case 'iyiKomsu': return w.iyiKomsu >= E.iyiKomsu.sayi;
-      case 'herkesIcin': return n >= E.herkesIcin.nufus && erisimOrani(w) >= E.herkesIcin.pay;
-      case 'gonullu': return w.gonullu >= E.gonullu.sayi;
-      case 'mahalleSesi': return w.oylamaYapildi >= E.mahalleSesi.sayi;
-      case 'trafikKurali': return n >= E.trafikKurali.nufus && t.score >= E.trafikKurali.skor && trafikKurallari(w).gecit >= E.trafikKurali.gecit && trafikKurallari(w).isik >= E.trafikKurali.isik;
-      case 'sporcu': return SPOR.every((id) => [...w.buildings.values()].some((b) => b.service === id && w.serviceConnected(b)));
-      case 'temizEnerji': return n >= E.temizEnerji.nufus && w.supply.elektrik.uretim > 0 && d.temiz >= 1;
-    }
-  });
+  const o = onBilgi(w);
+  return bekleyen.filter((id) => tutar(w, id, 0, o));
+}
+
+/** Kazanılmış rozetlerden katı artanlar (Not 96): [rozet, yeni kat]. Kat hiç düşmez. */
+export function katArtanlar(w: World, katlar: ReadonlyMap<RozetId, number>): [RozetId, number][] {
+  const o = onBilgi(w), out: [RozetId, number][] = [];
+  for (const [id, k] of katlar) {
+    if (k >= ROZET_KADEME) continue;
+    const yeni = rozetKati(w, id, o);
+    if (yeni > k) out.push([id, yeni]);
+  }
+  return out;
 }
 
 /** Yaya geçidi ve ışıklı kavşak sayısı (Kurallara Uyan Şehir rozeti). */

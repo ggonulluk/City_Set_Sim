@@ -522,6 +522,10 @@ html, body {
 .acard .rozet.ok span { filter: none; opacity: 1; }
 .acard .rozet.ok b { color: #24506a; }
 .acard .rozet.ok small { color: #5a7484; }
+.acard .rozet { position: relative; }
+.acard .rozet small i { display: block; font-style: normal; margin-top: 3px; color: #b08a2a; }
+.acard .rkat { position: absolute; top: 4px; right: 6px; font-style: normal; font-weight: 800; font-size: 12px; padding: 1px 6px; border-radius: 10px; color: #fff; background: #c9a227; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.acard .rkat.k3 { background: linear-gradient(135deg, #f2c94c, #e08a1e); }
 
 .rcard, .acard { max-height: calc(100vh - 110px); overflow-y: auto; }
 .scard .sbar { display: block; height: 8px; border-radius: 4px; background: rgba(0,0,0,.1); overflow: hidden; margin-top: 4px; }
@@ -654,6 +658,9 @@ html, body {
 .acard .komsu small { display: block; font-size: 12px; color: #5a7484; margin-top: 2px; }
 .acard .komsu i { display: flex; gap: 4px; margin-top: 4px; font-style: normal; font-size: 18px; }
 .acard .komsu u { text-decoration: none; }
+.acard .mah .myil { font-size: 13px; letter-spacing: 1px; color: #e0a800; }
+.acard .mah .molc u { filter: grayscale(1); opacity: .35; }
+.acard .mah .molc u.ok { filter: none; opacity: 1; }
 .acard .kyer { border: 0; background: #eef4f7; border-radius: 8px; font-size: 13px; padding: 2px 6px; cursor: pointer; }
 .rcard .abtns { display: flex; gap: 6px; }
 .rcard .abtns .albumbtn { flex: 1; }

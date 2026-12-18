@@ -125,7 +125,7 @@ export function yakinlik(N: number, grid: Uint8Array): (i: number, j: number, R:
 }
 
 /** Yeşil kareler: ağaç, park, ağaç/çiçek/çalı süsü (doğa puanı ve gölge). */
-function yesilIzgara(w: World): Uint8Array {
+export function yesilIzgara(w: World): Uint8Array {
   const N = w.size;
   const green = new Uint8Array(N * N);
   for (const tr of w.terrain.trees) green[Math.floor(tr.z) * N + Math.floor(tr.x)] = 1;
@@ -139,7 +139,7 @@ function yesilIzgara(w: World): Uint8Array {
   return green;
 }
 
-const evlerOf = (w: World) => [...w.buildings.values()].filter((b) => b.zone === 1 && !b.service);
+export const evlerOf = (w: World) => [...w.buildings.values()].filter((b) => b.zone === 1 && !b.service);
 
 /**
  * Doğa (Not 56): evlerin ne kadarının yakınında yeşil var, yolculukların ne kadarı arabasız,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TICKS_PER_HOUR, World, Zone } from '../src/sim/world';
-import { yeniRozetler } from '../src/sim/rozetler';
+import { katArtanlar, rozetKati, yeniRozetler } from '../src/sim/rozetler';
 import { ROZETLER, ROZET_SIRASI } from '../src/data/rozetler';
 
 const row = (i: number, j: number, n: number): [number, number][] => Array.from({ length: n }, (_, k) => [i + k, j]);
@@ -45,5 +45,45 @@ describe('değer rozetleri (Not 56)', () => {
     for (let k = 0; k < 30; k += 3) w.placeDecor([[11 + k, 27]], 'susAgaci');
     w.placeService(20, 31, 'ruzgar');
     expect(yeniRozetler(w, w.rozetler)).toContain('filiz');
+  });
+});
+
+describe('rozet katları (Not 96)', () => {
+  it('aynı işte ilerledikçe rozet kat kat parlar, haber ve günlük yazılır', () => {
+    const w = town();
+    w.iyiKomsu = 5;
+    for (let n = 0; n < TICKS_PER_HOUR; n++) w.step();
+    expect(w.rozetKat.get('iyiKomsu')).toBe(1);
+    w.iyiKomsu = 15;
+    expect(katArtanlar(w, w.rozetKat)).toEqual([['iyiKomsu', 2]]);
+    for (let n = 0; n < TICKS_PER_HOUR; n++) w.step();
+    expect(w.rozetKat.get('iyiKomsu')).toBe(2);
+    expect(w.events.news.some((h) => h.text.includes('bir kat daha parladı'))).toBe(true);
+    w.iyiKomsu = 30;
+    for (let n = 0; n < TICKS_PER_HOUR; n++) w.step();
+    expect(w.rozetKat.get('iyiKomsu')).toBe(3);
+    expect(katArtanlar(w, w.rozetKat)).toEqual([]); // en üst kat
+  });
+
+  it('ilk kazanışta hak edilen kattan başlar; kat düşmez; kayıtta kalır', () => {
+    const w = town();
+    w.gonullu = 8;
+    for (let n = 0; n < TICKS_PER_HOUR; n++) w.step();
+    expect(w.rozetKat.get('gonullu')).toBe(2);
+    w.gonullu = 0; // sayaç düşse bile
+    expect(rozetKati(w, 'gonullu')).toBe(0);
+    for (let n = 0; n < TICKS_PER_HOUR; n++) w.step();
+    expect(w.rozetKat.get('gonullu')).toBe(2);
+    const b = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
+    expect(b.rozetKat.get('gonullu')).toBe(2);
+    expect(b.rozetToplam).toBe(w.rozetToplam);
+  });
+
+  it('eski kayıt: rozetler 1. kat sayılır', () => {
+    const w = town();
+    const d = JSON.parse(JSON.stringify(w.toSave()));
+    d.rozet = ['suDostu'];
+    const b = World.fromSave(d);
+    expect(b.rozetKat.get('suDostu')).toBe(1);
   });
 });

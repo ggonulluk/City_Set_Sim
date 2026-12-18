@@ -1,3 +1,4 @@
+import { mahalleler } from './sim/mahalle';
 import { GOREV_GEC } from './data/gorevler';
 import { CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
 import { ustGecitIsabet } from './sim/ustGecitSec';
@@ -492,7 +493,7 @@ function showWorld(w: World, keepCam = false): void {
   seenNeeds = -1;
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
-  if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } hud.setEconomy(world.mode === 'simulasyon'); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetler.size; }
+  if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } hud.setEconomy(world.mode === 'simulasyon'); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
   stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group, ucakView.group, takvimView.group);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
@@ -724,6 +725,7 @@ hud.onTeam = (h) => {
 // ---------- Trafik danışmanı ----------
 /** Danışmanın gösterdiği yer: kısa süre 📍 simgesi. */
 let marker: { i: number; j: number; until: number } | null = null;
+hud.mahalleKaynak = () => mahalleler(world);
 hud.onGorevGec = () => { if (world.missions.gec()) hud.say(GOREV_GEC.haber, -1, -1, null); };
 hud.onLocate = (i, j) => {
   takipBitir(); // izlenen araç kamerayı geri çekmesin (Not 115)
@@ -1220,8 +1222,9 @@ stage.renderer.setAnimationLoop((now: number) => {
     });
     const saatKalan = (t: number) => Math.max(0, Math.ceil((t - world.tick) / TICKS_PER_HOUR));
     hud.setSu({ ...world.supply.su, kurak: world.kurak, kampanyaSaat: world.kampanya ? saatKalan(world.kampanyaBitis) : 0, bekleSaat: world.kampanya ? 0 : saatKalan(world.kampanyaSonra), ...(world.birikintiVar ? { baraj: Math.round(world.baraj * 100) / 100 } : {}), sizinti: world.sizintiSayisi });
-    if (world.rozetler.size !== seenRozet) { if (world.rozetler.size > seenRozet && seenRozet >= 0) sound.play('sevinc'); seenRozet = world.rozetler.size; }
-    hud.setRozetler([...world.rozetler]);
+    const rozetToplam = world.rozetToplam;
+    if (rozetToplam !== seenRozet) { if (rozetToplam > seenRozet && seenRozet >= 0) sound.play('sevinc'); seenRozet = rozetToplam; }
+    hud.setRozetler([...world.rozetler], Object.fromEntries(world.rozetKat));
     hud.setKomsular(komsuKartlari(world.komsular, (id) => world.komsuYeri(id)));
     hud.setGunlukYeni(!!world.gunluk?.gecen && world.gunluk.gun !== gunlukGorulen);
     const oy = world.oylama;
@@ -1255,6 +1258,7 @@ stage.renderer.setAnimationLoop((now: number) => {
 (window as unknown as Record<string, unknown>).oyun = {
   get icons() { return iconView; },
   get world() { return world; },
+  get hud() { return hud; },
   get animals() { return animalView; },
   get vapur() { return vapurView; },
   get speech() { return speech; },

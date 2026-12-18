@@ -104,7 +104,11 @@ gunluk.GUNLUK_METIN.yilGorev
 gunluk.GUNLUK_METIN.yilHatira
 gunluk.GUNLUK_METIN.hatira
 gunluk.GUNLUK_METIN.rozet
+gunluk.GUNLUK_METIN.rozetKat
 gunluk.GUNLUK_METIN.gorev
 gunluk.GUNLUK_METIN.cag
 gunluk.GUNLUK_METIN.acildi
 gunluk.GUNLUK_METIN.tanisti
+mahalle.MAHALLE_METIN.yildiz
+mahalle.MAHALLE_METIN.ad
+mahalle.MAHALLE_METIN.sayi

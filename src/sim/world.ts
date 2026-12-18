@@ -19,8 +19,8 @@ import { GEMI, GEMI_METIN } from '../data/gemi';
 import { GISE, GISE_METIN } from '../data/gise';
 import { HAVALIMANI, HAVALIMANI_METIN } from '../data/havalimani';
 import { GemiTrafik } from './gemi';
-import { ROZETLER, ROZET_METIN, type RozetId } from '../data/rozetler';
-import { yeniRozetler } from './rozetler';
+import { ROZETLER, ROZET_KADEME, ROZET_METIN, type RozetId } from '../data/rozetler';
+import { katArtanlar, rozetKati, yeniRozetler } from './rozetler';
 import { EKONOMI, HIZMET_FIYAT, KILITLER, kilitNufus, type Mod } from '../data/ekonomi';
 import { HIZMETLER as HZ } from '../data/hizmetler';
 import { DIS, OTOGAR } from '../data/araclar';
@@ -358,12 +358,23 @@ export class World {
 
   /** Kazanılan değer rozetleri (Not 56), kazanma sırasıyla. */
   readonly rozetler = new Set<RozetId>();
+  /** Not 96: kazanılan rozetin katı (1-3). */
+  readonly rozetKat = new Map<RozetId, number>();
+  /** Bütün katların toplamı (yeni rozet ya da kat artışında büyür). */
+  get rozetToplam(): number { let n = 0; for (const k of this.rozetKat.values()) n += k; return n; }
   private rozetSaat(): void {
     for (const id of yeniRozetler(this, this.rozetler)) {
       this.rozetler.add(id);
+      this.rozetKat.set(id, Math.max(1, rozetKati(this, id)));
       const r = ROZETLER[id];
       this.events.news.push({ text: ROZET_METIN.haber(r.ikon, r.ad, r.neden), i: -1, j: -1 });
       this.gunlugeYaz(r.ikon, GUNLUK_METIN.rozet(r.ad));
+    }
+    for (const [id, k] of katArtanlar(this, this.rozetKat)) {
+      this.rozetKat.set(id, k);
+      const r = ROZETLER[id];
+      this.events.news.push({ text: ROZET_METIN.kat(r.ikon, r.ad), i: -1, j: -1 });
+      this.gunlugeYaz(r.ikon, GUNLUK_METIN.rozetKat(r.ad));
     }
   }
 
@@ -427,7 +438,7 @@ export class World {
     return {
       v: SAVE_VERSION, seed: this.seed, map: this.map, size: this.size,
       tick: this.tick, nextId: this.nextId, rng: this.rng.state,
-      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.gemiHaber.ilk || this.gemiHaber.liman ? { gemi: [this.gemiHaber.ilk ? 1 : 0, this.gemiHaber.liman ? 1 : 0] } : {}), ...(this.ucusHaber ? { ucus: 1 as const } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.komsular.size ? { komsular: komsuKayit(this.komsular) } : {}), ...(this.gunluk ? { gunluk: this.gunluk } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(this.kamyonetKayit().length ? { kamyonet: this.kamyonetKayit() } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
+      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...([...this.rozetKat.values()].some((k) => k > 1) ? { rozetKat: [...this.rozetKat].filter(([, k]) => k > 1) } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.gemiHaber.ilk || this.gemiHaber.liman ? { gemi: [this.gemiHaber.ilk ? 1 : 0, this.gemiHaber.liman ? 1 : 0] } : {}), ...(this.ucusHaber ? { ucus: 1 as const } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.komsular.size ? { komsular: komsuKayit(this.komsular) } : {}), ...(this.gunluk ? { gunluk: this.gunluk } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(this.kamyonetKayit().length ? { kamyonet: this.kamyonetKayit() } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
       heights: bytesToB64(new Uint8Array(t.heights.buffer, t.heights.byteOffset, t.heights.byteLength)),
       tiles: bytesToB64(t.tiles),
       trees: bytesToB64(packBits(treeTiles)),
@@ -542,7 +553,8 @@ export class World {
     if (Array.isArray(d.kamyonet)) for (const [k, n] of d.kamyonet) w.kamyonet.set(Number(k), Number(n));
     if (d.oylama) { w.oylama = d.oylama.o ?? null; w.sonrakiOylama = Number(d.oylama.sonraki) || 0; w.oylamaYapildi = Number(d.oylama.yapildi) || 0; }
     if (typeof d.baraj === 'number') w.baraj = Math.min(1, Math.max(SU.baraj.en, d.baraj));
-    for (const id of d.rozet ?? []) if (id in ROZETLER) w.rozetler.add(id as RozetId);
+    for (const id of d.rozet ?? []) if (id in ROZETLER) { w.rozetler.add(id as RozetId); w.rozetKat.set(id as RozetId, 1); }
+    for (const [id, k] of d.rozetKat ?? []) if (w.rozetler.has(id as RozetId)) w.rozetKat.set(id as RozetId, Math.min(ROZET_KADEME, Math.max(1, Math.round(Number(k) || 1))));
     w.missions.solved = d.sorun ?? 0;
     if (d.gorev !== undefined) w.missions.index = d.v < 5 && d.gorev >= 9 ? d.gorev + 1 : d.gorev;
     else w.missions.skipDone(w); // görevsiz eski kayıt: yapılmışları ödülsüz geç
@@ -2037,7 +2049,7 @@ export class World {
   yilAni(): YilAni {
     let hatira = 0;
     for (const d of this.komsular.values()) hatira += d.adim;
-    return { yil: this.year, nufus: this.population, rozet: this.rozetler.size, gorev: this.missions.index, hatira };
+    return { yil: this.year, nufus: this.population, rozet: this.rozetToplam, gorev: this.missions.index, hatira };
   }
 
   /** Şehir Günlüğü: ay dönünce geçen ay saklanır, çözülen olaylar günlüğe yazılır. */
