@@ -35,6 +35,7 @@ import { MOD_METIN } from './data/mod';
 import { AnimalView } from './render/animalView';
 import { BikeView } from './render/bikeView';
 import { SUSLAR } from './data/suslar';
+import { TANITIM, type TanitimId } from './data/tanitim';
 import { cornerHeight, deckHeightAt } from './sim/terrain';
 import { TAKIP_AYAR, type TakipAmac } from './data/takip';
 import type { AracTuru } from './data/araclar';
@@ -308,6 +309,9 @@ input.onTap = (ndc) => {
   takipBitir();
   // Olay yoksa: süs ya da hizmet binası seçilir (↻ döndürmek için)
   select(t && world.rotatable(t.i, t.j) ? t : null);
+  // Not 127: kartı olmayan öğe (istasyon, iskele, ray, lamba, gişe): kısa tanıtım balonu, dokunulduğu için okunur
+  const tan = t && !world.rotatable(t.i, t.j) && !dertli ? tanitimAt(t.i, t.j) : null;
+  if (tan) { const d = TANITIM[tan]; hud.say(`${d.ikon} ${d.ad}: ${d.metin}`, -1, -1, null); }
   // Not 71: ihtiyaç simgesine ya da binasına dokununca ne istediği (seçim kartının sesinden sonra söylenir)
   const yer = simge ?? t;
   const ih = yer ? ihtiyacAt(world, yer.i, yer.j) : null;
@@ -381,6 +385,23 @@ function takipKare(dt: number, time: number): void {
     : takipKart(takip.tur, kartTur, kartAmac, 1, true);
   if (c) { kartTur = c.kind; kartAmac = c.amac; } else if (w) { kartTur = null; kartAmac = w.amac; }
   hud.showTakip(kart);
+}
+
+/** Not 127: karedeki tanıtılacak öğe (öncelik: durak, iskele, gişe, ray, geçit, lamba, bisiklet yolu). */
+function tanitimAt(i: number, j: number): TanitimId | null {
+  if (!world.inBounds(i, j)) return null;
+  const k = world.idx(i, j);
+  if (world.cableEnd(k) >= 0) return 'teleferik';
+  if (world.isIskele(k)) return 'iskele';
+  if (world.metroStops[k]) return 'metroDurak';
+  if (world.stops[k]) return world.rails[k] === 2 ? 'tramvayDurak' : 'trenDurak';
+  if (world.gise[k]) return 'gise';
+  if (world.rails[k]) return world.rails[k] === 2 ? 'tramvayYolu' : 'trenYolu';
+  if (world.crossings[k]) return 'gecit';
+  if (world.lamps[k]) return 'yolLambasi';
+  if (world.bikes[k]) return 'bisiklet';
+  if (tools.tool === 'ray' && world.metro[k]) return 'metroYolu';
+  return null;
 }
 
 /** Seçili süs ya da hizmet binası (seçim kartı ve vurgu). */
