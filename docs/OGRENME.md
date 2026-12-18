@@ -291,3 +291,5 @@ Kural: her geliştirme yanıtının sonundaki 📘 öğrenme notu buraya, o gün
 ## 18 Aralık 2026
 
 200. **Bütçe bir kural değil, bir karardır.** Her bina modeline 1.500 üçgen sınırı koymuştuk, çünkü bir evden şehirde yüzlerce kopya olur: 100 bin üçgen fazlası FPS’i düşürür. Ayasofya ise şehirde tek. 2.500 üçgen, ekranda zaten çizilen 300-400 binin %1’inden az. Aynı sınırı herkese uygulamak yerine “kaç kopyası olacak?” diye sormak gerekir: çok kopyalı şey ucuz olmalı, tek ve göz alıcı olan pahalı olabilir. Oyun geliştiricileri buna “kahraman nesne” (hero asset) der. Testte de bunu yazılı kural yaptık: `tek` işaretli yapıya 5.000, ötekilere 1.500.
+
+201. **Yardımcı fonksiyon bir sözlüktür.** Ayasofya için yazdığımız `minareAyrinti` (kaide, gövde, şerefeler, petek, külah, alem) öteki iki camide de işe yaradı: Sultanahmet’in altı minaresi ve Süleymaniye’nin dört minaresi birer satır oldu. Yalnızca şerefe sayısı ve boy değişiyor. Önce tek bir örneği dikkatle yapıp ondan tekrar kullanılabilir parçalar çıkarmak, beş binayı ayrı ayrı sıfırdan çizmekten hem hızlı hem tutarlıdır. Bir parçayı düzeltince (şerefe aralığını 3 şerefeye göre yeniden ayarladık) hepsi birden düzelir.
