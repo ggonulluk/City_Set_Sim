@@ -92,6 +92,11 @@ export const KATLI = {
   hiz: 0.95,
 };
 
+/** Not 111: yeni katlı kavşakta köprüden dönülmez. Okunan metin: sayısız. */
+export const KATLI_METIN = {
+  uyari: 'Köprünün üstünden dönülemez. Araçlar dönebilsin diye yanına bir bağlantı yolu yap.',
+};
+
 /** Yaya geçişleri. */
 /**
  * Banket (Not 103): bu yol türlerinin iki yanında alçak beton banket var; yayalar yalnızca yaya geçidinden

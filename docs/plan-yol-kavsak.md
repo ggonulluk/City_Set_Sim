@@ -39,6 +39,8 @@ Taslak görsel: `docs/gorsel-yol-plani.png`. Kod, kullanıcı onayından sonra a
 
 - 3. aşama katılım rampası tamam (2026-12-18): `Junction.Rampa` (4), 🚦 Kavşak aracında ↗️ Rampa (🪙150, 250 nüfusta açılır). Ana eksen `sim/rampa.ts` `rampaAna` (çok kollu, büyük yol, çift yönlü kol); ana yol hiç beklemez (`KAVSAK.hizRampa` 1), yan yol kavşakta ana yönden araç yokken ve ana yoldan yaklaşan (`KAVSAK.rampaBosluk`) yokken girer (`traffic.rampaDolu`). Görsel: yan yolun kavşağa giren kolunda beyaz yol ver dişleri (`junctionView`). Deneme şehrinde bir rampa; `tests/rampa.test.ts` (yoğun T kavşakta rampa 926, yol ver 625 yolculuk), `docs/gorsel-rampa.png`.
 
+- 4. aşama katlı kavşakta dönüş yok tamam (2026-12-18): `world.katliDuz` (kayıtta `katliDuz`; alanı olmayan eski kayıt = eski tip, dönüşe açık), `katliDuzMu/katliDonusYok/katliUyari`, `findPath(.., duz)` düz karede iki kat düğümü (k ve S + k; girilen eksenden çıkılır), `traffic.duzFn`, `onRoadsChanged` dönen rotayı kaldırır, `KATLI_METIN.uyari` (📍), Kavşak ipucu güncellendi; `tests/katli-donus.test.ts`. Ölçüm (artı kavşak, 2.000 adım): eski tip 1.102, ışık 801, yeni tip bağlantısız 659 (yalnız düz yolculuk), elle sokak/cadde bağlantılarıyla 268-551. Elle yapılan bağlantılar ana caddeyi kesen yeni kavşaklar doğurup tıkanıyor: iyi sonuç için tek yönlü rampalı hazır parçalar gerekli (5. aşama; tasarım orada ölçülerek seçilecek).
+
 ## İlk sorular (yanıtlandı)
 - (a) Sıra yukarıdaki gibi mi? Öneri: yokuş önce (küçük, bağımsız), sonra tek yön.
 - (b) Eski kayıtlardaki katlı kavşaklar: "eski tip" olarak dönüşe açık kalsın mı (önerim; İstanbul kaydın bozulmaz), yoksa hepsi yeni kurala mı geçsin?

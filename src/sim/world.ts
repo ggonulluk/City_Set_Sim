@@ -4,6 +4,7 @@ import { hash2, Rng } from './rng';
 import { clamp } from './math';
 import { YOGUNLUK, type Yogunluk, type Cag, BINALAR, BUYUME, CAG_BILGI, CAG_GECIS, sonrakiCag } from '../data/binalar';
 import { KATLI, OTOYOL, RoadType, TEK_YON } from '../data/yollar';
+import { findPath } from './pathfind';
 import { bilesenler, tekYonGecer, tersYon, yonKodu } from './tekYon';
 import { Traffic } from './traffic';
 import { Events } from './events';
@@ -199,6 +200,10 @@ export class World {
   readonly tekYon: Uint8Array;
   /** Son tek yön değişikliğinde yeni ulaşılamaz kalan bina (uyarı için; yoksa null). */
   tekYonUyari: { i: number; j: number } | null = null;
+  /** Not 111: dönüşsüz (yeni tip) katlı kavşak. 0 = eski tip, dönüşe açık (eski kayıtlar). */
+  readonly katliDuz: Uint8Array;
+  /** Yeni katlı kavşak bir yönden ötekine dönüşü imkânsız bıraktıysa yeri (main söyler). */
+  katliUyari: { i: number; j: number } | null = null;
   /** Oyuncunun süse verdiği dönüş (0-3, çeyrek tur; kendiliğinden yönün üstüne eklenir). */
   readonly decorRot: Uint8Array;
   /** Çiçek ve süs ağacı öbek sayısı (0 ya da 1: tek öbek, en çok OBEK_EN_COK). */
@@ -255,6 +260,7 @@ export class World {
     this.viaduct = new Uint8Array(size * size);
     this.bikes = new Uint8Array(size * size);
     this.tekYon = new Uint8Array(size * size);
+    this.katliDuz = new Uint8Array(size * size);
     this.lamps = new Uint8Array(size * size);
     this.gise = new Uint8Array(size * size);
     this.density = new Uint8Array(size * size);
@@ -495,6 +501,7 @@ export class World {
       ...(this.viaduct.some((x) => x) ? { viaduct: bytesToB64(this.viaduct) } : {}),
       ...(this.bikes.some((x) => x) ? { bikes: bytesToB64(this.bikes) } : {}),
       ...(this.tekYon.some((x, k) => x && this.roads[k]) ? { tekYon: bytesToB64(this.tekYon.map((x, k) => (this.roads[k] ? x : 0))) } : {}),
+      ...(this.katliDuz.some((x, k) => x && this.junctions[k] === Junction.Katli) ? { katliDuz: bytesToB64(this.katliDuz.map((x, k) => (this.junctions[k] === Junction.Katli ? x : 0))) } : {}),
       ...(this.lamps.some((x) => x) ? { lamps: bytesToB64(this.lamps) } : {}),
       ...(this.gise.some((x) => x) || this.giseHaber || this.giseKademe !== GISE.varsayilan ? { gise: { k: bytesToB64(this.gise), u: this.giseKademe, h: this.giseHaber ? 1 as const : 0 as const } } : {}),
       ...(this.density.some((x) => x) ? { density: bytesToB64(this.density) } : {}),
@@ -541,6 +548,7 @@ export class World {
     if (d.viaduct) w.viaduct.set(b64ToBytes(d.viaduct));
     if (d.bikes) w.bikes.set(b64ToBytes(d.bikes));
     if (d.tekYon) w.tekYon.set(b64ToBytes(d.tekYon));
+    if (d.katliDuz) w.katliDuz.set(b64ToBytes(d.katliDuz));
     if (d.lamps) w.lamps.set(b64ToBytes(d.lamps));
     if (d.gise) { w.gise.set(b64ToBytes(d.gise.k)); w.giseKademe = d.gise.u; w.giseHaber = !!d.gise.h; }
     if (d.density) w.density.set(b64ToBytes(d.density));
@@ -1625,6 +1633,23 @@ export class World {
     return 0;
   }
 
+  /** Not 111: bu karede düz geçilir mi (dönüşsüz katlı kavşak)? */
+  katliDuzMu(k: number): boolean {
+    return !!this.katliDuz[k] && this.junctions[k] === Junction.Katli && this.roadLinks(k % this.size, Math.floor(k / this.size)) >= 3;
+  }
+
+  /** Dönüşsüz katlı kavşakta bir koldan dik koldaki bir başkasına hiç yol yok mu (yan bağlantı eksik)? */
+  katliDonusYok(k: number): boolean {
+    if (!this.katliDuzMu(k)) return false;
+    const N = this.size, i = k % N, j = Math.floor(k / N);
+    const kol = (di: number, dj: number) => (this.isRoad(i + di, j + dj) ? this.idx(i + di, j + dj) : -1);
+    const ns = [kol(0, 1), kol(0, -1)].filter((x) => x >= 0), ew = [kol(1, 0), kol(-1, 0)].filter((x) => x >= 0);
+    const yol = (a: number, b: number) => findPath(N, a, b, (m) => (this.roads[m] ? 1 : Infinity), 1, 6000,
+      (x, ax, y) => this.stepOk(x, ax, y), undefined, (m) => this.katliDuzMu(m));
+    for (const a of ns) for (const b of ew) if (!yol(a, b) || !yol(b, a)) return true;
+    return false;
+  }
+
   setJunctions(tiles: [number, number][], type: number): number {
     if (!this.unlocked('kavsak', type) || !this.pay(this.junctionCost(tiles, type))) return 0;
     let n = 0;
@@ -1632,9 +1657,15 @@ export class World {
       if (!this.canSetJunction(i, j, type)) continue;
       if (this.levelCrossing(i, j) || this.junctions[this.idx(i, j)] === Junction.Katli) this.version.rails++; // geçit bariyeri değişir
       this.junctions[this.idx(i, j)] = type;
+      this.katliDuz[this.idx(i, j)] = type === Junction.Katli ? 1 : 0; // yeni kurulan katlı dönüşsüz (Not 111)
       n++;
     }
     if (n) this.version.junctions++;
+    if (n && type === Junction.Katli) {
+      this.traffic.onRoadsChanged(); // artık dönemeyen araçlar
+      const k = tiles.map(([i, j]) => this.idx(i, j)).find((k) => this.katliDonusYok(k));
+      this.katliUyari = k === undefined ? null : { i: k % this.size, j: Math.floor(k / this.size) };
+    }
     return n;
   }
 

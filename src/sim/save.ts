@@ -91,6 +91,8 @@ export interface SaveData {
   bikes?: string;
   /** Not 90: tek yönlü yol (kare başına yön kodu). */
   tekYon?: string;
+  /** Not 111: dönüşsüz katlı kavşaklar (yoksa hepsi eski tip, dönüşe açık). */
+  katliDuz?: string;
   /** Süslerin oyuncu dönüşü (0-3). */
   decorRot?: string;
   /** Çiçek ve süs ağacı öbek sayısı. */

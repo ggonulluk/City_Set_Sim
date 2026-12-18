@@ -61,8 +61,11 @@ export interface TrafficWorld {
   stepOk(a: number, axis: number, b: number): boolean;
   /** Not 90: tek yönlü yol (0 iki yön; sim/tekYon.ts). */
   readonly tekYon: Uint8Array;
+  /** Not 111: dönüşsüz katlı kavşakta düz geçilir. */
+  katliDuzMu(k: number): boolean;
+  readonly katliDuz: Uint8Array;
   readonly buildings: Map<number, Building>;
-  readonly version: { buildings: number; roads: number; paths: number; decor: number; rails: number };
+  readonly version: { buildings: number; roads: number; paths: number; decor: number; rails: number; junctions: number };
   /** Raylı hatlar: hemzemin geçit bariyeri ve raylıya geçen yolculuklar. */
   readonly railNet: RailNet;
   /** Not 64: vapur hatları (iki iskele karesi). */
@@ -452,7 +455,9 @@ export class Traffic {
   onRoadsChanged(): void {
     const r = this.w.roads, N = this.w.size;
     // Yolu kalkan ya da tek yöne ters düşen rotadaki araçlar kalkar
-    this.cars = this.cars.filter((c) => c.path.slice(c.k).every((k, q, p) => r[k] && (q === 0 || this.w.stepOk(p[q - 1], Math.abs(k - p[q - 1]) === N ? 0 : 1, k))));
+    this.cars = this.cars.filter((c) => c.path.slice(c.k).every((k, q, p) => r[k] && (q === 0 || this.w.stepOk(p[q - 1], Math.abs(k - p[q - 1]) === N ? 0 : 1, k))
+      // Not 111: dönüşsüz katlı karede dönen rota da geçersiz
+      && !(q > 0 && q + 1 < p.length && this.w.katliDuzMu(k) && Math.abs(k - p[q - 1]) !== Math.abs(p[q + 1] - k))));
     const pa = this.w.paths;
     this.walkers = this.walkers.filter((p) => p.nodes.slice(p.k).every((n) => r[n >> 2] || pa[n >> 2]));
   }
@@ -476,6 +481,18 @@ export class Traffic {
     return this.viaFn;
   }
 
+  /** Not 111: dönüşsüz katlı kavşak varsa düz geçiş kuralı (yoksa hiç sorulmaz). */
+  private duzSeen = '';
+  private duzF: ((k: number) => boolean) | undefined;
+  private get duzFn(): ((k: number) => boolean) | undefined {
+    const key = this.w.version.junctions + ':' + this.w.version.roads;
+    if (this.duzSeen !== key) {
+      this.duzSeen = key;
+      this.duzF = this.w.katliDuz.some((v, k) => v && this.w.junctions[k] === 3) ? (k) => this.w.katliDuzMu(k) : undefined;
+    }
+    return this.duzF;
+  }
+
   /** Not 118: a'dan b'ye geçişin yokuş eğimi (artı = yukarı; tünel, köprü, üst geçit NaN). */
   egim(a: number, b: number): number {
     return this.w.yolYuksek(b) - this.w.yolYuksek(a);
@@ -486,7 +503,7 @@ export class Traffic {
 
   /** İki kare arasında rota (test ve araçlar için). */
   route(from: number, to: number): number[] | null {
-    return findPath(this.w.size, from, to, this.costOf, 1 / OTOYOL.enHizli, 20000, this.stepFn, this.yokusEk);
+    return findPath(this.w.size, from, to, this.costOf, 1 / OTOYOL.enHizli, 20000, this.stepFn, this.yokusEk, this.duzFn);
   }
 
   /** Trafiksiz ideal süre (yokuş dahil: gecikme ölçüsü yalnızca kalabalığı saysın). */

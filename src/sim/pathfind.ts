@@ -47,8 +47,12 @@ class Heap {
  * Yol bulunamazsa null döner.
  */
 export function findPath(size: number, from: number, to: number, cost: (k: number) => number, minCost: number, maxVisits = 20000,
-  step?: (a: number, axis: number, b: number) => boolean, edge?: (a: number, b: number, c: number) => number): number[] | null {
+  step?: (a: number, axis: number, b: number) => boolean, edge?: (a: number, b: number, c: number) => number,
+  duz?: (k: number) => boolean): number[] | null {
   if (from === to) return [from];
+  // Not 111: "düz" karede (dönüşsüz katlı kavşak) araç girdiği eksenden çıkar. Böyle karenin iki düğümü var:
+  // k (kuzey-güney katı) ve S + k (doğu-batı katı). Rota yine kare listesi olarak döner.
+  if (duz) return findPathDuz(size, from, to, cost, minCost, maxVisits, step, edge, duz);
   const g = new Map<number, number>([[from, 0]]);
   const came = new Map<number, number>();
   const open = new Heap();
@@ -79,6 +83,51 @@ export function findPath(size: number, from: number, to: number, cost: (k: numbe
         g.set(n, ng);
         came.set(n, cur);
         open.push(n, ng + h(n));
+      }
+    }
+  }
+  return null;
+}
+
+function findPathDuz(size: number, from: number, to: number, cost: (k: number) => number, minCost: number, maxVisits: number,
+  step: ((a: number, axis: number, b: number) => boolean) | undefined, edge: ((a: number, b: number, c: number) => number) | undefined,
+  duz: (k: number) => boolean): number[] | null {
+  const S = size * size;
+  const g = new Map<number, number>([[from, 0]]);
+  const came = new Map<number, number>();
+  const open = new Heap();
+  const tx = to % size, tz = Math.floor(to / size);
+  const h = (k: number) => (Math.abs((k % size) - tx) + Math.abs(Math.floor(k / size) - tz)) * minCost;
+  open.push(from, h(from));
+  let visits = 0;
+  while (open.size && visits++ < maxVisits) {
+    const node = open.pop();
+    const cur = node % S;
+    if (cur === to) {
+      const path = [cur];
+      let c = node;
+      while (came.has(c)) { c = came.get(c)!; path.push(c % S); }
+      return path.reverse();
+    }
+    const ci = cur % size, cj = Math.floor(cur / size);
+    const gc = g.get(node)!;
+    // Düz karede yalnızca girilen eksen (başlangıç karesi serbest)
+    const yalniz = node !== from && duz(cur) ? (node >= S ? 1 : 0) : -1;
+    const nb = [ci + 1 < size ? cur + 1 : -1, ci > 0 ? cur - 1 : -1, cj + 1 < size ? cur + size : -1, cj > 0 ? cur - size : -1];
+    for (let d = 0; d < 4; d++) {
+      const n = nb[d];
+      if (n < 0) continue;
+      const axis = d < 2 ? 1 : 0;
+      if (yalniz >= 0 && axis !== yalniz) continue;
+      if (step && !step(cur, axis, n)) continue;
+      const c = cost(n);
+      if (c === Infinity) continue;
+      const m = axis === 1 && duz(n) ? n + S : n;
+      const ng = gc + c + (edge ? edge(cur, n, c) : 0);
+      if (ng < (g.get(m) ?? Infinity)) {
+        g.set(m, ng);
+        came.set(m, node);
+        open.push(m, ng + h(n));
       }
     }
   }

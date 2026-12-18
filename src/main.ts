@@ -1,5 +1,5 @@
 import { SU } from './data/su';
-import { TEK_YON, TEK_YON_METIN } from './data/yollar';
+import { KATLI_METIN, TEK_YON, TEK_YON_METIN } from './data/yollar';
 import { mahalleler } from './sim/mahalle';
 import { GOREV_GEC } from './data/gorevler';
 import { CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
@@ -215,6 +215,9 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
     else if (!n && !world.refused) hud.say(TEK_YON_METIN.olmaz, -1, -1, 'yapim');
     world.tekYonUyari = null;
   }
+  // Not 111: yeni katlı kavşakta dönüş yolu yoksa söyle (📍 kavşak)
+  if (t === 'kavsak' && n && world.katliUyari) { hud.say(KATLI_METIN.uyari, world.katliUyari.i, world.katliUyari.j, null); sound.play('olmaz'); }
+  world.katliUyari = null;
   world.refused = null;
   if (n && ZONE_OF[t]) bosBolgeUyar(ZONE_OF[t]!);
   // Taşı: bırakılan öğe seçili kalır (↻ döndür, 🗑️ sil)

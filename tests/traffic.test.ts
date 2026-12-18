@@ -161,9 +161,11 @@ describe('kavşaklar', () => {
     expect(round).toBeGreaterThan(yieldDone * 1.4);
   });
 
-  it('katlı kavşak yoğun kavşakta ışıktan da fazla araç geçirir', () => {
+  it('eski tip katlı kavşak (dönüşe açık) yoğun kavşakta ışıktan da fazla araç geçirir', () => {
     const light = run(cross(Junction.Light, 3), 2000).tripsDone;
-    const katli = run(cross(Junction.Katli, 3), 2000).tripsDone;
+    const w = cross(Junction.Katli, 3);
+    w.katliDuz.fill(0); // eski kayıt gibi
+    const katli = run(w, 2000).tripsDone;
     expect(katli).toBeGreaterThan(light * 1.15);
   });
 
