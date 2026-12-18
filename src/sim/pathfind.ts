@@ -43,10 +43,11 @@ class Heap {
  * A* yol bulma: ızgara üzerinde 4 komşulu.
  * cost(k): o kareye girmenin maliyeti (saniye); Infinity = geçilemez.
  * minCost: bir kare için olası en düşük maliyet (sezgisel tahmin için).
+ * edge(a, b): a'dan b'ye geçişin ek maliyeti (≥ 0; ör. yokuş, Not 118). Sezgisel tahmin bozulmaz.
  * Yol bulunamazsa null döner.
  */
 export function findPath(size: number, from: number, to: number, cost: (k: number) => number, minCost: number, maxVisits = 20000,
-  step?: (a: number, axis: number, b: number) => boolean): number[] | null {
+  step?: (a: number, axis: number, b: number) => boolean, edge?: (a: number, b: number, c: number) => number): number[] | null {
   if (from === to) return [from];
   const g = new Map<number, number>([[from, 0]]);
   const came = new Map<number, number>();
@@ -73,7 +74,7 @@ export function findPath(size: number, from: number, to: number, cost: (k: numbe
       if (step && !step(cur, d < 2 ? 1 : 0, n)) continue;
       const c = cost(n);
       if (c === Infinity) continue;
-      const ng = gc + c;
+      const ng = gc + c + (edge ? edge(cur, n, c) : 0);
       if (ng < (g.get(n) ?? Infinity)) {
         g.set(n, ng);
         came.set(n, cur);

@@ -125,3 +125,19 @@ export const GECIS = {
 export function speedFactor(load: number): number {
   return load < 0.5 ? 1 : Math.max(0.2, 1 - (load - 0.5) * 0.9);
 }
+
+/**
+ * Not 118: yokuş. Eğim = iki yol karesinin orta yüksekliği farkı (kare başına).
+ * Eşiğin altı düz sayılır. Yukarı hız 1 / (1 + yukari × (eğim − eşik) × ağırlık), aşağı daha az.
+ */
+export const YOKUS = {
+  esik: 0.06,
+  yukari: 2.2,
+  asagi: 0.6,
+  /** Kamyon, tır, otobüs, servis, çöp, mikser yokuşta bu kat daha çok yavaşlar. */
+  agir: 1.8,
+  agirAraclar: [2, 3, 7, 9, 10, 11, 12] as readonly number[],
+  /** Trafik haritasında bu eğimden dik yol en az sarı görünür; danışman bu eğimde ve bu dolulukta öğüt verir. */
+  dik: 0.25,
+  danismanDoluluk: 0.35,
+};

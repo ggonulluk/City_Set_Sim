@@ -1,6 +1,7 @@
 import type { OgutTuru } from '../data/ogutler';
 import { GUNDELIK } from '../data/araclar';
-import { YURUME } from '../data/yollar';
+import { YOKUS, YURUME } from '../data/yollar';
+import { kareEgimi } from './yokus';
 import { DIRS, type World } from './world';
 
 export interface Ogut {
@@ -81,6 +82,15 @@ export function trafficAdvice(w: World, max = 4): Ogut[] {
     if (far && nFar >= nNoPath) out.push({ tur: 'yurume', i: far.i, j: far.j, onem: 1.5 });
     else if (noPath) out.push({ tur: 'patika', i: noPath.i, j: noPath.j, onem: 1.3 });
   }
+
+  // 5) Not 118: kalabalık dik yokuş (en dolu olanı)
+  let yokus = -1, yokusDolu = YOKUS.danismanDoluluk;
+  for (let k = 0; k < n * n; k++) {
+    if (!w.roads[k] || t.load[k] <= yokusDolu) continue;
+    if (kareEgimi(k, n, w.roads, (q) => w.yolYuksek(q)) < YOKUS.dik) continue;
+    yokus = k; yokusDolu = t.load[k];
+  }
+  if (yokus >= 0) out.push({ tur: 'yokus', i: yokus % n, j: Math.floor(yokus / n), onem: 1.4 + yokusDolu });
 
   if (!picked.length && t.score > 0.75 && out.every((o) => o.onem < 2)) out.unshift({ tur: 'iyi', onem: 10 });
   return out.sort((a, b) => b.onem - a.onem).slice(0, max);

@@ -27,7 +27,15 @@ Taslak görsel: `docs/gorsel-yol-plani.png`. Kod, kullanıcı onayından sonra a
 - Katlı: üst katta dönüş yolu yok; yan bağlantı varken bütün yolculuklar tamamlanır.
 - Hazır parçalar: her şablon kurulunca dört yönden dört yöne rota var.
 
-## Senin kararın gereken sorular
+## Kararlar (kullanıcı, 2026-12-18)
+- (a) Sıra yukarıdaki gibi.
+- (b) Eski kayıtlardaki katlı kavşaklar "eski tip" kalır, dönüşe açık; yeni kurulanlar yeni kurala uyar.
+- (c) Hazır kavşak parçaları akademi dersinden sonra açılır. Oyuncuya açıkça söylenir: kilitli parçaya dokununca ve ilgili danışman öğüdünde "Gelişmiş yollar için 🎓 Ulaşım Akademisi derslerini bitir" (ders adı ve nereden açılacağı). Tek yön ve rampa da dersle mi açılsın: 6. aşamada birlikte bakılacak.
+
+## İlerleme
+- 1. aşama yokuş tamam (2026-12-18): `YOKUS` (data/yollar.ts), `sim/yokus.ts` (`yokusCarpani`, `agirArac`, `kareEgimi`), `world.yolYuksek`, `traffic.egim/idealSure`, `findPath(.., edge)`, trafik haritasında dik yol sarı, danışman `yokus` öğüdü; `tests/yokus.test.ts`, `docs/gorsel-yokus.png`.
+
+## İlk sorular (yanıtlandı)
 - (a) Sıra yukarıdaki gibi mi? Öneri: yokuş önce (küçük, bağımsız), sonra tek yön.
 - (b) Eski kayıtlardaki katlı kavşaklar: "eski tip" olarak dönüşe açık kalsın mı (önerim; İstanbul kaydın bozulmaz), yoksa hepsi yeni kurala mı geçsin?
 - (c) Hazır kavşak parçaları akademi dersinden sonra mı açılsın, yoksa hemen mi?

@@ -5,6 +5,7 @@ import { clamp } from './math';
 import { GISE } from '../data/gise';
 import { BANKET, OTOYOL, GECIS, KATLI, KAVSAK, speedFactor, TRAFIK, YOLLAR, YURUME, BISIKLET } from '../data/yollar';
 import { hash2 } from './rng';
+import { agirArac, yokusCarpani } from './yokus';
 import type { Building } from './world';
 import { dilim, etkinlik } from '../data/zaman';
 import { ARACLAR, AracTuru, DIS, GOREV_ARACI, GUNDELIK, MAC, OTOGAR, YUK } from '../data/araclar';
@@ -78,6 +79,8 @@ export interface TrafficWorld {
   readonly gise: Uint8Array;
   giseSure(): number;
   giseGecti(): void;
+  /** Not 118: yol karesinin yüksekliği (yokuş); NaN düz sayılır. */
+  yolYuksek(k: number): number;
 }
 
 /** Araç: evden işe (ya da tersi) bir rota izler. */
@@ -451,9 +454,28 @@ export class Traffic {
     return this.viaFn;
   }
 
+  /** Not 118: a'dan b'ye geçişin yokuş eğimi (artı = yukarı; tünel, köprü, üst geçit NaN). */
+  egim(a: number, b: number): number {
+    return this.w.yolYuksek(b) - this.w.yolYuksek(a);
+  }
+
+  /** Rota: yokuş ek süresi (otomobil gözüyle; ağır araç da aynı rotayı seçer). */
+  private yokusEk = (a: number, b: number, c: number): number => c * (1 / yokusCarpani(this.egim(a, b)) - 1);
+
   /** İki kare arasında rota (test ve araçlar için). */
   route(from: number, to: number): number[] | null {
-    return findPath(this.w.size, from, to, this.costOf, 1 / OTOYOL.enHizli, 20000, this.stepFn);
+    return findPath(this.w.size, from, to, this.costOf, 1 / OTOYOL.enHizli, 20000, this.stepFn, this.yokusEk);
+  }
+
+  /** Trafiksiz ideal süre (yokuş dahil: gecikme ölçüsü yalnızca kalabalığı saysın). */
+  private idealSure(path: number[], kind: AracTuru): number {
+    let s = 0;
+    const agir = agirArac(kind);
+    for (let q = 0; q < path.length; q++) {
+      const k = path[q];
+      s += 1 / (YOLLAR[this.w.roads[k] as 1 | 2 | 3].hiz * (q ? yokusCarpani(this.egim(path[q - 1], k), agir) : 1));
+    }
+    return s / ARACLAR[kind].hiz;
   }
 
   step(dt: number, roadCount: number): void {
@@ -769,9 +791,7 @@ export class Traffic {
     if (from < 0 || to < 0) return -1;
     const path = from === to ? [from, from] : this.route(from, to);
     if (!path || path.length < 2) return -1;
-    let ideal = 0;
-    for (const k of path) ideal += 1 / YOLLAR[this.w.roads[k] as 1 | 2 | 3].hiz;
-    const car: Car = { id: this.nextId++, path, k: 0, t: 0, v: 0, lane: this.rng.int(0, 1), color: 0, kind, born: this.time, ideal: ideal / ARACLAR[kind].hiz, waited: 0, task, amac: 'gorev' };
+    const car: Car = { id: this.nextId++, path, k: 0, t: 0, v: 0, lane: this.rng.int(0, 1), color: 0, kind, born: this.time, ideal: this.idealSure(path, kind), waited: 0, task, amac: 'gorev' };
     this.cars.push(car);
     return car.id;
   }
@@ -783,9 +803,7 @@ export class Traffic {
     if (from < 0 || to < 0 || from === to) return false;
     const path = this.route(from, to);
     if (!path || path.length < 2) return false;
-    let ideal = 0;
-    for (const k of path) ideal += 1 / YOLLAR[this.w.roads[k] as 1 | 2 | 3].hiz;
-    ideal /= ARACLAR[kind].hiz;
+    const ideal = this.idealSure(path, kind);
     const car: Car = { id: this.nextId++, path, k: 0, t: 0, v: 0, lane: this.rng.int(0, 1), color: this.rng.int(0, 7), kind, born: this.time, ideal, waited: 0, ...extra };
     // Çıkış şeridi doluysa bu yolculuk gerçekleşmez (araç yola çıkamaz).
     const key = this.laneKey(car, 0);
@@ -1059,7 +1077,10 @@ export class Traffic {
         const len = ARACLAR[c.kind].uzunluk;
         const siren = GOREV_ARACI(c.kind); // diğerleri yol verir: kuyruğa ve kalabalığa takılmaz
         const gise = this.w.gise[tile] && this.w.roads[tile] === OTOYOL.tur;
-        const speed = YOLLAR[this.w.roads[tile]].hiz * (siren ? 1 : speedFactor(this.load[tile]) * this.junctionSpeed(tile) * (gise ? GISE.yavas : 1)) * ARACLAR[c.kind].hiz;
+        // Not 118: yokuş (geldiği kareden bu kareye; ilk karede bir sonrakine)
+        const egim = c.k ? this.egim(c.path[c.k - 1], tile) : c.path.length > 1 ? this.egim(tile, c.path[1]) : 0;
+        const speed = YOLLAR[this.w.roads[tile]].hiz * (siren ? 1 : speedFactor(this.load[tile]) * this.junctionSpeed(tile) * (gise ? GISE.yavas : 1)) * ARACLAR[c.kind].hiz
+          * yokusCarpani(egim, agirArac(c.kind));
         const t0 = c.t;
         let t = c.t + speed * dt;
         if (ahead !== Infinity && !siren) t = Math.min(t, ahead - gap * (aheadLen + len) / 2);

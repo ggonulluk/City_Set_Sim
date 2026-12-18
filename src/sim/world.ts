@@ -957,6 +957,28 @@ export class World {
   }
 
   /** Yüzeyde görünen yol (tünel değil). Binalar `binaYolu`na bağlanır. */
+  private yolYukArazi = -1;
+  private yolYukYol = -1;
+  private yolYuk = new Float32Array(0);
+  /**
+   * Not 118: yol karesinin orta yüksekliği (yokuş hesabı). Tünel, havadaki üst geçit ve sudaki köprü NaN (düz sayılır).
+   * Arazi ya da yol değişince bir kez yeniden hesaplanır.
+   */
+  yolYuksek(k: number): number {
+    if (this.yolYukArazi !== this.version.terrain || this.yolYukYol !== this.version.roads) {
+      this.yolYukArazi = this.version.terrain; this.yolYukYol = this.version.roads;
+      const n = this.size, t = this.terrain, W = t.waterLevel + 0.05;
+      if (this.yolYuk.length !== n * n) this.yolYuk = new Float32Array(n * n);
+      for (let q = 0; q < n * n; q++) {
+        const i = q % n, j = (q - i) / n;
+        const c = [cornerHeight(t, i, j), cornerHeight(t, i + 1, j), cornerHeight(t, i, j + 1), cornerHeight(t, i + 1, j + 1)];
+        const ok = this.roads[q] && !this.tunnels[q] && (this.viaduct[q] === 0 || (this.viaduct[q] & 4) !== 0) && c.every((x) => x >= W);
+        this.yolYuk[q] = ok ? (c[0] + c[1] + c[2] + c[3]) / 4 : NaN;
+      }
+    }
+    return this.yolYuk[k];
+  }
+
   surfaceRoad(i: number, j: number): boolean {
     if (!this.isRoad(i, j)) return false;
     const k = this.idx(i, j);

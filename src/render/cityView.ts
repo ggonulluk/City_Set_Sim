@@ -4,7 +4,8 @@ import { DIRS, Zone, type World } from '../sim/world';
 import { SurfaceQuads } from './geo';
 import { aciklikKareleri, KOPRU, kopruAcikliklari, kopruYapilari } from './kopru';
 import { KAPSAM_BILGI, type Kapsam } from '../data/hizmetler';
-import { BANKET, OTOYOL } from '../data/yollar';
+import { BANKET, OTOYOL, YOKUS } from '../data/yollar';
+import { kareEgimi } from '../sim/yokus';
 
 const COL = {
   bike: new THREE.Color('#3fae5a'),
@@ -342,7 +343,7 @@ export class CityView {
     this.cover.geometry = q.toGeometry();
   }
 
-  /** Trafik haritası: yolları doluluğa göre yeşil / sarı / kırmızı boya. */
+  /** Trafik haritası: yolları doluluğa göre yeşil / sarı / kırmızı boya; dik yokuş en az sarı (Not 118). */
   setTrafficVisible(v: boolean): void {
     this.traffic.visible = v;
     if (v) this.updateTraffic();
@@ -357,7 +358,8 @@ export class CityView {
       for (let i = 0; i < w.size; i++) {
         const k = w.idx(i, j);
         if (!w.roads[k] || w.tunnels[k]) continue;
-        const l = load[k];
+        const dik = kareEgimi(k, w.size, w.roads, (q) => w.yolYuksek(q)) >= YOKUS.dik;
+        const l = dik ? Math.max(0.5, load[k]) : load[k];
         if (l < 0.5) c.copy(COL.free).lerp(COL.busy, l / 0.5);
         else c.copy(COL.busy).lerp(COL.jam, Math.min(1, (l - 0.5) / 0.5));
         q.quad(i + 0.08, j + 0.08, i + 0.92, j + 0.92, 0.1, c);

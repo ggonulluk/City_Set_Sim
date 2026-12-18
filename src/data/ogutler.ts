@@ -2,7 +2,7 @@
  * Trafik danışmanı metinleri. Her sorun için birden çok çözüm önerilir:
  * çocuk tek doğru yol olmadığını, aynı sorunun farklı yollarla çözülebildiğini görür.
  */
-export type OgutTuru = 'kavsak' | 'dar' | 'bulvar' | 'otobus' | 'otobusKilit' | 'yurume' | 'patika' | 'mac' | 'gecit' | 'ray' | 'iyi';
+export type OgutTuru = 'kavsak' | 'dar' | 'bulvar' | 'otobus' | 'otobusKilit' | 'yurume' | 'patika' | 'mac' | 'gecit' | 'ray' | 'yokus' | 'iyi';
 
 export interface OgutMetni {
   ikon: string;
@@ -60,6 +60,11 @@ export const OGUT: Record<OgutTuru, OgutMetni> = {
     ikon: '🏟️',
     sorun: 'Maç akşamı stadyuma giden yollar doluyor.',
     cozumler: ['🅿️ Stadyumun yanına otopark kur (katlı otopark çok araba alır): taraftar yer aramak için dolaşmaz.', '🛣️ Stadyuma ikinci bir yol aç ya da bulvar yap.', '🚌 Belediye kur: otobüsle gelen taraftar arabayı evde bırakır.'],
+  },
+  yokus: {
+    ikon: '⛰️',
+    sorun: 'Bu yokuşta araçlar yavaşlıyor. En çok kamyonlar ve otobüsler zorlanıyor.',
+    cozumler: ['⛰️ Tünel aç: araçlar tepenin altından düz geçer.', '🛣️ Yokuşun yanından dolanan düz bir yol yap: biraz uzun ama hızlı.', '🏭 Fabrikaları düzlüğe kur: kamyonlar tırmanmasın.'],
   },
   iyi: {
     ikon: '🙂',
