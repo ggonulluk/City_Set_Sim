@@ -16,7 +16,7 @@ export const EKONOMI = {
   /** Arazi düzenleme (peyzaj): değişen köşe başına ve ağaç dikilen kare başına. Ucuz ama ücretli. */
   arazi: { kose: 1, agac: 8 },
   /** Kavşak düzeni: 0 yol ver (bedava), 1 ışık, 2 göbek. */
-  kavsak: { 0: 0, 1: 100, 2: 200, 3: 1200 } as Record<number, number>,
+  kavsak: { 0: 0, 1: 100, 2: 200, 3: 1200, 4: 150 } as Record<number, number>,
   yikim: 5,
   /** Günlük vergi: kişi / iş başına. */
   vergi: { konut: 2, ticaret: 3, sanayi: 3 },
@@ -112,7 +112,7 @@ export const KILITLER: { nufus: number; hizmet?: HizmetId[]; yol?: number[]; kav
   { nufus: 0, hizmet: ['park', 'okul', 'sukulesi', 'ruzgar', 'polis', 'itfaiye', 'cami', 'kilise', 'dondurma', 'heykel', 'basketbol'], yol: [1, 2], kavsak: [0, 1] },
   { nufus: 100, hizmet: ['hastane', 'belediye', 'banka', 'postane', 'lokanta', 'sinema', 'tarla', 'firin', 'market', 'tasocagi', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'barinak', 'yagmurdeposu', 'kutuphane', 'tenis', 'galata', 'kizkulesi'], ray: [2], yol: [7, 10] },
   { nufus: 150, hizmet: ['liman'] },
-  { nufus: 250, hizmet: ['lise', 'gunes', 'restoran', 'anit', 'saat', 'kargo', 'maden', 'santral', 'geridonusum', 'havuz', 'ayasofya', 'sultanahmet', 'suleymaniye', 'topkapi', 'beylerbeyi'], yol: [3], kavsak: [2], ray: [1, 7] },
+  { nufus: 250, hizmet: ['lise', 'gunes', 'restoran', 'anit', 'saat', 'kargo', 'maden', 'santral', 'geridonusum', 'havuz', 'ayasofya', 'sultanahmet', 'suleymaniye', 'topkapi', 'beylerbeyi'], yol: [3], kavsak: [2, 4], ray: [1, 7] },
   { nufus: 500, hizmet: ['baraj', 'aritma', 'otogar', 'avm', 'konser', 'muze', 'dolmabahce'], ray: [3], kavsak: [3], yol: [5, 6, 8, 9] },
   { nufus: 800, hizmet: ['universite', 'lunapark', 'kayak', 'buyukAnit'], ray: [5] },
   { nufus: 1000, hizmet: ['havalimani'] },

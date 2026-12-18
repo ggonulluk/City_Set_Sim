@@ -6,6 +6,7 @@ import { GISE } from '../data/gise';
 import { BANKET, OTOYOL, GECIS, KATLI, KAVSAK, speedFactor, TRAFIK, YOLLAR, YURUME, BISIKLET } from '../data/yollar';
 import { hash2 } from './rng';
 import { agirArac, yokusCarpani } from './yokus';
+import { rampaAna } from './rampa';
 import type { Building } from './world';
 import { dilim, etkinlik } from '../data/zaman';
 import { ARACLAR, AracTuru, DIS, GOREV_ARACI, GUNDELIK, MAC, OTOGAR, YUK } from '../data/araclar';
@@ -254,6 +255,8 @@ export class Traffic {
   /** Kavşakta bulunan araçların eksenleri: bit0 = kuzey-güney, bit1 = doğu-batı. */
   private axisOcc = new Map<number, number>();
   private junctionCount = new Map<number, number>();
+  /** Not 90b: ana yoldan rampaya yaklaşan aracı olan rampa kareleri (her tik). */
+  private rampaDolu = new Set<number>();
   private lights = new Map<number, { ph: number; t: number; call: boolean; lastPed: number }>();
   /** Yayaların şu an karşıya geçtiği kareler ve yaya geçidinde bekledikleri kareler. */
   private pedCross = new Set<number>();
@@ -420,13 +423,18 @@ export class Traffic {
     if (type === 1) return this.lightAxis(k) === axis && !other;
     if (type === 2) return (this.junctionCount.get(k) ?? 0) < KAVSAK.gobekKapasite;
     if (type === 3) return true; // katlı: yönler ayrı katlarda
+    if (type === 4) { // rampa: ana yol hiç beklemez, yan yol boşluk kollar
+      const ana = rampaAna(this.w.size, this.w.roads, k, this.w.tekYon);
+      if (axis === ana) return true;
+      return !(occ & (1 << ana)) && !this.rampaDolu.has(k);
+    }
     return !other; // yol ver: çapraz yönden gelen varsa bekle
   }
 
   private junctionSpeed(k: number): number {
     if (!this.isJunctionTile(k)) return 1;
     const type = this.w.junctions[k];
-    return type === 1 ? KAVSAK.hizIsik : type === 2 ? KAVSAK.hizGobek : type === 3 ? KATLI.hiz : KAVSAK.hizYolVer;
+    return type === 1 ? KAVSAK.hizIsik : type === 2 ? KAVSAK.hizGobek : type === 3 ? KATLI.hiz : type === 4 ? KAVSAK.hizRampa : KAVSAK.hizYolVer;
   }
 
   /** 0..1: trafik ne kadar akıcı (1 = çok iyi). */
@@ -1068,6 +1076,15 @@ export class Traffic {
       const axis = Math.abs(tile - a) === N ? 0 : 1;
       this.axisOcc.set(tile, (this.axisOcc.get(tile) ?? 0) | (1 << axis));
       this.junctionCount.set(tile, (this.junctionCount.get(tile) ?? 0) + 1);
+    }
+    // Rampaya ana yoldan yaklaşanlar: yan yol bunların önüne çıkmaz
+    this.rampaDolu.clear();
+    for (const c of this.cars) {
+      if (c.t < KAVSAK.rampaBosluk || c.k + 1 >= c.path.length) continue;
+      const next = c.path[c.k + 1];
+      if (this.w.junctions[next] !== 4 || !this.isJunctionTile(next)) continue;
+      const axis = Math.abs(next - c.path[c.k]) === N ? 0 : 1;
+      if (axis === rampaAna(N, this.w.roads, next, this.w.tekYon)) this.rampaDolu.add(next);
     }
 
     // Kuyruklar: önde olandan arkadakine

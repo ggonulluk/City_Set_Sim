@@ -1,6 +1,6 @@
 import type { Cag } from '../data/binalar';
 import { PARCA, pieceTiles } from './roadPieces';
-import { World, Zone, Junction } from './world';
+import { World, Zone, Junction, DIRS } from './world';
 import { MapEditor } from './mapEdit';
 import { cornerHeight, isBuildable, Tile, tileAt } from './terrain';
 import { RoadType } from '../data/yollar';
@@ -70,6 +70,17 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
     const t = Math.max(w.roadType(i, j), 0);
     if (i === mid || j === mid) w.setJunctions([[i, j]], Junction.Light);
     else if (t === RoadType.Cadde) w.setJunctions([[i, j]], Junction.Roundabout);
+  }
+  // Not 90b: kenardaki bir T kavşak katılım rampası (yoksa herhangi bir yol ver kavşağı)
+  {
+    let ilk: [number, number] | null = null, uc: [number, number] | null = null;
+    for (let j = lo; j <= hi; j += step) for (let i = lo; i <= hi; i += step) {
+      if (!w.isJunction(i, j) || w.junctions[w.idx(i, j)] !== Junction.Yield) continue;
+      ilk ??= [i, j];
+      if (!uc && DIRS.filter(([di, dj]) => w.isRoad(i + di, j + dj)).length === 3) uc = [i, j]; // gerçek T (tek yön kolu sayılır)
+    }
+    const rampa = uc ?? ilk;
+    if (rampa) w.setJunctions([rampa], Junction.Rampa);
   }
 
   // Tren yolu (Ulaşım 2a, binalardan önce): blokların içinden geçer, sokakları dik keser (hemzemin geçit).

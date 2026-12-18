@@ -37,6 +37,8 @@ Taslak görsel: `docs/gorsel-yol-plani.png`. Kod, kullanıcı onayından sonra a
 
 - 2. aşama tek yön tamam (2026-12-18): Yol aracında ⬆️ Tek yön (tür 10, ücretsiz, 100 nüfusta açılır); sürükleme yönü koyar, dokunuş bütün düz parçayı çevirir (iki yön → yön → ters → iki yön), kavşak iki yön kalır. `world.tekYon` (kayıtta), `sim/tekYon.ts` (`yonKodu/tersYon/tekYonGecer/bilesenler`), `world.stepOk` kuralı, `placeTekYon/tekYonParcasi/ulasilamayanlar/tekYonUyari`; tek yönde karşı şeritler de aynı yöne (`aracSerit/aracOfset`); oklar `cityView`; deneme şehrinde iki tek yönlü sokak; `tests/tek-yon.test.ts`, `docs/gorsel-tek-yon.png`. Ölçüm (deneme şehri, 3.000 adım): tek yönle 253 yolculuk, tek yönsüz 242; gecikme 3,79 → 3,36.
 
+- 3. aşama katılım rampası tamam (2026-12-18): `Junction.Rampa` (4), 🚦 Kavşak aracında ↗️ Rampa (🪙150, 250 nüfusta açılır). Ana eksen `sim/rampa.ts` `rampaAna` (çok kollu, büyük yol, çift yönlü kol); ana yol hiç beklemez (`KAVSAK.hizRampa` 1), yan yol kavşakta ana yönden araç yokken ve ana yoldan yaklaşan (`KAVSAK.rampaBosluk`) yokken girer (`traffic.rampaDolu`). Görsel: yan yolun kavşağa giren kolunda beyaz yol ver dişleri (`junctionView`). Deneme şehrinde bir rampa; `tests/rampa.test.ts` (yoğun T kavşakta rampa 926, yol ver 625 yolculuk), `docs/gorsel-rampa.png`.
+
 ## İlk sorular (yanıtlandı)
 - (a) Sıra yukarıdaki gibi mi? Öneri: yokuş önce (küçük, bağımsız), sonra tek yön.
 - (b) Eski kayıtlardaki katlı kavşaklar: "eski tip" olarak dönüşe açık kalsın mı (önerim; İstanbul kaydın bozulmaz), yoksa hepsi yeni kurala mı geçsin?

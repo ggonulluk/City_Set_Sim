@@ -239,7 +239,7 @@ export class Hud {
         ${[0, 1, 2].map((k) => `<button data-parca="${k}"><span>${T.parca.ikon[k]}</span><small>${T.parca.ad[k]}</small></button>`).join('')}
       </div>
       <div class="roadbar junctionbar" hidden>
-        ${[0, 1, 2, 3].map((r) => `<button data-junction="${r}"><span>${['⚠️', '🚦', '⭕', '🌉'][r]}</span><small>${T.kavsakTurleri[r]}</small></button>`).join('')}
+        ${[0, 1, 2, 4, 3].map((r) => `<button data-junction="${r}"><span>${['⚠️', '🚦', '⭕', '🌉', '↗️'][r]}</span><small>${T.kavsakTurleri[r]}</small></button>`).join('')}
       </div>
       <div class="roadbar railbar" hidden>
         ${[1, 2, 3, 5, 6, 7, 4].map((r) => `<button data-rail="${r}"><span>${T.rayIkon[r]}</span><small>${T.rayModlari[r]}</small>${r < 4 ? `<small class="price" hidden>🪙${RAYLAR[r as 1].fiyat} / kare</small>` : r === TELEFERIK.mod ? `<small class="price" hidden>🪙${TELEFERIK.istasyon * 2}+</small>` : r === PIST.mod ? `<small class="price" hidden>🪙${PIST.fiyat} / kare</small>` : r === VAPUR.mod ? `<small class="price" hidden>🪙${VAPUR.iskele * 2}+</small>` : ''}</button>`).join('')}

@@ -73,6 +73,10 @@ export const KAVSAK = {
   hizYolVer: 0.6,
   hizIsik: 1,
   hizGobek: 0.8,
+  /** Not 90b: katılım rampasında ana yol yavaşlamaz. */
+  hizRampa: 1,
+  /** Rampada yan yol, ana yoldan gelen araç kavşağa bu kadar yakınsa (kare payı) bekler. */
+  rampaBosluk: 0.5,
   /** Göbekte aynı anda bulunabilecek araç sayısı. */
   gobekKapasite: 3,
   /** Yaya yeşili (saniye): araçlara kırmızı. Yalnızca bekleyen yaya varsa yanar (düğmeli ışık). */

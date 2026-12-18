@@ -45,7 +45,7 @@ export const TICKS_PER_SECOND = 10;
 export const TICKS_PER_HOUR = (GUN.saniye / 24) * TICKS_PER_SECOND;
 
 /** Kavşak düzeni: 0 = dur-bak-geç (yol ver), 1 = trafik ışığı, 2 = göbek (döner kavşak). */
-export const Junction = { Yield: 0, Light: 1, Roundabout: 2, Katli: 3 } as const;
+export const Junction = { Yield: 0, Light: 1, Roundabout: 2, Katli: 3, Rampa: 4 } as const;
 
 export const Zone = { None: 0, Residential: 1, Commercial: 2, Industrial: 3 } as const;
 export type ZoneType = (typeof Zone)[keyof typeof Zone];

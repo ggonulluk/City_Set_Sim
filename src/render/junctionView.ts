@@ -3,6 +3,7 @@ import { deckHeightAt } from '../sim/terrain';
 import { Junction, type World } from '../sim/world';
 import { KATLI } from '../data/yollar';
 import { GeoBuilder } from './geo';
+import { rampaAna } from '../sim/rampa';
 
 const GREEN = new THREE.Color('#3dff6a');
 const RED = new THREE.Color('#ff3b2f');
@@ -74,6 +75,20 @@ export class JunctionView {
           g.add(new THREE.IcosahedronGeometry(0.06, 0).translate(cx, y + 0.14, cz), '#4f9a3c');
           g.cylinder(0.012, 0.06, cx, y + 0.07, cz, '#7a5534', 5);
           parts++;
+        } else if (type === Junction.Rampa) {
+          // Not 90b: yan yolun girişinde beyaz yol ver dişleri (ucu gelen araca dönük)
+          const ana = rampaAna(N, w.roads, k, w.tekYon);
+          for (const s of [-1, 1]) {
+            const ii = ana === 0 ? i + s : i, jj = ana === 1 ? j + s : j;
+            if (!w.isRoad(ii, jj) || !w.stepOk(w.idx(ii, jj), 1 - ana, k)) continue; // yalnızca kavşağa giren kol
+            const ry = ana === 0 ? (s > 0 ? 0 : Math.PI) : (s > 0 ? -Math.PI / 2 : Math.PI / 2);
+            for (const o of [-0.27, -0.09, 0.09, 0.27]) {
+              const px = ana === 0 ? cx + s * 0.4 : cx + o, pz = ana === 0 ? cz + o : cz + s * 0.4;
+              const tri = new THREE.CircleGeometry(0.07, 3).rotateX(-Math.PI / 2).rotateY(ry).translate(px, deckHeightAt(t, px, pz) + 0.048, pz);
+              g.add(tri, '#f4f4f0');
+            }
+            parts++;
+          }
         } else if (type === Junction.Light) {
           // Köşelerde direk: iki köşe kuzey-güney trafiğine (eksen 0), iki köşe doğu-batı trafiğine (eksen 1) bakar
           const corners: [number, number, number][] = [[0.1, 0.1, 0], [0.9, 0.9, 0], [0.9, 0.1, 1], [0.1, 0.9, 1]];
