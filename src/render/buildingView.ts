@@ -8,6 +8,7 @@ import { gfx } from './quality';
 import { GeoBuilder } from './geo';
 import { kanat } from './tekne';
 import { Suzgec } from './gorus';
+import { duvarRengi, PALET_1900, PALET_1950, PALET_GUNUMUZ } from './duvarRenk';
 import { HIZMETLER, KAPSAM_BILGI, type Kapsam } from '../data/hizmetler';
 
 /*
@@ -856,7 +857,7 @@ const dome = (g: GeoBuilder, r: number, x: number, y: number, z: number, color: 
 
 /**
  * 1950'ler (Not 2, 40): pastel sıva, düz ya da hafif eğik çatı, balkon şeritleri, neon tabelalar.
- * Anahtar `<model>@1950`. Duvar beyaz: `PALETTE_1950` ile boyanır.
+ * Anahtar `<model>@1950`. Duvar beyaz: `PALET_1950` (render/duvarRenk.ts) ile boyanır.
  */
 const BALCONY = '#f4f1ea';
 const NEON = '#ff5fa2';
@@ -2178,14 +2179,6 @@ Object.assign(SERVICE_MODELS, {
   },
 } satisfies Record<string, () => THREE.BufferGeometry>);
 
-/** Duvar renkleri (zone'a göre palet). */
-const PALETTE: Record<number, string[]> = {
-  1: ['#fff4dc', '#ffe1d6', '#e4f1ff', '#e6f7e1', '#fff9f0', '#f7e6ff', '#fde9b8', '#ffffff'],
-  2: ['#ffffff', '#f2f2f2', '#fff6e6', '#e9f4ff', '#ffffff', '#f6f1ea', '#eef8f1', '#ffffff'],
-  3: ['#e2d6bd', '#d7d2c8', '#e8dcc0', '#cfd6d9', '#e2d6bd', '#ddd2bb', '#d6cfc2', '#e6e0d2'],
-};
-
-/** 1900'ler: toprak ve pastel tonlar (ahşap boya, sıva); fabrikalar tuğla. */
 /** 1950'ler hizmetleri: yalnızca dönemine göre belirgin değişenler; ötekiler günümüz modelini kullanır. */
 Object.assign(SERVICE_MODELS, {
   'hizmet-ruzgar@1950': SERVICE_MODELS['hizmet-ruzgar@1900'],
@@ -2225,17 +2218,6 @@ Object.assign(SERVICE_MODELS, {
 } satisfies Record<string, () => THREE.BufferGeometry>);
 
 /** 1950'ler: pastel sıva (nane, somon, tereyağı, gök mavisi); fabrikalar beton gri ve kiremit. */
-const PALETTE_1950: Record<number, string[]> = {
-  1: ['#bfe3d0', '#f6c6b4', '#f7e3a1', '#bcd9ee', '#f2d7e3', '#e8e2cf', '#c9e7c2', '#f9d9a8'],
-  2: ['#f4f1ea', '#d9efe6', '#fbe6c2', '#e3ecf6', '#f4f1ea', '#f7dcd2', '#e9e4d8', '#ffffff'],
-  3: ['#c9c4b8', '#b9b3a6', '#d2b48c', '#a9a39a', '#c9c4b8', '#bfae94', '#b4aca0', '#cfc8ba'],
-};
-
-const PALETTE_1900: Record<number, string[]> = {
-  1: ['#f1dfbf', '#e8c8a6', '#d9e2cc', '#efd5c6', '#e6d6b0', '#cfdae2', '#f3e7d1', '#e3c49e'],
-  2: ['#efe3cc', '#e6d2b4', '#f2e8d8', '#dccfb7', '#efe3cc', '#e9dccb', '#e2d6bd', '#f3eadb'],
-  3: ['#b4644a', '#a85b43', '#b86e52', '#9f5641', '#b4644a', '#ad6249', '#a65a44', '#b8735a'],
-};
 
 const GROW_TIME = 0.6;
 const coverColor = new THREE.Color();
@@ -2474,7 +2456,7 @@ export class BuildingView {
         if (this.coverKind && !b.service) {
           const v = Math.min(1, this.world.coverageAt(b.i, b.j, this.coverKind) * 1.4);
           tint.set('#8d949b').lerp(coverColor.set(KAPSAM_BILGI[this.coverKind].renk), v);
-        } else tint.set(b.service ? '#ffffff' : (key.endsWith('@1900') ? PALETTE_1900 : key.endsWith('@1950') ? PALETTE_1950 : PALETTE)[b.zone][b.variant % 8]);
+        } else tint.set(b.service ? '#ffffff' : duvarRengi(key.endsWith('@1900') ? PALET_1900 : key.endsWith('@1950') ? PALET_1950 : PALET_GUNUMUZ, b.zone as 1 | 2 | 3, b.id, b.i, b.j));
         mesh.setColorAt(k, tint);
       });
       let f = this.suzgec.get(key);

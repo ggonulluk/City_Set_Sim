@@ -17,3 +17,4 @@ hizmetler.HIZMETLER.stadyum.ad | İngilizce okunmuş (bina adı) | ses2
 hizmetler.HIZMETLER.suleymaniye.ad | İngilizce okunmuş (bina adı) | ses2
 hizmetler.HIZMETLER.sultanahmet.ad | İngilizce okunmuş (bina adı) | ses2
 suslar.SUSLAR.kafe.ad | İngilizce okunmuş (süs adı) | ses2
+suslar.SUSLAR.lamba.ad | İngilizce telaffuz (Not 132) | paket
