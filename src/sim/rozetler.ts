@@ -45,6 +45,7 @@ function tutar(w: World, id: RozetId, k: number, o: OnBilgi): boolean {
       return SPOR.every((s) => (say.get(s) ?? 0) >= E.sporcu[k].sayi);
     }
     case 'ornekMahalle': return (o.ornek ??= ornekMahalle(w)) >= E.ornekMahalle[k].sayi;
+    case 'ormanDostu': { const e = E.ormanDostu[k]; return n >= e.nufus && w.ormanPayi >= e.pay; }
     case 'temizEnerji': return n >= E.temizEnerji[k].nufus && w.supply.elektrik.uretim > 0 && d.temiz >= 1;
   }
 }

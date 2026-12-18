@@ -738,3 +738,7 @@ html, body {
 .menu .hakkinda p { margin: 4px 0 8px; font-size: 13px; line-height: 1.45; color: #24506a; }
 .menu .hakkinda a { color: #2f7dff; }
 .menu .modes button:disabled { opacity: .55; cursor: default; }
+
+/* Not 110: suyu azaltanlar */
+.scard .sazb { margin: 6px 0 2px; font-weight: 700; color: #7a5410; }
+.scard ul.saz { margin: 0 0 4px; padding-left: 18px; font-size: 13px; color: #7a5410; }

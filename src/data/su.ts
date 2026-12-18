@@ -39,6 +39,16 @@ export const SU = {
     uyari: 0.3,
     en: 0.05,
   },
+  /**
+   * Yağmuru tutan yapılar (Not 108): yağmurda dolma, yapı başına artar (çok depo = hızlı dolar).
+   * Baraj büyük havzadır, depodan çok katkı yapar. Toplam ek sınırlı.
+   */
+  depo: { yagmurEk: 0.01, barajEk: 0.03, enCokEk: 0.06 },
+  /**
+   * Orman (Not 117): kara karelerinin ağaçlı payı. Eşiği geçen orman yağmuru toprakta tutar (dolma +),
+   * kurak yazda boşalmayı yavaşlatır. Pay çok azsa kurak yazda bir öğüt verilir.
+   */
+  orman: { esik: 0.15, yagmurEk: 0.02, kurakCarpan: 0.75, az: 0.05 },
   /** Boru sızıntısı (Not 56): her sızıntı su tüketimini bu oranda artırır (su boşa akar). */
   sizinti: 0.06,
 };
@@ -62,5 +72,23 @@ export const SU_METIN = {
   barajBos: 'Barajda su azaldı: yağmur bekle ya da su tasarrufu yap',
   haberBaraj: '🏞️ Barajda su azaldı! Su tasarrufu kampanyası barajı korur',
   sizinti: (n: number) => `🔧 ${n} boru sızdırıyor: su boşa akıyor, tamir ekibi gönder`,
+  depo: (n: number) => `🌧️ Yağmuru tutan yapı: ${n} · yağmurda baraj daha hızlı dolar`,
+  orman: (yuzde: number) => `🌲 Orman: %${yuzde} · yağmuru toprakta tutar, barajı korur`,
+  ormanAz: (yuzde: number) => `🌲 Orman az (%${yuzde}): ağaç dikersen baraj daha iyi dolar`,
+  azaltanBaslik: '🔻 Suyu ne azaltıyor?',
+  azaltan: {
+    kurak: '☀️ Kurak yaz: yağmur yok, su kaynakları az üretiyor',
+    baraj: '🏞️ Baraj boşalıyor: her gün kullandıkça azalır',
+    sizinti: '🔧 Sızdıran borular: su boşa akıyor',
+    nufus: '👪 Şehir büyüdü: daha çok kişi su kullanıyor',
+  },
+  oneri: {
+    kaynak: '💡 Su kulesi ya da arıtma tesisi kur',
+    tamir: '💡 Sızan boruya dokun, tamir ekibi gönder',
+    depo: '💡 Yağmur suyu deposu kur: yağmurda barajı hızlı doldurur',
+    orman: '💡 Şehrin dışına, dağ eteğine orman dik: yağmuru tutar',
+    kampanya: '💡 Su tasarrufu kampanyası başlat: barajı korur',
+  },
+  haberOrman: '🌲 Şehrinde orman çok az. Orman yağmuru toprakta tutar, kurak yazda barajı korur. ⛰️ Arazi aracındaki orman fırçasıyla şehrin dışına ağaç dikebilirsin',
   haberKampanyaBitti: '💧 Su tasarrufu kampanyası bitti. Herkes çok güzel su biriktirdi 👏',
 };

@@ -1,3 +1,4 @@
+import { SU } from './data/su';
 import { mahalleler } from './sim/mahalle';
 import { GOREV_GEC } from './data/gorevler';
 import { CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
@@ -1221,7 +1222,7 @@ stage.renderer.setAnimationLoop((now: number) => {
       ...(hamOn ? { hammadde: { uretim: h.hammadde, tuketim: h.fabrika }, mal: { uretim: h.mal, tuketim: h.dukkan } } : {}),
     });
     const saatKalan = (t: number) => Math.max(0, Math.ceil((t - world.tick) / TICKS_PER_HOUR));
-    hud.setSu({ ...world.supply.su, kurak: world.kurak, kampanyaSaat: world.kampanya ? saatKalan(world.kampanyaBitis) : 0, bekleSaat: world.kampanya ? 0 : saatKalan(world.kampanyaSonra), ...(world.birikintiVar ? { baraj: Math.round(world.baraj * 100) / 100 } : {}), sizinti: world.sizintiSayisi });
+    hud.setSu({ ...world.supply.su, kurak: world.kurak, kampanyaSaat: world.kampanya ? saatKalan(world.kampanyaBitis) : 0, bekleSaat: world.kampanya ? 0 : saatKalan(world.kampanyaSonra), ...(world.birikintiVar ? { baraj: Math.round(world.baraj * 100) / 100, depo: world.depoSayisi.depo + world.depoSayisi.baraj, orman: Math.round(world.ormanPayi * 100) / 100, ormanVar: world.ormanPayi >= SU.orman.esik } : {}), sizinti: world.sizintiSayisi });
     const rozetToplam = world.rozetToplam;
     if (rozetToplam !== seenRozet) { if (rozetToplam > seenRozet && seenRozet >= 0) sound.play('sevinc'); seenRozet = rozetToplam; }
     hud.setRozetler([...world.rozetler], Object.fromEntries(world.rozetKat));

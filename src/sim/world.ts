@@ -400,10 +400,41 @@ export class World {
   get sizintiSayisi(): number { return this.events ? this.events.list.filter((e) => e.tur === 'sizinti').length : 0; }
 
   /** Saatlik: hava ve kullanım birikintiyi değiştirir. */
-  private barajSaat(): void {
-    const B = SU.baraj, h = this.hava, onceki = this.baraj;
+  /** Yağmuru tutan yapılar (Not 108): yağmur suyu deposu ve baraj sayısı. */
+  get depoSayisi(): { depo: number; baraj: number } {
+    let depo = 0, baraj = 0;
+    for (const b of this.buildings.values()) { if (b.service === 'yagmurdeposu') depo++; else if (b.service === 'baraj') baraj++; }
+    return { depo, baraj };
+  }
+  private ormanOnbellek = { tick: -1, pay: 0 };
+  /** Orman payı (Not 117): ağaçlı kara karelerinin kara karelerine oranı (saatte bir hesaplanır). */
+  get ormanPayi(): number {
+    const o = this.ormanOnbellek, saat = Math.floor(this.tick / TICKS_PER_HOUR);
+    if (o.tick === saat) return o.pay;
+    const t = this.terrain, N = this.size, agac = new Uint8Array(N * N);
+    for (const tr of t.trees) agac[Math.floor(tr.z) * N + Math.floor(tr.x)] = 1;
+    let kara = 0, dolu = 0;
+    for (let k = 0; k < N * N; k++) if (t.tiles[k] !== Tile.Water) { kara++; dolu += agac[k]; }
+    o.tick = saat; o.pay = kara ? dolu / kara : 0;
+    return o.pay;
+  }
+  /** Saatlik baraj değişimi (Not 57, 108, 117). */
+  barajDegisim(): number {
+    const B = SU.baraj, h = this.hava, O = SU.orman, D = SU.depo;
+    const orman = this.ormanPayi >= O.esik;
     let d = h.tur === 'yagmur' ? B.yagmur : h.tur === 'kar' ? B.kar : this.kurak ? B.kurak : B.normal;
+    if (h.tur === 'yagmur') {
+      const { depo, baraj } = this.depoSayisi;
+      d += Math.min(D.enCokEk, depo * D.yagmurEk + baraj * D.barajEk) + (orman ? O.yagmurEk : 0);
+    }
+    if (d < 0 && this.kurak && orman) d *= O.kurakCarpan;
     if (d < 0 && this.kampanya) d *= B.kampanya;
+    return d;
+  }
+  private ormanOgutYil = -1;
+  private barajSaat(): void {
+    const B = SU.baraj, onceki = this.baraj;
+    const d = this.barajDegisim();
     this.baraj = Math.min(1, Math.max(B.en, this.baraj + d));
     if (onceki >= B.uyari && this.baraj < B.uyari && this.birikintiVar) this.events.news.push({ text: SU_METIN.haberBaraj, i: -1, j: -1 });
   }
@@ -415,6 +446,11 @@ export class World {
     if (k !== this.kurakDuyuruldu) {
       this.kurakDuyuruldu = k;
       this.events.news.push({ text: k ? SU_METIN.haberKurak : SU_METIN.haberKurakBitti, i: -1, j: -1 });
+      // Not 117: kurak yazda orman çok azsa yılda bir öğüt
+      if (k && this.ormanPayi < SU.orman.az && this.ormanOgutYil !== this.year) {
+        this.ormanOgutYil = this.year;
+        this.events.news.push({ text: SU_METIN.haberOrman, i: -1, j: -1 });
+      }
     }
   }
 

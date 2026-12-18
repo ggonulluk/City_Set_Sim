@@ -45,7 +45,11 @@ const refahYuz = (v: number) => ['😄', '🙂', '😐', '😟'][refahDuzey(v)];
 /** Su kartının durumu (Not 56). Saatler kalan oyun saati (0 = yok). */
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-export interface SuDurum { uretim: number; tuketim: number; kurak: boolean; kampanyaSaat: number; bekleSaat: number; baraj?: number; sizinti: number }
+export interface SuDurum {
+  uretim: number; tuketim: number; kurak: boolean; kampanyaSaat: number; bekleSaat: number; baraj?: number; sizinti: number;
+  /** Not 108, 117: yağmuru tutan yapı sayısı, orman payı (0..1) ve eşiği geçiyor mu. */
+  depo?: number; orman?: number; ormanVar?: boolean;
+}
 
 /** Mahalle oylaması kartı (Not 56). saat: bitmesine; gun: kazananı kurmaya kalan. */
 /** Şehir Günlüğü kartı (Yaşayan şehir C): main hazırlar. */
@@ -1395,7 +1399,7 @@ export class Hud {
     const prev = this.su;
     this.su = d;
     if (prev?.kurak !== d.kurak) this.root.querySelector('.util[data-k="su"]')!.classList.toggle('kurak', d.kurak);
-    if (!this.scard.hidden && (!prev || prev.kurak !== d.kurak || prev.baraj !== d.baraj || prev.sizinti !== d.sizinti || prev.kampanyaSaat !== d.kampanyaSaat || prev.bekleSaat !== d.bekleSaat || Math.abs(prev.uretim - d.uretim) + Math.abs(prev.tuketim - d.tuketim) > 1)) this.renderSu();
+    if (!this.scard.hidden && (!prev || prev.kurak !== d.kurak || prev.baraj !== d.baraj || prev.sizinti !== d.sizinti || prev.depo !== d.depo || prev.ormanVar !== d.ormanVar || prev.kampanyaSaat !== d.kampanyaSaat || prev.bekleSaat !== d.bekleSaat || Math.abs(prev.uretim - d.uretim) + Math.abs(prev.tuketim - d.tuketim) > 1)) this.renderSu();
   }
 
   private renderSu(): void {
@@ -1410,14 +1414,37 @@ export class Hud {
       + `<p>${M.uretim(f(d.uretim))} · ${M.tuketim(f(d.tuketim))}</p><p class="${yeter ? '' : 'wait'}">${yeter ? M.yetiyor : M.yetmiyor}</p>`
       + `<p class="${d.kurak ? 'wait' : ''}">${d.kurak ? M.kurak : M.kurakYok}</p>`
       + (d.baraj !== undefined ? `<p class="${d.baraj < 0.3 ? 'wait' : ''}">${M.baraj(Math.round(d.baraj * 100))}</p><i class="sbar"><u style="width:${Math.round(d.baraj * 100)}%"></u></i>${d.baraj < 0.3 ? `<p class="wait">${M.barajBos}</p>` : ''}` : '')
-      + (d.sizinti ? `<p class="wait">${M.sizinti(d.sizinti)}</p>` : '') + kamp;
+      + (d.depo !== undefined ? `<p>${M.depo(d.depo)}</p>` : '')
+      + (d.orman !== undefined ? `<p class="${d.ormanVar ? '' : 'wait'}">${(d.ormanVar ? M.orman : M.ormanAz)(Math.round(d.orman * 100))}</p>` : '')
+      + (d.sizinti ? `<p class="wait">${M.sizinti(d.sizinti)}</p>` : '')
+      + this.suAzaltan(d) + (this.suOneri(d) ? `<p class="tip">${this.suOneri(d)}</p>` : '') + kamp;
+  }
+
+  /** Not 110: suyu azaltan nedenler (yalnızca şu an etkili olanlar). */
+  private suAzaltan(d: SuDurum): string {
+    const A = SU_METIN.azaltan;
+    const l = [d.kurak ? A.kurak : '', d.baraj !== undefined && d.baraj < 0.5 && !d.kurak ? A.baraj : '', d.sizinti ? A.sizinti : '', d.uretim < d.tuketim ? A.nufus : ''].filter(Boolean);
+    return l.length ? `<p class="sazb">${SU_METIN.azaltanBaslik}</p><ul class="saz">${l.map((x) => `<li>${x}</li>`).join('')}</ul>` : '';
+  }
+
+  /** Not 110: danışman önerisi, en önemli tek adım. */
+  private suOneri(d: SuDurum): string {
+    const O = SU_METIN.oneri;
+    if (d.uretim < d.tuketim) return O.kaynak;
+    if (d.sizinti) return O.tamir;
+    const azalıyor = d.kurak || (d.baraj !== undefined && d.baraj < 0.5);
+    if (!azalıyor) return '';
+    if (d.baraj !== undefined && (d.depo ?? 0) < 3) return O.depo;
+    if (d.orman !== undefined && !d.ormanVar) return O.orman;
+    if (d.kampanyaSaat <= 0 && d.bekleSaat <= 0) return O.kampanya;
+    return '';
   }
 
   private suSpeech(): string {
     const d = this.su;
     if (!d) return '';
     const M = SU_METIN;
-    return [d.uretim >= d.tuketim ? M.yetiyor : M.yetmiyor, d.kurak ? M.kurak : '', d.kampanyaSaat > 0 ? M.kampanyaSuruyor(d.kampanyaSaat) : ''].filter(Boolean).join(' ');
+    return [d.uretim >= d.tuketim ? M.yetiyor : M.yetmiyor, d.kurak ? M.kurak : '', d.kampanyaSaat > 0 ? M.kampanyaSuruyor(d.kampanyaSaat) : '', this.suOneri(d).replace('💡 ', '')].filter(Boolean).join(' ');
   }
 
   /** Su ve elektrik göstergesi: dolu = yetiyor, kırmızı = yetmiyor (yeni tesis kur). */
