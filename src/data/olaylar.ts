@@ -6,7 +6,8 @@ import type { HizmetId, Kapsam } from './hizmetler';
  * Doğru hizmet binası varsa ekip aracı trafikte olay yerine gider; yoksa olay kendiliğinden ama yavaş geçer.
  * Kapsamı iyi olan mahallede olay daha seyrek çıkar.
  */
-export type OlayTuru = 'yangin' | 'hastalik' | 'kedi' | 'ariza' | 'hasar' | 'ordek' | 'valiz' | 'balon' | 'yavru' | 'alisveris' | 'yeniKomsu' | 'cicekSula' | 'sizinti' | 'parkTemizlik' | 'kitapGunu';
+export type OlayTuru = 'yangin' | 'hastalik' | 'kedi' | 'ariza' | 'hasar' | 'ordek' | 'valiz' | 'balon' | 'yavru' | 'alisveris' | 'yeniKomsu' | 'cicekSula' | 'sizinti' | 'parkTemizlik' | 'kitapGunu'
+  | 'ucurtma' | 'kayipKopek' | 'lastik' | 'kusYuvasi' | 'limonata' | 'kacanTop' | 'sokakKonseri' | 'resimSergisi';
 
 export interface OlayTanimi {
   ad: string;
@@ -123,7 +124,51 @@ export const OLAYLAR: Record<OlayTuru, OlayTanimi> = {
     cozuldu: 'Bağışlanan kitaplar raflara dizildi. Herkes okuyabilir 📚👏', yardimYok: 'Dokun, kitapları raflara dizmeye yardım et! 👆',
     basladi: 'Kütüphaneye koli koli kitap bağışlandı, raflara dizilmeyi bekliyor 📦', yolda: 'Gönüllüler kitapları sıraya koyuyor 📚', aracIkon: '👆',
   },
+  // ---------- Not 130: minik şehir olayları (çeşitlilik) ----------
+  ucurtma: {
+    ad: 'Teldeki uçurtma', ikon: '🪁', kapsam: 'yangin', hizmet: 'itfaiye', arac: AracTuru.Itfaiye, sure: 6, kendiliginden: 50, agirlik: 0.4, bolgeler: [1],
+    cozuldu: 'İtfaiye uzun merdivenle uçurtmayı indirdi, yine uçuyor 🪁', yardimYok: 'İtfaiye yok. İtfaiye kurarsan merdivenle uçurtmayı indirir 🚒',
+    basladi: 'Bir uçurtma elektrik teline takıldı 🪁', yolda: 'İtfaiye merdiveniyle geliyor 🚒', aracIkon: '🚒',
+  },
+  kayipKopek: {
+    ad: 'Kaybolan köpek', ikon: '🐕', hizmet: 'barinak', arac: AracTuru.Ambulans, sure: 8, kendiliginden: 60, agirlik: 0.35, bolgeler: [1, 2],
+    cozuldu: 'Veteriner köpeğin tasmasındaki adresi okudu, köpek evine döndü 🐕', yardimYok: 'Hayvan barınağı yok. Barınak kurarsan veteriner köpeğin evini bulur 🐾',
+    basladi: 'Tasmalı bir köpek yolunu kaybetti 🐕', yolda: 'Hayvan ambulansı yolda 🐾', aracIkon: '🐾',
+  },
+  lastik: {
+    ad: 'Patlak lastik', ikon: '🚲', hizmet: 'belediye', arac: AracTuru.Tamir, sure: 5, kendiliginden: 45, agirlik: 0.35, bolgeler: [1, 2],
+    cozuldu: 'Tamirci lastiği yamadı, bisiklet yine yolda 🚲', yardimYok: 'Belediye yok. Belediye kurarsan tamirci bisikleti onarır 🛠️',
+    basladi: 'Bir bisikletin lastiği patladı 🚲', yolda: 'Tamirci pompasıyla geliyor 🛠️', aracIkon: '🛠️',
+  },
+  kusYuvasi: {
+    ad: 'Düşen kuş yuvası', ikon: '🪺', komsu: true, hizmet: 'belediye', arac: AracTuru.Otomobil, sure: 2, kendiliginden: 45, agirlik: 0.3, bolgeler: [1],
+    cozuldu: 'Yuvayı ağaca geri koyduk. Anne kuş hemen geldi 🐦', yardimYok: 'Dokun, yuvayı ağaca geri koy! 👆',
+    basladi: 'Rüzgârda bir kuş yuvası ağaçtan düştü 🪺', yolda: 'Yuvayı dikkatle kaldırıyorsun 🐦', aracIkon: '👆',
+  },
+  limonata: {
+    ad: 'Limonata tezgâhı', ikon: '🍋', komsu: true, hizmet: 'belediye', arac: AracTuru.Otomobil, sure: 2, kendiliginden: 45, agirlik: 0.3, bolgeler: [1],
+    cozuldu: 'Bir bardak limonata aldın. Küçük satıcı çok mutlu 🍋', yardimYok: 'Dokun, bir bardak limonata al! 👆',
+    basladi: 'Mahallenin çocukları kapının önüne limonata tezgâhı kurdu 🍋', yolda: 'Limonata bardağa dolduruluyor 🥤', aracIkon: '👆',
+  },
+  kacanTop: {
+    ad: 'Kaçan top', ikon: '⚽', komsu: true, hizmet: 'belediye', arac: AracTuru.Otomobil, sure: 2, kendiliginden: 45, agirlik: 0.3, bolgeler: [1],
+    cozuldu: 'Topu geri attık, maç kaldığı yerden devam ediyor ⚽', yardimYok: 'Dokun, topu çocuklara geri at! 👆',
+    basladi: 'Çocukların topu komşunun bahçesine kaçtı ⚽', yolda: 'Topu almaya gidiyorsun ⚽', aracIkon: '👆',
+  },
+  sokakKonseri: {
+    ad: 'Sokak konseri', ikon: '🎻', komsu: true, hizmet: 'belediye', arac: AracTuru.Otomobil, sure: 2, kendiliginden: 45, agirlik: 0.25, bolgeler: [2],
+    cozuldu: 'Konseri dinledik, alkışladık. Müzisyenler çok sevindi 👏', yardimYok: 'Dokun, müzisyenleri alkışla! 👆',
+    basladi: 'Dükkânların önünde küçük bir sokak konseri başladı 🎻', yolda: 'Alkışlar geliyor! 👏', aracIkon: '👆',
+  },
+  resimSergisi: {
+    ad: 'Okul sergisi', ikon: '🖼️', komsu: true, gonullu: ['okul'], hizmet: 'belediye', arac: AracTuru.Otomobil, sure: 3, kendiliginden: 60, agirlik: 0.2,
+    cozuldu: 'Sergiyi gezdik, çocukların resimleri herkesi çok mutlu etti 🖼️👏', yardimYok: 'Dokun, okulun resim sergisini gez! 👆',
+    basladi: 'Okulda çocukların resim sergisi açıldı 🖼️', yolda: 'Sergiye gidiyorsun 🎨', aracIkon: '👆',
+  },
 };
+
+/** Not 130: aynı olay üst üste gelmesin; son bu kadar tür yeniden seçilmez. */
+export const OLAY_TEKRAR = 3;
 
 /** Olaya dokununca seçilen ekipler (Not 16). */
 export const EKIPLER: { hizmet: HizmetId; ikon: string; ad: string }[] = [

@@ -130,12 +130,19 @@ export interface TanitimDunyasi {
   cables: unknown[];
   katliCount(): number;
   tunnels: Uint8Array;
+  /** Not 130: haritada karlı kare var mı (kayak merkezi kurulabilir mi). */
+  karVar(): boolean;
 }
 export interface Tanitim extends Omit<Gorev, 'olc'> {
   kilit: ['ray' | 'hizmet' | 'kavsak' | 'yol', HizmetId | number];
   olc: (w: TanitimDunyasi) => number;
+  /** Not 130: haritada uygun yer yoksa görev hiç çıkmaz (çıkmaza girmesin). */
+  uygun?: (w: TanitimDunyasi) => boolean;
 }
 const hat = (kind: number) => (w: TanitimDunyasi) => (w.railNet.activeLines.some((l) => l.kind === kind) ? 1 : 0);
+/** Not 130: tanıtım görevini geçme (ödülsüz, sonra yine gelmez). */
+export const GOREV_GEC = { ad: 'Şimdilik geç', ikon: '⏭️', haber: 'Tamam, bu görevi şimdilik geçtik. İstersen sonra kendin kurarsın.' };
+
 export const TANITIMLAR: Tanitim[] = [
   { id: 'tanit-tramvay', kilit: ['ray', 2], ikon: '🚋', metin: 'Yeni: tramvay! Bir yolun üstüne tramvay çiz, iki durak koy', olc: hat(2), hedef: 1, odul: 400 },
   { id: 'tanit-tren', kilit: ['ray', 1], ikon: '🚆', metin: 'Yeni: tren! Mahalleler arasına tren yolu çiz, iki istasyon koy', olc: hat(1), hedef: 1, odul: 600 },
@@ -143,5 +150,5 @@ export const TANITIMLAR: Tanitim[] = [
   { id: 'tanit-katli', kilit: ['kavsak', 3], ikon: '🌉', metin: 'Yeni: katlı kavşak! En kalabalık kavşağa köprü kur', olc: (w) => w.katliCount(), hedef: 1, odul: 600 },
   { id: 'tanit-teleferik', kilit: ['ray', 5], ikon: '🚡', metin: 'Yeni: teleferik! Yolun yanından tepeye teleferik çek', olc: (w) => w.cables.length, hedef: 1, odul: 800 },
   { id: 'tanit-gida', kilit: ['hizmet', 'market'], ikon: '🍞', metin: 'Yeni: ekmek! Tarla buğday yetiştirir, fırın ekmek yapar, market evlere satar. Üçünü de kur', olc: (w) => (['tarla', 'firin', 'market'] as const).filter((h) => w.serviceCount(h) > 0).length, hedef: 3, odul: 500 },
-  { id: 'tanit-kayak', kilit: ['hizmet', 'kayak'], ikon: '⛷️', metin: 'Yeni: kayak merkezi! Karlı dağa kur, teleferikle bağla', olc: (w) => w.serviceCount('kayak'), hedef: 1, odul: 800 },
+  { id: 'tanit-kayak', kilit: ['hizmet', 'kayak'], ikon: '⛷️', metin: 'Yeni: kayak merkezi! Karlı dağa kur, teleferikle bağla', uygun: (w) => w.karVar(), olc: (w) => w.serviceCount('kayak'), hedef: 1, odul: 800 },
 ];

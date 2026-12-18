@@ -1,3 +1,4 @@
+import { GOREV_GEC } from '../data/gorevler';
 import { GEMI_METIN } from '../data/gemi';
 import { GISE_METIN } from '../data/gise';
 import { HAVALIMANI_METIN } from '../data/havalimani';
@@ -199,7 +200,7 @@ export class Hud {
         </button>
       </div>
       <button class="cevir" hidden>📱↻ <span>${T.cevir}</span></button>
-      <div class="mission" hidden><button class="mspeak" aria-label="Dinle" title="Dinle">🔈</button><button class="mspeak mgo" aria-label="Yerini göster" title="Yerini göster" hidden>📍</button><button class="mspeak mdo" aria-label="${YARDIM_METIN.gotur}" title="${YARDIM_METIN.gotur}" hidden>👉</button><small></small><div class="mt"><span></span><b></b></div><p class="mneden" hidden></p><div class="mbar"><i></i></div><em></em><button class="mcag" hidden></button></div>
+      <div class="mission" hidden><button class="mspeak" aria-label="Dinle" title="Dinle">🔈</button><button class="mspeak mgo" aria-label="Yerini göster" title="Yerini göster" hidden>📍</button><button class="mspeak mdo" aria-label="${YARDIM_METIN.gotur}" title="${YARDIM_METIN.gotur}" hidden>👉</button><button class="mspeak mgec" aria-label="${GOREV_GEC.ad}" title="${GOREV_GEC.ad}" hidden>${GOREV_GEC.ikon}</button><small></small><div class="mt"><span></span><b></b></div><p class="mneden" hidden></p><div class="mbar"><i></i></div><em></em><button class="mcag" hidden></button></div>
       <div class="debug" hidden></div>
       <div class="hint"></div>
       <div class="news" hidden></div>
@@ -356,6 +357,7 @@ export class Hud {
     this.initTelefon(root);
     root.querySelector('.mission .mspeak')!.addEventListener('click', () => this.onSpeak(this.missionText, true));
     root.querySelector('.mission .mgo')!.addEventListener('click', () => { if (this.missionYer) this.onLocate(...this.missionYer); });
+    root.querySelector('.mission .mgec')!.addEventListener('click', () => this.onGorevGec());
     root.querySelector('.mission .mcag')!.addEventListener('click', () => this.a.cagIlerle());
     root.querySelector('.mission .mdo')!.addEventListener('click', () => { if (this.missionEylem) this.goTo({ ...this.missionEylem, yer: this.missionYer ?? this.missionEylem.yer }); });
     root.querySelector('.hush')!.addEventListener('click', () => this.onHush());
@@ -1174,6 +1176,8 @@ export class Hud {
   private missionYer: [number, number] | undefined;
   /** Görevin yerine git (main kamerayı taşır). */
   onLocate: (i: number, j: number) => void = () => {};
+  /** Not 130: ⏭️ tanıtım görevini geç. */
+  onGorevGec: () => void = () => {};
   /** Görev kartı: sıradaki görev, ilerleme çubuğu ve ödül. null = hepsi bitti. */
   setMission(v: MissionView | null, odulVar: boolean): void {
     const el = this.root.querySelector<HTMLElement>('.mission')!;
@@ -1187,6 +1191,7 @@ export class Hud {
     this.missionYer = v?.yer;
     this.missionEylem = v?.gorev.eylem;
     el.querySelector<HTMLElement>('.mgo')!.hidden = !v?.yer;
+    el.querySelector<HTMLElement>('.mgec')!.hidden = !v?.gec;
     el.querySelector<HTMLElement>('.mdo')!.hidden = !v?.gorev.eylem || this.yardim === 'sim';
     const neden = v?.gorev.neden ? cagaGore(v.gorev.neden, this.cag) : undefined;
     const gm = v ? cagaGore(v.gorev.metin, this.cag) : '';

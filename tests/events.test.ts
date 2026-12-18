@@ -58,7 +58,11 @@ describe('olaylar', () => {
   it('olaylar kendiliğinden çıkar, sayısı sınırlı kalır, binası yıkılınca biter', () => {
     const w = town(true);
     let seen = 0, max = 0;
-    for (let s = 0; s < 1500; s++) { run(w, 1); seen = Math.max(seen, w.events.nextIdForTest); max = Math.max(max, w.events.list.length); }
+    for (let s = 0; s < 1500; s++) {
+      run(w, 1); seen = Math.max(seen, w.events.nextIdForTest); max = Math.max(max, w.events.list.length);
+      // Komşu olayları çocuğun dokunmasını bekler (Not 82): çocuk gibi dokunup yardım et
+      for (const e of [...w.events.list]) if (OLAYLAR[e.tur].komsu) w.events.help(e.key % w.size, Math.floor(e.key / w.size));
+    }
     expect(seen).toBeGreaterThan(1);
     expect(max).toBeLessThanOrEqual(2);
     const ev = w.events.start(w.buildingAt(25, 29)!, 'yangin');

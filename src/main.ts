@@ -1,3 +1,4 @@
+import { GOREV_GEC } from './data/gorevler';
 import { CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
 import { ustGecitIsabet } from './sim/ustGecitSec';
 import { loadGolge, loadGrafik, loadHava, loadMola, loadYardim, saveGolge, saveGrafik, saveHava, saveYardim } from './ui/ayarlar';
@@ -723,6 +724,7 @@ hud.onTeam = (h) => {
 // ---------- Trafik danışmanı ----------
 /** Danışmanın gösterdiği yer: kısa süre 📍 simgesi. */
 let marker: { i: number; j: number; until: number } | null = null;
+hud.onGorevGec = () => { if (world.missions.gec()) hud.say(GOREV_GEC.haber, -1, -1, null); };
 hud.onLocate = (i, j) => {
   takipBitir(); // izlenen araç kamerayı geri çekmesin (Not 115)
   rig.odakla(i + 0.5, cornerHeight(world.terrain, i, j), j + 0.5, 18);

@@ -1,7 +1,7 @@
 import { Rng } from './rng';
 import type { Building, World } from './world';
 import { HIZMETLER } from '../data/hizmetler';
-import { DEPREM, EKIPLER, EKIP_METIN, KOMSU, KOMSU_METIN, MAC_HABER, OLAY, OLAYLAR, OLAY_TURLERI, type OlayTuru } from '../data/olaylar';
+import { DEPREM, EKIPLER, EKIP_METIN, KOMSU, KOMSU_METIN, MAC_HABER, OLAY, OLAYLAR, OLAY_TEKRAR, OLAY_TURLERI, type OlayTuru } from '../data/olaylar';
 import type { HizmetId } from '../data/hizmetler';
 import { GUN } from '../data/zaman';
 
@@ -60,6 +60,8 @@ export class Events {
   private clock = 0;
   private haberSon = -Infinity;
   private haberTur = new Set<OlayTuru>();
+  /** Not 130: son çıkan olay türleri (tekrar etmesin). */
+  private sonTurler: OlayTuru[] = [];
 
   constructor(private w: World, seed: number) {
     this.rng = new Rng(seed ^ 0x2545f491);
@@ -177,7 +179,24 @@ export class Events {
     if (this.list.length >= max) return;
     if (this.rng.next() > n * OLAY.oran * sec) return;
     // Önce tür (ağırlıkla), sonra ona uygun bina
-    const kinds = OLAY_TURLERI.filter((t) => OLAYLAR[t].agirlik > 0);
+    // Not 130: yalnız şehirde uygun binası olan türler seçilir (boşa deneme olmasın)
+    const bolge = new Set<number>(), hizmet = new Set<HizmetId>();
+    let uretim = false;
+    for (const c of this.w.buildings.values()) {
+      if (c.zone) bolge.add(c.zone);
+      if (c.service) { hizmet.add(c.service); if (HIZMETLER[c.service].uretim) uretim = true; }
+    }
+    const hepsi = OLAY_TURLERI.filter((t) => {
+      const d = OLAYLAR[t];
+      if (!(d.agirlik > 0)) return false;
+      if (d.gonullu) return d.gonullu.some((h) => hizmet.has(h));
+      if (d.hedef === 'altyapi') return uretim;
+      return d.bolgeler ? d.bolgeler.some((z) => bolge.has(z)) : bolge.size > 0;
+    });
+    if (!hepsi.length) return;
+    // Not 130: son birkaç tür tekrar seçilmez (çeşitlilik)
+    const taze = hepsi.filter((t) => !this.sonTurler.includes(t));
+    const kinds = taze.length ? taze : hepsi;
     let r = this.rng.next() * kinds.reduce((s, t) => s + OLAYLAR[t].agirlik, 0);
     const tur = kinds.find((t) => (r -= OLAYLAR[t].agirlik) <= 0) ?? kinds[0];
     const def = OLAYLAR[tur];
@@ -192,6 +211,8 @@ export class Events {
       if (ok && !this.list.some((e) => e.key === this.w.idx(c.i, c.j))) b = c;
     }
     if (!b) return;
+    this.sonTurler.push(tur);
+    if (this.sonTurler.length > OLAY_TEKRAR) this.sonTurler.shift();
     // İyi kapsamlı mahallede olay seyrek: kapsamla orantılı olarak vazgeç.
     if (def.kapsam && this.rng.next() < this.w.coverageAt(b.i, b.j, def.kapsam) * (1 - OLAY.kapsamEtkisi)) return;
     this.start(b, tur, OLAY.kendiGonder);

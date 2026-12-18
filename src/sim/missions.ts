@@ -13,6 +13,8 @@ export interface MissionView {
   yer?: [number, number];
   /** Mola kartı (Not 32): görev yok, çocuk kendi kurar. Çubuk molanın ne kadar geçtiğini gösterir. */
   mola?: boolean;
+  /** Not 130: ⏭️ Şimdilik geç düğmesi. */
+  gec?: boolean;
 }
 
 /** Sorun görevi üreten işlev (World verir): az önceki türü atlamaya çalışır. */
@@ -86,10 +88,26 @@ export class Missions {
       const p = this.problem;
       if (!p) return null;
       const g = this.tuned(p);
-      return { gorev: g, no: this.cardNo(), toplam: 0, simdi: Math.min(g.hedef, g.olc(w)), tutulan: Math.floor(this.held), yer: p.yer };
+      return { gorev: g, no: this.cardNo(), toplam: 0, simdi: Math.min(g.hedef, g.olc(w)), tutulan: Math.floor(this.held), yer: p.yer, gec: p.tur === 'tanitim' };
     }
     const g = this.tuned(GOREVLER[this.index]);
     return { gorev: g, no: this.index + 1, toplam: GOREVLER.length, simdi: Math.min(g.hedef, g.olc(w)), tutulan: Math.floor(this.held) };
+  }
+
+  /** Not 130: tanıtım görevi geçilebilir mi (yalnızca tanıtım: haritada yeri olmayabilir). */
+  gecilebilir(): boolean {
+    return this.done && this.mola <= 0 && this.problem?.tur === 'tanitim';
+  }
+
+  /** Not 130: tanıtımı ödülsüz geç; bir daha gelmez, ardından mola. */
+  gec(): boolean {
+    if (!this.gecilebilir()) return false;
+    this.intros.add(this.problem!.id);
+    this.problem = null;
+    this.held = 0;
+    this.rest();
+    this.version++;
+    return true;
   }
 
   /** Zaten sağlanmış görevleri sessizce geç (görev sistemi öncesi kayıtlar için). */

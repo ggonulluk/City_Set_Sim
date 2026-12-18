@@ -1146,6 +1146,11 @@ export class World {
     for (const [a, b] of this.cables) { this.cableEnds.set(a, b); this.cableEnds.set(b, a); }
   }
 
+  /** Not 130: haritada karlı kare var mı. */
+  karVar(): boolean {
+    return this.terrain.tiles.some((t) => t === Tile.Snow);
+  }
+
   /** Not 122: yayaların yürüyebileceği duraklar (tren/tramvay istasyonu, metro, teleferik, vapur iskelesi). */
   yayaDuraklari(): number[] {
     const out: number[] = [];

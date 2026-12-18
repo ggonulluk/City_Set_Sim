@@ -92,6 +92,7 @@ function problems(w: World, introsDone: Set<string>): SorunGorev[] {
   // 5) Yeni açılan özellik: daha önce kullanılmadıysa kısa tanıtım
   for (const t of TANITIMLAR) {
     if (introsDone.has(t.id) || w.rekor < kilitNufus(t.kilit[0], t.kilit[1])) continue;
+    if (t.uygun && !t.uygun(w)) continue; // Not 130: haritada yeri yok
     if (t.olc(w) >= t.hedef) { introsDone.add(t.id); continue; } // zaten yapılmış
     out.push({ ...t, tur: 'tanitim', olc: () => t.olc(w), eylem: kilitEylem(t.kilit) });
   }
