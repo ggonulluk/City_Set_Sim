@@ -1,0 +1,33 @@
+# Yol ve kavşak paketi: plan (Cuma 4. madde)
+
+Notlar: 90 (tek yön, rampa), 94 (akademi dersi), 107 (hazır kavşaklar), 111 (katlı kavşakta dönüş), 118 (yokuş).
+Taslak görsel: `docs/gorsel-yol-plani.png`. Kod, kullanıcı onayından sonra aşama aşama yazılır; her aşama ayrı main'e alınır.
+
+## Bugünkü durum (kodda bulunanlar)
+- Rota: `src/sim/pathfind.ts` A*, 4 komşulu ızgara. Durum yalnızca kare (geliş yönü yok).
+- `step(a, eksen, b)` kancası zaten var (üst geçit ekseni için). Tek yön bu kancayla çözülür: rota motorunu yeniden yazmak gerekmiyor.
+- Katlı kavşak (`Junction.Katli`, `overAxis`, `katliLift`): araç köprünün üstünde yan yola dönebiliyor. Gerçekte olamaz (Not 111).
+- Yükseklik `cornerHeight` ile biliniyor ama rota maliyetine ve araç hızına girmiyor.
+
+## Aşamalar (önerilen sıra)
+
+| # | Aşama | Ne değişir | Teknik yol | Risk |
+|---|---|---|---|---|
+| 1 | Yokuş (Not 118) | Yokuş yukarı araç yavaşlar (kamyon, otobüs daha çok); rota eğimi bilir; trafik haritasında dik yokuş sarı; danışman "tünel düşün" der | A* maliyetine `egim × çarpan`; `Car` hızına aynı çarpan; ayarlar `YOKUS` (data/yollar.ts) | Düşük. Eski kayıtlar etkilenmez |
+| 2 | Tek yön (Not 90a) | Yol aracında "tek yön" seçeneği; yola dokununca yön çevrilir; ok işaretleri; hiç ulaşılamayan ev olursa uyarı | `world.tekYon` (kare → yön), kayıtta yeni alan; `step` kancası ters yönü kapatır; `laneKey` zaten yönlü; ulaşılamazlık için iki yönlü erişim taraması | Orta. Çocuk kendi mahallesini kapatabilir: uyarı ve ↩️ geri al şart |
+| 3 | Katılım rampası (Not 90b) | Yeni kavşak türü "Rampa": yan yol durmadan katılır, boşluk bulunca karışır | `Junction.Rampa`: yol ver mantığı ama kuyrukta beklemeden boşluk arar; rampa parçası = tek yön + Rampa kavşağı | Orta |
+| 4 | Katlı kavşakta dönüş yok (Not 111) | Köprüden yalnızca düz geçilir; dönen araç yan bağlantıyı kullanır | Rota grafiğinde katlı karelere ikinci "üst kat" düğümü (N×N+k); bu düğümden yalnızca aynı eksende çıkılır. Durumu kare×4 yöne büyütmeden çözer | Yüksek: eski kayıtlarda trafik kilitlenebilir (soru b) |
+| 5 | Hazır parçalar (Not 107) | Elmas 5×5, yarım yonca, yonca 7×7 tek dokunuşla | `sim/roadPieces.ts`'e şablon: üst geçit + tek yönlü rampalar + Rampa kavşakları. 2-4 bittikten sonra yalnızca veri | Düşük (altyapı hazırsa) |
+| 6 | Akademi trafik dersi (Not 94) | "Neden yonca?" kısa ders: sola dönüş, ışık, akış | Ders çerçevesi (Not 117 orman dersiyle ortak); ders sonunda deneme görevi | Düşük |
+
+## Test ölçütleri
+- Yokuş: aynı yolda eğimli rota düz rotadan yavaş; tünel varsa A* tüneli seçer.
+- Tek yön: ters yönde rota bulunmaz; tek yön çifti yoğun kavşakta `tripsDone`'u artırır; ulaşılamayan ev tespit edilir.
+- Rampa: rampalı katılımda `tripsDone` dur-bak-geçten yüksek.
+- Katlı: üst katta dönüş yolu yok; yan bağlantı varken bütün yolculuklar tamamlanır.
+- Hazır parçalar: her şablon kurulunca dört yönden dört yöne rota var.
+
+## Senin kararın gereken sorular
+- (a) Sıra yukarıdaki gibi mi? Öneri: yokuş önce (küçük, bağımsız), sonra tek yön.
+- (b) Eski kayıtlardaki katlı kavşaklar: "eski tip" olarak dönüşe açık kalsın mı (önerim; İstanbul kaydın bozulmaz), yoksa hepsi yeni kurala mı geçsin?
+- (c) Hazır kavşak parçaları akademi dersinden sonra mı açılsın, yoksa hemen mi?
