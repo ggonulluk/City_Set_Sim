@@ -1,7 +1,7 @@
 // Takip modu (Yaşayan şehir D): saf yardımcılar. Three.js yok; konum hesabı traffic.ts'nin pose işlevleriyle.
 import { ARACLAR, AracTuru } from '../data/araclar';
 import { TAKIP, TAKIP_METIN, type TakipAmac, type TakipAnlatim } from '../data/takip';
-import { laneOffset, pose, walkerPose, type Car, type Pose, type WalkMap, type Walker } from './traffic';
+import { aracOfset, pose, walkerPose, type Car, type Pose, type WalkMap, type Walker } from './traffic';
 
 export type TakipTur = 'arac' | 'yaya';
 
@@ -60,9 +60,9 @@ export function ilerlemeOf(adet: number, k: number, t: number): number {
 }
 
 /** Aracın zemindeki konumu (görüntüyle aynı hesap, yumuşatmasız). */
-export function aracKonum(size: number, roads: ArrayLike<number>, c: Car, out: Pose): Pose {
+export function aracKonum(size: number, roads: ArrayLike<number>, c: Car, out: Pose, tekYon?: ArrayLike<number>): Pose {
   const tile = c.path[c.k];
-  return pose(size, c.path[c.k - 1] ?? -1, tile, c.path[c.k + 1] ?? -1, Math.min(0.999, c.t), laneOffset(roads[tile], c.lane), out);
+  return pose(size, c.path[c.k - 1] ?? -1, tile, c.path[c.k + 1] ?? -1, Math.min(0.999, c.t), aracOfset(roads[tile], !!tekYon?.[tile], c), out);
 }
 
 export function yayaKonum(m: WalkMap, p: Walker, out: Pose): Pose {

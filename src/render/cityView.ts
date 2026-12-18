@@ -4,7 +4,10 @@ import { DIRS, Zone, type World } from '../sim/world';
 import { SurfaceQuads } from './geo';
 import { aciklikKareleri, KOPRU, kopruAcikliklari, kopruYapilari } from './kopru';
 import { KAPSAM_BILGI, type Kapsam } from '../data/hizmetler';
-import { BANKET, OTOYOL, YOKUS } from '../data/yollar';
+import { BANKET, OTOYOL, YOKUS, YOLLAR } from '../data/yollar';
+
+/** Tek yön kodunun yönü (Not 90; sim/tekYon.ts): 1 +i, 2 −i, 3 +j, 4 −j. */
+const TEK_OK: Record<number, [number, number]> = { 1: [1, 0], 2: [-1, 0], 3: [0, 1], 4: [0, -1] };
 import { kareEgimi } from '../sim/yokus';
 
 const COL = {
@@ -221,9 +224,11 @@ export class CityView {
           q.quad(Math.min(x0, x1) - (di ? 0 : hw), Math.min(z0, z1) - (dj ? 0 : hw), Math.max(x0, x1) + (di ? 0 : hw), Math.max(z0, z1) + (dj ? 0 : hw), lift, c);
         };
         const dashes: [number, number][] = [[0.04, 0.2], [0.3, 0.46]];
+        const tek = w.tekYon[w.idx(i, j)];
         DIRS.forEach(([di, dj], d) => {
           if (!(m & (1 << d))) return;
-          if (type === 1) for (const [a, b] of dashes) line(di, dj, a, b, 0, 0.022, COL.stripe);
+          // Tek yönde (Not 90) caddenin sarı çift çizgisi yerine kesik beyaz şerit çizgisi
+          if (type === 1 || (type === 2 && tek)) for (const [a, b] of dashes) line(di, dj, a, b, 0, 0.022, COL.stripe);
           else if (type === 2) { line(di, dj, 0, 0.5, 0.03, 0.014, COL.yellow); line(di, dj, 0, 0.5, -0.03, 0.014, COL.yellow); }
           else {
             line(di, dj, 0, 0.5, 0, 0.06, COL.curb, 0.05);
@@ -232,6 +237,15 @@ export class CityView {
             for (const [a, b] of dashes) { line(di, dj, a, b, 0.24, 0.016, COL.stripe); line(di, dj, a, b, -0.24, 0.016, COL.stripe); }
           }
         });
+        // Tek yön okları (Not 90): her şeritte gidiş yönüne bakan beyaz ok (gövde + basamaklı uç)
+        if (tek) {
+          const [di, dj] = TEK_OK[tek];
+          const off = YOLLAR[type]?.seritOfset[0] ?? 0.2;
+          for (const o of [off, -off]) {
+            line(di, dj, -0.2, 0.02, o, 0.022, COL.stripe, 0.047);
+            for (let k = 0; k < 4; k++) line(di, dj, 0.02 + k * 0.04, 0.06 + k * 0.04, o, 0.085 * (1 - k / 4), COL.stripe, 0.047);
+          }
+        }
         // Köprü ayağı
         if (bridge && (i + j) % 2 === 0 && !asmaKare.has(w.idx(i, j))) {
           const top = deckHeightAt(t, cx, cz);

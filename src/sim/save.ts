@@ -89,6 +89,8 @@ export interface SaveData {
   viaduct?: string;
   /** Bisiklet yolu kareleri (Not 41). */
   bikes?: string;
+  /** Not 90: tek yönlü yol (kare başına yön kodu). */
+  tekYon?: string;
   /** Süslerin oyuncu dönüşü (0-3). */
   decorRot?: string;
   /** Çiçek ve süs ağacı öbek sayısı. */

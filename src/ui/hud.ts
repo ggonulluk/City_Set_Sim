@@ -234,6 +234,7 @@ export class Hud {
         <button data-road="6" class="r6"><span>🌉</span><small>${T.yolTurleri[6]}</small></button>
         <button data-road="7" class="r7"><span>🚲</span><small>${T.yolTurleri[7]}</small></button>
         <button data-road="9" class="r9"><span>🎫</span><small>${GISE_METIN.ad}</small></button>
+        <button data-road="10" class="r10"><span>⬆️</span><small>${T.yolTurleri[10]}</small></button>
         <h5>${T.parca.baslik}</h5>
         ${[0, 1, 2].map((k) => `<button data-parca="${k}"><span>${T.parca.ikon[k]}</span><small>${T.parca.ad[k]}</small></button>`).join('')}
       </div>
@@ -816,7 +817,7 @@ export class Hud {
       return;
     }
     if (tool === 'yol' && this.road === 4) { this.hintEl.textContent = SUSLAR.gecit.ipucu + (this.economy ? ` · 🪙${SUSLAR.gecit.fiyat}` : ''); return; }
-    const price = !this.economy ? '' : tool === 'yol' ? ` · 🪙${EKONOMI.yol[this.road]} / kare` : tool === 'patika' ? ` · 🪙${EKONOMI.patika} / kare`
+    const price = !this.economy ? '' : tool === 'yol' && !EKONOMI.yol[this.road] ? '' : tool === 'yol' ? ` · 🪙${EKONOMI.yol[this.road]} / kare` : tool === 'patika' ? ` · 🪙${EKONOMI.patika} / kare`
       : tool === 'kavsak' && EKONOMI.kavsak[this.junction] ? ` · 🪙${EKONOMI.kavsak[this.junction]}` : tool === 'hizmet' ? ` · 🪙${HIZMET_FIYAT[this.service].fiyat.toLocaleString('tr-TR')}` : '';
     const lock = tool === 'yol' ? this.lockOf('yol', this.road) : tool === 'kavsak' ? this.lockOf('kavsak', this.junction) : tool === 'hizmet' ? this.lockOf('hizmet', this.service) : 0;
     if (lock) { this.hintEl.textContent = T.butce.kilitli(lock); return; }

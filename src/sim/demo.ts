@@ -237,6 +237,8 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   overpass(w);
   // Bisiklet yolu (Not 41): evlerin arasındaki bir sokakta şerit, bir patika da bisiklet patikası.
   bikeLanes(w);
+  // Tek yön (Not 90): iki kavşak arasındaki birkaç düz sokak tek yön; kimse yolsuz kalmazsa kalır.
+  oneWays(w);
   // Coğrafi boya (Not 39): boş bir düzlükte çöl, bir başkasında kar yaması.
   paintPatches(w);
   // Gıda zinciri (Not 8): şehir kenarında birkaç tarla daha ve ikinci fırın (ekmek neredeyse yetsin).
@@ -391,6 +393,24 @@ function bikeLanes(w: World): void {
   const paths: [number, number][] = [];
   for (let k = 0; k < N * N && paths.length < 10; k++) if (w.paths[k] && w.canBike(k % N, Math.floor(k / N))) paths.push([k % N, Math.floor(k / N)]);
   w.placeBikes(paths);
+}
+
+/** Uçları kavşak olan birkaç düz sokak parçasını tek yön yap; ulaşılamayan bina çıkarsa geri al. */
+function oneWays(w: World): void {
+  const N = w.size;
+  let n = 0;
+  const seen = new Set<number>();
+  for (let k = 0; k < N * N && n < 2; k++) {
+    const i = k % N, j = Math.floor(k / N);
+    if (seen.has(k) || w.roads[k] !== 1 || !w.tekYonOk(i, j)) continue;
+    const parca = w.tekYonParcasi(i, j);
+    parca.forEach((q) => seen.add(q));
+    if (parca.length < 4) continue;
+    const once = w.tekYon.slice();
+    w.placeTekYon([[i, j]]);
+    if (w.tekYonUyari) { w.tekYon.set(once); w.version.roads++; w.tekYonUyari = null; continue; }
+    n++;
+  }
 }
 
 /** Bir yolu dik kesen, iki ucu var olan yola inen en iyi üst geçidi kur (yoksa bir ucu boş arazide). */

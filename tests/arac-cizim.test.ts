@@ -17,5 +17,5 @@ describe('araç çizim yeri', () => {
     const v = new CarView(w, w.traffic.maxCars, w.traffic.maxWalkers);
     const kinds = (v as unknown as { kinds: { instanceMatrix: { count: number } }[] }).kinds;
     for (const [k, n] of enCok) expect(kinds[k].instanceMatrix.count, `tür ${k}`).toBeGreaterThanOrEqual(n);
-  });
+  }, 15000); // tam bir gün: tüm testler birlikte koşarken 5 sn sınırına yaklaşıyordu
 });

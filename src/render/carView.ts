@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { deckHeightAt } from '../sim/terrain';
 import type { World } from '../sim/world';
-import { laneOffset, pose, walkerPose, type Pose } from '../sim/traffic';
+import { aracOfset, pose, walkerPose, type Pose } from '../sim/traffic';
 import { TRAFIK } from '../data/yollar';
 import { HUMAN_GAIT, addWalkAttr, keepColorMaterial, ortaAyrinti, roundMissionVehicles, roundVehicles, walkClock, walkMaterial, walkerModel } from './figures';
 import { gfx } from './quality';
@@ -121,7 +121,7 @@ export class CarView {
       const tile = c.path[c.k];
       if (w.tunnels[tile]) continue; // tünelde görünmez
       const tt = Math.min(0.999, c.t + c.v * tickDt * alpha);
-      pose(N, c.path[c.k - 1] ?? -1, tile, c.path[c.k + 1] ?? -1, tt, laneOffset(w.roads[tile], c.lane), this.pose);
+      pose(N, c.path[c.k - 1] ?? -1, tile, c.path[c.k + 1] ?? -1, tt, aracOfset(w.roads[tile], !!w.tekYon[tile], c), this.pose);
       if (!gorunur(this.pose.x, this.pose.z)) continue; // ekran dışı: çizilmez
       this.place(mesh, n, this.pose, 0.04, c.kind >= 4 ? WHITE : (this.old ? (c.kind === 0 ? CAR_COLORS_1900 : CART_COLORS_1900) : c.kind === 0 ? (this.fifties ? CAR_COLORS_1950 : CAR_COLORS) : TRUCK_COLORS)[c.color % 8]);
       counts[c.kind]++;

@@ -35,6 +35,8 @@ Taslak görsel: `docs/gorsel-yol-plani.png`. Kod, kullanıcı onayından sonra a
 ## İlerleme
 - 1. aşama yokuş tamam (2026-12-18): `YOKUS` (data/yollar.ts), `sim/yokus.ts` (`yokusCarpani`, `agirArac`, `kareEgimi`), `world.yolYuksek`, `traffic.egim/idealSure`, `findPath(.., edge)`, trafik haritasında dik yol sarı, danışman `yokus` öğüdü; `tests/yokus.test.ts`, `docs/gorsel-yokus.png`.
 
+- 2. aşama tek yön tamam (2026-12-18): Yol aracında ⬆️ Tek yön (tür 10, ücretsiz, 100 nüfusta açılır); sürükleme yönü koyar, dokunuş bütün düz parçayı çevirir (iki yön → yön → ters → iki yön), kavşak iki yön kalır. `world.tekYon` (kayıtta), `sim/tekYon.ts` (`yonKodu/tersYon/tekYonGecer/bilesenler`), `world.stepOk` kuralı, `placeTekYon/tekYonParcasi/ulasilamayanlar/tekYonUyari`; tek yönde karşı şeritler de aynı yöne (`aracSerit/aracOfset`); oklar `cityView`; deneme şehrinde iki tek yönlü sokak; `tests/tek-yon.test.ts`, `docs/gorsel-tek-yon.png`. Ölçüm (deneme şehri, 3.000 adım): tek yönle 253 yolculuk, tek yönsüz 242; gecikme 3,79 → 3,36.
+
 ## İlk sorular (yanıtlandı)
 - (a) Sıra yukarıdaki gibi mi? Öneri: yokuş önce (küçük, bağımsız), sonra tek yön.
 - (b) Eski kayıtlardaki katlı kavşaklar: "eski tip" olarak dönüşe açık kalsın mı (önerim; İstanbul kaydın bozulmaz), yoksa hepsi yeni kurala mı geçsin?

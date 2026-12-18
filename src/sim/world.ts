@@ -3,7 +3,8 @@ import { classifyTile, MAX_BUILD_SLOPE, clearTrees, cornerHeight, generateFlatTe
 import { hash2, Rng } from './rng';
 import { clamp } from './math';
 import { YOGUNLUK, type Yogunluk, type Cag, BINALAR, BUYUME, CAG_BILGI, CAG_GECIS, sonrakiCag } from '../data/binalar';
-import { KATLI, OTOYOL, RoadType } from '../data/yollar';
+import { KATLI, OTOYOL, RoadType, TEK_YON } from '../data/yollar';
+import { bilesenler, tekYonGecer, tersYon, yonKodu } from './tekYon';
 import { Traffic } from './traffic';
 import { Events } from './events';
 import { Missions } from './missions';
@@ -194,6 +195,10 @@ export class World {
   readonly viaduct: Uint8Array;
   /** Bisiklet yolu (Not 41): yol karesinde kenar şeridi, patikada bisiklet patikası. */
   readonly bikes: Uint8Array;
+  /** Not 90: tek yönlü yol (0 iki yön; 1 +i, 2 −i, 3 +j, 4 −j: yalnızca bu yöne gidilir). sim/tekYon.ts. */
+  readonly tekYon: Uint8Array;
+  /** Son tek yön değişikliğinde yeni ulaşılamaz kalan bina (uyarı için; yoksa null). */
+  tekYonUyari: { i: number; j: number } | null = null;
   /** Oyuncunun süse verdiği dönüş (0-3, çeyrek tur; kendiliğinden yönün üstüne eklenir). */
   readonly decorRot: Uint8Array;
   /** Çiçek ve süs ağacı öbek sayısı (0 ya da 1: tek öbek, en çok OBEK_EN_COK). */
@@ -249,6 +254,7 @@ export class World {
     this.tunnels = new Uint8Array(size * size);
     this.viaduct = new Uint8Array(size * size);
     this.bikes = new Uint8Array(size * size);
+    this.tekYon = new Uint8Array(size * size);
     this.lamps = new Uint8Array(size * size);
     this.gise = new Uint8Array(size * size);
     this.density = new Uint8Array(size * size);
@@ -488,6 +494,7 @@ export class World {
       ...(this.tunnels.some((x) => x) ? { tunnels: bytesToB64(this.tunnels) } : {}),
       ...(this.viaduct.some((x) => x) ? { viaduct: bytesToB64(this.viaduct) } : {}),
       ...(this.bikes.some((x) => x) ? { bikes: bytesToB64(this.bikes) } : {}),
+      ...(this.tekYon.some((x, k) => x && this.roads[k]) ? { tekYon: bytesToB64(this.tekYon.map((x, k) => (this.roads[k] ? x : 0))) } : {}),
       ...(this.lamps.some((x) => x) ? { lamps: bytesToB64(this.lamps) } : {}),
       ...(this.gise.some((x) => x) || this.giseHaber || this.giseKademe !== GISE.varsayilan ? { gise: { k: bytesToB64(this.gise), u: this.giseKademe, h: this.giseHaber ? 1 as const : 0 as const } } : {}),
       ...(this.density.some((x) => x) ? { density: bytesToB64(this.density) } : {}),
@@ -533,6 +540,7 @@ export class World {
     if (d.tunnels) w.tunnels.set(b64ToBytes(d.tunnels));
     if (d.viaduct) w.viaduct.set(b64ToBytes(d.viaduct));
     if (d.bikes) w.bikes.set(b64ToBytes(d.bikes));
+    if (d.tekYon) w.tekYon.set(b64ToBytes(d.tekYon));
     if (d.lamps) w.lamps.set(b64ToBytes(d.lamps));
     if (d.gise) { w.gise.set(b64ToBytes(d.gise.k)); w.giseKademe = d.gise.u; w.giseHaber = !!d.gise.h; }
     if (d.density) w.density.set(b64ToBytes(d.density));
@@ -723,7 +731,87 @@ export class World {
    */
   stepOk(a: number, axis: number, b: number): boolean {
     const ok = (k: number) => !this.viaduct[k] || this.viaAxis(k) === axis || (this.viaduct[k] & 4) !== 0;
-    return ok(a) && ok(b);
+    return ok(a) && ok(b) && tekYonGecer(this.tekYon, a, b, this.size);
+  }
+
+  // ---------- Tek yön (Not 90) ----------
+
+  /** Tek yön konabilir mi: düz yol karesi (kavşak değil). */
+  tekYonOk(i: number, j: number): boolean {
+    return this.isRoad(i, j) && !this.isJunction(i, j);
+  }
+
+  /** Karenin yol ekseni: 1 doğu-batı, 3 kuzey-güney (yön kodunun artı yanı). */
+  private yolEkseni(i: number, j: number): number {
+    return this.isRoad(i - 1, j) || this.isRoad(i + 1, j) ? 1 : 3;
+  }
+
+  /** İki kavşak arasındaki düz yol parçası (bu kareden iki yöne). */
+  tekYonParcasi(i: number, j: number): number[] {
+    if (!this.tekYonOk(i, j)) return [];
+    const ax = this.yolEkseni(i, j), di = ax === 1 ? 1 : 0, dj = ax === 1 ? 0 : 1;
+    const out = [this.idx(i, j)];
+    for (const s of [1, -1]) {
+      let a = i + di * s, b = j + dj * s;
+      while (this.tekYonOk(a, b) && this.yolEkseni(a, b) === ax) { out.push(this.idx(a, b)); a += di * s; b += dj * s; }
+    }
+    return out;
+  }
+
+  /**
+   * Tek yön koy (Yol aracı, tür 10). Sürükleme: her kare sürükleme yönüne bakar (kavşaklar iki yön kalır).
+   * Tek dokunuş: o düz parçanın yönü sırayla değişir: iki yön → bir yön → ters yön → iki yön.
+   * Yeni ulaşılamaz kalan bina olursa `tekYonUyari` dolar (değişiklik yine yapılır; geri al ile döner).
+   */
+  placeTekYon(tiles: [number, number][]): number {
+    if (!this.unlocked('yol', TEK_YON.tur)) return 0;
+    const once = this.ulasilamayanlar();
+    let n = 0;
+    if (tiles.length === 1) {
+      const [i, j] = tiles[0], parca = this.tekYonParcasi(i, j);
+      if (!parca.length) return 0;
+      const d = this.tekYon[parca[0]], ax = this.yolEkseni(i, j);
+      const yeni = d === 0 ? ax : d === ax ? tersYon(ax) : 0;
+      for (const k of parca) this.tekYon[k] = yeni;
+      n = parca.length;
+    } else {
+      for (let q = 0; q < tiles.length; q++) {
+        const [i, j] = tiles[q];
+        if (!this.tekYonOk(i, j)) continue;
+        const a = this.idx(...tiles[Math.max(0, q - (q + 1 < tiles.length ? 0 : 1))]);
+        const b = this.idx(...tiles[q + 1 < tiles.length ? q + 1 : q]);
+        const d = yonKodu(a, b, this.size);
+        if (!d) continue;
+        this.tekYon[this.idx(i, j)] = d;
+        n++;
+      }
+    }
+    if (!n) return 0;
+    this.version.roads++;
+    this.traffic.onRoadsChanged();
+    const yeni = this.ulasilamayanlar().filter((b) => !once.includes(b));
+    this.tekYonUyari = yeni.length ? { i: yeni[0].i, j: yeni[0].j } : null;
+    return n;
+  }
+
+  /**
+   * Arabanın gidip gelemediği binalar: yol erişim karesi, en çok binanın bağlı olduğu
+   * güçlü bağlı yol bileşeninde değil (tek yön yüzünden yalnız gidilen ya da yalnız gelinen).
+   */
+  ulasilamayanlar(): Building[] {
+    if (!this.tekYon.some((x) => x)) return [];
+    const comp = bilesenler(this.size, this.roads, (a, b) => this.stepOk(a, Math.abs(b - a) === this.size ? 0 : 1, b));
+    const erisim: [Building, number][] = [];
+    const say = new Map<number, number>();
+    for (const b of this.buildings.values()) {
+      const k = this.roadAccess(b);
+      if (k < 0 || comp[k] < 0) continue;
+      erisim.push([b, comp[k]]);
+      say.set(comp[k], (say.get(comp[k]) ?? 0) + 1);
+    }
+    let ana = -1, en = 0;
+    for (const [c, m] of say) if (m > en) { en = m; ana = c; }
+    return erisim.filter(([, c]) => c !== ana).map(([b]) => b);
   }
 
   // ---------- Komutlar ----------
@@ -810,6 +898,7 @@ export class World {
       this.roads[k] = type;
       n++;
       if (!isNew) continue;
+      this.tekYon[k] = 0;
       this.clearDecor(k);
       if (this.zones[k]) { this.zones[k] = Zone.None; this.zonedDirty = true; this.version.zones++; }
       if (clearTrees(this.terrain, i, j)) this.version.trees++;

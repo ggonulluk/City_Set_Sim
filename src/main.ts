@@ -1,4 +1,5 @@
 import { SU } from './data/su';
+import { TEK_YON, TEK_YON_METIN } from './data/yollar';
 import { mahalleler } from './sim/mahalle';
 import { GOREV_GEC } from './data/gorevler';
 import { CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
@@ -208,6 +209,12 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
   if (world.refused === 'para') hud.say(T.butce.yetmez, -1, -1, 'yapim');
   else if (world.refused === 'kilit') hud.say('🔒 Bu henüz kilitli. Şehrin büyüyünce açılacak', -1, -1, 'yapim');
   else if (t === 'hizmet' && !n && tools.lastRed) { hud.say(tools.lastRed, -1, -1, 'yapim'); sound.play('olmaz'); }
+  // Not 90: tek yön kimseyi yolsuz bıraktıysa söyle (📍 o bina); düz yol değilse neden olmadığını söyle
+  if (t === 'yol' && tools.roadType === TEK_YON.tur) {
+    if (n && world.tekYonUyari) { hud.say(TEK_YON_METIN.uyari, world.tekYonUyari.i, world.tekYonUyari.j, null); sound.play('olmaz'); }
+    else if (!n && !world.refused) hud.say(TEK_YON_METIN.olmaz, -1, -1, 'yapim');
+    world.tekYonUyari = null;
+  }
   world.refused = null;
   if (n && ZONE_OF[t]) bosBolgeUyar(ZONE_OF[t]!);
   // Taşı: bırakılan öğe seçili kalır (↻ döndür, 🗑️ sil)
@@ -345,7 +352,7 @@ function takipAday(ndc: THREE.Vector2): Takip | null {
     takipV.set(p.x, deckHeightAt(world.terrain, p.x, p.z), p.z).project(rig.camera);
     if (Math.abs(takipV.x) <= 1 && Math.abs(takipV.y) <= 1) ad.push({ x: takipV.x, y: takipV.y, v });
   };
-  for (const c of tr.cars) if (!world.tunnels[c.path[c.k]]) ekle(aracKonum(N, world.roads, c, takipPose), { tur: 'arac', id: c.id, vardi: null });
+  for (const c of tr.cars) if (!world.tunnels[c.path[c.k]]) ekle(aracKonum(N, world.roads, c, takipPose, world.tekYon), { tur: 'arac', id: c.id, vardi: null });
   for (const w of tr.walkers) ekle(yayaKonum(world, w, takipPose), { tur: 'yaya', id: w.id, vardi: null });
   return enYakinAday(ad, ndc.x, ndc.y, innerWidth / innerHeight, 28 / (innerHeight / 2));
 }
@@ -372,7 +379,7 @@ function takipKare(dt: number, time: number): void {
     if (takip.vardi === null) takip.vardi = time;
     if (time - takip.vardi > TAKIP_AYAR.vardiBekle) { takipBitir(); return; }
   }
-  if (c) aracKonum(world.size, world.roads, c, takipPose);
+  if (c) aracKonum(world.size, world.roads, c, takipPose, world.tekYon);
   else if (w) yayaKonum(world, w, takipPose);
   if (c || w) {
     const k = 1 - Math.exp(-dt * TAKIP_AYAR.yumusak);

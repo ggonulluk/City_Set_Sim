@@ -58,6 +58,8 @@ export interface TrafficWorld {
   /** Üst geçit (Not 38): havadaki kareye yalnızca kendi ekseninde girilir. */
   readonly viaduct: Uint8Array;
   stepOk(a: number, axis: number, b: number): boolean;
+  /** Not 90: tek yönlü yol (0 iki yön; sim/tekYon.ts). */
+  readonly tekYon: Uint8Array;
   readonly buildings: Map<number, Building>;
   readonly version: { buildings: number; roads: number; paths: number; decor: number; rails: number };
   /** Raylı hatlar: hemzemin geçit bariyeri ve raylıya geçen yolculuklar. */
@@ -214,7 +216,18 @@ export function walkerPose(m: WalkMap, p: Walker, extra: number, out: Pose): Pos
 /** Araç rotasındaki şerit ofseti. */
 export function laneOffset(roadType: number, lane: number): number {
   const def = YOLLAR[(roadType || 1) as 1 | 2 | 3];
+  if (lane >= def.serit) return -def.seritOfset[(lane - def.serit) % def.serit]; // tek yönde karşı şerit (Not 90)
   return def.seritOfset[lane % def.serit];
+}
+
+/** Aracın bu karedeki yanal kayması (görüntü ve takip; tek yönde iki yanı da kullanır). */
+export function aracOfset(roadType: number, tekYon: boolean, c: { lane: number; id: number }): number {
+  return laneOffset(roadType, aracSerit(c, YOLLAR[(roadType || 1) as 1 | 2 | 3].serit, tekYon));
+}
+
+/** Aracın bu karedeki şeridi: iki yönde 0..serit-1; tek yönde 0..2·serit-1 (üstü karşı yanın şeritleri). */
+export function aracSerit(c: { lane: number; id: number }, serit: number, tekYon: boolean): number {
+  return tekYon ? c.id % (2 * serit) : c.lane % serit;
 }
 
 /**
@@ -429,8 +442,9 @@ export class Traffic {
 
   /** Yollar değiştiğinde: artık geçersiz rotadaki araçları ve yayaları kaldır. */
   onRoadsChanged(): void {
-    const r = this.w.roads;
-    this.cars = this.cars.filter((c) => c.path.slice(c.k).every((k) => r[k]));
+    const r = this.w.roads, N = this.w.size;
+    // Yolu kalkan ya da tek yöne ters düşen rotadaki araçlar kalkar
+    this.cars = this.cars.filter((c) => c.path.slice(c.k).every((k, q, p) => r[k] && (q === 0 || this.w.stepOk(p[q - 1], Math.abs(k - p[q - 1]) === N ? 0 : 1, k))));
     const pa = this.w.paths;
     this.walkers = this.walkers.filter((p) => p.nodes.slice(p.k).every((n) => r[n >> 2] || pa[n >> 2]));
   }
@@ -443,13 +457,13 @@ export class Traffic {
     return this.w.gise[k] && type === OTOYOL.tur ? c + this.w.giseSure() : c;
   };
 
-  /** Üst geçit varken komşu geçiş kuralı (yoksa hiç sorulmaz: hız). */
+  /** Üst geçit ya da tek yön varken komşu geçiş kuralı (yoksa hiç sorulmaz: hız). */
   private viaSeen = -1;
   private viaFn: ((a: number, axis: number, b: number) => boolean) | undefined;
   private get stepFn(): ((a: number, axis: number, b: number) => boolean) | undefined {
     if (this.viaSeen !== this.w.version.roads) {
       this.viaSeen = this.w.version.roads;
-      this.viaFn = this.w.viaduct.some((v) => v) ? (a, axis, b) => this.w.stepOk(a, axis, b) : undefined;
+      this.viaFn = this.w.viaduct.some((v) => v) || this.w.tekYon.some((v, k) => v && this.w.roads[k]) ? (a, axis, b) => this.w.stepOk(a, axis, b) : undefined;
     }
     return this.viaFn;
   }
@@ -1027,7 +1041,8 @@ export class Traffic {
     const tile = p[k];
     const dir = k + 1 < p.length ? DIR_OF(this.w.size, tile, p[k + 1]) : DIR_OF(this.w.size, p[k - 1], tile);
     const lanes = YOLLAR[(this.w.roads[tile] || 1) as 1 | 2 | 3].serit;
-    return tile * 8 + dir * 2 + (c.lane % lanes);
+    // Not 90: tek yönde karşı yönün şeritleri de bu yöne akar (iki kat şerit)
+    return tile * 16 + dir * 4 + aracSerit(c, lanes, !!this.w.tekYon[tile]);
   }
 
   private moveCars(dt: number): void {

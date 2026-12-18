@@ -141,3 +141,11 @@ export const YOKUS = {
   dik: 0.25,
   danismanDoluluk: 0.35,
 };
+
+/** Not 90: tek yönlü yol (Yol aracında tür 10; ücretsiz, yalnızca yön). */
+export const TEK_YON = { tur: 10 };
+export const TEK_YON_METIN = {
+  /** Okunan: sayısız (kayda uygun). */
+  uyari: 'Dikkat: bazı binalara artık araba ulaşamıyor. Yönü çevir ya da ters yönde bir yol daha yap.',
+  olmaz: 'Tek yön düz yola konur, kavşağa konmaz',
+};
