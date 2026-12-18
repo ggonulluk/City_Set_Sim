@@ -18,8 +18,8 @@ function dunya(map: 'istanbul' | 'vadi') {
 }
 
 describe('ikonik yapılar', () => {
-  it('beş yapı var, yalnızca İstanbul haritasında kurulur', () => {
-    expect(IKONLAR.sort()).toEqual(['ayasofya', 'galata', 'kizkulesi', 'suleymaniye', 'sultanahmet']);
+  it('sekiz yapı var, yalnızca İstanbul haritasında kurulur', () => {
+    expect(IKONLAR.sort()).toEqual(['ayasofya', 'beylerbeyi', 'dolmabahce', 'galata', 'kizkulesi', 'suleymaniye', 'sultanahmet', 'topkapi']);
     for (const id of IKONLAR) {
       expect(hizmetVar(id, 'gunumuz', 'istanbul')).toBe(true);
       expect(hizmetVar(id, 'gunumuz', 'vadi')).toBe(false);
@@ -132,5 +132,27 @@ describe('tarihî yarımada patikayla çalışır (Not 69)', () => {
       w.placePaths(Array.from({ length: n + 2 }, (_, k) => [19 + k, 20 + n] as [number, number]));
       expect(w.serviceConnected(b)).toBe(id !== 'galata');
     }
+  });
+});
+
+describe('saraylar (Not 124)', () => {
+  it('Dolmabahçe ve Beylerbeyi uzun kıyı yapısı: suya bakan uzun kenar yeter', () => {
+    const w = denizli();
+    expect(w.hizmetEbat('dolmabahce')).toEqual([3, 1]);
+    expect(w.serviceWhy(10, 20, 'dolmabahce')).toBe('kiyi');
+    // Dikey (yon 1): uzun kenar kıyı boyunca
+    expect(w.serviceWhy(28, 18, 'dolmabahce', 1)).toBeNull();
+    expect(w.placeService(28, 18, 'dolmabahce', 1)).toBe(true);
+    expect(w.serviceWhy(28, 30, 'beylerbeyi', 1)).toBeNull();
+  });
+
+  it('Topkapı tarihî yarımadada patikaya bağlanır', () => {
+    const w = dunya('istanbul');
+    expect(w.placeService(20, 20, 'topkapi')).toBe(true);
+    const b = w.buildingAt(20, 20)!;
+    expect([b.w, b.d]).toEqual([3, 2]);
+    expect(w.serviceConnected(b)).toBe(false);
+    w.placePaths(Array.from({ length: 5 }, (_, k) => [19 + k, 22] as [number, number]));
+    expect(w.serviceConnected(b)).toBe(true);
   });
 });

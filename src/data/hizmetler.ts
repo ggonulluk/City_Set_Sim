@@ -63,7 +63,7 @@ export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: st
 export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum' | 'kayak' | 'restoran'
   | 'postane' | 'kargo' | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat' | 'santral' | 'ciftlik' | 'bahce' | 'balikci' | 'benzinci' | 'tamirci' | 'liman'
   | 'tarla' | 'firin' | 'market' | 'tasocagi' | 'maden' | 'geridonusum' | 'barinak' | 'baraj' | 'yagmurdeposu' | 'kutuphane' | 'basketbol' | 'tenis' | 'havuz'
-  | 'ayasofya' | 'sultanahmet' | 'suleymaniye' | 'galata' | 'kizkulesi' | 'havalimani';
+  | 'ayasofya' | 'sultanahmet' | 'suleymaniye' | 'galata' | 'kizkulesi' | 'havalimani' | 'topkapi' | 'dolmabahce' | 'beylerbeyi';
 
 export interface HizmetTanimi {
   ad: string;
@@ -195,6 +195,10 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   suleymaniye: { ad: 'Süleymaniye Camii', ikon: '🕌', boyut: 2, kapsam: { mutluluk: [12, 1] }, ziyaret: 24, calisan: 10, meslek: 'Rehber', turistik: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.suleymaniye, ipucu: 'Süleymaniye: Mimar Sinan\'ın eseri. Gerçek yeri Haliç\'e bakan tepede, tarihî yarımadada. Patika da yeter' },
   galata: { ad: 'Galata Kulesi', ikon: '🗼', boyut: 1, kapsam: { mutluluk: [8, 0.8] }, ziyaret: 16, calisan: 4, meslek: 'Rehber', turistik: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.galata, ipucu: 'Galata Kulesi: taş kule, tepesinden bütün şehir görünür. Gerçek yeri Haliç\'in kuzey kıyısı' },
   kizkulesi: { ad: 'Kız Kulesi', ikon: '🏝️', boyut: 1, kapsam: { mutluluk: [8, 0.8] }, ziyaret: 16, calisan: 4, meslek: 'Rehber', turistik: true, kiyi: true, ada: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.kizkulesi, ipucu: 'Kız Kulesi: denizin içinde küçük kule. Kıyıya yakın denize ya da kıyıya kurulur; gerçek yeri Üsküdar açığı, Boğaz\'ın girişi' },
+  // Not 124: saraylar
+  topkapi: { ad: 'Topkapı Sarayı', ikon: '🏰', boyut: 2, uzun: 3, kapsam: { mutluluk: [14, 1] }, ziyaret: 30, calisan: 12, meslek: 'Rehber', turistik: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.topkapi, ipucu: 'Topkapı Sarayı: padişahlar yüzyıllarca burada yaşadı. Avlular, sivri kuleli kapı, Adalet Kulesi ve mutfak bacaları. Gerçek yeri Sarayburnu, Ayasofya\'nın hemen arkası. Patika da yeter' },
+  dolmabahce: { ad: 'Dolmabahçe Sarayı', ikon: '🏛️', boyut: 1, uzun: 3, kapsam: { mutluluk: [12, 1] }, ziyaret: 24, calisan: 10, meslek: 'Rehber', turistik: true, kiyi: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.dolmabahce, ipucu: 'Dolmabahçe Sarayı: deniz kıyısında upuzun beyaz saray, ortasındaki büyük salonda dev bir avize var. Kıyıya kurulur; gerçek yeri Beşiktaş, Boğaz\'ın Avrupa yakası' },
+  beylerbeyi: { ad: 'Beylerbeyi Sarayı', ikon: '🏛️', boyut: 1, uzun: 2, kapsam: { mutluluk: [10, 0.8] }, ziyaret: 18, calisan: 8, meslek: 'Rehber', turistik: true, kiyi: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.beylerbeyi, ipucu: 'Beylerbeyi Sarayı: Boğaz kıyısında beyaz yazlık saray, iki küçük deniz köşkü var. Kıyıya kurulur; gerçek yeri Asya yakası, Boğaz Köprüsü\'nün dibi' },
   kilise: { ad: 'Kilise', ikon: '⛪', boyut: 2, kapsam: { mutluluk: [9, 0.8] }, ziyaret: 6, calisan: 3, meslek: 'Din görevlisi', ipucu: 'Kilise: mahalleye huzur verir' },
 };
 
@@ -230,7 +234,7 @@ export const HIZMET_RED = {
 export type HizmetRed = keyof typeof HIZMET_RED;
 
 export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'postane', 'kargo', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak',
-  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'liman', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'basketbol', 'tenis', 'havuz', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'havalimani'];
+  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'liman', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'basketbol', 'tenis', 'havuz', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'havalimani', 'topkapi', 'dolmabahce', 'beylerbeyi'];
 
 /** Çağa göre ad, simge ve ipucu (Not 2, 40). Yazılmayan alan günümüzdekiyle aynı kalır. */
 export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: string; ikon?: string; ipucu?: string }>>>> = {

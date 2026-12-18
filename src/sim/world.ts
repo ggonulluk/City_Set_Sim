@@ -57,7 +57,7 @@ export const ROAD_REACH = 3;
 /** Yalnızca patikayla bağlanması yeten hizmetler (araç gerekmez). */
 // Not 42: anıt ve heykele patika da yeter; Not 8: tarlaya da (traktör yolu sayılır)
 // Yayayla gidilen yapılar: patika da yeter. Tarihî yarımadanın camileri ve Ayasofya da (Not 69: dar sokaklı, yaya bölgesi)
-const YAYA_YETER = new Set<HizmetId>(['park', 'cami', 'kilise', 'heykel', 'anit', 'buyukAnit', 'saat', 'tarla', 'ayasofya', 'sultanahmet', 'suleymaniye', 'basketbol', 'tenis', 'havuz']);
+const YAYA_YETER = new Set<HizmetId>(['park', 'cami', 'kilise', 'heykel', 'anit', 'buyukAnit', 'saat', 'tarla', 'ayasofya', 'sultanahmet', 'suleymaniye', 'topkapi', 'basketbol', 'tenis', 'havuz']);
 /**
  * Not 72: araç çıkaran hizmetler (ekip aracı, kamyon, otobüs, otopark). Bunlar yol ister; geri kalanlara
  * ana yola bağlanan patika ağı da yeter (patika binalar arasında dolanıp sonunda ana yola çıkıyorsa).
@@ -1558,7 +1558,7 @@ export class World {
     if (duzle && this.kiyiDuzlem(i, j, ew, ed, !!def.duzle) === undefined) return 'dik';
     if (def.kar && !this.nearSnow(i, j, n, 2)) return 'kar';
     if (def.kaya && !this.nearRock(i, j, n, 2)) return 'kaya';
-    if (def.kiyi && !this.nearWaterArea(i, j, n, 1)) return def.ada ? 'ada' : 'kiyi';
+    if (def.kiyi && !this.nearWaterArea(i, j, ew, 1, ed)) return def.ada ? 'ada' : 'kiyi';
     if (id === 'liman') { this.gemi.guncelle(this); if (!this.gemi.yol) return 'gemiYok'; if (this.gemi.limanSuyu(this, { i, j, w: n }) < 0) return 'gemi'; }
     return null;
   }
@@ -1667,8 +1667,8 @@ export class World {
   }
 
   /** Alanın çevresinde (r kare içinde) su var mı (balıkçı). */
-  nearWaterArea(i: number, j: number, n: number, r: number): boolean {
-    for (let y = j - r; y < j + n + r; y++) for (let x = i - r; x < i + n + r; x++)
+  nearWaterArea(i: number, j: number, n: number, r: number, m = n): boolean {
+    for (let y = j - r; y < j + m + r; y++) for (let x = i - r; x < i + n + r; x++)
       if (this.inBounds(x, y) && (tileAt(this.terrain, x, y) === Tile.Water || tileAt(this.terrain, x, y) === Tile.Sand)) return true; // kumsal da kıyı (Not 63)
     return false;
   }
@@ -1703,7 +1703,7 @@ export class World {
       const geriAl = () => { plan.koseler.forEach((k, x) => { this.terrain.heights[k] = eski[x]; }); new MapEditor(this.terrain).retile(i - 1, j - 1, i + n, j + m); };
       let tamam = true;
       for (let dj = 0; dj < m && tamam; dj++) for (let di = 0; di < n; di++) if (tileAt(this.terrain, i + di, j + dj) === Tile.Water) { tamam = false; break; }
-      if (tamam && def.kiyi && !this.nearWaterArea(i, j, n, 1)) tamam = false;
+      if (tamam && def.kiyi && !this.nearWaterArea(i, j, n, 1, m)) tamam = false;
       if (tamam && id === 'liman') { this.gemi.guncelle(this); tamam = !!this.gemi.yol && this.gemi.limanSuyu(this, { i, j, w: n }) >= 0; }
       if (!tamam) { geriAl(); return false; }
     }

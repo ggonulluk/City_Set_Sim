@@ -27,5 +27,5 @@ export const HIZMET_GRUPLARI: { ad: string; idler: HizmetId[] }[] = [
   { ad: '🏅 Spor', idler: ['basketbol', 'tenis', 'havuz', 'stadyum'] },
   { ad: '📷 Turistik yerler', idler: ['heykel', 'anit', 'saat', 'muze', 'buyukAnit'] },
   { ad: '⛰️ Dağ', idler: ['kayak', 'restoran'] },
-  { ad: '🌉 İstanbul', idler: ['ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi'] },
+  { ad: '🌉 İstanbul', idler: ['ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'topkapi', 'dolmabahce', 'beylerbeyi'] },
 ];

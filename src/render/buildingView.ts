@@ -1417,6 +1417,153 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     g.box(0.07, 0.04, 0.18, 0.02, -0.01, 0.46, '#c9583a').box(0.05, 0.01, 0.14, 0.02, 0.03, 0.46, '#e9dcc4');
     return g.build();
   },
+  // Not 124: Topkapı Sarayı (3 × 2). Önde (+z) Babüsselam kapısı, solda Divan ve Adalet Kulesi, sağda mutfak bacaları, arkada Harem ve köşkler
+  'hizmet-topkapi': () => {
+    const g = new GeoBuilder().box(2.94, 0.6, 1.94, 0, -0.58, 0, BASE).box(2.92, 0.02, 1.92, 0, 0, 0, '#b3cc94');
+    const AK = '#efe9dc', TAS = '#d9cfbb', KOYU = '#b8ab92', KURSUN = '#8d9aa6', PEN = '#4a3f33', SACAK = '#a99a80', SERVI = '#3f6a3a';
+    const servi = (x: number, z: number, h = 0.26) => {
+      g.cylinder(0.012, 0.04, x, 0.02, z, '#6f5638', 4);
+      g.add(new THREE.ConeGeometry(0.045, h, 6).translate(x, 0.06 + h / 2, z), SERVI);
+    };
+    // Sur: dış duvar, kapı açıklıklı
+    for (const [w, d, x, z] of [[2.86, 0.05, 0, 0.93], [2.86, 0.05, 0, -0.93], [0.05, 1.86, -1.43, 0], [0.05, 1.86, 1.43, 0]] as const) g.box(w, 0.12, d, x, 0.02, z, KOYU);
+    // Avlular: taş yollar ve çimen; iki avlu arası duvar
+    g.box(0.16, 0.012, 1.8, 0, 0.02, 0, '#e4dccb').box(2.8, 0.012, 0.14, 0, 0.02, 0.08, '#e4dccb');
+    g.box(2.84, 0.1, 0.04, 0, 0.02, 0.4, KOYU);
+    // Babüsselam: kapı yapısı ve iki sekizgen kule, sivri külahlar
+    g.box(0.36, 0.2, 0.14, 0, 0.02, 0.4, AK).box(0.42, 0.025, 0.2, 0, 0.22, 0.4, SACAK);
+    g.panel(0.1, 0.14, 0, 0.02, 0.471, '#5b4636');
+    for (const sx of [-1, 1]) {
+      g.cylinder(0.065, 0.34, sx * 0.2, 0.02, 0.4, AK, 8);
+      g.add(new THREE.ConeGeometry(0.075, 0.28, 8).translate(sx * 0.2, 0.36 + 0.14, 0.4), KURSUN);
+      g.cylinder(0.004, 0.05, sx * 0.2, 0.64, 0.4, '#c9b26a', 3);
+    }
+    // Divan (Kubbealtı): geniş saçaklı alçak yapı, üç küçük kubbe; yanında Adalet Kulesi
+    g.box(0.56, 0.18, 0.3, -0.62, 0.02, 0.1, AK).box(0.68, 0.025, 0.42, -0.62, 0.2, 0.1, SACAK);
+    for (const x of [-0.8, -0.62, -0.44]) dome(g, 0.08, x, 0.225, 0.1, KURSUN, 8);
+    for (const x of [-0.82, -0.7, -0.54, -0.42]) yuzPencere(g, x, 0.06, 0.251, 0, 0.05, 0.08, PEN, 1);
+    g.box(0.14, 0.62, 0.14, -0.98, 0.02, 0.06, TAS);
+    for (const [rot, fx, fz] of [[0, 0, 1], [Math.PI / 2, 1, 0], [-Math.PI / 2, -1, 0], [Math.PI, 0, -1]] as const)
+      yuzPencere(g, -0.98 + fx * 0.071, 0.5, 0.06 + fz * 0.071, rot, 0.04, 0.08, PEN, 1);
+    g.cylinder(0.08, 0.12, -0.98, 0.64, 0.06, AK, 8).cylinder(0.095, 0.02, -0.98, 0.64, 0.06, SACAK, 8);
+    g.add(new THREE.ConeGeometry(0.085, 0.3, 8).translate(-0.98, 0.76 + 0.15, 0.06), KURSUN);
+    g.cylinder(0.004, 0.06, -0.98, 1.06, 0.06, '#c9b26a', 3);
+    // Mutfaklar: sağda uzun yapı, sıra sıra kubbe ve baca
+    g.box(0.3, 0.16, 1.1, 1.15, 0.02, -0.2, TAS).box(0.34, 0.02, 1.14, 1.15, 0.18, -0.2, SACAK);
+    for (let k = 0; k < 8; k++) {
+      const z = -0.68 + k * 0.137;
+      dome(g, 0.055, 1.15, 0.2, z, KURSUN, 6);
+      g.cylinder(0.018, 0.1, 1.15, 0.25, z, AK, 6);
+    }
+    // Arz Odası (üçüncü avlu ortası): geniş saçak, revak sütunları
+    g.box(0.34, 0.16, 0.22, 0.1, 0.02, -0.32, AK).roof(0.5, 0.1, 0.36, 0.1, 0.18, -0.32, '#9aa3a8');
+    for (const x of [-0.06, 0.02, 0.1, 0.18, 0.26]) g.cylinder(0.01, 0.16, x, 0.02, -0.18, AK, 4);
+    // Harem: solda arkada sık yapılar, küçük kubbeler, pencereler
+    for (const [w, h, d, x, z] of [[0.5, 0.22, 0.3, -0.95, -0.55], [0.3, 0.28, 0.24, -0.55, -0.62], [0.26, 0.18, 0.2, -1.2, -0.25], [0.24, 0.2, 0.22, -0.68, -0.3]] as const) {
+      g.box(w, h, d, x, 0.02, z, AK).box(w + 0.04, 0.02, d + 0.04, x, h + 0.02, z, SACAK);
+      yuzPencere(g, x - w / 4, h * 0.4, z + d / 2 + 0.001, 0, 0.04, 0.07, PEN, 1);
+      yuzPencere(g, x + w / 4, h * 0.4, z + d / 2 + 0.001, 0, 0.04, 0.07, PEN, 1);
+    }
+    for (const [x, z, r, y] of [[-1.05, -0.55, 0.08, 0.26], [-0.85, -0.55, 0.06, 0.26], [-0.55, -0.62, 0.09, 0.32], [-1.2, -0.25, 0.06, 0.22], [-0.68, -0.3, 0.07, 0.24]] as const) dome(g, r, x, y, z, KURSUN, 8);
+    // Dördüncü avlu: Bağdat Köşkü (kubbeli, geniş saçaklı) ve Sarayburnu’na bakan teras
+    g.box(0.2, 0.16, 0.2, 0.75, 0.02, -0.72, AK);
+    g.add(new THREE.CylinderGeometry(0.17, 0.17, 0.02, 8).translate(0.75, 0.19, -0.72), SACAK);
+    dome(g, 0.08, 0.75, 0.2, -0.72, KURSUN, 8);
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; g.cylinder(0.008, 0.16, 0.75 + Math.sin(a) * 0.13, 0.02, -0.72 + Math.cos(a) * 0.13, AK, 4); }
+    g.box(0.5, 0.02, 0.3, 0.4, 0.02, -0.75, '#e4dccb');
+    // Servi ağaçları ve birkaç çınar
+    for (const [x, z] of [[-0.3, 0.6], [0.3, 0.6], [-0.6, 0.62], [0.6, 0.62], [-1.0, 0.7], [1.0, 0.7], [0.45, 0.22], [-0.25, 0.22], [0.5, -0.1], [-0.25, -0.75], [1.3, -0.75], [0.15, -0.72]] as const) servi(x, z);
+    tree(g, 0.85, 0.65, 0.75); tree(g, -1.2, 0.6, 0.7); tree(g, 0.7, 0.15, 0.6);
+    return g.build();
+  },
+  // Not 124: Dolmabahçe Sarayı (3 × 1, kıyı). Arkada (−z) deniz rıhtımı ve uzun beyaz cephe, ortada kubbeli Muayede salonu, önde süslü kapı ve saat kulesi
+  'hizmet-dolmabahce': () => {
+    const g = new GeoBuilder().box(2.94, 0.6, 0.94, 0, -0.58, 0, BASE).box(2.92, 0.02, 0.92, 0, 0, 0, '#a9c98e');
+    const AK = '#f4f1ea', KREM = '#e7dfcc', ALTIN = '#c9a64a', CATI = '#8d9aa6', PEN = '#5a7a96';
+    // Rıhtım ve korkuluk (deniz tarafı)
+    g.box(2.9, 0.03, 0.16, 0, 0.02, -0.38, '#e8e4da');
+    g.box(2.9, 0.035, 0.015, 0, 0.09, -0.455, AK);
+    for (let k = 0; k < 15; k++) g.box(0.02, 0.07, 0.02, -1.4 + k * 0.2, 0.05, -0.455, AK);
+    // Cephe: iki kanat (selamlık, harem) ve ortada yüksek Muayede salonu
+    const kanat = (x: number, w: number) => {
+      g.box(w, 0.34, 0.42, x, 0.02, -0.08, AK).box(w + 0.04, 0.03, 0.46, x, 0.36, -0.08, KREM).box(w - 0.04, 0.06, 0.38, x, 0.39, -0.08, AK);
+      const n = Math.round(w / 0.1);
+      for (let k = 0; k < n; k++) {
+        const px = x - w / 2 + (k + 0.5) * (w / n);
+        for (const [zz, rot] of [[0.131, 0], [-0.291, Math.PI]] as const) {
+          for (const y of [0.07, 0.21]) yuzPencere(g, px, y, zz, rot, 0.045, 0.09, PEN, 1);
+          g.add(new THREE.PlaneGeometry(0.012, 0.34).rotateY(rot).translate(px + w / n / 2, 0.19, zz + (rot ? -0.001 : 0.001)), KREM);
+        }
+      }
+      for (const sx of [-1, 1]) g.box(0.012, 0.04, 0.42, x + sx * (w / 2 - 0.05), 0.45, -0.08, KREM); // çatı korkuluğu uçları
+    };
+    kanat(-0.92, 0.96);
+    kanat(0.92, 0.96);
+    g.box(0.84, 0.48, 0.5, 0, 0.02, -0.08, AK).box(0.88, 0.03, 0.54, 0, 0.5, -0.08, KREM);
+    for (const x of [-0.3, -0.15, 0, 0.15, 0.3]) for (const [zz, rot] of [[0.171, 0], [-0.331, Math.PI]] as const) {
+      yuzPencere(g, x, 0.08, zz, rot, 0.06, 0.12, PEN, 1);
+      yuzPencere(g, x, 0.28, zz, rot, 0.06, 0.14, PEN, 1);
+    }
+    // Ortada alınlık (üçgen) ve kubbe
+    for (const zz of [0.19, -0.35]) g.add(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 3, 1).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).scale(1.4, 0.5, 1).translate(0, 0.55, zz), KREM);
+    g.cylinder(0.26, 0.08, 0, 0.53, -0.08, KREM, 20);
+    g.add(new THREE.SphereGeometry(0.27, 20, 7, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.6, 1).translate(0, 0.61, -0.08), CATI);
+    g.cylinder(0.008, 0.06, 0, 0.77, -0.08, ALTIN, 4);
+    // Ön bahçe: çit, süslü Saltanat Kapısı, havuz
+    for (const sx of [-1, 1]) {
+      g.box(1.22, 0.06, 0.015, sx * 0.84, 0.02, 0.44, '#4a4f55');
+      for (let k = 0; k < 7; k++) g.box(0.025, 0.1, 0.025, sx * (0.25 + k * 0.2), 0.02, 0.44, AK);
+    }
+    for (const sx of [-1, 1]) g.box(0.06, 0.26, 0.06, sx * 0.13, 0.02, 0.44, AK).box(0.08, 0.03, 0.08, sx * 0.13, 0.28, 0.44, ALTIN);
+    g.box(0.32, 0.06, 0.06, 0, 0.26, 0.44, AK);
+    g.add(new THREE.CylinderGeometry(0.1, 0.1, 0.04, 12, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(0, 0.32, 0.44), ALTIN);
+    g.cylinder(0.11, 0.03, 0, 0.02, 0.28, '#e8e4da', 12).cylinder(0.095, 0.01, 0, 0.045, 0.28, '#5aa6d6', 12);
+    g.cylinder(0.015, 0.08, 0, 0.05, 0.28, AK, 6);
+    // Saat kulesi: kademeli ince kule, dört yüzde saat
+    const SX = 1.3, SZ = 0.3;
+    g.box(0.1, 0.3, 0.1, SX, 0.02, SZ, KREM).box(0.08, 0.2, 0.08, SX, 0.32, SZ, AK).box(0.06, 0.08, 0.06, SX, 0.52, SZ, KREM);
+    for (const [rot, fx, fz] of [[0, 0, 1], [Math.PI / 2, 1, 0], [-Math.PI / 2, -1, 0], [Math.PI, 0, -1]] as const)
+      g.add(new THREE.CircleGeometry(0.028, 10).rotateY(rot).translate(SX + fx * 0.041, 0.44, SZ + fz * 0.041), '#fbf6e6', 1);
+    g.add(new THREE.SphereGeometry(0.035, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).translate(SX, 0.6, SZ), CATI);
+    tree(g, -1.3, 0.3, 0.65); tree(g, -0.6, 0.3, 0.55); tree(g, 0.6, 0.3, 0.55);
+    return g.build();
+  },
+  // Not 124: Beylerbeyi Sarayı (2 × 1, kıyı). Arkada (−z) rıhtım ve iki deniz köşkü, ortada beyaz iki katlı saray, önde teraslı bahçe
+  'hizmet-beylerbeyi': () => {
+    const g = new GeoBuilder().box(1.94, 0.6, 0.94, 0, -0.58, 0, BASE).box(1.92, 0.02, 0.92, 0, 0, 0, '#a9c98e');
+    const AK = '#f4f1ea', KREM = '#e3dac6', CATI = '#7f8c96', PEN = '#5a7a96';
+    // Rıhtım ve korkuluk
+    g.box(1.9, 0.03, 0.16, 0, 0.02, -0.38, '#e8e4da');
+    g.box(1.9, 0.035, 0.015, 0, 0.09, -0.455, AK);
+    for (let k = 0; k < 10; k++) g.box(0.02, 0.07, 0.02, -0.9 + k * 0.2, 0.05, -0.455, AK);
+    // Saray: iki kat, kat silmesi, pilastırlar, kırma çatı
+    g.box(1.1, 0.36, 0.4, 0, 0.02, -0.08, AK).box(1.14, 0.025, 0.44, 0, 0.19, -0.08, KREM).box(1.14, 0.03, 0.44, 0, 0.38, -0.08, KREM);
+    g.roof(1.14, 0.12, 0.44, 0, 0.41, -0.08, CATI);
+    for (let k = 0; k < 10; k++) {
+      const x = -0.495 + k * 0.11;
+      for (const [zz, rot] of [[0.121, 0], [-0.281, Math.PI]] as const) {
+        for (const y of [0.06, 0.24]) yuzPencere(g, x, y, zz, rot, 0.045, 0.09, PEN, 1);
+      }
+    }
+    for (const sx of [-1, 1]) for (const z of [-0.08]) g.box(0.012, 0.36, 0.42, sx * 0.53, 0.02, z, KREM); // köşe pilastırları
+    // Orta giriş: öne çıkan bölüm, sütunlar ve alınlık
+    g.box(0.3, 0.38, 0.06, 0, 0.02, 0.15, AK).box(0.34, 0.03, 0.08, 0, 0.4, 0.15, KREM);
+    for (const x of [-0.12, -0.04, 0.04, 0.12]) g.cylinder(0.012, 0.36, x, 0.02, 0.19, AK, 6);
+    g.panel(0.08, 0.14, 0, 0.02, 0.181, '#6b5440');
+    // Deniz köşkleri: iki köşede küçük kare köşk, sivri çadır çatı
+    for (const sx of [-1, 1]) {
+      const x = sx * 0.78;
+      g.box(0.2, 0.17, 0.2, x, 0.02, -0.32, AK).box(0.23, 0.02, 0.23, x, 0.19, -0.32, KREM);
+      g.add(new THREE.ConeGeometry(0.16, 0.14, 4).rotateY(Math.PI / 4).translate(x, 0.21 + 0.07, -0.32), CATI);
+      for (const [rot, fx, fz] of [[0, 0, 1], [Math.PI, 0, -1], [sx * Math.PI / 2, sx, 0]] as const)
+        yuzPencere(g, x + fx * 0.101, 0.07, -0.32 + fz * 0.101, rot, 0.05, 0.09, PEN, 1);
+    }
+    // Teraslı bahçe: basamaklar, havuz, ağaçlar
+    g.box(1.6, 0.04, 0.2, 0, 0.02, 0.33, '#9fc082').box(0.24, 0.02, 0.1, 0, 0.02, 0.21, '#e8e4da');
+    g.cylinder(0.08, 0.03, -0.45, 0.02, 0.3, '#e8e4da', 10).cylinder(0.065, 0.01, -0.45, 0.045, 0.3, '#5aa6d6', 10);
+    tree(g, 0.45, 0.3, 0.6); tree(g, 0.8, 0.28, 0.65); tree(g, -0.8, 0.3, 0.6);
+    return g.build();
+  },
   // Not 57: baraj (beton duvar, arkasında göl, ortada savak, önde türbin binası)
   'hizmet-baraj': () => {
     const g = new GeoBuilder().box(2.92, 0.6, 2.92, 0, -0.58, 0, BASE).box(2.9, 0.02, 2.9, 0, 0, 0, '#9fb08a');
