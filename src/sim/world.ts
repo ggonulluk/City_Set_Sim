@@ -1146,6 +1146,15 @@ export class World {
     for (const [a, b] of this.cables) { this.cableEnds.set(a, b); this.cableEnds.set(b, a); }
   }
 
+  /** Not 122: yayaların yürüyebileceği duraklar (tren/tramvay istasyonu, metro, teleferik, vapur iskelesi). */
+  yayaDuraklari(): number[] {
+    const out: number[] = [];
+    for (let k = 0; k < this.stops.length; k++) if (this.stops[k] || this.metroStops[k]) out.push(k);
+    for (const k of this.cableEnds.keys()) out.push(k);
+    for (const k of this.iskeleUc.keys()) out.push(k);
+    return out;
+  }
+
   /** Teleferik istasyonu ya da vapur iskelesi: kareyi kaplar (yol, bina, bölge konmaz). */
   private ucDurak(k: number): boolean {
     return this.cableEnds.has(k) || this.iskeleUc.has(k);

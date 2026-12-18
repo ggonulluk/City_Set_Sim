@@ -59,6 +59,8 @@ export const YURUME = {
   pay: 0.12,
   /** Bir de patika varsa ek pay. */
   patikaPay: 0.1,
+  /** Not 122: yürüme mesafesinde durak varsa yayaların bu kadarı durağa yürür. */
+  durakPay: 0.3,
 };
 
 /** Kavşak ayarları. */

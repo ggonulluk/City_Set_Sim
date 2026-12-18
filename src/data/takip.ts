@@ -6,7 +6,7 @@ export type TakipAmac =
   | 'ise' | 'eve' | 'alisveris' | 'ziyaret' | 'disaridan' | 'turist' | 'mac'
   | 'servisSabah' | 'servisAksam' | 'belediye' | 'cop' | 'posta' | 'kargo' | 'kargoDepo'
   | 'bugday' | 'ekmek' | 'tas' | 'urun' | 'ihracat' | 'mikser' | 'sehirlerarasi' | 'gorev'
-  | 'yayaIs' | 'yayaEv' | 'yayaDukkan' | 'yayaZiyaret';
+  | 'yayaIs' | 'yayaEv' | 'yayaDukkan' | 'yayaZiyaret' | 'yayaDurak';
 
 export interface TakipAnlatim {
   ikon: string;
@@ -75,6 +75,7 @@ export const TAKIP: Record<TakipAmac, TakipAnlatim> = {
   yayaEv: { ikon: '🚶', yolda: 'Yürüyerek evine dönüyor.', vardi: 'Evine vardı.' },
   yayaDukkan: { ikon: '🚶', yolda: 'Yürüyerek dükkâna gidiyor.', vardi: 'Dükkâna vardı.' },
   yayaZiyaret: { ikon: '🚶', yolda: 'Yürüyerek komşusuna gidiyor.', vardi: 'Komşusuna vardı.' },
+  yayaDurak: { ikon: '🚉', yolda: 'Durağa yürüyor, oradan binip gidecek.', vardi: 'Durağa vardı. Şimdi binecek!' },
 };
 
 export const TAKIP_AYAR = {

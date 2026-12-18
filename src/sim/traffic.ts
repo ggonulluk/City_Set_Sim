@@ -15,6 +15,9 @@ import { HIZMETLER } from '../data/hizmetler';
 import { SUS_SIRASI } from '../data/suslar';
 import type { TakipAmac } from '../data/takip';
 
+/** Not 122: meydan taşı zemin değeri; yaya için patika gibi yürünür. */
+const MEYDAN = SUS_SIRASI.indexOf('meydan') + 1;
+
 /** Ağırlıklı seçim listesi: büyük binalar daha sık seçilir. */
 class Weighted<T> {
   items: T[] = [];
@@ -60,6 +63,9 @@ export interface TrafficWorld {
   readonly railNet: RailNet;
   /** Not 64: vapur hatları (iki iskele karesi). */
   readonly vapurlar: [number, number][];
+  /** Not 122: zemin kaplaması (meydan taşı yürünür) ve yayaların yürüdüğü duraklar. */
+  readonly ground: Uint8Array;
+  yayaDuraklari(): number[];
   population: number;
   /** Oyun saati 0-24. */
   readonly hour: number;
@@ -716,7 +722,7 @@ export class Traffic {
     this.destSum = prefix(dest);
     // Yaya geçidi de patika gibi sayılır: güvenli geçiş yürümeyi özendirir
     const walkable = new Uint8Array(n * n);
-    for (let k = 0; k < walkable.length; k++) walkable[k] = this.w.paths[k] | this.w.crossings[k];
+    for (let k = 0; k < walkable.length; k++) walkable[k] = this.w.paths[k] | this.w.crossings[k] | (this.w.ground[k] === MEYDAN ? 1 : 0);
     this.pathSum = prefix(walkable);
     let total = 0, walk = 0;
     for (const b of this.w.buildings.values()) {
@@ -1174,14 +1180,23 @@ export class Traffic {
 
   /** Yürüme rotası: kaldırım köşeleri ve patikalardan, karşıya geçişler maliyetli. */
   private walkPath(a: Building, from: number, b: Building, to: number): number[] | null {
+    return this.walkGraph(this.doorNodes(a, from), new Set(this.doorNodes(b, to)), to);
+  }
+
+  /** Yaya yürüyebilir mi (kaldırımlı yol, patika, meydan taşı). */
+  private yurunur(m: number): boolean {
+    const r = this.w.roads[m];
+    return r ? r !== OTOYOL.tur : !!this.w.paths[m] || this.w.ground[m] === MEYDAN;
+  }
+
+  private walkGraph(starts: number[], goals: Set<number>, to: number): number[] | null {
     this.refreshZebra();
-    const N = this.w.size, r = this.w.roads, pa = this.w.paths;
-    const goals = new Set(this.doorNodes(b, to));
+    const N = this.w.size, r = this.w.roads, pa = this.w.paths, gr = this.w.ground;
     const tx = to % N, tz = Math.floor(to / N);
-    // Otoyolda kaldırım yok: yaya hiç girmez
-    const enter = (m: number) => (pa[m] && !r[m] ? 0.8 : r[m] === OTOYOL.tur ? Infinity : r[m] ? 1 : Infinity);
+    // Otoyolda kaldırım yok: yaya hiç girmez. Not 122: meydan taşı patika gibi
+    const enter = (m: number) => ((pa[m] || gr[m] === MEYDAN) && !r[m] ? 0.8 : r[m] === OTOYOL.tur ? Infinity : r[m] ? 1 : Infinity);
     return findGraphPath(
-      this.doorNodes(a, from),
+      starts,
       (n) => goals.has(n),
       (n, add) => {
         const k = n >> 2, q = n & 3, qx = q & 1, qz = q >> 1;
@@ -1213,6 +1228,8 @@ export class Traffic {
       return null;
     };
     let a: Building, b: Building | null, amac: TakipAmac;
+    // Not 122: bazı yayalar evden en yakın durağa (istasyon, metro, teleferik, iskele) yürür
+    if (d !== 'gece' && hash2(this.nextId, 122) < YURUME.durakPay && this.yuruDurak()) return;
     if (d === 'aksam' && this.jobs.length) { a = this.pick(this.jobs); b = near(a, this.homes); amac = 'yayaEv'; }
     else {
       a = this.pick(this.homes);
@@ -1226,6 +1243,33 @@ export class Traffic {
     const nodes = this.walkPath(a, from, b, to);
     if (!nodes || nodes.length < 2 || nodes.length > Traffic.WALK_RANGE * 6) return;
     this.walkers.push({ id: this.nextId++, nodes, k: 0, t: 0, cur: from, color: this.rng.int(0, 7), wait: 0, crossing: -1, amac });
+  }
+
+  /** Not 122: evden yürüme mesafesindeki bir durağa yaya; durak karesi ya da yanındaki yürünür kare hedef. */
+  private yuruDurak(): boolean {
+    if (!this.homes.length) return false;
+    const duraklar = this.w.yayaDuraklari();
+    if (!duraklar.length) return false;
+    const N = this.w.size, a = this.pick(this.homes);
+    let best = -1, bd = Infinity;
+    for (const k of duraklar) {
+      const d = Math.abs(k % N - a.i) + Math.abs(Math.floor(k / N) - a.j);
+      if (d <= Traffic.WALK_RANGE && d < bd) { bd = d; best = k; }
+    }
+    if (best < 0) return false;
+    const from = this.w.walkAccess(a);
+    if (from < 0) return false;
+    const bi = best % N, bj = Math.floor(best / N), goals = new Set<number>();
+    for (const [x, y] of [[bi, bj], [bi + 1, bj], [bi - 1, bj], [bi, bj + 1], [bi, bj - 1]]) {
+      if (x < 0 || y < 0 || x >= N || y >= N) continue;
+      const m = y * N + x;
+      if (this.yurunur(m)) for (let q = 0; q < 4; q++) goals.add(m * 4 + q);
+    }
+    if (!goals.size || goals.has(from * 4)) return false;
+    const nodes = this.walkGraph(this.doorNodes(a, from), goals, best);
+    if (!nodes || nodes.length < 2 || nodes.length > Traffic.WALK_RANGE * 6) return false;
+    this.walkers.push({ id: this.nextId++, nodes, k: 0, t: 0, cur: from, color: this.rng.int(0, 7), wait: 0, crossing: -1, amac: 'yayaDurak' });
+    return true;
   }
 
   private moveWalkers(dt: number, roadCount: number): void {
