@@ -1,3 +1,4 @@
+import { KOY_METIN } from './data/koy';
 import type { Parca } from './sim/roadPieces';
 import { SU } from './data/su';
 import { KATLI_METIN, KAVSAK_PARCA_METIN, TEK_YON, TEK_YON_METIN } from './data/yollar';
@@ -334,6 +335,9 @@ input.onTap = (ndc) => {
   const yer = simge ?? t;
   const ih = yer ? ihtiyacAt(world, yer.i, yer.j) : null;
   if (ih) hud.say(ih.tur === 'bos' ? BOS_METIN.neden[ih.neden] : IHTIYAC_ACIKLAMA[ih.ne], -1, -1, null);
+  // Not 114: köyün dışında kalmış tarım yapısı (eski kayıt) yarı ürün verir, nedeni söylenir
+  const tb = t ? world.buildingAt(t.i, t.j) : undefined;
+  if (tb && !world.koyde(tb)) hud.say(KOY_METIN.disarida, -1, -1, null);
   // Yaşayan şehir E: derdin nedeni okla (en yakın yapı) ve halkayla (buraya kurarsan yetişir) gösterilir
   const ng = yer && ih?.tur === 'ihtiyac' ? nedenAt(world, yer.i, yer.j) : null;
   nedenView.show(ng, world.terrain, performance.now() / 1000, NEDEN_AYAR.sure, Math.max(1, rig.viewH / 16)); // uzakta kalın çiz, seçilsin

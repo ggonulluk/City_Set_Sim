@@ -5,6 +5,7 @@ import { KAVSAK_PARCA, kavsakPlan, type KavsakParca } from './kavsakParca';
 import { MapEditor } from './mapEdit';
 import { cornerHeight, isBuildable, Tile, tileAt } from './terrain';
 import { RoadType } from '../data/yollar';
+import { KOY } from '../data/koy';
 import { Ray } from '../data/raylar';
 import { hash2 } from './rng';
 import { HIZMETLER, HIZMET_SIRASI, hizmetVar } from '../data/hizmetler';
@@ -111,6 +112,12 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   const used = new Set<number>();
   const order = HIZMET_SIRASI.filter((id) => !HIZMETLER[id].dag && !HIZMETLER[id].kiyi && !HIZMETLER[id].uzun).sort((a, b) => HIZMETLER[b].boyut - HIZMETLER[a].boyut);
   for (const id of order) {
+    // Not 114: tarım köyde (farms); bloğu yine ayrılır ki öteki hizmetlerin yeri değişmesin
+    if (KOY.tarim.includes(id)) {
+      const k = blocks.findIndex(([bx, by], n) => !used.has(n) && ['koy', null].includes(w.serviceWhy(bx, by, id)));
+      if (k >= 0) used.add(k);
+      continue;
+    }
     for (let k = 0; k < blocks.length; k++) {
       if (used.has(k)) continue;
       const [bx, by] = blocks[k];
@@ -330,6 +337,17 @@ function farms(w: World): void {
     else w.bulldozeTop([[i, j]]);
   }
   for (let j = 1; j < N - 2 && !mine; j++) for (let i = 1; i < N - 2 && !mine; i++) if (w.canService(i, j, 'maden') && w.placeService(i, j, 'maden')) mine = [i, j];
+  // Not 114: tarım köyde yapılır. Kıvrımlı köy yolunun (ızgara dışındaki sokak) çevresine kırsal bölge çiz.
+  const { lo, hi } = DEMO, koy: [number, number][] = [];
+  for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
+    if (i >= lo - 1 && i <= hi + 1 && j >= lo - 1 && j <= hi + 1) continue;
+    if (w.roads[w.idx(i, j)] !== RoadType.Sokak) continue;
+    for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
+      const x = i + di, y = j + dj;
+      if (koy.length < 24 && w.inBounds(x, y) && !w.zones[w.idx(x, y)] && !w.buildingAt(x, y) && w.canZone(x, y, Zone.Residential, 2) && !koy.some(([a, b]) => a === x && b === y)) koy.push([x, y]);
+    }
+  }
+  w.zoneTiles(koy, Zone.Residential, 2);
   let fields = 0, bakery = false;
   for (let j = 2; j < N - 3 && (fields < 3 || !bakery); j++) for (let i = 2; i < N - 3 && (fields < 3 || !bakery); i++) {
     if (!free(i, j)) continue;

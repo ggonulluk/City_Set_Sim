@@ -6,7 +6,7 @@ import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 
 // Konuşmada okunan metinlerin bulunduğu modüller (araç, bina, harita adları okunmaz)
 // 'modül:Ad' yalnızca o dışa aktarımı alır (binalar modülünde yalnızca yoğunluk ipuçları okunur).
-const MODULLER = ['binalar:YOGUNLUK', 'metinler', 'gorevler', 'olaylar', 'ogutler', 'suslar', 'hizmetler', 'katmanlar', 'su', 'bosBolge', 'vatandas', 'kargo', 'ogretici', 'ihtiyac', 'ekran', 'refah', 'gemi', 'havalimani', 'mod', 'takvim', 'komsular', 'gunluk', 'takip', 'neden', 'mola', 'gise', 'tanitim', 'mahalle', 'yollar:TEK_YON_METIN', 'yollar:KATLI_METIN', 'yollar:KAVSAK_PARCA_METIN', 'akademi'];
+const MODULLER = ['binalar:YOGUNLUK', 'metinler', 'gorevler', 'olaylar', 'ogutler', 'suslar', 'hizmetler', 'katmanlar', 'su', 'bosBolge', 'vatandas', 'kargo', 'ogretici', 'ihtiyac', 'ekran', 'refah', 'gemi', 'havalimani', 'mod', 'takvim', 'komsular', 'gunluk', 'takip', 'neden', 'mola', 'gise', 'tanitim', 'mahalle', 'yollar:TEK_YON_METIN', 'yollar:KATLI_METIN', 'yollar:KAVSAK_PARCA_METIN', 'akademi', 'koy'];
 /** Haber spikerinin okuduğu modüller; gerisi rehber (adı .haber ile başlayan alanlar da haber balonunda okunur). */
 const HABER = new Set(['olaylar', 'takvim']);
 /** Okunmayan alanlar (adlar, renkler, kimlikler). */

@@ -1,4 +1,5 @@
 import { GEMI_METIN } from './gemi';
+import { KOY_METIN } from './koy';
 import { HAVALIMANI } from './havalimani';
 import { ISTANBUL_YER, istanbulKare } from './istanbulYer';
 import type { MapType } from './haritalar';
@@ -230,6 +231,7 @@ export const HIZMET_RED = {
   dik: 'Burası çok dik. Biraz daha düz bir kıyı seç',
   gemi: () => GEMI_METIN.limanYer,
   gemiYok: () => GEMI_METIN.gemiYok,
+  koy: KOY_METIN.red,
 };
 export type HizmetRed = keyof typeof HIZMET_RED;
 

@@ -10,6 +10,8 @@ function town(food: string[]) {
   w.placeRoads(row(4, 30, 50), 2);
   w.zoneTiles(row(8, 29, 14), Zone.Residential);
   w.zoneTiles(row(36, 31, 10), Zone.Commercial);
+  // Not 114: tarım köyde yapılır. Yoldan uzak kırsal şerit (bina çıkmaz) köy sayılır.
+  w.zoneTiles(row(4, 35, 50), Zone.Residential, 2);
   let x = 4;
   for (const id of ['sukulesi', 'ruzgar', 'okul', 'hastane', 'polis', 'itfaiye', 'park', 'park', 'park', ...food]) {
     expect(w.placeService(x, 31, id as never)).toBe(true);

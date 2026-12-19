@@ -1175,10 +1175,11 @@ export class Hud {
       if (e.yol !== undefined) a.selectRoad(e.yol);
       if (e.kavsak !== undefined) a.selectJunction(e.kavsak);
       if (e.ray !== undefined) a.selectRail(e.ray);
+      if (e.yog !== undefined) a.selectYogunluk(e.yog);
     });
     this.openDrawer(true);
     const sel = e.hizmet ? `[data-service="${e.hizmet}"]` : e.sus ? `[data-decor="${e.sus}"]` : e.yol !== undefined && e.arac === 'yol' ? `[data-road="${e.yol}"]`
-      : e.kavsak !== undefined ? `[data-junction="${e.kavsak}"]` : e.ray !== undefined ? `[data-rail="${e.ray}"]` : `[data-tool="${e.arac}"]`;
+      : e.kavsak !== undefined ? `[data-junction="${e.kavsak}"]` : e.ray !== undefined ? `[data-rail="${e.ray}"]` : e.yog !== undefined ? `[data-yog="${e.yog}"]` : `[data-tool="${e.arac}"]`;
     const b = this.drawer.querySelector<HTMLElement>(sel);
     this.drawer.querySelectorAll('.goster').forEach((x) => x.classList.remove('goster'));
     if (b) {

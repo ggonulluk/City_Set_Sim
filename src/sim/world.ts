@@ -41,6 +41,7 @@ import { KOMSULAR, type KomsuId } from '../data/komsular';
 import { AKADEMI, AKADEMI_METIN, type AkademiId } from '../data/akademi';
 import { gunlugeYaz, gunlukSaat, gunlukYukle, yeniGunluk, type Gunluk, type YilAni } from './gunluk';
 import { GUNLUK_METIN } from '../data/gunluk';
+import { KOY } from '../data/koy';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
 export const TICKS_PER_SECOND = 10;
@@ -1801,7 +1802,72 @@ export class World {
     if (def.kaya && !this.nearRock(i, j, n, 2)) return 'kaya';
     if (def.kiyi && !this.nearWaterArea(i, j, ew, 1, ed)) return def.ada ? 'ada' : 'kiyi';
     if (id === 'liman') { this.gemi.guncelle(this); if (!this.gemi.yol) return 'gemiYok'; if (this.gemi.limanSuyu(this, { i, j, w: n }) < 0) return 'gemi'; }
+    if (KOY.tarim.includes(id) && !this.koyYakin(i, j, ew, ed)) return 'koy';
     return null;
+  }
+
+  // ---------- Köy (Not 114) ----------
+
+  /** Kırsal yoğunlukla çizilmiş bölge karesi. */
+  koyKaresi(k: number): boolean {
+    return this.zones[k] !== Zone.None && this.density[k] === 2;
+  }
+
+  /**
+   * Dikdörtgen köyün içinde ya da yanında mı: çevresinde (yarıçap KOY.yaricap) kırsal bölge karesi var mı.
+   * Altı kırsal çizilmiş tarım yapısı da köydedir (bina kurulunca bölge silinir, yoğunluk kalır).
+   */
+  koyYakin(i: number, j: number, w = 1, d = w): boolean {
+    const r = KOY.yaricap;
+    for (let y = j - r; y < j + d + r; y++) for (let x = i - r; x < i + w + r; x++) {
+      if (!this.inBounds(x, y)) continue;
+      const k = this.idx(x, y);
+      if (this.koyKaresi(k)) return true;
+      if (x >= i && x < i + w && y >= j && y < j + d && this.density[k] === 2) return true;
+    }
+    return false;
+  }
+
+  /** Haritada hiç köy (kırsal bölge) var mı. */
+  koyVar(): boolean {
+    for (let k = 0; k < this.zones.length; k++) if (this.koyKaresi(k)) return true;
+    return false;
+  }
+
+  /** Bu tarım yapısı köyde mi (değilse yarı ürün). Tarım dışı binalar hep true. */
+  koyde(b: Building): boolean {
+    return !b.service || !KOY.tarim.includes(b.service) || this.koyYakin(b.i, b.j, b.w ?? 1, b.d ?? b.w ?? 1);
+  }
+
+  /**
+   * Köy önerisi için yer (sorun görevi 📍): köy varsa kırsal karelerin ortasına en yakın kırsal kare;
+   * yoksa şehrin ortasından en uzak, çevresi boş ve yapılabilir yol karesi.
+   */
+  koyYeri(): [number, number] | undefined {
+    const N = this.size;
+    const kir: number[] = [];
+    for (let k = 0; k < this.zones.length; k++) if (this.koyKaresi(k)) kir.push(k);
+    const ort = (ks: number[]) => [ks.reduce((t, k) => t + (k % N), 0) / ks.length, ks.reduce((t, k) => t + Math.floor(k / N), 0) / ks.length];
+    if (kir.length) {
+      const [cx, cz] = ort(kir);
+      const k = kir.reduce((b, k) => (Math.hypot((k % N) - cx, Math.floor(k / N) - cz) < Math.hypot((b % N) - cx, Math.floor(b / N) - cz) ? k : b));
+      return [k % N, Math.floor(k / N)];
+    }
+    const binalar = [...this.buildings.values()].map((b) => this.idx(b.i, b.j));
+    if (!binalar.length) return undefined;
+    const [cx, cz] = ort(binalar);
+    let en: [number, number] | undefined, enUzak = -1;
+    for (let k = 0; k < this.roads.length; k++) {
+      if (!this.roads[k]) continue;
+      const i = k % N, j = Math.floor(k / N);
+      let bos = 0;
+      for (let y = j - 2; y <= j + 2; y++) for (let x = i - 2; x <= i + 2; x++)
+        if (this.inBounds(x, y) && isBuildable(this.terrain, x, y) && !this.isRoad(x, y) && !this.buildingAt(x, y) && !this.zones[this.idx(x, y)]) bos++;
+      if (bos < KOY.yerBos) continue;
+      const u = Math.hypot(i - cx, j - cz);
+      if (u > enUzak) { enUzak = u; en = [i, j]; }
+    }
+    return en;
   }
 
   /**
@@ -2428,7 +2494,8 @@ export class World {
     const n = b.w ?? 1;
     let col = 0;
     for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) if (this.terrain.tiles[this.idx(b.i + di, b.j + dj)] === Tile.Desert) col++;
-    return 1 - (col / (n * n)) * (1 - GIDA.colVerim);
+    // Not 114: köyün dışında kalmış (eski kayıt) tarım yapısı yarı ürün verir
+    return (1 - (col / (n * n)) * (1 - GIDA.colVerim)) * (this.koyde(b) ? 1 : KOY.disVerim);
   }
 
   /** Simge gösterilecek binaları güncelle: büyümeye hazır ama hizmet bekleyenler. */

@@ -1,3 +1,4 @@
+import { KOY_METIN } from '../data/koy';
 import type { Gorev } from '../data/gorevler';
 import { SORUN, TANITIMLAR, type SorunTuru } from '../data/gorevler';
 import { IHTIYAC_BILGI, type Ihtiyac } from '../data/hizmetler';
@@ -56,7 +57,15 @@ function problems(w: World, introsDone: Set<string>): SorunGorev[] {
     const near = keys.reduce((b, k) => (Math.hypot((k % N) - cx, Math.floor(k / N) - cz) < Math.hypot((b % N) - cx, Math.floor(b / N) - cz) ? k : b));
     const kalan = () => [...w.blocked.values()].filter((x) => x === need).length;
     const hedef = n0 - Math.floor(n0 * SORUN.kalabilir);
-    out.push({
+    // Not 114: ekmek buğday yüzünden yetmiyorsa çözüm köyde: köy yoksa köy kur, varsa köye tarla
+    if (need === 'gida' && w.foodNext() === 'tarla') {
+      const koy = w.koyVar();
+      out.push({
+        id: 'sorun-gida', tur: 'hizmet', ikon: '🌾', metin: koy ? KOY_METIN.koyBuyut : KOY_METIN.koyKur,
+        olc: () => Math.max(0, n0 - kalan()), hedef, odul: SORUN.odul, yer: w.koyYeri() ?? [near % N, Math.floor(near / N)],
+        eylem: koy ? { arac: 'hizmet', hizmet: 'tarla' } : { arac: 'konut', yog: 2 },
+      });
+    } else out.push({
       id: `sorun-${need}`, tur: 'hizmet', ikon: IHTIYAC_BILGI[need].ikon, metin: SORUN.bekleyen(n0, need),
       olc: () => Math.max(0, n0 - kalan()), hedef, odul: SORUN.odul, yer: [near % N, Math.floor(near / N)],
       eylem: need === 'mal' && w.goodsNext() === 'sanayi' ? { arac: 'sanayi' } : { arac: 'hizmet', hizmet: need === 'gida' ? w.foodNext() : IHTIYAC_HIZMET[need] },

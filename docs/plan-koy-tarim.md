@@ -40,6 +40,9 @@ Amaç: çocuk "ekmek nereden geliyor?" zincirini görsün. Tarım köyde yapıl�
 - **Öneri:** Ders biçerdöveri açar (yol paketindeki gibi ders bir şeyi açsın). Ambar dersten önce de kurulabilir.
 - Çocuk derse hazırsa ilk tarla kurulunca ya da köy yetmezse ders önerilir.
 
+## İlerleme
+- 2026-12-19: kararlar önerildiği gibi onaylandı. 1. aşama yapıldı.
+
 ## Kararlar (kullanıcı)
 - A. Kural sertliği: yeni tarım yapısı köy dışına **hiç kurulamaz** (öneri) / kurulur ama yarı ürün verir.
 - B. Ambarın etkisi: **kış deposu + tek kamyon** (öneri) / yalnızca tek kamyon (trafik).
