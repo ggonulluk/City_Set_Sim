@@ -3,6 +3,7 @@ import { World, Zone } from '../src/sim/world';
 import { AracTuru } from '../src/data/araclar';
 import { KOY, KOY_HIZMET_AD, KOY_METIN } from '../src/data/koy';
 import { GIDA, HIZMET_RED } from '../src/data/hizmetler';
+import { siraYolu } from '../src/render/tarimView';
 
 const row = (i: number, j: number, n: number): [number, number][] => Array.from({ length: n }, (_, k) => [i + k, j]);
 
@@ -197,5 +198,50 @@ describe('Köy alanı ve ekmek cümlesi', () => {
     // Alandaki her kareye tarla kurulabilir (köy kuralı açısından)
     for (const k of alan) expect(w.koyYakin(k % w.size, Math.floor(k / w.size))).toBe(true);
     for (const a of ['ekmekKoyYok', 'ekmekYetiyor', 'ekmekKisAmbar', 'ekmekKoyKucuk', 'ekmekFirin'] as const) expect(KOY_METIN[a]).not.toMatch(/\d/);
+  });
+});
+
+describe('traktör ve biçerdöver (Not 114, 4. aşama)', () => {
+  function koy(ders: boolean) {
+    const w = town();
+    w.zoneTiles(row(4, 34, 50), Zone.Residential, 2);
+    for (const i of [6, 10]) expect(w.placeService(i, 31, 'tarla')).toBe(true);
+    if (ders) w.akademi.add(KOY.bicerdoverDers);
+    return w;
+  }
+  const ayaGit = (w: World, ay: number) => { while (w.ay !== ay) w.step(); };
+
+  it('hasat ayında biçerdöver buğdayı artırır; ders yoksa artmaz', () => {
+    const dersli = koy(true), derssiz = koy(false);
+    for (const w of [dersli, derssiz]) { ayaGit(w, KOY.hasatAy - 1); w.step(); }
+    const once = dersli.gida.bugday;
+    expect(derssiz.gida.bugday).toBe(once);
+    for (const w of [dersli, derssiz]) { ayaGit(w, KOY.hasatAy); w.step(); }
+    expect(dersli.hasat).toBe(true);
+    expect(derssiz.hasat).toBe(false);
+    expect(dersli.gida.bugday).toBeCloseTo(once * KOY.hasatCarpan, -1);
+    expect(derssiz.gida.bugday).toBe(once);
+  });
+
+  it('hasat başlayınca ve bitince haber; cümleler sayısız', () => {
+    const w = koy(true);
+    ayaGit(w, KOY.hasatAy - 1);
+    w.events.news.length = 0;
+    ayaGit(w, KOY.hasatAy + 1); w.step();
+    const metin = w.events.news.map((n) => n.text);
+    expect(metin).toContain(KOY_METIN.hasat);
+    expect(metin).toContain(KOY_METIN.hasatBitti);
+    for (const k of ['hasat', 'hasatBitti'] as const) expect(KOY_METIN[k]).not.toMatch(/\d/);
+  }, 30000);
+
+  it('sıra yolu tarlanın içinde kalır ve sürekli', () => {
+    let onceki = siraYolu(0);
+    for (let t = 0; t < 30; t += 0.05) {
+      const [x, z] = siraYolu(t);
+      expect(x).toBeGreaterThanOrEqual(-0.21); expect(x).toBeLessThanOrEqual(0.81);
+      expect(z).toBeGreaterThanOrEqual(-0.81); expect(z).toBeLessThanOrEqual(0.6);
+      expect(Math.hypot(x - onceki[0], z - onceki[1])).toBeLessThan(0.3);
+      onceki = siraYolu(t);
+    }
   });
 });

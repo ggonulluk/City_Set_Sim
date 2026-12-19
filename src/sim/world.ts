@@ -164,6 +164,7 @@ export class World {
   ambarDestek = 0;
   private gidaHam = 0;
   private kisDuyuruldu: boolean | null = null;
+  private hasatDuyuruldu: boolean | null = null;
   private ambarBittiDuyuruldu = false;
   /** Sofra (Not 8): taze gıda üretimi ve her tür için gereken (kişi başı TAZE.kisiBasi). */
   readonly taze = { sut: 0, meyve: 0, balik: 0, ihtiyac: 0 };
@@ -489,6 +490,16 @@ export class World {
     return this.kis ? KOY.kisVerim : 1;
   }
 
+  /** Biçerdöver açık mı (Tarladan sofraya dersi bitince). */
+  get bicerdover(): boolean {
+    return this.akademi.has(KOY.bicerdoverDers);
+  }
+
+  /** Hasat ayı ve biçerdöver var: tarlalar bol buğday verir. */
+  get hasat(): boolean {
+    return this.bicerdover && this.ay === KOY.hasatAy;
+  }
+
   /** Çalışan (yola bağlı, bozuk olmayan) ambar sayısı. */
   ambarSayisi(): number {
     let n = 0;
@@ -534,6 +545,15 @@ export class World {
     this.ambarBittiDuyuruldu = false;
     if (!this.serviceCount('tarla')) return;
     this.events.news.push({ text: kis ? (cap && this.ambarStok > 0 ? KOY_METIN.kisAmbar : KOY_METIN.kisAmbarsiz) : KOY_METIN.kisBitti, i: -1, j: -1 });
+  }
+
+  /** Saatlik: hasat başlayınca ve bitince haber (yüklemeden sonraki ilk saat yalnızca durumu öğrenir). */
+  private hasatSaat(): void {
+    const h = this.hasat;
+    if (this.hasatDuyuruldu === null) { this.hasatDuyuruldu = h; return; }
+    if (h === this.hasatDuyuruldu) return;
+    this.hasatDuyuruldu = h;
+    if (this.serviceCount('tarla')) this.events.news.push({ text: h ? KOY_METIN.hasat : KOY_METIN.hasatBitti, i: -1, j: -1 });
   }
 
   /** Şehrin adını değiştir (boş: oyunun adı). */
@@ -2935,7 +2955,7 @@ export class World {
     this.events.step(1 / TICKS_PER_SECOND);
     if (this.sevincler.length && this.sevincler[0].bitis <= this.tick) { this.sevincler = this.sevincler.filter((s) => s.bitis > this.tick); this.sevincSurum++; }
     this.gemi.adim(this, 1 / TICKS_PER_HOUR);
-    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); this.ambarSaat(); oylamaSaat(this); this.rozetSaat(); this.yazSaat(); this.takvimSaatlik(); this.komsuSaatlik(); this.gunlukSaatlik(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
+    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); this.ambarSaat(); this.hasatSaat(); oylamaSaat(this); this.rozetSaat(); this.yazSaat(); this.takvimSaatlik(); this.komsuSaatlik(); this.gunlukSaatlik(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
     if (this.tick === this.kampanyaBitis) { this.events.news.push({ text: SU_METIN.haberKampanyaBitti, i: -1, j: -1 }); this.updateStats(); }
     if (this.tick % TICKS_PER_SECOND === 0) { this.checkMission(); if (this.zincirZor && this.cagHazir(true)) this.cagIlerle(); }
   }
@@ -3397,7 +3417,7 @@ export class World {
       if (b.service) {
         const def = HIZMETLER[b.service];
         if (def.zincir && this.serviceConnected(b) && !this.events?.broken(key)) {
-          bugday += (def.zincir.bugday ?? 0) * (def.zincir.bugday ? this.fieldYield(b) : 0) * this.kisCarpan;
+          bugday += (def.zincir.bugday ?? 0) * (def.zincir.bugday ? this.fieldYield(b) : 0) * this.kisCarpan * (this.hasat ? KOY.hasatCarpan : 1);
           firin += def.zincir.ekmek ?? 0;
           hammadde += (def.zincir.hammadde ?? 0) * (def.zincir.hammadde ? this.quarryYield(b) : 0);
           // Sofra: çiftlik ve bahçe çölde yarı verir (tarla gibi)

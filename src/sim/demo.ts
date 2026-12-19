@@ -454,6 +454,7 @@ function bikeLanes(w: World): void {
 function kavsakParcasi(w: World): void {
   const N = w.size;
   w.akademi.add('trafik');
+  w.akademi.add(KOY.bicerdoverDers); // biçerdöver (Not 114, Tarladan sofraya dersi)
   for (const tur of [KAVSAK_PARCA.Yonca, KAVSAK_PARCA.Elmas] as KavsakParca[]) {
     const L = kavsakPlan(tur, 0, 0).yari;
     for (let j = L + 1; j < N - L - 1; j++) for (let i = L + 1; i < N - L - 1; i++) {

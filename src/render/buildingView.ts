@@ -1148,7 +1148,7 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     g.box(0.55, 0.42, 0.6, -0.62, 0.02, -0.5, '#b8452e').roof(0.62, 0.22, 0.66, -0.62, 0.44, -0.5, '#6e3a2a'); // ambar
     g.panel(0.2, 0.26, -0.62, 0.02, -0.199, '#f1e7d0');
     g.cylinder(0.09, 0.14, -0.6, 0.02, 0.35, '#e8cf74', 10).cylinder(0.09, 0.14, -0.6, 0.02, 0.6, '#e8cf74', 10); // balyalar
-    g.box(0.2, 0.14, 0.3, -0.62, 0.04, 0.82, '#3f9b4a').cylinder(0.07, 0.04, -0.62, 0.02, 0.7, '#2f2f2f', 8); // traktör
+    // traktör ayrı görüntüde (render/tarimView.ts): gündüz sıralarda gidip gelir, gece ahırın önünde
     return g.build();
   },
   // Not 8: fırın (tuğla, büyük baca, ekmek tabelası)

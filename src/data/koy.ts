@@ -29,6 +29,14 @@ export const KOY = {
   ambarKapasite: 3000,
   /** Ambar varken fırına buğday kamyonla gider: sefer oranı bu kadarına iner (kamyon çok taşır). */
   kamyonOran: 0.5,
+  /** Hasat ayı (Temmuz; takvim Mart'tan başlar). Biçerdöver bu ay tarlada çalışır. */
+  hasatAy: 4,
+  /** Hasat ayında buğday bu kadar katına çıkar (biçerdöver varsa). Artan ambara girer. */
+  hasatCarpan: 1.5,
+  /** Biçerdöveri açan akademi dersi (Not 114, 5. aşama: Tarladan sofraya). */
+  bicerdoverDers: 'tarim',
+  /** Traktörün tarlada çalıştığı saatler [başlangıç, bitiş). */
+  calismaSaat: [7, 19] as [number, number],
 };
 
 /** Not 116: köydeki hizmet binasının adı (ikon aynı). Okunur: ad, kayda uygun. */
@@ -55,6 +63,8 @@ export const KOY_METIN = {
   ambarDolu: 'Ambar dolu. Kışa hazırız!',
   ambarYarim: 'Ambarda buğday birikiyor. Yaz boyunca dolacak.',
   ambarBos: 'Ambar boş. Tarlalar şehre yetecek kadar ürettikçe artanı burada saklanır.',
+  hasat: 'Hasat başladı! Biçerdöverler tarlada, bu ay buğday bol. Artanı ambarda sakla.',
+  hasatBitti: 'Hasat bitti. Biçerdöverler dinlenmeye çekildi.',
   // 🍞 göstergesine dokununca (sayısız, sabit cümleler)
   ekmekKoyYok: 'Ekmek için önce köy gerekir. Kırsal bölge çiz, yanına tarla kur.',
   ekmekYetiyor: 'Ekmek herkese yetiyor. Evler markete yakın olsun, ekmeği alsınlar.',
