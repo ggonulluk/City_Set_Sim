@@ -1,4 +1,5 @@
 import { GOREV_GEC } from '../data/gorevler';
+import { AKADEMI_METIN } from '../data/akademi';
 import { GEMI_METIN } from '../data/gemi';
 import { GISE_METIN } from '../data/gise';
 import { HAVALIMANI_METIN } from '../data/havalimani';
@@ -102,6 +103,8 @@ export interface HudActions {
   selectYik(mode: number): void;
   selectYogunluk(k: number): void;
   selectParca(k: number): void;
+  /** Akademi dersini aç (Not 94). */
+  akademi(): void;
   toggleTraffic(): void;
   toggleXray(): void;
   /** Son kurma ya da silme adımını geri al (Not 38). */
@@ -237,6 +240,7 @@ export class Hud {
         <button data-road="10" class="r10"><span>⬆️</span><small>${T.yolTurleri[10]}</small></button>
         <h5>${T.parca.baslik}</h5>
         ${[0, 1, 2, 3, 4, 5].map((k) => `<button data-parca="${k}"><span>${T.parca.ikon[k]}</span><small>${T.parca.ad[k]}</small></button>`).join('')}
+        <button data-akademi="trafik"><span>🎓</span><small>${AKADEMI_METIN.dugme}</small></button>
       </div>
       <div class="roadbar junctionbar" hidden>
         ${[0, 1, 2, 4, 3].map((r) => `<button data-junction="${r}"><span>${['⚠️', '🚦', '⭕', '🌉', '↗️'][r]}</span><small>${T.kavsakTurleri[r]}</small></button>`).join('')}
@@ -322,6 +326,7 @@ export class Hud {
     this.zoneBar = root.querySelector('.zonebar')!;
     root.querySelectorAll<HTMLButtonElement>('button[data-yog]').forEach((b) => b.addEventListener('click', () => a.selectYogunluk(Number(b.dataset.yog))));
     root.querySelectorAll<HTMLButtonElement>('button[data-parca]').forEach((b) => b.addEventListener('click', () => a.selectParca(Number(b.dataset.parca))));
+    root.querySelector<HTMLButtonElement>('button[data-akademi]')?.addEventListener('click', () => a.akademi());
     root.querySelectorAll<HTMLButtonElement>('button[data-yik]').forEach((b) => {
       b.addEventListener('click', () => a.selectYik(Number(b.dataset.yik)));
       b.classList.toggle('active', b.dataset.yik === '0');

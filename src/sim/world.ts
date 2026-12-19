@@ -38,6 +38,7 @@ import type { BosNeden } from '../data/bosBolge';
 import { oylamaSaat, type Oylama } from './vatandas';
 import { komsuKayit, komsuSaat, komsuYukle, type KomsuDurum } from './komsular';
 import { KOMSULAR, type KomsuId } from '../data/komsular';
+import { AKADEMI, AKADEMI_METIN, type AkademiId } from '../data/akademi';
 import { gunlugeYaz, gunlukSaat, gunlukYukle, yeniGunluk, type Gunluk, type YilAni } from './gunluk';
 import { GUNLUK_METIN } from '../data/gunluk';
 
@@ -2255,6 +2256,13 @@ export class World {
     } else if (s.tur === 'tanisma') this.gunlugeYaz(s.komsu.ikon, GUNLUK_METIN.tanisti(s.komsu.kisa));
   }
 
+  /** Akademi dersi bitti (Not 94): kaydedilir, günlüğe yazılır; ilk kez bittiyse true. */
+  akademiBitir(id: AkademiId): boolean {
+    if (this.akademi.has(id)) return false;
+    this.akademi.add(id);
+    this.gunlugeYaz(AKADEMI[id].ikon, AKADEMI_METIN.gunluk);
+    return true;
+  }
   private gunlugeYaz(ikon: string, metin: string): void {
     if (this.gunluk) gunlugeYaz(this.gunluk, [ikon, metin]);
   }

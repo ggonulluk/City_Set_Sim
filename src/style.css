@@ -742,3 +742,7 @@ html, body {
 /* Not 110: suyu azaltanlar */
 .scard .sazb { margin: 6px 0 2px; font-weight: 700; color: #7a5410; }
 .scard ul.saz { margin: 0 0 4px; padding-left: 18px; font-size: 13px; color: #7a5410; }
+/* Not 94: akademi dersi öğretici balonunu kullanır; başlık ve biraz daha geniş */
+.ogretici.ders { max-width: min(560px, 92vw); }
+.ogretici.ders h4 { margin: 0 0 4px; font-size: 13px; color: #6a7d8f; letter-spacing: .02em; }
+.drawer button[data-akademi] { border-style: dashed; }

@@ -82,6 +82,8 @@ import { deleteSave, readMeta, readSave, writeSave, type SlotId } from './ui/sto
 import { SoundEngine, type Efekt } from './audio/sound';
 import { ortamOlc, ORTAM_YOK, type Ortam } from './audio/ortam';
 import { Ogretici, ogreticiBitti, type OgreticiDurum } from './ui/ogretici';
+import { Ders, type DersDurum } from './ui/ders';
+import type { DersHedef } from './data/akademi';
 import { Speech } from './audio/speech';
 import { SES_METIN, type OkuTur } from './data/ses';
 import { komsuKartlari } from './sim/komsular';
@@ -650,11 +652,12 @@ const hud = new Hud(document.getElementById('hud')!, {
   selectRoad: (r: number) => { tools.roadType = r; hud.setRoad(r); if (r > 3) { tools.roadPiece = 0; hud.setParca(0); } speakHint(); },
   selectParca: (k: number) => {
     // Not 107: hazır kavşaklar Ulaşım Akademisi dersinden sonra; kilitliyken neden açılmadığını söyle
-    if (k >= 3 && !world.akademi.has('trafik')) { hud.say('🎓 ' + KAVSAK_PARCA_METIN.kilit, -1, -1, null); sound.play('olmaz'); return; }
+    if (k >= 3 && !world.akademi.has('trafik')) { sound.play('kilit'); dersAc(); return; }
     tools.roadPiece = k as Parca; hud.setParca(k);
     if (k && tools.roadType > 3) { tools.roadType = 1; hud.setRoad(1); }
     speakHint();
   },
+  akademi: () => dersAc(),
   selectJunction: (r: number) => { tools.junctionType = r; hud.setJunction(r); speakHint(); },
   setSpeed: (v: number) => setSpeed(v),
   selectBrush: (b) => { if (editTool) { editTool.brush = b; hud.setBrush(b); speakHint(); } },
@@ -865,6 +868,39 @@ const ogrDurum = (): OgreticiDurum => ({
   x: rig.target.x, z: rig.target.z, viewH: rig.viewH, tool: tools.tool, yol: world.traffic.roadCount,
   konut: () => { let n = 0; for (const z of world.zones) if (z === Zone.Residential) n++; return n; },
 });
+// Not 94: Ulaşım Akademisi dersi (öğretici balonunun yerinde). Bitince hazır kavşaklar açılır.
+const ders = new Ders(hudRoot);
+ders.onSpeak = (t) => oku('yapim', t, true);
+ders.onStep = () => sound.play('tik');
+const dersDurum = (): DersDurum => ({
+  duzenli: () => { let n = 0; const t = world.traffic; for (let k = 0; k < world.junctions.length; k++) if (world.junctions[k] && t.isJunctionTile(k)) n++; return n; },
+  kavsakVar: () => { const t = world.traffic; for (let k = 0; k < world.junctions.length; k++) if (world.roads[k] && t.isJunctionTile(k)) return true; return false; },
+});
+/** Dersin gösterdiği kavşak: en kalabalık kavşak; 'parca' için şehirdeki hazır (dönüşsüz katlı) kavşak. */
+function dersYeri(h: DersHedef): number {
+  const t = world.traffic;
+  let best = -1, yuk = -1;
+  for (let k = 0; k < world.roads.length; k++) {
+    if (!world.roads[k] || !t.isJunctionTile(k)) continue;
+    if (h === 'parca' && world.katliDuzMu(k)) return k;
+    if (t.load[k] > yuk) { yuk = t.load[k]; best = k; }
+  }
+  return best;
+}
+ders.onGoster = (h) => {
+  const k = dersYeri(h);
+  if (k < 0) return;
+  const N = world.size, i = k % N, j = Math.floor(k / N);
+  rig.odakla(i + 0.5, cornerHeight(world.terrain, i, j), j + 0.5, 9);
+  nedenView.show({ bina: { x: i + 0.5, z: j + 0.5 }, kaynak: null, halka: { x: i + 0.5, z: j + 0.5, r: 1.5 }, tur: 'uzak' }, world.terrain, performance.now() / 1000, NEDEN_AYAR.sure, Math.max(1, rig.viewH / 16), ERISIM_METIN.halkaRenk);
+};
+ders.onBitti = (id) => {
+  if (world.akademiBitir(id)) { sound.play('alkis'); hud.refreshLocks(); }
+};
+function dersAc(): void {
+  if (ogretici.aktif) ogretici.bitir();
+  if (!ders.aktif) ders.baslat('trafik', dersDurum());
+}
 // Şehir Günlüğü (Yaşayan şehir C): açılışta ve saate dokununca
 let gunlukGorulen: number | undefined;
 function gunlukGorunum(): GunlukGorunum {
@@ -1161,6 +1197,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   if (marker && time > marker.until) { marker = null; seenNeeds = -1; }
   soundEvents();
   ogretici.update(dt, ogrDurum());
+  ders.update(dt, dersDurum());
   let sirens = 0;
   for (const c of world.traffic.cars) if (c.task !== undefined && GOREV_ARACI(c.kind)) sirens++;
   // Ekrandaki yolların tıkalı payı (yarım saniyede bir; korna sesi için)
@@ -1312,6 +1349,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   setSpeed,
   /** Not 97 denemesi: `oyun.ekranMola(sn)` sayacı ileri sarar. */
   ekranMola: (sn: number) => { for (let t = 0; t < sn; t += 1) ekranMola(1); },
+  ders: { ac: () => dersAc(), kapat: () => ders.kapat() },
   save: (slot: SlotId) => saveTo(slot, true),
   load: loadFrom,
   /** Bir karenin ekrandaki konumu (piksel). */
