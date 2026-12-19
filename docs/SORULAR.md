@@ -213,3 +213,4 @@ Evet, bu tür oyunlarda iki teknik kullanılır: **görüş dışını atlamak**
 1. **Peyzaj (Not 9)**: görsel ve yaratıcı; çocuğun en çok vakit geçireceği yer. Ekonomiyi bozmaz.
 2. **Üretim zincirleri (Not 8)**: ekonomi dengesini değiştirir, testle ayarlanmalı.
 3. Çağlar (Not 2) ve Ulaşım-ticaret (tren, liman, havalimanı).
+| 136 | Telefonda “Ne istiyorlar?” kartı sığmadığı için kapatma yeri görünmüyor. | ✅ | 2026-12-19: telefonda (alt çubuk) bütün bilgi kartları (Ne istiyorlar?, refah, su, oylama, albüm, günlük) iki kenardan 8 px içeride, üst bölümle alt çubuk arasına sığar, uzunsa içinde kayar; ✕ başa alındı, kayarken üstte yapışık kalır, 40 px dokunma alanı. Masaüstü ve iPad aynı. `docs/gorsel-talep-telefon.png`. |

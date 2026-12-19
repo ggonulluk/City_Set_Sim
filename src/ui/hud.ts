@@ -736,7 +736,7 @@ export class Hud {
       return `<div class="osatir ${kaz ? 'kazanan' : ''}"><span>${s.ikon}</span><b>${s.ad}</b><i><u style="width:${Math.round((d.oy[k] / top) * 100)}%"></u></i><em>${M.oySayi(d.oy[k])}</em>${btn}</div>`;
     }).join('');
     const alt = bitti ? `<p class="tip">${M.bekliyor(d.secenek[d.kazanan!].ikon, d.secenek[d.kazanan!].ad, d.gun)}</p>` : `<p class="wait">${M.sure(d.saat)}</p>`;
-    this.ocard.innerHTML = `<h4>${M.baslik}</h4><button class="x" aria-label="${T.secim.kapat}">✖</button><p>${M.soru}</p>${satir}${alt}<p class="ders">${M.ders}</p>`;
+    this.ocard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.baslik}</h4><p>${M.soru}</p>${satir}${alt}<p class="ders">${M.ders}</p>`;
   }
 
   private oySpeech(): string {
@@ -1126,7 +1126,7 @@ export class Hud {
       + `<p class="wait">♿ ${M.erisim(Math.round(r.erisim * 100))}${r.erisimHedef ? ` <button class="go" data-erisim>${ERISIM_METIN.goster}</button>` : ''}</p>`
       + `<div class="abtns"><button class="albumbtn" data-komsular>${KOMSULAR_METIN.dugme} · ${this.komsular.length}/${KOMSULAR.length}</button>`
       + `<button class="albumbtn" data-album>${ROZET_METIN.dugme} · ${ROZET_METIN.sayi(this.rozetler.length, ROZET_SIRASI.length)}</button></div>`;
-    this.rcard.innerHTML = `<h4>${refahYuz(r.deger)} ${M.baslik}: ${r.deger}</h4><button class="x" aria-label="${T.secim.kapat}">✖</button>${rows}${tur}`
+    this.rcard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${refahYuz(r.deger)} ${M.baslik}: ${r.deger}</h4>${rows}${tur}`
       + (low ? `<p class="tip">${M.enDusuk} ${low.ikon} ${low.ogut}${this.refahEylem && this.yardim === 'arcade' ? ` <button class="go" data-go>${YARDIM_METIN.gotur}</button>` : ''}</p>` : '');
   }
 
@@ -1217,7 +1217,7 @@ export class Hud {
         + (v > 0.15 ? `<button data-paint="${tool[z]}">${b.boya}</button>` : '') + '</div>';
     }).join('');
     const wait = this.waiting.map((x) => `<p class="wait">${K.bekleyen(x.n, x.ikon, x.ad)}</p>`).join('');
-    this.dcard.innerHTML = `<h4>${T.talep}</h4><button class="x" aria-label="${T.secim.kapat}">✖</button>${rows}${wait}`;
+    this.dcard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${T.talep}</h4>${rows}${wait}`;
   }
 
   /** Talep kartı açılınca okunan cümleler (testte de kullanılır). */
@@ -1431,7 +1431,7 @@ export class Hud {
       + (y.hatiraYeni > 0 ? `<p>${M.yilHatira(y.hatiraYeni)}</p>` : '') + '</div>' : '';
     const bu = `<h5>${M.buAy}</h5><p>${v.buAy ? `${v.buAy.ikon} ${v.buAy.kisa}` : v.mevsim}</p>`;
     const k = v.komsu ? `<h5>${M.komsundan}</h5><button class="gkomsu" data-gkomsu><span>${v.komsu.ikon}</span><b>${v.komsu.ad}</b> 💬 ${v.komsu.rica}</button>` : '';
-    this.gcard.innerHTML = `<h4>${M.baslik}</h4><button class="x" aria-label="${T.secim.kapat}">✖</button><small class="gtarih">${v.baslik}</small>${yil}${gecen}${bu}${k}`;
+    this.gcard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.baslik}</h4><small class="gtarih">${v.baslik}</small>${yil}${gecen}${bu}${k}`;
     this.gcard.hidden = false;
     this.setGunlukYeni(false);
     this.onSpeak(`${M.soz.acilis} ${y ? M.soz.yil : ''} ${v.buAy ? M.soz.ozelGun : v.mevsim}`, true);
@@ -1490,7 +1490,7 @@ export class Hud {
       + `<small>${k.rica ? `💬 ${k.rica}` : k.bitti ? `💛 ${KM.tamam}` : KM.sonra}</small>`
       + (k.hatiralar.length ? `<i>${k.hatiralar.map((h) => `<u title="${h.kisa}">${h.ikon}</u>`).join('')}</i>` : '') + `</div></div>`).join('')
       : `<p class="asayi">${KM.bos}</p>`;
-    this.acard.innerHTML = `<h4>${M.baslik(esc(ad))}</h4><button class="x" aria-label="${T.secim.kapat}">✖</button>`
+    this.acard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.baslik(esc(ad))}</h4>`
       + `<h5>${KM.dugme}</h5><div class="komsular">${komsu}</div><h5>${MAHALLE_METIN.baslik}</h5>${this.mahalleHtml()}<h5>${ROZET_METIN.dugme}</h5>`
       + `<p class="asayi">${M.sayi(var_.size, ROZET_SIRASI.length)}</p><div class="rozetler">${kartlar}</div>`;
   }
@@ -1513,7 +1513,7 @@ export class Hud {
     const kamp = d.kampanyaSaat > 0 ? `<p class="tip">${M.kampanyaSuruyor(d.kampanyaSaat)}</p>`
       : d.bekleSaat > 0 ? `<p class="wait">${M.kampanyaBekle(d.bekleSaat)}</p>`
         : `<p class="tip">${M.kampanyaAciklama}</p><button class="go kampanya" data-kampanya>${M.kampanyaDugme}</button>`;
-    this.scard.innerHTML = `<h4>${M.baslik}</h4><button class="x" aria-label="${T.secim.kapat}">✖</button>`
+    this.scard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.baslik}</h4>`
       + `<p>${M.uretim(f(d.uretim))} · ${M.tuketim(f(d.tuketim))}</p><p class="${yeter ? '' : 'wait'}">${yeter ? M.yetiyor : M.yetmiyor}</p>`
       + `<p class="${d.kurak ? 'wait' : ''}">${d.kurak ? M.kurak : M.kurakYok}</p>`
       + (d.baraj !== undefined ? `<p class="${d.baraj < 0.3 ? 'wait' : ''}">${M.baraj(Math.round(d.baraj * 100))}</p><i class="sbar"><u style="width:${Math.round(d.baraj * 100)}%"></u></i>${d.baraj < 0.3 ? `<p class="wait">${M.barajBos}</p>` : ''}` : '')

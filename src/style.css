@@ -848,3 +848,20 @@ html, body {
 @media (max-width: 560px) {
   .alt-cubuk .stats { left: max(8px, env(safe-area-inset-left)); top: calc(max(4px, env(safe-area-inset-top)) + 28px); max-width: calc(100vw - 16px); }
 }
+
+/* Not 136: telefonda bilgi kartları (Ne istiyorlar?, refah, su, oylama, albüm, günlük) ekrana sığar; ✕ hep görünür */
+.alt-cubuk .dcard {
+  left: max(8px, env(safe-area-inset-left)) !important; right: max(8px, env(safe-area-inset-right)) !important;
+  width: auto !important; max-width: 520px; margin: 0 auto;
+  top: calc(max(4px, env(safe-area-inset-top)) + 40px) !important;
+  max-height: calc(100dvh - max(4px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)) - 116px);
+  overflow-y: auto; overscroll-behavior: contain; z-index: 12; padding-top: 10px;
+}
+.alt-cubuk .dcard .x {
+  position: sticky; top: 0; float: right; margin: -4px -8px 0 8px; width: 40px; height: 40px; z-index: 1;
+  background: #fffdf8; border-radius: 50%; font-size: 20px; box-shadow: 0 1px 4px rgba(30,60,80,.18);
+}
+@media (max-width: 560px) {
+  .alt-cubuk .dcard { top: calc(max(4px, env(safe-area-inset-top)) + 64px) !important; }
+  .alt-cubuk .acard .rozetler { grid-template-columns: 1fr 1fr; }
+}
