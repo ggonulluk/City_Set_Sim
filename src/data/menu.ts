@@ -22,16 +22,17 @@ export const ALT_CUBUK = true;
 export const grupOf = (t: ToolId): GrupId => GRUPLAR.find((g) => g.araclar.includes(t))!.id;
 
 /** Hizmet çekmecesindeki başlıklar; sıra HIZMET_SIRASI'ndan bağımsız, her hizmet bir kez. */
-export const HIZMET_GRUPLARI: { ad: string; idler: HizmetId[] }[] = [
-  { ad: '💧 Su ve elektrik', idler: ['sukulesi', 'aritma', 'yagmurdeposu', 'baraj', 'ruzgar', 'gunes', 'santral'] },
-  { ad: '🎒 Eğitim ve sağlık', idler: ['okul', 'lise', 'universite', 'hastane'] },
-  { ad: '👮 Güvenlik ve yönetim', idler: ['polis', 'itfaiye', 'belediye', 'banka', 'postane', 'kargo', 'otogar', 'liman', 'havalimani'] },
-  { ad: '🍞 Gıda', idler: ['tarla', 'firin', 'market', 'ciftlik', 'bahce', 'balikci'] },
-  { ad: '🏭 Ham madde ve servis', idler: ['tasocagi', 'maden', 'benzinci', 'tamirci'] },
-  { ad: '🌳 Mahalle', idler: ['park', 'cami', 'kilise', 'dondurma', 'lokanta', 'geridonusum', 'barinak', 'kutuphane'] },
-  { ad: '🎡 Eğlence', idler: ['sinema', 'avm', 'konser', 'lunapark'] },
-  { ad: '🏅 Spor', idler: ['basketbol', 'tenis', 'havuz', 'stadyum'] },
-  { ad: '📷 Turistik yerler', idler: ['heykel', 'anit', 'saat', 'muze', 'buyukAnit'] },
-  { ad: '⛰️ Dağ', idler: ['kayak', 'restoran'] },
-  { ad: '🌉 İstanbul', idler: ['ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'topkapi', 'dolmabahce', 'beylerbeyi'] },
+/** kisa: telefonda grup sekmesinde görünen kısa ad (Not 88). */
+export const HIZMET_GRUPLARI: { ad: string; kisa: string; idler: HizmetId[] }[] = [
+  { ad: '💧 Su ve elektrik', kisa: 'Su ve elektrik', idler: ['sukulesi', 'aritma', 'yagmurdeposu', 'baraj', 'ruzgar', 'gunes', 'santral'] },
+  { ad: '🎒 Eğitim ve sağlık', kisa: 'Okul ve sağlık', idler: ['okul', 'lise', 'universite', 'hastane'] },
+  { ad: '👮 Güvenlik ve yönetim', kisa: 'Güvenlik', idler: ['polis', 'itfaiye', 'belediye', 'banka', 'postane', 'kargo', 'otogar', 'liman', 'havalimani'] },
+  { ad: '🍞 Gıda', kisa: 'Gıda', idler: ['tarla', 'firin', 'market', 'ciftlik', 'bahce', 'balikci'] },
+  { ad: '🏭 Ham madde ve servis', kisa: 'Ham madde', idler: ['tasocagi', 'maden', 'benzinci', 'tamirci'] },
+  { ad: '🌳 Mahalle', kisa: 'Mahalle', idler: ['park', 'cami', 'kilise', 'dondurma', 'lokanta', 'geridonusum', 'barinak', 'kutuphane'] },
+  { ad: '🎡 Eğlence', kisa: 'Eğlence', idler: ['sinema', 'avm', 'konser', 'lunapark'] },
+  { ad: '🏅 Spor', kisa: 'Spor', idler: ['basketbol', 'tenis', 'havuz', 'stadyum'] },
+  { ad: '📷 Turistik yerler', kisa: 'Gezi', idler: ['heykel', 'anit', 'saat', 'muze', 'buyukAnit'] },
+  { ad: '⛰️ Dağ', kisa: 'Dağ', idler: ['kayak', 'restoran'] },
+  { ad: '🌉 İstanbul', kisa: 'İstanbul', idler: ['ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'topkapi', 'dolmabahce', 'beylerbeyi'] },
 ];

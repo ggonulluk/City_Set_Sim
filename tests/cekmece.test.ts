@@ -16,3 +16,19 @@ describe('çekmece son seçimde kapanır (Not 126)', () => {
     expect(cekmeceKapanir(['tool', 'g'], false, false)).toBe(true);
   });
 });
+
+import { hizmetGrubu, gorunurGrup } from '../src/ui/cekmece';
+import { HIZMET_GRUPLARI } from '../src/data/menu';
+
+describe('telefon hizmet sekmeleri (Not 88)', () => {
+  it('her hizmet tek bir gruptadır ve grubu bulunur', () => {
+    expect(hizmetGrubu(HIZMET_GRUPLARI, 'park')).toBe(HIZMET_GRUPLARI.findIndex((g) => g.kisa === 'Mahalle'));
+    expect(hizmetGrubu(HIZMET_GRUPLARI, 'yok')).toBe(-1);
+    for (const g of HIZMET_GRUPLARI) expect(g.kisa.length).toBeLessThanOrEqual(15);
+  });
+  it('boş grup seçiliyse ilk görünene düşer', () => {
+    expect(gorunurGrup(2, [true, true, true])).toBe(2);
+    expect(gorunurGrup(2, [false, true, false])).toBe(1);
+    expect(gorunurGrup(1, [false, false])).toBe(0);
+  });
+});

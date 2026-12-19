@@ -1,6 +1,6 @@
 import { GOREV_GEC } from '../data/gorevler';
 import { AKADEMI_METIN } from '../data/akademi';
-import { cekmeceKapanir } from './cekmece';
+import { cekmeceKapanir, hizmetGrubu, gorunurGrup } from './cekmece';
 import { GEMI_METIN } from '../data/gemi';
 import { GISE_METIN } from '../data/gise';
 import { HAVALIMANI_METIN } from '../data/havalimani';
@@ -250,7 +250,8 @@ export class Hud {
         ${[1, 2, 3, 5, 6, 7, 4].map((r) => `<button data-rail="${r}"><span>${T.rayIkon[r]}</span><small>${T.rayModlari[r]}</small>${r < 4 ? `<small class="price" hidden>🪙${RAYLAR[r as 1].fiyat} / kare</small>` : r === TELEFERIK.mod ? `<small class="price" hidden>🪙${TELEFERIK.istasyon * 2}+</small>` : r === PIST.mod ? `<small class="price" hidden>🪙${PIST.fiyat} / kare</small>` : r === VAPUR.mod ? `<small class="price" hidden>🪙${VAPUR.iskele * 2}+</small>` : ''}</button>`).join('')}
       </div>
       <div class="roadbar servicebar" hidden>
-        ${HIZMET_GRUPLARI.map((g) => `<h5>${g.ad}</h5>` + g.idler.map((id) => `<button data-service="${id}"><span>${hizmetIkon(id, 'gunumuz')}</span><small class="sad">${hizmetAd(id, 'gunumuz')}</small><small class="price" hidden>🪙${HIZMET_FIYAT[id].fiyat.toLocaleString('tr-TR')}</small></button>`).join('')).join('')}
+        <div class="gsekme">${HIZMET_GRUPLARI.map((g, k) => `<button data-hgrup="${k}"><span>${g.ad.split(' ')[0]}</span><small>${g.kisa}</small><i></i></button>`).join('')}</div>
+        <div class="gogeler">${HIZMET_GRUPLARI.map((g, k) => `<h5 data-hg="${k}">${g.ad}</h5>` + g.idler.map((id) => `<button data-service="${id}" data-hg="${k}"><span>${hizmetIkon(id, 'gunumuz')}</span><small class="sad">${hizmetAd(id, 'gunumuz')}</small><small class="price" hidden>🪙${HIZMET_FIYAT[id].fiyat.toLocaleString('tr-TR')}</small></button>`).join('')).join('')}</div>
       </div>
       <div class="roadbar decorbar" hidden>
         <div class="sizes dsizes">${[0, 1, 2].map((k) => `<button data-dsize="${k}" aria-label="${T.susFirca[k]}" title="${T.susFirca[k]}"><i style="width:${8 + k * 7}px;height:${8 + k * 7}px"></i></button>`).join('')}</div>
@@ -348,6 +349,8 @@ export class Hud {
     this.serviceBar = root.querySelector('.servicebar')!;
     this.serviceBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-service]')];
     this.serviceBtns.forEach((b) => b.addEventListener('click', () => a.selectService(b.dataset.service as HizmetId)));
+    this.serviceBar.querySelectorAll<HTMLButtonElement>('[data-hgrup]').forEach((b) => b.addEventListener('click', () => this.hizmetSekme(Number(b.dataset.hgrup))));
+    this.hizmetSekme(0);
     this.junctionBar = root.querySelector('.junctionbar')!;
     this.junctionBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-junction]')];
     this.junctionBtns.forEach((b) => b.addEventListener('click', () => a.selectJunction(Number(b.dataset.junction))));
@@ -561,6 +564,14 @@ export class Hud {
       while (el && el.tagName !== 'H5') { if (!el.hidden) gor = true; el = el.nextElementSibling as HTMLElement | null; }
       h.hidden = !gor;
     });
+    // Telefon sekmeleri: boş grubun sekmesi gizlenir, köşede görünen bina sayısı
+    const gorunur = HIZMET_GRUPLARI.map((_, k) => {
+      const n = this.serviceBtns.filter((b) => Number(b.dataset.hg) === k && !b.hidden).length;
+      const t = this.serviceBar.querySelector<HTMLElement>(`[data-hgrup="${k}"]`)!;
+      t.hidden = n === 0; t.querySelector('i')!.textContent = String(n);
+      return n > 0;
+    });
+    this.hizmetSekme(gorunurGrup(this.hGrup, gorunur));
     this.missionKey = '';
   }
 
@@ -916,7 +927,19 @@ export class Hud {
     this.speedBtns.forEach((b) => b.classList.toggle('active', Number(b.dataset.speed) === speed));
   }
 
+  /** Telefon grup sekmesi (Not 88): yalnızca alt çubukta görünür; son açılan grup hatırlanır. */
+  private hGrup = 0;
+  private hizmetSekme(k: number): void {
+    this.hGrup = k;
+    this.serviceBar.querySelectorAll<HTMLElement>('[data-hgrup]').forEach((t) => t.classList.toggle('active', Number(t.dataset.hgrup) === k));
+    this.serviceBar.querySelectorAll<HTMLElement>('.gogeler [data-hg]').forEach((b) => b.classList.toggle('gdisi', Number(b.dataset.hg) !== k));
+    const og = this.serviceBar.querySelector<HTMLElement>('.gogeler');
+    if (og) og.scrollLeft = 0;
+  }
+
   setService(id: HizmetId): void {
+    const g = hizmetGrubu(HIZMET_GRUPLARI, id);
+    if (g >= 0 && g !== this.hGrup) this.hizmetSekme(g);
     this.service = id;
     this.serviceBtns.forEach((b) => b.classList.toggle('active', b.dataset.service === id));
     this.setTool(this.tool);

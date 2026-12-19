@@ -12,3 +12,15 @@ export function cekmeceKapanir(veri: string[], kilitli: boolean, altSecici: bool
   if (veri.includes('tool')) return !altSecici;
   return false;
 }
+
+/** Telefon grup sekmeleri (Not 88): hizmetin grubu; yoksa -1. */
+export function hizmetGrubu(gruplar: readonly { idler: readonly string[] }[], id: string): number {
+  return gruplar.findIndex((g) => g.idler.includes(id));
+}
+
+/** Seçili grup görünmüyorsa (çağda/haritada boş) ilk görünen gruba düş. */
+export function gorunurGrup(sec: number, gorunur: readonly boolean[]): number {
+  if (gorunur[sec]) return sec;
+  const i = gorunur.indexOf(true);
+  return i < 0 ? 0 : i;
+}

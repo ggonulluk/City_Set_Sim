@@ -791,3 +791,22 @@ html, body {
   .alt-cubuk .hint { max-width: calc(100vw - 130px); left: 12px; transform: none; }
   .alt-cubuk .selcard { left: 12px; transform: none; }
 }
+/* Not 88: telefonda Hizmetler grup sekmeleri; başka yerde sekme yok, öğeler eskisi gibi düz akar */
+.servicebar .gsekme { display: none; }
+.servicebar .gogeler { display: contents; }
+.alt-cubuk .drawer .servicebar { flex-direction: column; flex-wrap: nowrap; overflow: visible; gap: 6px; }
+.alt-cubuk .servicebar .gsekme { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; padding: 5px 2px 6px; border-bottom: 2px solid #e6eef2; }
+.alt-cubuk .servicebar .gsekme::-webkit-scrollbar, .alt-cubuk .servicebar .gogeler::-webkit-scrollbar { display: none; }
+.alt-cubuk .drawer .servicebar .gsekme button { position: relative; width: auto !important; height: 40px; flex: 0 0 auto; flex-direction: row; gap: 5px; padding: 0 10px; border-radius: 12px; }
+.alt-cubuk .servicebar .gsekme button span { font-size: 18px; }
+.alt-cubuk .servicebar .gsekme button small { font-size: 12px; font-weight: 700; white-space: nowrap; }
+.alt-cubuk .servicebar .gsekme button i { position: absolute; top: -5px; right: -4px; width: auto; height: auto; font-style: normal; font-size: 10px; font-weight: 800; background: #8aa3b3; color: #fff; border-radius: 8px; padding: 1px 5px; line-height: 1.3; }
+.alt-cubuk .servicebar .gogeler { display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.alt-cubuk .servicebar .gogeler h5, .alt-cubuk .servicebar .gogeler .gdisi { display: none; }
+@media (max-width: 560px) {
+  /* dikey: seçili olmayan sekmede yalnızca simge, binalar dörtlü sıralar */
+  .alt-cubuk .drawer .servicebar .gsekme button:not(.active) { padding: 0 8px; }
+  .alt-cubuk .servicebar .gsekme button:not(.active) small { display: none; }
+  .alt-cubuk .servicebar .gogeler { flex-wrap: wrap; overflow: visible; }
+  .alt-cubuk .drawer .servicebar .gogeler button { width: calc((100% - 18px) / 4) !important; }
+}
