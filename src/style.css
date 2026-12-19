@@ -746,3 +746,48 @@ html, body {
 .ogretici.ders { max-width: min(560px, 92vw); }
 .ogretici.ders h4 { margin: 0 0 4px; font-size: 13px; color: #6a7d8f; letter-spacing: .02em; }
 .drawer button[data-akademi] { border-style: dashed; }
+
+/* ---------- Not 88 2. adım: telefonda alt çubuk (deneme; geri almak için data/menu.ts ALT_CUBUK = false) ---------- */
+.alt-cubuk .rail {
+  top: auto !important; bottom: max(8px, env(safe-area-inset-bottom)); left: max(10px, env(safe-area-inset-left));
+  flex-direction: row; gap: 4px; padding: 5px; max-height: none !important; overflow-x: auto; overflow-y: hidden; border-radius: 18px;
+}
+.alt-cubuk .rail button { width: 56px; height: 50px; }
+.alt-cubuk .rail button span { font-size: 21px; }
+.alt-cubuk .rail button small { font-size: 9.5px; }
+.alt-cubuk .drawer {
+  top: auto; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 68px); left: max(10px, env(safe-area-inset-left));
+  width: min(640px, calc(100vw - 140px)); max-height: 46vh; padding: 7px; gap: 6px; border-radius: 18px;
+  overflow-y: auto; animation: seritIn .18s ease-out;
+}
+@keyframes seritIn { from { transform: translateY(10px); opacity: 0; } }
+/* Araç sekmeleri: tek sıra, küçük */
+.alt-cubuk .drawer .dtools { gap: 5px; padding-bottom: 6px; overflow-x: auto; scrollbar-width: none; }
+.alt-cubuk .drawer .dtools button { flex: 0 0 auto; height: 40px; flex-direction: row; gap: 5px; padding: 0 10px; border-radius: 12px; }
+.alt-cubuk .drawer .dtools button span { font-size: 18px; }
+.alt-cubuk .drawer .dtools button small { font-size: 12px; }
+/* Öğeler: tek sıra, yana kaydırılır */
+.alt-cubuk .drawer .roadbar { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; padding-bottom: 2px; }
+.alt-cubuk .drawer .roadbar::-webkit-scrollbar, .alt-cubuk .drawer .dtools::-webkit-scrollbar, .alt-cubuk .rail::-webkit-scrollbar { display: none; }
+.alt-cubuk .drawer .roadbar button { width: 78px !important; height: 64px; flex: 0 0 auto; }
+.alt-cubuk .drawer .roadbar h5 { flex: 0 0 auto; width: 58px; margin: 0; align-self: center; font-size: 11px; line-height: 1.15; white-space: normal; }
+.alt-cubuk .drawer .roadbar .sizes { flex: 0 0 auto; width: auto; flex-direction: column; justify-content: center; gap: 3px; }
+.alt-cubuk .drawer .roadbar .sizes button { width: 46px !important; height: 19px; }
+.alt-cubuk .drawer .roadbar .sizes button i { transform: scale(.6); }
+/* İpucu, seçim kartı ve öteki alt öğeler çubuğun üstüne */
+.alt-cubuk .hint { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 68px); left: 50%; right: auto; transform: translateX(-50%); max-width: calc(100vw - 240px); text-align: center; }
+.alt-cubuk.drawer-on .hint, .alt-cubuk.drawer-on .selcard { display: none; }
+.alt-cubuk .selcard { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 104px); left: 50%; right: auto; transform: translateX(-50%); }
+.alt-cubuk .tkcard { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 68px); }
+.alt-cubuk .ogretici { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 68px); }
+.alt-cubuk.drawer-on .evcard, .alt-cubuk.drawer-on .tkcard { left: 50%; max-width: none; }
+/* Dikey: çubuk tam genişlik, şerit de; sağ düğmeler çubuğun üstüne çıkar */
+@media (max-width: 560px) {
+  .alt-cubuk .rail { right: max(8px, env(safe-area-inset-right)); left: max(8px, env(safe-area-inset-left)); justify-content: space-between; }
+  .alt-cubuk .rail button { width: auto; flex: 1 1 0; min-width: 48px; }
+  .alt-cubuk .drawer { left: 8px; right: 8px; width: auto; max-height: 40vh; }
+  .alt-cubuk .controls { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 70px); }
+  .alt-cubuk.drawer-on .controls { display: none; } /* şerit açıkken sağ blok gizlenir (2. adımda ⋯ içine katlanacak) */
+  .alt-cubuk .hint { max-width: calc(100vw - 130px); left: 12px; transform: none; }
+  .alt-cubuk .selcard { left: 12px; transform: none; }
+}

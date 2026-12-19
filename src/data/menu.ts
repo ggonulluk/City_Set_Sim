@@ -13,6 +13,12 @@ export const GRUPLAR: { id: GrupId; ikon: string; ad: string; araclar: ToolId[] 
   { id: 'duzen', ikon: '🛠️', ad: 'Düzenle', araclar: ['tasi', 'yik'] },
 ];
 
+/**
+ * Not 88 2. adım (2026-12-19, deneme): telefonda sol şerit yerine alt çubuk + tek sıra öğe şeridi.
+ * Kullanıcı beğenmezse false yap: eski telefon düzenine (sol şerit + çekmece) döner. Tablet/PC etkilenmez.
+ */
+export const ALT_CUBUK = true;
+
 export const grupOf = (t: ToolId): GrupId => GRUPLAR.find((g) => g.araclar.includes(t))!.id;
 
 /** Hizmet çekmecesindeki başlıklar; sıra HIZMET_SIRASI'ndan bağımsız, her hizmet bir kez. */

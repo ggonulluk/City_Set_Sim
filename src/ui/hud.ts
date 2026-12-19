@@ -30,7 +30,7 @@ import { GUNLUK_METIN } from '../data/gunluk';
 import type { KomsuKart } from '../sim/komsular';
 import type { ErisimHedef, Refah } from '../sim/refah';
 import { YOGUNLUK } from '../data/binalar';
-import { GRUPLAR, HIZMET_GRUPLARI, grupOf, type GrupId } from '../data/menu';
+import { ALT_CUBUK, GRUPLAR, HIZMET_GRUPLARI, grupOf, type GrupId } from '../data/menu';
 import { EKIPLER, EKIP_METIN, KOMSU_METIN } from '../data/olaylar';
 import { OYLAMA_METIN, VERGI_METIN } from '../data/vatandas';
 import { REFAH_EYLEM, YARDIM_METIN, type Eylem, type Yardim } from '../data/eylem';
@@ -1185,7 +1185,12 @@ export class Hud {
     const cevir = root.querySelector<HTMLButtonElement>('.cevir')!;
     let kapandi = false;
     cevir.addEventListener('click', () => { kapandi = true; cevir.hidden = true; });
-    const bak = () => { cevir.hidden = kapandi || !matchMedia('(max-width: 560px) and (orientation: portrait)').matches; this.fitRail(); };
+    const bak = () => {
+      // Not 88 2. adım: telefonda alt çubuk (bayrakla geri alınabilir); dikeyde artık çevir önerisi gerekmez
+      root.classList.toggle('alt-cubuk', ALT_CUBUK && matchMedia(Hud.TELEFON).matches);
+      cevir.hidden = kapandi || ALT_CUBUK || !matchMedia('(max-width: 560px) and (orientation: portrait)').matches;
+      this.fitRail();
+    };
     addEventListener('resize', bak); bak();
     setTimeout(() => { kapandi = true; cevir.hidden = true; }, 12000);
   }
@@ -1196,6 +1201,7 @@ export class Hud {
     const rail = this.root.querySelector<HTMLElement>('.rail'), m = this.root.querySelector<HTMLElement>('.mission');
     if (!rail || !m) return;
     rail.style.top = '';
+    rail.style.maxHeight = '';
     // Görev kartı üst şeridin altında kalmasın (telefonda şerit iki satıra iner)
     const st = this.root.querySelector<HTMLElement>('.stats');
     if (m && st) {
@@ -1203,6 +1209,7 @@ export class Hud {
       const a = m.getBoundingClientRect(), b = st.getBoundingClientRect();
       if (!m.hidden && a.left < b.right && b.left < a.right && a.top < b.bottom + 6) m.style.top = `${Math.round(b.bottom + 8)}px`;
     }
+    if (this.root.classList.contains('alt-cubuk')) return; // alt çubukta sol menü yok: kartla çakışmaz
     if (!m.hidden) {
       const need = m.getBoundingClientRect().bottom + 10;
       if (rail.getBoundingClientRect().top < need) rail.style.top = `${Math.round(need)}px`;
