@@ -1,5 +1,6 @@
 import { GOREV_GEC } from '../data/gorevler';
 import { AKADEMI_METIN } from '../data/akademi';
+import { cekmeceKapanir } from './cekmece';
 import { GEMI_METIN } from '../data/gemi';
 import { GISE_METIN } from '../data/gise';
 import { HAVALIMANI_METIN } from '../data/havalimani';
@@ -308,6 +309,13 @@ export class Hud {
     });
     this.drawer = root.querySelector('.drawer')!;
     root.querySelectorAll('.roadbar').forEach((b) => this.drawer.append(b));
+    // Not 126: son seçimden sonra çekmece kapanır (düğmenin kendi işi önce çalışır: olay kabarcıkla buraya gelir)
+    this.drawer.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+      if (!b || !this.drawerOpen) return;
+      const alt = [...this.drawer.querySelectorAll<HTMLElement>('.roadbar')].some((x) => !x.hidden);
+      if (cekmeceKapanir(Object.keys(b.dataset), b.classList.contains('locked'), alt)) this.openDrawer(false);
+    });
     this.grupBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-grup]')];
     this.grupBtns.forEach((b) => b.addEventListener('click', () => {
       const g = b.dataset.grup as GrupId;

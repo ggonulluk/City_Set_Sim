@@ -256,7 +256,7 @@ tools.onLabel = (text) => hud.setHint(text);
 tools.onHighlight = (t) => highlight.set(t);
 input.tool = tools;
 // Arazi fırçasının kendi geri alı var (⛰️ çubuğunda); burada yalnızca kurma ve silme araçları.
-input.onToolBegin = () => { if (input.tool === tools) geriAl.before(world); };
+input.onToolBegin = () => { if (input.tool === tools) { geriAl.before(world); hud.openDrawer(false); } }; // Not 126: haritada kurmaya başlayınca çekmece kapanır
 input.onToolEnd = () => geriAl.cancel();
 
 /** Son adımı geri al: şehir o andaki kayıttan yeniden kurulur, kamera yerinde kalır. */
