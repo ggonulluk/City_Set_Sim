@@ -30,7 +30,7 @@ import { GUNLUK_METIN } from '../data/gunluk';
 import type { KomsuKart } from '../sim/komsular';
 import type { ErisimHedef, Refah } from '../sim/refah';
 import { YOGUNLUK } from '../data/binalar';
-import { ALT_CUBUK, ETIKET_METIN, ETIKET_IPUCU_SURE, GRUPLAR, HIZMET_GRUPLARI, grupOf, type GrupId } from '../data/menu';
+import { ALT_CUBUK, ETIKET_METIN, ETIKET_IPUCU_SURE, GOREV_KAPAN, GRUPLAR, HIZMET_GRUPLARI, grupOf, type GrupId } from '../data/menu';
 import { EKIPLER, EKIP_METIN, KOMSU_METIN } from '../data/olaylar';
 import { OYLAMA_METIN, VERGI_METIN } from '../data/vatandas';
 import { REFAH_EYLEM, YARDIM_METIN, type Eylem, type Yardim } from '../data/eylem';
@@ -1240,6 +1240,10 @@ export class Hud {
     m.addEventListener('click', (e) => {
       if (!matchMedia(Hud.TELEFON).matches || (e.target as HTMLElement).closest('button')) return;
       m.classList.toggle('acik');
+      m.classList.remove('yeni');
+      // Alt çubukta açılan kart bir süre sonra kendiliğinden rozete döner (ekran şehre kalsın)
+      clearTimeout(this.gorevSaat);
+      if (m.classList.contains('acik') && root.classList.contains('alt-cubuk')) this.gorevSaat = window.setTimeout(() => { m.classList.remove('acik'); this.fitRail(); }, GOREV_KAPAN);
       requestAnimationFrame(() => this.fitRail());
     });
     const cevir = root.querySelector<HTMLButtonElement>('.cevir')!;
@@ -1283,6 +1287,7 @@ export class Hud {
   }
 
   private missionKey = '';
+  private gorevSaat = 0;
   private missionYer: [number, number] | undefined;
   /** Görevin yerine git (main kamerayı taşır). */
   onLocate: (i: number, j: number) => void = () => {};
@@ -1310,6 +1315,8 @@ export class Hud {
     nEl.hidden = !neden; nEl.textContent = neden ?? '';
     el.classList.toggle('molada', !!v?.mola);
     this.missionText = v ? (v.mola ? `${gs}. ${neden ?? ''}` : `${T.gorev.oku} ${neden ? `${neden}. ` : ''}${gs}`) : T.gorev.bitti;
+    // Telefonda kart rozet hâlindeyken yeni görev noktası (dokununca söner)
+    if (this.missionNo >= 0 && missionNo !== this.missionNo && !el.classList.contains('acik')) el.classList.add('yeni');
     if (this.missionNo >= 0 && missionNo !== this.missionNo) this.onSpeak(v ? (v.mola ? this.missionText : `${T.gorev.yeni} ${neden ? `${neden}. ` : ''}${gs}`) : T.gorev.bitti, false, 'rehber', 'gorev');
     this.missionNo = missionNo;
     const [no, ikon, metin, bar, odul] = [el.querySelector('small')!, el.querySelector('.mt span')!, el.querySelector('.mt b')!, el.querySelector<HTMLElement>('.mbar i')!, el.querySelector('em')!];

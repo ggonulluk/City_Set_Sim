@@ -832,3 +832,19 @@ html, body {
   .alt-cubuk .ketiket { left: max(8px, env(safe-area-inset-left)); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 66px); max-width: calc(100vw - 80px); }
   .alt-cubuk .ketiket ~ .hint, .alt-cubuk .hint { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 130px); }
 }
+/* Telefon geri bildirimi (Not 134): küçük ad, üst şerit yukarıda, görev rozeti tek satır + yeni noktası */
+.alt-cubuk .title { top: max(4px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); padding: 3px 10px; border-radius: 12px; max-width: 112px; }
+.alt-cubuk .title .name { font-size: 13px; }
+.alt-cubuk .title .name.uzun { font-size: 12px; }
+.alt-cubuk .title .name:not(.uzun)::after { font-size: 10px; }
+.alt-cubuk .stats { top: max(4px, env(safe-area-inset-top)); left: calc(max(8px, env(safe-area-inset-left)) + 120px); padding: 3px 8px; }
+.alt-cubuk .mission { top: calc(max(4px, env(safe-area-inset-top)) + 34px); left: max(8px, env(safe-area-inset-left)); }
+.alt-cubuk .mission:not(.acik) { padding: 4px 10px; max-width: none; display: flex; align-items: center; gap: 8px; border-radius: 14px; }
+.alt-cubuk .mission:not(.acik) .mt, .alt-cubuk .mission:not(.acik) .mspeak { display: none !important; }
+.alt-cubuk .mission:not(.acik) small { font-size: 12px; opacity: 1; white-space: nowrap; }
+.alt-cubuk .mission:not(.acik) .mbar { width: 56px; flex: none; }
+.alt-cubuk .mission:not(.acik) .mcag { margin-top: 0; padding: 4px 8px; font-size: 13px; width: auto; }
+.alt-cubuk .mission.yeni:not(.acik)::after { content: ''; position: absolute; top: -3px; right: -3px; width: 11px; height: 11px; border-radius: 50%; background: #ef5b5b; box-shadow: 0 0 0 2px #fff; }
+@media (max-width: 560px) {
+  .alt-cubuk .stats { left: max(8px, env(safe-area-inset-left)); top: calc(max(4px, env(safe-area-inset-top)) + 28px); max-width: calc(100vw - 16px); }
+}

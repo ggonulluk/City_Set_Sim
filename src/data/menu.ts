@@ -22,6 +22,8 @@ export const ALT_CUBUK = true;
 export const ETIKET_METIN = { degistir: 'Seçimi değiştir', birak: 'Kurmayı bırak, Gez’e dön' };
 /** Alt çubukta araç seçilince ipucu bu kadar görünür, sonra yalnızca etiket kalır (ms). */
 export const ETIKET_IPUCU_SURE = 4000;
+/** Alt çubukta açılan görev kartı bu kadar sonra rozete döner (ms). */
+export const GOREV_KAPAN = 10000;
 
 export const grupOf = (t: ToolId): GrupId => GRUPLAR.find((g) => g.araclar.includes(t))!.id;
 
