@@ -2217,6 +2217,102 @@ Object.assign(SERVICE_MODELS, {
   },
 } satisfies Record<string, () => THREE.BufferGeometry>);
 
+/**
+ * Kırsal hizmetler (Not 116): köyün ortasındaki hizmet binası bu modeli alır. Kural aynı, yalnızca görüntü ve ad.
+ * Alçak gövde, beşik çatı, badana ya da taş, ahşap çit, bol bahçe.
+ */
+const BADANA = '#f6f0e2';
+const KIRSAL_CIM = '#a9d47f';
+/** Kırsal kaide: çim katmanı kaidenin üstünden biraz yüksek, kaideyle çakışmasın. */
+const kirsalTaban = () => new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.03, 1.9, 0, 0, 0, KIRSAL_CIM);
+function citSirasi(g: GeoBuilder, x0: number, x1: number, z: number, renk = '#c69a63') {
+  const n = Math.max(2, Math.round((x1 - x0) / 0.12));
+  for (let k = 0; k <= n; k++) g.box(0.025, 0.1, 0.025, x0 + ((x1 - x0) * k) / n, 0.02, z, renk);
+  g.box(x1 - x0, 0.02, 0.015, (x0 + x1) / 2, 0.08, z, renk);
+}
+Object.assign(SERVICE_MODELS, {
+  'hizmet-itfaiye@kirsal': () => {
+    // Köy itfaiyesi: tek garajlı badanalı yapı, ahşap çan kulesi, su tankı, küçük arazöz
+    const g = kirsalTaban();
+    g.box(1.8, 0.012, 0.7, 0, 0.02, 0.55, '#d9c9a3'); // toprak avlu
+    g.box(0.9, 0.5, 0.7, -0.25, 0.02, -0.4, BADANA);
+    gable(g, 1.0, 0.3, 0.8, -0.25, 0.52, -0.4, '#c0392b');
+    g.panel(0.46, 0.38, -0.25, 0.02, -0.048, '#c0392b').panel(0.02, 0.38, -0.25, 0.02, -0.046, '#7a1f16');
+    g.panel(0.5, 0.07, -0.25, 0.42, -0.046, '#ffffff');
+    // Çan kulesi: dört ahşap direk, küçük çatı, sarı çan
+    for (const [dx, dz] of [[-0.1, -0.1], [0.1, -0.1], [-0.1, 0.1], [0.1, 0.1]]) g.box(0.035, 0.95, 0.035, 0.5 + dx, 0.02, -0.5 + dz, WOOD);
+    g.box(0.24, 0.03, 0.24, 0.5, 0.5, -0.5, WOOD);
+    g.roof(0.34, 0.2, 0.34, 0.5, 0.97, -0.5, '#8f2a1f');
+    g.add(new THREE.CylinderGeometry(0.03, 0.06, 0.09, 8).translate(0.5, 0.86, -0.5), '#e0b23a');
+    g.cylinder(0.12, 0.26, 0.55, 0.02, 0.05, '#9aa4ae', 10).cylinder(0.125, 0.02, 0.55, 0.28, 0.05, '#c0392b', 10); // su tankı
+    // Küçük arazöz
+    g.box(0.22, 0.14, 0.4, -0.25, 0.06, 0.35, '#d64532').box(0.2, 0.08, 0.12, -0.25, 0.2, 0.47, '#d64532');
+    g.panel(0.16, 0.05, -0.25, 0.22, 0.531, GLASS, 1);
+    for (const s of [-1, 1]) for (const z of [0.22, 0.48]) g.add(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 8).rotateZ(Math.PI / 2).translate(-0.25 + s * 0.11, 0.06, z), DARK);
+    citSirasi(g, -0.9, 0.9, -0.88);
+    tree(g, -0.75, -0.7, 1.2); tree(g, 0.75, 0.6, 1.3);
+    return g.build();
+  },
+  'hizmet-polis@kirsal': () => {
+    // Köy karakolu: tek katlı taş yapı, mavi kapı ve pervazlar, bayrak, nöbet kulübesi, çit
+    const g = kirsalTaban();
+    g.box(1.1, 0.45, 0.6, -0.15, 0.02, -0.4, STONE);
+    gable(g, 1.2, 0.26, 0.7, -0.15, 0.47, -0.4, ROOF_OLD);
+    g.panel(0.16, 0.28, -0.15, 0.02, -0.098, '#2f5d9a');
+    for (const x of [-0.5, 0.2]) g.panel(0.12, 0.13, x, 0.2, -0.098, '#2f5d9a').panel(0.09, 0.1, x, 0.215, -0.096, GLASS, 1);
+    g.panel(0.36, 0.07, -0.15, 0.36, -0.097, '#2f5d9a');
+    flag(g, 0.6, 0.02, -0.55, 1.0);
+    g.box(0.18, 0.3, 0.18, 0.62, 0.02, 0.45, '#efe6d2'); // nöbet kulübesi
+    gable(g, 0.24, 0.1, 0.24, 0.62, 0.32, 0.45, '#2f5d9a');
+    g.box(1.0, 0.012, 0.5, -0.2, 0.02, 0.4, '#d9c9a3');
+    g.box(0.2, 0.12, 0.34, -0.45, 0.06, 0.4, '#2f5d9a').box(0.18, 0.08, 0.16, -0.45, 0.18, 0.36, '#e9edf2'); // jip
+    citSirasi(g, -0.9, 0.9, 0.88, '#fff8ec');
+    tree(g, -0.75, -0.7, 1.2); tree(g, 0.3, -0.75, 1.1);
+    return g.build();
+  },
+  'hizmet-belediye@kirsal': () => {
+    // Muhtarlık: küçük badanalı oda, yeşil kapı, ilan panosu, çınar altında bank, köy çeşmesi
+    const g = kirsalTaban();
+    g.box(1.2, 0.012, 0.9, 0.1, 0.02, 0.4, '#ddd0b4'); // meydan taşı
+    g.box(0.8, 0.42, 0.55, -0.4, 0.02, -0.45, BADANA);
+    gable(g, 0.9, 0.24, 0.65, -0.4, 0.44, -0.45, '#b8503a');
+    g.panel(0.14, 0.26, -0.4, 0.02, -0.173, '#3f7a4a').panel(0.4, 0.08, -0.4, 0.31, -0.172, '#3f7a4a');
+    g.panel(0.1, 0.1, -0.65, 0.16, -0.173, GLASS, 1).panel(0.1, 0.1, -0.15, 0.16, -0.173, GLASS, 1);
+    g.box(0.3, 0.2, 0.03, 0.15, 0.12, -0.3, WOOD).panel(0.26, 0.16, 0.15, 0.14, -0.284, '#f3ead2'); // ilan panosu
+    g.box(0.02, 0.12, 0.02, 0.05, 0.0, -0.3, WOOD).box(0.02, 0.12, 0.02, 0.25, 0.0, -0.3, WOOD);
+    // Çınar ve bank
+    g.cylinder(0.06, 0.5, 0.55, 0.02, -0.35, '#7a5a3a', 7);
+    g.add(new THREE.IcosahedronGeometry(0.38, 0).scale(1, 0.75, 1).translate(0.55, 0.75, -0.35), '#5e9e48');
+    g.box(0.3, 0.03, 0.08, 0.55, 0.1, -0.05, WOOD).box(0.3, 0.08, 0.02, 0.55, 0.13, -0.09, WOOD);
+    // Çeşme: taş gövde, oluk, yalak
+    g.box(0.22, 0.32, 0.1, -0.3, 0.02, 0.45, STONE_D).roof(0.26, 0.08, 0.14, -0.3, 0.34, 0.45, ROOF_OLD);
+    g.box(0.28, 0.06, 0.14, -0.3, 0.02, 0.56, STONE_D).box(0.24, 0.01, 0.1, -0.3, 0.08, 0.56, '#6fb6e0');
+    flag(g, 0.75, 0.02, 0.7, 0.75);
+    citSirasi(g, -0.9, 0.9, -0.88);
+    tree(g, -0.8, 0.75, 1.1);
+    return g.build();
+  },
+  'hizmet-okul@kirsal': () => {
+    // Köy okulu: tek katlı uzun badanalı yapı, sıra pencereler, bayrak direği, salıncak, bahçe çiti
+    const g = kirsalTaban();
+    g.box(1.4, 0.48, 0.55, -0.15, 0.02, -0.45, BADANA);
+    g.box(1.41, 0.08, 0.56, -0.15, 0.02, -0.45, '#c9a27a'); // süpürgelik
+    gable(g, 1.5, 0.28, 0.65, -0.15, 0.5, -0.45, ROOF_OLD);
+    for (let k = 0; k < 5; k++) if (k !== 2) g.panel(0.14, 0.18, -0.71 + k * 0.28, 0.17, -0.173, GLASS, 1);
+    g.panel(0.16, 0.3, -0.15, 0.02, -0.173, WOOD);
+    g.box(0.06, 0.06, 0.06, -0.15, 0.36, -0.15, '#f2d64a');
+    g.box(1.6, 0.012, 0.75, 0, 0.02, 0.45, '#d9c9a3'); // toprak bahçe
+    flag(g, -0.75, 0.02, 0.35, 0.9);
+    // Salıncak
+    for (const x of [0.3, 0.7]) g.box(0.03, 0.38, 0.03, x, 0.02, 0.5, '#e07a3f');
+    g.box(0.43, 0.03, 0.03, 0.5, 0.4, 0.5, '#e07a3f');
+    for (const x of [0.42, 0.58]) g.box(0.008, 0.26, 0.008, x, 0.13, 0.5, '#5a5a5a').box(0.08, 0.02, 0.05, x, 0.12, 0.5, '#3f8cd0');
+    citSirasi(g, -0.9, 0.9, 0.88, '#fff8ec');
+    tree(g, 0.75, -0.7, 1.2); tree(g, -0.2, 0.75, 1.0);
+    return g.build();
+  },
+} satisfies Record<string, () => THREE.BufferGeometry>);
+
 /** 1950'ler: pastel sıva (nane, somon, tereyağı, gök mavisi); fabrikalar beton gri ve kiremit. */
 
 const GROW_TIME = 0.6;

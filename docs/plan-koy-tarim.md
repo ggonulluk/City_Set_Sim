@@ -42,6 +42,7 @@ Amaç: çocuk "ekmek nereden geliyor?" zincirini görsün. Tarım köyde yapıl�
 
 ## İlerleme
 - 2026-12-19: kararlar önerildiği gibi onaylandı. 1. aşama yapıldı.
+- 2026-12-19: 2. aşama taslağı (`docs/gorsel-kirsal-hizmet.png`), modeller kodda `@kirsal` ekiyle; onay bekleniyor.
 
 ## Kararlar (kullanıcı)
 - A. Kural sertliği: yeni tarım yapısı köy dışına **hiç kurulamaz** (öneri) / kurulur ama yarı ürün verir.
