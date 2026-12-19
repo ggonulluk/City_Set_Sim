@@ -865,3 +865,12 @@ html, body {
   .alt-cubuk .dcard { top: calc(max(4px, env(safe-area-inset-top)) + 64px) !important; }
   .alt-cubuk .acard .rozetler { grid-template-columns: 1fr 1fr; }
 }
+/* Not 136: dar ekranda oylama satırı iki sıra: simge, ad, oy sayısı, düğme; çubuk altta */
+@media (max-width: 560px) {
+  .alt-cubuk .osatir { grid-template-columns: 24px minmax(0, 1fr) auto auto; row-gap: 4px; }
+  .alt-cubuk .osatir > span { grid-row: 1 / 3; }
+  .alt-cubuk .osatir > b { grid-column: 2; grid-row: 1; }
+  .alt-cubuk .osatir > i { grid-column: 2 / 4; grid-row: 2; }
+  .alt-cubuk .osatir > em { grid-column: 3; grid-row: 1; }
+  .alt-cubuk .osatir > .go, .alt-cubuk .osatir > .oyum { grid-column: 4; grid-row: 1 / 3; white-space: nowrap; }
+}
