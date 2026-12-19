@@ -258,8 +258,8 @@ export class Traffic {
   /** Kavşakta bulunan araçların eksenleri: bit0 = kuzey-güney, bit1 = doğu-batı. */
   private axisOcc = new Map<number, number>();
   private junctionCount = new Map<number, number>();
-  /** Not 90b: ana yoldan rampaya yaklaşan aracı olan rampa kareleri (her tik). */
-  private rampaDolu = new Set<number>();
+  /** Not 90b: rampa karesinde ya da ona yaklaşan ana yol araçlarının gidiş yönleri (bit: DIR_OF), her tik. */
+  private rampaDolu = new Map<number, number>();
   private lights = new Map<number, { ph: number; t: number; call: boolean; lastPed: number }>();
   /** Yayaların şu an karşıya geçtiği kareler ve yaya geçidinde bekledikleri kareler. */
   private pedCross = new Set<number>();
@@ -419,7 +419,8 @@ export class Traffic {
   }
 
   /** Bir aracın kavşağa girişi uygun mu? axis: aracın hareket ekseni. */
-  private junctionAllows(k: number, axis: number): boolean {
+  /** cikis: araç kavşaktan sonra hangi yöne gidecek (DIR_OF; bilinmiyorsa -1). */
+  private junctionAllows(k: number, axis: number, cikis = -1): boolean {
     const type = this.w.junctions[k];
     const occ = this.axisOcc.get(k) ?? 0;
     const other = occ & (axis === 0 ? 2 : 1);
@@ -429,7 +430,10 @@ export class Traffic {
     if (type === 4) { // rampa: ana yol hiç beklemez, yan yol boşluk kollar
       const ana = rampaAna(this.w.size, this.w.roads, k, this.w.tekYon);
       if (axis === ana) return true;
-      return !(occ & (1 << ana)) && !this.rampaDolu.has(k);
+      // Yan yol yalnızca katılacağı yöndeki boşluğu kollar; ana yolu karşıya geçecekse iki yön de boş olmalı
+      const dolu = this.rampaDolu.get(k) ?? 0;
+      const cikisAna = cikis >= 0 && (cikis === 0 || cikis === 2 ? 0 : 1) !== axis;
+      return cikisAna ? !(dolu & (1 << cikis)) : !dolu;
     }
     return !other; // yol ver: çapraz yönden gelen varsa bekle
   }
@@ -1096,12 +1100,20 @@ export class Traffic {
     }
     // Rampaya ana yoldan yaklaşanlar: yan yol bunların önüne çıkmaz
     this.rampaDolu.clear();
+    const rampaYaz = (k: number, from: number, to: number) => {
+      const axis = Math.abs(to - from) === N ? 0 : 1;
+      if (axis !== rampaAna(N, this.w.roads, k, this.w.tekYon)) return;
+      this.rampaDolu.set(k, (this.rampaDolu.get(k) ?? 0) | (1 << DIR_OF(N, from, to)));
+    };
     for (const c of this.cars) {
+      const tile = c.path[c.k];
+      // Rampa karesinin içindeki ana yol aracı (geldiği yönle)
+      if (c.k > 0 && this.w.junctions[tile] === 4 && this.isJunctionTile(tile)) rampaYaz(tile, c.path[c.k - 1], tile);
+      // Ana yoldan rampaya yaklaşan
       if (c.t < KAVSAK.rampaBosluk || c.k + 1 >= c.path.length) continue;
       const next = c.path[c.k + 1];
       if (this.w.junctions[next] !== 4 || !this.isJunctionTile(next)) continue;
-      const axis = Math.abs(next - c.path[c.k]) === N ? 0 : 1;
-      if (axis === rampaAna(N, this.w.roads, next, this.w.tekYon)) this.rampaDolu.add(next);
+      rampaYaz(next, tile, next);
     }
 
     // Kuyruklar: önde olandan arkadakine
@@ -1139,7 +1151,7 @@ export class Traffic {
           const free = siren ? Infinity : (tail.get(nk) ?? Infinity) - gap * len;
           const next = c.path[c.k + 1];
           const axis = Math.abs(next - tile) === N ? 0 : 1;
-          const junctionOk = !this.isJunctionTile(next) || GOREV_ARACI(c.kind) || this.junctionAllows(next, axis);
+          const junctionOk = !this.isJunctionTile(next) || GOREV_ARACI(c.kind) || this.junctionAllows(next, axis, c.k + 2 < c.path.length ? DIR_OF(N, next, c.path[c.k + 2]) : -1);
           const pedOk = siren || !this.pedBlocks(next);
           const railOk = !this.w.railNet.closedCrossing(next); // bariyer inikken görev aracı da bekler
           if (((t - 1 <= free && junctionOk) || c.waited > TRAFIK.azamiBekleme) && pedOk && railOk) {

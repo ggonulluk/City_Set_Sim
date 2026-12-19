@@ -1,6 +1,7 @@
 import type { Cag } from '../data/binalar';
 import { PARCA, pieceTiles } from './roadPieces';
 import { World, Zone, Junction, DIRS } from './world';
+import { KAVSAK_PARCA, kavsakPlan, type KavsakParca } from './kavsakParca';
 import { MapEditor } from './mapEdit';
 import { cornerHeight, isBuildable, Tile, tileAt } from './terrain';
 import { RoadType } from '../data/yollar';
@@ -250,6 +251,8 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   bikeLanes(w);
   // Tek yön (Not 90): iki kavşak arasındaki birkaç düz sokak tek yön; kimse yolsuz kalmazsa kalır.
   oneWays(w);
+  // Hazır kavşak (Not 107): Ulaşım Akademisi dersi bitmiş sayılır, kenarda bir yonca kavşak yola bağlanır.
+  kavsakParcasi(w);
   // Coğrafi boya (Not 39): boş bir düzlükte çöl, bir başkasında kar yaması.
   paintPatches(w);
   // Gıda zinciri (Not 8): şehir kenarında birkaç tarla daha ve ikinci fırın (ekmek neredeyse yetsin).
@@ -404,6 +407,25 @@ function bikeLanes(w: World): void {
   const paths: [number, number][] = [];
   for (let k = 0; k < N * N && paths.length < 10; k++) if (w.paths[k] && w.canBike(k % N, Math.floor(k / N))) paths.push([k % N, Math.floor(k / N)]);
   w.placeBikes(paths);
+}
+
+/** Boş bir yerde, bir kolu var olan yola değen hazır kavşak (önce yonca, sığmazsa elmas). */
+function kavsakParcasi(w: World): void {
+  const N = w.size;
+  w.akademi.add('trafik');
+  for (const tur of [KAVSAK_PARCA.Yonca, KAVSAK_PARCA.Elmas] as KavsakParca[]) {
+    const L = kavsakPlan(tur, 0, 0).yari;
+    for (let j = L + 1; j < N - L - 1; j++) for (let i = L + 1; i < N - L - 1; i++) {
+      if (w.roads[w.idx(i, j)] || !w.kavsakParcaSigar(tur, i, j, 0, RoadType.Cadde)) continue;
+      // Kollardan biri yolla bitişsin (şehre bağlı), merkez çevresi boş olsun (yeni kavşak)
+      const uclar: [number, number][] = [[i - L - 1, j], [i + L + 1, j], [i, j - L - 1], [i, j + L + 1]];
+      if (!uclar.some(([a, b]) => w.isRoad(a, b))) continue;
+      const p = kavsakPlan(tur, i, j);
+      if ([...p.kollar, ...p.baglanti].some(([a, b]) => w.isRoad(a, b))) continue;
+      w.placeKavsakParca(tur, i, j, 0, RoadType.Cadde);
+      return;
+    }
+  }
 }
 
 /** Uçları kavşak olan birkaç düz sokak parçasını tek yön yap; ulaşılamayan bina çıkarsa geri al. */

@@ -53,6 +53,8 @@ export interface SaveData {
   rozet?: string[];
   /** Not 96: 2. ve 3. kata çıkmış rozetler [kimlik, kat]. Yoksa kazanılanlar 1. kat. */
   rozetKat?: [string, number][];
+  /** Bitirilen akademi dersleri (Not 94; 'trafik' hazır kavşak parçalarını açar). */
+  akademi?: string[];
   /** Not 56: ekiple kurtarılan hayvan sayısı. */
   hayvan?: number;
   /** Not 74: ilk gemi ve ilk liman haberi verildi (1/0). */

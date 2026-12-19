@@ -147,11 +147,14 @@ export const T = {
   /** Hazır yol parçaları (Not 14). */
   parca: {
     baslik: 'Parça',
-    ad: { 0: 'Serbest', 1: 'Dörtlü', 2: 'S yol' } as Record<number, string>,
-    ikon: { 0: '✏️', 1: '➕', 2: '〰️' } as Record<number, string>,
+    ad: { 0: 'Serbest', 1: 'Dörtlü', 2: 'S yol', 3: 'Elmas', 4: 'Yarım yonca', 5: 'Yonca' } as Record<number, string>,
+    ikon: { 0: '✏️', 1: '➕', 2: '〰️', 3: '💠', 4: '🌗', 5: '🍀' } as Record<number, string>,
     ipucu: {
       1: 'Dörtlü kavşak: ortasına dokun',
       2: 'S yol: gideceği yöne doğru sürükle, yana kaydırınca öbür yana kıvrılır',
+      3: 'Elmas kavşak: ortasına dokun. Ortada köprü, çevresinde küçük bağlantı halkası. Dar yerler için',
+      4: 'Yarım yonca: ortasına dokun, çapraz sürükleyerek hangi iki köşeye bağlantı yapılacağını seç',
+      5: 'Yonca kavşak: ortasına dokun. Ortada köprü, dört yöne dönüş yolları. Kimse beklemez',
     } as Record<number, string>,
   },
   susFirca: { 0: 'Tek tek', 1: 'Seyrek alan', 2: 'Sık alan' } as Record<number, string>,

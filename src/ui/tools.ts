@@ -7,6 +7,7 @@ import { PIST, TELEFERIK, VAPUR, VAPUR_METIN, type RayTuru } from '../data/rayla
 import { TASI_ETIKET, YIK_ETIKET } from '../data/metinler';
 import type { Yogunluk } from '../data/binalar';
 import { type Parca, pieceTiles } from '../sim/roadPieces';
+import { parcaYonu, type KavsakParca } from '../sim/kavsakParca';
 import { yolaUzak } from '../sim/bosBolge';
 import { BOS_METIN } from '../data/bosBolge';
 
@@ -26,6 +27,8 @@ export class ToolController {
   roadType = 1;
   /** Hazır yol parçası (Not 14): 0 serbest, 1 dörtlü kavşak, 2 S. */
   roadPiece: Parca = 0;
+  /** Son hazır kavşak yerine sığmadı mı (main söyler). */
+  parcaSigmadi = false;
   /** Kavşak aracının koyduğu düzen: 0 Yol ver, 1 Işık, 2 Göbek. */
   junctionType = 1;
   /** Hizmet aracının koyduğu bina. */
@@ -97,6 +100,11 @@ export class ToolController {
       else if (this.tool === 'yol' && this.roadType === 7) n = w.placeBikes(tiles);
       else if (this.tool === 'yol' && this.roadType === 9) n = w.placeGise(tiles);
       else if (this.tool === 'yol' && this.roadType === 10) n = w.placeTekYon(tiles);
+      else if (this.tool === 'yol' && this.roadType <= 3 && this.roadPiece >= 3) {
+        const b = this.current;
+        n = w.placeKavsakParca(this.roadPiece as KavsakParca, b.i, b.j, parcaYonu(b.i - this.start.i, b.j - this.start.j), this.roadType);
+        this.parcaSigmadi = !n && !w.refused;
+      }
       else if (this.tool === 'yol') n = w.placeRoads(tiles, this.roadType);
       else if (this.tool === 'patika') n = w.placePaths(tiles);
       else if (this.tool === 'sus') n = w.placeDecor(tiles, this.decor, this.density());

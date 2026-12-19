@@ -14,7 +14,7 @@ export const OGUT: Record<OgutTuru, OgutMetni> = {
   kavsak: {
     ikon: '⚠️',
     sorun: 'Bu kavşakta araçlar birbirine yol vermeye çalışırken sıkışıyor.',
-    cozumler: ['🚦 Işık koy: yönler sırayla geçer, kimse beklemez.', '⭕ Göbek yap: araçlar durmadan döner, en akıcı kavşak.', '🛣️ Yakına ikinci bir yol aç: araçların yarısı oradan gitsin.'],
+    cozumler: ['🚦 Işık koy: yönler sırayla geçer, kimse beklemez.', '⭕ Göbek yap: araçlar durmadan döner, en akıcı kavşak.', '🛣️ Yakına ikinci bir yol aç: araçların yarısı oradan gitsin.', '🍀 Çok kalabalık kavşağa yonca kavşak kur. Yol aracındaki hazır parçalarda; Ulaşım Akademisi dersinden sonra açılır.'],
   },
   gecit: {
     ikon: '🚸',

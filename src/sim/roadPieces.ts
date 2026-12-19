@@ -2,14 +2,20 @@
  * Hazır yol parçaları (Not 14). Sürüklemenin başı a, sonu b; parçanın yönü sürüklemeden çıkar
  * (döndür düğmesi gerekmez). Dönen kareler görüntüde yumuşak köşe olur (cityView).
  */
-/** 0 serbest çizim, 1 dörtlü kavşak, 2 S yol. */
-export type Parca = 0 | 1 | 2;
+import { kavsakPlan, parcaYonu, type KavsakParca } from './kavsakParca';
+
+/** 0 serbest çizim, 1 dörtlü kavşak, 2 S yol; 3-5 hazır kavşaklar (Not 107, sim/kavsakParca.ts). */
+export type Parca = 0 | 1 | 2 | 3 | 4 | 5;
 export const PARCA = { Serbest: 0, Kavsak: 1, S: 2 } as const;
 
 type T = { i: number; j: number };
 
 /** Parçanın kareleri. Serbest için boş dizi (L sürükleme kullanılır). */
 export function pieceTiles(kind: Parca, a: T, b: T): T[] {
+  if (kind >= 3) {
+    const p = kavsakPlan(kind as KavsakParca, b.i, b.j, parcaYonu(b.i - a.i, b.j - a.j));
+    return [...p.kollar, ...p.baglanti].map(([i, j]) => ({ i, j }));
+  }
   if (kind === PARCA.Kavsak) {
     // ➕ Dörtlü kavşak: parmağın altındaki kare merkez (sürükleyerek yeri seçilir), dört yöne ikişer kare.
     const out: T[] = [b];

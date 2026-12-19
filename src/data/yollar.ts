@@ -97,6 +97,12 @@ export const KATLI_METIN = {
   uyari: 'Köprünün üstünden dönülemez. Araçlar dönebilsin diye yanına bir bağlantı yolu yap.',
 };
 
+/** Not 107: hazır kavşak parçaları. Okunan metin: sayısız. */
+export const KAVSAK_PARCA_METIN = {
+  kilit: 'Gelişmiş yollar için önce Ulaşım Akademisi derslerini bitir.',
+  yer: 'Bu kavşak buraya sığmıyor. Daha geniş, boş bir yer seç.',
+};
+
 /** Yaya geçişleri. */
 /**
  * Banket (Not 103): bu yol türlerinin iki yanında alçak beton banket var; yayalar yalnızca yaya geçidinden

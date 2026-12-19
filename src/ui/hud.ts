@@ -236,7 +236,7 @@ export class Hud {
         <button data-road="9" class="r9"><span>🎫</span><small>${GISE_METIN.ad}</small></button>
         <button data-road="10" class="r10"><span>⬆️</span><small>${T.yolTurleri[10]}</small></button>
         <h5>${T.parca.baslik}</h5>
-        ${[0, 1, 2].map((k) => `<button data-parca="${k}"><span>${T.parca.ikon[k]}</span><small>${T.parca.ad[k]}</small></button>`).join('')}
+        ${[0, 1, 2, 3, 4, 5].map((k) => `<button data-parca="${k}"><span>${T.parca.ikon[k]}</span><small>${T.parca.ad[k]}</small></button>`).join('')}
       </div>
       <div class="roadbar junctionbar" hidden>
         ${[0, 1, 2, 4, 3].map((r) => `<button data-junction="${r}"><span>${['⚠️', '🚦', '⭕', '🌉', '↗️'][r]}</span><small>${T.kavsakTurleri[r]}</small></button>`).join('')}
@@ -528,6 +528,8 @@ export class Hud {
   private economy = false;
   /** Kilitli şeyin açılacağı nüfus (0: açık). main doldurur. */
   lockOf: (kind: 'hizmet' | 'yol' | 'kavsak' | 'ray', id: HizmetId | number) => number = () => 0;
+  /** Not 107: hazır kavşak parçaları Ulaşım Akademisi trafik dersinden sonra açılır. */
+  akademiKilit: () => boolean = () => true;
 
   /** Kilit simgelerini güncelle (nüfus değişince). */
   private cag: Cag = 'gunumuz';
@@ -560,6 +562,14 @@ export class Hud {
     this.roadBtns.forEach((b) => mark(b, this.lockOf('yol', Number(b.dataset.road))));
     this.junctionBtns.forEach((b) => mark(b, this.lockOf('kavsak', Number(b.dataset.junction))));
     this.railBtns.forEach((b) => mark(b, Number(b.dataset.rail) !== 4 ? this.lockOf('ray', Number(b.dataset.rail)) : 0));
+    const ak = this.akademiKilit();
+    this.root.querySelectorAll<HTMLButtonElement>('button[data-parca]').forEach((b) => {
+      if (Number(b.dataset.parca) < 3) return;
+      b.classList.toggle('locked', ak);
+      let tag = b.querySelector<HTMLElement>('.lock');
+      if (ak && !tag) { tag = document.createElement('small'); tag.className = 'lock'; b.appendChild(tag); }
+      if (tag) { tag.hidden = !ak; tag.textContent = '🔒 🎓'; }
+    });
     this.setTool(this.tool);
   }
   setEconomy(on: boolean): void {

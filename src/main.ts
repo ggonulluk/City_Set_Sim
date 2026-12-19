@@ -1,5 +1,6 @@
+import type { Parca } from './sim/roadPieces';
 import { SU } from './data/su';
-import { KATLI_METIN, TEK_YON, TEK_YON_METIN } from './data/yollar';
+import { KATLI_METIN, KAVSAK_PARCA_METIN, TEK_YON, TEK_YON_METIN } from './data/yollar';
 import { mahalleler } from './sim/mahalle';
 import { GOREV_GEC } from './data/gorevler';
 import { CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
@@ -208,6 +209,8 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
   }
   if (world.refused === 'para') hud.say(T.butce.yetmez, -1, -1, 'yapim');
   else if (world.refused === 'kilit') hud.say('🔒 Bu henüz kilitli. Şehrin büyüyünce açılacak', -1, -1, 'yapim');
+  else if (world.refused === 'akademi') hud.say('🎓 ' + KAVSAK_PARCA_METIN.kilit, -1, -1, null);
+  else if (t === 'yol' && tools.parcaSigmadi) { hud.say(KAVSAK_PARCA_METIN.yer, -1, -1, 'yapim'); sound.play('olmaz'); tools.parcaSigmadi = false; }
   else if (t === 'hizmet' && !n && tools.lastRed) { hud.say(tools.lastRed, -1, -1, 'yapim'); sound.play('olmaz'); }
   // Not 90: tek yön kimseyi yolsuz bıraktıysa söyle (📍 o bina); düz yol değilse neden olmadığını söyle
   if (t === 'yol' && tools.roadType === TEK_YON.tur) {
@@ -506,7 +509,7 @@ function showWorld(w: World, keepCam = false): void {
   seenNeeds = -1;
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
-  if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } hud.setEconomy(world.mode === 'simulasyon'); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
+  if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } hud.setEconomy(world.mode === 'simulasyon'); hud.akademiKilit = () => !world.akademi.has('trafik'); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
   stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group, ucakView.group, takvimView.group);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
@@ -646,7 +649,9 @@ const hud = new Hud(document.getElementById('hud')!, {
   selectRail: (r: number) => { tools.railMode = r; hud.setRail(r); syncCoverage(); speakHint(); },
   selectRoad: (r: number) => { tools.roadType = r; hud.setRoad(r); if (r > 3) { tools.roadPiece = 0; hud.setParca(0); } speakHint(); },
   selectParca: (k: number) => {
-    tools.roadPiece = k as 0 | 1 | 2; hud.setParca(k);
+    // Not 107: hazır kavşaklar Ulaşım Akademisi dersinden sonra; kilitliyken neden açılmadığını söyle
+    if (k >= 3 && !world.akademi.has('trafik')) { hud.say('🎓 ' + KAVSAK_PARCA_METIN.kilit, -1, -1, null); sound.play('olmaz'); return; }
+    tools.roadPiece = k as Parca; hud.setParca(k);
     if (k && tools.roadType > 3) { tools.roadType = 1; hud.setRoad(1); }
     speakHint();
   },

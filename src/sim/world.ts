@@ -5,6 +5,7 @@ import { clamp } from './math';
 import { YOGUNLUK, type Yogunluk, type Cag, BINALAR, BUYUME, CAG_BILGI, CAG_GECIS, sonrakiCag } from '../data/binalar';
 import { KATLI, OTOYOL, RoadType, TEK_YON } from '../data/yollar';
 import { findPath } from './pathfind';
+import { baglantiTuru, kavsakPlan, type KavsakParca } from './kavsakParca';
 import { bilesenler, tekYonGecer, tersYon, yonKodu } from './tekYon';
 import { Traffic } from './traffic';
 import { Events } from './events';
@@ -145,7 +146,9 @@ export class World {
   /** Bugünkü ve dünkü gelir-gider (bütçe panelinde). */
   readonly ledger = { gelir: 0, gider: 0, dunGelir: 0, dunGider: 0 };
   /** Son komut neden yapılamadı ('para': yeterli para yok). Arayüz okur ve sıfırlar. */
-  refused: 'para' | 'kilit' | null = null;
+  refused: 'para' | 'kilit' | 'akademi' | null = null;
+  /** Bitirilen Ulaşım Akademisi dersleri (Not 94). 'trafik' hazır kavşak parçalarını açar. */
+  readonly akademi = new Set<string>();
   /** Şehrin ulaştığı en yüksek nüfus: kilitler buna göre açılır (nüfus düşse de kapanmaz). */
   rekor = 0;
   /** Oyuncu ağaç dikti ya da kaldırdı: ağaçlar tek tek kaydedilir (tohumdan yeniden üretilemez). */
@@ -486,7 +489,7 @@ export class World {
     return {
       v: SAVE_VERSION, seed: this.seed, map: this.map, size: this.size,
       tick: this.tick, nextId: this.nextId, rng: this.rng.state,
-      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...([...this.rozetKat.values()].some((k) => k > 1) ? { rozetKat: [...this.rozetKat].filter(([, k]) => k > 1) } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.gemiHaber.ilk || this.gemiHaber.liman ? { gemi: [this.gemiHaber.ilk ? 1 : 0, this.gemiHaber.liman ? 1 : 0] } : {}), ...(this.ucusHaber ? { ucus: 1 as const } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.komsular.size ? { komsular: komsuKayit(this.komsular) } : {}), ...(this.gunluk ? { gunluk: this.gunluk } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(this.kamyonetKayit().length ? { kamyonet: this.kamyonetKayit() } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
+      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.akademi.size ? { akademi: [...this.akademi] } : {}), ...([...this.rozetKat.values()].some((k) => k > 1) ? { rozetKat: [...this.rozetKat].filter(([, k]) => k > 1) } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.gemiHaber.ilk || this.gemiHaber.liman ? { gemi: [this.gemiHaber.ilk ? 1 : 0, this.gemiHaber.liman ? 1 : 0] } : {}), ...(this.ucusHaber ? { ucus: 1 as const } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.komsular.size ? { komsular: komsuKayit(this.komsular) } : {}), ...(this.gunluk ? { gunluk: this.gunluk } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(this.kamyonetKayit().length ? { kamyonet: this.kamyonetKayit() } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}),
       heights: bytesToB64(new Uint8Array(t.heights.buffer, t.heights.byteOffset, t.heights.byteLength)),
       tiles: bytesToB64(t.tiles),
       trees: bytesToB64(packBits(treeTiles)),
@@ -605,6 +608,7 @@ export class World {
     if (Array.isArray(d.kamyonet)) for (const [k, n] of d.kamyonet) w.kamyonet.set(Number(k), Number(n));
     if (d.oylama) { w.oylama = d.oylama.o ?? null; w.sonrakiOylama = Number(d.oylama.sonraki) || 0; w.oylamaYapildi = Number(d.oylama.yapildi) || 0; }
     if (typeof d.baraj === 'number') w.baraj = Math.min(1, Math.max(SU.baraj.en, d.baraj));
+    for (const id of d.akademi ?? []) w.akademi.add(String(id));
     for (const id of d.rozet ?? []) if (id in ROZETLER) { w.rozetler.add(id as RozetId); w.rozetKat.set(id as RozetId, 1); }
     for (const [id, k] of d.rozetKat ?? []) if (w.rozetler.has(id as RozetId)) w.rozetKat.set(id as RozetId, Math.min(ROZET_KADEME, Math.max(1, Math.round(Number(k) || 1))));
     w.missions.solved = d.sorun ?? 0;
@@ -1631,6 +1635,38 @@ export class World {
       if (on(i - 1, j)) return H * (1 - (x - i));
     }
     return 0;
+  }
+
+  /** Hazır kavşak parçası buraya sığar mı (bütün kareleri yol olabilir mi)? */
+  kavsakParcaSigar(tur: KavsakParca, ci: number, cj: number, yon: 0 | 1, kolTur: number): boolean {
+    const p = kavsakPlan(tur, ci, cj, yon), bt = baglantiTuru(kolTur);
+    const uygun = ([i, j]: [number, number], t: number) => this.inBounds(i, j) && (this.isRoad(i, j) || this.canRoad(i, j, t)) && !this.viaduct[this.idx(i, j)] && !this.tunnels[this.idx(i, j)];
+    return p.kollar.every((x) => uygun(x, kolTur)) && p.baglanti.every((x) => uygun(x, bt));
+  }
+
+  /**
+   * Hazır kavşak parçası (Not 107): ortada dönüşsüz katlı kavşak, çevresinde bağlantı yolları, kollarda rampa.
+   * Ulaşım Akademisi trafik dersinden sonra açılır. Bütün kareler uygun değilse hiçbir şey yapılmaz.
+   */
+  placeKavsakParca(tur: KavsakParca, ci: number, cj: number, yon: 0 | 1, kolTur: number): number {
+    if (!this.akademi.has('trafik')) { this.refused = 'akademi'; return 0; }
+    if (!this.kavsakParcaSigar(tur, ci, cj, yon, kolTur)) return 0;
+    const p = kavsakPlan(tur, ci, cj, yon), bt = baglantiTuru(kolTur);
+    // Var olan büyük yol küçülmez
+    const kol = p.kollar.filter(([i, j]) => this.roadType(i, j) < kolTur), bag = p.baglanti.filter(([i, j]) => this.roadType(i, j) < bt);
+    const bedel = this.roadCost(kol, kolTur) + this.roadCost(bag, bt) + (EKONOMI.kavsak[Junction.Katli] ?? 0) + p.rampalar.length * (EKONOMI.kavsak[Junction.Rampa] ?? 0);
+    if (this.mode !== 'serbest' && this.money < bedel) { this.refused = 'para'; return 0; }
+    if (kol.length) this.placeRoads(kol, kolTur);
+    if (bag.length) this.placeRoads(bag, bt);
+    this.pay((EKONOMI.kavsak[Junction.Katli] ?? 0) + p.rampalar.length * (EKONOMI.kavsak[Junction.Rampa] ?? 0));
+    const [mi, mj] = p.merkez, m = this.idx(mi, mj);
+    if (this.overAxis(mi, mj) >= 0) { this.junctions[m] = Junction.Katli; this.katliDuz[m] = 1; this.version.rails++; }
+    else this.junctions[m] = Junction.Light; // köprü konamıyorsa (dar yer) ışık
+    for (const [i, j] of p.rampalar) if (this.isJunction(i, j)) { this.junctions[this.idx(i, j)] = Junction.Rampa; this.katliDuz[this.idx(i, j)] = 0; }
+    this.version.junctions++;
+    this.version.roads++;
+    this.traffic.onRoadsChanged();
+    return kol.length + bag.length + 1;
   }
 
   /** Not 111: bu karede düz geçilir mi (dönüşsüz katlı kavşak)? */
