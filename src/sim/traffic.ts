@@ -3,7 +3,8 @@ import type { Rng } from './rng';
 import { findGraphPath, findPath } from './pathfind';
 import { clamp } from './math';
 import { GISE } from '../data/gise';
-import { BANKET, OTOYOL, GECIS, KATLI, KAVSAK, speedFactor, TRAFIK, YOLLAR, YURUME, BISIKLET } from '../data/yollar';
+import { BANKET, OTOYOL, GECIS, KATLI, KAVSAK, speedFactor, TRAFIK, YOLLAR, YURUME, BISIKLET, type YolTanimi } from '../data/yollar';
+import { KOY } from '../data/koy';
 import { hash2 } from './rng';
 import { agirArac, yokusCarpani } from './yokus';
 import { rampaAna } from './rampa';
@@ -43,6 +44,9 @@ class Weighted<T> {
 }
 
 /** Trafiğin dünyadan ihtiyaç duyduğu kısım (döngüsel bağımlılığı önlemek için arayüz). */
+
+/** Not 116: köy patikası araç için tek şeritli, yavaş bir sokaktır. */
+const KOY_YOL: YolTanimi = { ...YOLLAR[1], ad: 'Köy patikası', hiz: YOLLAR[1].hiz * KOY.patikaHiz, kapasite: 1 };
 export interface TrafficWorld {
   readonly size: number;
   readonly roads: Uint8Array;
@@ -73,6 +77,8 @@ export interface TrafficWorld {
   /** Not 122: zemin kaplaması (meydan taşı yürünür) ve yayaların yürüdüğü duraklar. */
   readonly ground: Uint8Array;
   yayaDuraklari(): number[];
+  /** Not 116: köy patikası: araç yavaşça geçer. */
+  koyPatikasi(k: number): boolean;
   population: number;
   /** Oyun saati 0-24. */
   readonly hour: number;
@@ -467,9 +473,15 @@ export class Traffic {
   }
 
   /** Bir karenin rota maliyeti (saniye). */
+  /** Karenin yol tanımı: köy patikası yavaş bir sokak sayılır (Not 116). */
+  yolOf(k: number): YolTanimi {
+    const t = this.w.roads[k];
+    return t ? YOLLAR[t] : this.w.koyPatikasi(k) ? KOY_YOL : YOLLAR[1];
+  }
+
   costOf = (k: number): number => {
     const type = this.w.roads[k];
-    if (!type) return Infinity;
+    if (!type) return this.w.koyPatikasi(k) ? 1 / (KOY_YOL.hiz * speedFactor(this.load[k])) : Infinity;
     const c = 1 / (YOLLAR[type].hiz * speedFactor(this.load[k]));
     return this.w.gise[k] && type === OTOYOL.tur ? c + this.w.giseSure() : c;
   };
@@ -516,7 +528,7 @@ export class Traffic {
     const agir = agirArac(kind);
     for (let q = 0; q < path.length; q++) {
       const k = path[q];
-      s += 1 / (YOLLAR[this.w.roads[k] as 1 | 2 | 3].hiz * (q ? yokusCarpani(this.egim(path[q - 1], k), agir) : 1));
+      s += 1 / (this.yolOf(k).hiz * (q ? yokusCarpani(this.egim(path[q - 1], k), agir) : 1));
     }
     return s / ARACLAR[kind].hiz;
   }
@@ -1069,7 +1081,7 @@ export class Traffic {
     const p = c.path;
     const tile = p[k];
     const dir = k + 1 < p.length ? DIR_OF(this.w.size, tile, p[k + 1]) : DIR_OF(this.w.size, p[k - 1], tile);
-    const lanes = YOLLAR[(this.w.roads[tile] || 1) as 1 | 2 | 3].serit;
+    const lanes = this.yolOf(tile).serit;
     // Not 90: tek yönde karşı yönün şeritleri de bu yöne akar (iki kat şerit)
     return tile * 16 + dir * 4 + aracSerit(c, lanes, !!this.w.tekYon[tile]);
   }
@@ -1082,7 +1094,7 @@ export class Traffic {
     const a = Math.min(1, dt * 1.0);
     for (let k = 0; k < N2; k++) {
       if (!this.w.roads[k]) { this.load[k] = 0; continue; }
-      const cap = YOLLAR[this.w.roads[k] as 1 | 2 | 3].kapasite * (this.w.junctions[k] === 3 ? 2 : 1); // katlı: iki kat
+      const cap = this.yolOf(k).kapasite * (this.w.junctions[k] === 3 ? 2 : 1); // katlı: iki kat
       this.load[k] += (this.occ[k] / cap - this.load[k]) * a;
     }
 
@@ -1140,7 +1152,7 @@ export class Traffic {
         const gise = this.w.gise[tile] && this.w.roads[tile] === OTOYOL.tur;
         // Not 118: yokuş (geldiği kareden bu kareye; ilk karede bir sonrakine)
         const egim = c.k ? this.egim(c.path[c.k - 1], tile) : c.path.length > 1 ? this.egim(tile, c.path[1]) : 0;
-        const speed = YOLLAR[this.w.roads[tile]].hiz * (siren ? 1 : speedFactor(this.load[tile]) * this.junctionSpeed(tile) * (gise ? GISE.yavas : 1)) * ARACLAR[c.kind].hiz
+        const speed = this.yolOf(tile).hiz * (siren ? 1 : speedFactor(this.load[tile]) * this.junctionSpeed(tile) * (gise ? GISE.yavas : 1)) * ARACLAR[c.kind].hiz
           * yokusCarpani(egim, agirArac(c.kind));
         const t0 = c.t;
         let t = c.t + speed * dt;

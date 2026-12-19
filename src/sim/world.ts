@@ -27,7 +27,7 @@ import { katArtanlar, rozetKati, yeniRozetler } from './rozetler';
 import { EKONOMI, HIZMET_FIYAT, KILITLER, kilitNufus, type Mod } from '../data/ekonomi';
 import { HIZMETLER as HZ } from '../data/hizmetler';
 import { DIS, OTOGAR } from '../data/araclar';
-import { ADA, YAZ, YAZ_METIN, KIYI_DUZLE, GIDA, HAM, HIZMETLER, TAZE, hizmetVar, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type HizmetRed, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
+import { ADA, YAZ, YAZ_METIN, KIYI_DUZLE, GIDA, HAM, HIZMETLER, TAZE, hizmetAd, hizmetVar, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type HizmetRed, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
 import { MapEditor, type EditGuard } from './mapEdit';
 import { RailNet } from './rail';
@@ -41,7 +41,7 @@ import { KOMSULAR, type KomsuId } from '../data/komsular';
 import { AKADEMI, AKADEMI_METIN, type AkademiId } from '../data/akademi';
 import { gunlugeYaz, gunlukSaat, gunlukYukle, yeniGunluk, type Gunluk, type YilAni } from './gunluk';
 import { GUNLUK_METIN } from '../data/gunluk';
-import { KOY } from '../data/koy';
+import { KOY, KOY_HIZMET_AD } from '../data/koy';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
 export const TICKS_PER_SECOND = 10;
@@ -1828,6 +1828,59 @@ export class World {
     return false;
   }
 
+  /**
+   * Not 116: dikdörtgen köyün ortasında mı: çevresindeki (yarıçap KOY.yaricap) bölge karelerinin en az yarısı kırsal.
+   * Şehrin kıyısında tek kırsal kare yetmez. Sonuç bina ve bölge sürümüne göre önbellekte.
+   */
+  kirsalda(i: number, j: number, w = 1, d = w): boolean {
+    const key = this.version.zones * 100003 + this.version.buildings;
+    if (this.kirsalSeen !== key) { this.kirsalSeen = key; this.kirsalBellek.clear(); }
+    const ak = ((j * this.size + i) * 8 + w) * 8 + d;
+    const v = this.kirsalBellek.get(ak);
+    if (v !== undefined) return v;
+    const r = KOY.yaricap;
+    let kir = 0, diger = 0;
+    for (let y = j - r; y < j + d + r; y++) for (let x = i - r; x < i + w + r; x++) {
+      if (!this.inBounds(x, y)) continue;
+      const k = this.idx(x, y);
+      if (this.koyKaresi(k)) kir++;
+      else if (this.zones[k] !== Zone.None) diger++;
+    }
+    const sonuc = kir > 0 && kir >= diger;
+    this.kirsalBellek.set(ak, sonuc);
+    return sonuc;
+  }
+  private kirsalSeen = -1;
+  private kirsalBellek = new Map<number, boolean>();
+
+  /** Not 116: köy modelini ve adını alan hizmet binası (köy itfaiyesi, köy karakolu, muhtarlık, köy okulu). */
+  koyHizmeti(b: Building): boolean {
+    return !!b.service && KOY.kirsalModel.includes(b.service) && this.kirsalda(b.i, b.j, b.w ?? 1, b.d ?? b.w ?? 1);
+  }
+
+  /** Not 116: binanın gösterilen adı (köydeyse köy adı). */
+  binaAdi(b: Building): string {
+    return (this.koyHizmeti(b) && KOY_HIZMET_AD[b.service!]) || hizmetAd(b.service!, b.cag ?? this.cag);
+  }
+
+  /**
+   * Not 116: köy patikası: köyün yanındaki (yarıçap KOY.yaricap içinde kırsal bölge) yolsuz patika karesi.
+   * Hizmet binasına yol sayılır, görev aracı yavaşça geçer. Patika, yol ya da bölge değişince bir kez taranır.
+   */
+  koyPatikasi(k: number): boolean {
+    if (!this.paths[k] || this.roads[k]) return false;
+    const key = (this.version.paths * 1009 + this.version.roads) * 1009 + this.version.zones;
+    if (this.koyPatikaSeen !== key) {
+      this.koyPatikaSeen = key;
+      const N = this.size;
+      this.koyPatika = new Uint8Array(N * N);
+      for (let q = 0; q < N * N; q++) if (this.paths[q] && !this.roads[q] && this.koyYakin(q % N, Math.floor(q / N))) this.koyPatika[q] = 1;
+    }
+    return this.koyPatika[k] === 1;
+  }
+  private koyPatikaSeen = -1;
+  private koyPatika = new Uint8Array(0);
+
   /** Haritada hiç köy (kırsal bölge) var mı. */
   koyVar(): boolean {
     for (let k = 0; k < this.zones.length; k++) if (this.koyKaresi(k)) return true;
@@ -3033,7 +3086,14 @@ export class World {
    */
   roadAccess(b: Building): number {
     // Hizmet binası yalnızca ana yol ağındaki yolu sayar (Not 34): kopuk tek kare yol yetmez.
-    const ok = b.service ? (i: number, j: number) => this.binaYolu(i, j) && this.onMainRoad(this.idx(i, j)) : (i: number, j: number) => this.binaYolu(i, j);
+    const anaYol = (i: number, j: number) => this.binaYolu(i, j) && this.onMainRoad(this.idx(i, j));
+    // Not 116: köydeki hizmet binasına ana ağa bağlanan köy patikası da yol sayılır (önce gerçek yol denenir)
+    const koyde = b.service && this.kirsalda(b.i, b.j, b.w ?? 1, b.d ?? b.w ?? 1);
+    const ok = !b.service ? (i: number, j: number) => this.binaYolu(i, j) : anaYol;
+    if (koyde && !this.binaKenar(b, b.facing, ROAD_REACH, ok)) {
+      const p = this.binaKenar(b, b.facing, 1, (i, j) => { const k = this.idx(i, j); return this.koyPatikasi(k) && this.onMainPath(k); });
+      if (p) return p.k;
+    }
     const direct = this.binaKenar(b, b.facing, ROAD_REACH, ok)?.k ?? -1;
     // Denizdeki yapı (Kız Kulesi, Not 68): kıyı eğri olabilir, düz çizgide değil çevrede ara (kayıkla geçilir)
     if (direct < 0 && b.service && HIZMETLER[b.service].ada) return this.yakinYol(b.i, b.j, ROAD_REACH + ADA.uzak, ok);

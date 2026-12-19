@@ -437,7 +437,7 @@ function select(t: { i: number; j: number } | null): void {
   const tiles = [];
   for (let dj = 0; dj < m; dj++) for (let di = 0; di < n; di++) tiles.push({ i: i0 + di, j: j0 + dj, ok: true });
   cityView.setPreview(tiles);
-  const info = r.kind === 'sus' ? SUSLAR[r.id] : { ikon: hizmetIkon(r.b.service!, world.cag), ad: hizmetAd(r.b.service!, world.cag) };
+  const info = r.kind === 'sus' ? SUSLAR[r.id] : { ikon: hizmetIkon(r.b.service!, world.cag), ad: world.binaAdi(r.b) };
   const kargo = r.kind === 'hizmet' && r.b.service === 'kargo' ? kargoKart(world.idx(r.b.i, r.b.j)) : undefined;
   hud.showSelection({ ikon: info.ikon, ad: info.ad, kargo });
   // Not 83: ad 🏗️ Yapım ile, ipucu 💡 İpuçları ile; ipucu ilk birkaç kez okunur, sonra kendiliğinden susar

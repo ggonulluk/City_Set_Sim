@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { World, Zone } from '../src/sim/world';
-import { KOY, KOY_METIN } from '../src/data/koy';
+import { AracTuru } from '../src/data/araclar';
+import { KOY, KOY_HIZMET_AD, KOY_METIN } from '../src/data/koy';
 import { HIZMET_RED } from '../src/data/hizmetler';
 
 const row = (i: number, j: number, n: number): [number, number][] => Array.from({ length: n }, (_, k) => [i + k, j]);
@@ -66,5 +67,52 @@ describe('köy ve tarım (Not 114)', () => {
     w.zoneTiles(row(40, 32, 3), Zone.Residential, 2);
     const yer = w.koyYeri()!;
     expect(w.koyKaresi(w.idx(...yer))).toBe(true);
+  });
+});
+
+/** Not 116: yoldan ayrılan patikanın ucunda, çevresi bölge çizilmiş itfaiye. */
+function patikaKoyu(yog: 0 | 2) {
+  const w = town();
+  w.placePaths(Array.from({ length: 10 }, (_, k) => [40, 31 + k] as [number, number]));
+  const alan: [number, number][] = [];
+  for (let j = 33; j <= 44; j++) for (let i = 34; i <= 46; i++) if (i !== 40 && !(i >= 41 && i <= 42 && j >= 38 && j <= 39)) alan.push([i, j]);
+  w.zoneTiles(alan, Zone.Residential, yog);
+  expect(w.placeService(41, 38, 'itfaiye')).toBe(true);
+  return { w, b: w.buildingAt(41, 38)! };
+}
+
+describe('köy hizmetleri (Not 116)', () => {
+  it('köyün ortasındaki hizmet köy adını alır; şehirde eski adı', () => {
+    const koy = patikaKoyu(2), sehir = patikaKoyu(0);
+    expect(koy.w.kirsalda(41, 38, 2, 2)).toBe(true);
+    expect(koy.w.koyHizmeti(koy.b)).toBe(true);
+    expect(koy.w.binaAdi(koy.b)).toBe(KOY_HIZMET_AD.itfaiye);
+    expect(sehir.w.koyHizmeti(sehir.b)).toBe(false);
+    expect(sehir.w.binaAdi(sehir.b)).toBe('İtfaiye');
+    for (const ad of Object.values(KOY_HIZMET_AD)) expect(ad).not.toMatch(/\d/);
+  });
+
+  it('şehrin kıyısındaki tek kırsal kare köy ortası sayılmaz', () => {
+    const w = town();
+    w.zoneTiles(row(10, 31, 8), Zone.Residential, 0);
+    w.zoneTiles([[12, 33]], Zone.Residential, 2);
+    expect(w.kirsalda(10, 32, 2, 2)).toBe(false);
+  });
+
+  it('köyde patika araç çıkaran hizmete yol sayılır; şehirde sayılmaz', () => {
+    const koy = patikaKoyu(2), sehir = patikaKoyu(0);
+    expect(koy.w.serviceConnected(koy.b)).toBe(true);
+    expect(koy.w.koyPatikasi(koy.w.roadAccess(koy.b))).toBe(true);
+    expect(sehir.w.serviceConnected(sehir.b)).toBe(false);
+  });
+
+  it('görev aracı köy patikasından geçer, yolda gittiğinden yavaş', () => {
+    const { w, b } = patikaKoyu(2);
+    const from = w.roadAccess(b), to = w.idx(20, 30);
+    const path = w.traffic.route(from, to)!;
+    expect(path).not.toBeNull();
+    expect(path.some((k) => w.koyPatikasi(k))).toBe(true);
+    expect(w.traffic.dispatch(from, to, AracTuru.Itfaiye)).toBeGreaterThan(0);
+    expect(w.traffic.costOf(w.idx(40, 35))).toBeGreaterThan(w.traffic.costOf(w.idx(30, 30)) * 2);
   });
 });

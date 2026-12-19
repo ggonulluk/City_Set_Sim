@@ -2415,7 +2415,7 @@ export class BuildingView {
     // Çağ atlamasından sonra yenilenmemiş binalar eski çağın modelini kullanır (Not 2, 40, 3. adım)
     const cags = new Set([world.cag, ...[...world.buildings.values()].flatMap((b) => (b.cag ? [b.cag] : []))]);
     const era = (m: Record<string, unknown>) => ([key]: [string, unknown]) =>
-      key.includes('@') ? cags.has(key.slice(key.indexOf('@') + 1) as Cag) : [...cags].some((c) => !m[`${key}@${c}`]);
+      key.endsWith('@kirsal') ? true : key.includes('@') ? cags.has(key.slice(key.indexOf('@') + 1) as Cag) : [...cags].some((c) => !m[`${key}@${c}`]);
     // Ev tipleri (Not 51): kırsal her çağda, diğerleri kendi çağında
     const tips = Object.entries(TIPLER).filter(([k]) => k.startsWith('kirsal') || (k.includes('@') ? cags.has(k.slice(k.indexOf('@') + 1, k.indexOf('~')) as Cag) : cags.has('gunumuz')));
     for (const [key, make] of [...Object.entries(MODELS).filter(era(MODELS)), ...tips, ...Object.entries(SERVICE_MODELS).filter(era(SERVICE_MODELS))]) {
@@ -2467,8 +2467,10 @@ export class BuildingView {
 
   update(time: number): void {
     this.dress.value = gfx.level >= 1 ? 1 : 0;
-    if (this.world.version.buildings !== this.seen) {
-      this.seen = this.world.version.buildings;
+    // Not 116: bölge değişince köy modeli de değişebilir
+    const gor = this.world.version.buildings * 100003 + this.world.version.zones;
+    if (gor !== this.seen) {
+      this.seen = gor;
       this.rebuild(time);
     } else if (this.animating || this.world.version.terrain !== this.seenTerrain) {
       this.seenTerrain = this.world.version.terrain;
@@ -2499,7 +2501,8 @@ export class BuildingView {
     const alive = new Set<string>();
     for (const b of this.world.buildings.values()) {
       const cag = b.cag ?? this.world.cag;
-      const base = b.service ? this.eraKey(`hizmet-${b.service}`, cag) : this.world.density[this.world.idx(b.i, b.j)] === 2 ? `kirsal-${b.zone}` : this.eraKey(BINALAR[b.zone as 1 | 2 | 3][b.level - 1].model, cag);
+      const koyK = b.service && this.world.koyHizmeti(b) ? `hizmet-${b.service}@kirsal` : '';
+      const base = koyK && this.meshes.has(koyK) ? koyK : b.service ? this.eraKey(`hizmet-${b.service}`, cag) : this.world.density[this.world.idx(b.i, b.j)] === 2 ? `kirsal-${b.zone}` : this.eraKey(BINALAR[b.zone as 1 | 2 | 3][b.level - 1].model, cag);
       const key = b.service ? base : this.tipKey(base, b.i, b.j);
       if (!this.lists.has(key)) this.lists.set(key, []);
       this.lists.get(key)!.push(b);

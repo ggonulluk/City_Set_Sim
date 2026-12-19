@@ -356,6 +356,23 @@ function farms(w: World): void {
     if (fields < 3 && road(2) && w.placeService(i, j, 'tarla')) fields++;
     else if (!bakery && fields >= 1 && road(1) && w.placeService(i, j, 'firin')) bakery = true;
   }
+  // Not 116: köyün ortasına muhtarlık ve köy okulu (köy modeli ve adı): kırsal karesi en çok olan bağlı yer
+  const kirSay = (i: number, j: number) => {
+    let n = 0;
+    for (let y = j - 3; y < j + 5; y++) for (let x = i - 3; x < i + 5; x++) if (w.inBounds(x, y) && w.koyKaresi(w.idx(x, y))) n++; else if (w.inBounds(x, y) && (w.zones[w.idx(x, y)] || w.buildingAt(x, y))) n--;
+    return n;
+  };
+  for (const id of ['belediye', 'okul'] as const) {
+    const aday: [number, number, number][] = [];
+    for (let j = 2; j < N - 3; j++) for (let i = 2; i < N - 3; i++) if (w.kirsalda(i, j, 2, 2) && w.canService(i, j, id)) aday.push([kirSay(i, j), i, j]);
+    aday.sort((a, b) => b[0] - a[0]);
+    for (const [, i, j] of aday) {
+      if (!w.placeService(i, j, id)) continue;
+      const b = w.buildingAt(i, j)!;
+      if (w.serviceConnected(b) && w.koyHizmeti(b)) break;
+      w.bulldozeTop([[i, j]]);
+    }
+  }
   // Not 8 sofra: balıkçı kıyıya, yola bitişik ilk boş kare
   if (![...w.buildings.values()].some((b) => b.service === 'balikci'))
     for (let j = 2, done = false; j < N - 3 && !done; j++) for (let i = 2; i < N - 3 && !done; i++) {

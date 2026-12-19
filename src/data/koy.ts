@@ -12,6 +12,21 @@ export const KOY = {
   /** Yeni köy için önerilecek yerde en az bu kadar boş kare (yarıçap 2 içinde). */
   yerBos: 10,
   tarim: ['tarla', 'ciftlik', 'bahce'] as HizmetId[],
+  /** Not 116: köyün ortasında köy modelini ve adını alan hizmetler (kural ve kapsam aynı). */
+  kirsalModel: ['itfaiye', 'polis', 'belediye', 'okul'] as HizmetId[],
+  /**
+   * Not 116: köydeki patika araç yolu da sayılır (hizmet binası bağlanır, görev aracı geçer).
+   * Araç patikada sokağın bu katı hızla gider.
+   */
+  patikaHiz: 0.4,
+};
+
+/** Not 116: köydeki hizmet binasının adı (ikon aynı). Okunur: ad, kayda uygun. */
+export const KOY_HIZMET_AD: Partial<Record<HizmetId, string>> = {
+  itfaiye: 'Köy itfaiyesi',
+  polis: 'Köy karakolu',
+  belediye: 'Muhtarlık',
+  okul: 'Köy okulu',
 };
 
 /** Okunan cümleler: sayı ve ad yok, hepsi kayda uygun. */
