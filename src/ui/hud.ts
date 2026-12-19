@@ -106,6 +106,8 @@ export interface HudActions {
   selectParca(k: number): void;
   /** Akademi dersini aç (Not 94). */
   akademi(): void;
+  /** 🍞 göstergesine dokununca: ekmek neden az, ne yapmalı (tek sabit cümle). */
+  ekmek(): void;
   toggleTraffic(): void;
   toggleXray(): void;
   /** Son kurma ya da silme adımını geri al (Not 38). */
@@ -337,6 +339,7 @@ export class Hud {
     root.querySelectorAll<HTMLButtonElement>('button[data-yog]').forEach((b) => b.addEventListener('click', () => a.selectYogunluk(Number(b.dataset.yog))));
     root.querySelectorAll<HTMLButtonElement>('button[data-parca]').forEach((b) => b.addEventListener('click', () => a.selectParca(Number(b.dataset.parca))));
     root.querySelector<HTMLButtonElement>('button[data-akademi]')?.addEventListener('click', () => a.akademi());
+    root.querySelector('.util[data-k="ekmek"]')!.addEventListener('click', () => a.ekmek());
     root.querySelectorAll<HTMLButtonElement>('button[data-yik]').forEach((b) => {
       b.addEventListener('click', () => a.selectYik(Number(b.dataset.yik)));
       b.classList.toggle('active', b.dataset.yik === '0');

@@ -41,7 +41,7 @@ import { KOMSULAR, type KomsuId } from '../data/komsular';
 import { AKADEMI, AKADEMI_METIN, type AkademiId } from '../data/akademi';
 import { gunlugeYaz, gunlukSaat, gunlukYukle, yeniGunluk, type Gunluk, type YilAni } from './gunluk';
 import { GUNLUK_METIN } from '../data/gunluk';
-import { KOY, KOY_HIZMET_AD, KOY_METIN } from '../data/koy';
+import { KOY, KOY_HIZMET_AD, KOY_METIN, type EkmekSoz } from '../data/koy';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
 export const TICKS_PER_SECOND = 10;
@@ -1897,6 +1897,29 @@ export class World {
   }
 
   /**
+   * Köy alanı (Not 131 ipucu): tarım ve köy yapısının kurulabileceği boş kareler.
+   * Her köy karesinin çevresi (yarıçap KOY.yaricap) ile altı kırsal kalmış boş kareler; bina, yol, patika, su hariç.
+   */
+  koyAlani(): number[] {
+    const n = this.size, r = KOY.yaricap, isaret = new Uint8Array(n * n);
+    for (let k = 0; k < n * n; k++) {
+      if (this.density[k] === 2 && !this.koyKaresi(k)) isaret[k] = 1;
+      if (!this.koyKaresi(k)) continue;
+      const i = k % n, j = Math.floor(k / n);
+      for (let y = Math.max(0, j - r); y <= Math.min(n - 1, j + r); y++)
+        for (let x = Math.max(0, i - r); x <= Math.min(n - 1, i + r); x++) isaret[y * n + x] = 1;
+    }
+    const sonuc: number[] = [];
+    for (let k = 0; k < n * n; k++) {
+      if (!isaret[k]) continue;
+      const i = k % n, j = Math.floor(k / n);
+      if (this.roads[k] || this.paths[k] || this.buildingAt(i, j) || tileAt(this.terrain, i, j) === Tile.Water) continue;
+      sonuc.push(k);
+    }
+    return sonuc;
+  }
+
+  /**
    * Not 116: dikdörtgen köyün ortasında mı: çevresindeki (yarıçap KOY.yaricap) bölge karelerinin en az yarısı kırsal.
    * Şehrin kıyısında tek kırsal kare yetmez. Sonuç bina ve bölge sürümüne göre önbellekte.
    */
@@ -2608,6 +2631,15 @@ export class World {
     if (g.bugday < Math.max(1, g.ihtiyac) && g.ekmek >= g.bugday) return 'tarla';
     if (g.ekmek < g.ihtiyac) return 'firin';
     return 'market';
+  }
+
+  /** 🍞 göstergesine dokununca hangi cümle: ekmek neden az, ne yapmalı (KOY_METIN anahtarı). */
+  ekmekSoz(): EkmekSoz {
+    const g = this.gida;
+    if (!this.koyVar()) return 'ekmekKoyYok';
+    if (g.ekmek >= g.ihtiyac) return 'ekmekYetiyor';
+    if (this.kis && this.ambarSayisi() === 0) return 'ekmekKisAmbar';
+    return this.foodNext() === 'firin' ? 'ekmekFirin' : 'ekmekKoyKucuk';
   }
 
   /** Tarla verimi: çöl karesi düşürür (Not 39 boyası oyunu etkiler). */

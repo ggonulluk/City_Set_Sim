@@ -182,3 +182,20 @@ describe('ambar ve kış (Not 114, 3. aşama)', () => {
     expect(Math.round(y.ambarStok)).toBe(stok);
   });
 });
+
+describe('Köy alanı ve ekmek cümlesi', () => {
+  it('köy alanı kırsal karelerin çevresini verir; ekmek cümlesi duruma göre, sayısız', () => {
+    const w = town();
+    expect(w.koyAlani().length).toBe(0);
+    expect(w.ekmekSoz()).toBe('ekmekKoyYok');
+    w.zoneTiles(row(30, 34, 4), Zone.Residential, 2);
+    const alan = w.koyAlani();
+    expect(alan.length).toBeGreaterThan(0);
+    // Köyden uzak kare alanda değil, yol karesi de değil
+    expect(alan.includes(w.idx(5, 34))).toBe(false);
+    expect(alan.every((k) => !w.roads[k])).toBe(true);
+    // Alandaki her kareye tarla kurulabilir (köy kuralı açısından)
+    for (const k of alan) expect(w.koyYakin(k % w.size, Math.floor(k / w.size))).toBe(true);
+    for (const a of ['ekmekKoyYok', 'ekmekYetiyor', 'ekmekKisAmbar', 'ekmekKoyKucuk', 'ekmekFirin'] as const) expect(KOY_METIN[a]).not.toMatch(/\d/);
+  });
+});

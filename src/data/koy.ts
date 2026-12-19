@@ -55,4 +55,12 @@ export const KOY_METIN = {
   ambarDolu: 'Ambar dolu. Kışa hazırız!',
   ambarYarim: 'Ambarda buğday birikiyor. Yaz boyunca dolacak.',
   ambarBos: 'Ambar boş. Tarlalar şehre yetecek kadar ürettikçe artanı burada saklanır.',
+  // 🍞 göstergesine dokununca (sayısız, sabit cümleler)
+  ekmekKoyYok: 'Ekmek için önce köy gerekir. Kırsal bölge çiz, yanına tarla kur.',
+  ekmekYetiyor: 'Ekmek herkese yetiyor. Evler markete yakın olsun, ekmeği alsınlar.',
+  ekmekKisAmbar: 'Kışın tarlalar az ürün verir. Köye ambar kur, yazın artan buğdayı saklasın.',
+  ekmekKoyKucuk: 'Buğday az geliyor. Köyü büyüt, daha çok tarla kur.',
+  ekmekFirin: 'Buğday var ama fırın yetişemiyor. Bir fırın daha kur.',
 };
+
+export type EkmekSoz = 'ekmekKoyYok' | 'ekmekYetiyor' | 'ekmekKisAmbar' | 'ekmekKoyKucuk' | 'ekmekFirin';

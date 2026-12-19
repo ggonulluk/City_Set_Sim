@@ -1,4 +1,4 @@
-import { KOY_METIN } from './data/koy';
+import { KOY, KOY_METIN } from './data/koy';
 import type { Parca } from './sim/roadPieces';
 import { SU } from './data/su';
 import { KATLI_METIN, KAVSAK_PARCA_METIN, TEK_YON, TEK_YON_METIN } from './data/yollar';
@@ -664,6 +664,7 @@ const hud = new Hud(document.getElementById('hud')!, {
     speakHint();
   },
   akademi: () => dersAc(),
+  ekmek: () => hud.say(KOY_METIN[world.ekmekSoz()], -1, -1, null),
   selectJunction: (r: number) => { tools.junctionType = r; hud.setJunction(r); speakHint(); },
   setSpeed: (v: number) => setSpeed(v),
   selectBrush: (b) => { if (editTool) { editTool.brush = b; hud.setBrush(b); speakHint(); } },
@@ -952,6 +953,8 @@ function syncCoverage(): void {
   buildingView.setCoverage(kind);
   // Not 34: hizmet koyarken ve teleferik çekerken bağlantı görünür (istasyon alanı mavi, kopuk yol turuncu)
   cityView.setLinkView(tools.tool === 'hizmet' || (tools.tool === 'ray' && tools.railMode === TELEFERIK.mod));
+  // Köy alanı: tarım ve köy yapısı seçiliyken kurulabilen kareler yeşil
+  cityView.setKoyView(tools.tool === 'hizmet' && (KOY.tarim.includes(tools.service) || KOY.koyYapisi.includes(tools.service)));
 }
 hud.setJunction(1);
 hud.setRail(1);

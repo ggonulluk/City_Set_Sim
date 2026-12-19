@@ -14,6 +14,7 @@ const COL = {
   bike: new THREE.Color('#3fae5a'),
   bikePath: new THREE.Color('#78b98a'),
   cableReach: new THREE.Color('#5fb7ff'),
+  koy: new THREE.Color('#f2ff5c'),
   cutRoad: new THREE.Color('#ff8a3d'),
   asphalt: new THREE.Color('#50565d'),
   bridge: new THREE.Color('#6b6f75'),
@@ -63,6 +64,9 @@ export class CityView {
   /** Bağlantı görünümü (Not 34): teleferik istasyonunun bağladığı alan ve ana ağa bağlı olmayan yollar. */
   private link: THREE.Mesh;
   private linkSeen = '';
+  /** Not 131 / köy: tarım ve köy yapısı seçiliyken kurulabilen kareler yeşil. */
+  private koy: THREE.Mesh;
+  private koySeen = '';
   private coverKind: Kapsam | null = null;
   private coverSeen = -1;
   private seen = { roads: -1, zones: -1, buildings: -1, terrain: -1, paths: -1 };
@@ -92,6 +96,10 @@ export class CityView {
     this.link.renderOrder = 2;
     this.link.visible = false;
     this.group.add(this.link);
+    this.koy = new THREE.Mesh(new THREE.BufferGeometry(), overlay(0.5));
+    this.koy.renderOrder = 2;
+    this.koy.visible = false;
+    this.group.add(this.koy);
     this.group.add(this.roads, this.drives, this.zones, this.preview, this.traffic);
   }
 
@@ -105,6 +113,27 @@ export class CityView {
     }
     if (this.coverKind) this.updateCoverage();
     if (this.link.visible) this.updateLink();
+    if (this.koy.visible) this.updateKoy();
+  }
+
+  /** Köy alanı görünümü: tarla, çiftlik, ambar gibi köy yapısı seçiliyken açık. */
+  setKoyView(on: boolean): void {
+    this.koy.visible = on;
+    if (on) { this.koySeen = ''; this.updateKoy(); }
+  }
+
+  private updateKoy(): void {
+    const w = this.world, t = w.terrain, v = w.version;
+    const key = `${v.zones}.${v.buildings}.${v.roads}.${v.paths}.${v.terrain}`;
+    if (key === this.koySeen) return;
+    this.koySeen = key;
+    const q = new SurfaceQuads((x, z) => deckHeightAt(t, x, z));
+    for (const k of w.koyAlani()) {
+      const i = k % w.size, j = Math.floor(k / w.size);
+      q.quad(i + 0.06, j + 0.06, i + 0.94, j + 0.94, 0.08, COL.koy);
+    }
+    this.koy.geometry.dispose();
+    this.koy.geometry = q.toGeometry();
   }
 
   /** Bağlantı görünümünü aç/kapat (hizmet ve teleferik araçlarında açık). */
