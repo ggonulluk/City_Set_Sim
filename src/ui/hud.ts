@@ -1,6 +1,6 @@
 import { GOREV_GEC } from '../data/gorevler';
 import { AKADEMI_METIN } from '../data/akademi';
-import { cekmeceKapanir, hizmetGrubu, gorunurGrup } from './cekmece';
+import { cekmeceKapanir, hizmetGrubu, gorunurGrup, fiyatParcasi } from './cekmece';
 import { GEMI_METIN } from '../data/gemi';
 import { GISE_METIN } from '../data/gise';
 import { HAVALIMANI_METIN } from '../data/havalimani';
@@ -30,7 +30,7 @@ import { GUNLUK_METIN } from '../data/gunluk';
 import type { KomsuKart } from '../sim/komsular';
 import type { ErisimHedef, Refah } from '../sim/refah';
 import { YOGUNLUK } from '../data/binalar';
-import { ALT_CUBUK, GRUPLAR, HIZMET_GRUPLARI, grupOf, type GrupId } from '../data/menu';
+import { ALT_CUBUK, ETIKET_METIN, ETIKET_IPUCU_SURE, GRUPLAR, HIZMET_GRUPLARI, grupOf, type GrupId } from '../data/menu';
 import { EKIPLER, EKIP_METIN, KOMSU_METIN } from '../data/olaylar';
 import { OYLAMA_METIN, VERGI_METIN } from '../data/vatandas';
 import { REFAH_EYLEM, YARDIM_METIN, type Eylem, type Yardim } from '../data/eylem';
@@ -213,6 +213,7 @@ export class Hud {
       <div class="mission" hidden><button class="mspeak" aria-label="Dinle" title="Dinle">🔈</button><button class="mspeak mgo" aria-label="Yerini göster" title="Yerini göster" hidden>📍</button><button class="mspeak mdo" aria-label="${YARDIM_METIN.gotur}" title="${YARDIM_METIN.gotur}" hidden>👉</button><button class="mspeak mgec" aria-label="${GOREV_GEC.ad}" title="${GOREV_GEC.ad}" hidden>${GOREV_GEC.ikon}</button><small></small><div class="mt"><span></span><b></b></div><p class="mneden" hidden></p><div class="mbar"><i></i></div><em></em><button class="mcag" hidden></button></div>
       <div class="debug" hidden></div>
       <div class="hint"></div>
+      <div class="ketiket" hidden><button class="kad" aria-label="${ETIKET_METIN.degistir}"></button><button class="kx" aria-label="${ETIKET_METIN.birak}" title="${ETIKET_METIN.birak}">✕</button></div>
       <div class="news" hidden></div>
       <button class="hush" hidden aria-label="${T.sustur}" title="${T.sustur}">⏹ <small>${T.sustur}</small></button>
       <div class="budget" hidden></div>
@@ -368,6 +369,9 @@ export class Hud {
     this.debugEl = root.querySelector('.debug')!;
     this.popEl = root.querySelector('.pop b')!;
     this.hintEl = root.querySelector('.hint')!;
+    this.etiketEl = root.querySelector('.ketiket')!;
+    this.etiketEl.querySelector('.kad')!.addEventListener('click', () => this.openDrawer(true));
+    this.etiketEl.querySelector('.kx')!.addEventListener('click', () => this.goGez());
     this.bars = [...root.querySelectorAll<HTMLElement>('.bar i')];
     this.brushBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-brush]')];
     this.brushBtns.forEach((b) => b.addEventListener('click', () => a.selectBrush((b.dataset.brush || null) as Brush | null)));
@@ -814,6 +818,37 @@ export class Hud {
   }
 
   setTool(tool: ToolId): void {
+    const once = this.tool;
+    this.setToolIc(tool);
+    this.kurmaEtiketi(tool !== once);
+  }
+
+  /** Not 88 2. parça: alt çubukta çekmece kapalıyken seçili öğe, fiyatı ve ✕ (Gez'e dön). */
+  private etiketEl!: HTMLElement;
+  private ipucuSaat = 0;
+  private kurmaEtiketi(yeni = false): void {
+    const r = this.root, alt = r.classList.contains('alt-cubuk');
+    const on = alt && this.drawer.hidden && grupOf(this.tool) !== 'gez' && !r.classList.contains('editing');
+    this.etiketEl.hidden = !on;
+    if (alt && this.drawer.hidden === false && !this.ctl.kilit && this.ctl.acik) { this.ctl.acik = false; this.ctlSync(); }
+    if (!on) { r.classList.remove('ipucu-sus'); return; }
+    const arac = this.drawer.querySelector<HTMLElement>(`[data-tool="${this.tool}"]`);
+    const alt2 = [...this.drawer.querySelectorAll<HTMLElement>('.roadbar:not([hidden]) button.active')]
+      .find((b) => !b.closest('.sizes, .gsekme') && !b.dataset.size && !b.dataset.tsize);
+    const ad = (b: HTMLElement | null | undefined) => b?.querySelector<HTMLElement>('small:not(.price):not(.lock)')?.textContent ?? '';
+    const ikon = alt2?.querySelector('span')?.textContent || arac?.querySelector('span')?.textContent || '';
+    const fiyat = fiyatParcasi(this.hintEl.textContent ?? '');
+    const kilit = alt2?.classList.contains('locked') ? '🔒 ' : '';
+    this.etiketEl.querySelector('.kad')!.innerHTML = `<span>${ikon}</span><b>${kilit}${ad(alt2) || ad(arac)}</b>${fiyat ? `<small>${fiyat}</small>` : ''}`;
+    // İpucu seçimden sonra biraz görünür, sonra etiket yalnız kalır
+    clearTimeout(this.ipucuSaat);
+    if (yeni || !r.classList.contains('ipucu-sus')) {
+      r.classList.remove('ipucu-sus');
+      this.ipucuSaat = window.setTimeout(() => r.classList.add('ipucu-sus'), ETIKET_IPUCU_SURE);
+    }
+  }
+
+  private setToolIc(tool: ToolId): void {
     const g = grupOf(tool);
     if (tool !== this.tool && g !== 'gez') this.drawerOpen = true;
     if (g === 'gez') this.drawerOpen = false;
@@ -955,6 +990,7 @@ export class Hud {
    * Varsayılan açık ve kilitli; tercih tarayıcıda saklanır.
    */
   private ctl = { acik: true, kilit: true, timer: 0 };
+  private ctlSync: () => void = () => {};
   private initControls(el: HTMLElement): void {
     try { Object.assign(this.ctl, JSON.parse(localStorage.getItem(SAG_MENU_KEY) ?? '{}')); } catch { /* depo kapalı */ }
     const sync = () => {
@@ -972,6 +1008,7 @@ export class Hud {
       if (!this.ctl.kilit && this.ctl.acik) this.ctl.timer = window.setTimeout(() => { this.ctl.acik = false; sync(); }, SAG_MENU_KAPAN);
     };
     el.addEventListener('pointerdown', arm);
+    this.ctlSync = sync;
     el.querySelector('.ctoggle')!.addEventListener('click', () => { this.ctl.acik = !this.ctl.acik; sync(); arm(); });
     el.querySelector('.cpin')!.addEventListener('click', () => { this.ctl.kilit = !this.ctl.kilit; sync(); arm(); });
     sync();
@@ -1210,7 +1247,11 @@ export class Hud {
     cevir.addEventListener('click', () => { kapandi = true; cevir.hidden = true; });
     const bak = () => {
       // Not 88 2. adım: telefonda alt çubuk (bayrakla geri alınabilir); dikeyde artık çevir önerisi gerekmez
+      const once = root.classList.contains('alt-cubuk');
       root.classList.toggle('alt-cubuk', ALT_CUBUK && matchMedia(Hud.TELEFON).matches);
+      // Alt çubuğa geçince sağ düğmeler ⋯ içine katlanır (açınca 📌 ile açık tutulabilir)
+      if (!once && root.classList.contains('alt-cubuk')) { this.ctl.acik = false; this.ctlSync(); }
+      this.kurmaEtiketi();
       cevir.hidden = kapandi || ALT_CUBUK || !matchMedia('(max-width: 560px) and (orientation: portrait)').matches;
       this.fitRail();
     };

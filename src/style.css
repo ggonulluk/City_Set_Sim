@@ -787,7 +787,7 @@ html, body {
   .alt-cubuk .rail button { width: auto; flex: 1 1 0; min-width: 48px; }
   .alt-cubuk .drawer { left: 8px; right: 8px; width: auto; max-height: 40vh; }
   .alt-cubuk .controls { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 70px); }
-  .alt-cubuk.drawer-on .controls { display: none; } /* şerit açıkken sağ blok gizlenir (2. adımda ⋯ içine katlanacak) */
+  .alt-cubuk.drawer-on .controls { display: none; } /* şerit tam genişlik: açıkken sağ blok (⋯ dahil) gizlenir */
   .alt-cubuk .hint { max-width: calc(100vw - 130px); left: 12px; transform: none; }
   .alt-cubuk .selcard { left: 12px; transform: none; }
 }
@@ -809,4 +809,26 @@ html, body {
   .alt-cubuk .servicebar .gsekme button:not(.active) small { display: none; }
   .alt-cubuk .servicebar .gogeler { flex-wrap: wrap; overflow: visible; }
   .alt-cubuk .drawer .servicebar .gogeler button { width: calc((100% - 18px) / 4) !important; }
+}
+/* Not 88 2. parça: kurma etiketi (seçili öğe + fiyat + ✕) ve sağ düğmeler ⋯ içinde */
+.ketiket { display: none; }
+.alt-cubuk .ketiket {
+  position: absolute; z-index: 6; display: flex; align-items: stretch; gap: 4px; padding: 5px; border-radius: 18px;
+  bottom: max(8px, env(safe-area-inset-bottom)); left: calc(max(10px, env(safe-area-inset-left)) + 376px);
+  max-width: calc(100vw - 376px - 90px); background: rgba(255,255,255,.92); box-shadow: 0 4px 14px rgba(30,60,80,.18);
+}
+.alt-cubuk .ketiket[hidden] { display: none !important; }
+.alt-cubuk .ketiket button { border: 0; border-radius: 13px; background: #f4f8fa; color: #24506a; cursor: pointer; }
+.alt-cubuk .ketiket .kad { display: flex; align-items: center; gap: 7px; padding: 0 12px; height: 50px; min-width: 0; border: 3px solid #24506a; background: #fff; }
+.alt-cubuk .ketiket .kad span { font-size: 22px; line-height: 1; }
+.alt-cubuk .ketiket .kad b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.alt-cubuk .ketiket .kad small { font-size: 12px; font-weight: 700; color: #9a7a20; white-space: nowrap; }
+.alt-cubuk .ketiket .kx { width: 46px; height: 50px; font-size: 20px; font-weight: 700; color: #a33a2a; background: #fdecea; }
+.alt-cubuk.ipucu-sus .hint { opacity: 0; transition: opacity .4s; }
+.alt-cubuk .controls.kapali { padding: 0; background: none; box-shadow: none; }
+.alt-cubuk .controls.kapali .chead .ctoggle { width: 48px; height: 48px; border-radius: 50%; font-size: 0; background: rgba(255,255,255,.92); }
+.alt-cubuk .controls.kapali .chead .ctoggle::after { content: '⋯'; font-size: 26px; line-height: 1; }
+@media (max-width: 560px) {
+  .alt-cubuk .ketiket { left: max(8px, env(safe-area-inset-left)); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 66px); max-width: calc(100vw - 80px); }
+  .alt-cubuk .ketiket ~ .hint, .alt-cubuk .hint { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 130px); }
 }

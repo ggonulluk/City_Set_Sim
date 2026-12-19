@@ -32,3 +32,12 @@ describe('telefon hizmet sekmeleri (Not 88)', () => {
     expect(gorunurGrup(1, [false, false])).toBe(0);
   });
 });
+
+import { fiyatParcasi } from '../src/ui/cekmece';
+describe('kurma etiketi fiyatı (Not 88)', () => {
+  it('ipucundan yalnızca fiyat parçasını alır', () => {
+    expect(fiyatParcasi('Çocuklar okula gider · 🪙1.200')).toBe('🪙1.200');
+    expect(fiyatParcasi('Arabalar hızlı gider · 🪙20 / kare')).toBe('🪙20 / kare');
+    expect(fiyatParcasi('Serbest modda fiyat yok')).toBe('');
+  });
+});

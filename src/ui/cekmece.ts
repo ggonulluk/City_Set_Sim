@@ -24,3 +24,8 @@ export function gorunurGrup(sec: number, gorunur: readonly boolean[]): number {
   const i = gorunur.indexOf(true);
   return i < 0 ? 0 : i;
 }
+
+/** Kurma etiketi (Not 88): ipucundan yalnızca fiyat parçası ("🪙500" ya da "🪙20 / kare"); yoksa boş. */
+export function fiyatParcasi(ipucu: string): string {
+  return ipucu.split(' · ').find((p) => p.trimStart().startsWith('🪙'))?.trim() ?? '';
+}

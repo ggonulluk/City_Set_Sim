@@ -18,6 +18,10 @@ export const GRUPLAR: { id: GrupId; ikon: string; ad: string; araclar: ToolId[] 
  * Kullanıcı beğenmezse false yap: eski telefon düzenine (sol şerit + çekmece) döner. Tablet/PC etkilenmez.
  */
 export const ALT_CUBUK = true;
+/** Alt çubuktaki kurma etiketi (yalnızca ekranda ve erişilebilirlik adı; okunmaz). */
+export const ETIKET_METIN = { degistir: 'Seçimi değiştir', birak: 'Kurmayı bırak, Gez’e dön' };
+/** Alt çubukta araç seçilince ipucu bu kadar görünür, sonra yalnızca etiket kalır (ms). */
+export const ETIKET_IPUCU_SURE = 4000;
 
 export const grupOf = (t: ToolId): GrupId => GRUPLAR.find((g) => g.araclar.includes(t))!.id;
 
