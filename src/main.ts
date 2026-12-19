@@ -338,6 +338,8 @@ input.onTap = (ndc) => {
   // Not 114: köyün dışında kalmış tarım yapısı (eski kayıt) yarı ürün verir, nedeni söylenir
   const tb = t ? world.buildingAt(t.i, t.j) : undefined;
   if (tb && !world.koyde(tb)) hud.say(KOY_METIN.disarida, -1, -1, null);
+  // Not 114, 3. aşama: ambara dokununca doluluğu söylenir
+  if (tb?.service === 'ambar') hud.say([KOY_METIN.ambarBos, KOY_METIN.ambarYarim, KOY_METIN.ambarDolu][world.ambarDurum()], -1, -1, null);
   // Yaşayan şehir E: derdin nedeni okla (en yakın yapı) ve halkayla (buraya kurarsan yetişir) gösterilir
   const ng = yer && ih?.tur === 'ihtiyac' ? nedenAt(world, yer.i, yer.j) : null;
   nedenView.show(ng, world.terrain, performance.now() / 1000, NEDEN_AYAR.sure, Math.max(1, rig.viewH / 16)); // uzakta kalın çiz, seçilsin

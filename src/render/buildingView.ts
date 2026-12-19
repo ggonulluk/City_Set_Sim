@@ -2253,6 +2253,20 @@ Object.assign(SERVICE_MODELS, {
     tree(g, -0.75, -0.7, 1.2); tree(g, 0.75, 0.6, 1.3);
     return g.build();
   },
+  'hizmet-ambar': () => {
+    // Ambar (Not 114, 3. aşama): ahşap kırmızı ambar, büyük çift kanatlı kapı, saman balyaları, küçük silo
+    const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, BASE).box(0.94, 0.03, 0.94, 0, 0, 0, KIRSAL_CIM);
+    g.box(0.9, 0.012, 0.36, 0, 0.03, 0.29, '#d9c9a3');
+    g.box(0.5, 0.36, 0.44, -0.1, 0.02, -0.18, '#b8432f');
+    gable(g, 0.58, 0.26, 0.52, -0.1, 0.38, -0.18, '#6b2a20');
+    g.panel(0.26, 0.28, -0.1, 0.02, 0.041, '#f3e6c8').panel(0.012, 0.28, -0.1, 0.02, 0.043, '#6b2a20');
+    for (const s of [-1, 1]) g.add(new THREE.PlaneGeometry(0.18, 0.012).rotateZ(s * 0.98).translate(-0.1 + s * 0.065, 0.16, 0.044), '#6b2a20');
+    g.panel(0.12, 0.08, -0.1, 0.44, 0.041, '#f3e6c8');
+    g.cylinder(0.11, 0.6, 0.3, 0.02, -0.22, '#d8dde2', 10).add(new THREE.SphereGeometry(0.11, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(0.3, 0.62, -0.22), '#9aa4ae');
+    for (const [x, z, y] of [[0.22, 0.26, 0.08], [0.34, 0.3, 0.08], [0.28, 0.28, 0.2]]) g.add(new THREE.CylinderGeometry(0.06, 0.06, 0.12, 8).rotateZ(Math.PI / 2).translate(x, y, z), '#e3c25a');
+    citSirasi(g, -0.45, 0.45, 0.45);
+    return g.build();
+  },
   'hizmet-polis@kirsal': () => {
     // Köy karakolu: tek katlı taş yapı, mavi kapı ve pervazlar, bayrak, nöbet kulübesi, çit
     const g = kirsalTaban();

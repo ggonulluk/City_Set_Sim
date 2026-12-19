@@ -19,6 +19,16 @@ export const KOY = {
    * Araç patikada sokağın bu katı hızla gider.
    */
   patikaHiz: 0.4,
+  /** 3. aşama: ambar da yalnızca köye kurulur. */
+  koyYapisi: ['ambar'] as HizmetId[],
+  /** Kış ayları (AYLAR sırası: Aralık, Ocak, Şubat): tarlalar dinlenir. */
+  kisAylar: [9, 10, 11],
+  /** Kışın tarım yapılarının ürün oranı. */
+  kisVerim: 0.3,
+  /** Bir ambarın sakladığı en çok buğday (günlük buğday birimi; bir tarla günde 800 verir). */
+  ambarKapasite: 3000,
+  /** Ambar varken fırına buğday kamyonla gider: sefer oranı bu kadarına iner (kamyon çok taşır). */
+  kamyonOran: 0.5,
 };
 
 /** Not 116: köydeki hizmet binasının adı (ikon aynı). Okunur: ad, kayda uygun. */
@@ -35,4 +45,14 @@ export const KOY_METIN = {
   disarida: 'Bu tarım yeri köyün dışında kaldı, yarısı kadar ürün veriyor. Yakınına kırsal bölge çiz, köye katılsın.',
   koyKur: 'Ekmek yetmiyor ve şehrinin köyü yok. Şehrin kenarına kırsal bölge çiz, köy kur. Sonra köye tarla kur.',
   koyBuyut: 'Köyün ekmeğe yetmiyor. Köyüne yeni tarla kur, yer kalmadıysa köyü büyüt.',
+  /** Ambar (3. aşama). */
+  ambarRed: 'Ambar köyde kurulur. Önce yakına kırsal bölge çiz.',
+  ambarKur: 'Kışın tarlalar az ürün veriyor, ekmek yetmiyor. Köye ambar kur, yazın artan buğdayı saklasın.',
+  kisAmbar: 'Kış geldi, tarlalar dinleniyor. Ambardaki buğday fırınlara gidiyor.',
+  kisAmbarsiz: 'Kış geldi, tarlalar az ürün veriyor. Köye ambar kurarsan yazın artan buğday kışa saklanır.',
+  kisBitti: 'Bahar geldi! Tarlalar yeniden buğday veriyor.',
+  ambarBitti: 'Ambar boşaldı. Gelecek yaz daha çok tarla ya da bir ambar daha kurabilirsin.',
+  ambarDolu: 'Ambar dolu. Kışa hazırız!',
+  ambarYarim: 'Ambarda buğday birikiyor. Yaz boyunca dolacak.',
+  ambarBos: 'Ambar boş. Tarlalar şehre yetecek kadar ürettikçe artanı burada saklanır.',
 };

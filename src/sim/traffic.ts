@@ -290,6 +290,8 @@ export class Traffic {
   private cargoDepots: Building[] = [];
   /** Gıda zinciri (Not 8) */
   private fields: Building[] = [];
+  /** Not 114, 3. aşama: ambar varsa fırına buğday ambardan kamyonla gider. */
+  private ambars: Building[] = [];
   private bakeries: Building[] = [];
   private markets: Building[] = [];
   private quarries: Building[] = [];
@@ -676,7 +678,7 @@ export class Traffic {
     this.cityHalls = [];
     this.postOffices = [];
     this.cargoDepots = [];
-    this.fields = []; this.bakeries = []; this.markets = []; this.quarries = [];
+    this.fields = []; this.ambars = []; this.bakeries = []; this.markets = []; this.quarries = [];
     for (const b of this.w.buildings.values()) {
       if (b.service) {
         // Hizmet binaları iş yeridir; park ve ibadet yerleri gezme/ziyaret yeridir.
@@ -689,6 +691,7 @@ export class Traffic {
         if (b.service === 'postane') this.postOffices.push(b);
         if (b.service === 'kargo') this.cargoDepots.push(b);
         if (b.service === 'tarla') this.fields.push(b);
+        if (b.service === 'ambar') this.ambars.push(b);
         if (b.service === 'firin') this.bakeries.push(b);
         if (b.service === 'market') this.markets.push(b);
         if (b.service === 'tasocagi' || b.service === 'maden') this.quarries.push(b);
@@ -937,13 +940,16 @@ export class Traffic {
     // Gıda zinciri (Not 8): kamyonet tarladan fırına buğday, fırından markete ekmek taşır
     const G = GUNDELIK.gida;
     if (this.bakeries.length && (this.fields.length || this.markets.length) && inside(G.saat)) {
-      acc.gida += (Math.min(1, this.fields.length) + Math.min(1, this.markets.length)) * this.bakeries.length * G.oran * dt;
+      // Ambar varsa buğday birkaç kamyonet yerine ambardan tek kamyonla gider (seyrek sefer)
+      const amb = this.ambars.length > 0 && this.fields.length > 0;
+      acc.gida += (Math.min(1, this.fields.length) * (amb ? KOY.kamyonOran : 1) + Math.min(1, this.markets.length)) * this.bakeries.length * G.oran * dt;
       if (acc.gida >= 1) {
         acc.gida -= 1;
         const bake = this.w.roadAccess(pickOf(this.bakeries));
-        const fromField = this.fields.length && (!this.markets.length || this.rng.chance(0.5));
-        const other = this.w.roadAccess(pickOf(fromField ? this.fields : this.markets));
-        if (room() && bake >= 0 && other >= 0) fromField ? this.launch(other, bake, AracTuru.Kargo, { amac: 'bugday' }) : this.launch(bake, other, AracTuru.Kargo, { amac: 'ekmek' });
+        const pay = amb ? KOY.kamyonOran / (KOY.kamyonOran + Math.min(1, this.markets.length)) : 0.5;
+        const fromField = this.fields.length && (!this.markets.length || this.rng.chance(pay));
+        const other = this.w.roadAccess(pickOf(fromField ? (amb ? this.ambars : this.fields) : this.markets));
+        if (room() && bake >= 0 && other >= 0) fromField ? this.launch(other, bake, amb ? AracTuru.Kamyon : AracTuru.Kargo, { amac: 'bugday' }) : this.launch(bake, other, AracTuru.Kargo, { amac: 'ekmek' });
       }
     }
     // Ham madde zinciri (Not 8): damperli kamyon ocaktan fabrikaya, kamyonet fabrikadan dükkâna

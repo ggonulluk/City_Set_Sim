@@ -41,7 +41,7 @@ import { KOMSULAR, type KomsuId } from '../data/komsular';
 import { AKADEMI, AKADEMI_METIN, type AkademiId } from '../data/akademi';
 import { gunlugeYaz, gunlukSaat, gunlukYukle, yeniGunluk, type Gunluk, type YilAni } from './gunluk';
 import { GUNLUK_METIN } from '../data/gunluk';
-import { KOY, KOY_HIZMET_AD } from '../data/koy';
+import { KOY, KOY_HIZMET_AD, KOY_METIN } from '../data/koy';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
 export const TICKS_PER_SECOND = 10;
@@ -67,7 +67,7 @@ const YAYA_YETER = new Set<HizmetId>(['park', 'cami', 'kilise', 'heykel', 'anit'
  * Not 72: araç çıkaran hizmetler (ekip aracı, kamyon, otobüs, otopark). Bunlar yol ister; geri kalanlara
  * ana yola bağlanan patika ağı da yeter (patika binalar arasında dolanıp sonunda ana yola çıkıyorsa).
  */
-export const ARAC_ISTER = new Set<HizmetId>(['hastane', 'itfaiye', 'polis', 'belediye', 'barinak', 'postane', 'kargo', 'otogar', 'stadyum',
+export const ARAC_ISTER = new Set<HizmetId>(['ambar', 'hastane', 'itfaiye', 'polis', 'belediye', 'barinak', 'postane', 'kargo', 'otogar', 'stadyum',
   'firin', 'market', 'tasocagi', 'maden', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'geridonusum', 'kayak', 'liman']);
 
 /** Yol bu eğimden dik karelere yapılamaz. */
@@ -159,6 +159,12 @@ export class World {
   /** Su ve elektrik: bütün şehrin üretimi ve tüketimi. */
   /** Gıda zinciri (Not 8): günlük buğday, ekmek (fırın kapasitesi ve buğdayla sınırlı) ve gereken ekmek. */
   readonly gida = { bugday: 0, ekmek: 0, ihtiyac: 0 };
+  /** Not 114, 3. aşama: ambardaki buğday (günlük buğday birimi), kışın ambardan gelen günlük buğday, kışsız ham üretim. */
+  ambarStok = 0;
+  ambarDestek = 0;
+  private gidaHam = 0;
+  private kisDuyuruldu: boolean | null = null;
+  private ambarBittiDuyuruldu = false;
   /** Sofra (Not 8): taze gıda üretimi ve her tür için gereken (kişi başı TAZE.kisiBasi). */
   readonly taze = { sut: 0, meyve: 0, balik: 0, ihtiyac: 0 };
   /**
@@ -471,6 +477,65 @@ export class World {
     }
   }
 
+  // ---------- Ambar ve kış (Not 114, 3. aşama) ----------
+
+  /** Kış ayı mı: tarlalar dinlenir. */
+  get kis(): boolean {
+    return KOY.kisAylar.includes(this.ay);
+  }
+
+  /** Tarım ürününe kış çarpanı. */
+  get kisCarpan(): number {
+    return this.kis ? KOY.kisVerim : 1;
+  }
+
+  /** Çalışan (yola bağlı, bozuk olmayan) ambar sayısı. */
+  ambarSayisi(): number {
+    let n = 0;
+    for (const [key, b] of this.buildings) if (b.service === 'ambar' && this.serviceConnected(b) && !this.events?.broken(key)) n++;
+    return n;
+  }
+
+  /** Ambarların toplam yeri. */
+  get ambarKapasite(): number {
+    return this.ambarSayisi() * KOY.ambarKapasite;
+  }
+
+  /** Ambarın doluluğu: 0 boş, 1 yarım, 2 dolu (dokununca söylenir). */
+  ambarDurum(): 0 | 1 | 2 {
+    const cap = this.ambarKapasite;
+    if (!cap || this.ambarStok < cap * 0.05) return 0;
+    return this.ambarStok >= cap * 0.9 ? 2 : 1;
+  }
+
+  /**
+   * Saatlik: kışın dışında artan buğday ambara girer (yer kadar), kışın eksik buğday ambardan gelir.
+   * Kışın başında ve sonunda haber verilir. Yüklemeden sonraki ilk saat yalnızca durumu öğrenir.
+   */
+  private ambarSaat(): void {
+    const cap = this.ambarKapasite, ihtiyac = this.gida.ihtiyac, uretim = this.gidaHam, kis = this.kis;
+    this.ambarStok = Math.min(this.ambarStok, cap);
+    if (!cap) this.ambarDestek = 0;
+    else if (!kis) {
+      this.ambarDestek = 0;
+      this.ambarStok = Math.min(cap, this.ambarStok + Math.max(0, uretim - ihtiyac) / 24);
+    } else {
+      const al = Math.min(this.ambarStok, Math.max(0, ihtiyac - uretim) / 24);
+      this.ambarStok -= al;
+      this.ambarDestek = al * 24;
+      if (cap && this.ambarStok <= 0 && al === 0 && ihtiyac > uretim && !this.ambarBittiDuyuruldu && this.kisDuyuruldu === true) {
+        this.ambarBittiDuyuruldu = true;
+        this.events.news.push({ text: KOY_METIN.ambarBitti, i: -1, j: -1 });
+      }
+    }
+    if (this.kisDuyuruldu === null) { this.kisDuyuruldu = kis; return; }
+    if (kis === this.kisDuyuruldu) return;
+    this.kisDuyuruldu = kis;
+    this.ambarBittiDuyuruldu = false;
+    if (!this.serviceCount('tarla')) return;
+    this.events.news.push({ text: kis ? (cap && this.ambarStok > 0 ? KOY_METIN.kisAmbar : KOY_METIN.kisAmbarsiz) : KOY_METIN.kisBitti, i: -1, j: -1 });
+  }
+
   /** Şehrin adını değiştir (boş: oyunun adı). */
   setAd(ad: string): void {
     this.ad = ad.replace(/\s+/g, ' ').trim().slice(0, SEHIR_ADI_UZUNLUK);
@@ -508,6 +573,7 @@ export class World {
       ...(this.tekYon.some((x, k) => x && this.roads[k]) ? { tekYon: bytesToB64(this.tekYon.map((x, k) => (this.roads[k] ? x : 0))) } : {}),
       ...(this.katliDuz.some((x, k) => x && this.junctions[k] === Junction.Katli) ? { katliDuz: bytesToB64(this.katliDuz.map((x, k) => (this.junctions[k] === Junction.Katli ? x : 0))) } : {}),
       ...(this.lamps.some((x) => x) ? { lamps: bytesToB64(this.lamps) } : {}),
+      ...(this.ambarStok > 0 ? { ambar: Math.round(this.ambarStok) } : {}),
       ...(this.gise.some((x) => x) || this.giseHaber || this.giseKademe !== GISE.varsayilan ? { gise: { k: bytesToB64(this.gise), u: this.giseKademe, h: this.giseHaber ? 1 as const : 0 as const } } : {}),
       ...(this.density.some((x) => x) ? { density: bytesToB64(this.density) } : {}),
       ...(this.decorRot.some((x) => x) ? { decorRot: bytesToB64(this.decorRot) } : {}),
@@ -555,6 +621,7 @@ export class World {
     if (d.tekYon) w.tekYon.set(b64ToBytes(d.tekYon));
     if (d.katliDuz) w.katliDuz.set(b64ToBytes(d.katliDuz));
     if (d.lamps) w.lamps.set(b64ToBytes(d.lamps));
+    if (d.ambar) w.ambarStok = d.ambar;
     if (d.gise) { w.gise.set(b64ToBytes(d.gise.k)); w.giseKademe = d.gise.u; w.giseHaber = !!d.gise.h; }
     if (d.density) w.density.set(b64ToBytes(d.density));
     if (d.decorRot) w.decorRot.set(b64ToBytes(d.decorRot));
@@ -1803,6 +1870,7 @@ export class World {
     if (def.kiyi && !this.nearWaterArea(i, j, ew, 1, ed)) return def.ada ? 'ada' : 'kiyi';
     if (id === 'liman') { this.gemi.guncelle(this); if (!this.gemi.yol) return 'gemiYok'; if (this.gemi.limanSuyu(this, { i, j, w: n }) < 0) return 'gemi'; }
     if (KOY.tarim.includes(id) && !this.koyYakin(i, j, ew, ed)) return 'koy';
+    if (KOY.koyYapisi.includes(id) && !this.koyYakin(i, j, ew, ed)) return 'koyAmbar';
     return null;
   }
 
@@ -2835,7 +2903,7 @@ export class World {
     this.events.step(1 / TICKS_PER_SECOND);
     if (this.sevincler.length && this.sevincler[0].bitis <= this.tick) { this.sevincler = this.sevincler.filter((s) => s.bitis > this.tick); this.sevincSurum++; }
     this.gemi.adim(this, 1 / TICKS_PER_HOUR);
-    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); oylamaSaat(this); this.rozetSaat(); this.yazSaat(); this.takvimSaatlik(); this.komsuSaatlik(); this.gunlukSaatlik(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
+    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); this.ambarSaat(); oylamaSaat(this); this.rozetSaat(); this.yazSaat(); this.takvimSaatlik(); this.komsuSaatlik(); this.gunlukSaatlik(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
     if (this.tick === this.kampanyaBitis) { this.events.news.push({ text: SU_METIN.haberKampanyaBitti, i: -1, j: -1 }); this.updateStats(); }
     if (this.tick % TICKS_PER_SECOND === 0) { this.checkMission(); if (this.zincirZor && this.cagHazir(true)) this.cagIlerle(); }
   }
@@ -3297,12 +3365,12 @@ export class World {
       if (b.service) {
         const def = HIZMETLER[b.service];
         if (def.zincir && this.serviceConnected(b) && !this.events?.broken(key)) {
-          bugday += (def.zincir.bugday ?? 0) * (def.zincir.bugday ? this.fieldYield(b) : 0);
+          bugday += (def.zincir.bugday ?? 0) * (def.zincir.bugday ? this.fieldYield(b) : 0) * this.kisCarpan;
           firin += def.zincir.ekmek ?? 0;
           hammadde += (def.zincir.hammadde ?? 0) * (def.zincir.hammadde ? this.quarryYield(b) : 0);
           // Sofra: çiftlik ve bahçe çölde yarı verir (tarla gibi)
-          taze.sut += (def.zincir.sut ?? 0) * (def.zincir.sut ? this.fieldYield(b) : 0);
-          taze.meyve += (def.zincir.meyve ?? 0) * (def.zincir.meyve ? this.fieldYield(b) : 0);
+          taze.sut += (def.zincir.sut ?? 0) * (def.zincir.sut ? this.fieldYield(b) : 0) * this.kisCarpan;
+          taze.meyve += (def.zincir.meyve ?? 0) * (def.zincir.meyve ? this.fieldYield(b) : 0) * this.kisCarpan;
           taze.balik += def.zincir.balik ?? 0;
         }
         jobsS += def.calisan;
@@ -3327,6 +3395,8 @@ export class World {
     const siz = this.sizintiSayisi;
     if (siz) this.supply.su.tuketim *= 1 + SU.sizinti * siz;
     this.population = pop;
+    this.gidaHam = bugday;
+    bugday += this.ambarDestek;
     this.gida.bugday = Math.round(bugday);
     this.gida.ekmek = Math.round(Math.min(bugday, firin));
     this.gida.ihtiyac = Math.round(pop * GIDA.kisiBasi);

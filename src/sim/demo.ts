@@ -373,6 +373,12 @@ function farms(w: World): void {
       w.bulldozeTop([[i, j]]);
     }
   }
+  // Not 114, 3. aşama: köye bir ambar (yola bağlı ilk köy yeri)
+  for (let j = 2, done = false; j < N - 2 && !done; j++) for (let i = 2; i < N - 2 && !done; i++) {
+    if (!w.kirsalda(i, j) || !w.canService(i, j, 'ambar') || !w.placeService(i, j, 'ambar')) continue;
+    if (w.serviceConnected(w.buildingAt(i, j)!)) done = true;
+    else w.bulldozeTop([[i, j]]);
+  }
   // Not 8 sofra: balıkçı kıyıya, yola bitişik ilk boş kare
   if (![...w.buildings.values()].some((b) => b.service === 'balikci'))
     for (let j = 2, done = false; j < N - 3 && !done; j++) for (let i = 2; i < N - 3 && !done; i++) {

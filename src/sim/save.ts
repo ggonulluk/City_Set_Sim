@@ -83,6 +83,8 @@ export interface SaveData {
   lamps?: string;
   /** Ücret gişeleri (Not 103): kareler, ücret kademesi, ilk haber. */
   gise?: { k: string; u: number; h: 0 | 1 };
+  /** Not 114, 3. aşama: ambardaki buğday. */
+  ambar?: number;
   /** Bölge yoğunluğu (Not 31), yoksa hepsi şehir. */
   density?: string;
   /** Tünel kareleri (yolun dağın içinden geçen kısmı). */

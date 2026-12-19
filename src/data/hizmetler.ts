@@ -63,7 +63,7 @@ export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: st
 
 export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum' | 'kayak' | 'restoran'
   | 'postane' | 'kargo' | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat' | 'santral' | 'ciftlik' | 'bahce' | 'balikci' | 'benzinci' | 'tamirci' | 'liman'
-  | 'tarla' | 'firin' | 'market' | 'tasocagi' | 'maden' | 'geridonusum' | 'barinak' | 'baraj' | 'yagmurdeposu' | 'kutuphane' | 'basketbol' | 'tenis' | 'havuz'
+  | 'tarla' | 'ambar' | 'firin' | 'market' | 'tasocagi' | 'maden' | 'geridonusum' | 'barinak' | 'baraj' | 'yagmurdeposu' | 'kutuphane' | 'basketbol' | 'tenis' | 'havuz'
   | 'ayasofya' | 'sultanahmet' | 'suleymaniye' | 'galata' | 'kizkulesi' | 'havalimani' | 'topkapi' | 'dolmabahce' | 'beylerbeyi';
 
 export interface HizmetTanimi {
@@ -164,6 +164,8 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   saat: { ad: 'Saat kulesi', ikon: '🕰️', boyut: 1, kapsam: { mutluluk: [6, 0.4] }, calisan: 1, meslek: 'Saatçi', turistik: true, ipucu: 'Saat kulesi: tarihi kule, meydanın ortasına çok yakışır' },
   // Gıda zinciri (Not 8): tarla → fırın → market; kargo kamyoneti taşır
   tarla: { ad: 'Buğday tarlası', ikon: '🌾', boyut: 2, kapsam: {}, zincir: { bugday: 800 }, calisan: 4, meslek: 'Çiftçi', ipucu: 'Tarla: buğday yetiştirir. Fırın buğdayı ekmek yapar. Çölde yarısı kadar ürün verir' },
+  // Not 114, 3. aşama: ambar köyde yazın artan buğdayı saklar, kışın fırına verir
+  ambar: { ad: 'Ambar', ikon: '🛖', boyut: 1, kapsam: {}, calisan: 2, meslek: 'Çiftçi', ipucu: 'Ambar: köye kurulur. Yazın artan buğdayı saklar, kışın fırına verir' },
   firin: { ad: 'Fırın', ikon: '🥖', boyut: 1, kapsam: {}, zincir: { ekmek: 2000 }, calisan: 5, meslek: 'Fırıncı', ipucu: 'Fırın: tarladan gelen buğdayı ekmek yapar, markete gönderir' },
   market: { ad: 'Market', ikon: '🛒', boyut: 1, kapsam: { gida: [9, 1] }, ziyaret: 8, calisan: 6, meslek: 'Kasiyer', ipucu: 'Market: çevresindeki evlere ekmek satar. Ekmeği fırından gelir' },
   // Ham madde zinciri (Not 8): ocak ve maden → fabrika → dükkân (Sim yardımında zorunlu)
@@ -232,11 +234,12 @@ export const HIZMET_RED = {
   gemi: () => GEMI_METIN.limanYer,
   gemiYok: () => GEMI_METIN.gemiYok,
   koy: KOY_METIN.red,
+  koyAmbar: KOY_METIN.ambarRed,
 };
 export type HizmetRed = keyof typeof HIZMET_RED;
 
 export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'postane', 'kargo', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak',
-  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'liman', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'basketbol', 'tenis', 'havuz', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'havalimani', 'topkapi', 'dolmabahce', 'beylerbeyi'];
+  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'ambar', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'liman', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'basketbol', 'tenis', 'havuz', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'havalimani', 'topkapi', 'dolmabahce', 'beylerbeyi'];
 
 /** Çağa göre ad, simge ve ipucu (Not 2, 40). Yazılmayan alan günümüzdekiyle aynı kalır. */
 export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: string; ikon?: string; ipucu?: string }>>>> = {

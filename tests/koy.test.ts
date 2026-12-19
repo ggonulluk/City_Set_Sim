@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { World, Zone } from '../src/sim/world';
 import { AracTuru } from '../src/data/araclar';
 import { KOY, KOY_HIZMET_AD, KOY_METIN } from '../src/data/koy';
-import { HIZMET_RED } from '../src/data/hizmetler';
+import { GIDA, HIZMET_RED } from '../src/data/hizmetler';
 
 const row = (i: number, j: number, n: number): [number, number][] => Array.from({ length: n }, (_, k) => [i + k, j]);
 
@@ -114,5 +114,71 @@ describe('köy hizmetleri (Not 116)', () => {
     expect(path.some((k) => w.koyPatikasi(k))).toBe(true);
     expect(w.traffic.dispatch(from, to, AracTuru.Itfaiye)).toBeGreaterThan(0);
     expect(w.traffic.costOf(w.idx(40, 35))).toBeGreaterThan(w.traffic.costOf(w.idx(30, 30)) * 2);
+  });
+});
+
+describe('ambar ve kış (Not 114, 3. aşama)', () => {
+  /** Köy, tarlalar, fırın ve nüfus olmadan ekmek ihtiyacı: ihtiyacı elle veririz. */
+  function ciftlikKoyu(ambar: boolean) {
+    const w = town();
+    w.zoneTiles(row(4, 34, 50), Zone.Residential, 2);
+    for (const i of [6, 10, 14]) expect(w.placeService(i, 31, 'tarla')).toBe(true);
+    expect(w.placeService(20, 31, 'firin')).toBe(true);
+    if (ambar) expect(w.placeService(24, 31, 'ambar')).toBe(true);
+    return w;
+  }
+  const ayaGit = (w: World, ay: number) => { while (w.ay !== ay) w.step(); };
+
+  it('ambar yalnızca köye kurulur; nedeni kayda uygun', () => {
+    const w = town();
+    expect(w.serviceWhy(10, 31, 'ambar')).toBe('koyAmbar');
+    expect(HIZMET_RED.koyAmbar).toBe(KOY_METIN.ambarRed);
+    w.zoneTiles(row(8, 34, 6), Zone.Residential, 2);
+    expect(w.placeService(10, 31, 'ambar')).toBe(true);
+    for (const k of ['ambarRed', 'ambarKur', 'kisAmbar', 'kisAmbarsiz', 'kisBitti', 'ambarBitti', 'ambarDolu', 'ambarYarim', 'ambarBos'] as const) expect(KOY_METIN[k]).not.toMatch(/\d/);
+  });
+
+  it('kışın tarlalar az ürün verir', () => {
+    const w = ciftlikKoyu(false);
+    ayaGit(w, 5); w.step();
+    const yaz = w.gida.bugday;
+    ayaGit(w, KOY.kisAylar[0]); w.step();
+    expect(w.kis).toBe(true);
+    expect(w.gida.bugday).toBeCloseTo(yaz * KOY.kisVerim, -1);
+  });
+
+  it('ambar yazın artanı saklar, kışın eksiği verir; ambarsız köy kışın eksik kalır', () => {
+    const ambarli = ciftlikKoyu(true), ambarsiz = ciftlikKoyu(false);
+    // Ekmek isteyen evler: nüfus yaz üretimiyle kış üretimi arasında
+    for (const w of [ambarli, ambarsiz]) {
+      ayaGit(w, 7);
+      w.zoneTiles(row(30, 29, 24), Zone.Residential, 0);
+      w.zoneTiles(row(30, 28, 24), Zone.Residential, 0);
+      for (let i = 30; i < 54; i++) for (const j of [29, 28]) {
+        w.step();
+        if (w.population * GIDA.kisiBasi >= w.gida.bugday * 0.6) break;
+        w.placeBuilding(i, j, 3);
+      }
+      ayaGit(w, 8);
+      expect(w.kis).toBe(false);
+    }
+    expect(ambarli.gida.ihtiyac).toBeGreaterThan(ambarli.gida.bugday * KOY.kisVerim);
+    expect(ambarli.gida.ihtiyac).toBeLessThan(ambarli.gida.bugday);
+    expect(ambarli.ambarStok).toBeGreaterThan(0);
+    expect(ambarli.ambarDurum()).toBeGreaterThan(0);
+    expect(ambarsiz.ambarStok).toBe(0);
+    for (const w of [ambarli, ambarsiz]) { ayaGit(w, KOY.kisAylar[0]); for (let k = 0; k < 300; k++) w.step(); }
+    expect(ambarli.ambarDestek).toBeGreaterThan(0);
+    expect(ambarli.gida.bugday).toBeGreaterThan(ambarsiz.gida.bugday);
+    expect(ambarsiz.gida.bugday).toBeLessThan(ambarsiz.gida.ihtiyac);
+  }, 30000);
+
+  it('ambardaki buğday kayda yazılır', () => {
+    const w = ciftlikKoyu(true);
+    ayaGit(w, 8);
+    const stok = Math.round(w.ambarStok);
+    expect(stok).toBeGreaterThan(0);
+    const y = World.fromSave(w.toSave());
+    expect(Math.round(y.ambarStok)).toBe(stok);
   });
 });

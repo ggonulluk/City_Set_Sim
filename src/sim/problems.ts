@@ -58,7 +58,14 @@ function problems(w: World, introsDone: Set<string>): SorunGorev[] {
     const kalan = () => [...w.blocked.values()].filter((x) => x === need).length;
     const hedef = n0 - Math.floor(n0 * SORUN.kalabilir);
     // Not 114: ekmek buğday yüzünden yetmiyorsa çözüm köyde: köy yoksa köy kur, varsa köye tarla
-    if (need === 'gida' && w.foodNext() === 'tarla') {
+    if (need === 'gida' && w.foodNext() === 'tarla' && w.kis && w.koyVar() && !w.ambarSayisi()) {
+      // Not 114, 3. aşama: kışın ekmek yetmiyor ve ambar yok
+      out.push({
+        id: 'sorun-gida', tur: 'hizmet', ikon: '🛖', metin: KOY_METIN.ambarKur,
+        olc: () => Math.max(0, n0 - kalan()), hedef, odul: SORUN.odul, yer: w.koyYeri() ?? [near % N, Math.floor(near / N)],
+        eylem: { arac: 'hizmet', hizmet: 'ambar' },
+      });
+    } else if (need === 'gida' && w.foodNext() === 'tarla') {
       const koy = w.koyVar();
       out.push({
         id: 'sorun-gida', tur: 'hizmet', ikon: '🌾', metin: koy ? KOY_METIN.koyBuyut : KOY_METIN.koyKur,
