@@ -72,3 +72,30 @@ export const ACILIR = {
   /** Kanadın en çok kalkma açısı (radyan). */
   aci: 1.15,
 };
+
+/** Not 123: asma köprü askı ışıkları. Akşam yanar, renkler yavaşça değişir; düşük grafikte sabit sarı. */
+export const ASMA_ISIK = {
+  renkler: ['#ffd24a', '#ff5a4a', '#4aa8ff'],
+  sabit: '#ffd24a',
+  /** Saniyede kaç renk ilerler. */
+  hiz: 0.12,
+  /** Açıklık boyunca kaç renklik dalga (ışıklar sırayla değişsin). */
+  dalga: 1.5,
+  /** Gece oranı bunu geçince yanar (0 gündüz, 1 gece). */
+  gece: 0.3,
+  /** Işık küresinin yarıçapı (kare). */
+  boy: 0.04,
+};
+
+/**
+ * Bir askı ışığının rengi: iki komşu renk ve aradaki geçiş (0..1). Tohumlu: aynı açıklık hep aynı dalgayla başlar
+ * (rastgele işlev yok). u açıklık boyunca konum, kimlik açıklığın kimliği, zaman saniye.
+ */
+export function asmaIsikRengi(u: number, kimlik: number, tohum: number, zaman: number): [number, number, number] {
+  const n = ASMA_ISIK.renkler.length;
+  const h = ((Math.sin(kimlik * 12.9898 + tohum * 78.233) * 43758.5453) % 1 + 1) % 1;
+  const faz = zaman * ASMA_ISIK.hiz + u * ASMA_ISIK.dalga + h * n;
+  const taban = Math.floor(faz), k = faz - taban;
+  const f = k * k * (3 - 2 * k);
+  return [((taban % n) + n) % n, (((taban + 1) % n) + n) % n, f];
+}

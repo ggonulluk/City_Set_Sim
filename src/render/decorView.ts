@@ -8,6 +8,7 @@ import { GeoBuilder, SurfaceQuads } from './geo';
 import { MAC } from '../data/araclar';
 import { yolLambalari } from '../sim/yolIsik';
 import { OTOYOL } from '../data/yollar';
+import { asmaKareleri } from './kopru';
 
 /** Bir süs çeşidinin modeli (kare merkezine göre, +z öne bakar). */
 type Model = 'gise' | 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
@@ -285,7 +286,9 @@ export class DecorView {
       }
     }
     // Yol lambası (Not 24): kaldırımda, kolu yola uzanır. Düz yolda iki yana sırayla dizilir, kavşakta köşede.
+    const asmaKare = asmaKareleri(w); // Not 123: asma köprüde direk yok (askılarda ışık var)
     const lambaKoy = (i: number, j: number) => {
+      if (asmaKare.has(w.idx(i, j))) return;
       const m = w.roadMask(i, j);
       // Bağlantısız kenarlar kaldırımdır (bit: 1 +z, 2 +x, 4 -z, 8 -x)
       const free = [1, 2, 4, 8].map((b, d) => (m & b ? -1 : d)).filter((d) => d >= 0);

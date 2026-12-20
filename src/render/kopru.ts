@@ -148,7 +148,7 @@ function nokta(a: Aciklik, s: number, yan: number): [number, number] {
 }
 
 /** Köprü yapılarını (kule, halat, askı, fener, korkuluk) üçgen dizilerine ekler. */
-export function kopruYapilari(w: World, acikliklar: Aciklik[], pos: number[], col: number[], eski = false): void {
+export function kopruYapilari(w: World, acikliklar: Aciklik[], pos: number[], col: number[], eski = false, isiklar?: number[]): void {
   const t = w.terrain, p = new Parca(pos, col);
   const deck = (x: number, z: number) => deckHeightAt(t, x, z);
   for (const a of acikliklar) {
@@ -239,7 +239,11 @@ export function kopruYapilari(w: World, acikliklar: Aciklik[], pos: number[], co
           const q = new THREE.Vector3(x, yHalat(s, d0), z);
           if (once) p.cubuk(once, q, 0.014, C.halat);
           // Askılar: halattan güverteye
-          if (s > 0.2 && s < L - 0.2 && Math.abs(s - s1) > 0.1 && Math.abs(s - s2) > 0.1) p.cubuk(new THREE.Vector3(x, d0 + 0.03, z), q, 0.006, C.halat);
+          if (s > 0.2 && s < L - 0.2 && Math.abs(s - s1) > 0.1 && Math.abs(s - s2) > 0.1) {
+            p.cubuk(new THREE.Vector3(x, d0 + 0.03, z), q, 0.006, C.halat);
+            // Not 123: askının halata bağlandığı yerde minik ışık (konum, açıklık içi sıra 0..1, açıklık kimliği)
+            isiklar?.push(q.x, q.y, q.z, s / L, a.i + a.j * w.size);
+          }
           once = q;
         }
       }
@@ -289,4 +293,23 @@ export function acilirYapilari(w: World, pos: number[], col: number[]): void {
       }
     }
   }
+}
+
+/**
+ * Not 123: asma köprülerin askı ışıkları. Beşli dizi: x, y, z, açıklık boyunca konum (0..1), açıklık kimliği.
+ * Yalnızca asma biçimli açıklıklar (ışık noktaları kopruYapilari'nin askılarıyla aynı yerde).
+ */
+export function asmaIsiklari(w: World): number[] {
+  const eski = w.cag === '1900';
+  const asma = kopruAcikliklari(w).filter((a) => aciklikBicim(w, a, eski) === 'asma');
+  const out: number[] = [];
+  if (asma.length) kopruYapilari(w, asma, [], [], eski, out);
+  return out;
+}
+
+/** Not 123: asma köprü kareleri (yol lambası direği bu karelerde çizilmez). */
+export function asmaKareleri(w: World): Set<number> {
+  const eski = w.cag === '1900', out = new Set<number>();
+  for (const a of kopruAcikliklari(w)) if (aciklikBicim(w, a, eski) === 'asma') for (const [i, j] of aciklikKareleri(a)) out.add(w.idx(i, j));
+  return out;
 }

@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { World } from '../src/sim/world';
 import { MapEditor } from '../src/sim/mapEdit';
 import { Tile } from '../src/sim/terrain';
-import { KOPRU_TUR, KopruTur, kopruUyar } from '../src/data/kopruler';
+import { ASMA_ISIK, KOPRU_TUR, KopruTur, asmaIsikRengi, kopruUyar } from '../src/data/kopruler';
 import { EKONOMI } from '../src/data/ekonomi';
-import { aciklikBicim, kopruAcikliklari } from '../src/render/kopru';
+import { aciklikBicim, asmaIsiklari, asmaKareleri, kopruAcikliklari } from '../src/render/kopru';
 
 const row = (i0: number, i1: number, j: number): [number, number][] => Array.from({ length: i1 - i0 + 1 }, (_, d) => [i0 + d, j] as [number, number]);
 
@@ -203,5 +203,38 @@ describe('açılır köprü kalkar (Not 125, 3. adım)', () => {
     expect(w.placeViaduct(col(36, 47, 53))).toBeGreaterThan(0);
     expect(w.placeRoads(row(30, 45, 50), 1, KopruTur.Acilir)).toBe(0);
     expect(w.kopruRed).toBe('gecit');
+  });
+});
+
+describe('asma köprü ışıkları (Not 123)', () => {
+  it('ışıklar yalnızca asma köprünün askılarında; asma karelerinde lamba direği yok', () => {
+    const w = nehirli();
+    w.mode = 'serbest';
+    w.placeRoads(row(30, 45, 14), 1, KopruTur.Fenerli);
+    expect(asmaIsiklari(w).length).toBe(0);
+    w.placeRoads(row(30, 45, 24), 1, KopruTur.Asma);
+    const v = asmaIsiklari(w);
+    expect(v.length % 5).toBe(0);
+    expect(v.length / 5).toBeGreaterThan(10);
+    for (let k = 0; k < v.length; k += 5) { expect(v[k + 3]).toBeGreaterThan(0); expect(v[k + 3]).toBeLessThan(1); expect(Math.floor(v[k + 2])).toBe(24); }
+    const kare = asmaKareleri(w);
+    expect(kare.has(w.idx(36, 24))).toBe(true);
+    expect(kare.has(w.idx(36, 14))).toBe(false);
+  });
+
+  it('renk tohumlu ve yavaşça değişir; geçiş 0..1', () => {
+    expect(asmaIsikRengi(0.3, 7, 3, 10)).toEqual(asmaIsikRengi(0.3, 7, 3, 10));
+    const n = ASMA_ISIK.renkler.length;
+    const goruldu = new Set<number>();
+    for (let t = 0; t < 60; t += 0.5) {
+      const [a, b, f] = asmaIsikRengi(0.5, 7, 3, t);
+      expect(a).toBeGreaterThanOrEqual(0); expect(a).toBeLessThan(n);
+      expect(b).toBe((a + 1) % n);
+      expect(f).toBeGreaterThanOrEqual(0); expect(f).toBeLessThanOrEqual(1);
+      goruldu.add(a);
+    }
+    expect(goruldu.size).toBe(n); // bir dakikada her renk görülür
+    // komşu ışıklar aynı anda farklı yerde (dalga)
+    expect(asmaIsikRengi(0, 7, 3, 5)).not.toEqual(asmaIsikRengi(0.5, 7, 3, 5));
   });
 });

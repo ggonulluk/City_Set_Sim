@@ -372,3 +372,6 @@ Simülasyon bir kareyi "su" diye kare türüne bakarak sayıyor, görüntü ise 
 
 ## 234. Kural iki yönden konmalı
 Açılır köprünün kanadı kalkınca üstündeki üst geçide çarpıyordu. Yasağı iki yere koyduk: üst geçit açılır köprünün üstünden geçemez, açılır köprü de üst geçidin altına yapılamaz. Yalnızca birini koysaydık oyuncu öbür sırayla aynı sorunu yine kurabilirdi. Bir kural iki şeyin birlikteliğini yasaklıyorsa, iki şeyin de kurulduğu yerde denetlenmeli.
+
+## 235. Aynı hesabı iki kez yazma
+Işıkların askılarla aynı yerde durması gerekiyordu. Askıların yerini hesaplayan kodu ikinci kez yazmak yerine, köprüyü çizen işleve "askıları koyarken yerlerini bu listeye de yaz" dedik. Böylece köprünün biçimi bir gün değişse de ışıklar askılardan kopmaz. Bir şeyin yeri tek bir yerde hesaplanırsa, ona bağlı her şey kendiliğinden doğru kalır.
