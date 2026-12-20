@@ -906,3 +906,4 @@ html, body {
 .bcard .bhepsi.active { background: #24506a; color: #fff; }
 .bcard p { margin: 6px 0; }
 .alt-cubuk .bcard { right: 8px; left: 8px; width: auto; }
+.bcard .myil { flex: none; font-size: 12px; }

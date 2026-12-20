@@ -1023,11 +1023,11 @@ export class Hud {
   get bolgeKartAcik(): boolean { return !this.bcard.hidden; }
 
   /** Bölgelerim kartı: satır başına renk, ad, 📍 ✏️ 🗑️; açık satırda nüfus, iş, eksik hizmetler. null kapatır. */
-  bolgeKart(k: { satirlar: { no: number; ad: string; renk: number; ikon: string; bilgi?: { ev: number; nufus: number; is: number; eksik: string[] } }[]; goster: boolean } | null): void {
+  bolgeKart(k: { satirlar: { no: number; ad: string; renk: number; ikon: string; yildiz?: number; bilgi?: { ev: number; nufus: number; is: number; eksik: string[] } }[]; goster: boolean } | null): void {
     if (!k) { this.bcard.hidden = true; this.bolgeHtml = ''; return; }
     const M = PLAN_METIN;
     const satir = (s: (typeof k.satirlar)[number]) => `<div class="bsatir ${s.bilgi ? 'acik' : ''}" data-bsatir="${s.no}">
-        <i class="pnokta" style="background:${PLAN.renkler[s.renk]}"></i><b data-ad="${esc(s.ad)}">${s.ikon} ${esc(s.ad)}</b>
+        <i class="pnokta" style="background:${PLAN.renkler[s.renk]}"></i><b data-ad="${esc(s.ad)}">${s.ikon} ${esc(s.ad)}</b>${s.yildiz !== undefined ? `<span class="myil">${MAHALLE_METIN.yildiz(s.yildiz)}</span>` : ''}
         <span class="bdug"><button data-bgit="${s.no}" title="${M.git}" aria-label="${M.git}">📍</button><button data-bad="${s.no}" title="${M.adDegis}" aria-label="${M.adDegis}">✏️</button><button data-bsil="${s.no}" title="${M.sil}" aria-label="${M.sil}">🗑️</button></span>
         ${s.bilgi ? `<div class="bbilgi">👥 ${M.nufus} ${s.bilgi.nufus} · 💼 ${M.is} ${s.bilgi.is}<br>${!s.bilgi.ev ? M.evYok : s.bilgi.eksik.length ? `${M.eksik}: ${s.bilgi.eksik.join(', ')}` : `✅ ${M.tamam2}`}</div>` : ''}
       </div>`;
@@ -1652,16 +1652,21 @@ export class Hud {
 
   /** Mahalle puanları (Not 104); main verir, albüm açılınca okunur. */
   mahalleKaynak: () => Mahalle[] = () => [];
+  /** Not 112: plan bölgesinin adı ve simgesi (main verir). */
+  mahallePlanAd: (no: number) => { ad: string; ikon: string } | null = () => null;
   private mahalleListe: Mahalle[] = [];
 
   private mahalleHtml(): string {
     const MM = MAHALLE_METIN, l = (this.mahalleListe = this.mahalleKaynak());
     if (!l.length) return `<p class="asayi">${MM.bos}</p>`;
     const ornek = l.filter((m) => m.yildiz === 3).length;
+    let parca = 0;
     return `<p class="asayi">${MM.sayi(ornek, l.length)}</p><div class="komsular">` + l.map((m, n) => {
+      const pb = m.plan ? this.mahallePlanAd(m.plan) : null;
+      const ad = pb ? esc(pb.ad) : MM.ad(++parca);
       const eksik = MAHALLE_SIRASI.find((o) => !m.gecen.includes(o));
       const olc = MAHALLE_SIRASI.map((o) => `<u class="${m.gecen.includes(o) ? 'ok' : ''}" title="${MAHALLE_OLCUT[o].ad}">${MAHALLE_OLCUT[o].ikon}</u>`).join('');
-      return `<div class="komsu mah" data-mah="${n}"><span class="kik">🏘️</span><div><b>${MM.ad(n + 1)}</b> <span class="myil">${MM.yildiz(m.yildiz)}</span>`
+      return `<div class="komsu mah" data-mah="${n}"><span class="kik">${pb?.ikon || '🏘️'}</span><div><b>${ad}</b> <span class="myil">${MM.yildiz(m.yildiz)}</span>`
         + ` <button class="kyer" data-myer aria-label="📍">📍</button><i class="molc">${olc}</i>`
         + `<small>${eksik ? `💡 ${MAHALLE_OLCUT[eksik].eksik}` : MM.tam}</small></div></div>`;
     }).join('') + '</div>';

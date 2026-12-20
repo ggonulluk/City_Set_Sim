@@ -1,8 +1,9 @@
 import { buildDemoCity } from '../src/sim/demo';
 import { bolgeBilgi } from '../src/sim/planBilgi';
 import { describe, expect, it } from 'vitest';
-import { World } from '../src/sim/world';
-import { PlanKatmani, planAdi } from '../src/sim/plan';
+import { World, Zone } from '../src/sim/world';
+import { mahalleler } from '../src/sim/mahalle';
+import { PlanKatmani, planAdi, uyumsuzBolge } from '../src/sim/plan';
 import { PLAN } from '../src/data/plan';
 
 const kare = (i0: number, j0: number, i1: number, j1: number): [number, number][] => {
@@ -64,4 +65,54 @@ describe('bölge bilgisi (Not 112, 2. adım)', () => {
     w.plan.boya([[0, 0]], bos);
     expect(bolgeBilgi(w, bos)).toEqual({ ev: 0, nufus: 0, is: 0, eksik: [] });
   }, 20000);
+});
+
+describe('mahalle ve uyum (Not 112, 3. adım)', () => {
+  const sira = (i: number, j: number, n: number): [number, number][] => Array.from({ length: n }, (_, k) => [i + k, j]);
+  function evler() {
+    const w = new World(5, 64, { flat: true });
+    w.terrain.trees = [];
+    w.placeRoads(sira(4, 20, 40), 2);
+    w.zoneTiles(sira(14, 19, 8), Zone.Residential); // 8×8 sınırını kesen sıra (14..21)
+    for (let k = 0; k < 8; k++) w.placeBuilding(14 + k, 19, 1);
+    return w;
+  }
+
+  it('evi yeterli plan bölgesi tek mahalle olur, sınırı kesen evler birleşir', () => {
+    const w = evler();
+    expect(mahalleler(w).filter((m) => !m.plan)).toHaveLength(1); // 8×8’de yalnız bir parça yeterli (16..21: 6 ev)
+    const no = w.plan.yeni('', 0, 'okul');
+    w.plan.boya(sira(14, 19, 8), no);
+    const l = mahalleler(w);
+    expect(l).toHaveLength(1);
+    expect(l[0].plan).toBe(no);
+    expect(l[0].ev).toBe(8);
+  });
+
+  it('az evli plan bölgesi 8×8 parçalarda kalır', () => {
+    const w = evler();
+    const no = w.plan.yeni('', 0, 'okul');
+    w.plan.boya(sira(14, 19, 2), no);
+    expect(mahalleler(w).every((m) => !m.plan)).toBe(true);
+  });
+
+  it('uyum: sanayiye ev bir kez söylenir, uyan bölge sessiz', () => {
+    const w = evler();
+    const san = w.plan.yeni('', 2, 'sanayi'), mer = w.plan.yeni('', 1, 'merkez');
+    w.plan.boya(sira(14, 19, 4), san);
+    w.plan.boya(sira(18, 19, 4), mer);
+    expect(uyumsuzBolge(w.plan, sira(18, 19, 4), Zone.Residential, w.zones)).toBe(0); // merkeze ev uyar
+    expect(uyumsuzBolge(w.plan, sira(14, 19, 4), Zone.Residential, w.zones)).toBe(san);
+    w.plan.bolge(san)!.uyum = true;
+    expect(uyumsuzBolge(w.plan, sira(14, 19, 4), Zone.Residential, w.zones)).toBe(0); // bir kez
+    expect(uyumsuzBolge(w.plan, sira(14, 19, 4), Zone.Commercial, w.zones)).toBe(0); // kare dükkân değil
+  });
+
+  it('uyum işareti kayıtta kalır', () => {
+    const w = evler();
+    const san = w.plan.yeni('', 2, 'sanayi');
+    w.plan.boya(sira(14, 19, 4), san);
+    w.plan.bolge(san)!.uyum = true;
+    expect(World.fromSave(w.toSave()).plan.bolge(san)!.uyum).toBe(true);
+  });
 });

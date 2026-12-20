@@ -1,4 +1,4 @@
-import { PLAN, PLAN_HAZIR, type PlanHazirId } from '../data/plan';
+import { PLAN, PLAN_HAZIR, PLAN_UYUM, type PlanHazirId } from '../data/plan';
 
 /** Bir plan bölgesi (Not 112): yalnızca ad, renk ve hazır tür; oyunun kuralına karışmaz. */
 export interface PlanBolge {
@@ -7,6 +7,8 @@ export interface PlanBolge {
   renk: number;
   /** Hazır addan seçildiyse türü (uyum ipucu, okunan ad). */
   hazir?: PlanHazirId;
+  /** Uyum ipucu bir kez söylendi (Not 112, 3. adım). */
+  uyum?: true;
 }
 
 export interface PlanKayit {
@@ -133,7 +135,7 @@ export class PlanKatmani {
     if (k.length === this.kare.length) this.kare.set(k);
     for (let n = 0; n < PLAN.enCok; n++) {
       const b = d.b[n];
-      this.bolgeler[n] = b && typeof b.ad === 'string' ? { ad: b.ad.slice(0, PLAN.adUzunluk), renk: b.renk | 0, ...(b.hazir ? { hazir: b.hazir } : {}) } : null;
+      this.bolgeler[n] = b && typeof b.ad === 'string' ? { ad: b.ad.slice(0, PLAN.adUzunluk), renk: b.renk | 0, ...(b.hazir ? { hazir: b.hazir } : {}), ...(b.uyum ? { uyum: true as const } : {}) } : null;
     }
     for (let n = 0; n < this.kare.length; n++) if (this.kare[n] && !this.bolge(this.kare[n])) this.kare[n] = 0; // bozuk kayıt
     this.temizle(new Set(this.numaralar)); // kayıtta karesiz bölge kalmasın
@@ -145,4 +147,19 @@ export class PlanKatmani {
 export function planAdi(ad: string, hazir?: PlanHazirId): string {
   const t = ad.replace(/\s+/g, ' ').trim().slice(0, PLAN.adUzunluk);
   return t || (hazir ? PLAN_HAZIR.find((h) => h.id === hazir)?.ad ?? '' : '');
+}
+
+/**
+ * Uyum ipucu (Not 112, 3. adım): boyanan karelerde `zone` bölgesi olan, ona uymayan hazır adlı ve ipucu
+ * henüz söylenmemiş ilk bölgenin numarası; yoksa 0. Saf: işaretlemeyi çağıran yapar.
+ */
+export function uyumsuzBolge(plan: PlanKatmani, tiles: [number, number][], zone: number, zones: Uint8Array): number {
+  for (const [i, j] of tiles) {
+    if (i < 0 || j < 0 || i >= plan.size || j >= plan.size) continue;
+    const k = j * plan.size + i, no = plan.kare[k];
+    if (!no || zones[k] !== zone) continue;
+    const b = plan.bolge(no);
+    if (b?.hazir && !b.uyum && PLAN_UYUM[b.hazir].istemez.includes(zone as 1 | 2 | 3)) return no;
+  }
+  return 0;
 }

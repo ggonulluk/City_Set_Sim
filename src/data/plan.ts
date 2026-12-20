@@ -32,6 +32,19 @@ export const PLAN_HAZIR: { id: PlanHazirId; ikon: string; ad: string; renk: numb
   { id: 'doga', ikon: '🌳', ad: 'Doğa', renk: 6 },
 ];
 
+/**
+ * Uyum ipucu (Not 112, 3. adım): hazır adlı bölgeye uymayan bölge boyanınca bölge başına bir kez yumuşak cümle.
+ * Hiçbir şeyi engellemez. 1 ev, 2 dükkân, 3 fabrika.
+ */
+export const PLAN_UYUM: Record<PlanHazirId, { istemez: (1 | 2 | 3)[]; metin: string }> = {
+  merkez: { istemez: [3], metin: 'Burayı merkez diye planlamıştın. Fabrika merkezde gürültü yapar, dükkânlar ve evler daha çok yakışır.' },
+  okul: { istemez: [3], metin: 'Burayı okul mahallesi diye planlamıştın. Fabrika evlere ve okula yakın olunca gürültü olur.' },
+  sanayi: { istemez: [1], metin: 'Burayı sanayi diye planlamıştın. Evler fabrikaya yakın olunca gürültü olur.' },
+  eglence: { istemez: [3], metin: 'Burayı eğlence yeri diye planlamıştın. Fabrika yerine park ve eğlence yerleri yakışır.' },
+  koy: { istemez: [3], metin: 'Burayı köy diye planlamıştın. Köyde fabrika yerine tarla ve çiftlik yakışır.' },
+  doga: { istemez: [1, 2, 3], metin: 'Burayı doğa diye planlamıştın. Buraya bina yerine ağaç ve park yakışır.' },
+};
+
 export const PLAN_METIN = {
   yeniBaslik: '✏️ Yeni bölge: adını seç',
   yeni: 'Yeni bölge',

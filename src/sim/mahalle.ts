@@ -14,6 +14,8 @@ export interface Mahalle {
   pay: Record<MahalleOlcut, number>;
   gecen: MahalleOlcut[];
   yildiz: number;
+  /** Not 112: oyuncunun plan bölgesi (numara); yoksa 8×8 parça. */
+  plan?: number;
 }
 
 /** Evi yeterli olan mahallelerin puanı (Not 104). Saf: yalnızca dünyayı okur. */
@@ -28,8 +30,12 @@ export function mahalleler(w: World): Mahalle[] {
   const isYakin = yakinlik(N, is), fabYakin = yakinlik(N, fab), yesil = yakinlik(N, yesilIzgara(w));
   const gruplar = new Map<number, Building[]>();
   const MW = Math.ceil(N / K);
-  for (const h of evlerOf(w)) {
-    const k = Math.floor(h.j / K) * MW + Math.floor(h.i / K);
+  // Not 112: evi yeterli plan bölgesi kendi mahallesidir (anahtar eksi numara); kalan evler 8×8 parçalarda
+  const evler = evlerOf(w), plan = w.plan.kare, planEv = new Map<number, number>();
+  for (const h of evler) { const no = plan[h.j * N + h.i]; if (no) planEv.set(no, (planEv.get(no) ?? 0) + 1); }
+  for (const h of evler) {
+    const no = plan[h.j * N + h.i];
+    const k = no && planEv.get(no)! >= M.enAzEv ? -no : Math.floor(h.j / K) * MW + Math.floor(h.i / K);
     let g = gruplar.get(k);
     if (!g) gruplar.set(k, (g = []));
     g.push(h);
@@ -48,10 +54,11 @@ export function mahalleler(w: World): Mahalle[] {
     const gecen = MAHALLE_SIRASI.filter((o) => pay[o] >= (o === 'sessiz' ? M.sessizPay : M.pay));
     const orta = evler.reduce((a, b) => a + b.i, 0) / evler.length, ortj = evler.reduce((a, b) => a + b.j, 0) / evler.length;
     const merkez = evler.reduce((a, b) => (Math.hypot(b.i - orta, b.j - ortj) < Math.hypot(a.i - orta, a.j - ortj) ? b : a));
-    out.push({ mi: k % MW, mj: Math.floor(k / MW), i: merkez.i, j: merkez.j, ev: evler.length, pay, gecen, yildiz: M.yildiz[gecen.length] });
+    const yer = k < 0 ? { mi: -1, mj: -1, plan: -k } : { mi: k % MW, mj: Math.floor(k / MW) };
+    out.push({ ...yer, i: merkez.i, j: merkez.j, ev: evler.length, pay, gecen, yildiz: M.yildiz[gecen.length] });
   }
-  // Kuzeybatıdan güneydoğuya: numaralar kararlı kalsın
-  return out.sort((a, b) => a.mj - b.mj || a.mi - b.mi);
+  // Önce plan bölgeleri (numara sırası), sonra kuzeybatıdan güneydoğuya parçalar: numaralar kararlı kalsın
+  return out.sort((a, b) => (a.plan ?? 99) - (b.plan ?? 99) || a.mj - b.mj || a.mi - b.mi);
 }
 
 /** Üç yıldızlı (örnek) mahalle sayısı. */

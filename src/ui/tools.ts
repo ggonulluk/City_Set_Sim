@@ -75,6 +75,8 @@ export class ToolController {
   onLabel: (text: string | null) => void = () => {};
   /** Not 59: son boyamada yola uzak kalan kare sayısı (main uyarı için okur). */
   lastFar = 0;
+  /** Not 112: son boyanan bölge kareleri (uyum ipucu). */
+  lastZoneTiles: [number, number][] = [];
   /** Parlayacak nesnelerin kareleri (Yık: silinecek bina ya da süs kırmızı yanıp söner). */
   onHighlight: (tiles: [number, number][]) => void = () => {};
   private hoverKey = '';
@@ -149,6 +151,7 @@ export class ToolController {
       }
       else if (ZONE_OF[this.tool]) {
         n = w.zoneTiles(tiles, ZONE_OF[this.tool]!, this.zoneDensity);
+        this.lastZoneTiles = n ? tiles : [];
         this.lastFar = n ? yolaUzak(w, tiles.filter(([i, j]) => w.zones[w.idx(i, j)] === ZONE_OF[this.tool])).length : 0;
       }
       this.getCity().setPreview([]);

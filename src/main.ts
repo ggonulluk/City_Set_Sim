@@ -35,7 +35,8 @@ import { TarimView } from './render/tarimView';
 import { AcilirView } from './render/acilirView';
 import { AsmaIsikView } from './render/asmaIsikView';
 import { PlanView } from './render/planView';
-import { PLAN, PLAN_HAZIR, PLAN_METIN } from './data/plan';
+import { PLAN, PLAN_HAZIR, PLAN_METIN, PLAN_UYUM } from './data/plan';
+import { uyumsuzBolge } from './sim/plan';
 import { bolgeBilgi } from './sim/planBilgi';
 import { TakvimView } from './render/takvimView';
 import { NedenView } from './render/nedenView';
@@ -241,7 +242,7 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
   world.katliUyari = null;
   world.refused = null;
   world.kopruRed = null;
-  if (n && ZONE_OF[t]) bosBolgeUyar(ZONE_OF[t]!);
+  if (n && ZONE_OF[t]) { bosBolgeUyar(ZONE_OF[t]!); planUyum(ZONE_OF[t]!); }
   // Taşı: bırakılan öğe seçili kalır (↻ döndür, 🗑️ sil)
   if (t === 'tasi') select(tools.lastDrop);
 });
@@ -292,16 +293,27 @@ function bolgeKartCiz(): void {
   if (!hud.bolgeKartAcik) return;
   const p = world.plan;
   if (!p.bolge(bolgeAcikNo)) bolgeAcikNo = 0;
+  const yildiz = new Map(mahalleler(world).flatMap((m) => (m.plan ? [[m.plan, m.yildiz] as const] : [])));
   hud.bolgeKart({
     goster: planGoster,
     satirlar: p.numaralar.map((no) => {
       const b = p.bolge(no)!, bilgi = no === bolgeAcikNo ? bolgeBilgi(world, no) : undefined;
       return {
-        no, ad: b.ad, renk: b.renk, ikon: PLAN_HAZIR.find((h) => h.id === b.hazir)?.ikon ?? '',
+        no, ad: b.ad, renk: b.renk, yildiz: yildiz.get(no), ikon: PLAN_HAZIR.find((h) => h.id === b.hazir)?.ikon ?? '',
         bilgi: bilgi && { ...bilgi, eksik: bilgi.eksik.map((k) => `${KAPSAM_BILGI[k].ikon} ${KAPSAM_BILGI[k].ad}`) },
       };
     }),
   });
+}
+/** Not 112, 3. adım: hazır adlı bölgeye uymayan bölge boyandıysa bir kez yumuşak cümle (engellemez). */
+function planUyum(zone: number): void {
+  const no = uyumsuzBolge(world.plan, tools.lastZoneTiles, zone, world.zones);
+  tools.lastZoneTiles = [];
+  if (!no) return;
+  const b = world.plan.bolge(no)!;
+  b.uyum = true; // kayıtta kalır; geri al da kapsar
+  const m = world.plan.merkez(no);
+  hud.say(PLAN_UYUM[b.hazir!].metin, m ? Math.floor(m.x) : -1, m ? Math.floor(m.z) : -1, 'yapim'); // kurma eylemine bağlı: yapım sesi gibi okunur
 }
 /** Okunan bölge adı: hazır ad kayıtlı, çocuğun yazdığı ad okunmaz. */
 const bolgeSozu = (no: number) => { const h = PLAN_HAZIR.find((x) => x.id === world.plan.bolge(no)?.hazir); return h ? `${h.ad}.` : PLAN_METIN.senin; };
@@ -886,6 +898,7 @@ hud.onTeam = (h) => {
 /** Danışmanın gösterdiği yer: kısa süre 📍 simgesi. */
 let marker: { i: number; j: number; until: number } | null = null;
 hud.mahalleKaynak = () => mahalleler(world);
+hud.mahallePlanAd = (no) => { const b = world.plan.bolge(no); return b ? { ad: b.ad, ikon: PLAN_HAZIR.find((h) => h.id === b.hazir)?.ikon ?? '🧩' } : null; };
 hud.onGorevGec = () => { if (world.missions.gec()) hud.say(GOREV_GEC.haber, -1, -1, null); };
 hud.onLocate = (i, j) => {
   takipBitir(); // izlenen araç kamerayı geri çekmesin (Not 115)
