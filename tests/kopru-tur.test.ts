@@ -103,3 +103,28 @@ describe('köprü türleri (Not 125)', () => {
     expect(aciklikBicim(w, a20)).toBe('asma');
   });
 });
+
+describe('köprü görünümleri (Not 125, 2. adım)', () => {
+  it('kemerli, açılır, kafes kendi biçimiyle çizilir; açılırın kalkan bölümü ortada', async () => {
+    const { ayaksiz, acilirBolum, kopruYapilari } = await import('../src/render/kopru');
+    const w = nehirli();
+    w.mode = 'serbest';
+    w.placeRoads(row(16, 23, 30), 1, KopruTur.Kemerli);
+    w.placeRoads(row(30, 45, 34), 1, KopruTur.Acilir);
+    w.placeRoads(row(30, 45, 38), 1, KopruTur.Kafes);
+    const ac = kopruAcikliklari(w);
+    const b = (j: number) => aciklikBicim(w, ac.find((a) => a.j === j)!);
+    expect([b(30), b(34), b(38)]).toEqual(['kemerli', 'acilir', 'kafes']);
+    expect(ayaksiz('kemerli') && ayaksiz('acilir') && !ayaksiz('kafes')).toBe(true);
+    const [a0, a1] = acilirBolum(5);
+    expect(a0).toBeGreaterThan(0); expect(a1).toBeLessThan(5); expect(a0 + a1).toBeCloseTo(5);
+    // Her biçim üçgen üretir, bütçe içinde kalır (açıklık başına)
+    for (const j of [30, 34, 38]) {
+      const pos: number[] = [], col: number[] = [];
+      kopruYapilari(w, ac.filter((a) => a.j === j), pos, col);
+      const ucgen = pos.length / 9;
+      expect(ucgen).toBeGreaterThan(20);
+      expect(ucgen).toBeLessThan(6000);
+    }
+  });
+});

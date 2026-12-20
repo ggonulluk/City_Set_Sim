@@ -366,3 +366,6 @@ Köprü türlerine kod yazmadan önce altı türü tek görselde yan yana çizdi
 
 ## 232. Önce denetle, sonra para al
 Köprü çiziminde sıra önemli: önce "bu köprü bu suya uyuyor mu?" diye bakıyoruz, uymuyorsa hiçbir şey yapmadan nedenini söylüyoruz. Para ancak her şey uygunsa alınıyor. Tersini yapsaydık (önce para, sonra denetim) yarım kalan işte parayı geri vermek, yolu sökmek gibi toparlama kodu gerekirdi. "Önce doğrula, sonra değiştir" kuralı hata ayıklamayı da kolaylaştırır.
+
+## 233. İki ayrı "su" tanımı
+Simülasyon bir kareyi "su" diye kare türüne bakarak sayıyor, görüntü ise yüksekliğe bakarak köprü karesi buluyor. Kıyıda bu iki tanım bir kare ayrışınca seçilen kemerli köprü asma çizildi: görüntü açıklığın ilk karesine bakmış, orada tür kayıtlı değilmiş. Düzeltme, türü açıklığın herhangi bir karesinden almak. Ders: aynı kavramı iki yerde farklı ölçüyorsan, sınırlarda ayrışacaklarını varsay ve kodu buna dayanıklı yaz.

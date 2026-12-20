@@ -21,6 +21,12 @@ export const KOPRU = {
   sarkma: 0.18,
   /** Halatların ve kulelerin yoldan yana uzaklığı. */
   yan: 0.44,
+  /** Not 125: açılır köprünün kalkan orta bölümünün en çok uzunluğu (kare). */
+  acilirEn: 1.4,
+  /** Kafes köprünün kafes yüksekliği (güverteden). */
+  kafesH: 0.42,
+  /** Kemerli köprüde kemer yarıçapı (kare). */
+  kemerR: 0.2,
 };
 
 /** Düz köprü açıklığı: başlangıç karesi, eksen (0: x boyunca, 1: z boyunca), uzunluk. */
@@ -50,7 +56,7 @@ export function kopruAcikliklari(w: World): Aciklik[] {
       if (m & geri && kopruMu(w, i - di, j - dj)) continue;
       let n = 1, a = i, b = j;
       while (w.roadMask(a, b) & ileri && kopruMu(w, a + di, b + dj)) { a += di; b += dj; n++; }
-      if (n >= KOPRU.fenerli || w.kopruTur[w.idx(i, j)]) out.push({ i, j, eksen, uzunluk: n });
+      if (n >= KOPRU.fenerli || w.kopruTur[w.idx(i, j)] || w.kopruTur[w.idx(a, b)]) out.push({ i, j, eksen, uzunluk: n });
     }
   }
   return out;
@@ -60,13 +66,27 @@ export function kopruAcikliklari(w: World): Aciklik[] {
  * Not 125: açıklığın görünümü. Seçilen tür (açıklığın ilk karesi) önce gelir;
  * kendiliğinden (0) ve henüz kendi görüntüsü olmayan türler eski kurala düşer.
  */
-export type Bicim = 'asma' | 'fenerli' | 'duz';
+export type Bicim = 'asma' | 'fenerli' | 'duz' | 'kemerli' | 'acilir' | 'kafes';
+const TUR_BICIM: Partial<Record<number, Bicim>> = {
+  [KopruTur.Duz]: 'duz', [KopruTur.Kemerli]: 'kemerli', [KopruTur.Fenerli]: 'fenerli',
+  [KopruTur.Acilir]: 'acilir', [KopruTur.Asma]: 'asma', [KopruTur.Kafes]: 'kafes',
+};
 export function aciklikBicim(w: World, a: Aciklik, eski = false): Bicim {
-  const tur = w.kopruTur[w.idx(a.i, a.j)];
-  if (tur === KopruTur.Asma) return 'asma';
-  if (tur === KopruTur.Fenerli) return 'fenerli';
-  if (tur === KopruTur.Duz) return 'duz';
-  return a.uzunluk >= KOPRU.asma && !eski ? 'asma' : 'fenerli';
+  // Görüntü açıklığı (yüksekliğe göre) kıyıda simin su karesinden uzun olabilir: türü açıklığın herhangi bir karesinden al
+  let tur = 0;
+  for (const [i, j] of aciklikKareleri(a)) if ((tur = w.kopruTur[w.idx(i, j)])) break;
+  return TUR_BICIM[tur] ?? (a.uzunluk >= KOPRU.asma && !eski ? 'asma' : 'fenerli');
+}
+
+/** Bu biçimde cityView'in sıradan köprü ayağı konmaz (kendi ayakları ya da kuleleri var). */
+export function ayaksiz(b: Bicim): boolean {
+  return b === 'asma' || b === 'kemerli' || b === 'acilir';
+}
+
+/** Açılır köprünün kalkan orta bölümü: başlangıç ve bitiş (açıklık boyunca, kare). */
+export function acilirBolum(L: number): [number, number] {
+  const ac = Math.min(KOPRU.acilirEn, L * 0.6);
+  return [(L - ac) / 2, (L + ac) / 2];
 }
 
 /** Açıklıktaki kareler (sütun ayağı konmayacak yerler için). */
@@ -82,6 +102,15 @@ const C = {
   fener: new THREE.Color('#2f3a44'),
   isik: new THREE.Color('#ffe08a'),
   korkuluk: new THREE.Color('#9aa3ab'),
+  tas: new THREE.Color('#cdb592'),
+  tasKoyu: new THREE.Color('#a48d6c'),
+  celik: new THREE.Color('#c4412f'),
+  celikKoyu: new THREE.Color('#8f2c20'),
+  ayak: new THREE.Color('#a39f96'),
+  duvar: new THREE.Color('#efe4d0'),
+  cati: new THREE.Color('#c0563f'),
+  kanat: new THREE.Color('#3d4650'),
+  kemerIc: new THREE.Color('#4b4136'),
 };
 
 /** Ham üçgen yazıcı: dikey/eğik parçalar (yüzeye oturmaz). */
@@ -132,6 +161,83 @@ export function kopruYapilari(w: World, acikliklar: Aciklik[], pos: number[], co
   for (const a of acikliklar) {
     const L = a.uzunluk, bicim = aciklikBicim(w, a, eski);
     if (bicim === 'duz') continue;
+    // Eksene göre kutu: boyuna (açıklık boyunca) ve enine yarı genişlik
+    const kutu = (sx: number, yan: number, y0: number, y1: number, boy: number, en: number, r: Renk) => {
+      const [x, z] = nokta(a, sx, yan);
+      if (a.eksen === 0) p.kutu(x, z, y0, y1, boy, en, r); else p.kutu(x, z, y0, y1, en, boy, r);
+    };
+    const V = (sx: number, yan: number, dy: number) => { const [x, z] = nokta(a, sx, yan); return new THREE.Vector3(x, deck(x, z) + dy, z); };
+    if (bicim === 'kemerli') {
+      // Taş kemerler: karede iki küçük kemer (güverte alçak, büyük kemer okunmaz); kemer içi koyu gölge,
+      // kemerin üstü dolu taş, kemerlerin arası ayak. Su altına inilmez (suyun içinden görünmesin).
+      const su = t.waterLevel - 0.02, R = KOPRU.kemerR, adim = 0.05, n = Math.max(1, Math.round(1 / (2 * R + 0.1)));
+      for (let k = 0; k < L; k++) {
+        for (let s0 = k; s0 < k + 1 - 1e-6; s0 += adim) {
+          const sm = s0 + adim / 2, [x, z] = nokta(a, sm, 0), d0 = deck(x, z);
+          const yer = (sm - k) * n, c = Math.floor(yer) + 0.5, u = (yer - c) / (R * n);
+          const ic = Math.abs(u) < 1, ust = d0 - 0.035;
+          const y0 = ic ? su + (ust - su) * Math.sqrt(1 - u * u) : Math.max(su, heightAt(t, x, z) - 0.05);
+          kutu(sm, 0, y0, d0 + 0.02, adim / 2 + 0.002, 0.46, C.tas);
+          if (ic) {
+            kutu(sm, 0, su, y0, adim / 2 + 0.002, 0.4, C.kemerIc); // kemer içi gölge
+            kutu(sm, 0, y0, y0 + 0.025, adim / 2 + 0.002, 0.465, C.tasKoyu); // kemer taşı halkası
+          }
+        }
+        // Ayak burunları: kemerler arasında suyu yaran taş çıkıntı
+        for (let m = 0; m <= n; m++) {
+          const sx = k + m / n;
+          if (sx <= 0.01 || sx >= L - 0.01) continue;
+          const [x, z] = nokta(a, sx, 0);
+          kutu(sx, 0, su - 0.01, deck(x, z) - 0.07, 0.035, 0.52, C.tasKoyu);
+        }
+        const [x, z] = nokta(a, k + 0.5, 0), d0 = deck(x, z);
+        for (const yan of [-0.47, 0.47]) kutu(k + 0.5, yan, d0 + 0.02, d0 + 0.13, 0.5, 0.035, C.tas);
+      }
+      continue;
+    }
+    if (bicim === 'kafes') {
+      // Çelik kafes: iki yanda alt ve üst kiriş, dikmeler ve çaprazlar, üstte enine bağlar
+      const h = KOPRU.kafesH, uc = 0.3;
+      for (const yan of [-0.49, 0.49]) {
+        p.cubuk(V(0, yan, 0.03), V(L, yan, 0.03), 0.022, C.celik);
+        p.cubuk(V(uc, yan, h), V(L - uc, yan, h), 0.022, C.celik);
+        p.cubuk(V(0, yan, 0.03), V(uc, yan, h), 0.02, C.celik);
+        p.cubuk(V(L, yan, 0.03), V(L - uc, yan, h), 0.02, C.celik);
+        const n = Math.max(1, Math.round((L - 2 * uc) / 0.5)), d = (L - 2 * uc) / n;
+        for (let k = 0; k <= n; k++) {
+          const sx = uc + k * d;
+          p.cubuk(V(sx, yan, 0.03), V(sx, yan, h), 0.014, C.celikKoyu);
+          if (k < n) p.cubuk(V(sx, yan, h), V(sx + d, yan, 0.03), 0.012, C.celik);
+        }
+      }
+      const n = Math.max(1, Math.round((L - 2 * uc) / 0.5)), d = (L - 2 * uc) / n;
+      for (let k = 0; k <= n; k++) p.cubuk(V(uc + k * d, -0.49, h), V(uc + k * d, 0.49, h), 0.012, C.celikKoyu);
+      continue;
+    }
+    if (bicim === 'acilir') {
+      // Açılır köprü (kapalı): ortadaki iki kanat, iki yanında kule evcikler, kanat dışında ayaklar
+      const [b0, b1] = acilirBolum(L), orta = (b0 + b1) / 2;
+      const taban = (x: number, z: number) => Math.max(t.waterLevel - 0.02, heightAt(t, x, z) - 0.05); // su altından görünmesin
+      for (let sx = 0.5; sx < L; sx += 1) {
+        if (sx > b0 - 0.15 && sx < b1 + 0.15) continue;
+        const [x, z] = nokta(a, sx, 0);
+        kutu(sx, 0, taban(x, z), deck(x, z), 0.08, 0.36, C.ayak);
+      }
+      for (const sx of [b0, b1]) {
+        const [x, z] = nokta(a, sx, 0), d0 = deck(x, z);
+        kutu(sx, 0, taban(x, z), d0, 0.12, 0.42, C.ayak); // kanat menteşesinin ayağı
+        for (const yan of [-0.64, 0.64]) {
+          const [xx, zz] = nokta(a, sx, yan);
+          kutu(sx, yan, taban(xx, zz), d0 + 0.42, 0.13, 0.12, C.duvar);
+          kutu(sx, yan, d0 + 0.42, d0 + 0.5, 0.16, 0.15, C.cati);
+          kutu(sx, yan, d0 + 0.5, d0 + 0.58, 0.09, 0.08, C.cati);
+          kutu(sx, yan, d0 + 0.22, d0 + 0.3, 0.135, 0.125, C.kanat); // pencere bandı
+        }
+      }
+      for (const yan of [-0.47, 0.47]) kutu(orta, yan, deck(...nokta(a, orta, yan)) + 0.02, deck(...nokta(a, orta, yan)) + 0.1, (b1 - b0) / 2, 0.025, C.celik);
+      kutu(orta, 0, deck(...nokta(a, orta, 0)) + 0.02, deck(...nokta(a, orta, 0)) + 0.045, 0.015, 0.46, C.kanat); // kanatların birleştiği yer
+      continue;
+    }
     if (bicim === 'asma') {
       // Asma köprü: kuleler açıklığın beşte birinde, halat kıyıdan kuleye çıkar, arada sarkar
       const H = Math.min(KOPRU.kuleEnCok, KOPRU.kuleTaban + KOPRU.kuleAdim * L);
