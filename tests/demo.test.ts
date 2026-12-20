@@ -35,6 +35,7 @@ it('hazır şehirde her öğeden var', () => {
   expect(bridges).toBeGreaterThan(0);
   expect(w.kopruTur.some((x, k) => x && w.roads[k])).toBe(true); // Not 125: türü seçilmiş köprü
   expect(w.viaduct.some((v) => (v & 4) !== 0)).toBe(true);
+  expect(w.plan.numaralar.length).toBe(3); // bölge planı (Not 112)
   expect(w.tekYon.some((v, k) => v && w.roads[k])).toBe(true); // tek yön (Not 90)
   expect(w.ulasilamayanlar()).toEqual([]);
   expect(w.bikes.some((v, k) => v && w.roads[k]) && w.bikes.some((v, k) => v && w.paths[k])).toBe(true); // bisiklet şeridi ve patikası (Not 41)

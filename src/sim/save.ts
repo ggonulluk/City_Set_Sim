@@ -1,3 +1,4 @@
+import type { PlanKayit } from './plan';
 import type { Cag } from '../data/binalar';
 import type { MapType } from '../data/haritalar';
 
@@ -99,6 +100,8 @@ export interface SaveData {
   katliDuz?: string;
   /** Not 125: köprü kareleri türü (data/kopruler.ts; yoksa hepsi kendiliğinden). */
   kopru?: string;
+  /** Not 112: bölge planı (kareler + ad/renk). */
+  plan?: PlanKayit;
   /** Açılır köprünün ilk açılış haberi verildi. */
   acilirHaber?: 1;
   /** Süslerin oyuncu dönüşü (0-3). */

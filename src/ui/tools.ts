@@ -2,6 +2,7 @@ import { KOPRU_YOL } from '../data/kopruler';
 import * as THREE from 'three';
 import { Zone, type World } from '../sim/world';
 import { CityView } from '../render/cityView';
+import { PLAN } from '../data/plan';
 import { HIZMET_RED, HIZMET_RED_SOZ, hizmetAd, type HizmetId } from '../data/hizmetler';
 import { SUSLAR, type SusId } from '../data/suslar';
 import { PIST, TELEFERIK, VAPUR, VAPUR_METIN, type RayTuru } from '../data/raylar';
@@ -12,7 +13,7 @@ import { parcaYonu, type KavsakParca } from '../sim/kavsakParca';
 import { yolaUzak } from '../sim/bosBolge';
 import { BOS_METIN } from '../data/bosBolge';
 
-export type ToolId = 'gez' | 'yol' | 'patika' | 'kavsak' | 'ray' | 'hizmet' | 'konut' | 'ticaret' | 'sanayi' | 'arazi' | 'sus' | 'tasi' | 'yik';
+export type ToolId = 'gez' | 'yol' | 'patika' | 'kavsak' | 'ray' | 'hizmet' | 'konut' | 'ticaret' | 'sanayi' | 'arazi' | 'sus' | 'tasi' | 'yik' | 'plan';
 
 export const ZONE_OF: Partial<Record<ToolId, 1 | 2 | 3>> = { konut: Zone.Residential, ticaret: Zone.Commercial, sanayi: Zone.Industrial };
 
@@ -38,6 +39,12 @@ export class ToolController {
   service: HizmetId = 'okul';
   /** Son hizmet kurma denemesi neden olmadı (Not 68: tek dokunuşta etiket görünmeden kaybolur, balonda söylenir). */
   lastRed: string | null = null;
+  /** Not 112: Planla aracında seçili bölge (0 yok: boyayınca ad kartı açılır), silgi ve adı bekleyen boyama. */
+  planNo = 0;
+  planSil = false;
+  planBekleyen: [number, number][] | null = null;
+  /** Bölgesi seçilmeden boyandı: ad ve renk kartını aç (main bağlar). */
+  onPlanYeni: () => void = () => {};
   /** Not 135: lastRed'in okunan hâli (adsız sabit cümle). */
   lastRedSoz: string | null = null;
 
@@ -123,6 +130,11 @@ export class ToolController {
         const ok = w.moveAt(this.start.i, this.start.j, this.current.i, this.current.j);
         this.lastDrop = w.movable(this.current.i, this.current.j) && ok ? this.current : w.movable(this.start.i, this.start.j) ? this.start : null;
         n = ok ? 1 : 0;
+      }
+      else if (this.tool === 'plan') {
+        if (this.planSil) n = w.plan.sil(tiles);
+        else if (w.plan.bolge(this.planNo)) n = w.plan.boya(tiles, this.planNo);
+        else { this.planBekleyen = tiles; this.onPlanYeni(); }
       }
       else if (this.tool === 'kavsak') n = w.setJunctions(tiles, this.junctionType);
       else if (this.tool === 'ray' && this.railMode === PIST.mod) n = w.placePiste(tiles) ? tiles.length : 0;
@@ -282,6 +294,13 @@ export class ToolController {
     }
     if (this.tool === 'yik') {
       this.showYik(w, this.tiles().map((t) => [t.i, t.j]));
+      return;
+    }
+    if (this.tool === 'plan') {
+      // Not 112: plan her yere boyanır (kural yok); renk seçili bölgenin rengi, silgide kırmızı
+      const b = w.plan.bolge(this.planNo);
+      const renk = new THREE.Color(this.planSil ? '#e0533d' : PLAN.renkler[b?.renk ?? 0]);
+      this.getCity().setPreview(this.tiles().map((t) => ({ ...t, ok: true })), renk);
       return;
     }
     const zone = ZONE_OF[this.tool];

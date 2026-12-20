@@ -7,6 +7,7 @@ import { KATLI, OTOYOL, RoadType, TEK_YON } from '../data/yollar';
 import { findPath } from './pathfind';
 import { baglantiTuru, kavsakPlan, type KavsakParca } from './kavsakParca';
 import { bilesenler, tekYonGecer, tersYon, yonKodu } from './tekYon';
+import { PlanKatmani } from './plan';
 import { ACILIR, KOPRU_METIN, KOPRU_TUR, type KopruTur, KopruTur as KopruTurId, kopruUyar } from '../data/kopruler';
 import { AcilirKopruler } from './acilirKopru';
 import { Traffic } from './traffic';
@@ -219,6 +220,8 @@ export class World {
   readonly katliDuz: Uint8Array;
   /** Not 125: köprü karesinin türü (data/kopruler.ts; 0 kendiliğinden). Yalnızca sudaki yol karesinde anlamlı. */
   readonly kopruTur: Uint8Array;
+  /** Not 112: çocuğun bölge planı (yalnızca ad ve renk; kurala karışmaz). */
+  readonly plan: PlanKatmani;
   /** Son yol çiziminde seçilen köprü açıklığa/çağa uymadıysa nedeni (main balon söyler). */
   kopruRed: 'kisa' | 'uzun' | 'cag' | 'ray' | 'gecit' | null = null;
   /** Not 125, 3. adım: açılır köprülerin kanatları (kayda yazılmaz). */
@@ -285,6 +288,7 @@ export class World {
     this.tekYon = new Uint8Array(size * size);
     this.katliDuz = new Uint8Array(size * size);
     this.kopruTur = new Uint8Array(size * size);
+    this.plan = new PlanKatmani(size);
     this.acilir = new AcilirKopruler(this);
     this.lamps = new Uint8Array(size * size);
     this.gise = new Uint8Array(size * size);
@@ -608,6 +612,7 @@ export class World {
       ...(this.acilirHaber ? { acilirHaber: 1 as const } : {}),
       ...(this.kopruTur.some((x, k) => x && this.roads[k]) ? { kopru: bytesToB64(this.kopruTur.map((x, k) => (this.roads[k] ? x : 0))) } : {}),
       ...(this.lamps.some((x) => x) ? { lamps: bytesToB64(this.lamps) } : {}),
+      ...((pk) => (pk ? { plan: pk } : {}))(this.plan.kayit(bytesToB64)),
       ...(this.ambarStok > 0 ? { ambar: Math.round(this.ambarStok) } : {}),
       ...(this.gise.some((x) => x) || this.giseHaber || this.giseKademe !== GISE.varsayilan ? { gise: { k: bytesToB64(this.gise), u: this.giseKademe, h: this.giseHaber ? 1 as const : 0 as const } } : {}),
       ...(this.density.some((x) => x) ? { density: bytesToB64(this.density) } : {}),
@@ -658,6 +663,7 @@ export class World {
     if (d.kopru) w.kopruTur.set(b64ToBytes(d.kopru));
     if (d.acilirHaber) w.acilirHaber = true;
     if (d.lamps) w.lamps.set(b64ToBytes(d.lamps));
+    if (d.plan) w.plan.yukle(d.plan, b64ToBytes);
     if (d.ambar) w.ambarStok = d.ambar;
     if (d.gise) { w.gise.set(b64ToBytes(d.gise.k)); w.giseKademe = d.gise.u; w.giseHaber = !!d.gise.h; }
     if (d.density) w.density.set(b64ToBytes(d.density));

@@ -10,7 +10,7 @@ export const GRUPLAR: { id: GrupId; ikon: string; ad: string; araclar: ToolId[] 
   { id: 'bolge', ikon: '🏘️', ad: 'Bölgeler', araclar: ['konut', 'ticaret', 'sanayi'] },
   { id: 'hizmet', ikon: '🏛️', ad: 'Hizmetler', araclar: ['hizmet'] },
   { id: 'peyzaj', ikon: '🌷', ad: 'Peyzaj', araclar: ['sus', 'arazi'] },
-  { id: 'duzen', ikon: '🛠️', ad: 'Düzenle', araclar: ['tasi', 'yik'] },
+  { id: 'duzen', ikon: '🛠️', ad: 'Düzenle', araclar: ['tasi', 'yik', 'plan'] },
 ];
 
 /**

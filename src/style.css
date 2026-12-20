@@ -874,3 +874,20 @@ html, body {
   .alt-cubuk .osatir > em { grid-column: 3; grid-row: 1; }
   .alt-cubuk .osatir > .go, .alt-cubuk .osatir > .oyum { grid-column: 4; grid-row: 1 / 3; white-space: nowrap; }
 }
+
+/* Not 112: bölge planı */
+.planbar .pnokta { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 3px; vertical-align: -2px; box-shadow: 0 0 0 2px #fff; }
+.planbar small { max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pcard { width: 360px; z-index: 7; left: 50%; top: 96px; transform: translateX(-50%); }
+.pcard .phazir { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.pcard .phazir button { border: 2px solid transparent; background: #eef1f6; color: #24506a; border-radius: 14px; padding: 6px 10px; font-size: 14px; cursor: pointer; }
+.pcard .phazir button.active { background: #24506a; color: #fff; }
+.pcard input { width: 100%; box-sizing: border-box; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 2px solid #c8d6e0; margin-bottom: 10px; }
+.pcard .prenk { display: flex; gap: 8px; margin-bottom: 12px; }
+.pcard .prenk button { width: 28px; height: 28px; border-radius: 50%; border: 0; cursor: pointer; }
+.pcard .prenk button.active { outline: 3px solid #24506a; outline-offset: 2px; }
+.pcard .pdugme { display: flex; justify-content: flex-end; gap: 8px; }
+.pcard .pdugme button { border: 0; border-radius: 12px; padding: 8px 14px; font-size: 15px; background: #eef1f6; color: #24506a; cursor: pointer; }
+.pcard .pdugme .tamam { background: #2f9e5a; color: #fff; font-weight: 700; }
+.pcard .pdugme .tamam:disabled { opacity: .45; cursor: default; }
+.planetiketler > div { position: absolute; left: 0; top: 0; pointer-events: none; font-size: 15px; font-weight: 700; padding: 3px 10px; border-radius: 14px; background: rgba(255,255,255,.93); border: 2.5px solid #4a90e2; color: #26324a; white-space: nowrap; z-index: 4; }

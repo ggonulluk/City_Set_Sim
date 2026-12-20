@@ -1,0 +1,148 @@
+import { PLAN, PLAN_HAZIR, type PlanHazirId } from '../data/plan';
+
+/** Bir plan bölgesi (Not 112): yalnızca ad, renk ve hazır tür; oyunun kuralına karışmaz. */
+export interface PlanBolge {
+  ad: string;
+  /** PLAN.renkler sırası. */
+  renk: number;
+  /** Hazır addan seçildiyse türü (uyum ipucu, okunan ad). */
+  hazir?: PlanHazirId;
+}
+
+export interface PlanKayit {
+  /** Kare başına bölge numarası (1..enCok), base64. */
+  k: string;
+  /** Bölgeler; sıra + 1 = numara, boş yer null. */
+  b: (PlanBolge | null)[];
+}
+
+/**
+ * Bölge planı katmanı: kare başına bir bayt (0 = plansız) ve en çok PLAN.enCok bölge.
+ * Kareleri kalmayan bölge kendiliğinden silinir. `surum` her değişiklikte artar (görüntü yeniden kurulur).
+ */
+export class PlanKatmani {
+  readonly kare: Uint8Array;
+  readonly bolgeler: (PlanBolge | null)[] = Array(PLAN.enCok).fill(null);
+  surum = 0;
+
+  constructor(readonly size: number) {
+    this.kare = new Uint8Array(size * size);
+  }
+
+  /** Yeni bölge açar; yer yoksa 0. Ad kırpılır, boşsa hazır adın adı. */
+  yeni(ad: string, renk: number, hazir?: PlanHazirId): number {
+    const bos = this.bolgeler.indexOf(null);
+    if (bos < 0) return 0;
+    const temiz = planAdi(ad, hazir);
+    if (!temiz) return 0;
+    this.bolgeler[bos] = { ad: temiz, renk: ((renk % PLAN.renkler.length) + PLAN.renkler.length) % PLAN.renkler.length, ...(hazir ? { hazir } : {}) };
+    this.surum++;
+    return bos + 1;
+  }
+
+  /** Kareleri bölgeye boyar (başka bölgenin karesi bu bölgeye geçer). Kaç kare değişti. */
+  boya(tiles: [number, number][], no: number): number {
+    if (!this.bolge(no)) return 0;
+    let n = 0;
+    const giden = new Set<number>();
+    for (const [i, j] of tiles) {
+      if (i < 0 || j < 0 || i >= this.size || j >= this.size) continue;
+      const k = j * this.size + i;
+      if (this.kare[k] !== no) { if (this.kare[k]) giden.add(this.kare[k]); this.kare[k] = no; n++; }
+    }
+    if (n) { this.temizle(giden); this.surum++; }
+    return n;
+  }
+
+  /** Kareleri plandan siler. Kaç kare değişti. */
+  sil(tiles: [number, number][]): number {
+    let n = 0;
+    const giden = new Set<number>();
+    for (const [i, j] of tiles) {
+      if (i < 0 || j < 0 || i >= this.size || j >= this.size) continue;
+      const k = j * this.size + i;
+      if (this.kare[k]) { giden.add(this.kare[k]); this.kare[k] = 0; n++; }
+    }
+    if (n) { this.temizle(giden); this.surum++; }
+    return n;
+  }
+
+  /** Bölgeyi tümüyle kaldırır. */
+  kaldir(no: number): boolean {
+    if (!this.bolge(no)) return false;
+    for (let k = 0; k < this.kare.length; k++) if (this.kare[k] === no) this.kare[k] = 0;
+    this.bolgeler[no - 1] = null;
+    this.surum++;
+    return true;
+  }
+
+  adDegistir(no: number, ad: string): boolean {
+    const b = this.bolge(no), temiz = planAdi(ad);
+    if (!b || !temiz) return false;
+    b.ad = temiz;
+    delete b.hazir; // serbest ad: türü artık bilinmez
+    this.surum++;
+    return true;
+  }
+
+  bolge(no: number): PlanBolge | null {
+    return no >= 1 && no <= PLAN.enCok ? this.bolgeler[no - 1] : null;
+  }
+
+  /** Dolu bölge numaraları. */
+  get numaralar(): number[] {
+    return this.bolgeler.flatMap((b, k) => (b ? [k + 1] : []));
+  }
+
+  get dolu(): boolean {
+    return !this.bolgeler.includes(null);
+  }
+
+  /** Bölgenin kareleri (kare dizini). */
+  kareleri(no: number): number[] {
+    const out: number[] = [];
+    for (let k = 0; k < this.kare.length; k++) if (this.kare[k] === no) out.push(k);
+    return out;
+  }
+
+  /** Bölgenin ağırlık merkezi (kare ortası) ve kare sayısı; boşsa null. */
+  merkez(no: number): { x: number; z: number; n: number } | null {
+    let x = 0, z = 0, n = 0;
+    for (let k = 0; k < this.kare.length; k++) {
+      if (this.kare[k] !== no) continue;
+      x += (k % this.size) + 0.5; z += Math.floor(k / this.size) + 0.5; n++;
+    }
+    return n ? { x: x / n, z: z / n, n } : null;
+  }
+
+  /** Kare kaybeden bölgelerden karesi hiç kalmayanı siler (yeni açılmış boş bölgeye dokunmaz). */
+  private temizle(giden: Set<number>): void {
+    if (!giden.size) return;
+    const var_ = new Set<number>();
+    for (const v of this.kare) if (v) var_.add(v);
+    for (const no of giden) if (!var_.has(no)) this.bolgeler[no - 1] = null;
+  }
+
+  kayit(toB64: (b: Uint8Array) => string): PlanKayit | null {
+    if (!this.numaralar.length) return null;
+    return { k: toB64(this.kare), b: this.bolgeler.map((b) => (b ? { ...b } : null)) };
+  }
+
+  yukle(d: PlanKayit, fromB64: (s: string) => Uint8Array): void {
+    const k = fromB64(d.k);
+    if (k.length === this.kare.length) this.kare.set(k);
+    for (let n = 0; n < PLAN.enCok; n++) {
+      const b = d.b[n];
+      this.bolgeler[n] = b && typeof b.ad === 'string' ? { ad: b.ad.slice(0, PLAN.adUzunluk), renk: b.renk | 0, ...(b.hazir ? { hazir: b.hazir } : {}) } : null;
+    }
+    for (let n = 0; n < this.kare.length; n++) if (this.kare[n] && !this.bolge(this.kare[n])) this.kare[n] = 0; // bozuk kayıt
+    this.temizle(new Set(this.numaralar)); // kayıtta karesiz bölge kalmasın
+    this.surum++;
+  }
+}
+
+/** Saf: bölge adını temizler (boşluk, uzunluk); boşsa hazır adın adı, o da yoksa ''. */
+export function planAdi(ad: string, hazir?: PlanHazirId): string {
+  const t = ad.replace(/\s+/g, ' ').trim().slice(0, PLAN.adUzunluk);
+  return t || (hazir ? PLAN_HAZIR.find((h) => h.id === hazir)?.ad ?? '' : '');
+}

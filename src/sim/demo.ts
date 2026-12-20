@@ -19,6 +19,22 @@ import { oylamaBaslat } from './vatandas';
  */
 export const DEMO = { seed: 42, map: 'vadi' as const, lo: 10, hi: 54, step: 6 };
 
+/** Not 112: hazır adlı üç bölge (kural değiştirmez). */
+function planOrnek(w: World, lo: number, hi: number, mid: number) {
+  const kutu = (i0: number, j0: number, i1: number, j1: number): [number, number][] => {
+    const t: [number, number][] = [];
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) t.push([i, j]);
+    return t;
+  };
+  const koy = (hazir: 'merkez' | 'okul' | 'sanayi', ad: string, renk: number, t: [number, number][]) => {
+    const no = w.plan.yeni(ad, renk, hazir);
+    if (no) w.plan.boya(t, no);
+  };
+  koy('merkez', 'Merkez', 1, kutu(mid - 5, mid - 5, mid + 5, mid + 5));
+  koy('okul', 'Okul mahallesi', 0, kutu(lo + 2, mid + 8, lo + 12, mid + 18));
+  koy('sanayi', 'Sanayi', 2, kutu(hi - 11, hi - 11, hi, hi));
+}
+
 export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   const w = new World(DEMO.seed, 64, { map: DEMO.map });
   w.cag = cag; // çağda olmayan hizmetler (1900'de güneş paneli) kurulmaz, yerine o çağınki (buhar santrali)
@@ -268,6 +284,8 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   paintPatches(w);
   // Gıda zinciri (Not 8): şehir kenarında birkaç tarla daha ve ikinci fırın (ekmek neredeyse yetsin).
   farms(w);
+  // Bölge planı (Not 112): üç örnek bölge; yalnızca Planla aracında görünür.
+  planOrnek(w, lo, hi, mid);
 
   // Trafik yola çıksın.
   for (let k = 0; k < 600; k++) w.step();

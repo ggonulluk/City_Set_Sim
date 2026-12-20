@@ -25,6 +25,8 @@ import { MOLA_METIN } from '../data/mola';
 import { SU_METIN } from '../data/su';
 import { MAHALLE_METIN, MAHALLE_OLCUT, MAHALLE_SIRASI } from '../data/mahalle';
 import type { Mahalle } from '../sim/mahalle';
+import { PLAN, PLAN_HAZIR, PLAN_METIN, type PlanHazirId } from '../data/plan';
+import { planAdi } from '../sim/plan';
 import { ROZETLER, ROZET_KADEME, ROZET_METIN, ROZET_SIRASI } from '../data/rozetler';
 import { KOMSULAR, KOMSULAR_METIN } from '../data/komsular';
 import { GUNLUK_METIN } from '../data/gunluk';
@@ -69,6 +71,12 @@ export interface OyDurum { secenek: { ikon: string; ad: string }[]; oy: number[]
 export interface VergiSatir { ikon: string; ad: string; renk: string; pay: number }
 
 export interface HudActions {
+  /** Not 112: Planla aracı (bölge seç, silgi, yeni bölge kartı). */
+  planSec(no: number): void;
+  planSilgi(): void;
+  planYeni(): void;
+  planOlustur(ad: string, renk: number, hazir?: PlanHazirId): void;
+  planVazgec(): void;
   /** Not 82: 📍 düğmesi, sıradaki yardım bekleyen olaya git. */
   olayaGit(): void;
   /** Mahalle oylamasında çocuğun oyu (Not 56). */
@@ -144,6 +152,7 @@ const TOOLS: { id: ToolId; icon: string; cls?: string }[] = [
   { id: 'sus', icon: '🌷' },
   { id: 'tasi', icon: '🔀' },
   { id: 'yik', icon: '🚜' },
+  { id: 'plan', icon: '✏️' },
 ];
 
 /**
@@ -231,7 +240,7 @@ export class Hud {
       <div class="evcard" hidden><span class="ei"></span><b>${EKIP_METIN.soru}</b>
         <div class="ek">${EKIPLER.map((e) => `<button data-ekip="${e.hizmet}"><span>${e.ikon}</span><small>${e.ad}</small></button>`).join('')}</div>
         <button class="x" data-evx aria-label="${T.secim.kapat}">✖</button></div>
-      <div class="tkcard" hidden></div><div class="tkisaret" hidden>▼</div><div class="yetiket" hidden></div><div class="gozisaret" hidden></div><div class="molakart" hidden></div>
+      <div class="tkcard" hidden></div><div class="tkisaret" hidden>▼</div><div class="yetiket" hidden></div><div class="planetiketler"></div><div class="dcard pcard" hidden></div><div class="gozisaret" hidden></div><div class="molakart" hidden></div>
       <div class="selcard" hidden><span class="si"></span><b></b>
         <div class="kgo" hidden><div class="kr"><button data-kamyonet="-1" aria-label="${KARGO_METIN.azalt}">➖</button><span class="kn"></span><button data-kamyonet="1" aria-label="${KARGO_METIN.artir}">➕</button></div><small class="kd"></small></div>
         <button data-a="rotateSel" class="rot" aria-label="${T.secim.dondur}">↻ <small>${T.secim.dondur}</small></button>
@@ -271,6 +280,7 @@ export class Hud {
       <div class="roadbar yikbar" hidden>
         ${YIK_MODLARI.map((m, k) => `<button data-yik="${k}"><span>${m.ikon}</span><small>${m.ad}</small></button>`).join('')}
       </div>
+      <div class="roadbar planbar" hidden></div>
       <div class="roadbar terrabar" hidden>
         <div class="sizes">${[0, 1, 2].map((k) => `<button data-tsize="${k}" aria-label="${T.atolye.boyut[k]}" title="${T.atolye.boyut[k]}"><i style="width:${8 + k * 7}px;height:${8 + k * 7}px"></i></button>`).join('')}</div>
         ${BRUSHES.map((b) => `<button data-tbrush="${b}" aria-label="${T.atolye.firca[b]}"><span>${T.atolye.ikon[b]}</span><small>${T.atolye.firca[b]}</small></button>`).join('')}
@@ -338,8 +348,41 @@ export class Hud {
     this.toolBtns.forEach((b) => b.addEventListener('click', () => a.selectTool(b.dataset.tool as ToolId)));
     this.roadBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-road]')];
     this.roadBtns.forEach((b) => b.addEventListener('click', () => a.selectRoad(Number(b.dataset.road))));
-    this.roadBar = root.querySelector('.roadbar:not(.junctionbar):not(.servicebar):not(.decorbar):not(.terrabar):not(.railbar):not(.yikbar):not(.zonebar)')!;
+    this.roadBar = root.querySelector('.roadbar:not(.junctionbar):not(.servicebar):not(.decorbar):not(.terrabar):not(.railbar):not(.yikbar):not(.zonebar):not(.planbar)')!;
     this.yikBar = root.querySelector('.yikbar')!;
+    this.planBar = root.querySelector('.planbar')!;
+    this.planBar.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+      if (!b) return;
+      if (b.dataset.planno) a.planSec(Number(b.dataset.planno));
+      else if (b.dataset.plansil !== undefined) a.planSilgi();
+      else if (b.dataset.planyeni !== undefined) a.planYeni();
+    });
+    this.pcard = root.querySelector('.pcard')!;
+    this.pcard.addEventListener('keydown', (e) => {
+      if (!(e.target instanceof HTMLInputElement)) return;
+      e.stopPropagation(); // oyun kısayolları (Esc, K) yazarken çalışmasın
+      if (e.key === 'Enter') this.pcard.querySelector<HTMLButtonElement>('[data-ptamam]')?.click();
+    });
+    this.pcard.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+      if (!b) return;
+      const P = this.planTaslak;
+      if (b.dataset.phazir) {
+        const h = PLAN_HAZIR.find((x) => x.id === b.dataset.phazir)!;
+        P.hazir = h.id; P.renk = h.renk; P.kendi = false;
+      } else if (b.dataset.pkendi !== undefined) { P.kendi = true; P.hazir = undefined; }
+      else if (b.dataset.prenk) P.renk = Number(b.dataset.prenk);
+      else if (b.dataset.ptamam !== undefined) {
+        const ad = P.kendi ? this.pcard.querySelector<HTMLInputElement>('input')!.value : '';
+        if (!P.kendi && !P.hazir) return;
+        if (P.kendi && !planAdi(ad)) { this.pcard.querySelector<HTMLInputElement>('input')!.focus(); return; }
+        this.pcard.hidden = true;
+        a.planOlustur(ad, P.renk, P.kendi ? undefined : P.hazir);
+        return;
+      } else if (b.dataset.pvaz !== undefined || b.classList.contains('x')) { this.pcard.hidden = true; a.planVazgec(); return; }
+      this.renderPlanKart();
+    });
     this.zoneBar = root.querySelector('.zonebar')!;
     root.querySelectorAll<HTMLButtonElement>('button[data-yog]').forEach((b) => b.addEventListener('click', () => a.selectYogunluk(Number(b.dataset.yog))));
     root.querySelectorAll<HTMLButtonElement>('button[data-parca]').forEach((b) => b.addEventListener('click', () => a.selectParca(Number(b.dataset.parca))));
@@ -879,6 +922,9 @@ export class Hud {
     this.terraBar.hidden = tool !== 'arazi';
     this.decorBar.hidden = tool !== 'sus';
     this.yikBar.hidden = tool !== 'yik';
+    this.planBar.hidden = tool !== 'plan';
+    if (tool !== 'plan') this.pcard.hidden = true;
+    if (tool === 'plan') { this.hintEl.textContent = this.planSilgi ? PLAN_METIN.silgiIpucu : T.ipucu.plan; return; }
     this.zoneBar.hidden = grupOf(tool) !== 'bolge';
     if (grupOf(tool) === 'bolge') { this.hintEl.textContent = `${T.ipucu[tool]} · ${YOGUNLUK[this.yog].ipucu}`; return; }
     if (tool === 'yik') {
@@ -909,6 +955,54 @@ export class Hud {
   }
 
   private yikBar!: HTMLElement;
+  private planBar!: HTMLElement;
+  private pcard!: HTMLElement;
+  private planSilgi = false;
+  private planHtml = '';
+  private planTaslak: { hazir?: PlanHazirId; renk: number; kendi: boolean } = { renk: 0, kendi: false };
+
+  /** Not 112: Planla çekmecesi: bölgeler (renk + ad), ➕ Yeni bölge, 🧽 Silgi. Yalnızca değişince yeniden çizilir. */
+  setPlan(bolgeler: { no: number; ad: string; renk: number; ikon?: string }[], secili: number, silgi: boolean): void {
+    const html = bolgeler.map((b) => `<button data-planno="${b.no}" class="${b.no === secili && !silgi ? 'active' : ''}"><span><i class="pnokta" style="background:${PLAN.renkler[b.renk]}"></i>${b.ikon ?? ''}</span><small>${esc(b.ad)}</small></button>`).join('')
+      + `<button data-planyeni><span>➕</span><small>${PLAN_METIN.yeni}</small></button>`
+      + `<button data-plansil class="${silgi ? 'active' : ''}"><span>🧽</span><small>${PLAN_METIN.silgi}</small></button>`;
+    const silgiDegisti = silgi !== this.planSilgi;
+    this.planSilgi = silgi;
+    if (html !== this.planHtml) { this.planHtml = html; this.planBar.innerHTML = html; }
+    if (silgiDegisti && this.tool === 'plan') this.setTool('plan');
+  }
+
+  /** Yeni bölge kartı: hazır adlar, kendi adım, renk. */
+  planKartAc(): void {
+    this.planTaslak = { renk: 0, kendi: false };
+    this.pcard.hidden = false;
+    this.renderPlanKart();
+  }
+
+  private renderPlanKart(): void {
+    const P = this.planTaslak;
+    const eskiAd = this.pcard.querySelector<HTMLInputElement>('input')?.value ?? '';
+    this.pcard.innerHTML = `<button class="x">✕</button><h4>${PLAN_METIN.yeniBaslik}</h4>
+      <div class="phazir">${PLAN_HAZIR.map((h) => `<button data-phazir="${h.id}" class="${P.hazir === h.id && !P.kendi ? 'active' : ''}">${h.ikon} ${h.ad}</button>`).join('')}<button data-pkendi class="${P.kendi ? 'active' : ''}">⌨️ ${PLAN_METIN.kendi}</button></div>
+      ${P.kendi ? `<input maxlength="${PLAN.adUzunluk}" placeholder="${PLAN_METIN.kendiYer}" value="${esc(eskiAd)}">` : ''}
+      <div class="prenk" aria-label="${PLAN_METIN.renk}">${PLAN.renkler.map((r, k) => `<button data-prenk="${k}" class="${k === P.renk ? 'active' : ''}" style="background:${r}" aria-label="${PLAN_METIN.renk} ${k + 1}"></button>`).join('')}</div>
+      <div class="pdugme"><button data-pvaz>${PLAN_METIN.vazgec}</button><button data-ptamam class="tamam" ${!P.kendi && !P.hazir ? 'disabled' : ''}>${PLAN_METIN.tamam}</button></div>`;
+    if (P.kendi) this.pcard.querySelector<HTMLInputElement>('input')!.focus();
+  }
+
+  /** Bölge adları haritada (ekran konumu main verir); boş liste gizler. */
+  planEtiketleri(list: { ad: string; renk: number; x: number; y: number }[]): void {
+    const kap = this.root.querySelector<HTMLElement>('.planetiketler')!;
+    while (kap.children.length < list.length) kap.append(document.createElement('div'));
+    [...kap.children].forEach((el, k) => {
+      const e = el as HTMLElement, v = list[k];
+      e.hidden = !v;
+      if (!v) return;
+      if (e.textContent !== v.ad) e.textContent = v.ad;
+      e.style.borderColor = PLAN.renkler[v.renk];
+      e.style.transform = `translate(${Math.round(v.x)}px, ${Math.round(v.y)}px) translate(-50%, -50%)`;
+    });
+  }
   private zoneBar!: HTMLElement;
   private yog = 0;
   /** Bölge yoğunluğu seçici (Not 31). */
