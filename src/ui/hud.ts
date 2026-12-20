@@ -117,6 +117,8 @@ export interface HudActions {
   /** Seçili kargo deposunda kamyonet ekle (+1) / azalt (−1) (Not 37). */
   kamyonet(d: number): void;
   deleteSel(): void;
+  /** Seçim kartında 🔀 Taşı: sonraki dokunuş öğeyi oraya götürür (sürüklemesiz, erişilebilir). */
+  moveSel(): void;
   closeSel(): void;
   selectYik(mode: number): void;
   selectYogunluk(k: number): void;
@@ -253,6 +255,8 @@ export class Hud {
         <div class="kgo" hidden><div class="kr"><button data-kamyonet="-1" aria-label="${KARGO_METIN.azalt}">➖</button><span class="kn"></span><button data-kamyonet="1" aria-label="${KARGO_METIN.artir}">➕</button></div><small class="kd"></small></div>
         <button data-a="rotateSel" class="rot" aria-label="${T.secim.dondur}">↻ <small>${T.secim.dondur}</small></button>
         <button data-a="deleteSel" class="rot del" aria-label="${T.secim.sil}">🗑️ <small>${T.secim.sil}</small></button>
+        <button data-a="moveSel" class="rot tas" aria-label="${T.secim.tasi}">🔀 <small>${T.secim.tasi}</small></button>
+        <small class="stas">👆 ${T.secim.tasiyor}</small>
         <button data-a="closeSel" class="x" aria-label="${T.secim.kapat}">✖</button></div>
       <div class="roadbar" hidden>
         ${[1, 2, 3, 8].map((r) => `<button data-road="${r}" class="r${r}"><i></i><small>${T.yolTurleri[r]}</small></button>`).join('')}
@@ -583,12 +587,13 @@ export class Hud {
   private decor: SusId = 'cicek';
 
   /** Seçim kartı (Gez aracıyla dokunulan süs ya da hizmet binası). null: kapat. */
-  showSelection(sel: { ikon: string; ad: string; kargo?: { n: number; durum: string } } | null): void {
+  showSelection(sel: { ikon: string; ad: string; kargo?: { n: number; durum: string }; tasiyor?: boolean } | null): void {
     const el = this.root.querySelector<HTMLElement>('.selcard')!;
     el.hidden = !sel;
     if (!sel) return;
     el.querySelector('.si')!.textContent = sel.ikon;
     el.querySelector('b')!.textContent = sel.ad;
+    el.classList.toggle('tasiyor', !!sel.tasiyor);
     // Kargo deposu (Not 37): kamyonet sayısı ➖ n ➕ ve durum satırı
     const k = el.querySelector<HTMLElement>('.kgo')!;
     k.hidden = !sel.kargo;

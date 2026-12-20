@@ -223,6 +223,11 @@ html, body {
 .selcard button { border: 0; border-radius: 14px; min-height: 48px; min-width: 48px; padding: 0 14px; font-size: 22px; cursor: pointer; background: #24506a; color: #fff; display: flex; align-items: center; gap: 6px; }
 .selcard button small { font-size: 14px; font-weight: 700; }
 .selcard button.x { background: #eef4f7; color: #24506a; padding: 0; }
+/* 🔀 Taşı bekliyor: yalnızca “gideceği yere dokun” ve ✖ görünür */
+.selcard .stas { display: none; font-size: 15px; font-weight: 700; color: #24506a; }
+.selcard.tasiyor .stas { display: inline; }
+.selcard.tasiyor button.rot, .selcard.tasiyor .kgo { display: none; }
+.selcard.tasiyor { outline: 3px solid #f2b84b; }
 .mission .mt { display: flex; gap: 6px; align-items: flex-start; font-size: 14px; line-height: 1.25; margin: 2px 0 6px; }
 .mission .mt span { font-size: 20px; line-height: 1; }
 .mission .mbar { height: 8px; border-radius: 4px; background: rgba(36,80,106,.12); overflow: hidden; }

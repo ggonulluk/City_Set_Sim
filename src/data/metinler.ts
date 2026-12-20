@@ -130,7 +130,7 @@ export const T = {
   trafikHaritasi: 'Trafik haritası',
   rehberMerhaba: 'Merhaba! Ben şehrin rehberiyim. Mesajları sana ben okuyacağım.',
   sustur: 'Sustur',
-  secim: { dondur: 'Döndür', sil: 'Sil', kapat: 'Kapat', ipucu: 'Döndürmek için ↻, kaldırmak için 🗑️. Yerini değiştirmek için 🔀 Taşı aracını kullan' },
+  secim: { dondur: 'Döndür', sil: 'Sil', tasi: 'Taşı', kapat: 'Kapat', ipucu: 'Döndürmek için ↻, kaldırmak için 🗑️. Yerini değiştirmek için 🔀 Taşı', tasiyor: 'Gideceği yere dokun', tasiSoz: 'Şimdi gideceği yere dokun.' },
   araziFiyat: ' · 🪙 ucuz: köşe başına 1, ağaç 8',
   binaGizle: 'Ortadaki binaları gizle (yol ve kavşak için)',
   geriAlBtn: 'Son yaptığını geri al',

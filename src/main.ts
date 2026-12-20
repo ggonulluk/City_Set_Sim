@@ -68,7 +68,7 @@ import { GUNLUK, GUNLUK_METIN } from './data/gunluk';
 import { ToolController, ZONE_OF, type ToolId } from './ui/tools';
 import { EditTool } from './ui/editTool';
 import { kilitNufus, type Mod } from './data/ekonomi';
-import { T } from './data/metinler';
+import { T, TASI_ETIKET } from './data/metinler';
 import { BOS_BOLGE, BOS_IKON, BOS_METIN } from './data/bosBolge';
 import { bosSimgeler } from './sim/bosBolge';
 import { ihtiyacAt } from './sim/ihtiyac';
@@ -378,6 +378,17 @@ function yakinSimge<T extends { x: number; y: number; z: number }>(list: T[], nd
 }
 // Gez aracıyla olaya dokununca yardım (süre kısalır) ya da ne kurulacağına dair ipucu.
 input.onTap = (ndc) => {
+  // 🔀 Taşı bekliyor (seçim kartı): dokunulan kareye götür; olmazsa söyle ve beklemeye devam et
+  if (tasiyor && selected) {
+    const d = pickTile(ndc);
+    if (!d || (d.i === selected.i && d.j === selected.j)) return;
+    geriAl.before(world);
+    if (world.moveAt(selected.i, selected.j, d.i, d.j)) {
+      geriAl.commit(world); hud.setCityUndo(true); dirty = true; sound.play('tik');
+      select(d);
+    } else { geriAl.cancel(); sound.play('olmaz'); hud.say(TASI_ETIKET.olmaz, -1, -1, null); }
+    return;
+  }
   // Önce ekranda en yakın olay simgesi (çocuk simgeye dokunur), yoksa dokunulan kare.
   let t: { i: number; j: number } | null = pickTile(ndc);
   let best = 0.12; // NDC cinsinden yakınlık sınırı
@@ -514,7 +525,10 @@ function tanitimAt(i: number, j: number): TanitimId | null {
 
 /** Seçili süs ya da hizmet binası (seçim kartı ve vurgu). */
 let selected: { i: number; j: number } | null = null;
+/** Seçim kartında 🔀 Taşı’ya basıldı: sonraki dokunuş seçili öğeyi oraya götürür. */
+let tasiyor = false;
 function select(t: { i: number; j: number } | null): void {
+  tasiyor = false;
   const r = t ? world.rotatable(t.i, t.j) : null;
   selected = r ? t : null;
   if (!r) { hud.showSelection(null); cityView.setPreview([]); return; }
@@ -774,6 +788,15 @@ const hud = new Hud(document.getElementById('hud')!, {
   undoCity: () => undoStep(),
   renameCity: (ad: string) => { world.setAd(ad); hud.setCityName(world.ad); dirty = true; },
   closeSel: () => select(null),
+  moveSel: () => {
+    if (!selected) return;
+    const r = world.rotatable(selected.i, selected.j);
+    if (!r) { select(null); return; }
+    tasiyor = true;
+    const info = r.kind === 'sus' ? SUSLAR[r.id] : { ikon: hizmetIkon(r.b.service!, world.cag), ad: world.binaAdi(r.b) };
+    hud.showSelection({ ikon: info.ikon, ad: info.ad, tasiyor: true });
+    speech.say(T.secim.tasiSoz, true);
+  },
   kamyonet: (d: number) => {
     if (!selected) return;
     const b = world.rotatable(selected.i, selected.j);
