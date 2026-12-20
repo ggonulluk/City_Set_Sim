@@ -62,6 +62,8 @@ Taslak görsel: `docs/gorsel-butce-taslak.png` (sayılar örnek).
 - Rapor ayda bir toplanır. Kart yalnızca açıkken çizilir.
 
 ## Kararlar (kullanıcı)
+**2026-12-20: dördü de önerildiği gibi onaylandı** (üç kalemli vergi; küçük kasaba indirimi + neden cümlesi; büyük şehir hedef aralığa; sıra: aylık rapor → vergi + indirim + neden → denge ayarı ve bekçi testleri).
+
 - A. Vergi modeli: **üç kalem: çalışan, iş yeri, alışveriş** (öneri) / kapasite modeli kalsın, yalnızca rakamlar ayarlansın.
 - B. Başlangıç kolaylığı: **küçük kasaba bakım indirimi + neden cümlesi** (öneri) / başlangıç parasını artır / ikisi birden.
 - C. Büyük şehir zenginliği: **hedef aralığa indir** (öneri) / dokunma.
