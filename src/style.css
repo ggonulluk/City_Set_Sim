@@ -890,4 +890,19 @@ html, body {
 .pcard .pdugme button { border: 0; border-radius: 12px; padding: 8px 14px; font-size: 15px; background: #eef1f6; color: #24506a; cursor: pointer; }
 .pcard .pdugme .tamam { background: #2f9e5a; color: #fff; font-weight: 700; }
 .pcard .pdugme .tamam:disabled { opacity: .45; cursor: default; }
-.planetiketler > div { position: absolute; left: 0; top: 0; pointer-events: none; font-size: 15px; font-weight: 700; padding: 3px 10px; border-radius: 14px; background: rgba(255,255,255,.93); border: 2.5px solid #4a90e2; color: #26324a; white-space: nowrap; z-index: 4; }
+.planetiketler > div { position: absolute; left: 0; top: 0; pointer-events: none; font-size: 15px; font-weight: 700; padding: 3px 10px; border-radius: 14px; background: rgba(255,255,255,.93); border: 2.5px solid #4a90e2; color: #26324a; white-space: nowrap; z-index: 0; }
+/* Not 112, 2. adım: Bölgelerim kartı (sağ şeridin yanında) */
+.bcard { left: auto; right: 92px; top: 84px; width: 330px; max-height: calc(100vh - 120px); overflow-y: auto; z-index: 6; }
+.bcard .bsatir { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 7px 4px; border-top: 1px solid #eef3f6; cursor: pointer; border-radius: 10px; }
+.bcard .bsatir:hover, .bcard .bsatir.acik { background: #f2f6fa; }
+.bcard .bsatir .pnokta { display: inline-block; width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 2px #fff; flex: none; }
+.bcard .bsatir b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.bcard .bsatir input { flex: 1; min-width: 0; font-size: 15px; padding: 4px 8px; border-radius: 8px; border: 2px solid #c8d6e0; }
+.bcard .bdug { display: flex; gap: 2px; }
+.bcard .bdug button { border: 0; background: none; font-size: 17px; padding: 3px 5px; border-radius: 8px; cursor: pointer; }
+.bcard .bdug button:hover { background: #e3ebf2; }
+.bcard .bbilgi { flex-basis: 100%; padding: 2px 0 2px 22px; font-size: 14px; color: #3b6178; line-height: 1.6; }
+.bcard .bhepsi { margin-top: 10px; width: 100%; border: 0; border-radius: 12px; padding: 8px; font-size: 15px; background: #eef1f6; color: #24506a; cursor: pointer; }
+.bcard .bhepsi.active { background: #24506a; color: #fff; }
+.bcard p { margin: 6px 0; }
+.alt-cubuk .bcard { right: 8px; left: 8px; width: auto; }

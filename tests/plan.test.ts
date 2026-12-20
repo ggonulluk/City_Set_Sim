@@ -1,3 +1,5 @@
+import { buildDemoCity } from '../src/sim/demo';
+import { bolgeBilgi } from '../src/sim/planBilgi';
 import { describe, expect, it } from 'vitest';
 import { World } from '../src/sim/world';
 import { PlanKatmani, planAdi } from '../src/sim/plan';
@@ -46,4 +48,20 @@ describe('bölge planı (Not 112)', () => {
     expect(w2.plan.bolge(no)).toEqual({ ad: 'Benim yerim', renk: 3 });
     expect(w2.plan.kareleri(no).length).toBe(20);
   });
+});
+
+describe('bölge bilgisi (Not 112, 2. adım)', () => {
+  it('nüfus, iş ve eksik hizmetler bölgenin binalarından', () => {
+    const w = buildDemoCity();
+    const merkez = w.plan.numaralar.find((no) => w.plan.bolge(no)!.hazir === 'merkez')!;
+    const b = bolgeBilgi(w, merkez);
+    expect(b.ev).toBeGreaterThan(0);
+    expect(b.nufus).toBeGreaterThan(b.ev); // ev başına birden çok kişi
+    expect(b.is).toBeGreaterThan(0);
+    for (const k of b.eksik) expect(PLAN.eksikKapsam).toContain(k);
+    // Evi olmayan bölgede eksik yazılmaz
+    const bos = w.plan.yeni('Boş', 0);
+    w.plan.boya([[0, 0]], bos);
+    expect(bolgeBilgi(w, bos)).toEqual({ ev: 0, nufus: 0, is: 0, eksik: [] });
+  }, 20000);
 });

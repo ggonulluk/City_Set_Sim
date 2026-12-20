@@ -77,6 +77,14 @@ export interface HudActions {
   planYeni(): void;
   planOlustur(ad: string, renk: number, hazir?: PlanHazirId): void;
   planVazgec(): void;
+  /** Not 112, 2. adım: Bölgelerim kartı. */
+  bolgelerim(): void;
+  bolgeKapat(): void;
+  bolgeAc(no: number): void;
+  bolgeGit(no: number): void;
+  bolgeAd(no: number, ad: string): void;
+  bolgeSil(no: number): void;
+  bolgeGoster(): void;
   /** Not 82: 📍 düğmesi, sıradaki yardım bekleyen olaya git. */
   olayaGit(): void;
   /** Mahalle oylamasında çocuğun oyu (Not 56). */
@@ -240,7 +248,7 @@ export class Hud {
       <div class="evcard" hidden><span class="ei"></span><b>${EKIP_METIN.soru}</b>
         <div class="ek">${EKIPLER.map((e) => `<button data-ekip="${e.hizmet}"><span>${e.ikon}</span><small>${e.ad}</small></button>`).join('')}</div>
         <button class="x" data-evx aria-label="${T.secim.kapat}">✖</button></div>
-      <div class="tkcard" hidden></div><div class="tkisaret" hidden>▼</div><div class="yetiket" hidden></div><div class="planetiketler"></div><div class="dcard pcard" hidden></div><div class="gozisaret" hidden></div><div class="molakart" hidden></div>
+      <div class="tkcard" hidden></div><div class="tkisaret" hidden>▼</div><div class="yetiket" hidden></div><div class="planetiketler"></div><div class="dcard pcard" hidden></div><div class="dcard bcard" hidden></div><div class="gozisaret" hidden></div><div class="molakart" hidden></div>
       <div class="selcard" hidden><span class="si"></span><b></b>
         <div class="kgo" hidden><div class="kr"><button data-kamyonet="-1" aria-label="${KARGO_METIN.azalt}">➖</button><span class="kn"></span><button data-kamyonet="1" aria-label="${KARGO_METIN.artir}">➕</button></div><small class="kd"></small></div>
         <button data-a="rotateSel" class="rot" aria-label="${T.secim.dondur}">↻ <small>${T.secim.dondur}</small></button>
@@ -311,6 +319,7 @@ export class Hud {
         <button data-a="zoomOut" aria-label="${T.uzaklas}" title="${T.uzaklas}">－</button>
         <button data-a="toggleTraffic" class="traffic" aria-label="${T.trafikHaritasi}" title="${T.trafikHaritasi}">🗺️</button>
         <button data-a="toggleXray" class="xray" aria-label="${T.binaGizle}" title="${T.binaGizle}">🏢</button>
+        <button data-a="bolgelerim" class="bolgebtn" aria-label="${PLAN_METIN.kartBaslik.slice(3)}" title="${PLAN_METIN.kartBaslik.slice(3)}" hidden>🧩</button>
         <button data-a="undoCity" class="cundo" aria-label="${T.geriAlBtn}" title="${T.geriAlBtn}" disabled>↩️</button>
         <button data-a="openMenu" class="menubtn" aria-label="${T.sehrim}" title="${T.sehrim}">📁</button>
         <button data-a="openAyar" class="ayarbtn" aria-label="${T.ayarlar}" title="${T.ayarlar}">⚙️</button>
@@ -382,6 +391,18 @@ export class Hud {
         return;
       } else if (b.dataset.pvaz !== undefined || b.classList.contains('x')) { this.pcard.hidden = true; a.planVazgec(); return; }
       this.renderPlanKart();
+    });
+    this.bcard = root.querySelector('.bcard')!;
+    this.bcard.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('button, .bsatir');
+      if (!b || b instanceof HTMLInputElement) return;
+      const d = b.dataset;
+      if (b.classList.contains('x')) a.bolgeKapat();
+      else if (d.bhepsi !== undefined) a.bolgeGoster();
+      else if (d.bgit) a.bolgeGit(Number(d.bgit));
+      else if (d.bsil) a.bolgeSil(Number(d.bsil));
+      else if (d.bad) this.bolgeAdYaz(Number(d.bad));
+      else if (d.bsatir) a.bolgeAc(Number(d.bsatir));
     });
     this.zoneBar = root.querySelector('.zonebar')!;
     root.querySelectorAll<HTMLButtonElement>('button[data-yog]').forEach((b) => b.addEventListener('click', () => a.selectYogunluk(Number(b.dataset.yog))));
@@ -988,6 +1009,62 @@ export class Hud {
       <div class="prenk" aria-label="${PLAN_METIN.renk}">${PLAN.renkler.map((r, k) => `<button data-prenk="${k}" class="${k === P.renk ? 'active' : ''}" style="background:${r}" aria-label="${PLAN_METIN.renk} ${k + 1}"></button>`).join('')}</div>
       <div class="pdugme"><button data-pvaz>${PLAN_METIN.vazgec}</button><button data-ptamam class="tamam" ${!P.kendi && !P.hazir ? 'disabled' : ''}>${PLAN_METIN.tamam}</button></div>`;
     if (P.kendi) this.pcard.querySelector<HTMLInputElement>('input')!.focus();
+  }
+
+  private bcard!: HTMLElement;
+  private bolgeHtml = '';
+
+  /** Not 112, 2. adım: 🧩 düğmesi yalnızca bölge varken görünür. */
+  setBolgeDugme(gorunur: boolean): void {
+    const b = this.root.querySelector<HTMLElement>('.bolgebtn')!;
+    if (b.hidden === gorunur) b.hidden = !gorunur;
+  }
+
+  get bolgeKartAcik(): boolean { return !this.bcard.hidden; }
+
+  /** Bölgelerim kartı: satır başına renk, ad, 📍 ✏️ 🗑️; açık satırda nüfus, iş, eksik hizmetler. null kapatır. */
+  bolgeKart(k: { satirlar: { no: number; ad: string; renk: number; ikon: string; bilgi?: { ev: number; nufus: number; is: number; eksik: string[] } }[]; goster: boolean } | null): void {
+    if (!k) { this.bcard.hidden = true; this.bolgeHtml = ''; return; }
+    const M = PLAN_METIN;
+    const satir = (s: (typeof k.satirlar)[number]) => `<div class="bsatir ${s.bilgi ? 'acik' : ''}" data-bsatir="${s.no}">
+        <i class="pnokta" style="background:${PLAN.renkler[s.renk]}"></i><b data-ad="${esc(s.ad)}">${s.ikon} ${esc(s.ad)}</b>
+        <span class="bdug"><button data-bgit="${s.no}" title="${M.git}" aria-label="${M.git}">📍</button><button data-bad="${s.no}" title="${M.adDegis}" aria-label="${M.adDegis}">✏️</button><button data-bsil="${s.no}" title="${M.sil}" aria-label="${M.sil}">🗑️</button></span>
+        ${s.bilgi ? `<div class="bbilgi">👥 ${M.nufus} ${s.bilgi.nufus} · 💼 ${M.is} ${s.bilgi.is}<br>${!s.bilgi.ev ? M.evYok : s.bilgi.eksik.length ? `${M.eksik}: ${s.bilgi.eksik.join(', ')}` : `✅ ${M.tamam2}`}</div>` : ''}
+      </div>`;
+    const html = `<button class="x">✕</button><h4>${M.kartBaslik}</h4>
+      ${k.satirlar.length ? k.satirlar.map(satir).join('') : `<p>${M.bos}</p>`}
+      ${k.satirlar.length ? `<button class="bhepsi ${k.goster ? 'active' : ''}" data-bhepsi>${k.goster ? M.gizle : M.hepsi}</button>` : ''}`;
+    this.bcard.hidden = false;
+    if (html !== this.bolgeHtml && !this.bcard.querySelector('input')) { this.bolgeHtml = html; this.bcard.innerHTML = html; }
+  }
+
+  /** ✏️: satırdaki adın yerine yazı kutusu (şehir adı gibi). */
+  private bolgeAdYaz(no: number): void {
+    const b = this.bcard.querySelector<HTMLElement>(`.bsatir[data-bsatir="${no}"] b`);
+    if (!b) return;
+    const input = document.createElement('input');
+    input.maxLength = PLAN.adUzunluk;
+    input.value = b.dataset.ad ?? '';
+    input.placeholder = PLAN_METIN.kendiYer;
+    input.setAttribute('aria-label', PLAN_METIN.kendiYer);
+    let bitti = false;
+    const bitir = (kaydet: boolean) => {
+      if (bitti) return;
+      bitti = true;
+      input.remove();
+      this.bolgeHtml = '';
+      this.a.bolgeAd(no, kaydet ? input.value : ''); // boş ad değiştirmez, kart yeniden çizilir
+    };
+    input.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') bitir(true);
+      else if (e.key === 'Escape') bitir(false);
+    });
+    input.addEventListener('click', (e) => e.stopPropagation());
+    input.addEventListener('blur', () => bitir(true));
+    b.replaceWith(input);
+    input.focus();
+    input.select();
   }
 
   /** Bölge adları haritada (ekran konumu main verir); boş liste gizler. */

@@ -35,7 +35,8 @@ import { TarimView } from './render/tarimView';
 import { AcilirView } from './render/acilirView';
 import { AsmaIsikView } from './render/asmaIsikView';
 import { PlanView } from './render/planView';
-import { PLAN_HAZIR, PLAN_METIN } from './data/plan';
+import { PLAN, PLAN_HAZIR, PLAN_METIN } from './data/plan';
+import { bolgeBilgi } from './sim/planBilgi';
 import { TakvimView } from './render/takvimView';
 import { NedenView } from './render/nedenView';
 import { nedenAt } from './sim/neden';
@@ -83,7 +84,7 @@ import type { SaveData } from './sim/save';
 import { Baslangic, type DevamBilgi } from './ui/baslangic';
 import { EkranKaybi } from './ui/ekranKaybi';
 import { dosyaAdi, dosyaIndir, dosyaOku, dosyaSec, dosyaYap, korumaIste } from './ui/dosya';
-import { GIDA, HIZMETLER, hizmetAd, hizmetIkon, hizmetVar, gercekYerde, IKONIK_METIN, type HizmetId as HizmetIdT, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
+import { GIDA, HIZMETLER, KAPSAM_BILGI, hizmetAd, hizmetIkon, hizmetVar, gercekYerde, IKONIK_METIN, type HizmetId as HizmetIdT, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
 import { TELEFERIK } from './data/raylar';
 import { deleteSave, readMeta, readSave, writeSave, type SlotId } from './ui/storage';
 import { SoundEngine, type Efekt } from './audio/sound';
@@ -283,16 +284,42 @@ function planCekmece(): void {
     return { no, ad: b.ad, renk: b.renk, ikon: PLAN_HAZIR.find((h) => h.id === b.hazir)?.ikon };
   }), tools.planNo, tools.planSil);
 }
-/** Plan görünümü ve ad etiketleri (yalnızca Planla aracında). */
+/** Bölgelerim kartı (Not 112, 2. adım): açık satır, haritada göster. Kart yalnızca açıkken hesaplanır. */
+let bolgeAcikNo = 0;
+let planGoster = false;
+let bolgeYenile = 0;
+function bolgeKartCiz(): void {
+  if (!hud.bolgeKartAcik) return;
+  const p = world.plan;
+  if (!p.bolge(bolgeAcikNo)) bolgeAcikNo = 0;
+  hud.bolgeKart({
+    goster: planGoster,
+    satirlar: p.numaralar.map((no) => {
+      const b = p.bolge(no)!, bilgi = no === bolgeAcikNo ? bolgeBilgi(world, no) : undefined;
+      return {
+        no, ad: b.ad, renk: b.renk, ikon: PLAN_HAZIR.find((h) => h.id === b.hazir)?.ikon ?? '',
+        bilgi: bilgi && { ...bilgi, eksik: bilgi.eksik.map((k) => `${KAPSAM_BILGI[k].ikon} ${KAPSAM_BILGI[k].ad}`) },
+      };
+    }),
+  });
+}
+/** Okunan bölge adı: hazır ad kayıtlı, çocuğun yazdığı ad okunmaz. */
+const bolgeSozu = (no: number) => { const h = PLAN_HAZIR.find((x) => x.id === world.plan.bolge(no)?.hazir); return h ? `${h.ad}.` : PLAN_METIN.senin; };
+
+/** Plan görünümü ve ad etiketleri: Planla aracında, Bölgelerim açıkken ya da 👁️ ile. */
 function planKare(): void {
-  const acik = tools.tool === 'plan';
-  planView.update(acik);
+  hud.setBolgeDugme(world.plan.numaralar.length > 0);
+  const acik = tools.tool === 'plan' || planGoster || hud.bolgeKartAcik;
+  const simdi = performance.now() / 1000;
+  planView.update(acik, simdi);
+  if (hud.bolgeKartAcik && simdi > bolgeYenile) { bolgeYenile = simdi + 2; bolgeKartCiz(); } // nüfus ve hizmetler zamanla değişir
   if (!acik) { if (planMerkez.length) { planMerkez = []; hud.planEtiketleri([]); } planSeen = ''; return; }
   const key = `${world.plan.surum}`;
   if (key !== planSeen) {
     planSeen = key;
     planMerkez = world.plan.numaralar.flatMap((no) => { const m = world.plan.merkez(no), b = world.plan.bolge(no)!; return m ? [{ ad: b.ad, renk: b.renk, x: m.x, z: m.z }] : []; });
     planCekmece();
+    bolgeKartCiz();
   }
   hud.planEtiketleri(planMerkez.map((m) => {
     planV.set(m.x, deckHeightAt(world.terrain, m.x, m.z) + 0.3, m.z).project(rig.camera);
@@ -677,6 +704,37 @@ const hud = new Hud(document.getElementById('hud')!, {
     hud.say(PLAN_METIN.oldu, -1, -1, 'yapim');
   },
   planVazgec: () => { tools.planBekleyen = null; },
+  bolgelerim: () => { if (hud.bolgeKartAcik) hud.bolgeKart(null); else { hud.bolgeKart({ satirlar: [], goster: planGoster }); bolgeKartCiz(); } },
+  bolgeKapat: () => hud.bolgeKart(null),
+  bolgeAc: (no) => {
+    bolgeAcikNo = bolgeAcikNo === no ? 0 : no;
+    bolgeKartCiz();
+    if (!bolgeAcikNo) return;
+    const b = bolgeBilgi(world, no);
+    if (b.ev) speech.say(b.eksik.length ? PLAN_METIN.eksikSoz : PLAN_METIN.tamamSoz, true);
+  },
+  bolgeGit: (no) => {
+    const m = world.plan.merkez(no);
+    if (!m) return;
+    rig.odakla(m.x, deckHeightAt(world.terrain, m.x, m.z), m.z, PLAN.kamera);
+    planView.vurgula(no, PLAN.parlama, performance.now() / 1000);
+    speech.say(bolgeSozu(no), true);
+  },
+  bolgeAd: (no, ad) => {
+    geriAl.before(world);
+    if (world.plan.adDegistir(no, ad)) { geriAl.commit(world); hud.setCityUndo(true); dirty = true; } else geriAl.cancel();
+    bolgeKartCiz();
+  },
+  bolgeSil: (no) => {
+    geriAl.before(world);
+    if (!world.plan.kaldir(no)) { geriAl.cancel(); return; }
+    geriAl.commit(world); hud.setCityUndo(true); dirty = true;
+    sound.play('yik');
+    speech.say(PLAN_METIN.silindi, true);
+    bolgeKartCiz();
+    if (!world.plan.numaralar.length) hud.bolgeKart(null);
+  },
+  bolgeGoster: () => { planGoster = !planGoster; bolgeKartCiz(); },
   rotateLeft: () => rig.rotateStep(-1),
   rotateRight: () => rig.rotateStep(1),
   zoomIn: () => rig.zoomBy(0.7),

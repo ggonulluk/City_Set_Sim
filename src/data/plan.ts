@@ -14,6 +14,12 @@ export const PLAN = {
   /** Alanın saydamlığı ve kenar çizgisinin kalınlığı (kare payı). */
   saydam: 0.32,
   kenar: 0.12,
+  /** Bölge bilgisi (Not 112, 2. adım): evlerin en az bu payına yetmeyen hizmet eksik sayılır. */
+  eksikKapsam: ['egitim', 'saglik', 'guvenlik', 'yangin', 'mutluluk'] as const,
+  eksikPay: 0.5,
+  /** 📍 ile gidince bölgenin parlama süresi (sn) ve kamera yüksekliği. */
+  parlama: 3,
+  kamera: 22,
 };
 
 /** Hazır adlar: oyun ne için planlandığını bilir (3. adımda uyum ipucu). Adlar okunur. */
@@ -39,4 +45,22 @@ export const PLAN_METIN = {
   dolu: 'Bölge yerin doldu. Yeni bölge için önce birini sil.',
   /** Okunan hâller (sabit; çocuğun yazdığı ad okunmaz, kaydı olamaz). */
   oldu: 'Bölgen hazır! Büyütmek için yanına boya.',
+  senin: 'Senin bölgen.',
+  silindi: 'Bölge plandan silindi. Binalar yerinde duruyor.',
+  /** Bölgelerim kartı (Not 112, 2. adım). */
+  kartBaslik: '🧩 Bölgelerim',
+  hepsi: '👁️ Haritada göster',
+  gizle: '🙈 Haritada gizle',
+  bos: 'Henüz bölgen yok. Düzenle grubundaki Planla ile çizebilirsin.',
+  nufus: 'Nüfus',
+  is: 'İş',
+  eksik: 'Eksik',
+  tamam2: 'Hizmetler yetiyor',
+  evYok: 'Burada ev yok',
+  git: 'Göster',
+  adDegis: 'Adını değiştir',
+  sil: 'Plandan sil',
+  /** Okunan hâller: bilgi satırı sayısız. */
+  eksikSoz: 'Bu bölgede bazı hizmetler eksik.',
+  tamamSoz: 'Bu bölgede hizmetler yetiyor.',
 };
