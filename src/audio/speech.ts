@@ -26,6 +26,29 @@ export function kayitliSesler(temiz: string, kayitlar: Map<string, string> = KAY
 
 /** Çalanın ardından en çok kaç konuşma bekler. */
 export const SIRA_EN_COK = 2;
+/** Not 141: kesilen haber en çok kaç kez baştan okunur (art arda dokunuşta sonsuz döngü olmasın). */
+export const GERI_GEL_EN_COK = 2;
+
+export interface SiraOge {
+  clean: string;
+  cumle: string;
+  kim: 'rehber' | 'haber';
+  /** Not 141: haber, komşu, görev: dokunuş keserse dokunuş sesinden sonra baştan okunur. */
+  geriGel?: boolean;
+  /** Kaç kez kesilip geri geldi. */
+  geldi?: number;
+}
+
+/**
+ * Not 141: çocuk dokununca söylenen kesilir, dokunuşun cümlesi hemen başlar. Kesilen haber/komşu/görev
+ * cümlesi (çalan ve sırada bekleyen) kaybolmaz: dokunuş cümlesinden sonra baştan okunur. Dokunuş aynı
+ * cümleyi okutuyorsa (balona yeniden dokunma) tekrarlanmaz. Saf: yeni sırayı döndürür.
+ */
+export function kesinceSira(calan: SiraOge | null, sira: SiraOge[], yeni: SiraOge): SiraOge[] {
+  const geri = [calan, ...sira].filter((k): k is SiraOge => !!k && !!k.geriGel && (k.geldi ?? 0) < GERI_GEL_EN_COK && k.clean !== yeni.clean);
+  const tek = geri.filter((k, n) => geri.findIndex((x) => x.clean === k.clean) === n);
+  return [yeni, ...tek.slice(-SIRA_EN_COK).map((k) => ({ ...k, geldi: (k.geldi ?? 0) + 1 }))];
+}
 
 /**
  * Seslendirme: tarayıcının kendi Türkçe sesiyle (Web Speech API) mesajları okur.
@@ -69,7 +92,9 @@ export class Speech {
   /** Çalan kayıtlı ses, o konuşmanın kalan parçaları ve sırada bekleyen konuşmalar. */
   private audio: HTMLAudioElement | null = null;
   private parcalar: string[] = [];
-  private sira: { clean: string; cumle: string; kim: 'rehber' | 'haber' }[] = [];
+  private sira: SiraOge[] = [];
+  /** Şu an okunan konuşma (kesilirse geri gelsin diye). */
+  private calan: SiraOge | null = null;
   /** Tarayıcı sesi konuşuyor mu (bizim başlattığımız cümle). */
   private synthBusy = false;
 
@@ -83,6 +108,7 @@ export class Speech {
   /** Sıradaki konuşmayı başlat: kaydı varsa dosyalar, yoksa tarayıcı sesi. */
   private sonraki(): void {
     const k = this.sira.shift();
+    this.calan = k ?? null;
     if (!k) { this.setTalking(false); return; }
     const urls = kayitliSesler(k.clean) ?? (k.cumle !== k.clean ? kayitliSesler(k.cumle) : null);
     if (urls && typeof Audio !== 'undefined') {
@@ -131,6 +157,7 @@ export class Speech {
   /** Her şeyi sustur: çalan ses, tarayıcı sesi ve sıra. */
   private stopAudio(): void {
     this.sira = [];
+    this.calan = null;
     this.parcalar = [];
     if (this.audio) { const a = this.audio; this.audio = null; a.onended = a.onerror = null; a.pause(); }
     if (this.utt) { this.utt = null; this.synthBusy = false; try { this.synth?.cancel(); } catch { /* yok say */ } }
@@ -166,7 +193,7 @@ export class Speech {
    * Metni oku. interrupt: söyleneni kes, hemen bunu söyle (çocuk dokununca).
    * Aynı cümle 4 sn içinde tekrar gelirse okunmaz (balonlar üst üste binmesin).
    */
-  say(text: string, interrupt = false, kim: 'rehber' | 'haber' = 'rehber'): void {
+  say(text: string, interrupt = false, kim: 'rehber' | 'haber' = 'rehber', geriGel = false): void {
     if (!this.enabled) return;
     const clean = Speech.clean(text).trim();
     if (!/[\p{L}\d]/u.test(clean)) return; // okunacak bir şey yok
@@ -174,10 +201,20 @@ export class Speech {
     if (!interrupt && clean === this.last && now - this.lastAt < 4000) return;
     if (!interrupt && this.sira.some((k) => k.clean === clean)) return;
     this.last = clean; this.lastAt = now;
-    if (interrupt) this.stopAudio();
+    const oge: SiraOge = { clean, cumle: Speech.cleanCumle(text).trim(), kim, geriGel };
+    if (interrupt) {
+      // Not 141: kesilen haber dokunuş cümlesinden sonra baştan okunur
+      const yeni = kesinceSira(this.mesgul ? this.calan : null, this.sira, oge);
+      this.stopAudio();
+      this.sira = yeni;
+      this.sonraki();
+      return;
+    }
     // Çocuk dokunmadan gelen konuşma çalanı kesmez, sıraya girer (deprem haberini trafik uyarısı ezmesin).
+    // Dokunuşun ek cümleleri (neden oku) geri gelen haberin önüne girer: dokunuşun anlatımı bölünmesin.
+    const ilkGeri = oge.geriGel ? -1 : this.sira.findIndex((k) => (k.geldi ?? 0) > 0);
+    if (ilkGeri >= 0) this.sira.splice(ilkGeri, 0, oge); else this.sira.push(oge);
     // Sıra kısa tutulur: en eskiler atılır, çocuk geride kalan haberleri dinlemesin.
-    this.sira.push({ clean, cumle: Speech.cleanCumle(text).trim(), kim });
     while (this.sira.length > SIRA_EN_COK) this.sira.shift();
     if (!this.mesgul) this.sonraki();
   }

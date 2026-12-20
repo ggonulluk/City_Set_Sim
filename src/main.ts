@@ -709,7 +709,9 @@ const sound = new SoundEngine(soundSettings);
 const hudRoot = document.getElementById('hud')!;
 const speech = new Speech(soundSettings);
 /** Kendiliğinden okuma: türü ayarda açıksa (Not 45). Varsayılan yalnızca yapım bilgisi. */
-const oku = (tur: OkuTur, text: string, interrupt = false, kim: 'rehber' | 'haber' = 'rehber') => { if (soundSettings.oku[tur]) speech.say(text, interrupt, kim); };
+/** Not 141: kendiliğinden gelen bu türler dokunuş keserse dokunuş sesinden sonra baştan okunur. */
+const GERI_GELIR = new Set<OkuTur>(['haber', 'komsu', 'olay', 'gorev']);
+const oku = (tur: OkuTur, text: string, interrupt = false, kim: 'rehber' | 'haber' = 'rehber') => { if (soundSettings.oku[tur]) speech.say(text, interrupt, kim, !interrupt && GERI_GELIR.has(tur)); };
 /** Not 101: menü açılışında ya da Götür'de oyun seçer; o seçimler ipucunu okutmaz. */
 let ipucuSus = false;
 const speakHint = () => { if (!ipucuSus) oku('yapim', hud.hintText, true); };
