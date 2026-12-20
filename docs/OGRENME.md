@@ -378,3 +378,6 @@ Işıkların askılarla aynı yerde durması gerekiyordu. Askıların yerini hes
 
 ## 236. Yayma (...) sınırsız değildir
 `dizi.push(...baska)` her öğeyi ayrı argüman olarak gönderir. Tarayıcıların argüman sayısı sınırı vardır, Safari'de daha düşüktür. Küçük dizide sorun yok, büyükte sessizce hata verir. Boyu belli olmayan dizileri döngüyle eklemek güvenlidir.
+
+## 237. Ekranda gördüğün ile duyduğun ayrı şeyler olabilir
+Kayıtlı sesler sabit cümlelerdir; "12 araba" gibi değişen bir sayı ya da cümlenin ortasındaki bir ad, kaydı olan hiçbir metne denk gelmez ve oyun tarayıcının robot sesine düşer. Çözüm metni iki hâlde tutmak: ekranda ayrıntılı hâl (sayı, ad), seste ise sabit cümlelerden kurulan hâl (`soz`). Ad gerekiyorsa kendi başına bir cümle olur, çünkü adın da ayrı kaydı vardır. Bu tür bir kuralı unutmamanın yolu bir bekçi test: deneme şehrini bir yıl oynatıp çıkan her haberin kayıtla eşleştiğini denetler. Biri ileride sayılı yeni bir haber eklerse test kırmızı yanar.
