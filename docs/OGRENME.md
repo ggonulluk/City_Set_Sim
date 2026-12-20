@@ -390,3 +390,6 @@ Bir özelliği kodlamadan önce göstermenin ucuz yolu, çalışan oyunun ekran�
 
 ## 240. Oyuncunun yazdığı söz, oyunun söylediği söz
 Çocuk bölgesine istediği adı yazabiliyor, ama oyun bu adı sesli okumuyor: önceden kaydedilmiş bir ses olamaz, tarayıcının sesi de diğer cümlelerden farklı çıkar. Bu yüzden ekranda çocuğun adı görünür, okunan cümle ise sabit kalır (“Bölgen hazır! Büyütmek için yanına boya.”). Genel kural: kullanıcının girdiği metni ekranda göster, kalıcı sesli metinleri ise önceden belirlenmiş cümlelerden kur. Böylece hem kişisellik hem tutarlı ses korunur.
+
+## 241. Yavaş makinede kırmızı, hızlı makinede yeşil
+CI sunucusunda bir test “5 saniyeyi aştı” diye düştü, ama yerelde 2 saniyede geçiyordu. Önce gerçekten yavaşladık mı diye ölçtüm: yeni kodla ve eski kodla üçer kez çalıştırdım, süreler iç içe geçti (1,6–2,2 sn), yani fark gürültüydü. Sorun kodda değil, sınırdaydı: test iki kez bütün deneme şehrini kuruyor ve paylaşılan CI makinesi daha yavaş. Ağır testlere açıkça daha uzun süre vermek doğru çözüm. Ama süreyi uzatmadan önce “gerçekten yavaşladı mı?” sorusunu birkaç ölçümle cevaplamak gerekir; yoksa gerçek bir yavaşlamanın üstünü örtersin.
