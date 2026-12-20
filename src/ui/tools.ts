@@ -1,3 +1,4 @@
+import { KOPRU_YOL } from '../data/kopruler';
 import * as THREE from 'three';
 import { Zone, type World } from '../sim/world';
 import { CityView } from '../render/cityView';
@@ -27,6 +28,8 @@ export class ToolController {
   roadType = 1;
   /** Hazır yol parçası (Not 14): 0 serbest, 1 dörtlü kavşak, 2 S. */
   roadPiece: Parca = 0;
+  /** Not 125: suya çizilen yolun köprü türü (0 kendiliğinden). */
+  kopruTur = 0;
   /** Son hazır kavşak yerine sığmadı mı (main söyler). */
   parcaSigmadi = false;
   /** Kavşak aracının koyduğu düzen: 0 Yol ver, 1 Işık, 2 Göbek. */
@@ -105,7 +108,7 @@ export class ToolController {
         n = w.placeKavsakParca(this.roadPiece as KavsakParca, b.i, b.j, parcaYonu(b.i - this.start.i, b.j - this.start.j), this.roadType);
         this.parcaSigmadi = !n && !w.refused;
       }
-      else if (this.tool === 'yol') n = w.placeRoads(tiles, this.roadType);
+      else if (this.tool === 'yol') n = w.placeRoads(tiles, this.roadType, KOPRU_YOL.includes(this.roadType) ? this.kopruTur : 0);
       else if (this.tool === 'patika') n = w.placePaths(tiles);
       else if (this.tool === 'sus') n = w.placeDecor(tiles, this.decor, this.density());
       else if (this.tool === 'yik') n = this.yikMode === 0 ? w.bulldozeTop(tiles) : w.bulldoze(tiles);

@@ -115,3 +115,4 @@ gunluk.GUNLUK_METIN.tanisti
 mahalle.MAHALLE_METIN.yildiz
 mahalle.MAHALLE_METIN.ad
 mahalle.MAHALLE_METIN.sayi
+kopruler.kopruUyar

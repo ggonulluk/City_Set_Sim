@@ -1,3 +1,4 @@
+import { KOPRU_METIN, KOPRU_YOL } from './data/kopruler';
 import { KOY, KOY_METIN } from './data/koy';
 import type { Parca } from './sim/roadPieces';
 import { SU } from './data/su';
@@ -216,6 +217,7 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
   else if (world.refused === 'kilit') hud.say('🔒 Bu henüz kilitli. Şehrin büyüyünce açılacak', -1, -1, 'yapim');
   else if (world.refused === 'akademi') hud.say('🎓 ' + KAVSAK_PARCA_METIN.kilit, -1, -1, null);
   else if (t === 'yol' && tools.parcaSigmadi) { hud.say(KAVSAK_PARCA_METIN.yer, -1, -1, 'yapim'); sound.play('olmaz'); tools.parcaSigmadi = false; }
+  else if (t === 'yol' && world.kopruRed) { hud.say(KOPRU_METIN[world.kopruRed], -1, -1, 'yapim'); sound.play('olmaz'); }
   else if (t === 'hizmet' && !n && tools.lastRed) { hud.say(tools.lastRed, -1, -1, 'yapim'); sound.play('olmaz'); }
   // Not 90: tek yön kimseyi yolsuz bıraktıysa söyle (📍 o bina); düz yol değilse neden olmadığını söyle
   if (t === 'yol' && tools.roadType === TEK_YON.tur) {
@@ -227,6 +229,7 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
   if (t === 'kavsak' && n && world.katliUyari) { hud.say(KATLI_METIN.uyari, world.katliUyari.i, world.katliUyari.j, null); sound.play('olmaz'); }
   world.katliUyari = null;
   world.refused = null;
+  world.kopruRed = null;
   if (n && ZONE_OF[t]) bosBolgeUyar(ZONE_OF[t]!);
   // Taşı: bırakılan öğe seçili kalır (↻ döndür, 🗑️ sil)
   if (t === 'tasi') select(tools.lastDrop);
@@ -664,6 +667,11 @@ const hud = new Hud(document.getElementById('hud')!, {
     if (k >= 3 && !world.akademi.has('trafik')) { sound.play('kilit'); dersAc(); return; }
     tools.roadPiece = k as Parca; hud.setParca(k);
     if (k && tools.roadType > 3) { tools.roadType = 1; hud.setRoad(1); }
+    speakHint();
+  },
+  selectKopru: (k: number) => {
+    tools.kopruTur = k; hud.setKopru(k);
+    if (!KOPRU_YOL.includes(tools.roadType)) { tools.roadType = 1; hud.setRoad(1); }
     speakHint();
   },
   akademi: (id) => dersAc(id),

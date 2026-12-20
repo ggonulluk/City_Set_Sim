@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { deckHeightAt, heightAt } from '../sim/terrain';
 import { DIRS, Zone, type World } from '../sim/world';
 import { SurfaceQuads } from './geo';
-import { aciklikKareleri, KOPRU, kopruAcikliklari, kopruYapilari } from './kopru';
+import { aciklikBicim, aciklikKareleri, kopruAcikliklari, kopruYapilari } from './kopru';
 import { KAPSAM_BILGI, type Kapsam } from '../data/hizmetler';
 import { BANKET, OTOYOL, YOKUS, YOLLAR } from '../data/yollar';
 
@@ -195,7 +195,7 @@ export class CityView {
     const eski = w.cag === '1900';
     const acikliklar = kopruAcikliklari(w);
     const asmaKare = new Set<number>();
-    for (const a of acikliklar) if (a.uzunluk >= KOPRU.asma && !eski) for (const [i, j] of aciklikKareleri(a)) asmaKare.add(w.idx(i, j));
+    for (const a of acikliklar) if (aciklikBicim(w, a, eski) === 'asma') for (const [i, j] of aciklikKareleri(a)) asmaKare.add(w.idx(i, j));
     for (let j = 0; j < w.size; j++) {
       for (let i = 0; i < w.size; i++) {
         if (!w.surfaceRoad(i, j)) continue; // tünel içi görünmez

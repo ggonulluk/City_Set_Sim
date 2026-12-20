@@ -97,6 +97,8 @@ export interface SaveData {
   tekYon?: string;
   /** Not 111: dönüşsüz katlı kavşaklar (yoksa hepsi eski tip, dönüşe açık). */
   katliDuz?: string;
+  /** Not 125: köprü kareleri türü (data/kopruler.ts; yoksa hepsi kendiliğinden). */
+  kopru?: string;
   /** Süslerin oyuncu dönüşü (0-3). */
   decorRot?: string;
   /** Çiçek ve süs ağacı öbek sayısı. */

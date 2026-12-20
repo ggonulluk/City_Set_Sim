@@ -1,3 +1,4 @@
+import { KopruTur } from '../data/kopruler';
 import type { Cag } from '../data/binalar';
 import { PARCA, pieceTiles } from './roadPieces';
 import { World, Zone, Junction, DIRS } from './world';
@@ -37,6 +38,8 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
       w.placeRoads(dry(line(c, true)), type);
       w.placeRoads(dry(line(c, false)), type);
     }
+  // Not 125: bulvarın doğu-batı köprüsü fenerli seçilmiş (kuzey-güney köprüsü kendiliğinden kalır)
+  for (let i = lo; i <= hi; i++) if (w.roads[w.idx(i, mid)] && tileAt(w.terrain, i, mid) === Tile.Water) w.kopruTur[w.idx(i, mid)] = KopruTur.Fenerli;
 
   // Şehir dışı bağlantısı: orta caddeyi iki yönde harita kenarına uzat (engel olan kareler atlanır, yol kopuk kalabilir).
   const toEdge = (from: number, to: number, fixed: number, horizontal: boolean) => {

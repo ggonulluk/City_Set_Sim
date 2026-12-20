@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { deckHeightAt, heightAt } from '../sim/terrain';
 import type { World } from '../sim/world';
+import { KopruTur } from '../data/kopruler';
 
 /**
  * Köprü biçimleri (Not 63): yalnızca görüntü, kurallar aynı (yol suda köprü olur).
@@ -49,10 +50,23 @@ export function kopruAcikliklari(w: World): Aciklik[] {
       if (m & geri && kopruMu(w, i - di, j - dj)) continue;
       let n = 1, a = i, b = j;
       while (w.roadMask(a, b) & ileri && kopruMu(w, a + di, b + dj)) { a += di; b += dj; n++; }
-      if (n >= KOPRU.fenerli) out.push({ i, j, eksen, uzunluk: n });
+      if (n >= KOPRU.fenerli || w.kopruTur[w.idx(i, j)]) out.push({ i, j, eksen, uzunluk: n });
     }
   }
   return out;
+}
+
+/**
+ * Not 125: açıklığın görünümü. Seçilen tür (açıklığın ilk karesi) önce gelir;
+ * kendiliğinden (0) ve henüz kendi görüntüsü olmayan türler eski kurala düşer.
+ */
+export type Bicim = 'asma' | 'fenerli' | 'duz';
+export function aciklikBicim(w: World, a: Aciklik, eski = false): Bicim {
+  const tur = w.kopruTur[w.idx(a.i, a.j)];
+  if (tur === KopruTur.Asma) return 'asma';
+  if (tur === KopruTur.Fenerli) return 'fenerli';
+  if (tur === KopruTur.Duz) return 'duz';
+  return a.uzunluk >= KOPRU.asma && !eski ? 'asma' : 'fenerli';
 }
 
 /** Açıklıktaki kareler (sütun ayağı konmayacak yerler için). */
@@ -116,8 +130,9 @@ export function kopruYapilari(w: World, acikliklar: Aciklik[], pos: number[], co
   const t = w.terrain, p = new Parca(pos, col);
   const deck = (x: number, z: number) => deckHeightAt(t, x, z);
   for (const a of acikliklar) {
-    const L = a.uzunluk;
-    if (L >= KOPRU.asma && !eski) {
+    const L = a.uzunluk, bicim = aciklikBicim(w, a, eski);
+    if (bicim === 'duz') continue;
+    if (bicim === 'asma') {
       // Asma köprü: kuleler açıklığın beşte birinde, halat kıyıdan kuleye çıkar, arada sarkar
       const H = Math.min(KOPRU.kuleEnCok, KOPRU.kuleTaban + KOPRU.kuleAdim * L);
       const s1 = L * 0.2, s2 = L * 0.8;

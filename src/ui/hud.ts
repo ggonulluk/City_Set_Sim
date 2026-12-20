@@ -1,3 +1,4 @@
+import { KOPRU_METIN, KOPRU_SIRA, KOPRU_TUR, KOPRU_YOL, type KopruTur } from '../data/kopruler';
 import { GOREV_GEC } from '../data/gorevler';
 import { AKADEMI_METIN, type AkademiId } from '../data/akademi';
 import { cekmeceKapanir, hizmetGrubu, gorunurGrup, fiyatParcasi } from './cekmece';
@@ -104,6 +105,8 @@ export interface HudActions {
   selectYik(mode: number): void;
   selectYogunluk(k: number): void;
   selectParca(k: number): void;
+  /** Not 125: köprü türü (data/kopruler.ts). */
+  selectKopru(k: number): void;
   /** Akademi dersini aç (Not 94; köy 5. aşama: tarim). */
   akademi(id: AkademiId): void;
   /** 🍞 göstergesine dokununca: ekmek neden az, ne yapmalı (tek sabit cümle). */
@@ -245,6 +248,8 @@ export class Hud {
         <h5>${T.parca.baslik}</h5>
         ${[0, 1, 2, 3, 4, 5].map((k) => `<button data-parca="${k}"><span>${T.parca.ikon[k]}</span><small>${T.parca.ad[k]}</small></button>`).join('')}
         <button data-akademi="trafik"><span>🎓</span><small>${AKADEMI_METIN.dugme}</small></button>
+        <h5>${KOPRU_METIN.baslik}</h5>
+        ${KOPRU_SIRA.map((k) => `<button data-kopru="${k}"${k ? '' : ' class="active"'}><span>${KOPRU_TUR[k].ikon}</span><small>${KOPRU_TUR[k].ad}</small></button>`).join('')}
       </div>
       <div class="roadbar junctionbar" hidden>
         ${[0, 1, 2, 4, 3].map((r) => `<button data-junction="${r}"><span>${['⚠️', '🚦', '⭕', '🌉', '↗️'][r]}</span><small>${T.kavsakTurleri[r]}</small></button>`).join('')}
@@ -338,6 +343,7 @@ export class Hud {
     this.zoneBar = root.querySelector('.zonebar')!;
     root.querySelectorAll<HTMLButtonElement>('button[data-yog]').forEach((b) => b.addEventListener('click', () => a.selectYogunluk(Number(b.dataset.yog))));
     root.querySelectorAll<HTMLButtonElement>('button[data-parca]').forEach((b) => b.addEventListener('click', () => a.selectParca(Number(b.dataset.parca))));
+    root.querySelectorAll<HTMLButtonElement>('button[data-kopru]').forEach((b) => b.addEventListener('click', () => a.selectKopru(Number(b.dataset.kopru))));
     root.querySelectorAll<HTMLButtonElement>('button[data-akademi]').forEach((b) => b.addEventListener('click', () => a.akademi(b.dataset.akademi as AkademiId)));
     root.querySelector('.util[data-k="ekmek"]')!.addEventListener('click', () => a.ekmek());
     root.querySelectorAll<HTMLButtonElement>('button[data-yik]').forEach((b) => {
@@ -558,6 +564,7 @@ export class Hud {
   private cag: Cag = 'gunumuz';
   /** Şehrin çağı: hizmet düğmelerinin adı ve simgesi ona göre; o çağda olmayanlar gizlenir. */
   setCag(cag: Cag, map?: MapType): void {
+    this.root.querySelectorAll<HTMLButtonElement>('button[data-kopru]').forEach((b) => { b.hidden = !KOPRU_TUR[Number(b.dataset.kopru) as KopruTur].caglar.includes(cag); });
     this.cag = cag;
     this.serviceBtns.forEach((b) => {
       const id = b.dataset.service as HizmetId;
@@ -895,7 +902,8 @@ export class Hud {
     if (lock) { this.hintEl.textContent = T.butce.kilitli(lock); return; }
     if (tool === 'arazi') { this.hintEl.textContent = T.atolye.ipucu[this.terraBrush] + (this.economy ? T.araziFiyat : ''); return; }
     if (tool === 'yol' && this.parca && this.road <= 3) { this.hintEl.textContent = T.parca.ipucu[this.parca] + price; return; }
-    this.hintEl.textContent = (tool === 'yol' ? T.yolIpucu[this.road] : tool === 'kavsak' ? T.kavsakIpucu[this.junction]
+    const kopru = tool === 'yol' && this.kopru && KOPRU_YOL.includes(this.road) ? ` · ${KOPRU_TUR[this.kopru as KopruTur].ipucu}` : '';
+    this.hintEl.textContent = (tool === 'yol' ? T.yolIpucu[this.road] + kopru : tool === 'kavsak' ? T.kavsakIpucu[this.junction]
       : tool === 'hizmet' ? hizmetIpucu(this.service, this.cag) : T.ipucu[tool]) + price;
   }
 
@@ -908,6 +916,14 @@ export class Hud {
   setParca(k: number): void {
     this.parca = k;
     this.root.querySelectorAll<HTMLButtonElement>('button[data-parca]').forEach((b) => b.classList.toggle('active', Number(b.dataset.parca) === k));
+    this.setTool(this.tool);
+  }
+
+  /** Not 125: seçili köprü türü (0 kendiliğinden). */
+  private kopru = 0;
+  setKopru(k: number): void {
+    this.kopru = k;
+    this.root.querySelectorAll<HTMLButtonElement>('button[data-kopru]').forEach((b) => b.classList.toggle('active', Number(b.dataset.kopru) === k));
     this.setTool(this.tool);
   }
 

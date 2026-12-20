@@ -3,7 +3,7 @@
  * Son seçim: alt seçici kalemi (yol türü, hizmet, fırça, süs...) ya da alt seçicisi olmayan araç.
  * Kapanmayanlar: kilitli öğe, alt seçicisi olan araç (seçenekler görünsün), boyut düğmeleri (ek ayar).
  */
-export const SON_SECIM = ['road', 'parca', 'junction', 'rail', 'service', 'decor', 'yik', 'tbrush', 'yog', 'akademi'] as const;
+export const SON_SECIM = ['road', 'parca', 'junction', 'rail', 'service', 'decor', 'yik', 'tbrush', 'yog', 'akademi', 'kopru'] as const;
 
 /** Saf: dokunulan düğmenin data-* adları, kilitli mi, (araçsa) alt seçicisi görünüyor mu. */
 export function cekmeceKapanir(veri: string[], kilitli: boolean, altSecici: boolean): boolean {

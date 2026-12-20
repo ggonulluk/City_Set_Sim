@@ -363,3 +363,6 @@ Köy hizmetlerinin taslağını kâğıtta değil, oyunun kendi model kodu ve ke
 
 ## 231. Taslak önce, kod sonra
 Köprü türlerine kod yazmadan önce altı türü tek görselde yan yana çizdik ve kararları (gemi kuralı, açıklık, fiyat) bir plan dosyasına yazdık. Görsel üzerinde "bu olmamış" demek, yazılmış kodu geri almaktan çok daha ucuz. Plan dosyası da yarın "neden böyle yaptık" sorusunun cevabı olur.
+
+## 232. Önce denetle, sonra para al
+Köprü çiziminde sıra önemli: önce "bu köprü bu suya uyuyor mu?" diye bakıyoruz, uymuyorsa hiçbir şey yapmadan nedenini söylüyoruz. Para ancak her şey uygunsa alınıyor. Tersini yapsaydık (önce para, sonra denetim) yarım kalan işte parayı geri vermek, yolu sökmek gibi toparlama kodu gerekirdi. "Önce doğrula, sonra değiştir" kuralı hata ayıklamayı da kolaylaştırır.

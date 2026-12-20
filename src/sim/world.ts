@@ -7,6 +7,7 @@ import { KATLI, OTOYOL, RoadType, TEK_YON } from '../data/yollar';
 import { findPath } from './pathfind';
 import { baglantiTuru, kavsakPlan, type KavsakParca } from './kavsakParca';
 import { bilesenler, tekYonGecer, tersYon, yonKodu } from './tekYon';
+import { KOPRU_TUR, type KopruTur, kopruUyar } from '../data/kopruler';
 import { Traffic } from './traffic';
 import { Events } from './events';
 import { Missions } from './missions';
@@ -214,6 +215,10 @@ export class World {
   tekYonUyari: { i: number; j: number } | null = null;
   /** Not 111: dönüşsüz (yeni tip) katlı kavşak. 0 = eski tip, dönüşe açık (eski kayıtlar). */
   readonly katliDuz: Uint8Array;
+  /** Not 125: köprü karesinin türü (data/kopruler.ts; 0 kendiliğinden). Yalnızca sudaki yol karesinde anlamlı. */
+  readonly kopruTur: Uint8Array;
+  /** Son yol çiziminde seçilen köprü açıklığa/çağa uymadıysa nedeni (main balon söyler). */
+  kopruRed: 'kisa' | 'uzun' | 'cag' | null = null;
   /** Yeni katlı kavşak bir yönden ötekine dönüşü imkânsız bıraktıysa yeri (main söyler). */
   katliUyari: { i: number; j: number } | null = null;
   /** Oyuncunun süse verdiği dönüş (0-3, çeyrek tur; kendiliğinden yönün üstüne eklenir). */
@@ -273,6 +278,7 @@ export class World {
     this.bikes = new Uint8Array(size * size);
     this.tekYon = new Uint8Array(size * size);
     this.katliDuz = new Uint8Array(size * size);
+    this.kopruTur = new Uint8Array(size * size);
     this.lamps = new Uint8Array(size * size);
     this.gise = new Uint8Array(size * size);
     this.density = new Uint8Array(size * size);
@@ -592,6 +598,7 @@ export class World {
       ...(this.bikes.some((x) => x) ? { bikes: bytesToB64(this.bikes) } : {}),
       ...(this.tekYon.some((x, k) => x && this.roads[k]) ? { tekYon: bytesToB64(this.tekYon.map((x, k) => (this.roads[k] ? x : 0))) } : {}),
       ...(this.katliDuz.some((x, k) => x && this.junctions[k] === Junction.Katli) ? { katliDuz: bytesToB64(this.katliDuz.map((x, k) => (this.junctions[k] === Junction.Katli ? x : 0))) } : {}),
+      ...(this.kopruTur.some((x, k) => x && this.roads[k]) ? { kopru: bytesToB64(this.kopruTur.map((x, k) => (this.roads[k] ? x : 0))) } : {}),
       ...(this.lamps.some((x) => x) ? { lamps: bytesToB64(this.lamps) } : {}),
       ...(this.ambarStok > 0 ? { ambar: Math.round(this.ambarStok) } : {}),
       ...(this.gise.some((x) => x) || this.giseHaber || this.giseKademe !== GISE.varsayilan ? { gise: { k: bytesToB64(this.gise), u: this.giseKademe, h: this.giseHaber ? 1 as const : 0 as const } } : {}),
@@ -640,6 +647,7 @@ export class World {
     if (d.bikes) w.bikes.set(b64ToBytes(d.bikes));
     if (d.tekYon) w.tekYon.set(b64ToBytes(d.tekYon));
     if (d.katliDuz) w.katliDuz.set(b64ToBytes(d.katliDuz));
+    if (d.kopru) w.kopruTur.set(b64ToBytes(d.kopru));
     if (d.lamps) w.lamps.set(b64ToBytes(d.lamps));
     if (d.ambar) w.ambarStok = d.ambar;
     if (d.gise) { w.gise.set(b64ToBytes(d.gise.k)); w.giseKademe = d.gise.u; w.giseHaber = !!d.gise.h; }
@@ -946,15 +954,48 @@ export class World {
   }
 
   /** Yol çizmenin bedeli (yeni kare tam fiyat, köprü katlı; yükseltme farkı). */
-  roadCost(tiles: [number, number][], type: number = RoadType.Sokak): number {
+  roadCost(tiles: [number, number][], type: number = RoadType.Sokak, kopru = 0): number {
     let c = 0;
     for (const [i, j] of tiles) {
+      const su = tileAt(this.terrain, i, j) === Tile.Water;
+      const bridge = su ? EKONOMI.kopruCarpani * (KOPRU_TUR[kopru as KopruTur] ?? KOPRU_TUR[0]).carpan : 1;
+      if (this.kopruDegisir(i, j, type, kopru)) { c += EKONOMI.yol[type] * bridge; continue; } // köprü yeniden yapılır
       if (!this.canRoad(i, j, type)) continue;
       const old = this.roads[this.idx(i, j)];
-      const bridge = tileAt(this.terrain, i, j) === Tile.Water ? EKONOMI.kopruCarpani : 1;
       c += old ? Math.max(0, EKONOMI.yol[type] - EKONOMI.yol[old]) * bridge : EKONOMI.yol[type] * bridge;
     }
-    return c;
+    return Math.round(c);
+  }
+
+  /** Not 125: aynı türde var olan köprünün yalnızca köprü türü değişecek mi. */
+  kopruDegisir(i: number, j: number, type: number, kopru: number): boolean {
+    if (!kopru || !this.inBounds(i, j)) return false;
+    const k = this.idx(i, j);
+    return this.roads[k] === type && !this.tunnels[k] && tileAt(this.terrain, i, j) === Tile.Water && this.kopruTur[k] !== kopru;
+  }
+
+  /**
+   * Not 125: çizilecek su karelerinin açıklık uzunluğu. Her su karesi için iki eksende,
+   * çizilen ya da var olan yollu su kareleri boyunca uzanılır; uzun olan eksen açıklıktır.
+   */
+  kopruAciklik(tiles: [number, number][], type: number, kopru = 0): Map<number, number> {
+    const su = (i: number, j: number) => this.inBounds(i, j) && tileAt(this.terrain, i, j) === Tile.Water;
+    const ciz = new Set<number>();
+    for (const [i, j] of tiles) if (su(i, j) && (this.canRoad(i, j, type) || this.kopruDegisir(i, j, type, kopru) || this.isRoad(i, j))) ciz.add(this.idx(i, j));
+    const yollu = (i: number, j: number) => su(i, j) && (ciz.has(this.idx(i, j)) || this.isRoad(i, j));
+    const out = new Map<number, number>();
+    for (const k of ciz) {
+      const i = k % this.size, j = Math.floor(k / this.size);
+      let en = 1;
+      for (const [di, dj] of [[1, 0], [0, 1]]) {
+        let n = 1;
+        for (let a = i + di, b = j + dj; yollu(a, b); a += di, b += dj) n++;
+        for (let a = i - di, b = j - dj; yollu(a, b); a -= di, b -= dj) n++;
+        en = Math.max(en, n);
+      }
+      out.set(k, en);
+    }
+    return out;
   }
 
   pathCost(tiles: [number, number][]): number {
@@ -988,12 +1029,22 @@ export class World {
   }
 
   /** Yol yap ya da türünü değiştir. Su üzerinde köprü olur, ormanda ağaçlar kesilir. Değişen kare sayısını döner. */
-  placeRoads(tiles: [number, number][], type: number = RoadType.Sokak): number {
-    if (!this.unlocked('yol', type) || !this.pay(this.roadCost(tiles, type))) return 0;
+  placeRoads(tiles: [number, number][], type: number = RoadType.Sokak, kopru = 0): number {
+    this.kopruRed = null;
+    if (kopru) {
+      // Not 125: seçilen köprü açıklığa ve çağa uymuyorsa hiç yapılmaz, nedeni söylenir
+      for (const uzun of this.kopruAciklik(tiles, type, kopru).values()) {
+        const red = kopruUyar(kopru, uzun, this.cag);
+        if (red) { this.kopruRed = red; return 0; }
+      }
+    }
+    if (!this.unlocked('yol', type) || !this.pay(this.roadCost(tiles, type, kopru))) return 0;
     let n = 0;
     for (const [i, j] of tiles) {
-      if (!this.canRoad(i, j, type)) continue;
       const k = this.idx(i, j);
+      if (this.kopruDegisir(i, j, type, kopru)) { this.kopruTur[k] = kopru; n++; continue; }
+      if (!this.canRoad(i, j, type)) continue;
+      if (tileAt(this.terrain, i, j) === Tile.Water) this.kopruTur[k] = kopru;
       const isNew = this.roads[k] === 0;
       if (this.gise[k] && type !== OTOYOL.tur) { this.gise[k] = 0; this.version.decor++; }
       this.roads[k] = type;
