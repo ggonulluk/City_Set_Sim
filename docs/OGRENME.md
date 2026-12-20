@@ -396,3 +396,6 @@ CI sunucusunda bir test “5 saniyeyi aştı” diye düştü, ama yerelde 2 san
 
 ## 242. Hesabı yalnızca bakılırken yap
 Bölgelerim kartındaki nüfus ve eksik hizmet bilgisi her binayı tek tek dolaşarak hesaplanıyor. Bunu her karede ya da her oyun adımında yapmak boşa iş olurdu, çünkü kimse bakmıyorken sonucu kullanan yok. Bu yüzden hesap yalnızca kart açıkken ve 2 saniyede bir yapılıyor. Kural: bir bilgiyi ekranda göstermek için hesaplıyorsan, hesabı göstermeye bağla; bakan yoksa hesap da yok.
+
+## 243. Bir listeyi değiştir, ona bakan her şey birlikte değişsin
+Mahalle puanını plan bölgelerine bağlarken rozet koduna hiç dokunmadım, ama “Örnek mahalle” rozeti de kendiliğinden plana göre çalışmaya başladı. Çünkü rozet, albüm ve Bölgelerim kartı aynı `mahalleler()` fonksiyonunu kullanıyor. Bir bilgiyi tek bir yerde üretip herkesin oradan okuması, değişikliği tek noktaya indirir: kuralı bir yerde değiştirirsin, ona bakan her ekran birlikte güncellenir. Aynı hesabı üç yere kopyalasaydım, birini unutup tutarsız sonuçlar görecektik.
