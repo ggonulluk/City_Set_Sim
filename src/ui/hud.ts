@@ -40,6 +40,7 @@ import { REFAH_EYLEM, YARDIM_METIN, type Eylem, type Yardim } from '../data/eyle
 import { KARGO, KARGO_METIN } from '../data/kargo';
 import { TAKIP_METIN } from '../data/takip';
 import { KUMBARA_METIN } from '../data/neden';
+import { RAPOR_METIN } from '../data/butceRapor';
 import { kumbara } from '../sim/kumbara';
 import type { TakipKart } from '../sim/takip';
 
@@ -49,6 +50,19 @@ const refahYuz = (v: number) => ['😄', '🙂', '😐', '😟'][refahDuzey(v)];
 
 /** Su kartının durumu (Not 56). Saatler kalan oyun saati (0 = yok). */
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+/** Not 142: aylık raporun kartta görünen hâli (main hazırlar). */
+export interface RaporGorunum {
+  /** Ay adı (ekranda). */
+  ay: string;
+  /** Açık ay mı (henüz kapanmış rapor yok: şimdiye kadar). */
+  acik: boolean;
+  kalemler: { ikon: string; ad: string; tutar: number; gider: boolean }[];
+  /** Son aylar: kısa ay adı ve kalan (net). */
+  son: { ad: string; net: number }[];
+  /** Ekranda ve sesli: sabit, sayısız cümleler. */
+  cumle: string;
+}
 
 export interface SuDurum {
   uretim: number; tuketim: number; kurak: boolean; kampanyaSaat: number; bekleSaat: number; baraj?: number; sizinti: number;
@@ -91,6 +105,8 @@ export interface HudActions {
   oyVer(k: number): void;
   /** Vergim nereye gidiyor (Not 56): yalnızca kart açıkken sorulur. */
   vergiNereye(): VergiSatir[];
+  /** Not 142: aylık bütçe raporu (kart açılınca; null = bütçeli değil). Açılınca rapor görüldü sayılır. */
+  butceRapor(): RaporGorunum | null;
   /** Çağ atla (Not 2, 40; Arcade düğmesi). */
   cagIlerle(): void;
   /** Not 78: serbest şehirden bütçeli oyuna geç (onaydan sonra). */
@@ -574,7 +590,17 @@ export class Hud {
       const g = t.closest<HTMLButtonElement>('button[data-gise]');
       if (g) { a.setGise(Number(g.dataset.gise)); this.onSpeak(GISE_METIN.kademeIpucu[Number(g.dataset.gise)], true); return; }
       if (b) a.setTax(Number(b.dataset.tax));
+      else if (t.closest('[data-rapor]')) {
+        this.raporAcik = !this.raporAcik;
+        if (this.raporAcik) this.vergiAcik = false;
+        this.renderBudget();
+        if (this.raporAcik) {
+          this.budgetEl.querySelector('.vnereye.rapor')?.scrollIntoView({ block: 'start' });
+          this.onSpeak(this.raporSon?.cumle || RAPOR_METIN.bos, true);
+        }
+      }
       else if ((e.target as HTMLElement).closest('[data-vergi]')) {
+        if (!this.vergiAcik) this.raporAcik = false;
         this.vergiAcik = !this.vergiAcik;
         this.renderBudget();
         if (this.vergiAcik) this.onSpeak(this.vergiSpeech(), true);
@@ -722,6 +748,7 @@ export class Hud {
       <div class="taxes">${[0, 1, 2].map((k) => `<button data-tax="${k}" class="${k === tax ? 'active' : ''}">${B.kademe[k]}</button>`).join('')}</div>
       <p>${B.vergiDuzey}: ${B.kademeIpucu[tax]}</p>
       ${(b.giseKademe ?? -1) >= 0 ? `<h5>🎫 ${GISE_METIN.baslik}</h5><div class="taxes">${GISE_METIN.kademe.map((ad, k) => `<button data-gise="${k}" class="${k === b.giseKademe ? 'active' : ''}">${ad}</button>`).join('')}</div><p>${GISE_METIN.kademeIpucu[b.giseKademe!]}</p>` : ''}
+      <button class="vergi rapor ${this.raporAcik ? 'active' : ''} ${this.raporYeni ? 'yeni' : ''}" data-rapor>${RAPOR_METIN.dugme}</button>${this.raporAcik ? this.raporHtml() : ''}
       <button class="vergi ${this.vergiAcik ? 'active' : ''}" data-vergi>${VERGI_METIN.dugme}</button>${this.vergiAcik ? this.vergiHtml() : ''}`;
     // Yalnızca değişince yeniden çiz: aksi hâlde düğmeler tıklama sırasında yenilenir, dokunuş kaçar.
     if (html !== this.budgetHtml) { this.budgetHtml = html; this.budgetEl.innerHTML = html; }
@@ -741,6 +768,40 @@ export class Hud {
   }
   private budgetHtml = '';
   private vergiAcik = false;
+  private raporAcik = false;
+  private raporYeni = false;
+  private raporSon: RaporGorunum | null = null;
+
+  /** Not 142: ay dönünce 📊 noktası (bütçe göstergesinde ve rapor düğmesinde). */
+  setRaporYeni(on: boolean): void {
+    if (on === this.raporYeni) return;
+    this.raporYeni = on;
+    this.moneyEl.classList.toggle('rapor-yeni', on);
+    if (!this.budgetEl.hidden) this.renderBudget();
+  }
+
+  /** Aylık rapor: en büyük kalemler çubukla, son ayların kalanı sütunla, tek cümle. */
+  private raporHtml(): string {
+    const r = this.a.butceRapor(), M = RAPOR_METIN;
+    this.raporSon = r;
+    this.raporYeni = false;
+    this.moneyEl.classList.remove('rapor-yeni');
+    if (!r || !r.kalemler.length) return `<div class="vnereye rapor"><p>${M.bos}</p></div>`;
+    const f = (n: number) => Math.round(n).toLocaleString('tr-TR');
+    const enCok = Math.max(...r.kalemler.map((k) => k.tutar), 1);
+    const satir = r.kalemler.map((k) => `<div class="rsatir"><span>${k.ikon}</span><small>${k.ad}</small><i><u style="width:${Math.max(4, Math.round((k.tutar / enCok) * 100))}%;background:${k.gider ? '#e76f51' : '#4caf50'}"></u></i><em>${k.gider ? '−' : '+'}${f(k.tutar)}</em></div>`).join('');
+    // Sütunlar: sıfır çizgisi ortada değil, eksi varsa altta pay bırakılır
+    const W = 248, Hh = 70, n = r.son.length, bw = n ? Math.min(18, (W - 4) / n - 3) : 0;
+    const ust = Math.max(1, ...r.son.map((s) => s.net)), alt = Math.max(0, ...r.son.map((s) => -s.net));
+    const sifir = Math.round(Hh * (ust / (ust + alt)));
+    const sut = r.son.map((s, i) => {
+      const x = 2 + i * ((W - 4) / Math.max(n, 1)), h = Math.max(2, Math.round((Math.abs(s.net) / (ust + alt)) * Hh));
+      const y = s.net >= 0 ? sifir - h : sifir;
+      return `<rect x="${x.toFixed(1)}" y="${y}" width="${bw.toFixed(1)}" height="${h}" rx="3" fill="${s.net >= 0 ? '#4caf50' : '#e76f51'}"/><text x="${(x + bw / 2).toFixed(1)}" y="${Hh + 12}" text-anchor="middle">${s.ad}</text>`;
+    }).join('');
+    const grafik = n ? `<h5>${M.son}</h5><svg class="rgrafik" viewBox="0 0 ${W} ${Hh + 16}" width="100%" aria-hidden="true"><line x1="0" x2="${W}" y1="${sifir}" y2="${sifir}" stroke="#cfe0ea"/>${sut}</svg><p class="rlejant">🟥 ${M.eksi} · 🟩 ${M.arti}</p>` : '';
+    return `<div class="vnereye rapor"><b class="vcumle">📊 ${M.baslik}: ${r.ay}</b><p>${r.acik ? M.buAy : M.alt}</p><h5>${M.enCok}</h5>${satir}${grafik}<p class="rcumle">🌟 ${r.cumle}</p></div>`;
+  }
   private modOnay = false;
 
   /** Not 78: serbest modda bütçe kartı yerine açıklama ve bütçeli oyuna geçiş. */

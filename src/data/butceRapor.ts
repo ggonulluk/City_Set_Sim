@@ -1,0 +1,84 @@
+/**
+ * Aylık bütçe raporu (Not 142, bütçe planı 1. adım): her ay gelir ve gider kalemleri toplanır, son 12 ay saklanır.
+ * Bir oyun günü bir aydır (Not 70). Kalemler ve okunan sabit cümleler burada.
+ */
+import type { HizmetId } from './hizmetler';
+
+export const RAPOR = {
+  /** Saklanan ay sayısı. */
+  ay: 12,
+  /** Raporda en çok kaç kalem çubuğu görünür. */
+  enCokKalem: 6,
+};
+
+export type KalemId =
+  | 'vergi' | 'turizm' | 'kargo' | 'gemi' | 'ucus' | 'gise' | 'bagis' | 'destek'
+  | 'bSu' | 'bOkul' | 'bGuvenlik' | 'bGida' | 'bMahalle' | 'bEglence' | 'yol' | 'yapim';
+
+export interface Kalem { ikon: string; ad: string; gider?: true }
+
+export const KALEMLER: Record<KalemId, Kalem> = {
+  vergi: { ikon: '🧾', ad: 'Vergiler' },
+  turizm: { ikon: '📷', ad: 'Turizm' },
+  kargo: { ikon: '📦', ad: 'Kargo' },
+  gemi: { ikon: '🚢', ad: 'Liman' },
+  ucus: { ikon: '✈️', ad: 'Uçuşlar' },
+  gise: { ikon: '🎫', ad: 'Gişe' },
+  bagis: { ikon: '💝', ad: 'Komşu bağışı' },
+  destek: { ikon: '🤝', ad: 'Belediye desteği' },
+  bSu: { ikon: '💧', ad: 'Su ve elektrik', gider: true },
+  bOkul: { ikon: '🎒', ad: 'Okul ve sağlık', gider: true },
+  bGuvenlik: { ikon: '👮', ad: 'Güvenlik ve yönetim', gider: true },
+  bGida: { ikon: '🍞', ad: 'Gıda ve ham madde', gider: true },
+  bMahalle: { ikon: '🌳', ad: 'Mahalle ve spor', gider: true },
+  bEglence: { ikon: '🎡', ad: 'Eğlence ve gezi', gider: true },
+  yol: { ikon: '🛣️', ad: 'Yol bakımı', gider: true },
+  yapim: { ikon: '🏗️', ad: 'Yeni yapılar', gider: true },
+};
+
+/** Hizmet binasının bakımı hangi gider kalemine yazılır (listede olmayan: Mahalle ve spor). */
+export const BAKIM_KALEMI: Partial<Record<HizmetId, KalemId>> = {};
+const grup = (k: KalemId, idler: HizmetId[]) => { for (const id of idler) BAKIM_KALEMI[id] = k; };
+grup('bSu', ['sukulesi', 'aritma', 'yagmurdeposu', 'baraj', 'ruzgar', 'gunes', 'santral']);
+grup('bOkul', ['okul', 'lise', 'universite', 'hastane']);
+grup('bGuvenlik', ['polis', 'itfaiye', 'belediye', 'banka', 'postane', 'kargo', 'otogar', 'liman', 'havalimani']);
+grup('bGida', ['tarla', 'ambar', 'firin', 'market', 'ciftlik', 'bahce', 'balikci', 'tasocagi', 'maden', 'benzinci', 'tamirci']);
+grup('bEglence', ['sinema', 'avm', 'konser', 'lunapark', 'heykel', 'anit', 'saat', 'muze', 'buyukAnit', 'kayak', 'restoran',
+  'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'topkapi', 'dolmabahce', 'beylerbeyi']);
+export const bakimKalemi = (id: HizmetId): KalemId => BAKIM_KALEMI[id] ?? 'bMahalle';
+
+export const RAPOR_METIN = {
+  dugme: '📊 Aylık rapor',
+  baslik: 'Aylık rapor',
+  /** Ay adı ekranda başlığa eklenir (okunmaz). */
+  alt: 'Ay dönünce hazırlanır, son on iki ay saklanır',
+  buAy: 'Bu ay şimdiye kadar',
+  enCok: 'En büyük kalemler',
+  son: 'Son aylar (kalan)',
+  eksi: 'eksi ay',
+  arti: 'artı ay',
+  bos: 'Rapor ay dönünce hazırlanır. Biraz bekle!',
+  /** Okunan sabit cümleler (sayısız): en büyük gelir ve gider. */
+  gelirSoz: {
+    vergi: 'En büyük gelirin vergilerden.',
+    turizm: 'En büyük gelirin turistlerden.',
+    kargo: 'En büyük gelirin kargodan.',
+    gemi: 'En büyük gelirin limandan.',
+    ucus: 'En büyük gelirin uçuşlardan.',
+    gise: 'En büyük gelirin gişeden.',
+    bagis: 'En büyük gelirin komşu bağışlarından.',
+    destek: 'Bu ay belediye destek verdi.',
+  } as Record<string, string>,
+  giderSoz: {
+    bSu: 'En büyük giderin su ve elektrik.',
+    bOkul: 'En büyük giderin okullar ve hastaneler: sağlıklı ve okuyan bir şehir için değer!',
+    bGuvenlik: 'En büyük giderin güvenlik ve yönetim.',
+    bGida: 'En büyük giderin gıda ve ham madde yapıları.',
+    bMahalle: 'En büyük giderin parklar ve mahalle yapıları.',
+    bEglence: 'En büyük giderin eğlence ve gezi yerleri.',
+    yol: 'En büyük giderin yol bakımı.',
+    yapim: 'En büyük giderin yeni yapılar: şehrin büyüyor!',
+  } as Record<string, string>,
+  arttiSoz: 'Bu ay kumbaran doldu.',
+  azaldiSoz: 'Bu ay kumbaran boşaldı.',
+};

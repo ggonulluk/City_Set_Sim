@@ -62,7 +62,9 @@ import { daylight, weatherIcon, withWeather } from './render/daylight';
 import { WeatherView } from './render/weatherView';
 import type { Hava } from './sim/hava';
 import { AYLAR, GUN } from './data/zaman';
-import { Hud, toolCursor, type GunlukGorunum } from './ui/hud';
+import { Hud, toolCursor, type GunlukGorunum, type RaporGorunum } from './ui/hud';
+import { KALEMLER, RAPOR, RAPOR_METIN } from './data/butceRapor';
+import { gosterilecek, raporOzet } from './sim/butceRapor';
 import { TAKVIM } from './data/takvim';
 import { GUNLUK, GUNLUK_METIN } from './data/gunluk';
 import { ToolController, ZONE_OF, type ToolId } from './ui/tools';
@@ -546,6 +548,21 @@ function select(t: { i: number; j: number } | null): void {
   if (s.ipucuOkundu) { ipucuSaydi(soundSettings); sesPanel.kaydet(); }
 }
 
+/** Not 142: aylık raporun kart görünümü (son kapanan ay; yoksa açık ay). Açılınca 📊 noktası söner. */
+function raporGorunum(): RaporGorunum | null {
+  if (world.mode !== 'simulasyon') return null;
+  const D = world.butce;
+  D.yeni = false; // 📊 noktasını hud kendisi söndürür (kart çizilirken yeniden çizim olmasın)
+  const { r, acik } = gosterilecek(D), o = raporOzet(r);
+  const kalemler = o.kalemler.slice(0, RAPOR.enCokKalem).map((k) => ({ ikon: KALEMLER[k.id].ikon, ad: KALEMLER[k.id].ad, tutar: k.tutar, gider: k.gider }));
+  const son = D.gecmis.map((g) => { const x = raporOzet(g); return { ad: AYLAR[g.ay].slice(0, 3), net: x.net }; });
+  const M = RAPOR_METIN, parca: string[] = [];
+  if (o.enGelir) parca.push(M.gelirSoz[o.enGelir]);
+  if (o.enGider) parca.push(M.giderSoz[o.enGider]);
+  if (!acik) parca.push(o.net >= 0 ? M.arttiSoz : M.azaldiSoz);
+  return { ay: AYLAR[r.ay], acik, kalemler, son, cumle: parca.join(' ') };
+}
+
 /** Kargo deposu kartı (Not 37): kamyonet sayısı ve kısa durum. */
 /** soz: okunan hâl, sayısız (sayılı cümlenin kaydı olmaz, bütünü tarayıcı sesine düşerdi; Not 133). */
 function kargoKart(key: number): { n: number; durum: string; soz: string } {
@@ -778,6 +795,7 @@ const hud = new Hud(document.getElementById('hud')!, {
     hud.say(`${def.basladi} ${def.komsu ? def.yardimYok : EKIP_METIN.dokun}`, ev.i, ev.j, null);
   },
   oyVer: (k) => { if (oyVer(world, k)) { sound.play('sevinc'); dirty = true; } },
+  butceRapor: () => raporGorunum(),
   vergiNereye: () => vergiNereye(world).map((v) => ({ ...VERGI_KALEM[v.kalem], pay: v.pay })),
   suKampanya: () => { sound.play(world.suKampanya() === 'basladi' ? 'sevinc' : 'olmaz'); },
   cagIlerle: () => { if (world.cagHazir(false) && world.cagIlerle()) sound.play('sevinc'); },
@@ -1481,6 +1499,7 @@ stage.renderer.setAnimationLoop((now: number) => {
     hud.setMission(world.missions.view(world), world.mode === 'simulasyon');
     hud.setOlaylar(world.events.bekleyenler().length);
     if (world.mode === 'simulasyon') hud.setMoney(world.money, world.tax, world.budgetPerDay());
+    hud.setRaporYeni(world.mode === 'simulasyon' && !!world.butce.yeni);
     if (world.rekor !== seenRekor) { seenRekor = world.rekor; hud.refreshLocks(); }
     cityView.updateTraffic();
     if (advisor.isOpen) updateAdvisor();

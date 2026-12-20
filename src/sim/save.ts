@@ -68,6 +68,8 @@ export interface SaveData {
   komsular?: [string, number, number, number][];
   /** Şehir Günlüğü (sim/gunluk.ts Gunluk) */
   gunluk?: unknown;
+  /** Not 142: aylık bütçe raporu (açık ay + son 12 ay). */
+  butce?: { acik: import('./butceRapor').AyRapor; gecmis: import('./butceRapor').AyRapor[] };
   gonullu?: number;
   /** Not 37: [depo karesi, kamyonet sayısı] (yalnızca başlangıçtan farklılar). */
   kamyonet?: [number, number][];

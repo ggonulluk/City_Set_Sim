@@ -912,3 +912,15 @@ html, body {
 .bcard p { margin: 6px 0; }
 .alt-cubuk .bcard { right: 8px; left: 8px; width: auto; }
 .bcard .myil { flex: none; font-size: 12px; }
+/* Not 142: aylık bütçe raporu */
+.budget { max-height: calc(100vh - 100px); overflow-y: auto; }
+.budget .vergi.rapor.yeni::after, .money.rapor-yeni::after { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #e63946; margin-left: 6px; vertical-align: middle; }
+.money.rapor-yeni { position: relative; }
+.vnereye.rapor h5 { margin: 8px 0 2px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: #6a8494; }
+.rsatir { display: grid; grid-template-columns: 22px 1fr 64px 52px; align-items: center; gap: 4px; font-size: 12px; margin-top: 3px; }
+.rsatir i { display: block; height: 8px; border-radius: 4px; background: rgba(0,0,0,.08); overflow: hidden; }
+.rsatir i u { display: block; height: 100%; }
+.rsatir em { font-style: normal; text-align: right; font-weight: 700; color: #24506a; }
+.rgrafik text { font-size: 9px; fill: #6a8494; }
+.budget p.rlejant { font-size: 11px; margin-top: 0; }
+.budget p.rcumle { background: #eef6f2; border-radius: 10px; padding: 6px 8px; color: #24506a; font-size: 13px; }

@@ -122,3 +122,4 @@ mahalle.MAHALLE_METIN.ad
 mahalle.MAHALLE_METIN.sayi
 kopruler.kopruUyar
 kopruler.asmaIsikRengi
+butceRapor.bakimKalemi
