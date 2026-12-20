@@ -53,6 +53,11 @@ gorevler.TANITIMLAR.4.olc
 gorevler.TANITIMLAR.5.olc
 gorevler.TANITIMLAR.6.uygun
 gorevler.TANITIMLAR.6.olc
+rozetler.ROZET_METIN.baslik
+rozetler.ROZET_METIN.sayi
+rozetler.ROZET_METIN.haber
+rozetler.ROZET_METIN.kat
+rozetler.ROZET_METIN.rozetKat
 olaylar.EKIP_METIN.dogru
 olaylar.EKIP_METIN.yanlis
 olaylar.MAC_HABER.bitPark
@@ -116,3 +121,4 @@ mahalle.MAHALLE_METIN.yildiz
 mahalle.MAHALLE_METIN.ad
 mahalle.MAHALLE_METIN.sayi
 kopruler.kopruUyar
+kopruler.asmaIsikRengi

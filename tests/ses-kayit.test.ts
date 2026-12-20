@@ -9,7 +9,12 @@ import { OYLAMA_METIN } from '../src/data/vatandas';
 import { HIZMETLER } from '../src/data/hizmetler';
 import { YOGUNLUK } from '../src/data/binalar';
 import { ipucuSozu } from '../src/ui/hud';
-import { EKIP_METIN, OLAYLAR } from '../src/data/olaylar';
+import { EKIP_METIN, EKIPLER, MAC_HABER, OLAYLAR } from '../src/data/olaylar';
+import { HIZMET_RED, HIZMET_RED_SOZ, IKONIK_METIN } from '../src/data/hizmetler';
+import { ROZETLER, ROZET_METIN, ROZET_SIRASI } from '../src/data/rozetler';
+import { SORUN } from '../src/data/gorevler';
+import { buildDemoCity } from '../src/sim/demo';
+import { TICKS_PER_HOUR } from '../src/sim/world';
 import { KARGO_METIN } from '../src/data/kargo';
 
 /**
@@ -53,4 +58,33 @@ describe('okunan panel metinleri kayda uygun', () => {
       expect(uygun(`${d.ad}: ${e}`), d.ad).toEqual([]);
     for (const t of [KARGO_METIN.sozBekleyen, `${KARGO_METIN.yetiyor}.`, KARGO_METIN.sozUzak]) expect(uygun(`${HIZMETLER.kargo.ad}. ${t}`)).toEqual([]);
   });
+});
+
+/** Not 135: konuşma sırası gibi emoji sınırını da cümle sayar (Speech.cleanCumle ikinci deneme). */
+const okunur = (t: string) => (kayitParcalari(Speech.clean(t).trim(), (iz) => izler.has(iz)) || kayitParcalari(Speech.cleanCumle(t).trim(), (iz) => izler.has(iz)) ? [] : [Speech.clean(t).trim()]);
+
+describe('okunan cümleler tarayıcı sesine düşmez (Not 135)', () => {
+  it('adlı / sayılı cümlelerin okunan hâlleri', () => {
+    for (const k of Object.keys(HIZMET_RED) as (keyof typeof HIZMET_RED)[]) {
+      const r = HIZMET_RED[k];
+      expect(okunur(HIZMET_RED_SOZ[k] ?? (typeof r === 'string' ? r : r(HIZMETLER.park.ad))), k).toEqual([]);
+    }
+    for (const id of ['ayasofya', 'galata', 'kizkulesi'] as const) {
+      expect(okunur(`${HIZMETLER[id].ad}. ${IKONIK_METIN.dogruSoz}`)).toEqual([]);
+      expect(okunur(`${HIZMETLER[id].ad}. ${IKONIK_METIN.ipucuSoz}`)).toEqual([]);
+    }
+    for (const e of EKIPLER) expect(okunur(`${EKIP_METIN.yanlisSoz} ${e.ad}. ${EKIP_METIN.tekrar}`), e.ad).toEqual([]);
+    expect(okunur(EKIP_METIN.dogruSoz)).toEqual([]);
+    for (const t of [MAC_HABER.bitParkSoz, MAC_HABER.bitDolastiSoz, SORUN.buyuSoz, ...Object.values(SORUN.bekleyenSoz), ROZET_METIN.albumBos]) expect(okunur(t)).toEqual([]);
+    expect(okunur(`${ROZET_METIN.albumSoz} ${ROZET_SIRASI.map((id) => `${ROZETLER[id].ad}.`).join(' ')}`)).toEqual([]);
+  });
+  it('deneme şehrinin bir yıllık haberleri', () => {
+    const w = buildDemoCity();
+    const kotu = new Set<string>();
+    for (let h = 0; h < 24 * 12; h++) {
+      for (let t = 0; t < TICKS_PER_HOUR; t++) w.step();
+      for (const n of w.events.news.splice(0)) for (const x of okunur(n.soz ?? n.text)) kotu.add(x);
+    }
+    expect([...kotu]).toEqual([]);
+  }, 300000);
 });

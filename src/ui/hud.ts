@@ -1474,7 +1474,8 @@ export class Hud {
     this.renderAlbum();
     if (komsular) { this.acard.scrollTop = 0; return; }
     const n = this.rozetler.length;
-    this.onSpeak(`${ROZET_METIN.sayi(n, ROZET_SIRASI.length)}. ${n ? this.rozetler.map((id) => ROZETLER[id as keyof typeof ROZETLER].ad).join(', ') : ''}`, true);
+    // Not 135: okunan hâl sayısız, adlar ayrı cümle (virgülle birleşik liste tek cümle olur, kaydı yok)
+    this.onSpeak(n ? `${ROZET_METIN.albumSoz} ${this.rozetler.map((id) => `${ROZETLER[id as keyof typeof ROZETLER].ad}.`).join(' ')}` : ROZET_METIN.albumBos, true);
   }
 
   /** Mahalle puanları (Not 104); main verir, albüm açılınca okunur. */

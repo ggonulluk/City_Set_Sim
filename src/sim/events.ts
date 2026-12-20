@@ -77,8 +77,8 @@ export class Events {
       return;
     }
     const { parked, circled } = t.matchStats;
-    if (circled >= MAC_HABER.azDolasan && circled > parked) this.news.push({ text: MAC_HABER.bitDolasti(circled), i, j });
-    else if (parked > 0) this.news.push({ text: MAC_HABER.bitPark(parked), i, j });
+    if (circled >= MAC_HABER.azDolasan && circled > parked) this.news.push({ text: MAC_HABER.bitDolasti(circled), soz: MAC_HABER.bitDolastiSoz, i, j });
+    else if (parked > 0) this.news.push({ text: MAC_HABER.bitPark(parked), soz: MAC_HABER.bitParkSoz, i, j });
     else this.news.push({ text: MAC_HABER.bit, i, j });
   }
 
@@ -142,14 +142,15 @@ export class Events {
   }
 
   /** Çocuk ekip seçti. Doğruysa ekip hemen ve hızlı gider. Gösterilecek metin ve doğru mu. */
-  choose(ev: Olay, h: HizmetId): { text: string; ok: boolean } {
+  choose(ev: Olay, h: HizmetId): { text: string; ok: boolean; soz?: string } {
     const def = OLAYLAR[ev.tur];
     const ekip = (x: HizmetId) => { const e = EKIPLER.find((k) => k.hizmet === x)!; return `${e.ikon} ${e.ad}`; };
-    if (h !== def.hizmet) return { text: EKIP_METIN.yanlis(`${def.ikon} ${def.ad}`, ekip(def.hizmet)), ok: false };
+    const ad = (x: HizmetId) => EKIPLER.find((k) => k.hizmet === x)!.ad;
+    if (h !== def.hizmet) return { text: EKIP_METIN.yanlis(`${def.ikon} ${def.ad}`, ekip(def.hizmet)), ok: false, soz: `${EKIP_METIN.yanlisSoz} ${ad(def.hizmet)}. ${EKIP_METIN.tekrar}` };
     ev.bekle = 0;
     if (!ev.yardim) { ev.yardim = true; ev.kalan *= OLAY.yardimCarpani; }
     if (!this.send(ev)) return { text: def.yardimYok, ok: false };
-    return { text: EKIP_METIN.dogru(ekip(h)), ok: true };
+    return { text: EKIP_METIN.dogru(ekip(h)), ok: true, soz: EKIP_METIN.dogruSoz };
   }
 
   /** Çocuk olaya dokundu: süreyi kısalt. Yardım yoksa ne yapacağını söyle. Gösterilecek metni döndürür. */

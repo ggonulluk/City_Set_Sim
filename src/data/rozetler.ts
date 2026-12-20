@@ -56,6 +56,11 @@ export const ROZET_METIN = {
   sayi: (n: number, toplam: number) => `${n} / ${toplam} rozet`,
   haber: (ikon: string, ad: string, neden: string) => `🏅 Yeni rozet: ${ikon} ${ad}! ${neden} 👏`,
   kilitli: 'Henüz kazanılmadı',
+  /** Not 135: okunan hâller (rozet adı ve nedeni ayrı cümle; sayı okunmaz). */
+  yeniSoz: 'Yeni bir rozet kazandın!',
+  katSoz: 'Bu rozet bir kat daha parladı!',
+  albumSoz: 'Rozetlerin.',
+  albumBos: 'Henüz rozetin yok. Şehrini güzelleştirdikçe kazanırsın.',
   /** Not 96: rozet bir kat daha parladı (okunan cümlede sayı yok). */
   kat: (ikon: string, ad: string) => `🏅 ${ikon} ${ad} rozeti bir kat daha parladı! ✨`,
   rozetKat: (k: number) => `×${k}`,

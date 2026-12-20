@@ -104,6 +104,9 @@ const BEKLEYEN_AD: Record<string, string> = {
   egitim: 'okul', saglik: 'hastane', guvenlik: 'karakol', yangin: 'itfaiye', mutluluk: 'park', ekonomi: 'banka', gida: 'ekmek', hammadde: 'ham madde', mal: 'mal', paket: 'paket',
 };
 
+/** Not 135: görev bitince okunan cümlenin başı (ardından görevin sayısız okunan hâli). */
+export const GOREV_TAMAM = 'Görev tamam!';
+
 export const SORUN = {
   /** Kaynak bu oranın altındaysa sorun. */
   kaynakEsik: 0.98,
@@ -121,6 +124,9 @@ export const SORUN = {
   },
   bekleyen: (n: number, need: string) => `${n} bina büyümek için ${BEKLEYEN_AD[need] ?? need} bekliyor: ${COZUM[need] ?? 'hizmet kur'}`,
   buyu: (n: number) => `Şehrin harika! Büyümeye devam: ${n.toLocaleString('tr-TR')} kişiye ulaş`,
+  /** Not 135: okunan hâller (sayısız; her ihtiyaç için ayrı sabit cümle ki kaydı olsun). */
+  bekleyenSoz: Object.fromEntries(Object.keys(BEKLEYEN_AD).map((k) => [k, `Bazı binalar büyümek için ${BEKLEYEN_AD[k]} bekliyor: ${COZUM[k] ?? 'hizmet kur'}`])) as Record<string, string>,
+  buyuSoz: 'Şehrin harika! Büyümeye devam, daha çok insan getir',
 };
 
 /** Yeni özellik tanıtımı: kilidi açılınca (ya da serbest oyunda o nüfusa gelince), kullanılmadıysa bir kez. */

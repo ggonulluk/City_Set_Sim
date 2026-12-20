@@ -2,7 +2,7 @@ import { KOPRU_YOL } from '../data/kopruler';
 import * as THREE from 'three';
 import { Zone, type World } from '../sim/world';
 import { CityView } from '../render/cityView';
-import { HIZMET_RED, hizmetAd, type HizmetId } from '../data/hizmetler';
+import { HIZMET_RED, HIZMET_RED_SOZ, hizmetAd, type HizmetId } from '../data/hizmetler';
 import { SUSLAR, type SusId } from '../data/suslar';
 import { PIST, TELEFERIK, VAPUR, VAPUR_METIN, type RayTuru } from '../data/raylar';
 import { TASI_ETIKET, YIK_ETIKET } from '../data/metinler';
@@ -38,12 +38,19 @@ export class ToolController {
   service: HizmetId = 'okul';
   /** Son hizmet kurma denemesi neden olmadı (Not 68: tek dokunuşta etiket görünmeden kaybolur, balonda söylenir). */
   lastRed: string | null = null;
+  /** Not 135: lastRed'in okunan hâli (adsız sabit cümle). */
+  lastRedSoz: string | null = null;
 
   /** Hizmet binası buraya neden kurulamaz: çocuğun okuyacağı cümle, kurulursa null. */
   redText(i: number, j: number, yon = 0): string | null {
     const w = this.getWorld(), why = w.serviceWhy(i, j, this.service, yon);
     const r = why ? HIZMET_RED[why] : null;
     return r === null ? null : typeof r === 'string' ? r : r(hizmetAd(this.service, w.cag));
+  }
+  /** Not 135: red cümlesinin okunan hâli (adlı cümlelerde ad çıkarılır ki kaydı olsun). */
+  redSoz(i: number, j: number, yon = 0): string | null {
+    const why = this.getWorld().serviceWhy(i, j, this.service, yon);
+    return why ? HIZMET_RED_SOZ[why] ?? this.redText(i, j, yon) : null;
   }
   /** Ray aracı: 1 tren, 2 tramvay, 3 metro hattı çizer; 4 istasyon koyar; 5 teleferik (iki uç arası halat). */
   railMode = 1;
@@ -125,6 +132,7 @@ export class ToolController {
       else if (this.tool === 'hizmet') {
         const a = this.anchor();
         this.lastRed = this.redText(a.i, a.j, a.yon);
+        this.lastRedSoz = this.redSoz(a.i, a.j, a.yon);
         n = w.placeService(a.i, a.j, this.service, a.yon) ? 1 : 0;
       }
       else if (ZONE_OF[this.tool]) {

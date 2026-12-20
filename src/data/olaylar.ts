@@ -186,6 +186,10 @@ export const EKIP_METIN = {
   /** Çocuk olaya dokununca (olay adından sonra; ayrı cümle, kaydı bir kez yapılır: Not 133). */
   yolda: 'Ekip yolda, acele ediyor!',
   ekGeldi: 'Ek ekip geldi, iş hızlandı!',
+  /** Not 135: seçim cümlelerinin okunan hâli (ekip adı ayrı cümle). */
+  dogruSoz: 'Doğru seçim! Ekip hemen yola çıktı',
+  yanlisSoz: 'Hmm, bu iş için başka bir ekip gerekir.',
+  tekrar: 'Bir daha dene!',
 };
 export const OLAY_TURLERI = Object.keys(OLAYLAR) as OlayTuru[];
 
@@ -252,6 +256,9 @@ export const MAC_HABER = {
   bit: 'Maç bitti! Herkes evine dönüyor 🏁',
   bitPark: (n: number) => `Maç bitti! Otoparktaki ${n} araba sırayla eve dönüyor 🏁`,
   bitDolasti: (n: number) => `Maç bitti! ${n} araba park yeri bulamadı, stadyumun çevresinde dolaştı. Yanına otopark kur 🅿️`,
+  /** Not 135: okunan hâller (sayısız). */
+  bitParkSoz: 'Maç bitti! Otoparktaki arabalar sırayla eve dönüyor 🏁',
+  bitDolastiSoz: 'Maç bitti! Bazı arabalar park yeri bulamadı, stadyumun çevresinde dolaştı. Yanına otopark kur 🅿️',
   /** Bu kadardan az dolaşan araba varsa uyarı yok. */
   azDolasan: 5,
 };

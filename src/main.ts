@@ -222,7 +222,7 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
   else if (world.refused === 'akademi') hud.say('🎓 ' + KAVSAK_PARCA_METIN.kilit, -1, -1, null);
   else if (t === 'yol' && tools.parcaSigmadi) { hud.say(KAVSAK_PARCA_METIN.yer, -1, -1, 'yapim'); sound.play('olmaz'); tools.parcaSigmadi = false; }
   else if (t === 'yol' && world.kopruRed) { hud.say(KOPRU_METIN[world.kopruRed], -1, -1, 'yapim'); sound.play('olmaz'); }
-  else if (t === 'hizmet' && !n && tools.lastRed) { hud.say(tools.lastRed, -1, -1, 'yapim'); sound.play('olmaz'); }
+  else if (t === 'hizmet' && !n && tools.lastRed) { hud.say(tools.lastRed, -1, -1, 'yapim', undefined, tools.lastRedSoz ?? tools.lastRed); sound.play('olmaz'); }
   // Not 90: tek yön kimseyi yolsuz bıraktıysa söyle (📍 o bina); düz yol değilse neden olmadığını söyle
   if (t === 'yol' && tools.roadType === TEK_YON.tur) {
     if (n && world.tekYonUyari) { hud.say(TEK_YON_METIN.uyari, world.tekYonUyari.i, world.tekYonUyari.j, null); sound.play('olmaz'); }
@@ -244,9 +244,9 @@ function ikonikHaber(id: HizmetIdT): void {
   const b = [...world.buildings.values()].find((x) => x.service === id);
   if (!b) return;
   if (gercekYerde(id, b.i, b.j, world.size)) {
-    hud.say(IKONIK_METIN.dogru(HIZMETLER[id].ad), b.i, b.j, 'yapim');
+    hud.say(IKONIK_METIN.dogru(HIZMETLER[id].ad), b.i, b.j, 'yapim', undefined, `${HIZMETLER[id].ad}. ${IKONIK_METIN.dogruSoz}`);
     setTimeout(() => sound.play('alkis'), 600);
-  } else hud.say(IKONIK_METIN.ipucu(HIZMETLER[id].ad), b.i, b.j, 'yapim');
+  } else hud.say(IKONIK_METIN.ipucu(HIZMETLER[id].ad), b.i, b.j, 'yapim', undefined, `${HIZMETLER[id].ad}. ${IKONIK_METIN.ipucuSoz}`);
 }
 /**
  * Not 59: boyanan bölgede bina çıkmayacaksa nedenini bir cümleyle söyle.
@@ -760,7 +760,7 @@ function soundEvents(): void {
 hud.onTeam = (h) => {
   if (!teamEv || !world.events.list.includes(teamEv) || teamEv.durum !== 'bekliyor') { hud.showTeams(null); return; }
   const r = world.events.choose(teamEv, h);
-  hud.say(r.text, teamEv.i, teamEv.j, null); // oyuncunun seçimine yanıt: hep okunur
+  hud.say(r.text, teamEv.i, teamEv.j, null, undefined, r.soz); // oyuncunun seçimine yanıt: hep okunur
   sound.play(r.ok ? 'sevinc' : 'olmaz');
   seenNeeds = -1;
   if (r.ok || OLAYLAR[teamEv.tur].hizmet === h) { hud.showTeams(null); teamEv = null; }

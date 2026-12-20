@@ -237,6 +237,14 @@ export const HIZMET_RED = {
   koyAmbar: KOY_METIN.ambarRed,
 };
 export type HizmetRed = keyof typeof HIZMET_RED;
+/** Not 135: adlı red cümlelerinin okunan hâli (ad cümlenin içinde olunca kayıtla eşleşmez; yapının adı zaten seçili). */
+export const HIZMET_RED_SOZ: Partial<Record<HizmetRed, string>> = {
+  tek: 'Bu yapıdan şehirde zaten var: bir tane olur',
+  kiyi: 'Bu yapı kıyıya kurulur',
+  ada: 'Bu yapı kıyıya ya da kıyıya yakın denize kurulur',
+  kar: 'Bu yapı karlı dağın yanına kurulur',
+  kaya: 'Bu yapı kayalık yerin yanına kurulur',
+};
 
 export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'postane', 'kargo', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak',
   'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'ambar', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'liman', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'basketbol', 'tenis', 'havuz', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'havalimani', 'topkapi', 'dolmabahce', 'beylerbeyi'];
@@ -282,6 +290,9 @@ export const IKONIK = { yaricap: 0.05, enAz: 6, turizm: 1.5 };
 export const IKONIK_METIN = {
   dogru: (ad: string) => `📍 Doğru yer! ${ad} gerçekten burada. Turistler daha çok gelecek`,
   ipucu: (ad: string) => `${ad} kuruldu. İpucu: gerçek yerine kursan turistler daha çok gelir`,
+  /** Not 135: okunan hâller (ad ayrı cümle olarak önce okunur). */
+  dogruSoz: 'Doğru yer! Gerçek yeri tam burası. Turistler daha çok gelecek',
+  ipucuSoz: 'Kuruldu. İpucu: gerçek yerine kursan turistler daha çok gelir',
 };
 
 /** Bina gerçek yerine yakın mı (bina ortası ile gerçek yer arası, harita boyuna göre). */

@@ -73,7 +73,7 @@ function problems(w: World, introsDone: Set<string>): SorunGorev[] {
         eylem: koy ? { arac: 'hizmet', hizmet: 'tarla' } : { arac: 'konut', yog: 2 },
       });
     } else out.push({
-      id: `sorun-${need}`, tur: 'hizmet', ikon: IHTIYAC_BILGI[need].ikon, metin: SORUN.bekleyen(n0, need),
+      id: `sorun-${need}`, tur: 'hizmet', ikon: IHTIYAC_BILGI[need].ikon, metin: SORUN.bekleyen(n0, need), soz: SORUN.bekleyenSoz[need],
       olc: () => Math.max(0, n0 - kalan()), hedef, odul: SORUN.odul, yer: [near % N, Math.floor(near / N)],
       eylem: need === 'mal' && w.goodsNext() === 'sanayi' ? { arac: 'sanayi' } : { arac: 'hizmet', hizmet: need === 'gida' ? w.foodNext() : IHTIYAC_HIZMET[need] },
     });
@@ -114,7 +114,7 @@ function problems(w: World, introsDone: Set<string>): SorunGorev[] {
   }
   // 6) Sorun yok: büyüme
   const hedef = Math.max(50, Math.ceil((w.population * 1.2) / 50) * 50);
-  out.push({ id: `buyu-${hedef}`, tur: 'buyume', ikon: '🏙️', metin: SORUN.buyu(hedef), olc: () => w.population, hedef, odul: SORUN.odul, eylem: { arac: 'konut' } });
+  out.push({ id: `buyu-${hedef}`, tur: 'buyume', ikon: '🏙️', metin: SORUN.buyu(hedef), soz: SORUN.buyuSoz, olc: () => w.population, hedef, odul: SORUN.odul, eylem: { arac: 'konut' } });
   return out;
 }
 

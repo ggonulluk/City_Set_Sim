@@ -29,7 +29,8 @@ import { katArtanlar, rozetKati, yeniRozetler } from './rozetler';
 import { EKONOMI, HIZMET_FIYAT, KILITLER, kilitNufus, type Mod } from '../data/ekonomi';
 import { HIZMETLER as HZ } from '../data/hizmetler';
 import { DIS, OTOGAR } from '../data/araclar';
-import { ADA, YAZ, YAZ_METIN, KIYI_DUZLE, GIDA, HAM, HIZMETLER, TAZE, hizmetAd, hizmetVar, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type HizmetRed, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
+import { GOREV_TAMAM } from '../data/gorevler';
+import { cagaGore, ADA, YAZ, YAZ_METIN, KIYI_DUZLE, GIDA, HAM, HIZMETLER, TAZE, hizmetAd, hizmetVar, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type HizmetRed, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
 import { MapEditor, type EditGuard } from './mapEdit';
 import { RailNet } from './rail';
@@ -403,13 +404,13 @@ export class World {
       this.rozetler.add(id);
       this.rozetKat.set(id, Math.max(1, rozetKati(this, id)));
       const r = ROZETLER[id];
-      this.events.news.push({ text: ROZET_METIN.haber(r.ikon, r.ad, r.neden), i: -1, j: -1 });
+      this.events.news.push({ text: ROZET_METIN.haber(r.ikon, r.ad, r.neden), soz: `${ROZET_METIN.yeniSoz} ${r.ad}. ${r.neden}`, i: -1, j: -1 });
       this.gunlugeYaz(r.ikon, GUNLUK_METIN.rozet(r.ad));
     }
     for (const [id, k] of katArtanlar(this, this.rozetKat)) {
       this.rozetKat.set(id, k);
       const r = ROZETLER[id];
-      this.events.news.push({ text: ROZET_METIN.kat(r.ikon, r.ad), i: -1, j: -1 });
+      this.events.news.push({ text: ROZET_METIN.kat(r.ikon, r.ad), soz: `${r.ad}. ${ROZET_METIN.katSoz}`, i: -1, j: -1 });
       this.gunlugeYaz(r.ikon, GUNLUK_METIN.rozetKat(r.ad));
     }
   }
@@ -3088,7 +3089,7 @@ export class World {
     const pay = this.mode === 'simulasyon';
     if (pay) this.money += g.odul;
     this.gunlugeYaz('🎯', GUNLUK_METIN.gorev(g.metin));
-    this.events.news.push({ text: `🎯 Görev tamam: ${g.metin}!${pay ? ` Ödül 🪙 ${g.odul.toLocaleString('tr-TR')}` : ' 👏'}`, i: -1, j: -1 });
+    this.events.news.push({ text: `🎯 Görev tamam: ${g.metin}!${pay ? ` Ödül 🪙 ${g.odul.toLocaleString('tr-TR')}` : ' 👏'}`, soz: `${GOREV_TAMAM} ${cagaGore(g.soz ?? g.metin, this.cag)}`, i: -1, j: -1 });
   }
 
   /** Şehir içinde arazi düzenleme kuralı: yol, patika ve bina altındaki köşeler kilitli; ağaç yalnızca boş kareye. */
