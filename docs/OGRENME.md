@@ -387,3 +387,6 @@ Kayıtlı sesler sabit cümlelerdir; "12 araba" gibi değişen bir sayı ya da c
 
 ## 239. Taslağı gerçek ekranın üstüne çiz
 Bir özelliği kodlamadan önce göstermenin ucuz yolu, çalışan oyunun ekranına geçici bir katman çizmek. Oyundaki kamera bir kare koordinatını ekrandaki piksele çevirebiliyor (izdüşüm). Bu sayede plan alanları gerçek mahallelerin tam üstüne oturuyor; kartlar da düz HTML. Ortaya çıkan görsel kararı verdirir, ama içinde tek satır oyun kodu yoktur, istenmezse atılır. Bir de uyarı: ilk denemede ölçüm ızgaram iki karede bir adım attığı için alanı yanlış yere çizdim. Ölçümün birimini her zaman kontrol et.
+
+## 240. Oyuncunun yazdığı söz, oyunun söylediği söz
+Çocuk bölgesine istediği adı yazabiliyor, ama oyun bu adı sesli okumuyor: önceden kaydedilmiş bir ses olamaz, tarayıcının sesi de diğer cümlelerden farklı çıkar. Bu yüzden ekranda çocuğun adı görünür, okunan cümle ise sabit kalır (“Bölgen hazır! Büyütmek için yanına boya.”). Genel kural: kullanıcının girdiği metni ekranda göster, kalıcı sesli metinleri ise önceden belirlenmiş cümlelerden kur. Böylece hem kişisellik hem tutarlı ses korunur.
