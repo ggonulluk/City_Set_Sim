@@ -360,3 +360,6 @@ Köy hizmetlerinin taslağını kâğıtta değil, oyunun kendi model kodu ve ke
 **229. Gidip gelme yolunu tek formülle çizmek.** Traktörün sıra sıra gidip gelmesi için durum makinesi tutmak yerine zamanı bir “tur” uzunluğuna göre modüle alıp (t mod tur) hangi sırada ve sıranın neresinde olduğunu hesapladık. Böyle saf bir fonksiyon (`siraYolu`) her karede baştan hesaplanır, kayda yazılmaz, test edilebilir: yolun tarlanın dışına çıkmadığını ve zıplamadığını döngüyle denetledik.
 
 **230. Veriyle genelleştirmek.** İkinci ders gelince ders oynatıcısını kopyalamak yerine farkı veriye taşıdık: her adım ne sayılacağını (`olcu`) ve hangi koşulda yapılamayacağını (`kosul`) kendisi söylüyor. Oynatıcı tek kaldı; üçüncü ders artık yalnızca yeni bir veri girdisi. Kural: iki benzer şey görünce, farkı veriye, ortak işi koda koy.
+
+## 231. Taslak önce, kod sonra
+Köprü türlerine kod yazmadan önce altı türü tek görselde yan yana çizdik ve kararları (gemi kuralı, açıklık, fiyat) bir plan dosyasına yazdık. Görsel üzerinde "bu olmamış" demek, yazılmış kodu geri almaktan çok daha ucuz. Plan dosyası da yarın "neden böyle yaptık" sorusunun cevabı olur.
