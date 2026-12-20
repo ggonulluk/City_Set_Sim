@@ -381,3 +381,6 @@ Işıkların askılarla aynı yerde durması gerekiyordu. Askıların yerini hes
 
 ## 237. Ekranda gördüğün ile duyduğun ayrı şeyler olabilir
 Kayıtlı sesler sabit cümlelerdir; "12 araba" gibi değişen bir sayı ya da cümlenin ortasındaki bir ad, kaydı olan hiçbir metne denk gelmez ve oyun tarayıcının robot sesine düşer. Çözüm metni iki hâlde tutmak: ekranda ayrıntılı hâl (sayı, ad), seste ise sabit cümlelerden kurulan hâl (`soz`). Ad gerekiyorsa kendi başına bir cümle olur, çünkü adın da ayrı kaydı vardır. Bu tür bir kuralı unutmamanın yolu bir bekçi test: deneme şehrini bir yıl oynatıp çıkan her haberin kayıtla eşleştiğini denetler. Biri ileride sayılı yeni bir haber eklerse test kırmızı yanar.
+
+## 238. Kesmek ile kaybetmek aynı şey değil
+Çocuk bir şeye dokununca cevabı hemen duymak ister, bu yüzden dokunuş konuşmayı keser. Ama kesilen cümle bir haber ya da komşunun ricasıysa onu tamamen atmak bilgi kaybıdır. Çözüm öncelik sırası: dokunuş öne geçer, kesilen haber kuyruğun arkasına geri konur ve baştan okunur. İki emniyet var: aynı haber en çok iki kez geri gelir (art arda dokunuşta sonsuz döngü olmasın), ⏹ ise her şeyi gerçekten susturur. Bu kuralı ekrandan ve sesten bağımsız saf bir işleve (`kesinceSira`) koymak, onu tarayıcı açmadan test etmeyi sağladı.
