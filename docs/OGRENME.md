@@ -399,3 +399,6 @@ Bölgelerim kartındaki nüfus ve eksik hizmet bilgisi her binayı tek tek dola�
 
 ## 243. Bir listeyi değiştir, ona bakan her şey birlikte değişsin
 Mahalle puanını plan bölgelerine bağlarken rozet koduna hiç dokunmadım, ama “Örnek mahalle” rozeti de kendiliğinden plana göre çalışmaya başladı. Çünkü rozet, albüm ve Bölgelerim kartı aynı `mahalleler()` fonksiyonunu kullanıyor. Bir bilgiyi tek bir yerde üretip herkesin oradan okuması, değişikliği tek noktaya indirir: kuralı bir yerde değiştirirsin, ona bakan her ekran birlikte güncellenir. Aynı hesabı üç yere kopyalasaydım, birini unutup tutarsız sonuçlar görecektik.
+
+## 244. Dengelemeden önce ölç
+“Bütçe hızla azalıyor” şikâyetine hemen rakam değiştirerek cevap vermek cazip. Önce üç senaryoyu test ortamında oynattım: dengeli bir ilk şehir aslında artıda (+790/gün), ama yalnız ev kurulan şehirde nüfus 80’de duruyor, çünkü evler iş bulamıyor; gelir durunca hizmet bakımı parayı eritiyor (−458/gün). Deneme şehri ise tersine çok zengin (+16.645/gün). Yani sorun “vergi az” değil, “gelir gerçek hayata bağlı değil ve oyuncu nedenini görmüyor”. Ölçmeden ayar yapsaydım vergiyi artırır, büyük şehri daha da zenginleştirirdim. Denge işlerinde önce senaryoları ölç, hedef aralıkları yaz, sonra ayarla ve aralıkları testle koru.
