@@ -375,3 +375,6 @@ Açılır köprünün kanadı kalkınca üstündeki üst geçide çarpıyordu. Y
 
 ## 235. Aynı hesabı iki kez yazma
 Işıkların askılarla aynı yerde durması gerekiyordu. Askıların yerini hesaplayan kodu ikinci kez yazmak yerine, köprüyü çizen işleve "askıları koyarken yerlerini bu listeye de yaz" dedik. Böylece köprünün biçimi bir gün değişse de ışıklar askılardan kopmaz. Bir şeyin yeri tek bir yerde hesaplanırsa, ona bağlı her şey kendiliğinden doğru kalır.
+
+## 236. Yayma (...) sınırsız değildir
+`dizi.push(...baska)` her öğeyi ayrı argüman olarak gönderir. Tarayıcıların argüman sayısı sınırı vardır, Safari'de daha düşüktür. Küçük dizide sorun yok, büyükte sessizce hata verir. Boyu belli olmayan dizileri döngüyle eklemek güvenlidir.
