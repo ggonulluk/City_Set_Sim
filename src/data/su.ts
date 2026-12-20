@@ -64,6 +64,8 @@ export const SU_METIN = {
   kampanyaDugme: '🚿 Su tasarrufu kampanyası başlat',
   kampanyaAciklama: 'Herkes dişini fırçalarken musluğu kapatsın, kısa duş alsın!',
   kampanyaSuruyor: (saat: number) => `🚿 Kampanya sürüyor: herkes su tasarrufu yapıyor (${saat} saat kaldı)`,
+  /** Not 135: okunan hâl (sayısız). */
+  kampanyaSuruyorSoz: '🚿 Kampanya sürüyor: herkes su tasarrufu yapıyor',
   kampanyaBekle: (saat: number) => `Yeni kampanya için ${saat} saat bekle`,
   haberKurak: '☀️ Kurak yaz başladı! Su azaldı. 💧 Su göstergesine dokun, su tasarrufu kampanyası başlat',
   haberKurakBitti: '🌦️ Kurak yaz bitti, kuyular yeniden doluyor',

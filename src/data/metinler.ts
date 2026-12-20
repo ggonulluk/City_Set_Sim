@@ -263,6 +263,8 @@ export const T = {
     kademe: ['Düşük', 'Normal', 'Yüksek'],
     kademeIpucu: ['Az para, ama herkes şehrine taşınmak ister', 'Dengeli', 'Çok para, ama taşınmak isteyen azalır'],
     yetmez: 'Bunun için yeterli paran yok 🪙 Biraz bekle, vergiler gelsin',
+    /** Not 135: kilit ipucunun okunan hâli (sayılı hâl okunmazdı, sessiz kalıyordu). */
+    kilitliSoz: 'Bu henüz kilitli. Şehrini büyüt, açılır!',
     kilitli: (n: number) => `🔒 ${n.toLocaleString('tr-TR')} kişi olunca açılır. Şehrini büyüt!`,
   },
   gorev: { baslik: '🎯 Görev', mola: '☀️ Serbest zaman', yeni: 'Yeni görev:', oku: 'Görev:', bitti: 'Bütün görevleri bitirdin! Şehrine bakıyorum, yeni görev geliyor…' },

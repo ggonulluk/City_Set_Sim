@@ -13,6 +13,7 @@ import { EKIP_METIN, EKIPLER, MAC_HABER, OLAYLAR } from '../src/data/olaylar';
 import { HIZMET_RED, HIZMET_RED_SOZ, IKONIK_METIN } from '../src/data/hizmetler';
 import { ROZETLER, ROZET_METIN, ROZET_SIRASI } from '../src/data/rozetler';
 import { SORUN } from '../src/data/gorevler';
+import { SU_METIN } from '../src/data/su';
 import { buildDemoCity } from '../src/sim/demo';
 import { TICKS_PER_HOUR } from '../src/sim/world';
 import { KARGO_METIN } from '../src/data/kargo';
@@ -75,6 +76,9 @@ describe('okunan cümleler tarayıcı sesine düşmez (Not 135)', () => {
     }
     for (const e of EKIPLER) expect(okunur(`${EKIP_METIN.yanlisSoz} ${e.ad}. ${EKIP_METIN.tekrar}`), e.ad).toEqual([]);
     expect(okunur(EKIP_METIN.dogruSoz)).toEqual([]);
+    expect(okunur(ipucuSozu(T.butce.kilitli(250)))).toEqual([]);
+    expect(ipucuSozu(T.butce.kilitli(250))).not.toBe('');
+    expect(okunur(SU_METIN.kampanyaSuruyorSoz)).toEqual([]);
     for (const t of [MAC_HABER.bitParkSoz, MAC_HABER.bitDolastiSoz, SORUN.buyuSoz, ...Object.values(SORUN.bekleyenSoz), ROZET_METIN.albumBos]) expect(okunur(t)).toEqual([]);
     expect(okunur(`${ROZET_METIN.albumSoz} ${ROZET_SIRASI.map((id) => `${ROZETLER[id].ad}.`).join(' ')}`)).toEqual([]);
   });

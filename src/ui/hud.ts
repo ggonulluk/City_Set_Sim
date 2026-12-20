@@ -1568,7 +1568,7 @@ export class Hud {
     const d = this.su;
     if (!d) return '';
     const M = SU_METIN;
-    return [d.uretim >= d.tuketim ? M.yetiyor : M.yetmiyor, d.kurak ? M.kurak : '', d.kampanyaSaat > 0 ? M.kampanyaSuruyor(d.kampanyaSaat) : '', this.suOneri(d).replace('💡 ', '')].filter(Boolean).join(' ');
+    return [d.uretim >= d.tuketim ? M.yetiyor : M.yetmiyor, d.kurak ? M.kurak : '', d.kampanyaSaat > 0 ? M.kampanyaSuruyorSoz : '', this.suOneri(d).replace('💡 ', '')].filter(Boolean).join(' ');
   }
 
   /** Su ve elektrik göstergesi: dolu = yetiyor, kırmızı = yetmiyor (yeni tesis kur). */
@@ -1634,6 +1634,6 @@ export class Hud {
  * birleşik hâlin kaydı olmaz (bütün metin tarayıcı sesine düşerdi). Parçalar ayrı cümle olur, sayılı parçalar atlanır.
  */
 export function ipucuSozu(ekran: string): string {
-  return ekran.split(' · ').map((p) => p.trim()).filter((p) => p && !/\d/.test(p))
+  return ekran.split(' · ').map((p) => p.trim()).map((p) => (p.startsWith('🔒') ? T.butce.kilitliSoz : p)).filter((p) => p && !/\d/.test(p))
     .map((p) => (/[.!?…:]$/.test(p) ? p : `${p}.`)).join(' ');
 }
