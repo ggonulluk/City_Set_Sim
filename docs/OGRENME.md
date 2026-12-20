@@ -408,3 +408,7 @@ Sürükleyerek taşımak farede kolay, ama küçük ekranda parmak öğeyi kapat
 
 ## 246. Parayı olduğu yerde kaydet
 Aylık raporu yaparken "ay sonunda bütçeye bakıp toplarım" diye düşünmek kolaydı. Ama ay sonunda yalnızca *şu anki* şehir görünür; ay içinde yapılan bir köprünün parası, gelip giden bir geminin geliri kaybolmuştur. Bu yüzden her para hareketini olduğu anda, kendi kalemiyle deftere yazdım: vergi her saat, gişe araç geçince, yapım harcaması `pay` fonksiyonunda. Muhasebede buna "kayıt anında yazma" denir. Bir de kayıt dosyası için küçük bir hile var: kapanan ayın tutarları tam sayıya yuvarlanıyor ve sıfır kalemler atılıyor, böylece 12 aylık geçmiş birkaç yüz bayt yer tutuyor.
+
+## 247. Sayıyı yapıya değil, ilişkiye bağla
+Eski vergi "her ev kişi başına 2, her fabrika iş başına 3" diyordu: bina var olduğu sürece para geliyordu. Bu kolay ama yanlış bir şey öğretiyor, çünkü işçisi olmayan fabrika da vergi ödüyordu. Yeni hesap ilişkiye bakıyor: çalışan sayısı nüfus ile işin *küçüğü*, iş yeri yalnızca dolu işi kadar, dükkân yalnızca müşterisi kadar öder. `min(a, b)` burada "iki taraf da gerekir" demenin en kısa yolu: biri eksikse sonuç da eksik. Hesabı saf bir fonksiyona (`vergiKalemleri`) koymak iki şey kazandırdı: tarayıcısız test edilebiliyor, ve "neden eksi?" cümlesini seçen kod aynı sayılara bakarak çocuğa doğru nedeni söyleyebiliyor. Ölçüm de bunu doğruladı: dengeli şehrin geliri neredeyse aynı kaldı, yalnız ev şehri ise artık nedenini söyleyerek eksiye düşüyor.
+

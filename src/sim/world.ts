@@ -46,7 +46,8 @@ import { AKADEMI, AKADEMI_METIN, type AkademiId } from '../data/akademi';
 import { gunlugeYaz, gunlukSaat, gunlukYukle, yeniGunluk, type Gunluk, type YilAni } from './gunluk';
 import { GUNLUK_METIN } from '../data/gunluk';
 import { KOY, KOY_HIZMET_AD, KOY_METIN, type EkmekSoz } from '../data/koy';
-import { bakimKalemi, type KalemId } from '../data/butceRapor';
+import { bakimKalemi, BUTCE_NEDEN, type KalemId } from '../data/butceRapor';
+import { butceNedeni, kasabaIndirimi, vergiKalemleri, type ButceGun } from './vergi';
 import { ayKapat, defterKayit, defterYaz, defterYukle, yeniDefter, type ButceDefteri } from './butceRapor';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
@@ -3147,6 +3148,10 @@ export class World {
     return n;
   }
 
+  /** Not 144: net üst üste kaç saattir eksi; neden haberinden sonra kaç saat susulur (kayda girmez). */
+  private eksiSaat = 0;
+  private nedenSus = 0;
+
   /** Bir oyun saatinin gelir ve gideri (günlük tutarın 1/24'ü). Gün dönünce defter kayar. */
   private economyHour(): void {
     if (this.mode === 'serbest') return;
@@ -3158,9 +3163,17 @@ export class World {
     // Not 142: aylık rapor defteri (gemi ve gişe geçişte yazılır)
     const D = this.butce;
     if (!D.gecmis.length && !Object.keys(D.acik.k).length) D.acik.ay = this.ay; // yeni şehir: ilk ayın adı doğru olsun
-    defterYaz(D, 'vergi', b.vergi / 24); defterYaz(D, 'turizm', b.turizm / 24); defterYaz(D, 'kargo', b.kargo / 24);
+    defterYaz(D, 'calisan', b.calisan / 24); defterYaz(D, 'isyeri', b.isyeri / 24); defterYaz(D, 'alisveris', b.alisveris / 24);
+    defterYaz(D, 'indirim', b.indirim / 24); defterYaz(D, 'turizm', b.turizm / 24); defterYaz(D, 'kargo', b.kargo / 24);
     defterYaz(D, 'ucus', b.ucus / 24); defterYaz(D, 'yol', b.yol / 24);
     for (const [k, v] of this.bakimKalemleri()) defterYaz(D, k, v / 24);
+    // Not 144: net birkaç saat üst üste eksiyse en büyük neden bir kez haber olur (sonra bir süre susar)
+    this.eksiSaat = b.neden ? this.eksiSaat + 1 : 0;
+    if (this.nedenSus > 0) this.nedenSus--;
+    if (b.neden && this.eksiSaat >= BUTCE_NEDEN.haberSaat && this.nedenSus <= 0) {
+      this.nedenSus = BUTCE_NEDEN.haberAra;
+      this.events.news.push({ text: `💡 ${BUTCE_NEDEN.soz[b.neden]}`, soz: BUTCE_NEDEN.soz[b.neden], i: -1, j: -1 });
+    }
     if (Math.round(this.hour) % 24 === 0) {
       ayKapat(D, this.ay);
       this.ledger.dunGelir = this.ledger.gelir; this.ledger.dunGider = this.ledger.gider;
@@ -3267,11 +3280,11 @@ export class World {
     else if (!this.gemiHaber.ilk) { this.gemiHaber.ilk = true; this.events.news.push({ text: GEMI_METIN.haberIlk, i: -1, j: -1 }); }
   }
 
-  private refahCache: { tick: number; v: Refah } | null = null;
+  private refahCache: { tick: number; tax: number; v: Refah } | null = null;
 
   /** Şehrin refahı (Not 26), iki saniyede bir yeniden hesaplanır. */
   get refah(): Refah {
-    if (!this.refahCache || this.tick - this.refahCache.tick >= 20 || this.tick < this.refahCache.tick) this.refahCache = { tick: this.tick, v: hesaplaRefah(this) };
+    if (!this.refahCache || this.tick - this.refahCache.tick >= 20 || this.tick < this.refahCache.tick || this.refahCache.tax !== this.tax) this.refahCache = { tick: this.tick, tax: this.tax, v: hesaplaRefah(this) };
     return this.refahCache.v;
   }
 
@@ -3288,18 +3301,24 @@ export class World {
   }
 
   /** Günlük bütçe tahmini (şimdiki şehirle). Bütçe paneli de bunu gösterir. */
-  budgetPerDay(): { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number; kargo: number; gemi: number; ucus: number; gise: number; giseKademe: number } {
-    let res = 0, com = 0, ind = 0, bakim = 0;
+  budgetPerDay(): ButceGun {
+    let res = 0, com = 0, ind = 0, srv = 0, bakimHam = 0;
     // Turizm (Not 29): şehir dışı bağlantısı şart, aynı türde azalan getiri, çeşit bonusu
     const turizm = turizmHesap(this).gelir;
     for (const [k, b] of this.buildings) {
-      if (b.service) { bakim += HIZMET_FIYAT[b.service].bakim + (b.service === 'kargo' ? this.kamyonetOf(k) * KARGO.kamyonetBakim : 0); continue; }
+      if (b.service) {
+        bakimHam += HIZMET_FIYAT[b.service].bakim + (b.service === 'kargo' ? this.kamyonetOf(k) * KARGO.kamyonetBakim : 0);
+        srv += HIZMETLER[b.service].calisan;
+        continue;
+      }
       if (!b.zone) continue;
       const cap = BINALAR[b.zone][b.level - 1].kapasite;
       if (b.zone === Zone.Residential) res += cap; else if (b.zone === Zone.Commercial) com += cap; else ind += cap;
     }
-    const V = EKONOMI.vergi;
-    const vergi = (res * V.konut + com * V.ticaret + ind * V.sanayi) * EKONOMI.vergiKademe[this.tax].carpan;
+    // Not 144: üç kalemli vergi (çalışan, iş yeri, alışveriş) ve küçük kasaba indirimi
+    const vk = vergiKalemleri(res, com, ind, srv, EKONOMI.vergiKademe[this.tax].carpan);
+    const indirimOran = this.mode === 'serbest' ? 0 : kasabaIndirimi(res);
+    const indirim = bakimHam * indirimOran;
     const yol = this.roadCount * EKONOMI.yolBakim;
     // Not 37: dağıtılan paketin geliri (kamyonet bakımı yukarıda, binanın bakımına eklendi)
     const kargo = this.kargo.teslim * KARGO.paketGelir;
@@ -3310,7 +3329,12 @@ export class World {
     // Not 103: gişe (tahmin = dünkü gelir, ilk gün bugünkü; para her geçişte `giseGecti` ile gelir)
     const giseVar = this.gise.some((x) => x);
     const gise = this.mode === 'serbest' || !giseVar ? 0 : this.giseDun || this.giseBugun;
-    return { gelir: vergi + turizm + kargo + gemi + ucus + gise, gider: bakim + yol, vergi, turizm, bakim, yol, kargo, gemi, ucus, gise, giseKademe: giseVar ? this.giseKademe : -1 };
+    const gelir = vk.toplam + turizm + kargo + gemi + ucus + gise, gider = bakimHam - indirim + yol;
+    return {
+      gelir, gider, vergi: vk.toplam, calisan: vk.calisan, isyeri: vk.isyeri, alisveris: vk.alisveris,
+      turizm, bakim: bakimHam, indirim, indirimOran, yol, kargo, gemi, ucus, gise, giseKademe: giseVar ? this.giseKademe : -1,
+      neden: butceNedeni(gelir - gider, res, com, ind, srv),
+    };
   }
 
   /**

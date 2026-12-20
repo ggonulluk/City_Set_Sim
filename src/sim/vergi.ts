@@ -1,0 +1,46 @@
+import { EKONOMI } from '../data/ekonomi';
+import { BUTCE_NEDEN, type ButceNedenId } from '../data/butceRapor';
+
+/** Günlük bütçe tahmini (`World.budgetPerDay`). `bakim` indirimsiz; `gider` = bakim − indirim + yol. */
+export interface ButceGun {
+  gelir: number; gider: number;
+  /** Üç kalemin toplamı. */
+  vergi: number; calisan: number; isyeri: number; alisveris: number;
+  turizm: number; bakim: number; indirim: number; indirimOran: number; yol: number;
+  kargo: number; gemi: number; ucus: number; gise: number; giseKademe: number;
+  /** Net eksiyse en büyük neden. */
+  neden: ButceNedenId | null;
+}
+
+/** Not 144: vergi üç kalem; hepsi kademe çarpanıyla. */
+export interface VergiKalem { calisan: number; isyeri: number; alisveris: number; toplam: number; calisanSay: number }
+
+/** Saf: nüfus, dükkân işi, fabrika işi, hizmet işi → üç kalem (günlük). */
+export function vergiKalemleri(pop: number, jobsC: number, jobsI: number, jobsS: number, carpan: number): VergiKalem {
+  const V = EKONOMI.vergi;
+  const jobs = jobsC + jobsI + jobsS;
+  const calisanSay = Math.min(pop, jobs);
+  const doluluk = jobs > 0 ? calisanSay / jobs : 0;
+  const calisan = (calisanSay * V.calisan + (pop - calisanSay) * V.issiz) * carpan;
+  const isyeri = (jobsC * V.ticaret + jobsI * V.sanayi) * doluluk * carpan;
+  const alisveris = Math.min(pop, jobsC * V.musteri) * V.alisveris * carpan;
+  return { calisan, isyeri, alisveris, toplam: calisan + isyeri + alisveris, calisanSay };
+}
+
+/** Saf: küçük kasaba indirimi oranı (0..oran): bakımın bu payını belediye karşılar. */
+export function kasabaIndirimi(pop: number): number {
+  const I = EKONOMI.indirim;
+  if (pop <= I.nufus) return I.oran;
+  if (pop >= I.bitis) return 0;
+  return I.oran * (1 - (pop - I.nufus) / (I.bitis - I.nufus));
+}
+
+/** Saf: bütçe eksideyse en büyük neden (Not 144); artıdaysa null. */
+export function butceNedeni(net: number, pop: number, jobsC: number, jobsI: number, jobsS: number): ButceNedenId | null {
+  if (net >= 0) return null;
+  const N = BUTCE_NEDEN, jobs = jobsC + jobsI + jobsS;
+  if (pop > 0 && jobs < pop * N.isAz) return 'isBekliyor';
+  if (jobsC + jobsI > 0 && pop < (jobsC + jobsI) * N.calisanAz) return 'calisanBekliyor';
+  if (pop >= N.dukkanNufus && jobsC * EKONOMI.vergi.musteri < pop * N.dukkanAz) return 'dukkanYok';
+  return 'bakimBuyuk';
+}

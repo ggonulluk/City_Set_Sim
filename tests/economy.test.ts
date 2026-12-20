@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TICKS_PER_HOUR, World, Zone } from '../src/sim/world';
 import { EKONOMI, HIZMET_FIYAT } from '../src/data/ekonomi';
 import { GOREVLER } from '../src/data/gorevler';
+import { HIZMETLER } from '../src/data/hizmetler';
 
 const row = (i: number, j: number, n: number): [number, number][] => Array.from({ length: n }, (_, k) => [i + k, j]);
 
@@ -47,7 +48,11 @@ describe('ekonomi (simülasyon modu)', () => {
     for (let k = 0; k < 30; k++) w.placeBuilding(10 + k, 29, 2);
     w.placeService(12, 31, 'okul');
     const b = w.budgetPerDay();
-    expect(b.vergi).toBe(30 * 12 * EKONOMI.vergi.konut);
+    // Not 144: iş yalnızca okulda; çalışan kişi okul çalışanı kadar, gerisi işsiz (az verir)
+    const ok = HIZMETLER.okul.calisan, V = EKONOMI.vergi;
+    expect(b.vergi).toBeCloseTo(ok * V.calisan + (30 * 12 - ok) * V.issiz);
+    expect(b.isyeri).toBe(0);
+    expect(b.alisveris).toBe(0);
     expect(b.bakim).toBe(HIZMET_FIYAT.okul.bakim);
     const m = w.money;
     for (let k = 0; k < TICKS_PER_HOUR * 24; k++) w.step();

@@ -55,7 +55,8 @@ describe('aylık bütçe raporu (Not 142)', () => {
     expect(r.ay).toBe(bas);
     const gunSaati = Math.round(24 - GUN.baslangicSaat);
     // İlk ay oyun saatinin başladığı saatten gece yarısına kadar sürer
-    expect(r.k.vergi).toBeCloseTo((b.vergi / 24) * gunSaati, -1);
+    expect((r.k.calisan ?? 0) + (r.k.isyeri ?? 0) + (r.k.alisveris ?? 0)).toBeCloseTo((b.vergi / 24) * gunSaati, -1);
+    expect(r.k.vergi).toBeUndefined(); // eski tek kalem yalnızca eski kayıtlarda
     expect(r.k.yol).toBeCloseTo((b.yol / 24) * gunSaati, -1);
     expect(w.butce.acik.ay).toBe(w.ay);
     expect(w.butce.yeni).toBe(true);

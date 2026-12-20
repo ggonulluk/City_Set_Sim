@@ -280,6 +280,9 @@ html, body {
 .budget h4 { margin: 0 0 6px; font-size: 16px; }
 .budget table { width: 100%; border-collapse: collapse; }
 .budget td { padding: 2px 0; } .budget td:last-child { text-align: right; font-weight: 600; }
+.budget tr.indirim td { color: #2f9e5a; }
+.budget p.bneden { margin-top: 8px; padding: 6px 8px; border-radius: 10px; background: #fff3e6; color: #8a4b12; font-size: 13px; }
+.budget p.bneden.iyi { background: #eaf7ee; color: #2a6e44; }
 .budget tr.sum td { border-top: 1px solid #e3ebf0; padding-top: 5px; }
 .budget .taxes { display: flex; gap: 6px; margin-top: 10px; }
 .budget .taxes button { flex: 1; border: 2px solid #cfe0ea; background: #fff; border-radius: 10px; padding: 7px 0; cursor: pointer; color: #24506a; font-size: 14px; }

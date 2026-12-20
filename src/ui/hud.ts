@@ -40,7 +40,8 @@ import { REFAH_EYLEM, YARDIM_METIN, type Eylem, type Yardim } from '../data/eyle
 import { KARGO, KARGO_METIN } from '../data/kargo';
 import { TAKIP_METIN } from '../data/takip';
 import { KUMBARA_METIN } from '../data/neden';
-import { RAPOR_METIN } from '../data/butceRapor';
+import { BUTCE_NEDEN, KALEMLER, RAPOR_METIN } from '../data/butceRapor';
+import type { ButceGun } from '../sim/vergi';
 import { kumbara } from '../sim/kumbara';
 import type { TakipKart } from '../sim/takip';
 
@@ -577,7 +578,7 @@ export class Hud {
     this.moneyEl.addEventListener('click', () => {
       this.budgetEl.hidden = !this.budgetEl.hidden;
       this.modOnay = false;
-      if (this.economy) { this.renderBudget(); if (!this.budgetEl.hidden && this.budget) this.onSpeak(KUMBARA_METIN[kumbara(this.budget.b.gelir, this.budget.b.gider).durum], true); }
+      if (this.economy) { this.renderBudget(); if (!this.budgetEl.hidden && this.budget) { const b = this.budget.b; this.onSpeak(`${KUMBARA_METIN[kumbara(b.gelir, b.gider).durum]}${b.neden ? ` ${BUTCE_NEDEN.soz[b.neden]}` : ''}`, true); } }
       else { this.renderSerbest(); if (!this.budgetEl.hidden) this.onSpeak(MOD_METIN.aciklama, true); }
     });
     this.budgetEl.addEventListener('click', (e) => {
@@ -647,7 +648,7 @@ export class Hud {
 
   private moneyEl: HTMLButtonElement;
   private budgetEl: HTMLElement;
-  private budget: { money: number; tax: number; b: { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number; kargo?: number; gemi?: number; ucus?: number; gise?: number; giseKademe?: number } } | null = null;
+  private budget: { money: number; tax: number; b: ButceGun } | null = null;
 
   /** Simülasyon modu: para göstergesi ve fiyatlar; serbest modda gizli. */
   private economy = false;
@@ -718,7 +719,7 @@ export class Hud {
     this.root.querySelectorAll<HTMLElement>('.servicebar .price, .decorbar .price, .railbar .price').forEach((p) => { p.hidden = !on; });
   }
 
-  setMoney(money: number, tax: number, b: { gelir: number; gider: number; vergi: number; turizm: number; bakim: number; yol: number; kargo?: number; gemi?: number; ucus?: number; gise?: number; giseKademe?: number }): void {
+  setMoney(money: number, tax: number, b: ButceGun): void {
     const f = (n: number) => Math.round(n).toLocaleString('tr-TR');
     this.moneyEl.querySelector('b')!.textContent = `🪙 ${f(money)}`;
     const net = b.gelir - b.gider;
@@ -736,15 +737,17 @@ export class Hud {
     const f = (n: number) => Math.round(n).toLocaleString('tr-TR');
     const net = b.gelir - b.gider;
     const html = `<h4>${B.baslik} <small>(${B.gunluk.toLowerCase()})</small></h4>${this.kumbaraHtml(b.gelir, b.gider)}<table>
-      <tr><td>➕ ${B.vergi}</td><td>${f(b.vergi)}</td></tr>
+      ${(['calisan', 'isyeri', 'alisveris'] as const).map((k) => `<tr><td>${KALEMLER[k].ikon} ${KALEMLER[k].ad}</td><td>${f(b[k])}</td></tr>`).join('')}
       ${b.turizm ? `<tr><td>➕ ${B.turizm}</td><td>${f(b.turizm)}</td></tr>` : ''}
       ${b.kargo ? `<tr><td>➕ ${B.kargo}</td><td>${f(b.kargo)}</td></tr>` : ''}
       ${b.gemi ? `<tr><td>🚢 ${GEMI_METIN.butce}</td><td>${f(b.gemi)}</td></tr>` : ''}
       ${b.ucus ? `<tr><td>✈️ ${HAVALIMANI_METIN.butce}</td><td>${f(b.ucus)}</td></tr>` : ''}
       ${b.gise ? `<tr><td>🎫 ${GISE_METIN.butce}</td><td>${f(b.gise)}</td></tr>` : ''}
       <tr><td>➖ ${B.bakim}</td><td>${f(b.bakim)}</td></tr>
+      ${b.indirim >= 1 ? `<tr class="indirim"><td>${KALEMLER.indirim.ikon} ${KALEMLER.indirim.ad}</td><td>−${f(b.indirim)}</td></tr>` : ''}
       <tr><td>➖ ${B.yol}</td><td>${f(b.yol)}</td></tr>
       <tr class="sum"><td>${B.net}</td><td style="color:${net >= 0 ? '#2f9e5a' : '#d64532'}">${net >= 0 ? '+' : '−'}${f(Math.abs(net))}</td></tr></table>
+      ${b.neden ? `<p class="bneden"><b>${BUTCE_NEDEN.baslik}</b> ${BUTCE_NEDEN.soz[b.neden]}</p>` : b.indirim >= 1 ? `<p class="bneden iyi">${KALEMLER.indirim.ikon} ${BUTCE_NEDEN.indirimSoz}</p>` : ''}
       <div class="taxes">${[0, 1, 2].map((k) => `<button data-tax="${k}" class="${k === tax ? 'active' : ''}">${B.kademe[k]}</button>`).join('')}</div>
       <p>${B.vergiDuzey}: ${B.kademeIpucu[tax]}</p>
       ${(b.giseKademe ?? -1) >= 0 ? `<h5>🎫 ${GISE_METIN.baslik}</h5><div class="taxes">${GISE_METIN.kademe.map((ad, k) => `<button data-gise="${k}" class="${k === b.giseKademe ? 'active' : ''}">${ad}</button>`).join('')}</div><p>${GISE_METIN.kademeIpucu[b.giseKademe!]}</p>` : ''}

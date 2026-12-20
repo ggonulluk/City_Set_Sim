@@ -2,7 +2,7 @@ import type { Building, World } from './world';
 import { HIZMETLER, gercekYerde, IKONIK, type HizmetId } from '../data/hizmetler';
 import { HIZMET_FIYAT, TURIZM } from '../data/ekonomi';
 import { HAVALIMANI } from '../data/havalimani';
-import { DOGA, ERISIM, ERISIM_METIN, ERISIM_OGE, REFAH, REFAH_PARCA, REFAH_SIRASI, type ErisimOge, type RefahParcaId } from '../data/refah';
+import { DOGA, ERISIM, ERISIM_METIN, ERISIM_OGE, REFAH, REFAH_METIN, REFAH_PARCA, REFAH_SIRASI, type ErisimOge, type RefahParcaId } from '../data/refah';
 import { SUS_SIRASI } from '../data/suslar';
 import { clamp } from './math';
 
@@ -33,7 +33,7 @@ export function turizm(w: World): { gelir: number; turist: number; turler: numbe
   return { gelir, turist: Math.round(gelir / TURIZM.turistBasi), turler: sayi.size, bagli };
 }
 
-export interface RefahParca { id: RefahParcaId | 'gurultu' | 'mac'; ikon: string; ad: string; puan: number; enCok: number; ogut: string }
+export interface RefahParca { id: RefahParcaId | 'gurultu' | 'mac' | 'vergi'; ikon: string; ad: string; puan: number; enCok: number; ogut: string }
 
 export interface Refah {
   /** 0-100 */
@@ -103,6 +103,12 @@ export function hesaplaRefah(w: World): Refah {
   if (tot >= 5) {
     const v = Math.round((m.parked / tot - 0.5) * 2 * REFAH.mac);
     if (v) parcalar.push({ id: 'mac', ikon: '⚽', ad: 'Maç günü', puan: v, enCok: REFAH.mac, ogut: v > 0 ? 'Taraftarlar otoparka rahat park etti' : 'Arabalar park yeri aradı: stadyumun yanına otopark kur' });
+  }
+  // Not 149: vergi kademesi ailelerin refahını da etkiler (yalnızca bütçeli oyunda)
+  const vr = w.mode === 'simulasyon' ? REFAH.vergi[w.tax] ?? 0 : 0;
+  if (vr) {
+    const M = REFAH_METIN.vergi;
+    parcalar.push({ id: 'vergi', ikon: M.ikon, ad: M.ad, puan: vr, enCok: Math.abs(vr), ogut: vr > 0 ? M.iyi : M.kotu });
   }
   const deger = homes.length ? clamp(Math.round(parcalar.reduce((a, p) => a + p.puan, 0)), 0, 100) : 0;
   return { deger, parcalar, turist: tz.turist, disBagli: tz.bagli, erisim: ed.tam, erisimKismi: ed.kismi, erisimHedef: ed.hedef };

@@ -18,8 +18,16 @@ export const EKONOMI = {
   /** Kavşak düzeni: 0 yol ver (bedava), 1 ışık, 2 göbek. */
   kavsak: { 0: 0, 1: 100, 2: 200, 3: 1200, 4: 150 } as Record<number, number>,
   yikim: 5,
-  /** Günlük vergi: kişi / iş başına. */
-  vergi: { konut: 2, ticaret: 3, sanayi: 3 },
+  /**
+   * Günlük vergi üç kalemden (Not 144):
+   * - çalışan: işi olan kişi başına (çalışan = nüfus ile iş sayısının küçüğü); işsiz kişi `issiz` kadar verir;
+   * - iş yeri: dolu iş başına (dükkân `ticaret`, fabrika `sanayi`; işçi bulduğu kadar);
+   * - alışveriş: satış başına (satış = nüfus ile dükkân işi × `musteri`nin küçüğü).
+   */
+  vergi: { calisan: 2, issiz: 0.3, ticaret: 2, sanayi: 2, musteri: 3, alisveris: 1 },
+  /** Küçük kasaba indirimi (Not 144): bu nüfusa kadar hizmet bakımının `oran`ı belediyeden; `bitis`e doğru kalkar. */
+  indirim: { nufus: 200, bitis: 500, oran: 0.5 },
+
   /** Vergi kademesi: 0 düşük, 1 normal, 2 yüksek → gelir çarpanı ve talebe etkisi. */
   vergiKademe: [
     { carpan: 0.7, talep: 0.1 },

@@ -71,3 +71,13 @@ Taslak görsel: `docs/gorsel-butce-taslak.png` (sayılar örnek).
   1. aylık rapor;
   2. üç kalemli vergi, küçük kasaba indirimi, neden cümlesi;
   3. denge ayarı ve bekçi testleri.
+
+## Yapılanlar
+- **1. adım (aylık rapor):** 2026-12-20, main'de (6550dd7).
+- **2. adım (üç kalemli vergi, indirim, neden, vergi→refah):** 2026-12-20. `EKONOMI.vergi` (`calisan 2, issiz 0,3, ticaret 2, sanayi 2, musteri 3, alisveris 1`), `EKONOMI.indirim`, saf `sim/vergi.ts` (`vergiKalemleri`, `kasabaIndirimi`, `butceNedeni`, `ButceGun`), `BUTCE_NEDEN` (data/butceRapor.ts), `REFAH.vergi`; `tests/vergi.test.ts`, `docs/gorsel-vergi-kalem.png`.
+
+| Durum | Önce net/gün | Sonra net/gün |
+|---|---|---|
+| Yalnız ev + 6 hizmet (nüfus 80) | −410 | −223, neden “Evler iş bekliyor” |
+| Dengeli ilk şehir (nüfus 220) | +377 | +589 (indirim 243) |
+| Deneme şehri (3.276) | +16.645 | +16.486 (3. adımda hedef aralığa) |

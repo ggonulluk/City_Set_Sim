@@ -12,13 +12,17 @@ export const RAPOR = {
 };
 
 export type KalemId =
-  | 'vergi' | 'turizm' | 'kargo' | 'gemi' | 'ucus' | 'gise' | 'bagis' | 'destek'
+  | 'vergi' | 'calisan' | 'isyeri' | 'alisveris' | 'indirim' | 'turizm' | 'kargo' | 'gemi' | 'ucus' | 'gise' | 'bagis' | 'destek'
   | 'bSu' | 'bOkul' | 'bGuvenlik' | 'bGida' | 'bMahalle' | 'bEglence' | 'yol' | 'yapim';
 
 export interface Kalem { ikon: string; ad: string; gider?: true }
 
 export const KALEMLER: Record<KalemId, Kalem> = {
   vergi: { ikon: '🧾', ad: 'Vergiler' },
+  calisan: { ikon: '👷', ad: 'Çalışanların vergisi' },
+  isyeri: { ikon: '🏭', ad: 'İş yeri vergisi' },
+  alisveris: { ikon: '🛍️', ad: 'Alışveriş vergisi' },
+  indirim: { ikon: '🌱', ad: 'Küçük kasaba indirimi' },
   turizm: { ikon: '📷', ad: 'Turizm' },
   kargo: { ikon: '📦', ad: 'Kargo' },
   gemi: { ikon: '🚢', ad: 'Liman' },
@@ -61,6 +65,10 @@ export const RAPOR_METIN = {
   /** Okunan sabit cümleler (sayısız): en büyük gelir ve gider. */
   gelirSoz: {
     vergi: 'En büyük gelirin vergilerden.',
+    calisan: 'En büyük gelirin çalışanlardan.',
+    isyeri: 'En büyük gelirin fabrika ve dükkânlardan.',
+    alisveris: 'En büyük gelirin alışverişten.',
+    indirim: 'En büyük yardımın küçük kasaba indirimi.',
     turizm: 'En büyük gelirin turistlerden.',
     kargo: 'En büyük gelirin kargodan.',
     gemi: 'En büyük gelirin limandan.',
@@ -81,4 +89,29 @@ export const RAPOR_METIN = {
   } as Record<string, string>,
   arttiSoz: 'Bu ay kumbaran doldu.',
   azaldiSoz: 'Bu ay kumbaran boşaldı.',
+};
+
+/** Not 144: bütçe eksideyken söylenen en büyük neden. Eşikler ve sabit, sayısız cümleler. */
+export type ButceNedenId = 'isBekliyor' | 'calisanBekliyor' | 'dukkanYok' | 'bakimBuyuk';
+export const BUTCE_NEDEN = {
+  /** İş sayısı nüfusun bu payından azsa: evler iş bekliyor. */
+  isAz: 0.8,
+  /** Nüfus dükkân ve fabrika işinin bu payından azsa: iş yerleri çalışan bekliyor. */
+  calisanAz: 0.8,
+  /** Dükkânların alabileceği müşteri nüfusun bu payından azsa (bu nüfustan sonra): dükkân az. */
+  dukkanAz: 0.5,
+  dukkanNufus: 60,
+  /** Haber: net bu kadar oyun saati üst üste eksiyse; sonra bu kadar saat susar. */
+  haberSaat: 4,
+  haberAra: 72,
+  soz: {
+    isBekliyor: 'Evler iş bekliyor: işi olmayan vergi veremez. Dükkân ya da fabrika bölgesi boya.',
+    calisanBekliyor: 'Fabrikalar ve dükkânlar çalışan bekliyor: ev bölgesi boya.',
+    dukkanYok: 'Alışveriş yapacak dükkân az: dükkân bölgesi boya.',
+    bakimBuyuk: 'Hizmet bakımı gelirden büyük: şehir büyüyene kadar yeni hizmet kurmayı bekle.',
+  } as Record<ButceNedenId, string>,
+  /** Ekranda bütçe kartında nedenin önündeki etiket (okunmaz). */
+  baslik: '💡 Neden eksi?',
+  /** Küçük kasaba indirimi satırı. */
+  indirimSoz: 'Şehir küçükken hizmet bakımının bir kısmını belediye karşılıyor.',
 };

@@ -68,6 +68,8 @@ export const REFAH = {
   gurultuCeza: 10,
   /** Maç günü: otopark payı iyiyse artı, arabalar dolaştıysa eksi (en çok). */
   mac: 5,
+  /** Not 149: vergi kademesinin refaha etkisi (bütçeli oyunda): düşük, normal, yüksek. */
+  vergi: [3, 0, -6] as const,
   /** Yüz: bu puanların üstü 😄, 🙂, 😐, altı 😟. */
   yuz: [75, 55, 35] as const,
 };
@@ -76,6 +78,7 @@ export const REFAH_METIN = {
   baslik: 'Şehrin refahı',
   gurultu: { ad: 'Gürültü', ikon: '🔊', ogut: 'Konser salonu, stadyum, lunapark evlere çok yakın' },
   mac: { ad: 'Maç günü', ikon: '⚽', iyi: 'Taraftarlar otoparka rahat park etti', kotu: 'Arabalar park yeri aradı: stadyumun yanına otopark kur' },
+  vergi: { ad: 'Vergi', ikon: '🧾', iyi: 'Vergi düşük: aileler mutlu, ama kumbaraya az para giriyor', kotu: 'Vergi yüksek: aileler zorlanıyor. Bütçeden vergiyi normale indir' },
   turist: (n: number) => `Günde ${n} turist geliyor`,
   erisim: (yuzde: number) => `Her şeyi yakın evler: %${yuzde}`,
   turistYok: 'Turist gelmiyor',
