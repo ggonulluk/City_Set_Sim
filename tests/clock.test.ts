@@ -36,7 +36,7 @@ describe('saate göre şehir hayatı', () => {
     const peak = activity(8), night = activity(3);
     expect(peak.cars).toBeGreaterThan(night.cars * 4); // otomobiller; zirvede araç sınırı (maxCars) devreye girer
     expect(peak.walkers).toBeGreaterThan(night.walkers * 3); // boş başlayıp bir saatte dolar
-  });
+  }, 20000); // iki deneme şehri kurar: yavaş CI sunucusunda 5 sn sınırına takılıyordu
 
   it('yayalar bir yere varıp kaybolur', () => {
     const w = buildDemoCity();
@@ -45,5 +45,5 @@ describe('saate göre şehir hayatı', () => {
     for (let k = 0; k < 600; k++) w.step();
     const still = w.traffic.walkers.filter((p) => ids.has(p.id)).length;
     expect(still).toBeLessThan(ids.size * 0.2); // çoğu hedefine vardı
-  });
+  }, 20000);
 });
