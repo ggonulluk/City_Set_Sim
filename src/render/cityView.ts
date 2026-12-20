@@ -306,8 +306,9 @@ export class CityView {
     }
     kopruYapilari(w, acikliklar, under.pos, under.col, eski);
     acilirYapilari(w, under.pos, under.col);
-    q.pos.push(...under.pos);
-    q.col.push(...under.col);
+    // Not 140: yayarak eklemek (push(...dizi)) Safari'de ~65 bin değerde hata verir; uzun köprülü haritada yollar hiç çizilmiyordu
+    diziEkle(q.pos, under.pos);
+    diziEkle(q.col, under.col);
     this.roads.geometry.dispose();
     this.roads.geometry = q.toGeometry();
   }
@@ -455,4 +456,11 @@ export function cornerArc(i: number, j: number, c: SoftCorner): { cx: number; cz
   while (sweep > Math.PI) sweep -= 2 * Math.PI;
   while (sweep < -Math.PI) sweep += 2 * Math.PI;
   return { cx, cz, a0, sweep };
+}
+
+/** Büyük diziyi sona ekler (yaymadan: tarayıcıların argüman sınırına takılmaz). */
+export function diziEkle(hedef: number[], kaynak: ArrayLike<number>): void {
+  const n = hedef.length;
+  hedef.length = n + kaynak.length;
+  for (let k = 0; k < kaynak.length; k++) hedef[n + k] = kaynak[k];
 }
