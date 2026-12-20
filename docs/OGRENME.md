@@ -393,3 +393,6 @@ Bir özelliği kodlamadan önce göstermenin ucuz yolu, çalışan oyunun ekran�
 
 ## 241. Yavaş makinede kırmızı, hızlı makinede yeşil
 CI sunucusunda bir test “5 saniyeyi aştı” diye düştü, ama yerelde 2 saniyede geçiyordu. Önce gerçekten yavaşladık mı diye ölçtüm: yeni kodla ve eski kodla üçer kez çalıştırdım, süreler iç içe geçti (1,6–2,2 sn), yani fark gürültüydü. Sorun kodda değil, sınırdaydı: test iki kez bütün deneme şehrini kuruyor ve paylaşılan CI makinesi daha yavaş. Ağır testlere açıkça daha uzun süre vermek doğru çözüm. Ama süreyi uzatmadan önce “gerçekten yavaşladı mı?” sorusunu birkaç ölçümle cevaplamak gerekir; yoksa gerçek bir yavaşlamanın üstünü örtersin.
+
+## 242. Hesabı yalnızca bakılırken yap
+Bölgelerim kartındaki nüfus ve eksik hizmet bilgisi her binayı tek tek dolaşarak hesaplanıyor. Bunu her karede ya da her oyun adımında yapmak boşa iş olurdu, çünkü kimse bakmıyorken sonucu kullanan yok. Bu yüzden hesap yalnızca kart açıkken ve 2 saniyede bir yapılıyor. Kural: bir bilgiyi ekranda göstermek için hesaplıyorsan, hesabı göstermeye bağla; bakan yoksa hesap da yok.
