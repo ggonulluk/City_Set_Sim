@@ -46,6 +46,7 @@ Amaç: çocuk "ekmek nereden geliyor?" zincirini görsün. Tarım köyde yapıl�
 - 2026-12-19: kullanıcı modelleri onayladı; 2. aşama yapıldı (köy modeli ve adı, köy patikası yol sayılır, görev aracı yavaş).
 - 2026-12-19: 3. aşama yapıldı (ambar, kış, stok, kamyon).
 - 2026-12-19: köy alanı vurgusu ve 🍞 cümlesi; 4. aşama yapıldı (traktör, biçerdöver ‘tarim’ dersine bağlı, hasat ×1,5).
+- 2026-12-20: 5. aşama yapıldı (Tarladan Sofraya dersi, biçerdöveri açar). Paket tamam.
 
 ## Kararlar (kullanıcı)
 - A. Kural sertliği: yeni tarım yapısı köy dışına **hiç kurulamaz** (öneri) / kurulur ama yarı ürün verir.

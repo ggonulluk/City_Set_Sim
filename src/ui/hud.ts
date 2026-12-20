@@ -1,5 +1,5 @@
 import { GOREV_GEC } from '../data/gorevler';
-import { AKADEMI_METIN } from '../data/akademi';
+import { AKADEMI_METIN, type AkademiId } from '../data/akademi';
 import { cekmeceKapanir, hizmetGrubu, gorunurGrup, fiyatParcasi } from './cekmece';
 import { GEMI_METIN } from '../data/gemi';
 import { GISE_METIN } from '../data/gise';
@@ -104,8 +104,8 @@ export interface HudActions {
   selectYik(mode: number): void;
   selectYogunluk(k: number): void;
   selectParca(k: number): void;
-  /** Akademi dersini aç (Not 94). */
-  akademi(): void;
+  /** Akademi dersini aç (Not 94; köy 5. aşama: tarim). */
+  akademi(id: AkademiId): void;
   /** 🍞 göstergesine dokununca: ekmek neden az, ne yapmalı (tek sabit cümle). */
   ekmek(): void;
   toggleTraffic(): void;
@@ -254,7 +254,7 @@ export class Hud {
       </div>
       <div class="roadbar servicebar" hidden>
         <div class="gsekme">${HIZMET_GRUPLARI.map((g, k) => `<button data-hgrup="${k}"><span>${g.ad.split(' ')[0]}</span><small>${g.kisa}</small><i></i></button>`).join('')}</div>
-        <div class="gogeler">${HIZMET_GRUPLARI.map((g, k) => `<h5 data-hg="${k}">${g.ad}</h5>` + g.idler.map((id) => `<button data-service="${id}" data-hg="${k}"><span>${hizmetIkon(id, 'gunumuz')}</span><small class="sad">${hizmetAd(id, 'gunumuz')}</small><small class="price" hidden>🪙${HIZMET_FIYAT[id].fiyat.toLocaleString('tr-TR')}</small></button>`).join('')).join('')}</div>
+        <div class="gogeler">${HIZMET_GRUPLARI.map((g, k) => `<h5 data-hg="${k}">${g.ad}</h5>` + g.idler.map((id) => `<button data-service="${id}" data-hg="${k}"><span>${hizmetIkon(id, 'gunumuz')}</span><small class="sad">${hizmetAd(id, 'gunumuz')}</small><small class="price" hidden>🪙${HIZMET_FIYAT[id].fiyat.toLocaleString('tr-TR')}</small></button>`).join('') + (g.idler.includes('tarla') ? `<button data-akademi="tarim" data-hg="${k}"><span>🎓</span><small>${AKADEMI_METIN.dugme}</small></button>` : '')).join('')}</div>
       </div>
       <div class="roadbar decorbar" hidden>
         <div class="sizes dsizes">${[0, 1, 2].map((k) => `<button data-dsize="${k}" aria-label="${T.susFirca[k]}" title="${T.susFirca[k]}"><i style="width:${8 + k * 7}px;height:${8 + k * 7}px"></i></button>`).join('')}</div>
@@ -338,7 +338,7 @@ export class Hud {
     this.zoneBar = root.querySelector('.zonebar')!;
     root.querySelectorAll<HTMLButtonElement>('button[data-yog]').forEach((b) => b.addEventListener('click', () => a.selectYogunluk(Number(b.dataset.yog))));
     root.querySelectorAll<HTMLButtonElement>('button[data-parca]').forEach((b) => b.addEventListener('click', () => a.selectParca(Number(b.dataset.parca))));
-    root.querySelector<HTMLButtonElement>('button[data-akademi]')?.addEventListener('click', () => a.akademi());
+    root.querySelectorAll<HTMLButtonElement>('button[data-akademi]').forEach((b) => b.addEventListener('click', () => a.akademi(b.dataset.akademi as AkademiId)));
     root.querySelector('.util[data-k="ekmek"]')!.addEventListener('click', () => a.ekmek());
     root.querySelectorAll<HTMLButtonElement>('button[data-yik]').forEach((b) => {
       b.addEventListener('click', () => a.selectYik(Number(b.dataset.yik)));

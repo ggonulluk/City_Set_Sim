@@ -6,12 +6,29 @@ export interface DersDurum {
   duzenli: () => number;
   /** Şehirde en az bir kavşak (üç ve daha çok kollu yol karesi) var mı. */
   kavsakVar: () => boolean;
+  /** Çalışan ambar sayısı. */
+  ambar: () => number;
+  /** Köy var ve ambar kilidi açık. */
+  koyHazir: () => boolean;
+}
+
+/** Saf: dene adımının ölçtüğü sayı. */
+export function dersOlcu(a: DersAdim, d: DersDurum): number {
+  return a.olcu === 'ambar' ? d.ambar() : d.duzenli();
+}
+
+/** Saf: dene adımı şehirde yapılabilir mi; yapılamıyorsa okunacak açıklama. */
+export function dersEngel(a: DersAdim, d: DersDurum): string | null {
+  if (a.tur !== 'dene') return null;
+  if (a.kosul === 'kavsak' && !d.kavsakVar()) return AKADEMI_METIN.kavsakYok;
+  if (a.kosul === 'koy' && !d.koyHazir()) return AKADEMI_METIN.koyYok;
+  return null;
 }
 
 /** Saf: dene adımı, başındaki ölçüme göre bitti mi (test edilir). */
-export function dersAdimBitti(a: DersAdim, d: DersDurum, bas: { duzenli: number }): boolean {
+export function dersAdimBitti(a: DersAdim, d: DersDurum, bas: number): boolean {
   if (a.tur !== 'dene') return false;
-  return d.duzenli() > bas.duzenli;
+  return dersOlcu(a, d) > bas;
 }
 
 /**
@@ -25,7 +42,7 @@ export class Ders {
   private adim = -1;
   /** Son ekran: ders bitti, Tamam bekleniyor. */
   private sonEkran = false;
-  private bas = { duzenli: 0 };
+  private bas = 0;
   private bekle = 0;
   private sonDurum: DersDurum | null = null;
   onSpeak: (text: string) => void = () => {};
@@ -46,7 +63,7 @@ export class Ders {
       if (ne === 'dinle') this.onSpeak(this.metin());
       else if (ne === 'sonra') this.kapat();
       else if (ne === 'tamam' && this.sonEkran) this.kapat();
-      else if (ne === 'tamam') this.bitir(); // şehirde kavşak yok: denemeden bitir
+      else if (ne === 'tamam') this.bitir(); // dene adımı yapılamıyor (kavşak ya da köy yok): denemeden bitir
       else if (ne === 'ileri' && this.sonDurum) { this.onStep(); this.git(this.adim + 1, this.sonDurum); }
     });
   }
@@ -69,15 +86,15 @@ export class Ders {
     this.adim = n;
     this.sonDurum = d;
     const a = ak.adimlar[n];
-    this.bas = { duzenli: a.tur === 'dene' ? d.duzenli() : 0 };
+    this.bas = a.tur === 'dene' ? dersOlcu(a, d) : 0;
     this.bekle = 0.5;
-    const kavsakYok = a.tur === 'dene' && !d.kavsakVar();
-    this.ciz(kavsakYok ? `${a.metin} ${AKADEMI_METIN.kavsakYok}` : a.metin,
+    const engel = dersEngel(a, d);
+    this.ciz(engel ? `${a.metin} ${engel}` : a.metin,
       (a.tur === 'anlat' ? `<button data-ders="sonra">${AKADEMI_METIN.sonra}</button><button data-ders="ileri" class="go">${AKADEMI_METIN.ileri}</button>`
-        : `<button data-ders="sonra">${AKADEMI_METIN.sonra}</button>` + (kavsakYok ? `<button data-ders="tamam" class="go">${AKADEMI_METIN.tamam}</button>` : '')));
+        : `<button data-ders="sonra">${AKADEMI_METIN.sonra}</button>` + (engel ? `<button data-ders="tamam" class="go">${AKADEMI_METIN.tamam}</button>` : '')));
     if (a.hedef) this.onGoster(a.hedef);
     this.onSpeak(a.metin);
-    if (kavsakYok) this.onSpeak(AKADEMI_METIN.kavsakYok);
+    if (engel) this.onSpeak(engel);
   }
 
   private ciz(metin: string, dugmeler: string): void {

@@ -85,7 +85,7 @@ import { SoundEngine, type Efekt } from './audio/sound';
 import { ortamOlc, ORTAM_YOK, type Ortam } from './audio/ortam';
 import { Ogretici, ogreticiBitti, type OgreticiDurum } from './ui/ogretici';
 import { Ders, type DersDurum } from './ui/ders';
-import type { DersHedef } from './data/akademi';
+import type { AkademiId, DersHedef } from './data/akademi';
 import { Speech } from './audio/speech';
 import { SES_METIN, type OkuTur } from './data/ses';
 import { komsuKartlari } from './sim/komsular';
@@ -666,7 +666,7 @@ const hud = new Hud(document.getElementById('hud')!, {
     if (k && tools.roadType > 3) { tools.roadType = 1; hud.setRoad(1); }
     speakHint();
   },
-  akademi: () => dersAc(),
+  akademi: (id) => dersAc(id),
   ekmek: () => hud.say(KOY_METIN[world.ekmekSoz()], -1, -1, null),
   selectJunction: (r: number) => { tools.junctionType = r; hud.setJunction(r); speakHint(); },
   setSpeed: (v: number) => setSpeed(v),
@@ -885,9 +885,16 @@ ders.onStep = () => sound.play('tik');
 const dersDurum = (): DersDurum => ({
   duzenli: () => { let n = 0; const t = world.traffic; for (let k = 0; k < world.junctions.length; k++) if (world.junctions[k] && t.isJunctionTile(k)) n++; return n; },
   kavsakVar: () => { const t = world.traffic; for (let k = 0; k < world.junctions.length; k++) if (world.roads[k] && t.isJunctionTile(k)) return true; return false; },
+  ambar: () => world.serviceCount('ambar'),
+  koyHazir: () => world.koyVar() && world.isUnlocked('hizmet', 'ambar'),
 });
 /** Dersin gösterdiği kavşak: en kalabalık kavşak; 'parca' için şehirdeki hazır (dönüşsüz katlı) kavşak. */
 function dersYeri(h: DersHedef): number {
+  if (h !== 'kavsak' && h !== 'parca') {
+    // Gıda yapısı: o türün ilk binası (yoksa gösterme)
+    for (const b of world.buildings.values()) if (b.service === h) return world.idx(b.i + Math.floor((b.w ?? 1) / 2), b.j + Math.floor((b.d ?? b.w ?? 1) / 2));
+    return -1;
+  }
   const t = world.traffic;
   let best = -1, yuk = -1;
   for (let k = 0; k < world.roads.length; k++) {
@@ -907,9 +914,11 @@ ders.onGoster = (h) => {
 ders.onBitti = (id) => {
   if (world.akademiBitir(id)) { sound.play('alkis'); hud.refreshLocks(); }
 };
-function dersAc(): void {
+function dersAc(id: AkademiId = 'trafik'): void {
   if (ogretici.aktif) ogretici.bitir();
-  if (!ders.aktif) ders.baslat('trafik', dersDurum());
+  if (ders.aktif) return;
+  hud.goGez(); // kapsama boyası dersin gösterdiği yapıyı örtmesin
+  ders.baslat(id, dersDurum());
 }
 // Şehir Günlüğü (Yaşayan şehir C): açılışta ve saate dokununca
 let gunlukGorulen: number | undefined;
@@ -1363,7 +1372,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   setSpeed,
   /** Not 97 denemesi: `oyun.ekranMola(sn)` sayacı ileri sarar. */
   ekranMola: (sn: number) => { for (let t = 0; t < sn; t += 1) ekranMola(1); },
-  ders: { ac: () => dersAc(), kapat: () => ders.kapat() },
+  ders: { ac: (id?: AkademiId) => dersAc(id), kapat: () => ders.kapat() },
   save: (slot: SlotId) => saveTo(slot, true),
   load: loadFrom,
   /** Bir karenin ekrandaki konumu (piksel). */

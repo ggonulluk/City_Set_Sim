@@ -2191,6 +2191,8 @@ export class World {
     this.buildings.set(this.idx(i, j), b);
     this.version.buildings++;
     if (armagan) { this.armaganGun = this.day; this.events.news.push({ text: ARMAGAN.kullanildi, i, j }); }
+    // Köy 5. aşama: ilk tarla kurulunca Tarladan Sofraya dersi önerilir (bir kez)
+    if (id === 'tarla' && !this.akademi.has(KOY.bicerdoverDers) && this.serviceCount('tarla') === 1) this.events.news.push({ text: AKADEMI_METIN.tarimOner, i, j });
     this.updateStats();
     return true;
   }
@@ -2490,7 +2492,7 @@ export class World {
   akademiBitir(id: AkademiId): boolean {
     if (this.akademi.has(id)) return false;
     this.akademi.add(id);
-    this.gunlugeYaz(AKADEMI[id].ikon, AKADEMI_METIN.gunluk);
+    this.gunlugeYaz(AKADEMI[id].ikon, AKADEMI[id].gunluk);
     return true;
   }
   private gunlugeYaz(ikon: string, metin: string): void {
