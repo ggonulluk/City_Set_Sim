@@ -397,8 +397,9 @@ export class Hud {
     root.querySelector('.mission .mcag')!.addEventListener('click', () => this.a.cagIlerle());
     root.querySelector('.mission .mdo')!.addEventListener('click', () => { if (this.missionEylem) this.goTo({ ...this.missionEylem, yer: this.missionYer ?? this.missionEylem.yer }); });
     root.querySelector('.hush')!.addEventListener('click', () => this.onHush());
-    root.querySelector('.news')!.addEventListener('click', (e) => {
-      this.onSpeak((e.currentTarget as HTMLElement).textContent ?? '', true, 'haber');
+    root.querySelector('.news')!.addEventListener('click', () => {
+      // Not 141: ekrandaki metni değil okunan hâli (soz) ve aynı konuşmacıyı kullan; yoksa kayıt bulunmaz, tarayıcı sesi okur
+      this.onSpeak(this.newsSoz, true, this.newsKim);
       // Yeri olan haber (maç, olay): dokununca kamera oraya gider
       if (this.newsAt) this.onLocate(...this.newsAt);
     });
@@ -1604,12 +1605,16 @@ export class Hud {
   private missionNo = -1;
   /** Kısa haber balonu (olay çözüldü, yardım ipucu). Sesli de okunur; balona dokununca yeniden okunur. */
   private newsAt: [number, number] | null = null;
+  /** Balondaki haberin okunan hâli ve konuşmacısı (dokununca yeniden okunur). */
+  private newsSoz = '';
+  private newsKim: 'rehber' | 'haber' = 'haber';
 
   /** Haber balonu; yeri varsa 📍 ile gösterilir ve dokununca kamera oraya gider. */
   /** tur: hangi ayara bağlı okunur (Not 45); null: oyuncunun dokunuşuna yanıt, hep okunur. */
   say(text: string, i = -1, j = -1, tur: OkuTur | null = 'haber', kim: 'rehber' | 'haber' = 'haber', soz = text): void {
     const el = this.root.querySelector<HTMLElement>('.news')!;
     this.newsAt = i >= 0 && j >= 0 ? [i, j] : null;
+    this.newsSoz = soz; this.newsKim = kim;
     el.textContent = this.newsAt ? `${text} 📍` : text;
     el.hidden = false;
     el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
