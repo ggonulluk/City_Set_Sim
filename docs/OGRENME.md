@@ -384,3 +384,6 @@ Kayıtlı sesler sabit cümlelerdir; "12 araba" gibi değişen bir sayı ya da c
 
 ## 238. Kesmek ile kaybetmek aynı şey değil
 Çocuk bir şeye dokununca cevabı hemen duymak ister, bu yüzden dokunuş konuşmayı keser. Ama kesilen cümle bir haber ya da komşunun ricasıysa onu tamamen atmak bilgi kaybıdır. Çözüm öncelik sırası: dokunuş öne geçer, kesilen haber kuyruğun arkasına geri konur ve baştan okunur. İki emniyet var: aynı haber en çok iki kez geri gelir (art arda dokunuşta sonsuz döngü olmasın), ⏹ ise her şeyi gerçekten susturur. Bu kuralı ekrandan ve sesten bağımsız saf bir işleve (`kesinceSira`) koymak, onu tarayıcı açmadan test etmeyi sağladı.
+
+## 239. Taslağı gerçek ekranın üstüne çiz
+Bir özelliği kodlamadan önce göstermenin ucuz yolu, çalışan oyunun ekranına geçici bir katman çizmek. Oyundaki kamera bir kare koordinatını ekrandaki piksele çevirebiliyor (izdüşüm). Bu sayede plan alanları gerçek mahallelerin tam üstüne oturuyor; kartlar da düz HTML. Ortaya çıkan görsel kararı verdirir, ama içinde tek satır oyun kodu yoktur, istenmezse atılır. Bir de uyarı: ilk denemede ölçüm ızgaram iki karede bir adım attığı için alanı yanlış yere çizdim. Ölçümün birimini her zaman kontrol et.
