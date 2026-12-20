@@ -38,8 +38,9 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
       w.placeRoads(dry(line(c, true)), type);
       w.placeRoads(dry(line(c, false)), type);
     }
-  // Not 125: bulvarın doğu-batı köprüsü fenerli seçilmiş (kuzey-güney köprüsü kendiliğinden kalır)
-  for (let i = lo; i <= hi; i++) if (w.roads[w.idx(i, mid)] && tileAt(w.terrain, i, mid) === Tile.Water) w.kopruTur[w.idx(i, mid)] = KopruTur.Fenerli;
+  // Not 125: bulvarın doğu-batı köprüsü açılır (kuzey-güney köprüsü kendiliğinden kalır)
+  for (let i = lo; i <= hi; i++) if (w.roads[w.idx(i, mid)] && tileAt(w.terrain, i, mid) === Tile.Water) w.kopruTur[w.idx(i, mid)] = KopruTur.Acilir;
+  w.version.roads++;
 
   // Şehir dışı bağlantısı: orta caddeyi iki yönde harita kenarına uzat (engel olan kareler atlanır, yol kopuk kalabilir).
   const toEdge = (from: number, to: number, fixed: number, horizontal: boolean) => {

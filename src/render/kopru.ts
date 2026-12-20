@@ -21,8 +21,6 @@ export const KOPRU = {
   sarkma: 0.18,
   /** Halatların ve kulelerin yoldan yana uzaklığı. */
   yan: 0.44,
-  /** Not 125: açılır köprünün kalkan orta bölümünün en çok uzunluğu (kare). */
-  acilirEn: 1.4,
   /** Kafes köprünün kafes yüksekliği (güverteden). */
   kafesH: 0.42,
   /** Kemerli köprüde kemer yarıçapı (kare). */
@@ -83,11 +81,6 @@ export function ayaksiz(b: Bicim): boolean {
   return b === 'asma' || b === 'kemerli' || b === 'acilir';
 }
 
-/** Açılır köprünün kalkan orta bölümü: başlangıç ve bitiş (açıklık boyunca, kare). */
-export function acilirBolum(L: number): [number, number] {
-  const ac = Math.min(KOPRU.acilirEn, L * 0.6);
-  return [(L - ac) / 2, (L + ac) / 2];
-}
 
 /** Açıklıktaki kareler (sütun ayağı konmayacak yerler için). */
 export function aciklikKareleri(a: Aciklik): [number, number][] {
@@ -214,30 +207,7 @@ export function kopruYapilari(w: World, acikliklar: Aciklik[], pos: number[], co
       for (let k = 0; k <= n; k++) p.cubuk(V(uc + k * d, -0.49, h), V(uc + k * d, 0.49, h), 0.012, C.celikKoyu);
       continue;
     }
-    if (bicim === 'acilir') {
-      // Açılır köprü (kapalı): ortadaki iki kanat, iki yanında kule evcikler, kanat dışında ayaklar
-      const [b0, b1] = acilirBolum(L), orta = (b0 + b1) / 2;
-      const taban = (x: number, z: number) => Math.max(t.waterLevel - 0.02, heightAt(t, x, z) - 0.05); // su altından görünmesin
-      for (let sx = 0.5; sx < L; sx += 1) {
-        if (sx > b0 - 0.15 && sx < b1 + 0.15) continue;
-        const [x, z] = nokta(a, sx, 0);
-        kutu(sx, 0, taban(x, z), deck(x, z), 0.08, 0.36, C.ayak);
-      }
-      for (const sx of [b0, b1]) {
-        const [x, z] = nokta(a, sx, 0), d0 = deck(x, z);
-        kutu(sx, 0, taban(x, z), d0, 0.12, 0.42, C.ayak); // kanat menteşesinin ayağı
-        for (const yan of [-0.64, 0.64]) {
-          const [xx, zz] = nokta(a, sx, yan);
-          kutu(sx, yan, taban(xx, zz), d0 + 0.42, 0.13, 0.12, C.duvar);
-          kutu(sx, yan, d0 + 0.42, d0 + 0.5, 0.16, 0.15, C.cati);
-          kutu(sx, yan, d0 + 0.5, d0 + 0.58, 0.09, 0.08, C.cati);
-          kutu(sx, yan, d0 + 0.22, d0 + 0.3, 0.135, 0.125, C.kanat); // pencere bandı
-        }
-      }
-      for (const yan of [-0.47, 0.47]) kutu(orta, yan, deck(...nokta(a, orta, yan)) + 0.02, deck(...nokta(a, orta, yan)) + 0.1, (b1 - b0) / 2, 0.025, C.celik);
-      kutu(orta, 0, deck(...nokta(a, orta, 0)) + 0.02, deck(...nokta(a, orta, 0)) + 0.045, 0.015, 0.46, C.kanat); // kanatların birleştiği yer
-      continue;
-    }
+    if (bicim === 'acilir') continue; // sim açıklığından ayrıca çizilir (acilirYapilari)
     if (bicim === 'asma') {
       // Asma köprü: kuleler açıklığın beşte birinde, halat kıyıdan kuleye çıkar, arada sarkar
       const H = Math.min(KOPRU.kuleEnCok, KOPRU.kuleTaban + KOPRU.kuleAdim * L);
@@ -283,6 +253,39 @@ export function kopruYapilari(w: World, acikliklar: Aciklik[], pos: number[], co
           p.kutu(x, z, d0, d0 + 0.32, 0.012, 0.012, C.fener);
           p.kutu(x, z, d0 + 0.32, d0 + 0.37, 0.03, 0.03, C.isik);
         }
+      }
+    }
+  }
+}
+
+/**
+ * Not 125: açılır köprünün sabit parçaları (sim açıklığına göre): menteşe ayakları, kule evcikler,
+ * kalkan bölüm dışında ayaklar. Kanatlar ayrı ve hareketli (render/acilirView.ts).
+ */
+export function acilirYapilari(w: World, pos: number[], col: number[]): void {
+  const t = w.terrain, p = new Parca(pos, col);
+  const deck = (x: number, z: number) => deckHeightAt(t, x, z);
+  const taban = (x: number, z: number) => Math.max(t.waterLevel - 0.02, heightAt(t, x, z) - 0.05); // su altından görünmesin
+  for (const s of w.acilir.acikliklar) {
+    const a: Aciklik = { i: s.i, j: s.j, eksen: s.eksen, uzunluk: s.uzunluk };
+    const kutu = (sx: number, yan: number, y0: number, y1: number, boy: number, en: number, r: Renk) => {
+      const [x, z] = nokta(a, sx, yan);
+      if (a.eksen === 0) p.kutu(x, z, y0, y1, boy, en, r); else p.kutu(x, z, y0, y1, en, boy, r);
+    };
+    for (let sx = 0.5; sx < s.uzunluk; sx += 1) {
+      if (sx > s.b0 && sx < s.b1) continue;
+      const [x, z] = nokta(a, sx, 0);
+      kutu(sx, 0, taban(x, z), deck(x, z), 0.08, 0.36, C.ayak);
+    }
+    for (const sx of [s.b0, s.b1]) {
+      const [x, z] = nokta(a, sx, 0), d0 = deck(x, z);
+      kutu(sx, 0, taban(x, z), d0, 0.12, 0.42, C.ayak); // kanat menteşesinin ayağı
+      for (const yan of [-0.64, 0.64]) {
+        const [xx, zz] = nokta(a, sx, yan);
+        kutu(sx, yan, taban(xx, zz), d0 + 0.42, 0.13, 0.12, C.duvar);
+        kutu(sx, yan, d0 + 0.42, d0 + 0.5, 0.16, 0.15, C.cati);
+        kutu(sx, yan, d0 + 0.5, d0 + 0.58, 0.09, 0.08, C.cati);
+        kutu(sx, yan, d0 + 0.22, d0 + 0.3, 0.135, 0.125, C.kanat); // pencere bandı
       }
     }
   }

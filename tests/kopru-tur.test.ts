@@ -106,7 +106,7 @@ describe('köprü türleri (Not 125)', () => {
 
 describe('köprü görünümleri (Not 125, 2. adım)', () => {
   it('kemerli, açılır, kafes kendi biçimiyle çizilir; açılırın kalkan bölümü ortada', async () => {
-    const { ayaksiz, acilirBolum, kopruYapilari } = await import('../src/render/kopru');
+    const { ayaksiz, kopruYapilari } = await import('../src/render/kopru');
     const w = nehirli();
     w.mode = 'serbest';
     w.placeRoads(row(16, 23, 30), 1, KopruTur.Kemerli);
@@ -116,15 +116,92 @@ describe('köprü görünümleri (Not 125, 2. adım)', () => {
     const b = (j: number) => aciklikBicim(w, ac.find((a) => a.j === j)!);
     expect([b(30), b(34), b(38)]).toEqual(['kemerli', 'acilir', 'kafes']);
     expect(ayaksiz('kemerli') && ayaksiz('acilir') && !ayaksiz('kafes')).toBe(true);
-    const [a0, a1] = acilirBolum(5);
-    expect(a0).toBeGreaterThan(0); expect(a1).toBeLessThan(5); expect(a0 + a1).toBeCloseTo(5);
     // Her biçim üçgen üretir, bütçe içinde kalır (açıklık başına)
-    for (const j of [30, 34, 38]) {
+    for (const j of [30, 38]) {
       const pos: number[] = [], col: number[] = [];
       kopruYapilari(w, ac.filter((a) => a.j === j), pos, col);
       const ucgen = pos.length / 9;
       expect(ucgen).toBeGreaterThan(20);
       expect(ucgen).toBeLessThan(6000);
     }
+  });
+});
+
+describe('açılır köprü kalkar (Not 125, 3. adım)', () => {
+  it('kalkan bölüm ortada: çift açıklıkta iki, tekte bir kare', async () => {
+    const { acilirBolum } = await import('../src/sim/acilirKopru');
+    expect(acilirBolum(5)).toEqual([2, 3]);
+    expect(acilirBolum(4)).toEqual([1, 3]);
+    expect(acilirBolum(2)).toEqual([0, 2]);
+  });
+
+  it('dönemde kapanır, uyarıdan sonra kanat kalkar, açık bekler, iner ve açılır', async () => {
+    const { AcilirKopruler } = await import('../src/sim/acilirKopru');
+    const { ACILIR } = await import('../src/data/kopruler');
+    const w = nehirli();
+    w.mode = 'serbest';
+    w.placeRoads(row(30, 45, 34), 1, KopruTur.Acilir);
+    w.acilir.yenile();
+    const a = w.acilir.acikliklar[0];
+    expect(a.uzunluk).toBe(5);
+    expect(a.orta).toEqual([w.idx(36, 34)]);
+    // Dönemin başına git
+    const TPH = 150;
+    let t = 0;
+    while (!AcilirKopruler.donguAcik(t, a.no, TPH)) t++;
+    const k = a.orta[0];
+    w.acilir.adim(t, TPH, new Set());
+    expect(w.acilir.kapali(k)).toBe(true);
+    expect(w.acilir.lift(a.no)).toBe(0);
+    for (let n = 0; n < ACILIR.uyariTik + ACILIR.kalkTik + 2; n++) w.acilir.adim(++t, TPH, new Set());
+    expect(w.acilir.lift(a.no)).toBe(1);
+    expect(w.acilir.yelkenli(a.no)).toBeGreaterThanOrEqual(0);
+    for (let n = 0; n < ACILIR.acikTik + ACILIR.kalkTik + 5; n++) w.acilir.adim(++t, TPH, new Set());
+    expect(w.acilir.lift(a.no)).toBe(0);
+    expect(w.acilir.kapali(k)).toBe(false);
+  });
+
+  it('gemi yaklaşınca dönem dışında da açılır', async () => {
+    const { AcilirKopruler } = await import('../src/sim/acilirKopru');
+    const w = nehirli();
+    w.mode = 'serbest';
+    w.placeRoads(row(30, 45, 34), 1, KopruTur.Acilir);
+    w.acilir.yenile();
+    const a = w.acilir.acikliklar[0];
+    let t = 0;
+    while (AcilirKopruler.donguAcik(t, a.no, 150)) t++;
+    w.acilir.adim(t, 150, new Set());
+    expect(w.acilir.kapali(a.orta[0])).toBe(false);
+    w.acilir.adim(t + 1, 150, new Set([w.idx(36, 31)]));
+    expect(w.acilir.kapali(a.orta[0])).toBe(true);
+    expect(w.acilir.yelkenli(a.no)).toBe(-1); // gemi açtıysa yelkenli yok
+  });
+
+  it('kanat kalkıkken araç köprüye girmez, kapanınca geçer', () => {
+    const w = nehirli();
+    w.mode = 'serbest';
+    w.placeRoads(row(30, 45, 34), 1, KopruTur.Acilir);
+    w.acilir.yenile();
+    const k = w.acilir.acikliklar[0].orta[0];
+    // kapalı: traffic kapali fonksiyonunu kullanıyor mu
+    expect(w.traffic['w'].acilir.kapali(k)).toBe(false);
+    let n = 0;
+    while (!w.acilir.kapali(k) && n++ < 2000) { w.step(); }
+    expect(w.acilir.kapali(k)).toBe(true);
+  });
+  it('açılır köprü ile üst geçit ve ray birbirini engeller', () => {
+    const w = nehirli();
+    w.mode = 'serbest';
+    w.placeRoads(row(30, 45, 40), 1, KopruTur.Acilir);
+    // üst geçit açılır köprünün üstünden geçemez
+    const col = (i: number, j0: number, j1: number): [number, number][] => Array.from({ length: j1 - j0 + 1 }, (_, d) => [i, j0 + d] as [number, number]);
+    expect(w.viaductOk(col(36, 37, 43))).toBe(false);
+    // düz köprünün üstünden geçebilir
+    w.placeRoads(row(30, 45, 50), 1, KopruTur.Duz);
+    expect(w.viaductOk(col(36, 47, 53))).toBe(true);
+    // üst geçidin altına açılır köprü yapılamaz
+    expect(w.placeViaduct(col(36, 47, 53))).toBeGreaterThan(0);
+    expect(w.placeRoads(row(30, 45, 50), 1, KopruTur.Acilir)).toBe(0);
+    expect(w.kopruRed).toBe('gecit');
   });
 });

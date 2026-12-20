@@ -32,6 +32,7 @@ import { VapurView } from './render/vapurView';
 import { GemiView } from './render/gemiView';
 import { UcakView } from './render/ucakView';
 import { TarimView } from './render/tarimView';
+import { AcilirView } from './render/acilirView';
 import { TakvimView } from './render/takvimView';
 import { NedenView } from './render/nedenView';
 import { nedenAt } from './sim/neden';
@@ -169,6 +170,7 @@ let vapurView: VapurView;
 let gemiView: GemiView;
 let ucakView: UcakView;
 let tarimView: TarimView;
+let acilirView: AcilirView;
 let takvimView: TakvimView;
 let fisekSesi = false;
 let highlight: Highlight;
@@ -480,7 +482,7 @@ let seenCag = -1;
 function showWorld(w: World, keepCam = false): void {
   if (w !== world) seenCag = -1;
   if (terrainView) {
-    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, gemiView, ucakView, tarimView, takvimView]) { stage.scene.remove(v.group); v.dispose(); }
+    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, gemiView, ucakView, tarimView, acilirView, takvimView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
   }
@@ -516,6 +518,7 @@ function showWorld(w: World, keepCam = false): void {
   gemiView = new GemiView(world);
   ucakView = new UcakView(world);
   tarimView = new TarimView(world);
+  acilirView = new AcilirView(world);
   takvimView = new TakvimView(world);
   railView.setUnderground(typeof tools !== 'undefined' && tools.tool === 'ray');
   animalView = new AnimalView(world);
@@ -524,7 +527,7 @@ function showWorld(w: World, keepCam = false): void {
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
   if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } hud.setEconomy(world.mode === 'simulasyon'); hud.akademiKilit = () => !world.akademi.has('trafik'); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
-  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group, ucakView.group, tarimView.group, takvimView.group);
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group, ucakView.group, tarimView.group, acilirView.group, takvimView.group);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
   hud.setMap(HARITALAR[world.map].ad, world.seed);
@@ -1143,6 +1146,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   gemiView.update(dt * speed);
   ucakView.update(dt * speed);
   tarimView.update(dt * speed);
+  acilirView.update();
   // Yaşayan şehir A: takvim süsleri ve havai fişek; fişek başlarken bir kez alkış ve sevinç
   {
     // Dik izdüşümde nokta boyu pikseldir: dünya birimini piksele çevir
@@ -1350,6 +1354,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   get gemiView() { return gemiView; },
   get ucakView() { return ucakView; },
   get tarimView() { return tarimView; },
+  get acilirView() { return acilirView; },
   get takvimView() { return takvimView; },
   /** Ortam sesi ölçümü (Not 67): kameranın baktığı yerde su, doğa, ray, vapur, rüzgâr. */
   get ortam() { return ortamHere; },

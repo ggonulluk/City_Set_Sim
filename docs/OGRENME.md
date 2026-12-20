@@ -369,3 +369,6 @@ Köprü çiziminde sıra önemli: önce "bu köprü bu suya uyuyor mu?" diye bak
 
 ## 233. İki ayrı "su" tanımı
 Simülasyon bir kareyi "su" diye kare türüne bakarak sayıyor, görüntü ise yüksekliğe bakarak köprü karesi buluyor. Kıyıda bu iki tanım bir kare ayrışınca seçilen kemerli köprü asma çizildi: görüntü açıklığın ilk karesine bakmış, orada tür kayıtlı değilmiş. Düzeltme, türü açıklığın herhangi bir karesinden almak. Ders: aynı kavramı iki yerde farklı ölçüyorsan, sınırlarda ayrışacaklarını varsay ve kodu buna dayanıklı yaz.
+
+## 234. Kural iki yönden konmalı
+Açılır köprünün kanadı kalkınca üstündeki üst geçide çarpıyordu. Yasağı iki yere koyduk: üst geçit açılır köprünün üstünden geçemez, açılır köprü de üst geçidin altına yapılamaz. Yalnızca birini koysaydık oyuncu öbür sırayla aynı sorunu yine kurabilirdi. Bir kural iki şeyin birlikteliğini yasaklıyorsa, iki şeyin de kurulduğu yerde denetlenmeli.

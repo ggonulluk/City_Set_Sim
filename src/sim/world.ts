@@ -7,7 +7,8 @@ import { KATLI, OTOYOL, RoadType, TEK_YON } from '../data/yollar';
 import { findPath } from './pathfind';
 import { baglantiTuru, kavsakPlan, type KavsakParca } from './kavsakParca';
 import { bilesenler, tekYonGecer, tersYon, yonKodu } from './tekYon';
-import { KOPRU_TUR, type KopruTur, kopruUyar } from '../data/kopruler';
+import { ACILIR, KOPRU_METIN, KOPRU_TUR, type KopruTur, KopruTur as KopruTurId, kopruUyar } from '../data/kopruler';
+import { AcilirKopruler } from './acilirKopru';
 import { Traffic } from './traffic';
 import { Events } from './events';
 import { Missions } from './missions';
@@ -218,7 +219,11 @@ export class World {
   /** Not 125: köprü karesinin türü (data/kopruler.ts; 0 kendiliğinden). Yalnızca sudaki yol karesinde anlamlı. */
   readonly kopruTur: Uint8Array;
   /** Son yol çiziminde seçilen köprü açıklığa/çağa uymadıysa nedeni (main balon söyler). */
-  kopruRed: 'kisa' | 'uzun' | 'cag' | null = null;
+  kopruRed: 'kisa' | 'uzun' | 'cag' | 'ray' | 'gecit' | null = null;
+  /** Not 125, 3. adım: açılır köprülerin kanatları (kayda yazılmaz). */
+  readonly acilir: AcilirKopruler;
+  /** İlk açılış haberi verildi mi (kayıtta). */
+  acilirHaber = false;
   /** Yeni katlı kavşak bir yönden ötekine dönüşü imkânsız bıraktıysa yeri (main söyler). */
   katliUyari: { i: number; j: number } | null = null;
   /** Oyuncunun süse verdiği dönüş (0-3, çeyrek tur; kendiliğinden yönün üstüne eklenir). */
@@ -279,6 +284,7 @@ export class World {
     this.tekYon = new Uint8Array(size * size);
     this.katliDuz = new Uint8Array(size * size);
     this.kopruTur = new Uint8Array(size * size);
+    this.acilir = new AcilirKopruler(this);
     this.lamps = new Uint8Array(size * size);
     this.gise = new Uint8Array(size * size);
     this.density = new Uint8Array(size * size);
@@ -598,6 +604,7 @@ export class World {
       ...(this.bikes.some((x) => x) ? { bikes: bytesToB64(this.bikes) } : {}),
       ...(this.tekYon.some((x, k) => x && this.roads[k]) ? { tekYon: bytesToB64(this.tekYon.map((x, k) => (this.roads[k] ? x : 0))) } : {}),
       ...(this.katliDuz.some((x, k) => x && this.junctions[k] === Junction.Katli) ? { katliDuz: bytesToB64(this.katliDuz.map((x, k) => (this.junctions[k] === Junction.Katli ? x : 0))) } : {}),
+      ...(this.acilirHaber ? { acilirHaber: 1 as const } : {}),
       ...(this.kopruTur.some((x, k) => x && this.roads[k]) ? { kopru: bytesToB64(this.kopruTur.map((x, k) => (this.roads[k] ? x : 0))) } : {}),
       ...(this.lamps.some((x) => x) ? { lamps: bytesToB64(this.lamps) } : {}),
       ...(this.ambarStok > 0 ? { ambar: Math.round(this.ambarStok) } : {}),
@@ -648,6 +655,7 @@ export class World {
     if (d.tekYon) w.tekYon.set(b64ToBytes(d.tekYon));
     if (d.katliDuz) w.katliDuz.set(b64ToBytes(d.katliDuz));
     if (d.kopru) w.kopruTur.set(b64ToBytes(d.kopru));
+    if (d.acilirHaber) w.acilirHaber = true;
     if (d.lamps) w.lamps.set(b64ToBytes(d.lamps));
     if (d.ambar) w.ambarStok = d.ambar;
     if (d.gise) { w.gise.set(b64ToBytes(d.gise.k)); w.giseKademe = d.gise.u; w.giseHaber = !!d.gise.h; }
@@ -1037,6 +1045,8 @@ export class World {
         const red = kopruUyar(kopru, uzun, this.cag);
         if (red) { this.kopruRed = red; return 0; }
       }
+      if (kopru === KopruTurId.Acilir && tiles.some(([i, j]) => this.inBounds(i, j) && this.rails[this.idx(i, j)] && tileAt(this.terrain, i, j) === Tile.Water)) { this.kopruRed = 'ray'; return 0; }
+      if (kopru === KopruTurId.Acilir && tiles.some(([i, j]) => this.inBounds(i, j) && this.viaduct[this.idx(i, j)] && tileAt(this.terrain, i, j) === Tile.Water)) { this.kopruRed = 'gecit'; return 0; }
     }
     if (!this.unlocked('yol', type) || !this.pay(this.roadCost(tiles, type, kopru))) return 0;
     let n = 0;
@@ -1112,6 +1122,7 @@ export class World {
     const k = this.idx(i, j);
     if (kind === Ray.Metro) return !this.metro[k];
     if (this.rails[k]) return false;
+    if (this.roads[k] && this.kopruTur[k] === KopruTurId.Acilir) return false; // Not 125: kanat kalkınca ray kopar
     if (kind === Ray.Tramvay) return this.roads[k] !== 0;
     if (this.buildingAt(i, j) || this.paths[k] || this.crossings[k]) return false;
     const g = tileAt(this.terrain, i, j);
@@ -1276,6 +1287,8 @@ export class World {
       const k = this.idx(i, j);
       if (this.viaduct[k] || this.tunnels[k] || this.paths[k] || this.buildingAt(i, j) || this.rails[k] || this.metroStops[k] || this.ucDurak(k) || this.pisteAt[k]) return false;
       if (!this.roads[k]) return true;
+      // Not 125: açılır köprünün kanadı kalkınca geçide çarpar
+      if (this.kopruTur[k] === KopruTurId.Acilir) return false;
       // Altından geçecek yol: çapraz eksende düz, kavşak değil
       const m = this.roadMask(i, j);
       return !this.isJunction(i, j) && m !== 0 && (m & ~cross & 0b1111) === 0;
@@ -3008,6 +3021,17 @@ export class World {
     this.events.step(1 / TICKS_PER_SECOND);
     if (this.sevincler.length && this.sevincler[0].bitis <= this.tick) { this.sevincler = this.sevincler.filter((s) => s.bitis > this.tick); this.sevincSurum++; }
     this.gemi.adim(this, 1 / TICKS_PER_HOUR);
+    this.acilir.yenile();
+    if (this.acilir.acikliklar.length) {
+      // Gemilerin bulunduğu ve az sonra gireceği kareler (açılır köprü önceden kalksın)
+      const gk = new Set<number>();
+      for (const g of this.gemi.gemiler) for (let s = Math.floor(g.d); s <= Math.floor(g.d) + ACILIR.gemiYakin && s < g.yol.length; s++) gk.add(g.yol[s]);
+      this.acilir.adim(this.tick, TICKS_PER_HOUR, gk);
+      if (!this.acilirHaber) {
+        const a = this.acilir.acikliklar.find((x) => this.acilir.lift(x.no) > 0);
+        if (a) { this.acilirHaber = true; const k = a.orta[0]; this.events.news.push({ text: KOPRU_METIN.acildi, i: k % this.size, j: Math.floor(k / this.size) }); }
+      }
+    }
     if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); this.ambarSaat(); this.hasatSaat(); oylamaSaat(this); this.rozetSaat(); this.yazSaat(); this.takvimSaatlik(); this.komsuSaatlik(); this.gunlukSaatlik(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
     if (this.tick === this.kampanyaBitis) { this.events.news.push({ text: SU_METIN.haberKampanyaBitti, i: -1, j: -1 }); this.updateStats(); }
     if (this.tick % TICKS_PER_SECOND === 0) { this.checkMission(); if (this.zincirZor && this.cagHazir(true)) this.cagIlerle(); }

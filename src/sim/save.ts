@@ -99,6 +99,8 @@ export interface SaveData {
   katliDuz?: string;
   /** Not 125: köprü kareleri türü (data/kopruler.ts; yoksa hepsi kendiliğinden). */
   kopru?: string;
+  /** Açılır köprünün ilk açılış haberi verildi. */
+  acilirHaber?: 1;
   /** Süslerin oyuncu dönüşü (0-3). */
   decorRot?: string;
   /** Çiçek ve süs ağacı öbek sayısı. */

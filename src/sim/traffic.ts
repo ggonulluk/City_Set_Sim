@@ -72,6 +72,8 @@ export interface TrafficWorld {
   readonly version: { buildings: number; roads: number; paths: number; decor: number; rails: number; junctions: number };
   /** Raylı hatlar: hemzemin geçit bariyeri ve raylıya geçen yolculuklar. */
   readonly railNet: RailNet;
+  /** Not 125: açılır köprü kanadı kalkıkken orta kareler kapalı. */
+  readonly acilir: { kapali(k: number): boolean };
   /** Not 64: vapur hatları (iki iskele karesi). */
   readonly vapurlar: [number, number][];
   /** Not 122: zemin kaplaması (meydan taşı yürünür) ve yayaların yürüdüğü duraklar. */
@@ -1171,7 +1173,7 @@ export class Traffic {
           const axis = Math.abs(next - tile) === N ? 0 : 1;
           const junctionOk = !this.isJunctionTile(next) || GOREV_ARACI(c.kind) || this.junctionAllows(next, axis, c.k + 2 < c.path.length ? DIR_OF(N, next, c.path[c.k + 2]) : -1);
           const pedOk = siren || !this.pedBlocks(next);
-          const railOk = !this.w.railNet.closedCrossing(next); // bariyer inikken görev aracı da bekler
+          const railOk = !this.w.railNet.closedCrossing(next) && !this.w.acilir.kapali(next); // bariyer inikken / köprü açıkken görev aracı da bekler
           if (((t - 1 <= free && junctionOk) || c.waited > TRAFIK.azamiBekleme) && pedOk && railOk) {
             if (this.isJunctionTile(next)) {
               this.axisOcc.set(next, (this.axisOcc.get(next) ?? 0) | (1 << axis));
@@ -1389,7 +1391,7 @@ export class Traffic {
         const a = p.nodes[p.k], b = p.nodes[p.k + 1];
         if (p.t === 0) {
           // Hemzemin geçide bariyer inikken girilmez
-          if (a >> 2 !== b >> 2 && this.w.railNet.closedCrossing(b >> 2)) break;
+          if (a >> 2 !== b >> 2 && (this.w.railNet.closedCrossing(b >> 2) || this.w.acilir.kapali(b >> 2))) break;
           // Bölüm başı: karşıya geçecekse izin bekle
           const c = this.crossTile(a, b);
           if (c >= 0 && !this.mayCross(p, c, dt)) break;

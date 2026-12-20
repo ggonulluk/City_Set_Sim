@@ -43,6 +43,9 @@ export const KOPRU_METIN = {
   kisa: 'Bu köprü için su çok dar. Daha kısa bir köprü seç.',
   uzun: 'Bu köprü için su çok geniş. Daha uzun yapılan bir köprü seç.',
   cag: 'Bu köprü bu çağda yapılamıyor.',
+  ray: 'Raylı yola açılır köprü yapılamaz. Kanat kalkınca ray kopar.',
+  gecit: 'Üst geçidin altına açılır köprü yapılamaz. Kanat kalkınca geçide çarpar.',
+  acildi: 'Köprü açılıyor! Tekne geçsin diye arabalar biraz bekliyor.',
 };
 
 /** Saf: tür bu açıklığa ve çağa uyuyor mu; uymuyorsa neden. */
@@ -53,3 +56,19 @@ export function kopruUyar(tur: number, uzunluk: number, cag: Cag): null | 'kisa'
   if (uzunluk > t.enCok) return 'uzun';
   return null;
 }
+
+/** Not 125, 3. adım: açılır köprünün zamanlaması (tik: saniyede 10). */
+export const ACILIR = {
+  /** Gemi yokken de bu aralıkla açılır, altından yelkenli geçer (oyun saati). */
+  aralikSaat: 3,
+  /** Kapanınca araçlar köprüden çıksın diye kanat kalkmadan önce bekleme. */
+  uyariTik: 15,
+  /** Kanadın kalkma ve inme süresi. */
+  kalkTik: 20,
+  /** Tam açık kalma süresi. */
+  acikTik: 50,
+  /** Gemi bu kadar kare yakındaysa köprü açılır. */
+  gemiYakin: 4,
+  /** Kanadın en çok kalkma açısı (radyan). */
+  aci: 1.15,
+};

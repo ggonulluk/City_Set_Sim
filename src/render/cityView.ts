@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { deckHeightAt, heightAt } from '../sim/terrain';
 import { DIRS, Zone, type World } from '../sim/world';
 import { SurfaceQuads } from './geo';
-import { aciklikBicim, aciklikKareleri, ayaksiz, kopruAcikliklari, kopruYapilari } from './kopru';
+import { acilirYapilari, aciklikBicim, aciklikKareleri, ayaksiz, kopruAcikliklari, kopruYapilari } from './kopru';
 import { KAPSAM_BILGI, type Kapsam } from '../data/hizmetler';
 import { BANKET, OTOYOL, YOKUS, YOLLAR } from '../data/yollar';
 
@@ -196,9 +196,13 @@ export class CityView {
     const acikliklar = kopruAcikliklari(w);
     const asmaKare = new Set<number>();
     for (const a of acikliklar) if (ayaksiz(aciklikBicim(w, a, eski))) for (const [i, j] of aciklikKareleri(a)) asmaKare.add(w.idx(i, j));
+    // Not 125: açılır köprünün kalkan orta kareleri çizilmez (kanatlar render/acilirView.ts)
+    w.acilir.yenile();
+    const acilirOrta = new Set(w.acilir.acikliklar.flatMap((a) => a.orta));
     for (let j = 0; j < w.size; j++) {
       for (let i = 0; i < w.size; i++) {
         if (!w.surfaceRoad(i, j)) continue; // tünel içi görünmez
+        if (acilirOrta.has(w.idx(i, j))) continue;
         // Üst geçidin altındaki yol: yerde yalnızca çapraz eksen görünür (üst eksen havada)
         const via = w.viaduct[w.idx(i, j)];
         const m = w.roadMask(i, j) & (via ? (via & 3) === 1 ? 0b1010 : 0b0101 : 0b1111);
@@ -301,6 +305,7 @@ export class CityView {
       }
     }
     kopruYapilari(w, acikliklar, under.pos, under.col, eski);
+    acilirYapilari(w, under.pos, under.col);
     q.pos.push(...under.pos);
     q.col.push(...under.col);
     this.roads.geometry.dispose();
