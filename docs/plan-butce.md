@@ -81,3 +81,13 @@ Taslak görsel: `docs/gorsel-butce-taslak.png` (sayılar örnek).
 | Yalnız ev + 6 hizmet (nüfus 80) | −410 | −223, neden “Evler iş bekliyor” |
 | Dengeli ilk şehir (nüfus 220) | +377 | +589 (indirim 243) |
 | Deneme şehri (3.276) | +16.645 | +16.486 (3. adımda hedef aralığa) |
+- **3. adım (denge ayarı):** 2026-12-20. `EKONOMI.vergi` calisan 1,4 / issiz 0,2 / ticaret ve sanayi 1,25 / alisveris 0,6; `EKONOMI.indirim` 250 → 600, %60; `TURIZM.gelirCarpan` 0,4 (turist sayısı değişmez); bakım lunapark 400, stadyum 400, kayak 320, avm 280, konser 200, müze 160. Bekçi `tests/butce-denge.test.ts`; ölçüm betiği scratchpad `olcum-denge.test.ts.txt`; `docs/gorsel-butce-denge.png`.
+
+| Durum | 2. adımdan sonra | 3. adımdan sonra | Hedef |
+|---|---|---|---|
+| Yalnız ev + 6 hizmet | −223 | −198 | hafif eksi + neden |
+| Dengeli ilk şehir | +589 | +342 | +300..+900 |
+| 1.000 kişilik orta şehir (14 hizmet) | +3.062 | +1.418 | +1.000..+2.000 |
+| Deneme şehri | +16.486 | +6.363 | +4.000..+7.000 |
+
+Bütçe planı tamamlandı. Sonraki konu: borç (kredi) fikri, SORULAR 150.

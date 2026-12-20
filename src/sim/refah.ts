@@ -29,8 +29,7 @@ export function turizm(w: World): { gelir: number; turist: number; turler: numbe
   if (!bagli) return { gelir: 0, turist: 0, turler: sayi.size, bagli };
   gelir *= 1 + Math.min(TURIZM.enCokBonus, TURIZM.cesitBonus * Math.max(0, sayi.size - 1));
   if (ucak) gelir *= HAVALIMANI.turizm;
-  gelir = Math.round(gelir);
-  return { gelir, turist: Math.round(gelir / TURIZM.turistBasi), turler: sayi.size, bagli };
+  return { gelir: Math.round(gelir * TURIZM.gelirCarpan), turist: Math.round(gelir / TURIZM.turistBasi), turler: sayi.size, bagli };
 }
 
 export interface RefahParca { id: RefahParcaId | 'gurultu' | 'mac' | 'vergi'; ikon: string; ad: string; puan: number; enCok: number; ogut: string }

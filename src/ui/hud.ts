@@ -583,6 +583,7 @@ export class Hud {
     });
     this.budgetEl.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
+      if (t.closest('.x')) { this.budgetEl.hidden = true; this.modOnay = false; return; }
       // Not 78: serbest kartı: geçiş düğmesi önce onay sorar
       if (t.closest('[data-mod="sor"]')) { this.modOnay = true; this.renderSerbest(); this.onSpeak(MOD_METIN.onay, true); return; }
       if (t.closest('[data-mod="vazgec"]')) { this.modOnay = false; this.renderSerbest(); return; }
@@ -736,7 +737,7 @@ export class Hud {
     const { tax, b } = this.budget, B = T.butce;
     const f = (n: number) => Math.round(n).toLocaleString('tr-TR');
     const net = b.gelir - b.gider;
-    const html = `<h4>${B.baslik} <small>(${B.gunluk.toLowerCase()})</small></h4>${this.kumbaraHtml(b.gelir, b.gider)}<table>
+    const html = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${B.baslik} <small>(${B.gunluk.toLowerCase()})</small></h4>${this.kumbaraHtml(b.gelir, b.gider)}<table>
       ${(['calisan', 'isyeri', 'alisveris'] as const).map((k) => `<tr><td>${KALEMLER[k].ikon} ${KALEMLER[k].ad}</td><td>${f(b[k])}</td></tr>`).join('')}
       ${b.turizm ? `<tr><td>➕ ${B.turizm}</td><td>${f(b.turizm)}</td></tr>` : ''}
       ${b.kargo ? `<tr><td>➕ ${B.kargo}</td><td>${f(b.kargo)}</td></tr>` : ''}
@@ -812,8 +813,8 @@ export class Hud {
     const M = MOD_METIN;
     this.budgetHtml = '';
     this.budgetEl.innerHTML = this.modOnay
-      ? `<h4>${M.dugme}</h4><p>${M.onay}</p><div class="taxes"><button data-mod="evet">${M.evet}</button><button data-mod="vazgec">${M.vazgec}</button></div>`
-      : `<h4>${M.serbest}</h4><p>${M.aciklama}</p><button class="vergi" data-mod="sor">${M.dugme}</button>`;
+      ? `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.dugme}</h4><p>${M.onay}</p><div class="taxes"><button data-mod="evet">${M.evet}</button><button data-mod="vazgec">${M.vazgec}</button></div>`
+      : `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.serbest}</h4><p>${M.aciklama}</p><button class="vergi" data-mod="sor">${M.dugme}</button>`;
   }
 
   /** Vergim nereye gidiyor (Not 56): kalem çubukları, en büyüğü cümleyle. */

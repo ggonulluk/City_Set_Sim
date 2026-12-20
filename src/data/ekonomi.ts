@@ -3,7 +3,8 @@ import type { HizmetId } from './hizmetler';
 /**
  * Simülasyon modu ekonomisi (🪙). Serbest modda hiçbiri uygulanmaz.
  * Gelir ve giderler "günlük" tanımlıdır; her oyun saatinde 1/24'ü işlenir (para gözle görülür akar).
- * Denge (testlerde): 1000 kişilik orta şehir günde yaklaşık +2000 kazanır; başlangıç parası ilk yollara ve 3-4 hizmete yeter.
+ * Denge (bekçi: tests/butce-denge.test.ts, hedefler docs/plan-butce.md): yalnız ev kuran kasaba hafif eksi, dengeli ilk şehir
+ * +300..+900, 1.000 kişilik orta şehir +1.000..+2.000, deneme şehri +4.000..+7.000. Başlangıç parası ilk yollara ve 3-4 hizmete yeter.
  */
 export type Mod = 'serbest' | 'simulasyon';
 
@@ -24,9 +25,9 @@ export const EKONOMI = {
    * - iş yeri: dolu iş başına (dükkân `ticaret`, fabrika `sanayi`; işçi bulduğu kadar);
    * - alışveriş: satış başına (satış = nüfus ile dükkân işi × `musteri`nin küçüğü).
    */
-  vergi: { calisan: 2, issiz: 0.3, ticaret: 2, sanayi: 2, musteri: 3, alisveris: 1 },
+  vergi: { calisan: 1.4, issiz: 0.2, ticaret: 1.25, sanayi: 1.25, musteri: 3, alisveris: 0.6 },
   /** Küçük kasaba indirimi (Not 144): bu nüfusa kadar hizmet bakımının `oran`ı belediyeden; `bitis`e doğru kalkar. */
-  indirim: { nufus: 200, bitis: 500, oran: 0.5 },
+  indirim: { nufus: 250, bitis: 600, oran: 0.6 },
 
   /** Vergi kademesi: 0 düşük, 1 normal, 2 yüksek → gelir çarpanı ve talebe etkisi. */
   vergiKademe: [
@@ -60,16 +61,16 @@ export const HIZMET_FIYAT: Record<HizmetId, { fiyat: number; bakim: number; turi
   ruzgar: { fiyat: 600, bakim: 50 },
   gunes: { fiyat: 2000, bakim: 150 },
   otogar: { fiyat: 1500, bakim: 150, turizm: 250 },
-  lunapark: { fiyat: 4000, bakim: 300, turizm: 600 },
-  stadyum: { fiyat: 5000, bakim: 300, turizm: 400 },
-  kayak: { fiyat: 3000, bakim: 250, turizm: 500 },
+  lunapark: { fiyat: 4000, bakim: 400, turizm: 600 },
+  stadyum: { fiyat: 5000, bakim: 400, turizm: 400 },
+  kayak: { fiyat: 3000, bakim: 320, turizm: 500 },
   restoran: { fiyat: 900, bakim: 60, turizm: 120 },
   dondurma: { fiyat: 300, bakim: 20 },
   lokanta: { fiyat: 500, bakim: 30, turizm: 60 },
   sinema: { fiyat: 900, bakim: 60, turizm: 80 },
-  avm: { fiyat: 2500, bakim: 200, turizm: 300 },
-  konser: { fiyat: 2000, bakim: 150, turizm: 250 },
-  muze: { fiyat: 2200, bakim: 120, turizm: 350 },
+  avm: { fiyat: 2500, bakim: 280, turizm: 300 },
+  konser: { fiyat: 2000, bakim: 200, turizm: 250 },
+  muze: { fiyat: 2200, bakim: 160, turizm: 350 },
   heykel: { fiyat: 200, bakim: 5, turizm: 30 },
   anit: { fiyat: 800, bakim: 20, turizm: 100 },
   ayasofya: { fiyat: 1500, bakim: 35, turizm: 250 },
@@ -111,7 +112,8 @@ export const HIZMET_FIYAT: Record<HizmetId, { fiyat: number; bakim: number; turi
  * Aynı türden k. yapı 1/k kadar getirir (azalan getiri); her farklı tür geliri %6 artırır (en çok %48).
  * Turist sayısı (📷, günlük) = turizm geliri / turistBasi.
  */
-export const TURIZM = { cesitBonus: 0.06, enCokBonus: 0.48, turistBasi: 5 };
+/** Turizm: çeşit bonusu; `gelirCarpan` yalnızca parayı ölçekler (turist sayısı aynı kalır; bütçe 3. adım). */
+export const TURIZM = { cesitBonus: 0.06, enCokBonus: 0.48, turistBasi: 5, gelirCarpan: 0.4 };
 
 /**
  * Kilit açma (yalnızca bütçeli mod): şehrin ulaştığı en yüksek nüfus yeni şeyleri açar.

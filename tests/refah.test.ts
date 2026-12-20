@@ -21,7 +21,7 @@ describe('turizm (Not 29)', () => {
     for (const w of [a, b]) expect(w.placeService(20, 31, 'muze')).toBe(true);
     expect(turizm(a).gelir).toBe(0);
     expect(turizm(a).bagli).toBe(false);
-    expect(turizm(b).gelir).toBe(HIZMET_FIYAT.muze.turizm);
+    expect(turizm(b).gelir).toBe(Math.round(HIZMET_FIYAT.muze.turizm! * TURIZM.gelirCarpan));
     expect(turizm(b).turist).toBeGreaterThan(0);
     expect(b.budgetPerDay().turizm).toBe(turizm(b).gelir);
   });
@@ -30,10 +30,10 @@ describe('turizm (Not 29)', () => {
     const w = town(true);
     w.placeService(20, 31, 'heykel');
     w.placeService(22, 31, 'heykel');
-    expect(turizm(w).gelir).toBe(Math.round(HIZMET_FIYAT.heykel.turizm! * 1.5));
+    expect(turizm(w).gelir).toBe(Math.round(HIZMET_FIYAT.heykel.turizm! * 1.5 * TURIZM.gelirCarpan));
     w.placeService(24, 31, 'saat');
     const base = HIZMET_FIYAT.heykel.turizm! * 1.5 + HIZMET_FIYAT.saat.turizm!;
-    expect(turizm(w).gelir).toBe(Math.round(base * (1 + TURIZM.cesitBonus)));
+    expect(turizm(w).gelir).toBe(Math.round(base * (1 + TURIZM.cesitBonus) * TURIZM.gelirCarpan));
   });
 });
 
