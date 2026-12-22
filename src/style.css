@@ -871,6 +871,8 @@ html, body {
   max-height: calc(100dvh - max(4px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)) - 116px);
   overflow-y: auto; overscroll-behavior: contain; z-index: 12; padding-top: 10px;
 }
+/* SORULAR 153: bölge kartı ortalama için sola kaydırılıyordu; telefonda zaten ekrana yayılı */
+.alt-cubuk .pcard { transform: none; box-sizing: border-box; }
 .alt-cubuk .dcard .x {
   position: sticky; top: 0; float: right; margin: -4px -8px 0 8px; width: 40px; height: 40px; z-index: 1;
   background: #fffdf8; border-radius: 50%; font-size: 20px; box-shadow: 0 1px 4px rgba(30,60,80,.18);
