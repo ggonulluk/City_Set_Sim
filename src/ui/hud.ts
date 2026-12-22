@@ -950,6 +950,9 @@ export class Hud {
   private lastOf: Partial<Record<GrupId, ToolId>> = {};
 
   /** Çekmeceyi açık mı kapalı mı tutar (dışarıdan: Götür, atölye). */
+  /** Üst bilgi kartları (Not 119): aynı anda biri açık olur, Esc kapatır. */
+  bilgiKartlari(): HTMLElement[] { return [this.budgetEl, this.dcard, this.rcard, this.scard, this.acard, this.gcard, this.ocard]; }
+
   openDrawer(on: boolean): void {
     this.drawerOpen = on;
     this.setTool(this.tool);

@@ -129,7 +129,7 @@ html, body {
   position: relative; width: min(720px, 94vw); max-height: 88vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
   background: #fbfdfe; border-radius: 24px; padding: 16px 20px 20px; box-shadow: 0 16px 40px rgba(20,45,60,.3); color: #24506a;
 }
-.menu header { display: flex; align-items: center; justify-content: space-between; }
+.menu header { position: sticky; top: -16px; z-index: 2; margin: -16px -20px 0; padding: 12px 20px 8px; background: #fbfdfe; display: flex; align-items: center; justify-content: space-between; }
 .menu h2 { margin: 0; font-size: 22px; }
 .menu h3 { margin: 14px 0 8px; font-size: 16px; color: #5b7d90; }
 .menu .close { width: 48px; height: 48px; border: none; border-radius: 14px; background: #eef4f7; font-size: 22px; color: #24506a; cursor: pointer; }
@@ -168,7 +168,7 @@ html, body {
 .clock { display: flex; flex-direction: column; align-items: center; line-height: 1.05; min-width: 52px; }
 .clock .ci { font-size: 18px; }
 .clock b { font-size: 15px; font-variant-numeric: tabular-nums; }
-.clock small { font-size: 11px; color: #5b7d90; }
+.clock small { white-space: nowrap; font-size: 11px; color: #5b7d90; }
 .speed { display: flex; gap: 4px; }
 .speed button {
   width: 40px; height: 40px; border: 2px solid transparent; border-radius: 12px; background: #f4f8fa;
@@ -554,7 +554,8 @@ html, body {
 .menu .koruma { margin: 6px 2px 0; font-size: 13px; font-weight: 600; color: #3f6378; }
 .menu .koruma.anaEkran { background: #fff4e6; border-radius: 12px; padding: 8px 10px; color: #7a4b12; }
 /* Başlangıç ekranı (Not 60, taslak A): şehir arkada, ortada kart */
-#hud.bas-acik > *:not(.baslangic):not(.menu) { visibility: hidden; }
+#hud.bas-acik > .soundpanel { z-index: 30; }
+#hud.bas-acik > *:not(.baslangic):not(.menu):not(.soundpanel) { visibility: hidden; }
 .baslangic { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, rgba(191,227,242,.12), rgba(20,45,60,.38)); }
 .baslangic[hidden] { display: none; }
 .baslangic .bkart { width: min(440px, 92vw); max-height: 92vh; overflow-y: auto; box-sizing: border-box; background: rgba(251,253,254,.95); border-radius: 28px; padding: 24px 26px 22px; box-shadow: 0 18px 44px rgba(20,45,60,.35); text-align: center; color: #24506a; animation: newsIn .3s ease-out; }

@@ -5,6 +5,7 @@ import { SU } from './data/su';
 import { KATLI_METIN, KAVSAK_PARCA_METIN, TEK_YON, TEK_YON_METIN } from './data/yollar';
 import { mahalleler } from './sim/mahalle';
 import { GOREV_GEC } from './data/gorevler';
+import { TekKart } from './ui/tekKart';
 import { BOLGE_TAHMIN, CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
 import { ustGecitIsabet } from './sim/ustGecitSec';
 import { loadGolge, loadGrafik, loadHava, loadMola, loadYardim, saveGolge, saveGrafik, saveHava, saveYardim } from './ui/ayarlar';
@@ -605,6 +606,7 @@ function showWorld(w: World, keepCam = false): void {
   world = w;
   // Not 32: sim yardımında görevler seyrek ve zor; Not 8: ham madde zinciri yalnızca simde zorunlu
   w.missions.zor = w.zincirZor = loadYardim() === 'sim';
+  if (!keepCam) hud.openDrawer(false); // Not 119: yeni haritada eski çekmece açık kalmasın
   if (typeof selected !== 'undefined' && selected) { selected = null; hud.showSelection(null); }
   // Şehirde arazi düzenleme fırçası (atölyedekinin kurallı hali)
   const prevTerra = typeof terraTool !== 'undefined' ? terraTool : null;
@@ -994,6 +996,7 @@ const advisor = new AdvisorPanel(hudRoot, (o: Ogut) => {
     trafficMode = true; cityView.setTrafficVisible(true); hud.setTrafficMode(true);
   }
 }, () => updateAdvisor(), (text, interrupt) => speech.say(text, interrupt, 'haber'));
+const tekKart = new TekKart([...hud.bilgiKartlari(), ...hudRoot.querySelectorAll<HTMLElement>('.advisor, .soundpanel')]);
 function updateAdvisor(): void {
   const t = world.traffic;
   advisor.update({ score: t.score, cars: t.cars.length, walk: t.walkShare, transit: t.transitShare, rail: t.railShare, vapur: t.vapurShare, ogutler: trafficAdvice(world) });
@@ -1205,7 +1208,7 @@ window.addEventListener('keydown', (e) => {
   // Not 46: Esc önce açık paneli kapatır, sonra kurma aracından Gez'e döner
   if (e.key === 'Escape') {
     if (menu.isOpen) menu.close();
-    else if (hud.goGez()) sound.play('tik');
+    else if (tekKart.kapat() || hud.goGez()) sound.play('tik');
   }
 });
 
