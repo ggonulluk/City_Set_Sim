@@ -48,13 +48,28 @@ describe('komşu olaylarında süre, hatırlatma ve ödül (Not 82)', () => {
     run(w, 4);
     expect(w.iyiKomsu).toBe(1);
     const para = w.money; // vergi saatleri karışmasın: bağışı doğrudan dene
-    expect(w.komsuSevinci(40, 29)).toBe(true);
-    expect(w.money).toBe(para + KOMSU.bagis);
+    w.paraIzleri.length = 0;
+    const tutar = w.komsuSevinci(40, 29);
+    expect(tutar).toBeGreaterThanOrEqual(KOMSU.bagisEnAz);
+    expect(tutar % 10).toBe(0);
+    expect(w.money).toBe(para + tutar);
+    expect(w.paraIzleri).toEqual([{ i: 40, j: 29, tutar }]); // Not 145: haritada uçar
     expect(metinler(w).some((t) => t.endsWith(KOMSU_METIN.bagis))).toBe(true);
     expect(w.coverageMap('mutluluk')[w.idx(30, 29)]).toBeCloseTo(Math.min(1, m0 + KOMSU.sevincGuc), 3);
     run(w, 24 * 60); // bir oyun günü fazlasıyla geçer
     expect(w.sevincler.length).toBe(0);
     expect(w.coverageMap('mutluluk')[w.idx(30, 29)]).toBeCloseTo(m0, 3);
+  });
+
+  it('bağış şehirle büyür ama sınırı aşmaz (Not 145)', () => {
+    const w = town('simulasyon');
+    const kucuk = w.komsuSevinci(40, 29);
+    const asil = w.budgetPerDay.bind(w);
+    w.budgetPerDay = () => ({ ...asil(), vergi: 2000 });
+    expect(w.komsuSevinci(40, 29)).toBe(2000 * KOMSU.bagisPay);
+    expect(2000 * KOMSU.bagisPay).toBeGreaterThan(kucuk);
+    w.budgetPerDay = () => ({ ...asil(), vergi: 1e6 });
+    expect(w.komsuSevinci(40, 29)).toBe(KOMSU.bagisEnCok);
   });
 
   it('serbest modda para yok, yalnızca mutluluk', () => {

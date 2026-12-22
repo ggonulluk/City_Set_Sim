@@ -86,3 +86,15 @@ export const YOGUNLUK = [
   { ad: 'Kırsal', ikon: '🏡', enCok: 1, ipucu: 'Kırsal: bahçeli köy evleri ve çiftlikler, hep alçak kalır' },
 ] as const;
 export type Yogunluk = 0 | 1 | 2;
+
+/** Not 147: bölge çizerken ekranda görünen tahmin (okunmaz): bütün kareler dolup büyüyünce. */
+export const BOLGE_TAHMIN = {
+  kisi: (n: number) => `👪 En çok ${n.toLocaleString('tr-TR')} kişi`,
+  is: (n: number) => `💼 En çok ${n.toLocaleString('tr-TR')} iş`,
+  /** Ev büyüyünce üstünde uçan sayı. */
+  buyudu: (n: number) => `+${n} 👪`,
+};
+/** Boyanan `kare` kare bu yoğunlukta en çok kaç kişilik ev ya da iş olur (her karede bir bina). */
+export function bolgeTahmin(zone: number, yogunluk: Yogunluk, kare: number): number {
+  return (BINALAR as Record<number, readonly { kapasite: number }[]>)[zone][YOGUNLUK[yogunluk].enCok - 1].kapasite * kare;
+}

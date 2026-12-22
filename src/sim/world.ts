@@ -963,6 +963,7 @@ export class World {
     if (this.mode === 'serbest' || cost <= 0) return true;
     if (this.money < cost) { this.refused = 'para'; return false; }
     this.money -= cost;
+    this.harcanan += cost;
     this.ledger.gider += cost;
     defterYaz(this.butce, 'yapim', cost);
     return true;
@@ -972,6 +973,7 @@ export class World {
   refund(cost: number): void {
     if (this.mode === 'serbest' || cost <= 0) return;
     this.money += cost;
+    this.harcanan -= cost;
     this.ledger.gider = Math.max(0, this.ledger.gider - cost);
     defterYaz(this.butce, 'yapim', -cost);
   }
@@ -2372,15 +2374,24 @@ export class World {
   }
 
   /** Not 82: komşuya yardım edildi. Çevre bir gün daha mutlu; bütçeli modda bağış gelir (geldiyse true). */
-  komsuSevinci(i: number, j: number): boolean {
+  komsuSevinci(i: number, j: number): number {
     this.sevincler.push({ i, j, bitis: this.tick + Math.round(KOMSU.sevincGun * GUN.saniye * TICKS_PER_SECOND) });
     this.sevincSurum++;
-    if (this.mode === 'serbest') return false;
-    this.money += KOMSU.bagis;
-    this.ledger.gelir += KOMSU.bagis;
-    defterYaz(this.butce, 'bagis', KOMSU.bagis);
-    return true;
+    if (this.mode === 'serbest') return 0;
+    // Not 145: bağış şehirle büyür
+    const tutar = Math.round(Math.min(KOMSU.bagisEnCok, Math.max(KOMSU.bagisEnAz, this.budgetPerDay().vergi * KOMSU.bagisPay)) / 10) * 10;
+    this.money += tutar;
+    this.ledger.gelir += tutar;
+    defterYaz(this.butce, 'bagis', tutar);
+    this.paraIzleri.push({ i, j, tutar });
+    return tutar;
   }
+
+  /** Toplam yapım harcaması sayacı: görüntü iki okuma arasındaki farkı uçurur (kayda girmez). */
+  harcanan = 0;
+  /** Haritada uçuşacak para sayıları (görüntü okur ve boşaltır; kayda girmez). */
+  nufusIzleri: { i: number; j: number; kisi: number }[] = [];
+  paraIzleri: { i: number; j: number; tutar: number }[] = [];
 
   private sevincUygula(): void {
     const N = this.size, R = KOMSU.sevincYaricap, mut = this.coverage.mutluluk;
@@ -3693,6 +3704,10 @@ export class World {
       } else if (b.level < this.levelCap(k) && demand > 0.3 && this.tick - b.bornTick > BUYUME.seviyeIcinYas && !this.missingNeed(b)) {
         if (!this.rng.chance(0.08 * demand)) continue;
         b.level = (b.level + 1) as 2 | 3;
+        if (zone === Zone.Residential) { // Not 147: büyüyen evin üstünde uçan sayı
+          this.nufusIzleri.push({ i, j, kisi: BINALAR[zone][b.level - 1].kapasite - BINALAR[zone][b.level - 2].kapasite });
+          if (this.nufusIzleri.length > 12) this.nufusIzleri.shift(); // okuyan yoksa birikmesin
+        }
         b.bornTick = this.tick;
         delete b.cag; // büyüyen bina yeni çağın biçimini alır
         this.traffic.construction(b);

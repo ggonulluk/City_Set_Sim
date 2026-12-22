@@ -5,7 +5,7 @@ import { SU } from './data/su';
 import { KATLI_METIN, KAVSAK_PARCA_METIN, TEK_YON, TEK_YON_METIN } from './data/yollar';
 import { mahalleler } from './sim/mahalle';
 import { GOREV_GEC } from './data/gorevler';
-import { CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
+import { BOLGE_TAHMIN, CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
 import { ustGecitIsabet } from './sim/ustGecitSec';
 import { loadGolge, loadGrafik, loadHava, loadMola, loadYardim, saveGolge, saveGrafik, saveHava, saveYardim } from './ui/ayarlar';
 import { OGUT_EYLEM } from './data/eylem';
@@ -343,8 +343,15 @@ function planKare(): void {
 tools.onHighlight = (t) => highlight.set(t);
 input.tool = tools;
 // Arazi fırçasının kendi geri alı var (⛰️ çubuğunda); burada yalnızca kurma ve silme araçları.
-input.onToolBegin = () => { if (input.tool === tools) { geriAl.before(world); hud.openDrawer(false); } }; // Not 126: haritada kurmaya başlayınca çekmece kapanır
-input.onToolEnd = () => geriAl.cancel();
+let harcananOnce = 0;
+const parmak = { x: 0, y: 0 };
+for (const ad of ['pointerdown', 'pointermove'] as const) window.addEventListener(ad, (e) => { parmak.x = e.clientX; parmak.y = e.clientY; }, { capture: true, passive: true });
+input.onToolBegin = () => { harcananOnce = world.harcanan; if (input.tool === tools) { geriAl.before(world); hud.openDrawer(false); } }; // Not 126: haritada kurmaya başlayınca çekmece kapanır
+input.onToolEnd = () => {
+  geriAl.cancel();
+  const h = world.harcanan - harcananOnce; // Not 119: harcanan para parmağın olduğu yerde uçar
+  if (h >= 1) hud.paraUcur(-h, parmak.x, parmak.y);
+};
 
 /** Son adımı geri al: şehir o andaki kayıttan yeniden kurulur, kamera yerinde kalır. */
 function undoStep(): void {
@@ -964,6 +971,15 @@ function erisimKare(time: number): void {
   erisimV.set(erisimEtiket.x, deckHeightAt(world.terrain, erisimEtiket.x, erisimEtiket.z) + 1.2, erisimEtiket.z).project(rig.camera);
   hud.yerEtiketi(erisimEtiket.metin, (erisimV.x + 1) / 2 * innerWidth, (1 - erisimV.y) / 2 * innerHeight);
 }
+/** Not 145, 147: gelen bağış ve büyüyen evin nüfusu olduğu yerde uçar; ekran dışındakiler atlanır. */
+function ucanYazi(i: number, j: number, yukari: number, yaz: (x: number, y: number) => void): void {
+  erisimV.set(i + 0.5, deckHeightAt(world.terrain, i + 0.5, j + 0.5) + yukari, j + 0.5).project(rig.camera);
+  if (Math.abs(erisimV.x) < 1 && Math.abs(erisimV.y) < 1) yaz((erisimV.x + 1) / 2 * innerWidth, (1 - erisimV.y) / 2 * innerHeight);
+}
+function ucanlarKare(): void {
+  for (const p of world.paraIzleri.splice(0)) ucanYazi(p.i, p.j, 1.2, (x, y) => hud.paraUcur(p.tutar, x, y));
+  for (const p of world.nufusIzleri.splice(0)) ucanYazi(p.i, p.j, 2, (x, y) => hud.ucur(BOLGE_TAHMIN.buyudu(p.kisi), 'kisi', x, y));
+}
 const advisor = new AdvisorPanel(hudRoot, (o: Ogut) => {
   if (o.i === undefined || o.j === undefined) return;
   takipBitir();
@@ -1276,6 +1292,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   input.update(dt);
   takipKare(dt, time);
   erisimKare(time);
+  ucanlarKare();
   rig.update(dt);
   // Hafif deprem: kamera kısa süre titrer (sonra kendiliğinden yerine oturur).
   if (world.events.shake > 0) {

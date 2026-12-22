@@ -721,6 +721,9 @@ html, body {
 .molakart h4 { margin: 0 0 10px; font-size: 22px; color: #24506a; }
 .molakart p { margin: 0 0 16px; font-size: 17px; line-height: 1.4; color: #24506a; }
 .molakart .go { border: 0; border-radius: 16px; min-height: 48px; padding: 0 22px; font-size: 18px; font-weight: 700; background: #4caf7d; color: #fff; cursor: pointer; }
+.paraucar { position: absolute; pointer-events: none; z-index: 6; font-size: 20px; font-weight: 800; white-space: nowrap; text-shadow: 0 0 4px #fff, 0 0 4px #fff, 0 1px 3px #fff; animation: paraucar 1.8s ease-out forwards; }
+.paraucar.arti { color: #1f8a4c; } .paraucar.eksi { color: #c2412d; } .paraucar.kisi { color: #24608a; font-size: 16px; }
+@keyframes paraucar { from { transform: translate(-50%, -60%); opacity: 1; } 70% { opacity: 1; } to { transform: translate(-50%, -260%); opacity: 0; } }
 .yetiket { position: absolute; left: 0; top: 0; pointer-events: none; font-size: 22px; padding: 2px 8px; border-radius: 14px; background: #fffbe9; box-shadow: 0 2px 6px rgba(36,80,106,.45); border: 2px solid #ffb703; z-index: 5; white-space: nowrap; animation: tkzipla 1s ease-in-out infinite alternate; }
 .tkisaret { position: absolute; left: -11px; top: -30px; pointer-events: none; font-size: 18px; color: #ffb703; text-shadow: 0 0 3px #24506a, 0 1px 2px #24506a; animation: tkzipla 1s ease-in-out infinite alternate; z-index: 5; }
 @keyframes tkzipla { from { margin-top: 0; } to { margin-top: -6px; } }
@@ -834,7 +837,7 @@ html, body {
 .alt-cubuk .ketiket .kad b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .alt-cubuk .ketiket .kad small { font-size: 12px; font-weight: 700; color: #9a7a20; white-space: nowrap; }
 .alt-cubuk .ketiket .kx { width: 46px; height: 50px; font-size: 20px; font-weight: 700; color: #a33a2a; background: #fdecea; }
-.alt-cubuk.ipucu-sus .hint { opacity: 0; transition: opacity .4s; }
+.alt-cubuk.ipucu-sus:not(.etiketli) .hint { opacity: 0; transition: opacity .4s; }
 .alt-cubuk .controls.kapali { padding: 0; background: none; box-shadow: none; }
 .alt-cubuk .controls.kapali .chead .ctoggle { width: 48px; height: 48px; border-radius: 50%; font-size: 0; background: rgba(255,255,255,.92); }
 .alt-cubuk .controls.kapali .chead .ctoggle::after { content: '⋯'; font-size: 26px; line-height: 1; }

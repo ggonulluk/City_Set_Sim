@@ -1183,6 +1183,7 @@ export class Hud {
 
   /** Geçici ipucu (ör. Yık önizlemesi: silinecek şeyin adı). null: aracın ipucuna dön. */
   setHint(text: string | null): void {
+    this.root.classList.toggle('etiketli', text !== null); // telefonda susmuş ipucu, kurarken yeniden görünür
     if (text === null) this.setTool(this.tool);
     else this.hintEl.textContent = text;
   }
@@ -1652,6 +1653,20 @@ export class Hud {
     if (metin === null) return;
     if (el.textContent !== metin) el.textContent = metin;
     el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
+  }
+
+  /** Yerinde uçup kaybolan kısa yazı (Not 145, 147). */
+  ucur(metin: string, tur: 'arti' | 'eksi' | 'kisi', x: number, y: number): void {
+    const el = document.createElement('div');
+    el.className = `paraucar ${tur}`;
+    el.textContent = metin;
+    el.style.left = `${Math.round(x)}px`;
+    el.style.top = `${Math.round(y)}px`;
+    el.addEventListener('animationend', () => el.remove());
+    this.root.appendChild(el);
+  }
+  paraUcur(tutar: number, x: number, y: number): void {
+    this.ucur(`${tutar > 0 ? '+' : '−'}${Math.round(Math.abs(tutar)).toLocaleString('tr-TR')} 🪙`, tutar > 0 ? 'arti' : 'eksi', x, y);
   }
 
   /** Takip modu kartı (Yaşayan şehir D). Metin değişince okunur; her karede çağrılabilir. */

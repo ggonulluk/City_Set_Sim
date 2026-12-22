@@ -225,8 +225,10 @@ export const KOMSU = {
   sevincGuc: 0.15,
   /** Mutluluk artışı kaç oyun günü sürer. */
   sevincGun: 1,
-  /** Bütçeli modda teşekkür bağışı. */
-  bagis: 50,
+  /** Bütçeli modda teşekkür bağışı: günlük verginin bu payı, 10'a yuvarlanır, sınırlar içinde (Not 145). */
+  bagisPay: 0.25,
+  bagisEnAz: 50,
+  bagisEnCok: 1500,
 };
 export const KOMSU_METIN = {
   hatirlat: 'Komşun hâlâ yardımını bekliyor! Haritadaki işarete dokun 👆',

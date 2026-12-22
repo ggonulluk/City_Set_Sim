@@ -7,7 +7,7 @@ import { HIZMET_RED, HIZMET_RED_SOZ, hizmetAd, type HizmetId } from '../data/hiz
 import { SUSLAR, type SusId } from '../data/suslar';
 import { PIST, TELEFERIK, VAPUR, VAPUR_METIN, type RayTuru } from '../data/raylar';
 import { TASI_ETIKET, YIK_ETIKET } from '../data/metinler';
-import type { Yogunluk } from '../data/binalar';
+import { BOLGE_TAHMIN, bolgeTahmin, type Yogunluk } from '../data/binalar';
 import { type Parca, pieceTiles } from '../sim/roadPieces';
 import { parcaYonu, type KavsakParca } from '../sim/kavsakParca';
 import { yolaUzak } from '../sim/bosBolge';
@@ -343,7 +343,12 @@ export class ToolController {
       return far ? { ...t, uzak: true } : t;
     }) : tiles;
     this.getCity().setPreview(out, zone ? CityView.zoneColor(zone) : undefined);
-    if (zone) this.onLabel(uzak ? BOS_METIN.etiketUzak : null);
+    if (zone) {
+      // Not 147: kaç kişilik ev (ya da kaç iş) olur; yola uzak kareler sayılmaz
+      const kare = tiles.reduce((n, t) => n + (t.ok ? 1 : 0), 0) - uzak;
+      const tahmin = kare ? BOLGE_TAHMIN[this.tool === 'konut' ? 'kisi' : 'is'](bolgeTahmin(zone, this.zoneDensity, kare)) : null;
+      this.onLabel(uzak ? (tahmin ? `${tahmin} · ${BOS_METIN.etiketUzak}` : BOS_METIN.etiketUzak) : tahmin);
+    }
     // Hizmet binası kurulamıyorsa nedenini söyle (Kız Kulesi denize mi kıyıya mı?)
     else if (this.tool === 'hizmet') {
       this.onLabel(serviceOk ? null : this.redText(hy!.i, hy!.j, hy!.yon));
