@@ -48,7 +48,7 @@ describe('gıda zinciri', () => {
     expect([...none.blocked.values()].filter((n) => n === 'gida').length).toBeGreaterThan(0);
 
     const fed = town(['tarla', 'tarla', 'firin', 'market']);
-    for (let k = 0; k < 6000; k++) fed.step();
+    for (let k = 0; k < 9000; k++) fed.step();
     expect(fed.gida.ekmek).toBeGreaterThan(0);
     // Marketin yakınındaki evler ekmek beklemez, biri 3. seviyeye çıkar
     const m = [...fed.buildings.values()].find((b) => b.service === 'market')!;

@@ -1,6 +1,6 @@
 # Belediye kredisi (SORULAR 150)
 
-Taslak görsel: `docs/gorsel-kampanya-kredi-taslak.png` (sayılar örnek). Kod yazılmadı, karar bekliyor.
+Taslak görsel: `docs/gorsel-kampanya-kredi-taslak.png` (sayılar örnek). Kararlar 2026-12-22 önerildiği gibi onaylandı; her adım ayrı ayrı main’e.
 
 ## Bugün
 - Kasa eksiye düşünce günde bir kez belediye desteği kasayı 1.000'e tamamlar. Geri ödenmez, sınırı yok.

@@ -27,7 +27,13 @@ export function trafficAdvice(w: World, max = 4): Ogut[] {
   // 1) Tıkalı yerler: en dolu kareler, birbirinden uzak en fazla iki tane
   const hot: number[] = [];
   for (let k = 0; k < n * n; k++) if (w.roads[k] && t.load[k] > SIKISIK) hot.push(k);
-  hot.sort((a, b) => t.load[b] - t.load[a]);
+  // Kuyruk kavşağın önünde birikir (SORULAR 152) ve bütün kareleri aynı doluluktadır: kavşağa bitişik kare öne geçer
+  const yolVerYani = (k: number) => [[0, 0], ...DIRS].some(([di, dj]) => {
+    const i = (k % n) + di, j = Math.floor(k / n) + dj;
+    return w.inBounds(i, j) && t.isJunctionTile(j * n + i) && w.junctions[j * n + i] === 0;
+  });
+  const sira = new Map(hot.map((k) => [k, t.load[k] + (yolVerYani(k) ? 1 : 0)]));
+  hot.sort((a, b) => sira.get(b)! - sira.get(a)!);
   const picked: number[] = [];
   for (const k of hot) {
     if (picked.length >= 2) break;

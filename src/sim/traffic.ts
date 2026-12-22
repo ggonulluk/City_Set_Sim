@@ -257,6 +257,11 @@ export class Traffic {
   avgTripTime = 0;
   tripsDone = 0;
   maxCars = 300;
+  /** Uzun beklemeden vazgeçen araç sayısı (ölçüm ve test). */
+  vazgecSay = 0;
+  /** Şerit → üstündeki araçların toplam boyu; şerit → kavşaktaki araçların orada ayırdığı boy (kare). */
+  private serit = new Map<number, number>();
+  private ayrilan = new Map<number, number>();
   maxWalkers = 200;
 
   private occ: Uint16Array;
@@ -645,7 +650,7 @@ export class Traffic {
       if (!p) return;
       const to = this.homes.length ? this.w.roadAccess(this.pick(this.homes)) : this.edges.length ? this.randomEdge() : -1;
       // Çıkış şeridi doluysa sonra dener; gidecek yer yoksa araba sessizce gider
-      if (to >= 0 && to !== p.door && (this.cars.length >= this.maxCars + 20 || !this.launch(p.door, to, AracTuru.Otomobil))) return;
+      if (to >= 0 && to !== p.door && (this.cars.length >= this.aracTavani + 20 || !this.launch(p.door, to, AracTuru.Otomobil))) return;
       p.used--;
       this.parkVersion++;
     }
@@ -868,6 +873,8 @@ export class Traffic {
     // Çıkış şeridi doluysa bu yolculuk gerçekleşmez (araç yola çıkamaz).
     const key = this.laneKey(car, 0);
     if (this.cars.some((c) => c.t < TRAFIK.aracArasi * ARACLAR[c.kind].uzunluk && this.laneKey(c, c.k) === key)) return false;
+    // Ayrılmış yere de girilmez (kavşaktaki araç çıkabilsin)
+    if ((this.serit.get(key) ?? 0) + (this.ayrilan.get(key) ?? 0) + TRAFIK.aracArasi * ARACLAR[kind].uzunluk > 1) return false;
     this.cars.push(car);
     return true;
   }
@@ -881,7 +888,7 @@ export class Traffic {
   private spawnRoutine(dt: number): void {
     const h = this.w.hour;
     const inside = (r: [number, number]) => h >= r[0] && h < r[1];
-    const room = () => this.cars.length < this.maxCars + 20; // az sayıdalar: tavan dolu olsa da çıkabilsinler
+    const room = () => this.cars.length < this.aracTavani + 20; // az sayıdalar: tavan dolu olsa da çıkabilsinler
     const pickOf = (list: Building[]) => list[Math.floor(this.rng.next() * list.length)];
     const acc = this.routineAcc;
     // Okul servisi: sabah evden okula, öğleden sonra okuldan eve
@@ -989,7 +996,7 @@ export class Traffic {
     this.busAcc += this.stations.length * OTOGAR.sefer * (h >= 6 && h < 23 ? 1 : 0.2) * dt;
     if (this.busAcc < 1) return;
     this.busAcc -= 1;
-    if (this.cars.length >= this.maxCars) return;
+    if (this.cars.length >= this.aracTavani) return;
     const st = this.w.roadAccess(this.stations[Math.floor(this.rng.next() * this.stations.length)]);
     const e = this.randomEdge();
     if (this.rng.chance(0.5)) this.launch(st, e, AracTuru.Otobus, { amac: 'sehirlerarasi' }); else this.launch(e, st, AracTuru.Otobus, { amac: 'sehirlerarasi' });
@@ -1003,7 +1010,7 @@ export class Traffic {
     let guard = 0;
     while (this.freightAcc >= 1 && guard++ < 5) {
       this.freightAcc -= 1;
-      if (this.cars.length >= this.maxCars) { this.freightAcc = 0; return; }
+      if (this.cars.length >= this.aracTavani) { this.freightAcc = 0; return; }
       const f = this.pick(this.factories);
       const kind = (f.level === 1 ? AracTuru.Kamyonet : f.level === 2 ? AracTuru.Kamyon : AracTuru.Tir) as AracTuru;
       const out = this.edges.length && (this.rng.chance(YUK.disariPayi) || !this.shops.length);
@@ -1019,7 +1026,7 @@ export class Traffic {
     this.touristAcc += this.sights.length * TURIST_ORAN * dt;
     if (this.touristAcc < 1) return;
     this.touristAcc -= 1;
-    if (this.cars.length >= this.maxCars) return;
+    if (this.cars.length >= this.aracTavani) return;
     const s = this.w.roadAccess(this.sights[Math.floor(this.rng.next() * this.sights.length)]);
     if (this.rng.chance(0.5)) this.launch(this.randomEdge(), s, AracTuru.Otomobil, { amac: 'turist' }); else this.launch(s, this.randomEdge(), AracTuru.Otomobil, { amac: 'disaridan' });
   }
@@ -1034,7 +1041,7 @@ export class Traffic {
     let guard = 0;
     while (this.spawnAcc >= 1 && guard++ < 10) {
       this.spawnAcc -= 1;
-      if (this.cars.length >= this.maxCars) { this.spawnAcc = 0; return; }
+      if (this.cars.length >= this.aracTavani) { this.spawnAcc = 0; return; }
       const trip = this.tripFor(this.w.hour);
       if (!trip) continue;
       const [from, to, extra] = trip;
@@ -1094,6 +1101,15 @@ export class Traffic {
     return tile * 16 + dir * 4 + aracSerit(c, lanes, !!this.w.tekYon[tile]);
   }
 
+  private kareKapasite(k: number): number {
+    return this.yolOf(k).kapasite * (this.w.junctions[k] === 3 ? 2 : 1); // katlı: iki kat
+  }
+
+  /** Sokaktaki araç tavanı: toplu taşıma, yürüme ve bisiklet payı kadar azalır (SORULAR 152). */
+  get aracTavani(): number {
+    return Math.round(this.maxCars * Math.max(TRAFIK.tavanEnAz, 1 - this.transitShare - this.walkShare - this.bikeShare - this.railShare));
+  }
+
   private moveCars(dt: number): void {
     const N2 = this.w.size * this.w.size;
     // Doluluk
@@ -1102,7 +1118,7 @@ export class Traffic {
     const a = Math.min(1, dt * 1.0);
     for (let k = 0; k < N2; k++) {
       if (!this.w.roads[k]) { this.load[k] = 0; continue; }
-      const cap = this.yolOf(k).kapasite * (this.w.junctions[k] === 3 ? 2 : 1); // katlı: iki kat
+      const cap = this.kareKapasite(k);
       this.load[k] += (this.occ[k] / cap - this.load[k]) * a;
     }
 
@@ -1150,7 +1166,17 @@ export class Traffic {
       tail.set(key, g[g.length - 1].t);
     }
     const gap = TRAFIK.aracArasi;
-    const arrived = new Set<Car>();
+    // Şeritlerin dolu boyu ve kavşaktaki araçların çıkış şeridinde ayırdığı yer
+    this.serit.clear();
+    this.ayrilan.clear();
+    const duran = new Set<number>(); // önündeki araç durmuş şeritler
+    for (const [key, g] of groups) if (g[0].v < 0.05) duran.add(key);
+    for (const [key, g] of groups) this.serit.set(key, g.reduce((n, c) => n + gap * ARACLAR[c.kind].uzunluk, 0));
+    for (const c of this.cars) if (c.k + 1 < c.path.length && this.isJunctionTile(c.path[c.k])) {
+      const key = this.laneKey(c, c.k + 1);
+      this.ayrilan.set(key, (this.ayrilan.get(key) ?? 0) + gap * ARACLAR[c.kind].uzunluk);
+    }
+    const arrived = new Set<Car>(), vazgecen = new Set<Car>();
     for (const g of groups.values()) {
       let ahead = Infinity, aheadLen = 1;
       for (const c of g) {
@@ -1172,9 +1198,18 @@ export class Traffic {
           const next = c.path[c.k + 1];
           const axis = Math.abs(next - tile) === N ? 0 : 1;
           const junctionOk = !this.isJunctionTile(next) || GOREV_ARACI(c.kind) || this.junctionAllows(next, axis, c.k + 2 < c.path.length ? DIR_OF(N, next, c.path[c.k + 2]) : -1);
+          // Kavşağı kapatma: çıkış şeridinde (kavşakta aynı çıkışa gidenler de sayılarak) yer yoksa dışarıda bekle.
+          // Katlı kavşakta gerekmez: yönler birbirini kesmez
+          const cikis = this.isJunctionTile(next) && this.w.junctions[next] !== 3 && c.k + 2 < c.path.length ? this.laneKey(c, c.k + 2) : -1;
+          const cikisOk = siren || cikis < 0 || (this.serit.get(cikis) ?? 0) + (this.ayrilan.get(cikis) ?? 0) + gap * len <= 1 + (duran.has(cikis) ? 0 : TRAFIK.akanPay);
           const pedOk = siren || !this.pedBlocks(next);
           const railOk = !this.w.railNet.closedCrossing(next) && !this.w.acilir.kapali(next); // bariyer inikken / köprü açıkken görev aracı da bekler
-          if (((t - 1 <= free && junctionOk) || c.waited > TRAFIK.azamiBekleme) && pedOk && railOk) {
+          if (t - 1 <= free && junctionOk && cikisOk && pedOk && railOk) {
+            const pay = gap * len, ekle = (m: Map<number, number>, k: number, v: number) => m.set(k, (m.get(k) ?? 0) + v);
+            ekle(this.serit, this.laneKey(c, c.k), -pay);
+            ekle(this.serit, nk, pay);
+            if (this.isJunctionTile(tile)) ekle(this.ayrilan, nk, -pay);
+            if (cikis >= 0) ekle(this.ayrilan, cikis, pay);
             if (this.isJunctionTile(next)) {
               this.axisOcc.set(next, (this.axisOcc.get(next) ?? 0) | (1 << axis));
               this.junctionCount.set(next, (this.junctionCount.get(next) ?? 0) + 1);
@@ -1192,10 +1227,20 @@ export class Traffic {
         }
         c.t = Math.max(t0, t);
         c.v = (c.t - t0) / dt;
-        if (c.v < 0.05) c.waited += dt;
+        if (c.v < 0.05) { c.waited += dt; if (c.waited > TRAFIK.vazgec && !siren) vazgecen.add(c); }
         ahead = c.t;
         aheadLen = len;
       }
+    }
+    if (vazgecen.size) {
+      for (const c of vazgecen) {
+        const p = c.park !== undefined ? this.parks.get(c.park) : undefined;
+        if (p && p.used > 0) { p.used--; this.parkVersion++; }
+        // Yarım kalan yolculuk da kötü yolculuktur: sıkışıklık puandan saklanmaz
+        this.delayRatio += (Math.max(1, (this.time - c.born) / Math.max(0.5, c.ideal)) - this.delayRatio) * 0.05;
+        this.vazgecSay++;
+      }
+      this.cars = this.cars.filter((c) => !vazgecen.has(c));
     }
     if (arrived.size) {
       for (const c of arrived) {

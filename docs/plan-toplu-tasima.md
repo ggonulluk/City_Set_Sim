@@ -1,6 +1,6 @@
 # Toplu taşıma kampanyası (SORULAR 148)
 
-Taslak görsel: `docs/gorsel-kampanya-kredi-taslak.png` (sayılar örnek). Kod yazılmadı, karar bekliyor.
+Taslak görsel: `docs/gorsel-kampanya-kredi-taslak.png` (sayılar örnek). Kararlar 2026-12-22 önerildiği gibi onaylandı; her adım ayrı ayrı main’e.
 
 ## Bugün (ölçüldü, 2026-12-22, deneme şehri, 3.300 nüfus)
 - Arabasız yolculuk payı: yürüme %14, raylı %10, belediye otobüsü %10, bisiklet %2. Bunlar yola çıkan otomobil sayısını azaltıyor (`traffic.spawnTrips`).
@@ -19,6 +19,16 @@ Sonuç: su kampanyası gibi yalnızca bir oranı değiştiren kampanya, büyük 
 - Araç tavanı toplu taşımayla orantılı düşer; böylece payın etkisi büyük şehirde de görünür.
 - Bekçi test: hiçbir karede kapasitenin birkaç katından çok araç olmaz; arabasız pay artınca akıcılık artar.
 - Trafik puanı ev talebini etkilediği için şehirler biraz hızlı büyüyebilir; `butce-denge` testi yeniden bakılacak.
+
+**Yapıldı (2026-12-22), plandan farkı:** zorla girişe sınır koymak şehri tümden kilitledi (biten yolculuk 285 → 57). Zorla giriş tümüyle kaldırıldı, yerine "çıkışı dolu kavşağa girme" kuralı geldi (`TRAFIK.akanPay`, `vazgec`, `tavanEnAz`; `traffic.serit/ayrilan/aracTavani`). Rota yenileme ve yayaya sıra denendi, ölçülebilir etkisi olmadığı için konmadı. Bekçi: `tests/kavsak-yigilma.test.ts`.
+
+| Biten yolculuk | Önce | Sonra |
+|---|---|---|
+| Deneme şehri, bir gün (3 deneme ortalaması) | 287 | 642 |
+| Yol ver kavşağı (yoğun) | 372 | 385 |
+| Işıklı kavşak (yoğun) | 801 | 803 |
+| Göbek (yoğun) | 640 | 691 |
+| Katlı kavşak (yoğun) | 1.102 | 1.076 |
 
 ### 2. Ağ yeterliliği
 - Ölçü: evlerin yüzde kaçı işe yarayan bir durağa yürüme uzaklığında (tren, tramvay, metro, vapur). Hesap `computeRailShare` içinde zaten var, dışarı açılacak.

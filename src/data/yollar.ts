@@ -27,8 +27,12 @@ export const TRAFIK = {
   aracArasi: 0.34,
   /** Saniyede kişi başına yeni yolculuk olasılığı. */
   yolculukOrani: 0.01,
-  /** Bu süreden uzun bekleyen araç kuyruğu atlar (kilitlenmeyi önler), saniye. */
-  azamiBekleme: 20,
+  /** Çıkışı dolu kavşağa girilmez (SORULAR 152); çıkış şeridi akıyorsa bu kadar (kare) fazlasına izin var. */
+  akanPay: 0.2,
+  /** Bu kadar bekleyen araç yolculuktan vazgeçer (gecikmeye sayılır; kilit kalıcı olmasın), saniye. */
+  vazgec: 75,
+  /** Arabasız yolculuk payı sokaktaki araç tavanını da düşürür; tavanın en az bu kadarı kalır. */
+  tavanEnAz: 0.5,
   /** Yaya hızı (kare / saniye). */
   yayaHizi: 0.35,
   yayaOfset: 0.43,
