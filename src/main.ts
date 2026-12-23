@@ -1795,7 +1795,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   if (debug) {
     const info = stage.renderer.info.render;
     const gec = gfx.level >= 2 ? `  son işlem açık (AO x${AO_AYAR.olcek}${AO_AYAR.anaDerinlik ? ' ana' : ''})` : '';
-    hud.setDebug(`FPS ${fps.toFixed(0)}  kalite ${autoQuality.level}  çizim ${info.calls}  üçgen ${(info.triangles / 1000).toFixed(1)}k  gönderim ${cizimMs.toFixed(1)} ms${gec}  gölge ${stage.renderer.shadowMap.enabled ? 'açık' : 'kapalı'}  hava ${world.hava?.tur ?? '-'}\ntik ${world.tick}  bina ${world.buildings.size}  araç ${world.traffic.cars.length}  yaya ${world.traffic.walkers.length}  gecikme x${world.traffic.delayRatio.toFixed(2)}  iş ${world.jobs}\n${tileInfo}`);
+    hud.setDebug(`FPS ${fps.toFixed(0)}  kalite ${autoQuality.level}  çizim ${info.calls}  üçgen ${(info.triangles / 1000).toFixed(1)}k  gönderim ${cizimMs.toFixed(1)} ms${gec}  gölge ${stage.renderer.shadowMap.enabled ? 'açık' : 'kapalı'}  hava ${world.hava?.tur ?? '-'}\ntik ${world.tick}  bina ${world.buildings.size}  araç ${world.traffic.cars.length}  yaya ${world.traffic.walkers.length}  gecikme x${world.traffic.delayRatio.toFixed(2)}  iş ${world.jobs}\n${tileInfo}${speech.kaynak ? `\n${speech.kaynak}` : ''}`);
   } else hud.setDebug(null);
 });
 

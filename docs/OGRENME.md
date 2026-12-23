@@ -496,3 +496,6 @@ Muhtarlık kartı eksik binanın yerini parlatıyor. Test, parlayan yerlere sır
 
 ## 275. Yeni özellik eskisini fark ettirmeden azaltabilir
 Durak konunca otobüsler duraklar arasında dolaşmaya başladı, testler de geçti. Ama deneme şehrini duraklı ve duraksız ölçünce ortaya çıktı: yolda ortalama 14 otobüs varken 2'ye düşmüştü. Kural "iki durağa bir otobüs" idi ve tek başına makul görünüyordu. Yeni bir şeyi yalnızca kendi içinde değil, eklenmeden önceki hâlle yan yana koyup ölçmek gerekir.
+
+## 276. Belirti nedeni göstermez
+"Tarayıcı okuyor" denen iki söz ölçülünce kayıt dosyasından çalıyor çıktı. Hemen kodu değiştirseydik sorun kalırdı. Önce hangi sesin çaldığını izlemek doğru yeri gösterdi; aynı bilgi artık hata ayıklama panelinde duruyor, bir daha tahmin gerekmiyor.

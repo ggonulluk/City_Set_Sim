@@ -5,12 +5,13 @@ import { dosyaIzi, kayitParcalari, konusmaIzi } from './konusmaKimlik';
  * Kayıtlı konuşmalar: src/ses/konusma/ klasörüne konan dosyalar derlemede pakete girer.
  * Anahtar: metnin izi (bkz. konusmaKimlik.ts, docs/seslendirme/NASIL.md).
  */
+const DOSYA_ADI = new Map<string, string>();
 const KAYITLAR: Map<string, string> = (() => {
   const files = import.meta.glob('../ses/konusma/*.{mp3,ogg,m4a,wav,webm}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
   const m = new Map<string, string>();
   for (const [path, url] of Object.entries(files)) {
     const iz = dosyaIzi(path.split('/').pop()!);
-    if (iz) m.set(iz, url);
+    if (iz) { m.set(iz, url); DOSYA_ADI.set(url, path.split('/').pop()!); }
   }
   return m;
 })();
@@ -101,6 +102,9 @@ export class Speech {
   /** Kaydı bulunamayıp tarayıcı sesine düşen son cümleler (seslendirme denetimi). */
   readonly kayitsiz: string[] = [];
 
+  /** SORULAR 173: son çalan sesin kaynağı (hata ayıklama panelinde): kayıt dosyasının adı ya da tarayıcı sesi. */
+  kaynak = '';
+
   private get mesgul(): boolean {
     return !!this.audio || this.parcalar.length > 0 || this.synthBusy;
   }
@@ -134,6 +138,7 @@ export class Speech {
       // Bazı tarayıcılar bitişi bildirmez: sıra takılmasın diye metnin uzunluğuna göre bir üst süre
       setTimeout(bitti, (3 + k.clean.length * 0.1 / Math.max(0.5, this.ayar.hiz)) * 1000);
       this.utt = u;
+      this.kaynak = `🤖 tarayıcı sesi: ${k.clean}`;
       this.synthBusy = true;
       this.setTalking(true);
       this.synth.speak(u);
@@ -150,6 +155,7 @@ export class Speech {
     a.playbackRate = this.ayar.hiz;
     a.onended = a.onerror = () => { if (this.audio === a) this.parca(); };
     this.audio = a;
+    this.kaynak = `🎙️ kayıt: ${DOSYA_ADI.get(url) ?? url}`;
     this.setTalking(true);
     a.play().catch(() => { if (this.audio === a) this.parca(); });
   }
