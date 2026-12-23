@@ -45,7 +45,7 @@ Fabrika işçisi günde 2 mal yapıyor, dükkân çalışanı 1 mal satıyor. Ha
 **Açık söylenmesi gereken:** Bu sınırla etki seyrek görülür. Ölçtüğüm beş şehrin yalnızca dükkânsız olanında çıktı ve ayda yaklaşık 3 🪙 tuttu; çünkü sanayi talebi şehri zaten frenliyor. Sınır sıkılaştırılırsa daha sık görülür ama dengeli şehirler de vergi kaybeder. Asıl kazanç kartın kendisinde.
 
 ## Adımlar
-1. Kaynak kartı (beş simge, bilgisayar ve telefon). Bütçeye dokunmaz.
+1. ✅ Kaynak kartı (beş simge, bilgisayar ve telefon). Bütçeye dokunmaz.
 2. Depoda bekleyen mal: vergi etkisi, bütçe satırı, denge bekçisi testleri.
 
 ## Kararlar

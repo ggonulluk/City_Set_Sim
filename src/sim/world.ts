@@ -2860,13 +2860,19 @@ export class World {
     return 'market';
   }
 
+  /** Buğday yalnızca kış yüzünden mi az: tarlalar kış dışında şehre yetiyor (bahar gelince düzelir). */
+  yazinYeter(): boolean {
+    return this.gidaHam / this.kisCarpan >= this.gida.ihtiyac;
+  }
+
   /** 🍞 göstergesine dokununca hangi cümle: ekmek neden az, ne yapmalı (KOY_METIN anahtarı). */
   ekmekSoz(): EkmekSoz {
     const g = this.gida;
     if (!this.koyVar()) return 'ekmekKoyYok';
     if (g.ekmek >= g.ihtiyac) return 'ekmekYetiyor';
-    if (this.kis && this.ambarSayisi() === 0) return 'ekmekKisAmbar';
-    return this.foodNext() === 'firin' ? 'ekmekFirin' : 'ekmekKoyKucuk';
+    if (this.foodNext() === 'firin') return 'ekmekFirin';
+    if (this.kis && this.yazinYeter()) return this.ambarSayisi() ? 'ekmekKis' : 'ekmekKisAmbar';
+    return 'ekmekKoyKucuk';
   }
 
   /** Tarla verimi: çöl karesi düşürür (Not 39 boyası oyunu etkiler). */

@@ -100,7 +100,7 @@ html, body {
 .util i { display: block; width: 26px; height: 6px; border-radius: 3px; background: rgba(0,0,0,.12); overflow: hidden; }
 .util b { display: block; height: 100%; width: 100%; background: #4cc38a; transition: width .4s; }
 .util.short b { background: #ef5b5b; }
-.util[data-k="su"], .util[data-k="ekmek"] { cursor: pointer; }
+.util { cursor: pointer; }
 .util[data-k="su"].kurak span { filter: drop-shadow(0 0 3px #ffb030); }
 .scard p { margin: 6px 0 0; font-size: 13px; }
 .scard .kampanya { margin-top: 8px; width: 100%; border: 2px solid #2a7ab0; background: #2a7ab0; color: #fff; border-radius: 12px; padding: 8px; font-size: 14px; cursor: pointer; }
@@ -562,6 +562,17 @@ html, body {
 
 .rcard, .acard { max-height: calc(100vh - 110px); overflow-y: auto; }
 .scard .sbar { display: block; height: 8px; border-radius: 4px; background: rgba(0,0,0,.1); overflow: hidden; margin-top: 4px; }
+.ks { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; margin: 5px 0; }
+.ks b { font-variant-numeric: tabular-nums; }
+.kbar { display: block; height: 12px; border-radius: 6px; background: #e3edf2; overflow: hidden; margin: 8px 0; }
+.kbar u { display: block; height: 100%; background: #4cc38a; }
+.kbar.az u { background: #ef5b5b; }
+.kbar.fazla u { background: #f0a03c; }
+.dcard .kdurum { margin: 6px 0; font-size: 15px; font-weight: 800; }
+.dcard .knot { margin: 0; padding: 9px 11px; border-radius: 12px; background: #eef7f1; font-size: 14px; }
+.dcard .knot.az, .dcard .knot.fazla { background: #fff3e6; }
+.dcard .kbosa { margin: 8px 0 0; font-size: 13px; font-weight: 700; color: #7a5410; }
+.dcard .kkur { width: 100%; min-height: 46px; margin-top: 10px; border: 0; border-radius: 12px; background: #2f8f4e; color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
 .scard .sbar u { display: block; height: 100%; background: #3fa9e8; }
 /* Kargo deposu: kamyonet sayısı (Not 37) */
 .selcard:has(.kgo:not([hidden])) { flex-wrap: wrap; justify-content: center; max-width: min(480px, calc(100vw - 32px)); }
@@ -1083,3 +1094,22 @@ html, body {
   #hud:has(.selcard.koy:not([hidden])) .hint { display: none; }
   #hud:has(.selcard.koy:not([hidden])) .hush { left: auto; right: 12px; top: auto; bottom: 12px; transform: none; }
 }
+
+/* SORULAR 181: ses paneli ve danışmanda başlık (✕) içerikle kaymaz; telefonda panel görünen ekrana sığar */
+.soundpanel, .advisor { padding-top: 0; }
+.soundpanel h4, .advisor h4 { position: sticky; top: 0; z-index: 2; background: #fffdf8; padding: 10px 0 8px; margin: 0; }
+.soundpanel { max-height: calc(100dvh - 120px); }
+.alt-cubuk .soundpanel, .alt-cubuk .advisor {
+  left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: auto;
+  top: calc(max(4px, env(safe-area-inset-top)) + 40px); width: auto; max-width: 520px; margin: 0 auto; box-sizing: border-box;
+  max-height: calc(100dvh - max(4px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)) - 116px);
+  overflow-y: auto; overscroll-behavior: contain; z-index: 12;
+}
+.alt-cubuk .soundpanel .x, .alt-cubuk .advisor .x { width: 44px; height: 44px; font-size: 18px; }
+/* Kaynak kartı: ✖ ilk satırın sayısını örtmesin; yatay telefonda iki sütun, düğme kesilmesin */
+.alt-cubuk .kcard h4, .alt-cubuk .scard h4 { min-height: 36px; line-height: 36px; margin: 0; }
+@media (max-height: 480px) {
+  .alt-cubuk .kic { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+}
+/* Bilgi kartı açıkken Sustur kartın ✖'ini örtmesin (telefonda kart zaten üstte kalır) */
+#hud:not(.alt-cubuk):has(.dcard:not([hidden])) .hush, #hud:not(.alt-cubuk):has(.budget:not([hidden])) .hush { top: auto; bottom: 64px; }

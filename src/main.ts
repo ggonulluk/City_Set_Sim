@@ -112,6 +112,7 @@ import type { AkademiId, DersHedef } from './data/akademi';
 import { Speech } from './audio/speech';
 import { SES_METIN, type OkuTur } from './data/ses';
 import { komsuKartlari } from './sim/komsular';
+import { kaynakBilgi } from './sim/kaynak';
 import { kurulanlar, siradaki } from './sim/bul';
 import { binaBilgi } from './sim/binaBilgi';
 import { BINA_KART } from './data/binaKart';
@@ -512,7 +513,7 @@ input.onTap = (ndc) => {
   // Not 71: ihtiyaç simgesine ya da binasına dokununca ne istediği (seçim kartının sesinden sonra söylenir)
   const yer = simge ?? t;
   const ih = yer ? ihtiyacAt(world, yer.i, yer.j) : null;
-  if (ih) hud.say(ih.tur === 'bos' ? BOS_METIN.neden[ih.neden] : IHTIYAC_ACIKLAMA[ih.ne], -1, -1, null);
+  if (ih) hud.say(ih.tur === 'bos' ? BOS_METIN.neden[ih.neden] : ih.ne === 'ekmek' ? `🍞 ${KOY_METIN[world.ekmekSoz()]}` : IHTIYAC_ACIKLAMA[ih.ne], -1, -1, null);
   // Not 114: köyün dışında kalmış tarım yapısı (eski kayıt) yarı ürün verir, nedeni söylenir
   const tb = t ? world.buildingAt(t.i, t.j) : undefined;
   if (tb && !world.koyde(tb)) hud.say(KOY_METIN.disarida, -1, -1, null);
@@ -1112,7 +1113,6 @@ const hud = new Hud(document.getElementById('hud')!, {
     speakHint();
   },
   akademi: (id) => dersAc(id),
-  ekmek: () => hud.say(KOY_METIN[world.ekmekSoz()], -1, -1, null),
   selectJunction: (r: number) => { tools.junctionType = r; hud.setJunction(r); speakHint(); },
   setSpeed: (v: number) => setSpeed(v),
   selectBrush: (b) => { if (editTool) { editTool.brush = b; hud.setBrush(b); speakHint(); } },
@@ -1264,6 +1264,7 @@ const advisor = new AdvisorPanel(hudRoot, (o: Ogut) => {
     trafficMode = true; cityView.setTrafficVisible(true); hud.setTrafficMode(true);
   }
 }, () => updateAdvisor(), (text, interrupt) => speech.say(text, interrupt, 'haber'));
+hud.kaynakOku = (id) => kaynakBilgi(world, id);
 const tekKart = new TekKart([...hud.bilgiKartlari(), ...hudRoot.querySelectorAll<HTMLElement>('.advisor, .soundpanel')]);
 /** Telefonda kart gösterilen yeri örter: 📍 basılınca kapanır. */
 function danismanCekil(): void {
@@ -1831,6 +1832,7 @@ stage.renderer.setAnimationLoop((now: number) => {
       ...(foodOn ? { ekmek: { uretim: g.ekmek, tuketim: g.ihtiyac } } : {}),
       ...(hamOn ? { hammadde: { uretim: h.hammadde, tuketim: h.fabrika }, mal: { uretim: h.mal, tuketim: h.dukkan } } : {}),
     });
+    hud.kaynakYenile();
     const saatKalan = (t: number) => Math.max(0, Math.ceil((t - world.tick) / TICKS_PER_HOUR));
     hud.setSu({ ...world.supply.su, kurak: world.kurak, kampanyaSaat: world.kampanya ? saatKalan(world.kampanyaBitis) : 0, bekleSaat: world.kampanya ? 0 : saatKalan(world.kampanyaSonra), ...(world.birikintiVar ? { baraj: Math.round(world.baraj * 100) / 100, depo: world.depoSayisi.depo + world.depoSayisi.baraj, orman: Math.round(world.ormanPayi * 100) / 100, ormanVar: world.ormanPayi >= SU.orman.esik } : {}), sizinti: world.sizintiSayisi });
     const rozetToplam = world.rozetToplam;

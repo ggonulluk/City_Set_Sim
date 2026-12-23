@@ -81,7 +81,8 @@ export const KOY_METIN = {
   // 🍞 göstergesine dokununca (sayısız, sabit cümleler)
   ekmekKoyYok: 'Ekmek için önce köy gerekir. Kırsal bölge çiz, yanına tarla kur.',
   ekmekYetiyor: 'Ekmek herkese yetiyor. Evler markete yakın olsun, ekmeği alsınlar.',
-  ekmekKisAmbar: 'Kışın tarlalar az ürün verir. Köye ambar kur, yazın artan buğdayı saklasın.',
+  ekmekKisAmbar: 'Kış olduğu için tarlalar az ürün veriyor. Bahar gelince ekmek artacak. Gelecek kış için köye ambar kur.',
+  ekmekKis: 'Kış olduğu için tarlalar az ürün veriyor. Bahar gelince ekmek artacak.',
   ekmekKoyKucuk: 'Buğday az geliyor. Köyü büyüt, daha çok tarla kur.',
   ekmekFirin: 'Buğday var ama fırın yetişemiyor. Bir fırın daha kur.',
   // Muhtarlık kartı (SORULAR 167)
@@ -119,4 +120,4 @@ export const KOY_KART = {
   koySure: 8,
 };
 
-export type EkmekSoz = 'ekmekKoyYok' | 'ekmekYetiyor' | 'ekmekKisAmbar' | 'ekmekKoyKucuk' | 'ekmekFirin';
+export type EkmekSoz = 'ekmekKoyYok' | 'ekmekYetiyor' | 'ekmekKisAmbar' | 'ekmekKis' | 'ekmekKoyKucuk' | 'ekmekFirin';

@@ -523,3 +523,6 @@ Süslü muhtarlık üçgen sınırını biraz aştı. Sınırı yükseltmek kola
 
 ## 284. Ceza koymadan önce iyi oyuncuyu ölç
 "Fazla üretim zarar versin" kuralı kulağa basit geliyor. Ölçünce dengeli şehirlerin de dükkânların istediğinin 3-4 katı mal ürettiği çıktı; kural düz konsaydı iyi oynayan da ceza alırdı. Yeni bir kuralın eşiği, önce doğru oynanan şehirlerde ölçülüp onların dışına konur.
+
+## 285. Belirtiyi değil nedeni söyle
+Ekmeksiz evin simgesi her zaman "market kur" diyordu. Market vardı; eksik olan kışın azalan buğdaydı. Yanlış öğüt, hiç öğüt vermemekten kötüdür: oyuncu söyleneni yapar, bir şey değişmez ve oyuna güvenmez. Bir uyarı yazarken "söylediğimi yaparsa gerçekten düzelir mi?" diye sormak gerekir.

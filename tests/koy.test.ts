@@ -221,7 +221,7 @@ describe('Köy alanı ve ekmek cümlesi', () => {
     expect(alan.every((k) => !w.roads[k])).toBe(true);
     // Alandaki her kareye tarla kurulabilir (köy kuralı açısından)
     for (const k of alan) expect(w.koyYakin(k % w.size, Math.floor(k / w.size))).toBe(true);
-    for (const a of ['ekmekKoyYok', 'ekmekYetiyor', 'ekmekKisAmbar', 'ekmekKoyKucuk', 'ekmekFirin'] as const) expect(KOY_METIN[a]).not.toMatch(/\d/);
+    for (const a of ['ekmekKoyYok', 'ekmekYetiyor', 'ekmekKisAmbar', 'ekmekKis', 'ekmekKoyKucuk', 'ekmekFirin'] as const) expect(KOY_METIN[a]).not.toMatch(/\d/);
   });
 });
 

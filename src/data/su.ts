@@ -55,8 +55,6 @@ export const SU = {
 
 export const SU_METIN = {
   baslik: '💧 Su',
-  uretim: (n: string) => `Üretilen: ${n}`,
-  tuketim: (n: string) => `Kullanılan: ${n}`,
   yetiyor: 'Su herkese yetiyor 👍',
   yetmiyor: 'Su yetmiyor: su kulesi kur ya da su tasarrufu yap',
   kurak: '☀️ Kurak yaz! Yağmur yağmıyor, göl ve kuyularda su azaldı.',

@@ -36,6 +36,8 @@ import { ROZETLER, ROZET_KADEME, ROZET_METIN, ROZET_SIRASI } from '../data/rozet
 import { KOMSULAR, KOMSULAR_METIN } from '../data/komsular';
 import { GUNLUK_METIN } from '../data/gunluk';
 import type { KomsuKart } from '../sim/komsular';
+import type { KaynakBilgi, KaynakId } from '../sim/kaynak';
+import { KAYNAK_KART } from '../data/kaynak';
 import type { ErisimHedef, Refah } from '../sim/refah';
 import { ERISIM_SUS } from '../sim/refah';
 import { YOGUNLUK } from '../data/binalar';
@@ -172,8 +174,6 @@ export interface HudActions {
   selectKopru(k: number): void;
   /** Akademi dersini aç (Not 94; köy 5. aşama: tarim). */
   akademi(id: AkademiId): void;
-  /** 🍞 göstergesine dokununca: ekmek neden az, ne yapmalı (tek sabit cümle). */
-  ekmek(): void;
   toggleTraffic(): void;
   toggleXray(): void;
   /** Son kurma ya da silme adımını geri al (Not 38). */
@@ -289,6 +289,7 @@ export class Hud {
       <div class="dcard" hidden></div>
       <div class="dcard rcard" hidden></div>
       <div class="dcard scard" hidden></div>
+      <div class="dcard kcard" hidden></div>
       <div class="dcard ocard" hidden></div>
       <div class="dcard acard" hidden></div>
       <div class="dcard gcard" hidden></div>
@@ -378,6 +379,8 @@ export class Hud {
         <button data-a="openMenu" class="menubtn" aria-label="${T.sehrim}" title="${T.sehrim}">📁</button>
         <button data-a="openAyar" class="ayarbtn" aria-label="${T.ayarlar}" title="${T.ayarlar}">⚙️</button>
       </div>`;
+    // Kartın içi sonradan yazılır: aşağıdaki data-a dinleyicisi bu ✖'i görmez (SORULAR 179)
+    root.querySelector('.bkart')!.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.x')) a.closeSel(); });
     root.querySelector('.selcard .koyk')!.addEventListener('click', (e) => { const id = (e.target as HTMLElement).closest<HTMLElement>('[data-koy]')?.dataset.koy; if (id) a.koyEksik(id as KoyIhtiyacId); const ks = (e.target as HTMLElement).closest<HTMLElement>('[data-kasaba]')?.dataset.kasaba; if (ks) a.kasaba(ks as 'sor' | 'yap' | 'kalsin'); });
     root.querySelectorAll<HTMLButtonElement>('button[data-kamyonet]').forEach((b) => b.addEventListener('click', () => a.kamyonet(Number(b.dataset.kamyonet))));
     root.querySelectorAll<HTMLButtonElement>('button[data-a]').forEach((b) => {
@@ -464,7 +467,13 @@ export class Hud {
     root.querySelectorAll<HTMLButtonElement>('button[data-parca]').forEach((b) => b.addEventListener('click', () => a.selectParca(Number(b.dataset.parca))));
     root.querySelectorAll<HTMLButtonElement>('button[data-kopru]').forEach((b) => b.addEventListener('click', () => a.selectKopru(Number(b.dataset.kopru))));
     root.querySelectorAll<HTMLButtonElement>('button[data-akademi]').forEach((b) => b.addEventListener('click', () => a.akademi(b.dataset.akademi as AkademiId)));
-    root.querySelector('.util[data-k="ekmek"]')!.addEventListener('click', () => a.ekmek());
+    this.kcard = root.querySelector('.kcard')!;
+    for (const el of root.querySelectorAll<HTMLElement>('.util:not([data-k="su"])')) el.addEventListener('click', () => this.kaynakAc(el.dataset.k as KaynakId));
+    this.kcard.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (t.closest('.x')) this.kcard.hidden = true;
+      else if (t.closest('[data-kur]')) this.kaynakKur(this.kaynakId);
+    });
     root.querySelectorAll<HTMLButtonElement>('button[data-yik]').forEach((b) => {
       b.addEventListener('click', () => a.selectYik(Number(b.dataset.yik)));
       b.classList.toggle('active', b.dataset.yik === '0');
@@ -582,6 +591,7 @@ export class Hud {
     this.scard.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       if (t.closest('.x')) this.scard.hidden = true;
+      else if (t.closest('[data-kur]')) this.kaynakKur('su');
       else if (t.closest('[data-kampanya]')) { this.a.suKampanya(); this.renderSu(); }
     });
     this.rcard = root.querySelector('.rcard')!;
@@ -689,7 +699,7 @@ export class Hud {
     el.hidden = !b;
     if (!b) return;
     const html = `<span class="si">${b.ikon}</span><b>${b.ad}</b><span class="yl" aria-label="${b.seviye}">${'⭐'.repeat(b.seviye)}</span>`
-      + `<button data-a="closeSel" class="x" aria-label="${T.secim.kapat}">✖</button>`
+      + `<button class="x" aria-label="${T.secim.kapat}">✖</button>`
       + `<div class="bs">${b.bolge === 1 ? E.kisi(b.kisi) : E.is(b.kisi)}</div>`
       + (b.sonra !== null ? `<div class="bg"><span>${E.sonra(b.bolge, b.sonra)}</span>${b.gerek.map((g) => `<i class="${g.tamam ? 'ok' : 'yok'}">${IHTIYAC_ACIKLAMA[g.ne].split(' ')[0]}<sup>${g.tamam ? '✓' : '!'}</sup></i>`).join('')}</div>` : '')
       + (b.durum === 'eksik' ? '' : `<small class="bd">${BINA_KART.soz[b.durum]}</small>`);
@@ -1084,7 +1094,7 @@ export class Hud {
 
   /** Çekmeceyi açık mı kapalı mı tutar (dışarıdan: Götür, atölye). */
   /** Üst bilgi kartları (Not 119): aynı anda biri açık olur, Esc kapatır. */
-  bilgiKartlari(): HTMLElement[] { return [this.budgetEl, this.dcard, this.rcard, this.scard, this.acard, this.gcard, this.ocard]; }
+  bilgiKartlari(): HTMLElement[] { return [this.budgetEl, this.dcard, this.rcard, this.scard, this.kcard, this.acard, this.gcard, this.ocard]; }
 
   openDrawer(on: boolean): void {
     this.drawerOpen = on;
@@ -1929,16 +1939,63 @@ export class Hud {
     if (!this.scard.hidden && (!prev || prev.kurak !== d.kurak || prev.baraj !== d.baraj || prev.sizinti !== d.sizinti || prev.depo !== d.depo || prev.ormanVar !== d.ormanVar || prev.kampanyaSaat !== d.kampanyaSaat || prev.bekleSaat !== d.bekleSaat || Math.abs(prev.uretim - d.uretim) + Math.abs(prev.tuketim - d.tuketim) > 1)) this.renderSu();
   }
 
+  /** Kaynak kartı (SORULAR 170): içerik main'den, `sim/kaynak.ts`. */
+  kaynakOku: (id: KaynakId) => KaynakBilgi = (id) => ({ id, uretim: 0, istenen: 0, durum: 'yeter', soz: '' });
+  private kcard!: HTMLElement;
+  private kaynakId: KaynakId = 'elektrik';
+  private kaynakHtml = '';
+
+  /** Simgeye dokunuldu: aç, aynı simgeyse kapat, başkasıysa değiştir. */
+  private kaynakAc(id: KaynakId): void {
+    if (!this.kcard.hidden && this.kaynakId === id) { this.kcard.hidden = true; return; }
+    this.kaynakId = id;
+    this.kaynakHtml = '';
+    this.kcard.hidden = false;
+    this.kaynakYenile();
+    this.onSpeak(this.kaynakOku(id).soz, true);
+  }
+
+  /** Açık kart şehirle birlikte yenilenir; göstergesi kalkan kaynağın kartı kapanır. */
+  kaynakYenile(): void {
+    if (this.kcard.hidden) return;
+    if (this.root.querySelector<HTMLElement>(`.util[data-k="${this.kaynakId}"]`)!.hidden) { this.kcard.hidden = true; return; }
+    const html = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${KAYNAK_KART.baslik[this.kaynakId]}</h4>${this.kaynakUst(this.kaynakOku(this.kaynakId))}`;
+    if (html !== this.kaynakHtml) this.kcard.innerHTML = this.kaynakHtml = html;
+  }
+
+  private kaynakKur(id: KaynakId): void {
+    const e = this.kaynakOku(id).eylem;
+    if (!e) return;
+    this.kcard.hidden = this.scard.hidden = true;
+    this.goTo(e);
+  }
+
+  /** Beş kaynağın ortak bölümü: miktarlar, çubuk, durum, cümle ve (Arcade) kur düğmesi. */
+  private kaynakUst(d: KaynakBilgi): string {
+    const K = KAYNAK_KART, f = (n: number) => Math.round(n).toLocaleString('tr-TR');
+    const satir = (ad: string, n: number) => `<div class="ks"><span>${ad}</span><b>${f(n)}</b></div>`;
+    const alinan = d.istenen + (d.satis && d.durum !== 'az' ? d.satis.dis + d.satis.depo : 0);
+    const oran = d.satis ? (d.satis.depo > 0 ? 1 : d.uretim / Math.max(1, alinan)) : d.istenen > 0 ? d.uretim / d.istenen : 1;
+    const e = this.yardim === 'arcade' ? d.eylem : undefined;
+    const kur = !e ? '' : e.hizmet ? K.kur(hizmetIkon(e.hizmet, this.cag), hizmetAd(e.hizmet, this.cag)) : e.yog === 2 ? K.koy : YARDIM_METIN.gotur;
+    return `<div class="kic"><div>${satir(K.uretilen, d.uretim)}` + satir(K.istenen[d.id], d.istenen)
+      + (d.satis?.dis ? satir(K.dis, d.satis.dis) : '') + (d.satis?.depo ? satir(K.depo, d.satis.depo) : '')
+      + `<i class="kbar ${d.durum}"><u style="width:${Math.round(Math.min(1, oran) * 100)}%"></u></i><p class="kdurum">${K.durum[d.durum]}</p></div><div>`
+      + `<p class="knot ${d.durum}">${d.soz}</p>`
+      + (d.bosa ? `<p class="kbosa">${K.bosa(hizmetIkon(d.bosa.id, this.cag), d.bosa.adet, d.bosa.bakim)}</p>` : '')
+      + (kur ? `<button class="kkur" data-kur>${kur}</button>` : '') + '</div></div>';
+  }
+
   private renderSu(): void {
     const d = this.su;
     if (!d) return;
-    const M = SU_METIN, f = (n: number) => Math.round(n).toLocaleString('tr-TR');
+    const M = SU_METIN;
     const yeter = d.uretim >= d.tuketim;
     const kamp = d.kampanyaSaat > 0 ? `<p class="tip">${M.kampanyaSuruyor(d.kampanyaSaat)}</p>`
       : d.bekleSaat > 0 ? `<p class="wait">${M.kampanyaBekle(d.bekleSaat)}</p>`
         : `<p class="tip">${M.kampanyaAciklama}</p><button class="go kampanya" data-kampanya>${M.kampanyaDugme}</button>`;
     this.scard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.baslik}</h4>`
-      + `<p>${M.uretim(f(d.uretim))} · ${M.tuketim(f(d.tuketim))}</p><p class="${yeter ? '' : 'wait'}">${yeter ? M.yetiyor : M.yetmiyor}</p>`
+      + this.kaynakUst({ ...this.kaynakOku('su'), uretim: d.uretim, istenen: d.tuketim, durum: yeter ? 'yeter' : 'az', soz: yeter ? M.yetiyor : M.yetmiyor })
       + `<p class="${d.kurak ? 'wait' : ''}">${d.kurak ? M.kurak : M.kurakYok}</p>`
       + (d.baraj !== undefined ? `<p class="${d.baraj < 0.3 ? 'wait' : ''}">${M.baraj(Math.round(d.baraj * 100))}</p><i class="sbar"><u style="width:${Math.round(d.baraj * 100)}%"></u></i>${d.baraj < 0.3 ? `<p class="wait">${M.barajBos}</p>` : ''}` : '')
       + (d.depo !== undefined ? `<p>${M.depo(d.depo)}</p>` : '')

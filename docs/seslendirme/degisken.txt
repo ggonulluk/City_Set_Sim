@@ -81,8 +81,6 @@ hizmetler.hizmetAd
 hizmetler.hizmetIkon
 hizmetler.hizmetIpucu
 hizmetler.cagaGore
-su.SU_METIN.uretim
-su.SU_METIN.tuketim
 su.SU_METIN.kampanyaSuruyor
 su.SU_METIN.kampanyaBekle
 su.SU_METIN.baraj
@@ -139,3 +137,5 @@ otobus.OTOBUS_METIN.dokun
 kredi.KREDI_METIN.aylik
 kredi.KREDI_METIN.kaldi
 kredi.KREDI_METIN.nufusKilit
+kaynak.KAYNAK_KART.bosa
+kaynak.KAYNAK_KART.kur
