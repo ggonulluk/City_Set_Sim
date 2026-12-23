@@ -129,6 +129,14 @@ export function roundMissionVehicles() {
   lightbar(repair, 0.148, 0.06, 0.08, '#ffb020', '#ffb020');
   lamps(wheels(repair, [0.085, -0.085], 0.068), 0.048, 0.06, 0.125, -0.145);
 
+  // İşçi servisi (SORULAR 176): okul servisinin gövdesi, beyaz ve mavi şeritli
+  const isci = new GeoBuilder();
+  rbox(isci, 0.15, 0.15, 0.32, 0, 0.03, 0, 0.035, '#f4f6f8');
+  rbox(isci, 0.153, 0.05, 0.27, 0, 0.11, -0.015, 0.014, GL);
+  rbox(isci, 0.154, 0.03, 0.31, 0, 0.066, 0, 0.006, '#2f6fe0');
+  rbox(isci, 0.12, 0.06, 0.02, 0, 0.1, 0.152, 0.008, GL);
+  lamps(wheels(isci, [0.1, -0.1], 0.072), 0.05, 0.06, 0.161, -0.161);
+
   const school = new GeoBuilder();
   rbox(school, 0.15, 0.15, 0.32, 0, 0.03, 0, 0.035, '#f6c21c');
   rbox(school, 0.153, 0.05, 0.27, 0, 0.11, -0.015, 0.014, GL);
@@ -168,7 +176,7 @@ export function roundMissionVehicles() {
   lamps(wheels(cargo, [0.11, -0.02, -0.11], 0.07), 0.048, 0.06, 0.17, -0.15);
 
   const done = (g: GeoBuilder) => g.build().translate(0, LIFT, 0);
-  return { fire: done(fire), ambulance: done(ambulance), police: done(police), repair: done(repair), school: done(school), garbage: done(garbage), mixer: done(mixer), post: done(post), cargo: done(cargo) };
+  return { fire: done(fire), ambulance: done(ambulance), police: done(police), repair: done(repair), school: done(school), garbage: done(garbage), mixer: done(mixer), post: done(post), cargo: done(cargo), isci: done(isci) };
 }
 
 /** Yaya (+z'ye bakar, ~0,15 boy). Tişört ve kollar örnek rengini alır; ten, saç, pantolon almaz. */

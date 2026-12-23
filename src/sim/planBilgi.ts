@@ -9,6 +9,8 @@ export interface BolgeBilgi {
   is: number;
   /** Evlerin yarısından çoğuna yetmeyen hizmetler (sıra PLAN.eksikKapsam). */
   eksik: Kapsam[];
+  /** Sanayi planı: yola bağlı fabrika sayısı ve organize sanayi oldu mu (SORULAR 176). */
+  organize?: { fabrika: number; oldu: boolean; evli: boolean };
 }
 
 /** Bir plan bölgesinin kısa bilgisi (Not 112, 2. adım). Saf: yalnızca dünyayı okur; kart açıkken çağrılır. */
@@ -26,5 +28,6 @@ export function bolgeBilgi(w: World, no: number): BolgeBilgi {
   const eksik = evler.length
     ? PLAN.eksikKapsam.filter((k) => evler.filter(([i, j]) => w.coverageAt(i, j, k) >= YETERLI).length < evler.length * PLAN.eksikPay)
     : [];
-  return { ev: evler.length, nufus, is, eksik };
+  const o = w.organize, fabrika = o.sayi.get(no);
+  return { ev: evler.length, nufus, is, eksik, ...(fabrika === undefined ? {} : { organize: { fabrika, oldu: o.bolgeler.has(no), evli: o.evli.has(no) } }) };
 }

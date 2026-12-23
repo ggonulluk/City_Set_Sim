@@ -46,6 +46,7 @@ import { AsmaIsikView } from './render/asmaIsikView';
 import { PlanView } from './render/planView';
 import { PLAN, PLAN_HAZIR, PLAN_METIN, PLAN_UYUM } from './data/plan';
 import { uyumsuzBolge } from './sim/plan';
+import { ORGANIZE, ORGANIZE_KART, ORGANIZE_METIN } from './data/organize';
 import { bolgeBilgi } from './sim/planBilgi';
 import { TakvimView } from './render/takvimView';
 import { NedenView } from './render/nedenView';
@@ -328,7 +329,7 @@ function bolgeKartCiz(): void {
       const b = p.bolge(no)!, bilgi = no === bolgeAcikNo ? bolgeBilgi(world, no) : undefined;
       return {
         no, ad: b.ad, renk: b.renk, yildiz: yildiz.get(no), ikon: PLAN_HAZIR.find((h) => h.id === b.hazir)?.ikon ?? '',
-        bilgi: bilgi && { ...bilgi, eksik: bilgi.eksik.map((k) => `${KAPSAM_BILGI[k].ikon} ${KAPSAM_BILGI[k].ad}`) },
+        bilgi: bilgi && { ...bilgi, organize: bilgi.organize && (bilgi.organize.oldu ? [ORGANIZE_KART.oldu, ORGANIZE_KART.servis, ...(world.mode === 'simulasyon' ? [ORGANIZE_KART.kazanc(Math.round(ORGANIZE.gelir * 100))] : [])].join('<br>') : ORGANIZE_KART.sayi(bilgi.organize.fabrika) + (bilgi.organize.evli ? `<br>${ORGANIZE_KART.evli}` : '')), eksik: bilgi.eksik.map((k) => `${KAPSAM_BILGI[k].ikon} ${KAPSAM_BILGI[k].ad}`) },
       };
     }),
   });
@@ -943,7 +944,7 @@ const hud = new Hud(document.getElementById('hud')!, {
     geriAl.commit(world); hud.setCityUndo(true); dirty = true;
     sound.play('bolge');
     planCekmece();
-    hud.say(world.plan.koyBolgesi(no) ? PLAN_METIN.olduKoy : PLAN_METIN.oldu, -1, -1, 'yapim');
+    hud.say(world.plan.koyBolgesi(no) ? PLAN_METIN.olduKoy : world.plan.sanayiBolgesi(no) ? PLAN_METIN.olduSanayi : PLAN_METIN.oldu, -1, -1, 'yapim');
   },
   planVazgec: () => { tools.planBekleyen = null; },
   bolgelerim: () => { if (hud.bolgeKartAcik) hud.bolgeKart(null); else { hud.bolgeKart({ satirlar: [], goster: planGoster }); bolgeKartCiz(); } },
@@ -953,7 +954,8 @@ const hud = new Hud(document.getElementById('hud')!, {
     bolgeKartCiz();
     if (!bolgeAcikNo) return;
     const b = bolgeBilgi(world, no);
-    if (b.ev) speech.say(b.eksik.length ? PLAN_METIN.eksikSoz : PLAN_METIN.tamamSoz, true);
+    if (b.organize) speech.say(b.organize.oldu ? ORGANIZE_METIN.soz : b.organize.evli ? ORGANIZE_METIN.evliSoz : ORGANIZE_METIN.eksikSoz, true);
+    else if (b.ev) speech.say(b.eksik.length ? PLAN_METIN.eksikSoz : PLAN_METIN.tamamSoz, true);
   },
   bolgeGit: (no) => {
     const m = world.plan.merkez(no);

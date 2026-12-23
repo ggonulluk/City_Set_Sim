@@ -4,7 +4,7 @@
 
 export type TakipAmac =
   | 'ise' | 'eve' | 'alisveris' | 'ziyaret' | 'disaridan' | 'turist' | 'mac'
-  | 'servisSabah' | 'servisAksam' | 'belediye' | 'cop' | 'posta' | 'kargo' | 'kargoDepo'
+  | 'isciGelir' | 'isciDoner' | 'servisSabah' | 'servisAksam' | 'belediye' | 'cop' | 'posta' | 'kargo' | 'kargoDepo'
   | 'bugday' | 'ekmek' | 'tas' | 'urun' | 'ihracat' | 'mikser' | 'sehirlerarasi' | 'gorev'
   | 'yayaIs' | 'yayaEv' | 'yayaDukkan' | 'yayaZiyaret' | 'yayaDurak'
   | 'yayaOtobus' | 'yayaBekler' | 'yayaBindi' | 'yayaIndi'
@@ -39,6 +39,14 @@ export const TAKIP: Record<TakipAmac, TakipAnlatim> = {
   servisAksam: {
     ikon: '🚌', yolda: 'Okul bitti, servis çocukları evlerine götürüyor.', vardi: 'Çocuklar evine vardı.',
     zincir: { adimlar: ['🏫 Okul', '🚌 Servis', '🏠 Ev'], simdi: 1 },
+  },
+  isciGelir: {
+    ikon: '🚐', yolda: 'Servis, işçileri organize sanayiye götürüyor.', vardi: 'İşçiler fabrikaya vardı. Kolay gelsin!',
+    zincir: { adimlar: ['🏠 Ev', '🚐 Servis', '🏭 Fabrika'], simdi: 1 },
+  },
+  isciDoner: {
+    ikon: '🚐', yolda: 'İş bitti, servis işçileri evlerine götürüyor.', vardi: 'İşçiler evine vardı. İyi akşamlar!',
+    zincir: { adimlar: ['🏭 Fabrika', '🚐 Servis', '🏠 Ev'], simdi: 1 },
   },
   belediye: { ikon: '🚌', yolda: 'Belediye otobüsü yolcu taşıyor.', vardi: 'Durağa vardı. Yolcular iniyor.' },
   cop: {

@@ -511,3 +511,6 @@ Durağın yanında patika olması yeterli görünür, ama patika hiçbir yere ç
 
 ## 280. Aynı söz iki yerde iki anlama gelmesin
 Oyuncu "Köy" adlı bir alan çiziyor, oyun "burada köy yok" diyor. İki sistem aynı sözcüğü ayrı tutunca hata yokken bile oyun bozuk görünür. Çözüm uyarıyı uzatmak değil, iki tanımı birleştirmektir.
+
+## 281. Ödülün kötüye kullanımını önce kendin dene
+Bir kural yazınca "bunu en ucuza nasıl kazanırım?" diye sor. Sanayi planı bedava olduğu için bütün şehri sanayi boyamak herkese kazanç verirdi. "Fabrika evden çok olsun" koşulu hem bu açığı kapattı hem de asıl amacı (fabrikaları ayrı toplamak) anlattı.

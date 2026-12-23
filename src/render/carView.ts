@@ -69,7 +69,7 @@ export class CarView {
       const mv = roundMissionVehicles();
       // Görsel paket 1: günümüzün yaygın araçları yuvarlak hatlı (render/figures.ts)
       const r = roundVehicles();
-      return [old?.car ?? f?.car ?? r.car, old?.carriage ?? f?.van ?? r.van, old?.truck ?? f?.truck ?? r.truck, old?.cart ?? r.tir, old?.fire ?? mv.fire, old?.ambulance ?? mv.ambulance, old?.police ?? mv.police, old?.omnibus ?? f?.bus ?? r.bus, old?.repair ?? mv.repair, old?.school ?? mv.school, old?.omnibus ?? f?.bus ?? r.cityBus, old?.garbage ?? mv.garbage, old?.mixer ?? mv.mixer, old?.post ?? mv.post, old?.cargo ?? mv.cargo]
+      return [old?.car ?? f?.car ?? r.car, old?.carriage ?? f?.van ?? r.van, old?.truck ?? f?.truck ?? r.truck, old?.cart ?? r.tir, old?.fire ?? mv.fire, old?.ambulance ?? mv.ambulance, old?.police ?? mv.police, old?.omnibus ?? f?.bus ?? r.bus, old?.repair ?? mv.repair, old?.school ?? mv.school, old?.omnibus ?? f?.bus ?? r.cityBus, old?.garbage ?? mv.garbage, old?.mixer ?? mv.mixer, old?.post ?? mv.post, old?.cargo ?? mv.cargo, old?.omnibus ?? mv.isci]
         .map((g) => new THREE.InstancedMesh(g, g.getAttribute('limb') ? keepColorMaterial(mat()) : mat(), carCapacity + CAR_PAY));
     };
     this.kinds = kur();

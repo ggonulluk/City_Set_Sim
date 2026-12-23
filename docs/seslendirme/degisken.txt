@@ -130,6 +130,8 @@ binaKart.BINA_KART.ekran.kisi
 binaKart.BINA_KART.ekran.is
 binaKart.BINA_KART.ekran.sonra
 butceRapor.bakimKalemi
+organize.ORGANIZE_KART.sayi
+organize.ORGANIZE_KART.kazanc
 otobus.OTOBUS_METIN.dokun
 kredi.KREDI_METIN.aylik
 kredi.KREDI_METIN.kaldi

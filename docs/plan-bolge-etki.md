@@ -24,3 +24,8 @@ Merkez, Okul, Eğlence ve Doğa için benzer küçük etkiler. Önce sanayi dene
 - A. Organize sanayi: en az 5 fabrika (öneri) / fabrika sayısına bakılmasın.
 - B. Kazanç ve trafik birlikte (öneri) / yalnızca biri.
 - C. Önce yalnızca sanayi (öneri) / bütün hazır adlar.
+
+## İlerleme
+- 2026-12-23: kullanıcı önerildiği gibi onayladı (A: en az 5, B: ikisi birlikte, C: önce sanayi). Yapıldı. Oranlar `src/data/organize.ts`.
+- Ölçüm (deneme şehri, iki gün): plansız araç 185, trafik puanı 0,375, gelir 12.841; Sanayi planıyla araç 171, puan 0,395, gelir 12.955; bütün fabrikalar organize olsa araç 151, puan 0,401, gelir 13.295.
+- Ek kural: bölgede fabrika evden çok olmalı.

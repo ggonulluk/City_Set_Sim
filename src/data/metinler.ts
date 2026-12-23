@@ -112,7 +112,7 @@ export const T = {
       otogar: 'Otogar sayesinde dışarıdan gelen var',
       alisveris: 'İnsanlar alışveriş yapacak yer arıyor',
       dukkanBol: 'Dükkân yeterince var, önce nüfus artmalı',
-      isArayan: 'İş arayan çok: fabrikalar iş verir',
+      isArayan: 'İş arayan çok: fabrikalar iş verir. Evlerden uzağa da kurabilirsin, yola bağlı olsun yeter',
       fabrikaBol: 'Fabrika yeterince var, önce nüfus artmalı',
       disBaglanti: 'Şehir dışına yol var: ticaret artıyor',
     } as Record<string, string>,

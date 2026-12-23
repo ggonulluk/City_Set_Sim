@@ -1,4 +1,5 @@
 import { ETKI } from '../data/olaylar';
+import { ORGANIZE } from '../data/organize';
 import { TOPLU } from '../data/topluTasima';
 import { KARGO } from '../data/kargo';
 import type { Rng } from './rng';
@@ -19,6 +20,7 @@ import { RAY, RAYLAR, VAPUR } from '../data/raylar';
 import type { RailNet } from './rail';
 import { HIZMETLER } from '../data/hizmetler';
 import { SUS_SIRASI } from '../data/suslar';
+import type { Organize } from './organize';
 import type { TakipAmac } from '../data/takip';
 import { durakTuru, yolcuPose, Yolcular } from './yolcu';
 
@@ -52,6 +54,8 @@ class Weighted<T> {
 /** Not 116: köy patikası araç için tek şeritli, yavaş bir sokaktır. */
 const KOY_YOL: YolTanimi = { ...YOLLAR[1], ad: 'Köy patikası', hiz: YOLLAR[1].hiz * KOY.patikaHiz, kapasite: 1 };
 export interface TrafficWorld {
+  /** Organize sanayi (SORULAR 176). */
+  readonly organize: Organize;
   readonly size: number;
   readonly roads: Uint8Array;
   readonly junctions: Uint8Array;
@@ -1224,7 +1228,9 @@ export class Traffic {
       const trip = this.tripFor(this.w.hour);
       if (!trip) continue;
       const [from, to, extra] = trip;
-      if (!this.launch(from, to, AracTuru.Otomobil, extra) && extra?.park !== undefined) {
+      if (this.launch(from, to, extra?.kind ?? AracTuru.Otomobil, extra)) continue;
+      if (extra?.kind === AracTuru.Isci) this.isciAcc = 1; // çıkış doluydu: servis sıradaki yolcuda yeniden dener
+      if (extra?.park !== undefined) {
         const p = this.parks.get(extra.park);
         if (p && p.used > 0) { p.used--; this.parkVersion++; } // yola çıkamadı: yer boşalsın
       }
@@ -1263,11 +1269,29 @@ export class Traffic {
       amac = 'ziyaret';
     }
     const from = this.w.roadAccess(a), to = this.w.roadAccess(b!);
+    // SORULAR 176: organize sanayinin işçileri servisle gider; her servis birkaç otomobilin yerini alır
+    const org = this.w.organize.fabrikalar;
+    if (org.size) {
+      const gelir = org.has(this.w.idx(b!.i, b!.j));
+      if ((gelir || org.has(this.w.idx(a.i, a.j))) && this.rng.chance(ORGANIZE.servis)) {
+        this.isciAcc += 1 / ORGANIZE.yolcu;
+        if (this.isciAcc < 1) return null;
+        this.isciAcc -= 1;
+        return [from, to, { kind: AracTuru.Isci, amac: gelir ? 'isciGelir' : 'isciDoner' }];
+      }
+    }
     // Şehir dışından işe gelenler ve ziyaretçiler: ev ucu harita kenarına taşınır.
     if (this.edges.length && this.rng.chance(DIS.yolculukPayi)) {
       return a === home ? [this.randomEdge(), to, { amac }] : [from, this.randomEdge(), { amac: 'disaridan' }];
     }
     return [from, to, { amac }];
+  }
+
+  private isciAcc = 0;
+  /** Organize sanayi servisinin yoldan çektiği otomobil payı (SORULAR 176). */
+  get servisPayi(): number {
+    const is = this.w.organize.isler;
+    return is && this.jobs.total ? Math.min(1, is / this.jobs.total) * ORGANIZE.servis * ORGANIZE.isPayi * (1 - 1 / ORGANIZE.yolcu) : 0;
   }
 
   /** Şerit anahtarı: aynı karede aynı yöne aynı şeritte gidenler bir kuyruktur. */
@@ -1286,7 +1310,7 @@ export class Traffic {
 
   /** Sokaktaki araç tavanı: toplu taşıma, yürüme ve bisiklet payı kadar azalır (SORULAR 152). */
   get aracTavani(): number {
-    return Math.round(this.maxCars * Math.max(TRAFIK.tavanEnAz, 1 - this.transitShare - this.walkShare - this.bikeShare - this.railShare));
+    return Math.round(this.maxCars * Math.max(TRAFIK.tavanEnAz, 1 - this.transitShare - this.walkShare - this.bikeShare - this.railShare - this.servisPayi));
   }
 
   private moveCars(dt: number): void {

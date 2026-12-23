@@ -54,6 +54,8 @@ import { gunlugeYaz, gunlukSaat, gunlukYukle, yeniGunluk, type Gunluk, type YilA
 import { GUNLUK_METIN } from '../data/gunluk';
 import { KOY, KOY_HIZMET_AD, KOY_METIN, type EkmekSoz } from '../data/koy';
 import { bakimKalemi, BUTCE_NEDEN, type KalemId } from '../data/butceRapor';
+import { ORGANIZE, ORGANIZE_METIN } from '../data/organize';
+import { organizeHesap, type Organize } from './organize';
 import { butceNedeni, kasabaIndirimi, vergiKalemleri, type ButceGun } from './vergi';
 import { KREDI, KREDI_METIN, type KrediId, type KrediRed } from '../data/kredi';
 import { destekTuru, kalanAna, krediAc, krediRed, krediSaat, krediYukle, type Kredi } from './kredi';
@@ -3169,7 +3171,7 @@ export class World {
         if (a) { this.acilirHaber = true; const k = a.orta[0]; this.events.news.push({ text: KOPRU_METIN.acildi, i: k % this.size, j: Math.floor(k / this.size) }); }
       }
     }
-    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); this.ambarSaat(); this.hasatSaat(); oylamaSaat(this); this.rozetSaat(); this.yazSaat(); this.takvimSaatlik(); this.komsuSaatlik(); this.gunlukSaatlik(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
+    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); this.ambarSaat(); this.hasatSaat(); oylamaSaat(this); this.rozetSaat(); this.organizeSaat(); this.yazSaat(); this.takvimSaatlik(); this.komsuSaatlik(); this.gunlukSaatlik(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
     if (this.tick === this.gunBitis) {
       this.yolcuDostu++;
       this.events.news.push({ text: TOPLU_METIN.haberGunBitti, i: -1, j: -1 });
@@ -3531,6 +3533,27 @@ export class World {
     return m;
   }
 
+  private organizeBellek: { b: number; r: number; p: number; v: Organize } | null = null;
+  /** Organize sanayi bölgeleri (SORULAR 176); bina, yol ya da plan değişince yeniden hesaplanır. */
+  get organize(): Organize {
+    const c = this.organizeBellek, v = this.version;
+    if (c && c.b === v.buildings && c.r === v.roads && c.p === this.plan.surum) return c.v;
+    const yeni = organizeHesap(this);
+    this.organizeBellek = { b: v.buildings, r: v.roads, p: this.plan.surum, v: yeni };
+    return yeni;
+  }
+
+  /** Bölge organize sanayi olunca bir kez haber verilir. */
+  private organizeSaat(): void {
+    for (const no of this.organize.bolgeler) {
+      const b = this.plan.bolge(no)!;
+      if (b.org) continue;
+      b.org = true;
+      const m = this.plan.merkez(no)!;
+      this.events.news.push({ text: ORGANIZE_METIN.oldu + (this.mode === 'simulasyon' ? ` ${ORGANIZE_METIN.kazanc}` : ''), i: Math.floor(m.x), j: Math.floor(m.z) });
+    }
+  }
+
   /** Günlük bütçe tahmini (şimdiki şehirle). Bütçe paneli de bunu gösterir. */
   budgetPerDay(): ButceGun {
     let res = 0, com = 0, ind = 0, srv = 0, bakimHam = 0, kapC = 0, kapI = 0;
@@ -3547,8 +3570,11 @@ export class World {
       if (this.events.kapali.has(k)) { if (b.zone === Zone.Commercial) kapC += cap; else if (b.zone === Zone.Industrial) kapI += cap; } // SORULAR 164
       if (b.zone === Zone.Residential) res += cap; else if (b.zone === Zone.Commercial) com += cap; else ind += cap;
     }
+    // SORULAR 176: organize sanayideki açık fabrikalar biraz daha çok kazandırır
+    let ekI = 0;
+    for (const k of this.organize.fabrikalar) if (!this.events.kapali.has(k)) ekI += BINALAR[3][this.buildings.get(k)!.level - 1].kapasite * ORGANIZE.gelir;
     // Not 144: üç kalemli vergi (çalışan, iş yeri, alışveriş) ve küçük kasaba indirimi
-    const vk = vergiKalemleri(res, com, ind, srv, EKONOMI.vergiKademe[this.tax].carpan, kapC, kapI);
+    const vk = vergiKalemleri(res, com, ind, srv, EKONOMI.vergiKademe[this.tax].carpan, kapC, kapI, ekI);
     const indirimOran = this.mode === 'serbest' ? 0 : kasabaIndirimi(res);
     const indirim = bakimHam * indirimOran;
     const yol = this.roadCount * EKONOMI.yolBakim;

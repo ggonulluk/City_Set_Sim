@@ -1,6 +1,6 @@
 /**
  * Bölge planı (Not 112): çocuğun kendi planı. Haritada alan boyar, ad ve renk verir.
- * Ad, renk ve görünüm; Köy bölgesine ayrıca tarım yapısı kurulur (Not 175) (plan: docs/plan-bolge.md).
+ * Ad, renk ve görünüm; Köy bölgesine ayrıca tarım yapısı kurulur (Not 175), Sanayi organize sanayi olur (SORULAR 176) (plan: docs/plan-bolge.md).
  */
 
 export type PlanHazirId = 'merkez' | 'okul' | 'sanayi' | 'eglence' | 'koy' | 'doga';
@@ -59,6 +59,7 @@ export const PLAN_METIN = {
   /** Okunan hâller (sabit; çocuğun yazdığı ad okunmaz, kaydı olamaz). */
   oldu: 'Bölgen hazır! Büyütmek için yanına boya.',
   olduKoy: 'Köy yerin hazır! Buraya tarla, çiftlik, meyve bahçesi ve ambar kurabilirsin.',
+  olduSanayi: 'Sanayi yerin hazır! İçine fabrika boya ve yola bağla. Fabrikalar çoğalınca organize sanayi olur.',
   senin: 'Senin bölgen.',
   silindi: 'Bölge plandan silindi. Binalar yerinde duruyor.',
   /** Bölgelerim kartı (Not 112, 2. adım). */

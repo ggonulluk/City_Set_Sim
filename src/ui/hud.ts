@@ -1220,13 +1220,13 @@ export class Hud {
   get bolgeKartAcik(): boolean { return !this.bcard.hidden; }
 
   /** Bölgelerim kartı: satır başına renk, ad, 📍 ✏️ 🗑️; açık satırda nüfus, iş, eksik hizmetler. null kapatır. */
-  bolgeKart(k: { satirlar: { no: number; ad: string; renk: number; ikon: string; yildiz?: number; bilgi?: { ev: number; nufus: number; is: number; eksik: string[] } }[]; goster: boolean } | null): void {
+  bolgeKart(k: { satirlar: { no: number; ad: string; renk: number; ikon: string; yildiz?: number; bilgi?: { ev: number; nufus: number; is: number; eksik: string[]; organize?: string } }[]; goster: boolean } | null): void {
     if (!k) { this.bcard.hidden = true; this.bolgeHtml = ''; return; }
     const M = PLAN_METIN;
     const satir = (s: (typeof k.satirlar)[number]) => `<div class="bsatir ${s.bilgi ? 'acik' : ''}" data-bsatir="${s.no}">
         <i class="pnokta" style="background:${PLAN.renkler[s.renk]}"></i><b data-ad="${esc(s.ad)}">${s.ikon} ${esc(s.ad)}</b>${s.yildiz !== undefined ? `<span class="myil">${MAHALLE_METIN.yildiz(s.yildiz)}</span>` : ''}
         <span class="bdug"><button data-bgit="${s.no}" title="${M.git}" aria-label="${M.git}">📍</button><button data-bad="${s.no}" title="${M.adDegis}" aria-label="${M.adDegis}">✏️</button><button data-bsil="${s.no}" title="${M.sil}" aria-label="${M.sil}">🗑️</button></span>
-        ${s.bilgi ? `<div class="bbilgi">👥 ${M.nufus} ${s.bilgi.nufus} · 💼 ${M.is} ${s.bilgi.is}<br>${!s.bilgi.ev ? M.evYok : s.bilgi.eksik.length ? `${M.eksik}: ${s.bilgi.eksik.join(', ')}` : `✅ ${M.tamam2}`}</div>` : ''}
+        ${s.bilgi ? `<div class="bbilgi">👥 ${M.nufus} ${s.bilgi.nufus} · 💼 ${M.is} ${s.bilgi.is}<br>${s.bilgi.organize ? s.bilgi.organize + (s.bilgi.ev ? '<br>' : '') : ''}${!s.bilgi.ev ? (s.bilgi.organize ? '' : M.evYok) : s.bilgi.eksik.length ? `${M.eksik}: ${s.bilgi.eksik.join(', ')}` : `✅ ${M.tamam2}`}</div>` : ''}
       </div>`;
     const html = `<button class="x">✕</button><h4>${M.kartBaslik}</h4>
       ${k.satirlar.length ? k.satirlar.map(satir).join('') : `<p>${M.bos}</p>`}

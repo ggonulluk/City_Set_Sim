@@ -30,6 +30,7 @@ export function amacOf(kind: AracTuru, amac?: TakipAmac): TakipAmac {
   switch (kind) {
     case AracTuru.Itfaiye: case AracTuru.Ambulans: case AracTuru.Polis: case AracTuru.Tamir: return 'gorev';
     case AracTuru.Servis: return 'servisSabah';
+    case AracTuru.Isci: return 'isciGelir';
     case AracTuru.Belediye: return 'belediye';
     case AracTuru.Cop: return 'cop';
     case AracTuru.Posta: return 'posta';
