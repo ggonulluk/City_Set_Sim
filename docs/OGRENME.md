@@ -457,3 +457,6 @@ Geri Al, kasadaki parayı koruyup şehri bir önceki hâline döndürür. Bugün
 
 ## 262. Ceza koymadan önce çıkış yolunu dene
 "Kredi sürerken kasa boşalırsa yalnızca açık kapanır" kuralı kâğıtta doğru görünüyordu. On sekiz aylık deneme koşusunda kasası sıfırda takılı kalan bir şehir çıktı: gideri azaltmak için yıkım gerek, yıkım için para gerek, para yok. Oyunda buna **kilitlenme** denir. Bir zorluk eklerken en kötü durumdaki oyuncuyu düşün ve şunu sor: buradan kendi çabasıyla çıkabilir mi?
+
+## 263. İki ayrı soruyu tek ayara bağlama
+"Kaç yaşındasın?" ile "Ne kadar zor olsun?" benzer görünür ama ayrı sorulardır: dokuz yaşında çok usta bir oyuncu da, on üç yaşında ilk kez oynayan da olabilir. Tek ayara bağlarsak ikisinden biri yanlış oyunu alır. İyi yol: biri ötekine yalnızca **başlangıç değeri** versin, sonra ikisi ayrı ayrı değiştirilebilsin.
