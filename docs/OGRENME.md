@@ -484,3 +484,6 @@ Oyun "bu eve bank ve ağaç lazım" diyordu ama o evin yanında boş kare yoktu.
 
 ## 271. Kuralı bölünce iki yer kullanır
 Büyüme kuralı tek parçaydı: "eksik olan ilk şey ne?" Kart ise bütün listeyi istiyordu. Listeyi yeniden yazmak yerine kuralı küçük bir soruya böldüm: "bu ihtiyaç karşılanıyor mu?" Şimdi büyüme de kart da aynı soruyu soruyor. Büyük bir işlevi küçük sorulara bölmek, onu başka yerde kullanmanın en kolay yoludur.
+
+## 272. Planı yazmadan önce ölç
+"Köy kasaba olursa ekmek azalır" demek kolaydı. Deneme şehrinde iki köyü de kasaba yapıp ölçünce gerçek sayı çıktı: günlük buğday 2.400'den 1.200'e iniyor. Ölçüm planı değiştirebilir; tahmin yalnızca planı süsler. Küçük, atılacak bir deneme yazmak bu yüzden boşa iş değildir.
