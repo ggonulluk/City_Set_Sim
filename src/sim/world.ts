@@ -1,3 +1,4 @@
+import { TOPLU, TOPLU_METIN } from '../data/topluTasima';
 import { OLAY } from '../data/olaylar';
 import { obekSiniri, SUSLAR, SUS_FIRCA, SUS_SIRASI, SUS_SINIR, type SusId } from '../data/suslar';
 import { classifyTile, MAX_BUILD_SLOPE, clearTrees, cornerHeight, generateFlatTerrain, generateTerrain, heightAt, isBuildable, Tile, tileAt, tileSlope, type Terrain } from './terrain';
@@ -364,6 +365,23 @@ export class World {
   kampanyaBitis = 0;
   kampanyaSonra = 0;
   suDostu = 0;
+  /** Arabasız gün (SORULAR 148): bitiş tiki, yenisinin açılacağı tik, biten gün sayısı (rozet). */
+  gunBitis = 0;
+  gunSonra = 0;
+  yolcuDostu = 0;
+  get arabasizGun(): boolean { return this.tick < this.gunBitis; }
+  /** Arabasız günü başlat; durağa yakın ev azsa 'durak' döner ve başlamaz. */
+  arabasizGunBasla(): 'basladi' | 'suruyor' | 'bekle' | 'durak' {
+    if (this.arabasizGun) return 'suruyor';
+    if (this.tick < this.gunSonra) return 'bekle';
+    const d = this.traffic.durakAgi, G = TOPLU.gun;
+    if (!d.durak || d.oran < TOPLU.yeter) return 'durak';
+    this.gunBitis = this.tick + G.saat * TICKS_PER_HOUR;
+    this.gunSonra = this.gunBitis + G.ara * TICKS_PER_HOUR;
+    this.events.news.push({ text: TOPLU_METIN.haberGun, i: -1, j: -1 });
+    this.traffic.rayPayiYenile();
+    return 'basladi';
+  }
   /** Ekiple kurtarılan hayvan sayısı (Not 56 rozeti). */
   hayvanDostu = 0;
   /** Ticaret gemileri (Not 74): gemi yolu, gemiler, limana uğrayınca mal süresi. Kayda girmez. */
@@ -600,7 +618,7 @@ export class World {
     return {
       v: SAVE_VERSION, seed: this.seed, map: this.map, size: this.size,
       tick: this.tick, nextId: this.nextId, rng: this.rng.state,
-      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.akademi.size ? { akademi: [...this.akademi] } : {}), ...([...this.rozetKat.values()].some((k) => k > 1) ? { rozetKat: [...this.rozetKat].filter(([, k]) => k > 1) } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.gemiHaber.ilk || this.gemiHaber.liman ? { gemi: [this.gemiHaber.ilk ? 1 : 0, this.gemiHaber.liman ? 1 : 0] } : {}), ...(this.ucusHaber ? { ucus: 1 as const } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.komsular.size ? { komsular: komsuKayit(this.komsular) } : {}), ...(this.gunluk ? { gunluk: this.gunluk } : {}), ...(this.mode !== 'serbest' && (this.butce.gecmis.length || Object.keys(this.butce.acik.k).length) ? { butce: defterKayit(this.butce) } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(this.kamyonetKayit().length ? { kamyonet: this.kamyonetKayit() } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}), ...(this.missions.son.length ? { gorevSon: this.missions.son } : {}), ...this.istekKayit(), olay: this.events.kayit(),
+      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), ...(this.gunSonra || this.yolcuDostu ? { toplu: [this.gunBitis, this.gunSonra, this.yolcuDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.akademi.size ? { akademi: [...this.akademi] } : {}), ...([...this.rozetKat.values()].some((k) => k > 1) ? { rozetKat: [...this.rozetKat].filter(([, k]) => k > 1) } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.gemiHaber.ilk || this.gemiHaber.liman ? { gemi: [this.gemiHaber.ilk ? 1 : 0, this.gemiHaber.liman ? 1 : 0] } : {}), ...(this.ucusHaber ? { ucus: 1 as const } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.komsular.size ? { komsular: komsuKayit(this.komsular) } : {}), ...(this.gunluk ? { gunluk: this.gunluk } : {}), ...(this.mode !== 'serbest' && (this.butce.gecmis.length || Object.keys(this.butce.acik.k).length) ? { butce: defterKayit(this.butce) } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(this.kamyonetKayit().length ? { kamyonet: this.kamyonetKayit() } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}), ...(this.missions.son.length ? { gorevSon: this.missions.son } : {}), ...this.istekKayit(), olay: this.events.kayit(),
       heights: bytesToB64(new Uint8Array(t.heights.buffer, t.heights.byteOffset, t.heights.byteLength)),
       tiles: bytesToB64(t.tiles),
       trees: bytesToB64(packBits(treeTiles)),
@@ -706,6 +724,7 @@ export class World {
     w.cag = d.cag ?? 'gunumuz';
     w.ad = typeof d.ad === 'string' ? d.ad.slice(0, SEHIR_ADI_UZUNLUK) : '';
     w.cagGun = d.cagGun ?? 1;
+    if (Array.isArray(d.toplu)) [w.gunBitis, w.gunSonra, w.yolcuDostu] = [0, 1, 2].map((k) => Number(d.toplu![k]) || 0);
     if (Array.isArray(d.su)) [w.kampanyaBitis, w.kampanyaSonra, w.suDostu] = d.su.map((n) => Number(n) || 0);
     w.money = d.money ?? EKONOMI.baslangic;
     w.tax = d.tax ?? 1;
@@ -3106,6 +3125,11 @@ export class World {
       }
     }
     if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); this.ambarSaat(); this.hasatSaat(); oylamaSaat(this); this.rozetSaat(); this.yazSaat(); this.takvimSaatlik(); this.komsuSaatlik(); this.gunlukSaatlik(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
+    if (this.tick === this.gunBitis) {
+      this.yolcuDostu++;
+      this.events.news.push({ text: TOPLU_METIN.haberGunBitti, i: -1, j: -1 });
+      this.traffic.rayPayiYenile();
+    }
     if (this.tick === this.kampanyaBitis) { this.events.news.push({ text: SU_METIN.haberKampanyaBitti, i: -1, j: -1 }); this.updateStats(); }
     if (this.tick % TICKS_PER_SECOND === 0) { this.checkMission(); if (this.zincirZor && this.cagHazir(true)) this.cagIlerle(); }
   }

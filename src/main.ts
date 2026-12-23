@@ -1019,9 +1019,18 @@ advisor.onDurak = (i, j) => {
   speech.say(TOPLU_METIN.gosterildi, true, 'haber');
   if (hud.yardim === 'arcade') hud.goTo(OGUT_EYLEM.ray!);
 };
+advisor.onGun = () => {
+  const r = world.arabasizGunBasla();
+  sound.play(r === 'basladi' ? 'sevinc' : 'olmaz');
+  if (r === 'basladi') { dirty = true; updateAdvisor(); return; } // haberi balonda okunur
+  if (r !== 'durak') return;
+  const u = world.traffic.durakAgi.uzak;
+  if (u) advisor.onDurak(u.i, u.j);
+  speech.say(TOPLU_METIN.gunOnceSoz, true, 'haber');
+};
 function updateAdvisor(): void {
-  const t = world.traffic;
-  advisor.update({ score: t.score, cars: t.cars.length, walk: t.walkShare, transit: t.transitShare, rail: t.railShare, vapur: t.vapurShare, ogutler: trafficAdvice(world), durak: world.population >= TOPLU.nufus || t.durakAgi.durak ? t.durakAgi : null });
+  const t = world.traffic, saat = (tik: number) => Math.max(0, Math.ceil((tik - world.tick) / TICKS_PER_HOUR));
+  advisor.update({ score: t.score, cars: t.cars.length, walk: t.walkShare, transit: t.transitShare, rail: t.railShare, vapur: t.vapurShare, ogutler: trafficAdvice(world), durak: world.population >= TOPLU.nufus || t.durakAgi.durak ? t.durakAgi : null, gun: { kalan: saat(world.gunBitis), bekle: world.arabasizGun ? 0 : saat(world.gunSonra) } });
 }
 /** Trafik uzun süre sıkışık kalırsa danışmanı hatırlat (en fazla 3 oyun saatinde bir). */
 let jamTime = 0, jamWarnTick = -Infinity;

@@ -28,6 +28,7 @@ function tutar(w: World, id: RozetId, k: number, o: OnBilgi): boolean {
     case 'suDostu': return w.suDostu >= E.suDostu[k].sayi;
     case 'pedal': { const e = E.pedal[k]; return n >= e.nufus && pay >= e.pay; }
     case 'geriDonusum': { const e = E.geriDonusum[k]; return n >= e.nufus && d.geri >= e.pay; }
+    case 'yolcuDostu': return w.yolcuDostu >= E.yolcuDostu[k].sayi;
     case 'hayvanDostu': return w.hayvanDostu >= E.hayvanDostu[k].sayi;
     case 'iyiKomsu': return w.iyiKomsu >= E.iyiKomsu[k].sayi;
     case 'herkesIcin': { const e = E.herkesIcin[k]; return n >= e.nufus && (o.erisim ??= erisimOrani(w)) >= e.pay; }

@@ -6,6 +6,15 @@ export const TOPLU = {
   nufus: 150,
   /** Yeni durak önerisi: bu yarıçapta (kare) durağa uzak kalan evler sayılır, en kalabalık yer seçilir. */
   yaricap: 3,
+  /** Arabasız gün (3. adım): su kampanyası gibi 12 oyun saati sürer, sonra 12 saat beklenir. Bedava. */
+  gun: {
+    saat: 12,
+    ara: 12,
+    /** Durağa yakın evlerde raylı ve vapur payı bu katına çıkar (uzak evlerde değişmez). */
+    payCarpan: 1.5,
+    /** O gün yayaların bu kadarı durağa yürümeyi dener (her gün: YURUME.durakPay). */
+    yayaPay: 0.6,
+  },
 };
 
 export const TOPLU_METIN = {
@@ -15,5 +24,13 @@ export const TOPLU_METIN = {
   yok: '🚏 Şehirde işe yarayan durak yok. Bir hatta en az iki durak olsun. Biri evlerin, biri iş yerlerinin yanında.',
   az: '🚏 Birçok ev durağa uzak. Göster düğmesine dokun, durak bekleyen mahalleyi gör.',
   yeterli: '🚏 Durak ağın güzel! Birçok kişi durağa yürüyerek ulaşıyor.',
+  gunDugme: '🚋 Arabasız gün başlat',
+  gunOnce: '🚋 Arabasız gün: önce durak kur',
+  gunSuruyor: '🚋 Arabasız gün sürüyor',
+  gunBekle: '🚋 Yeni arabasız gün için bekle',
+  gunOnceSoz: '🚋 Arabasız gün için önce durak kur. Daha çok ev bir durağa yakın olsun.',
+  gunSuruyorSoz: '🚋 Bugün arabasız gün! Durağa yakın oturanlar arabasını evde bırakıyor.',
+  haberGun: '🚋 Arabasız gün başladı! Durağa yakın oturanlar bugün arabasını evde bırakıyor.',
+  haberGunBitti: '🚋 Arabasız gün bitti. Bugün daha çok kişi toplu taşımaya bindi 👏',
   gosterildi: '🚏 Buradaki evler durağa uzak. Yakınlarına bir durak kur.',
 };

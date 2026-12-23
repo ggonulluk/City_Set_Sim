@@ -2,7 +2,7 @@
  * Değer rozetleri (Not 56): yeşil gelecek, doğa sevgisi, su bilinci.
  * Saatte bir denetlenir; kazanılan rozet kalıcıdır (kayıtta). Koşullar sim/rozetler.ts'de.
  */
-export type RozetId = 'filiz' | 'yesilSehir' | 'suDostu' | 'pedal' | 'temizEnerji' | 'geriDonusum' | 'hayvanDostu' | 'iyiKomsu' | 'herkesIcin' | 'gonullu' | 'mahalleSesi' | 'trafikKurali' | 'sporcu' | 'ornekMahalle' | 'ormanDostu';
+export type RozetId = 'filiz' | 'yesilSehir' | 'suDostu' | 'pedal' | 'temizEnerji' | 'geriDonusum' | 'hayvanDostu' | 'iyiKomsu' | 'herkesIcin' | 'gonullu' | 'mahalleSesi' | 'trafikKurali' | 'sporcu' | 'ornekMahalle' | 'ormanDostu' | 'yolcuDostu';
 
 export const ROZETLER: Record<RozetId, { ikon: string; ad: string; neden: string; ipucu: string }> = {
   filiz: { ikon: '🌱', ad: 'Yeşil Filiz', neden: 'Evlerin yanına ağaç ve çiçek diktin', ipucu: 'Doğa puanını 5\'e çıkar: evlerin yanına ağaç, çiçek, park' },
@@ -19,10 +19,11 @@ export const ROZETLER: Record<RozetId, { ikon: string; ad: string; neden: string
   sporcu: { ikon: '🏅', ad: 'Sporcu Şehir', neden: 'Şehrinde basketbol sahası, tenis kortu ve yüzme havuzu var', ipucu: 'Basketbol sahası, tenis kortu ve açık yüzme havuzu kur' },
   ornekMahalle: { ikon: '🏘️', ad: 'Örnek Mahalle', neden: 'Bir mahallende dükkân, okul, yeşil ve sessizlik bir arada', ipucu: 'Bir mahalleyi üç yıldızlı yap: dükkân yakın, okul ve hastane yetişsin, yeşil olsun, fabrika uzak' },
   ormanDostu: { ikon: '🌲', ad: 'Orman Dostu', neden: 'Şehrinin çevresi ormanla kaplı: yağmur toprakta kalıyor', ipucu: 'Arazi aracındaki orman fırçasıyla şehrin dışına ağaç dik' },
+  yolcuDostu: { ikon: '🚋', ad: 'Yolcu Dostu', neden: 'Arabasız gün yaptın, daha çok kişi toplu taşımaya bindi', ipucu: 'Evlerin yakınına durak kur, 🚗 danışman kartından Arabasız gün başlat' },
   temizEnerji: { ikon: '🌬️', ad: 'Temiz Enerji', neden: 'Bütün elektriğin rüzgârdan ve güneşten', ipucu: 'Elektriğin hepsini rüzgâr gülü ve güneş panelinden üret' },
 };
 
-export const ROZET_SIRASI: RozetId[] = ['filiz', 'yesilSehir', 'suDostu', 'pedal', 'temizEnerji', 'geriDonusum', 'hayvanDostu', 'iyiKomsu', 'herkesIcin', 'gonullu', 'mahalleSesi', 'trafikKurali', 'sporcu', 'ornekMahalle', 'ormanDostu'];
+export const ROZET_SIRASI: RozetId[] = ['filiz', 'yesilSehir', 'suDostu', 'pedal', 'temizEnerji', 'geriDonusum', 'hayvanDostu', 'iyiKomsu', 'herkesIcin', 'gonullu', 'mahalleSesi', 'trafikKurali', 'sporcu', 'ornekMahalle', 'ormanDostu', 'yolcuDostu'];
 
 /**
  * Koşul eşikleri, kademe kademe (Not 96): [1. kat, 2. kat, 3. kat]. Rozet kazanıldıktan sonra şehir büyüyüp
@@ -46,6 +47,8 @@ export const ROZET_ESIK = {
   ornekMahalle: [{ sayi: 1 }, { sayi: 3 }, { sayi: 6 }],
   /** Not 117: kara karelerinin ağaçlı payı ve nüfus. */
   ormanDostu: [{ pay: 0.15, nufus: 100 }, { pay: 0.25, nufus: 500 }, { pay: 0.35, nufus: 1500 }],
+  /** Yapılan arabasız gün sayısı (SORULAR 148). */
+  yolcuDostu: [{ sayi: 1 }, { sayi: 3 }, { sayi: 6 }],
   /** Her spor alanından kaç tane. */
   sporcu: [{ sayi: 1 }, { sayi: 2 }, { sayi: 3 }],
 } satisfies Record<RozetId, object[]>;

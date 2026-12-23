@@ -42,6 +42,8 @@ export interface SaveData {
   cagGun?: number;
   /** Not 56: su tasarrufu kampanyası [bitiş tiki, yenisi için tik, kuraklıkta kampanya sayısı]. */
   su?: number[];
+  /** SORULAR 148: arabasız gün [bitiş tiki, yenisi için tik, biten gün sayısı]. */
+  toplu?: number[];
   money?: number;
   tax?: number;
   /** v4: ulaşılan en yüksek nüfus (kilitler). */

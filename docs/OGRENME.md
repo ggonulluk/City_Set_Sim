@@ -448,3 +448,6 @@ Her renk için ayrı kamyon modeli yapmak yerine kasayı **beyaz** bıraktık; e
 
 ## 259. Görüntü ile hesap ayrı olunca güzelleştirmek ucuz
 Trafik hesabı araca yalnızca "kavşağın yüzde kaçındasın?" diye sorar. O yüzdenin ekranda nereye düştüğü ayrı bir iştir. Bu yüzden göbekte dönüşü düz çizgiden yaya çevirdik ama kuyruklar ve yolculuk süreleri hiç değişmedi. Eğimde de aynı: aracın biraz önündeki ve arkasındaki yol yüksekliğine bakıp aradaki farktan açıyı buluyoruz. "Yavaşlatır mı?" sorusunun cevabını da tahminle değil **önce/sonra ölçerek** verdik.
+
+## 260. Bir özelliğin işe yaradığını hangi sayı söyler?
+Arabasız günü ölçerken üç sayıya baktık: sokaktaki araç azaldı, durağa yürüyen arttı, trafiğin akıcılığı ise yerinde kaldı. Yalnızca ilk ikisine baksaydık "trafiği çözdü" derdik. Bir özelliğin başarısını ölçmeden önce **hangi sayının değişmesini beklediğini** yaz, değişmeyenleri de söyle. Tıkalı bir kavşak, on araç eksilince açılmaz; onu yolun kendisi çözer.

@@ -363,6 +363,10 @@ html, body {
 .advisor .durak.yeter .dbar i { background: #4cc38a; }
 .advisor .durak small { position: relative; display: inline-block; transform: translateX(-6px); font-size: 11px; color: #6a8494; }
 .advisor .durak .dsoz { font-size: 13px; }
+.advisor .durak .gun { margin-top: 6px; padding: 6px 10px; border-radius: 10px; background: #eef2f4; font-size: 13px; display: flex; justify-content: space-between; gap: 8px; }
+.advisor .durak .gun.acik { background: #dff5e6; }
+.advisor .durak .gunb { display: block; width: 100%; }
+.advisor .durak .gunb.kapali { background: #cfd8dc; color: #37474f; }
 .advisor .fact { font-size: 12px; color: #4d6e82; background: #fff8e1; border-radius: 10px; padding: 7px 10px; }
 @media (max-width: 820px) {
   .advisor { top: 150px; right: 132px; width: min(330px, calc(100vw - 150px)); max-height: calc(100vh - 290px); }

@@ -87,6 +87,8 @@ export interface TrafficWorld {
   population: number;
   /** Oyun saati 0-24. */
   readonly hour: number;
+  /** Arabasız gün sürüyor (SORULAR 148). */
+  readonly arabasizGun?: boolean;
   readonly day: number;
   roadAccess(b: Building): number;
   walkAccess(b: Building): number;
@@ -769,12 +771,15 @@ export class Traffic {
    * Raylı payı: bir ev, yakınındaki istasyonun hattında başka bir istasyon iş ya da dükkân yakınındaysa
    * yolculuklarının RAYLAR[tür].pay kadarını raylıyla yapar. Bina, patika ya da ray değişince hesaplanır.
    */
+  /** Arabasız gün başlayınca ve bitince pay hemen yenilenir. */
+  rayPayiYenile(): void { this.railShare = this.computeRailShare(); }
   private computeRailShare(): number {
     this.stationRiders.clear();
     this.vapurShare = 0;
     const useful = this.yararliDuraklar();
     this.durakAgi = this.durakAgiHesapla(useful);
     if (!useful.length) return 0;
+    const kat = this.w.arabasizGun ? TOPLU.gun.payCarpan : 1; // SORULAR 148: yalnızca durağa yakın evler
     let total = 0, ride = 0, vapurRide = 0;
     for (const b of this.w.buildings.values()) {
       if (b.zone !== 1 || b.service) continue;
@@ -783,9 +788,10 @@ export class Traffic {
       let best: Durak | null = null;
       for (const u of useful) if (Math.abs(u.i - b.i) <= u.r && Math.abs(u.j - b.j) <= u.r && (!best || u.pay > best.pay)) best = u;
       if (!best) continue;
-      ride += cap * best.pay;
-      if (best.vapur) vapurRide += cap * best.pay;
-      this.stationRiders.set(best.k, (this.stationRiders.get(best.k) ?? 0) + Math.round(cap * best.pay));
+      const binen = cap * best.pay * kat;
+      ride += binen;
+      if (best.vapur) vapurRide += binen;
+      this.stationRiders.set(best.k, (this.stationRiders.get(best.k) ?? 0) + Math.round(binen));
     }
     if (!total) return 0;
     const pay = Math.min(RAY.azamiPay, ride / total);
@@ -1452,7 +1458,7 @@ export class Traffic {
     };
     let a: Building, b: Building | null, amac: TakipAmac;
     // Not 122: bazı yayalar evden en yakın durağa (istasyon, metro, teleferik, iskele) yürür
-    if (d !== 'gece' && hash2(this.nextId, 122) < YURUME.durakPay && this.yuruDurak()) return;
+    if (d !== 'gece' && hash2(this.nextId, 122) < (this.w.arabasizGun ? TOPLU.gun.yayaPay : YURUME.durakPay) && this.yuruDurak()) return;
     if (d === 'aksam' && this.jobs.length) { a = this.pick(this.jobs); b = near(a, this.homes); amac = 'yayaEv'; }
     else {
       a = this.pick(this.homes);

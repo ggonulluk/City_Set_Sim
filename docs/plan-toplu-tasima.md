@@ -46,3 +46,14 @@ Sonuç: su kampanyası gibi yalnızca bir oranı değiştiren kampanya, büyük 
 - **A.** Önce kavşak yığılması düzelsin mi? Öneri: evet. Kampanyadan bağımsız olarak da bütün şehirlerin trafiğini iyileştirir.
 - **B.** Eşik %30 olsun mu? Öneri: evet, deneme şehri (%32) sınırı az farkla geçiyor.
 - **C.** Kampanya bedava mı? Öneri: bedava; su kampanyasıyla aynı kural.
+
+**3. adım yapıldı (2026-12-23).** Plandan farkı: bitiş cümlesi "trenle geldi" yerine "toplu taşımaya bindi" (yalnızca vapuru olan şehirde de doğru olsun).
+
+| 17 saat, 3 deneme ortalaması | Olağan gün | Arabasız gün |
+|---|---|---|
+| Raylı ve vapur payı | %12 | %18 |
+| Sokaktaki araç | 189 | 171 |
+| Durağa yürüyen yaya | 21 | 39 |
+| Akıcılık puanı | 0,36 | 0,35 |
+
+Deneme şehrinin durağa uzak birkaç evi kaldırılarak (oran %31) ölçüldü. İlk 12 saat kampanya, kalanı ara.
