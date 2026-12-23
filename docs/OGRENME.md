@@ -490,3 +490,6 @@ Büyüme kuralı tek parçaydı: "eksik olan ilk şey ne?" Kart ise bütün list
 
 ## 273. Öneri veren özellik kendi önerisiyle sınanır
 Muhtarlık kartı eksik binanın yerini parlatıyor. Test, parlayan yerlere sırayla gerçekten kurdu ve köy her adımda küçüldü: 30 kareden 8 kareye indi, ambar köyün dışında kaldı. Tek tek bakınca her öneri doğruydu, hepsi birlikte yanlıştı. Oyuncuya yol gösteren bir özelliği, o yolu sonuna kadar yürüyerek dene.
+
+## 274. Yayında çalışan kod geliştirirken çalışmayabilir
+`npm run dev` açılışta hata veriyordu, yayındaki oyun ise sağlamdı. Nedeni: bir değişken, tanımlandığı satırdan önce kullanılıyordu. Paketleyici yayın sürümünde kodu dönüştürürken bu hatayı görünmez kılıyor. Testler ve yayın paketi geçse bile ara sıra geliştirme sürümünü de açmak gerekir.

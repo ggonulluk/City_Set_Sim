@@ -740,6 +740,8 @@ function waitingNeeds(): { ikon: string; ad: string; n: number }[] {
   return [...c.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, n]) => ({ ikon: IHTIYAC_BILGI[k].ikon, ad: IHTIYAC_BILGI[k].ad, n }));
 }
 
+/** Gölge anahtarı: showWorld ilk açılışta da yazar, o yüzden ondan önce tanımlı. */
+let lastShadowKey = '';
 let seenCag = -1;
 /** Görünümleri verilen şehre göre yeniden kur. */
 function showWorld(w: World, keepCam = false): void {
@@ -1484,7 +1486,6 @@ resize();
 const TICK = 1 / TICKS_PER_SECOND;
 let acc = 0;
 let last = performance.now();
-let lastShadowKey = '';
 let fpsFrames = 0, fpsTime = 0, fps = 0, statsTime = 0;
 
 // Not 97: ekran molası (gerçek süre; görünmeyen zaman sayılmaz)
