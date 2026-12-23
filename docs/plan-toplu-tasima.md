@@ -34,6 +34,8 @@ Sonuç: su kampanyası gibi yalnızca bir oranı değiştiren kampanya, büyük 
 - Ölçü: evlerin yüzde kaçı işe yarayan bir durağa yürüme uzaklığında (tren, tramvay, metro, vapur). Hesap `computeRailShare` içinde zaten var, dışarı açılacak.
 - Danışman kartında "🚏 Durağa yakın evler" çubuğu ve 📍 en çok evi durağa uzak olan yer.
 
+**Yapıldı (2026-12-23).** `data/topluTasima.ts`, `traffic.durakAgi`, `tests/durak-agi.test.ts`. Otobüs sayılmıyor (oyunda otobüs durağı yok, otobüs payı belediyeden gelir). Düzeltme: yukarıdaki %32 kaba ölçümdü (her durak, 4 kare); işe yarayan duraklar ve her türün kendi uzaklığıyla deneme şehri %27, yani %30 eşiğinin biraz altında.
+
 ### 3. Kampanya
 - Danışman kartında 🚋 **Arabasız gün** düğmesi. Su kampanyası gibi 12 saat sürer, 12 saat ara verir.
 - Evlerin en az %30'u durağa yakınsa başlar; değilse kart "önce durak kur" der ve yeri gösterir.

@@ -353,6 +353,14 @@ html, body {
 .advisor .tip ul { margin: 0; padding-left: 18px; font-size: 13px; }
 .advisor .tip li { margin: 2px 0; }
 .advisor .tip button { margin-top: 6px; border: 2px solid #cfe0ea; background: #fff; border-radius: 10px; padding: 5px 10px; cursor: pointer; color: #24506a; font-size: 13px; font-weight: 600; }
+.advisor .durak { position: relative; }
+.advisor .durak p b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.advisor .durak p .say { margin-left: 6px; }
+.advisor .durak .dbar { height: 12px; border-radius: 6px; background: #dfe9ee; overflow: hidden; }
+.advisor .durak .dbar i { display: block; height: 100%; background: #f0a03c; border-radius: 6px; }
+.advisor .durak.yeter .dbar i { background: #4cc38a; }
+.advisor .durak small { position: relative; display: inline-block; transform: translateX(-6px); font-size: 11px; color: #6a8494; }
+.advisor .durak .dsoz { font-size: 13px; }
 .advisor .fact { font-size: 12px; color: #4d6e82; background: #fff8e1; border-radius: 10px; padding: 7px 10px; }
 @media (max-width: 820px) {
   .advisor { top: 150px; right: 132px; width: min(330px, calc(100vw - 150px)); max-height: calc(100vh - 290px); }

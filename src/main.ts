@@ -5,6 +5,7 @@ import { SU } from './data/su';
 import { KATLI_METIN, KAVSAK_PARCA_METIN, TEK_YON, TEK_YON_METIN } from './data/yollar';
 import { mahalleler } from './sim/mahalle';
 import { GOREV_GEC } from './data/gorevler';
+import { TOPLU, TOPLU_METIN } from './data/topluTasima';
 import { TekKart } from './ui/tekKart';
 import { BOLGE_TAHMIN, CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
 import { ustGecitIsabet } from './sim/ustGecitSec';
@@ -984,6 +985,7 @@ function ucanlarKare(): void {
 }
 const advisor = new AdvisorPanel(hudRoot, (o: Ogut) => {
   if (o.i === undefined || o.j === undefined) return;
+  danismanCekil();
   takipBitir();
   rig.odakla(o.i + 0.5, cornerHeight(world.terrain, o.i, o.j), o.j + 0.5, 18);
   marker = { i: o.i, j: o.j, until: performance.now() / 1000 + 6 };
@@ -997,9 +999,22 @@ const advisor = new AdvisorPanel(hudRoot, (o: Ogut) => {
   }
 }, () => updateAdvisor(), (text, interrupt) => speech.say(text, interrupt, 'haber'));
 const tekKart = new TekKart([...hud.bilgiKartlari(), ...hudRoot.querySelectorAll<HTMLElement>('.advisor, .soundpanel')]);
+/** Telefonda kart gösterilen yeri örter: 📍 basılınca kapanır. */
+function danismanCekil(): void {
+  if (advisor.isOpen && hudRoot.classList.contains('alt-cubuk')) advisor.toggle();
+}
+advisor.onDurak = (i, j) => {
+  danismanCekil();
+  takipBitir();
+  rig.odakla(i + 0.5, cornerHeight(world.terrain, i, j), j + 0.5, 18);
+  // Halka: buraya konacak durağın yürüme uzaklığı
+  nedenView.show({ bina: { x: i + 0.5, z: j + 0.5 }, kaynak: null, halka: { x: i + 0.5, z: j + 0.5, r: TOPLU.yaricap }, tur: 'uzak' }, world.terrain, performance.now() / 1000, NEDEN_AYAR.sure, Math.max(1, rig.viewH / 16), ERISIM_METIN.halkaRenk);
+  speech.say(TOPLU_METIN.gosterildi, true, 'haber');
+  if (hud.yardim === 'arcade') hud.goTo(OGUT_EYLEM.ray!);
+};
 function updateAdvisor(): void {
   const t = world.traffic;
-  advisor.update({ score: t.score, cars: t.cars.length, walk: t.walkShare, transit: t.transitShare, rail: t.railShare, vapur: t.vapurShare, ogutler: trafficAdvice(world) });
+  advisor.update({ score: t.score, cars: t.cars.length, walk: t.walkShare, transit: t.transitShare, rail: t.railShare, vapur: t.vapurShare, ogutler: trafficAdvice(world), durak: world.population >= TOPLU.nufus || t.durakAgi.durak ? t.durakAgi : null });
 }
 /** Trafik uzun süre sıkışık kalırsa danışmanı hatırlat (en fazla 3 oyun saatinde bir). */
 let jamTime = 0, jamWarnTick = -Infinity;

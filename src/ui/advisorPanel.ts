@@ -1,4 +1,6 @@
 import { BILIYOR_MUSUN, DANISMAN as T, OGUT } from '../data/ogutler';
+import { TOPLU, TOPLU_METIN as D } from '../data/topluTasima';
+import type { DurakAgi } from '../sim/traffic';
 import type { Ogut } from '../sim/advisor';
 
 export interface DanismanDurumu {
@@ -10,7 +12,12 @@ export interface DanismanDurumu {
   /** rail içindeki vapur payı (Not 64). */
   vapur: number;
   ogutler: Ogut[];
+  /** Durak ağı ölçüsü (SORULAR 148); küçük kasabada null. */
+  durak: DurakAgi | null;
 }
+
+/** Saf: ağın durumunu anlatan cümle (sayısız, okunur). */
+export const durakSozu = (d: DurakAgi): string => !d.durak ? D.yok : d.oran < TOPLU.yeter ? D.az : D.yeterli;
 
 /**
  * Trafik danışmanı paneli: üstteki 🚗 yüzüne dokununca açılır.
@@ -22,6 +29,9 @@ export class AdvisorPanel {
   private fact = 0;
   private list: Ogut[] = [];
 
+  private durak: DurakAgi | null = null;
+  /** 📍: durak bekleyen mahalleyi göster (main bağlar). */
+  onDurak: (i: number, j: number) => void = () => {};
   private justOpened = false;
 
   constructor(root: HTMLElement, private onShow: (o: Ogut) => void, private onOpen: () => void, private onSpeak: (text: string, interrupt?: boolean) => void = () => {}) {
@@ -38,6 +48,8 @@ export class AdvisorPanel {
       if (!b) return;
       if (b.dataset.x !== undefined) { this.el.hidden = true; return; }
       if (b.dataset.s !== undefined) { const o = this.list[Number(b.dataset.s)]; if (o) this.onSpeak(AdvisorPanel.speech(o), true); return; }
+      if (b.dataset.ds !== undefined) { if (this.durak) this.onSpeak(durakSozu(this.durak), true); return; }
+      if (b.dataset.dg !== undefined) { const u = this.durak?.uzak; if (u) this.onDurak(u.i, u.j); return; }
       const o = this.list[Number(b.dataset.k)];
       if (o) this.onShow(o);
     });
@@ -56,6 +68,7 @@ export class AdvisorPanel {
   update(d: DanismanDurumu): void {
     if (this.el.hidden) return;
     this.list = d.ogutler;
+    this.durak = d.durak;
     const face = d.cars < 5 || d.score > 0.75 ? 2 : d.score > 0.45 ? 1 : 0;
     const pct = (v: number) => `%${Math.round(v * 100)}`;
     const html = `
@@ -69,10 +82,21 @@ export class AdvisorPanel {
           ${o.i !== undefined ? `<button data-k="${k}">${T.goster}</button>` : ''}
         </div>`;
       }).join('')}
+      ${d.durak ? AdvisorPanel.durakHtml(d.durak) : ''}
       <div class="fact"><b>${T.biliyor}</b> ${BILIYOR_MUSUN[this.fact]}</div>`;
     if (html !== this.html) { this.html = html; this.el.innerHTML = html; }
     // Açılınca en önemli öğüdü oku (okumayı bilmeyen çocuk için)
     if (this.justOpened) { this.justOpened = false; if (d.ogutler[0]) this.onSpeak(AdvisorPanel.speech(d.ogutler[0]), true); }
+  }
+
+  private static durakHtml(d: DurakAgi): string {
+    const yuzde = Math.round(d.oran * 100), yeter = d.durak > 0 && d.oran >= TOPLU.yeter;
+    return `<div class="tip durak${yeter ? ' yeter' : ''}">
+      <p><span>🚏</span>${D.baslik}<b>%${yuzde}</b><button data-ds class="say" aria-label="Dinle" title="Dinle">🔈</button></p>
+      <div class="dbar"><i style="width:${yuzde}%"></i></div><small style="left:${TOPLU.yeter * 100}%">${D.yeter}</small>
+      <div class="dsoz">${durakSozu(d).replace('🚏 ', '')}</div>
+      ${d.uzak ? `<button data-dg>${D.goster}</button>` : ''}
+    </div>`;
   }
 
   /** Bir öğüdün sesli hali: sorun ve çözümler. */

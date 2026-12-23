@@ -1,3 +1,4 @@
+import { TOPLU } from '../data/topluTasima';
 import { KARGO } from '../data/kargo';
 import type { Rng } from './rng';
 import { findGraphPath, findPath } from './pathfind';
@@ -123,6 +124,11 @@ export interface Car {
   /** Takip modu için yolculuğun amacı (yalnızca anlatım; simülasyonu etkilemez). */
   amac?: TakipAmac;
 }
+
+/** İşe yarayan durak: kare, yürüme uzaklığı (kare, her eksende), evlerin binme payı. */
+interface Durak { k: number; i: number; j: number; r: number; pay: number; vapur?: boolean }
+
+export interface DurakAgi { durak: number; oran: number; uzak: { i: number; j: number } | null }
 
 /** Turistik yer başına saniyede turist arabası. */
 const TURIST_ORAN = 1 / 15;
@@ -729,15 +735,38 @@ export class Traffic {
   private computeRailShare(): number {
     this.stationRiders.clear();
     this.vapurShare = 0;
+    const useful = this.yararliDuraklar();
+    this.durakAgi = this.durakAgiHesapla(useful);
+    if (!useful.length) return 0;
+    let total = 0, ride = 0, vapurRide = 0;
+    for (const b of this.w.buildings.values()) {
+      if (b.zone !== 1 || b.service) continue;
+      const cap = BINALAR[1][b.level - 1].kapasite;
+      total += cap;
+      let best: Durak | null = null;
+      for (const u of useful) if (Math.abs(u.i - b.i) <= u.r && Math.abs(u.j - b.j) <= u.r && (!best || u.pay > best.pay)) best = u;
+      if (!best) continue;
+      ride += cap * best.pay;
+      if (best.vapur) vapurRide += cap * best.pay;
+      this.stationRiders.set(best.k, (this.stationRiders.get(best.k) ?? 0) + Math.round(cap * best.pay));
+    }
+    if (!total) return 0;
+    const pay = Math.min(RAY.azamiPay, ride / total);
+    this.vapurShare = ride ? pay * (vapurRide / ride) : 0;
+    return pay;
+  }
+
+  /** İşe yarayan duraklar: hattın başka bir durağı iş ya da dükkân yakınında. */
+  private yararliDuraklar(): Durak[] {
     const lines = this.w.railNet.activeLines;
-    if ((!lines.length && !this.w.vapurlar.length) || !this.destSum) return 0;
+    if ((!lines.length && !this.w.vapurlar.length) || !this.destSum) return [];
     const n = this.w.size, W = n + 1, dest = this.destSum;
     const box = (i: number, j: number, r: number) => {
       const i0 = Math.max(0, i - r), j0 = Math.max(0, j - r), i1 = Math.min(n, i + r + 1), j1 = Math.min(n, j + r + 1);
       return dest[j1 * W + i1] - dest[j0 * W + i1] - dest[j1 * W + i0] + dest[j0 * W + i0];
     };
     // Kullanışlı istasyonlar: hattında başka bir istasyon iş/dükkân yakınında olanlar
-    const useful: { k: number; i: number; j: number; r: number; pay: number; vapur?: boolean }[] = [];
+    const useful: Durak[] = [];
     for (const l of lines) {
       const def = RAYLAR[l.kind];
       const st = l.stopIdx.map((x) => l.route[x]);
@@ -751,23 +780,33 @@ export class Traffic {
     for (const [a, b] of this.w.vapurlar) for (const [k, o] of [[a, b], [b, a]]) {
       if (box(o % n, Math.floor(o / n), VAPUR.yakin) > 0) useful.push({ k, i: k % n, j: Math.floor(k / n), r: VAPUR.yakin, pay: VAPUR.pay, vapur: true });
     }
-    if (!useful.length) return 0;
-    let total = 0, ride = 0, vapurRide = 0;
+    return useful;
+  }
+
+  /** Durak ağı (SORULAR 148): durağa yakın evlerin payı ve yeni durağın en çok eve yarayacağı yer. */
+  durakAgi: DurakAgi = { durak: 0, oran: 0, uzak: null };
+  private durakAgiHesapla(duraklar: Durak[]): DurakAgi {
+    let toplam = 0, yakin = 0;
+    const uzaklar: { i: number; j: number; n: number }[] = [];
     for (const b of this.w.buildings.values()) {
       if (b.zone !== 1 || b.service) continue;
-      const cap = BINALAR[1][b.level - 1].kapasite;
-      total += cap;
-      let best: (typeof useful)[number] | null = null;
-      for (const u of useful) if (Math.abs(u.i - b.i) <= u.r && Math.abs(u.j - b.j) <= u.r && (!best || u.pay > best.pay)) best = u;
-      if (!best) continue;
-      ride += cap * best.pay;
-      if (best.vapur) vapurRide += cap * best.pay;
-      this.stationRiders.set(best.k, (this.stationRiders.get(best.k) ?? 0) + Math.round(cap * best.pay));
+      const n = BINALAR[1][b.level - 1].kapasite;
+      toplam += n;
+      if (duraklar.some((u) => Math.abs(u.i - b.i) <= u.r && Math.abs(u.j - b.j) <= u.r)) yakin += n;
+      else uzaklar.push({ i: b.i, j: b.j, n });
     }
-    if (!total) return 0;
-    const pay = Math.min(RAY.azamiPay, ride / total);
-    this.vapurShare = ride ? pay * (vapurRide / ride) : 0;
-    return pay;
+    let uzak: DurakAgi['uzak'] = null, enCok = 0;
+    if (uzaklar.length) {
+      const N = this.w.size, W = N + 1, r = TOPLU.yaricap, sum = new Int32Array(W * W), kare = new Int32Array(N * N);
+      for (const u of uzaklar) kare[u.j * N + u.i] = u.n;
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) sum[(j + 1) * W + i + 1] = kare[j * N + i] + sum[j * W + i + 1] + sum[(j + 1) * W + i] - sum[j * W + i];
+      for (const u of uzaklar) {
+        const i0 = Math.max(0, u.i - r), j0 = Math.max(0, u.j - r), i1 = Math.min(N, u.i + r + 1), j1 = Math.min(N, u.j + r + 1);
+        const n = sum[j1 * W + i1] - sum[j0 * W + i1] - sum[j1 * W + i0] + sum[j0 * W + i0];
+        if (n > enCok) { enCok = n; uzak = { i: u.i, j: u.j }; }
+      }
+    }
+    return { durak: duraklar.length, oran: toplam ? yakin / toplam : 0, uzak };
   }
 
   /** Belediye sayısı (danışman için). */
