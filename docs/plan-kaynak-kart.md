@@ -46,7 +46,7 @@ Fabrika işçisi günde 2 mal yapıyor, dükkân çalışanı 1 mal satıyor. Ha
 
 ## Adımlar
 1. ✅ Kaynak kartı (beş simge, bilgisayar ve telefon). Bütçeye dokunmaz.
-2. Depoda bekleyen mal: vergi etkisi, bütçe satırı, denge bekçisi testleri.
+2. ✅ Depoda bekleyen mal: vergi etkisi, bütçe satırı, denge bekçisi testleri.
 
 ## Kararlar
 - **A.** Beş simge aynı kart düzenini kullansın mı? Öneri: evet.

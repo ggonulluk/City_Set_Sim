@@ -526,3 +526,6 @@ Süslü muhtarlık üçgen sınırını biraz aştı. Sınırı yükseltmek kola
 
 ## 285. Belirtiyi değil nedeni söyle
 Ekmeksiz evin simgesi her zaman "market kur" diyordu. Market vardı; eksik olan kışın azalan buğdaydı. Yanlış öğüt, hiç öğüt vermemekten kötüdür: oyuncu söyleneni yapar, bir şey değişmez ve oyuna güvenmez. Bir uyarı yazarken "söylediğimi yaparsa gerçekten düzelir mi?" diye sormak gerekir.
+
+## 286. Yeni kuralı eski ödüllerle çarpıştır
+"Fazla mal vergiyi azaltır" kuralı tek başına doğru görünüyordu. Ama liman dükkânlara mal getirir: aynı kural limanı cezaya çevirirdi. Yeni bir ceza eklerken "bugün ödül olan hangi şey bu yüzden zarara döner?" diye sormak gerekir.

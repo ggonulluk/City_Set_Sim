@@ -8,6 +8,8 @@ import { buildDemoCity } from '../src/sim/demo';
  */
 const row = (i: number, j: number, n: number): [number, number][] => Array.from({ length: n }, (_, k) => [i + k, j]);
 const col = (i: number, j: number, n: number): [number, number][] => Array.from({ length: n }, (_, k) => [i, j + k]);
+/** SORULAR 170: dengeli şehirde depoda mal beklemez, Sim yardımı vergiyi azaltmaz. */
+const depoYok = (w: World) => { w.zincirZor = true; expect(w.budgetPerDay().depo).toBe(0); };
 const net = (w: World) => { const b = w.budgetPerDay(); return b.gelir - b.gider; };
 
 function ilkSehir(dengeli: boolean): World {
@@ -57,6 +59,7 @@ describe('bütçe dengesi (bütçe planı 3. adım)', () => {
     const w = ilkSehir(true);
     expect(net(w)).toBeGreaterThan(300);
     expect(net(w)).toBeLessThan(900);
+    depoYok(w);
   }, 60000);
 
   it('1.000 kişilik orta şehir +1.000 ile +2.000 arası', () => {
@@ -64,11 +67,13 @@ describe('bütçe dengesi (bütçe planı 3. adım)', () => {
     expect(w.population).toBeGreaterThan(950);
     expect(net(w)).toBeGreaterThan(1000);
     expect(net(w)).toBeLessThan(2000);
+    depoYok(w);
   }, 60000);
 
   it('deneme şehri +4.000 ile +7.000 arası', () => {
     const w = buildDemoCity(); w.mode = 'simulasyon';
     expect(net(w)).toBeGreaterThan(4000);
     expect(net(w)).toBeLessThan(7000);
+    depoYok(w);
   }, 60000);
 });

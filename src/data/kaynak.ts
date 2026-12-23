@@ -8,6 +8,11 @@ export const KAYNAK = {
   pay: 1.25,
   /** Şehir dışına satılabilen mal: kişi başına. */
   disSatis: 1,
+  /** Limana gemi uğrayınca dışarıya satılabilen ek mal: geminin getirdiğinin (GEMI.limanMal) bu katı. Birden büyük: liman hiç zarar yazdırmaz. */
+  gemiSatis: 2,
+  /** Depoda bekleyen malın payının bu kadarı fabrikaların iş yeri vergisinden düşer; en çok `kayipEnCok`. Yalnızca Sim yardımı ve bütçeli oyun. */
+  kayip: 0.5,
+  kayipEnCok: 0.3,
 };
 
 /** Okunan cümleler: sayı ve ad yok. Ekmeğin öteki cümleleri KOY_METIN'de (ekmek*). */
@@ -25,6 +30,8 @@ export const KAYNAK_METIN = {
   malYeter: 'Mal dükkânlara yetiyor.',
   malDis: 'Dükkânlar doldu. Artan mal başka şehirlere satılıyor.',
   malDepo: 'Çok mal var, hepsi satılmıyor. Yeni evler ve dükkânlar bu malı alır.',
+  /** Vergi etkisi varsa eklenir (Sim yardımı, bütçeli oyun). */
+  depoVergi: 'Fabrikalar bu yüzden daha az kazanıyor.',
   /** Bütçeli oyunda fazla yapı varsa eklenir. */
   bakim: 'Bakım parası yine de ödeniyor.',
 };
@@ -39,6 +46,9 @@ export const KAYNAK_KART = {
   depo: '🏚️ Depoda bekleyen',
   durum: { az: '❗ Üretim ihtiyacı var', yeter: '✅ Yetiyor', fazla: '📈 Fazla üretim' },
   bosa: (ikon: string, adet: number, bakim: number) => `${ikon} ${adet} yapı boşa çalışıyor${bakim ? ` · ayda −${bakim} 🪙` : ''}`,
+  kayip: (n: number) => `🏭 Fabrikaların vergisi ayda −${n} 🪙`,
+  /** Bütçe kartındaki satır. */
+  butce: '📦 Depoda bekleyen mal',
   kur: (ikon: string, ad: string) => `${ikon} ${ad} kur`,
   koy: '🏡 Köy kur',
 };

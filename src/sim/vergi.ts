@@ -6,6 +6,8 @@ export interface ButceGun {
   gelir: number; gider: number;
   /** Üç kalemin toplamı. */
   vergi: number; calisan: number; isyeri: number; alisveris: number;
+  /** Depoda bekleyen mal yüzünden eksilen iş yeri vergisi (SORULAR 170); `isyeri` bu düşülmüş hâlidir. */
+  depo: number;
   turizm: number; bakim: number; indirim: number; indirimOran: number; yol: number;
   kargo: number; gemi: number; ucus: number; gise: number; giseKademe: number;
   /** Net eksiyse en büyük neden. */
@@ -13,22 +15,24 @@ export interface ButceGun {
 }
 
 /** Not 144: vergi üç kalem; hepsi kademe çarpanıyla. */
-export interface VergiKalem { calisan: number; isyeri: number; alisveris: number; toplam: number; calisanSay: number }
+export interface VergiKalem { calisan: number; isyeri: number; alisveris: number; toplam: number; calisanSay: number; depo: number }
 
 /**
  * Saf: nüfus, dükkân işi, fabrika işi, hizmet işi → üç kalem (günlük). `kapaliC/I`: olay yüzünden kapalı yerlerin işi
  * (SORULAR 164): yalnızca iş yeri vergisi eksilir; çalışanlar başka yere kaymaz, işsiz de sayılmaz.
+ * `kayip`: depoda bekleyen mal yüzünden fabrika payından düşen oran (SORULAR 170).
  * `ekI`: organize sanayinin ek kazancı, fabrika işi cinsinden (SORULAR 176); yeni iş sayılmaz.
  */
-export function vergiKalemleri(pop: number, jobsC: number, jobsI: number, jobsS: number, carpan: number, kapaliC = 0, kapaliI = 0, ekI = 0): VergiKalem {
+export function vergiKalemleri(pop: number, jobsC: number, jobsI: number, jobsS: number, carpan: number, kapaliC = 0, kapaliI = 0, ekI = 0, kayip = 0): VergiKalem {
   const V = EKONOMI.vergi;
   const jobs = jobsC + jobsI + jobsS;
   const calisanSay = Math.min(pop, jobs);
   const doluluk = jobs > 0 ? calisanSay / jobs : 0;
   const calisan = (calisanSay * V.calisan + (pop - calisanSay) * V.issiz) * carpan;
-  const isyeri = ((jobsC - kapaliC) * V.ticaret + (jobsI - kapaliI + ekI) * V.sanayi) * doluluk * carpan;
+  const fabrika = (jobsI - kapaliI + ekI) * V.sanayi * doluluk * carpan, depo = fabrika * kayip;
+  const isyeri = (jobsC - kapaliC) * V.ticaret * doluluk * carpan + fabrika - depo;
   const alisveris = Math.min(pop, jobsC * V.musteri) * V.alisveris * carpan;
-  return { calisan, isyeri, alisveris, toplam: calisan + isyeri + alisveris, calisanSay };
+  return { calisan, isyeri, alisveris, toplam: calisan + isyeri + alisveris, calisanSay, depo };
 }
 
 /** Saf: küçük kasaba indirimi oranı (0..oran): bakımın bu payını belediye karşılar. */

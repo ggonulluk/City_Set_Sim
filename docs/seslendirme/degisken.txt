@@ -138,4 +138,5 @@ kredi.KREDI_METIN.aylik
 kredi.KREDI_METIN.kaldi
 kredi.KREDI_METIN.nufusKilit
 kaynak.KAYNAK_KART.bosa
+kaynak.KAYNAK_KART.kayip
 kaynak.KAYNAK_KART.kur

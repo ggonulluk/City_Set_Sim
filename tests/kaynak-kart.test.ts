@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { GEMI } from '../src/data/gemi';
 import { KAYNAK_METIN } from '../src/data/kaynak';
 import { KOY_METIN } from '../src/data/koy';
 import { buildDemoCity } from '../src/sim/demo';
-import { bosaCalisan, kaynakBilgi, malSatis } from '../src/sim/kaynak';
-import { World } from '../src/sim/world';
+import { bosaCalisan, depoKaybi, kaynakBilgi, malSatis } from '../src/sim/kaynak';
+import { World, Zone } from '../src/sim/world';
 
 const row = (i: number, j: number, n: number): [number, number][] => Array.from({ length: n }, (_, k) => [i + k, j]);
 
@@ -51,5 +52,35 @@ describe('kaynak kartı (SORULAR 170)', () => {
     expect(b.bosa!.bakim).toBe(Math.round(60 * (1 - w.budgetPerDay().indirimOran)));
     expect(b.soz).toBe(`${KAYNAK_METIN.ekmekFazla} ${KAYNAK_METIN.bakim}`);
     expect(kaynakBilgi(w, 'elektrik')).toMatchObject({ durum: 'yeter', soz: KAYNAK_METIN.elektrikYedek });
+  });
+
+  it('depo kaybı: fazlanın yarısı, en çok %30', () => {
+    expect(depoKaybi(0, 100)).toBe(0);
+    expect(depoKaybi(0, 0)).toBe(0);
+    expect(depoKaybi(20, 100)).toBeCloseTo(0.1);
+    expect(depoKaybi(100, 100)).toBe(0.3);
+  });
+
+  it('satılamayan mal yalnızca Sim yardımı ve bütçeli oyunda vergiyi azaltır; gemi uğrayınca kayıp artmaz', () => {
+    const w = new World(5, 64, { flat: true });
+    w.terrain.trees = [];
+    w.placeRoads(row(5, 30, 50), 2);
+    w.zoneTiles(row(8, 29, 20), Zone.Residential); w.zoneTiles(row(30, 29, 20), Zone.Industrial);
+    for (let k = 0; k < 20; k++) { w.placeBuilding(8 + k, 29, 2); w.placeBuilding(30 + k, 29, 1); }
+    w.placeService(8, 31, 'tasocagi');
+    w.step();
+    Object.assign(w.ham, { mal: w.population * 2, dukkan: 0 }); // yarısı satılır, yarısı depoda
+    const oku = (zor: boolean, mode: 'simulasyon' | 'serbest') => { w.zincirZor = zor; w.mode = mode; return w.budgetPerDay(); };
+    const arcade = oku(false, 'simulasyon'), serbest = oku(true, 'serbest');
+    expect(arcade.depo + serbest.depo).toBe(0);
+    expect(kaynakBilgi(w, 'mal')).toMatchObject({ durum: 'fazla', soz: KAYNAK_METIN.malDepo });
+    const sim = oku(true, 'simulasyon');
+    expect(sim.depo).toBeGreaterThan(0);
+    expect(sim.isyeri + sim.depo).toBeCloseTo(arcade.isyeri);
+    expect(sim.gelir).toBeCloseTo(arcade.gelir - sim.depo);
+    expect(sim.depo / arcade.isyeri).toBeCloseTo(0.25); // dükkân yok: iş yeri vergisinin tamamı fabrikadan
+    expect(kaynakBilgi(w, 'mal')).toMatchObject({ kayip: Math.round(sim.depo), soz: `${KAYNAK_METIN.malDepo} ${KAYNAK_METIN.depoVergi}` });
+    w.ham.mal += GEMI.limanMal; w.gemi.malSaat = 5;
+    expect(w.budgetPerDay().depo).toBeLessThan(sim.depo);
   });
 });

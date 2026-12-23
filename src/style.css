@@ -294,6 +294,7 @@ html, body {
 .budget table { width: 100%; border-collapse: collapse; }
 .budget td { padding: 2px 0; } .budget td:last-child { text-align: right; font-weight: 600; }
 .budget tr.indirim td { color: #2f9e5a; }
+.budget tr.depo td { color: #b4541a; }
 .budget p.bneden { margin-top: 8px; padding: 6px 8px; border-radius: 10px; background: #fff3e6; color: #8a4b12; font-size: 13px; }
 .budget p.bneden.iyi { background: #eaf7ee; color: #2a6e44; }
 .budget tr.sum td { border-top: 1px solid #e3ebf0; padding-top: 5px; }

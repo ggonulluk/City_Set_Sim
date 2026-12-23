@@ -861,7 +861,7 @@ export class Hud {
     const kredi = this.a.kredi(), taksit = kredi.aktif ? KREDI.tur[kredi.aktif.tur].taksit : 0;
     const net = b.gelir - b.gider - taksit;
     const html = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${B.baslik} <small>(${B.gunluk.toLowerCase()})</small></h4>${this.kumbaraHtml(b.gelir, b.gider + taksit)}<table>
-      ${(['calisan', 'isyeri', 'alisveris'] as const).map((k) => `<tr><td>${KALEMLER[k].ikon} ${KALEMLER[k].ad}</td><td>${f(b[k])}</td></tr>`).join('')}
+      ${(['calisan', 'isyeri', 'alisveris'] as const).map((k) => `<tr><td>${KALEMLER[k].ikon} ${KALEMLER[k].ad}</td><td>${f(b[k] + (k === 'isyeri' && b.depo >= 1 ? b.depo : 0))}</td></tr>${k === 'isyeri' && b.depo >= 1 ? `<tr class="depo"><td>${KAYNAK_KART.butce}</td><td>−${f(b.depo)}</td></tr>` : ''}`).join('')}
       ${b.turizm ? `<tr><td>➕ ${B.turizm}</td><td>${f(b.turizm)}</td></tr>` : ''}
       ${b.kargo ? `<tr><td>➕ ${B.kargo}</td><td>${f(b.kargo)}</td></tr>` : ''}
       ${b.gemi ? `<tr><td>🚢 ${GEMI_METIN.butce}</td><td>${f(b.gemi)}</td></tr>` : ''}
@@ -1983,6 +1983,7 @@ export class Hud {
       + `<i class="kbar ${d.durum}"><u style="width:${Math.round(Math.min(1, oran) * 100)}%"></u></i><p class="kdurum">${K.durum[d.durum]}</p></div><div>`
       + `<p class="knot ${d.durum}">${d.soz}</p>`
       + (d.bosa ? `<p class="kbosa">${K.bosa(hizmetIkon(d.bosa.id, this.cag), d.bosa.adet, d.bosa.bakim)}</p>` : '')
+      + (d.kayip ? `<p class="kbosa">${K.kayip(d.kayip)}</p>` : '')
       + (kur ? `<button class="kkur" data-kur>${kur}</button>` : '') + '</div></div>';
   }
 

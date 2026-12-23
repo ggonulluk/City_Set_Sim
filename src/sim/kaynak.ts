@@ -1,3 +1,4 @@
+import { GEMI } from '../data/gemi';
 import { HIZMET_FIYAT } from '../data/ekonomi';
 import type { Eylem } from '../data/eylem';
 import { HIZMETLER, type HizmetId } from '../data/hizmetler';
@@ -21,13 +22,22 @@ export interface KaynakBilgi {
   bosa?: { id: HizmetId; adet: number; bakim: number };
   /** Yalnızca mal: şehir dışına satılan ve depoda bekleyen. */
   satis?: { dis: number; depo: number };
+  /** Depoda bekleyen mal yüzünden ayda eksilen vergi. */
+  kayip?: number;
 }
 
-/** Saf: mal nereye gider. Önce dükkânlar, sonra nüfus kadarı şehir dışına; kalanı depoda bekler. */
-export function malSatis(mal: number, dukkan: number, nufus: number): { dis: number; depo: number } {
-  const artan = Math.max(0, mal - dukkan), dis = Math.min(artan, nufus * KAYNAK.disSatis);
+/** Saf: mal nereye gider. Önce dükkânlar, sonra nüfus kadarı (ve gemi uğradıysa `gemi`) şehir dışına; kalanı depoda bekler. */
+export function malSatis(mal: number, dukkan: number, nufus: number, gemi = 0): { dis: number; depo: number } {
+  const artan = Math.max(0, mal - dukkan), dis = Math.min(artan, nufus * KAYNAK.disSatis + gemi);
   return { dis, depo: artan - dis };
 }
+
+/** Şehrin malı şu an nereye gidiyor. */
+export const sehirSatis = (w: World): { dis: number; depo: number } =>
+  malSatis(w.ham.mal, w.ham.dukkan, w.population, w.gemi.malSaat > 0 ? GEMI.limanMal * KAYNAK.gemiSatis : 0);
+
+/** Saf: depoda bekleyen mal yüzünden fabrikaların iş yeri vergisi ne kadar azalır (0..kayipEnCok). */
+export const depoKaybi = (depo: number, mal: number): number => (mal > 0 ? Math.min(KAYNAK.kayipEnCok, (depo / mal) * KAYNAK.kayip) : 0);
 
 /** Saf: en küçükten başlayarak kaç yapı kaldırılsa üretim yine `gerek`in altına düşmez (en az biri kalır). */
 export function bosaCalisan(uretimler: number[], gerek: number): number {
@@ -85,10 +95,14 @@ export function kaynakBilgi(w: World, id: KaynakId): KaynakBilgi {
     const bosa = bosaBilgi(w, calisanlar(w, (x) => HIZMETLER[x].zincir?.hammadde ?? 0, (b) => w.quarryYield(b)), h.fabrika * KAYNAK.pay);
     return bosa ? { ...temel, durum: 'fazla', soz: bakimli(M.hammaddeFazla, bosa), bosa } : { ...temel, durum: 'yeter', soz: M.hammaddeYeter };
   }
-  const temel = { id, uretim: h.mal, istenen: h.dukkan }, satis = malSatis(h.mal, h.dukkan, w.population);
+  const temel = { id, uretim: h.mal, istenen: h.dukkan }, satis = sehirSatis(w);
   if (h.mal < h.dukkan || !h.mal) {
     const s = w.goodsNext();
     return { ...temel, durum: 'az', soz: s === 'sanayi' ? M.malFabrika : M.malOcak, eylem: s === 'sanayi' ? { arac: 'sanayi' } : { arac: 'hizmet', hizmet: s } };
   }
-  return { ...temel, satis, durum: satis.depo > 0 ? 'fazla' : 'yeter', soz: satis.depo > 0 ? M.malDepo : satis.dis > 0 ? M.malDis : M.malYeter };
+  if (satis.depo > 0) {
+    const kayip = Math.round(w.budgetPerDay().depo);
+    return { ...temel, satis, durum: 'fazla', soz: kayip ? `${M.malDepo} ${M.depoVergi}` : M.malDepo, ...(kayip ? { kayip } : {}) };
+  }
+  return { ...temel, satis, durum: 'yeter', soz: satis.dis > 0 ? M.malDis : M.malYeter };
 }

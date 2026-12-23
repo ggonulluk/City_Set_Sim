@@ -31,6 +31,7 @@ import { OTOBUS, OTOBUS_METIN } from '../data/otobus';
 import { durakTurlari, otobusRed } from './otobus';
 import { HAVALIMANI, HAVALIMANI_METIN } from '../data/havalimani';
 import { GemiTrafik } from './gemi';
+import { depoKaybi, sehirSatis } from './kaynak';
 import { ROZETLER, ROZET_KADEME, ROZET_METIN, type RozetId } from '../data/rozetler';
 import { katArtanlar, rozetKati, yeniRozetler } from './rozetler';
 import { EKONOMI, HIZMET_FIYAT, KILITLER, kilitNufus, type Mod } from '../data/ekonomi';
@@ -3610,7 +3611,9 @@ export class World {
     let ekI = 0;
     for (const k of this.organize.fabrikalar) if (!this.events.kapali.has(k)) ekI += BINALAR[3][this.buildings.get(k)!.level - 1].kapasite * ORGANIZE.gelir;
     // Not 144: üç kalemli vergi (çalışan, iş yeri, alışveriş) ve küçük kasaba indirimi
-    const vk = vergiKalemleri(res, com, ind, srv, EKONOMI.vergiKademe[this.tax].carpan, kapC, kapI, ekI);
+    // SORULAR 170: satılamayan mal fabrikaların kazancını azaltır (yalnızca Sim yardımı ve bütçeli oyun)
+    const kayip = this.zincirZor && this.mode !== 'serbest' ? depoKaybi(sehirSatis(this).depo, this.ham.mal) : 0;
+    const vk = vergiKalemleri(res, com, ind, srv, EKONOMI.vergiKademe[this.tax].carpan, kapC, kapI, ekI, kayip);
     const indirimOran = this.mode === 'serbest' ? 0 : kasabaIndirimi(res);
     const indirim = bakimHam * indirimOran;
     const yol = this.roadCount * EKONOMI.yolBakim;
@@ -3625,7 +3628,7 @@ export class World {
     const gise = this.mode === 'serbest' || !giseVar ? 0 : this.giseDun || this.giseBugun;
     const gelir = vk.toplam + turizm + kargo + gemi + ucus + gise, gider = bakimHam - indirim + yol;
     return {
-      gelir, gider, vergi: vk.toplam, calisan: vk.calisan, isyeri: vk.isyeri, alisveris: vk.alisveris,
+      gelir, gider, vergi: vk.toplam, calisan: vk.calisan, isyeri: vk.isyeri, alisveris: vk.alisveris, depo: vk.depo,
       turizm, bakim: bakimHam, indirim, indirimOran, yol, kargo, gemi, ucus, gise, giseKademe: giseVar ? this.giseKademe : -1,
       neden: butceNedeni(gelir - gider, res, com, ind, srv),
     };
