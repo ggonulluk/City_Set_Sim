@@ -1,8 +1,16 @@
+/* Eski Windows ve tabletlerde bulunmayan yeni simgeler (SORULAR 165). unicode-range sayesinde öteki yazı ve simgelere dokunmaz.
+   Listeye yeni simge eklemek: scripts/simge-yedek.sh; tests/simge-yedek.test.ts eksik olanı söyler. */
+@font-face {
+  font-family: "Simge Yedek"; src: url("./ui/simge-yedek.woff2") format("woff2");
+  unicode-range: U+1F6D6, U+1F6DD, U+1FA99, U+1FAA3, U+1FAA8, U+1FABA;
+}
 * { box-sizing: border-box; }
+/* Düğmeler yazı tipini miras almaz: görünüşleri aynı kalsın, yalnızca yedek simge eklensin */
+button, input, select, textarea { font-family: -apple-system, Arial, sans-serif, "Simge Yedek"; }
 html, body {
   margin: 0; height: 100%; overflow: hidden;
   background: radial-gradient(ellipse at 50% 35%, #e9f6fb 0%, #bfe3f2 55%, #93c9e0 100%);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif, "Simge Yedek";
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   overscroll-behavior: none;
 }

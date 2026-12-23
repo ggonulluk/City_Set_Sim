@@ -28,17 +28,21 @@ export class IconView {
     const canvas = document.createElement('canvas');
     canvas.width = cols * CELL; canvas.height = rows * CELL;
     const ctx = canvas.getContext('2d')!;
-    icons.forEach((ic, k) => {
+    const ciz = () => icons.forEach((ic, k) => {
       const x = (k % cols) * CELL + CELL / 2, y = Math.floor(k / cols) * CELL + CELL / 2;
       // Beyaz yuvarlak zemin: simge her renkte zeminde okunsun
       ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.clearRect(x - CELL / 2, y - CELL / 2, CELL, CELL);
       ctx.beginPath(); ctx.arc(x, y, CELL * 0.46, 0, Math.PI * 2); ctx.fill();
-      ctx.font = `${CELL * 0.58}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+      ctx.font = `${CELL * 0.58}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Simge Yedek",sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(ic, x, y + CELL * 0.04);
       this.index.set(ic, k);
     });
+    ciz();
     this.texture = new THREE.CanvasTexture(canvas);
+    // Yedek simge yazı tipi sonradan gelir: gelince atlas yeniden çizilir (SORULAR 165)
+    document.fonts?.load('48px "Simge Yedek"', '🪨').then(() => { ciz(); this.texture.needsUpdate = true; }).catch(() => { /* yazı tipi inmedi: cihazınkiyle kalır */ });
     this.texture.colorSpace = THREE.SRGBColorSpace;
     const mat = new THREE.MeshBasicMaterial({ map: this.texture, transparent: true, depthWrite: false, alphaTest: 0.05 });
     const scale = new THREE.Vector2(1 / cols, 1 / rows);

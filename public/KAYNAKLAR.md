@@ -19,3 +19,10 @@ kuzeyde daha sık olacak biçimde üretilir. OpenStreetMap verisi kullanılmadı
 ## Sesler
 
 Ayrıntı: `ses/KAYNAKLAR.md`.
+
+## Yedek simgeler
+
+Eski cihazlarda bulunmayan altı simge (🛖 🛝 🪙 🪣 🪨 🪺) için küçük yazı tipi (`src/ui/simge-yedek.woff2`).
+- Çizimler: Twemoji, © Twitter, Inc. ve katkıda bulunanlar, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Yazı tipi: twemoji-colr-font 15.0.3, SIL Open Font License 1.1 (https://openfontlicense.org)
+- Değişiklik: yalnızca bu altı simge ayrıldı.

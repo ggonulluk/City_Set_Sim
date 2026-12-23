@@ -13,5 +13,5 @@ export default defineConfig({
   base: './',
   build: { target: 'es2022', chunkSizeWarningLimit: 1000 },
   define: { __SURUM__: JSON.stringify(surum()) },
-  test: { include: ['tests/**/*.test.ts'] },
+  test: { include: ['tests/**/*.test.ts'], css: { include: [/style\.css/] } },
 });

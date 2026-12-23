@@ -460,3 +460,6 @@ Geri Al, kasadaki parayı koruyup şehri bir önceki hâline döndürür. Bugün
 
 ## 263. İki ayrı soruyu tek ayara bağlama
 "Kaç yaşındasın?" ile "Ne kadar zor olsun?" benzer görünür ama ayrı sorulardır: dokuz yaşında çok usta bir oyuncu da, on üç yaşında ilk kez oynayan da olabilir. Tek ayara bağlarsak ikisinden biri yanlış oyunu alır. İyi yol: biri ötekine yalnızca **başlangıç değeri** versin, sonra ikisi ayrı ayrı değiştirilebilsin.
+
+## 264. Emoji resim değil, yazıdır
+Oyunun kodunda 🪨 bir resim değil, bir **harf numarasıdır**; çizimini cihazın yazı tipi yapar. Cihaz o numarayı tanımıyorsa boş kutu çizer. Bu yüzden aynı oyun bir cihazda doğru, ötekinde eksik görünebilir. Çözüm: cihazda olmayabilecek harfleri oyunla birlikte göndermek. Hatayı düzeltmeden önce kullanıcının koşulunu taklit etmek de önemliydi: bizim makinede her şey doğru görünüyordu.
