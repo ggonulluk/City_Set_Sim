@@ -36,6 +36,28 @@ export const YUK = {
   geceCarpani: 0.25,
   /** Şehir dışına bağlı yol varsa seferlerin bu kadarı dışarıya (ihracat). */
   disariPayi: 0.4,
+  /**
+   * Yoldaki yük aracının araç tavanına payı (SORULAR 128): fabrika seferleri ve öteki yük (gıda, taş, kargo, posta) ayrı ayrı.
+   * Tavan dolunca otomobiller çıkamıyor, yük araçları çıkıyordu; kalabalık şehirde araçların yarıdan çoğu kamyondu.
+   */
+  tavanPayi: 0.14,
+  /** Küçük şehirde pay küçülse de en az bu kadar yük aracı çıkabilir. */
+  enAz: 8,
+};
+
+/** Yük taşıyan araç mı (beton mikseri inşaatla gelir, sayılmaz). */
+export const YUK_ARACI = (k: AracTuru) => (k >= 1 && k <= 3) || k === 13 || k === 14;
+
+/** Gezinti ve okul yürüyüşü (SORULAR 128). */
+export const GEZI = {
+  /** Öğleden sonra gezmeye çıkılan saatler; yayaların ve otomobillerin bu payı parka, müzeye, saraya gider ya da oradan döner. */
+  saat: [11, 20] as [number, number],
+  yaya: 0.3,
+  araba: 0.2,
+  /** Okul saatlerinde (GUNDELIK.servis) yola çıkan yayaların bu payı okula yürüyen ya da okuldan dönen çocuk. */
+  okul: 0.35,
+  /** Çocuk yayanın boyu (yetişkin 1). */
+  cocukBoy: 0.72,
 };
 
 /** Şehir dışı bağlantısı: harita kenarına ulaşan yol. */

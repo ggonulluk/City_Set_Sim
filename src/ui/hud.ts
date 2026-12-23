@@ -701,7 +701,7 @@ export class Hud {
     const html = `<span class="si">${b.ikon}</span><b>${b.ad}</b><span class="yl" aria-label="${b.seviye}">${'⭐'.repeat(b.seviye)}</span>`
       + `<button class="x" aria-label="${T.secim.kapat}">✖</button>`
       + `<div class="bs">${b.bolge === 1 ? E.kisi(b.kisi) : E.is(b.kisi)}</div>`
-      + (b.sonra !== null ? `<div class="bg"><span>${E.sonra(b.bolge, b.sonra)}</span>${b.gerek.map((g) => `<i class="${g.tamam ? 'ok' : 'yok'}">${IHTIYAC_ACIKLAMA[g.ne].split(' ')[0]}<sup>${g.tamam ? '✓' : '!'}</sup></i>`).join('')}</div>` : '')
+      + (b.sonra !== null ? `<div class="bg"><span>${E.sonra(b.bolge, b.sonra)}</span>${b.gerek.map((g) => `<i class="${g.tamam ? 'ok' : 'yok'}">${(g.ne === 'paket' ? IHTIYAC_ACIKLAMA.paketAz : IHTIYAC_ACIKLAMA[g.ne]).split(' ')[0]}<sup>${g.tamam ? '✓' : '!'}</sup></i>`).join('')}</div>` : '')
       + (b.durum === 'eksik' ? '' : `<small class="bd">${BINA_KART.soz[b.durum]}</small>`);
     if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
   }

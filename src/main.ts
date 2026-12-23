@@ -523,7 +523,7 @@ input.onTap = (ndc) => {
   const ng = yer && ih?.tur === 'ihtiyac' ? nedenAt(world, yer.i, yer.j) : null;
   nedenView.show(ng, world.terrain, performance.now() / 1000, NEDEN_AYAR.sure, Math.max(1, rig.viewH / 16)); // uzakta kalın çiz, seçilsin
   if (ng) {
-    const ek = ng.tur === 'uzak' ? [ng.kaynak ? NEDEN_METIN.uzak : '', ng.halka ? NEDEN_METIN.halka : ''] : [NEDEN_METIN[ng.tur]];
+    const ek = ng.tur === 'uzak' ? [ng.kaynak ? NEDEN_METIN.uzak : '', ng.halka ? NEDEN_METIN.halka : ''] : [ng.kaynak || ng.tur !== 'paket' ? NEDEN_METIN[ng.tur] : '', ng.halka ? NEDEN_METIN.halka : ''];
     for (const c of ek) if (c) speech.say(c, false);
   }
 };

@@ -2,13 +2,26 @@
 // altta ne yaptığı adım adım anlatılır. Yalnızca kamera ve arayüz; simülasyon değişmez.
 // Okunan cümlelerde sayı yok (kayda uygun).
 
+import { HIZMETLER, type HizmetId } from './hizmetler';
+
 export type TakipAmac =
   | 'ise' | 'eve' | 'alisveris' | 'ziyaret' | 'disaridan' | 'turist' | 'mac'
   | 'isciGelir' | 'isciDoner' | 'servisSabah' | 'servisAksam' | 'belediye' | 'cop' | 'posta' | 'kargo' | 'kargoDepo'
   | 'bugday' | 'ekmek' | 'tas' | 'urun' | 'ihracat' | 'mikser' | 'sehirlerarasi' | 'gorev'
+  | 'gezi' | 'biryer' | 'yayaGezi' | 'yayaBiryer' | 'yayaOkul' | 'yayaOkulEv'
   | 'yayaIs' | 'yayaEv' | 'yayaDukkan' | 'yayaZiyaret' | 'yayaDurak'
   | 'yayaOtobus' | 'yayaBekler' | 'yayaBindi' | 'yayaIndi'
   | 'rayYuru' | 'rayBekler' | 'rayBindi' | 'rayIndi';
+
+/** Gidilen hizmet binası dükkân değilse ne denir: gezi yeri ya da başka bir yer; listede olmayan (market, lokanta, AVM) alışveriştir. */
+const BASKA: HizmetId[] = ['cami', 'kilise', 'otogar'];
+const ALISVERIS: HizmetId[] = ['market', 'avm', 'lokanta', 'dondurma', 'restoran'];
+export const geziYeri = (id: HizmetId | undefined): boolean => !!id && !!HIZMETLER[id].ziyaret && !BASKA.includes(id) && !ALISVERIS.includes(id);
+export function varisAmaci(id: HizmetId | undefined, yaya: boolean): TakipAmac {
+  if (geziYeri(id)) return yaya ? 'yayaGezi' : 'gezi';
+  if (id && BASKA.includes(id)) return yaya ? 'yayaBiryer' : 'biryer';
+  return yaya ? 'yayaDukkan' : 'alisveris';
+}
 
 export interface TakipAnlatim {
   ikon: string;
@@ -85,6 +98,12 @@ export const TAKIP: Record<TakipAmac, TakipAnlatim> = {
   mikser: { ikon: '🏗️', yolda: 'Beton mikseri inşaata beton götürüyor.', vardi: 'Beton geldi. Yeni bina yükseliyor!' },
   sehirlerarasi: { ikon: '🚌', yolda: 'Şehirlerarası otobüs yolcu taşıyor.', vardi: 'Otobüs vardı. Yolcular iniyor.' },
   gorev: { ikon: '🚨', yolda: 'Yardıma koşuyor!', vardi: 'Yardım geldi. Her şey yolunda!' },
+  gezi: { ikon: '🎡', yolda: 'Bugün gezmeye gidiyor.', vardi: 'Gezeceği yere vardı. İyi eğlenceler!' },
+  biryer: { ikon: '🚗', yolda: 'Şehirde bir yere gidiyor.', vardi: 'Gideceği yere vardı.' },
+  yayaGezi: { ikon: '🎈', yolda: 'Yürüyerek gezmeye gidiyor.', vardi: 'Gezeceği yere vardı. İyi eğlenceler!' },
+  yayaBiryer: { ikon: '🚶', yolda: 'Şehirde bir yere yürüyor.', vardi: 'Gideceği yere vardı.' },
+  yayaOkul: { ikon: '🎒', yolda: 'Çantasını aldı, okula yürüyor.', vardi: 'Okula vardı. Arkadaşları onu bekliyor!' },
+  yayaOkulEv: { ikon: '🎒', yolda: 'Okul bitti, evine yürüyor.', vardi: 'Evine vardı. Şimdi oyun zamanı!' },
   yayaIs: { ikon: '🚶', yolda: 'Yürüyerek işe gidiyor.', vardi: 'İşine vardı.' },
   yayaEv: { ikon: '🚶', yolda: 'Yürüyerek evine dönüyor.', vardi: 'Evine vardı.' },
   yayaDukkan: { ikon: '🚶', yolda: 'Yürüyerek dükkâna gidiyor.', vardi: 'Dükkâna vardı.' },
@@ -113,6 +132,7 @@ export const TAKIP_AYAR = {
 
 export const TAKIP_METIN = {
   yaya: 'Yaya',
+  cocuk: 'Öğrenci',
   birak: '✖ Bırak',
   izliyor: '🎥 İzliyorsun',
 };

@@ -532,3 +532,9 @@ Ekmeksiz evin simgesi her zaman "market kur" diyordu. Market vardı; eksik olan 
 
 ## 287. Boş sonuç da bir sonuçtur
 Ders "ambar nerede?" diye sorup yanıt bulamayınca hiçbir şey yapmadan dönüyordu. Ekranda bir önceki adımın halkası kaldı ve oyuncuya yanlış yeri gösterdi. "Bulunamadı" durumunda eski görüntüyü silmek de işin parçasıdır.
+
+## 288. Paylaşılan sınırda sıra kimdeyse yol onundur
+Yolda aynı anda en çok belli sayıda araç olabilir. Kargo ve servis araçlarına "sınır dolsa da çık" izni verilmişti, otomobiller ise sınır dolunca bekliyordu. Her iki kural tek başına makuldü; birlikte otomobilleri yoldan sildi. Ortak bir sınırı paylaşanlara pay ayırmak gerekir.
+
+## 289. Öğüt, o derdi gerçekten çözmeli
+"Paket bekliyor"un iki nedeni vardı: depo uzak ya da kamyonet az. Tek cümle ikisini de önerince uzaktaki bina için boşa çaba harcandı. Bir belirtinin birden çok nedeni varsa önce neden bulunur, sonra yalnızca ona uyan çözüm söylenir.

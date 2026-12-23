@@ -20,6 +20,8 @@ export const YIL = {
 
 /** Aylar, şehrin başladığı aydan sırayla (Not 70). Takvim yılı Ocak'ta artar. */
 export const AYLAR = ['Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık', 'Ocak', 'Şubat'] as const;
+/** Yaz tatili (AYLAR sırası): okul kapalı; servis, okula yürüyen çocuk ve bahçe sesi yok. */
+export const OKUL_TATIL: readonly number[] = [4, 5];
 /** Ocak, AYLAR içinde kaçıncı (takvim yılının başı). */
 export const OCAK = 10;
 

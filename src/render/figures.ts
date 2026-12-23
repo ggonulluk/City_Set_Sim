@@ -48,18 +48,27 @@ export function roundVehicles() {
     .add(rb(0.13, 0.055, 0.24, 0.022).translate(0, 0.05, 0), '#ffffff')
     .add(rb(0.112, 0.06, 0.13, 0.028).translate(0, 0.09, -0.012), '#ffffff')
     .add(rb(0.116, 0.042, 0.134, 0.018).translate(0, 0.095, -0.012), GLASS, 0, 0, 1), [0.075, -0.075], 0.062), 0.042, 0.055, 0.121, -0.121);
+  // Arazi aracı: yüksek ve uzun tavanlı; küçük araba: kısa, yuvarlak
+  const suv = lamps(wheels(new GeoBuilder(true)
+    .add(rb(0.138, 0.066, 0.25, 0.02).translate(0, 0.06, 0), '#ffffff')
+    .add(rb(0.124, 0.066, 0.18, 0.022).translate(0, 0.112, -0.03), '#ffffff')
+    .add(rb(0.128, 0.042, 0.172, 0.014).translate(0, 0.114, -0.03), GLASS, 0, 0, 1), [0.08, -0.08], 0.066), 0.045, 0.064, 0.126, -0.126);
+  const mini = lamps(wheels(new GeoBuilder(true)
+    .add(rb(0.126, 0.058, 0.19, 0.026).translate(0, 0.052, 0), '#ffffff')
+    .add(rb(0.112, 0.07, 0.13, 0.034).translate(0, 0.1, -0.018), '#ffffff')
+    .add(rb(0.116, 0.044, 0.126, 0.02).translate(0, 0.102, -0.018), GLASS, 0, 0, 1), [0.06, -0.06], 0.062), 0.04, 0.056, 0.096, -0.096);
   const van = lamps(wheels(new GeoBuilder(true)
     .add(rb(0.14, 0.12, 0.27, 0.03).translate(0, 0.088, -0.01), '#ffffff')
     .add(rb(0.142, 0.045, 0.06, 0.015).translate(0, 0.11, 0.1), GLASS, 0, 0, 1)
     .add(rb(0.144, 0.03, 0.17, 0.012).translate(0, 0.11, -0.05), GLASS, 0, 0, 1), [0.085, -0.085], 0.068), 0.048, 0.06, 0.125, -0.145);
   const truck = lamps(wheels(new GeoBuilder(true)
-    .add(rb(0.15, 0.11, 0.1, 0.03).translate(0, 0.085, 0.12), '#ffffff')
+    .add(rb(0.15, 0.11, 0.1, 0.03).translate(0, 0.085, 0.12), '#f1efe8', 0, 0, 1)
     .add(rb(0.152, 0.045, 0.06, 0.014).translate(0, 0.11, 0.14), GLASS, 0, 0, 1)
-    .add(rb(0.16, 0.15, 0.24, 0.02).translate(0, 0.11, -0.06), '#e8e4da', 0, 0, 1), [0.12, -0.02, -0.13], 0.075), 0.05, 0.06, 0.17, -0.18);
+    .add(rb(0.16, 0.15, 0.24, 0.02).translate(0, 0.11, -0.06), '#ffffff'), [0.12, -0.02, -0.13], 0.075), 0.05, 0.06, 0.17, -0.18);
   const tir = lamps(wheels(new GeoBuilder(true)
-    .add(rb(0.15, 0.12, 0.1, 0.03).translate(0, 0.09, 0.2), '#ffffff')
+    .add(rb(0.15, 0.12, 0.1, 0.03).translate(0, 0.09, 0.2), '#f1efe8', 0, 0, 1)
     .add(rb(0.152, 0.048, 0.06, 0.014).translate(0, 0.118, 0.22), GLASS, 0, 0, 1)
-    .add(rb(0.16, 0.16, 0.36, 0.02).translate(0, 0.12, -0.05), '#f1efe8', 0, 0, 1), [0.2, 0.08, -0.12, -0.2], 0.075), 0.05, 0.06, 0.25, -0.23);
+    .add(rb(0.16, 0.16, 0.36, 0.02).translate(0, 0.12, -0.05), '#ffffff'), [0.2, 0.08, -0.12, -0.2], 0.075), 0.05, 0.06, 0.25, -0.23);
   const bus = (body: string, roof?: string) => {
     const g = new GeoBuilder(true)
       .add(rb(0.16, 0.16, 0.4, 0.035).translate(0, 0.105, 0), body)
@@ -69,7 +78,7 @@ export function roundVehicles() {
     return lamps(wheels(g, [0.13, -0.13], 0.075), 0.055, 0.06, 0.201, -0.201);
   };
   const done = (g: GeoBuilder) => g.build().translate(0, LIFT, 0);
-  return { car: done(car), van: done(van), truck: done(truck), tir: done(tir), bus: done(bus('#2f6fb8')), cityBus: done(bus('#3fae6a', '#f2f2ee')) };
+  return { car: done(car), suv: done(suv), mini: done(mini), van: done(van), truck: done(truck), tir: done(tir), bus: done(bus('#2f6fb8')), cityBus: done(bus('#3fae6a', '#f2f2ee')) };
 }
 
 /** Yuvarlatılmış kutu, eski `box` gibi taban yüksekliğiyle: (x, z) taban merkezi, y0 taban. */

@@ -4,7 +4,7 @@ import type { Ihtiyac } from './hizmetler';
  * Not 71: ihtiyaç simgesi olan binaya Gez'de dokununca ne istediği ve ne yapılacağı.
  * Sabit cümleler (sayı yok): seslendirmede kayda uygun.
  */
-export const IHTIYAC_ACIKLAMA: Record<Ihtiyac | 'yol' | 'patika' | 'ucak', string> = {
+export const IHTIYAC_ACIKLAMA: Record<Exclude<Ihtiyac, 'paket'> | 'paketUzak' | 'paketAz' | 'paketDolu' | 'yol' | 'patika' | 'ucak', string> = {
   egitim: '🏫 Bu bina okul istiyor. Hizmetler bölümünden yakına bir okul kur',
   saglik: '🏥 Bu bina hastane istiyor. Hizmetler bölümünden yakına bir hastane kur',
   guvenlik: '👮 Bu bina karakol istiyor. Hizmetler bölümünden yakına bir karakol kur',
@@ -18,7 +18,10 @@ export const IHTIYAC_ACIKLAMA: Record<Ihtiyac | 'yol' | 'patika' | 'ucak', strin
   elektrik: '⚡ Şehirde elektrik yetmiyor. Rüzgâr gülü ya da güneş paneli kur',
   hammadde: '🪨 Fabrikalar ham madde bekliyor. Taş ocağı ya da maden kur',
   mal: '📦 Dükkânlar mal bekliyor. Fabrikalar ham maddeden mal yapar: fabrika ve taş ocağı kur',
-  paket: '🚚 Bu bina paket bekliyor. Kargo deposuna dokunup kamyonet ekle ya da yakına kargo deposu kur',
+  // SORULAR 189: nedeni neyse yalnızca onu çözen iş söylenir (uzak binaya kamyonet eklemek yetmez)
+  paketUzak: '🚚 Bu bina paket bekliyor. Kargo kamyonetleri buraya kadar gelemiyor. Yakına bir kargo deposu kur',
+  paketAz: '🚚 Bu bina paket bekliyor. Kargo deposunun kamyonetleri yetmiyor. Depoya dokun, kamyonet ekle',
+  paketDolu: '🚚 Bu bina paket bekliyor. Kargo deposu dolu, kamyonetleri yetişemiyor. Yakına bir depo daha kur',
   yol: '🛣️ Bu yapı yola bağlı değil, o yüzden çalışmıyor. Araçları var: önüne yol yap, ana yola bağlansın. Adadaysan yolu iskeleye götür, vapur karşıya bağlar',
   ucak: '✈️ Uçak sesi buradakileri biraz rahatsız ediyor. Yakına park koy ya da evleri havalimanından uzağa kur',
   patika: '🛣️ Bu yapı yola bağlı değil, o yüzden çalışmıyor. Önüne yol ya da patika yap. Patika sonunda ana yola çıkmalı. Adadaysan yolu iskeleye götür',

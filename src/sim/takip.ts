@@ -49,7 +49,7 @@ export function takipKart(tur: TakipTur, kind: AracTuru | null, amac: TakipAmac 
   const z = t.zincir ? { adimlar: t.zincir.adimlar, simdi: Math.min(t.zincir.adimlar.length - 1, t.zincir.simdi + (bitti ? 1 : 0)) } : undefined;
   return {
     ikon: t.ikon,
-    ad: tur === 'yaya' ? TAKIP_METIN.yaya : ARACLAR[kind ?? AracTuru.Otomobil].ad,
+    ad: tur === 'yaya' ? (a === 'yayaOkul' || a === 'yayaOkulEv' ? TAKIP_METIN.cocuk : TAKIP_METIN.yaya) : ARACLAR[kind ?? AracTuru.Otomobil].ad,
     metin: bitti ? t.vardi : t.yolda,
     ilerleme: bitti ? 1 : Math.max(0, Math.min(1, ilerleme)),
     zincir: z,

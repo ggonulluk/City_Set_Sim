@@ -13,15 +13,15 @@ import { hash2 } from './rng';
 import { agirArac, yokusCarpani } from './yokus';
 import { rampaAna } from './rampa';
 import type { Building } from './world';
-import { dilim, etkinlik } from '../data/zaman';
-import { ARACLAR, AracTuru, DIS, GOREV_ARACI, GUNDELIK, MAC, OTOGAR, YUK } from '../data/araclar';
+import { dilim, etkinlik, OKUL_TATIL } from '../data/zaman';
+import { ARACLAR, AracTuru, DIS, GEZI, GOREV_ARACI, GUNDELIK, MAC, OTOGAR, YUK, YUK_ARACI } from '../data/araclar';
 import { BINALAR } from '../data/binalar';
 import { RAY, RAYLAR, VAPUR } from '../data/raylar';
 import type { RailNet } from './rail';
 import { HIZMETLER } from '../data/hizmetler';
 import { SUS_SIRASI } from '../data/suslar';
 import type { Organize } from './organize';
-import type { TakipAmac } from '../data/takip';
+import { geziYeri, varisAmaci, type TakipAmac } from '../data/takip';
 import { durakTuru, yolcuPose, Yolcular } from './yolcu';
 
 /** Not 122: meydan taşı zemin değeri; yaya için patika gibi yürünür. */
@@ -94,6 +94,8 @@ export interface TrafficWorld {
   population: number;
   /** Oyun saati 0-24. */
   readonly hour: number;
+  /** Yılın ayı (Mart = 0): yaz tatilinde okul yok. */
+  readonly ay: number;
   /** Arabasız gün sürüyor (SORULAR 148). */
   readonly arabasizGun?: boolean;
   /** Trafik kazası olan yol kareleri (SORULAR 164): araçlar yavaş geçer. */
@@ -188,6 +190,8 @@ export interface Walker {
   /** Metroda yer altında: çizilmez. */
   gizli?: boolean;
   ev?: Building;
+  /** Okula yürüyen çocuk: küçük çizilir. */
+  cocuk?: boolean;
 }
 
 export interface Pose { x: number; z: number; dx: number; dz: number }
@@ -390,6 +394,8 @@ export class Traffic {
   private factories = new Weighted<Building>();
   /** Turistik yerler (Not 29): gündüz şehir dışından turist arabası gelir. */
   private sights: Building[] = [];
+  /** Gezilecek yerler (park, müze, saray, lunapark): çekim gücüyle (SORULAR 128). */
+  private gezi = new Weighted<Building>();
   private touristAcc = 0;
   /** Maç günü otoparkları: otopark karesi → yer. Süs ya da bina değişince yenilenir (dolu yerler korunur). */
   private parks = new Map<number, MatchPark>();
@@ -764,6 +770,7 @@ export class Traffic {
     this.stations = [];
     this.stadiums = [];
     this.sights = [];
+    this.gezi = new Weighted();
     this.schools = [];
     this.cityHalls = [];
     this.postOffices = [];
@@ -775,6 +782,7 @@ export class Traffic {
         const def = HIZMETLER[b.service];
         this.jobs.add(b, def.calisan);
         if (def.ziyaret) this.shops.add(b, def.ziyaret);
+        if (geziYeri(b.service)) this.gezi.add(b, def.ziyaret!);
         if (b.service === 'otogar') this.stations.push(b);
         if (b.service === 'okul' || b.service === 'lise') this.schools.push(b);
         if (b.service === 'belediye') this.cityHalls.push(b);
@@ -992,8 +1000,17 @@ export class Traffic {
   /** Bu tikte hedefine varan görev araçlarının olay kimlikleri (olay sistemi okuyup boşaltır). */
   readonly taskArrivals: number[] = [];
 
+  /** Yük araçlarının payı doldu mu: fabrika seferleri ile öteki yük ayrı sayılır, biri ötekini yoldan silmez. */
+  private yukDolu(kind: AracTuru, amac?: TakipAmac): boolean {
+    if (!YUK_ARACI(kind)) return false;
+    const fab = (a?: TakipAmac) => a === 'urun' || a === 'ihracat', f = fab(amac);
+    let n = 0;
+    for (const c of this.cars) if (YUK_ARACI(c.kind) && fab(c.amac) === f) n++;
+    return n >= Math.max(YUK.enAz, this.aracTavani * YUK.tavanPayi);
+  }
+
   private launch(from: number, to: number, kind: AracTuru, extra?: Partial<Car>): boolean {
-    if (from < 0 || to < 0 || from === to) return false;
+    if (from < 0 || to < 0 || from === to || this.yukDolu(kind, extra?.amac)) return false;
     const path = this.route(from, to);
     if (!path || path.length < 2) return false;
     const ideal = this.idealSure(path, kind);
@@ -1021,7 +1038,7 @@ export class Traffic {
     const acc = this.routineAcc;
     // Okul servisi: sabah evden okula, öğleden sonra okuldan eve
     const S = GUNDELIK.servis;
-    if (this.schools.length && this.homes.length && (inside(S.sabah) || inside(S.ogleden))) {
+    if (this.schools.length && !OKUL_TATIL.includes(this.w.ay) && this.homes.length && (inside(S.sabah) || inside(S.ogleden))) {
       acc.servis += this.schools.length * S.oran * dt;
       if (acc.servis >= 1) {
         acc.servis -= 1;
@@ -1251,6 +1268,11 @@ export class Traffic {
     else if (d === 'aksam') pair = this.rng.chance(0.8) ? [work ?? home, home] : [home, shop];
     else if (d === 'oglen') pair = this.rng.chance(0.5) ? [home, shop] : [shop ?? home, home];
     else pair = this.rng.chance(0.5) ? [home, work] : [work ?? home, home];
+    // Gezinti: öğleden sonra evden parka, müzeye, saraya ya da dönüş (SORULAR 128)
+    if (this.gezi.length && hour >= GEZI.saat[0] && hour < GEZI.saat[1] && this.rng.chance(GEZI.araba)) {
+      const g = this.pick(this.gezi);
+      pair = this.rng.chance(0.5) ? [home, g] : [g, home];
+    }
     // Maç akşamı: yolculukların bir kısmı stadyuma. Yakında otopark varsa oraya park eder, yoksa yer arar.
     if (this.matchOn && this.rng.chance(MAC.pay)) {
       const st = this.stadiums[Math.floor(this.rng.next() * this.stadiums.length)];
@@ -1260,7 +1282,7 @@ export class Traffic {
       return [from, this.w.roadAccess(st), { search: MAC.dolasma, amac: 'mac' }];
     }
     let [a, b] = pair;
-    let amac: TakipAmac = b === home ? 'eve' : b === shop && shop !== work ? 'alisveris' : 'ise';
+    let amac: TakipAmac = b === home ? 'eve' : b && b !== work && geziYeri(b.service) ? 'gezi' : b === shop && shop !== work ? varisAmaci(b?.service, false) : 'ise';
     if (!b || a === b) {
       // İş yeri yoksa evden eve ziyaret
       const other = this.pick(this.homes);
@@ -1577,8 +1599,8 @@ export class Traffic {
   /** Saate uygun kısa bir yürüyüş: sabah işe/dükkâna, akşam eve, öğlen alışverişe. */
   private spawnWalker(): void {
     const d = dilim(this.w.hour);
-    const near = (a: Building, list: Weighted<Building>): Building | null => {
-      for (let n = 0; n < 6 && list.length; n++) {
+    const near = (a: Building, list: Weighted<Building>, dene = 6): Building | null => {
+      for (let n = 0; n < dene && list.length; n++) {
         const b = this.pick(list);
         if (b !== a && Math.abs(b.i - a.i) + Math.abs(b.j - a.j) <= Traffic.WALK_RANGE) return b;
       }
@@ -1589,19 +1611,31 @@ export class Traffic {
     if (d !== 'gece' && hash2(this.nextId, 122) < (this.w.arabasizGun ? TOPLU.gun.yayaPay : YURUME.durakPay) && ((d === 'aksam' && this.yolcular.gonder(true)) || this.yuruDurak())) return;
     // SORULAR 169: otobüs yolcusu
     if (this.otobusTurlari.length && hash2(this.nextId, 169) < OTOBUS.yolcuPay && this.yolcular.gonder()) return;
-    if (d === 'aksam' && this.jobs.length) { a = this.pick(this.jobs); b = near(a, this.homes); amac = 'yayaEv'; }
+    const h = this.w.hour, S = GUNDELIK.servis, gidis = h >= S.sabah[0] && h < S.sabah[1], donus = h >= S.ogleden[0] && h < S.ogleden[1];
+    // SORULAR 128: okula yürüyen çocuklar (yakında evi olan okul), öğleden sonra gezmeye çıkanlar
+    let cocuk = false, okul: Building | null = null, ev: Building | null = null, yer: Building | null = null;
+    if ((gidis || donus) && this.schools.length && !OKUL_TATIL.includes(this.w.ay) && hash2(this.nextId, 128) < GEZI.okul) {
+      okul = this.schools[this.rng.int(0, this.schools.length - 1)];
+      ev = near(okul, this.homes, 24);
+    } else if (this.gezi.length && h >= GEZI.saat[0] && h < GEZI.saat[1] && hash2(this.nextId, 129) < GEZI.yaya) {
+      yer = this.pick(this.gezi);
+      ev = near(yer, this.homes, 24);
+    }
+    if (okul && ev) { cocuk = true; [a, b, amac] = gidis ? [ev, okul, 'yayaOkul'] : [okul, ev, 'yayaOkulEv']; }
+    else if (yer && ev) [a, b, amac] = [ev, yer, 'yayaGezi'];
+    else if (d === 'aksam' && this.jobs.length) { a = this.pick(this.jobs); b = near(a, this.homes); amac = 'yayaEv'; }
     else {
       a = this.pick(this.homes);
       const hedef = d === 'sabah' ? this.jobs : this.shops.length ? this.shops : this.homes;
       b = near(a, hedef);
-      amac = hedef === this.jobs ? 'yayaIs' : hedef === this.shops ? 'yayaDukkan' : 'yayaZiyaret';
+      amac = hedef === this.jobs ? 'yayaIs' : hedef === this.shops ? varisAmaci(b?.service, true) : 'yayaZiyaret';
     }
     if (!b) return;
     const from = this.w.walkAccess(a), to = this.w.walkAccess(b);
     if (from < 0 || to < 0 || from === to) return;
     const nodes = this.walkPath(a, from, b, to);
     if (!nodes || nodes.length < 2 || nodes.length > Traffic.WALK_RANGE * 6) return;
-    this.walkers.push({ id: this.nextId++, nodes, k: 0, t: 0, cur: from, color: this.rng.int(0, 7), wait: 0, crossing: -1, amac });
+    this.walkers.push({ id: this.nextId++, nodes, k: 0, t: 0, cur: from, color: this.rng.int(0, 7), wait: 0, crossing: -1, amac, ...(cocuk ? { cocuk } : {}) });
   }
 
   /** Not 122: evden yürüme mesafesindeki bir durağa yaya; durak karesi ya da yanındaki yürünür kare hedef. */

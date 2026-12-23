@@ -3,7 +3,7 @@ import { YETERLI, type Ihtiyac } from '../data/hizmetler';
 import { ARAC_ISTER, type World } from './world';
 
 /** Not 71: dokunulan karedeki binanın derdi (simgesiyle aynı sırayla). */
-export type IhtiyacDurum = { tur: 'ihtiyac'; ne: Ihtiyac | 'yol' | 'patika' | 'ucak' | 'ekmek' } | { tur: 'bos'; neden: BosNeden };
+export type IhtiyacDurum = { tur: 'ihtiyac'; ne: Exclude<Ihtiyac, 'paket'> | 'yol' | 'patika' | 'ucak' | 'ekmek' | 'paketUzak' | 'paketAz' | 'paketDolu' } | { tur: 'bos'; neden: BosNeden };
 
 /**
  * Karede ne eksik: yola bağlı olmayan hizmet binası (🛣️), büyümeyi bekleten ihtiyaç,
@@ -22,5 +22,6 @@ export function ihtiyacAt(w: World, i: number, j: number): IhtiyacDurum | null {
   // Market yetişiyor ama ekmek yetmiyor: yeni market işe yaramaz, neden `ekmekSoz`da (SORULAR 180)
   if (ne === 'gida' && w.coverageAt(b.i, b.j, 'gida') >= YETERLI) return { tur: 'ihtiyac', ne: 'ekmek' };
   if (ne === 'mutluluk' && w.ucakSesiVar(b.i, b.j)) return { tur: 'ihtiyac', ne: 'ucak' }; // Not 77
+  if (ne === 'paket') return { tur: 'ihtiyac', ne: w.paketNeden(key) }; // SORULAR 189
   return ne ? { tur: 'ihtiyac', ne } : null;
 }

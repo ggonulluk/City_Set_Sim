@@ -433,6 +433,13 @@ export class World {
   kargo = { istek: 0, teslim: 0, uzak: 0, depolar: new Map<number, { istek: number; kapasite: number; bekleyen: number }>() };
   /** Paket bekleyen binalar (kare anahtarı): depo uzak ya da kamyonet yetmiyor. */
   paketBekleyen = new Set<number>();
+  /** Bekleyen binanın deposu (kare anahtarı); yoksa hiçbir depo oraya yetişmiyor. */
+  private paketDepo = new Map<number, number>();
+  /** Paket neden gelmiyor (SORULAR 189): depo uzak, kamyonet az ya da depo en çok kamyonetle bile dolu. Çözümleri farklı. */
+  paketNeden(key: number): 'paketUzak' | 'paketAz' | 'paketDolu' {
+    const d = this.paketDepo.get(key);
+    return d === undefined ? 'paketUzak' : this.kamyonetOf(d) < KARGO.enCok ? 'paketAz' : 'paketDolu';
+  }
   /** Mahalle oylaması (Not 56, `sim/vatandas.ts`); kayıtta `oylama`. */
   oylama: Oylama | null = null;
   /** Bir sonraki oylama en erken bu tikte. */
@@ -2753,6 +2760,8 @@ export class World {
     if (n === this.kamyonetOf(key)) return false;
     if (n === KARGO.baslangic) this.kamyonet.delete(key); else this.kamyonet.set(key, n);
     this.kargoHesap();
+    // Paketi gelen binanın simgesi beklemeden kalksın (yoksa sonraki ihtiyaç hesabını beklerdi)
+    for (const [k, ne] of this.blocked) if (ne === 'paket' && !this.paketBekleyen.has(k)) this.blocked.delete(k);
     this.version.needs++;
     return true;
   }
@@ -2767,6 +2776,7 @@ export class World {
     const liste = new Map<number, { k: number; d: number; n: number }[]>();
     for (const [k] of depolar) { durum.set(k, { istek: 0, kapasite: this.kamyonetOf(k) * KARGO.kamyonetBasi, bekleyen: 0 }); liste.set(k, []); }
     const bekleyen = new Set<number>();
+    this.paketDepo.clear();
     let istek = 0, teslim = 0, uzak = 0;
     for (const [k, b] of this.buildings) {
       if (b.zone !== Zone.Residential && b.zone !== Zone.Commercial) continue;
@@ -2787,7 +2797,7 @@ export class World {
       let kalan = s.kapasite;
       l.sort((a, b) => a.d - b.d || a.k - b.k);
       for (const x of l) {
-        if (kalan >= x.n) { kalan -= x.n; teslim += x.n; } else { bekleyen.add(x.k); s.bekleyen++; }
+        if (kalan >= x.n) { kalan -= x.n; teslim += x.n; } else { bekleyen.add(x.k); this.paketDepo.set(x.k, dk); s.bekleyen++; }
       }
     }
     this.kargo = { istek, teslim, uzak, depolar: durum };

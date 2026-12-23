@@ -3,6 +3,7 @@ import { HIZMETLER, YETERLI, KAPSAMLAR, type Kapsam } from '../data/hizmetler';
 import { NEDEN_AYAR, NEDEN_TEMEL } from '../data/neden';
 import type { Building, World } from './world';
 import { ihtiyacAt } from './ihtiyac';
+import { KARGO } from '../data/kargo';
 
 export interface Nokta { x: number; z: number }
 export interface NedenGorunum {
@@ -53,9 +54,11 @@ export function nedenAt(w: World, i: number, j: number): NedenGorunum | null {
     const kaynak = enYakin(w, bina, (x) => x.service === 'havalimani');
     return kaynak ? { bina, kaynak, halka: null, tur: 'ucak' } : null;
   }
-  if (ne === 'paket') {
+  if (ne === 'paketUzak' || ne === 'paketAz' || ne === 'paketDolu') {
     const kaynak = enYakin(w, bina, (x) => x.service === 'kargo' && w.serviceConnected(x));
-    return kaynak ? { bina, kaynak, halka: null, tur: 'paket' } : null;
+    // Kamyonet eklemek yetiyorsa iş depoda: yalnızca ok. Uzaksa ya da depo doluysa yeni deponun yeri: halka
+    if (ne === 'paketAz') return kaynak ? { bina, kaynak, halka: null, tur: 'paket' } : null;
+    return { bina, kaynak, halka: { ...bina, r: KARGO.yaricap }, tur: 'paket' };
   }
   return null;
 }

@@ -17,7 +17,8 @@ function town() {
 
 describe('ihtiyaç açıklaması (Not 71)', () => {
   it('her ihtiyacın sayısız, sabit bir açıklaması var (kayda uygun)', () => {
-    for (const k of [...IHTIYAC_LISTESI, 'yol' as const, 'patika' as const]) {
+    for (const k of IHTIYAC_LISTESI) expect(IHTIYAC_ACIKLAMA[k === 'paket' ? 'paketAz' : k]).toBeTruthy();
+    for (const k of Object.keys(IHTIYAC_ACIKLAMA) as (keyof typeof IHTIYAC_ACIKLAMA)[]) {
       expect(IHTIYAC_ACIKLAMA[k]).toBeTruthy();
       expect(IHTIYAC_ACIKLAMA[k]).not.toMatch(/\d/);
     }

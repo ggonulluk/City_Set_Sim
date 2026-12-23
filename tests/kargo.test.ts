@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { World, Zone, type Building } from '../src/sim/world';
 import { KARGO } from '../src/data/kargo';
+import { ihtiyacAt } from '../src/sim/ihtiyac';
+import { nedenAt } from '../src/sim/neden';
 import { IHTIYACLAR } from '../src/data/hizmetler';
 
 const row = (i: number, j: number, n: number): [number, number][] => Array.from({ length: n }, (_, k) => [i + k, j]);
@@ -62,6 +64,29 @@ describe('kargo yönetimi (Not 37)', () => {
     expect(w.kargo.depolar.get(d1)!.istek).toBe(0);
     expect(w.kargo.uzak).toBe(1);
     expect(w.paketBekleyen.has(uzak)).toBe(true);
+  });
+
+  it('öğüt nedene göre: uzaksa depo kur, kamyonet azsa ekle, depo doluysa bir depo daha (SORULAR 189)', () => {
+    const w = town(), d = depo(w, 10);
+    dukkan(w, 40, 29);
+    const cok = Math.ceil(KARGO.enCok * KARGO.kamyonetBasi / KARGO.istek.ticaret[2]) + 1;
+    for (let k = 0; k < cok; k++) dukkan(w, 4 + (k % 12), 24 + Math.floor(k / 12));
+    w.kargoHesap();
+    const ne = (i: number, j: number) => { const x = ihtiyacAt(w, i, j); return x?.tur === 'ihtiyac' ? x.ne : null; };
+    expect(ne(40, 29)).toBe('paketUzak');
+    expect(nedenAt(w, 40, 29)!.halka!.r).toBe(KARGO.yaricap);
+    const az = [...w.paketBekleyen].filter((k) => k !== w.idx(40, 29)).map((k) => w.buildings.get(k)!);
+    expect(az.length).toBeGreaterThan(1);
+    for (const b of az) expect(ne(b.i, b.j)).toBe('paketAz');
+    expect(nedenAt(w, az[0].i, az[0].j)!.halka).toBeNull();
+    // Öğüt işe yarar: kamyonet ekledikçe bekleyen azalır, Sim'deki engel de hemen kalkar
+    w.blocked.set(w.idx(az[0].i, az[0].j), 'paket');
+    while (w.kamyonetAyarla(d, 1));
+    const son = [...w.paketBekleyen].filter((k) => k !== w.idx(40, 29)).map((k) => w.buildings.get(k)!);
+    expect(son.length).toBeLessThan(az.length);
+    for (const b of son) expect(ne(b.i, b.j)).toBe('paketDolu');
+    for (const [k, x] of w.blocked) if (x === 'paket') expect(w.paketBekleyen.has(k)).toBe(true);
+    expect(ne(40, 29)).toBe('paketUzak');
   });
 
   it('kamyonet sayısı sınırlar içinde kalır; kargo olmayan binada değişmez', () => {

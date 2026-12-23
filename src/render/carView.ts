@@ -6,16 +6,17 @@ import { RAY } from '../data/raylar';
 import { durakTuru } from '../sim/yolcu';
 import { TRAFIK } from '../data/yollar';
 import { HUMAN_GAIT, addWalkAttr, keepColorMaterial, ortaAyrinti, roundMissionVehicles, roundVehicles, walkClock, walkMaterial, walkerModel } from './figures';
-import { AracTuru } from '../data/araclar';
+import { AracTuru, GEZI } from '../data/araclar';
 import { gfx } from './quality';
 import { GeoBuilder } from './geo';
 import { gorunur } from './gorus';
 import { lodUzak, lodYakin, sadeArac, sadeYaya } from './lod';
 
-const CAR_COLORS = ['#e94b3c', '#2f80ed', '#f2c94c', '#27ae60', '#ffffff', '#9b51e0', '#f2994a', '#56ccf2'].map((c) => new THREE.Color(c));
+/** Sivil otomobiller (SORULAR 128): canlı renklerin yanında beyaz, gümüş, lacivert gibi gerçekte çok görülenler. */
+export const CAR_COLORS = ['#e94b3c', '#ffffff', '#2f80ed', '#c3cad1', '#f2c94c', '#2c3e57', '#27ae60', '#f6efe0', '#9b51e0', '#8b2f3c', '#56ccf2', '#59636e', '#f2994a', '#1f8a8a', '#f7a6b8', '#a9bf6a'].map((c) => new THREE.Color(c));
 const WHITE = new THREE.Color('#ffffff');
 /** Ticari araçlar daha sade renklerde. */
-const TRUCK_COLORS = ['#ffffff', '#f2c94c', '#e94b3c', '#2f80ed', '#ffffff', '#6fcf97', '#f2994a', '#bdbdbd'].map((c) => new THREE.Color(c));
+const TRUCK_COLORS = ['#f1efe8', '#d9b45a', '#c2625a', '#5b86b8', '#f1efe8', '#7fa884', '#d08a58', '#a9b0b6'].map((c) => new THREE.Color(c));
 /** SORULAR 159: kargo kamyonetinin kasası araçtan araca değişir (öteki hizmet araçları renginden tanınır, sabit). */
 export const CARGO_COLORS = ['#d9822b', '#3f7fc4', '#4f9d69', '#b8504a', '#7a62b0', '#2f9c9c', '#c9a23a', '#7d8794'].map((c) => new THREE.Color(c));
 /** 1900'ler: koyu boyalı otomobiller, doğal ahşap arabalar. */
@@ -31,6 +32,8 @@ const SHIRTS = ['#ef6f6c', '#5b8def', '#f7c548', '#4cc38a', '#b36ae2', '#ff9f5a'
  * Pay: trafik, az sayıdaki araçlara tavanın 20 üstüne kadar izin veriyor (traffic `room`).
  */
 export const CAR_PAY = 40;
+/** Otomobilin gövdesi kimliğinden: yarısı sedan (0), kalanı arazi aracı (16) ve küçük araba (17). Yalnızca görüntü. */
+const GOVDE = [0, 16, 0, 17];
 
 export class CarView {
   readonly group = new THREE.Group();
@@ -70,6 +73,8 @@ export class CarView {
       // Görsel paket 1: günümüzün yaygın araçları yuvarlak hatlı (render/figures.ts)
       const r = roundVehicles();
       return [old?.car ?? f?.car ?? r.car, old?.carriage ?? f?.van ?? r.van, old?.truck ?? f?.truck ?? r.truck, old?.cart ?? r.tir, old?.fire ?? mv.fire, old?.ambulance ?? mv.ambulance, old?.police ?? mv.police, old?.omnibus ?? f?.bus ?? r.bus, old?.repair ?? mv.repair, old?.school ?? mv.school, old?.omnibus ?? f?.bus ?? r.cityBus, old?.garbage ?? mv.garbage, old?.mixer ?? mv.mixer, old?.post ?? mv.post, old?.cargo ?? mv.cargo, old?.omnibus ?? mv.isci]
+        
+        .concat(old?.car ?? f?.car ?? r.suv, old?.car ?? f?.car ?? r.mini)
         .map((g) => new THREE.InstancedMesh(g, g.getAttribute('limb') ? keepColorMaterial(mat()) : mat(), carCapacity + CAR_PAY));
     };
     this.kinds = kur();
@@ -101,7 +106,7 @@ export class CarView {
   private e = new THREE.Euler(0, 0, 0, 'YXZ');
 
   /** yatik: araç yolun eğimine göre burnunu kaldırır ya da indirir (SORULAR 161). */
-  private place(mesh: THREE.InstancedMesh, k: number, ps: Pose, lift: number, color: THREE.Color, yatik = false): void {
+  private place(mesh: THREE.InstancedMesh, k: number, ps: Pose, lift: number, color: THREE.Color, yatik = false, boy = 1): void {
     // Katlı kavşak: üst eksende giden araç köprüye çıkar
     const axis = Math.abs(ps.dz) > Math.abs(ps.dx) ? 0 : 1, yaw = Math.atan2(ps.dx, ps.dz);
     let y = this.yolY(ps.x, ps.z, axis);
@@ -112,7 +117,7 @@ export class CarView {
       this.q.setFromEuler(this.e.set(-Math.atan2(on - arka, 2 * d), yaw, 0));
     } else this.q.setFromAxisAngle(this.up, yaw);
     this.p.set(ps.x, y + lift, ps.z);
-    mesh.setMatrixAt(k, this.m.compose(this.p, this.q, this.s));
+    mesh.setMatrixAt(k, this.m.compose(this.p, this.q, this.s.setScalar(boy)));
     mesh.setColorAt(k, color);
   }
 
@@ -132,16 +137,17 @@ export class CarView {
     if (w.version.junctions !== this.seenJ) { this.seenJ = w.version.junctions; this.katli = w.katliCount() > 0; }
     const counts = this.kinds.map(() => 0);
     for (const c of tr.cars) {
-      const mesh = kinds[c.kind];
-      const n = counts[c.kind];
+      const slot = c.kind === AracTuru.Otomobil ? GOVDE[c.id % GOVDE.length] : c.kind;
+      const mesh = kinds[slot];
+      const n = counts[slot];
       if (n >= mesh.instanceMatrix.count) continue;
       const tile = c.path[c.k];
       if (w.tunnels[tile]) continue; // tünelde görünmez
       const tt = Math.min(0.999, c.t + c.v * tickDt * alpha);
       pose(N, c.path[c.k - 1] ?? -1, tile, c.path[c.k + 1] ?? -1, tt, aracOfset(w.roads[tile], !!w.tekYon[tile], c), this.pose, w.gobekMi(tile));
       if (!gorunur(this.pose.x, this.pose.z)) continue; // ekran dışı: çizilmez
-      this.place(mesh, n, this.pose, 0.04, c.kind === AracTuru.Kargo && !this.old ? CARGO_COLORS[c.color % 8] : c.kind >= 4 ? WHITE : (this.old ? (c.kind === 0 ? CAR_COLORS_1900 : CART_COLORS_1900) : c.kind === 0 ? (this.fifties ? CAR_COLORS_1950 : CAR_COLORS) : TRUCK_COLORS)[c.color % 8], !this.uzak);
-      counts[c.kind]++;
+      this.place(mesh, n, this.pose, 0.04, c.kind === AracTuru.Kargo && !this.old ? CARGO_COLORS[c.color % 8] : c.kind >= 4 ? WHITE : !this.old && !this.fifties && c.kind === 0 ? CAR_COLORS[(c.color + (c.id & 1) * 8) % 16] : (this.old ? (c.kind === 0 ? CAR_COLORS_1900 : CART_COLORS_1900) : c.kind === 0 ? CAR_COLORS_1950 : TRUCK_COLORS)[c.color % 8], !this.uzak);
+      counts[slot]++;
     }
     kinds.forEach((m, k) => { m.count = counts[k]; });
 
@@ -156,7 +162,7 @@ export class CarView {
       walkerPose(w, p, p.wait > 0 && p.t === 0 ? 0 : TRAFIK.yayaHizi * tickDt * alpha, this.pose);
       if (w.tunnels[Math.floor(this.pose.z) * N + Math.floor(this.pose.x)] || !gorunur(this.pose.x, this.pose.z)) continue;
       if (!this.uzak) walk.setXY(m, p.id * 1.37, p.wait > 0 || walkDt === 0 || !gfx.walk ? 0 : 1);
-      this.place(walkers, m++, this.pose, 0.065 + (p.yer && p.durak !== undefined && durakTuru(p.durak) === 1 ? RAY.peronY : 0), SHIRTS[p.color % SHIRTS.length]);
+      this.place(walkers, m++, this.pose, 0.065 + (p.yer && p.durak !== undefined && durakTuru(p.durak) === 1 ? RAY.peronY : 0), SHIRTS[p.color % SHIRTS.length], false, p.cocuk ? GEZI.cocukBoy : 1);
     }
     walkers.count = m;
     if (!this.uzak) walk.needsUpdate = true;

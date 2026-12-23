@@ -1,6 +1,7 @@
 import { Tile } from '../sim/terrain';
 import { Ray } from '../data/raylar';
 import type { World } from '../sim/world';
+import { OKUL_TATIL } from '../data/zaman';
 import { SUS_SIRASI } from '../data/suslar';
 
 /**
@@ -42,7 +43,7 @@ export const ORTAM = {
     sus: 'oyun',
     /** Okul açık saatler ve yaz tatili (Temmuz, Ağustos). */
     okulSaat: [8, 16] as const,
-    tatil: [4, 5],
+    tatil: OKUL_TATIL,
     /** Parkta çocuklar bu saatlerde; kışın (Aralık-Şubat) daha az. */
     oyunSaat: [9, 19] as const,
     kis: [9, 10, 11],
