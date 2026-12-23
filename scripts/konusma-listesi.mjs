@@ -25,7 +25,7 @@ try {
     if (v === null || v === undefined) return;
     if (typeof v === 'function') { degisken.push(yer); return; }
     if (typeof v === 'string') {
-      if ((ATLA.test(yer) && yer !== 'kopruler.KOPRU_METIN.kisa') || EKRANDA.test(yer) || v.startsWith('#') || /^[a-z0-9_.\-/]+$/.test(v)) return;
+      if ((ATLA.test(yer) && yer !== 'kopruler.KOPRU_METIN.kisa') || EKRANDA.test(yer) || v.startsWith('#') || /^[a-z0-9_.\-/]+$/.test(v) || /^[a-z]+[A-Z][A-Za-z]*$/.test(v)) return;
       // {n} gibi yer tutucular oyunda sayıyla değişir: o cümle kayda uygun değil
       if (/\{\w+\}/.test(v) || v.startsWith(' · ')) { degisken.push(yer); return; }
       if (/\.haber[^.]*$/.test(yer)) kim = 'haber';
