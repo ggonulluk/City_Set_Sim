@@ -1,5 +1,6 @@
 import type { OgutTuru } from '../data/ogutler';
 import { GUNDELIK } from '../data/araclar';
+import { OTOBUS } from '../data/otobus';
 import { YOKUS, YURUME } from '../data/yollar';
 import { kareEgimi } from './yokus';
 import { DIRS, type World } from './world';
@@ -67,7 +68,8 @@ export function trafficAdvice(w: World, max = 4): Ogut[] {
   }
 
   // 3) Toplu taşıma: henüz en fazlasına ulaşılmadıysa
-  if (w.population >= 80 && t.transitShare < GUNDELIK.belediyeOtobusu.azamiAzaltma && t.score < 0.9) {
+  if (w.population >= 80 && t.score < 0.9 && t.hallCount && !t.otobusTurlari.length && w.isUnlocked('yol', OTOBUS.tur)) out.push({ tur: 'otobusDurak', onem: 1.6 });
+  else if (w.population >= 80 && t.belediyePayi < GUNDELIK.belediyeOtobusu.azamiAzaltma && t.score < 0.9) {
     out.push({ tur: w.isUnlocked('hizmet', 'belediye') ? 'otobus' : 'otobusKilit', onem: t.hallCount ? 1.2 : 2 });
   }
 

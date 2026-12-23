@@ -5,6 +5,7 @@ import type { Rng } from './rng';
 import { findGraphPath, findPath } from './pathfind';
 import { clamp } from './math';
 import { GISE } from '../data/gise';
+import { OTOBUS } from '../data/otobus';
 import { BANKET, OTOYOL, GECIS, KATLI, KAVSAK, speedFactor, TRAFIK, YOLLAR, YURUME, BISIKLET, type YolTanimi } from '../data/yollar';
 import { KOY } from '../data/koy';
 import { hash2 } from './rng';
@@ -99,6 +100,9 @@ export interface TrafficWorld {
   idx(i: number, j: number): number;
   /** Not 103: ücret gişesi kareleri, sürücünün gözündeki ek süre ve geçişte para. */
   readonly gise: Uint8Array;
+  /** SORULAR 169: otobüs durakları ve birbirine bağlı durak turları. */
+  readonly otobus: Uint8Array;
+  otobusTurlari(): number[][];
   giseSure(): number;
   giseGecti(): void;
   /** Not 118: yol karesinin yüksekliği (yokuş); NaN düz sayılır. */
@@ -130,10 +134,13 @@ export interface Car {
   search?: number;
   /** Takip modu için yolculuğun amacı (yalnızca anlatım; simülasyonu etkilemez). */
   amac?: TakipAmac;
+  /** Belediye otobüsü: gittiği durak ve durakta kalan bekleme (saniye). */
+  durak?: number;
+  dur?: number;
 }
 
 /** İşe yarayan durak: kare, yürüme uzaklığı (kare, her eksende), evlerin binme payı. */
-interface Durak { k: number; i: number; j: number; r: number; pay: number; vapur?: boolean }
+interface Durak { k: number; i: number; j: number; r: number; pay: number; vapur?: boolean; otobus?: boolean }
 
 export interface DurakAgi { durak: number; oran: number; uzak: { i: number; j: number } | null }
 
@@ -377,7 +384,11 @@ export class Traffic {
   /** Harita kenarındaki yol kareleri: şehir dışı bağlantısı. */
   edges: number[] = [];
   private seenBuildings = -1;
-  private seenPaths = -1;
+  private seenPaths = '';
+  /** Çalışan otobüs turları (belediye varken; bina, yol ya da durak değişince yenilenir). */
+  otobusTurlari: number[][] = [];
+  /** Evlerin otobüs durağına yürüyen payı (belediye payına eklenir). */
+  durakPayi = 0;
   /** 0..1: yolculukların ne kadarı yürüyerek yapılıyor (araba çıkmaz). Bina ya da patika değişince hesaplanır. */
   walkShare = 0;
   /** Bisikletle yapılan yolculuk payı (Not 41). */
@@ -718,7 +729,7 @@ export class Traffic {
   }
 
   private refreshBuildings(): void {
-    const pk = this.w.version.paths + this.w.version.decor * 1e6 + this.w.version.rails * 1e12;
+    const v = this.w.version, pk = `${v.paths}.${v.decor}.${v.rails}` + (this.w.otobus.includes(1) ? `.${v.roads}.${v.junctions}` : '');
     if (this.seenBuildings === this.w.version.buildings && this.seenPaths === pk) return;
     this.seenBuildings = this.w.version.buildings;
     this.seenPaths = pk;
@@ -760,6 +771,7 @@ export class Traffic {
       this.jobs.add(b, def.kapasite);
       (b.zone === 2 ? this.shops : this.factories).add(b, def.kapasite);
     }
+    this.otobusTurlari = this.cityHalls.length ? this.w.otobusTurlari() : [];
     this.walkShare = this.computeWalkShare();
     this.bikeShare = this.computeBikeShare();
     this.railShare = this.computeRailShare();
@@ -778,12 +790,12 @@ export class Traffic {
   rayPayiYenile(): void { this.railShare = this.computeRailShare(); }
   private computeRailShare(): number {
     this.stationRiders.clear();
-    this.vapurShare = 0;
+    this.vapurShare = this.durakPayi = 0;
     const useful = this.yararliDuraklar();
     this.durakAgi = this.durakAgiHesapla(useful);
     if (!useful.length) return 0;
     const kat = this.w.arabasizGun ? TOPLU.gun.payCarpan : 1; // SORULAR 148: yalnızca durağa yakın evler
-    let total = 0, ride = 0, vapurRide = 0;
+    let total = 0, ride = 0, vapurRide = 0, otobusRide = 0;
     for (const b of this.w.buildings.values()) {
       if (b.zone !== 1 || b.service) continue;
       const cap = BINALAR[1][b.level - 1].kapasite;
@@ -792,11 +804,13 @@ export class Traffic {
       for (const u of useful) if (Math.abs(u.i - b.i) <= u.r && Math.abs(u.j - b.j) <= u.r && (!best || u.pay > best.pay)) best = u;
       if (!best) continue;
       const binen = cap * best.pay * kat;
+      if (best.otobus) { otobusRide += binen; continue; }
       ride += binen;
       if (best.vapur) vapurRide += binen;
       this.stationRiders.set(best.k, (this.stationRiders.get(best.k) ?? 0) + Math.round(binen));
     }
     if (!total) return 0;
+    this.durakPayi = Math.min(OTOBUS.azamiPay, otobusRide / total);
     const pay = Math.min(RAY.azamiPay, ride / total);
     this.vapurShare = ride ? pay * (vapurRide / ride) : 0;
     return pay;
@@ -805,7 +819,7 @@ export class Traffic {
   /** İşe yarayan duraklar: hattın başka bir durağı iş ya da dükkân yakınında. */
   private yararliDuraklar(): Durak[] {
     const lines = this.w.railNet.activeLines;
-    if ((!lines.length && !this.w.vapurlar.length) || !this.destSum) return [];
+    if ((!lines.length && !this.w.vapurlar.length && !this.otobusTurlari.length) || !this.destSum) return [];
     const n = this.w.size, W = n + 1, dest = this.destSum;
     const box = (i: number, j: number, r: number) => {
       const i0 = Math.max(0, i - r), j0 = Math.max(0, j - r), i1 = Math.min(n, i + r + 1), j1 = Math.min(n, j + r + 1);
@@ -825,6 +839,11 @@ export class Traffic {
     // Not 64: vapur iskelesi, karşı iskelenin yakınında iş varsa kullanışlı
     for (const [a, b] of this.w.vapurlar) for (const [k, o] of [[a, b], [b, a]]) {
       if (box(o % n, Math.floor(o / n), VAPUR.yakin) > 0) useful.push({ k, i: k % n, j: Math.floor(k / n), r: VAPUR.yakin, pay: VAPUR.pay, vapur: true });
+    }
+    // SORULAR 169: otobüs durağı, turdaki başka bir durak iş ya da dükkân yakınındaysa kullanışlı
+    for (const tur of this.otobusTurlari) {
+      const is = tur.map((k) => box(k % n, Math.floor(k / n), OTOBUS.yakin) > 0), top = is.filter(Boolean).length;
+      tur.forEach((k, x) => { if (top - (is[x] ? 1 : 0) > 0) useful.push({ k, i: k % n, j: Math.floor(k / n), r: OTOBUS.yakin, pay: OTOBUS.pay, otobus: true }); });
     }
     return useful;
   }
@@ -989,7 +1008,8 @@ export class Traffic {
     const halls = this.cityHalls;
     // Belediye otobüsü: ev ↔ dükkân
     const B = GUNDELIK.belediyeOtobusu;
-    if (halls.length && this.homes.length && this.shops.length && inside(B.saat)) {
+    if (this.otobusTurlari.length) { if (inside(B.saat)) this.otobusCikar(dt); } // SORULAR 169: duraktan durağa
+    else if (halls.length && this.homes.length && this.shops.length && inside(B.saat)) {
       acc.otobus += halls.length * B.oran * dt;
       if (acc.otobus >= 1) {
         acc.otobus -= 1;
@@ -1068,8 +1088,61 @@ export class Traffic {
     }
   }
 
-  /** Toplu taşıma: belediye otobüsleri araba yolculuklarını bu oranda azaltır. */
-  get transitShare(): number {
+  /** Eksik otobüsü en az otobüslü turdan yola çıkarır (durak başına bir; belediye başına sınırlı). */
+  private otobusCikar(dt: number): void {
+    const acc = this.routineAcc;
+    acc.otobus += dt / OTOBUS.cikis;
+    if (acc.otobus < 1) return;
+    acc.otobus = 0;
+    const say = this.otobusTurlari.map((t) => this.cars.reduce((n, c) => n + (c.durak !== undefined && t.includes(c.durak) ? 1 : 0), 0));
+    if (say.reduce((a, b) => a + b, 0) >= this.cityHalls.length * OTOBUS.belediyeBasina) return;
+    let g = -1, az = Infinity;
+    this.otobusTurlari.forEach((t, n) => {
+      const oran = say[n] / t.length;
+      if (say[n] < Math.ceil(t.length / OTOBUS.durakBasina) && oran < az) { az = oran; g = n; }
+    });
+    if (g < 0) return;
+    const t = this.otobusTurlari[g], x = Math.floor(this.rng.next() * t.length), hedef = t[(x + 1) % t.length];
+    this.launch(t[x], hedef, AracTuru.Belediye, { amac: 'belediye', durak: hedef, lane: 1 });
+  }
+
+  /** Durakta bekleyen otobüsü turun sıradaki durağına yollar; servis bittiyse yolculuk burada biter. */
+  private sonrakiDurak(c: Car): void {
+    const h = this.w.hour, S = GUNDELIK.belediyeOtobusu.saat, tur = this.otobusTurlari.find((t) => t.includes(c.durak!));
+    const kare = c.path[c.k], onceki = c.k ? c.path[c.k - 1] : -1;
+    c.dur = undefined;
+    if (tur && h >= S[0] && h < S[1]) {
+      const x = tur.indexOf(c.durak!);
+      // Geri dönüş pahalı: yakındaki blok dolaşılır, uzaksa durakta dönülür
+      const ek = (a: number, b: number, m: number) => this.yokusEk(a, b, m) + (a === kare && b === onceki ? OTOBUS.geriDonus : 0);
+      for (let n = 1; n < tur.length; n++) {
+        const hedef = tur[(x + n) % tur.length];
+        const yol = hedef === kare ? null : findPath(this.w.size, kare, hedef, this.costOf, 1 / OTOYOL.enHizli, 20000, this.stepFn, ek, this.duzFn, this.altFn);
+        if (!yol || yol.length < 2) continue;
+        this.yolculukBitti(c);
+        const duz = onceki >= 0 && yol[1] !== onceki;
+        c.path = duz ? [onceki, ...yol] : yol;
+        c.k = duz ? 1 : 0;
+        c.durak = hedef;
+        c.born = this.time;
+        c.ideal = this.idealSure(yol, c.kind);
+        return;
+      }
+    }
+    c.durak = undefined; // son durak: karenin sonunda yolculuk biter
+  }
+
+  /** Biten yolculuk trafik ölçülerine yazılır. */
+  private yolculukBitti(c: Car): void {
+    const dur = this.time - c.born;
+    this.delayRatio += (Math.max(1, dur / Math.max(0.5, c.ideal)) - this.delayRatio) * 0.05;
+    this.avgTripTime = this.tripsDone ? this.avgTripTime + (dur - this.avgTripTime) * 0.05 : dur;
+    this.tripsDone++;
+  }
+
+  /** Toplu taşıma: belediye otobüsleri araba yolculuklarını bu oranda azaltır (duraklar üstüne ekler). */
+  get transitShare(): number { return this.belediyePayi + this.durakPayi; }
+  get belediyePayi(): number {
     const B = GUNDELIK.belediyeOtobusu;
     return Math.min(B.azamiAzaltma, this.cityHalls.length * B.arabaAzaltma);
   }
@@ -1277,6 +1350,16 @@ export class Traffic {
         const t0 = c.t;
         let t = c.t + speed * dt;
         if (ahead !== Infinity && !siren) t = Math.min(t, ahead - gap * (aheadLen + len) / 2);
+        // SORULAR 169: otobüs durağında dur, bekle, sıradaki durağa git
+        if (c.durak !== undefined && c.k + 1 >= c.path.length && t >= OTOBUS.yer) {
+          c.t = Math.max(t0, Math.min(t, OTOBUS.yer));
+          c.v = (c.t - t0) / dt;
+          c.waited = 0;
+          if (c.v < 0.05) { c.dur = (c.dur ?? (!this.w.otobus[tile] ? 0 : c.k && this.isJunctionTile(c.path[c.k - 1]) ? OTOBUS.bekleKavsak : OTOBUS.bekle)) - dt; if (c.dur <= 0) this.sonrakiDurak(c); }
+          ahead = c.t;
+          aheadLen = len;
+          continue;
+        }
         if (t >= 1) {
           if (c.k + 1 >= c.path.length) { arrived.add(c); continue; }
           const nk = this.laneKey(c, c.k + 1);
@@ -1340,11 +1423,7 @@ export class Traffic {
           if (path && path.length > 1) { c.path = path; c.k = 0; c.t = 0; arrived.delete(c); continue; }
         }
         if (c.park !== undefined) this.matchStats.parked++;
-        const ratio = Math.max(1, (this.time - c.born) / Math.max(0.5, c.ideal));
-        this.delayRatio += (ratio - this.delayRatio) * 0.05;
-        const dur = this.time - c.born;
-        this.avgTripTime = this.tripsDone ? this.avgTripTime + (dur - this.avgTripTime) * 0.05 : dur;
-        this.tripsDone++;
+        this.yolculukBitti(c);
       }
       this.cars = this.cars.filter((c) => !arrived.has(c));
     }

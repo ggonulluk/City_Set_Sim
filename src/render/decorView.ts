@@ -12,7 +12,7 @@ import { OTOYOL } from '../data/yollar';
 import { asmaKareleri } from './kopru';
 
 /** Bir süs çeşidinin modeli (kare merkezine göre, +z öne bakar). */
-type Model = 'gise' | 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
+type Model = 'gise' | 'otobusDurak' | 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
   | 'kafe' | 'kiyiKenar' | 'semsiye0' | 'semsiye1' | 'semsiye2' | 'havlu' | 'yatan' | 'yuzen';
 
 const SEMSIYE = ['#ff6b5a', '#3fa9f5', '#ffd23f'];
@@ -79,6 +79,17 @@ function model(m: Model, old = false): THREE.BufferGeometry {
       g.box(0.36, 0.03, 0.12, 0, 0.1, 0, '#a8693a').box(0.36, 0.1, 0.025, 0, 0.13, -0.06, '#a8693a');
       g.box(0.025, 0.1, 0.1, -0.15, 0, 0, '#3a3f45').box(0.025, 0.1, 0.1, 0.15, 0, 0, '#3a3f45');
       break;
+    case 'otobusDurak': // SORULAR 169: yol +x boyunca, durak yola (+z) bakar
+      if (old) {
+        g.box(0.03, 0.34, 0.03, 0.2, 0, 0, '#2f4a3a').box(0.13, 0.09, 0.014, 0.2, 0.31, 0, '#f2f0ea').box(0.13, 0.02, 0.016, 0.2, 0.4, 0, '#2f4a3a');
+        g.box(0.3, 0.02, 0.07, -0.06, 0.07, -0.02, '#8a5a34').box(0.02, 0.07, 0.05, -0.17, 0, -0.02, '#2f4a3a').box(0.02, 0.07, 0.05, 0.05, 0, -0.02, '#2f4a3a');
+        break;
+      }
+      g.box(0.46, 0.2, 0.01, 0, 0.03, -0.06, '#9fd0e6').box(0.5, 0.018, 0.17, 0, 0.235, 0, '#e0533d');
+      for (const x of [-0.23, 0.23]) g.box(0.014, 0.235, 0.014, x, 0, 0.05, '#4b5563').box(0.014, 0.235, 0.014, x, 0, -0.06, '#4b5563');
+      g.box(0.26, 0.012, 0.05, -0.06, 0.06, -0.03, '#b5894f').box(0.02, 0.06, 0.03, -0.15, 0, -0.03, '#4b5563').box(0.02, 0.06, 0.03, 0.03, 0, -0.03, '#4b5563');
+      g.box(0.014, 0.33, 0.014, 0.32, 0, 0.04, '#4b5563').box(0.1, 0.1, 0.014, 0.32, 0.33, 0.04, '#2f6fd0').box(0.06, 0.045, 0.018, 0.32, 0.36, 0.04, '#ffffff');
+      break;
     case 'gise': // Not 103: yol z boyunca; iki yanda kulübe, ortada kabin, üstte sundurma, kırmızı-beyaz şerit
       for (const x of [-0.44, 0, 0.44]) g.box(0.1, 0.24, 0.18, x, 0.06, 0, '#e8e4da').box(0.11, 0.05, 0.19, x, 0.22, 0, '#3b7fc4');
       for (const x of [-0.44, 0.44]) for (const z of [-0.2, 0.2]) g.box(0.03, 0.42, 0.03, x, 0.06, z, '#9aa0a6');
@@ -140,7 +151,7 @@ function model(m: Model, old = false): THREE.BufferGeometry {
 
 /** Bank insana göre büyüktü (Not 25): biraz küçültüldü. */
 const BANK_OLCEK = 0.75;
-const MODELS: Model[] = ['gise', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen'];
+const MODELS: Model[] = ['gise', 'otobusDurak', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen'];
 /** Yalnızca sıcak aylarda duran plaj eşyası; insanlar ayrıca saate ve yağmura bakar (`plajSaati`). */
 const PLAJ_ESYA: Model[] = ['semsiye0', 'semsiye1', 'semsiye2', 'havlu'];
 const PLAJ_INSAN: Model[] = ['yatan', 'yuzen'];
@@ -291,7 +302,7 @@ export class DecorView {
     // Yol lambası (Not 24): kaldırımda, kolu yola uzanır. Düz yolda iki yana sırayla dizilir, kavşakta köşede.
     const asmaKare = asmaKareleri(w); // Not 123: asma köprüde direk yok (askılarda ışık var)
     const lambaKoy = (i: number, j: number) => {
-      if (asmaKare.has(w.idx(i, j))) return;
+      if (asmaKare.has(w.idx(i, j)) || w.otobus[w.idx(i, j)]) return;
       const m = w.roadMask(i, j);
       // Bağlantısız kenarlar kaldırımdır (bit: 1 +z, 2 +x, 4 -z, 8 -x)
       const free = [1, 2, 4, 8].map((b, d) => (m & b ? -1 : d)).filter((d) => d >= 0);
@@ -310,6 +321,17 @@ export class DecorView {
       if (!w.lamps[k]) continue;
       const i = k % N, j = (k - i) / N;
       if (w.surfaceRoad(i, j)) lambaKoy(i, j);
+    }
+    // Otobüs durağı (SORULAR 169): kaldırımda, gidiş yönünün sağında; iki yönlü yolda iki yanda
+    for (const k of w.otobusDuraklari()) {
+      const i = k % N, j = (k - i) / N;
+      if (!w.isRoad(i, j)) continue;
+      const ew = (w.roadMask(i, j) & 0b1010) !== 0, tek = w.tekYon[k];
+      for (const s of [1, -1]) { // s: yolun +z / +x (1) ya da −z / −x (−1) kaldırımı
+        if (tek && (ew ? (tek === 1 ? 1 : -1) : tek === 3 ? -1 : 1) !== s) continue;
+        const x = i + 0.5 + (ew ? 0 : s * 0.41), z = j + 0.5 + (ew ? s * 0.41 : 0);
+        put('otobusDurak', x, z, ew ? (s > 0 ? Math.PI : 0) : s > 0 ? -Math.PI / 2 : Math.PI / 2, 1, deckHeightAt(t, x, z) + 0.06);
+      }
     }
     // Ücret gişesi (Not 103): sundurma yolun karşısına uzanır
     for (let k = 0; k < w.gise.length; k++) {

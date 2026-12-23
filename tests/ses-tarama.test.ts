@@ -18,6 +18,7 @@ import { KREDI_METIN } from '../src/data/kredi';
 import { BUTCE_NEDEN, RAPOR_METIN } from '../src/data/butceRapor';
 import { KOPRU_METIN, KOPRU_TUR } from '../src/data/kopruler';
 import { TOPLU_METIN } from '../src/data/topluTasima';
+import { OTOBUS_METIN } from '../src/data/otobus';
 import { AKADEMI, AKADEMI_METIN } from '../src/data/akademi';
 import { KOY_METIN, KOY_HIZMET_AD } from '../src/data/koy';
 import { BINA_KART } from '../src/data/binaKart';
@@ -62,6 +63,7 @@ it('okunan sabit metinlerin hepsi seslendirme listesinde (bütün çağlar)', ()
   for (const [k, t] of Object.entries(KOPRU_TUR)) bak(`kopru ${k}`, ipucuSozu(`${t.ad} · ${t.ipucu}`)); agac('kopruM', KOPRU_METIN); for (const [k, x] of Object.entries(TOPLU_METIN)) if (!/^(baslik|yeter|goster|gunDugme|gunOnce|gunSuruyor|gunBekle)$/.test(k)) bak(`toplu ${k}`, x);
   agac('akademi', Object.fromEntries(Object.values(AKADEMI).map((a) => [a.ad, [a.bitti, ...a.adimlar.map((x) => x.metin)]]))); agac('akM', AKADEMI_METIN); agac('koy', KOY_METIN); agac('koyAd', KOY_HIZMET_AD);
   for (const x of [...Object.values(BINA_KART.ad).flat(), ...Object.values(BINA_KART.koyAd)]) bak('binaAd', `${x}.`); agac('binaSoz', BINA_KART.soz);
+  agac('otobus', OTOBUS_METIN); bak('yolIpucu', ipucuSozu(T.yolIpucu[11]));
   bak('mola', `${MOLA.metin}. ${MOLA.neden}`); bak('mola', `${MOLA.metin}. ${MOLA.bekle}`);
 bak('kilit', T.butce.kilitliSoz); bak('cag', SEHIR_HABER.cag);
   for (const k of KILITLER) bak('acilan', `${SEHIR_HABER.acildi} ${[...(k.hizmet ?? []).map((h) => HIZMETLER[h].ad), 'Bulvar', 'Göbek'].map((x) => `${x}.`).join(' ')}`);

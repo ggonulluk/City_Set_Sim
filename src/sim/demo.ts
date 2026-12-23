@@ -1,6 +1,8 @@
 import { KopruTur } from '../data/kopruler';
 import type { Cag } from '../data/binalar';
 import { PARCA, pieceTiles } from './roadPieces';
+import { OTOBUS } from '../data/otobus';
+import { otobusRed } from './otobus';
 import { World, Zone, Junction, DIRS } from './world';
 import { KAVSAK_PARCA, kavsakPlan, type KavsakParca } from './kavsakParca';
 import { MapEditor } from './mapEdit';
@@ -278,6 +280,8 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   bikeLanes(w);
   // Tek yön (Not 90): iki kavşak arasındaki birkaç düz sokak tek yön; kimse yolsuz kalmazsa kalır.
   oneWays(w);
+  // Otobüs durakları (SORULAR 169): ikisi evlerin, ikisi dükkânların yanında.
+  otobusDuraklari(w);
   // Hazır kavşak (Not 107): Ulaşım Akademisi dersi bitmiş sayılır, kenarda bir yonca kavşak yola bağlanır.
   kavsakParcasi(w);
   // Coğrafi boya (Not 39): boş bir düzlükte çöl, bir başkasında kar yaması.
@@ -643,6 +647,21 @@ function layered(w: World): void {
     }
   }
   if (tunnel) w.placeTunnel(tunnel);
+}
+
+/** Çevresinde en çok ev (ya da dükkân) olan, birbirinden uzak dört düz yol karesine otobüs durağı. */
+function otobusDuraklari(w: World): void {
+  const N = w.size, r = OTOBUS.yakin, konan: [number, number][] = [];
+  for (const zone of [Zone.Residential, Zone.Commercial, Zone.Residential, Zone.Commercial]) {
+    let en = 0, yer: [number, number] | null = null;
+    for (let j = r; j < N - r; j++) for (let i = r; i < N - r; i++) {
+      if (otobusRed(w, i, j) || w.tekYon[w.idx(i, j)] || konan.some(([a, b]) => Math.abs(a - i) + Math.abs(b - j) < 8)) continue;
+      let n = 0;
+      for (let y = j - r; y <= j + r; y++) for (let x = i - r; x <= i + r; x++) if (w.zones[w.idx(x, y)] === zone && w.buildingAt(x, y)) n++;
+      if (n > en) { en = n; yer = [i, j]; }
+    }
+    if (yer && w.placeOtobus(...yer)) konan.push(yer);
+  }
 }
 
 /** Stadyuma en yakın, yolun yanındaki boş kareye katlı otopark; boş kare yoksa bir bölge karesi açılır. */

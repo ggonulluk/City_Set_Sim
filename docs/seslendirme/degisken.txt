@@ -46,13 +46,15 @@ gorevler.GOREVLER.16.olc
 gorevler.SORUN.bekleyen
 gorevler.SORUN.buyu
 gorevler.TANITIMLAR.0.olc
+gorevler.TANITIMLAR.1.uygun
 gorevler.TANITIMLAR.1.olc
 gorevler.TANITIMLAR.2.olc
 gorevler.TANITIMLAR.3.olc
 gorevler.TANITIMLAR.4.olc
 gorevler.TANITIMLAR.5.olc
-gorevler.TANITIMLAR.6.uygun
 gorevler.TANITIMLAR.6.olc
+gorevler.TANITIMLAR.7.uygun
+gorevler.TANITIMLAR.7.olc
 rozetler.ROZET_METIN.baslik
 rozetler.ROZET_METIN.sayi
 rozetler.ROZET_METIN.haber

@@ -99,7 +99,7 @@ export class Events {
     const w = this.w, k = w.roadAccess(b);
     if (k < 0 || !w.roads[k] || w.roads[k] === OTOYOL.tur || w.traffic.isJunctionTile(k) || !(w.traffic.load[k] > 0)) return -1;
     const i = k % w.size, j = Math.floor(k / w.size);
-    if (w.tunnels[k] || w.viaduct[k] || w.rails[k] || w.gise[k] || tileAt(w.terrain, i, j) === Tile.Water) return -1;
+    if (w.tunnels[k] || w.viaduct[k] || w.rails[k] || w.gise[k] || w.otobus[k] || tileAt(w.terrain, i, j) === Tile.Water) return -1;
     return k;
   }
 

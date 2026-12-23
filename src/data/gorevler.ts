@@ -146,6 +146,8 @@ export interface TanitimDunyasi {
   tunnels: Uint8Array;
   /** Not 130: haritada karlı kare var mı (kayak merkezi kurulabilir mi). */
   karVar(): boolean;
+  /** SORULAR 169: birbirine bağlı otobüs duraklarının turları. */
+  otobusTurlari(): number[][];
 }
 export interface Tanitim extends Omit<Gorev, 'olc'> {
   kilit: ['ray' | 'hizmet' | 'kavsak' | 'yol', HizmetId | number];
@@ -159,6 +161,7 @@ export const GOREV_GEC = { ad: 'Şimdilik geç', ikon: '⏭️', haber: 'Tamam, 
 
 export const TANITIMLAR: Tanitim[] = [
   { id: 'tanit-tramvay', kilit: ['ray', 2], ikon: '🚋', metin: 'Yeni: tramvay! Bir yolun üstüne tramvay çiz, iki durak koy', olc: hat(2), hedef: 1, odul: 400 },
+  { id: 'tanit-otobus', kilit: ['yol', 11], ikon: '🚏', metin: 'Yeni: otobüs durağı! Yola iki durak koy, biri evlerin, biri dükkânların yanında olsun', uygun: (w) => w.serviceCount('belediye') > 0, olc: (w) => (w.otobusTurlari().length ? 1 : 0), hedef: 1, odul: 300 },
   { id: 'tanit-tren', kilit: ['ray', 1], ikon: '🚆', metin: 'Yeni: tren! Mahalleler arasına tren yolu çiz, iki durak koy', olc: hat(1), hedef: 1, odul: 600 },
   { id: 'tanit-metro', kilit: ['ray', 3], ikon: '🚇', metin: 'Yeni: metro! Evlerin altından metro çiz, iki durak koy', olc: hat(3), hedef: 1, odul: 800 },
   { id: 'tanit-katli', kilit: ['kavsak', 3], ikon: '🌉', metin: 'Yeni: katlı kavşak! En kalabalık kavşağa köprü kur', olc: (w) => w.katliCount(), hedef: 1, odul: 600 },

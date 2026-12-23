@@ -83,7 +83,8 @@ export const OGUT_EYLEM: Partial<Record<OgutTuru, Eylem>> = {
   mac: { arac: 'sus', sus: 'katliOtopark' },
   gecit: { arac: 'yol', yol: 4 },
   ray: { arac: 'ray', ray: 2 },
-  otobus: { arac: 'hizmet', hizmet: 'otogar' },
+  otobus: { arac: 'hizmet', hizmet: 'belediye' },
+  otobusDurak: { arac: 'yol', yol: 11 },
 };
 
 /** Refah kartındaki en zayıf parça için araç. */

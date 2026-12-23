@@ -1,6 +1,6 @@
 # Otobüs durağı ve yolcu planı (SORULAR 169 = Not 128 + 129)
 
-Taslak görsel: `docs/gorsel-otobus-taslak.png`. Kod yok, onay bekliyor.
+Taslak görsel: `docs/gorsel-otobus-taslak.png`. Kararlar onaylandı (2026-12-23): A evet, B önerildiği gibi (2 kare, sayılır), C kendiliğinden, D evet. **1. adım yapıldı** (`docs/gorsel-otobus-duragi.png`), 2. adım yolcular.
 
 ## Bugün
 - Belediye otobüsü var ama durağı yok: rastgele bir ev ile dükkân arasında gider, varınca kaybolur.
@@ -56,7 +56,7 @@ Duran otobüs arkasındakini bekletiyor, etkisi küçük (yaklaşık %2). Tek ko
 - **Telefon:** Ulaşım şeridine bir öğe daha eklenir; şerit kayar.
 - **Ses:** yaklaşık 10 yeni cümle, paket 05'e eklenir.
 
-## Kararlar (kullanıcıda)
+## Kararlar (onaylandı)
 - A. Otobüsün payı: bugünkü belediye payı kalsın, duraklar üstüne eklesin mi? **Öneri: evet.** Eski şehirler bir şey kaybetmez, ilk durak hemen işe yarar.
 - B. Otobüs durağı "durağa yakın evler" ölçüsüne sayılsın mı? **Öneri: evet, ama 2 kare uzaklıkla** (tramvay 3, tren 4). Arabasız gün böylece küçük şehirde de açılır; ray daha uzaktan insan topladığı için değerini korur.
 - C. Hattı oyuncu mu çizsin, kendiliğinden mi kurulsun? **Öneri: kendiliğinden.** Küçük çocuk için yalın; hat çizme ileride 12+ için eklenebilir.

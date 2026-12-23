@@ -2,7 +2,7 @@
  * Not 127: seçim kartı olmayan öğelere dokununca kısa tanıtım (istasyonlar, iskele, raylar, lamba, gişe).
  * Cümleler sabit ve sayısız: seslendirme kaydına uygun.
  */
-export type TanitimId = 'trenDurak' | 'tramvayDurak' | 'metroDurak' | 'teleferik' | 'iskele' | 'trenYolu' | 'tramvayYolu' | 'metroYolu' | 'yolLambasi' | 'gise' | 'gecit' | 'bisiklet';
+export type TanitimId = 'trenDurak' | 'tramvayDurak' | 'metroDurak' | 'teleferik' | 'iskele' | 'trenYolu' | 'tramvayYolu' | 'metroYolu' | 'yolLambasi' | 'otobusDurak' | 'gise' | 'gecit' | 'bisiklet';
 
 export const TANITIM: Record<TanitimId, { ikon: string; ad: string; metin: string }> = {
   trenDurak: { ikon: '🚉', ad: 'Tren istasyonu', metin: 'Tren burada durur. Yolcular iner, biner ve uzak mahallelere hızlıca gider. Yakındaki evler arabayı daha az kullanır.' },
@@ -14,6 +14,7 @@ export const TANITIM: Record<TanitimId, { ikon: string; ad: string; metin: strin
   tramvayYolu: { ikon: '🛤️', ad: 'Tramvay yolu', metin: 'Tramvay rayları yolun ortasındadır. Arabalarla aynı yolu paylaşır.' },
   metroYolu: { ikon: '🚇', ad: 'Metro hattı', metin: 'Bu hat yerin altından geçer. Yukarıda yürüyenler onu görmez ama metro altta çalışır.' },
   yolLambasi: { ikon: '💡', ad: 'Yol lambası', metin: 'Akşam olunca yanar. Yollar aydınlık olunca herkes kendini güvende hisseder.' },
+  otobusDurak: { ikon: '🚏', ad: 'Otobüs durağı', metin: 'Belediye otobüsü burada durur. Yakındaki evlerden insanlar yürüyüp biner, arabasını evde bırakır.' },
   gise: { ikon: '🎫', ad: 'Ücret gişesi', metin: 'Otoyoldan geçen arabalar burada ücret öder. Bu para şehrin kumbarasına girer.' },
   gecit: { ikon: '🚸', ad: 'Yaya geçidi', metin: 'Yayalar karşıya buradan güvenle geçer. Arabalar durur, yol verir.' },
   bisiklet: { ikon: '🚲', ad: 'Bisiklet yolu', metin: 'Bisikletliler burada güvenle gider. Bisiklete binen çok olursa yollar rahatlar, hava temiz kalır.' },

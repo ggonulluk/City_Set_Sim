@@ -25,6 +25,8 @@ it('hazır şehirde her öğeden var', () => {
   }
   for (const b of w.buildings.values()) { if (b.service) continue; levels.add(b.level); zones.add(b.zone); }
   console.log(`hazır şehir: ${ms.toFixed(0)} ms, bina ${w.buildings.size}, nüfus ${w.population}, köprü ${bridges}, araç ${w.traffic.cars.length}`);
+  expect(w.otobusDuraklari().length).toBe(4); // SORULAR 169
+  expect(w.traffic.otobusTurlari.length).toBeGreaterThan(0);
   expect([...roadTypes].sort()).toEqual([1, 2, 3, 8]);
   expect([...junctions].sort()).toEqual([0, 1, 2, 3, 4]);
   // Not 107: hazır kavşak (dönüşsüz köprü + rampalar)

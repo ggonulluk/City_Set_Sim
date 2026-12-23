@@ -96,6 +96,8 @@ export interface SaveData {
   crossings?: string;
   /** Yol lambaları (Not 24). */
   lamps?: string;
+  /** Otobüs durakları (SORULAR 169): yol kareleri. */
+  otobus?: number[];
   /** Ücret gişeleri (Not 103): kareler, ücret kademesi, ilk haber. */
   gise?: { k: string; u: number; h: 0 | 1 };
   /** Not 114, 3. aşama: ambardaki buğday. */

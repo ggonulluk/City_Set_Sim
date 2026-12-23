@@ -493,3 +493,6 @@ Muhtarlık kartı eksik binanın yerini parlatıyor. Test, parlayan yerlere sır
 
 ## 274. Yayında çalışan kod geliştirirken çalışmayabilir
 `npm run dev` açılışta hata veriyordu, yayındaki oyun ise sağlamdı. Nedeni: bir değişken, tanımlandığı satırdan önce kullanılıyordu. Paketleyici yayın sürümünde kodu dönüştürürken bu hatayı görünmez kılıyor. Testler ve yayın paketi geçse bile ara sıra geliştirme sürümünü de açmak gerekir.
+
+## 275. Yeni özellik eskisini fark ettirmeden azaltabilir
+Durak konunca otobüsler duraklar arasında dolaşmaya başladı, testler de geçti. Ama deneme şehrini duraklı ve duraksız ölçünce ortaya çıktı: yolda ortalama 14 otobüs varken 2'ye düşmüştü. Kural "iki durağa bir otobüs" idi ve tek başına makul görünüyordu. Yeni bir şeyi yalnızca kendi içinde değil, eklenmeden önceki hâlle yan yana koyup ölçmek gerekir.

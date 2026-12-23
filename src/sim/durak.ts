@@ -1,5 +1,6 @@
 import type { Eylem } from '../data/eylem';
 import { TOPLU, TOPLU_METIN } from '../data/topluTasima';
+import { OTOBUS } from '../data/otobus';
 import type { World } from './world';
 
 /** SORULAR 169: bu yerin yürüme uzaklığında durak konabilecek döşeli ray var mı. */
@@ -13,11 +14,12 @@ export function durakYeriVar(w: World, i: number, j: number, r = TOPLU.yaricap):
 
 /**
  * SORULAR 169: durak bekleyen mahalle için 👉: ray varsa Ray durağı açılır; yoksa önce tramvay
- * (durak yalnızca döşeli raya konur, oyuncu elinde durakla kalmasın).
+ * (durak yalnızca döşeli raya konur, oyuncu elinde durakla kalmasın). Belediye varsa ray yerine otobüs durağı önerilir.
  */
 export function durakEylem(w: World): Eylem {
   const u = w.traffic.durakAgi.uzak;
-  return !u || durakYeriVar(w, u.i, u.j) ? { arac: 'ray', ray: 4 } : { arac: 'ray', ray: 2, soz: TOPLU_METIN.rayYok };
+  if (!u || durakYeriVar(w, u.i, u.j)) return { arac: 'ray', ray: 4 };
+  return w.serviceCount('belediye') && w.isUnlocked('yol', OTOBUS.tur) ? { arac: 'yol', yol: OTOBUS.tur } : { arac: 'ray', ray: 2, soz: TOPLU_METIN.rayYok };
 }
 
 /** Tanıtım görevi (tramvay, tren, metro): hat çizildiyse sıra durakta. Sonuç ray, yol ve bina sürümüne göre önbellekte. */

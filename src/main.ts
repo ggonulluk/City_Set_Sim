@@ -8,6 +8,8 @@ import { mahalleler } from './sim/mahalle';
 import { ISTEK, YONETICI, OTOBUSLER } from './data/istekler';
 import { GOREV_GEC } from './data/gorevler';
 import { durakEylem } from './sim/durak';
+import { durakSonuc } from './sim/otobus';
+import { OTOBUS, OTOBUS_METIN } from './data/otobus';
 import { TOPLU, TOPLU_METIN } from './data/topluTasima';
 import { TekKart } from './ui/tekKart';
 import { BOLGE_TAHMIN, CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
@@ -230,7 +232,7 @@ const ALKIS = new Set<string>(['hastane', 'itfaiye', 'polis', 'belediye', 'stady
 /** Geri al (Not 38): kurma, silme, arazi, döndürme adımlarından önceki şehir. */
 const geriAl = new GeriAl();
 const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) => {
-  if (n) { dirty = true; geriAl.commit(world); } else geriAl.cancel();
+  if (n) { dirty = true; world.otobusTara(); geriAl.commit(world); } else geriAl.cancel();
   hud.setCityUndo(geriAl.size > 0);
   if (world.refused) sound.play('olmaz');
   else if (n && TOOL_SOUND[t]) {
@@ -252,6 +254,12 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
     if (n && world.tekYonUyari) { hud.say(TEK_YON_METIN.uyari, world.tekYonUyari.i, world.tekYonUyari.j, null); sound.play('olmaz'); }
     else if (!n && !world.refused) hud.say(TEK_YON_METIN.olmaz, -1, -1, 'yapim');
     world.tekYonUyari = null;
+  }
+  // SORULAR 169: durak neden konamadı ya da sırada ne var
+  if (t === 'yol' && tools.roadType === OTOBUS.tur) {
+    const s = n ? durakSonuc(world, tools.sonDurak) : null;
+    if (s) hud.say(OTOBUS_METIN.sonuc[s], -1, -1, 'yapim');
+    else if (!n && !world.refused && tools.durakRed) { hud.say(OTOBUS_METIN.red[tools.durakRed], -1, -1, 'yapim'); sound.play('olmaz'); }
   }
   // Not 111: yeni katlı kavşakta dönüş yolu yoksa söyle (📍 kavşak)
   if (t === 'kavsak' && n && world.katliUyari) { hud.say(KATLI_METIN.uyari, world.katliUyari.i, world.katliUyari.j, null); sound.play('olmaz'); }
@@ -585,6 +593,7 @@ function tanitimAt(i: number, j: number): TanitimId | null {
   if (world.metroStops[k]) return 'metroDurak';
   if (world.stops[k]) return world.rails[k] === 2 ? 'tramvayDurak' : 'trenDurak';
   if (world.gise[k]) return 'gise';
+  if (world.otobus[k]) return 'otobusDurak';
   if (world.rails[k]) return world.rails[k] === 2 ? 'tramvayYolu' : 'trenYolu';
   if (world.crossings[k]) return 'gecit';
   if (world.lamps[k]) return 'yolLambasi';

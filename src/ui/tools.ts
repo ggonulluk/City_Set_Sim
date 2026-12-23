@@ -9,6 +9,8 @@ import { PIST, TELEFERIK, VAPUR, VAPUR_METIN, type RayTuru } from '../data/rayla
 import { TASI_ETIKET, YIK_ETIKET } from '../data/metinler';
 import { BOLGE_TAHMIN, bolgeTahmin, type Yogunluk } from '../data/binalar';
 import { type Parca, pieceTiles } from '../sim/roadPieces';
+import { OTOBUS, type DurakRed } from '../data/otobus';
+import { otobusRed } from '../sim/otobus';
 import { parcaYonu, type KavsakParca } from '../sim/kavsakParca';
 import { yolaUzak } from '../sim/bosBolge';
 import { BOS_METIN } from '../data/bosBolge';
@@ -75,6 +77,9 @@ export class ToolController {
   onLabel: (text: string | null) => void = () => {};
   /** Not 59: son boyamada yola uzak kalan kare sayısı (main uyarı için okur). */
   lastFar = 0;
+  /** SORULAR 169: son otobüs durağı denemesi (kare ya da neden konamadığı). */
+  sonDurak = -1;
+  durakRed: DurakRed | null = null;
   /** Not 112: son boyanan bölge kareleri (uyum ipucu). */
   lastZoneTiles: [number, number][] = [];
   /** Parlayacak nesnelerin kareleri (Yık: silinecek bina ya da süs kırmızı yanıp söner). */
@@ -118,6 +123,11 @@ export class ToolController {
       else if (this.tool === 'yol' && this.roadType === 6) n = w.placeViaduct(tiles);
       else if (this.tool === 'yol' && this.roadType === 7) n = w.placeBikes(tiles);
       else if (this.tool === 'yol' && this.roadType === 9) n = w.placeGise(tiles);
+      else if (this.tool === 'yol' && this.roadType === OTOBUS.tur) {
+        this.durakRed = otobusRed(w, this.current.i, this.current.j);
+        n = w.placeOtobus(this.current.i, this.current.j);
+        this.sonDurak = n ? w.idx(this.current.i, this.current.j) : -1;
+      }
       else if (this.tool === 'yol' && this.roadType === 10) n = w.placeTekYon(tiles);
       else if (this.tool === 'yol' && this.roadType <= 3 && this.roadPiece >= 3) {
         const b = this.current;
@@ -233,6 +243,7 @@ export class ToolController {
       return out;
     }
     if (this.tool === 'ray' && this.railMode === 4) return [b];
+    if (this.tool === 'yol' && this.roadType === OTOBUS.tur) return [b];
     // Yık: bir karelik kayma dokunma sayılır (parmak kaydı yanındakini silmesin). Alan silmek için en az 2 kare sürükle.
     if (this.tool === 'yik' && Math.max(Math.abs(b.i - a.i), Math.abs(b.j - a.j)) <= 1) return [a];
     if (this.tool === 'yol' && this.roadType <= 3 && this.roadPiece) return pieceTiles(this.roadPiece, a, b);
@@ -322,6 +333,7 @@ export class ToolController {
       ok: this.tool === 'yol' && (this.roadType === 5 || this.roadType === 6) ? tunnelOk
         : this.tool === 'yol' && this.roadType === 7 ? w.canBike(t.i, t.j) || w.bikes[w.idx(t.i, t.j)] === 1
         : this.tool === 'yol' && this.roadType === 9 ? w.canGise(t.i, t.j) || w.gise[w.idx(t.i, t.j)] === 1
+        : this.tool === 'yol' && this.roadType === OTOBUS.tur ? !otobusRed(w, t.i, t.j)
         : this.tool === 'yol' && this.roadType === 10 ? w.tekYonOk(t.i, t.j)
         : this.tool === 'yol' && this.roadType === 4 ? decorOk!.has(w.idx(t.i, t.j)) || w.hasCrossing(t.i, t.j)
         : this.tool === 'yol' ? w.canRoad(t.i, t.j, this.roadType) || w.roadType(t.i, t.j) === this.roadType
