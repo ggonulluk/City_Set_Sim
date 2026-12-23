@@ -36,6 +36,7 @@ import { VapurView } from './render/vapurView';
 import { GemiView } from './render/gemiView';
 import { UcakView } from './render/ucakView';
 import { TarimView } from './render/tarimView';
+import { OlayView } from './render/olayView';
 import { AcilirView } from './render/acilirView';
 import { AsmaIsikView } from './render/asmaIsikView';
 import { PlanView } from './render/planView';
@@ -183,6 +184,7 @@ let gemiView: GemiView;
 let ucakView: UcakView;
 let tarimView: TarimView;
 let acilirView: AcilirView;
+let olayView: OlayView;
 let asmaIsikView: AsmaIsikView;
 let planView: PlanView;
 const planV = new THREE.Vector3();
@@ -612,7 +614,7 @@ let seenCag = -1;
 function showWorld(w: World, keepCam = false): void {
   if (w !== world) seenCag = -1;
   if (terrainView) {
-    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, gemiView, ucakView, tarimView, acilirView, asmaIsikView, takvimView, planView]) { stage.scene.remove(v.group); v.dispose(); }
+    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, gemiView, ucakView, tarimView, acilirView, olayView, asmaIsikView, takvimView, planView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
   }
@@ -651,6 +653,7 @@ function showWorld(w: World, keepCam = false): void {
   ucakView = new UcakView(world);
   tarimView = new TarimView(world);
   acilirView = new AcilirView(world);
+  olayView = new OlayView(world);
   asmaIsikView = new AsmaIsikView(world);
   planView = new PlanView(world);
   planSeen = '';
@@ -662,7 +665,7 @@ function showWorld(w: World, keepCam = false): void {
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
   if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } hud.setEconomy(world.mode === 'simulasyon'); hud.akademiKilit = () => !world.akademi.has('trafik'); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
-  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group, ucakView.group, tarimView.group, acilirView.group, asmaIsikView.group, takvimView.group, planView.group);
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group, ucakView.group, tarimView.group, acilirView.group, olayView.group, asmaIsikView.group, takvimView.group, planView.group);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
   hud.setMap(HARITALAR[world.map].ad, world.seed);
@@ -1404,6 +1407,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   ucakView.update(dt * speed);
   tarimView.update(dt * speed);
   acilirView.update();
+  olayView.update(time);
   planKare();
   asmaIsikView.update(day.night, time);
   // Yaşayan şehir A: takvim süsleri ve havai fişek; fişek başlarken bir kez alkış ve sevinç
@@ -1440,6 +1444,7 @@ stage.renderer.setAnimationLoop((now: number) => {
       evKeys.add(Math.floor(b.i / 4) * 1000 + Math.floor(b.j / 4));
       const n = b.w ?? 1, m = b.d ?? n;
       const sp = { x: b.i + n / 2, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.3 : b.level === 2 ? 1.7 : 2.8), z: b.j + m / 2, icon: OLAYLAR[ev.tur].ikon };
+      if (ev.yol !== undefined) { sp.x = ev.yol % world.size + 0.5; sp.z = Math.floor(ev.yol / world.size) + 0.5; sp.y = cornerHeight(world.terrain, Math.floor(sp.x), Math.floor(sp.z)) + 0.8; } // kaza simgesi yolun üstünde
       spots.push(sp);
       eventSpots.push({ ...sp, i: b.i, j: b.j });
       // Not 28: altında küçük işaret: ekip yolda (araç) ya da gereken bina (yoksa)
@@ -1614,6 +1619,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   get gemiView() { return gemiView; },
   get ucakView() { return ucakView; },
   get tarimView() { return tarimView; },
+  get olayView() { return olayView; },
   get acilirView() { return acilirView; },
   get asmaIsikView() { return asmaIsikView; },
   get planView() { return planView; },

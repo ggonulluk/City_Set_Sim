@@ -13,5 +13,6 @@ export default defineConfig({
   base: './',
   build: { target: 'es2022', chunkSizeWarningLimit: 1000 },
   define: { __SURUM__: JSON.stringify(surum()) },
-  test: { include: ['tests/**/*.test.ts'], css: { include: [/style\.css/] } },
+  // Süre sınırı: GitHub'ın yavaş makinesinde uzun simülasyon testleri varsayılan 5 sn'yi aşıyordu
+  test: { testTimeout: 20000, include: ['tests/**/*.test.ts'], css: { include: [/style\.css/] } },
 });

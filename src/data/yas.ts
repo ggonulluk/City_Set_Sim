@@ -38,7 +38,7 @@ export const YAS_METIN = {
   } as Record<Yas, string>,
   aciklama: {
     kucuk: 'Bütün sevimli olaylar gelir. Yeni şehir para derdi olmadan başlar.',
-    orta: 'Bütün olaylar gelir. Yeni şehir bütçeyle başlar.',
-    buyuk: 'Balon, uçurtma gibi küçük olaylar gelmez. Yardımı kendin seçmediysen Sim olur.',
+    orta: 'Sevimli olaylara kayıp cüzdan ve elektrik kesintisi eklenir. Yeni şehir bütçeyle başlar.',
+    buyuk: 'Hırsızlık, trafik kazası, fabrikada duman, sahte mesaj gelir; kimse zarar görmez. Balon, uçurtma gibi küçük olaylar gelmez. Yardımı kendin seçmediysen Sim olur.',
   } as Record<Yas, string>,
 };

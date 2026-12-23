@@ -1,0 +1,96 @@
+import * as THREE from 'three';
+import { deckHeightAt } from '../sim/terrain';
+import type { World } from '../sim/world';
+
+/**
+ * Olayların şehirdeki izi (SORULAR 164): trafik kazasında yol kenarında duran iki araba, dubalar ve uyarı üçgeni;
+ * fabrikada gri duman. Kimse zarar görmez: arabalar sağlam, dörtlüleri yanıp söner.
+ */
+export class OlayView {
+  readonly group = new THREE.Group();
+  private surum = '';
+  private sinyal = new THREE.MeshBasicMaterial({ color: '#ffb02e' });
+  private mat = {
+    a: new THREE.MeshStandardMaterial({ color: '#3f86d6', roughness: 0.5, flatShading: true }),
+    b: new THREE.MeshStandardMaterial({ color: '#f0c93a', roughness: 0.5, flatShading: true }),
+    cam: new THREE.MeshStandardMaterial({ color: '#cfe4ee', roughness: 0.3 }),
+    teker: new THREE.MeshStandardMaterial({ color: '#2d3238', roughness: 0.9 }),
+    duba: new THREE.MeshStandardMaterial({ color: '#f0672a', roughness: 0.8 }),
+    ucgen: new THREE.MeshStandardMaterial({ color: '#d8342b', roughness: 0.7 }),
+    duman: new THREE.MeshLambertMaterial({ color: '#8b9096', transparent: true, opacity: 0.72, depthWrite: false }),
+  };
+  private kutu = new THREE.BoxGeometry(1, 1, 1);
+  private koni = new THREE.ConeGeometry(0.028, 0.085, 8);
+  private uc = new THREE.CylinderGeometry(0.06, 0.06, 0.012, 3);
+  private top = new THREE.IcosahedronGeometry(1, 1);
+  private dumanlar: { m: THREE.Mesh; x: number; y: number; z: number; f: number }[] = [];
+
+  constructor(private world: World) {}
+
+  private parca(g: THREE.Object3D, m: THREE.Material, sx: number, sy: number, sz: number, x: number, y: number, z: number): void {
+    const o = new THREE.Mesh(this.kutu, m);
+    o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.castShadow = true;
+    g.add(o);
+  }
+
+  private araba(m: THREE.Material): THREE.Group {
+    const g = new THREE.Group();
+    this.parca(g, m, 0.26, 0.055, 0.125, 0, 0.055, 0);
+    this.parca(g, this.mat.cam, 0.14, 0.05, 0.11, -0.01, 0.105, 0);
+    this.parca(g, m, 0.12, 0.012, 0.112, -0.01, 0.135, 0);
+    for (const x of [-0.08, 0.08]) for (const z of [-0.058, 0.058]) this.parca(g, this.mat.teker, 0.05, 0.05, 0.02, x, 0.027, z);
+    for (const x of [-0.13, 0.13]) for (const z of [-0.048, 0.048]) this.parca(g, this.sinyal, 0.01, 0.02, 0.024, x, 0.062, z);
+    return g;
+  }
+
+  private kur(): void {
+    this.group.clear();
+    this.dumanlar = [];
+    const w = this.world, N = w.size;
+    for (const e of w.events.list) {
+      if (e.tur === 'kaza' && e.yol !== undefined) {
+        const i = e.yol % N, j = Math.floor(e.yol / N);
+        const yatay = !!(w.roads[e.yol + 1] || w.roads[e.yol - 1]) && i > 0 && i < N - 1;
+        const g = new THREE.Group();
+        // Kaldırım kenarına çekilmiş: akan araçlar yanından yavaşça geçer
+        const p = this.araba(this.mat.a), q = this.araba(this.mat.b);
+        p.position.set(-0.17, 0.02, 0.43); p.rotation.y = 0.3; p.scale.setScalar(1.15);
+        q.position.set(0.15, 0.02, 0.43); q.rotation.y = -0.2; q.scale.setScalar(1.15);
+        g.add(p, q);
+        for (const [x, z] of [[-0.45, 0.36], [-0.27, 0.3], [-0.09, 0.28], [0.09, 0.28], [0.27, 0.3], [0.45, 0.36]]) {
+          const d = new THREE.Mesh(this.koni, this.mat.duba); d.position.set(x, 0.043, z); g.add(d);
+        }
+        const u = new THREE.Mesh(this.uc, this.mat.ucgen); u.rotation.x = Math.PI / 2; u.position.set(-0.5, 0.07, 0.45); g.add(u);
+        g.position.set(i + 0.5, deckHeightAt(w.terrain, i + 0.5, j + 0.5) + 0.03, j + 0.5);
+        if (!yatay) g.rotation.y = Math.PI / 2;
+        this.group.add(g);
+      } else if (e.tur === 'duman') {
+        const b = w.buildings.get(e.key);
+        if (!b) continue;
+        const x = b.i + 0.5, z = b.j + 0.5, y = deckHeightAt(w.terrain, x, z) + 0.45 + b.level * 0.15;
+        for (let k = 0; k < 6; k++) {
+          const m = new THREE.Mesh(this.top, this.mat.duman);
+          this.group.add(m);
+          this.dumanlar.push({ m, x, y, z, f: k / 6 });
+        }
+      }
+    }
+  }
+
+  update(time: number): void {
+    const v = this.world.version, key = `${this.world.events.version}|${v.terrain}|${v.roads}`;
+    if (key !== this.surum) { this.surum = key; this.kur(); }
+    if (!this.group.children.length) return;
+    this.sinyal.color.set(Math.floor(time * 2.4) % 2 ? '#ffb02e' : '#7a5a1e');
+    for (const d of this.dumanlar) {
+      const f = (d.f + time * 0.16) % 1;
+      d.m.position.set(d.x + Math.sin((f + d.f) * 5) * 0.08 + f * 0.25, d.y + f * 1.1, d.z);
+      d.m.scale.setScalar((0.13 + f * 0.26) * Math.min(1, (1 - f) * 4));
+    }
+  }
+
+  dispose(): void {
+    for (const g of [this.kutu, this.koni, this.uc, this.top]) g.dispose();
+    for (const m of [this.sinyal, ...Object.values(this.mat)]) m.dispose();
+  }
+}

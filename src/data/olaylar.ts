@@ -1,6 +1,7 @@
 import { AracTuru } from './araclar';
 import type { HizmetId, Kapsam } from './hizmetler';
 import type { Yas } from './yas';
+import type { Cag } from './binalar';
 
 /**
  * Şehir olayları. Çocuk dostu: kimse zarar görmez, dil yapıcıdır.
@@ -8,7 +9,9 @@ import type { Yas } from './yas';
  * Kapsamı iyi olan mahallede olay daha seyrek çıkar.
  */
 export type OlayTuru = 'yangin' | 'hastalik' | 'kedi' | 'ariza' | 'hasar' | 'ordek' | 'valiz' | 'balon' | 'yavru' | 'alisveris' | 'yeniKomsu' | 'cicekSula' | 'sizinti' | 'parkTemizlik' | 'kitapGunu'
-  | 'ucurtma' | 'kayipKopek' | 'lastik' | 'kusYuvasi' | 'limonata' | 'kacanTop' | 'sokakKonseri' | 'resimSergisi';
+  | 'ucurtma' | 'kayipKopek' | 'lastik' | 'kusYuvasi' | 'limonata' | 'kacanTop' | 'sokakKonseri' | 'resimSergisi'
+  // SORULAR 164: 9+ ve 12+
+  | 'cuzdan' | 'kesinti' | 'hirsizlik' | 'kaza' | 'duman' | 'mesaj';
 
 export interface OlayTanimi {
   ad: string;
@@ -16,7 +19,7 @@ export interface OlayTanimi {
   /** Sıklığı azaltan kapsam (yoksa kapsamdan etkilenmez). */
   kapsam?: Kapsam;
   /** Olayın çıktığı bina: bölge binası ya da altyapı tesisi (su, elektrik). */
-  hedef?: 'bolge' | 'altyapi';
+  hedef?: 'bolge' | 'altyapi' | 'yol';
   /** Ekibi gönderen bina ve araç. */
   hizmet: HizmetId;
   arac: AracTuru;
@@ -42,12 +45,21 @@ export interface OlayTanimi {
   gonullu?: HizmetId[];
   /** SORULAR 164: yalnızca bu yaş kümelerinde çıkar (yoksa hepsinde). */
   yaslar?: readonly Yas[];
+  /** Bu çağlarda çıkmaz (telefon mesajı 1900'de olmaz). */
+  cagYok?: readonly Cag[];
+  /**
+   * Çözülene kadar şehre etkisi: `kapali` bina vergi vermez ve ışığı söner, `karanlik` çevredeki evlerin ışığı söner,
+   * `yavas` önündeki yol karesi daralır (araçlar yavaşlar).
+   */
+  etki?: 'kapali' | 'karanlik' | 'yavas';
   /** Simgenin altındaki küçük işaret: ekip yoldaysa araç. */
   aracIkon: string;
 }
 
 /** 12+ için fazla küçük kalan olaylar. */
 const COCUK: readonly Yas[] = ['kucuk', 'orta'];
+const DOKUZ: readonly Yas[] = ['orta', 'buyuk'];
+const ONIKI: readonly Yas[] = ['buyuk'];
 
 export const OLAYLAR: Record<OlayTuru, OlayTanimi> = {
   yangin: {
@@ -171,6 +183,46 @@ export const OLAYLAR: Record<OlayTuru, OlayTanimi> = {
     cozuldu: 'Sergiyi gezdik, çocukların resimleri herkesi çok mutlu etti 🖼️👏', yardimYok: 'Dokun, okulun resim sergisini gez! 👆',
     basladi: 'Okulda çocukların resim sergisi açıldı 🖼️', yolda: 'Sergiye gidiyorsun 🎨', aracIkon: '👆',
   },
+  // ---------- SORULAR 164: 9 yaş ve üstü. Kimse zarar görmez; suçlu gösterilmez, tarif edilmez ----------
+  cuzdan: {
+    ad: 'Kayıp cüzdan', ikon: '👛', yaslar: DOKUZ, kapsam: 'guvenlik', hizmet: 'polis', arac: AracTuru.Polis, sure: 8, kendiliginden: 60, agirlik: 0.5, bolgeler: [2],
+    cozuldu: 'Bulunan cüzdan karakola getirildi, polis sahibine verdi 👛', yardimYok: 'Karakol yok. Karakol kurarsan polis cüzdanı arar 👮',
+    basladi: 'Bir müşteri cüzdanını kaybetti 👛', yolda: 'Polis cüzdanı arıyor 🚓', aracIkon: '🚓',
+  },
+  kesinti: {
+    ad: 'Elektrik kesintisi', ikon: '🔦', yaslar: DOKUZ, cagYok: ['1900'], etki: 'karanlik', hizmet: 'belediye', arac: AracTuru.Tamir, sure: 10, kendiliginden: 90, agirlik: 0.5, bolgeler: [1],
+    cozuldu: 'Tamir ekibi hattı onardı, evlerin ışığı yandı 💡', yardimYok: 'Belediye yok. Belediye kurarsan tamir ekibi hattı onarır 🛠️',
+    basladi: 'Birkaç evin elektriği kesildi, ışıklar söndü 🔦', yolda: 'Tamir ekibi yolda 🛠️', aracIkon: '🛠️',
+  },
+  // ---------- 12 yaş ve üstü ----------
+  hirsizlik: {
+    ad: 'Dükkânda hırsızlık', ikon: '🔓', yaslar: ONIKI, etki: 'kapali', kapsam: 'guvenlik', hizmet: 'polis', arac: AracTuru.Polis, sure: 14, kendiliginden: 120, agirlik: 0.8, bolgeler: [2],
+    cozuldu: 'Polis çalınan eşyaları buldu, dükkân yeniden açıldı 👏', yardimYok: 'Karakol yok. Karakol kurarsan polis eşyaları arar 👮',
+    basladi: 'Bir dükkândan eşya çalındı, dükkân şimdilik kapalı 🔓', yolda: 'Polis dükkâna geliyor 🚓', aracIkon: '🚓',
+  },
+  kaza: {
+    ad: 'Trafik kazası', ikon: '🚧', yaslar: ONIKI, hedef: 'yol', etki: 'yavas', hizmet: 'belediye', arac: AracTuru.Tamir, sure: 10, kendiliginden: 60, agirlik: 0.8,
+    cozuldu: 'Çekici arabaları kaldırdı, yol açıldı 👏', yardimYok: 'Belediye yok. Belediye kurarsan çekici gelir 🛠️',
+    basladi: 'İki araba çarpıştı, herkes iyi. Yol daraldı 🚧', yolda: 'Çekici yolda 🛠️', aracIkon: '🛠️',
+  },
+  duman: {
+    ad: 'Fabrikada duman', ikon: '💨', yaslar: ONIKI, etki: 'kapali', kapsam: 'yangin', hizmet: 'itfaiye', arac: AracTuru.Itfaiye, sure: 12, kendiliginden: 100, agirlik: 0.7, bolgeler: [3],
+    cozuldu: 'İtfaiye dumanın nedenini buldu, fabrika yeniden çalışıyor 👏', yardimYok: 'İtfaiye yok. İtfaiye kurarsan dumanın nedenini bulur 🚒',
+    basladi: 'Bir fabrikadan duman çıkıyor, herkes dışarıda ve güvende 💨', yolda: 'İtfaiye yolda 🚒', aracIkon: '🚒',
+  },
+  mesaj: {
+    ad: 'Sahte mesaj', ikon: '📱', yaslar: ONIKI, cagYok: ['1900', '1950'], komsu: true, hizmet: 'belediye', arac: AracTuru.Otomobil, sure: 2, kendiliginden: 45, agirlik: 0.4, bolgeler: [1],
+    cozuldu: 'Komşunu uyardın. Şifre kimseyle paylaşılmaz 👏', yardimYok: 'Dokun, komşunu uyar! 👆',
+    basladi: 'Bir komşuna şifresini isteyen sahte bir mesaj geldi 📱', yolda: 'O mesaj sahte, sakın yanıtlama! ✋', aracIkon: '👆',
+  },
+};
+
+/** Olay etkileri (SORULAR 164). */
+export const ETKI = {
+  /** Kaza karesinde araç hızı çarpanı (ekip araçları hariç). */
+  kazaHiz: 0.45,
+  /** Elektrik kesintisinde ışığı sönen evlerin uzaklığı (kare). */
+  karanlikYaricap: 3,
 };
 
 /** Not 130: aynı olay üst üste gelmesin; son bu kadar tür yeniden seçilmez. */

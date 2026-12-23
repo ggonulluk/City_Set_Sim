@@ -1,3 +1,4 @@
+import { ETKI } from '../data/olaylar';
 import { TOPLU } from '../data/topluTasima';
 import { KARGO } from '../data/kargo';
 import type { Rng } from './rng';
@@ -89,6 +90,8 @@ export interface TrafficWorld {
   readonly hour: number;
   /** Arabasız gün sürüyor (SORULAR 148). */
   readonly arabasizGun?: boolean;
+  /** Trafik kazası olan yol kareleri (SORULAR 164): araçlar yavaş geçer. */
+  readonly kazalar?: ReadonlySet<number>;
   readonly day: number;
   roadAccess(b: Building): number;
   walkAccess(b: Building): number;
@@ -534,7 +537,7 @@ export class Traffic {
   costOf = (k: number): number => {
     const type = this.w.roads[k];
     if (!type) return this.w.koyPatikasi(k) ? 1 / (KOY_YOL.hiz * speedFactor(this.load[k])) : Infinity;
-    const c = 1 / (YOLLAR[type].hiz * speedFactor(this.load[k]));
+    const c = 1 / (YOLLAR[type].hiz * speedFactor(this.load[k]) * (this.w.kazalar?.has(k) ? ETKI.kazaHiz : 1));
     return this.w.gise[k] && type === OTOYOL.tur ? c + this.w.giseSure() : c;
   };
 
@@ -1258,6 +1261,7 @@ export class Traffic {
       const key = this.laneKey(c, c.k + 1);
       this.ayrilan.set(key, (this.ayrilan.get(key) ?? 0) + gap * ARACLAR[c.kind].uzunluk);
     }
+    const kaza = this.w.kazalar?.size ? this.w.kazalar : undefined;
     const arrived = new Set<Car>(), vazgecen = new Set<Car>();
     for (const g of groups.values()) {
       let ahead = Infinity, aheadLen = 1;
@@ -1268,7 +1272,7 @@ export class Traffic {
         const gise = this.w.gise[tile] && this.w.roads[tile] === OTOYOL.tur;
         // Not 118: yokuş (geldiği kareden bu kareye; ilk karede bir sonrakine)
         const egim = c.k ? this.egim(c.path[c.k - 1], tile) : c.path.length > 1 ? this.egim(tile, c.path[1]) : 0;
-        const speed = this.yolOf(tile).hiz * (siren ? 1 : speedFactor(this.load[tile]) * this.junctionSpeed(tile) * (gise ? GISE.yavas : 1)) * ARACLAR[c.kind].hiz
+        const speed = this.yolOf(tile).hiz * (siren ? 1 : speedFactor(this.load[tile]) * this.junctionSpeed(tile) * (gise ? GISE.yavas : 1) * (kaza?.has(tile) ? ETKI.kazaHiz : 1)) * ARACLAR[c.kind].hiz
           * yokusCarpani(egim, agirArac(c.kind));
         const t0 = c.t;
         let t = c.t + speed * dt;

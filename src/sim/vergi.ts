@@ -15,14 +15,17 @@ export interface ButceGun {
 /** Not 144: vergi üç kalem; hepsi kademe çarpanıyla. */
 export interface VergiKalem { calisan: number; isyeri: number; alisveris: number; toplam: number; calisanSay: number }
 
-/** Saf: nüfus, dükkân işi, fabrika işi, hizmet işi → üç kalem (günlük). */
-export function vergiKalemleri(pop: number, jobsC: number, jobsI: number, jobsS: number, carpan: number): VergiKalem {
+/**
+ * Saf: nüfus, dükkân işi, fabrika işi, hizmet işi → üç kalem (günlük). `kapaliC/I`: olay yüzünden kapalı yerlerin işi
+ * (SORULAR 164): yalnızca iş yeri vergisi eksilir; çalışanlar başka yere kaymaz, işsiz de sayılmaz.
+ */
+export function vergiKalemleri(pop: number, jobsC: number, jobsI: number, jobsS: number, carpan: number, kapaliC = 0, kapaliI = 0): VergiKalem {
   const V = EKONOMI.vergi;
   const jobs = jobsC + jobsI + jobsS;
   const calisanSay = Math.min(pop, jobs);
   const doluluk = jobs > 0 ? calisanSay / jobs : 0;
   const calisan = (calisanSay * V.calisan + (pop - calisanSay) * V.issiz) * carpan;
-  const isyeri = (jobsC * V.ticaret + jobsI * V.sanayi) * doluluk * carpan;
+  const isyeri = ((jobsC - kapaliC) * V.ticaret + (jobsI - kapaliI) * V.sanayi) * doluluk * carpan;
   const alisveris = Math.min(pop, jobsC * V.musteri) * V.alisveris * carpan;
   return { calisan, isyeri, alisveris, toplam: calisan + isyeri + alisveris, calisanSay };
 }

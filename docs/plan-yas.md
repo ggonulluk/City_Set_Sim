@@ -50,7 +50,7 @@ Aynı cümlenin yaşa göre ayrı yazılmasını önermem: kayıt yükünü katl
 
 ## Adımlar (her biri ayrı main'e)
 1. Yaş seçimi, Ayarlar satırı, olay süzgeci, başlangıç değerleri, testler. Tek başına da görünür: 12+'da küçük olaylar kalkar.
-2. Altı yeni olay ve etkileri. En riskli parça trafik kazası: şerit kapatma kavşak tıkanıklığını artırabilir, önce/sonra ölçülecek.
+2. Altı yeni olay ve etkileri. En riskli parça trafik kazası: şerit kapatma kavşak tıkanıklığını artırabilir, önce/sonra ölçülecek. **Yapıldı:** şerit kapatmak yerine kazanın olduğu yol karesi yavaşlar; simgeler 🏪→🔓, 🚗→🚧, 🏭→💨 (oyunda başka anlamları var).
 3. 12+ yönetici görevleri: örneğin "bütçen üst üste birkaç ay artıda kalsın", "trafik akıcı kalsın", "her evin yakınında durak olsun".
 
 Sonra arayüz tanıtımı (SORULAR 156): ayarları da anlatacağı için bu iş bitince yapılmalı. Görev koordinasyon modu (SORULAR 160) 12+ için doğal bir devam.

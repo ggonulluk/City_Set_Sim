@@ -466,3 +466,6 @@ Oyunun kodunda 🪨 bir resim değil, bir **harf numarasıdır**; çizimini ciha
 
 ## 265. "Seçmedi" ile "bunu seçti" aynı şey değildir
 Yaş seçilince yardım düzeyi de değişsin istedik. Ama Sim'i kendi isteğiyle seçmiş birinin ayarını ezmek yanlış olurdu. Bu yüzden oyun üç durumu ayırır: Arcade seçti, Sim seçti, **hiç seçmedi**. Yalnızca üçüncüsünde yaşın önerdiği değer kullanılır. Varsayılan değeri ayar gibi kaydetmezsen, sonradan daha iyi bir varsayılan sunabilirsin.
+
+## 266. "Bitti" ile "başarılı" ayrı bilgilerdir
+Yayın izleme komutu "tamamlandı, hata kodu 0" dedi; oysa bu yalnızca *izlemenin* bittiğini söylüyordu. Yayının kendi sonucu "failure" idi. Bir işi izlerken iki soruyu ayrı sor: iş bitti mi, sonucu ne? Hatanın nedeni de öğretici: test yanlış sonuç vermedi, 5 saniyelik sınırı 0,03 saniye aştı. Yavaş makinede kopan sınır, kodun değil sınırın sorunudur.

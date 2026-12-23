@@ -1,9 +1,11 @@
 import { Rng } from './rng';
 import type { Building, World } from './world';
 import { HIZMETLER } from '../data/hizmetler';
-import { DEPREM, EKIPLER, EKIP_METIN, KOMSU, KOMSU_METIN, MAC_HABER, OLAY, OLAYLAR, OLAY_TEKRAR, OLAY_TURLERI, type OlayTuru } from '../data/olaylar';
+import { DEPREM, EKIPLER, EKIP_METIN, ETKI, KOMSU, KOMSU_METIN, MAC_HABER, OLAY, OLAYLAR, OLAY_TEKRAR, OLAY_TURLERI, type OlayTuru } from '../data/olaylar';
 import type { HizmetId } from '../data/hizmetler';
 import { GUN } from '../data/zaman';
+import { OTOYOL } from '../data/yollar';
+import { Tile, tileAt } from './terrain';
 import type { Yas } from '../data/yas';
 
 /** Olay bu yaş kümesinde çıkar mı (SORULAR 164). */
@@ -14,6 +16,8 @@ export type OlayDurumu = 'bekliyor' | 'yolda' | 'mudahale';
 export interface Olay {
   id: number;
   tur: OlayTuru;
+  /** Trafik kazası: yol karesi (SORULAR 164). */
+  yol?: number;
   /** Olayın olduğu bina (anahtar ve konum). */
   key: number;
   i: number;
@@ -74,6 +78,31 @@ export class Events {
     this.rng = new Rng(seed ^ 0x2545f491);
   }
 
+  /** Etkisi süren olaylar (SORULAR 164): kaza kareleri, kapalı binalar, karanlık yerler (dünya x, z, yarıçap). */
+  readonly kazalar = new Set<number>();
+  readonly kapali = new Set<number>();
+  karanlik: [number, number, number][] = [];
+
+  private etkiYenile(): void {
+    this.kazalar.clear(); this.kapali.clear(); this.karanlik = [];
+    for (const e of this.list) {
+      const et = OLAYLAR[e.tur].etki, b = this.w.buildings.get(e.key);
+      if (!et || !b) continue;
+      if (et === 'yavas') { if (e.yol !== undefined) this.kazalar.add(e.yol); continue; }
+      if (et === 'kapali') this.kapali.add(e.key);
+      this.karanlik.push([b.i + (b.w ?? 1) / 2, b.j + (b.d ?? b.w ?? 1) / 2, et === 'karanlik' ? ETKI.karanlikYaricap : 0.3]);
+    }
+  }
+
+  /** Kaza yeri: binanın önündeki, araç geçen düz sokak karesi (kavşak, köprü, tünel, ray, gişe, otoyol olmaz). Yoksa -1. */
+  kazaYeri(b: Building): number {
+    const w = this.w, k = w.roadAccess(b);
+    if (k < 0 || !w.roads[k] || w.roads[k] === OTOYOL.tur || w.traffic.isJunctionTile(k) || !(w.traffic.load[k] > 0)) return -1;
+    const i = k % w.size, j = Math.floor(k / w.size);
+    if (w.tunnels[k] || w.viaduct[k] || w.rails[k] || w.gise[k] || tileAt(w.terrain, i, j) === Tile.Water) return -1;
+    return k;
+  }
+
   /** Kalan sakin açılış süresi (sn): yeni olay çıkmaz (SORULAR 155). */
   sakin = 0;
 
@@ -129,7 +158,7 @@ export class Events {
     this.clock += sec;
 
     for (const ev of [...this.list]) {
-      if (!this.w.buildings.has(ev.key)) { this.remove(ev); continue; } // bina yıkıldı
+      if (!this.w.buildings.has(ev.key) || (ev.yol !== undefined && !this.w.roads[ev.yol])) { this.remove(ev); continue; } // bina ya da yol yıkıldı
       if (ev.durum === 'yolda') {
         // Araç yolda kayboldu (yol yıkıldı): yeniden gönder.
         if (!this.w.traffic.cars.some((c) => c.id === ev.arac)) { ev.durum = 'bekliyor'; ev.arac = undefined; }
@@ -213,7 +242,7 @@ export class Events {
     }
     const hepsi = OLAY_TURLERI.filter((t) => {
       const d = OLAYLAR[t];
-      if (!(d.agirlik > 0) || !olayUygun(t, this.yas)) return false;
+      if (!(d.agirlik > 0) || !olayUygun(t, this.yas) || d.cagYok?.includes(this.w.cag)) return false;
       if (d.gonullu) return d.gonullu.some((h) => hizmet.has(h));
       if (d.hedef === 'altyapi') return uretim;
       return d.bolgeler ? d.bolgeler.some((z) => bolge.has(z)) : bolge.size > 0;
@@ -236,6 +265,7 @@ export class Events {
       const ok = def.gonullu ? !!c.service && def.gonullu.includes(c.service)
         : def.hedef === 'altyapi'
         ? !!(c.service && HIZMETLER[c.service].uretim)
+        : def.hedef === 'yol' ? !!c.zone && this.kazaYeri(c) >= 0
         : !!c.zone && (!def.bolgeler || def.bolgeler.includes(c.zone as 1 | 2 | 3));
       if (ok && !dolu.has(k)) uygun.push(c);
     }
@@ -284,7 +314,9 @@ export class Events {
   /** Bir binada olay başlat (rastgele çıkışta, hazır şehirde ve testlerde). */
   start(b: Building, tur: OlayTuru, bekle = 0): Olay {
     const ev: Olay = { id: this.nextId++, tur, key: this.w.idx(b.i, b.j), i: b.i, j: b.j, durum: 'bekliyor', kalan: OLAYLAR[tur].komsu ? KOMSU.bekle : OLAYLAR[tur].kendiliginden, yardim: false, ...(bekle ? { bekle } : {}) };
+    if (OLAYLAR[tur].hedef === 'yol') { const k = this.kazaYeri(b); if (k >= 0) ev.yol = k; }
     this.list.push(ev);
+    this.etkiYenile();
     this.version++;
     const sent = bekle ? false : this.send(ev);
     const secilebilir = bekle > 0 && !OLAYLAR[tur].komsu && !!this.station(ev);
@@ -355,6 +387,7 @@ export class Events {
 
   private remove(ev: Olay): void {
     this.list.splice(this.list.indexOf(ev), 1);
+    this.etkiYenile();
     this.version++;
   }
 }

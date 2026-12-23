@@ -468,6 +468,8 @@ export class World {
   /** Şehirde baraj ya da yağmur suyu deposu var mı. */
   get birikintiVar(): boolean { for (const b of this.buildings.values()) if (b.service && HIZMETLER[b.service].birikinti) return true; return false; }
   /** Sızdıran boru sayısı (Not 56). */
+  /** Trafik kazası olan yol kareleri (SORULAR 164). */
+  get kazalar(): ReadonlySet<number> | undefined { return this.events?.kazalar; }
   get sizintiSayisi(): number { return this.events ? this.events.list.filter((e) => e.tur === 'sizinti').length : 0; }
 
   /** Saatlik: hava ve kullanım birikintiyi değiştirir. */
@@ -3452,7 +3454,7 @@ export class World {
 
   /** Günlük bütçe tahmini (şimdiki şehirle). Bütçe paneli de bunu gösterir. */
   budgetPerDay(): ButceGun {
-    let res = 0, com = 0, ind = 0, srv = 0, bakimHam = 0;
+    let res = 0, com = 0, ind = 0, srv = 0, bakimHam = 0, kapC = 0, kapI = 0;
     // Turizm (Not 29): şehir dışı bağlantısı şart, aynı türde azalan getiri, çeşit bonusu
     const turizm = turizmHesap(this).gelir;
     for (const [k, b] of this.buildings) {
@@ -3463,10 +3465,11 @@ export class World {
       }
       if (!b.zone) continue;
       const cap = BINALAR[b.zone][b.level - 1].kapasite;
+      if (this.events.kapali.has(k)) { if (b.zone === Zone.Commercial) kapC += cap; else if (b.zone === Zone.Industrial) kapI += cap; } // SORULAR 164
       if (b.zone === Zone.Residential) res += cap; else if (b.zone === Zone.Commercial) com += cap; else ind += cap;
     }
     // Not 144: üç kalemli vergi (çalışan, iş yeri, alışveriş) ve küçük kasaba indirimi
-    const vk = vergiKalemleri(res, com, ind, srv, EKONOMI.vergiKademe[this.tax].carpan);
+    const vk = vergiKalemleri(res, com, ind, srv, EKONOMI.vergiKademe[this.tax].carpan, kapC, kapI);
     const indirimOran = this.mode === 'serbest' ? 0 : kasabaIndirimi(res);
     const indirim = bakimHam * indirimOran;
     const yol = this.roadCount * EKONOMI.yolBakim;

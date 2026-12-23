@@ -2378,6 +2378,9 @@ const DRESS_FRAG = `#include <color_fragment>
   }`;
 
 /** Her model için bir InstancedMesh: binlerce bina birkaç çizim çağrısında. */
+/** Aynı anda en çok bu kadar karanlık yer (olay tavanıyla aynı). */
+const KARANLIK_EN_COK = 8;
+
 export class BuildingView {
   readonly group = new THREE.Group();
   private meshes = new Map<string, THREE.InstancedMesh>();
@@ -2392,6 +2395,8 @@ export class BuildingView {
   readonly cut = { center: { value: new THREE.Vector2() }, radius: { value: 8 }, on: { value: 0 } };
   /** 0 gündüz .. 1 gece. Pencerelerin ışığı (main.ts saatten ayarlar). */
   readonly night = { value: 0 };
+  /** SORULAR 164: ışığı sönen yerler (x, z, yarıçap): elektrik kesintisi, kapalı dükkân ve fabrika. */
+  readonly karanlik = { value: Array.from({ length: KARANLIK_EN_COK }, () => new THREE.Vector3()) };
   /** Yık aracında silinecek binayı parlatma (main.ts verir, ilk çizimden önce). */
   highlight: Highlight | null = null;
   /** Kapsam görünümü: binalar hizmet düzeyine göre boyanır (gri = yok, renkli = var). */
@@ -2450,16 +2455,18 @@ export class BuildingView {
   private setupMaterial(mat: THREE.MeshStandardMaterial, variety: boolean): void {
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uNight = this.night;
+      sh.uniforms.uKaranlik = this.karanlik;
       sh.uniforms.uDress = this.dress;
       this.addCut(sh);
       this.highlight?.inject(sh);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;\n' + DRESS_VARY)
+        .replace('#include <common>', `#include <common>\nuniform vec3 uKaranlik[${KARANLIK_EN_COK}];\n` + 'attribute float glow;\nvarying float vGlow;\n' + DRESS_VARY)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           vec2 ip = instanceMatrix[3].xz;
           float hs = fract(sin(dot(ip, vec2(12.9898, 78.233))) * 43758.5453);
           float row = fract(sin(dot(ip + position.xy * 7.0, vec2(39.3468, 11.135))) * 24634.6345);
           vGlow = glow * step(0.25, hs) * step(0.3, row);
+          for (int kk = 0; kk < ${KARANLIK_EN_COK}; kk++) vGlow *= step(uKaranlik[kk].z, distance(ip, uKaranlik[kk].xy));
           vObjP = position; vObjN = normal; vHs = hs; vRawGlow = glow;
           // Bölgedeki binaları gizle: dairenin içindeki binalar yere yassılaşır, yalnızca taban izi kalır.
           float cutF = uCutOn * (1.0 - smoothstep(uCutR * 0.8, uCutR, distance(instanceMatrix[3].xz, uCutCenter)));
@@ -2481,6 +2488,7 @@ export class BuildingView {
 
   update(time: number): void {
     this.dress.value = gfx.level >= 1 ? 1 : 0;
+    this.karanlik.value.forEach((v, k) => { const d = this.world.events.karanlik[k]; if (d) v.set(d[0], d[1], d[2]); else v.set(0, 0, 0); });
     // Not 116: bölge değişince köy modeli de değişebilir
     const gor = this.world.version.buildings * 100003 + this.world.version.zones + (this.world.yazAcik ? 0.5 : 0); // havuzun kış hâli mevsimle değişir
     if (gor !== this.seen) {
