@@ -544,3 +544,6 @@ Her binanın duvar rengi zaten bina başına veriliyordu; oyun rengi kendisi se�
 
 ## 291. Eşiği tahmin etme, ölç
 "Orman payı %5'in altındaysa görev ver" diye not almıştık. Haritaları ölçünce hiçbirinin %5'in altına düşmediği görüldü: kod doğru çalışacak ama görev hiç gelmeyecekti. Hata vermeyen ama hiç tetiklenmeyen bir koşul, en zor fark edilen kusurlardandır. Bir eşik koymadan önce gerçek değerlerin nerede dolaştığına bakılır.
+
+## 292. İki ayrı geçmiş, bozuk sıra demektir
+Şehrin ve arazi fırçasının geri al listeleri ayrıydı. Her biri tek başına doğru çalışıyordu, ama şehir listesi aradaki orman dikimini bilmediği için boyayı geri alırken ormanı da siliyordu. "Geri al" bir sıra işidir: bütün adımlar aynı listeye yazılmazsa sıra bozulur. İki sistem aynı şeyi değiştiriyorsa geçmişleri de ortak olmalıdır.

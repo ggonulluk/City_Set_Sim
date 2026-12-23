@@ -6,14 +6,12 @@ import type { ToolInput } from '../render/input';
 
 type Tile = { i: number; j: number; x?: number; z?: number };
 
-/** Geri al adımı: arazinin kopyası ve (şehirde) ödenen ücret. */
-interface Step { snap: Snapshot; cost: number }
-
 /**
  * Arazi fırçası. İki kipte çalışır:
  * - Atölye (`city` yok): harita çizilir, her şey serbest.
  * - Şehir (`city: true`): yol, bina ve patika altına dokunulmaz; bütçeli modda ücretlidir; para yetmezse durur.
- * Basılı tutulunca yükseklik fırçaları işlemeye devam eder. Her sürükleme bir "geri al" adımıdır.
+ * Basılı tutulunca yükseklik fırçaları işlemeye devam eder. Her sürükleme bir "geri al" adımıdır
+ * (atölyede kendi listesi, şehirde ortak liste: `degisti`).
  * Rampa: başlangıç ile parmağın olduğu kare arasına düz yokuş (sürükledikçe yeniden çizilir).
  */
 export class EditTool implements ToolInput {
@@ -23,11 +21,12 @@ export class EditTool implements ToolInput {
   /** Para yetmediğinde (şehir kipi). */
   onRefuse: () => void = () => {};
   private editor: MapEditor;
-  private undoStack: Step[] = [];
+  private undoStack: Snapshot[] = [];
   private cur: Tile | null = null;
   private start: Tile | null = null;
   private timer = 0;
-  private strokeCost = 0;
+  /** Son vuruş araziyi gerçekten değiştirdi mi (şehirde geri al adımı saklansın mı). */
+  degisti = false;
 
   constructor(private world: World, private pick: (ndc: THREE.Vector2) => Tile | null, private city = false) {
     this.editor = new MapEditor(world.terrain, world.seed, city ? world.editGuard : null);
@@ -42,12 +41,12 @@ export class EditTool implements ToolInput {
   }
 
   begin(ndc: THREE.Vector2): void {
-    this.undoStack.push({ snap: snapshot(this.world.terrain), cost: 0 });
+    this.undoStack.push(snapshot(this.world.terrain));
     if (this.undoStack.length > ATOLYE.geriAl) this.undoStack.shift();
     this.editor.beginStroke();
     this.cur = this.start = this.pick(ndc);
     this.timer = 0;
-    this.strokeCost = 0;
+    this.degisti = false;
     this.apply();
   }
 
@@ -63,8 +62,7 @@ export class EditTool implements ToolInput {
 
   end(): void {
     if (this.cur && this.brush === 'rampa') this.payRamp();
-    const top = this.undoStack[this.undoStack.length - 1];
-    if (top && this.cur !== null) top.cost = this.strokeCost;
+    if (this.city) this.undoStack.length = 0;
     this.cur = this.start = null;
   }
 
@@ -75,27 +73,13 @@ export class EditTool implements ToolInput {
     if (this.timer >= 0.12) { this.timer = 0; this.apply(); }
   }
 
-  /** Son vuruşu geri al. Arada üstüne yol/bina yapılmış bir köşe yükseklikle değişecekse geri alınamaz (false). */
+  /** Atölyede son vuruşu geri al. (Şehirde ortak geri al listesi kullanılır: sim/undo.ts, SORULAR 191.) */
   undo(): boolean {
     const s = this.undoStack.pop();
     if (!s) return false;
-    if (this.city && this.blocked(s.snap)) { this.undoStack.length = 0; return false; }
-    restore(this.world.terrain, s.snap);
-    this.world.refund(s.cost); // geri alınan düzenlemenin parası iade
+    restore(this.world.terrain, s);
     this.changed(true);
     return true;
-  }
-
-  /**
-   * Not 55: eskiden şehirde her bina büyüdüğünde liste siliniyordu (boya geri alınamıyordu).
-   * Artık yalnızca geri almak, sonradan üstüne yol, patika, ray ya da bina yapılmış bir köşenin
-   * yüksekliğini değiştirecekse engellenir. Boya ve ağaç her zaman geri alınır.
-   */
-  private blocked(snap: Snapshot): boolean {
-    const t = this.world.terrain, W = t.size + 1;
-    for (let k = 0; k < snap.heights.length; k++)
-      if (snap.heights[k] !== t.heights[k] && this.world.editGuard.lockCorner(k % W, Math.floor(k / W))) return true;
-    return false;
   }
 
   private changed(trees: boolean): void {
@@ -109,7 +93,7 @@ export class EditTool implements ToolInput {
     if (this.brush === 'rampa') {
       // Her harekette sürüklemenin başındaki araziden yeniden çiz
       if (!this.start) return;
-      restore(t, this.undoStack[this.undoStack.length - 1].snap);
+      restore(t, this.undoStack[this.undoStack.length - 1]);
       const r = this.editor.ramp(this.start, this.cur, ATOLYE.boyutlar[this.size]);
       this.changed(true);
       void r;
@@ -127,8 +111,8 @@ export class EditTool implements ToolInput {
         this.onRefuse();
         return;
       }
-      this.strokeCost += cost;
     }
+    this.degisti = true;
     this.changed(r.trees || r.terrain);
   }
 
@@ -137,11 +121,12 @@ export class EditTool implements ToolInput {
     if (!this.city) return;
     const cost = this.world.terraformCost(this.editor.changedCorners, 0);
     if (cost > 0 && !this.world.pay(cost)) {
-      restore(this.world.terrain, this.undoStack.pop()!.snap);
+      restore(this.world.terrain, this.undoStack.pop()!);
       this.changed(true);
       this.onRefuse();
       return;
     }
-    this.strokeCost = cost;
+    const once = this.undoStack[this.undoStack.length - 1].heights;
+    this.degisti = this.world.terrain.heights.some((h, k) => h !== once[k]);
   }
 }

@@ -435,7 +435,7 @@ html, body {
   display: flex; flex-direction: column; gap: 8px; animation: drawerIn .18s ease-out;
 }
 @keyframes drawerIn { from { transform: translateX(-10px); opacity: 0; } }
-.drawer .dtools { display: flex; gap: 6px; padding-bottom: 8px; border-bottom: 2px solid #e6eef2; }
+.drawer .dtools { display: flex; gap: 6px; flex: 1 1 auto; min-width: 0; }
 .drawer .dtools button {
   flex: 1; height: 60px; border: 3px solid transparent; border-radius: 14px; background: #f4f8fa;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; color: #24506a; padding: 0;
@@ -458,7 +458,6 @@ html, body {
 .drawer .roadbar small { white-space: normal; text-align: center; line-height: 1.05; }
 .drawer .roadbar .sizes { width: 100%; display: flex; gap: 6px; justify-content: center; }
 .drawer .roadbar .sizes button { width: 52px; height: 40px; }
-.drawer .roadbar .tundo { width: calc((100% - 18px) / 4); }
 .editing .rail, .editing .drawer { display: none !important; }
 /* Alt şerit kalktı: ipucu ve seçim kartı aşağı iner */
 .hint { bottom: max(18px, env(safe-area-inset-bottom)); }
@@ -827,7 +826,7 @@ html, body {
 }
 @keyframes seritIn { from { transform: translateY(10px); opacity: 0; } }
 /* Araç sekmeleri: tek sıra, küçük */
-.alt-cubuk .drawer .dtools { gap: 5px; padding-bottom: 6px; overflow-x: auto; scrollbar-width: none; }
+.alt-cubuk .drawer .dtools { gap: 5px; overflow-x: auto; scrollbar-width: none; }
 .alt-cubuk .drawer .dtools button { flex: 0 0 auto; height: 40px; flex-direction: row; gap: 5px; padding: 0 10px; border-radius: 12px; }
 .alt-cubuk .drawer .dtools button span { font-size: 18px; }
 .alt-cubuk .drawer .dtools button small { font-size: 12px; }
@@ -1124,10 +1123,10 @@ html, body {
 /* Bilgi kartı açıkken Sustur kartın ✖'ini örtmesin (telefonda kart zaten üstte kalır) */
 #hud:not(.alt-cubuk):has(.dcard:not([hidden])) .hush, #hud:not(.alt-cubuk):has(.budget:not([hidden])) .hush { top: auto; bottom: 64px; }
 /* SORULAR 186: telefonda ders ve öğretici kartı araç menüsünü ve kurma etiketini örtmesin: üste çıkar */
-.alt-cubuk.drawer-on .ogretici, .alt-cubuk.etiketli .ogretici, .alt-cubuk .ogretici.dene {
+.alt-cubuk.drawer-on .ogretici, .alt-cubuk.etiketli .ogretici, .alt-cubuk:has(.ketiket:not([hidden])) .ogretici, .alt-cubuk .ogretici.dene {
   bottom: auto; top: max(8px, env(safe-area-inset-top)); padding: 8px 12px;
 }
-.alt-cubuk.drawer-on .ogretici p, .alt-cubuk.etiketli .ogretici p, .alt-cubuk .ogretici.dene p { font-size: 14px; margin-bottom: 4px; }
+.alt-cubuk.drawer-on .ogretici p, .alt-cubuk.etiketli .ogretici p, .alt-cubuk:has(.ketiket:not([hidden])) .ogretici p, .alt-cubuk .ogretici.dene p { font-size: 14px; margin-bottom: 4px; }
 /* Yatay telefon: ders kartı ortadaki gösterilen yeri örtmesin (Not 117) */
 @media (max-height: 480px) {
 .alt-cubuk .ogretici.ders {
@@ -1137,3 +1136,32 @@ html, body {
 }
 /* Bilgisayar: soldaki çekmece açıkken kart sağa kayar */
 #hud:not(.alt-cubuk).drawer-on .ogretici { left: calc(50% + 170px); width: min(540px, calc(100vw - 580px)); }
+/* SORULAR 191: ↩️ her kurma kartında: çekmece başlığı, telefonda kurma etiketi, bilgisayarda çekmece kapalıyken altta */
+.gal { border: 0; border-radius: 14px; background: #fff; color: #24506a; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; flex: 0 0 auto; font-size: 20px; }
+.gal small { font-size: 12px; font-weight: 700; }
+.gal:disabled { opacity: .45; cursor: default; }
+.drawer .dust { position: sticky; top: -8px; z-index: 3; display: flex; align-items: center; gap: 8px; margin: -8px -8px 0; padding: 8px; background: #f8fafb; border-bottom: 2px solid #e6eef2; }
+.drawer .dad { flex: 1; padding-left: 6px; font-size: 15px; color: #24506a; }
+.drawer .gal { width: 58px; height: 60px; flex-direction: column; gap: 2px; background: #eaf2f7; }
+.drawer .gal small { font-size: 11px; }
+.hbulkap .gal { min-height: 46px; padding: 0 14px; box-shadow: 0 4px 14px rgba(30,60,80,.2); white-space: nowrap; }
+.hbulkap .gal small { font-size: 14px; }
+#hud:not(.kuruyor) .hbulkap .gal { display: none; }
+.alt-cubuk .drawer .dust { gap: 6px; padding: 6px 8px; }
+.alt-cubuk .drawer .gal { width: 48px; height: 40px; }
+.alt-cubuk .drawer .gal small, .alt-cubuk .ketiket .gal small { display: none; }
+.alt-cubuk .ketiket .gal { width: 46px; height: 50px; background: #eaf2f7; }
+.alt-cubuk .ketiket .kx { margin-left: 8px; flex: 0 0 auto; }
+/* Telefonda Hizmetler: ↩️ sekme satırının sağında durur, çekmece uzamaz */
+.alt-cubuk .drawer .dust:has(.dtools[hidden]) { position: absolute; top: 0; right: 0; margin: 0; padding: 8px 8px 0 0; background: none; border: 0; }
+.alt-cubuk .drawer .dad { display: none; }
+.alt-cubuk .drawer .servicebar .gsekme { margin-right: 56px; }
+.alt-cubuk .ketiket .kad { padding: 0 7px; gap: 5px; }
+.alt-cubuk .ketiket .kad b { font-size: 13px; }
+.alt-cubuk .ketiket { max-width: calc(100vw - 376px - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right))); }
+@media (max-width: 560px) {
+  .alt-cubuk .ketiket { max-width: calc(100vw - 98px); }
+  .alt-cubuk .ketiket .gal, .alt-cubuk .ketiket .kx { width: 42px; }
+}
+/* Bilgisayar: ders ya da öğretici kartı açıkken ↩️ ve 🔍 kartın üstüne çıkar */
+#hud:not(.alt-cubuk):has(.ogretici:not([hidden])) .hbulkap { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 200px); }

@@ -185,7 +185,6 @@ export interface HudActions {
   renameCity(ad: string): void;
   selectTerraBrush(b: Brush): void;
   selectTerraSize(k: number): void;
-  terraUndo(): void;
   setSpeed(speed: number): void;
   selectBrush(b: Brush | null): void;
   selectBrushSize(k: number): void;
@@ -285,7 +284,7 @@ export class Hud {
       <div class="mission" hidden><button class="mspeak" aria-label="Dinle" title="Dinle">🔈</button><button class="mspeak mgo" aria-label="Yerini göster" title="Yerini göster" hidden>📍</button><button class="mspeak mdo" aria-label="${YARDIM_METIN.gotur}" title="${YARDIM_METIN.gotur}" hidden>👉</button><button class="mspeak mgec" aria-label="${GOREV_GEC.ad}" title="${GOREV_GEC.ad}" hidden>${GOREV_GEC.ikon}</button><small></small><div class="mt"><span></span><b></b></div><p class="mneden" hidden></p><div class="mbar"><i></i></div><em></em><button class="mcag" hidden></button></div>
       <div class="debug" hidden></div>
       <div class="hint"></div>
-      <div class="ketiket" hidden><button class="kad" aria-label="${ETIKET_METIN.degistir}"></button><button data-a="bulHizmet" class="hbul" hidden aria-label="${T.bul.kurulan}"><span>🔍</span><small>${T.bul.kurulan}</small><b></b></button><button data-a="gercekYer" class="hbul yer" hidden aria-label="${T.bul.gercek}"><span>💡</span><small>${T.bul.gercek}</small></button><button class="kx" aria-label="${ETIKET_METIN.birak}" title="${ETIKET_METIN.birak}">✕</button></div><div class="hbulkap"><button data-a="bulHizmet" class="hbul" hidden aria-label="${T.bul.kurulan}"><span>🔍</span><small>${T.bul.kurulan}</small><b></b></button><button data-a="gercekYer" class="hbul yer" hidden aria-label="${T.bul.gercek}"><span>💡</span><small>${T.bul.gercek}</small></button></div>
+      <div class="ketiket" hidden><button class="kad" aria-label="${ETIKET_METIN.degistir}"></button><button data-a="undoCity" class="cundo gal" aria-label="${T.geriAlBtn}" title="${T.geriAlBtn}" disabled><span>↩️</span><small>${T.atolye.geriAl}</small></button><button data-a="bulHizmet" class="hbul" hidden aria-label="${T.bul.kurulan}"><span>🔍</span><small>${T.bul.kurulan}</small><b></b></button><button data-a="gercekYer" class="hbul yer" hidden aria-label="${T.bul.gercek}"><span>💡</span><small>${T.bul.gercek}</small></button><button class="kx" aria-label="${ETIKET_METIN.birak}" title="${ETIKET_METIN.birak}">✕</button></div><div class="hbulkap"><button data-a="undoCity" class="cundo gal" aria-label="${T.geriAlBtn}" title="${T.geriAlBtn}" disabled><span>↩️</span><small>${T.atolye.geriAl}</small></button><button data-a="bulHizmet" class="hbul" hidden aria-label="${T.bul.kurulan}"><span>🔍</span><small>${T.bul.kurulan}</small><b></b></button><button data-a="gercekYer" class="hbul yer" hidden aria-label="${T.bul.gercek}"><span>💡</span><small>${T.bul.gercek}</small></button></div>
       <div class="news" hidden></div>
       <button class="hush" hidden aria-label="${T.sustur}" title="${T.sustur}">⏹ <small>${T.sustur}</small></button>
       <div class="budget" hidden></div>
@@ -350,7 +349,6 @@ export class Hud {
       <div class="roadbar terrabar" hidden>
         <div class="sizes">${[0, 1, 2].map((k) => `<button data-tsize="${k}" aria-label="${T.atolye.boyut[k]}" title="${T.atolye.boyut[k]}"><i style="width:${8 + k * 7}px;height:${8 + k * 7}px"></i></button>`).join('')}</div>
         ${BRUSHES.map((b) => `<button data-tbrush="${b}" aria-label="${T.atolye.firca[b]}"><span>${T.atolye.ikon[b]}</span><small>${T.atolye.firca[b]}</small></button>`).join('')}
-        <button data-a="terraUndo" class="tundo" aria-label="${T.atolye.geriAl}"><span>↩️</span><small>${T.atolye.geriAl}</small></button>
         <button data-akademi="orman"><span>🎓</span><small>${AKADEMI_METIN.dugme}</small></button>
       </div>
       <div class="editbar" hidden>
@@ -368,7 +366,7 @@ export class Hud {
         ${GRUPLAR.map((g) => `<button data-grup="${g.id}" aria-label="${g.ad}"><span>${g.ikon}</span><small>${g.ad}</small></button>`).join('')}
       </nav>
       <div class="drawer" hidden>
-        <div class="dtools">${GRUPLAR.flatMap((g) => g.araclar).filter((id) => id !== 'gez').map((id) => TOOLS.find((t) => t.id === id)!).map((t) => `<button data-tool="${t.id}" data-g="${grupOf(t.id)}" class="${t.cls ?? ''}" aria-label="${T.araclar[t.id]}"><span>${t.icon}</span><small>${T.araclar[t.id]}</small></button>`).join('')}</div>
+        <div class="dust"><div class="dtools">${GRUPLAR.flatMap((g) => g.araclar).filter((id) => id !== 'gez').map((id) => TOOLS.find((t) => t.id === id)!).map((t) => `<button data-tool="${t.id}" data-g="${grupOf(t.id)}" class="${t.cls ?? ''}" aria-label="${T.araclar[t.id]}"><span>${t.icon}</span><small>${T.araclar[t.id]}</small></button>`).join('')}</div><b class="dad"></b><button data-a="undoCity" class="cundo gal" aria-label="${T.geriAlBtn}" title="${T.geriAlBtn}" disabled><span>↩️</span><small>${T.atolye.geriAl}</small></button></div>
       </div>
       <div class="controls">
         <div class="chead"><button class="ctoggle" data-c="toggle"></button><button class="cpin" data-c="pin">📌</button></div>
@@ -1078,10 +1076,6 @@ export class Hud {
     if (this.tool === 'arazi') this.setTool('arazi');
   }
 
-  setTerraUndo(can: boolean): void {
-    this.root.querySelector<HTMLButtonElement>('.terrabar .tundo')!.disabled = !can;
-  }
-
   setUndo(can: boolean): void {
     this.root.querySelector<HTMLButtonElement>('.editbar .undo')!.disabled = !can;
   }
@@ -1160,7 +1154,11 @@ export class Hud {
     this.drawer.dataset.g = g;
     this.root.classList.toggle('drawer-on', !this.drawer.hidden);
     this.toolBtns.forEach((b) => { b.hidden = b.dataset.g !== g; });
-    this.drawer.querySelector<HTMLElement>('.dtools')!.hidden = GRUPLAR.find((x) => x.id === g)!.araclar.length < 2;
+    const grup = GRUPLAR.find((x) => x.id === g)!, tek = grup.araclar.length < 2;
+    this.drawer.querySelector<HTMLElement>('.dtools')!.hidden = tek;
+    const dad = this.drawer.querySelector<HTMLElement>('.dad')!;
+    dad.hidden = !tek; dad.textContent = `${grup.ikon} ${grup.ad}`;
+    this.root.classList.toggle('kuruyor', g !== 'gez');
     this.toolBtns.forEach((b) => b.classList.toggle('active', b.dataset.tool === tool));
     this.roadBar.hidden = tool !== 'yol';
     this.junctionBar.hidden = tool !== 'kavsak';
@@ -1434,7 +1432,7 @@ export class Hud {
   }
 
   setCityUndo(on: boolean): void {
-    this.root.querySelector<HTMLButtonElement>('.controls .cundo')!.disabled = !on;
+    for (const b of this.root.querySelectorAll<HTMLButtonElement>('.cundo')) b.disabled = !on;
   }
 
   setXray(on: boolean): void {

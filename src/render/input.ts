@@ -40,6 +40,8 @@ export class InputController {
   /** Kurma aracı basılmadan hemen önce ve bırakıldıktan hemen sonra (geri al kaydı için). */
   onToolBegin: (() => void) | null = null;
   onToolEnd: (() => void) | null = null;
+  /** Parmak şu an bir araçla çiziyor mu. */
+  get kuruyor(): boolean { return this.toolPointer !== null; }
   private down: { id: number; x: number; y: number; t: number } | null = null;
 
   constructor(private el: HTMLElement, private rig: CameraRig) {

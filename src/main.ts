@@ -413,20 +413,22 @@ input.tool = tools;
 let harcananOnce = 0;
 const parmak = { x: 0, y: 0 };
 for (const ad of ['pointerdown', 'pointermove'] as const) window.addEventListener(ad, (e) => { parmak.x = e.clientX; parmak.y = e.clientY; }, { capture: true, passive: true });
-input.onToolBegin = () => { if (gunlukBekle > 0) hud.gunlukKapat(); harcananOnce = world.harcanan; if (input.tool === tools) { geriAl.before(world); hud.openDrawer(false); } }; // Not 126: haritada kurmaya başlayınca çekmece kapanır
+input.onToolBegin = () => { if (gunlukBekle > 0) hud.gunlukKapat(); harcananOnce = world.harcanan; if (input.tool === tools || input.tool === terraTool) geriAl.before(world); if (input.tool === tools) hud.openDrawer(false); }; // Not 126: haritada kurmaya başlayınca çekmece kapanır
 input.onToolEnd = () => {
-  geriAl.cancel();
+  // SORULAR 191: arazi vuruşu da şehrin ortak geri al listesinde (iki liste sırayı karıştırıyordu)
+  if (input.tool === terraTool && terraTool.degisti) { geriAl.commit(world); hud.setCityUndo(true); dirty = true; } else geriAl.cancel();
   const h = world.harcanan - harcananOnce; // Not 119: harcanan para parmağın olduğu yerde uçar
   if (h >= 1) hud.paraUcur(-h, parmak.x, parmak.y);
 };
 
 /** Son adımı geri al: şehir o andaki kayıttan yeniden kurulur, kamera yerinde kalır. */
 function undoStep(): void {
+  if (input.kuruyor) return; // parmak hâlâ çizerken geri alınmaz
   const w = geriAl.undo(world);
   if (!w) { sound.play('olmaz'); return; }
   const cam = { x: rig.target.x, y: rig.target.y, z: rig.target.z, h: rig.viewH, yaw: rig.yaw };
   const eksikEv = erisimGoster; // Not 113: geri alınca boyama sürsün
-  showWorld(w);
+  showWorld(w, true); // açık çekmece ve kamera yerinde kalır
   if (eksikEv) erisimGoster = { ...eksikEv, surum: '' };
   rig.target.set(cam.x, cam.y, cam.z);
   rig.viewH = rig.viewHTarget = cam.h;
@@ -1146,7 +1148,6 @@ const hud = new Hud(document.getElementById('hud')!, {
   toggleTraffic: () => { trafficMode = !trafficMode; cityView.setTrafficVisible(trafficMode); hud.setTrafficMode(trafficMode); },
   selectTerraBrush: (b) => { terraTool.brush = b; hud.setTerra(b, terraTool.size); speakHint(); },
   selectTerraSize: (k) => { terraTool.size = k; hud.setTerra(terraTool.brush ?? 'yukselt', k); },
-  terraUndo: () => { if (terraTool.undo()) dirty = true; else sound.play('olmaz'); },
   toggleXray: () => { xray = !xray; hud.setXray(xray); if (xray) hud.say(T.binaGizlendi, -1, -1, 'yapim'); },
 });
 // ---------- Ses ----------
@@ -1609,7 +1610,7 @@ stage.renderer.setAnimationLoop((now: number) => {
 
   // Atölyede zaman durur, fırça basılı tutulunca işler.
   if (editTool) { editTool.update(dt); hud.setUndo(editTool.canUndo); acc = 0; }
-  else if (input.tool === terraTool) { terraTool.update(dt); hud.setTerraUndo(terraTool.canUndo); }
+  else if (input.tool === terraTool) { terraTool.update(dt); }
   else {
     if (gunlukBekle > 0) gunlukBekle = hud.gunlukAcik ? gunlukBekle - dt : 0;
     if (gunlukBekle <= 0) acc += dt * speed;
