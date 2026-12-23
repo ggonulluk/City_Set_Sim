@@ -5,6 +5,8 @@ import type { Eylem } from '../data/eylem';
 import { MAHALLE, type MahalleOlcut } from '../data/mahalle';
 import { OLAYLAR } from '../data/olaylar';
 import { PLAN } from '../data/plan';
+import { SU } from '../data/su';
+import { agacliKare, ormanYeri } from './orman';
 import { SUSLAR, obekSiniri } from '../data/suslar';
 import { raporOzet, type AyRapor } from './butceRapor';
 import { mahalleler, type Mahalle } from './mahalle';
@@ -197,6 +199,15 @@ const KURAL: Record<IstekId, Kural> = {
     basla(w) { const k = kopruBul(w); return k ? { yer: k.yer, taban: 0 } : null; },
     olc: (_w, d) => d.n ?? 0, hedef: 1,
     eylem(w) { const k = kopruBul(w); return k ? { arac: 'yol', yol: k.yol, kopru: k.tur } : { arac: 'yol', yol: 1 }; },
+  },
+  // Not 117: orman payı faydaların başladığı eşiğin altındaysa. Her yere dikilen ağaç sayılır, 📍 uygun yeri gösterir
+  orman: {
+    basla(w) {
+      if (w.population < ISTEK.ormanNufus || w.ormanPayi >= SU.orman.esik) return null;
+      const yer = ormanYeri(w);
+      return yer && { yer, taban: agacliKare(w) };
+    },
+    olc: (w, d) => artis(d, agacliKare(w)), hedef: ISTEK.orman, eylem: () => ({ arac: 'arazi', firca: 'orman' }),
   },
   // Yönetici görevleri: `taban` son sayılan ay / saat, `n` biriken süre
   yonButce: {

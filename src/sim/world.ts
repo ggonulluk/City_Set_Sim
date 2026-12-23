@@ -25,6 +25,7 @@ import { KOMSU } from '../data/olaylar';
 import { havaAt, type Hava } from './hava';
 import { SU, SU_METIN } from '../data/su';
 import { BINA_RENK } from '../data/binaKart';
+import { temizHava } from './orman';
 import { KARGO } from '../data/kargo';
 import { GEMI, GEMI_METIN } from '../data/gemi';
 import { GISE, GISE_METIN } from '../data/gise';
@@ -2410,7 +2411,7 @@ export class World {
   /** Kapsama, bina, yol ya da patika değişince yeniden hesaplanır (bağlantı değişebilir). */
   private coverageKey(): string {
     const v = this.version;
-    return `${v.buildings}.${v.roads}.${v.paths}.${v.decor}.${v.rails}.${this.sevincSurum}.${this.yazAcik ? 1 : 0}`;
+    return `${v.buildings}.${v.roads}.${v.paths}.${v.decor}.${v.rails}.${v.trees}.${this.sevincSurum}.${this.yazAcik ? 1 : 0}`;
   }
 
   private buildCoverage(): void {
@@ -2437,6 +2438,7 @@ export class World {
       }
     }
     this.addDecorCoverage();
+    this.ormanHavasiUygula();
     this.ucakSesiUygula();
     this.sevincUygula();
   }
@@ -3443,6 +3445,12 @@ export class World {
   /** Not 77: çalışan (yola bağlı) havalimanları. */
   havalimanlari(): Building[] {
     return [...this.buildings.values()].filter((b) => b.service === 'havalimani' && this.serviceConnected(b));
+  }
+
+  /** Not 117: ormana yakın karelerde hava temiz, mutluluk biraz artar. */
+  private ormanHavasiUygula(): void {
+    const N = this.size, mut = this.coverage.mutluluk, temiz = temizHava(this);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (temiz(i, j)) mut[j * N + i] = Math.min(1, mut[j * N + i] + SU.orman.hava.mutluluk);
   }
 
   /** Not 77: uçak sesi: havalimanı çevresinde (HAVALIMANI.sesYaricap) mutluluk kapsamı biraz azalır. */

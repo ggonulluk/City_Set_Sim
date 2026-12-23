@@ -1128,5 +1128,12 @@ html, body {
   bottom: auto; top: max(8px, env(safe-area-inset-top)); padding: 8px 12px;
 }
 .alt-cubuk.drawer-on .ogretici p, .alt-cubuk.etiketli .ogretici p, .alt-cubuk .ogretici.dene p { font-size: 14px; margin-bottom: 4px; }
+/* Yatay telefon: ders kartı ortadaki gösterilen yeri örtmesin (Not 117) */
+@media (max-height: 480px) {
+.alt-cubuk .ogretici.ders {
+  bottom: auto; top: max(8px, env(safe-area-inset-top)); padding: 8px 12px;
+}
+.alt-cubuk .ogretici.ders p { font-size: 14px; margin-bottom: 4px; }
+}
 /* Bilgisayar: soldaki çekmece açıkken kart sağa kayar */
 #hud:not(.alt-cubuk).drawer-on .ogretici { left: calc(50% + 170px); width: min(540px, calc(100vw - 580px)); }

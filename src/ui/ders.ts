@@ -10,11 +10,15 @@ export interface DersDurum {
   ambar: () => number;
   /** Köy var ve ambar kilidi açık. */
   koyHazir: () => boolean;
+  /** Ağaçlı kare sayısı. */
+  agac: () => number;
+  /** Ağaç dikecek geniş bir çayır var mı. */
+  cayirVar: () => boolean;
 }
 
 /** Saf: dene adımının ölçtüğü sayı. */
 export function dersOlcu(a: DersAdim, d: DersDurum): number {
-  return a.olcu === 'ambar' ? d.ambar() : d.duzenli();
+  return a.olcu === 'ambar' ? d.ambar() : a.olcu === 'agac' ? d.agac() : d.duzenli();
 }
 
 /** Saf: dene adımı şehirde yapılabilir mi; yapılamıyorsa okunacak açıklama. */
@@ -22,13 +26,14 @@ export function dersEngel(a: DersAdim, d: DersDurum): string | null {
   if (a.tur !== 'dene') return null;
   if (a.kosul === 'kavsak' && !d.kavsakVar()) return AKADEMI_METIN.kavsakYok;
   if (a.kosul === 'koy' && !d.koyHazir()) return AKADEMI_METIN.koyYok;
+  if (a.kosul === 'cayir' && !d.cayirVar()) return AKADEMI_METIN.cayirYok;
   return null;
 }
 
 /** Saf: dene adımı, başındaki ölçüme göre bitti mi (test edilir). */
 export function dersAdimBitti(a: DersAdim, d: DersDurum, bas: number): boolean {
   if (a.tur !== 'dene') return false;
-  return dersOlcu(a, d) > bas;
+  return dersOlcu(a, d) >= bas + (a.artis ?? 1);
 }
 
 /**

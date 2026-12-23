@@ -351,6 +351,7 @@ export class Hud {
         <div class="sizes">${[0, 1, 2].map((k) => `<button data-tsize="${k}" aria-label="${T.atolye.boyut[k]}" title="${T.atolye.boyut[k]}"><i style="width:${8 + k * 7}px;height:${8 + k * 7}px"></i></button>`).join('')}</div>
         ${BRUSHES.map((b) => `<button data-tbrush="${b}" aria-label="${T.atolye.firca[b]}"><span>${T.atolye.ikon[b]}</span><small>${T.atolye.firca[b]}</small></button>`).join('')}
         <button data-a="terraUndo" class="tundo" aria-label="${T.atolye.geriAl}"><span>↩️</span><small>${T.atolye.geriAl}</small></button>
+        <button data-akademi="orman"><span>🎓</span><small>${AKADEMI_METIN.dugme}</small></button>
       </div>
       <div class="editbar" hidden>
         <div class="row">
@@ -1594,9 +1595,12 @@ export class Hud {
       if (e.ray !== undefined) a.selectRail(e.ray);
       if (e.kopru !== undefined) a.selectKopru(e.kopru);
       if (e.yog !== undefined) a.selectYogunluk(e.yog);
+      if (e.firca) a.selectTerraBrush(e.firca);
     });
+    // Telefonda açık görev kartı çekmecenin üstünde kalmasın
+    if (this.root.classList.contains('alt-cubuk')) this.root.querySelector('.mission')!.classList.remove('acik');
     this.openDrawer(e.arac !== 'gez');
-    const sel = e.kopru !== undefined ? `[data-kopru="${e.kopru}"]` : e.hizmet ? `[data-service="${e.hizmet}"]` : e.sus ? `[data-decor="${e.sus}"]` : e.yol !== undefined && e.arac === 'yol' ? `[data-road="${e.yol}"]`
+    const sel = e.firca ? `[data-tbrush="${e.firca}"]` : e.kopru !== undefined ? `[data-kopru="${e.kopru}"]` : e.hizmet ? `[data-service="${e.hizmet}"]` : e.sus ? `[data-decor="${e.sus}"]` : e.yol !== undefined && e.arac === 'yol' ? `[data-road="${e.yol}"]`
       : e.kavsak !== undefined ? `[data-junction="${e.kavsak}"]` : e.ray !== undefined ? `[data-rail="${e.ray}"]` : e.yog !== undefined ? `[data-yog="${e.yog}"]` : `[data-tool="${e.arac}"]`;
     const b = this.drawer.querySelector<HTMLElement>(sel);
     this.drawer.querySelectorAll('.goster').forEach((x) => x.classList.remove('goster'));

@@ -5,12 +5,12 @@ import type { MahalleOlcut } from './mahalle';
  * Hikâye bitince sorun görevleriyle dönüşümlü gelir, hepsi geçilebilir. Kurallar: sim/istek.ts.
  * Metinlerde sayı yok (kayıtlı ses): kaç tane gerektiğini karttaki çubuk gösterir.
  */
-export type IstekId = 'agac' | 'park' | 'otobus' | 'ornek' | 'plan' | 'bisiklet' | 'komsu' | 'kopru'
+export type IstekId = 'agac' | 'park' | 'otobus' | 'ornek' | 'plan' | 'bisiklet' | 'komsu' | 'kopru' | 'orman'
   // SORULAR 164, 3. adım: 12+ yönetici görevleri
   | 'yonButce' | 'yonTrafik' | 'yonDurak';
 
 /** Geliş sırası: en uzun süredir gelmeyen, şehre uyan ilk istek seçilir. */
-export const ISTEK_SIRASI: readonly IstekId[] = ['yonButce', 'agac', 'otobus', 'yonDurak', 'park', 'komsu', 'yonTrafik', 'plan', 'bisiklet', 'ornek', 'kopru'];
+export const ISTEK_SIRASI: readonly IstekId[] = ['yonButce', 'agac', 'otobus', 'yonDurak', 'park', 'orman', 'komsu', 'yonTrafik', 'plan', 'bisiklet', 'ornek', 'kopru'];
 
 /**
  * Yönetici görevleri (SORULAR 164): yalnızca 12+. Bir şey yapmak değil, bir şeyi bir süre iyi tutmak;
@@ -39,6 +39,9 @@ export const ISTEK = {
   parkYaricap: 4,
   agac: 5,
   sus: 6,
+  /** Orman isteği (Not 117): dikilecek kare sayısı ve gelmesi için en az nüfus. */
+  orman: 20,
+  ormanNufus: 100,
   /** Otobüs bu kadar saniye izlenince (ya da varınca) görev biter. */
   izle: 5,
   /** Park ile okul arasındaki yol en az / en çok bu kadar kare (çok kısa ya da çok uzun olmasın). */
@@ -58,6 +61,7 @@ export const ISTEK_METIN: Record<IstekId, { ikon: string; metin: string; neden: 
   bisiklet: { ikon: '🚲', metin: 'Bir parkı okula bisiklet yoluyla bağla', neden: 'Çocuklar okula bisikletle gitmek istiyor' },
   komsu: { ikon: '💛', metin: 'Bir komşuya yardım et', neden: 'Bir komşu senden yardım bekliyor' },
   kopru: { ikon: '🌉', metin: 'Bir köprünün türünü değiştir', neden: 'Her köprünün ayrı bir güzelliği var' },
+  orman: { ikon: '🌲', metin: 'Şehrinin dışına orman dik', neden: 'Orman havayı temizler, yağmuru toprakta tutar, hayvanlara yuva olur' },
   yonButce: { ikon: '📊', metin: 'Bütçen birkaç ay üst üste artıda kapansın', neden: 'Yeni yapılar, kredi ve destek sayılmaz' },
   yonTrafik: { ikon: '🚦', metin: 'Trafik bir gün boyunca akıcı kalsın', neden: 'Herkes işine zamanında varmak istiyor' },
   yonDurak: { ikon: '🚏', metin: 'Evlerin yarısı bir durağa yakın olsun', neden: 'Durağı yakın olan arabasını evde bırakır' },

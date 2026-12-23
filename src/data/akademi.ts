@@ -3,16 +3,16 @@
  * sonunda gerçek şehirde küçük bir "dene" adımı. Ders bitince gelişmiş öğeler açılır.
  * Cümleler okunur (seslendirme listesine girer): sayı yok, kodda birleştirilmez.
  */
-export type AkademiId = 'trafik' | 'tarim';
+export type AkademiId = 'trafik' | 'tarim' | 'orman';
 
 /** anlat: İleri düğmesiyle geçilir. dene: çocuk şehirde istenen şeyi yapınca biter. */
 export type DersTur = 'anlat' | 'dene';
-/** Haritada ne gösterilir: en kalabalık kavşak, şehirdeki hazır kavşak ya da bir gıda yapısı. */
-export type DersHedef = 'kavsak' | 'parca' | 'tarla' | 'ambar' | 'firin' | 'market';
-/** Dene adımında sayılan şey: düzenli kavşak sayısı ya da ambar sayısı (artınca adım biter). */
-export type DersOlcu = 'duzenli' | 'ambar';
+/** Haritada ne gösterilir: en kalabalık kavşak, şehirdeki hazır kavşak, bir gıda yapısı ya da orman (dene adımında dikilecek yer). */
+export type DersHedef = 'kavsak' | 'parca' | 'tarla' | 'ambar' | 'firin' | 'market' | 'orman';
+/** Dene adımında sayılan şey: düzenli kavşak sayısı ambar ya da ağaçlı kare sayısı (artınca adım biter). */
+export type DersOlcu = 'duzenli' | 'ambar' | 'agac';
 /** Dene adımı yapılabilir mi: şehirde kavşak var mı, köy ambara hazır mı (yoksa Tamam ile geçilir). */
-export type DersKosul = 'kavsak' | 'koy';
+export type DersKosul = 'kavsak' | 'koy' | 'cayir';
 
 export interface DersAdim {
   tur: DersTur;
@@ -20,6 +20,8 @@ export interface DersAdim {
   hedef?: DersHedef;
   /** Dene adımı: ne sayılır (varsayılan duzenli). */
   olcu?: DersOlcu;
+  /** Dene adımı: sayı bu kadar artınca biter (varsayılan 1). */
+  artis?: number;
   /** Dene adımı: yapılamıyorsa açıklama + Tamam. */
   kosul?: DersKosul;
 }
@@ -67,6 +69,21 @@ export const AKADEMI: Record<AkademiId, Akademi> = {
     bitti: 'Tebrikler, dersi bitirdin! Biçerdöver köyüne geldi. Hasat ayında tarlalarda çalışacak, buğday bol olacak.',
     gunluk: 'Tarladan Sofraya dersini bitirdin',
   },
+  // Not 117: ders öğe açmaz; anlattığı her fayda oyunda gerçekten var (baraj, mutluluk, hayvanlar)
+  orman: {
+    ad: 'Orman Ne İşe Yarar?',
+    ikon: '🌲',
+    adimlar: [
+      { tur: 'anlat', metin: 'Orman dersine hoş geldin! Ağaçların şehrine nasıl yardım ettiğini birlikte görelim.' },
+      { tur: 'anlat', hedef: 'orman', metin: 'Yapraklar havayı temizler. Ormana yakın evlerde oturanlar daha mutlu olur.' },
+      { tur: 'anlat', hedef: 'orman', metin: 'Yağmur yağınca ağaçlar suyu toprakta tutar. Su yavaş yavaş baraja ulaşır, kurak yazda da yeter.' },
+      { tur: 'anlat', hedef: 'orman', metin: 'Orman hayvanların evidir. Sincaplar ağaçların arasında koşar, kuşlar dallara yuva yapar.' },
+      { tur: 'anlat', metin: 'Ormanı şehrin dışına, dağ eteğine ya da su kenarına dikeriz. Böylece evlere de yer kalır.' },
+      { tur: 'dene', hedef: 'orman', olcu: 'agac', kosul: 'cayir', artis: 12, metin: 'Şimdi sen dene: Peyzaj menüsünde Arazi aracını aç, orman fırçasıyla ağaç dik.' },
+    ],
+    bitti: 'Tebrikler, dersi bitirdin! Ormanın büyüdükçe sincaplar ve kuşlar gelecek. Bir ağaç diken, yarını düşünür.',
+    gunluk: 'Orman dersini bitirdin',
+  },
 };
 
 export const AKADEMI_METIN = {
@@ -78,6 +95,8 @@ export const AKADEMI_METIN = {
   kavsakYok: 'Şehrinde henüz kavşak yok. Yolları birleştirince kavşak olur; şimdilik Tamam diyebilirsin.',
   /** Köy yokken ya da ambar kilitliyken dene adımı. */
   koyYok: 'Köyün henüz ambara hazır değil. Kırsal bölge çiz, köyünü büyüt; şimdilik Tamam diyebilirsin.',
+  /** Boş çayır yokken orman dersinin dene adımı. */
+  cayirYok: 'Haritanda ağaç dikecek geniş bir çayır kalmamış. Şimdilik Tamam diyebilirsin.',
   /** İlk tarla kurulunca bir kez söylenir. */
   tarimOner: 'Tarladan Sofraya dersi seni bekliyor. Hizmetlerde gıda bölümündeki Akademi düğmesine dokun.',
   /** Yol aracındaki parça satırındaki düğme. */

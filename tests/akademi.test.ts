@@ -17,7 +17,7 @@ describe('Ulaşım Akademisi dersi (Not 94)', () => {
 
   it('dene adımı yeni düzenli kavşak gelince biter, anlatım adımı kendiliğinden bitmez', () => {
     let n = 2;
-    const durum: DersDurum = { duzenli: () => n, kavsakVar: () => true, ambar: () => 0, koyHazir: () => true };
+    const durum: DersDurum = { duzenli: () => n, kavsakVar: () => true, ambar: () => 0, koyHazir: () => true, agac: () => 0, cayirVar: () => true };
     const dene = AKADEMI.trafik.adimlar.find((a) => a.tur === 'dene')!;
     const anlat = AKADEMI.trafik.adimlar[0];
     expect(dersAdimBitti(dene, durum, 2)).toBe(false);
@@ -47,7 +47,7 @@ describe('Tarladan Sofraya dersi (Not 114, 5. aşama)', () => {
     expect(dene.tur).toBe('dene');
     for (const s of [...d.adimlar.map((a) => a.metin), d.bitti, d.gunluk, AKADEMI_METIN.koyYok, AKADEMI_METIN.tarimOner]) expect(s).not.toMatch(/\d/);
     let ambar = 1, hazir = false;
-    const durum: DersDurum = { duzenli: () => 9, kavsakVar: () => true, ambar: () => ambar, koyHazir: () => hazir };
+    const durum: DersDurum = { duzenli: () => 9, kavsakVar: () => true, ambar: () => ambar, koyHazir: () => hazir, agac: () => 0, cayirVar: () => true };
     expect(dersEngel(dene, durum)).toBe(AKADEMI_METIN.koyYok);
     hazir = true;
     expect(dersEngel(dene, durum)).toBe(null);

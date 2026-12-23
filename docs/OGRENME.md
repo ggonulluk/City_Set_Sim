@@ -541,3 +541,6 @@ Yolda aynı anda en çok belli sayıda araç olabilir. Kargo ve servis araçlar�
 
 ## 290. Yeni özellik için önce boş bir yuva ara
 Her binanın duvar rengi zaten bina başına veriliyordu; oyun rengi kendisi seçiyordu. Boyama özelliği için yeni model ya da çizim gerekmedi, yalnızca "rengi çocuk seçtiyse onu kullan" dendi. Bir özelliği eklemeden önce sistemin o bilgiyi zaten taşıyıp taşımadığına bakmak işi küçültür.
+
+## 291. Eşiği tahmin etme, ölç
+"Orman payı %5'in altındaysa görev ver" diye not almıştık. Haritaları ölçünce hiçbirinin %5'in altına düşmediği görüldü: kod doğru çalışacak ama görev hiç gelmeyecekti. Hata vermeyen ama hiç tetiklenmeyen bir koşul, en zor fark edilen kusurlardandır. Bir eşik koymadan önce gerçek değerlerin nerede dolaştığına bakılır.

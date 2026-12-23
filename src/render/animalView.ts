@@ -5,6 +5,8 @@ import { DIRS, Zone, type World } from '../sim/world';
 import { hash2, Rng } from '../sim/rng';
 import { ANIMAL_GAIT, addWalkAttr, animalModel, walkMaterial } from './figures';
 import { gfx } from './quality';
+import { agacIzgara, pencere } from '../sim/orman';
+import { yakinlik } from '../sim/refah';
 import { GeoBuilder } from './geo';
 
 /**
@@ -12,16 +14,18 @@ import { GeoBuilder } from './geo';
  * Kedi ve köpek evlerin önünde, tavuk ve inek şehrin kırsal kıyısında, kuşlar park ve ağaç üstünde.
  * Yerler kareye bağlı sabit karmayla seçilir: şehir büyüdükçe hayvanlar zıplamaz, yalnızca yenileri eklenir.
  */
-type Tur = 'kedi' | 'kopek' | 'tavuk' | 'inek' | 'kus';
-const TURLER: Tur[] = ['kedi', 'kopek', 'tavuk', 'inek', 'kus'];
-const SINIR: Record<Tur, number> = { kedi: 24, kopek: 18, tavuk: 32, inek: 18, kus: 30 };
+type Tur = 'kedi' | 'kopek' | 'tavuk' | 'inek' | 'kus' | 'sincap';
+const TURLER: Tur[] = ['kedi', 'kopek', 'tavuk', 'inek', 'kus', 'sincap'];
+const SINIR: Record<Tur, number> = { kedi: 24, kopek: 18, tavuk: 32, inek: 18, kus: 45, sincap: 14 };
+/** Orman hayvanları (Not 117): kuş kümesi sayısı, ormanın sıklığı (5×5'te ağaçlı kare), şehre uzaklık. */
+const ORMAN = { kus: 3, sik: 18, kenar: 8, yakin: 12 };
 /** Hız (kare/sn) ve dolaşma yarıçapı. */
 const HAREKET: Record<Tur, { hiz: number; bekle: number }> = {
-  kedi: { hiz: 0.25, bekle: 4 }, kopek: { hiz: 0.45, bekle: 2.5 }, tavuk: { hiz: 0.3, bekle: 0.8 }, inek: { hiz: 0.08, bekle: 5 }, kus: { hiz: 0.7, bekle: 0 },
+  kedi: { hiz: 0.25, bekle: 4 }, kopek: { hiz: 0.45, bekle: 2.5 }, tavuk: { hiz: 0.3, bekle: 0.8 }, inek: { hiz: 0.08, bekle: 5 }, kus: { hiz: 0.7, bekle: 0 }, sincap: { hiz: 0.6, bekle: 1.6 },
 };
 /** Çizgi film ölçeği: gerçek oranda kareye göre görünmeyecek kadar küçük kalırlar. */
 /** Ölçek: insan (yaya) ~0,145 kare boyunda. Kedi, köpek, tavuk insanın yarısı kadar; inek insan boyunda (Not 20). */
-const OLCEK: Record<Tur, number> = { kedi: 0.75, kopek: 0.65, tavuk: 0.75, inek: 0.8, kus: 0.9 };
+const OLCEK: Record<Tur, number> = { kedi: 0.75, kopek: 0.65, tavuk: 0.75, inek: 0.8, kus: 0.9, sincap: 1.2 };
 const TINT: Partial<Record<Tur, string[]>> = {
   kedi: ['#f0a050', '#8a8a8a', '#3a3a3a', '#f2ede4'],
   kopek: ['#b07a46', '#e8dcc8', '#5a4030', '#d9a066'],
@@ -102,7 +106,7 @@ export class AnimalView {
   private rebuild(): void {
     const w = this.world, t = w.terrain, N = w.size, seed = w.seed;
     const want: { tur: Tur; key: number; ax: number; az: number; ux: number; uz: number; yayil: number; derin: number; n: number }[] = [];
-    const count: Record<Tur, number> = { kedi: 0, kopek: 0, tavuk: 0, inek: 0, kus: 0 };
+    const count: Record<Tur, number> = { kedi: 0, kopek: 0, tavuk: 0, inek: 0, kus: 0, sincap: 0 };
     const add = (tur: Tur, key: number, ax: number, az: number, n: number, ux = 0, uz = 0, yayil = 0.6, derin = 0.6) => {
       if (count[tur] + n > SINIR[tur]) return;
       count[tur] += n;
@@ -135,6 +139,19 @@ export class AnimalView {
       if (h > 0.05 || !rural(i, j)) continue;
       add(h < 0.025 ? 'inek' : 'tavuk', w.idx(i, j), i + 0.5, j + 0.5, h < 0.025 ? 2 : 4, 0, 0, 0.9, 0.9);
     }
+    // Orman (Not 117): şehre yakın sık ormanın üstünde kuşlar, kenarındaki boş çayırda sincaplar
+    const agac = agacIzgara(w), sik = pencere(N, agac), yapi = new Uint8Array(N * N);
+    for (const b of w.buildings.values()) yapi[w.idx(b.i, b.j)] = 1;
+    const yakin = yakinlik(N, yapi), kusYer: number[] = [], sincapYer: number[] = [];
+    for (let k = 0; k < N * N; k++) {
+      const i = k % N, j = Math.floor(k / N);
+      if (!yakin(i, j, ORMAN.yakin)) continue;
+      if (agac[k]) { if (sik(i, j, 2) >= ORMAN.sik) kusYer.push(k); }
+      else if (sik(i, j, 2) >= ORMAN.kenar && t.tiles[k] === Tile.Grass && w.editGuard.treeOk(i, j)) sincapYer.push(k);
+    }
+    const sec = (l: number[], n: number) => l.map((k) => [hash2(k % N, Math.floor(k / N), seed + 11), k]).sort((a, b) => a[0] - b[0]).slice(0, n).map((x) => x[1]);
+    for (const k of sec(kusYer, ORMAN.kus)) add('kus', k, (k % N) + 0.5, Math.floor(k / N) + 0.5, 5, 0, 0, 1.4, 1.4);
+    for (const k of sec(sincapYer, SINIR.sincap)) add('sincap', k, (k % N) + 0.5, Math.floor(k / N) + 0.5, 1, 0, 0, 0.8, 0.8);
     // Kuşlar: park, süs ağacı ya da orman kenarındaki şehir üstünde küme
     const spots: [number, number, number][] = [];
     for (const b of w.buildings.values()) if (b.service === 'park' || b.service === 'lunapark') spots.push([b.i, b.j, w.idx(b.i, b.j)]);
@@ -167,12 +184,12 @@ export class AnimalView {
 
   private step(dt: number, time: number, night: number): void {
     const t = this.world.terrain, r = this.rng;
-    const counts: Record<Tur, number> = { kedi: 0, kopek: 0, tavuk: 0, inek: 0, kus: 0 };
+    const counts: Record<Tur, number> = { kedi: 0, kopek: 0, tavuk: 0, inek: 0, kus: 0, sincap: 0 };
     const m = this.mat;
     const day = night < 0.5;
     for (const a of this.list) {
       // Gece tavuk kümeste, kuş yuvada
-      if (!day && (a.tur === 'tavuk' || a.tur === 'kus')) continue;
+      if (!day && (a.tur === 'tavuk' || a.tur === 'kus' || a.tur === 'sincap')) continue;
       const hz = HAREKET[a.tur];
       let y: number, tilt = 0;
       if (a.tur === 'kus') {

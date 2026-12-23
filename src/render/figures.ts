@@ -268,7 +268,7 @@ export function addWalkAttr(mesh: THREE.InstancedMesh): THREE.InstancedBufferAtt
  * Sokak hayvanları (görsel paket 3), +x'e bakar. Gövde beyaz: kedi ve köpek örnek rengiyle boyanır; göz, burun boyanmaz.
  * Dört ayaklılarda çapraz çiftler birlikte adım atar (sol ön + sağ arka): limb ±1.
  */
-export type HayvanTur = 'kedi' | 'kopek' | 'tavuk' | 'inek';
+export type HayvanTur = 'kedi' | 'kopek' | 'tavuk' | 'inek' | 'sincap';
 export function animalModel(tur: HayvanTur): THREE.BufferGeometry {
   const g = new GeoBuilder(true);
   const legs = (pts: [number, number][], r: number, len: number, color: string, keep = 0) => {
@@ -311,6 +311,20 @@ export function animalModel(tur: HayvanTur): THREE.BufferGeometry {
       for (const s of [-1, 1]) g.add(cap(0.0035, L).translate(0, L / 2, s * 0.01), '#f2b134', 0, s, 1);
       break;
     }
+    case 'sincap': {
+      const L = 0.02, R = '#b8652e';
+      g.add(cap(0.018, 0.035).rotateZ(Math.PI / 2 + 0.35).translate(0, L + 0.018, 0), R, 0, 0, 1);
+      g.add(sph(0.019).translate(0.035, L + 0.042, 0), R, 0, 0, 1);
+      g.add(sph(0.012, 6, 4).translate(0.012, L + 0.012, 0), '#f3e2c8', 0, 0, 1);
+      for (const s of [-1, 1]) g.add(new THREE.ConeGeometry(0.006, 0.018, 4).translate(0.03, L + 0.066, s * 0.01), R, 0, 0, 1);
+      eyes(0.048, L + 0.047, 0.01, 0.003);
+      // Kabarık kuyruk: arkadan yukarı kıvrılır
+      g.add(sph(0.019, 8, 6).translate(-0.04, L + 0.03, 0), '#c97a3f', 0, 0, 1);
+      g.add(sph(0.022, 8, 6).translate(-0.052, L + 0.062, 0), '#c97a3f', 0, 0, 1);
+      g.add(sph(0.016, 8, 6).translate(-0.04, L + 0.09, 0), '#d99a62', 0, 0, 1);
+      legs([[0.02, 0.01], [0.02, -0.01], [-0.02, 0.01], [-0.02, -0.01]], 0.006, L, R, 1);
+      break;
+    }
     case 'inek': {
       const L = 0.07;
       g.add(rb(0.21, 0.1, 0.11, 0.035).translate(0, L + 0.04, 0), '#f6f3ee', 0, 0, 1);
@@ -336,6 +350,7 @@ export const ANIMAL_GAIT: Record<HayvanTur, Gait> = {
   kedi: { axis: 'x', hip: 0.04, shoulder: 0.04, speed: 12, swing: 0.55, reach: 0.032 },
   kopek: { axis: 'x', hip: 0.048, shoulder: 0.048, speed: 13, swing: 0.6, reach: 0.042 },
   tavuk: { axis: 'x', hip: 0.022, shoulder: 0.022, speed: 16, swing: 0.6, reach: 0 },
+  sincap: { axis: 'x', hip: 0.02, shoulder: 0.02, speed: 18, swing: 0.6, reach: 0.02 },
   inek: { axis: 'x', hip: 0.07, shoulder: 0.07, speed: 6, swing: 0.4, reach: 0.075 },
 };
 

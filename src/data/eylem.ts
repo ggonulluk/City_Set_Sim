@@ -2,6 +2,7 @@ import type { HizmetId, Ihtiyac } from './hizmetler';
 import type { SusId } from './suslar';
 import type { OgutTuru } from './ogutler';
 import type { ToolId } from '../ui/tools';
+import type { Brush } from '../sim/mapEdit';
 
 /**
  * Bir önerinin "Götür" eylemi (Not 30): hangi araç, hangi alt seçenek, nerede.
@@ -16,6 +17,8 @@ export interface Eylem {
   ray?: number;
   /** Köprü türü (yol aracında, yolla birlikte). */
   kopru?: number;
+  /** Arazi fırçası (arazi aracında). */
+  firca?: Brush;
   /** Bölge yoğunluğu (Not 114: köy için 2 kırsal). */
   yog?: number;
   yer?: [number, number];

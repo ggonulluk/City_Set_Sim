@@ -48,7 +48,13 @@ export const SU = {
    * Orman (Not 117): kara karelerinin ağaçlı payı. Eşiği geçen orman yağmuru toprakta tutar (dolma +),
    * kurak yazda boşalmayı yavaşlatır. Pay çok azsa kurak yazda bir öğüt verilir.
    */
-  orman: { esik: 0.15, yagmurEk: 0.02, kurakCarpan: 0.75, az: 0.05 },
+  orman: {
+    esik: 0.15, yagmurEk: 0.02, kurakCarpan: 0.75, az: 0.05,
+    /** Ormanın havası: `yaricap` kare içinde en az `enAz` ağaçlı kare olan yerde mutluluk biraz artar (park yerine geçmez). */
+    hava: { yaricap: 4, enAz: 12, mutluluk: 0.08 },
+    /** Dikmeye uygun yer: (2R+1)² pencerede en az `enAz` boş çayır, şehre `yakin` kare. */
+    yer: { R: 3, enAz: 30, yakin: 10 },
+  },
   /** Boru sızıntısı (Not 56): her sızıntı su tüketimini bu oranda artırır (su boşa akar). */
   sizinti: 0.06,
 };

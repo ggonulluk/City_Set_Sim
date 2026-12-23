@@ -109,6 +109,7 @@ import { ortamOlc, ORTAM_YOK, type Ortam } from './audio/ortam';
 import { Ogretici, ogreticiBitti, type OgreticiDurum } from './ui/ogretici';
 import { Ders, type DersDurum } from './ui/ders';
 import type { AkademiId, DersHedef } from './data/akademi';
+import { agacliKare, enSikOrman, ormanYeri } from './sim/orman';
 import { Speech } from './audio/speech';
 import { SES_METIN, type OkuTur } from './data/ses';
 import { komsuKartlari } from './sim/komsular';
@@ -1413,10 +1414,13 @@ const dersDurum = (): DersDurum => ({
   duzenli: () => { let n = 0; const t = world.traffic; for (let k = 0; k < world.junctions.length; k++) if (world.junctions[k] && t.isJunctionTile(k)) n++; return n; },
   kavsakVar: () => { const t = world.traffic; for (let k = 0; k < world.junctions.length; k++) if (world.roads[k] && t.isJunctionTile(k)) return true; return false; },
   ambar: () => world.serviceCount('ambar'),
+  agac: () => agacliKare(world),
+  cayirVar: () => ormanYeri(world) !== null,
   koyHazir: () => world.koyVar() && world.isUnlocked('hizmet', 'ambar'),
 });
 /** Dersin gösterdiği kavşak: en kalabalık kavşak; 'parca' için şehirdeki hazır (dönüşsüz katlı) kavşak. */
 function dersYeri(h: DersHedef, dene: boolean): number {
+  if (h === 'orman') { const y = dene ? ormanYeri(world) : enSikOrman(world); return y ? world.idx(y[0], y[1]) : -1; }
   if (h !== 'kavsak' && h !== 'parca') {
     // Dene adımı (ambar): var olan yapı değil, köyde kurulabilecek yer (SORULAR 187)
     if (dene) { const y = world.koydeBosYer(h) ?? world.koyYeri(); return y ? world.idx(y[0], y[1]) : -1; }
@@ -1438,8 +1442,8 @@ ders.onGoster = (h, dene) => {
   const k = h ? dersYeri(h, dene) : -1;
   if (k < 0) return;
   const N = world.size, i = k % N, j = Math.floor(k / N);
-  rig.odakla(i + 0.5, cornerHeight(world.terrain, i, j), j + 0.5, 9);
-  nedenView.show({ bina: { x: i + 0.5, z: j + 0.5 }, kaynak: null, halka: { x: i + 0.5, z: j + 0.5, r: 1.5 }, tur: 'uzak' }, world.terrain, performance.now() / 1000, dene ? NEDEN_AYAR.deneSure : NEDEN_AYAR.sure, Math.max(1, rig.viewH / 16), ERISIM_METIN.halkaRenk);
+  rig.odakla(i + 0.5, cornerHeight(world.terrain, i, j), j + 0.5, h === 'orman' ? 14 : 9);
+  nedenView.show({ bina: { x: i + 0.5, z: j + 0.5 }, kaynak: null, halka: { x: i + 0.5, z: j + 0.5, r: h === 'orman' ? 3 : 1.5 }, tur: 'uzak' }, world.terrain, performance.now() / 1000, dene ? NEDEN_AYAR.deneSure : NEDEN_AYAR.sure, Math.max(1, rig.viewH / 16), ERISIM_METIN.halkaRenk);
 };
 ders.onBitti = (id) => {
   if (world.akademiBitir(id)) { sound.play('alkis'); hud.refreshLocks(); }
