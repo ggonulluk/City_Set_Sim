@@ -47,6 +47,41 @@ function gable(g: GeoBuilder, w: number, h: number, d: number, x: number, y: num
  */
 export const TIP_SAYISI = 4;
 
+/**
+ * Not 105: `~4`..`~7` ek biçimler (günümüz konutu). Yarısı eski biçiminde kalır: n yerine n + TIP_SAYISI.
+ * Böylece kayıtlı şehirlerde evlerin yalnızca yarısı değişir, öbür bölge ve çağlar aynı kalır.
+ */
+export function tipSec(i: number, j: number, var_: (n: number) => boolean): number {
+  const n = Math.floor(hash2(i, j, 51) * TIP_SAYISI), ek = n + TIP_SAYISI;
+  if (hash2(i, j, 1054) < 0.5 && var_(ek)) return ek;
+  return n > 0 && var_(n) ? n : 0;
+}
+
+/** Yüzü sokağa bakan beşik çatı (mahya z yönünde): alınlık duvar renginde, çatı saçaklı. */
+function onCati(g: GeoBuilder, w: number, h: number, d: number, x: number, y: number, z: number, color: string): GeoBuilder {
+  const F = z + d / 2, B = z - d / 2, T = y + h, e = 0.05, L = x - w / 2, R = x + w / 2;
+  const ek = (v: number[], c: string) => {
+    const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    geo.computeVertexNormals();
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((v.length / 3) * 2), 2));
+    g.add(geo, c);
+  };
+  ek([L, y, F, R, y, F, x, T, F, R, y, B, L, y, B, x, T, B], WALL);
+  const dy = (e * h) / (w / 2), t = 0.03, l = L - e, r = R + e, a = y - dy, f = F + 0.04, b = B - 0.04, U = T + t;
+  ek([
+    r, a, f, r, a, b, x, U, b, r, a, f, x, U, b, x, U, f, // sağ yamaç
+    l, a, b, l, a, f, x, U, f, l, a, b, x, U, f, x, U, b, // sol yamaç
+    r, a, f, x, U, f, x, T - t, f, l, a, f, x, T - t, f, x, U, f, // ön saçak kalınlığı
+    r, a, b, x, T - t, b, x, U, b, l, a, b, x, U, b, x, T - t, b, // arka saçak kalınlığı
+  ], color);
+  return g;
+}
+
+/** Aralıklı pencere sırası, istenen yerde: x merkezi, n pencere, toplam w genişlik, z yüzey. */
+function pencereler(g: GeoBuilder, x: number, y: number, z: number, w: number, n: number, pw = 0.1, ph = 0.12): void {
+  for (let k = 0; k < n; k++) g.panel(pw, ph, x - w / 2 + (w / n) * (k + 0.5), y, z + 0.006, GLASS, 1);
+}
+
 export const TIPLER: Record<string, () => THREE.BufferGeometry> = {
   // ---------- 1. seviye: küçük evler ----------
   'konut-1~1': () => {
@@ -137,6 +172,124 @@ export const TIPLER: Record<string, () => THREE.BufferGeometry> = {
     for (let f = 0; f < 6; f++) g.add(new THREE.CylinderGeometry(0.385, 0.385, 0.1, 12, 1, true).translate(0, 0.25 + f * 0.24, 0), GLASS, 1);
     g.cylinder(0.41, 0.05, 0, 1.65, 0, '#d8d2c6', 12).cylinder(0.12, 0.14, 0, 1.7, 0, '#b9b3a6', 8);
     return g.box(0.22, 0.24, 0.1, 0, 0.05, 0.38, '#d8d2c6').panel(0.14, 0.2, 0, 0.05, 0.431, DARK).build();
+  },
+  // ---------- Günümüz konutu, ek biçimler (Not 105, 2. adım) ----------
+  'konut-1~4': () => {
+    // Yüzü sokağa bakan sivri çatılı ev, bacalı
+    const g = new GeoBuilder().box(0.6, 0.6, 0.7, 0, -0.55, 0, BASE);
+    g.box(0.46, 0.3, 0.56, 0, 0.05, -0.02, WALL);
+    onCati(g, 0.46, 0.36, 0.56, 0, 0.35, -0.02, '#c4553b');
+    g.panel(0.11, 0.2, -0.1, 0.05, 0.266, DARK); pencereler(g, 0.11, 0.14, 0.26, 0.12, 1); pencereler(g, 0, 0.42, 0.26, 0.1, 1);
+    return g.box(0.07, 0.2, 0.07, 0.13, 0.52, -0.16, '#8c4a3a').box(0.16, 0.02, 0.08, -0.1, 0.05, 0.31, '#d9d2c4').build();
+  },
+  'konut-1~5': () => {
+    // Garajlı ev: kırma çatılı gövde, yanda düz çatılı garaj
+    const g = new GeoBuilder().box(0.84, 0.6, 0.62, 0, -0.55, 0, BASE);
+    g.box(0.48, 0.36, 0.48, -0.15, 0.05, -0.02, WALL).roof(0.58, 0.24, 0.58, -0.15, 0.41, -0.02, '#c4553b');
+    g.box(0.28, 0.25, 0.42, 0.23, 0.05, -0.05, WALL).box(0.31, 0.03, 0.46, 0.23, 0.3, -0.05, '#e8e4dc');
+    g.panel(0.2, 0.17, 0.23, 0.05, 0.166, '#c9ccd0').panel(0.2, 0.012, 0.23, 0.1, 0.168, '#9da2a8').panel(0.2, 0.012, 0.23, 0.155, 0.168, '#9da2a8');
+    g.panel(0.1, 0.2, -0.05, 0.05, 0.226, DARK); pencereler(g, -0.25, 0.15, 0.22, 0.2, 1, 0.14);
+    return g.box(0.22, 0.012, 0.14, 0.23, 0.05, 0.235, '#c7c2b8').build();
+  },
+  'konut-1~6': () => {
+    // Bahçeli alçak ev: geniş saçaklı çatı, çit ve çalılar
+    const g = new GeoBuilder().box(0.84, 0.6, 0.76, 0, -0.55, 0, BASE).box(0.84, 0.012, 0.76, 0, 0.05, 0, '#8fcf6a');
+    g.box(0.66, 0.27, 0.38, 0, 0.05, -0.14, WALL).roof(0.82, 0.2, 0.54, 0, 0.32, -0.14, '#c4553b');
+    g.panel(0.1, 0.19, 0, 0.05, 0.056, DARK); pencereler(g, -0.2, 0.14, 0.05, 0.16, 1, 0.14, 0.1); pencereler(g, 0.2, 0.14, 0.05, 0.16, 1, 0.14, 0.1);
+    g.box(0.1, 0.014, 0.3, 0, 0.052, 0.21, '#d9d2c4');
+    for (const x of [-0.23, 0.23]) g.box(0.34, 0.06, 0.02, x, 0.06, 0.35, '#f4efe6').box(0.12, 0.09, 0.09, x * 1.3, 0.05, 0.13, '#5aa83f');
+    return g.build();
+  },
+  'konut-1~7': () => {
+    // Çatı katlı ev: beşik çatı, çatıda pencere çıkması
+    const g = new GeoBuilder().box(0.72, 0.6, 0.62, 0, -0.55, 0, BASE);
+    g.box(0.6, 0.32, 0.48, 0, 0.05, -0.02, WALL);
+    gable(g, 0.68, 0.34, 0.6, 0, 0.37, -0.02, '#c4553b');
+    g.box(0.18, 0.18, 0.2, 0.12, 0.42, 0.11, WALL).box(0.22, 0.025, 0.24, 0.12, 0.6, 0.11, '#d9d2c4');
+    pencereler(g, 0.12, 0.46, 0.21, 0.12, 1, 0.1, 0.09);
+    g.panel(0.11, 0.2, -0.16, 0.05, 0.226, DARK); pencereler(g, 0.12, 0.15, 0.22, 0.3, 2);
+    return g.box(0.07, 0.18, 0.07, -0.2, 0.58, -0.08, '#8c4a3a').box(0.18, 0.02, 0.08, -0.16, 0.05, 0.27, '#d9d2c4').build();
+  },
+  'konut-2~4': () => {
+    // Yüzü sokağa bakan iki katlı ev, giriş saçağı
+    const g = new GeoBuilder().box(0.7, 0.6, 0.72, 0, -0.55, 0, BASE);
+    g.box(0.54, 0.56, 0.58, 0, 0.05, -0.03, WALL);
+    onCati(g, 0.54, 0.32, 0.58, 0, 0.61, -0.03, '#9c4a3c');
+    g.panel(0.12, 0.21, 0.13, 0.05, 0.266, DARK).box(0.2, 0.025, 0.1, 0.13, 0.28, 0.3, '#d9d2c4');
+    pencereler(g, -0.12, 0.14, 0.26, 0.22, 1, 0.16); pencereler(g, 0, 0.4, 0.26, 0.5, 3); pencereler(g, 0, 0.68, 0.26, 0.1, 1);
+    return g.box(0.08, 0.22, 0.08, -0.15, 0.74, -0.18, '#8c4a3a').build();
+  },
+  'konut-2~5': () => {
+    // Teraslı villa: üst kat yana kaymış, teras korkuluğu
+    const g = new GeoBuilder().box(0.86, 0.6, 0.7, 0, -0.55, 0, BASE);
+    g.box(0.78, 0.31, 0.54, 0, 0.05, -0.03, WALL).box(0.82, 0.03, 0.6, 0, 0.36, -0.03, '#e8e4dc');
+    g.box(0.44, 0.3, 0.5, -0.16, 0.39, -0.03, WALL).box(0.52, 0.035, 0.6, -0.16, 0.69, -0.02, '#e8e4dc');
+    g.box(0.33, 0.07, 0.012, 0.235, 0.39, 0.255, '#bcd6e2').box(0.012, 0.07, 0.54, 0.395, 0.39, -0.015, '#bcd6e2');
+    g.panel(0.26, 0.2, -0.2, 0.09, 0.246, GLASS, 1).panel(0.12, 0.21, 0.06, 0.05, 0.246, '#8a6a4a'); pencereler(g, 0.26, 0.16, 0.24, 0.18, 1, 0.16);
+    pencereler(g, -0.16, 0.45, 0.22, 0.42, 2, 0.15, 0.15);
+    return g.box(0.08, 0.07, 0.08, 0.3, 0.39, -0.2, '#b0603c').box(0.12, 0.1, 0.12, 0.3, 0.46, -0.2, '#5aa83f').build();
+  },
+  'konut-2~6': () => {
+    // Cumbalı ev: üst katta çıkma, kırma çatı
+    const g = new GeoBuilder().box(0.74, 0.6, 0.66, 0, -0.55, 0, BASE);
+    g.box(0.62, 0.64, 0.48, 0, 0.05, -0.06, WALL).roof(0.76, 0.26, 0.62, 0, 0.69, -0.06, '#9c4a3c');
+    g.box(0.28, 0.27, 0.13, 0, 0.36, 0.235, WALL).box(0.32, 0.03, 0.17, 0, 0.63, 0.235, '#9c4a3c').box(0.3, 0.025, 0.14, 0, 0.335, 0.235, '#d9d2c4');
+    pencereler(g, 0, 0.43, 0.3, 0.26, 2, 0.09, 0.13);
+    g.panel(0.13, 0.22, 0, 0.05, 0.186, DARK);
+    for (const x of [-0.22, 0.22]) { pencereler(g, x, 0.15, 0.18, 0.12, 1); pencereler(g, x, 0.43, 0.18, 0.12, 1); }
+    return g.build();
+  },
+  'konut-2~7': () => {
+    // Köşe kuleli ev: beşik çatı, yanda sivri külahlı yuvarlak kule
+    const g = new GeoBuilder().box(0.8, 0.6, 0.7, 0, -0.55, 0, BASE);
+    g.box(0.56, 0.56, 0.46, 0.08, 0.05, -0.07, WALL);
+    gable(g, 0.62, 0.26, 0.56, 0.08, 0.61, -0.07, '#9c4a3c');
+    g.cylinder(0.15, 0.7, -0.22, 0.05, 0.12, WALL, 10).add(new THREE.ConeGeometry(0.2, 0.26, 10).translate(-0.22, 0.88, 0.12), '#9c4a3c');
+    pencereler(g, -0.22, 0.18, 0.268, 0.1, 1, 0.08); pencereler(g, -0.22, 0.5, 0.268, 0.1, 1, 0.08);
+    g.panel(0.12, 0.21, 0.06, 0.05, 0.166, DARK); pencereler(g, 0.25, 0.16, 0.16, 0.14, 1); pencereler(g, 0.15, 0.4, 0.16, 0.36, 2);
+    return g.build();
+  },
+  'konut-3~4': () => {
+    // İkiz kule: ortak giriş katı, farklı boyda iki dar kule
+    const g = new GeoBuilder().box(0.9, 0.6, 0.76, 0, -0.55, 0, BASE);
+    g.box(0.86, 0.3, 0.7, 0, 0.05, 0, WALL).box(0.88, 0.03, 0.72, 0, 0.35, 0, '#d8d2c6');
+    for (const [x, h, n] of [[-0.22, 1.3, 5], [0.22, 0.98, 4]]) {
+      g.box(0.36, h, 0.54, x, 0.38, -0.05, WALL).box(0.4, 0.04, 0.58, x, 0.38 + h, -0.05, '#d8d2c6').box(0.14, 0.1, 0.14, x, 0.42 + h, -0.1, '#b9b3a6');
+      for (let f = 0; f < n; f++) pencereler(g, x, 0.48 + f * 0.24, 0.22, 0.34, 2, 0.11);
+    }
+    for (const x of [-0.27, 0.27]) pencereler(g, x, 0.13, 0.35, 0.28, 2);
+    return g.panel(0.18, 0.22, 0, 0.05, 0.356, DARK).box(0.26, 0.03, 0.1, 0, 0.29, 0.4, '#e8e4dc').build();
+  },
+  'konut-3~5': () => {
+    // Avlulu L blok: önde yeşil avlu
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.55, 0, BASE).box(0.5, 0.012, 0.5, 0.18, 0.05, 0.18, '#8fcf6a');
+    g.box(0.86, 1.2, 0.36, 0, 0.05, -0.25, WALL).box(0.9, 0.04, 0.4, 0, 1.25, -0.25, '#d8d2c6');
+    g.box(0.32, 0.94, 0.5, -0.27, 0.05, 0.18, WALL).box(0.36, 0.04, 0.52, -0.27, 0.99, 0.18, '#d8d2c6');
+    for (let f = 0; f < 5; f++) pencereler(g, 0.16, 0.15 + f * 0.22, -0.07, 0.52, 3, 0.11, 0.11);
+    for (let f = 0; f < 4; f++) pencereler(g, -0.27, 0.15 + f * 0.22, 0.43, 0.3, 2, 0.1, 0.11);
+    g.box(0.05, 0.12, 0.05, 0.28, 0.05, 0.24, '#7a5a3a').box(0.2, 0.18, 0.2, 0.28, 0.17, 0.24, '#5aa83f');
+    return g.box(0.2, 0.12, 0.18, 0.2, 1.29, -0.27, '#b9b3a6').build();
+  },
+  'konut-3~6': () => {
+    // Merdiven gibi alçalan teras evler: her basamakta bahçe
+    const g = new GeoBuilder().box(0.9, 0.6, 0.8, 0, -0.55, 0, BASE);
+    [[-0.28, 1.36, 5], [0, 0.94, 3], [0.28, 0.52, 2]].forEach(([x, h, n], k) => {
+      g.box(0.28, h, 0.72, x, 0.05, 0, WALL).box(0.29, 0.035, 0.76, x, 0.05 + h, 0, k ? '#7cbf5a' : '#d8d2c6');
+      for (let f = 0; f < n; f++) pencereler(g, x, 0.17 + f * 0.25, 0.36, 0.26, 2, 0.09);
+      if (k) g.box(0.24, 0.07, 0.05, x, 0.085 + h, 0.3, '#4f9a3a').box(0.12, 0.13, 0.12, x, 0.085 + h, -0.18, '#5aa83f');
+    });
+    return g.box(0.14, 0.1, 0.2, -0.28, 1.445, -0.1, '#b9b3a6').build();
+  },
+  'konut-3~7': () => {
+    // Balkonlu ince kule: orta şeritte balkonlar, kırma çatı
+    const g = new GeoBuilder().box(0.8, 0.6, 0.8, 0, -0.55, 0, BASE);
+    g.box(0.64, 1.42, 0.62, 0, 0.05, -0.03, WALL).roof(0.76, 0.24, 0.74, 0, 1.47, -0.03, '#9c4a3c');
+    for (let f = 0; f < 5; f++) {
+      const y = 0.2 + f * 0.25;
+      pencereler(g, -0.23, y, 0.28, 0.14, 1); pencereler(g, 0.23, y, 0.28, 0.14, 1);
+      if (f > 0) { g.panel(0.2, 0.16, 0, y, 0.286, GLASS, 1); g.box(0.28, 0.025, 0.11, 0, y - 0.035, 0.335, '#e8e4dc').box(0.28, 0.07, 0.012, 0, y - 0.01, 0.384, '#f4efe6'); }
+    }
+    return g.panel(0.18, 0.22, 0, 0.05, 0.286, DARK).box(0.28, 0.025, 0.12, 0, 0.29, 0.34, '#d8d2c6').build();
   },
   // ---------- Kırsal (Not 51, 2. adım) ----------
   'kirsal-1~1': () => {
@@ -2524,7 +2677,7 @@ export class BuildingView {
       this.writeMatrices(time);
     }
     // Görüş dairesi değiştiyse ekrandaki binaları yeniden süz (performans 2. adım)
-    for (const f of this.suzgec.values()) f.uygula();
+    for (const f of this.suzgec.values()) { f.uygula(); f.mesh.visible = f.mesh.count > 0; } // ekranda örneği olmayan biçim hiç işlenmez
   }
 
   private seenKoy = '';
@@ -2533,9 +2686,8 @@ export class BuildingView {
 
   /** Ev tipi (Not 51): karenin sabit karmasından; tanımlı değilse ana model. */
   private tipKey(base: string, i: number, j: number): string {
-    const n = Math.floor(hash2(i, j, 51) * TIP_SAYISI);
-    const k = `${base}~${n}`;
-    return n > 0 && this.meshes.has(k) ? k : base;
+    const n = tipSec(i, j, (k) => this.meshes.has(`${base}~${k}`));
+    return n ? `${base}~${n}` : base;
   }
 
   /** Çağa göre model anahtarı: `<model>@<çağ>` varsa o. */
@@ -2605,7 +2757,7 @@ export class BuildingView {
         if (this.coverKind && !b.service) {
           const v = Math.min(1, this.world.coverageAt(b.i, b.j, this.coverKind) * 1.4);
           tint.set('#8d949b').lerp(coverColor.set(KAPSAM_BILGI[this.coverKind].renk), v);
-        } else tint.set(b.service ? '#ffffff' : b.renk ? BINA_RENK[b.renk - 1].renk : duvarRengi(key.endsWith('@1900') ? PALET_1900 : key.endsWith('@1950') ? PALET_1950 : PALET_GUNUMUZ, b.zone as 1 | 2 | 3, b.id, b.i, b.j));
+        } else tint.set(b.service ? '#ffffff' : b.renk ? BINA_RENK[b.renk - 1].renk : duvarRengi(key.includes('@1900') ? PALET_1900 : key.includes('@1950') ? PALET_1950 : PALET_GUNUMUZ, b.zone as 1 | 2 | 3, b.id, b.i, b.j));
         mesh.setColorAt(k, tint);
       });
       let f = this.suzgec.get(key);

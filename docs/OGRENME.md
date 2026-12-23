@@ -550,3 +550,6 @@ Her binanın duvar rengi zaten bina başına veriliyordu; oyun rengi kendisi se�
 
 ## 293. Hareketi saklama, saatten hesapla
 Leyleklerin yeri hiçbir yere kaydedilmiyor: "saat 11.20'de 7. leylek nerede?" sorusunun cevabı her seferinde aynı formülden çıkıyor. Bu yüzden oyunu duraklatınca sürü durur, kaydı açınca kaldığı yerden görünür, geri al da onu bozamaz. Bir şeyin yeri zamandan hesaplanabiliyorsa onu saklamamak, bir hata türünü baştan yok eder.
+
+## 294. Çeşitlilik parça birleştirerek ucuza gelir
+On iki yeni evin hepsi aynı birkaç parçadan yapıldı: kutu gövde, üç çeşit çatı, pencere sırası, balkon. Parçaların yerini ve boyunu değiştirince villa da çıkıyor, ikiz kule de. Ekran kartı için asıl bedel ev sayısı değil, farklı biçim sayısı: aynı biçimden yüz ev tek komutla çizilir, her yeni biçim yeni bir komut ister. Bu yüzden biçim eklerken önce komut sayısını ölçtük.
