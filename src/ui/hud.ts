@@ -41,6 +41,7 @@ import { KARGO, KARGO_METIN } from '../data/kargo';
 import { TAKIP_METIN } from '../data/takip';
 import { KUMBARA_METIN } from '../data/neden';
 import { BUTCE_NEDEN, KALEMLER, RAPOR_METIN } from '../data/butceRapor';
+import { KREDI, KREDI_METIN, type KrediId, type KrediRed } from '../data/kredi';
 import type { ButceGun } from '../sim/vergi';
 import { kumbara } from '../sim/kumbara';
 import type { TakipKart } from '../sim/takip';
@@ -63,6 +64,12 @@ export interface RaporGorunum {
   son: { ad: string; net: number }[];
   /** Ekranda ve sesli: sabit, sayısız cümleler. */
   cumle: string;
+}
+
+/** Kredi bölümü (SORULAR 150): süren kredi ya da iki seçeneğin durumu. */
+export interface KrediGorunum {
+  aktif: { tur: KrediId; kalan: number; ana: number; yeter: boolean } | null;
+  red: Record<KrediId, KrediRed | null>;
 }
 
 export interface SuDurum {
@@ -108,6 +115,10 @@ export interface HudActions {
   vergiNereye(): VergiSatir[];
   /** Not 142: aylık bütçe raporu (kart açılınca; null = bütçeli değil). Açılınca rapor görüldü sayılır. */
   butceRapor(): RaporGorunum | null;
+  /** Belediye kredisi (SORULAR 150): durum, al, kalanı öde. */
+  kredi(): KrediGorunum;
+  krediAl(id: KrediId): void;
+  krediKapat(): void;
   /** Çağ atla (Not 2, 40; Arcade düğmesi). */
   cagIlerle(): void;
   /** Not 78: serbest şehirden bütçeli oyuna geç (onaydan sonra). */
@@ -578,7 +589,7 @@ export class Hud {
     this.moneyEl.addEventListener('click', () => {
       this.budgetEl.hidden = !this.budgetEl.hidden;
       this.modOnay = false;
-      if (this.economy) { this.renderBudget(); if (!this.budgetEl.hidden && this.budget) { const b = this.budget.b; this.onSpeak(`${KUMBARA_METIN[kumbara(b.gelir, b.gider).durum]}${b.neden ? ` ${BUTCE_NEDEN.soz[b.neden]}` : ''}`, true); } }
+      if (this.economy) { this.renderBudget(); if (!this.budgetEl.hidden && this.budget) { const b = this.budget.b, kr = this.a.kredi().aktif; this.onSpeak(`${KUMBARA_METIN[kumbara(b.gelir, b.gider + (kr ? KREDI.tur[kr.tur].taksit : 0)).durum]}${b.neden ? ` ${BUTCE_NEDEN.soz[b.neden]}` : ''}`, true); } }
       else { this.renderSerbest(); if (!this.budgetEl.hidden) this.onSpeak(MOD_METIN.aciklama, true); }
     });
     this.budgetEl.addEventListener('click', (e) => {
@@ -591,6 +602,23 @@ export class Hud {
       const b = t.closest<HTMLButtonElement>('button[data-tax]');
       const g = t.closest<HTMLButtonElement>('button[data-gise]');
       if (g) { a.setGise(Number(g.dataset.gise)); this.onSpeak(GISE_METIN.kademeIpucu[Number(g.dataset.gise)], true); return; }
+      const al = t.closest<HTMLElement>('[data-kredi-al]')?.dataset.krediAl as KrediId | undefined;
+      if (al) {
+        const red = a.kredi().red[al], neden = this.budget?.b.neden;
+        if (red) this.onSpeak(`${KREDI_METIN.red[red]}${red === 'eksi' && neden ? ` ${BUTCE_NEDEN.soz[neden]}` : ''}`, true);
+        else a.krediAl(al); // haberi balonda okunur
+        return;
+      }
+      if (t.closest('[data-kredi-ode]')) { if (a.kredi().aktif?.yeter) a.krediKapat(); else this.onSpeak(KREDI_METIN.yetmez, true); return; }
+      if (t.closest('[data-kredi]')) {
+        this.krediAcik = !this.krediAcik;
+        this.renderBudget();
+        if (this.krediAcik) {
+          this.budgetEl.querySelector('.vnereye.kredi')?.scrollIntoView({ block: 'nearest' });
+          this.onSpeak(a.kredi().aktif ? KREDI_METIN.surerken : KREDI_METIN.aciklama, true);
+        }
+        return;
+      }
       if (b) a.setTax(Number(b.dataset.tax));
       else if (t.closest('[data-rapor]')) {
         this.raporAcik = !this.raporAcik;
@@ -736,8 +764,9 @@ export class Hud {
     if (!this.budget) return;
     const { tax, b } = this.budget, B = T.butce;
     const f = (n: number) => Math.round(n).toLocaleString('tr-TR');
-    const net = b.gelir - b.gider;
-    const html = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${B.baslik} <small>(${B.gunluk.toLowerCase()})</small></h4>${this.kumbaraHtml(b.gelir, b.gider)}<table>
+    const kredi = this.a.kredi(), taksit = kredi.aktif ? KREDI.tur[kredi.aktif.tur].taksit : 0;
+    const net = b.gelir - b.gider - taksit;
+    const html = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${B.baslik} <small>(${B.gunluk.toLowerCase()})</small></h4>${this.kumbaraHtml(b.gelir, b.gider + taksit)}<table>
       ${(['calisan', 'isyeri', 'alisveris'] as const).map((k) => `<tr><td>${KALEMLER[k].ikon} ${KALEMLER[k].ad}</td><td>${f(b[k])}</td></tr>`).join('')}
       ${b.turizm ? `<tr><td>➕ ${B.turizm}</td><td>${f(b.turizm)}</td></tr>` : ''}
       ${b.kargo ? `<tr><td>➕ ${B.kargo}</td><td>${f(b.kargo)}</td></tr>` : ''}
@@ -747,11 +776,13 @@ export class Hud {
       <tr><td>➖ ${B.bakim}</td><td>${f(b.bakim)}</td></tr>
       ${b.indirim >= 1 ? `<tr class="indirim"><td>${KALEMLER.indirim.ikon} ${KALEMLER.indirim.ad}</td><td>−${f(b.indirim)}</td></tr>` : ''}
       <tr><td>➖ ${B.yol}</td><td>${f(b.yol)}</td></tr>
+      ${taksit ? `<tr><td>🏦 ${KREDI_METIN.taksitSatir}</td><td>${f(taksit)}</td></tr>` : ''}
       <tr class="sum"><td>${B.net}</td><td style="color:${net >= 0 ? '#2f9e5a' : '#d64532'}">${net >= 0 ? '+' : '−'}${f(Math.abs(net))}</td></tr></table>
       ${b.neden ? `<p class="bneden"><b>${BUTCE_NEDEN.baslik}</b> ${BUTCE_NEDEN.soz[b.neden]}</p>` : b.indirim >= 1 ? `<p class="bneden iyi">${KALEMLER.indirim.ikon} ${BUTCE_NEDEN.indirimSoz}</p>` : ''}
       <div class="taxes">${[0, 1, 2].map((k) => `<button data-tax="${k}" class="${k === tax ? 'active' : ''}">${B.kademe[k]}</button>`).join('')}</div>
       <p>${B.vergiDuzey}: ${B.kademeIpucu[tax]}</p>
       ${(b.giseKademe ?? -1) >= 0 ? `<h5>🎫 ${GISE_METIN.baslik}</h5><div class="taxes">${GISE_METIN.kademe.map((ad, k) => `<button data-gise="${k}" class="${k === b.giseKademe ? 'active' : ''}">${ad}</button>`).join('')}</div><p>${GISE_METIN.kademeIpucu[b.giseKademe!]}</p>` : ''}
+      <button class="vergi ${this.krediAcik ? 'active' : ''}" data-kredi>${KREDI_METIN.dugme}</button>${this.krediAcik ? this.krediHtml(kredi) : ''}
       <button class="vergi rapor ${this.raporAcik ? 'active' : ''} ${this.raporYeni ? 'yeni' : ''}" data-rapor>${RAPOR_METIN.dugme}</button>${this.raporAcik ? this.raporHtml() : ''}
       <button class="vergi ${this.vergiAcik ? 'active' : ''}" data-vergi>${VERGI_METIN.dugme}</button>${this.vergiAcik ? this.vergiHtml() : ''}`;
     // Yalnızca değişince yeniden çiz: aksi hâlde düğmeler tıklama sırasında yenilenir, dokunuş kaçar.
@@ -769,6 +800,24 @@ export class Hud {
         <rect x="9" y="6" width="26" height="9" rx="3" fill="#9cc3d6"/></svg><figcaption>${ikon} ${ad}</figcaption></figure>`;
     };
     return `<div class="kumbara ${k.durum}">${kavanoz(k.gelen, '#4caf50', M.gelen, '➕')}<span class="ok">${k.durum === 'doluyor' ? '🐷⬆️' : k.durum === 'bosaliyor' ? '🐷⬇️' : '🐷'}</span>${kavanoz(k.giden, '#e76f51', M.giden, '➖')}<p>${M[k.durum]}</p></div>`;
+  }
+  private krediAcik = false;
+  /** Kredi bölümü: süren kredide taksit noktaları, yoksa iki seçenek ve verilmiyorsa nedeni. */
+  private krediHtml(k: KrediGorunum): string {
+    const f = (n: number) => n.toLocaleString('tr-TR'), M = KREDI_METIN;
+    if (k.aktif) {
+      const t = KREDI.tur[k.aktif.tur], biten = t.ay - k.aktif.kalan;
+      return `<div class="vnereye kredi"><div class="ksec"><b>${t.ikon} ${t.ad}</b>
+        <div class="knokta" aria-hidden="true">${Array.from({ length: t.ay }, (_, n) => `<i class="${n < biten ? 'on' : ''}"></i>`).join('')}</div>
+        <p>${M.kaldi(biten, k.aktif.kalan)}</p>
+        <button data-kredi-ode class="${k.aktif.yeter ? '' : 'kapali'}">${M.ode} (${f(k.aktif.ana)} 🪙)</button></div></div>`;
+    }
+    return `<div class="vnereye kredi"><p>${M.aciklama}</p>${(Object.keys(KREDI.tur) as KrediId[]).map((id) => {
+      const t = KREDI.tur[id], red = k.red[id], top = t.taksit * t.ay;
+      const satir = (ad: string, tutar: string) => `<div class="ksatir"><span>${ad}</span><em>${tutar} 🪙</em></div>`;
+      return `<div class="ksec"><b>${t.ikon} ${t.ad}</b>${satir(M.alinan, `+${f(t.tutar)}`)}${satir(M.aylik(t.ay), `−${f(t.taksit)}`)}${satir(M.toplam, f(top))}${satir(`💛 ${M.pay}`, f(top - t.tutar))}
+        ${red ? `<p class="kred">${M.red[red]}</p>` : ''}<button data-kredi-al="${id}" class="${red ? 'kapali' : ''}">${red === 'nufus' ? M.nufusKilit(t.nufus) : red ? `🔒 ${M.al}` : M.al}</button></div>`;
+    }).join('')}</div>`;
   }
   private budgetHtml = '';
   private vergiAcik = false;

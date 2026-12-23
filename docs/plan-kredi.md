@@ -40,3 +40,7 @@ Taslak görsel: `docs/gorsel-kampanya-kredi-taslak.png` (sayılar örnek). Karar
 - **A.** İki sabit kredi mi, serbest tutar mı? Öneri: iki sabit; karar vermesi kolay.
 - **B.** Fazla ödeme olsun mu? Öneri: evet, küçük (%8-10) ve kartta açıkça yazılı. Adı "faiz" değil "teşekkür payı".
 - **C.** Sim yardımında destek krediye dönsün mü? Öneri: evet.
+
+**1. ve 2. adım yapıldı (2026-12-23).** `data/kredi.ts` (`KREDI`, `KREDI_METIN`), saf `sim/kredi.ts`, `world.kredi/krediNeden/krediAl/krediKapat` (kayıtta `kredi`), bütçe kartında 🏦 bölümü, rapor kalemleri `kredi` ve `taksit`; `tests/kredi.test.ts`. Plandan farkı: sayılar `EKONOMI` yerine `data/kredi.ts`te. Denge bekçisi krediyle ayrıca koşmuyor: kredi günlük gelir ve gideri değiştirmiyor, toplam maliyeti (küçük kredide 300) kendi testinde ölçülüyor.
+
+Bilinen sonuç: küçük kredi için aylık kazanç en az 660 olmalı. İlk dengeli şehir +300..+900 kazandığından, küçük şehirlerin bir kısmı krediyi hemen alamaz.

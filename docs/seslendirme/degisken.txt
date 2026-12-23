@@ -124,3 +124,6 @@ mahalle.MAHALLE_METIN.sayi
 kopruler.kopruUyar
 kopruler.asmaIsikRengi
 butceRapor.bakimKalemi
+kredi.KREDI_METIN.aylik
+kredi.KREDI_METIN.kaldi
+kredi.KREDI_METIN.nufusKilit

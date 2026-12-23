@@ -451,3 +451,6 @@ Trafik hesabı araca yalnızca "kavşağın yüzde kaçındasın?" diye sorar. O
 
 ## 260. Bir özelliğin işe yaradığını hangi sayı söyler?
 Arabasız günü ölçerken üç sayıya baktık: sokaktaki araç azaldı, durağa yürüyen arttı, trafiğin akıcılığı ise yerinde kaldı. Yalnızca ilk ikisine baksaydık "trafiği çözdü" derdik. Bir özelliğin başarısını ölçmeden önce **hangi sayının değişmesini beklediğini** yaz, değişmeyenleri de söyle. Tıkalı bir kavşak, on araç eksilince açılmaz; onu yolun kendisi çözer.
+
+## 261. Yeni özellik eski özelliğin açığını bulur
+Geri Al, kasadaki parayı koruyup şehri bir önceki hâline döndürür. Bugüne kadar bu doğruydu. Kredi gelince aynı kural bir hileye dönüştü: krediyi al, bir adım geri al, para kalsın, borç silinsin. Yeni bir şey eklerken "bu bilgi başka nerede kopyalanıyor, saklanıyor ya da geri alınıyor?" diye sor. Hatalar çoğu zaman yeni kodda değil, yeni kodun eskisiyle **birleştiği yerde** olur.

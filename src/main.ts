@@ -65,6 +65,7 @@ import { daylight, weatherIcon, withWeather } from './render/daylight';
 import { WeatherView } from './render/weatherView';
 import type { Hava } from './sim/hava';
 import { AYLAR, GUN } from './data/zaman';
+import { kalanAna } from './sim/kredi';
 import { Hud, toolCursor, type GunlukGorunum, type RaporGorunum } from './ui/hud';
 import { KALEMLER, RAPOR, RAPOR_METIN } from './data/butceRapor';
 import { gosterilecek, raporOzet } from './sim/butceRapor';
@@ -565,6 +566,10 @@ function select(t: { i: number; j: number } | null): void {
 }
 
 /** Not 142: aylık raporun kart görünümü (son kapanan ay; yoksa açık ay). Açılınca 📊 noktası söner. */
+function krediSonra(oldu: boolean): void {
+  sound.play(oldu ? 'sevinc' : 'olmaz');
+  if (oldu) { dirty = true; hud.setMoney(world.money, world.tax, world.budgetPerDay()); }
+}
 function raporGorunum(): RaporGorunum | null {
   if (world.mode !== 'simulasyon') return null;
   const D = world.butce;
@@ -813,6 +818,12 @@ const hud = new Hud(document.getElementById('hud')!, {
   },
   oyVer: (k) => { if (oyVer(world, k)) { sound.play('sevinc'); dirty = true; } },
   butceRapor: () => raporGorunum(),
+  kredi: () => {
+    const k = world.kredi, ana = k ? kalanAna(k) : 0;
+    return { aktif: k ? { tur: k.tur, kalan: k.kalan, ana, yeter: world.money >= ana } : null, red: { kucuk: world.krediNeden('kucuk'), buyuk: world.krediNeden('buyuk') } };
+  },
+  krediAl: (id) => krediSonra(world.krediAl(id)),
+  krediKapat: () => krediSonra(world.krediKapat()),
   vergiNereye: () => vergiNereye(world).map((v) => ({ ...VERGI_KALEM[v.kalem], pay: v.pay })),
   suKampanya: () => { sound.play(world.suKampanya() === 'basladi' ? 'sevinc' : 'olmaz'); },
   cagIlerle: () => { if (world.cagHazir(false) && world.cagIlerle()) sound.play('sevinc'); },

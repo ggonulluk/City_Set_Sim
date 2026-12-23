@@ -949,3 +949,16 @@ html, body {
 .rgrafik text { font-size: 9px; fill: #6a8494; }
 .budget p.rlejant { font-size: 11px; margin-top: 0; }
 .budget p.rcumle { background: #eef6f2; border-radius: 10px; padding: 6px 8px; color: #24506a; font-size: 13px; }
+/* Belediye kredisi (SORULAR 150) */
+.budget .kredi .ksec { border: 2px solid #cfe0ea; border-radius: 12px; padding: 8px 10px; margin-top: 8px; background: #fff; color: #24506a; }
+.budget .kredi .ksatir { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; margin-top: 3px; }
+.budget .kredi .ksatir em { font-style: normal; font-weight: 600; white-space: nowrap; }
+.budget .kredi .kred { background: #fff3e6; color: #8a4b12; border-radius: 10px; padding: 6px 8px; }
+.budget .kredi button { width: 100%; margin-top: 8px; border: 0; border-radius: 10px; padding: 9px 0; background: #2f9e5a; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+.budget .kredi button.kapali { background: #dfe6ec; color: #52697a; }
+.budget .kredi .knokta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.budget .kredi .knokta i { width: 15px; height: 15px; border-radius: 50%; background: #dfe6ec; }
+.budget .kredi .knokta i.on { background: #4cc38a; }
+/* Dik telefonda bütçe kartı sağdan taşıyordu: ekrana sığar, öteki bilgi kartları gibi */
+.alt-cubuk .budget { left: 8px; right: 8px; width: auto; max-width: 420px; margin: 0 auto; box-sizing: border-box; max-height: calc(100vh - 176px); max-height: calc(100dvh - 176px); }
+@media (max-height: 480px) { .alt-cubuk .budget { max-height: calc(100vh - 92px); max-height: calc(100dvh - 92px); } }
