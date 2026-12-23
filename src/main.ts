@@ -105,6 +105,7 @@ import { Speech } from './audio/speech';
 import { SES_METIN, type OkuTur } from './data/ses';
 import { komsuKartlari } from './sim/komsular';
 import { kurulanlar, siradaki } from './sim/bul';
+import { gercekKareler } from './sim/yerIpucu';
 import { ipucuSaydi, loadSoundSettings, secimOkunacak, SoundPanel } from './ui/soundPanel';
 import { AdvisorPanel } from './ui/advisorPanel';
 import { trafficAdvice, type Ogut } from './sim/advisor';
@@ -360,6 +361,18 @@ function bulKare(time: number): void { if (bulBitis && time > bulBitis) { bulBit
 function bulGuncelle(): void {
   const l = tools.tool === 'hizmet' ? kurulanlar(world, tools.service) : [];
   hud.setBul(l.length, bulSon?.id === tools.service && l.some((b) => b.i === bulSon!.i && b.j === bulSon!.j) ? bulSon.sira : 0);
+}
+/** Not 131: 💡 ile gerçek yeri gösterilen ikonik yapı (başka yapı seçilince söner). */
+let gercekId: HizmetIdT | null = null;
+let gercekVar = { anahtar: '', var_: false };
+function yerGuncelle(): void {
+  // Kilitli yapıda ipucu yok: parlayan yere dokununca gerçekten kurulabilmeli
+  const id = tools.tool === 'hizmet' && world.isUnlocked('hizmet', tools.service) ? tools.service : null;
+  if (gercekId !== id) gercekId = null;
+  cityView.setYerView(id, !!gercekId);
+  const v = world.version, anahtar = `${id}.${v.buildings}.${v.roads}.${v.paths}.${v.terrain}`;
+  if (anahtar !== gercekVar.anahtar) gercekVar = { anahtar, var_: !!id && !!HIZMETLER[id].gercekYer && gercekKareler(world, id).length > 0 };
+  hud.setGercek(gercekVar.var_, !!gercekId);
 }
 /** Aynı türden sıradaki binaya kamerayla git ve parlat. */
 function bul(id: HizmetIdT, once: { i: number; j: number } | null): { i: number; j: number } | null {
@@ -874,6 +887,17 @@ const hud = new Hud(document.getElementById('hud')!, {
     const y = bul(r.b.service!, r.b);
     if (y) select({ i: y.i, j: y.j }, true);
   },
+  gercekYer: () => {
+    const l = gercekKareler(world, tools.service);
+    if (!l.length) { sound.play('olmaz'); return; }
+    // Karelerin ortasına en yakın kare
+    const n = world.size, x = l.reduce((t, k) => t + (k % n), 0) / l.length, z = l.reduce((t, k) => t + Math.floor(k / n), 0) / l.length;
+    const k = l.reduce((en, k) => (Math.hypot(k % n - x, Math.floor(k / n) - z) < Math.hypot(en % n - x, Math.floor(en / n) - z) ? k : en), l[0]);
+    gercekId = tools.service;
+    yerGuncelle();
+    hud.onLocate(k % n, Math.floor(k / n));
+    sound.play('tik');
+  },
   bulHizmet: () => { bul(tools.service, bulSon?.id === tools.service ? bulSon : null); bulGuncelle(); },
   moveSel: () => {
     if (!selected) return;
@@ -1272,6 +1296,7 @@ function syncCoverage(): void {
   cityView.setLinkView(tools.tool === 'hizmet' || (tools.tool === 'ray' && tools.railMode === TELEFERIK.mod));
   // Köy alanı: tarım ve köy yapısı seçiliyken kurulabilen kareler yeşil
   cityView.setKoyView(tools.tool === 'hizmet' && (KOY.tarim.includes(tools.service) || KOY.koyYapisi.includes(tools.service)));
+  yerGuncelle();
 }
 hud.setJunction(1);
 hud.setRail(1);
@@ -1604,6 +1629,7 @@ stage.renderer.setAnimationLoop((now: number) => {
     hud.setStats(world.population, world.demand, world.traffic.score, world.traffic.cars.length, waitingNeeds());
     hud.setRefah(world.refah);
     bulGuncelle();
+    yerGuncelle();
     // 🍞 göstergesi (Not 8): nüfus GIDA.gosterNufus'a ulaşınca ya da zincirden bir bina kurulunca
     const g = world.gida, foodOn = world.population >= GIDA.gosterNufus || g.bugday > 0 || g.ekmek > 0;
     // 🪨 📦 göstergeleri (Not 8): yalnızca Sim yardımında, fabrika ya da ocak varsa

@@ -990,9 +990,14 @@ html, body {
 .hbul[hidden], .selcard .bul[hidden] { display: none; }
 .hbul small { font-size: 14px; font-weight: 700; }
 .hbul b { font-size: 14px; background: #2f8f49; color: #fff; border-radius: 10px; padding: 2px 8px; }
-.hbul.tek { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 40px); box-shadow: 0 4px 14px rgba(30,60,80,.2); }
-.drawer-on .hbul.tek, .alt-cubuk .hbul.tek, .editing .hbul.tek, .takipte .hbul.tek { display: none; }
+.hbul.yer { background: #fff1dc; }
+.hbul.yer.active { outline: 3px solid #ff9a1f; outline-offset: -3px; }
+.hbulkap { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 54px); display: flex; gap: 8px; }
+.hbulkap:has(.yer:not([hidden])) { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 74px); }
+.hbulkap .hbul { box-shadow: 0 4px 14px rgba(30,60,80,.2); white-space: nowrap; }
+.drawer-on .hbulkap, .alt-cubuk .hbulkap, .editing .hbulkap, .takipte .hbulkap { display: none; }
 .alt-cubuk .ketiket .hbul { padding: 0 9px; gap: 5px; background: #e6f6ea; flex: 0 0 auto; }
+.alt-cubuk .ketiket .hbul.yer { background: #fff1dc; }
 .alt-cubuk .ketiket .hbul[hidden] { display: none; }
 .alt-cubuk .ketiket .hbul small { display: none; }
 /* Seçim kartı dik telefonda ekrana sığsın: ad üst satırda, düğmeler yalnızca simge */

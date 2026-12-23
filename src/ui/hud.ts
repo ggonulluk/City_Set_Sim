@@ -152,6 +152,8 @@ export interface HudActions {
   bulSel(): void;
   /** Not 92: seçili hizmetin kurulu olanlarını sırayla göster. */
   bulHizmet(): void;
+  /** Not 131: ikonik yapının gerçek yerini haritada göster. */
+  gercekYer(): void;
   selectYik(mode: number): void;
   selectYogunluk(k: number): void;
   selectParca(k: number): void;
@@ -269,7 +271,7 @@ export class Hud {
       <div class="mission" hidden><button class="mspeak" aria-label="Dinle" title="Dinle">🔈</button><button class="mspeak mgo" aria-label="Yerini göster" title="Yerini göster" hidden>📍</button><button class="mspeak mdo" aria-label="${YARDIM_METIN.gotur}" title="${YARDIM_METIN.gotur}" hidden>👉</button><button class="mspeak mgec" aria-label="${GOREV_GEC.ad}" title="${GOREV_GEC.ad}" hidden>${GOREV_GEC.ikon}</button><small></small><div class="mt"><span></span><b></b></div><p class="mneden" hidden></p><div class="mbar"><i></i></div><em></em><button class="mcag" hidden></button></div>
       <div class="debug" hidden></div>
       <div class="hint"></div>
-      <div class="ketiket" hidden><button class="kad" aria-label="${ETIKET_METIN.degistir}"></button><button data-a="bulHizmet" class="hbul" hidden aria-label="${T.bul.kurulan}"><span>🔍</span><small>${T.bul.kurulan}</small><b></b></button><button class="kx" aria-label="${ETIKET_METIN.birak}" title="${ETIKET_METIN.birak}">✕</button></div><button data-a="bulHizmet" class="hbul tek" hidden aria-label="${T.bul.kurulan}"><span>🔍</span><small>${T.bul.kurulan}</small><b></b></button>
+      <div class="ketiket" hidden><button class="kad" aria-label="${ETIKET_METIN.degistir}"></button><button data-a="bulHizmet" class="hbul" hidden aria-label="${T.bul.kurulan}"><span>🔍</span><small>${T.bul.kurulan}</small><b></b></button><button data-a="gercekYer" class="hbul yer" hidden aria-label="${T.bul.gercek}"><span>💡</span><small>${T.bul.gercek}</small></button><button class="kx" aria-label="${ETIKET_METIN.birak}" title="${ETIKET_METIN.birak}">✕</button></div><div class="hbulkap"><button data-a="bulHizmet" class="hbul" hidden aria-label="${T.bul.kurulan}"><span>🔍</span><small>${T.bul.kurulan}</small><b></b></button><button data-a="gercekYer" class="hbul yer" hidden aria-label="${T.bul.gercek}"><span>💡</span><small>${T.bul.gercek}</small></button></div>
       <div class="news" hidden></div>
       <button class="hush" hidden aria-label="${T.sustur}" title="${T.sustur}">⏹ <small>${T.sustur}</small></button>
       <div class="budget" hidden></div>
@@ -644,13 +646,18 @@ export class Hud {
     this.setTool('gez');
   }
 
+  /** Not 131: 💡 Gerçek yeri düğmesi görünsün mü, açık mı. */
+  setGercek(var_: boolean, acik: boolean): void {
+    for (const el of this.root.querySelectorAll<HTMLElement>('.hbul.yer')) { el.hidden = !var_; el.classList.toggle('active', acik); }
+  }
+
   private bulAnahtar = '';
   /** Not 92: "🔍 Kurduklarım": seçili hizmetten kaç tane var (0: gizli). Çekmece öğe seçilince kapandığı için ipucunun üstünde, telefonda kurma etiketinin içinde. Yalnızca değişince yazılır. */
   setBul(adet: number, sira: number): void {
     const key = `${adet}|${sira}`;
     if (key === this.bulAnahtar) return;
     this.bulAnahtar = key;
-    for (const el of this.root.querySelectorAll<HTMLElement>('.hbul')) {
+    for (const el of this.root.querySelectorAll<HTMLElement>('.hbul:not(.yer)')) {
       el.hidden = !adet;
       el.querySelector('b')!.textContent = sira ? `${sira}/${adet}` : String(adet);
     }

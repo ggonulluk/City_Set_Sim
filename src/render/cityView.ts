@@ -1,3 +1,5 @@
+import { gercekKareler, YerTarama } from '../sim/yerIpucu';
+import type { HizmetId } from '../data/hizmetler';
 import * as THREE from 'three';
 import { deckHeightAt, heightAt } from '../sim/terrain';
 import { DIRS, Zone, type World } from '../sim/world';
@@ -15,6 +17,7 @@ const COL = {
   bikePath: new THREE.Color('#78b98a'),
   cableReach: new THREE.Color('#5fb7ff'),
   koy: new THREE.Color('#f2ff5c'),
+  gercek: new THREE.Color('#ff9a1f'),
   cutRoad: new THREE.Color('#ff8a3d'),
   asphalt: new THREE.Color('#50565d'),
   bridge: new THREE.Color('#6b6f75'),
@@ -66,6 +69,7 @@ export class CityView {
   private linkSeen = '';
   /** Not 131 / köy: tarım ve köy yapısı seçiliyken kurulabilen kareler yeşil. */
   private koy: THREE.Mesh;
+  private yer: THREE.Mesh;
   private koySeen = '';
   private coverKind: Kapsam | null = null;
   private coverSeen = -1;
@@ -100,6 +104,10 @@ export class CityView {
     this.koy.renderOrder = 2;
     this.koy.visible = false;
     this.group.add(this.koy);
+    this.yer = new THREE.Mesh(new THREE.BufferGeometry(), overlay(0.5));
+    this.yer.renderOrder = 2;
+    this.yer.visible = false;
+    this.group.add(this.yer);
     this.group.add(this.roads, this.drives, this.zones, this.preview, this.traffic);
   }
 
@@ -114,6 +122,45 @@ export class CityView {
     if (this.coverKind) this.updateCoverage();
     if (this.link.visible) this.updateLink();
     if (this.koy.visible) this.updateKoy();
+    if (this.yerId) this.updateYer();
+  }
+
+  private yerId: HizmetId | null = null;
+  private yerGercek = false;
+  private yerSeen = '';
+  private yerSon = 0;
+  private yerTarama: YerTarama | null = null;
+
+  /** Not 131: yeri seçici yapı (liman, maden, Kız Kulesi…) seçiliyken kurulabilen kareler hafif yanıp söner; `gercek`: ikonik yapının gerçek yeri turuncu. */
+  setYerView(id: HizmetId | null, gercek = false): void {
+    if (id === this.yerId && gercek === this.yerGercek) return;
+    this.yerId = id;
+    this.yerGercek = gercek;
+    this.yerSeen = '';
+    this.yerTarama = null;
+    this.yer.visible = false;
+  }
+
+  private updateYer(): void {
+    const w = this.world, v = w.version, simdi = performance.now() / 1000;
+    (this.yer.material as THREE.MeshBasicMaterial).opacity = 0.52 + 0.14 * Math.sin(simdi * 3);
+    const key = `${v.buildings}.${v.roads}.${v.paths}.${v.rails}.${v.terrain}`;
+    // Evler büyüdükçe sürüm sık değişir: yeniden tarama en çok saniyede bir, birkaç satır birden
+    if (key !== this.yerSeen && !this.yerTarama && (!this.yerSeen || simdi - this.yerSon > 1)) {
+      this.yerSeen = key; this.yerSon = simdi;
+      this.yerTarama = new YerTarama(w, this.yerId!);
+    }
+    if (!this.yerTarama?.ilerle(4)) return;
+    const uygun = this.yerTarama.kareler, gercek = new Set(this.yerGercek ? gercekKareler(w, this.yerId!) : []);
+    this.yerTarama = null;
+    const su = w.terrain.waterLevel, q = new SurfaceQuads((x, z) => Math.max(su, deckHeightAt(w.terrain, x, z)));
+    for (const k of new Set([...uygun, ...gercek])) {
+      const i = k % w.size, j = Math.floor(k / w.size);
+      q.quad(i + 0.06, j + 0.06, i + 0.94, j + 0.94, 0.15, gercek.has(k) ? COL.gercek : COL.koy);
+    }
+    this.yer.geometry.dispose();
+    this.yer.geometry = q.toGeometry();
+    this.yer.visible = q.pos.length > 0;
   }
 
   /** Köy alanı görünümü: tarla, çiftlik, ambar gibi köy yapısı seçiliyken açık. */

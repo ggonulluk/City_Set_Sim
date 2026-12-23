@@ -475,3 +475,6 @@ Ses listesinde kaydı olmayan cümleler görünüyordu; ama asıl tehlike **list
 
 ## 268. Çelişki, kodda değil ekranda görünür
 "Kurduklarım" düğmesini önce Hizmetler çekmecesine koydum. Kod doğruydu, ama çekmece bir öğe seçilince kendiliğinden kapanıyor: düğme vardı, ona ulaşmak zordu. Bunu testler değil, gerçek ekranda denemek gösterdi. Yeni bir özellik eklerken "çalışıyor mu?" yanında "oyuncu o an bunu görebiliyor mu?" diye de sormak gerekir.
+
+## 269. Tek kural, tek yer
+Haritada parlayan kareleri ayrı bir formülle hesaplasaydım, bir gün kurma kuralı değişince ipucu yalan söylemeye başlardı: parlıyor ama kurulmuyor. Bunun yerine ipucu, kurma aracının kendi kuralına soruyor. Aynı bilgi iki yerde yazılıysa er geç birbirinden ayrılır; bir yerde yazıp öbüründen sormak en sağlamıdır.
