@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { World } from '../src/sim/world';
 import { MapEditor } from '../src/sim/mapEdit';
 import { Tile } from '../src/sim/terrain';
-import { ORTAM, ORTAM_YOK, ortamKarisim, ortamOlc } from '../src/audio/ortam';
+import { kornaAyar, kusOtus, ORTAM, ORTAM_YOK, ortamKarisim, ortamOlc } from '../src/audio/ortam';
 
 /** Not 67: ortam sesi baktığın yere göre. Batı yarısı deniz, doğuda bir orman parçası. */
 function dunya() {
@@ -94,5 +94,37 @@ describe('çocuk sesi (Not 98)', () => {
     w.placeDecor([[30, 30]], 'oyun');
     saat(w, 4, 15);
     expect(ortamOlc(w, 30.5, 30.5, 6, 0).cocuk).toBeGreaterThan(0.8);
+  });
+});
+
+describe('kuş ve korna (SORULAR 182, 183)', () => {
+  it('ötüş telefon zili gibi değil: aralar eşit, perdeler aynı olmaz', () => {
+    let s = 7;
+    const rand = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 200; k++) {
+      const l = kusOtus(rand);
+      for (let i = 1; i < l.length; i++) {
+        expect(Math.abs(l[i].f - l[i - 1].f) / l[i].f).toBeGreaterThan(0.1);
+        expect(l[i].t).toBeGreaterThan(l[i - 1].t + l[i - 1].sure);
+      }
+      if (l.length > 2) expect(Math.abs(l[2].t - 2 * l[1].t)).toBeGreaterThan(1e-4);
+    }
+  });
+
+  it('ağustos böceği yalnızca yaz gecesi, yeşilde daha çok', () => {
+    const b = (ay: number, night: boolean, doga = 1) => ortamKarisim({ ...ORTAM_YOK, doga }, { cars: 0, yakinlik: 1, night, ay }).bocek;
+    expect(b(4, true)).toBeGreaterThan(b(4, true, 0));
+    expect(b(4, true, 0)).toBeGreaterThan(0);
+    expect(b(4, false)).toBe(0);
+    for (const kis of [9, 10, 11]) expect(b(kis, true)).toBe(0);
+  });
+
+  it('korna yalnızca sıkışık yola yakından bakınca; sıkıştıkça güçlü, gece seyrek', () => {
+    expect(kornaAyar(1, 0, false)).toBeNull();
+    expect(kornaAyar(0.05, 1, false)).toBeNull();
+    const az = kornaAyar(0.3, 1, false)!, cok = kornaAyar(1, 1, false)!;
+    expect(cok.guc).toBeGreaterThan(az.guc);
+    expect(cok.ara).toBeLessThan(az.ara);
+    expect(kornaAyar(1, 1, true)!.ara).toBeGreaterThan(cok.ara);
   });
 });

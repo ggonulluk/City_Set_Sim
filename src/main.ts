@@ -1771,7 +1771,7 @@ stage.renderer.setAnimationLoop((now: number) => {
     // Ortam sesi (Not 67): görülen alanda su, yeşil, ray, vapur
     ortamHere = ortamOlc(world, rig.target.x, rig.target.z, Math.max(4, rig.viewH * 0.45), 1 - yakinlikOf());
   }
-  sound.update({ hour: world.hour, cars: world.traffic.cars.length, sirens, sikisiklik: jamHere, yakinlik: yakinlikOf(), ortam: ortamHere });
+  sound.update({ hour: world.hour, ay: world.ay, cars: world.traffic.cars.length, sirens, sikisiklik: jamHere, yakinlik: yakinlikOf(), ortam: ortamHere });
   if (world.events.news.length) { const n = world.events.news.splice(0).pop()!; hud.say(n.text, n.i, n.j, n.kim ? 'komsu' : 'olay', n.kim, n.soz); }
 
   // Fare altındaki kare

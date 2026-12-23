@@ -1,5 +1,5 @@
 import { KANALLAR, type Kanal, type SesAyar } from '../data/ses';
-import { ORTAM, ORTAM_YOK, ortamKarisim, type Ortam } from './ortam';
+import { ORTAM, ORTAM_YOK, kornaAyar, kusOtus, ortamKarisim, type Ortam } from './ortam';
 
 /** Kısa ses efektleri. */
 /** Çocuk sevinci kayıtları (Freesound 675108, CC0). Göreli yol: GitHub Pages alt klasöründe de çalışır. */
@@ -13,6 +13,8 @@ export type Efekt = 'tik' | 'yol' | 'bolge' | 'hizmet' | 'yik' | 'olmaz' | 'olay
 /** Her karede verilen şehir durumu. */
 export interface SesDurumu {
   hour: number;
+  /** Yılın ayı (Mart = 0): ağustos böceği yalnızca sıcak aylarda. */
+  ay?: number;
   cars: number;
   /** Yoldaki görev aracı (itfaiye, ambulans, polis, tamir) sayısı. */
   sirens: number;
@@ -46,6 +48,7 @@ export class SoundEngine {
   private ruzgar!: GainNode;
   private ruzgarSuz!: BiquadFilterNode;
   private yaprak!: GainNode;
+  private bocek!: GainNode;
   /** Not 98: çocuk cıvıltısı katmanı (kayıt yüklenince döngüde çalar) ve zil kaydı. */
   private cocuk: GainNode | null = null;
   private zil: AudioBuffer | null = null;
@@ -126,6 +129,21 @@ export class SoundEngine {
     [this.deniz] = yatak('lowpass', 520, 0.6, 0.4);
     [this.ruzgar, this.ruzgarSuz] = yatak('bandpass', 420, 1.2, 0.9);
     [this.yaprak] = yatak('highpass', 3200, 0.5, 1.3);
+    // Ağustos böceği (SORULAR 184): dar bantlı hışırtı, hızlı titreşimle cırlar. Nota yok, zil gibi duyulmaz.
+    const cir = ctx.createGain(), titre = ctx.createOscillator(), derin = ctx.createGain();
+    cir.gain.value = 0.55; derin.gain.value = 0.45; titre.frequency.value = 38;
+    titre.connect(derin).connect(cir.gain);
+    this.bocek = ctx.createGain();
+    this.bocek.gain.value = 0;
+    cir.connect(this.bocek).connect(this.bus.sehir);
+    for (const [f, at] of [[4300, 0.2], [5100, 1.1]]) {
+      const n = ctx.createBufferSource(), fl = ctx.createBiquadFilter();
+      n.buffer = this.noise; n.loop = true;
+      fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = 9;
+      n.connect(fl).connect(cir);
+      n.start(0, at);
+    }
+    titre.start();
     const so = ctx.createOscillator();
     so.type = 'triangle';
     so.frequency.value = 590;
@@ -339,7 +357,7 @@ export class SoundEngine {
     const night = s.hour < 6 || s.hour >= 20.5;
     // Sürekli katmanlar: trafik, deniz, rüzgâr, yaprak; en baskın üçü tam duyulur (Not 67)
     const o = s.ortam ?? ORTAM_YOK;
-    const k = ortamKarisim(o, { cars: s.cars, yakinlik: s.yakinlik, night });
+    const k = ortamKarisim(o, { cars: s.cars, yakinlik: s.yakinlik, night, ay: s.ay });
     this.hum.gain.setTargetAtTime(k.hum, now, 0.4);
     // Dalga: yavaş kabarıp çekilir; rüzgâr: perdesi ve gücü dalgalanır. Geçişler birkaç saniyede.
     const dalga = 0.55 + 0.45 * Math.sin(now * 0.55) * Math.sin(now * 0.21 + 1);
@@ -349,39 +367,40 @@ export class SoundEngine {
     this.ruzgarSuz.frequency.setTargetAtTime(320 + 260 * esinti, now, 1.5);
     this.yaprak.gain.setTargetAtTime(k.yaprak * (0.5 + 0.5 * esinti), now, 1);
     this.cocuk?.gain.setTargetAtTime(k.cocuk, now, 1.2);
+    // Cırlama kabarır, durulur; düzenli aralık yok
+    const cirla = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(now * 0.9 + 2 * Math.sin(now * 0.23)), 1.5);
+    this.bocek.gain.setTargetAtTime(k.bocek * cirla, now, 0.5);
     this.okulZili(o, s.hour, now);
     // Siren: görev aracı yoldayken yumuşak iki tonlu
     this.siren.gain.setTargetAtTime(s.sirens > 0 ? 0.045 : 0, now, 0.3);
 
-    // Kuşlar (gündüz) ve cırcır böcekleri (gece)
+    // Kuşlar ve martılar (gündüz)
     if (this.heard('sehir') && now >= this.nextAmbient) {
       const out = this.bus.sehir, near = 0.4 + 0.6 * s.yakinlik;
       if (night) {
-        for (let k = 0; k < 3; k++) this.tone(out, 4400 + this.rand() * 300, now + k * 0.06, 0.035, { gain: 0.03 * near });
-        this.nextAmbient = now + 0.6 + this.rand() * 1.2;
+        this.nextAmbient = now + 1; // gece kuş yok; böcek sürekli katmanda (this.bocek)
       } else if (o.su > 0.35 && this.rand() < o.su * 0.6) {
         // Deniz kıyısında kuş yerine martı
         this.gull(out, now, near);
         this.nextAmbient = now + 3 + this.rand() * 6;
       } else {
-        const base = 2600 + this.rand() * 1200, n = 2 + Math.floor(this.rand() * 4);
-        for (let k = 0; k < n; k++) this.tone(out, base, now + k * 0.09, 0.07, { to: base * (1.25 + this.rand() * 0.3), gain: 0.05 * near });
+        for (const n of kusOtus(() => this.rand())) this.tone(out, n.f, now + n.t, n.sure, { to: n.son, gain: 0.03 * near * n.guc, attack: n.sure * 0.35 });
         // Yeşil çoksa kuşlar daha sık
-        this.nextAmbient = now + (1.5 + this.rand() * 4) / (0.6 + o.doga);
+        this.nextAmbient = now + (4 + this.rand() * 7) / (0.6 + o.doga);
       }
     }
     if (this.heard('sehir')) this.uzakSesler(o, now, s.yakinlik);
 
     // Korna: sıkışık yere yakından bakınca ara ara (bazen iki kez üst üste)
-    const jam = (s.sikisiklik ?? 0) * s.yakinlik;
-    if (this.heard('sehir') && jam > 0.12 && now >= this.nextHorn) {
-      const out = this.bus.sehir, f = 330 + this.rand() * 160, gain = 0.035 + 0.05 * jam;
+    const korna = kornaAyar(s.sikisiklik ?? 0, s.yakinlik, night);
+    if (this.heard('sehir') && korna && now >= this.nextHorn) {
+      const out = this.bus.sehir, f = 330 + this.rand() * 160, gain = korna.guc;
       const beeps = this.rand() < 0.35 ? 2 : 1;
       for (let k = 0; k < beeps; k++) {
         this.tone(out, f, now + k * 0.22, 0.16 + this.rand() * 0.12, { type: 'square', gain: gain * 0.5 });
         this.tone(out, f * 1.26, now + k * 0.22, 0.16, { type: 'square', gain: gain * 0.35 });
       }
-      this.nextHorn = now + (1.2 + this.rand() * 4) / Math.min(1, jam * 1.5);
+      this.nextHorn = now + (1.2 + this.rand() * 4) * korna.ara;
     }
 
     // Müzik: akor dizisi C-Am-F-G, her akor 8 vuruş; gece yavaş, seyrek ve pes

@@ -1,6 +1,6 @@
 # Kaynak kartı ve fazla üretim (SORULAR 170)
 
-Taslak görsel: `docs/gorsel-kaynak-taslak.png` (sayılar örnek). Kod, kararlar onaylanınca.
+Taslak görsel: `docs/gorsel-kaynak-taslak.png` (sayılar örnek). Kararlar 2026-12-23’te önerildiği gibi onaylandı.
 
 ## Bugün
 - 💧 dokununca kart açıyor. 🍞 yalnızca bir cümle söylüyor; ⚡ 🪨 📦 dokununca bir şey yapmıyor.

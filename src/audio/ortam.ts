@@ -32,7 +32,9 @@ export const ORTAM = {
   enCok: 3,
   /** Baskın olmayan katmanın kalan payı. */
   kisik: 0.25,
-  tavan: { hum: 0.5, deniz: 0.32, ruzgar: 0.22, yaprak: 0.16, cocuk: 0.3 },
+  tavan: { hum: 0.5, deniz: 0.32, ruzgar: 0.22, yaprak: 0.16, cocuk: 0.3, bocek: 0.5 },
+  /** SORULAR 184: ağustos böceği, aylara göre pay (Mart = 0): yazın tam, ilkbahar ve sonbaharda az, kışın yok. */
+  bocekAy: [0, 0.2, 0.5, 1, 1, 1, 0.6, 0.2, 0, 0, 0, 0],
   /** Not 98: çocuk sesleri. Saatler oyun saati; aylar AYLAR sırası (Mart = 0). */
   cocuk: {
     okul: ['okul', 'lise'] as string[],
@@ -121,13 +123,13 @@ export function ortamOlc(w: World, cx: number, cz: number, r: number, uzak: numb
 }
 
 /** Sürekli katmanların düzeyleri. */
-export interface Karisim { hum: number; deniz: number; ruzgar: number; yaprak: number; cocuk: number }
+export interface Karisim { hum: number; deniz: number; ruzgar: number; yaprak: number; cocuk: number; bocek: number }
 
 /**
  * Ortamdan sürekli katman düzeyleri. Yalnızca en baskın `ORTAM.enCok` katman tam duyulur,
  * gerisi kısılır: kalabalık olmasın.
  */
-export function ortamKarisim(o: Ortam, s: { cars: number; yakinlik: number; night: boolean }): Karisim {
+export function ortamKarisim(o: Ortam, s: { cars: number; yakinlik: number; night: boolean; ay?: number }): Karisim {
   const T = ORTAM.tavan, y = s.yakinlik;
   const k: Karisim = {
     hum: Math.min(1, s.cars / 150) * T.hum * (0.35 + 0.65 * y),
@@ -135,8 +137,38 @@ export function ortamKarisim(o: Ortam, s: { cars: number; yakinlik: number; nigh
     ruzgar: o.ruzgar * T.ruzgar,
     yaprak: o.doga * T.yaprak * (0.3 + 0.7 * y) * (s.night ? 0.5 : 1),
     cocuk: Math.pow(o.cocuk, 0.8) * T.cocuk * (s.night ? 0 : 1),
+    // Yalnızca yaz gecesi; yeşile yaklaşınca artar, açık denizde susar
+    bocek: s.night ? (ORTAM.bocekAy[s.ay ?? 0] ?? 0) * T.bocek * (0.35 + 0.65 * o.doga) * (1 - o.su) * (0.3 + 0.7 * y) : 0,
   };
   const sira = (Object.keys(k) as (keyof Karisim)[]).sort((a, b) => k[b] - k[a]);
   for (let n = ORTAM.enCok; n < sira.length; n++) k[sira[n]] *= ORTAM.kisik;
   return k;
+}
+
+/** Bir ötüşün notası: `t` başlama (sn), `f` → `son` perde kayması, `sure`, `guc` 0..1. */
+export interface KusNota { t: number; f: number; son: number; sure: number; guc: number }
+
+/**
+ * Kuş ötüşü (SORULAR 182). Eskiden eşit aralıklı, hep aynı perdede kısa bip'lerdi; telefon zili gibi duyuluyordu.
+ * Şimdi 2-4 ıslık: perdesi, süresi ve arası her notada değişir, sonuncusu en yumuşak.
+ */
+export function kusOtus(rand: () => number): KusNota[] {
+  const n = 2 + Math.floor(rand() * 3), taban = 1900 + rand() * 900, l: KusNota[] = [];
+  let t = 0, yukari = rand() < 0.5;
+  for (let k = 0; k < n; k++) {
+    const f = taban * (1 + (yukari ? 1 : -1) * (0.12 + rand() * 0.2)), sure = 0.1 + rand() * 0.16;
+    l.push({ t, f, son: f * (yukari ? 0.78 + rand() * 0.1 : 1.12 + rand() * 0.16), sure, guc: 1 - (k / n) * 0.5 });
+    t += sure + 0.05 + rand() * 0.22;
+    yukari = !yukari;
+  }
+  return l;
+}
+
+/** Korna (Not 17, SORULAR 183): görülen yolun tıkanıklığı × yakınlık bu eşiği geçince. */
+export const KORNA = { esik: 0.12, enAz: 0.06, ek: 0.07, geceAra: 2.5 };
+/** Saf: korna çalacak mı, ne kadar güçlü ve sonraki için en az kaç saniye. Uzaktan bakınca ve açık yolda null. */
+export function kornaAyar(sikisiklik: number, yakinlik: number, night: boolean): { guc: number; ara: number } | null {
+  const jam = sikisiklik * yakinlik;
+  if (jam <= KORNA.esik) return null;
+  return { guc: KORNA.enAz + KORNA.ek * jam, ara: (night ? KORNA.geceAra : 1) / Math.min(1, jam * 1.5) };
 }
