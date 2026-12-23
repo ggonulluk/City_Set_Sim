@@ -442,3 +442,6 @@ Her renk için ayrı kamyon modeli yapmak yerine kasayı **beyaz** bıraktık; e
 
 ## 257. Görev vermeden önce "bu yapılabilir mi?" diye sor
 "Parkı süsle" isteğini yazarken test bir hata yakaladı: çevresinde yalnızca iki boş kare olan bir park seçilmişti, görev hiç bitemezdi. Bu yüzden her isteğin iki sorusu var: **başlayabilir mi** (yer var mı, otobüs var mı, köprü var mı) ve **ne kadar ilerledi**. İlk soru "hayır" derse istek hiç gelmez. İkincisi de baştaki sayıyı hatırlar: "beş ağaç var mı" değil, "başladığından beri beş ağaç daha dikildi mi". Bu başlangıç sayısı kayda yazılır; yoksa ↩️ geri al'a basınca sayaç sıfırlanırdı.
+
+## 258. Aynı kuralı tek yerde tut
+"Yaz ne zaman?" sorusunun cevabı oyunda zaten vardı: açık havuz için yazılmış bir ay listesi. Plaj için ikinci bir liste yazmak yerine aynısını kullandık. İki ayrı liste olsaydı biri değişince öteki unutulur, havuz kapanmışken denizde yüzülürdü. Zaten hata tam da böyle doğmuştu: havuzun **haberi** mevsimi biliyordu, **görüntüsü** bilmiyordu.

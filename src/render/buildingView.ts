@@ -2429,7 +2429,7 @@ export class BuildingView {
     // Çağ atlamasından sonra yenilenmemiş binalar eski çağın modelini kullanır (Not 2, 40, 3. adım)
     const cags = new Set([world.cag, ...[...world.buildings.values()].flatMap((b) => (b.cag ? [b.cag] : []))]);
     const era = (m: Record<string, unknown>) => ([key]: [string, unknown]) =>
-      key.endsWith('@kirsal') ? true : key.includes('@') ? cags.has(key.slice(key.indexOf('@') + 1) as Cag) : [...cags].some((c) => !m[`${key}@${c}`]);
+      key.endsWith('@kirsal') || key.endsWith('@kis') ? true : key.includes('@') ? cags.has(key.slice(key.indexOf('@') + 1) as Cag) : [...cags].some((c) => !m[`${key}@${c}`]);
     // Ev tipleri (Not 51): kırsal her çağda, diğerleri kendi çağında
     const tips = Object.entries(TIPLER).filter(([k]) => k.startsWith('kirsal') || (k.includes('@') ? cags.has(k.slice(k.indexOf('@') + 1, k.indexOf('~')) as Cag) : cags.has('gunumuz')));
     for (const [key, make] of [...Object.entries(MODELS).filter(era(MODELS)), ...tips, ...Object.entries(SERVICE_MODELS).filter(era(SERVICE_MODELS))]) {
@@ -2482,7 +2482,7 @@ export class BuildingView {
   update(time: number): void {
     this.dress.value = gfx.level >= 1 ? 1 : 0;
     // Not 116: bölge değişince köy modeli de değişebilir
-    const gor = this.world.version.buildings * 100003 + this.world.version.zones;
+    const gor = this.world.version.buildings * 100003 + this.world.version.zones + (this.world.yazAcik ? 0.5 : 0); // havuzun kış hâli mevsimle değişir
     if (gor !== this.seen) {
       this.seen = gor;
       this.rebuild(time);
@@ -2516,7 +2516,8 @@ export class BuildingView {
     for (const b of this.world.buildings.values()) {
       const cag = b.cag ?? this.world.cag;
       const koyK = b.service && this.world.koyHizmeti(b) ? `hizmet-${b.service}@kirsal` : '';
-      const base = koyK && this.meshes.has(koyK) ? koyK : b.service ? this.eraKey(`hizmet-${b.service}`, cag) : this.world.density[this.world.idx(b.i, b.j)] === 2 ? `kirsal-${b.zone}` : this.eraKey(BINALAR[b.zone as 1 | 2 | 3][b.level - 1].model, cag);
+      const kisK = b.service && HIZMETLER[b.service].yaz && !this.world.yazAcik ? `hizmet-${b.service}@kis` : '';
+      const base = kisK && this.meshes.has(kisK) ? kisK : koyK && this.meshes.has(koyK) ? koyK : b.service ? this.eraKey(`hizmet-${b.service}`, cag) : this.world.density[this.world.idx(b.i, b.j)] === 2 ? `kirsal-${b.zone}` : this.eraKey(BINALAR[b.zone as 1 | 2 | 3][b.level - 1].model, cag);
       const key = b.service ? base : this.tipKey(base, b.i, b.j);
       if (!this.lists.has(key)) this.lists.set(key, []);
       this.lists.get(key)!.push(b);
@@ -2697,6 +2698,34 @@ function tenisKortu(zemin: string, cizgi: string, dis: string): THREE.BufferGeom
   return g.build();
 }
 
+function havuzModeli(yaz: boolean): THREE.BufferGeometry {
+    const g = new GeoBuilder().box(1.94, 0.6, 1.94, 0, -0.58, 0, BASE).box(1.92, 0.02, 1.92, 0, 0, 0, '#e9e2d2');
+    g.box(1.3, 0.03, 0.96, 0, 0.02, -0.18, '#dcd5c4'); // kenar taşı
+    g.box(1.2, 0.03, 0.86, 0, 0.025, -0.18, yaz ? '#4fb3e8' : '#5f8fa8'); // su (kışın örtü)
+    if (!yaz) for (const x of [-0.45, -0.15, 0.15, 0.45]) g.box(0.02, 0.012, 0.9, x, 0.055, -0.18, '#dfe6ea'); // örtünün bağları
+    if (yaz) for (const z of [-0.44, -0.18, 0.08]) g.box(1.2, 0.012, 0.012, 0, 0.055, z, k(z)); // kulvar ipleri
+    function k(z: number): string { return z < -0.2 ? '#e8412c' : z > 0 ? '#f2c230' : '#f4f4f0'; }
+    g.box(0.24, 0.02, 0.08, -0.72, 0.1, -0.3, '#f4f4f0').box(0.04, 0.08, 0.06, -0.82, 0.02, -0.3, '#9aa4ad'); // atlama tahtası
+    for (const x of [0.5, 0.6]) g.box(0.012, 0.1, 0.012, x, 0.02, 0.29, '#c9ced2'); // merdiven
+    // yüzenler (yalnızca baş ve omuz suyun üstünde)
+    if (yaz) for (const [x, z, c] of [[-0.25, -0.31, '#e8412c'], [0.2, -0.05, '#2f6fb0'], [-0.05, -0.45, '#f2c230']] as const) {
+      g.add(new THREE.SphereGeometry(0.03, 6, 4).translate(x, 0.07, z), '#e8b98f');
+      g.box(0.07, 0.01, 0.04, x, 0.055, z, c);
+    }
+    // şemsiyeler ve şezlonglar
+    if (yaz) for (const [x, c] of [[-0.6, '#e8412c'], [-0.1, '#2f9f8f'], [0.4, '#f2c230']] as const) {
+      g.cylinder(0.012, 0.3, x, 0.02, 0.55, '#f4f4f0', 5);
+      g.add(new THREE.ConeGeometry(0.18, 0.08, 8).translate(x, 0.34, 0.55), c);
+      g.box(0.1, 0.03, 0.22, x + 0.16, 0.04, 0.58, '#f4f4f0');
+    }
+    // soyunma kabini ve cankurtaran kulesi
+    g.box(0.46, 0.34, 0.3, 0.62, 0.02, 0.72, '#f2efe6').roof(0.5, 0.12, 0.34, 0.62, 0.36, 0.72, '#2f6fb0');
+    g.panel(0.12, 0.22, 0.52, 0.02, 0.571, '#2f6fb0').panel(0.12, 0.22, 0.72, 0.02, 0.571, '#e8412c');
+    g.box(0.04, 0.34, 0.04, 0.78, 0.02, -0.05, '#e8e1d3').box(0.14, 0.03, 0.12, 0.78, 0.36, -0.05, '#e8412c');
+    if (yaz) oyuncu(g, 0.78, -0.05, '#e8412c', 0.39);
+    tree(g, -0.78, 0.78, 0.9); tree(g, 0.85, -0.75, 0.8);
+    return g.build();
+  }
 Object.assign(SERVICE_MODELS, {
   // 🏀 Basketbol sahası (1 × 1): turuncu saha, beyaz çizgiler, iki pota, tel çit, iki genç
   'hizmet-basketbol': () => {
@@ -2723,31 +2752,7 @@ Object.assign(SERVICE_MODELS, {
   // 1900: çim kort, kumaş tenteli seyirci bankı yerine aynı düzen
   'hizmet-tenis@1900': () => tenisKortu('#6fae5a', '#f6f6f2', '#8fbf6a'),
   // 🏊 Açık yüzme havuzu (2 × 2): taş kenarlı mavi havuz, kulvar ipleri, atlama tahtası, şemsiyeler, soyunma kabini
-  'hizmet-havuz': () => {
-    const g = new GeoBuilder().box(1.94, 0.6, 1.94, 0, -0.58, 0, BASE).box(1.92, 0.02, 1.92, 0, 0, 0, '#e9e2d2');
-    g.box(1.3, 0.03, 0.96, 0, 0.02, -0.18, '#dcd5c4'); // kenar taşı
-    g.box(1.2, 0.03, 0.86, 0, 0.025, -0.18, '#4fb3e8'); // su
-    for (const z of [-0.44, -0.18, 0.08]) g.box(1.2, 0.012, 0.012, 0, 0.055, z, k(z)); // kulvar ipleri
-    function k(z: number): string { return z < -0.2 ? '#e8412c' : z > 0 ? '#f2c230' : '#f4f4f0'; }
-    g.box(0.24, 0.02, 0.08, -0.72, 0.1, -0.3, '#f4f4f0').box(0.04, 0.08, 0.06, -0.82, 0.02, -0.3, '#9aa4ad'); // atlama tahtası
-    for (const x of [0.5, 0.6]) g.box(0.012, 0.1, 0.012, x, 0.02, 0.29, '#c9ced2'); // merdiven
-    // yüzenler (yalnızca baş ve omuz suyun üstünde)
-    for (const [x, z, c] of [[-0.25, -0.31, '#e8412c'], [0.2, -0.05, '#2f6fb0'], [-0.05, -0.45, '#f2c230']] as const) {
-      g.add(new THREE.SphereGeometry(0.03, 6, 4).translate(x, 0.07, z), '#e8b98f');
-      g.box(0.07, 0.01, 0.04, x, 0.055, z, c);
-    }
-    // şemsiyeler ve şezlonglar
-    for (const [x, c] of [[-0.6, '#e8412c'], [-0.1, '#2f9f8f'], [0.4, '#f2c230']] as const) {
-      g.cylinder(0.012, 0.3, x, 0.02, 0.55, '#f4f4f0', 5);
-      g.add(new THREE.ConeGeometry(0.18, 0.08, 8).translate(x, 0.34, 0.55), c);
-      g.box(0.1, 0.03, 0.22, x + 0.16, 0.04, 0.58, '#f4f4f0');
-    }
-    // soyunma kabini ve cankurtaran kulesi
-    g.box(0.46, 0.34, 0.3, 0.62, 0.02, 0.72, '#f2efe6').roof(0.5, 0.12, 0.34, 0.62, 0.36, 0.72, '#2f6fb0');
-    g.panel(0.12, 0.22, 0.52, 0.02, 0.571, '#2f6fb0').panel(0.12, 0.22, 0.72, 0.02, 0.571, '#e8412c');
-    g.box(0.04, 0.34, 0.04, 0.78, 0.02, -0.05, '#e8e1d3').box(0.14, 0.03, 0.12, 0.78, 0.36, -0.05, '#e8412c');
-    oyuncu(g, 0.78, -0.05, '#e8412c', 0.39);
-    tree(g, -0.78, 0.78, 0.9); tree(g, 0.85, -0.75, 0.8);
-    return g.build();
-  },
+  'hizmet-havuz': () => havuzModeli(true),
+  // SORULAR 162: kışın kapalı: yüzen, şemsiye ve cankurtaran yok, üstünde örtü
+  'hizmet-havuz@kis': () => havuzModeli(false),
 } satisfies Record<string, () => THREE.BufferGeometry>);

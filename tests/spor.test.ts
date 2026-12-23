@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { World, Zone } from '../src/sim/world';
-import { HIZMETLER, YAZ, YAZ_METIN, hizmetVar } from '../src/data/hizmetler';
+import { HIZMETLER, YAZ, plajSaati, YAZ_METIN, hizmetVar } from '../src/data/hizmetler';
 import { HIZMET_GRUPLARI } from '../src/data/menu';
 import { yeniRozetler } from '../src/sim/rozetler';
 import { GUN } from '../src/data/zaman';
@@ -60,6 +60,12 @@ describe('spor alanları (Not 84)', () => {
     expect(at()).toBeLessThan(yaz * 0.5);
     expect(w.events.news.map((h) => h.text)).toContain(YAZ_METIN.kapandi);
   }, 30000);
+
+  it('plajda yalnızca sıcak aylarda, gündüz ve yağmursuzken yüzülür (SORULAR 162)', () => {
+    for (let ay = 0; ay < 12; ay++) expect(plajSaati(ay, 13), String(ay)).toBe(YAZ.aylar.includes(ay));
+    expect(plajSaati(4, 22)).toBe(false);
+    expect(plajSaati(4, 13, 1)).toBe(false);
+  });
 
   it('üçü de kurulunca 🏅 Sporcu Şehir rozeti', () => {
     const w = town();

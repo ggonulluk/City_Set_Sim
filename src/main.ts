@@ -1350,7 +1350,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   agacUzak = lodUzak(rig.viewH, agacUzak, gfx.level === 0);
   terrainView.setTreeView(agacUzak);
   junctionView.update();
-  decorView.update(day.night, rig.viewH, world.hour, time);
+  decorView.update(day.night, rig.viewH, world.hour, time, hv.yagmur);
   animalView.update(dt * (speed ? 1 : 0), time, day.night, rig.viewH);
   bikeView.update(dt * (speed ? 1 : 0), rig.viewH);
   cityView.update();

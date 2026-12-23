@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { plajSaati } from '../data/hizmetler';
 import type { Highlight } from './highlight';
 import { deckHeightAt, heightAt } from '../sim/terrain';
 import type { World } from '../sim/world';
@@ -140,7 +141,8 @@ function model(m: Model, old = false): THREE.BufferGeometry {
 /** Bank insana göre büyüktü (Not 25): biraz küçültüldü. */
 const BANK_OLCEK = 0.75;
 const MODELS: Model[] = ['gise', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen'];
-/** Yalnızca gündüz plaj saatlerinde görünen modeller. */
+/** Yalnızca sıcak aylarda duran plaj eşyası; insanlar ayrıca saate ve yağmura bakar (`plajSaati`). */
+const PLAJ_ESYA: Model[] = ['semsiye0', 'semsiye1', 'semsiye2', 'havlu'];
 const PLAJ_INSAN: Model[] = ['yatan', 'yuzen'];
 const PAVE = [new THREE.Color('#d6ccba'), new THREE.Color('#c7bba6')];
 const QUAY = [new THREE.Color('#b7b1a4'), new THREE.Color('#a59f92')];
@@ -179,7 +181,7 @@ export class DecorView {
     this.group.add(this.groundMesh, this.zebraMesh);
   }
 
-  update(night: number, viewH: number, hour = 12, time = 0): void {
+  update(night: number, viewH: number, hour = 12, time = 0, yagmur = 0): void {
     // Zemin uzaktan da görünür (alanı kaplar); küçük süsler gizlenir
     const near = viewH < DecorView.HIDE_VIEW;
     for (const m of this.meshes.values()) m.visible = near;
@@ -193,8 +195,9 @@ export class DecorView {
     this.glowMat.opacity = night * 0.35;
     const glow = this.meshes.get('isik');
     if (glow) glow.visible = near && night > 0.05;
-    // Plaj saati: gündüz insanlar yüzer ve güneşlenir
-    const beach = near && hour >= 9 && hour < 19 && night < 0.3;
+    // Plaj saati: sıcak aylarda gündüz insanlar yüzer ve güneşlenir (SORULAR 162)
+    const beach = near && night < 0.3 && plajSaati(this.world.ay, hour, yagmur);
+    for (const m of PLAJ_ESYA) { const x = this.meshes.get(m); if (x) x.visible = near && this.world.yazAcik; }
     for (const m of PLAJ_INSAN) { const x = this.meshes.get(m); if (x) x.visible = beach; }
     const sw = this.meshes.get('yuzen');
     if (beach && sw) {

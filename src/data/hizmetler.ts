@@ -213,6 +213,10 @@ export const KIYI_DUZLE = { azami: 1.6, ustSu: 0.08, kilitPay: 0.05 };
 
 /** Not 84: açık havuzun açık olduğu aylar (AYLAR sırası: 2 Mayıs .. 6 Eylül) ve kışın kalan kapsam payı. */
 export const YAZ = { aylar: [2, 3, 4, 5, 6], kis: 0.3 };
+/** SORULAR 162: plajda yüzen ve güneşlenen var mı: sıcak ay, gündüz, yağmur yok (ay: 0 Mart). */
+export const PLAJ = { basla: 9, bitir: 19, yagmur: 0.3 };
+export const plajSaati = (ay: number, saat: number, yagmur = 0): boolean =>
+  YAZ.aylar.includes(ay) && saat >= PLAJ.basla && saat < PLAJ.bitir && yagmur < PLAJ.yagmur;
 export const YAZ_METIN = {
   acildi: 'Açık yüzme havuzu yaz için açıldı! Haydi serinlemeye 🏊',
   kapandi: 'Yaz bitti, açık yüzme havuzu kapandı. Mayısta görüşmek üzere 🍂',

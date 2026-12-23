@@ -63,6 +63,7 @@ olaylar.EKIP_METIN.yanlis
 olaylar.MAC_HABER.bitPark
 olaylar.MAC_HABER.bitDolasti
 suslar.obekSiniri
+hizmetler.plajSaati
 hizmetler.HIZMET_RED.tek
 hizmetler.HIZMET_RED.kiyi
 hizmetler.HIZMET_RED.ada
