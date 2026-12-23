@@ -11,6 +11,8 @@ export type KomsuKosul = { hizmet: HizmetId; adet: number } | { sus: SusId; adet
 export interface KomsuIstek {
   kosul: KomsuKosul;
   rica: string;
+  /** Not 92: ricanın yeri; 📍 bu yapıların en az süslenmişine götürür (yoksa komşunun kendi yeri). */
+  yer?: HizmetId;
   tesekkur: string;
   /** Albümde duran küçük hatıra */
   hatira: { ikon: string; kisa: string };
@@ -45,7 +47,7 @@ export const KOMSULAR: Komsu[] = [
     istekler: [
       { kosul: { hizmet: 'park', adet: 1 }, rica: 'Çocuklar okuldan sonra oynayacak bir park istiyor.', tesekkur: 'Park harika olmuş! Çocuklar sana bir resim çizdi.', hatira: { ikon: '🎨', kisa: 'Çocukların resmi' } },
       { kosul: { hizmet: 'kutuphane', adet: 1 }, rica: 'Kitap okumayı çok seviyoruz. Bir kütüphane kurar mısın?', tesekkur: 'Kütüphanede masal saati başladı. Bu kitabı sana imzaladım!', hatira: { ikon: '📖', kisa: 'İmzalı kitap' } },
-      { kosul: { sus: 'cicek', adet: 6 }, rica: 'Okul yolları çiçeklerle süslensin, çocuklar sevinsin.', tesekkur: 'Yollar rengârenk! Çocuklar sana çiçekten bir taç ördü.', hatira: { ikon: '🌼', kisa: 'Çiçek tacı' } },
+      { kosul: { sus: 'cicek', adet: 6 }, yer: 'okul', rica: 'Okul yolları çiçeklerle süslensin, çocuklar sevinsin.', tesekkur: 'Yollar rengârenk! Çocuklar sana çiçekten bir taç ördü.', hatira: { ikon: '🌼', kisa: 'Çiçek tacı' } },
     ],
   },
   {
@@ -71,7 +73,7 @@ export const KOMSULAR: Komsu[] = [
     tanisma: 'Merhaba yavrum! Ben Fatma Nine. Bu mahallede oturuyorum.',
     istekler: [
       { kosul: { sus: 'bank', adet: 2 }, rica: 'Yürürken dinlenmek için evlerin yanına bank koyar mısın?', tesekkur: 'Bankta oturup kuşları seyrediyorum. Sana bir atkı ördüm!', hatira: { ikon: '🧶', kisa: 'Örgü atkı' } },
-      { kosul: { sus: 'cesme', adet: 1 }, rica: 'Parkta su içmek için bir çeşme olsa ne iyi olur.', tesekkur: 'Çeşmenin suyu buz gibi! Sana nane şekeri getirdim.', hatira: { ikon: '🍬', kisa: 'Nane şekeri' } },
+      { kosul: { sus: 'cesme', adet: 1 }, yer: 'park', rica: 'Parkta su içmek için bir çeşme olsa ne iyi olur.', tesekkur: 'Çeşmenin suyu buz gibi! Sana nane şekeri getirdim.', hatira: { ikon: '🍬', kisa: 'Nane şekeri' } },
       { kosul: { sus: 'kafe', adet: 1 }, rica: 'Arkadaşlarımla oturup çay içeceğimiz bir kafe istiyorum.', tesekkur: 'Kafede çok güzel sohbet ettik. Bu pasta senin için!', hatira: { ikon: '🍰', kisa: 'Ev yapımı pasta' } },
     ],
   },

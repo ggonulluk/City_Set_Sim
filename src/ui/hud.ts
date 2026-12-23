@@ -148,6 +148,10 @@ export interface HudActions {
   /** Seçim kartında 🔀 Taşı: sonraki dokunuş öğeyi oraya götürür (sürüklemesiz, erişilebilir). */
   moveSel(): void;
   closeSel(): void;
+  /** Not 92: seçim kartında aynı türden sıradaki binaya git. */
+  bulSel(): void;
+  /** Not 92: seçili hizmetin kurulu olanlarını sırayla göster. */
+  bulHizmet(): void;
   selectYik(mode: number): void;
   selectYogunluk(k: number): void;
   selectParca(k: number): void;
@@ -265,7 +269,7 @@ export class Hud {
       <div class="mission" hidden><button class="mspeak" aria-label="Dinle" title="Dinle">🔈</button><button class="mspeak mgo" aria-label="Yerini göster" title="Yerini göster" hidden>📍</button><button class="mspeak mdo" aria-label="${YARDIM_METIN.gotur}" title="${YARDIM_METIN.gotur}" hidden>👉</button><button class="mspeak mgec" aria-label="${GOREV_GEC.ad}" title="${GOREV_GEC.ad}" hidden>${GOREV_GEC.ikon}</button><small></small><div class="mt"><span></span><b></b></div><p class="mneden" hidden></p><div class="mbar"><i></i></div><em></em><button class="mcag" hidden></button></div>
       <div class="debug" hidden></div>
       <div class="hint"></div>
-      <div class="ketiket" hidden><button class="kad" aria-label="${ETIKET_METIN.degistir}"></button><button class="kx" aria-label="${ETIKET_METIN.birak}" title="${ETIKET_METIN.birak}">✕</button></div>
+      <div class="ketiket" hidden><button class="kad" aria-label="${ETIKET_METIN.degistir}"></button><button data-a="bulHizmet" class="hbul" hidden aria-label="${T.bul.kurulan}"><span>🔍</span><small>${T.bul.kurulan}</small><b></b></button><button class="kx" aria-label="${ETIKET_METIN.birak}" title="${ETIKET_METIN.birak}">✕</button></div><button data-a="bulHizmet" class="hbul tek" hidden aria-label="${T.bul.kurulan}"><span>🔍</span><small>${T.bul.kurulan}</small><b></b></button>
       <div class="news" hidden></div>
       <button class="hush" hidden aria-label="${T.sustur}" title="${T.sustur}">⏹ <small>${T.sustur}</small></button>
       <div class="budget" hidden></div>
@@ -284,6 +288,7 @@ export class Hud {
         <button data-a="rotateSel" class="rot" aria-label="${T.secim.dondur}">↻ <small>${T.secim.dondur}</small></button>
         <button data-a="deleteSel" class="rot del" aria-label="${T.secim.sil}">🗑️ <small>${T.secim.sil}</small></button>
         <button data-a="moveSel" class="rot tas" aria-label="${T.secim.tasi}">🔀 <small>${T.secim.tasi}</small></button>
+        <button data-a="bulSel" class="rot bul" hidden aria-label="${T.bul.sonraki}">🔍 <small></small></button>
         <small class="stas">👆 ${T.secim.tasiyor}</small>
         <button data-a="closeSel" class="x" aria-label="${T.secim.kapat}">✖</button></div>
       <div class="roadbar" hidden>
@@ -639,17 +644,32 @@ export class Hud {
     this.setTool('gez');
   }
 
+  private bulAnahtar = '';
+  /** Not 92: "🔍 Kurduklarım": seçili hizmetten kaç tane var (0: gizli). Çekmece öğe seçilince kapandığı için ipucunun üstünde, telefonda kurma etiketinin içinde. Yalnızca değişince yazılır. */
+  setBul(adet: number, sira: number): void {
+    const key = `${adet}|${sira}`;
+    if (key === this.bulAnahtar) return;
+    this.bulAnahtar = key;
+    for (const el of this.root.querySelectorAll<HTMLElement>('.hbul')) {
+      el.hidden = !adet;
+      el.querySelector('b')!.textContent = sira ? `${sira}/${adet}` : String(adet);
+    }
+  }
+
   private decorBar!: HTMLElement;
   private decor: SusId = 'cicek';
 
   /** Seçim kartı (Gez aracıyla dokunulan süs ya da hizmet binası). null: kapat. */
-  showSelection(sel: { ikon: string; ad: string; kargo?: { n: number; durum: string }; tasiyor?: boolean } | null): void {
+  showSelection(sel: { ikon: string; ad: string; kargo?: { n: number; durum: string }; tasiyor?: boolean; bul?: { sira: number; adet: number } } | null): void {
     const el = this.root.querySelector<HTMLElement>('.selcard')!;
     el.hidden = !sel;
     if (!sel) return;
     el.querySelector('.si')!.textContent = sel.ikon;
     el.querySelector('b')!.textContent = sel.ad;
     el.classList.toggle('tasiyor', !!sel.tasiyor);
+    const bul = el.querySelector<HTMLElement>('.bul')!;
+    bul.hidden = !sel.bul || sel.bul.adet < 2;
+    if (sel.bul) bul.querySelector('small')!.textContent = `${sel.bul.sira}/${sel.bul.adet}`;
     // Kargo deposu (Not 37): kamyonet sayısı ➖ n ➕ ve durum satırı
     const k = el.querySelector<HTMLElement>('.kgo')!;
     k.hidden = !sel.kargo;

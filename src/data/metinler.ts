@@ -130,6 +130,8 @@ export const T = {
   trafikHaritasi: 'Trafik haritası',
   rehberMerhaba: 'Merhaba! Ben şehrin rehberiyim. Mesajları sana ben okuyacağım.',
   sustur: 'Sustur',
+  /** Not 92: kurulanı bulma düğmeleri (yalnızca ekranda). */
+  bul: { sonraki: 'Öbürü', kurulan: 'Kurduklarım' },
   secim: { dondur: 'Döndür', sil: 'Sil', tasi: 'Taşı', kapat: 'Kapat', ipucu: 'Buradan döndürebilir, kaldırabilir ya da yerini değiştirebilirsin', tasiyor: 'Gideceği yere dokun', tasiSoz: 'Şimdi gideceği yere dokun.' },
   araziFiyat: ' · 🪙 ucuz: köşe başına 1, ağaç 8',
   binaGizle: 'Ortadaki binaları gizle (yol ve kavşak için)',

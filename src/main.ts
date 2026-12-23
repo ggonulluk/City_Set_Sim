@@ -104,6 +104,7 @@ import type { AkademiId, DersHedef } from './data/akademi';
 import { Speech } from './audio/speech';
 import { SES_METIN, type OkuTur } from './data/ses';
 import { komsuKartlari } from './sim/komsular';
+import { kurulanlar, siradaki } from './sim/bul';
 import { ipucuSaydi, loadSoundSettings, secimOkunacak, SoundPanel } from './ui/soundPanel';
 import { AdvisorPanel } from './ui/advisorPanel';
 import { trafficAdvice, type Ogut } from './sim/advisor';
@@ -347,7 +348,33 @@ function planKare(): void {
     return { ad: m.ad, renk: m.renk, x: (planV.x + 1) / 2 * innerWidth, y: (1 - planV.y) / 2 * innerHeight };
   }).filter((v) => v.x > -50 && v.x < innerWidth + 50 && v.y > -50 && v.y < innerHeight + 50));
 }
-tools.onHighlight = (t) => highlight.set(t);
+/** Not 92: bulunan bina kısa süre yeşil parlar; Yık önizlemesi gelirse o öne geçer. */
+let bulBitis = 0;
+let bulSon: { id: HizmetIdT; i: number; j: number; sira: number } | null = null;
+tools.onHighlight = (t) => {
+  if (!t.length && bulBitis) return; // boş önizleme bulunan binayı söndürmesin
+  bulBitis = 0; highlight.renk('yik'); highlight.set(t);
+};
+function bulKare(time: number): void { if (bulBitis && time > bulBitis) { bulBitis = 0; highlight.set([]); } }
+/** 🔍 Kurduklarım düğmesi: yalnızca Hizmetler aracında, seçili türden varsa. */
+function bulGuncelle(): void {
+  const l = tools.tool === 'hizmet' ? kurulanlar(world, tools.service) : [];
+  hud.setBul(l.length, bulSon?.id === tools.service && l.some((b) => b.i === bulSon!.i && b.j === bulSon!.j) ? bulSon.sira : 0);
+}
+/** Aynı türden sıradaki binaya kamerayla git ve parlat. */
+function bul(id: HizmetIdT, once: { i: number; j: number } | null): { i: number; j: number } | null {
+  const s = siradaki(world, id, once, { x: rig.target.x, z: rig.target.z });
+  if (!s) { sound.play('olmaz'); return null; }
+  const { b } = s, n = b.w ?? 1, m = b.d ?? n, kare: [number, number][] = [];
+  for (let dj = 0; dj < m; dj++) for (let di = 0; di < n; di++) kare.push([b.i + di, b.j + dj]);
+  hud.onLocate(b.i + ((n - 1) >> 1), b.j + ((m - 1) >> 1));
+  highlight.renk('bul'); highlight.set(kare);
+  bulBitis = performance.now() / 1000 + 6; // 📍 ile aynı süre
+  bulSon = { id, i: b.i, j: b.j, sira: s.sira };
+  sound.play('tik');
+  return b;
+}
+
 input.tool = tools;
 // Arazi fırçasının kendi geri alı var (⛰️ çubuğunda); burada yalnızca kurma ve silme araçları.
 let harcananOnce = 0;
@@ -549,7 +576,7 @@ function tanitimAt(i: number, j: number): TanitimId | null {
 let selected: { i: number; j: number } | null = null;
 /** Seçim kartında 🔀 Taşı’ya basıldı: sonraki dokunuş seçili öğeyi oraya götürür. */
 let tasiyor = false;
-function select(t: { i: number; j: number } | null): void {
+function select(t: { i: number; j: number } | null, sessiz = false): void {
   tasiyor = false;
   const r = t ? world.rotatable(t.i, t.j) : null;
   selected = r ? t : null;
@@ -561,7 +588,9 @@ function select(t: { i: number; j: number } | null): void {
   cityView.setPreview(tiles);
   const info = r.kind === 'sus' ? SUSLAR[r.id] : { ikon: hizmetIkon(r.b.service!, world.cag), ad: world.binaAdi(r.b) };
   const kargo = r.kind === 'hizmet' && r.b.service === 'kargo' ? kargoKart(world.idx(r.b.i, r.b.j)) : undefined;
-  hud.showSelection({ ikon: info.ikon, ad: info.ad, kargo });
+  const ayni = b ? kurulanlar(world, b.service!) : [];
+  hud.showSelection({ ikon: info.ikon, ad: info.ad, kargo, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
+  if (sessiz) return; // 🔍 ile gezerken aynı ad her adımda yeniden okunmasın
   // Not 83: ad 🏗️ Yapım ile, ipucu 💡 İpuçları ile; ipucu ilk birkaç kez okunur, sonra kendiliğinden susar
   const s = secimOkunacak(soundSettings, info.ad, T.secim.ipucu, kargo?.soz || undefined);
   if (s.metin) speech.say(s.metin, true);
@@ -644,7 +673,7 @@ function showWorld(w: World, keepCam = false): void {
   iconView.group.userData.noAO = true; // son işlemde simge balonları AO almasın (gri hale)
   decorView = new DecorView(world);
   highlight?.tex.dispose();
-  highlight = new Highlight(world.size);
+  highlight = new Highlight(world.size); bulBitis = 0; bulSon = null;
   buildingView.highlight = decorView.highlight = terrainView.highlight = highlight;
   railView = new RailView(world);
   cableView = new CableView(world);
@@ -834,11 +863,18 @@ const hud = new Hud(document.getElementById('hud')!, {
   cagIlerle: () => { if (world.cagHazir(false) && world.cagIlerle()) sound.play('sevinc'); },
   sessiz: (f: () => void) => { const once = ipucuSus; ipucuSus = true; try { f(); } finally { ipucuSus = once; } },
   selectTool: (t: ToolId) => { select(null); tools.tool = t; hud.setTool(t); stage.renderer.domElement.style.cursor = toolCursor(t); railView.setUnderground(t === 'ray'); syncCoverage(); speakHint(); if (!editTool) input.tool = t === 'arazi' ? terraTool : tools; },
-  selectService: (id) => { tools.service = id; hud.setService(id); syncCoverage(); speakHint(); },
+  selectService: (id) => { tools.service = id; hud.setService(id); bulGuncelle(); syncCoverage(); speakHint(); },
   rotateSel: () => { if (selected && world.rotatable(selected.i, selected.j)) { geriAl.before(world); world.rotateAt(selected.i, selected.j); geriAl.commit(world); hud.setCityUndo(true); dirty = true; } else select(null); },
   undoCity: () => undoStep(),
   renameCity: (ad: string) => { world.setAd(ad); hud.setCityName(world.ad); dirty = true; },
   closeSel: () => select(null),
+  bulSel: () => {
+    const r = selected && world.rotatable(selected.i, selected.j);
+    if (r?.kind !== 'hizmet') { select(null); return; }
+    const y = bul(r.b.service!, r.b);
+    if (y) select({ i: y.i, j: y.j }, true);
+  },
+  bulHizmet: () => { bul(tools.service, bulSon?.id === tools.service ? bulSon : null); bulGuncelle(); },
   moveSel: () => {
     if (!selected) return;
     const r = world.rotatable(selected.i, selected.j);
@@ -1526,6 +1562,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   terrainView.setHover(tile);
   tools.hoverAt(tile);
   highlight.tick(time);
+  bulKare(performance.now() / 1000);
   nedenView.update(time);
   if (tile) {
     const t = world.terrain;
@@ -1566,6 +1603,7 @@ stage.renderer.setAnimationLoop((now: number) => {
     document.body.style.background = `radial-gradient(ellipse at 50% 35%, #${day.skyTop.getHexString()} 0%, #${day.skyBottom.getHexString()} 100%)`;
     hud.setStats(world.population, world.demand, world.traffic.score, world.traffic.cars.length, waitingNeeds());
     hud.setRefah(world.refah);
+    bulGuncelle();
     // 🍞 göstergesi (Not 8): nüfus GIDA.gosterNufus'a ulaşınca ya da zincirden bir bina kurulunca
     const g = world.gida, foodOn = world.population >= GIDA.gosterNufus || g.bugday > 0 || g.ekmek > 0;
     // 🪨 📦 göstergeleri (Not 8): yalnızca Sim yardımında, fabrika ya da ocak varsa

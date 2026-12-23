@@ -472,3 +472,6 @@ Yayın izleme komutu "tamamlandı, hata kodu 0" dedi; oysa bu yalnızca *izlemen
 
 ## 267. "Eksik" ile "imkânsız"ı ayır
 Ses listesinde kaydı olmayan cümleler görünüyordu; ama asıl tehlike **listede hiç görünmeyen** cümlelerdi. 1900 çağında "rüzgâr gülü" yerine "yel değirmeni" deniyor; bu cümle oyun çalışırken oluştuğu için listeye hiç girmemişti. Bütün kayıtlar tamamlansa bile robot sesi duyulacaktı. Listeyi denetlemek yetmez: oyunun gerçekten söylediklerini üretip listeyle karşılaştırmak gerekir. Şimdi bunu bir test her seferinde yapıyor.
+
+## 268. Çelişki, kodda değil ekranda görünür
+"Kurduklarım" düğmesini önce Hizmetler çekmecesine koydum. Kod doğruydu, ama çekmece bir öğe seçilince kendiliğinden kapanıyor: düğme vardı, ona ulaşmak zordu. Bunu testler değil, gerçek ekranda denemek gösterdi. Yeni bir özellik eklerken "çalışıyor mu?" yanında "oyuncu o an bunu görebiliyor mu?" diye de sormak gerekir.

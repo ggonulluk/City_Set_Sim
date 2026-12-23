@@ -7,7 +7,7 @@ import * as THREE from 'three';
  */
 export class Highlight {
   readonly tex: THREE.DataTexture;
-  readonly uniforms = { uHiTex: { value: null as THREE.Texture | null }, uHiSize: { value: 1 }, uHiTime: { value: 0 }, uHiOn: { value: 0 } };
+  readonly uniforms = { uHiTex: { value: null as THREE.Texture | null }, uHiSize: { value: 1 }, uHiTime: { value: 0 }, uHiOn: { value: 0 }, uHiRenk: { value: new THREE.Vector3(1, 0.3, 0.25) }, uHiIsik: { value: new THREE.Vector3(1, 0.18, 0.1) } };
   private data: Uint8Array;
   private key = '';
 
@@ -18,6 +18,12 @@ export class Highlight {
     this.tex.needsUpdate = true;
     this.uniforms.uHiTex.value = this.tex;
     this.uniforms.uHiSize.value = size;
+  }
+
+  /** Parlama rengi: Yık kırmızısı ya da bulma yeşili (Not 92; kırmızı 'silinecek' demek). */
+  renk(r: 'yik' | 'bul'): void {
+    if (r === 'bul') { this.uniforms.uHiRenk.value.set(0.12, 0.8, 0.25); this.uniforms.uHiIsik.value.set(0.03, 0.55, 0.12); }
+    else { this.uniforms.uHiRenk.value.set(1, 0.3, 0.25); this.uniforms.uHiIsik.value.set(1, 0.18, 0.1); }
   }
 
   /** Parlayacak kareler (boş: kapalı). Aynı seçim tekrar verilirse doku yeniden yüklenmez. */
@@ -47,10 +53,10 @@ export class Highlight {
           vHi = texture2D(uHiTex, hiT).r;
         }`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uHiTime;\nvarying float vHi;')
+      .replace('#include <common>', '#include <common>\nuniform float uHiTime;\nuniform vec3 uHiRenk;\nuniform vec3 uHiIsik;\nvarying float vHi;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += vec3(1.0, 0.18, 0.1) * vHi * (0.35 + 0.3 * sin(uHiTime * 7.0));`)
+        totalEmissiveRadiance += uHiIsik * vHi * (0.35 + 0.3 * sin(uHiTime * 7.0));`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.3, 0.25), vHi * 0.45);`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uHiRenk, vHi * 0.45);`);
   }
 }

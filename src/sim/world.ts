@@ -1,4 +1,5 @@
 import { SEHIR_HABER } from '../data/sehirHaber';
+import { enSussuz } from './bul';
 import { TOPLU, TOPLU_METIN } from '../data/topluTasima';
 import { OLAY } from '../data/olaylar';
 import { obekSiniri, SUSLAR, SUS_FIRCA, SUS_SIRASI, SUS_SINIR, type SusId } from '../data/suslar';
@@ -2676,7 +2677,11 @@ export class World {
 
   /** Komşunun evi ya da işi: geldiği hizmet binası; nine için ilk ev. Yoksa -1. */
   komsuYeri(id: KomsuId): [number, number] {
-    const g = KOMSULAR.find((k) => k.id === id)!.gelis;
+    const komsu = KOMSULAR.find((k) => k.id === id)!, g = komsu.gelis, d = this.komsular.get(id);
+    // Not 92: açık ricanın kendi yeri varsa (okul yolu, park) oraya
+    const ist = d?.duyuruldu ? komsu.istekler[d.adim] : undefined;
+    const b = ist?.yer && 'sus' in ist.kosul ? enSussuz(this, ist.yer, ist.kosul.sus) : null;
+    if (b) return [b.i, b.j];
     for (const b of this.buildings.values()) {
       if ('hizmet' in g ? b.service === g.hizmet : b.zone === 1) return [b.i, b.j];
     }

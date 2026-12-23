@@ -984,3 +984,24 @@ html, body {
 /* Dik telefonda bütçe kartı sağdan taşıyordu: ekrana sığar, öteki bilgi kartları gibi */
 .alt-cubuk .budget { left: 8px; right: 8px; width: auto; max-width: 420px; margin: 0 auto; box-sizing: border-box; max-height: calc(100vh - 176px); max-height: calc(100dvh - 176px); }
 @media (max-height: 480px) { .alt-cubuk .budget { max-height: calc(100vh - 92px); max-height: calc(100dvh - 92px); } }
+
+/* Not 92: kurulanı bul (bilgisayar ve tablette ipucunun üstünde, telefonda kurma etiketinin içinde) */
+.hbul { border: 0; border-radius: 14px; min-height: 46px; padding: 0 14px; display: flex; align-items: center; gap: 8px; background: #e6f6ea; color: #24506a; font-size: 20px; cursor: pointer; }
+.hbul[hidden], .selcard .bul[hidden] { display: none; }
+.hbul small { font-size: 14px; font-weight: 700; }
+.hbul b { font-size: 14px; background: #2f8f49; color: #fff; border-radius: 10px; padding: 2px 8px; }
+.hbul.tek { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 40px); box-shadow: 0 4px 14px rgba(30,60,80,.2); }
+.drawer-on .hbul.tek, .alt-cubuk .hbul.tek, .editing .hbul.tek, .takipte .hbul.tek { display: none; }
+.alt-cubuk .ketiket .hbul { padding: 0 9px; gap: 5px; background: #e6f6ea; flex: 0 0 auto; }
+.alt-cubuk .ketiket .hbul[hidden] { display: none; }
+.alt-cubuk .ketiket .hbul small { display: none; }
+/* Seçim kartı dik telefonda ekrana sığsın: ad üst satırda, düğmeler yalnızca simge */
+@media (max-width: 560px) {
+  .selcard, .alt-cubuk .selcard { left: 12px; right: 12px; transform: none; max-width: none; flex-wrap: wrap; justify-content: center; }
+  .selcard:not(.tasiyor) b { flex: 1 1 auto; text-align: left; }
+  .selcard:not(.tasiyor)::after { content: ''; order: 2; flex-basis: 100%; height: 0; }
+  .selcard .rot { order: 3; } .selcard .kgo { order: 4; }
+  .selcard .rot:not(.bul) small { display: none; }
+  .alt-cubuk .selcard { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 128px); }
+}
+@media (min-width: 561px) { .selcard { width: max-content; } .selcard b { white-space: nowrap; } }
