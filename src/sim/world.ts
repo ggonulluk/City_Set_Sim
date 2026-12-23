@@ -24,6 +24,7 @@ import { ARMAGAN, takvimAt, takvimOlayi, takvimSaati, type TakvimOlay } from '..
 import { KOMSU } from '../data/olaylar';
 import { havaAt, type Hava } from './hava';
 import { SU, SU_METIN } from '../data/su';
+import { BINA_RENK } from '../data/binaKart';
 import { KARGO } from '../data/kargo';
 import { GEMI, GEMI_METIN } from '../data/gemi';
 import { GISE, GISE_METIN } from '../data/gise';
@@ -112,6 +113,8 @@ export interface Building {
   turned?: boolean;
   /** Muhtarlık: köyünün tamamlanması bir kez kutlandı (SORULAR 167). */
   kutlandi?: true;
+  /** Oyuncunun boyadığı renk (Not 18; BINA_RENK sırası, 1'den). Bina büyüse de kalır. */
+  renk?: number;
   /** Görsel çeşitlilik için. */
   variant: number;
   /** Çağ atlamasından önce kurulmuş, henüz yenilenmemiş bina: kendi çağında görünür (yoksa şehrin çağı). */
@@ -682,7 +685,7 @@ export class World {
       ...(this.vapurlar.length ? { vapur: this.vapurlar.map(([a, b]) => [a, b] as [number, number]) } : {}),
       ...(this.pistes.length ? { pistes: this.pistes.map((p) => [...p]) } : {}),
       ...(this.map === 'ozel' || this.treesEdited ? { treeList: t.trees.flatMap((tr) => [Math.round(tr.x * 100), Math.round(tr.z * 100), tr.kind, Math.round(tr.scale * 100), Math.round(tr.rot * 100)]) } : {}),
-      buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick, b.w ?? 1, b.d ?? 1, b.service ?? '', b.turned ? 1 : 0, b.cag ?? '', ...(b.kutlandi ? [1] : [])]),
+      buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick, b.w ?? 1, b.d ?? 1, b.service ?? '', b.turned ? 1 : 0, b.cag ?? '', ...(b.renk ? [b.kutlandi ? 1 : 0, b.renk] : b.kutlandi ? [1] : [])]),
     };
   }
 
@@ -748,6 +751,7 @@ export class World {
       if (row[11]) b.turned = true;
       if (row[12]) b.cag = row[12] as Cag;
       if (row[13]) b.kutlandi = true;
+      if (row[14] && BINA_RENK[Number(row[14]) - 1]) b.renk = Number(row[14]);
       w.buildings.set(w.idx(i, j), b);
     }
     w.tick = d.tick;
@@ -2740,6 +2744,15 @@ export class World {
   private istekKayit(): Pick<SaveData, 'istek'> {
     const m = this.missions, d = m.problem?.durum ?? m.istekYarim;
     return m.istekler.length || m.istekSira || d ? { istek: { l: [...m.istekler], ...(m.istekSira ? { s: 1 as const } : {}), ...(d ? { d: { ...d } } : {}) } } : {};
+  }
+
+  /** Ev, dükkân ya da fabrikayı boya (Not 18; 0: kendi rengi). Değiştiyse true. Yalnızca görüntü, bedava. */
+  boyaBina(i: number, j: number, renk: number): boolean {
+    const b = this.buildingAt(i, j);
+    if (!b || b.service || !b.zone || (b.renk ?? 0) === renk || (renk && !BINA_RENK[renk - 1])) return false;
+    if (renk) b.renk = renk; else delete b.renk;
+    this.version.buildings++;
+    return true;
   }
 
   /** Kayda girecek kamyonet ayarları: yalnızca hâlâ duran depolar. */

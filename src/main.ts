@@ -115,7 +115,7 @@ import { komsuKartlari } from './sim/komsular';
 import { kaynakBilgi } from './sim/kaynak';
 import { kurulanlar, siradaki } from './sim/bul';
 import { binaBilgi } from './sim/binaBilgi';
-import { BINA_KART } from './data/binaKart';
+import { BINA_RENK, BINA_RENK_METIN, BINA_KART } from './data/binaKart';
 import { gercekKareler } from './sim/yerIpucu';
 import { ipucuSaydi, loadSoundSettings, secimOkunacak, SoundPanel } from './ui/soundPanel';
 import { AdvisorPanel } from './ui/advisorPanel';
@@ -636,7 +636,8 @@ let selected: { i: number; j: number } | null = null;
 /** Seçim kartında 🔀 Taşı’ya basıldı: sonraki dokunuş seçili öğeyi oraya götürür. */
 let tasiyor = false;
 /** Not 119: kartı açık ev, dükkân ya da fabrika. */
-let binaSec: { id: number; i: number; j: number; surum: string } | null = null;
+/** boya: renk sırası açık; adim: bu kart açıkken boyama için geri al adımı atıldı (art arda denenen renkler tek adım, Not 18). */
+let binaSec: { id: number; i: number; j: number; surum: string; boya?: boolean; adim?: boolean } | null = null;
 function binaSecKapat(): void { if (binaSec) { binaSec = null; hud.showBina(null); } }
 function binaAc(i: number, j: number, oku: boolean): void {
   const b = world.buildingAt(i, j), g = binaBilgi(world, b);
@@ -655,7 +656,7 @@ function binaKare(): void {
   if (surum === binaSec.surum) return;
   binaSec.surum = surum;
   const b = world.buildingAt(binaSec.i, binaSec.j), g = b?.id === binaSec.id ? binaBilgi(world, b) : null;
-  if (g) hud.showBina(g); else { binaSecKapat(); cityView.setPreview([]); }
+  if (g) hud.showBina(g, binaSec.boya); else { binaSecKapat(); cityView.setPreview([]); }
 }
 function select(t: { i: number; j: number } | null, sessiz = false): void {
   tasiyor = false;
@@ -1045,6 +1046,19 @@ const hud = new Hud(document.getElementById('hud')!, {
   undoCity: () => undoStep(),
   renameCity: (ad: string) => { world.setAd(ad); hud.setCityName(world.ad); dirty = true; },
   closeSel: () => select(null),
+  boyaAc: () => {
+    if (!binaSec) return;
+    binaSec.boya = !binaSec.boya; binaSec.surum = ''; binaKare(); sound.play('tik');
+    if (binaSec?.boya && soundSettings.oku.yapim) speech.say(BINA_RENK_METIN.sor, true);
+  },
+  boya: (renk) => {
+    if (!binaSec) return;
+    if (!binaSec.adim) geriAl.before(world);
+    if (!world.boyaBina(binaSec.i, binaSec.j, renk)) { if (!binaSec.adim) geriAl.cancel(); return; }
+    if (!binaSec.adim) { geriAl.commit(world); hud.setCityUndo(true); binaSec.adim = true; }
+    dirty = true; sound.play('tik'); binaKare();
+    if (soundSettings.oku.yapim) speech.say(`${renk ? BINA_RENK[renk - 1].ad : BINA_RENK_METIN.kendi}.`, true);
+  },
   koyEksik: (id) => koyEksik(id),
   kasaba: (ne) => kasaba(ne),
   koyum: () => {

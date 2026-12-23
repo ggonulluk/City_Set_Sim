@@ -538,3 +538,6 @@ Yolda aynı anda en çok belli sayıda araç olabilir. Kargo ve servis araçlar�
 
 ## 289. Öğüt, o derdi gerçekten çözmeli
 "Paket bekliyor"un iki nedeni vardı: depo uzak ya da kamyonet az. Tek cümle ikisini de önerince uzaktaki bina için boşa çaba harcandı. Bir belirtinin birden çok nedeni varsa önce neden bulunur, sonra yalnızca ona uyan çözüm söylenir.
+
+## 290. Yeni özellik için önce boş bir yuva ara
+Her binanın duvar rengi zaten bina başına veriliyordu; oyun rengi kendisi seçiyordu. Boyama özelliği için yeni model ya da çizim gerekmedi, yalnızca "rengi çocuk seçtiyse onu kullan" dendi. Bir özelliği eklemeden önce sistemin o bilgiyi zaten taşıyıp taşımadığına bakmak işi küçültür.

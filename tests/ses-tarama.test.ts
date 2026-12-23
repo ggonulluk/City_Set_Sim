@@ -23,7 +23,7 @@ import { TOPLU_METIN } from '../src/data/topluTasima';
 import { OTOBUS_METIN } from '../src/data/otobus';
 import { AKADEMI, AKADEMI_METIN } from '../src/data/akademi';
 import { KOY_METIN, KOY_HIZMET_AD } from '../src/data/koy';
-import { BINA_KART } from '../src/data/binaKart';
+import { BINA_KART, BINA_RENK, BINA_RENK_METIN } from '../src/data/binaKart';
 import { KILITLER } from '../src/data/ekonomi';
 import { SEHIR_HABER } from '../src/data/sehirHaber';
 import { T } from '../src/data/metinler';
@@ -64,7 +64,7 @@ it('okunan sabit metinlerin hepsi seslendirme listesinde (bütün çağlar)', ()
   agac('raporGelir', RAPOR_METIN.gelirSoz); agac('raporGider', RAPOR_METIN.giderSoz);
   for (const [k, t] of Object.entries(KOPRU_TUR)) bak(`kopru ${k}`, ipucuSozu(`${t.ad} · ${t.ipucu}`)); agac('kopruM', KOPRU_METIN); for (const [k, x] of Object.entries(TOPLU_METIN)) if (!/^(baslik|yeter|goster|gunDugme|gunOnce|gunSuruyor|gunBekle)$/.test(k)) bak(`toplu ${k}`, x);
   agac('akademi', Object.fromEntries(Object.values(AKADEMI).map((a) => [a.ad, [a.bitti, ...a.adimlar.map((x) => x.metin)]]))); agac('akM', AKADEMI_METIN); agac('koy', KOY_METIN); agac('koyAd', KOY_HIZMET_AD);
-  for (const x of [...Object.values(BINA_KART.ad).flat(), ...Object.values(BINA_KART.koyAd)]) bak('binaAd', `${x}.`); agac('binaSoz', BINA_KART.soz);
+  for (const x of [...Object.values(BINA_KART.ad).flat(), ...Object.values(BINA_KART.koyAd)]) bak('binaAd', `${x}.`); agac('binaSoz', BINA_KART.soz); for (const r of BINA_RENK) bak('renk', `${r.ad}.`); bak('renk', BINA_RENK_METIN.sor); bak('renk', `${BINA_RENK_METIN.kendi}.`);
   agac('otobus', OTOBUS_METIN); bak('yolIpucu', ipucuSozu(T.yolIpucu[11]));
   bak('mola', `${MOLA.metin}. ${MOLA.neden}`); bak('mola', `${MOLA.metin}. ${MOLA.bekle}`);
 bak('kilit', T.butce.kilitliSoz); bak('cag', SEHIR_HABER.cag);

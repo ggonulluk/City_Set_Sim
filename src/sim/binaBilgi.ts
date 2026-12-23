@@ -15,6 +15,8 @@ export interface BinaBilgi {
   /** Büyümek için gerekenler ve tamam olup olmadıkları. */
   gerek: { ne: Ihtiyac; tamam: boolean }[];
   durum: BinaDurum;
+  /** Oyuncunun verdiği renk (BINA_RENK sırası, 1'den); 0 kendi rengi (Not 18). */
+  renk: number;
 }
 
 /** Not 119: ev, dükkân ya da fabrikanın kartı; başka yapıda null. Saf: yalnızca okur. */
@@ -30,5 +32,6 @@ export function binaBilgi(w: World, b: Building | undefined): BinaBilgi | null {
     sonra: buyur ? BINALAR[z][b.level].kapasite : null,
     gerek,
     durum: buyur ? (gerek.every((g) => g.tamam) ? 'hazir' : 'eksik') : koy ? 'koy' : tavan === 2 ? 'kasaba' : 'enBuyuk',
+    renk: b.renk ?? 0,
   };
 }

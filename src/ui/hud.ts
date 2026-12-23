@@ -1,7 +1,7 @@
 import { KOY, KOY_HIZMET_AD, KOY_KART, type KoyIhtiyacId } from '../data/koy';
 import type { KasabaSonuc, KoyBilgi } from '../sim/koy';
 import { IHTIYAC_ACIKLAMA } from '../data/ihtiyac';
-import { BINA_KART } from '../data/binaKart';
+import { BINA_RENK, BINA_RENK_METIN, BINA_KART } from '../data/binaKart';
 import type { BinaBilgi } from '../sim/binaBilgi';
 import { KOPRU_METIN, KOPRU_SIRA, KOPRU_TUR, KOPRU_YOL, type KopruTur } from '../data/kopruler';
 import { GOREV_GEC } from '../data/gorevler';
@@ -156,6 +156,9 @@ export interface HudActions {
   /** Seçim kartında 🔀 Taşı: sonraki dokunuş öğeyi oraya götürür (sürüklemesiz, erişilebilir). */
   moveSel(): void;
   closeSel(): void;
+  /** Not 18: seçili binanın renk sırasını aç/kapat; rengi ver (0: kendi rengi). */
+  boyaAc(): void;
+  boya(renk: number): void;
   /** Muhtarlık kartı: 📍 Köyüm ve eksiğe dokunma. */
   koyum(): void;
   /** Köyü kasaba yap: sor, yap ya da köy kalsın. */
@@ -380,7 +383,10 @@ export class Hud {
         <button data-a="openAyar" class="ayarbtn" aria-label="${T.ayarlar}" title="${T.ayarlar}">⚙️</button>
       </div>`;
     // Kartın içi sonradan yazılır: aşağıdaki data-a dinleyicisi bu ✖'i görmez (SORULAR 179)
-    root.querySelector('.bkart')!.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.x')) a.closeSel(); });
+    root.querySelector('.bkart')!.addEventListener('click', (e) => { 
+      const t = e.target as HTMLElement, r = t.closest<HTMLElement>('[data-renk]');
+      if (t.closest('.x')) a.closeSel(); else if (r) a.boya(Number(r.dataset.renk)); else if (t.closest('[data-boya]')) a.boyaAc();
+    });
     root.querySelector('.selcard .koyk')!.addEventListener('click', (e) => { const id = (e.target as HTMLElement).closest<HTMLElement>('[data-koy]')?.dataset.koy; if (id) a.koyEksik(id as KoyIhtiyacId); const ks = (e.target as HTMLElement).closest<HTMLElement>('[data-kasaba]')?.dataset.kasaba; if (ks) a.kasaba(ks as 'sor' | 'yap' | 'kalsin'); });
     root.querySelectorAll<HTMLButtonElement>('button[data-kamyonet]').forEach((b) => b.addEventListener('click', () => a.kamyonet(Number(b.dataset.kamyonet))));
     root.querySelectorAll<HTMLButtonElement>('button[data-a]').forEach((b) => {
@@ -694,12 +700,15 @@ export class Hud {
 
   /** Seçim kartı (Gez aracıyla dokunulan süs ya da hizmet binası). null: kapat. */
   /** Not 119: ev, dükkân, fabrika kartı (null: kapat). Aynı içerik yeniden çizilmez. */
-  showBina(b: BinaBilgi | null): void {
+  showBina(b: BinaBilgi | null, boya = false): void {
     const el = this.root.querySelector<HTMLElement>('.bkart')!, E = BINA_KART.ekran;
     el.hidden = !b;
     if (!b) return;
+    el.classList.toggle('boya', boya);
     const html = `<span class="si">${b.ikon}</span><b>${b.ad}</b><span class="yl" aria-label="${b.seviye}">${'⭐'.repeat(b.seviye)}</span>`
+      + `<button class="bb${boya ? ' on' : ''}" data-boya aria-label="${BINA_RENK_METIN.dugme}" aria-expanded="${boya}">🎨</button>`
       + `<button class="x" aria-label="${T.secim.kapat}">✖</button>`
+      + (boya ? `<div class="br">${BINA_RENK.map((r, k) => `<button data-renk="${k + 1}" class="${b.renk === k + 1 ? 'on' : ''}" style="background:${r.renk}" aria-label="${r.ad}"></button>`).join('')}<button data-renk="0" class="kendi${b.renk ? '' : ' on'}" aria-label="${BINA_RENK_METIN.kendi}">↩️</button></div>` : '')
       + `<div class="bs">${b.bolge === 1 ? E.kisi(b.kisi) : E.is(b.kisi)}</div>`
       + (b.sonra !== null ? `<div class="bg"><span>${E.sonra(b.bolge, b.sonra)}</span>${b.gerek.map((g) => `<i class="${g.tamam ? 'ok' : 'yok'}">${(g.ne === 'paket' ? IHTIYAC_ACIKLAMA.paketAz : IHTIYAC_ACIKLAMA[g.ne]).split(' ')[0]}<sup>${g.tamam ? '✓' : '!'}</sup></i>`).join('')}</div>` : '')
       + (b.durum === 'eksik' ? '' : `<small class="bd">${BINA_KART.soz[b.durum]}</small>`);

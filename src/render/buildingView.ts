@@ -9,6 +9,7 @@ import { GeoBuilder } from './geo';
 import { kanat } from './tekne';
 import { Suzgec } from './gorus';
 import { duvarRengi, PALET_1900, PALET_1950, PALET_GUNUMUZ } from './duvarRenk';
+import { BINA_RENK } from '../data/binaKart';
 import { HIZMETLER, KAPSAM_BILGI, type Kapsam } from '../data/hizmetler';
 
 /*
@@ -2604,7 +2605,7 @@ export class BuildingView {
         if (this.coverKind && !b.service) {
           const v = Math.min(1, this.world.coverageAt(b.i, b.j, this.coverKind) * 1.4);
           tint.set('#8d949b').lerp(coverColor.set(KAPSAM_BILGI[this.coverKind].renk), v);
-        } else tint.set(b.service ? '#ffffff' : duvarRengi(key.endsWith('@1900') ? PALET_1900 : key.endsWith('@1950') ? PALET_1950 : PALET_GUNUMUZ, b.zone as 1 | 2 | 3, b.id, b.i, b.j));
+        } else tint.set(b.service ? '#ffffff' : b.renk ? BINA_RENK[b.renk - 1].renk : duvarRengi(key.endsWith('@1900') ? PALET_1900 : key.endsWith('@1950') ? PALET_1950 : PALET_GUNUMUZ, b.zone as 1 | 2 | 3, b.id, b.i, b.j));
         mesh.setColorAt(k, tint);
       });
       let f = this.suzgec.get(key);
