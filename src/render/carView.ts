@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { deckHeightAt } from '../sim/terrain';
 import type { World } from '../sim/world';
 import { aracOfset, pose, walkerPose, type Pose } from '../sim/traffic';
+import { RAY } from '../data/raylar';
+import { durakTuru } from '../sim/yolcu';
 import { TRAFIK } from '../data/yollar';
 import { HUMAN_GAIT, addWalkAttr, keepColorMaterial, ortaAyrinti, roundMissionVehicles, roundVehicles, walkClock, walkMaterial, walkerModel } from './figures';
 import { AracTuru } from '../data/araclar';
@@ -150,11 +152,11 @@ export class CarView {
     const every = gfx.crowd >= 1 ? 1 : Math.round(1 / gfx.crowd);
     for (let k = 0; k < ws.length && m < cap; k++) {
       const p = ws[k];
-      if (every > 1 && p.id % every) continue;
+      if (p.gizli || (every > 1 && p.id % every)) continue;
       walkerPose(w, p, p.wait > 0 && p.t === 0 ? 0 : TRAFIK.yayaHizi * tickDt * alpha, this.pose);
       if (w.tunnels[Math.floor(this.pose.z) * N + Math.floor(this.pose.x)] || !gorunur(this.pose.x, this.pose.z)) continue;
       if (!this.uzak) walk.setXY(m, p.id * 1.37, p.wait > 0 || walkDt === 0 || !gfx.walk ? 0 : 1);
-      this.place(walkers, m++, this.pose, 0.065, SHIRTS[p.color % SHIRTS.length]);
+      this.place(walkers, m++, this.pose, 0.065 + (p.yer && p.durak !== undefined && durakTuru(p.durak) === 1 ? RAY.peronY : 0), SHIRTS[p.color % SHIRTS.length]);
     }
     walkers.count = m;
     if (!this.uzak) walk.needsUpdate = true;

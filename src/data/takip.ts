@@ -7,7 +7,8 @@ export type TakipAmac =
   | 'servisSabah' | 'servisAksam' | 'belediye' | 'cop' | 'posta' | 'kargo' | 'kargoDepo'
   | 'bugday' | 'ekmek' | 'tas' | 'urun' | 'ihracat' | 'mikser' | 'sehirlerarasi' | 'gorev'
   | 'yayaIs' | 'yayaEv' | 'yayaDukkan' | 'yayaZiyaret' | 'yayaDurak'
-  | 'yayaOtobus' | 'yayaBekler' | 'yayaBindi' | 'yayaIndi';
+  | 'yayaOtobus' | 'yayaBekler' | 'yayaBindi' | 'yayaIndi'
+  | 'rayYuru' | 'rayBekler' | 'rayBindi' | 'rayIndi';
 
 export interface TakipAnlatim {
   ikon: string;
@@ -21,6 +22,7 @@ export interface TakipAnlatim {
 
 /** Otobüs yolcusunun adımları (SORULAR 169). */
 const YOLCU_ZINCIR = ['🚶 Yürü', '🚏 Bekle', '🚌 Bin', '👋 İn'];
+const RAY_ZINCIR = ['🚶 Yürü', '🚉 Bekle', '🚆 Bin', '👋 İn'];
 
 export const TAKIP: Record<TakipAmac, TakipAnlatim> = {
   ise: { ikon: '💼', yolda: 'Evinden çıktı, işe gidiyor.', vardi: 'İşine vardı. Bugün çok çalışacak!' },
@@ -84,6 +86,10 @@ export const TAKIP: Record<TakipAmac, TakipAnlatim> = {
   yayaBekler: { ikon: '🚏', yolda: 'Durakta otobüsü bekliyor.', vardi: 'Yolculuğu bitti.', zincir: { adimlar: YOLCU_ZINCIR, simdi: 1 } },
   yayaBindi: { ikon: '🚌', yolda: 'Otobüse bindi, yolculuk başladı!', vardi: 'Yolculuğu bitti.', zincir: { adimlar: YOLCU_ZINCIR, simdi: 2 } },
   yayaIndi: { ikon: '🚶', yolda: 'Otobüsten indi, gideceği yere yürüyor.', vardi: 'Gideceği yere vardı. Otobüsle geldi, yollar rahatladı!', zincir: { adimlar: YOLCU_ZINCIR, simdi: 3 } },
+  rayYuru: { ikon: '🚉', yolda: 'Durağa yürüyor, oradan binip gidecek.', vardi: 'Yolculuğu bitti.', zincir: { adimlar: RAY_ZINCIR, simdi: 0 } },
+  rayBekler: { ikon: '🚉', yolda: 'Durakta bekliyor, birazdan binecek.', vardi: 'Yolculuğu bitti.', zincir: { adimlar: RAY_ZINCIR, simdi: 1 } },
+  rayBindi: { ikon: '🚆', yolda: 'Bindi, yolculuk başladı!', vardi: 'Yolculuğu bitti.', zincir: { adimlar: RAY_ZINCIR, simdi: 2 } },
+  rayIndi: { ikon: '🚶', yolda: 'Durakta indi, gideceği yere yürüyor.', vardi: 'Gideceği yere vardı. Arabasız geldi, yollar rahatladı!', zincir: { adimlar: RAY_ZINCIR, simdi: 3 } },
 };
 
 export const TAKIP_AYAR = {

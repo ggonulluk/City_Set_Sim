@@ -41,6 +41,8 @@ export interface Train {
   dir: 1 | -1;
   /** İstasyonda kalan bekleme (sn). */
   wait: number;
+  /** Şu an durduğu istasyon karesi (yolcu inip biner). */
+  durak?: number;
 }
 
 /** DIRS ile aynı sıra: 0 güney (j+1), 1 doğu (i+1), 2 kuzey, 3 batı. */
@@ -53,6 +55,8 @@ const DI = [0, 1, 0, -1], DJ = [1, 0, -1, 0];
 export class RailNet {
   lines: RailLine[] = [];
   trains: Train[] = [];
+  /** Son adımda istasyona giren trenler. */
+  yanasan: { t: Train; k: number }[] = [];
   /** Bariyeri inmiş hemzemin geçitler. */
   private closed = new Set<number>();
   private seen = -1;
@@ -164,6 +168,7 @@ export class RailNet {
   /** Hat değişince trenler yeniden dizilir: hat boyunca eşit aralıklı, karşılıklı yönlerde. */
   private placeTrains(): void {
     this.trains = [];
+    this.yanasan.length = 0;
     this.lines.forEach((l, li) => {
       if (!l.route.length) return;
       const def = RAYLAR[l.kind], L = l.route.length - 1;
@@ -182,11 +187,13 @@ export class RailNet {
    */
   step(dt: number, carOn: (k: number) => boolean): void {
     this.refresh();
+    this.yanasan.length = 0;
     for (const t of this.trains) {
       t.ps = t.s;
       const l = this.lines[t.line], def = RAYLAR[t.kind], L = l.route.length - 1;
       if (L <= 0) continue;
       if (t.wait > 0) { t.wait -= dt; continue; }
+      t.durak = undefined;
       let ds = def.hiz * dt;
       // Geçitte araç kaldıysa geçide girmeden dur
       for (const c of l.crossIdx) {
@@ -196,7 +203,7 @@ export class RailNet {
       let s = t.s + t.dir * ds;
       // Önündeki ilk istasyonda dur
       for (const n of t.dir > 0 ? l.stopIdx : [...l.stopIdx].reverse()) {
-        if ((n - t.s) * t.dir > 1e-6 && (s - n) * t.dir >= 0) { s = n; t.wait = def.durak; break; }
+        if ((n - t.s) * t.dir > 1e-6 && (s - n) * t.dir >= 0) { s = n; t.wait = def.durak; t.durak = l.route[n]; this.yanasan.push({ t, k: t.durak }); break; }
       }
       // Uçta geri döner: gövde yerinde kalır, baş öbür uca geçer (iki başlı tren)
       const len = Math.min(L, (def.vagon - 1) * RAY.vagonBoy);

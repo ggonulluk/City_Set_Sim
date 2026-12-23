@@ -502,3 +502,6 @@ Durak konunca otobüsler duraklar arasında dolaşmaya başladı, testler de ge�
 
 ## 277. Şansla geçen test
 "İlk on olay farklı olmalı" testi, torbadan çekilmeyen 8 hazır olayı da sayıyordu. Hiç ilgisi olmayan bir özellik (yolcular) olay akışını kaydırınca kırıldı. Test kırılınca önce şunu sor: kural mı bozuldu, test mi yanlış şeyi ölçüyor? Testi geçsin diye gevşetmek yerine ölçtüğü şeyi düzelttik.
+
+## 278. İkinci örnek gelince genelle
+Yolcu kodu önce yalnızca otobüs içindi. Tren gelince kopyalamak yerine ortak kısmı ayırdık: durak "kare + tür" oldu, bekleme, binme ve inme tek yerde kaldı. İlk örnekte genellemek tahmindir, ikinci örnekte neyin ortak olduğu görünür.

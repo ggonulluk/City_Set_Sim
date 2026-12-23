@@ -99,7 +99,9 @@ import { Baslangic, type DevamBilgi } from './ui/baslangic';
 import { EkranKaybi } from './ui/ekranKaybi';
 import { dosyaAdi, dosyaIndir, dosyaOku, dosyaSec, dosyaYap, korumaIste } from './ui/dosya';
 import { GIDA, HIZMETLER, KAPSAM_BILGI, hizmetAd, hizmetIkon, hizmetVar, gercekYerde, IKONIK_METIN, type HizmetId as HizmetIdT, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
-import { TELEFERIK } from './data/raylar';
+import { RAY, RAYLAR, TELEFERIK, type RayTuru } from './data/raylar';
+import type { Train } from './sim/rail';
+import { durakKare, durakTuru } from './sim/yolcu';
 import { deleteSave, readMeta, readSave, writeSave, type SlotId } from './ui/storage';
 import { SoundEngine, type Efekt } from './audio/sound';
 import { ortamOlc, ORTAM_YOK, type Ortam } from './audio/ortam';
@@ -499,9 +501,8 @@ input.onTap = (ndc) => {
   // Not 127: kartı olmayan öğe (istasyon, iskele, ray, lamba, gişe): kısa tanıtım balonu, dokunulduğu için okunur
   const tan = t && !world.rotatable(t.i, t.j) && !dertli ? tanitimAt(t.i, t.j) : null;
   if (tan) {
-    const d = TANITIM[tan], k = t ? world.idx(t.i, t.j) : 0, y = world.traffic.yolcular;
-    const dolu = tan === 'otobusDurak' && world.traffic.otobusTurlari.some((x) => x.includes(k));
-    if (dolu) hud.say(`${d.ikon} ${d.ad}: ${OTOBUS_METIN.dokun(y.bekleyen(k), y.bugunBinen(k))}`, -1, -1, null, undefined, `${d.ad}: ${d.metin}`);
+    const d = TANITIM[tan], durak = t ? world.traffic.yolcular.durakAt(world.idx(t.i, t.j)) : -1;
+    if (durak >= 0) hud.say(`${d.ikon} ${d.ad}: ${durakSayilari(durak)}`, -1, -1, null, undefined, `${d.ad}: ${d.metin}`);
     else hud.say(`${d.ikon} ${d.ad}: ${d.metin}`, -1, -1, null);
   }
   // Not 71: ihtiyaç simgesine ya da binasına dokununca ne istediği (seçim kartının sesinden sonra söylenir)
@@ -529,6 +530,16 @@ let takip: Takip | null = null;
 let takipPan = 0;
 /** İzlenen otobüsün ekranda geçen süresi (istek görevi). */
 let takipOtobus = 0;
+/** Durakta bekleyen ve bugün binen (SORULAR 169), yalnızca ekranda. */
+function durakSayilari(d: number): string {
+  const y = world.traffic.yolcular, tur = durakTuru(d);
+  return OTOBUS_METIN.dokun(y.bekleyen(d), y.bugunBinen(d), tur ? RAYLAR[tur as RayTuru].ikon : '🚌');
+}
+/** Trendeki yolcunun ineceği durağa yakınlığı (0..1). */
+function rayIlerleme(t: Train, k: number): number {
+  const r = world.railNet.lines[t.line].route;
+  return r.length < 2 ? 1 : 1 - Math.abs(r.indexOf(k) - t.s) / (r.length - 1);
+}
 const takipPose: Pose = { x: 0, z: 0, dx: 0, dz: 1 };
 const takipV = new THREE.Vector3();
 /** Son görülen tür ve amaç: araç kaybolunca varış kartı bunlarla yazılır. */
@@ -542,7 +553,7 @@ function takipAday(ndc: THREE.Vector2): Takip | null {
     if (Math.abs(takipV.x) <= 1 && Math.abs(takipV.y) <= 1) ad.push({ x: takipV.x, y: takipV.y, v });
   };
   for (const c of tr.cars) if (!world.tunnels[c.path[c.k]]) ekle(aracKonum(N, world.roads, c, takipPose, world.tekYon, world.gobekMi(c.path[c.k])), { tur: 'arac', id: c.id, vardi: null });
-  for (const w of tr.walkers) ekle(yayaKonum(world, w, takipPose), { tur: 'yaya', id: w.id, vardi: null });
+  for (const w of tr.walkers) if (!w.gizli) ekle(yayaKonum(world, w, takipPose), { tur: 'yaya', id: w.id, vardi: null });
   return enYakinAday(ad, ndc.x, ndc.y, innerWidth / innerHeight, 28 / (innerHeight / 2));
 }
 function takipBasla(t: Takip): void {
@@ -565,15 +576,17 @@ function takipKare(dt: number, time: number): void {
   const tr = world.traffic;
   // SORULAR 169: otobüse binen yolcu otobüsüyle birlikte izlenir
   const binen = takip.tur === 'yaya' ? tr.yolcular.icinde.find((x) => x.p.id === takip!.id) : undefined;
-  const c = takip.tur === 'arac' ? tr.cars.find((x) => x.id === takip!.id) : binen ? tr.cars.find((x) => x.id === binen.bus) : undefined;
+  const c = takip.tur === 'arac' ? tr.cars.find((x) => x.id === takip!.id) : binen ? tr.cars.find((x) => x.id === binen.arac) : undefined;
+  const ray = binen && binen.arac < 0 ? world.railNet.trains.find((x) => x.id === -binen.arac) : undefined;
   const w = takip.tur === 'yaya' ? tr.walkers.find((x) => x.id === takip!.id) : undefined;
-  if (!c && !w) {
+  if (!c && !w && !ray) {
     if (takip.vardi === null) takip.vardi = time;
     if (time - takip.vardi > TAKIP_AYAR.vardiBekle) { takipBitir(); return; }
   }
   if (c) aracKonum(world.size, world.roads, c, takipPose, world.tekYon, world.gobekMi(c.path[c.k]));
   else if (w) yayaKonum(world, w, takipPose);
-  if (c || w) {
+  else if (ray) [takipPose.x, takipPose.z] = world.railNet.pose(ray, RAY.vagonBoy, 1);
+  if (c || w || ray) {
     const k = 1 - Math.exp(-dt * TAKIP_AYAR.yumusak);
     rig.target.x += (takipPose.x - rig.target.x) * k;
     rig.target.z += (takipPose.z - rig.target.z) * k;
@@ -585,10 +598,11 @@ function takipKare(dt: number, time: number): void {
   const kart = c && binen ? takipKart('yaya', null, binen.p.amac, ilerlemeOf(c.path.length, c.k, c.t), false)
     : c ? takipKart('arac', c.kind, c.amac, ilerlemeOf(c.path.length, c.k, c.t), false)
     : w ? takipKart('yaya', null, w.amac, ilerlemeOf(w.nodes.length - 1, w.k, w.t), false)
+    : ray && binen ? takipKart('yaya', null, binen.p.amac, rayIlerleme(ray, durakKare(binen.iner)), false)
     : takipKart(takip.tur, kartTur, kartAmac, 1, true);
   // Durakta insan varken dokunuş kişiyi seçer: durağın sayıları da bu kartta (SORULAR 169)
-  if (w?.hal === 'bekle' && w.durak !== undefined) kart.ek = OTOBUS_METIN.dokun(tr.yolcular.bekleyen(w.durak), tr.yolcular.bugunBinen(w.durak));
-  if (c && binen) { kartTur = null; kartAmac = binen.p.amac; } else if (c) { kartTur = c.kind; kartAmac = c.amac; } else if (w) { kartTur = null; kartAmac = w.amac; }
+  if (w?.hal === 'bekle' && w.durak !== undefined) kart.ek = durakSayilari(w.durak);
+  if ((c || ray) && binen) { kartTur = null; kartAmac = binen.p.amac; } else if (c) { kartTur = c.kind; kartAmac = c.amac; } else if (w) { kartTur = null; kartAmac = w.amac; }
   // Otobüs isteği: bir süre izlendi ya da izlenirken vardı
   if (kartTur !== null && OTOBUSLER.includes(kartTur) && (takipOtobus += dt) >= (c ? ISTEK.izle : 0)) world.missions.isaret('otobus');
   hud.showTakip(kart);

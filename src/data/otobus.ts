@@ -61,6 +61,6 @@ export const OTOBUS_METIN = {
     basladi: 'Otobüs hattı hazır! Otobüsler artık duraktan durağa gidiyor',
   } as Record<DurakSonuc, string>,
   /** Durağa dokununca (yalnızca ekranda; sesi tanıtım cümlesi). */
-  dokun: (bekleyen: number, binen: number) => `👥 ${bekleyen} kişi bekliyor · 🚌 Bugün ${binen} kişi bindi`,
+  dokun: (bekleyen: number, binen: number, arac: string) => `👥 ${bekleyen} kişi bekliyor · ${arac} Bugün ${binen} kişi bindi`,
   haberKalkti: '🚏 Yol değişti, buradaki otobüs durağı kalktı. Yeni bir yere koyabilirsin',
 };

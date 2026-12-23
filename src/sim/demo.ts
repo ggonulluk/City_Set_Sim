@@ -224,6 +224,17 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   const mi = mid + 3;
   w.placeRails(line(mi, false).slice(2, -2), Ray.Metro);
   for (const j0 of [lo + 4, mid + 3, hi - 4]) stopNear([[mi, j0], [mi, j0 + 1], [mi, j0 - 1], [mi, j0 + 2], [mi, j0 - 2]]);
+  // SORULAR 169: metro girişinden en yakın yola patika (yoksa girişe kimse yürüyemez)
+  for (let k = 0; k < w.metroStops.length; k++) {
+    if (!w.metroStops[k]) continue;
+    const i = k % w.size, j = Math.floor(k / w.size);
+    for (let n = 1; n <= 4; n++) {
+      const d = [1, -1].find((x) => w.isRoad(i + x * n, j));
+      if (d === undefined) continue;
+      w.placePaths(Array.from({ length: n - 1 }, (_, m) => [i + d * (m + 1), j] as [number, number]));
+      break;
+    }
+  }
 
   // Bölgeler: bulvar boyu dükkân, bir köşe fabrika, gerisi ev.
   const tiles: Record<number, [number, number][]> = { 1: [], 2: [], 3: [] };

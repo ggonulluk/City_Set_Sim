@@ -20,7 +20,7 @@ import type { RailNet } from './rail';
 import { HIZMETLER } from '../data/hizmetler';
 import { SUS_SIRASI } from '../data/suslar';
 import type { TakipAmac } from '../data/takip';
-import { yolcuPose, Yolcular } from './yolcu';
+import { durakTuru, yolcuPose, Yolcular } from './yolcu';
 
 /** Not 122: meydan taşı zemin değeri; yaya için patika gibi yürünür. */
 const MEYDAN = SUS_SIRASI.indexOf('meydan') + 1;
@@ -171,14 +171,18 @@ export interface Walker {
   crossing: number;
   /** Takip modu için yürüyüşün amacı. */
   amac?: TakipAmac;
-  /** Otobüs yolcusu (sim/yolcu.ts): gittiği durak, durumu, sabit yeri ve yürüdüğü nokta, sırası, bindiği otobüs, evi. */
+  /** Otobüs yolcusu (sim/yolcu.ts): gittiği durak, durumu, sabit yeri ve yürüdüğü nokta, sırası, evi. */
   durak?: number;
   hal?: 'sira' | 'bekle' | 'bin' | 'yuru';
   yer?: Pose;
   hedef?: [number, number];
   sira?: number;
   sure?: number;
-  bus?: number;
+  /** Yürüdüğü araç (otobüs kimliği, raylıda −tren kimliği) ve beklediği yan. */
+  arac?: number;
+  yan?: 1 | -1;
+  /** Metroda yer altında: çizilmez. */
+  gizli?: boolean;
   ev?: Building;
 }
 
@@ -1513,7 +1517,7 @@ export class Traffic {
   }
 
   /** Yaya yürüyebilir mi (kaldırımlı yol, patika, meydan taşı). */
-  private yurunur(m: number): boolean {
+  yurunur(m: number): boolean {
     const r = this.w.roads[m];
     return r ? r !== OTOYOL.tur : !!this.w.paths[m] || this.w.ground[m] === MEYDAN;
   }
@@ -1558,7 +1562,7 @@ export class Traffic {
     };
     let a: Building, b: Building | null, amac: TakipAmac;
     // Not 122: bazı yayalar evden en yakın durağa (istasyon, metro, teleferik, iskele) yürür
-    if (d !== 'gece' && hash2(this.nextId, 122) < (this.w.arabasizGun ? TOPLU.gun.yayaPay : YURUME.durakPay) && this.yuruDurak()) return;
+    if (d !== 'gece' && hash2(this.nextId, 122) < (this.w.arabasizGun ? TOPLU.gun.yayaPay : YURUME.durakPay) && ((d === 'aksam' && this.yolcular.gonder(true)) || this.yuruDurak())) return;
     // SORULAR 169: otobüs yolcusu
     if (this.otobusTurlari.length && hash2(this.nextId, 169) < OTOBUS.yolcuPay && this.yolcular.gonder()) return;
     if (d === 'aksam' && this.jobs.length) { a = this.pick(this.jobs); b = near(a, this.homes); amac = 'yayaEv'; }
@@ -1588,6 +1592,9 @@ export class Traffic {
       if (d <= Traffic.WALK_RANGE && d < bd) { bd = d; best = k; }
     }
     if (best < 0) return false;
+    // SORULAR 169: çalışan raylı durakta yolcu bekler ve biner; teleferik ve iskelede eskisi gibi
+    const ray = this.yolcular.durakAt(best);
+    if (durakTuru(ray)) return this.yolcular.yolaCik(a, ray);
     const from = this.w.walkAccess(a);
     if (from < 0) return false;
     const bi = best % N, bj = Math.floor(best / N), goals = new Set<number>();
@@ -1605,6 +1612,7 @@ export class Traffic {
 
   private moveWalkers(dt: number, roadCount: number): void {
     if (!this.homes.length) { this.walkers.length = 0; this.yolcular.icinde.length = 0; return; }
+    this.yolcular.trenler();
     this.yolcular.temizle();
     const yolda = this.walkers.length + this.yolcular.icinde.length;
     const target = Math.min(this.maxWalkers, Math.floor(this.w.population * (0.05 + this.walkShare * 0.3) * etkinlik(this.w.hour)), roadCount);

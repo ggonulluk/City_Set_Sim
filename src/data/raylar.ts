@@ -45,6 +45,12 @@ export const RAY = {
   azamiPay: 0.4,
   /** Vagon arası (kare). */
   vagonBoy: 0.42,
+  /** Yolcular (SORULAR 169, 3. adım): durakta en çok bekleyen, bir trene sığan; peronda ilk kişinin yeri (yol boyunca), kapının ortadan uzaklığı, peron yüksekliği. */
+  bekleyen: { 1: 6, 2: 4, 3: 6 } as Record<RayTuru, number>,
+  yolcu: 40,
+  peronBas: -0.32,
+  peronKapi: 0.28,
+  peronY: 0.07,
 } as const;
 
 /**

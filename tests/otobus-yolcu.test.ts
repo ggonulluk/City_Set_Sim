@@ -64,7 +64,7 @@ describe('otobüs yolcuları (SORULAR 169, 2. adım)', () => {
     saat(w, 23.2); kos(w, 60); expect(bekler()).toBe(0);
     saat(w, 9); kos(w, 60); expect(bekler()).toBeGreaterThan(0);
     w.bulldoze([[16, 30]]); kos(w, 90);
-    expect(y.icinde.every((b) => w.traffic.cars.some((c) => c.id === b.bus))).toBe(true);
+    expect(y.icinde.every((b) => w.traffic.cars.some((c) => c.id === b.arac))).toBe(true);
     expect(w.traffic.walkers.filter((p) => p.durak === w.idx(16, 30)).length).toBe(0);
   });
 });

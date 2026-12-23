@@ -173,7 +173,7 @@ export class RailView {
         for (const [di, dj] of lone ? [[1, 0], [-1, 0]] as const : arms) {
           for (const off of [0.07, 0.15, -0.07, -0.15]) arm(q, i, j, di, dj, 0, 0.5, off, 0.01, 0.058, COL.tramRail);
         }
-        if (w.stops[k]) { this.tramStop(g, i, j, (w.roadMask(i, j) & 0b1010) !== 0); parts++; }
+        if (w.stops[k]) { this.tramStop(g, i, j, ((road ? w.roadMask(i, j) : m) & 0b1010) !== 0); parts++; } // yolsuz hatta rayın yönü
       }
     }
     if (this.barriers.length) parts++;
