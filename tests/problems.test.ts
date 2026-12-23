@@ -38,7 +38,7 @@ describe('sorun görevleri (Not 21)', () => {
 
   it('hizmet bekleyen binalar için yerini gösteren görev', () => {
     const w = buildDemoCity();
-    const p = findProblem(w, 'su', new Set());
+    const p = findProblem(w, ['su'], new Set());
     expect(p).not.toBeNull();
     const all = ['su', 'elektrik', 'hizmet', 'trafik', 'butce', 'tanitim', 'buyume'];
     expect(all).toContain(p!.tur);
@@ -50,10 +50,10 @@ describe('sorun görevleri (Not 21)', () => {
     w.missions.index = GOREVLER.length;
     w.rekor = 150; // tramvay açıldı
     const intros = new Set<string>();
-    const p = findProblem(w, 'buyume', intros);
+    const p = findProblem(w, ['buyume'], intros);
     expect(p!.id).toBe('tanit-tramvay');
     w.missions.intros.add('tanit-tramvay');
-    expect(findProblem(w, 'buyume', w.missions.intros)!.id).not.toBe('tanit-tramvay');
+    expect(findProblem(w, ['buyume'], w.missions.intros)!.id).not.toBe('tanit-tramvay');
     const back = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
     expect(back.missions.intros.has('tanit-tramvay')).toBe(true);
   });
@@ -61,7 +61,7 @@ describe('sorun görevleri (Not 21)', () => {
   it('sorun yoksa büyüme görevi; sorun çıkınca ona geçer', () => {
     const w = new World(5, 64, { flat: true });
     w.missions.index = GOREVLER.length;
-    const p = findProblem(w, null, new Set());
+    const p = findProblem(w, [], new Set());
     expect(p!.tur).toBe('buyume');
     expect(p!.hedef).toBeGreaterThanOrEqual(50);
   });
@@ -81,7 +81,7 @@ describe('sorun görevleri (Not 21)', () => {
     for (let i = 0; i < 3; i++) koy(100 + i, 29);
     koy(50, 29);
     bekle();
-    return { w, koy, bekle, gorev: () => findProblem(w, null, new Set(['x']))! };
+    return { w, koy, bekle, gorev: () => findProblem(w, [], new Set(['x']))! };
   }
 
   it('SORULAR 154: gösterilen yere okul kurulunca sayaç artar, yer sıradaki mahalleye geçer', () => {

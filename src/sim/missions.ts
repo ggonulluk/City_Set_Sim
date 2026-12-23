@@ -1,5 +1,5 @@
-import { GOREVLER, MOLA, type Gorev, type GorevDunyasi, type SorunTuru } from '../data/gorevler';
-import type { SorunGorev } from './problems';
+import { GOREVLER, MOLA, type Gorev, type GorevDunyasi } from '../data/gorevler';
+import { gorevAnahtari, type SorunGorev } from './problems';
 
 export interface MissionView {
   gorev: Gorev;
@@ -17,8 +17,8 @@ export interface MissionView {
   gec?: boolean;
 }
 
-/** Sorun görevi üreten işlev (World verir): az önceki türü atlamaya çalışır. */
-export type SorunBul = (skip: SorunTuru | null, intros: Set<string>) => SorunGorev | null;
+/** Sorun görevi üreten işlev (World verir): yakın zamanda gelenleri atlamaya çalışır. */
+export type SorunBul = (skip: readonly string[], intros: Set<string>) => SorunGorev | null;
 
 /**
  * Görev akışı (Not 21, Not 32). Saniyede bir bakılır; tamamlanınca ödül (bütçeli modda) ve haber.
@@ -53,7 +53,14 @@ export class Missions {
   solved = 0;
   /** Bir kez gösterilen yeni özellik tanıtımları (kayda yazılır). */
   readonly intros = new Set<string>();
-  private lastTur: SorunTuru | null = null;
+  /** SORULAR 157: son görevlerin anahtarları (eskiden yeniye; kayda yazılır) ve sonuncunun üstünden geçen süre. */
+  son: string[] = [];
+  private sonSure = 0;
+  private hatirla(p: SorunGorev): void {
+    const a = gorevAnahtari(p);
+    this.son = [...this.son.filter((x) => x !== a), a].slice(-MOLA.hafiza);
+    this.sonSure = 0;
+  }
   private recheck = 0;
 
   /** Görevin yardım düzeyine göre hali: hedef, tutma süresi, metindeki {n}. */
@@ -88,21 +95,22 @@ export class Missions {
       const p = this.problem;
       if (!p) return null;
       const g = this.tuned(p);
-      return { gorev: g, no: this.cardNo(), toplam: 0, simdi: Math.min(g.hedef, g.olc(w)), tutulan: Math.floor(this.held), yer: p.yer, gec: p.tur === 'tanitim' };
+      return { gorev: g, no: this.cardNo(), toplam: 0, simdi: Math.min(g.hedef, g.olc(w)), tutulan: Math.floor(this.held), yer: p.yer, gec: true };
     }
     const g = this.tuned(GOREVLER[this.index]);
     return { gorev: g, no: this.index + 1, toplam: GOREVLER.length, simdi: Math.min(g.hedef, g.olc(w)), tutulan: Math.floor(this.held) };
   }
 
-  /** Not 130: tanıtım görevi geçilebilir mi (yalnızca tanıtım: haritada yeri olmayabilir). */
+  /** Not 130, SORULAR 157: hikâye bittikten sonraki her görev geçilebilir (çocuk takılıp kalmasın). */
   gecilebilir(): boolean {
-    return this.done && this.mola <= 0 && this.problem?.tur === 'tanitim';
+    return this.done && this.mola <= 0 && !!this.problem;
   }
 
-  /** Not 130: tanıtımı ödülsüz geç; bir daha gelmez, ardından mola. */
+  /** Görevi ödülsüz geç, ardından mola. Tanıtım bir daha gelmez (Not 130), sorun bir süre sonra yine gelebilir. */
   gec(): boolean {
     if (!this.gecilebilir()) return false;
-    this.intros.add(this.problem!.id);
+    if (this.problem!.tur === 'tanitim') this.intros.add(this.problem!.id);
+    this.hatirla(this.problem!);
     this.problem = null;
     this.held = 0;
     this.rest();
@@ -173,8 +181,9 @@ export class Missions {
   }
 
   private checkProblem(w: GorevDunyasi, dt: number, bul: SorunBul): Gorev | null {
+    this.sonSure += dt;
     if (!this.problem) {
-      this.problem = bul(this.lastTur, this.intros);
+      this.problem = bul(this.son, this.intros);
       this.held = 0;
       this.version++;
       return null;
@@ -183,13 +192,13 @@ export class Missions {
     this.recheck += dt;
     if (this.problem.tur === 'buyume' && this.recheck >= 5) {
       this.recheck = 0;
-      const p = bul(null, this.intros);
+      const p = bul(this.sonSure > MOLA.unut ? [] : this.son, this.intros);
       if (p && p.tur !== 'buyume') { this.problem = p; this.held = 0; this.version++; return null; }
     }
     const p = this.tuned(this.problem);
     if (!this.passed(p, w, dt)) return null;
     if (p.tur === 'tanitim') this.intros.add(p.id);
-    this.lastTur = p.tur;
+    this.hatirla(p);
     this.problem = null;
     this.solved++;
     this.rest();

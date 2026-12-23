@@ -80,6 +80,10 @@ export const MOLA = {
   sim: 240,
   /** SORULAR 155: kayıtlı şehir açılınca ilk sorun görevi bu kadar saniye sonra gelir. */
   acilis: 10,
+  /** SORULAR 157: son bu kadar görev hemen tekrar gelmez... */
+  hafiza: 3,
+  /** ...ama bu kadar saniye sonra unutulur (gerçek sorun uzun süre gizli kalmasın). */
+  unut: 300,
   /** İlk bu kadar görev öğretici: aralarında mola yok. */
   ogretici: 4,
   ikon: '🙂',

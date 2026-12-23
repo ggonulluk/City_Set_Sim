@@ -17,19 +17,18 @@ function town(mode: 'serbest' | 'simulasyon' = 'serbest') {
 const metinler = (w: World) => w.events.news.map((h) => h.text);
 
 describe('komşu olaylarında süre, hatırlatma ve ödül (Not 82)', () => {
-  it('süre gerçek saniyedir: ⏩ kısaltmaz; bitmeden bir kez hatırlatılır, sonra "kendi halletti"', () => {
+  it('süre gerçek saniyedir: ⏩ kısaltmaz; bekleyen iş 📍 listesinde kalır, geçince haber olmaz', () => {
     const w = town();
     w.hiz = 3; // ⏩: oyun 3 kat hızlı akar, aynı gerçek süre için 3 kat oyun saniyesi
     const ev = w.events.start(w.buildingAt(30, 29)!, 'yeniKomsu');
     expect(metinler(w).some((t) => t.startsWith(OLAYLAR.yeniKomsu.basladi))).toBe(true);
-    run(w, (KOMSU.bekle - KOMSU.hatirlat - 5) * 3);
+    run(w, (KOMSU.bekle - 5) * 3);
     expect(w.events.list.includes(ev)).toBe(true);
-    expect(metinler(w)).not.toContain(KOMSU_METIN.hatirlat);
-    run(w, 10 * 3);
-    expect(metinler(w).filter((t) => t === KOMSU_METIN.hatirlat).length).toBe(1);
-    run(w, (KOMSU.hatirlat + 2) * 3);
+    expect(w.events.bekleyenler()).toContain(ev);
+    run(w, 7 * 3);
     expect(w.events.list.includes(ev)).toBe(false);
-    expect(metinler(w)).toContain(KOMSU_METIN.gecti);
+    // SORULAR 157: haber değil, günlük satırı
+    expect(metinler(w)).not.toContain(KOMSU_METIN.gecti);
     expect(w.iyiKomsu).toBe(0);
   });
 

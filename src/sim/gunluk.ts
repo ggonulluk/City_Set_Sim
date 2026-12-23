@@ -24,6 +24,8 @@ export function yeniGunluk(gun: number, ay: number, an: YilAni): Gunluk {
 }
 
 export function gunlugeYaz(g: Gunluk, s: GunlukSatir): void {
+  // Aynı satır ay içinde bir kez (SORULAR 157): öteki olayları listeden itmesin
+  g.satirlar = g.satirlar.filter((x) => x[1] !== s[1]);
   g.satirlar.push(s);
   if (g.satirlar.length > GUNLUK.saklanan) g.satirlar.shift();
 }

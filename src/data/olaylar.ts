@@ -220,8 +220,6 @@ export const OLAY = {
 export const KOMSU = {
   /** Komşu olayının bekleme süresi (gerçek saniye). */
   bekle: 210,
-  /** Bitmeden bu kadar saniye önce bir kez hatırlatılır. */
-  hatirlat: 60,
   /** Ödül: yardım edilen yerin çevresinde mutluluk artışı. */
   sevincYaricap: 4,
   sevincGuc: 0.15,
@@ -233,7 +231,6 @@ export const KOMSU = {
   bagisEnCok: 1500,
 };
 export const KOMSU_METIN = {
-  hatirlat: 'Komşun hâlâ yardımını bekliyor! Haritadaki işarete dokun 👆',
   gecti: 'Komşun işi kendi halletti. Bir dahaki sefere sen de yardım edebilirsin 💛',
   sevinc: 'Mahalle bir gün boyunca daha mutlu 😊',
   bagis: 'Komşular teşekkür için şehir kasasına bağış yaptı 🪙',

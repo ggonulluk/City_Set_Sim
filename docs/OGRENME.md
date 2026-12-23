@@ -430,3 +430,6 @@ Planda deneme şehri için "evlerin %32'si durağa yakın" yazıyordu, oyun %27 
 
 ## 253. Kaydedilmeyen durum da bir karardır
 Oyunda olayların zarı tohumlu: aynı tohum hep aynı diziyi verir. Bu testte çok işe yarar. Ama kayda "zar nerede kaldı" yazılmadığı için her açılışta dizi baştan başlıyordu ve deneme şehri her açılışta 2. saniyede yangın görüyordu. Kitabı her açtığında ayracı kaybedip birinci sayfadan başlamak gibi. Kayıt tasarlarken "neyi yazalım?" kadar şunu da sor: **yazmazsak açılınca ne olur?** Aynı düzeltmenin yan etkisi de ölçülmeli: yükleme kodunu ↩️ geri alma da kullanıyordu, sakin süreyi oraya koysaydık her geri alma olayları ertelerdi.
+
+## 254. Torba, zardan daha adil hissettirir
+Gerçek rastgelelik kümelenir: zar üç kez üst üste 6 gelebilir ve oyuncu "hep aynısı çıkıyor" der. Çözüm torba: her türden bir tane koy, boşalana kadar çek, sonra yeniden doldur. Sıra yine sürpriz ama hiçbir tür kaybolmaz. İlk denemede bir tuzağa düştük: torbanın dibinde yeri zor bulunan türler kalınca torba tıkandı ve olay sayısı yarıya indi. Bunu testler değil, **önceki ölçümün aynısını tekrarlamak** gösterdi. Bir şeyi düzelttiğinde yalnızca hedeflediğin sayıya değil, değişmemesi gereken sayılara da bak.

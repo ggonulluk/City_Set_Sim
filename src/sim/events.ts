@@ -25,8 +25,6 @@ export interface Olay {
   yardim: boolean;
   /** Ekip kendiliğinden yola çıkmadan önce kalan bekleme (sn): çocuk seçebilsin (Not 16). */
   bekle?: number;
-  /** Komşu olayı (Not 82): bitmeden hatırlatıldı mı. */
-  hatirlatildi?: boolean;
 }
 
 /** Çocuğa gösterilecek kısa haber (ör. "İtfaiye yangını söndürdü"). */
@@ -63,7 +61,7 @@ export class Events {
   private clock = 0;
   private haberSon = -Infinity;
   private haberTur = new Set<OlayTuru>();
-  /** Not 130: son çıkan olay türleri (tekrar etmesin). */
+  /** SORULAR 157: torba. Bu turda çıkmış türler; uygun türlerin hepsi çıkmadan aynısı gelmez. */
   private sonTurler: OlayTuru[] = [];
 
   constructor(private w: World, seed: number) {
@@ -85,7 +83,7 @@ export class Events {
   yuklendi(h: OlayHafiza | undefined, tick: number): void {
     const gecerli = (a: unknown): OlayTuru[] => (Array.isArray(a) ? a.filter((t): t is OlayTuru => OLAY_TURLERI.includes(t)) : []);
     this.rng.state = typeof h?.r === 'number' ? h.r : this.rng.state ^ Math.imul(tick, 0x9e3779b1);
-    this.sonTurler = gecerli(h?.son).slice(-OLAY_TEKRAR);
+    this.sonTurler = gecerli(h?.son);
     this.haberTur = new Set(h ? gecerli(h.haber) : OLAY_TURLERI);
     this.haberSon = this.clock;
   }
@@ -134,13 +132,9 @@ export class Events {
       if (ev.durum === 'bekliyor' && !(ev.bekle! > 0) && this.send(ev)) continue;
       if (ev.bekle) ev.bekle = Math.max(0, ev.bekle - sec);
       const def = OLAYLAR[ev.tur];
-      // Not 82: çocuğu bekleyen komşu olayı gerçek saniyeyle geçer (⏩ kısaltmaz) ve bir kez hatırlatılır.
+      // Not 82: çocuğu bekleyen komşu olayı gerçek saniyeyle geçer (⏩ kısaltmaz). Bekleyen iş 📍 düğmesinde görünür, ayrıca haber olmaz (SORULAR 157).
       if (def.komsu && ev.durum === 'bekliyor') {
         ev.kalan -= sec / Math.max(1, this.w.hiz);
-        if (!ev.hatirlatildi && ev.kalan <= KOMSU.hatirlat && ev.kalan > 0) {
-          ev.hatirlatildi = true;
-          this.news.push({ text: KOMSU_METIN.hatirlat, i: ev.i, j: ev.j });
-        }
       } else ev.kalan -= sec;
       if (ev.kalan <= 0) this.finish(ev);
     }
@@ -219,25 +213,30 @@ export class Events {
       return d.bolgeler ? d.bolgeler.some((z) => bolge.has(z)) : bolge.size > 0;
     });
     if (!hepsi.length) return;
-    // Not 130: son birkaç tür tekrar seçilmez (çeşitlilik)
-    const taze = hepsi.filter((t) => !this.sonTurler.includes(t));
+    // SORULAR 157: torba boşaldıysa yeniden doldur; son birkaç tür yine dışarıda (Not 130)
+    let taze = hepsi.filter((t) => !this.sonTurler.includes(t));
+    if (!taze.length) {
+      this.sonTurler = this.sonTurler.slice(-OLAY_TEKRAR);
+      taze = hepsi.filter((t) => !this.sonTurler.includes(t));
+    }
     const kinds = taze.length ? taze : hepsi;
     let r = this.rng.next() * kinds.reduce((s, t) => s + OLAYLAR[t].agirlik, 0);
     const tur = kinds.find((t) => (r -= OLAYLAR[t].agirlik) <= 0) ?? kinds[0];
     const def = OLAYLAR[tur];
-    const keys = [...this.w.buildings.keys()];
-    let b: Building | undefined;
-    for (let tries = 0; tries < 8 && !b; tries++) {
-      const c = this.w.buildings.get(keys[Math.floor(this.rng.next() * keys.length)])!;
+    // Bina doğrudan uygun olanlardan: nadir türler (gönüllü günü, arıza) yer bulamayıp torbayı tıkamasın
+    const dolu = new Set(this.list.map((e) => e.key));
+    const uygun: Building[] = [];
+    for (const [k, c] of this.w.buildings) {
       const ok = def.gonullu ? !!c.service && def.gonullu.includes(c.service)
         : def.hedef === 'altyapi'
         ? !!(c.service && HIZMETLER[c.service].uretim)
         : !!c.zone && (!def.bolgeler || def.bolgeler.includes(c.zone as 1 | 2 | 3));
-      if (ok && !this.list.some((e) => e.key === this.w.idx(c.i, c.j))) b = c;
+      if (ok && !dolu.has(k)) uygun.push(c);
     }
-    if (!b) return;
-    this.sonTurler.push(tur);
-    if (this.sonTurler.length > OLAY_TEKRAR) this.sonTurler.shift();
+    // Sırası geldi: aşağıda kapsam yüzünden vazgeçilse de bu tur için kullanılmış sayılır
+    this.sonTurler = [...this.sonTurler.filter((t) => t !== tur), tur];
+    if (!uygun.length) return;
+    const b = uygun[Math.floor(this.rng.next() * uygun.length)];
     // İyi kapsamlı mahallede olay seyrek: kapsamla orantılı olarak vazgeç.
     if (def.kapsam && this.rng.next() < this.w.coverageAt(b.i, b.j, def.kapsam) * (1 - OLAY.kapsamEtkisi)) return;
     this.start(b, tur, OLAY.kendiGonder);
@@ -344,7 +343,7 @@ export class Events {
       const target = this.w.buildings.get(ev.key);
       if (st && target && HIZMETLER[st.service!]) this.w.traffic.dispatch(this.w.roadAccess(target), this.w.roadAccess(st), def.arac);
     }
-    else if (def.komsu) this.news.push({ text: KOMSU_METIN.gecti, i: ev.i, j: ev.j }); // Not 82: ceza yok
+    else if (def.komsu) this.gunluk.push(['🏡', KOMSU_METIN.gecti]); // Not 82: ceza yok; haber değil, günlüğe (SORULAR 157)
     this.remove(ev);
   }
 

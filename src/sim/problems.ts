@@ -16,17 +16,21 @@ export interface SorunGorev extends Gorev {
   yer?: [number, number];
 }
 
+/** Tekrar hafızası anahtarı: hizmet görevlerinde ihtiyaç ayrı ayrı (okul ile hastane aynı görev değil), ötekilerde tür. */
+export const gorevAnahtari = (p: Pick<SorunGorev, 'id' | 'tur'>): string => (p.tur === 'hizmet' ? p.id : p.tur);
+
 const oran = (s: { uretim: number; tuketim: number }) => (s.tuketim > 0 ? s.uretim / s.tuketim : 1);
 
 /**
  * Sorun görevleri (Not 21): görev zinciri bitince şehre bakılır, en önemli sorun görev olur.
  * Sıra: su/elektrik → hizmet bekleyen binalar → trafik → bütçe → yeni özellik tanıtımı → büyüme.
- * `skip`: az önce verilen tür (üst üste aynı tür gelmez; başka sorun yoksa gelebilir).
+ * `skip`: son verilen görevlerin anahtarları, eskiden yeniye (yakın zamanda gelen tekrar gelmez; başka sorun yoksa gelebilir).
  * Saf: yalnızca okur.
  */
-export function findProblem(w: World, skip: SorunTuru | null, introsDone: Set<string>): SorunGorev | null {
+export function findProblem(w: World, skip: readonly string[], introsDone: Set<string>): SorunGorev | null {
   const list = problems(w, introsDone);
-  return list.find((p) => p.tur !== skip) ?? list[0] ?? null;
+  // Hepsi yakın zamanda geldiyse en eskisi
+  return list.find((p) => !skip.includes(gorevAnahtari(p))) ?? list.sort((a, b) => skip.indexOf(gorevAnahtari(a)) - skip.indexOf(gorevAnahtari(b)))[0] ?? null;
 }
 
 function problems(w: World, introsDone: Set<string>): SorunGorev[] {
@@ -48,8 +52,8 @@ function problems(w: World, introsDone: Set<string>): SorunGorev[] {
     if (!a) count.set(need, (a = []));
     a.push(key);
   }
-  const top = [...count.entries()].sort((a, b) => b[1].length - a[1].length)[0];
-  if (top && top[1].length >= SORUN.enAzBekleyen) {
+  // SORULAR 157: yalnızca en çok beklenen değil, bekleyeni yeterli her ihtiyaç aday (sıra: çoktan aza)
+  for (const top of [...count.entries()].filter(([, a]) => a.length >= SORUN.enAzBekleyen).sort((a, b) => b[1].length - a[1].length)) {
     const [need, keys] = top;
     const n0 = keys.length;
     // SORULAR 154: yalnızca görev verildiğinde bekleyenler sayılır; sonradan bekleyen yeni binalar sayacı geri almaz

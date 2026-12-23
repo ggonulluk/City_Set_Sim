@@ -77,6 +77,8 @@ export interface SaveData {
   /** Not 57: baraj doluluğu 0..1. */
   baraj?: number;
   sorun?: number;
+  /** SORULAR 157: son görevler (hemen tekrar gelmesin). */
+  gorevSon?: string[];
   /** SORULAR 155: olay rastgeleliği ve verilmiş haberler. */
   olay?: import('./events').OlayHafiza;
   /** v5: süs öğeleri (kare başına SUS_SIRASI + 1). */

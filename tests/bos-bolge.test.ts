@@ -64,9 +64,9 @@ describe('boş kalan bölge (Not 59)', () => {
     const w = town();
     isYok(w);
     w.evTalepEksi = BOS_BOLGE.gorevSaat - 1;
-    expect(findProblem(w, null, new Set())?.tur).not.toBe('talep');
+    expect(findProblem(w, [], new Set())?.tur).not.toBe('talep');
     w.evTalepEksi = BOS_BOLGE.gorevSaat;
-    const p = findProblem(w, null, new Set())!;
+    const p = findProblem(w, [], new Set())!;
     expect(p.tur).toBe('talep');
     expect(p.eylem).toEqual({ arac: 'ticaret' });
     expect(p.olc(w)).toBe(0);
@@ -74,7 +74,7 @@ describe('boş kalan bölge (Not 59)', () => {
     expect(p.olc(w)).toBe(1);
     w.demand.r = -0.4;
     w.zincirZor = true; // Sim yardımı: görev yok
-    expect(findProblem(w, null, new Set())?.tur).not.toBe('talep');
+    expect(findProblem(w, [], new Set())?.tur).not.toBe('talep');
   });
 
   it('ev talebi eksi sayacı saatte bir artar, artıya dönünce sıfırlanır', () => {
