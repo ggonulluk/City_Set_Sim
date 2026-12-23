@@ -41,7 +41,7 @@ export const KREDI_METIN = {
   } as Record<KrediRed, string>,
   yetmez: 'Kalanın hepsini ödemeye paran yetmiyor. Taksitlerle devam edelim.',
   /** Kasa eksiye düşünce gelen destek: hediye, yılın son hediyesi, krediye dönen, kredi sürerken gelen. */
-  destek: 'Belediye başkanı yardım istiyor! Destek geldi 🪙 Vergiyi biraz artır ya da yeni bina kurmayı bekle',
+  destek: 'Belediye başkanı yardım istiyor! 🪙 Destek geldi. Vergiyi biraz artır ya da yeni bina kurmayı bekle',
   destekSon: '🤝 Destek geldi! Bu yılın son hediyesi bu. Kasan yine boşalırsa destek kredi olur.',
   destekKredi: '🏦 Belediye bu yıl çok destek verdi. Bu seferki destek küçük bir kredi: taksitlerle geri ödeyeceksin.',
   destekKapat: '🤝 Kasan boşaldı, belediye küçük bir destek verdi. Borcun büyümedi. Çok gider yapan bir yapıyı kaldırabilir ya da gelirini artırabilirsin.',

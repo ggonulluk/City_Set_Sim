@@ -469,3 +469,6 @@ Yaş seçilince yardım düzeyi de değişsin istedik. Ama Sim'i kendi isteğiyl
 
 ## 266. "Bitti" ile "başarılı" ayrı bilgilerdir
 Yayın izleme komutu "tamamlandı, hata kodu 0" dedi; oysa bu yalnızca *izlemenin* bittiğini söylüyordu. Yayının kendi sonucu "failure" idi. Bir işi izlerken iki soruyu ayrı sor: iş bitti mi, sonucu ne? Hatanın nedeni de öğretici: test yanlış sonuç vermedi, 5 saniyelik sınırı 0,03 saniye aştı. Yavaş makinede kopan sınır, kodun değil sınırın sorunudur.
+
+## 267. "Eksik" ile "imkânsız"ı ayır
+Ses listesinde kaydı olmayan cümleler görünüyordu; ama asıl tehlike **listede hiç görünmeyen** cümlelerdi. 1900 çağında "rüzgâr gülü" yerine "yel değirmeni" deniyor; bu cümle oyun çalışırken oluştuğu için listeye hiç girmemişti. Bütün kayıtlar tamamlansa bile robot sesi duyulacaktı. Listeyi denetlemek yetmez: oyunun gerçekten söylediklerini üretip listeyle karşılaştırmak gerekir. Şimdi bunu bir test her seferinde yapıyor.

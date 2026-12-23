@@ -85,5 +85,7 @@ export const VERGI_METIN = {
   ust: 'Herkes biraz vergi öder. Belediye bu parayla herkesin kullandığı şeyleri yapar ve bakar.',
   /** En büyük kalem: "Her 10 altının 3'ü 🏫 okullar ve kütüphane için". */
   pay: (n: number, ikon: string, ad: string) => `Her 10 altının ${n}${EK[n] ?? "'i"} ${ikon} ${ad.toLocaleLowerCase('tr-TR')} için`,
+  /** Okunan hâl (sayısız); ardından kalemin adı ayrı cümle. */
+  paySoz: 'Vergiden en büyük payı alan:',
   bos: 'Henüz harcama yok. Okul, park, yol yaptıkça burada görünür.',
 };

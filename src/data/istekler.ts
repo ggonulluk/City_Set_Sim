@@ -5,10 +5,32 @@ import type { MahalleOlcut } from './mahalle';
  * Hikâye bitince sorun görevleriyle dönüşümlü gelir, hepsi geçilebilir. Kurallar: sim/istek.ts.
  * Metinlerde sayı yok (kayıtlı ses): kaç tane gerektiğini karttaki çubuk gösterir.
  */
-export type IstekId = 'agac' | 'park' | 'otobus' | 'ornek' | 'plan' | 'bisiklet' | 'komsu' | 'kopru';
+export type IstekId = 'agac' | 'park' | 'otobus' | 'ornek' | 'plan' | 'bisiklet' | 'komsu' | 'kopru'
+  // SORULAR 164, 3. adım: 12+ yönetici görevleri
+  | 'yonButce' | 'yonTrafik' | 'yonDurak';
 
 /** Geliş sırası: en uzun süredir gelmeyen, şehre uyan ilk istek seçilir. */
-export const ISTEK_SIRASI: readonly IstekId[] = ['agac', 'otobus', 'park', 'komsu', 'plan', 'bisiklet', 'ornek', 'kopru'];
+export const ISTEK_SIRASI: readonly IstekId[] = ['yonButce', 'agac', 'otobus', 'yonDurak', 'park', 'komsu', 'yonTrafik', 'plan', 'bisiklet', 'ornek', 'kopru'];
+
+/**
+ * Yönetici görevleri (SORULAR 164): yalnızca 12+. Bir şey yapmak değil, bir şeyi bir süre iyi tutmak;
+ * sürerken su ya da elektrik biterse o öne geçer, görev sonra kaldığı yerden sürer.
+ */
+export const YONETICI: readonly IstekId[] = ['yonButce', 'yonTrafik', 'yonDurak'];
+export const YON = {
+  odul: 900,
+  /** Bu nüfustan küçük kasabaya gelmez. */
+  nufus: 300,
+  /** Üst üste artıda kapanan ay (yeni yapı, kredi ve destek sayılmaz). */
+  ay: 3,
+  /** Akıcı geçen saat; akıcı olmayan saat bir geri götürür. */
+  saat: 24,
+  akici: 0.6,
+  /** Bundan sıkışık şehre görev gelmez (önce sorun görevi çözülür). */
+  akiciBasla: 0.45,
+  /** Durağa yakın evlerin yüzdesi. */
+  durak: 50,
+};
 
 export const ISTEK = {
   odul: 300,
@@ -36,6 +58,9 @@ export const ISTEK_METIN: Record<IstekId, { ikon: string; metin: string; neden: 
   bisiklet: { ikon: '🚲', metin: 'Bir parkı okula bisiklet yoluyla bağla', neden: 'Çocuklar okula bisikletle gitmek istiyor' },
   komsu: { ikon: '💛', metin: 'Bir komşuya yardım et', neden: 'Bir komşu senden yardım bekliyor' },
   kopru: { ikon: '🌉', metin: 'Bir köprünün türünü değiştir', neden: 'Her köprünün ayrı bir güzelliği var' },
+  yonButce: { ikon: '📊', metin: 'Bütçen birkaç ay üst üste artıda kapansın', neden: 'Yeni yapılar, kredi ve destek sayılmaz' },
+  yonTrafik: { ikon: '🚦', metin: 'Trafik bir gün boyunca akıcı kalsın', neden: 'Herkes işine zamanında varmak istiyor' },
+  yonDurak: { ikon: '🚏', metin: 'Evlerin yarısı bir durağa yakın olsun', neden: 'Durağı yakın olan arabasını evde bırakır' },
 };
 
 /** Örnek mahalle isteğinde eksik ölçüt (kartta neden olarak yazar). */

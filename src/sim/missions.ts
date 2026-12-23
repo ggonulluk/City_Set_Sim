@@ -1,4 +1,5 @@
 import { GOREVLER, MOLA, type Gorev, type GorevDunyasi } from '../data/gorevler';
+import { YONETICI } from '../data/istekler';
 import type { IstekDurum } from './istek';
 import { gorevAnahtari, type SorunGorev } from './problems';
 
@@ -216,6 +217,16 @@ export class Missions {
       this.recheck = 0;
       const p = bul(this.sonSure > MOLA.unut ? [] : this.son, this.intros);
       if (p && p.tur !== 'buyume') { this.problem = p; this.held = 0; this.version++; return null; }
+    }
+    // Yönetici görevi aylarca sürebilir: su ya da elektrik biterse o öne geçer, görev sonra kaldığı yerden sürer
+    if (this.problem.durum && YONETICI.includes(this.problem.durum.id) && this.recheck >= 5) {
+      this.recheck = 0;
+      const p = bul(this.son, this.intros);
+      if ((p?.tur === 'su' || p?.tur === 'elektrik') && !this.son.includes(p.tur)) {
+        this.istekYarim = this.problem.durum;
+        this.problem = p; this.held = 0; this.version++;
+        return null;
+      }
     }
     const p = this.tuned(this.problem);
     if (!this.passed(p, w, dt)) return null;

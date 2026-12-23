@@ -6,13 +6,13 @@ import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 
 // Konuşmada okunan metinlerin bulunduğu modüller (araç, bina, harita adları okunmaz)
 // 'modül:Ad' yalnızca o dışa aktarımı alır (binalar modülünde yalnızca yoğunluk ipuçları okunur).
-const MODULLER = ['binalar:YOGUNLUK', 'metinler', 'gorevler', 'istekler', 'rozetler:ROZETLER', 'rozetler:ROZET_METIN', 'olaylar', 'ogutler', 'suslar', 'hizmetler', 'katmanlar', 'su', 'bosBolge', 'vatandas', 'kargo', 'ogretici', 'ihtiyac', 'ekran', 'refah', 'gemi', 'havalimani', 'mod', 'takvim', 'komsular', 'gunluk', 'takip', 'neden', 'mola', 'gise', 'tanitim', 'mahalle', 'yollar:TEK_YON_METIN', 'yollar:KATLI_METIN', 'yollar:KAVSAK_PARCA_METIN', 'akademi', 'koy', 'kopruler', 'plan', 'butceRapor', 'topluTasima', 'kredi'];
+const MODULLER = ['binalar:YOGUNLUK', 'metinler', 'gorevler', 'istekler', 'rozetler:ROZETLER', 'rozetler:ROZET_METIN', 'olaylar', 'ogutler', 'suslar', 'hizmetler', 'katmanlar', 'su', 'bosBolge', 'vatandas', 'kargo', 'ogretici', 'ihtiyac', 'ekran', 'refah', 'gemi', 'havalimani', 'mod', 'takvim', 'komsular', 'gunluk', 'takip', 'neden', 'mola', 'gise', 'tanitim', 'mahalle', 'yollar:TEK_YON_METIN', 'yollar:KATLI_METIN', 'yollar:KAVSAK_PARCA_METIN', 'akademi', 'koy', 'kopruler', 'plan', 'butceRapor', 'topluTasima', 'kredi', 'sehirHaber'];
 /** Haber spikerinin okuduğu modüller; gerisi rehber (adı .haber ile başlayan alanlar da haber balonunda okunur). */
 const HABER = new Set(['olaylar', 'takvim']);
 /** Okunmayan alanlar (adlar, renkler, kimlikler). */
 const ATLA = /(^|\.)(id|renk|color|tur|tip|model|cls|icon|ikon|kisa|sesler?|dosya|key|hedef)$/i;
 /** Okunmayan, yalnızca ekranda duran etiketler (takip kartı başlığı, zincir adımları). */
-const EKRANDA = /^kredi\.KREDI\.|^kredi\.KREDI_METIN\.(dugme|alinan|aylik|toplam|pay|al|ode|taksitSatir|kaldi|nufusKilit)$|^metinler\.T\.gorev\.istek$|^topluTasima\.TOPLU_METIN\.(baslik|yeter|goster|gunDugme|gunOnce|gunSuruyor|gunBekle)$|^butceRapor\.(KALEMLER|BAKIM_KALEMI)\.|^butceRapor\.BUTCE_NEDEN\.baslik$|^butceRapor\.RAPOR_METIN\.(dugme|baslik|alt|buAy|enCok|son|eksi|arti)$|^plan\.PLAN_METIN\.(yeniBaslik|yeni|silgi|kendi|kendiYer|tamam|vazgec|renk|kartBaslik|hepsi|gizle|nufus|is|eksik|tamam2|evYok|git|adDegis|sil|bos)$|^rozetler\.ROZETLER\.\w+\.ipucu$|^rozetler\.ROZET_METIN\.(dugme|kilitli|sonraki|enUst)$|^gise\.GISE_METIN\.(baslik|kademe\.\d+)$|^mola\.MOLA_METIN\.(goz|devam|ayarBaslik|ad\.\d+|aciklama|kilitli)$|^refah\.ERISIM_METIN\.(goster|ikon)|^takip\.TAKIP_METIN\.|^neden\.KUMBARA_METIN\.(gelen|giden)$|\.zincir\.adimlar\.\d+$/;
+const EKRANDA = /^istekler\.(ISTEK_SIRASI|YONETICI)\.|^olaylar\.OLAY_TURLERI\.|^kredi\.KREDI\.|^kredi\.KREDI_METIN\.(dugme|alinan|aylik|toplam|pay|al|ode|taksitSatir|kaldi|nufusKilit)$|^metinler\.T\.gorev\.(istek|yonetici)$|^topluTasima\.TOPLU_METIN\.(baslik|yeter|goster|gunDugme|gunOnce|gunSuruyor|gunBekle)$|^butceRapor\.(KALEMLER|BAKIM_KALEMI)\.|^butceRapor\.BUTCE_NEDEN\.baslik$|^butceRapor\.RAPOR_METIN\.(dugme|baslik|alt|buAy|enCok|son|eksi|arti)$|^plan\.PLAN_METIN\.(yeniBaslik|yeni|silgi|kendi|kendiYer|tamam|vazgec|renk|kartBaslik|hepsi|gizle|nufus|is|eksik|tamam2|evYok|git|adDegis|sil|bos)$|^rozetler\.ROZETLER\.\w+\.ipucu$|^rozetler\.ROZET_METIN\.(dugme|kilitli|sonraki|enUst)$|^gise\.GISE_METIN\.(baslik|kademe\.\d+)$|^mola\.MOLA_METIN\.(goz|devam|ayarBaslik|ad\.\d+|aciklama|kilitli)$|^refah\.ERISIM_METIN\.(goster|ikon)|^takip\.TAKIP_METIN\.|^neden\.KUMBARA_METIN\.(gelen|giden)$|\.zincir\.adimlar\.\d+$/;
 
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 try {
@@ -25,7 +25,7 @@ try {
     if (v === null || v === undefined) return;
     if (typeof v === 'function') { degisken.push(yer); return; }
     if (typeof v === 'string') {
-      if (ATLA.test(yer) || EKRANDA.test(yer) || v.startsWith('#') || /^[a-z0-9_.\-/]+$/.test(v)) return;
+      if ((ATLA.test(yer) && yer !== 'kopruler.KOPRU_METIN.kisa') || EKRANDA.test(yer) || v.startsWith('#') || /^[a-z0-9_.\-/]+$/.test(v)) return;
       // {n} gibi yer tutucular oyunda sayıyla değişir: o cümle kayda uygun değil
       if (/\{\w+\}/.test(v) || v.startsWith(' · ')) { degisken.push(yer); return; }
       if (/\.haber[^.]*$/.test(yer)) kim = 'haber';

@@ -1,3 +1,4 @@
+import { YONETICI } from '../data/istekler';
 import { World } from './world';
 import type { SaveData } from './save';
 import { defterYaz } from './butceRapor';
@@ -55,6 +56,9 @@ export class GeriAl {
     // Kampanyalar da saat gibi olduğu yerde kalır
     w.kampanyaBitis = cur.kampanyaBitis; w.kampanyaSonra = cur.kampanyaSonra; w.suDostu = cur.suDostu;
     w.gunBitis = cur.gunBitis; w.gunSonra = cur.gunSonra; w.yolcuDostu = cur.yolcuDostu;
+    // Yönetici görevinin biriken ayı / saati de (SORULAR 164): eski bir adımı geri almak aylarca emeği silmesin
+    const d0 = cur.missions.problem?.durum ?? cur.missions.istekYarim, d1 = w.missions.istekYarim;
+    if (d0 && d1 && d0.id === d1.id && YONETICI.includes(d0.id)) { d1.n = d0.n; d1.taban = d0.taban; }
     w.tick = cur.tick;
     return w;
   }

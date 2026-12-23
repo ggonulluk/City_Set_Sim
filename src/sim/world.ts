@@ -1,3 +1,4 @@
+import { SEHIR_HABER } from '../data/sehirHaber';
 import { TOPLU, TOPLU_METIN } from '../data/topluTasima';
 import { OLAY } from '../data/olaylar';
 import { obekSiniri, SUSLAR, SUS_FIRCA, SUS_SIRASI, SUS_SINIR, type SusId } from '../data/suslar';
@@ -3161,7 +3162,7 @@ export class World {
     this.version.cag++;
     this.version.buildings++;
     this.gunlugeYaz(CAG_BILGI[yeni].ikon, GUNLUK_METIN.cag(CAG_BILGI[yeni].ad));
-    this.events.news.push({ text: `${CAG_BILGI[yeni].ikon} Yeni çağ: ${CAG_BILGI[yeni].ad}! Binalar yavaş yavaş yenilenecek`, i: -1, j: -1 });
+    this.events.news.push({ text: `${CAG_BILGI[yeni].ikon} Yeni çağ: ${CAG_BILGI[yeni].ad}! Binalar yavaş yavaş yenilenecek`, soz: SEHIR_HABER.cag, i: -1, j: -1 });
     return true;
   }
 
@@ -3760,8 +3761,8 @@ export class World {
     if (pop > this.rekor) {
       // Yeni açılanları haber ver (bütçeli mod)
       if (this.mode === 'simulasyon') for (const k of KILITLER) if (k.nufus > this.rekor && k.nufus <= pop) {
-        const names = [...(k.hizmet ?? []).map((h) => HZ[h].ad), ...(k.yol ?? []).map(() => 'Bulvar'), ...(k.kavsak ?? []).map(() => 'Göbek kavşak')];
-        this.events.news.push({ text: `🎉 ${k.nufus} kişi oldunuz! Yeni: ${names.join(', ')}`, i: -1, j: -1 });
+        const names = [...(k.hizmet ?? []).map((h) => HZ[h].ad), ...(k.yol ?? []).map(() => 'Bulvar'), ...(k.kavsak ?? []).map(() => 'Göbek')];
+        this.events.news.push({ text: `🎉 ${k.nufus} kişi oldunuz! Yeni: ${names.join(', ')}`, soz: `${SEHIR_HABER.acildi} ${names.map((x) => `${x}.`).join(' ')}`, i: -1, j: -1 });
         this.gunlugeYaz('🎉', GUNLUK_METIN.acildi(names.join(', ')));
       }
       this.rekor = pop;

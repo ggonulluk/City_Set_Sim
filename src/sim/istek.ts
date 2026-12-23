@@ -1,14 +1,15 @@
-import { ISTEK, ISTEK_METIN, ISTEK_ORNEK, ISTEK_SIRASI, OTOBUSLER, type IstekId } from '../data/istekler';
+import { ISTEK, ISTEK_METIN, ISTEK_ORNEK, ISTEK_SIRASI, OTOBUSLER, YON, YONETICI, type IstekId } from '../data/istekler';
 import { KOPRU_SIRA, KOPRU_YOL, KopruTur, kopruUyar } from '../data/kopruler';
 import type { Eylem } from '../data/eylem';
 import { MAHALLE, type MahalleOlcut } from '../data/mahalle';
 import { OLAYLAR } from '../data/olaylar';
 import { PLAN } from '../data/plan';
 import { SUSLAR, obekSiniri } from '../data/suslar';
+import { raporOzet, type AyRapor } from './butceRapor';
 import { mahalleler, type Mahalle } from './mahalle';
 import type { SorunGorev } from './problems';
 import { Tile, tileAt } from './terrain';
-import type { Building, World } from './world';
+import { TICKS_PER_HOUR, type Building, type World } from './world';
 
 /** İsteğin kayda yazılan durumu: geri al ve yükleme ilerlemeyi sıfırlamasın. */
 export interface IstekDurum {
@@ -26,10 +27,13 @@ interface Kural {
   /** İlerleme (hedefle karşılaştırılır). */
   olc(w: World, d: IstekDurum): number;
   hedef: number;
-  eylem(w: World, d: IstekDurum): Eylem;
+  /** Tek bir aracı olmayan işte (bütçe) yok: Götür düğmesi çıkmaz. */
+  eylem(w: World, d: IstekDurum): Eylem | undefined;
   /** 📍 yeri değişiyorsa (giden otobüs, bekleyen komşu). */
   yer?(w: World, d: IstekDurum): [number, number] | undefined;
   neden?(w: World, d: IstekDurum): string;
+  odul?: number;
+  yuzde?: boolean;
 }
 
 /** Şimdiki sayıdan başlangıcı çıkar; sayı azaldıysa başlangıç da iner (yıkıp yeniden yapan da ilerler). */
@@ -120,6 +124,14 @@ function kopruBul(w: World): { yer: [number, number]; yol: number; tur: number }
   return best;
 }
 
+/** Ay artıda mı kapandı: yatırım, kredi ve destek dışında gelir gideri karşılıyor mu. */
+export function ayArtida(r: AyRapor): boolean {
+  const { yapim: _y, kredi: _k, destek: _d, ...k } = r.k;
+  return raporOzet({ ay: r.ay, k }).net >= 0;
+}
+const saatNo = (w: World) => Math.floor(w.tick / TICKS_PER_HOUR);
+const buyukKasaba = (w: World) => w.population >= YON.nufus;
+
 const KURAL: Record<IstekId, Kural> = {
   agac: {
     basla(w) {
@@ -185,6 +197,35 @@ const KURAL: Record<IstekId, Kural> = {
     olc: (_w, d) => d.n ?? 0, hedef: 1,
     eylem(w) { const k = kopruBul(w); return k ? { arac: 'yol', yol: k.yol, kopru: k.tur } : { arac: 'yol', yol: 1 }; },
   },
+  // Yönetici görevleri: `taban` son sayılan ay / saat, `n` biriken süre
+  yonButce: {
+    basla(w) {
+      if (w.mode === 'serbest' || !buyukKasaba(w)) return null;
+      const b = w.budgetPerDay();
+      return b.gelir >= b.gider ? { taban: w.butce.acik.ay, n: 0 } : null; // eksideyse önce sorun görevi
+    },
+    olc(w, d) {
+      const { acik, gecmis } = w.butce, son = gecmis[gecmis.length - 1];
+      if (acik.ay !== d.taban) { d.taban = acik.ay; if (son) d.n = ayArtida(son) ? (d.n ?? 0) + 1 : 0; }
+      return d.n ?? 0;
+    },
+    hedef: YON.ay, odul: YON.odul, eylem: () => undefined,
+  },
+  yonTrafik: {
+    basla: (w) => (buyukKasaba(w) && w.traffic.cars.length >= 20 && w.traffic.score >= YON.akiciBasla ? { taban: saatNo(w), n: 0 } : null),
+    olc(w, d) {
+      const s = saatNo(w);
+      if (s !== d.taban) { d.taban = s; d.n = Math.max(0, (d.n ?? 0) + (w.traffic.score >= YON.akici ? 1 : -1)); }
+      return d.n ?? 0;
+    },
+    hedef: YON.saat, odul: YON.odul, eylem: () => ({ arac: 'kavsak', kavsak: 1 }),
+  },
+  yonDurak: {
+    basla: (w) => (buyukKasaba(w) && w.traffic.durakAgi.oran * 100 < YON.durak ? { taban: 0 } : null),
+    olc: (w) => Math.floor(w.traffic.durakAgi.oran * 100),
+    hedef: YON.durak, odul: YON.odul, yuzde: true, eylem: () => ({ arac: 'ray', ray: 4 }),
+    yer(w) { const u = w.traffic.durakAgi.uzak; return u ? [u.i, u.j] : undefined; },
+  },
 };
 
 /** Durumdan görev kartı. Ölçüm saniyede bir yenilenir: kart her karede sorar, sayım ucuz kalsın. */
@@ -196,7 +237,7 @@ function gorevOf(w: World, d: IstekDurum): SorunGorev {
   };
   const olc = yavas(() => K.olc(w, d)), neden = yavas(() => K.neden?.(w, d) ?? M.neden), eylem = yavas(() => K.eylem(w, d));
   return {
-    id: `istek-${d.id}`, tur: 'istek', durum: d, ikon: M.ikon, metin: M.metin, hedef: K.hedef, odul: ISTEK.odul, olc,
+    id: `istek-${d.id}`, tur: 'istek', durum: d, ikon: M.ikon, metin: M.metin, hedef: K.hedef, odul: K.odul ?? ISTEK.odul, yuzde: K.yuzde, olc,
     get neden() { return neden(); },
     get eylem() { return eylem(); },
     get yer() { return K.yer ? K.yer(w, d) : d.yer; },
@@ -208,10 +249,11 @@ function gorevOf(w: World, d: IstekDurum): SorunGorev {
  * hepsi geldiyse en eskisi; en son gelen hemen tekrar etmez. `eski`: kayıttan gelen yarım istek.
  */
 export function findIstek(w: World, son: readonly string[], eski?: IstekDurum): SorunGorev | null {
-  if (eski && KURAL[eski.id] && (!eski.yer || w.inBounds(...eski.yer))) return gorevOf(w, eski);
+  const yasaUygun = (id: IstekId) => w.events.yas === 'buyuk' || !YONETICI.includes(id);
+  if (eski && KURAL[eski.id] && yasaUygun(eski.id) && (!eski.yer || w.inBounds(...eski.yer))) return gorevOf(w, eski);
   const sira = [...ISTEK_SIRASI].sort((a, b) => son.indexOf(a) - son.indexOf(b));
   for (const id of sira) {
-    if (id === son[son.length - 1]) continue;
+    if (id === son[son.length - 1] || !yasaUygun(id)) continue;
     const d = KURAL[id].basla(w);
     if (d) return gorevOf(w, { id, ...d });
   }

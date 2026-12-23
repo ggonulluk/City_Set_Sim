@@ -4,7 +4,7 @@ import type { Parca } from './sim/roadPieces';
 import { SU } from './data/su';
 import { KATLI_METIN, KAVSAK_PARCA_METIN, TEK_YON, TEK_YON_METIN } from './data/yollar';
 import { mahalleler } from './sim/mahalle';
-import { ISTEK, OTOBUSLER } from './data/istekler';
+import { ISTEK, YONETICI, OTOBUSLER } from './data/istekler';
 import { GOREV_GEC } from './data/gorevler';
 import { TOPLU, TOPLU_METIN } from './data/topluTasima';
 import { TekKart } from './ui/tekKart';
@@ -235,7 +235,7 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
     if (t === 'hizmet') ikonikHaber(tools.service);
   }
   if (world.refused === 'para') hud.say(T.butce.yetmez, -1, -1, 'yapim');
-  else if (world.refused === 'kilit') hud.say('🔒 Bu henüz kilitli. Şehrin büyüyünce açılacak', -1, -1, 'yapim');
+  else if (world.refused === 'kilit') hud.say('🔒 Bu henüz kilitli. Şehrin büyüyünce açılacak', -1, -1, 'yapim', undefined, T.butce.kilitliSoz);
   else if (world.refused === 'akademi') hud.say('🎓 ' + KAVSAK_PARCA_METIN.kilit, -1, -1, null);
   else if (t === 'yol' && tools.parcaSigmadi) { hud.say(KAVSAK_PARCA_METIN.yer, -1, -1, 'yapim'); sound.play('olmaz'); tools.parcaSigmadi = false; }
   else if (t === 'yol' && world.kopruRed) { hud.say(KOPRU_METIN[world.kopruRed], -1, -1, 'yapim'); sound.play('olmaz'); }
@@ -1069,6 +1069,8 @@ function yardimUygula(y: Yardim): void { hud.setYardim(y); world.missions.zor = 
 function yasSec(y: Yas): void {
   saveYas(y);
   world.events.yas = y;
+  const d = world.missions.problem?.durum; // 12+'dan inildi: yönetici görevi de kalkar
+  if (d && y !== 'buyuk' && YONETICI.includes(d.id)) world.missions.gec();
   yardimUygula(loadYardim());
   const mod = menu.mode = YAS_BASLANGIC[y].mod;
   // İlk açılıştaki boş şehir yaş sorulmadan kurulmuştu: henüz dokunulmadıysa türü yaşa uysun

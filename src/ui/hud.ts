@@ -880,7 +880,7 @@ export class Hud {
     const list = this.a.vergiNereye();
     if (!list.length) return VERGI_METIN.bos;
     const t = list[0];
-    return `${VERGI_METIN.ust} ${VERGI_METIN.pay(Math.max(1, Math.round(t.pay * 10)), '', t.ad)}`;
+    return `${VERGI_METIN.ust} ${VERGI_METIN.paySoz} ${t.ad}.`;
   }
 
   private olayBtn!: HTMLButtonElement;
@@ -1642,7 +1642,7 @@ export class Hud {
       return;
     }
     const g = v.gorev;
-    no.textContent = v.mola ? T.gorev.mola : v.toplam ? `${T.gorev.baslik} ${v.no}/${v.toplam}` : g.id.startsWith('istek-') ? T.gorev.istek : `${T.gorev.baslik} ${v.no}`;
+    no.textContent = v.mola ? T.gorev.mola : v.toplam ? `${T.gorev.baslik} ${v.no}/${v.toplam}` : g.id.startsWith('istek-yon') ? T.gorev.yonetici : g.id.startsWith('istek-') ? T.gorev.istek : `${T.gorev.baslik} ${v.no}`;
     ikon.textContent = g.ikon;
     metin.textContent = gm;
     if (v.mola) { bar.style.width = `${Math.round(Math.min(1, v.simdi / g.hedef) * 100)}%`; odul.textContent = ''; return; }
