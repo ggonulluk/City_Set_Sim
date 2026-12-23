@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { World, Zone, type Building } from '../src/sim/world';
-import { enYakinKare, koyBilgi, koyler, koyOf, koyYerleri } from '../src/sim/koy';
+import { enYakinKare, kasabaSonuc, kasabaYap, koyBilgi, koyler, koyOf, koyYerleri } from '../src/sim/koy';
 import { buildDemoCity } from '../src/sim/demo';
 import { KOY, KOY_IHTIYAC, KOY_METIN } from '../src/data/koy';
 
@@ -70,6 +70,39 @@ describe('muhtarlık kartı (SORULAR 167)', () => {
     // Muhtarlık yıkılınca ödül de biter
     w.bulldoze([[m.i, m.j]]);
     expect(w.fieldYield(tarla)).toBe(1);
+  });
+
+  it('köy kasaba olur: sonuç kopyada okunur, şehir değişmez; yapınca söylenen çıkar (3. adım)', () => {
+    const { w, m } = koylu();
+    w.zoneTiles(alan(44, 31, 5, 3), Zone.Residential, 2); // öteki köy
+    expect(w.placeService(20, 34, 'tarla')).toBe(true);
+    w.placePaths(alan(28, 31, 1, 6));
+    w.zoneTiles(alan(20, 36, 10, 3), Zone.Residential, 2);
+    expect(w.placeService(29, 35, 'itfaiye')).toBe(true); // yalnızca köy patikasına bağlı
+    const itf = w.buildingAt(29, 35)!, tarla = w.buildingAt(20, 34)!;
+    expect(w.serviceConnected(itf)).toBe(true);
+    const once = JSON.stringify(w.toSave()), kare = koyOf(w, m)!.kareler, oteki = koyler(w).length;
+    const s = kasabaSonuc(w, m, World.fromSave(JSON.parse(once)))!;
+    expect(JSON.stringify(w.toSave())).toBe(once);
+    expect(s).toEqual({ tarim: [{ id: 'tarla', adet: 1 }], kopuk: ['itfaiye'], odul: false });
+    const bina = w.buildings.size;
+    expect(kasabaYap(w, koyOf(w, m)!)).toBeGreaterThan(0);
+    expect(w.buildings.size).toBe(bina);
+    expect(w.koyde(tarla)).toBe(false);
+    expect(w.serviceConnected(itf)).toBe(false);
+    expect(w.koyHizmeti(m)).toBe(false);
+    expect(kare.every((k) => w.density[k] === 1)).toBe(true);
+    expect(koyler(w)).toHaveLength(oteki - 1); // öteki köy yerinde
+    expect(World.fromSave(JSON.parse(JSON.stringify(w.toSave()))).koyGorevSonra).toBe(w.koyGorevSonra);
+  });
+
+  it('köy diye planlanan yerdeki tarla kasabadan sonra da tam ürün verir, sonuç kartı da öyle söyler', () => {
+    const { w, m } = koylu();
+    w.plan.boya(alan(20, 34, 2, 2), w.plan.yeni('', 4, 'koy'));
+    expect(w.placeService(20, 34, 'tarla')).toBe(true);
+    expect(kasabaSonuc(w, m, World.fromSave(JSON.parse(JSON.stringify(w.toSave()))))!.tarim).toEqual([]);
+    kasabaYap(w, koyOf(w, m)!);
+    expect(w.koyde(w.buildingAt(20, 34)!)).toBe(true);
   });
 
   it('yola bağlı olmayan yapı "yolsuz", kapalı yapı "kilitli" görünür', () => {

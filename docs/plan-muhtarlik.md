@@ -39,7 +39,7 @@ Taslak görsel: `docs/gorsel-muhtarlik-taslak.png`. Kararlar onaylandı (2026-12
 - A. Köy kasaba olunca tarım yapıları yerinde kalır, yarı ürün verir.
 - B. Tamamlanan köyün ödülü: bayrak, çiçek, kutlama; küçük bir ürün artışı da olur (2. adımda ölçülerek ayarlanır).
 - C. Muhtarlığı olmayan köyde oyun sessiz kalır.
-- D. Üç adım ayrı ayrı main'e: (1) köyü tanıma, kart, eksiklere götürme ✅; (2) tamamlanma görüntüsü, kutlama, ürün artışı (%10) ✅; (3) köyü kasaba yap.
+- D. Üç adım ayrı ayrı main'e: (1) köyü tanıma, kart, eksiklere götürme ✅; (2) tamamlanma görüntüsü, kutlama, ürün artışı (%10) ✅; (3) köyü kasaba yap ✅.
 
 ## 1. adımda çıkanlar
 - Bina kurulan kare bölgeden siliniyor: köyün ortasına kurulan her yapı köyü küçültüyordu. Parlayan yerler önce köy bölgesini yemeyen, yola bağlı karelerdir; hizmet binasının altındaki kırsal alan da köyün sayılır.

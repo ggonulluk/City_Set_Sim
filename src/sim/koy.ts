@@ -1,7 +1,7 @@
 import { KOY, KOY_IHTIYAC, type KoyIhtiyacId } from '../data/koy';
 import { YETERLI, type HizmetId, type Kapsam } from '../data/hizmetler';
 import { BINALAR } from '../data/binalar';
-import type { Building, World } from './world';
+import { TICKS_PER_HOUR, type Building, type World } from './world';
 
 /** Bir köy: aralarında en çok KOY.yaricap kare olan kırsal bölge kareleri (SORULAR 167, muhtarlık kartı). */
 export interface Koy {
@@ -160,4 +160,39 @@ export function tamamKoyler(w: World): TamamKoyler {
     for (const [k, t] of w.buildings) if (t.service && KOY.tarim.includes(t.service) && deger(w, m, t.i, t.j, t.w ?? 1, t.d ?? t.w ?? 1)) o.tarim.add(k);
   }
   return o;
+}
+
+/** Köyü kasaba yapmanın sonucu (onay kartı). */
+export interface KasabaSonuc {
+  /** Yarı ürüne düşecek tarım yapıları. */
+  tarim: { id: HizmetId; adet: number }[];
+  /** Yalnızca köy patikasına bağlı olduğu için çalışmayı bırakacak yapılar. */
+  kopuk: HizmetId[];
+  /** Tamamlanan köyün ürün ödülü biter mi. */
+  odul: boolean;
+}
+
+/** Köyün bütün kareleri kasaba yoğunluğuna geçer; bina yıkılmaz. Kaç kare değişti. */
+export function kasabaYap(w: World, koy: Koy): number {
+  let n = 0;
+  for (const k of koy.kareler) if (w.density[k] === 2) { w.density[k] = 1; n++; }
+  if (!n) return 0;
+  w.version.zones++;
+  w.version.buildings++; // köy modelleri ve adları değişir
+  w.koyGorevSonra = w.tick + KOY.kasabaBekle * TICKS_PER_HOUR;
+  return n;
+}
+
+/** Sonucu tahmin etmez: şehrin kopyasında yapar ve oyunun kendi kurallarıyla okur. Şehir değişmez. */
+export function kasabaSonuc(w: World, muhtar: Building, kopya: World): KasabaSonuc | null {
+  const g = koyBilgi(w, muhtar);
+  if (!g || !kasabaYap(kopya, g.koy)) return null;
+  const adet = new Map<HizmetId, number>(), kopuk: HizmetId[] = [];
+  for (const [k, b] of w.buildings) {
+    const s = kopya.buildings.get(k);
+    if (!b.service || !s) continue;
+    if (w.koyde(b) && !kopya.koyde(s)) adet.set(b.service, (adet.get(b.service) ?? 0) + 1);
+    if (w.serviceConnected(b) && !kopya.serviceConnected(s)) kopuk.push(b.service);
+  }
+  return { tarim: [...adet].map(([id, n]) => ({ id, adet: n })), kopuk, odul: g.tamam };
 }

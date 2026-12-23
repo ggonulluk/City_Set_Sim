@@ -1,5 +1,5 @@
 import { KOY, KOY_HIZMET_AD, KOY_KART, type KoyIhtiyacId } from '../data/koy';
-import type { KoyBilgi } from '../sim/koy';
+import type { KasabaSonuc, KoyBilgi } from '../sim/koy';
 import { IHTIYAC_ACIKLAMA } from '../data/ihtiyac';
 import { BINA_KART } from '../data/binaKart';
 import type { BinaBilgi } from '../sim/binaBilgi';
@@ -156,6 +156,8 @@ export interface HudActions {
   closeSel(): void;
   /** Muhtarlık kartı: 📍 Köyüm ve eksiğe dokunma. */
   koyum(): void;
+  /** Köyü kasaba yap: sor, yap ya da köy kalsın. */
+  kasaba(ne: 'sor' | 'yap' | 'kalsin'): void;
   koyEksik(id: KoyIhtiyacId): void;
   /** Not 92: seçim kartında aynı türden sıradaki binaya git. */
   bulSel(): void;
@@ -376,7 +378,7 @@ export class Hud {
         <button data-a="openMenu" class="menubtn" aria-label="${T.sehrim}" title="${T.sehrim}">📁</button>
         <button data-a="openAyar" class="ayarbtn" aria-label="${T.ayarlar}" title="${T.ayarlar}">⚙️</button>
       </div>`;
-    root.querySelector('.selcard .koyk')!.addEventListener('click', (e) => { const id = (e.target as HTMLElement).closest<HTMLElement>('[data-koy]')?.dataset.koy; if (id) a.koyEksik(id as KoyIhtiyacId); });
+    root.querySelector('.selcard .koyk')!.addEventListener('click', (e) => { const id = (e.target as HTMLElement).closest<HTMLElement>('[data-koy]')?.dataset.koy; if (id) a.koyEksik(id as KoyIhtiyacId); const ks = (e.target as HTMLElement).closest<HTMLElement>('[data-kasaba]')?.dataset.kasaba; if (ks) a.kasaba(ks as 'sor' | 'yap' | 'kalsin'); });
     root.querySelectorAll<HTMLButtonElement>('button[data-kamyonet]').forEach((b) => b.addEventListener('click', () => a.kamyonet(Number(b.dataset.kamyonet))));
     root.querySelectorAll<HTMLButtonElement>('button[data-a]').forEach((b) => {
       b.addEventListener('click', () => (a as unknown as Record<string, () => void>)[b.dataset.a!]());
@@ -719,19 +721,26 @@ export class Hud {
   }
 
   /** Muhtarlık kartının köy bölümü (null: gizle). Aynı içerik yeniden çizilmez. */
-  koyKart(g: KoyBilgi | null): void {
+  koyKart(g: KoyBilgi | null, sonuc: KasabaSonuc | null = null): void {
     const el = this.root.querySelector<HTMLElement>('.selcard:not(.bkart)')!, k = el.querySelector<HTMLElement>('.koyk')!;
     el.classList.toggle('koy', !!g);
+    el.classList.toggle('kasabasor', !!g && !!sonuc);
     k.hidden = !g;
     el.querySelector<HTMLElement>('.koyum')!.hidden = !g;
     if (!g) return;
     const E = KOY_KART, isaret = { var: '✓', yolsuz: '🛣️', kilitli: '🔒', yok: '!' };
     const parca = [E.kisi(g.kisi), ...g.tarim.map((t) => `${hizmetIkon(t.id, this.cag)} ${t.adet}`), ...(g.ambar === null ? [] : [`${hizmetIkon('ambar', this.cag)} ${E.ambar[g.ambar]}`])];
-    const html = `<div class="kp">${parca.map((x) => `<span>${x}</span>`).join('')}</div><small>${g.tamam ? `${E.tamam}<br>${E.verim(Math.round((KOY.tamamVerim - 1) * 100))}` : E.ihtiyac}</small>`
+    const ad = (id: HizmetId) => `${hizmetIkon(id, this.cag)} ${KOY_HIZMET_AD[id] ?? hizmetAd(id, this.cag)}`;
+    const html = sonuc ? `<strong>${E.kasabaSor}</strong><ul>${[E.kasabaEv, E.kasabaMuhtar,
+      ...(sonuc.tarim.length ? [E.kasabaTarim(sonuc.tarim.map((t) => `${hizmetIkon(t.id, this.cag)} ${t.adet}`).join(' · '))] : []),
+      ...(sonuc.kopuk.length ? [E.kasabaKopuk(sonuc.kopuk.map(ad).join(', '))] : []),
+      ...(sonuc.odul ? [E.kasabaOdul] : [])].map((x) => `<li>${x}</li>`).join('')}</ul>
+      <div class="kd2"><button data-kasaba="kalsin" class="kal">${E.kalsin}</button><button data-kasaba="yap">${E.yap}</button></div>`
+      : `<div class="kp">${parca.map((x) => `<span>${x}</span>`).join('')}</div><small>${g.tamam ? `${E.tamam}<br>${E.verim(Math.round((KOY.tamamVerim - 1) * 100))}` : E.ihtiyac}</small>`
       + `<div class="ki">${g.ihtiyac.map((x) => {
         const ad = (x.durum !== 'var' || x.bina) && KOY_HIZMET_AD[x.id] || hizmetAd(x.id, this.cag); // şehirdeki yetişiyorsa şehirdeki adı
         return `<button data-koy="${x.id}" class="${x.durum}">${hizmetIkon(x.id, this.cag)} <small>${ad}</small><i>${isaret[x.durum]}</i></button>`;
-      }).join('')}</div>`;
+      }).join('')}</div><button data-kasaba="sor" class="kasabasec">${E.kasaba}</button>`;
     if (k.dataset.h !== html) { k.dataset.h = html; k.innerHTML = html; }
   }
 

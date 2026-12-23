@@ -1,4 +1,4 @@
-import { enYakinKare, koyBilgi, koyYerleri, type KoyBilgi } from './sim/koy';
+import { enYakinKare, kasabaSonuc, kasabaYap, type KasabaSonuc, koyBilgi, koyYerleri, type KoyBilgi } from './sim/koy';
 import { KOPRU_METIN, KOPRU_YOL } from './data/kopruler';
 import { KOY, KOY_KART, KOY_METIN, type KoyIhtiyacId } from './data/koy';
 import type { Parca } from './sim/roadPieces';
@@ -658,6 +658,7 @@ function binaKare(): void {
 }
 function select(t: { i: number; j: number } | null, sessiz = false): void {
   tasiyor = false;
+  kasabaOnay = null;
   binaSecKapat();
   const r = t ? world.rotatable(t.i, t.j) : null;
   selected = r ? t : null;
@@ -685,13 +686,43 @@ function muhtarBilgi(): KoyBilgi | null {
   return b?.service === 'belediye' && world.koyHizmeti(b) ? koyBilgi(world, b) : null;
 }
 let muhtarSurum = '';
+/** Açık "Köyü kasaba yap" sorusunun sonucu; seçim değişince kapanır. */
+let kasabaOnay: KasabaSonuc | null = null;
 /** Kart açıkken köy değişirse kart da değişir. */
 function muhtarKare(): void {
   if (!selected || tasiyor) return;
   const v = world.version, surum = `${selected.i}.${selected.j}.${v.buildings}.${v.zones}.${v.roads}.${v.paths}.${Math.floor(world.tick / 20)}`;
   if (surum === muhtarSurum) return;
   muhtarSurum = surum;
-  hud.koyKart(muhtarBilgi());
+  const g = muhtarBilgi(), b = world.buildingAt(selected.i, selected.j);
+  if (kasabaOnay && g && b && !surum.startsWith(kasabaSurum)) { kasabaOnay = kasabaSor(b); } // şehir değişti: sonuç da değişmiş olabilir
+  hud.koyKart(g, kasabaOnay);
+}
+let kasabaSurum = '';
+function kasabaSor(b: Building): KasabaSonuc | null {
+  const v = world.version;
+  kasabaSurum = `${selected!.i}.${selected!.j}.${v.buildings}.${v.zones}.${v.roads}.${v.paths}.`;
+  return kasabaSonuc(world, b, World.fromSave(JSON.parse(JSON.stringify(world.toSave()))));
+}
+/** Muhtarlık kartındaki "Köyü kasaba yap": önce sonuç kartı, onaylanırsa yapılır (geri alınabilir). */
+function kasaba(ne: 'sor' | 'yap' | 'kalsin'): void {
+  const g = muhtarBilgi(), b = selected && world.buildingAt(selected.i, selected.j);
+  if (!g || !b) return;
+  if (ne === 'sor') {
+    kasabaOnay = kasabaSor(b);
+    if (!kasabaOnay) return;
+    hud.koyKart(g, kasabaOnay);
+    speech.say([KOY_METIN.kasabaSor, ...(kasabaOnay.tarim.length ? [KOY_METIN.kasabaTarim] : []), ...(kasabaOnay.kopuk.length ? [KOY_METIN.kasabaKopuk] : [])].join(' '), true);
+    return;
+  }
+  if (ne === 'kalsin') { kasabaOnay = null; hud.koyKart(g); sound.play('tik'); return; }
+  geriAl.before(world);
+  if (!kasabaYap(world, g.koy)) { geriAl.cancel(); return; }
+  geriAl.commit(world); hud.setCityUndo(true); dirty = true;
+  koyGosterBitir();
+  select(null);
+  sound.play('sevinc');
+  hud.say(KOY_METIN.kasabaOldu, b.i, b.j, null);
 }
 /** Köyün kendisi ya da bir eksiğin konacağı yerler parlar. `adet`: bakılırken köydeki sayı (artınca iş bitti). */
 let koyGoster: { m: { i: number; j: number }; id: KoyIhtiyacId | null; adet: number; surum: string; bitis: number } | null = null;
@@ -1014,6 +1045,7 @@ const hud = new Hud(document.getElementById('hud')!, {
   renameCity: (ad: string) => { world.setAd(ad); hud.setCityName(world.ad); dirty = true; },
   closeSel: () => select(null),
   koyEksik: (id) => koyEksik(id),
+  kasaba: (ne) => kasaba(ne),
   koyum: () => {
     const g = muhtarBilgi(), m = selected;
     if (!g || !m) return;

@@ -29,6 +29,8 @@ export const KOY = {
   tamamVerim: 1.1,
   /** Tamamlanınca havai fişek süresi (gerçek sn). */
   kutlamaSure: 7,
+  /** Köy kasaba yapılınca bu kadar saat "köy kur" ve "köyü büyüt" görevi verilmez (bir ay; azarlama gibi durmasın). */
+  kasabaBekle: 24,
   /** Bir ambarın sakladığı en çok buğday (günlük buğday birimi; bir tarla günde 800 verir). */
   ambarKapasite: 3000,
   /** Ambar varken fırına buğday kamyonla gider: sefer oranı bu kadarına iner (kamyon çok taşır). */
@@ -55,6 +57,11 @@ export const KOY_HIZMET_AD: Partial<Record<HizmetId, string>> = {
 export const KOY_METIN = {
   red: 'Tarla, çiftlik ve meyve bahçesi köyde kurulur. Planla ile köy yeri çiz ya da yakına kırsal bölge boya.',
   disarida: 'Bu tarım yeri köyün dışında kaldı, yarısı kadar ürün veriyor. Yakınına kırsal bölge çiz, köye katılsın.',
+  /** Köyü kasaba yap (3. adım): soru, bu köyde geçerliyse sonuçlar, bitince. */
+  kasabaSor: 'Köyün kasaba olsun mu? Evler daha büyük olabilir.',
+  kasabaTarim: 'Ama buradaki tarım yapıları daha az ürün verir.',
+  kasabaKopuk: 'Yalnızca patikaya bağlı yapılar çalışmayı bırakır.',
+  kasabaOldu: 'Köyün kasaba oldu! Evler hizmet geldikçe büyüyecek. Vazgeçersen geri al düğmesine dokun.',
   /** Köy tamamlanınca bir kez (muhtarlık başına). */
   tamamlandi: 'Köyün tamamlandı! Muhtarlık bayraklarla ve çiçeklerle süslendi. Köyün artık daha çok ürün veriyor.',
   koyKur: 'Ekmek yetmiyor ve şehrinin köyü yok. Şehrin kenarına kırsal bölge çiz, köy kur. Sonra köye tarla kur.',
@@ -98,6 +105,15 @@ export const KOY_KART = {
   tamam: 'Köyün her şeyi tamam 🎉',
   verim: (y: number) => `🌾 Ürün %${y} fazla`,
   koyum: 'Köyüm',
+  kasaba: '🏘️ Köyü kasaba yap',
+  kasabaSor: '🏘️ Köy kasaba olsun mu?',
+  kasabaEv: '🏠 Evler iki katlı olabilir',
+  kasabaTarim: (l: string) => `${l}: yarısı kadar ürün verir`,
+  kasabaKopuk: (l: string) => `🛣️ Yalnızca patikaya bağlı, çalışmaz: ${l}`,
+  kasabaOdul: '🎉 Köyün ürün ödülü biter',
+  kasabaMuhtar: '🏛️ Muhtarlık belediye olur',
+  kalsin: '🏡 Köy kalsın',
+  yap: '🏘️ Kasaba yap',
   /** Parlayan yerlerin ve köyün gösterildiği süre (sn). */
   sure: 25,
   koySure: 8,

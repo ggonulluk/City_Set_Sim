@@ -83,6 +83,7 @@ function problems(w: World, introsDone: Set<string>): SorunGorev[] {
         eylem: { arac: 'hizmet', hizmet: 'ambar' },
       });
     } else if (need === 'gida' && w.foodNext() === 'tarla') {
+      if (w.tick < w.koyGorevSonra) continue; // köyü kendi isteğiyle kasaba yaptı: hemen ardından köy görevi gelmesin
       const koy = w.koyVar();
       out.push({
         id: 'sorun-gida', tur: 'hizmet', ikon: '🌾', metin: koy ? KOY_METIN.koyBuyut : KOY_METIN.koyKur,

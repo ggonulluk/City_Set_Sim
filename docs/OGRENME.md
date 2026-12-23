@@ -517,3 +517,6 @@ Bir kural yazınca "bunu en ucuza nasıl kazanırım?" diye sor. Sanayi planı b
 
 ## 282. Bütçe testi kızınca bütçeyi büyütme
 Süslü muhtarlık üçgen sınırını biraz aştı. Sınırı yükseltmek kolaydı, ama her aşan model bunu yapsa sınırın anlamı kalmaz ve telefon yavaşlar. Uzaktan farkı görülmeyen yerden (çiçek başı, sap) kısmak hem kuralı hem görüntüyü korudu.
+
+## 283. Tahmin etme, kopyada dene
+"Kasaba yaparsan ne olur?" sorusunu ayrı bir hesapla cevaplasaydık aynı kuralı iki yere yazmış olurduk; biri değişince öteki yalan söylerdi. Bunun yerine şehrin kopyası alınıp değişiklik orada gerçekten yapılıyor ve sonuç okunuyor. Kopya küçükse (burada saniyenin onda birinden az) en doğru önizleme budur.

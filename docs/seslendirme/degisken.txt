@@ -125,6 +125,8 @@ mahalle.MAHALLE_METIN.ad
 mahalle.MAHALLE_METIN.sayi
 koy.KOY_KART.kisi
 koy.KOY_KART.verim
+koy.KOY_KART.kasabaTarim
+koy.KOY_KART.kasabaKopuk
 kopruler.kopruUyar
 kopruler.asmaIsikRengi
 binaKart.BINA_KART.ekran.kisi
