@@ -445,3 +445,6 @@ Her renk için ayrı kamyon modeli yapmak yerine kasayı **beyaz** bıraktık; e
 
 ## 258. Aynı kuralı tek yerde tut
 "Yaz ne zaman?" sorusunun cevabı oyunda zaten vardı: açık havuz için yazılmış bir ay listesi. Plaj için ikinci bir liste yazmak yerine aynısını kullandık. İki ayrı liste olsaydı biri değişince öteki unutulur, havuz kapanmışken denizde yüzülürdü. Zaten hata tam da böyle doğmuştu: havuzun **haberi** mevsimi biliyordu, **görüntüsü** bilmiyordu.
+
+## 259. Görüntü ile hesap ayrı olunca güzelleştirmek ucuz
+Trafik hesabı araca yalnızca "kavşağın yüzde kaçındasın?" diye sorar. O yüzdenin ekranda nereye düştüğü ayrı bir iştir. Bu yüzden göbekte dönüşü düz çizgiden yaya çevirdik ama kuyruklar ve yolculuk süreleri hiç değişmedi. Eğimde de aynı: aracın biraz önündeki ve arkasındaki yol yüksekliğine bakıp aradaki farktan açıyı buluyoruz. "Yavaşlatır mı?" sorusunun cevabını da tahminle değil **önce/sonra ölçerek** verdik.

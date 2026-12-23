@@ -893,6 +893,11 @@ export class World {
     return ew === ns || (axis === 1 ? ew : ns);
   }
 
+  /** Göbek kavşak karesi mi (araç adanın çevresinden döner, SORULAR 161). */
+  gobekMi(k: number): boolean {
+    return this.junctions[k] === Junction.Roundabout && this.isJunction(k % this.size, Math.floor(k / this.size));
+  }
+
   // ---------- Tek yön (Not 90) ----------
 
   /** Tek yön konabilir mi: düz yol karesi (kavşak değil). */

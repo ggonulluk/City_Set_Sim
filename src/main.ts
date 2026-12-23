@@ -476,7 +476,7 @@ function takipAday(ndc: THREE.Vector2): Takip | null {
     takipV.set(p.x, deckHeightAt(world.terrain, p.x, p.z), p.z).project(rig.camera);
     if (Math.abs(takipV.x) <= 1 && Math.abs(takipV.y) <= 1) ad.push({ x: takipV.x, y: takipV.y, v });
   };
-  for (const c of tr.cars) if (!world.tunnels[c.path[c.k]]) ekle(aracKonum(N, world.roads, c, takipPose, world.tekYon), { tur: 'arac', id: c.id, vardi: null });
+  for (const c of tr.cars) if (!world.tunnels[c.path[c.k]]) ekle(aracKonum(N, world.roads, c, takipPose, world.tekYon, world.gobekMi(c.path[c.k])), { tur: 'arac', id: c.id, vardi: null });
   for (const w of tr.walkers) ekle(yayaKonum(world, w, takipPose), { tur: 'yaya', id: w.id, vardi: null });
   return enYakinAday(ad, ndc.x, ndc.y, innerWidth / innerHeight, 28 / (innerHeight / 2));
 }
@@ -504,7 +504,7 @@ function takipKare(dt: number, time: number): void {
     if (takip.vardi === null) takip.vardi = time;
     if (time - takip.vardi > TAKIP_AYAR.vardiBekle) { takipBitir(); return; }
   }
-  if (c) aracKonum(world.size, world.roads, c, takipPose, world.tekYon);
+  if (c) aracKonum(world.size, world.roads, c, takipPose, world.tekYon, world.gobekMi(c.path[c.k]));
   else if (w) yayaKonum(world, w, takipPose);
   if (c || w) {
     const k = 1 - Math.exp(-dt * TAKIP_AYAR.yumusak);

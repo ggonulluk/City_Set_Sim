@@ -92,12 +92,24 @@ export class CarView {
   private katli = false;
   private seenJ = -1;
 
-  private place(mesh: THREE.InstancedMesh, k: number, ps: Pose, lift: number, color: THREE.Color): void {
-    const t = this.world.terrain;
+  /** Yol yüzeyi: arazi (köprüde su üstü) ve katlı kavşak/üst geçit yükseltisi. */
+  private yolY(x: number, z: number, axis: number): number {
+    return deckHeightAt(this.world.terrain, x, z) + (this.katli ? this.world.katliLift(x, z, axis) : 0);
+  }
+  private e = new THREE.Euler(0, 0, 0, 'YXZ');
+
+  /** yatik: araç yolun eğimine göre burnunu kaldırır ya da indirir (SORULAR 161). */
+  private place(mesh: THREE.InstancedMesh, k: number, ps: Pose, lift: number, color: THREE.Color, yatik = false): void {
     // Katlı kavşak: üst eksende giden araç köprüye çıkar
-    const up = this.katli ? this.world.katliLift(ps.x, ps.z, Math.abs(ps.dz) > Math.abs(ps.dx) ? 0 : 1) : 0;
-    this.p.set(ps.x, deckHeightAt(t, ps.x, ps.z) + lift + up, ps.z);
-    this.q.setFromAxisAngle(this.up, Math.atan2(ps.dx, ps.dz));
+    const axis = Math.abs(ps.dz) > Math.abs(ps.dx) ? 0 : 1, yaw = Math.atan2(ps.dx, ps.dz);
+    let y = this.yolY(ps.x, ps.z, axis);
+    if (yatik) {
+      const d = 0.12, L = Math.hypot(ps.dx, ps.dz) || 1, ux = ps.dx / L * d, uz = ps.dz / L * d;
+      const on = this.yolY(ps.x + ux, ps.z + uz, axis), arka = this.yolY(ps.x - ux, ps.z - uz, axis);
+      y = Math.max(y, (on + arka) / 2); // çukurda tekerlekler yola gömülmesin
+      this.q.setFromEuler(this.e.set(-Math.atan2(on - arka, 2 * d), yaw, 0));
+    } else this.q.setFromAxisAngle(this.up, yaw);
+    this.p.set(ps.x, y + lift, ps.z);
     mesh.setMatrixAt(k, this.m.compose(this.p, this.q, this.s));
     mesh.setColorAt(k, color);
   }
@@ -124,9 +136,9 @@ export class CarView {
       const tile = c.path[c.k];
       if (w.tunnels[tile]) continue; // tünelde görünmez
       const tt = Math.min(0.999, c.t + c.v * tickDt * alpha);
-      pose(N, c.path[c.k - 1] ?? -1, tile, c.path[c.k + 1] ?? -1, tt, aracOfset(w.roads[tile], !!w.tekYon[tile], c), this.pose);
+      pose(N, c.path[c.k - 1] ?? -1, tile, c.path[c.k + 1] ?? -1, tt, aracOfset(w.roads[tile], !!w.tekYon[tile], c), this.pose, w.gobekMi(tile));
       if (!gorunur(this.pose.x, this.pose.z)) continue; // ekran dışı: çizilmez
-      this.place(mesh, n, this.pose, 0.04, c.kind === AracTuru.Kargo && !this.old ? CARGO_COLORS[c.color % 8] : c.kind >= 4 ? WHITE : (this.old ? (c.kind === 0 ? CAR_COLORS_1900 : CART_COLORS_1900) : c.kind === 0 ? (this.fifties ? CAR_COLORS_1950 : CAR_COLORS) : TRUCK_COLORS)[c.color % 8]);
+      this.place(mesh, n, this.pose, 0.04, c.kind === AracTuru.Kargo && !this.old ? CARGO_COLORS[c.color % 8] : c.kind >= 4 ? WHITE : (this.old ? (c.kind === 0 ? CAR_COLORS_1900 : CART_COLORS_1900) : c.kind === 0 ? (this.fifties ? CAR_COLORS_1950 : CAR_COLORS) : TRUCK_COLORS)[c.color % 8], !this.uzak);
       counts[c.kind]++;
     }
     kinds.forEach((m, k) => { m.count = counts[k]; });

@@ -60,9 +60,9 @@ export function ilerlemeOf(adet: number, k: number, t: number): number {
 }
 
 /** Aracın zemindeki konumu (görüntüyle aynı hesap, yumuşatmasız). */
-export function aracKonum(size: number, roads: ArrayLike<number>, c: Car, out: Pose, tekYon?: ArrayLike<number>): Pose {
+export function aracKonum(size: number, roads: ArrayLike<number>, c: Car, out: Pose, tekYon?: ArrayLike<number>, gobek = false): Pose {
   const tile = c.path[c.k];
-  return pose(size, c.path[c.k - 1] ?? -1, tile, c.path[c.k + 1] ?? -1, Math.min(0.999, c.t), aracOfset(roads[tile], !!tekYon?.[tile], c), out);
+  return pose(size, c.path[c.k - 1] ?? -1, tile, c.path[c.k + 1] ?? -1, Math.min(0.999, c.t), aracOfset(roads[tile], !!tekYon?.[tile], c), out, gobek);
 }
 
 export function yayaKonum(m: WalkMap, p: Walker, out: Pose): Pose {

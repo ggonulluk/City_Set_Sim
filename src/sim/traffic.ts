@@ -171,7 +171,7 @@ const DIR_OF = (size: number, a: number, b: number): number => {
  * Bir karenin içindeki konum: giriş kenarından çıkış kenarına yumuşak eğri (ikinci derece Bezier).
  * offset: yol ortasından sağa uzaklık (şerit ya da kaldırım). Dönüşlerde otomatik kavis verir.
  */
-export function pose(size: number, prev: number, cur: number, next: number, t: number, offset: number, out: Pose): Pose {
+export function pose(size: number, prev: number, cur: number, next: number, t: number, offset: number, out: Pose, gobek = false): Pose {
   const cx = (cur % size) + 0.5, cz = Math.floor(cur / size) + 0.5;
   const unit = (a: number, b: number): [number, number] => {
     const d = b - a;
@@ -185,6 +185,7 @@ export function pose(size: number, prev: number, cur: number, next: number, t: n
   const p0z = prev >= 0 ? cz - din[1] * 0.5 + rin[1] : cz + rout[1];
   const p2x = next >= 0 ? cx + dout[0] * 0.5 + rout[0] : cx + rin[0];
   const p2z = next >= 0 ? cz + dout[1] * 0.5 + rout[1] : cz + rin[1];
+  if (gobek && prev >= 0 && next >= 0) return gobekPose(cx, cz, din, dout, [p0x - cx, p0z - cz], [p2x - cx, p2z - cz], t, Math.max(KAVSAK.gobekYaricap, Math.abs(offset)), out);
   const straight = din[0] === dout[0] && din[1] === dout[1];
   const p1x = straight ? cx + rin[0] : cx + rin[0] + rout[0];
   const p1z = straight ? cz + rin[1] : cz + rin[1] + rout[1];
@@ -194,6 +195,38 @@ export function pose(size: number, prev: number, cur: number, next: number, t: n
   out.dx = 2 * u * (p1x - p0x) + 2 * t * (p2x - p1x);
   out.dz = 2 * u * (p1z - p0z) + 2 * t * (p2z - p1z);
   if (Math.abs(out.dx) + Math.abs(out.dz) < 1e-6) { out.dx = dout[0]; out.dz = dout[1]; }
+  return out;
+}
+
+/** Kübik eğride konum ve yön; g: kare merkezine göre. */
+function kubik(a: number[], b: number[], c: number[], d: number[], t: number): [number, number, number, number] {
+  const u = 1 - t, k0 = u * u * u, k1 = 3 * u * u * t, k2 = 3 * u * t * t, k3 = t * t * t;
+  const e0 = u * u, e1 = 2 * u * t, e2 = t * t;
+  return [
+    a[0] * k0 + b[0] * k1 + c[0] * k2 + d[0] * k3, a[1] * k0 + b[1] * k1 + c[1] * k2 + d[1] * k3,
+    (b[0] - a[0]) * e0 + (c[0] - b[0]) * e1 + (d[0] - c[0]) * e2, (b[1] - a[1]) * e0 + (c[1] - b[1]) * e1 + (d[1] - c[1]) * e2,
+  ];
+}
+
+/**
+ * Göbekte konum (SORULAR 161): adayı solunda bırakıp çevresinden dolanır. Üç parça: kare kenarından halkaya
+ * giriş eğrisi, halka yayı, çıkış eğrisi; ilerleme (t) yol uzunluğuna göre dağıtılır ki hız sabit görünsün.
+ * a, b: giriş ve çıkış noktası (kare merkezine göre).
+ */
+function gobekPose(cx: number, cz: number, din: number[], dout: number[], a: [number, number], b: [number, number], t: number, R: number, out: Pose): Pose {
+  const T = Math.PI * 2, a0 = Math.atan2(a[1], a[0]);
+  const don = (((a0 - Math.atan2(b[1], b[0])) % T) + T) % T; // soldaki ada çevresinde açı hep azalır
+  const pay = Math.min(don / 2, 0.8);
+  const halka = (w: number): [number, number] => [Math.cos(w) * R, Math.sin(w) * R];
+  const g = halka(a0 - pay), c = halka(a0 - don + pay);
+  const kol1 = Math.hypot(g[0] - a[0], g[1] - a[1]), kol2 = Math.hypot(b[0] - c[0], b[1] - c[1]);
+  const yay = Math.max(0, don - 2 * pay) * R, tum = kol1 + yay + kol2;
+  let s = t * tum, r: [number, number, number, number];
+  const el1 = kol1 * 0.4, el2 = kol2 * 0.4;
+  if (s < kol1) r = kubik(a, [a[0] + din[0] * el1, a[1] + din[1] * el1], [g[0] - g[1] / R * el1, g[1] + g[0] / R * el1], g, s / kol1);
+  else if ((s -= kol1) < yay) { const p = halka(a0 - pay - s / R); r = [p[0], p[1], p[1], -p[0]]; }
+  else r = kubik(c, [c[0] + c[1] / R * el2, c[1] - c[0] / R * el2], [b[0] - dout[0] * el2, b[1] - dout[1] * el2], b, Math.min(1, (s - yay) / kol2));
+  out.x = cx + r[0]; out.z = cz + r[1]; out.dx = r[2]; out.dz = r[3];
   return out;
 }
 

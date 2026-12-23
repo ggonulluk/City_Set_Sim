@@ -83,6 +83,8 @@ export const KAVSAK = {
   rampaBosluk: 0.5,
   /** Göbekte aynı anda bulunabilecek araç sayısı. */
   gobekKapasite: 3,
+  /** Aracın göbekte döndüğü yarıçap (kare): ada 0,14, araç yarı eni 0,07. Dış şeritte şerit kayması kadar. */
+  gobekYaricap: 0.27,
   /** Yaya yeşili (saniye): araçlara kırmızı. Yalnızca bekleyen yaya varsa yanar (düğmeli ışık). */
   yayaYesil: 4,
   /** Yaya yeşilin ilk bu kadar saniyesinde karşıya geçmeye başlar (sonra bir sonrakini bekler). */
