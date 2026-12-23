@@ -38,6 +38,9 @@ export interface Haber {
   soz?: string;
 }
 
+/** Kayıttaki olay hafızası (olayların kendisi yazılmaz). */
+export interface OlayHafiza { r: number; son: OlayTuru[]; haber: OlayTuru[] }
+
 /**
  * Olaylar: arka planda sayılarla. Kayda yazılmaz (yoldaki araçlar gibi); yüklenince yenileri çıkar.
  * Kendi RNG'si var: dünyanın tohumlu akışını bozmaz.
@@ -65,6 +68,26 @@ export class Events {
 
   constructor(private w: World, seed: number) {
     this.rng = new Rng(seed ^ 0x2545f491);
+  }
+
+  /** Kalan sakin açılış süresi (sn): yeni olay çıkmaz (SORULAR 155). */
+  sakin = 0;
+
+  /** Kayda: rastgelelik nerede kaldı, son türler, haberi verilmiş türler. */
+  kayit(): OlayHafiza {
+    return { r: this.rng.state, son: [...this.sonTurler], haber: [...this.haberTur] };
+  }
+
+  /**
+   * Kayıtlı şehir açıldı (SORULAR 155): rastgelelik kaldığı yerden sürer (yoksa her açılışta aynı olaylar çıkardı),
+   * verilen haberler hatırlanır. Eski kayıtta hafıza yok: tikten türetilir, türler bilinir sayılır.
+   */
+  yuklendi(h: OlayHafiza | undefined, tick: number): void {
+    const gecerli = (a: unknown): OlayTuru[] => (Array.isArray(a) ? a.filter((t): t is OlayTuru => OLAY_TURLERI.includes(t)) : []);
+    this.rng.state = typeof h?.r === 'number' ? h.r : this.rng.state ^ Math.imul(tick, 0x9e3779b1);
+    this.sonTurler = gecerli(h?.son).slice(-OLAY_TEKRAR);
+    this.haberTur = new Set(h ? gecerli(h.haber) : OLAY_TURLERI);
+    this.haberSon = this.clock;
   }
 
   /** Maç başlarken ve biterken haber (Not 24): stadyumun yeri, otopark durumu. */
@@ -173,6 +196,7 @@ export class Events {
   }
 
   private spawn(sec: number): void {
+    if (this.sakin > 0) { this.sakin = Math.max(0, this.sakin - sec); return; }
     const n = this.w.buildings.size;
     if (n === 0) return;
     this.maybeQuake(sec, n);

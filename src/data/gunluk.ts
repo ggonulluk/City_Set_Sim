@@ -2,6 +2,8 @@
 // Bir oyun günü bir ay: "geçen ay" bir önceki oyun günüdür. Seri yok, kaçırınca kayıp yok.
 
 export const GUNLUK = {
+  /** SORULAR 155: devam edince açılan günlük okunurken şehir en çok bu kadar gerçek saniye bekler. */
+  bekle: 25,
   /** Geçen aydan en çok kaç olay gösterilir (en yeniler) */
   enCok: 4,
   /** Bir ayda en çok kaç olay saklanır */

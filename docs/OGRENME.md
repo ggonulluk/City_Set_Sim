@@ -427,3 +427,6 @@ Planda deneme şehri için "evlerin %32'si durağa yakın" yazıyordu, oyun %27 
 
 ## 252. Hareket eden hedefle ilerleme ölçülmez
 "8 bina okul bekliyor" görevinde sayaç, baştaki sayıdan *şu an* bekleyenleri çıkarıyordu. Şehir büyürken yeni evler de okul beklemeye başladığı için çocuk 5 evi çözse bile sayaç 0 gösterebiliyordu. Doğrusu, görev başlarken listeyi dondurmak: "bu 8 binadan kaçı çözüldü?" Yapılacaklar listende de böyledir. Güne 8 işle başlayıp 5'ini bitirdiysen, öğlen eklenen 5 yeni iş "hiç ilerlemedin" demek değildir. Hatayı düzeltmeden önce onu gösteren testi yazmak da işe yarar: test eski kodda kaldı, yeni kodda geçti; böylece gerçekten bu hatayı düzelttiğimizi biliyoruz.
+
+## 253. Kaydedilmeyen durum da bir karardır
+Oyunda olayların zarı tohumlu: aynı tohum hep aynı diziyi verir. Bu testte çok işe yarar. Ama kayda "zar nerede kaldı" yazılmadığı için her açılışta dizi baştan başlıyordu ve deneme şehri her açılışta 2. saniyede yangın görüyordu. Kitabı her açtığında ayracı kaybedip birinci sayfadan başlamak gibi. Kayıt tasarlarken "neyi yazalım?" kadar şunu da sor: **yazmazsak açılınca ne olur?** Aynı düzeltmenin yan etkisi de ölçülmeli: yükleme kodunu ↩️ geri alma da kullanıyordu, sakin süreyi oraya koysaydık her geri alma olayları ertelerdi.

@@ -78,6 +78,8 @@ export const GOREVLER: Gorev[] = [
 export const MOLA = {
   arcade: 90,
   sim: 240,
+  /** SORULAR 155: kayıtlı şehir açılınca ilk sorun görevi bu kadar saniye sonra gelir. */
+  acilis: 10,
   /** İlk bu kadar görev öğretici: aralarında mola yok. */
   ogretici: 4,
   ikon: '🙂',

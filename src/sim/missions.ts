@@ -127,6 +127,8 @@ export class Missions {
       const before = Math.round(this.mola);
       this.mola = Math.max(0, this.mola - dt);
       if (Math.round(this.mola) !== before) this.version++;
+      // Mola bittiği anda sorun görevi hazır olsun: arada “bütün görevler bitti” görünmesin (SORULAR 155)
+      if (this.mola <= 0 && this.done && !this.problem && bul) return this.checkProblem(w, 0, bul);
       return null;
     }
     if (this.done) return bul ? this.checkProblem(w, dt, bul) : null;
@@ -153,6 +155,11 @@ export class Missions {
 
   private rest(): void {
     this.mola = this.molaToplam = this.zor ? MOLA.sim : MOLA.arcade;
+  }
+
+  /** SORULAR 155: kayıtlı şehir açılınca sorun görevi hemen değil, kısa bir soluktan sonra gelir. */
+  acilis(): void {
+    if (this.done) this.mola = this.molaToplam = MOLA.acilis;
   }
 
   /** Görev koşulu sağlandı mı (tutma süreli görevde süre doldu mu). */

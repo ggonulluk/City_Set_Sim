@@ -1697,6 +1697,9 @@ export class Hud {
   /** Yeni ay geldi, günlük henüz açılmadı: saatte nokta. */
   setGunlukYeni(on: boolean): void { this.root.querySelector('.clock')!.classList.toggle('yeni', on); }
 
+  get gunlukAcik(): boolean { return !this.gcard.hidden; }
+  gunlukKapat(): void { this.gcard.hidden = true; }
+
   openGunluk(v: GunlukGorunum): void {
     this.gunluk = v;
     this.dcard.hidden = this.rcard.hidden = this.scard.hidden = this.acard.hidden = this.ocard.hidden = true;

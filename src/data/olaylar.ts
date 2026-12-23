@@ -208,6 +208,8 @@ export const OLAY = {
   haberAra: 90,
   /** Kendiliğinden çıkan olayda ekip bu kadar saniye bekler: çocuk dokunup doğru ekibi seçebilsin (Not 16). */
   kendiGonder: 12,
+  /** SORULAR 155: kayıtlı şehir açılınca bu kadar saniye yeni olay ve komşu ziyareti çıkmaz. */
+  sakinAcilis: 30,
 };
 
 /**

@@ -348,7 +348,7 @@ input.tool = tools;
 let harcananOnce = 0;
 const parmak = { x: 0, y: 0 };
 for (const ad of ['pointerdown', 'pointermove'] as const) window.addEventListener(ad, (e) => { parmak.x = e.clientX; parmak.y = e.clientY; }, { capture: true, passive: true });
-input.onToolBegin = () => { harcananOnce = world.harcanan; if (input.tool === tools) { geriAl.before(world); hud.openDrawer(false); } }; // Not 126: haritada kurmaya başlayınca çekmece kapanır
+input.onToolBegin = () => { if (gunlukBekle > 0) hud.gunlukKapat(); harcananOnce = world.harcanan; if (input.tool === tools) { geriAl.before(world); hud.openDrawer(false); } }; // Not 126: haritada kurmaya başlayınca çekmece kapanır
 input.onToolEnd = () => {
   geriAl.cancel();
   const h = world.harcanan - harcananOnce; // Not 119: harcanan para parmağın olduğu yerde uçar
@@ -389,6 +389,7 @@ function yakinSimge<T extends { x: number; y: number; z: number }>(list: T[], nd
 }
 // Gez aracıyla olaya dokununca yardım (süre kısalır) ya da ne kurulacağına dair ipucu.
 input.onTap = (ndc) => {
+  if (gunlukBekle > 0) hud.gunlukKapat();
   // 🔀 Taşı bekliyor (seçim kartı): dokunulan kareye götür; olmazsa söyle ve beklemeye devam et
   if (tasiyor && selected) {
     const d = pickTile(ndc);
@@ -731,7 +732,7 @@ function saveTo(slot: SlotId, withThumb: boolean): boolean {
 function loadFrom(slot: SlotId): boolean {
   const d = readSave(slot);
   if (!d) return false;
-  try { showWorld(World.fromSave(d)); } catch { return false; }
+  try { showWorld(World.fromSave(d)); world.sakinAcilis(); } catch { return false; }
   otoYok = false;
   geriAl.clear(); hud.setCityUndo(false);
   dirty = slot === 'oto'; // otomatik kayıt kalıcı yuva sayılmaz
@@ -1031,7 +1032,7 @@ let xray = false;
 let speed = 1;
 /** Not 82: 📍 düğmesinde sıradaki olay. */
 let olaySira = 0;
-function setSpeed(v: number): void { speed = v; hud.setSpeed(v); }
+function setSpeed(v: number): void { gunlukBekle = 0; speed = v; hud.setSpeed(v); }
 const menu = new Menu(document.getElementById('hud')!, {
   save: (slot) => { pendingSave = slot; },
   load: (slot) => { const ok = loadFrom(slot); if (ok) baslangicKapat(); return ok; },
@@ -1057,7 +1058,7 @@ const menu = new Menu(document.getElementById('hud')!, {
   ogretici: () => ogreticiDene(true),
   setMola: (v) => { molaDk = v; },
   dosyaAc: (kayit) => {
-    try { showWorld(World.fromSave(kayit as SaveData)); } catch { return false; }
+    try { showWorld(World.fromSave(kayit as SaveData)); world.sakinAcilis(); } catch { return false; }
     otoYok = false;
     geriAl.clear(); hud.setCityUndo(false);
     dirty = true; // dosyadan açılan şehir henüz bir yuvada değil
@@ -1085,8 +1086,11 @@ function baslangicKapat(): void {
   setSpeed(1);
   ogreticiDene();
   // Kayıtlı şehre dönünce günlük kendiliğinden açılır (geçen ay varsa)
-  if (!ogretici.aktif && world.gunluk?.gecen) gunlukAc();
+  if (!ogretici.aktif && world.gunluk?.gecen) { gunlukAc(); gunlukBekle = GUNLUK.bekle; }
+  jamWarnTick = world.tick; // sıkışıklık uyarısı da açılışta hemen gelmesin
 }
+/** SORULAR 155: devam edince açılan günlük okunurken şehir bekler (kalan gerçek sn). Kart kapanınca, haritaya dokununca ya da hız seçilince biter. */
+let gunlukBekle = 0;
 // Not 60 5. adım: ilk oturum öğreticisi. Yeni (boş) şehirde, daha önce bitmediyse açılır.
 const ogretici = new Ogretici(hudRoot);
 ogretici.onSpeak = (t) => oku('yapim', t, true);
@@ -1292,7 +1296,10 @@ stage.renderer.setAnimationLoop((now: number) => {
   // Atölyede zaman durur, fırça basılı tutulunca işler.
   if (editTool) { editTool.update(dt); hud.setUndo(editTool.canUndo); acc = 0; }
   else if (input.tool === terraTool) { terraTool.update(dt); hud.setTerraUndo(terraTool.canUndo); }
-  else acc += dt * speed;
+  else {
+    if (gunlukBekle > 0) gunlukBekle = hud.gunlukAcik ? gunlukBekle - dt : 0;
+    if (gunlukBekle <= 0) acc += dt * speed;
+  }
   world.hiz = speed; // Not 82: komşu olayları gerçek saniyeyle
   for (let n = 0; acc >= TICK && n < 40; n++) {
     world.step();
