@@ -436,3 +436,6 @@ Gerçek rastgelelik kümelenir: zar üç kez üst üste 6 gelebilir ve oyuncu "h
 
 ## 255. Haritada aynı kare, dünyada iki ayrı yer
 Üst geçidin kesiştiği yer haritada tek kare ama gerçekte iki yol: biri havada, biri yerde. Bilgisayar tek kare görünce "buradan her yöne dönülür" sanıyordu. Çözüm, o kareyi rota hesabında **iki düğüm** yapmak: "üst kat" ve "alt kat". Metro haritasında üst üste çizilmiş ama aktarma olmayan iki hat gibi. Bir de ders: hata bir yerde çıkınca "bu varsayımı başka nerede yaptık?" diye sor. Aynı varsayım tünelde ve "yola bağlı mı" hesabında da vardı.
+
+## 256. Tek model, sekiz renk
+Her renk için ayrı kamyon modeli yapmak yerine kasayı **beyaz** bıraktık; ekran kartı çizerken her kamyonun kendi rengiyle çarpıyor (beyaz × mavi = mavi). Böylece yüzlerce kamyon hâlâ tek seferde çiziliyor, bellek de artmıyor. Kabin, cam ve tekerleğe "boyama" işareti konduğu için onlar kendi renginde kalıyor. Renk de rastgele ama kalıcı: numara araç doğarken veriliyor, kamyon yolda renk değiştirmiyor.

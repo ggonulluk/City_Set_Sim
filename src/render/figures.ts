@@ -159,10 +159,12 @@ export function roundMissionVehicles() {
   post.add(new THREE.BoxGeometry(0.004, 0.02, 0.03).translate(0.067, 0.11, -0.04), '#ffffff').add(new THREE.BoxGeometry(0.004, 0.02, 0.03).translate(-0.067, 0.11, -0.04), '#ffffff'); // zarf
   lamps(wheels(post, [0.075, -0.075], 0.062), 0.044, 0.055, 0.11, -0.13);
 
-  const cargo = new GeoBuilder();
-  cab(cargo, '#f2f2ee', 0.12, 0.095, 0.14);
-  rbox(cargo, 0.15, 0.14, 0.2, 0, 0.035, -0.05, 0.02, '#d9822b');
-  rbox(cargo, 0.153, 0.03, 0.08, 0, 0.09, -0.05, 0.01, '#8a4f1a');
+  // SORULAR 159: kasa beyaz, örnek rengiyle boyanır (carView CARGO_COLORS); kabin, cam ve şerit kendi renginde
+  const cargo = new GeoBuilder(true)
+    .add(rb(0.14, 0.095, 0.1, 0.028).translate(0, 0.0775, 0.12), '#f2f2ee', 0, 0, 1)
+    .add(rb(0.142, 0.042, 0.05, 0.012).translate(0, 0.088, 0.15), GL, 0, 0, 1)
+    .add(rb(0.15, 0.14, 0.2, 0.02).translate(0, 0.105, -0.05), '#ffffff')
+    .add(rb(0.153, 0.03, 0.08, 0.01).translate(0, 0.105, -0.05), '#f2f2ee', 0, 0, 1);
   lamps(wheels(cargo, [0.11, -0.02, -0.11], 0.07), 0.048, 0.06, 0.17, -0.15);
 
   const done = (g: GeoBuilder) => g.build().translate(0, LIFT, 0);

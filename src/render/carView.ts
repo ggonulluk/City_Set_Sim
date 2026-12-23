@@ -4,6 +4,7 @@ import type { World } from '../sim/world';
 import { aracOfset, pose, walkerPose, type Pose } from '../sim/traffic';
 import { TRAFIK } from '../data/yollar';
 import { HUMAN_GAIT, addWalkAttr, keepColorMaterial, ortaAyrinti, roundMissionVehicles, roundVehicles, walkClock, walkMaterial, walkerModel } from './figures';
+import { AracTuru } from '../data/araclar';
 import { gfx } from './quality';
 import { GeoBuilder } from './geo';
 import { gorunur } from './gorus';
@@ -13,6 +14,8 @@ const CAR_COLORS = ['#e94b3c', '#2f80ed', '#f2c94c', '#27ae60', '#ffffff', '#9b5
 const WHITE = new THREE.Color('#ffffff');
 /** Ticari araçlar daha sade renklerde. */
 const TRUCK_COLORS = ['#ffffff', '#f2c94c', '#e94b3c', '#2f80ed', '#ffffff', '#6fcf97', '#f2994a', '#bdbdbd'].map((c) => new THREE.Color(c));
+/** SORULAR 159: kargo kamyonetinin kasası araçtan araca değişir (öteki hizmet araçları renginden tanınır, sabit). */
+export const CARGO_COLORS = ['#d9822b', '#3f7fc4', '#4f9d69', '#b8504a', '#7a62b0', '#2f9c9c', '#c9a23a', '#7d8794'].map((c) => new THREE.Color(c));
 /** 1900'ler: koyu boyalı otomobiller, doğal ahşap arabalar. */
 const CAR_COLORS_1900 = ['#2b2b2b', '#2f4f3a', '#6b2a2a', '#22344f', '#2b2b2b', '#4a3a2a', '#3d3d48', '#5a2f3f'].map((c) => new THREE.Color(c));
 const CAR_COLORS_1950 = ['#7fc8b8', '#e8746a', '#f2d06b', '#6fa8dc', '#f4f1ea', '#c9496a', '#9ad0a0', '#2f4f6f'].map((c) => new THREE.Color(c));
@@ -123,7 +126,7 @@ export class CarView {
       const tt = Math.min(0.999, c.t + c.v * tickDt * alpha);
       pose(N, c.path[c.k - 1] ?? -1, tile, c.path[c.k + 1] ?? -1, tt, aracOfset(w.roads[tile], !!w.tekYon[tile], c), this.pose);
       if (!gorunur(this.pose.x, this.pose.z)) continue; // ekran dışı: çizilmez
-      this.place(mesh, n, this.pose, 0.04, c.kind >= 4 ? WHITE : (this.old ? (c.kind === 0 ? CAR_COLORS_1900 : CART_COLORS_1900) : c.kind === 0 ? (this.fifties ? CAR_COLORS_1950 : CAR_COLORS) : TRUCK_COLORS)[c.color % 8]);
+      this.place(mesh, n, this.pose, 0.04, c.kind === AracTuru.Kargo && !this.old ? CARGO_COLORS[c.color % 8] : c.kind >= 4 ? WHITE : (this.old ? (c.kind === 0 ? CAR_COLORS_1900 : CART_COLORS_1900) : c.kind === 0 ? (this.fifties ? CAR_COLORS_1950 : CAR_COLORS) : TRUCK_COLORS)[c.color % 8]);
       counts[c.kind]++;
     }
     kinds.forEach((m, k) => { m.count = counts[k]; });
