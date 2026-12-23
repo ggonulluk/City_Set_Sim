@@ -216,7 +216,7 @@ export class CityView {
 
   private updateKoy(): void {
     const w = this.world, t = w.terrain, v = w.version;
-    const key = `${v.zones}.${v.buildings}.${v.roads}.${v.paths}.${v.terrain}`;
+    const key = `${v.zones}.${v.buildings}.${v.roads}.${v.paths}.${v.terrain}.${w.plan.surum}`;
     if (key === this.koySeen) return;
     this.koySeen = key;
     const q = new SurfaceQuads((x, z) => deckHeightAt(t, x, z));

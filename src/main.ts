@@ -943,7 +943,7 @@ const hud = new Hud(document.getElementById('hud')!, {
     geriAl.commit(world); hud.setCityUndo(true); dirty = true;
     sound.play('bolge');
     planCekmece();
-    hud.say(PLAN_METIN.oldu, -1, -1, 'yapim');
+    hud.say(world.plan.koyBolgesi(no) ? PLAN_METIN.olduKoy : PLAN_METIN.oldu, -1, -1, 'yapim');
   },
   planVazgec: () => { tools.planBekleyen = null; },
   bolgelerim: () => { if (hud.bolgeKartAcik) hud.bolgeKart(null); else { hud.bolgeKart({ satirlar: [], goster: planGoster }); bolgeKartCiz(); } },

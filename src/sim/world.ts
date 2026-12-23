@@ -2063,6 +2063,7 @@ export class World {
   /**
    * Dikdörtgen köyün içinde ya da yanında mı: çevresinde (yarıçap KOY.yaricap) kırsal bölge karesi var mı.
    * Altı kırsal çizilmiş tarım yapısı da köydedir (bina kurulunca bölge silinir, yoğunluk kalır).
+   * Köy diye planlanan yer de köydür (Not 175).
    */
   koyYakin(i: number, j: number, w = 1, d = w): boolean {
     const r = KOY.yaricap;
@@ -2070,7 +2071,7 @@ export class World {
       if (!this.inBounds(x, y)) continue;
       const k = this.idx(x, y);
       if (this.koyKaresi(k)) return true;
-      if (x >= i && x < i + w && y >= j && y < j + d && this.density[k] === 2) return true;
+      if (x >= i && x < i + w && y >= j && y < j + d && (this.density[k] === 2 || this.plan.koyMu(k))) return true;
     }
     return false;
   }
@@ -2082,7 +2083,7 @@ export class World {
   koyAlani(): number[] {
     const n = this.size, r = KOY.yaricap, isaret = new Uint8Array(n * n);
     for (let k = 0; k < n * n; k++) {
-      if (this.density[k] === 2 && !this.koyKaresi(k)) isaret[k] = 1;
+      if ((this.density[k] === 2 && !this.koyKaresi(k)) || this.plan.koyMu(k)) isaret[k] = 1;
       if (!this.koyKaresi(k)) continue;
       const i = k % n, j = Math.floor(k / n);
       for (let y = Math.max(0, j - r); y <= Math.min(n - 1, j + r); y++)
@@ -2151,9 +2152,14 @@ export class World {
   private koyPatikaSeen = -1;
   private koyPatika = new Uint8Array(0);
 
-  /** Haritada hiç köy (kırsal bölge) var mı. */
+  /** Not 175: köy planına kurulan köy yapısının altı kırsal sayılır; plan sonra silinse de yapı köyde kalır. */
+  private koyDamga(id: HizmetId, k: number): void {
+    if ((KOY.tarim.includes(id) || KOY.koyYapisi.includes(id)) && this.plan.koyMu(k)) this.density[k] = 2;
+  }
+
+  /** Haritada hiç köy (kırsal bölge ya da köy planı) var mı. */
   koyVar(): boolean {
-    for (let k = 0; k < this.zones.length; k++) if (this.koyKaresi(k)) return true;
+    for (let k = 0; k < this.zones.length; k++) if (this.koyKaresi(k) || this.plan.koyMu(k)) return true;
     return false;
   }
 
@@ -2170,6 +2176,7 @@ export class World {
     const N = this.size;
     const kir: number[] = [];
     for (let k = 0; k < this.zones.length; k++) if (this.koyKaresi(k)) kir.push(k);
+    if (!kir.length) for (let k = 0; k < this.zones.length; k++) if (this.plan.koyMu(k)) kir.push(k);
     const ort = (ks: number[]) => [ks.reduce((t, k) => t + (k % N), 0) / ks.length, ks.reduce((t, k) => t + Math.floor(k / N), 0) / ks.length];
     if (kir.length) {
       const [cx, cz] = ort(kir);
@@ -2343,6 +2350,7 @@ export class World {
       const k = this.idx(i + di, j + dj);
       this.clearDecor(k);
       if (this.zones[k]) { this.zones[k] = Zone.None; this.zonedDirty = true; this.version.zones++; }
+      this.koyDamga(id, k);
       if (clearTrees(this.terrain, i + di, j + dj)) this.version.trees++;
     }
     const b: Building = { id: this.nextId++, i, j, zone: 0, level: 1, service: id, facing, variant: this.rng.int(0, 7), bornTick: this.tick };
@@ -3072,6 +3080,7 @@ export class World {
       const k = this.idx(ni + di, nj + dj);
       this.clearDecor(k);
       if (this.zones[k]) { this.zones[k] = Zone.None; this.zonedDirty = true; this.version.zones++; }
+      this.koyDamga(id, k);
       if (clearTrees(this.terrain, ni + di, nj + dj)) this.version.trees++;
     }
     b.i = ni; b.j = nj;

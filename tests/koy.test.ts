@@ -37,6 +37,30 @@ describe('köy ve tarım (Not 114)', () => {
     expect(w.serviceWhy(10, 31, 'bahce')).toBe('koy');
   });
 
+  it('köy diye planlanan yere kurulur; ad değişse, kayıttan açılsa, plan silinse de köyde kalır (Not 175)', () => {
+    const w = town(), alan = Array.from({ length: 24 }, (_, k): [number, number] => [10 + k % 6, 31 + Math.floor(k / 6)]);
+    const no = w.plan.yeni('', 4, 'koy');
+    w.plan.boya(alan, no);
+    expect(w.koyVar()).toBe(true);
+    expect(w.koyAlani().length).toBe(24);
+    expect(w.serviceWhy(10, 31, 'tarla')).toBe(null);
+    expect(w.serviceWhy(10, 31, 'ambar')).toBe(null);
+    expect(w.serviceWhy(20, 31, 'tarla')).toBe('koy'); // planın dışı
+    w.plan.adDegistir(no, 'Çamlık');
+    const y = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
+    expect(y.placeService(10, 31, 'tarla')).toBe(true);
+    y.plan.kaldir(no);
+    expect(y.koyde(y.buildingAt(10, 31)!)).toBe(true);
+    expect(y.serviceWhy(14, 31, 'ciftlik')).toBe('koy'); // plan gitti, yeni yapı kurulmaz
+    // Kendi yazdığı adda köy geçmesi yeter; öteki türler köy değildir
+    const z = town();
+    z.plan.boya(alan, z.plan.yeni('Dedemin Köyü', 1));
+    expect(z.serviceWhy(10, 31, 'ciftlik')).toBe(null);
+    const s = town();
+    s.plan.boya(alan, s.plan.yeni('', 2, 'sanayi'));
+    expect(s.serviceWhy(10, 31, 'ciftlik')).toBe('koy');
+  });
+
   it('kırsal bölgenin üstüne kurulan tarla köyde kalır (bölge silinse de)', () => {
     const w = town();
     w.zoneTiles([[20, 31], [21, 31], [20, 32], [21, 32]], Zone.Residential, 2);

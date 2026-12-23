@@ -508,3 +508,6 @@ Yolcu kodu önce yalnızca otobüs içindi. Tren gelince kopyalamak yerine ortak
 
 ## 279. "Var mı" değil "ulaşıyor mu"
 Durağın yanında patika olması yeterli görünür, ama patika hiçbir yere çıkmıyorsa kimse gelemez. Komşuya bakmak yerine patikadan yürüyerek bir yola varılıyor mu diye bakıyoruz (genişlik öncelikli arama). Bağlantı sorularında hep yolun sonuna bakılır.
+
+## 280. Aynı söz iki yerde iki anlama gelmesin
+Oyuncu "Köy" adlı bir alan çiziyor, oyun "burada köy yok" diyor. İki sistem aynı sözcüğü ayrı tutunca hata yokken bile oyun bozuk görünür. Çözüm uyarıyı uzatmak değil, iki tanımı birleştirmektir.

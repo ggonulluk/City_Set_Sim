@@ -1,6 +1,6 @@
 /**
  * Bölge planı (Not 112): çocuğun kendi planı. Haritada alan boyar, ad ve renk verir.
- * Oyunun kuralını değiştirmez; yalnızca ad, renk ve görünüm (plan: docs/plan-bolge.md).
+ * Ad, renk ve görünüm; Köy bölgesine ayrıca tarım yapısı kurulur (Not 175) (plan: docs/plan-bolge.md).
  */
 
 export type PlanHazirId = 'merkez' | 'okul' | 'sanayi' | 'eglence' | 'koy' | 'doga';
@@ -58,6 +58,7 @@ export const PLAN_METIN = {
   dolu: 'Bölge yerin doldu. Yeni bölge için önce birini sil.',
   /** Okunan hâller (sabit; çocuğun yazdığı ad okunmaz, kaydı olamaz). */
   oldu: 'Bölgen hazır! Büyütmek için yanına boya.',
+  olduKoy: 'Köy yerin hazır! Buraya tarla, çiftlik, meyve bahçesi ve ambar kurabilirsin.',
   senin: 'Senin bölgen.',
   silindi: 'Bölge plandan silindi. Binalar yerinde duruyor.',
   /** Bölgelerim kartı (Not 112, 2. adım). */

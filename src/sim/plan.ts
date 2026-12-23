@@ -1,12 +1,14 @@
 import { PLAN, PLAN_HAZIR, PLAN_UYUM, type PlanHazirId } from '../data/plan';
 
-/** Bir plan bölgesi (Not 112): yalnızca ad, renk ve hazır tür; oyunun kuralına karışmaz. */
+/** Bir plan bölgesi (Not 112): ad, renk ve hazır tür. Köy bölgesinde tarım yapısı kurulur (Not 175); öteki türler kurala karışmaz. */
 export interface PlanBolge {
   ad: string;
   /** PLAN.renkler sırası. */
   renk: number;
   /** Hazır addan seçildiyse türü (uyum ipucu, okunan ad). */
   hazir?: PlanHazirId;
+  /** Köy diye planlandı; ad sonradan değişse de köy kalır (Not 175). */
+  koy?: true;
   /** Uyum ipucu bir kez söylendi (Not 112, 3. adım). */
   uyum?: true;
 }
@@ -37,7 +39,7 @@ export class PlanKatmani {
     if (bos < 0) return 0;
     const temiz = planAdi(ad, hazir);
     if (!temiz) return 0;
-    this.bolgeler[bos] = { ad: temiz, renk: ((renk % PLAN.renkler.length) + PLAN.renkler.length) % PLAN.renkler.length, ...(hazir ? { hazir } : {}) };
+    this.bolgeler[bos] = { ad: temiz, renk: ((renk % PLAN.renkler.length) + PLAN.renkler.length) % PLAN.renkler.length, ...(hazir ? { hazir } : {}), ...(hazir === 'koy' ? { koy: true as const } : {}) };
     this.surum++;
     return bos + 1;
   }
@@ -81,10 +83,21 @@ export class PlanKatmani {
   adDegistir(no: number, ad: string): boolean {
     const b = this.bolge(no), temiz = planAdi(ad);
     if (!b || !temiz) return false;
+    if (b.hazir === 'koy') b.koy = true;
     b.ad = temiz;
     delete b.hazir; // serbest ad: türü artık bilinmez
     this.surum++;
     return true;
+  }
+
+  /** Kare köy diye planlanmış mı: hazır "Köy" ya da adında köy geçen bölge (Not 175). */
+  koyMu(k: number): boolean {
+    return this.kare[k] > 0 && this.koyBolgesi(this.kare[k]);
+  }
+
+  koyBolgesi(no: number): boolean {
+    const b = this.bolge(no);
+    return !!b && (!!b.koy || b.hazir === 'koy' || b.ad.toLocaleLowerCase('tr').includes('köy'));
   }
 
   bolge(no: number): PlanBolge | null {
@@ -135,7 +148,7 @@ export class PlanKatmani {
     if (k.length === this.kare.length) this.kare.set(k);
     for (let n = 0; n < PLAN.enCok; n++) {
       const b = d.b[n];
-      this.bolgeler[n] = b && typeof b.ad === 'string' ? { ad: b.ad.slice(0, PLAN.adUzunluk), renk: b.renk | 0, ...(b.hazir ? { hazir: b.hazir } : {}), ...(b.uyum ? { uyum: true as const } : {}) } : null;
+      this.bolgeler[n] = b && typeof b.ad === 'string' ? { ad: b.ad.slice(0, PLAN.adUzunluk), renk: b.renk | 0, ...(b.hazir ? { hazir: b.hazir } : {}), ...(b.koy ? { koy: true as const } : {}), ...(b.uyum ? { uyum: true as const } : {}) } : null;
     }
     for (let n = 0; n < this.kare.length; n++) if (this.kare[n] && !this.bolge(this.kare[n])) this.kare[n] = 0; // bozuk kayıt
     this.temizle(new Set(this.numaralar)); // kayıtta karesiz bölge kalmasın
