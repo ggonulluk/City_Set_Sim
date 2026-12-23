@@ -1120,7 +1120,7 @@ function dersYeri(h: DersHedef): number {
   let best = -1, yuk = -1;
   for (let k = 0; k < world.roads.length; k++) {
     if (!world.roads[k] || !t.isJunctionTile(k)) continue;
-    if (h === 'parca' && world.katliDuzMu(k)) return k;
+    if (h === 'parca' && !world.viaduct[k] && world.katliDuzMu(k)) return k;
     if (t.load[k] > yuk) { yuk = t.load[k]; best = k; }
   }
   return best;

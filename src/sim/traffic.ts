@@ -69,6 +69,8 @@ export interface TrafficWorld {
   /** Not 111: dönüşsüz katlı kavşakta düz geçilir. */
   katliDuzMu(k: number): boolean;
   readonly katliDuz: Uint8Array;
+  /** Dönüşsüz karede yüzeydeki yolun ekseni (SORULAR 158). */
+  katliAlt(k: number): number;
   readonly buildings: Map<number, Building>;
   readonly version: { buildings: number; roads: number; paths: number; decor: number; rails: number; junctions: number };
   /** Raylı hatlar: hemzemin geçit bariyeri ve raylıya geçen yolculuklar. */
@@ -507,7 +509,7 @@ export class Traffic {
   private get stepFn(): ((a: number, axis: number, b: number) => boolean) | undefined {
     if (this.viaSeen !== this.w.version.roads) {
       this.viaSeen = this.w.version.roads;
-      this.viaFn = this.w.viaduct.some((v) => v) || this.w.tekYon.some((v, k) => v && this.w.roads[k]) ? (a, axis, b) => this.w.stepOk(a, axis, b) : undefined;
+      this.viaFn = this.w.viaduct.some((v) => v) || this.w.tunnels.some((v) => v) || this.w.tekYon.some((v, k) => v && this.w.roads[k]) ? (a, axis, b) => this.w.stepOk(a, axis, b) : undefined;
     }
     return this.viaFn;
   }
@@ -519,7 +521,7 @@ export class Traffic {
     const key = this.w.version.junctions + ':' + this.w.version.roads;
     if (this.duzSeen !== key) {
       this.duzSeen = key;
-      this.duzF = this.w.katliDuz.some((v, k) => v && this.w.junctions[k] === 3) ? (k) => this.w.katliDuzMu(k) : undefined;
+      this.duzF = this.w.viaduct.some((v) => v & 4) || this.w.katliDuz.some((v, k) => v && this.w.junctions[k] === 3) ? (k) => this.w.katliDuzMu(k) : undefined;
     }
     return this.duzF;
   }
@@ -532,9 +534,11 @@ export class Traffic {
   /** Rota: yokuş ek süresi (otomobil gözüyle; ağır araç da aynı rotayı seçer). */
   private yokusEk = (a: number, b: number, c: number): number => c * (1 / yokusCarpani(this.egim(a, b)) - 1);
 
+  private altFn = (k: number): number => this.w.katliAlt(k);
+
   /** İki kare arasında rota (test ve araçlar için). */
   route(from: number, to: number): number[] | null {
-    return findPath(this.w.size, from, to, this.costOf, 1 / OTOYOL.enHizli, 20000, this.stepFn, this.yokusEk, this.duzFn);
+    return findPath(this.w.size, from, to, this.costOf, 1 / OTOYOL.enHizli, 20000, this.stepFn, this.yokusEk, this.duzFn, this.altFn);
   }
 
   /** Trafiksiz ideal süre (yokuş dahil: gecikme ölçüsü yalnızca kalabalığı saysın). */

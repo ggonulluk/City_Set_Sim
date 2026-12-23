@@ -48,11 +48,12 @@ class Heap {
  */
 export function findPath(size: number, from: number, to: number, cost: (k: number) => number, minCost: number, maxVisits = 20000,
   step?: (a: number, axis: number, b: number) => boolean, edge?: (a: number, b: number, c: number) => number,
-  duz?: (k: number) => boolean): number[] | null {
+  duz?: (k: number) => boolean, alt?: (k: number) => number): number[] | null {
   if (from === to) return [from];
   // Not 111: "düz" karede (dönüşsüz katlı kavşak) araç girdiği eksenden çıkar. Böyle karenin iki düğümü var:
   // k (kuzey-güney katı) ve S + k (doğu-batı katı). Rota yine kare listesi olarak döner.
-  if (duz) return findPathDuz(size, from, to, cost, minCost, maxVisits, step, edge, duz);
+  // SORULAR 158: alt(k) düz karede yüzeydeki yolun ekseni; orada başlayan ya da biten yolculuk alttaki yoldadır (-1: serbest)
+  if (duz) return findPathDuz(size, from, to, cost, minCost, maxVisits, step, edge, duz, alt);
   const g = new Map<number, number>([[from, 0]]);
   const came = new Map<number, number>();
   const open = new Heap();
@@ -91,19 +92,21 @@ export function findPath(size: number, from: number, to: number, cost: (k: numbe
 
 function findPathDuz(size: number, from: number, to: number, cost: (k: number) => number, minCost: number, maxVisits: number,
   step: ((a: number, axis: number, b: number) => boolean) | undefined, edge: ((a: number, b: number, c: number) => number) | undefined,
-  duz: (k: number) => boolean): number[] | null {
+  duz: (k: number) => boolean, alt?: (k: number) => number): number[] | null {
   const S = size * size;
-  const g = new Map<number, number>([[from, 0]]);
+  const basEksen = alt && duz(from) ? alt(from) : -1, sonEksen = alt && duz(to) ? alt(to) : -1;
+  const bas = basEksen === 1 ? from + S : from;
+  const g = new Map<number, number>([[bas, 0]]);
   const came = new Map<number, number>();
   const open = new Heap();
   const tx = to % size, tz = Math.floor(to / size);
   const h = (k: number) => (Math.abs((k % size) - tx) + Math.abs(Math.floor(k / size) - tz)) * minCost;
-  open.push(from, h(from));
+  open.push(bas, h(from));
   let visits = 0;
   while (open.size && visits++ < maxVisits) {
     const node = open.pop();
     const cur = node % S;
-    if (cur === to) {
+    if (cur === to && (sonEksen < 0 || (node >= S ? 1 : 0) === sonEksen)) {
       const path = [cur];
       let c = node;
       while (came.has(c)) { c = came.get(c)!; path.push(c % S); }
@@ -111,8 +114,8 @@ function findPathDuz(size: number, from: number, to: number, cost: (k: number) =
     }
     const ci = cur % size, cj = Math.floor(cur / size);
     const gc = g.get(node)!;
-    // Düz karede yalnızca girilen eksen (başlangıç karesi serbest)
-    const yalniz = node !== from && duz(cur) ? (node >= S ? 1 : 0) : -1;
+    // Düz karede yalnızca girilen eksen (başlangıç karesi: alttaki yol, bilinmiyorsa serbest)
+    const yalniz = (node !== bas || basEksen >= 0) && duz(cur) ? (node >= S ? 1 : 0) : -1;
     const nb = [ci + 1 < size ? cur + 1 : -1, ci > 0 ? cur - 1 : -1, cj + 1 < size ? cur + size : -1, cj > 0 ? cur - size : -1];
     for (let d = 0; d < 4; d++) {
       const n = nb[d];

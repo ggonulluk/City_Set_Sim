@@ -57,7 +57,7 @@ describe('tünel', () => {
     const line = row(14, 20, 10); // 14..23: ağızlar var olan yollar
     expect(w.tunnelOk(line)).toBe(true);
     expect(w.placeTunnel(line)).toBe(10);
-    expect(w.tunnels[w.idx(17, 20)]).toBe(1);
+    expect(w.tunnels[w.idx(17, 20)]).toBe(3);
     expect(w.tunnels[w.idx(14, 20)]).toBe(0);
     expect(w.traffic.route(w.idx(4, 20), w.idx(30, 20))).not.toBeNull();
   });
@@ -74,7 +74,7 @@ describe('tünel', () => {
     const w = ridge();
     w.placeTunnel(row(14, 20, 10));
     const back = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
-    expect(back.tunnels[back.idx(18, 20)]).toBe(1);
+    expect(back.tunnels[back.idx(18, 20)]).toBe(3);
     expect(w.bulldoze([[18, 20]])).toBe(1);
     for (let i = 15; i <= 22; i++) expect(w.isRoad(i, 20)).toBe(false);
     expect(w.isRoad(14, 20)).toBe(true);

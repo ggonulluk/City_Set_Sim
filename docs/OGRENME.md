@@ -433,3 +433,6 @@ Oyunda olayların zarı tohumlu: aynı tohum hep aynı diziyi verir. Bu testte �
 
 ## 254. Torba, zardan daha adil hissettirir
 Gerçek rastgelelik kümelenir: zar üç kez üst üste 6 gelebilir ve oyuncu "hep aynısı çıkıyor" der. Çözüm torba: her türden bir tane koy, boşalana kadar çek, sonra yeniden doldur. Sıra yine sürpriz ama hiçbir tür kaybolmaz. İlk denemede bir tuzağa düştük: torbanın dibinde yeri zor bulunan türler kalınca torba tıkandı ve olay sayısı yarıya indi. Bunu testler değil, **önceki ölçümün aynısını tekrarlamak** gösterdi. Bir şeyi düzelttiğinde yalnızca hedeflediğin sayıya değil, değişmemesi gereken sayılara da bak.
+
+## 255. Haritada aynı kare, dünyada iki ayrı yer
+Üst geçidin kesiştiği yer haritada tek kare ama gerçekte iki yol: biri havada, biri yerde. Bilgisayar tek kare görünce "buradan her yöne dönülür" sanıyordu. Çözüm, o kareyi rota hesabında **iki düğüm** yapmak: "üst kat" ve "alt kat". Metro haritasında üst üste çizilmiş ama aktarma olmayan iki hat gibi. Bir de ders: hata bir yerde çıkınca "bu varsayımı başka nerede yaptık?" diye sor. Aynı varsayım tünelde ve "yola bağlı mı" hesabında da vardı.

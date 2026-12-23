@@ -712,6 +712,12 @@ export class World {
     w.rng.state = d.rng;
     w.roadCount = w.roads.reduce((n, r) => n + (r ? 1 : 0), 0);
     w.zonedDirty = true;
+    // SORULAR 158: eski (dönüşe açık) katlı kavşak, yan bağlantısı varsa dönüşe kapanır; yoksa şehir bölünmesin diye açık kalır
+    for (let k = 0; k < w.junctions.length; k++) {
+      if (w.junctions[k] !== Junction.Katli || w.viaduct[k] || w.katliDuz[k]) continue;
+      w.katliDuz[k] = 1;
+      if (w.katliDonusYok(k)) w.katliDuz[k] = 0;
+    }
     for (const k of Object.keys(w.version) as (keyof typeof w.version)[]) w.version[k]++;
     w.updateStats();
     // v5'te 9. sıraya süs görevi eklendi: eski kayıt aynı görevde kalsın
@@ -866,11 +872,23 @@ export class World {
   /**
    * İki komşu yol karesi arasında geçilir mi (axis: hareketin ekseni, 0 j yönü, 1 i yönü).
    * Üst geçidin havadaki karesine yalnızca kendi ekseninde girilir; yanındaki yola sapılmaz.
-   * Kesişme karesinde alttaki yol çapraz eksende geçer.
+   * Kesişme karesinde alttaki yol çapraz eksende geçer (kat değiştirilmez: `katliDuzMu`).
+   * Tünelin içine de yalnızca kendi ekseninde girilir (SORULAR 158).
    */
   stepOk(a: number, axis: number, b: number): boolean {
     const ok = (k: number) => !this.viaduct[k] || this.viaAxis(k) === axis || (this.viaduct[k] & 4) !== 0;
+    if ((this.tunnels[a] && !this.tunelGecer(a, axis)) || (this.tunnels[b] && !this.tunelGecer(b, axis))) return false;
     return ok(a) && ok(b) && tekYonGecer(this.tekYon, a, b, this.size);
+  }
+
+  /** Tünel karesinden bu eksende geçilir mi. Değer 2 + eksen; eski kayıtlarda 1: eksen komşu tünel karelerinden. */
+  private tunelGecer(k: number, axis: number): boolean {
+    const v = this.tunnels[k];
+    if (v >= 2) return v - 2 === axis;
+    const N = this.size, i = k % N, j = (k - i) / N;
+    const ew = (i > 0 && !!this.tunnels[k - 1]) || (i + 1 < N && !!this.tunnels[k + 1]);
+    const ns = (j > 0 && !!this.tunnels[k - N]) || (j + 1 < N && !!this.tunnels[k + N]);
+    return ew === ns || (axis === 1 ? ew : ns);
   }
 
   // ---------- Tek yön (Not 90) ----------
@@ -1411,7 +1429,7 @@ export class World {
       this.roads[k] = RoadType.Cadde;
       this.roadCount++;
       const inside = !ends.some(([x, y]) => x === i && y === j);
-      if (inside) { this.tunnels[k] = 1; continue; }
+      if (inside) { this.tunnels[k] = tiles[0][0] === tiles[1][0] ? 2 : 3; continue; }
       this.clearDecor(k);
       if (this.zones[k]) { this.zones[k] = Zone.None; this.zonedDirty = true; this.version.zones++; }
       if (clearTrees(this.terrain, i, j)) this.version.trees++;
@@ -1759,7 +1777,7 @@ export class World {
 
   /** Kavşak düzeni koy. Yalnızca kavşak karelerinde geçerli; katlı kavşak hemzemin geçide de konur. */
   canSetJunction(i: number, j: number, type: number): boolean {
-    if (!this.inBounds(i, j) || this.junctions[this.idx(i, j)] === type) return false;
+    if (!this.inBounds(i, j) || this.junctions[this.idx(i, j)] === type || this.viaduct[this.idx(i, j)]) return false; // üst geçidin kesişmesi kavşak değil
     if (type !== Junction.Katli) return this.isJunction(i, j);
     if (!this.isJunction(i, j) && !this.levelCrossing(i, j)) return false;
     return this.overAxis(i, j) >= 0;
@@ -1850,7 +1868,14 @@ export class World {
 
   /** Not 111: bu karede düz geçilir mi (dönüşsüz katlı kavşak)? */
   katliDuzMu(k: number): boolean {
+    if (this.viaduct[k] & 4) return true; // SORULAR 158: üst geçidin altından geçen yola köprüden inilmez
     return !!this.katliDuz[k] && this.junctions[k] === Junction.Katli && this.roadLinks(k % this.size, Math.floor(k / this.size)) >= 3;
+  }
+
+  /** Dönüşsüz karede yüzeydeki (alttaki) yolun ekseni: 0 kuzey-güney, 1 doğu-batı, -1 belirsiz. */
+  katliAlt(k: number): number {
+    const ust = this.overAxis(k % this.size, Math.floor(k / this.size));
+    return ust < 0 ? -1 : 1 - ust;
   }
 
   /** Dönüşsüz katlı kavşakta bir koldan dik koldaki bir başkasına hiç yol yok mu (yan bağlantı eksik)? */
@@ -3429,26 +3454,35 @@ export class World {
   private mainSeen = -1;
   private mainNet = new Uint8Array(0);
   private scanMainRoads(): void {
-    const N = this.size, comp = new Int32Array(N * N).fill(-1);
+    const N = this.size, S = N * N;
+    // SORULAR 158: dönüşsüz katlı karede iki kat ayrı düğüm (k kuzey-güney, S + k doğu-batı)
+    const kat = new Int32Array(S * 2).fill(-1);
+    const duz = new Uint8Array(S);
+    for (let k = 0; k < S; k++) if (this.roads[k] && this.junctions[k] === Junction.Katli && this.katliDuzMu(k)) duz[k] = 1;
     const sizes: number[] = [], edge: boolean[] = [];
     const stack: number[] = [];
-    for (let s = 0; s < N * N; s++) {
-      if (comp[s] !== -1 || !this.roads[s]) continue;
+    for (let s = 0; s < S * 2; s++) {
+      if (kat[s] !== -1 || !this.roads[s % S] || (s >= S && !duz[s - S])) continue;
       const c = sizes.length;
       sizes.push(0); edge.push(false);
-      comp[s] = c; stack.push(s);
+      kat[s] = c; stack.push(s);
       while (stack.length) {
-        const k = stack.pop()!, i = k % N, j = (k - i) / N;
+        const dugum = stack.pop()!, k = dugum % S, i = k % N, j = (k - i) / N;
         sizes[c]++;
         if (i === 0 || j === 0 || i === N - 1 || j === N - 1) edge[c] = true;
         for (const [di, dj] of DIRS) {
           const ni = i + di, nj = j + dj;
           if (ni < 0 || nj < 0 || ni >= N || nj >= N) continue;
-          const nk = nj * N + ni;
-          if (comp[nk] === -1 && this.roads[nk] && this.stepOk(k, di !== 0 ? 1 : 0, nk)) { comp[nk] = c; stack.push(nk); }
+          const nk = nj * N + ni, ax = di !== 0 ? 1 : 0;
+          if (!this.roads[nk] || (duz[k] && ax !== (dugum >= S ? 1 : 0))) continue;
+          const m = duz[nk] && ax === 1 ? nk + S : nk;
+          if (kat[m] === -1 && this.stepOk(k, ax, nk)) { kat[m] = c; stack.push(m); }
         }
       }
     }
+    // Karenin parçası: iki katlıysa yüzeydeki yolunki
+    const comp = kat.slice(0, S);
+    for (let k = 0; k < S; k++) if (duz[k] && this.katliAlt(k) === 1) comp[k] = kat[S + k];
     // Not 76: vapur hattı iki iskelenin çevresindeki yolları birleştirir (adadaki yol karşı kıyıdaki ana yola bağlanır)
     const kok = sizes.map((_, c) => c);
     const bul = (c: number): number => (kok[c] === c ? c : (kok[c] = bul(kok[c])));
@@ -3468,7 +3502,7 @@ export class World {
 
   /** Ana yol ağının anahtarı: yollar ve vapur hatları (raylar sayacı). */
   private mainKey(): number {
-    return this.version.roads * 1000003 + this.version.rails;
+    return this.version.roads * 1000003 + this.version.rails + this.version.junctions * 1009;
   }
 
   /** İskele karesinin çevresindeki (VAPUR.yolUzak kare, çapraz da) yol parçalarının numaraları. */
