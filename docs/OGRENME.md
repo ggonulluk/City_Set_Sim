@@ -547,3 +547,6 @@ Her binanın duvar rengi zaten bina başına veriliyordu; oyun rengi kendisi se�
 
 ## 292. İki ayrı geçmiş, bozuk sıra demektir
 Şehrin ve arazi fırçasının geri al listeleri ayrıydı. Her biri tek başına doğru çalışıyordu, ama şehir listesi aradaki orman dikimini bilmediği için boyayı geri alırken ormanı da siliyordu. "Geri al" bir sıra işidir: bütün adımlar aynı listeye yazılmazsa sıra bozulur. İki sistem aynı şeyi değiştiriyorsa geçmişleri de ortak olmalıdır.
+
+## 293. Hareketi saklama, saatten hesapla
+Leyleklerin yeri hiçbir yere kaydedilmiyor: "saat 11.20'de 7. leylek nerede?" sorusunun cevabı her seferinde aynı formülden çıkıyor. Bu yüzden oyunu duraklatınca sürü durur, kaydı açınca kaldığı yerden görünür, geri al da onu bozamaz. Bir şeyin yeri zamandan hesaplanabiliyorsa onu saklamamak, bir hata türünü baştan yok eder.

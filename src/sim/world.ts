@@ -53,6 +53,8 @@ import { oylamaSaat, type Oylama } from './vatandas';
 import { komsuKayit, komsuSaat, komsuYukle, type KomsuDurum } from './komsular';
 import { KOMSULAR, type KomsuId } from '../data/komsular';
 import { AKADEMI, AKADEMI_METIN, type AkademiId } from '../data/akademi';
+import { gocHaberSaati, gocYolu } from './goc';
+import { GOC_METIN } from '../data/goc';
 import { gunlugeYaz, gunlukSaat, gunlukYukle, yeniGunluk, type Gunluk, type YilAni } from './gunluk';
 import { GUNLUK_METIN } from '../data/gunluk';
 import { KOY, KOY_HIZMET_AD, KOY_METIN, type EkmekSoz } from '../data/koy';
@@ -2476,6 +2478,20 @@ export class World {
     this.takvimSon = id;
   }
 
+  private gocHaber: [number, number] | null = null;
+  /** Son leylek haberinin gösterdiği kare (kayda yazılmaz). */
+  gocYeri(): [number, number] | null { return this.gocHaber; }
+
+  /** SORULAR 190: yılda iki haber (Ağustos gidiş, Mart dönüş); ilk ayda haber yok, yeni oyuncu bölünmesin. */
+  private gocSaat(): void {
+    if (this.day <= 1 || (this.ay !== 0 && this.ay !== 5)) return;
+    const y = gocYolu(this);
+    if (!y || Math.round(this.hour) !== gocHaberSaati(y)) return;
+    const git = y.yon > 0, [i, j] = (this.gocHaber = [Math.floor(y.x), Math.floor(y.z)]);
+    this.events.news.push({ text: git ? GOC_METIN.haberGit : GOC_METIN.haberDon, i, j });
+    this.gunlugeYaz(GOC_METIN.ikon, git ? GOC_METIN.gunlukGit : GOC_METIN.gunlukDon);
+  }
+
   /** Not 84: açık havuz mevsimi (mayıs-eylül). */
   get yazAcik(): boolean {
     return YAZ.aylar.includes(this.ay);
@@ -3220,7 +3236,7 @@ export class World {
         if (a) { this.acilirHaber = true; const k = a.orta[0]; this.events.news.push({ text: KOPRU_METIN.acildi, i: k % this.size, j: Math.floor(k / this.size) }); }
       }
     }
-    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); this.ambarSaat(); this.hasatSaat(); oylamaSaat(this); this.rozetSaat(); this.organizeSaat(); this.koyKutla(); this.yazSaat(); this.takvimSaatlik(); this.komsuSaatlik(); this.gunlukSaatlik(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
+    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); this.ambarSaat(); this.hasatSaat(); oylamaSaat(this); this.rozetSaat(); this.organizeSaat(); this.koyKutla(); this.yazSaat(); this.takvimSaatlik(); this.gocSaat(); this.komsuSaatlik(); this.gunlukSaatlik(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
     if (this.tick === this.gunBitis) {
       this.yolcuDostu++;
       this.events.news.push({ text: TOPLU_METIN.haberGunBitti, i: -1, j: -1 });

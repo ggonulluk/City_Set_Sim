@@ -58,6 +58,8 @@ import { EKRAN_MOLA, MOLA_METIN } from './data/mola';
 import { molaAdim, yeniMola } from './ui/ekranMola';
 import { MOD_METIN } from './data/mod';
 import { AnimalView } from './render/animalView';
+import { GocView } from './render/gocView';
+import { GOC_METIN } from './data/goc';
 import { BikeView } from './render/bikeView';
 import { SUSLAR } from './data/suslar';
 import { TANITIM, type TanitimId } from './data/tanitim';
@@ -208,6 +210,7 @@ let takvimView: TakvimView;
 let fisekSesi = false;
 let highlight: Highlight;
 let animalView: AnimalView;
+let gocView: GocView;
 let bikeView: BikeView;
 let seenNeeds = -1;
 /** Simge atlası: eksik hizmetler + ileride altyapı ve olaylar. */
@@ -495,6 +498,8 @@ input.onTap = (ndc) => {
     if (Object.values(OLAYLAR).some((d) => d.komsu && d.yolda === msg)) sound.play('sevinc');
     hud.say(msg, -1, -1, null); seenNeeds = -1; select(null); return;
   }
+  // SORULAR 190: gökteki leyleğe dokununca nasıl uçtuğu anlatılır
+  if (yakinSimge(gocView.yerler, ndc, 0.05)) { hud.say(GOC_METIN.dokun, -1, -1, null); select(null); return; }
   // Takip modu (Yaşayan şehir D): araca ya da yayaya dokununca kamera izler
   // Simgeye ya da derdi olan binaya dokunuş takipten önce gelir (yanından geçen yaya yakalanmasın)
   const simge = yakinSimge(ihtiyacSpots, ndc);
@@ -820,7 +825,7 @@ let seenCag = -1;
 function showWorld(w: World, keepCam = false): void {
   if (w !== world) seenCag = -1;
   if (terrainView) {
-    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, gemiView, ucakView, tarimView, acilirView, olayView, asmaIsikView, takvimView, planView]) { stage.scene.remove(v.group); v.dispose(); }
+    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, gemiView, ucakView, tarimView, acilirView, olayView, asmaIsikView, takvimView, gocView, planView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
     koyGosterBitir();
@@ -869,12 +874,13 @@ function showWorld(w: World, keepCam = false): void {
   takvimView = new TakvimView(world);
   railView.setUnderground(typeof tools !== 'undefined' && tools.tool === 'ray');
   animalView = new AnimalView(world);
+  gocView = new GocView(world);
   bikeView = new BikeView(world);
   seenNeeds = -1;
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
   if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } hud.setEconomy(world.mode === 'simulasyon'); hud.akademiKilit = () => !world.akademi.has('trafik'); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
-  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group, ucakView.group, tarimView.group, acilirView.group, olayView.group, asmaIsikView.group, takvimView.group, planView.group);
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group, ucakView.group, tarimView.group, acilirView.group, olayView.group, asmaIsikView.group, takvimView.group, gocView.group, planView.group);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
   hud.setMap(HARITALAR[world.map].ad, world.seed);
@@ -1224,6 +1230,13 @@ hud.mahallePlanAd = (no) => { const b = world.plan.bolge(no); return b ? { ad: b
 hud.onGorevGec = () => { if (world.missions.gec()) hud.say(GOREV_GEC.haber, -1, -1, null); };
 hud.onLocate = (i, j) => {
   takipBitir(); // izlenen araç kamerayı geri çekmesin (Not 115)
+  // SORULAR 190: leylek haberinde kamera gökteki sürüye bakar (yerdeki kareye değil)
+  const suru = gocView.orta(), haberYer = suru && world.gocYeri();
+  if (suru && haberYer && haberYer[0] === i && haberYer[1] === j) {
+    const d = rig.camera.getWorldDirection(new THREE.Vector3()), yer = cornerHeight(world.terrain, i, j), n = (yer - suru.y) / d.y;
+    rig.odakla(suru.x + d.x * n, yer, suru.z + d.z * n, 12);
+    return;
+  }
   rig.odakla(i + 0.5, cornerHeight(world.terrain, i, j), j + 0.5, 18);
   marker = { i, j, until: performance.now() / 1000 + 6 };
   seenNeeds = -1;
@@ -1664,6 +1677,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   junctionView.update();
   decorView.update(day.night, rig.viewH, world.hour, time, hv.yagmur);
   animalView.update(dt * (speed ? 1 : 0), time, day.night, rig.viewH);
+  gocView.update(world.hour + (acc * TICKS_PER_SECOND) / TICKS_PER_HOUR, time, rig.viewH);
   bikeView.update(dt * (speed ? 1 : 0), rig.viewH);
   cityView.update();
   // Bina gizleme dairesi ekranın ortasını izler; yakınlaştıkça küçülür.
@@ -1896,6 +1910,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   get world() { return world; },
   get hud() { return hud; },
   get animals() { return animalView; },
+  get goc() { return gocView; },
   get vapur() { return vapurView; },
   get speech() { return speech; },
   get gemiView() { return gemiView; },
