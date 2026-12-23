@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { KREDI, KREDI_METIN, type KrediId } from '../src/data/kredi';
-import { kalanAna, krediAc, krediRed, krediSaat, krediYukle } from '../src/sim/kredi';
+import { destekTuru, kalanAna, krediAc, krediRed, krediSaat, krediYukle } from '../src/sim/kredi';
 import { raporOzet } from '../src/sim/butceRapor';
 import { buildDemoCity } from '../src/sim/demo';
 import { GeriAl } from '../src/sim/undo';
@@ -98,8 +98,45 @@ describe('belediye kredisi (SORULAR 150)', () => {
     expect(y.kampanyaBitis).toBe(w.kampanyaBitis);
   });
 
+  it('destek kuralı: Arcade hep hediye; Sim iki hediye, sonra küçük kredi; kredi sürerken küçük destek', () => {
+    expect([0, 1, 2, 9].map((n) => destekTuru(false, n, null))).toEqual(['hediye', 'hediye', 'hediye', 'hediye']);
+    expect([0, 1, 2, 9].map((n) => destekTuru(true, n, null))).toEqual(['hediye', 'sonHediye', 'kredi', 'kredi']);
+    expect(destekTuru(true, 0, krediAc('buyuk'))).toBe('kapat');
+  });
+
+  it('dünya, Sim yardımı: üçüncü destek kredi olur, kredi büyümez, yeni yılda hediye geri gelir', () => {
+    const w = new World(1, 48, { flat: true });
+    w.mode = 'simulasyon'; w.zincirZor = true; w.tick = 0;
+    const dus = () => { saatler(w, 24); w.money = -200; saatler(w, 1); return w.money; };
+    expect([dus(), dus()]).toEqual([1000, 1000]);
+    // Kayıttan açınca sayaç sürer (yeniden açarak hediye kazanılmaz)
+    const y = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
+    expect([y.destekSayi, y.destekYil, y.destekGun]).toEqual([2, w.destekYil, w.destekGun]);
+    expect(dus()).toBe(2800);
+    expect(w.kredi).toMatchObject({ tur: 'kucuk', kalan: 10 });
+    expect(dus()).toBe(KREDI.azDestek);
+    expect(w.kredi!.kalan).toBeGreaterThanOrEqual(9);
+    // Kasası boş kalan şehir yıkım yapabilir ve aynı haberi her ay duymaz
+    expect(w.pay(5)).toBe(true);
+    for (let k = 0; k < 6; k++) dus();
+    expect(w.events.news.filter((n) => n.text === KREDI_METIN.destekKapat).length).toBeLessThanOrEqual(2);
+    expect(w.events.news.map((n) => n.text)).toEqual(expect.arrayContaining([KREDI_METIN.destek, KREDI_METIN.destekSon, KREDI_METIN.destekKredi, KREDI_METIN.destekKapat]));
+    w.kredi = null;
+    const yil = w.year;
+    while (w.year === yil) w.tick += TICKS_PER_HOUR;
+    expect(dus()).toBe(1000);
+    expect([w.kredi, w.destekSayi]).toEqual([null, 1]);
+  });
+
+  it('dünya, Arcade yardımı: destek hiç krediye dönmez', () => {
+    const w = new World(1, 48, { flat: true });
+    w.mode = 'simulasyon'; w.tick = 0;
+    for (let k = 0; k < 5; k++) { saatler(w, 24); w.money = -200; saatler(w, 1); expect(w.money).toBe(1000); }
+    expect(w.kredi).toBeNull();
+  });
+
   it('okunan cümleler sayısız', () => {
-    const { aciklama, surerken, yetmez, haberAldi, haberErteledi, haberBitti, haberErken, red } = KREDI_METIN;
-    for (const s of [aciklama, surerken, yetmez, haberAldi, haberErteledi, haberBitti, haberErken, ...Object.values(red)]) expect(s).not.toMatch(/\d/);
+    const { destek, destekSon, destekKredi, destekKapat, aciklama, surerken, yetmez, haberAldi, haberErteledi, haberBitti, haberErken, red } = KREDI_METIN;
+    for (const s of [destek, destekSon, destekKredi, destekKapat, aciklama, surerken, yetmez, haberAldi, haberErteledi, haberBitti, haberErken, ...Object.values(red)]) expect(s).not.toMatch(/\d/);
   });
 });

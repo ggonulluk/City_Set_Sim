@@ -73,6 +73,8 @@ export interface SaveData {
   /** Not 142: aylık bütçe raporu (açık ay + son 12 ay). */
   /** SORULAR 150: süren belediye kredisi [tür, kalan taksit, sıradaki taksite saat]. */
   kredi?: [string, number, number];
+  /** SORULAR 150: Sim yardımında hediye destek [takvim yılı, o yıl verilen, son destek günü]. */
+  destek?: number[];
   butce?: { acik: import('./butceRapor').AyRapor; gecmis: import('./butceRapor').AyRapor[] };
   gonullu?: number;
   /** Not 37: [depo karesi, kamyonet sayısı] (yalnızca başlangıçtan farklılar). */

@@ -52,7 +52,7 @@ import { KOY, KOY_HIZMET_AD, KOY_METIN, type EkmekSoz } from '../data/koy';
 import { bakimKalemi, BUTCE_NEDEN, type KalemId } from '../data/butceRapor';
 import { butceNedeni, kasabaIndirimi, vergiKalemleri, type ButceGun } from './vergi';
 import { KREDI, KREDI_METIN, type KrediId, type KrediRed } from '../data/kredi';
-import { kalanAna, krediAc, krediRed, krediSaat, krediYukle, type Kredi } from './kredi';
+import { destekTuru, kalanAna, krediAc, krediRed, krediSaat, krediYukle, type Kredi } from './kredi';
 import { ayKapat, defterKayit, defterYaz, defterYukle, yeniDefter, type ButceDefteri } from './butceRapor';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
@@ -167,7 +167,10 @@ export class World {
   rekor = 0;
   /** Oyuncu ağaç dikti ya da kaldırdı: ağaçlar tek tek kaydedilir (tohumdan yeniden üretilemez). */
   treesEdited = false;
-  private destekGun = -1;
+  destekGun = -1;
+  /** Sim yardımında bu takvim yılında verilen hediye destek (SORULAR 150). */
+  destekYil = 0;
+  destekSayi = 0;
   /** Su ve elektrik: bütün şehrin üretimi ve tüketimi. */
   /** Gıda zinciri (Not 8): günlük buğday, ekmek (fırın kapasitesi ve buğdayla sınırlı) ve gereken ekmek. */
   readonly gida = { bugday: 0, ekmek: 0, ihtiyac: 0 };
@@ -620,7 +623,7 @@ export class World {
     return {
       v: SAVE_VERSION, seed: this.seed, map: this.map, size: this.size,
       tick: this.tick, nextId: this.nextId, rng: this.rng.state,
-      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), ...(this.kredi ? { kredi: [this.kredi.tur, this.kredi.kalan, this.kredi.saat] as [string, number, number] } : {}), ...(this.gunSonra || this.yolcuDostu ? { toplu: [this.gunBitis, this.gunSonra, this.yolcuDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.akademi.size ? { akademi: [...this.akademi] } : {}), ...([...this.rozetKat.values()].some((k) => k > 1) ? { rozetKat: [...this.rozetKat].filter(([, k]) => k > 1) } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.gemiHaber.ilk || this.gemiHaber.liman ? { gemi: [this.gemiHaber.ilk ? 1 : 0, this.gemiHaber.liman ? 1 : 0] } : {}), ...(this.ucusHaber ? { ucus: 1 as const } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.komsular.size ? { komsular: komsuKayit(this.komsular) } : {}), ...(this.gunluk ? { gunluk: this.gunluk } : {}), ...(this.mode !== 'serbest' && (this.butce.gecmis.length || Object.keys(this.butce.acik.k).length) ? { butce: defterKayit(this.butce) } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(this.kamyonetKayit().length ? { kamyonet: this.kamyonetKayit() } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}), ...(this.missions.son.length ? { gorevSon: this.missions.son } : {}), ...this.istekKayit(), olay: this.events.kayit(),
+      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), ...(this.destekSayi ? { destek: [this.destekYil, this.destekSayi, this.destekGun] } : {}), ...(this.kredi ? { kredi: [this.kredi.tur, this.kredi.kalan, this.kredi.saat] as [string, number, number] } : {}), ...(this.gunSonra || this.yolcuDostu ? { toplu: [this.gunBitis, this.gunSonra, this.yolcuDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.akademi.size ? { akademi: [...this.akademi] } : {}), ...([...this.rozetKat.values()].some((k) => k > 1) ? { rozetKat: [...this.rozetKat].filter(([, k]) => k > 1) } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.gemiHaber.ilk || this.gemiHaber.liman ? { gemi: [this.gemiHaber.ilk ? 1 : 0, this.gemiHaber.liman ? 1 : 0] } : {}), ...(this.ucusHaber ? { ucus: 1 as const } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.komsular.size ? { komsular: komsuKayit(this.komsular) } : {}), ...(this.gunluk ? { gunluk: this.gunluk } : {}), ...(this.mode !== 'serbest' && (this.butce.gecmis.length || Object.keys(this.butce.acik.k).length) ? { butce: defterKayit(this.butce) } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(this.kamyonetKayit().length ? { kamyonet: this.kamyonetKayit() } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}), ...(this.missions.son.length ? { gorevSon: this.missions.son } : {}), ...this.istekKayit(), olay: this.events.kayit(),
       heights: bytesToB64(new Uint8Array(t.heights.buffer, t.heights.byteOffset, t.heights.byteLength)),
       tiles: bytesToB64(t.tiles),
       trees: bytesToB64(packBits(treeTiles)),
@@ -752,6 +755,7 @@ export class World {
     w.gunluk = gunlukYukle(d.gunluk);
     w.butce = defterYukle(d.butce, w.ay);
     if (w.mode !== 'serbest') w.kredi = krediYukle(d.kredi);
+    if (Array.isArray(d.destek)) [w.destekYil, w.destekSayi, w.destekGun] = [0, 1, 2].map((k) => Number(d.destek![k]) || 0);
     w.gonullu = Number(d.gonullu) || 0;
     if (Array.isArray(d.kamyonet)) for (const [k, n] of d.kamyonet) w.kamyonet.set(Number(k), Number(n));
     if (d.oylama) { w.oylama = d.oylama.o ?? null; w.sonrakiOylama = Number(d.oylama.sonraki) || 0; w.oylamaYapildi = Number(d.oylama.yapildi) || 0; }
@@ -3266,12 +3270,7 @@ export class World {
       this.giseDun = this.giseBugun; this.giseBugun = 0;
     }
     // İflas yok: eksiye düşünce günde bir kez destek ve ipucu
-    if (this.money < 0 && this.destekGun !== this.day) {
-      this.destekGun = this.day;
-      defterYaz(this.butce, 'destek', EKONOMI.destek - this.money);
-      this.money = EKONOMI.destek;
-      this.events.news.push({ text: 'Belediye başkanı yardım istiyor! Destek geldi 🪙 Vergiyi biraz artır ya da yeni bina kurmayı bekle', i: -1, j: -1 });
-    }
+    if (this.money < 0 && this.destekGun !== this.day) this.destekVer();
   }
 
   /** Süren belediye kredisi (SORULAR 150; yalnızca bütçeli oyun). */
@@ -3307,11 +3306,36 @@ export class World {
     this.ledger.gider += tutar;
     defterYaz(this.butce, 'taksit', tutar);
   }
+  /** Eksideki kasaya destek (SORULAR 150, 3. adım): kural `destekTuru`. */
+  private destekVer(): void {
+    this.destekGun = this.day;
+    if (this.destekYil !== this.year) { this.destekYil = this.year; this.destekSayi = 0; }
+    const tur = destekTuru(this.zincirZor, this.destekSayi, this.kredi), M = KREDI_METIN;
+    if (tur === 'kredi') {
+      const { tutar } = KREDI.tur.kucuk;
+      this.kredi = krediAc('kucuk');
+      this.money += tutar;
+      defterYaz(this.butce, 'kredi', tutar);
+    } else {
+      const hedef = tur === 'kapat' ? KREDI.azDestek : EKONOMI.destek;
+      defterYaz(this.butce, 'destek', hedef - this.money);
+      this.money = hedef;
+      if (this.zincirZor && tur !== 'kapat') this.destekSayi++;
+    }
+    if (tur === 'kapat') { if (this.zorAy) return; this.zorAy = true; } // art arda aynı haber gelmesin
+    const text = { hediye: M.destek, sonHediye: M.destekSon, kredi: M.destekKredi, kapat: M.destekKapat }[tur];
+    this.events.news.push({ text, i: -1, j: -1 });
+  }
+  /** Taksit ödenene kadar destek ve erteleme haberi bir kez (kayda yazılmaz). */
+  private zorAy = false;
+  private erteleSus = false;
   private krediSaatlik(): void {
     if (!this.kredi) return;
     const r = krediSaat(this.kredi, this.money);
     if (r.ode) this.krediOde(r.ode);
     if (r.olay === 'bitti') this.kredi = null;
+    if (r.ode) this.zorAy = this.erteleSus = false;
+    if (r.olay === 'ertelendi') { if (this.erteleSus) return; this.erteleSus = true; }
     if (r.olay === 'bitti' || r.olay === 'ertelendi') this.events.news.push({ text: r.olay === 'bitti' ? KREDI_METIN.haberBitti : KREDI_METIN.haberErteledi, i: -1, j: -1 });
   }
 

@@ -13,6 +13,10 @@ export const KREDI = {
   } as Record<KrediId, { ikon: string; ad: string; tutar: number; taksit: number; ay: number; nufus: number }>,
   /** Taksit aylık kazancın bu payını geçemez. */
   enCokPay: 0.5,
+  /** Sim yardımında bir takvim yılında hediye gelen destek sayısı; sonraki destek küçük kredi olur. */
+  hediyeDestek: 2,
+  /** Kredi sürerken kasa boşalırsa destek bu kadara tamamlar: çocuk bir yapıyı yıkıp gideri azaltabilsin (kilitlenmesin). */
+  azDestek: 300,
 };
 
 export const KREDI_METIN = {
@@ -36,6 +40,11 @@ export const KREDI_METIN = {
     agir: 'Bu taksit sana ağır gelir. Önce aylık kazancını büyüt.',
   } as Record<KrediRed, string>,
   yetmez: 'Kalanın hepsini ödemeye paran yetmiyor. Taksitlerle devam edelim.',
+  /** Kasa eksiye düşünce gelen destek: hediye, yılın son hediyesi, krediye dönen, kredi sürerken gelen. */
+  destek: 'Belediye başkanı yardım istiyor! Destek geldi 🪙 Vergiyi biraz artır ya da yeni bina kurmayı bekle',
+  destekSon: '🤝 Destek geldi! Bu yılın son hediyesi bu. Kasan yine boşalırsa destek kredi olur.',
+  destekKredi: '🏦 Belediye bu yıl çok destek verdi. Bu seferki destek küçük bir kredi: taksitlerle geri ödeyeceksin.',
+  destekKapat: '🤝 Kasan boşaldı, belediye küçük bir destek verdi. Borcun büyümedi. Çok gider yapan bir yapıyı kaldırabilir ya da gelirini artırabilirsin.',
   haberAldi: '🏦 Kredi geldi! Bu parayla şehrine kazanç getirecek bir şey kur. Taksitler her ay ödenecek.',
   haberErteledi: '🏦 Bu ay paran yetmedi. Taksit gelecek aya kaldı, borcun büyümedi.',
   haberBitti: '🏦 Kredinin son taksiti ödendi. Sözünü tuttun 👏',

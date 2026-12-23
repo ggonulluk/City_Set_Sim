@@ -454,3 +454,6 @@ Arabasız günü ölçerken üç sayıya baktık: sokaktaki araç azaldı, dura�
 
 ## 261. Yeni özellik eski özelliğin açığını bulur
 Geri Al, kasadaki parayı koruyup şehri bir önceki hâline döndürür. Bugüne kadar bu doğruydu. Kredi gelince aynı kural bir hileye dönüştü: krediyi al, bir adım geri al, para kalsın, borç silinsin. Yeni bir şey eklerken "bu bilgi başka nerede kopyalanıyor, saklanıyor ya da geri alınıyor?" diye sor. Hatalar çoğu zaman yeni kodda değil, yeni kodun eskisiyle **birleştiği yerde** olur.
+
+## 262. Ceza koymadan önce çıkış yolunu dene
+"Kredi sürerken kasa boşalırsa yalnızca açık kapanır" kuralı kâğıtta doğru görünüyordu. On sekiz aylık deneme koşusunda kasası sıfırda takılı kalan bir şehir çıktı: gideri azaltmak için yıkım gerek, yıkım için para gerek, para yok. Oyunda buna **kilitlenme** denir. Bir zorluk eklerken en kötü durumdaki oyuncuyu düşün ve şunu sor: buradan kendi çabasıyla çıkabilir mi?

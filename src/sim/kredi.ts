@@ -36,6 +36,19 @@ export function krediSaat(k: Kredi, para: number): { ode: number; olay: 'odendi'
   return { ode: taksit, olay: k.kalan > 0 ? 'odendi' : 'bitti' };
 }
 
+export type DestekTur = 'hediye' | 'sonHediye' | 'kredi' | 'kapat';
+/**
+ * Kasa eksiye düşünce destek ne olur? Arcade yardımda hep hediye. Sim yardımda yılın ilk hediyeDestek kadarı hediye,
+ * sonrakiler küçük kredi; kredi zaten sürüyorsa yalnızca küçük destek gelir (aynı anda tek kredi, borç büyümez).
+ * verilen: bu yıl daha önce verilen hediye sayısı.
+ */
+export function destekTuru(sim: boolean, verilen: number, kredi: Kredi | null): DestekTur {
+  if (!sim) return 'hediye';
+  if (kredi) return 'kapat';
+  const kalan = KREDI.hediyeDestek - verilen;
+  return kalan > 1 ? 'hediye' : kalan === 1 ? 'sonHediye' : 'kredi';
+}
+
 /** Kayıttan: bozuk değerler kredisiz sayılır. */
 export function krediYukle(s: unknown): Kredi | null {
   if (!Array.isArray(s) || !(s[0] in KREDI.tur)) return null;

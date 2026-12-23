@@ -44,3 +44,5 @@ Taslak görsel: `docs/gorsel-kampanya-kredi-taslak.png` (sayılar örnek). Karar
 **1. ve 2. adım yapıldı (2026-12-23).** `data/kredi.ts` (`KREDI`, `KREDI_METIN`), saf `sim/kredi.ts`, `world.kredi/krediNeden/krediAl/krediKapat` (kayıtta `kredi`), bütçe kartında 🏦 bölümü, rapor kalemleri `kredi` ve `taksit`; `tests/kredi.test.ts`. Plandan farkı: sayılar `EKONOMI` yerine `data/kredi.ts`te. Denge bekçisi krediyle ayrıca koşmuyor: kredi günlük gelir ve gideri değiştirmiyor, toplam maliyeti (küçük kredide 300) kendi testinde ölçülüyor.
 
 Bilinen sonuç: küçük kredi için aylık kazanç en az 660 olmalı. İlk dengeli şehir +300..+900 kazandığından, küçük şehirlerin bir kısmı krediyi hemen alamaz.
+
+**3. adım yapıldı (2026-12-23), plan bitti.** Saf `destekTuru`, `KREDI.hediyeDestek/azDestek`, `world.destekVer`, `destekYil/destekSayi/destekGun` (kayıtta `destek`). Planda yazmayan durum: kredi sürerken kasa yine boşalırsa ikinci kredi açılmaz, kasa 300'e tamamlanır. İlk denemede 0'a tamamlanıyordu; ölçümde sürekli eksi veren şehir kilitlendi (yıkım bile para ister). Aynı haber, bir taksit ödenene kadar yinelenmez.

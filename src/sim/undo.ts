@@ -49,6 +49,7 @@ export class GeriAl {
     w.money = cur.money - fark;
     // Kasa korunduğu için para ile ilgili her şey de korunur: yoksa kredi alıp geri alan, borçsuz para kazanırdı (SORULAR 150)
     w.kredi = cur.kredi ? { ...cur.kredi } : null;
+    w.destekGun = cur.destekGun; w.destekYil = cur.destekYil; w.destekSayi = cur.destekSayi;
     w.butce = cur.butce;
     defterYaz(w.butce, 'yapim', fark);
     // Kampanyalar da saat gibi olduğu yerde kalır
