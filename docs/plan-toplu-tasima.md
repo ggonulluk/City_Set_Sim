@@ -49,11 +49,11 @@ Sonuç: su kampanyası gibi yalnızca bir oranı değiştiren kampanya, büyük 
 
 **3. adım yapıldı (2026-12-23).** Plandan farkı: bitiş cümlesi "trenle geldi" yerine "toplu taşımaya bindi" (yalnızca vapuru olan şehirde de doğru olsun).
 
-| 17 saat, 3 deneme ortalaması | Olağan gün | Arabasız gün |
+| 11 oyun saati, 3 deneme ortalaması | Olağan gün | Arabasız gün |
 |---|---|---|
 | Raylı ve vapur payı | %12 | %18 |
 | Sokaktaki araç | 189 | 171 |
 | Durağa yürüyen yaya | 21 | 39 |
 | Akıcılık puanı | 0,36 | 0,35 |
 
-Deneme şehrinin durağa uzak birkaç evi kaldırılarak (oran %31) ölçüldü. İlk 12 saat kampanya, kalanı ara.
+Deneme şehrinin durağa uzak birkaç evi kaldırılarak (oran %31) ölçüldü. Ölçümün tamamı kampanya süresi içinde.
