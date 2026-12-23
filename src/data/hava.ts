@@ -8,7 +8,7 @@ export const HAVA = {
   gecis: 1,
   /**
    * Aya göre olasılıklar (Not 70, AYLAR sırası: Mart ... Şubat). Kalan açık. kar: yağışın kar olma payı.
-   * Geçiş ayları karışık: Mart'ta ve Kasım'da ara sıra kar, kışın yağış çoğunlukla kar.
+   * Geçiş ayları karışık: kar Aralık'ta başlar, en geç Mart'ta biter (SORULAR 185); kışın yağış çoğunlukla kar.
    */
   ay: [
     { bulutlu: 0.25, yagis: 0.22, kar: 0.3 }, // Mart
@@ -19,7 +19,7 @@ export const HAVA = {
     { bulutlu: 0.15, yagis: 0.08, kar: 0 }, // Ağustos
     { bulutlu: 0.25, yagis: 0.18, kar: 0 }, // Eylül
     { bulutlu: 0.3, yagis: 0.25, kar: 0 }, // Ekim
-    { bulutlu: 0.3, yagis: 0.28, kar: 0.2 }, // Kasım
+    { bulutlu: 0.3, yagis: 0.28, kar: 0 }, // Kasım
     { bulutlu: 0.25, yagis: 0.3, kar: 0.75 }, // Aralık
     { bulutlu: 0.25, yagis: 0.3, kar: 1 }, // Ocak
     { bulutlu: 0.25, yagis: 0.3, kar: 0.85 }, // Şubat

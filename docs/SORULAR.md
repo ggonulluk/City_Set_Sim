@@ -262,3 +262,4 @@ Evet, bu tür oyunlarda iki teknik kullanılır: **görüş dışını atlamak**
 | 182 | 2026-12-23 | Arka plan şehir sesinde sürekli telefon çalıyor; gerisi çok iyi, okul zili ve çocuk cıvıltıları çok iyi | 🔶 Kayıtlarda telefon yok. En olası neden kodla üretilen kuş sesi (eşit aralıklı, aynı perdede bip): ötüş değişken, yumuşak ve seyrek oldu (kuşlar kaldırılmadı). Kullanıcı kulağıyla doğrulayacak. |
 | 183 | 2026-12-23 | Trafik yoğunken yakınlaşınca korna sesi olur mu? | ✅ Vardı (Not 17) ama çok kısıktı; yaklaşık iki katına çıktı, gece seyrek. |
 | 184 | 2026-12-23 | Kuş cıvıltılarını kaldırma; gece ağustos böceği sesi koyabilirsin | ✅ Gece bip'leri yerine cırlayan sürekli katman: yazın tam, ilkbahar ve sonbaharda az, kışın yok; yeşile yaklaşınca artar. Tarayıcıda ölçüldü. |
+| 185 | 2026-12-23 | Kasımda kar başlıyor, martta da sürüyor; aralıkta başlasın, en çok martta bitsin | ✅ Kasım'daki kar yağmura döndü; Mart'ta ara sıra kar kaldı, Nisan'dan sonra yok. |

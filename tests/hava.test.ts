@@ -18,9 +18,9 @@ describe('hava olayları (Not 50)', () => {
     expect(kis.yagmur).toBe(0);
     expect(kis.kar).toBeGreaterThan(400);
     expect(yaz.acik).toBeGreaterThan(yaz.yagmur * 4);
-    // Geçiş ayları karışık: Mart'ta ve Kasım'da hem kar hem yağmur; Nisan-Ekim kar yok
-    for (const m of [0, 8]) { const c = say(m); expect(c.kar).toBeGreaterThan(0); expect(c.yagmur).toBeGreaterThan(c.kar); }
-    for (let m = 1; m <= 7; m++) expect(say(m).kar).toBe(0);
+    // Kar Aralık-Mart (SORULAR 185): Mart'ta hem kar hem yağmur; Nisan-Kasım kar yok
+    { const c = say(0); expect(c.kar).toBeGreaterThan(0); expect(c.yagmur).toBeGreaterThan(c.kar); }
+    for (let m = 1; m <= 8; m++) expect(say(m).kar).toBe(0);
   });
   it('dilim sınırında sıçrama yok (yumuşak geçiş)', () => {
     for (let gun = 1; gun < 40; gun++) for (let s = 0; s < 24; s += 0.05) {
