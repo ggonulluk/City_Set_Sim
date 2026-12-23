@@ -58,8 +58,8 @@ export function raporOzet(r: AyRapor): RaporOzet {
     kalemler.push({ id, tutar: v, gider: g });
   }
   kalemler.sort((a, b) => b.tutar - a.tutar);
-  // Belediye desteği gelir sayılır ama "en büyük gelir" cümlesinde ancak tek gelirse anılır
-  const gelirler = kalemler.filter((x) => !x.gider), asil = gelirler.filter((x) => x.id !== 'destek');
+  // Belediye desteği ve alınan kredi gelir sayılır ama "en büyük gelir" cümlesinde ancak başka gelir yoksa anılır
+  const gelirler = kalemler.filter((x) => !x.gider), asil = gelirler.filter((x) => x.id !== 'destek' && x.id !== 'kredi');
   return {
     ay: r.ay, gelir, gider, net: gelir - gider, kalemler,
     enGelir: (asil[0] ?? gelirler[0])?.id ?? null,

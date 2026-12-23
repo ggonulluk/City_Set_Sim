@@ -1,5 +1,6 @@
 import { World } from './world';
 import type { SaveData } from './save';
+import { defterYaz } from './butceRapor';
 
 /** En çok kaç adım geri alınabilir. Bir adım ≈ kayıt boyu (deneme şehri ~160 KB). */
 export const GERI_AL_SINIR = 15;
@@ -44,7 +45,15 @@ export class GeriAl {
     const d = JSON.parse(top.snap) as SaveData;
     const w = World.fromSave(d);
     // Harcanan geri gelir; adımdan sonraki gelir ve gider korunur.
-    w.money = cur.money - (top.moneyAfter - w.money);
+    const fark = top.moneyAfter - w.money;
+    w.money = cur.money - fark;
+    // Kasa korunduğu için para ile ilgili her şey de korunur: yoksa kredi alıp geri alan, borçsuz para kazanırdı (SORULAR 150)
+    w.kredi = cur.kredi ? { ...cur.kredi } : null;
+    w.butce = cur.butce;
+    defterYaz(w.butce, 'yapim', fark);
+    // Kampanyalar da saat gibi olduğu yerde kalır
+    w.kampanyaBitis = cur.kampanyaBitis; w.kampanyaSonra = cur.kampanyaSonra; w.suDostu = cur.suDostu;
+    w.gunBitis = cur.gunBitis; w.gunSonra = cur.gunSonra; w.yolcuDostu = cur.yolcuDostu;
     w.tick = cur.tick;
     return w;
   }

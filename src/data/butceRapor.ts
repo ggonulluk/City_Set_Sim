@@ -12,8 +12,8 @@ export const RAPOR = {
 };
 
 export type KalemId =
-  | 'vergi' | 'calisan' | 'isyeri' | 'alisveris' | 'indirim' | 'turizm' | 'kargo' | 'gemi' | 'ucus' | 'gise' | 'bagis' | 'destek'
-  | 'bSu' | 'bOkul' | 'bGuvenlik' | 'bGida' | 'bMahalle' | 'bEglence' | 'yol' | 'yapim';
+  | 'vergi' | 'calisan' | 'isyeri' | 'alisveris' | 'indirim' | 'turizm' | 'kargo' | 'gemi' | 'ucus' | 'gise' | 'bagis' | 'destek' | 'kredi'
+  | 'bSu' | 'bOkul' | 'bGuvenlik' | 'bGida' | 'bMahalle' | 'bEglence' | 'yol' | 'yapim' | 'taksit';
 
 export interface Kalem { ikon: string; ad: string; gider?: true }
 
@@ -30,6 +30,7 @@ export const KALEMLER: Record<KalemId, Kalem> = {
   gise: { ikon: '🎫', ad: 'Gişe' },
   bagis: { ikon: '💝', ad: 'Komşu bağışı' },
   destek: { ikon: '🤝', ad: 'Belediye desteği' },
+  kredi: { ikon: '🏦', ad: 'Alınan kredi' },
   bSu: { ikon: '💧', ad: 'Su ve elektrik', gider: true },
   bOkul: { ikon: '🎒', ad: 'Okul ve sağlık', gider: true },
   bGuvenlik: { ikon: '👮', ad: 'Güvenlik ve yönetim', gider: true },
@@ -38,6 +39,7 @@ export const KALEMLER: Record<KalemId, Kalem> = {
   bEglence: { ikon: '🎡', ad: 'Eğlence ve gezi', gider: true },
   yol: { ikon: '🛣️', ad: 'Yol bakımı', gider: true },
   yapim: { ikon: '🏗️', ad: 'Yeni yapılar', gider: true },
+  taksit: { ikon: '🏦', ad: 'Kredi taksiti', gider: true },
 };
 
 /** Hizmet binasının bakımı hangi gider kalemine yazılır (listede olmayan: Mahalle ve spor). */
@@ -76,6 +78,7 @@ export const RAPOR_METIN = {
     gise: 'En büyük gelirin gişeden.',
     bagis: 'En büyük gelirin komşu bağışlarından.',
     destek: 'Bu ay belediye destek verdi.',
+    kredi: 'Bu ay kredi aldın. Onu taksitlerle geri ödeyeceksin.',
   } as Record<string, string>,
   giderSoz: {
     bSu: 'En büyük giderin su ve elektrik.',
@@ -86,6 +89,7 @@ export const RAPOR_METIN = {
     bEglence: 'En büyük giderin eğlence ve gezi yerleri.',
     yol: 'En büyük giderin yol bakımı.',
     yapim: 'En büyük giderin yeni yapılar: şehrin büyüyor!',
+    taksit: 'En büyük giderin kredi taksiti.',
   } as Record<string, string>,
   arttiSoz: 'Bu ay kumbaran doldu.',
   azaldiSoz: 'Bu ay kumbaran boşaldı.',

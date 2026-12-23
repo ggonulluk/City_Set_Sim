@@ -51,6 +51,8 @@ import { GUNLUK_METIN } from '../data/gunluk';
 import { KOY, KOY_HIZMET_AD, KOY_METIN, type EkmekSoz } from '../data/koy';
 import { bakimKalemi, BUTCE_NEDEN, type KalemId } from '../data/butceRapor';
 import { butceNedeni, kasabaIndirimi, vergiKalemleri, type ButceGun } from './vergi';
+import { KREDI, KREDI_METIN, type KrediId, type KrediRed } from '../data/kredi';
+import { kalanAna, krediAc, krediRed, krediSaat, krediYukle, type Kredi } from './kredi';
 import { ayKapat, defterKayit, defterYaz, defterYukle, yeniDefter, type ButceDefteri } from './butceRapor';
 
 /** Saniyedeki simülasyon adımı (tik). Görüntüden bağımsızdır. */
@@ -618,7 +620,7 @@ export class World {
     return {
       v: SAVE_VERSION, seed: this.seed, map: this.map, size: this.size,
       tick: this.tick, nextId: this.nextId, rng: this.rng.state,
-      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), ...(this.gunSonra || this.yolcuDostu ? { toplu: [this.gunBitis, this.gunSonra, this.yolcuDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.akademi.size ? { akademi: [...this.akademi] } : {}), ...([...this.rozetKat.values()].some((k) => k > 1) ? { rozetKat: [...this.rozetKat].filter(([, k]) => k > 1) } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.gemiHaber.ilk || this.gemiHaber.liman ? { gemi: [this.gemiHaber.ilk ? 1 : 0, this.gemiHaber.liman ? 1 : 0] } : {}), ...(this.ucusHaber ? { ucus: 1 as const } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.komsular.size ? { komsular: komsuKayit(this.komsular) } : {}), ...(this.gunluk ? { gunluk: this.gunluk } : {}), ...(this.mode !== 'serbest' && (this.butce.gecmis.length || Object.keys(this.butce.acik.k).length) ? { butce: defterKayit(this.butce) } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(this.kamyonetKayit().length ? { kamyonet: this.kamyonetKayit() } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}), ...(this.missions.son.length ? { gorevSon: this.missions.son } : {}), ...this.istekKayit(), olay: this.events.kayit(),
+      mode: this.mode, ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), ...(this.kredi ? { kredi: [this.kredi.tur, this.kredi.kalan, this.kredi.saat] as [string, number, number] } : {}), ...(this.gunSonra || this.yolcuDostu ? { toplu: [this.gunBitis, this.gunSonra, this.yolcuDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.akademi.size ? { akademi: [...this.akademi] } : {}), ...([...this.rozetKat.values()].some((k) => k > 1) ? { rozetKat: [...this.rozetKat].filter(([, k]) => k > 1) } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.gemiHaber.ilk || this.gemiHaber.liman ? { gemi: [this.gemiHaber.ilk ? 1 : 0, this.gemiHaber.liman ? 1 : 0] } : {}), ...(this.ucusHaber ? { ucus: 1 as const } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.komsular.size ? { komsular: komsuKayit(this.komsular) } : {}), ...(this.gunluk ? { gunluk: this.gunluk } : {}), ...(this.mode !== 'serbest' && (this.butce.gecmis.length || Object.keys(this.butce.acik.k).length) ? { butce: defterKayit(this.butce) } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(this.kamyonetKayit().length ? { kamyonet: this.kamyonetKayit() } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}), ...(this.missions.son.length ? { gorevSon: this.missions.son } : {}), ...this.istekKayit(), olay: this.events.kayit(),
       heights: bytesToB64(new Uint8Array(t.heights.buffer, t.heights.byteOffset, t.heights.byteLength)),
       tiles: bytesToB64(t.tiles),
       trees: bytesToB64(packBits(treeTiles)),
@@ -749,6 +751,7 @@ export class World {
     w.komsular = komsuYukle(d.komsular);
     w.gunluk = gunlukYukle(d.gunluk);
     w.butce = defterYukle(d.butce, w.ay);
+    if (w.mode !== 'serbest') w.kredi = krediYukle(d.kredi);
     w.gonullu = Number(d.gonullu) || 0;
     if (Array.isArray(d.kamyonet)) for (const [k, n] of d.kamyonet) w.kamyonet.set(Number(k), Number(n));
     if (d.oylama) { w.oylama = d.oylama.o ?? null; w.sonrakiOylama = Number(d.oylama.sonraki) || 0; w.oylamaYapildi = Number(d.oylama.yapildi) || 0; }
@@ -3255,6 +3258,7 @@ export class World {
       this.nedenSus = BUTCE_NEDEN.haberAra;
       this.events.news.push({ text: `💡 ${BUTCE_NEDEN.soz[b.neden]}`, soz: BUTCE_NEDEN.soz[b.neden], i: -1, j: -1 });
     }
+    this.krediSaatlik();
     if (Math.round(this.hour) % 24 === 0) {
       ayKapat(D, this.ay);
       this.ledger.dunGelir = this.ledger.gelir; this.ledger.dunGider = this.ledger.gider;
@@ -3268,6 +3272,47 @@ export class World {
       this.money = EKONOMI.destek;
       this.events.news.push({ text: 'Belediye başkanı yardım istiyor! Destek geldi 🪙 Vergiyi biraz artır ya da yeni bina kurmayı bekle', i: -1, j: -1 });
     }
+  }
+
+  /** Süren belediye kredisi (SORULAR 150; yalnızca bütçeli oyun). */
+  kredi: Kredi | null = null;
+  /** Bu kredi şimdi neden verilmez (null = verilir). */
+  krediNeden(id: KrediId): KrediRed | null {
+    const b = this.budgetPerDay();
+    let belediye = false;
+    for (const x of this.buildings.values()) if (x.service === 'belediye' && this.serviceConnected(x)) { belediye = true; break; }
+    return krediRed(id, { kredi: this.kredi, belediye, nufus: this.population, net: b.gelir - b.gider });
+  }
+  krediAl(id: KrediId): boolean {
+    if (this.mode === 'serbest' || this.krediNeden(id)) return false;
+    const { tutar } = KREDI.tur[id];
+    this.kredi = krediAc(id);
+    this.money += tutar;
+    defterYaz(this.butce, 'kredi', tutar);
+    this.events.news.push({ text: KREDI_METIN.haberAldi, i: -1, j: -1 });
+    return true;
+  }
+  /** Erken ödeme: kalan ana para; para yetmezse hiçbir şey olmaz. */
+  krediKapat(): boolean {
+    if (!this.kredi) return false;
+    const tutar = kalanAna(this.kredi);
+    if (this.money < tutar) return false;
+    this.krediOde(tutar);
+    this.kredi = null;
+    this.events.news.push({ text: KREDI_METIN.haberErken, i: -1, j: -1 });
+    return true;
+  }
+  private krediOde(tutar: number): void {
+    this.money -= tutar;
+    this.ledger.gider += tutar;
+    defterYaz(this.butce, 'taksit', tutar);
+  }
+  private krediSaatlik(): void {
+    if (!this.kredi) return;
+    const r = krediSaat(this.kredi, this.money);
+    if (r.ode) this.krediOde(r.ode);
+    if (r.olay === 'bitti') this.kredi = null;
+    if (r.olay === 'bitti' || r.olay === 'ertelendi') this.events.news.push({ text: r.olay === 'bitti' ? KREDI_METIN.haberBitti : KREDI_METIN.haberErteledi, i: -1, j: -1 });
   }
 
   /**

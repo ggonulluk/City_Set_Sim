@@ -71,6 +71,8 @@ export interface SaveData {
   /** Şehir Günlüğü (sim/gunluk.ts Gunluk) */
   gunluk?: unknown;
   /** Not 142: aylık bütçe raporu (açık ay + son 12 ay). */
+  /** SORULAR 150: süren belediye kredisi [tür, kalan taksit, sıradaki taksite saat]. */
+  kredi?: [string, number, number];
   butce?: { acik: import('./butceRapor').AyRapor; gecmis: import('./butceRapor').AyRapor[] };
   gonullu?: number;
   /** Not 37: [depo karesi, kamyonet sayısı] (yalnızca başlangıçtan farklılar). */
