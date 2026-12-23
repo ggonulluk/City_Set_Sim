@@ -263,6 +263,8 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
     if (s) hud.say(OTOBUS_METIN.sonuc[s], -1, -1, 'yapim');
     else if (!n && !world.refused && tools.durakRed) { hud.say(OTOBUS_METIN.red[tools.durakRed], -1, -1, 'yapim'); sound.play('olmaz'); }
   }
+  // SORULAR 169: ray durağına yürüyecek yol yoksa söyle
+  if (t === 'ray' && n && tools.railMode === 4 && world.traffic.yolcular.yolsuz(tools.sonDurak)) hud.say(TOPLU_METIN.yolsuz, -1, -1, 'yapim');
   // Not 111: yeni katlı kavşakta dönüş yolu yoksa söyle (📍 kavşak)
   if (t === 'kavsak' && n && world.katliUyari) { hud.say(KATLI_METIN.uyari, world.katliUyari.i, world.katliUyari.j, null); sound.play('olmaz'); }
   world.katliUyari = null;
@@ -502,7 +504,8 @@ input.onTap = (ndc) => {
   const tan = t && !world.rotatable(t.i, t.j) && !dertli ? tanitimAt(t.i, t.j) : null;
   if (tan) {
     const d = TANITIM[tan], durak = t ? world.traffic.yolcular.durakAt(world.idx(t.i, t.j)) : -1;
-    if (durak >= 0) hud.say(`${d.ikon} ${d.ad}: ${durakSayilari(durak)}`, -1, -1, null, undefined, `${d.ad}: ${d.metin}`);
+    if (t && world.traffic.yolcular.yolsuz(world.idx(t.i, t.j))) hud.say(TOPLU_METIN.yolsuz, -1, -1, null);
+    else if (durak >= 0) hud.say(`${d.ikon} ${d.ad}: ${durakSayilari(durak)}`, -1, -1, null, undefined, `${d.ad}: ${d.metin}`);
     else hud.say(`${d.ikon} ${d.ad}: ${d.metin}`, -1, -1, null);
   }
   // Not 71: ihtiyaç simgesine ya da binasına dokununca ne istediği (seçim kartının sesinden sonra söylenir)

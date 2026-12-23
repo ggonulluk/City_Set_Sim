@@ -14,6 +14,15 @@ const COL = {
   metroStop: new THREE.Color('#2f6fe0'),
 };
 
+/** Metro girişindeki M tabelası: direk boyu ve küpün kenarı (kare). */
+const METRO_TABELA = { direk: 0.44, boy: 0.26 };
+
+/** Ortası sıfırda, +z'ye bakan düz M harfi (kenarı boy). */
+function harfM(boy: number): THREE.BufferGeometry {
+  const n: [number, number][] = [[-0.5, -0.5], [-0.5, 0.5], [-0.27, 0.5], [0, 0.06], [0.27, 0.5], [0.5, 0.5], [0.5, -0.5], [0.27, -0.5], [0.27, 0.12], [0, -0.32], [-0.27, 0.12], [-0.27, -0.5]];
+  return new THREE.ShapeGeometry(new THREE.Shape(n.map(([x, y]) => new THREE.Vector2(x * boy, y * boy))));
+}
+
 /** Kare merkezinden d yönüne giden şerit (cityView'deki yol çizgileriyle aynı mantık). */
 function arm(q: SurfaceQuads, i: number, j: number, di: number, dj: number, a: number, b: number, off: number, hw: number, lift: number, c: THREE.Color): void {
   const cx = i + 0.5, cz = j + 0.5, px = -dj * off, pz = di * off;
@@ -230,7 +239,10 @@ export class RailView {
     g.box(0.36, 0.05, 0.5, cx, y + 0.01, cz + 0.05, '#4a4f57'); // merdiven boşluğu
     g.box(0.42, 0.02, 0.56, cx, y + 0.26, cz + 0.05, '#2f6fe0'); // saçak
     for (const [dx, dz] of [[-0.19, -0.2], [0.19, -0.2], [-0.19, 0.3], [0.19, 0.3]]) g.box(0.025, 0.25, 0.025, cx + dx, y + 0.02, cz + dz, '#7a7f86');
-    g.box(0.03, 0.42, 0.03, cx - 0.3, y, cz - 0.3, '#7a7f86').box(0.14, 0.14, 0.14, cx - 0.3, y + 0.42, cz - 0.3, '#2f6fe0');
+    // Direkte dört yüzünde M harfi olan tabela: kamera hangi yana dönerse dönsün okunur
+    const S = METRO_TABELA, sx = cx - 0.3, sz = cz - 0.3, sy = y + S.direk + S.boy / 2;
+    g.box(0.03, S.direk, 0.03, sx, y, sz, '#7a7f86').box(S.boy, S.boy, S.boy, sx, y + S.direk, sz, '#2f6fe0');
+    for (let d = 0; d < 4; d++) g.add(harfM(S.boy * 0.7).translate(0, 0, S.boy / 2 + 0.004).rotateY(d * Math.PI / 2).translate(sx, sy, sz), '#ffffff');
   }
 
   /** Bariyer kolları: bariyer inince yatay, kalkınca dik (yumuşak). */

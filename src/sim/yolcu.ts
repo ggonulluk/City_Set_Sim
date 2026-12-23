@@ -140,6 +140,22 @@ export class Yolcular {
     return out;
   }
 
+  /** Bu karedeki raylı durağa yoldan yürünemiyor mu: yanında kaldırım yok ya da patikası hiçbir yola çıkmıyor. */
+  yolsuz(k: number): boolean {
+    const tur = [3, 1, 2].find((t) => this.w.railNet.isStop(k, t) && this.w.railNet.has(k, t));
+    if (!tur) return false;
+    const N = this.w.size, q = [...new Set(this.koseler(durakAnahtar(k, tur)).map((n) => n >> 2))], gorulen = new Set(q);
+    for (let h = 0; h < q.length; h++) {
+      const m = q[h], i = m % N;
+      if (this.w.roads[m]) return false;
+      for (const x of [i > 0 ? m - 1 : -1, i + 1 < N ? m + 1 : -1, m - N, m + N]) {
+        if (x < 0 || x >= N * N || gorulen.has(x) || !this.t.yurunur(x)) continue;
+        gorulen.add(x); q.push(x);
+      }
+    }
+    return true;
+  }
+
   /** Bu noktadan gelen yolcu hangi perona geçer. */
   private yanaGore(d: number, [x, z]: [number, number]): 1 | -1 {
     const N = this.w.size, k = durakKare(d);

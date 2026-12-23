@@ -152,7 +152,10 @@ export class ToolController {
       else if (this.tool === 'ray' && this.railMode === PIST.mod) n = w.placePiste(tiles) ? tiles.length : 0;
       else if (this.tool === 'ray' && this.railMode === VAPUR.mod) n = w.placeVapur([this.start.i, this.start.j], [this.current.i, this.current.j]) ? 1 : 0;
       else if (this.tool === 'ray' && this.railMode === TELEFERIK.mod) n = w.placeCable([this.start.i, this.start.j], [this.current.i, this.current.j]) ? 1 : 0;
-      else if (this.tool === 'ray') n = this.railMode === 4 ? (w.placeStop(this.current.i, this.current.j) ? 1 : 0) : w.placeRails(tiles, this.railMode as RayTuru);
+      else if (this.tool === 'ray' && this.railMode === 4) {
+        n = w.placeStop(this.current.i, this.current.j) ? 1 : 0;
+        this.sonDurak = n ? w.idx(this.current.i, this.current.j) : -1;
+      } else if (this.tool === 'ray') n = w.placeRails(tiles, this.railMode as RayTuru);
       else if (this.tool === 'hizmet') {
         const a = this.anchor();
         this.lastRed = this.redText(a.i, a.j, a.yon);

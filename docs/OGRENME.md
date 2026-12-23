@@ -505,3 +505,6 @@ Durak konunca otobüsler duraklar arasında dolaşmaya başladı, testler de ge�
 
 ## 278. İkinci örnek gelince genelle
 Yolcu kodu önce yalnızca otobüs içindi. Tren gelince kopyalamak yerine ortak kısmı ayırdık: durak "kare + tür" oldu, bekleme, binme ve inme tek yerde kaldı. İlk örnekte genellemek tahmindir, ikinci örnekte neyin ortak olduğu görünür.
+
+## 279. "Var mı" değil "ulaşıyor mu"
+Durağın yanında patika olması yeterli görünür, ama patika hiçbir yere çıkmıyorsa kimse gelemez. Komşuya bakmak yerine patikadan yürüyerek bir yola varılıyor mu diye bakıyoruz (genişlik öncelikli arama). Bağlantı sorularında hep yolun sonuna bakılır.

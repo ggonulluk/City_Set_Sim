@@ -51,6 +51,17 @@ describe('raylı durak yolcuları (SORULAR 169, 3. adım)', () => {
     });
   }
 
+  it('yola bağlanmayan durak bildirilir, patika yola ulaşınca bildirim biter', () => {
+    const w = new World(5, 64, { flat: true });
+    w.placeRoads(row(8, 30, 40), 2); w.placeRails(row(10, 34, 30), Ray.Metro);
+    expect(w.placeStop(16, 34)).toBe(true);
+    const k = w.idx(16, 34), y = w.traffic.yolcular;
+    expect(y.yolsuz(k)).toBe(true);
+    w.placePaths([[16, 33], [16, 32]]); expect(y.yolsuz(k)).toBe(true);
+    w.placePaths([[16, 31]]); expect(y.yolsuz(k)).toBe(false);
+    expect(y.yolsuz(w.idx(20, 34))).toBe(false); // durak olmayan kare
+  });
+
   it('hat değişince trendeki yolcu kaybolmaz; durak yıkılınca bekleyen eve döner', () => {
     const { w, a, j } = kasaba(Ray.Tren), y = w.traffic.yolcular;
     for (let k = 0; k < 2000 && !y.icinde.length; k++) w.step();
