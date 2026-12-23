@@ -10,6 +10,8 @@ export const NEDEN_TEMEL: Record<Kapsam, HizmetId> = {
 export const NEDEN_AYAR = {
   /** Ok ve halka bu kadar saniye görünür */
   sure: 9,
+  /** Akademinin dene adımında halka: çocuk yapıyı bulup kurana kadar kalsın */
+  deneSure: 180,
   /** Kaynak bu kadar kareden uzaksa ok çizilmez (ekrana sığmaz, anlamı kalmaz) */
   enUzak: 40,
 };

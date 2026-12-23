@@ -263,3 +263,6 @@ Evet, bu tür oyunlarda iki teknik kullanılır: **görüş dışını atlamak**
 | 183 | 2026-12-23 | Trafik yoğunken yakınlaşınca korna sesi olur mu? | ✅ Vardı (Not 17) ama çok kısıktı; yaklaşık iki katına çıktı, gece seyrek. |
 | 184 | 2026-12-23 | Kuş cıvıltılarını kaldırma; gece ağustos böceği sesi koyabilirsin | ✅ Gece bip'leri yerine cırlayan sürekli katman: yazın tam, ilkbahar ve sonbaharda az, kışın yok; yeşile yaklaşınca artar. Tarayıcıda ölçüldü. |
 | 185 | 2026-12-23 | Kasımda kar başlıyor, martta da sürüyor; aralıkta başlasın, en çok martta bitsin | ✅ Kasım'daki kar yağmura döndü; Mart'ta ara sıra kar kaldı, Nisan'dan sonra yok. |
+| 186 | 2026-12-23 | Mobilde akademinin son adımında kart hizmet öğelerini kapatıyor, ambar seçilemiyor, ders bitirilemiyor | ✅ Telefonda dene adımında ve araç menüsü açıkken ders ve öğretici kartı üste çıkar; bilgisayarda çekmece açıkken sağa kayar. |
+| 187 | 2026-12-23 | Tarım akademisinde “ambar kur” derken halka şehrin ortasını gösteriyor | ✅ Önceki adımın (market) halkası silinmiyordu; ambar varsa da eski ambar gösteriliyordu. Şimdi köyde ambarın gerçekten kurulabildiği boş kare gösterilir, kurulana kadar kalır. |
+| 188 | 2026-12-23 | Duraklara, metrolara yayalar gidiyor mu? | ✅ (yanıt) Evet: evden durağa yürür, bekler, biner, başka durakta iner. Deneme şehrinde bir anda 30 yürüyen, 6 bekleyen, 10 araçta. |

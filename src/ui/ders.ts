@@ -47,8 +47,8 @@ export class Ders {
   private sonDurum: DersDurum | null = null;
   onSpeak: (text: string) => void = () => {};
   onStep: () => void = () => {};
-  /** Adımın haritada gösterdiği yer (main: kamera ve halka). */
-  onGoster: (h: DersHedef) => void = () => {};
+  /** Adımın haritada gösterdiği yer (main: kamera ve halka). null: önceki adımın halkası silinir. */
+  onGoster: (h: DersHedef | null, dene: boolean) => void = () => {};
   onBitti: (id: AkademiId) => void = () => {};
 
   constructor(root: HTMLElement) {
@@ -92,7 +92,8 @@ export class Ders {
     this.ciz(engel ? `${a.metin} ${engel}` : a.metin,
       (a.tur === 'anlat' ? `<button data-ders="sonra">${AKADEMI_METIN.sonra}</button><button data-ders="ileri" class="go">${AKADEMI_METIN.ileri}</button>`
         : `<button data-ders="sonra">${AKADEMI_METIN.sonra}</button>` + (engel ? `<button data-ders="tamam" class="go">${AKADEMI_METIN.tamam}</button>` : '')));
-    if (a.hedef) this.onGoster(a.hedef);
+    this.el.classList.toggle('dene', a.tur === 'dene'); // telefonda üste çıkar: araç menüsünü örtmesin
+    this.onGoster(engel ? null : a.hedef ?? null, a.tur === 'dene');
     this.onSpeak(a.metin);
     if (engel) this.onSpeak(engel);
   }
@@ -118,6 +119,7 @@ export class Ders {
 
   private bitir(): void {
     const id = this.id!;
+    this.onGoster(null, false);
     this.onBitti(id);
     this.sonEkran = true;
     this.ciz(AKADEMI[id].bitti, `<button data-ders="tamam" class="go">${AKADEMI_METIN.tamam}</button>`);
@@ -125,6 +127,7 @@ export class Ders {
   }
 
   kapat(): void {
+    if (this.id) this.onGoster(null, false);
     this.id = null;
     this.adim = -1;
     this.sonEkran = false;

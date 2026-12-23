@@ -1402,8 +1402,10 @@ const dersDurum = (): DersDurum => ({
   koyHazir: () => world.koyVar() && world.isUnlocked('hizmet', 'ambar'),
 });
 /** Dersin gösterdiği kavşak: en kalabalık kavşak; 'parca' için şehirdeki hazır (dönüşsüz katlı) kavşak. */
-function dersYeri(h: DersHedef): number {
+function dersYeri(h: DersHedef, dene: boolean): number {
   if (h !== 'kavsak' && h !== 'parca') {
+    // Dene adımı (ambar): var olan yapı değil, köyde kurulabilecek yer (SORULAR 187)
+    if (dene) { const y = world.koydeBosYer(h) ?? world.koyYeri(); return y ? world.idx(y[0], y[1]) : -1; }
     // Gıda yapısı: o türün ilk binası (yoksa gösterme)
     for (const b of world.buildings.values()) if (b.service === h) return world.idx(b.i + Math.floor((b.w ?? 1) / 2), b.j + Math.floor((b.d ?? b.w ?? 1) / 2));
     return -1;
@@ -1417,12 +1419,13 @@ function dersYeri(h: DersHedef): number {
   }
   return best;
 }
-ders.onGoster = (h) => {
-  const k = dersYeri(h);
+ders.onGoster = (h, dene) => {
+  nedenView.show(null, world.terrain, 0, 0); // önceki adımın halkası kalmasın
+  const k = h ? dersYeri(h, dene) : -1;
   if (k < 0) return;
   const N = world.size, i = k % N, j = Math.floor(k / N);
   rig.odakla(i + 0.5, cornerHeight(world.terrain, i, j), j + 0.5, 9);
-  nedenView.show({ bina: { x: i + 0.5, z: j + 0.5 }, kaynak: null, halka: { x: i + 0.5, z: j + 0.5, r: 1.5 }, tur: 'uzak' }, world.terrain, performance.now() / 1000, NEDEN_AYAR.sure, Math.max(1, rig.viewH / 16), ERISIM_METIN.halkaRenk);
+  nedenView.show({ bina: { x: i + 0.5, z: j + 0.5 }, kaynak: null, halka: { x: i + 0.5, z: j + 0.5, r: 1.5 }, tur: 'uzak' }, world.terrain, performance.now() / 1000, dene ? NEDEN_AYAR.deneSure : NEDEN_AYAR.sure, Math.max(1, rig.viewH / 16), ERISIM_METIN.halkaRenk);
 };
 ders.onBitti = (id) => {
   if (world.akademiBitir(id)) { sound.play('alkis'); hud.refreshLocks(); }

@@ -71,3 +71,21 @@ describe('Tarladan Sofraya dersi (Not 114, 5. aşama)', () => {
     expect(World.fromSave(w.toSave()).bicerdover).toBe(true);
   });
 });
+
+describe('dene adımının yeri (SORULAR 186, 187)', () => {
+  it('ambar halkası şehirdeki ambarı değil, köyde gerçekten kurulabilecek yeri gösterir', () => {
+    const w = new World(5, 64, { flat: true });
+    w.terrain.trees = [];
+    const row = (i: number, j: number, n: number): [number, number][] => Array.from({ length: n }, (_, k) => [i + k, j]);
+    w.placeRoads(row(5, 30, 54), RoadType.Sokak);
+    w.zoneTiles(row(6, 29, 14), Zone.Residential);
+    expect(w.koydeBosYer('ambar') === undefined || !w.koyVar()).toBe(true);
+    w.zoneTiles([...row(44, 29, 10), ...row(44, 28, 10)], Zone.Residential, 2);
+    const y = w.koydeBosYer('ambar')!;
+    expect(w.koyYakin(y[0], y[1])).toBe(true);
+    expect(y[0]).toBeGreaterThan(38);
+    expect(w.placeService(y[0], y[1], 'ambar')).toBe(true);
+    expect(w.koydeBosYer('ambar')).not.toEqual(y);
+  });
+});
+

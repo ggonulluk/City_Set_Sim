@@ -529,3 +529,6 @@ Ekmeksiz evin simgesi her zaman "market kur" diyordu. Market vardı; eksik olan 
 
 ## 286. Yeni kuralı eski ödüllerle çarpıştır
 "Fazla mal vergiyi azaltır" kuralı tek başına doğru görünüyordu. Ama liman dükkânlara mal getirir: aynı kural limanı cezaya çevirirdi. Yeni bir ceza eklerken "bugün ödül olan hangi şey bu yüzden zarara döner?" diye sormak gerekir.
+
+## 287. Boş sonuç da bir sonuçtur
+Ders "ambar nerede?" diye sorup yanıt bulamayınca hiçbir şey yapmadan dönüyordu. Ekranda bir önceki adımın halkası kaldı ve oyuncuya yanlış yeri gösterdi. "Bulunamadı" durumunda eski görüntüyü silmek de işin parçasıdır.

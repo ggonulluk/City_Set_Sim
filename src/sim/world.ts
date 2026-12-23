@@ -2210,6 +2210,15 @@ export class World {
     return en;
   }
 
+  /** Köy yapısının gerçekten kurulabileceği, köyün ortasına en yakın kare (SORULAR 187: ders halkası). */
+  koydeBosYer(id: HizmetId): [number, number] | undefined {
+    const o = this.koyYeri();
+    if (!o) return undefined;
+    const N = this.size, uz = (k: number) => Math.hypot((k % N) - o[0], Math.floor(k / N) - o[1]);
+    const k = this.koyAlani().sort((a, b) => uz(a) - uz(b)).find((k) => this.canService(k % N, Math.floor(k / N), id));
+    return k === undefined ? undefined : [k % N, Math.floor(k / N)];
+  }
+
   /**
    * Denize kurulan yapının karesi (Kız Kulesi): su, köprü/iskele/vapur yolu değil,
    * en çok ADA.uzak kare ötede kara var.
