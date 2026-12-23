@@ -26,7 +26,7 @@
 
 | Konu | Karar |
 |---|---|
-| Yaş | 6-10. Okuma becerisi değişken, bu yüzden **ikon öncelikli, az yazılı** arayüz |
+| Yaş | 5-8, 9-11 ve 12+ (Ayarlar’dan seçilir; 2026-12-23’e kadar 6-10). Okuma becerisi değişken, bu yüzden **ikon öncelikli, az yazılı** arayüz |
 | Dil | Türkçe (çeviri altyapısı baştan kurulacak, metinler tek dosyada tutulacak) |
 | Cihaz | **Bilgisayar ve tablet** (iPad, Android tablet) |
 | Tarayıcı | Güncel Chrome, Safari (iPadOS dahil), Edge, Firefox. WebGL2 zorunlu |
@@ -861,6 +861,7 @@ Kullanıcı kararı: hepsi yapılacak, performansı bozmadan, planlı ve aşamal
 | 2026-12-16 | Üst geçit bir bütündür (Not 106) | Yık’ta havadaki tabla ve rampa zeminden önce yakalanır (ışın, tablanın yüksekliğinde kısa adımlarla yürür; yalnızca Yık seçiliyken ve haritada üst geçit varken). Rampa kareleri üst geçit katmanı sayılır; bir karesine dokununca bütün geçit vurgulanır ve kalkar, alttaki yollar kalır. |
 | 2026-12-18 | İkonik yapı ayrıntısı (Not 121) | Şehirde tek olan ikonik yapılara ayrı üçgen bütçesi 5.000 (öteki binalar 1.500). Ayasofya 690 → 2.516 üçgen; sahneye etkisi %1’in altında, uzak görünüm gerekmez. Sonra Sultanahmet 4.616, Süleymaniye 3.620, Galata 1.506, Kız Kulesi 650; beşi birlikte ~12.900 (tek tek kurulur, aynı anda en çok bu kadar). |
 | 2026-12-18 | Saraylar (Not 124) | Topkapı (2×3, patika yeter), Dolmabahçe (1×3 kıyı), Beylerbeyi (1×2 kıyı) yalnızca İstanbul’da, tek, gerçek yerinde turizm 1.5 kat. Kıyı + uzun yapı: kıyı denetimi bütün alana (`nearWaterArea` m). Kıyı saraylarında rıhtım modelin arkasında (−z), ön yüz yola bakar. |
+| 2026-12-23 | Yaş aralığı seçimi (SORULAR 164, 1. adım) | 5-8, 9-11, 12+. Yaş olayların konusunu, Yardım zorluğu belirler; yaş Yardım ve oyun türüne yalnızca başlangıç değeri verir. 12+ ebeveyn sorusuyla. “Kimse zarar görmez” her yaşta sürer. |
 | 2026-12-23 | Yedek simge yazı tipi (SORULAR 165) | Yeni emojiler eski cihazda boş kutu çıkıyor. Simgeleri değiştirmek yerine yalnızca eksik olabilecek altısı oyunla gelir (Twemoji, 4 KB); bu altısı her cihazda aynı görünür. |
 | 2026-12-23 | Destek kuralı (SORULAR 150, 3. adım) | Sim yardımında bir takvim yılında iki destek hediye, sonraki küçük kredi. Kredi sürerken kasa boşalırsa 300’e tamamlanır: borç büyümez, çocuk yıkım yapıp gideri azaltabilir. Arcade’de değişiklik yok. |
 | 2026-12-23 | Belediye kredisi 1-2 (SORULAR 150) | Taksit krediden sonra her 24 oyun saatinde bir; kasa yetmezse ertelenir. Geri al kasayı koruduğu için krediyi, raporu ve kampanyaları da korur (yoksa borç silinirdi). |

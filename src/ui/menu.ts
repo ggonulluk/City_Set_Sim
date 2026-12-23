@@ -7,6 +7,7 @@ import { HARITA_BOYU, HARITA_KAYNAK, HARITALAR, HARITA_TURLERI, type HaritaBoyu,
 import type { Mod } from '../data/ekonomi';
 import { readMeta, SLOTS, type SlotId } from './storage';
 import type { Koruma } from './dosya';
+import { YASLAR, YAS_KAPILI, YAS_METIN, type Yas } from '../data/yas';
 import { GOLGE_METIN, GRAFIK_METIN, HAVA_METIN, YARDIM_METIN, type Yardim } from '../data/eylem';
 import { GRAFIK_SECIM, type Grafik } from '../render/quality';
 import { CAG_SECIM, type Cag } from '../data/binalar';
@@ -21,6 +22,8 @@ export interface MenuActions {
   /** Yardım düzeyi (Not 30): arcade / sim. */
   yardim(): Yardim;
   setYardim(y: Yardim): void;
+  yas(): Yas | null;
+  setYas(y: Yas): void;
   /** Grafik ayarı: yalnızca görüntü. */
   grafik(): Grafik;
   golge(): boolean;
@@ -64,7 +67,9 @@ export class Menu {
   /** Açık ebeveyn sorusu (Not 60 4. adım). */
   private kapi: { a: number; b: number; cevap: number } | null = null;
   /** Ebeveyn sorusu ne için açıldı: deneme şehri ya da ekran molası (Not 97). */
-  private kapiNe: 'demo' | 'mola' = 'demo';
+  private kapiNe: 'demo' | 'mola' | 'yas' = 'demo';
+  /** Ebeveyn sorusu çözülünce seçilecek yaş (SORULAR 164). */
+  private bekleyenYas: Yas | null = null;
   /** Bu açılışta ebeveyn sorusu çözüldü: mola süresi değiştirilebilir. */
   private molaAcik = false;
   /** Not 60: aynı panel iki görünüm: şehirler (kayıt, dosya, yeni şehir) ya da ayarlar. */
@@ -155,8 +160,10 @@ export class Menu {
     const sizes = `<div class="modes">${(Object.keys(HARITA_BOYU) as HaritaBoyu[]).map((b) => `<button data-boyu="${b}" class="${this.boyu === b ? 'active' : ''}">${M.boyu[b]}</button>`).join('')}<small>${M.boyuAciklama[this.boyu]}</small></div>`;
     const eras = `<div class="modes">${CAG_SECIM.map((c) => `<button data-cag="${c}" class="${this.cag === c ? 'active' : ''}">${M.cag[c]}</button>`).join('')}<small>${M.cagAciklama[this.cag]}</small></div>`;
     const Y = YARDIM_METIN, yd = this.a.yardim();
-    const help = `<h3 data-bolum="ayar">${Y.baslik}</h3><div class="modes">${(['arcade', 'sim'] as Yardim[]).map((y) => `<button data-yardim="${y}" class="${yd === y ? 'active' : ''}">${Y.ad[y]}</button>`).join('')}<small>${Y.aciklama[yd]}</small></div>`
+    const help = `<h3>${Y.baslik}</h3><div class="modes">${(['arcade', 'sim'] as Yardim[]).map((y) => `<button data-yardim="${y}" class="${yd === y ? 'active' : ''}">${Y.ad[y]}</button>`).join('')}<small>${Y.aciklama[yd]}</small></div>`
       + `<div class="modes"><button data-ogretici>${OGRETICI_METIN.yeniden}</button><small>${OGRETICI_METIN.yenidenAciklama}</small></div>`;
+    const YM = YAS_METIN, ys = this.a.yas();
+    const yas = `<h3 data-bolum="ayar">${YM.baslik}</h3><div class="modes">${YASLAR.map((y) => `<button data-yas="${y}" class="${ys === y ? 'active' : ''}">${YM.kisa[y]}</button>`).join('')}<small>${ys ? YM.aciklama[ys] : YM.secilmedi}</small></div>`;
     const G = GRAFIK_METIN, gr = this.a.grafik();
     const gfx = `<h3>${G.baslik}</h3><div class="modes">${GRAFIK_SECIM.map((g) => `<button data-grafik="${g}" class="${gr === g ? 'active' : ''}">${G.ad[g]}</button>`).join('')}<small>${G.aciklama[gr]}</small></div>`;
     const S = GOLGE_METIN, sg = this.a.golge() ? 'acik' : 'kapali';
@@ -175,7 +182,7 @@ export class Menu {
     const H2 = HAKKINDA;
     const hakkinda = `<h3>${H2.baslik}</h3><div class="hakkinda"><p><b>${H2.oyun}</b> · ${H2.surum(__SURUM__)}</p><p>${H2.hazirlayan}</p><p>${H2.teknoloji}</p><p>${H2.seslendirme}</p><p>${H2.kaynaklar} <a href="KAYNAKLAR.md" target="_blank" rel="noopener">${H2.kaynakBag}</a></p><p>🔒 ${H2.gizlilik}</p></div>`;
     if (this.gorunum === 'ayar') {
-      this.body.innerHTML = `${help}${gfx}${shadow}${weather}${ses}${ebeveyn}${mola}${this.kapiNe === 'mola' ? kapi : ''}${hakkinda}`;
+      this.body.innerHTML = `${yas}${this.kapiNe === 'yas' ? kapi : ''}${help}${gfx}${shadow}${weather}${ses}${ebeveyn}${mola}${this.kapiNe === 'mola' ? kapi : ''}${hakkinda}`;
       const giris = this.body.querySelector<HTMLInputElement>('[data-kapi-giris]');
       giris?.addEventListener('keydown', (e) => {
         e.stopPropagation(); // oyun kısayolları yazarken çalışmasın
@@ -191,7 +198,9 @@ export class Menu {
   private kapiDene(): void {
     const v = Number(this.body.querySelector<HTMLInputElement>('[data-kapi-giris]')?.value.trim());
     if (this.kapi && v === this.kapi.cevap) {
-      if (this.kapiNe === 'mola') this.molaAcik = true; else saveGelistirici(true);
+      if (this.kapiNe === 'mola') this.molaAcik = true;
+      else if (this.kapiNe === 'yas') { if (this.bekleyenYas) this.a.setYas(this.bekleyenYas); }
+      else saveGelistirici(true);
       this.kapi = null; this.render();
     }
     else { this.kapi = ebeveynSorusu(Date.now() + 7); this.render(); this.toast(M.kapiYanlis); }
@@ -213,6 +222,13 @@ export class Menu {
     else if (d.cag) { this.cag = d.cag as Cag; this.render(); }
     else if (d.boyu) { this.boyu = d.boyu as HaritaBoyu; this.render(); }
     else if (d.yardim) { this.a.setYardim(d.yardim as Yardim); this.render(); }
+    else if (d.yas) {
+      const y = d.yas as Yas;
+      this.kapi = null;
+      if (YAS_KAPILI.includes(y) && this.a.yas() !== y) { this.bekleyenYas = y; this.kapiNe = 'yas'; this.kapi = ebeveynSorusu(Date.now() + 5); }
+      else this.a.setYas(y);
+      this.render();
+    }
     else if (d.hava) { this.a.setHava(d.hava as HavaAyar); this.render(); }
     else if (d.golge) { this.a.setGolge(d.golge === 'acik'); this.render(); }
     else if (d.grafik) { this.a.setGrafik(d.grafik as Grafik); this.render(); }

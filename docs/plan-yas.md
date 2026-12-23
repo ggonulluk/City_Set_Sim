@@ -1,6 +1,6 @@
 # Yaş aralığı seçimi (SORULAR 164)
 
-Taslak görsel: `docs/gorsel-yas-taslak.png`. **Onay bekliyor; kod yazılmadı.**
+Taslak görsel: `docs/gorsel-yas-taslak.png`. **Kararlar A-E önerildiği gibi onaylandı (2026-12-23).**
 
 ## Bugün
 - Hedef yaş 6-10. Olaylar tek listeden seçiliyor (23 tür, 22'si kendiliğinden çıkar); hepsi küçük yaşa uygun.
@@ -61,3 +61,5 @@ Sonra arayüz tanıtımı (SORULAR 156): ayarları da anlatacağı için bu iş 
 - **C.** "Kimse zarar görmez" 12+'da da sürsün mü? Öneri: evet, yukarıdaki sınırlarla.
 - **D.** 12+ için ebeveyn sorusu olsun mu? Öneri: evet, bir kez.
 - **E.** Cümleler yaşa göre ayrı yazılsın mı? Öneri: hayır.
+
+**1. adım yapıldı (2026-12-23).** `data/yas.ts`, `olayUygun`, `events.yas`, `loadYas/saveYas`. Başlangıç değeri kuralı: oyuncu Yardım'ı kendisi hiç seçmediyse yaşınki geçerli, seçtiyse onunki kalır. Kaydı olan oyuncuya soru ekranı açılmaz; başlangıç kartının altında "Yaşını seç" düğmesi durur.

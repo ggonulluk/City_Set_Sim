@@ -1,12 +1,27 @@
 import type { Yardim } from '../data/eylem';
 import { EKRAN_MOLA, type MolaSure } from '../data/mola';
+import { YASLAR, YAS_BASLANGIC, type Yas } from '../data/yas';
 import { GRAFIK_SECIM, type Grafik } from '../render/quality';
 
 /** Oyuncu tercihleri (şehirden bağımsız, cihazda kalır). */
 const KEY = 'minik-sehir:yardim';
 
+const YKEY = 'minik-sehir:yas';
+
+/** Yaş kümesi (SORULAR 164); oyuncu henüz seçmediyse null. */
+export function loadYas(): Yas | null {
+  try { const y = localStorage.getItem(YKEY) as Yas | null; return y && YASLAR.includes(y) ? y : null; } catch { return null; }
+}
+
+export function saveYas(y: Yas): void {
+  try { localStorage.setItem(YKEY, y); } catch { /* depo kapalı: yalnızca bu oturum */ }
+}
+
+/** Oyuncunun kendi seçimi; seçmediyse yaşın başlangıç değeri. */
 export function loadYardim(): Yardim {
-  try { return localStorage.getItem(KEY) === 'sim' ? 'sim' : 'arcade'; } catch { return 'arcade'; }
+  try { const v = localStorage.getItem(KEY); if (v === 'sim' || v === 'arcade') return v; } catch { /* depo kapalı */ }
+  const yas = loadYas();
+  return yas ? YAS_BASLANGIC[yas].yardim : 'arcade';
 }
 
 export function saveYardim(y: Yardim): void {

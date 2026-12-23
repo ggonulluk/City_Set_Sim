@@ -10,8 +10,9 @@ import { TOPLU, TOPLU_METIN } from './data/topluTasima';
 import { TekKart } from './ui/tekKart';
 import { BOLGE_TAHMIN, CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
 import { ustGecitIsabet } from './sim/ustGecitSec';
-import { loadGolge, loadGrafik, loadHava, loadMola, loadYardim, saveGolge, saveGrafik, saveHava, saveYardim } from './ui/ayarlar';
-import { OGUT_EYLEM } from './data/eylem';
+import { YAS_BASLANGIC, type Yas } from './data/yas';
+import { loadGolge, loadGrafik, loadHava, loadMola, loadYardim, loadYas, saveGolge, saveGrafik, saveHava, saveYardim, saveYas } from './ui/ayarlar';
+import { OGUT_EYLEM, type Yardim } from './data/eylem';
 import * as THREE from 'three';
 import { gorusAyarla } from './render/gorus';
 import { lodUzak } from './render/lod';
@@ -619,6 +620,7 @@ function showWorld(w: World, keepCam = false): void {
   world = w;
   // Not 32: sim yardımında görevler seyrek ve zor; Not 8: ham madde zinciri yalnızca simde zorunlu
   w.missions.zor = w.zincirZor = loadYardim() === 'sim';
+  w.events.yas = loadYas() ?? 'kucuk'; // SORULAR 164: seçilmediyse bugünkü liste
   if (!keepCam) hud.openDrawer(false); // Not 119: yeni haritada eski çekmece açık kalmasın
   if (typeof selected !== 'undefined' && selected) { selected = null; hud.showSelection(null); }
   // Şehirde arazi düzenleme fırçası (atölyedekinin kurallı hali)
@@ -1059,6 +1061,16 @@ let speed = 1;
 /** Not 82: 📍 düğmesinde sıradaki olay. */
 let olaySira = 0;
 function setSpeed(v: number): void { gunlukBekle = 0; speed = v; hud.setSpeed(v); }
+function yardimUygula(y: Yardim): void { hud.setYardim(y); world.missions.zor = world.zincirZor = y === 'sim'; }
+/** SORULAR 164: yaş olayları süzer; yardım ve oyun türüne yalnızca başlangıç değeri verir. */
+function yasSec(y: Yas): void {
+  saveYas(y);
+  world.events.yas = y;
+  yardimUygula(loadYardim());
+  const mod = menu.mode = YAS_BASLANGIC[y].mod;
+  // İlk açılıştaki boş şehir yaş sorulmadan kurulmuştu: henüz dokunulmadıysa türü yaşa uysun
+  if (baslangic.isOpen && !devamBilgi() && !world.traffic.roadCount && world.mode !== mod) newWorld('vadi', world.seed, mod);
+}
 const menu = new Menu(document.getElementById('hud')!, {
   save: (slot) => { pendingSave = slot; },
   load: (slot) => { const ok = loadFrom(slot); if (ok) baslangicKapat(); return ok; },
@@ -1072,7 +1084,9 @@ const menu = new Menu(document.getElementById('hud')!, {
   setHava: (v) => { havaAyar = v; saveHava(v); },
   setGolge: (on: boolean) => { golge = on; saveGolge(on); applyQuality(autoQuality.level); },
   setGrafik: (g) => { saveGrafik(g); setGrafik(g); },
-  setYardim: (y) => { saveYardim(y); hud.setYardim(y); world.missions.zor = world.zincirZor = y === 'sim'; },
+  setYardim: (y) => { saveYardim(y); yardimUygula(y); },
+  yas: loadYas,
+  setYas: (y) => { yasSec(y); baslangic.tazele(); },
   // Not 49: şehir dosyası
   dosyaKaydet: () => { dosyaIndir(dosyaYap(world.toSave(), world.ad), dosyaAdi(world.ad, world.day)); menu.toast(T.menu.dosyaKaydedildi); },
   dosyaSec: () => dosyaSec((metin) => {
@@ -1099,6 +1113,8 @@ const baslangic = new Baslangic(hudRoot, {
   yeni: () => menu.open('yeni'),
   sehirlerim: () => menu.open('kayit'),
   ayarlar: () => menu.open('ayar'),
+  yas: loadYas,
+  setYas: (y) => { sound.play('tik'); yasSec(y); },
 });
 function baslangicAc(devam: DevamBilgi | null): void {
   setSpeed(0);
@@ -1196,6 +1212,7 @@ function ogreticiDene(zorla = false): void {
 // Not 49: tarayıcıdan kalıcı depolama iste; Şehrim panelinde durum yazar
 void korumaIste().then((k) => { menu.koruma = k; menu.refresh(); });
 hud.setYardim(loadYardim());
+{ const y = loadYas(); if (y) menu.mode = YAS_BASLANGIC[y].mod; }
 // Not 46: tablette iki parmakla kısa dokunuş kurma aracından Gez'e döndürür; imleç araçla değişir
 input.onTwoFingerTap = () => { if (hud.goGez()) sound.play('tik'); };
 stage.renderer.domElement.style.cursor = toolCursor('gez');
@@ -1263,7 +1280,7 @@ const urlCag = CAG_SECIM.find((c) => c === params.get('cag')) ?? 'gunumuz'; // ?
 if (params.has('demo')) newWorld('demo', undefined, undefined, urlCag);
 else if (params.has('atolye')) newWorld('ozel');
 else if (params.has('harita')) newWorld(urlMap && HARITA_TURLERI.includes(urlMap) ? urlMap : 'vadi', Number(params.get('harita')) || randomSeed(), undefined, urlCag, params.get('boyut') === '128' ? HARITA_BOYU.buyuk : HARITA_BOYU.normal);
-else if (!loadFrom('oto')) newWorld('vadi', randomSeed(), 'simulasyon');
+else if (!loadFrom('oto')) newWorld('vadi', randomSeed(), YAS_BASLANGIC[loadYas() ?? 'orta'].mod);
 // Başlangıç ekranı: geliştirme adresleri (?demo, ?harita, ?atolye) doğrudan oyuna girer; ?baslangic zorla gösterir.
 /** Son şehrin bilgisi (boş yeni şehirde null: "Başla"). */
 function devamBilgi(): DevamBilgi | null {

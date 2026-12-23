@@ -4,6 +4,10 @@ import { HIZMETLER } from '../data/hizmetler';
 import { DEPREM, EKIPLER, EKIP_METIN, KOMSU, KOMSU_METIN, MAC_HABER, OLAY, OLAYLAR, OLAY_TEKRAR, OLAY_TURLERI, type OlayTuru } from '../data/olaylar';
 import type { HizmetId } from '../data/hizmetler';
 import { GUN } from '../data/zaman';
+import type { Yas } from '../data/yas';
+
+/** Olay bu yaş kümesinde çıkar mı (SORULAR 164). */
+export const olayUygun = (t: OlayTuru, yas: Yas): boolean => OLAYLAR[t].yaslar?.includes(yas) ?? true;
 
 export type OlayDurumu = 'bekliyor' | 'yolda' | 'mudahale';
 
@@ -63,6 +67,8 @@ export class Events {
   private haberTur = new Set<OlayTuru>();
   /** SORULAR 157: torba. Bu turda çıkmış türler; uygun türlerin hepsi çıkmadan aynısı gelmez. */
   private sonTurler: OlayTuru[] = [];
+  /** SORULAR 164: yeni olaylar bu yaşa göre seçilir (main ayardan yazar; şehrin değil cihazın ayarı, kayda girmez). */
+  yas: Yas = 'kucuk';
 
   constructor(private w: World, seed: number) {
     this.rng = new Rng(seed ^ 0x2545f491);
@@ -207,7 +213,7 @@ export class Events {
     }
     const hepsi = OLAY_TURLERI.filter((t) => {
       const d = OLAYLAR[t];
-      if (!(d.agirlik > 0)) return false;
+      if (!(d.agirlik > 0) || !olayUygun(t, this.yas)) return false;
       if (d.gonullu) return d.gonullu.some((h) => hizmet.has(h));
       if (d.hedef === 'altyapi') return uretim;
       return d.bolgeler ? d.bolgeler.some((z) => bolge.has(z)) : bolge.size > 0;

@@ -1,5 +1,6 @@
 import { AracTuru } from './araclar';
 import type { HizmetId, Kapsam } from './hizmetler';
+import type { Yas } from './yas';
 
 /**
  * Şehir olayları. Çocuk dostu: kimse zarar görmez, dil yapıcıdır.
@@ -39,9 +40,14 @@ export interface OlayTanimi {
   komsu?: boolean;
   /** Gönüllü günü (Not 56): komşu olayı gibi ama bu hizmet binalarında çıkar; çözülünce `world.gonullu` artar. */
   gonullu?: HizmetId[];
+  /** SORULAR 164: yalnızca bu yaş kümelerinde çıkar (yoksa hepsinde). */
+  yaslar?: readonly Yas[];
   /** Simgenin altındaki küçük işaret: ekip yoldaysa araç. */
   aracIkon: string;
 }
+
+/** 12+ için fazla küçük kalan olaylar. */
+const COCUK: readonly Yas[] = ['kucuk', 'orta'];
 
 export const OLAYLAR: Record<OlayTuru, OlayTanimi> = {
   yangin: {
@@ -71,7 +77,7 @@ export const OLAYLAR: Record<OlayTuru, OlayTanimi> = {
   },
   // ---------- Güvenlik ve yardım senaryoları (Not 12) ----------
   ordek: {
-    ad: 'Ördek ailesi', ikon: '🦆', kapsam: 'guvenlik', hizmet: 'polis', arac: AracTuru.Polis, sure: 6, kendiliginden: 50, agirlik: 0.5,
+    ad: 'Ördek ailesi', yaslar: COCUK, ikon: '🦆', kapsam: 'guvenlik', hizmet: 'polis', arac: AracTuru.Polis, sure: 6, kendiliginden: 50, agirlik: 0.5,
     cozuldu: 'Ördekler karşıya geçti, vak vak! 🦆', yardimYok: 'Karakol yok. Karakol kurarsan polis ördeklere yol açar 👮',
     basladi: 'Bir ördek ailesi yolu geçmek istiyor! 🦆', yolda: 'Polis trafiği durdurmaya geliyor 🚓', aracIkon: '🚓',
   },
@@ -81,7 +87,7 @@ export const OLAYLAR: Record<OlayTuru, OlayTanimi> = {
     basladi: 'Bir turistin valizi kayboldu 🧳', yolda: 'Polis valizi arıyor 🚓', aracIkon: '🚓',
   },
   balon: {
-    ad: 'Ağaçtaki balon', ikon: '🎈', kapsam: 'yangin', hizmet: 'itfaiye', arac: AracTuru.Itfaiye, sure: 6, kendiliginden: 50, agirlik: 0.5, bolgeler: [1],
+    ad: 'Ağaçtaki balon', yaslar: COCUK, ikon: '🎈', kapsam: 'yangin', hizmet: 'itfaiye', arac: AracTuru.Itfaiye, sure: 6, kendiliginden: 50, agirlik: 0.5, bolgeler: [1],
     cozuldu: 'İtfaiye merdivenle balonu indirdi, çocuk çok sevindi 🎈', yardimYok: 'İtfaiye yok. İtfaiye kurarsan merdivenle balonu indirir 🚒',
     basladi: 'Bir çocuğun balonu ağaca takıldı 🎈', yolda: 'İtfaiye merdiveniyle geliyor 🚒', aracIkon: '🚒',
   },
@@ -126,7 +132,7 @@ export const OLAYLAR: Record<OlayTuru, OlayTanimi> = {
   },
   // ---------- Not 130: minik şehir olayları (çeşitlilik) ----------
   ucurtma: {
-    ad: 'Teldeki uçurtma', ikon: '🪁', kapsam: 'yangin', hizmet: 'itfaiye', arac: AracTuru.Itfaiye, sure: 6, kendiliginden: 50, agirlik: 0.4, bolgeler: [1],
+    ad: 'Teldeki uçurtma', yaslar: COCUK, ikon: '🪁', kapsam: 'yangin', hizmet: 'itfaiye', arac: AracTuru.Itfaiye, sure: 6, kendiliginden: 50, agirlik: 0.4, bolgeler: [1],
     cozuldu: 'İtfaiye uzun merdivenle uçurtmayı indirdi, yine uçuyor 🪁', yardimYok: 'İtfaiye yok. İtfaiye kurarsan merdivenle uçurtmayı indirir 🚒',
     basladi: 'Bir uçurtma elektrik teline takıldı 🪁', yolda: 'İtfaiye merdiveniyle geliyor 🚒', aracIkon: '🚒',
   },
@@ -146,12 +152,12 @@ export const OLAYLAR: Record<OlayTuru, OlayTanimi> = {
     basladi: 'Rüzgârda bir kuş yuvası ağaçtan düştü 🪺', yolda: 'Yuvayı dikkatle kaldırıyorsun 🐦', aracIkon: '👆',
   },
   limonata: {
-    ad: 'Limonata tezgâhı', ikon: '🍋', komsu: true, hizmet: 'belediye', arac: AracTuru.Otomobil, sure: 2, kendiliginden: 45, agirlik: 0.3, bolgeler: [1],
+    ad: 'Limonata tezgâhı', yaslar: COCUK, ikon: '🍋', komsu: true, hizmet: 'belediye', arac: AracTuru.Otomobil, sure: 2, kendiliginden: 45, agirlik: 0.3, bolgeler: [1],
     cozuldu: 'Bir bardak limonata aldın. Küçük satıcı çok mutlu 🍋', yardimYok: 'Dokun, bir bardak limonata al! 👆',
     basladi: 'Mahallenin çocukları kapının önüne limonata tezgâhı kurdu 🍋', yolda: 'Limonata bardağa dolduruluyor 🥤', aracIkon: '👆',
   },
   kacanTop: {
-    ad: 'Kaçan top', ikon: '⚽', komsu: true, hizmet: 'belediye', arac: AracTuru.Otomobil, sure: 2, kendiliginden: 45, agirlik: 0.3, bolgeler: [1],
+    ad: 'Kaçan top', yaslar: COCUK, ikon: '⚽', komsu: true, hizmet: 'belediye', arac: AracTuru.Otomobil, sure: 2, kendiliginden: 45, agirlik: 0.3, bolgeler: [1],
     cozuldu: 'Topu geri attık, maç kaldığı yerden devam ediyor ⚽', yardimYok: 'Dokun, topu çocuklara geri at! 👆',
     basladi: 'Çocukların topu komşunun bahçesine kaçtı ⚽', yolda: 'Topu almaya gidiyorsun ⚽', aracIkon: '👆',
   },

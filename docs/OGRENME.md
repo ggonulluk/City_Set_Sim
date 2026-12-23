@@ -463,3 +463,6 @@ Geri Al, kasadaki parayı koruyup şehri bir önceki hâline döndürür. Bugün
 
 ## 264. Emoji resim değil, yazıdır
 Oyunun kodunda 🪨 bir resim değil, bir **harf numarasıdır**; çizimini cihazın yazı tipi yapar. Cihaz o numarayı tanımıyorsa boş kutu çizer. Bu yüzden aynı oyun bir cihazda doğru, ötekinde eksik görünebilir. Çözüm: cihazda olmayabilecek harfleri oyunla birlikte göndermek. Hatayı düzeltmeden önce kullanıcının koşulunu taklit etmek de önemliydi: bizim makinede her şey doğru görünüyordu.
+
+## 265. "Seçmedi" ile "bunu seçti" aynı şey değildir
+Yaş seçilince yardım düzeyi de değişsin istedik. Ama Sim'i kendi isteğiyle seçmiş birinin ayarını ezmek yanlış olurdu. Bu yüzden oyun üç durumu ayırır: Arcade seçti, Sim seçti, **hiç seçmedi**. Yalnızca üçüncüsünde yaşın önerdiği değer kullanılır. Varsayılan değeri ayar gibi kaydetmezsen, sonradan daha iyi bir varsayılan sunabilirsin.
