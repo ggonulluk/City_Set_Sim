@@ -1,11 +1,13 @@
+import { enYakinKare, koyBilgi, koyYerleri, type KoyBilgi } from './sim/koy';
 import { KOPRU_METIN, KOPRU_YOL } from './data/kopruler';
-import { KOY, KOY_METIN } from './data/koy';
+import { KOY, KOY_KART, KOY_METIN, type KoyIhtiyacId } from './data/koy';
 import type { Parca } from './sim/roadPieces';
 import { SU } from './data/su';
 import { KATLI_METIN, KAVSAK_PARCA_METIN, TEK_YON, TEK_YON_METIN } from './data/yollar';
 import { mahalleler } from './sim/mahalle';
 import { ISTEK, YONETICI, OTOBUSLER } from './data/istekler';
 import { GOREV_GEC } from './data/gorevler';
+import { durakEylem } from './sim/durak';
 import { TOPLU, TOPLU_METIN } from './data/topluTasima';
 import { TekKart } from './ui/tekKart';
 import { BOLGE_TAHMIN, CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
@@ -631,12 +633,70 @@ function select(t: { i: number; j: number } | null, sessiz = false): void {
   const info = r.kind === 'sus' ? SUSLAR[r.id] : { ikon: hizmetIkon(r.b.service!, world.cag), ad: world.binaAdi(r.b) };
   const kargo = r.kind === 'hizmet' && r.b.service === 'kargo' ? kargoKart(world.idx(r.b.i, r.b.j)) : undefined;
   const ayni = b ? kurulanlar(world, b.service!) : [];
-  hud.showSelection({ ikon: info.ikon, ad: info.ad, kargo, calisan: b ? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
+  const koy = muhtarBilgi();
+  hud.showSelection({ ikon: info.ikon, ad: info.ad, koy, kargo, calisan: b ? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
   if (sessiz) return; // 🔍 ile gezerken aynı ad her adımda yeniden okunmasın
   // Not 83: ad 🏗️ Yapım ile, ipucu 💡 İpuçları ile; ipucu ilk birkaç kez okunur, sonra kendiliğinden susar
   const s = secimOkunacak(soundSettings, info.ad, T.secim.ipucu, kargo?.soz || undefined);
   if (s.metin) speech.say(s.metin, true);
   if (s.ipucuOkundu) { ipucuSaydi(soundSettings); sesPanel.kaydet(); }
+  if (koy && soundSettings.oku.yapim) speech.say(koy.tamam ? KOY_METIN.muhtarTamam : KOY_METIN.muhtarEksik, false);
+}
+/** SORULAR 167: seçili bina muhtarlıksa köyünün bilgisi. */
+function muhtarBilgi(): KoyBilgi | null {
+  const b = selected && world.buildingAt(selected.i, selected.j);
+  return b?.service === 'belediye' && world.koyHizmeti(b) ? koyBilgi(world, b) : null;
+}
+let muhtarSurum = '';
+/** Kart açıkken köy değişirse kart da değişir. */
+function muhtarKare(): void {
+  if (!selected || tasiyor) return;
+  const v = world.version, surum = `${selected.i}.${selected.j}.${v.buildings}.${v.zones}.${v.roads}.${v.paths}.${Math.floor(world.tick / 20)}`;
+  if (surum === muhtarSurum) return;
+  muhtarSurum = surum;
+  hud.koyKart(muhtarBilgi());
+}
+/** Köyün kendisi ya da bir eksiğin konacağı yerler parlar. `adet`: bakılırken köydeki sayı (artınca iş bitti). */
+let koyGoster: { m: { i: number; j: number }; id: KoyIhtiyacId | null; adet: number; surum: string; bitis: number } | null = null;
+function koyGosterBitir(): void { if (koyGoster) { koyGoster = null; cityView.setKoyYer(null); } }
+function koyGosterKare(time: number): void {
+  const g = koyGoster;
+  if (!g) return;
+  if (g.id && tools.tool === 'hizmet' && tools.service === g.id && !editTool) g.bitis = Math.max(g.bitis, time + KOY_KART.koySure); // araç eldeyken sönmesin
+  if (time > g.bitis) { koyGosterBitir(); return; }
+  const v = world.version, surum = `${v.buildings}.${v.zones}.${v.roads}.${v.paths}.${v.terrain}.${v.rails}`;
+  if (surum !== g.surum) {
+    g.surum = surum;
+    const b = world.buildingAt(g.m.i, g.m.j), bilgi = b?.service === 'belediye' ? koyBilgi(world, b) : null;
+    if (!bilgi || (g.id && world.serviceCount(g.id) > g.adet)) { koyGosterBitir(); return; } // kuruldu ya da köy kalmadı
+    cityView.setKoyYer(g.id ? koyYerleri(world, bilgi.koy, g.id) : bilgi.koy.kareler);
+  }
+  cityView.koyNabiz(time, g.bitis - time);
+}
+function koyParlat(m: { i: number; j: number }, id: KoyIhtiyacId | null): void {
+  erisimBitir();
+  koyGoster = { m, id, adet: id ? world.serviceCount(id) : 0, surum: '', bitis: performance.now() / 1000 + (id ? KOY_KART.sure : KOY_KART.koySure) };
+}
+/** Muhtarlık kartında ihtiyaca dokunuldu: varsa binaya gider; yoksa yerleri parlar, Arcade'da yapı da seçilir. */
+function koyEksik(id: KoyIhtiyacId): void {
+  const g = muhtarBilgi(), m = selected, x = g?.ihtiyac.find((y) => y.id === id);
+  if (!g || !m || !x) return;
+  if (x.durum === 'kilitli') { hud.say(T.butce.kilitli(kilitNufus('hizmet', id)), -1, -1, null, 'haber', T.butce.kilitliSoz); return; }
+  if (x.bina) { // köyde var: göster; yola bağlı değilse nedenini söyle
+    hud.onLocate(x.bina.i, x.bina.j);
+    select({ i: x.bina.i, j: x.bina.j });
+    if (x.durum === 'yolsuz') hud.say(KOY_METIN.muhtarYolsuz, -1, -1, null);
+    return;
+  }
+  if (x.durum === 'var') { hud.say(KOY_METIN.muhtarYetisir, -1, -1, null); return; }
+  const yer = enYakinKare(koyYerleri(world, g.koy, id), world.size, [m.i, m.j]);
+  select(null);
+  if (yer) koyParlat(m, id); else koyParlat(m, null);
+  const git = yer ?? g.koy.merkez;
+  if (hud.yardim === 'arcade') hud.goTo(yer ? { arac: 'hizmet', hizmet: id, yer: git } : { arac: 'konut', yog: 2, yer: git });
+  else hud.onLocate(...git);
+  if (hudRoot.classList.contains('alt-cubuk')) hud.openDrawer(false); // telefonda çekmece parlayan yerleri örterdi; araç kurma etiketinde görünür
+  hud.say(yer ? KOY_METIN.muhtarYer : KOY_METIN.muhtarYerYok, -1, -1, null);
 }
 
 /** Not 142: aylık raporun kart görünümü (son kapanan ay; yoksa açık ay). Açılınca 📊 noktası söner. */
@@ -688,6 +748,7 @@ function showWorld(w: World, keepCam = false): void {
     for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, gemiView, ucakView, tarimView, acilirView, olayView, asmaIsikView, takvimView, planView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
+    koyGosterBitir();
     if (erisimGoster) { if (keepCam) erisimGoster.surum = ''; else erisimBitir(); } // Not 113: başka şehirde söner
   }
   if (typeof editTool !== 'undefined' && editTool) stopEditing(); // atölyeden başka şehre geçiş
@@ -912,6 +973,14 @@ const hud = new Hud(document.getElementById('hud')!, {
   undoCity: () => undoStep(),
   renameCity: (ad: string) => { world.setAd(ad); hud.setCityName(world.ad); dirty = true; },
   closeSel: () => select(null),
+  koyEksik: (id) => koyEksik(id),
+  koyum: () => {
+    const g = muhtarBilgi(), m = selected;
+    if (!g || !m) return;
+    koyParlat(m, null);
+    select(null); // kart köyü örtmesin
+    hud.onLocate(...g.koy.merkez);
+  },
   bulSel: () => {
     const r = selected && world.rotatable(selected.i, selected.j);
     if (r?.kind !== 'hizmet') { select(null); return; }
@@ -1075,6 +1144,7 @@ hud.onLocate = (i, j) => {
 let erisimGoster: { i: number; j: number; eksik: ErisimOge[]; surum: string; bitis: number } | null = null;
 const erisimV = new THREE.Vector3();
 hud.onErisim = (h, sessiz = false) => {
+  koyGosterBitir();
   hud.onLocate(h.i, h.j);
   rig.yakinlas(ERISIM_METIN.kamera);
   nedenView.show(null, world.terrain, 0, 0);
@@ -1133,8 +1203,9 @@ advisor.onDurak = (i, j) => {
   rig.odakla(i + 0.5, cornerHeight(world.terrain, i, j), j + 0.5, 18);
   // Halka: buraya konacak durağın yürüme uzaklığı
   nedenView.show({ bina: { x: i + 0.5, z: j + 0.5 }, kaynak: null, halka: { x: i + 0.5, z: j + 0.5, r: TOPLU.yaricap }, tur: 'uzak' }, world.terrain, performance.now() / 1000, NEDEN_AYAR.sure, Math.max(1, rig.viewH / 16), ERISIM_METIN.halkaRenk);
-  speech.say(TOPLU_METIN.gosterildi, true, 'haber');
-  if (hud.yardim === 'arcade') hud.goTo(OGUT_EYLEM.ray!);
+  const e = durakEylem(world);
+  if (hud.yardim === 'arcade') hud.goTo({ ...e, soz: undefined });
+  if (e.soz) hud.say(e.soz, -1, -1, null); else speech.say(TOPLU_METIN.gosterildi, true, 'haber'); // ray yoksa önce ray
 };
 advisor.onGun = () => {
   const r = world.arabasizGunBasla();
@@ -1143,7 +1214,7 @@ advisor.onGun = () => {
   if (r !== 'durak') return;
   const u = world.traffic.durakAgi.uzak;
   if (u) advisor.onDurak(u.i, u.j);
-  speech.say(TOPLU_METIN.gunOnceSoz, true, 'haber');
+  if (!durakEylem(world).soz) speech.say(TOPLU_METIN.gunOnceSoz, true, 'haber'); // ray yoksa “önce ray” cümlesi kesilmesin
 };
 function updateAdvisor(): void {
   const t = world.traffic, saat = (tik: number) => Math.max(0, Math.ceil((tik - world.tick) / TICKS_PER_HOUR));
@@ -1467,7 +1538,9 @@ stage.renderer.setAnimationLoop((now: number) => {
   input.update(dt);
   takipKare(dt, time);
   erisimKare(time);
+  koyGosterKare(time);
   binaKare();
+  muhtarKare();
   ucanlarKare();
   rig.update(dt);
   // Hafif deprem: kamera kısa süre titrer (sonra kendiliğinden yerine oturur).

@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { World, Zone, type Building } from '../src/sim/world';
+import { enYakinKare, koyBilgi, koyler, koyOf, koyYerleri } from '../src/sim/koy';
+import { buildDemoCity } from '../src/sim/demo';
+import { KOY_IHTIYAC } from '../src/data/koy';
+
+const alan = (i: number, j: number, n: number, m: number) => Array.from({ length: n * m }, (_, k) => [i + k % n, j + Math.floor(k / n)] as [number, number]);
+/** Yolun altında bir köy, ortasında muhtarlık. */
+function koylu() {
+  const w = new World(5, 64, { flat: true });
+  w.placeRoads(alan(4, 30, 50, 1), 2);
+  w.zoneTiles(alan(20, 31, 10, 3), Zone.Residential, 2);
+  expect(w.placeService(24, 31, 'belediye')).toBe(true);
+  return { w, m: w.buildingAt(24, 31)! };
+}
+const durum = (w: World, m: Building) => Object.fromEntries(koyBilgi(w, m)!.ihtiyac.map((x) => [x.id, x.durum]));
+
+describe('muhtarlık kartı (SORULAR 167)', () => {
+  it('uzak kırsal bölgeler ayrı köydür, muhtarlık kendi köyünü bilir', () => {
+    const { w, m } = koylu();
+    w.zoneTiles(alan(40, 31, 5, 2), Zone.Residential, 2);
+    expect(koyler(w)).toHaveLength(2);
+    expect(koyOf(w, m)!.merkez[0]).toBeLessThan(32);
+    // Uzaktaki köyün tarlası bu köyün sayılmaz
+    expect(w.placeService(42, 28, 'tarla')).toBe(true);
+    expect(durum(w, m).tarla).toBe('yok');
+    expect(koyBilgi(w, m)!.tarim).toEqual([]);
+  });
+
+  it('parlayan her yere kurulur; kurulunca ihtiyaç tamam olur, hepsi olunca köy tamam', () => {
+    const { w, m } = koylu();
+    expect(koyBilgi(w, m)!.tamam).toBe(false);
+    for (const id of KOY_IHTIYAC) {
+      const yer = koyYerleri(w, koyBilgi(w, m)!.koy, id);
+      expect(yer.length, id).toBeGreaterThan(0);
+      const [i, j] = enYakinKare(yer, w.size, [m.i, m.j])!, y = w.hizmetYeri(i, j, id);
+      expect(w.placeService(y.i, y.j, id, y.yon), id).toBe(true);
+      expect(durum(w, m)[id]).toBe('var');
+    }
+    const g = koyBilgi(w, m)!;
+    expect(g.tamam).toBe(true);
+    expect(g.tarim).toEqual([{ id: 'tarla', adet: 1 }]);
+    expect(g.ambar).toBe(0);
+  });
+
+  it('yola bağlı olmayan yapı "yolsuz", kapalı yapı "kilitli" görünür', () => {
+    const { w, m } = koylu();
+    w.zoneTiles(alan(20, 34, 10, 6), Zone.Residential, 2);
+    expect(w.placeService(22, 38, 'okul')).toBe(true);
+    expect(durum(w, m).okul).toBe('yolsuz');
+    w.mode = 'simulasyon'; w.rekor = 0;
+    expect(durum(w, m).tarla).toBe('kilitli');
+  });
+
+  it('şehirdeki okul köyün bütün evlerine yetişiyorsa ikinci okul istenmez', () => {
+    const { w, m } = koylu();
+    const ev: Building = { id: 9001, i: 20, j: 31, zone: 1, level: 1, facing: 0, variant: 0, bornTick: 0 };
+    w.buildings.set(w.idx(20, 31), ev); w.version.buildings++;
+    expect(durum(w, m).okul).toBe('yok');
+    expect(w.placeService(12, 31, 'okul')).toBe(true);
+    const x = koyBilgi(w, m)!.ihtiyac.find((y) => y.id === 'okul')!;
+    expect(x).toMatchObject({ durum: 'var', bina: null });
+  });
+
+  it('şehirdeki belediyenin köyü yoktur; deneme şehrinin muhtarlığı köyünü bulur', () => {
+    const w = new World(5, 64, { flat: true });
+    w.placeRoads(alan(4, 30, 50, 1), 2);
+    w.placeService(24, 31, 'belediye');
+    expect(koyBilgi(w, w.buildingAt(24, 31)!)).toBeNull();
+    const d = buildDemoCity(), m = [...d.buildings.values()].find((b) => b.service === 'belediye' && d.koyHizmeti(b))!;
+    expect(koyBilgi(d, m)!.kisi).toBeGreaterThan(0);
+  });
+});

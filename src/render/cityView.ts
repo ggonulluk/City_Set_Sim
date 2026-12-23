@@ -71,6 +71,7 @@ export class CityView {
   private linkSeen = '';
   /** Not 131 / köy: tarım ve köy yapısı seçiliyken kurulabilen kareler yeşil. */
   private koy: THREE.Mesh;
+  private koyYer: THREE.Mesh;
   private yer: THREE.Mesh;
   private erisim: THREE.Mesh;
   private koySeen = '';
@@ -107,6 +108,10 @@ export class CityView {
     this.koy.renderOrder = 2;
     this.koy.visible = false;
     this.group.add(this.koy);
+    this.koyYer = new THREE.Mesh(new THREE.BufferGeometry(), overlay(0.6));
+    this.koyYer.renderOrder = 3;
+    this.koyYer.visible = false;
+    this.group.add(this.koyYer);
     this.yer = new THREE.Mesh(new THREE.BufferGeometry(), overlay(0.5));
     this.yer.renderOrder = 2;
     this.yer.visible = false;
@@ -188,6 +193,19 @@ export class CityView {
     this.yer.geometry.dispose();
     this.yer.geometry = q.toGeometry();
     this.yer.visible = q.pos.length > 0;
+  }
+
+  /** Muhtarlık kartı: parlayan kareler (köyün kendisi ya da eksiğin konacağı yerler; null: gizle). */
+  setKoyYer(kareler: number[] | null): void {
+    this.koyYer.visible = !!kareler?.length;
+    if (!kareler?.length) return;
+    const w = this.world, q = new SurfaceQuads((x, z) => deckHeightAt(w.terrain, x, z));
+    for (const k of kareler) { const i = k % w.size, j = Math.floor(k / w.size); q.quad(i + 0.06, j + 0.06, i + 0.94, j + 0.94, 0.16, COL.koy); }
+    this.koyYer.geometry.dispose();
+    this.koyYer.geometry = q.toGeometry();
+  }
+  koyNabiz(now: number, kalan: number): void {
+    (this.koyYer.material as THREE.MeshBasicMaterial).opacity = (0.62 + 0.2 * Math.sin(now * 3)) * Math.min(1, kalan / 1.5);
   }
 
   /** Köy alanı görünümü: tarla, çiftlik, ambar gibi köy yapısı seçiliyken açık. */

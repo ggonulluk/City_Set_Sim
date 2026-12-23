@@ -1,3 +1,4 @@
+import { durakEylem } from './durak';
 import { ISTEK, ISTEK_METIN, ISTEK_ORNEK, ISTEK_SIRASI, OTOBUSLER, YON, YONETICI, type IstekId } from '../data/istekler';
 import { KOPRU_SIRA, KOPRU_YOL, KopruTur, kopruUyar } from '../data/kopruler';
 import type { Eylem } from '../data/eylem';
@@ -223,7 +224,7 @@ const KURAL: Record<IstekId, Kural> = {
   yonDurak: {
     basla: (w) => (buyukKasaba(w) && w.traffic.durakAgi.oran * 100 < YON.durak ? { taban: 0 } : null),
     olc: (w) => Math.floor(w.traffic.durakAgi.oran * 100),
-    hedef: YON.durak, odul: YON.odul, yuzde: true, eylem: () => ({ arac: 'ray', ray: 4 }),
+    hedef: YON.durak, odul: YON.odul, yuzde: true, eylem: (w) => durakEylem(w),
     yer(w) { const u = w.traffic.durakAgi.uzak; return u ? [u.i, u.j] : undefined; },
   },
 };

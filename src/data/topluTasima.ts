@@ -32,5 +32,6 @@ export const TOPLU_METIN = {
   gunSuruyorSoz: '🚋 Bugün arabasız gün! Durağa yakın oturanlar arabasını evde bırakıyor.',
   haberGun: '🚋 Arabasız gün başladı! Durağa yakın oturanlar bugün arabasını evde bırakıyor.',
   haberGunBitti: '🚋 Arabasız gün bitti. Bugün daha çok kişi toplu taşımaya bindi 👏',
+  rayYok: '🚋 Burada ray yok. Önce yola tramvay çiz, sonra üstüne ray durağı koy.',
   gosterildi: '🚏 Buradaki evler durağa uzak. Yakınlarına bir durak kur.',
 };

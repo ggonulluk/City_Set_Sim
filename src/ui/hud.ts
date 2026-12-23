@@ -1,3 +1,5 @@
+import { KOY_HIZMET_AD, KOY_KART, type KoyIhtiyacId } from '../data/koy';
+import type { KoyBilgi } from '../sim/koy';
 import { IHTIYAC_ACIKLAMA } from '../data/ihtiyac';
 import { BINA_KART } from '../data/binaKart';
 import type { BinaBilgi } from '../sim/binaBilgi';
@@ -152,6 +154,9 @@ export interface HudActions {
   /** Seçim kartında 🔀 Taşı: sonraki dokunuş öğeyi oraya götürür (sürüklemesiz, erişilebilir). */
   moveSel(): void;
   closeSel(): void;
+  /** Muhtarlık kartı: 📍 Köyüm ve eksiğe dokunma. */
+  koyum(): void;
+  koyEksik(id: KoyIhtiyacId): void;
   /** Not 92: seçim kartında aynı türden sıradaki binaya git. */
   bulSel(): void;
   /** Not 92: seçili hizmetin kurulu olanlarını sırayla göster. */
@@ -291,6 +296,8 @@ export class Hud {
       <div class="tkcard" hidden></div><div class="tkisaret" hidden>▼</div><div class="yetiket" hidden></div><div class="planetiketler"></div><div class="dcard pcard" hidden></div><div class="dcard bcard" hidden></div><div class="gozisaret" hidden></div><div class="molakart" hidden></div>
       <div class="selcard" hidden><span class="si"></span><b></b><span class="sc" hidden></span>
         <div class="kgo" hidden><div class="kr"><button data-kamyonet="-1" aria-label="${KARGO_METIN.azalt}">➖</button><span class="kn"></span><button data-kamyonet="1" aria-label="${KARGO_METIN.artir}">➕</button></div><small class="kd"></small></div>
+        <div class="koyk" hidden></div>
+        <button data-a="koyum" class="rot koyum" hidden aria-label="${KOY_KART.koyum}">📍 <small>${KOY_KART.koyum}</small></button>
         <button data-a="rotateSel" class="rot" aria-label="${T.secim.dondur}">↻ <small>${T.secim.dondur}</small></button>
         <button data-a="deleteSel" class="rot del" aria-label="${T.secim.sil}">🗑️ <small>${T.secim.sil}</small></button>
         <button data-a="moveSel" class="rot tas" aria-label="${T.secim.tasi}">🔀 <small>${T.secim.tasi}</small></button>
@@ -368,6 +375,7 @@ export class Hud {
         <button data-a="openMenu" class="menubtn" aria-label="${T.sehrim}" title="${T.sehrim}">📁</button>
         <button data-a="openAyar" class="ayarbtn" aria-label="${T.ayarlar}" title="${T.ayarlar}">⚙️</button>
       </div>`;
+    root.querySelector('.selcard .koyk')!.addEventListener('click', (e) => { const id = (e.target as HTMLElement).closest<HTMLElement>('[data-koy]')?.dataset.koy; if (id) a.koyEksik(id as KoyIhtiyacId); });
     root.querySelectorAll<HTMLButtonElement>('button[data-kamyonet]').forEach((b) => b.addEventListener('click', () => a.kamyonet(Number(b.dataset.kamyonet))));
     root.querySelectorAll<HTMLButtonElement>('button[data-a]').forEach((b) => {
       b.addEventListener('click', () => (a as unknown as Record<string, () => void>)[b.dataset.a!]());
@@ -685,7 +693,7 @@ export class Hud {
     if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
   }
 
-  showSelection(sel: { ikon: string; ad: string; calisan?: number; kargo?: { n: number; durum: string }; tasiyor?: boolean; bul?: { sira: number; adet: number } } | null): void {
+  showSelection(sel: { ikon: string; ad: string; calisan?: number; kargo?: { n: number; durum: string }; tasiyor?: boolean; bul?: { sira: number; adet: number }; koy?: KoyBilgi | null } | null): void {
     const el = this.root.querySelector<HTMLElement>('.selcard')!;
     el.hidden = !sel;
     if (!sel) return;
@@ -698,6 +706,7 @@ export class Hud {
     const bul = el.querySelector<HTMLElement>('.bul')!;
     bul.hidden = !sel.bul || sel.bul.adet < 2;
     if (sel.bul) bul.querySelector('small')!.textContent = `${sel.bul.sira}/${sel.bul.adet}`;
+    this.koyKart(sel.koy ?? null);
     // Kargo deposu (Not 37): kamyonet sayısı ➖ n ➕ ve durum satırı
     const k = el.querySelector<HTMLElement>('.kgo')!;
     k.hidden = !sel.kargo;
@@ -706,6 +715,23 @@ export class Hud {
     k.querySelector('.kd')!.textContent = sel.kargo.durum;
     k.querySelector<HTMLButtonElement>('[data-kamyonet="-1"]')!.disabled = sel.kargo.n <= KARGO.enAz;
     k.querySelector<HTMLButtonElement>('[data-kamyonet="1"]')!.disabled = sel.kargo.n >= KARGO.enCok;
+  }
+
+  /** Muhtarlık kartının köy bölümü (null: gizle). Aynı içerik yeniden çizilmez. */
+  koyKart(g: KoyBilgi | null): void {
+    const el = this.root.querySelector<HTMLElement>('.selcard:not(.bkart)')!, k = el.querySelector<HTMLElement>('.koyk')!;
+    el.classList.toggle('koy', !!g);
+    k.hidden = !g;
+    el.querySelector<HTMLElement>('.koyum')!.hidden = !g;
+    if (!g) return;
+    const E = KOY_KART, isaret = { var: '✓', yolsuz: '🛣️', kilitli: '🔒', yok: '!' };
+    const parca = [E.kisi(g.kisi), ...g.tarim.map((t) => `${hizmetIkon(t.id, this.cag)} ${t.adet}`), ...(g.ambar === null ? [] : [`${hizmetIkon('ambar', this.cag)} ${E.ambar[g.ambar]}`])];
+    const html = `<div class="kp">${parca.map((x) => `<span>${x}</span>`).join('')}</div><small>${g.tamam ? E.tamam : E.ihtiyac}</small>`
+      + `<div class="ki">${g.ihtiyac.map((x) => {
+        const ad = (x.durum !== 'var' || x.bina) && KOY_HIZMET_AD[x.id] || hizmetAd(x.id, this.cag); // şehirdeki yetişiyorsa şehirdeki adı
+        return `<button data-koy="${x.id}" class="${x.durum}">${hizmetIkon(x.id, this.cag)} <small>${ad}</small><i>${isaret[x.durum]}</i></button>`;
+      }).join('')}</div>`;
+    if (k.dataset.h !== html) { k.dataset.h = html; k.innerHTML = html; }
   }
 
   setDecor(id: SusId): void {
@@ -1124,7 +1150,7 @@ export class Hud {
     }
     if (tool === 'ray') {
       const lk = this.rail !== 4 ? this.lockOf('ray', this.rail) : 0;
-      const pr = !this.economy ? '' : this.rail < 4 ? ` · 🪙${RAYLAR[this.rail as 1].fiyat} / kare, istasyon 🪙${RAYLAR[this.rail as 1].istasyon}` : this.rail === TELEFERIK.mod ? ` · istasyon 🪙${TELEFERIK.istasyon}, halat 🪙${TELEFERIK.fiyat} / kare` : this.rail === PIST.mod ? ` · 🪙${PIST.fiyat} / kare` : this.rail === VAPUR.mod ? ` · iskele 🪙${VAPUR.iskele}, hat 🪙${VAPUR.fiyat} / kare` : '';
+      const pr = !this.economy ? '' : this.rail < 4 ? ` · 🪙${RAYLAR[this.rail as 1].fiyat} / kare, durak 🪙${RAYLAR[this.rail as 1].istasyon}` : this.rail === TELEFERIK.mod ? ` · istasyon 🪙${TELEFERIK.istasyon}, halat 🪙${TELEFERIK.fiyat} / kare` : this.rail === PIST.mod ? ` · 🪙${PIST.fiyat} / kare` : this.rail === VAPUR.mod ? ` · iskele 🪙${VAPUR.iskele}, hat 🪙${VAPUR.fiyat} / kare` : '';
       this.hintEl.textContent = lk ? T.butce.kilitli(lk) : T.rayIpucu[this.rail] + pr;
       return;
     }
@@ -1551,6 +1577,7 @@ export class Hud {
       setTimeout(() => b.classList.remove('goster'), 3500);
     }
     if (e.yer) this.onLocate(...e.yer);
+    if (e.soz) this.say(e.soz, -1, -1, null);
   }
 
   private weakest(r: Refah): Refah['parcalar'][number] | null {

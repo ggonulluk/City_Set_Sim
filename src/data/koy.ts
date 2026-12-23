@@ -71,6 +71,29 @@ export const KOY_METIN = {
   ekmekKisAmbar: 'Kışın tarlalar az ürün verir. Köye ambar kur, yazın artan buğdayı saklasın.',
   ekmekKoyKucuk: 'Buğday az geliyor. Köyü büyüt, daha çok tarla kur.',
   ekmekFirin: 'Buğday var ama fırın yetişemiyor. Bir fırın daha kur.',
+  // Muhtarlık kartı (SORULAR 167)
+  muhtarEksik: 'Köyünün eksikleri var. Eksik olana dokun, yerini göstereyim.',
+  muhtarTamam: 'Köyünün her şeyi tamam. Ne güzel bir köy!',
+  muhtarYer: 'Köyde bunun için uygun yerler parlıyor. Birine kur.',
+  muhtarYerYok: 'Köyde boş yer kalmadı. Önce köyü büyüt, yanına kırsal bölge çiz.',
+  muhtarYetisir: 'Şehirdeki bina bu köye de yetişiyor.',
+  muhtarYolsuz: 'Bu bina yola bağlı değil. Yanına yol ya da patika çiz.',
+};
+
+/** Muhtarlık kartında sorulan köy ihtiyaçları (şehir ihtiyaçları sorulmaz: köy köy kalır). */
+export type KoyIhtiyacId = 'tarla' | 'ambar' | 'okul' | 'itfaiye' | 'polis';
+export const KOY_IHTIYAC: KoyIhtiyacId[] = ['tarla', 'ambar', 'okul', 'itfaiye', 'polis'];
+
+/** Muhtarlık kartının ekran yazıları (okunmaz). */
+export const KOY_KART = {
+  kisi: (n: number) => `👪 ${n} kişi`,
+  ambar: ['boş', 'doluyor', 'dolu'],
+  ihtiyac: 'Köyün ihtiyaçları',
+  tamam: 'Köyün her şeyi tamam 🎉',
+  koyum: 'Köyüm',
+  /** Parlayan yerlerin ve köyün gösterildiği süre (sn). */
+  sure: 25,
+  koySure: 8,
 };
 
 export type EkmekSoz = 'ekmekKoyYok' | 'ekmekYetiyor' | 'ekmekKisAmbar' | 'ekmekKoyKucuk' | 'ekmekFirin';

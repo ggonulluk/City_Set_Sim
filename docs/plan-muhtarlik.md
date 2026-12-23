@@ -1,6 +1,6 @@
 # Muhtarlık kartı planı (SORULAR 167, 2. madde)
 
-Taslak görsel: `docs/gorsel-muhtarlik-taslak.png`. Kod yok, onay bekliyor.
+Taslak görsel: `docs/gorsel-muhtarlik-taslak.png`. Kararlar onaylandı (2026-12-23), 1. adım yapıldı (`docs/gorsel-muhtarlik.png`).
 
 **İlke (kullanıcı kararı):** Köy köy kalır; tarım ve hayvancılık oradadır. Kasabaya çevirmek yalnızca oyuncunun isteğiyle olur; görev, uyarı ya da ödülle dayatılmaz.
 
@@ -35,11 +35,12 @@ Taslak görsel: `docs/gorsel-muhtarlik-taslak.png`. Kod yok, onay bekliyor.
 - **Telefon:** kart yaklaşık 330 px; dik telefonda yarım ekran. Yatayda iki sütun gerekir.
 - **Ses:** yaklaşık 10 yeni cümle, paket 05'e eklenir.
 
-## Kararlar (kullanıcı)
-- A. Köy kasaba olunca tarım yapıları: **yerinde kalsın, yarı ürün versin** (öneri) / silinsin.
-- B. Köyü tamamlamanın ödülü: **bayrak, çiçek ve kutlama** (öneri) / küçük ürün artışı da olsun.
-- C. Muhtarlığı olmayan köy: **sessiz kalınsın, isteyen kursun** (öneri) / bir kez "muhtarlık kur" ipucu verilsin.
-- D. Sıra, her adım ayrı main'e:
-  1. köyü tanıma, kart, eksiklere götürme;
-  2. tamamlanma görüntüsü ve kutlama;
-  3. köyü kasaba yap.
+## Kararlar (kullanıcı, 2026-12-23)
+- A. Köy kasaba olunca tarım yapıları yerinde kalır, yarı ürün verir.
+- B. Tamamlanan köyün ödülü: bayrak, çiçek, kutlama; küçük bir ürün artışı da olur (2. adımda ölçülerek ayarlanır).
+- C. Muhtarlığı olmayan köyde oyun sessiz kalır.
+- D. Üç adım ayrı ayrı main'e: (1) köyü tanıma, kart, eksiklere götürme ✅; (2) tamamlanma görüntüsü, kutlama, ürün artışı; (3) köyü kasaba yap.
+
+## 1. adımda çıkanlar
+- Bina kurulan kare bölgeden siliniyor: köyün ortasına kurulan her yapı köyü küçültüyordu. Parlayan yerler önce köy bölgesini yemeyen, yola bağlı karelerdir; hizmet binasının altındaki kırsal alan da köyün sayılır.
+- Şehirdeki okul, itfaiye ya da karakol köyün bütün evlerine yetişiyorsa ikincisi istenmez (ev kartıyla çelişmesin).

@@ -487,3 +487,6 @@ Büyüme kuralı tek parçaydı: "eksik olan ilk şey ne?" Kart ise bütün list
 
 ## 272. Planı yazmadan önce ölç
 "Köy kasaba olursa ekmek azalır" demek kolaydı. Deneme şehrinde iki köyü de kasaba yapıp ölçünce gerçek sayı çıktı: günlük buğday 2.400'den 1.200'e iniyor. Ölçüm planı değiştirebilir; tahmin yalnızca planı süsler. Küçük, atılacak bir deneme yazmak bu yüzden boşa iş değildir.
+
+## 273. Öneri veren özellik kendi önerisiyle sınanır
+Muhtarlık kartı eksik binanın yerini parlatıyor. Test, parlayan yerlere sırayla gerçekten kurdu ve köy her adımda küçüldü: 30 kareden 8 kareye indi, ambar köyün dışında kaldı. Tek tek bakınca her öneri doğruydu, hepsi birlikte yanlıştı. Oyuncuya yol gösteren bir özelliği, o yolu sonuna kadar yürüyerek dene.

@@ -19,6 +19,8 @@ export interface Eylem {
   /** Bölge yoğunluğu (Not 114: köy için 2 kırsal). */
   yog?: number;
   yer?: [number, number];
+  /** Araç açılınca söylenen kısa yönlendirme (balon ve ses). */
+  soz?: string;
 }
 
 export type Yardim = 'arcade' | 'sim';

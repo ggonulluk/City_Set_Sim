@@ -1,3 +1,4 @@
+import { rayGorevEylem } from './durak';
 import { KOY_METIN } from '../data/koy';
 import type { Gorev } from '../data/gorevler';
 import { SORUN, TANITIMLAR, type SorunTuru } from '../data/gorevler';
@@ -126,7 +127,8 @@ function problems(w: World, introsDone: Set<string>): SorunGorev[] {
     if (introsDone.has(t.id) || w.rekor < kilitNufus(t.kilit[0], t.kilit[1])) continue;
     if (t.uygun && !t.uygun(w)) continue; // Not 130: haritada yeri yok
     if (t.olc(w) >= t.hedef) { introsDone.add(t.id); continue; } // zaten yapılmış
-    out.push({ ...t, tur: 'tanitim', olc: () => t.olc(w), eylem: kilitEylem(t.kilit) });
+    const ray = t.kilit[0] === 'ray' && (t.kilit[1] as number) < 4 ? rayGorevEylem(w, t.kilit[1] as number) : null, sabit = kilitEylem(t.kilit);
+    out.push({ ...t, tur: 'tanitim', olc: () => t.olc(w), get eylem() { return ray ? ray() : sabit; } });
   }
   // 6) Sorun yok: büyüme
   const hedef = Math.max(50, Math.ceil((w.population * 1.2) / 50) * 50);

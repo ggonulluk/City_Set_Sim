@@ -34,7 +34,7 @@ export const OGUT: Record<OgutTuru, OgutMetni> = {
   ray: {
     ikon: '🚆',
     sorun: 'Şehir büyüdü, yollar arabaları taşımaya yetmiyor.',
-    cozumler: ['🚋 Kalabalık caddeye tramvay rayı döşe: yolun üstünden çok kişi taşır.', '🚇 Metro yap: evlerin altından geçer, hiç yer kaplamaz.', '🚉 Her hatta en az iki istasyon olsun: biri evlerin, biri iş yerlerinin yanında.'],
+    cozumler: ['🚋 Kalabalık caddeye tramvay rayı döşe: yolun üstünden çok kişi taşır.', '🚇 Metro yap: evlerin altından geçer, hiç yer kaplamaz.', '🚉 Her hatta en az iki durak olsun: biri evlerin, biri iş yerlerinin yanında.'],
   },
   otobus: {
     ikon: '🚌',
