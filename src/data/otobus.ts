@@ -21,6 +21,20 @@ export const OTOBUS = {
   cikis: 1.5,
   /** Geldiği yöne geri dönmenin rota cezası (saniye): blok yakınsa dolaşır, uzaksa durakta döner. */
   geriDonus: 12,
+  /** Yolcular: durakta en çok kaç kişi bekler, otobüse kaç kişi sığar, kaç saniye sonra vazgeçilir. */
+  bekleyenAzami: 4,
+  kapasite: 12,
+  sabir: 120,
+  /** Yola çıkan yayaların bu kadarı otobüse binmeyi dener. */
+  yolcuPay: 0.35,
+  /** Yolcunun çıktığı ve gittiği binalar durağa en çok bu uzaklıkta (kare); yürüyüş en çok bu kadar köşe. */
+  yolcuYakin: 3,
+  yolcuYol: 40,
+  /** Sıranın karedeki yeri: yol boyunca ilk kişi, aralık; yolun ortasından sıra ve otobüs kapısı. */
+  siraBas: -0.2,
+  siraAra: 0.12,
+  siraEn: 0.37,
+  kapiEn: 0.24,
 };
 
 export type DurakRed = 'yol' | 'duz' | 'otoyol' | 'kopru' | 'tunel' | 'gecit' | 'ray' | 'yakin';
@@ -46,5 +60,7 @@ export const OTOBUS_METIN = {
     bagsiz: 'Otobüs bu durağa ulaşamıyor. Durakların yolunu birbirine bağla',
     basladi: 'Otobüs hattı hazır! Otobüsler artık duraktan durağa gidiyor',
   } as Record<DurakSonuc, string>,
+  /** Durağa dokununca (yalnızca ekranda; sesi tanıtım cümlesi). */
+  dokun: (bekleyen: number, binen: number) => `👥 ${bekleyen} kişi bekliyor · 🚌 Bugün ${binen} kişi bindi`,
   haberKalkti: '🚏 Yol değişti, buradaki otobüs durağı kalktı. Yeni bir yere koyabilirsin',
 };

@@ -1,6 +1,6 @@
 # Otobüs durağı ve yolcu planı (SORULAR 169 = Not 128 + 129)
 
-Taslak görsel: `docs/gorsel-otobus-taslak.png`. Kararlar onaylandı (2026-12-23): A evet, B önerildiği gibi (2 kare, sayılır), C kendiliğinden, D evet. **1. adım yapıldı** (`docs/gorsel-otobus-duragi.png`), 2. adım yolcular.
+Taslak görsel: `docs/gorsel-otobus-taslak.png`. Kararlar onaylandı (2026-12-23): A evet, B önerildiği gibi (2 kare, sayılır), C kendiliğinden, D evet. **1. adım yapıldı** (`docs/gorsel-otobus-duragi.png`), **2. adım yapıldı** (`docs/gorsel-otobus-yolcu.png`), 3. adım ray durakları.
 
 ## Bugün
 - Belediye otobüsü var ama durağı yok: rastgele bir ev ile dükkân arasında gider, varınca kaybolur.

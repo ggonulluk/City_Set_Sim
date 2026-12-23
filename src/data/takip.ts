@@ -6,7 +6,8 @@ export type TakipAmac =
   | 'ise' | 'eve' | 'alisveris' | 'ziyaret' | 'disaridan' | 'turist' | 'mac'
   | 'servisSabah' | 'servisAksam' | 'belediye' | 'cop' | 'posta' | 'kargo' | 'kargoDepo'
   | 'bugday' | 'ekmek' | 'tas' | 'urun' | 'ihracat' | 'mikser' | 'sehirlerarasi' | 'gorev'
-  | 'yayaIs' | 'yayaEv' | 'yayaDukkan' | 'yayaZiyaret' | 'yayaDurak';
+  | 'yayaIs' | 'yayaEv' | 'yayaDukkan' | 'yayaZiyaret' | 'yayaDurak'
+  | 'yayaOtobus' | 'yayaBekler' | 'yayaBindi' | 'yayaIndi';
 
 export interface TakipAnlatim {
   ikon: string;
@@ -17,6 +18,9 @@ export interface TakipAnlatim {
   /** Zincir adımları (varsa): kartta sırayla gösterilir, şu anki adım vurgulanır */
   zincir?: { adimlar: string[]; simdi: number };
 }
+
+/** Otobüs yolcusunun adımları (SORULAR 169). */
+const YOLCU_ZINCIR = ['🚶 Yürü', '🚏 Bekle', '🚌 Bin', '👋 İn'];
 
 export const TAKIP: Record<TakipAmac, TakipAnlatim> = {
   ise: { ikon: '💼', yolda: 'Evinden çıktı, işe gidiyor.', vardi: 'İşine vardı. Bugün çok çalışacak!' },
@@ -76,6 +80,10 @@ export const TAKIP: Record<TakipAmac, TakipAnlatim> = {
   yayaDukkan: { ikon: '🚶', yolda: 'Yürüyerek dükkâna gidiyor.', vardi: 'Dükkâna vardı.' },
   yayaZiyaret: { ikon: '🚶', yolda: 'Yürüyerek komşusuna gidiyor.', vardi: 'Komşusuna vardı.' },
   yayaDurak: { ikon: '🚉', yolda: 'Durağa yürüyor, oradan binip gidecek.', vardi: 'Durağa vardı. Şimdi binecek!' },
+  yayaOtobus: { ikon: '🚏', yolda: 'Otobüs durağına yürüyor.', vardi: 'Yolculuğu bitti.', zincir: { adimlar: YOLCU_ZINCIR, simdi: 0 } },
+  yayaBekler: { ikon: '🚏', yolda: 'Durakta otobüsü bekliyor.', vardi: 'Yolculuğu bitti.', zincir: { adimlar: YOLCU_ZINCIR, simdi: 1 } },
+  yayaBindi: { ikon: '🚌', yolda: 'Otobüse bindi, yolculuk başladı!', vardi: 'Yolculuğu bitti.', zincir: { adimlar: YOLCU_ZINCIR, simdi: 2 } },
+  yayaIndi: { ikon: '🚶', yolda: 'Otobüsten indi, gideceği yere yürüyor.', vardi: 'Gideceği yere vardı. Otobüsle geldi, yollar rahatladı!', zincir: { adimlar: YOLCU_ZINCIR, simdi: 3 } },
 };
 
 export const TAKIP_AYAR = {

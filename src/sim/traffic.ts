@@ -20,6 +20,7 @@ import type { RailNet } from './rail';
 import { HIZMETLER } from '../data/hizmetler';
 import { SUS_SIRASI } from '../data/suslar';
 import type { TakipAmac } from '../data/takip';
+import { yolcuPose, Yolcular } from './yolcu';
 
 /** Not 122: meydan taşı zemin değeri; yaya için patika gibi yürünür. */
 const MEYDAN = SUS_SIRASI.indexOf('meydan') + 1;
@@ -170,6 +171,15 @@ export interface Walker {
   crossing: number;
   /** Takip modu için yürüyüşün amacı. */
   amac?: TakipAmac;
+  /** Otobüs yolcusu (sim/yolcu.ts): gittiği durak, durumu, sabit yeri ve yürüdüğü nokta, sırası, bindiği otobüs, evi. */
+  durak?: number;
+  hal?: 'sira' | 'bekle' | 'bin' | 'yuru';
+  yer?: Pose;
+  hedef?: [number, number];
+  sira?: number;
+  sure?: number;
+  bus?: number;
+  ev?: Building;
 }
 
 export interface Pose { x: number; z: number; dx: number; dz: number }
@@ -267,6 +277,7 @@ function segLen(m: WalkMap, a: number, b: number): number {
 
 /** Yayanın konumu: iki köşe arasında düz çizgi. extra: bölüm içinde ek ilerleme (görüntü yumuşatma). */
 export function walkerPose(m: WalkMap, p: Walker, extra: number, out: Pose): Pose {
+  if (p.yer) return yolcuPose(p, extra, out);
   const a = p.nodes[p.k], b = p.nodes[Math.min(p.k + 1, p.nodes.length - 1)];
   const [ax, az] = nodePos(m, a), [bx, bz] = nodePos(m, b);
   const len = Math.max(0.05, Math.hypot(bx - ax, bz - az));
@@ -387,6 +398,9 @@ export class Traffic {
   private seenPaths = '';
   /** Çalışan otobüs turları (belediye varken; bina, yol ya da durak değişince yenilenir). */
   otobusTurlari: number[][] = [];
+  /** Durağa yürüyen, bekleyen ve otobüsteki yolcular. */
+  readonly yolcular: Yolcular;
+  yeniKimlik(): number { return this.nextId++; }
   /** Evlerin otobüs durağına yürüyen payı (belediye payına eklenir). */
   durakPayi = 0;
   /** 0..1: yolculukların ne kadarı yürüyerek yapılıyor (araba çıkmaz). Bina ya da patika değişince hesaplanır. */
@@ -401,7 +415,8 @@ export class Traffic {
   readonly stationRiders = new Map<number, number>();
   private nextId = 1;
 
-  constructor(private w: TrafficWorld, private rng: Rng) {
+  constructor(private w: TrafficWorld, readonly rng: Rng) {
+    this.yolcular = new Yolcular(this, w);
     this.load = new Float32Array(w.size * w.size);
     this.occ = new Uint16Array(w.size * w.size);
     this.links = new Uint8Array(w.size * w.size);
@@ -733,6 +748,7 @@ export class Traffic {
     if (this.seenBuildings === this.w.version.buildings && this.seenPaths === pk) return;
     this.seenBuildings = this.w.version.buildings;
     this.seenPaths = pk;
+    this.yolcular.yenile();
     this.homes = new Weighted();
     this.jobs = new Weighted();
     this.shops = new Weighted();
@@ -1129,6 +1145,7 @@ export class Traffic {
         return;
       }
     }
+    this.yolcular.indir(c, kare);
     c.durak = undefined; // son durak: karenin sonunda yolculuk biter
   }
 
@@ -1355,7 +1372,7 @@ export class Traffic {
           c.t = Math.max(t0, Math.min(t, OTOBUS.yer));
           c.v = (c.t - t0) / dt;
           c.waited = 0;
-          if (c.v < 0.05) { c.dur = (c.dur ?? (!this.w.otobus[tile] ? 0 : c.k && this.isJunctionTile(c.path[c.k - 1]) ? OTOBUS.bekleKavsak : OTOBUS.bekle)) - dt; if (c.dur <= 0) this.sonrakiDurak(c); }
+          if (c.v < 0.05) { if (c.dur === undefined) this.yolcular.yanasti(c, tile); c.dur = (c.dur ?? (!this.w.otobus[tile] ? 0 : c.k && this.isJunctionTile(c.path[c.k - 1]) ? OTOBUS.bekleKavsak : OTOBUS.bekle)) - dt; if (c.dur <= 0) this.sonrakiDurak(c); }
           ahead = c.t;
           aheadLen = len;
           continue;
@@ -1483,7 +1500,7 @@ export class Traffic {
   }
 
   /** Bir binanın kapı karesinde binaya bakan köşeler. */
-  private doorNodes(b: Building, k: number): number[] {
+  doorNodes(b: Building, k: number): number[] {
     const N = this.w.size, s = b.w ?? 1, t = b.d ?? s;
     const dx = b.i + s / 2 - (k % N + 0.5), dz = b.j + t / 2 - (Math.floor(k / N) + 0.5);
     const q = Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? [1, 3] : [0, 2]) : (dz > 0 ? [2, 3] : [0, 1]);
@@ -1501,7 +1518,7 @@ export class Traffic {
     return r ? r !== OTOYOL.tur : !!this.w.paths[m] || this.w.ground[m] === MEYDAN;
   }
 
-  private walkGraph(starts: number[], goals: Set<number>, to: number): number[] | null {
+  walkGraph(starts: number[], goals: Set<number>, to: number): number[] | null {
     this.refreshZebra();
     const N = this.w.size, r = this.w.roads, pa = this.w.paths, gr = this.w.ground;
     const tx = to % N, tz = Math.floor(to / N);
@@ -1542,6 +1559,8 @@ export class Traffic {
     let a: Building, b: Building | null, amac: TakipAmac;
     // Not 122: bazı yayalar evden en yakın durağa (istasyon, metro, teleferik, iskele) yürür
     if (d !== 'gece' && hash2(this.nextId, 122) < (this.w.arabasizGun ? TOPLU.gun.yayaPay : YURUME.durakPay) && this.yuruDurak()) return;
+    // SORULAR 169: otobüs yolcusu
+    if (this.otobusTurlari.length && hash2(this.nextId, 169) < OTOBUS.yolcuPay && this.yolcular.gonder()) return;
     if (d === 'aksam' && this.jobs.length) { a = this.pick(this.jobs); b = near(a, this.homes); amac = 'yayaEv'; }
     else {
       a = this.pick(this.homes);
@@ -1585,17 +1604,20 @@ export class Traffic {
   }
 
   private moveWalkers(dt: number, roadCount: number): void {
-    if (!this.homes.length) { this.walkers.length = 0; return; }
+    if (!this.homes.length) { this.walkers.length = 0; this.yolcular.icinde.length = 0; return; }
+    this.yolcular.temizle();
+    const yolda = this.walkers.length + this.yolcular.icinde.length;
     const target = Math.min(this.maxWalkers, Math.floor(this.w.population * (0.05 + this.walkShare * 0.3) * etkinlik(this.w.hour)), roadCount);
     // Yeni yayalar kademeli çıkar: eksik ne kadar çoksa o kadar hızlı
-    if (this.walkers.length < target) {
-      this.walkAcc += dt * (5 + (target - this.walkers.length) * 0.5);
+    if (yolda < target) {
+      this.walkAcc += dt * (5 + (target - yolda) * 0.5);
       for (let n = 0; this.walkAcc >= 1 && n < 10; n++) { this.walkAcc -= 1; this.spawnWalker(); }
     } else this.walkAcc = 0;
     const done: Walker[] = [];
     this.pedCross.clear();
     this.zebraWait.clear();
     for (const p of this.walkers) {
+      if (p.hal) { if (!this.yolcular.adim(p, dt, TRAFIK.yayaHizi)) done.push(p); continue; }
       let step = TRAFIK.yayaHizi * dt;
       while (step > 0) {
         const a = p.nodes[p.k], b = p.nodes[p.k + 1];
@@ -1615,7 +1637,7 @@ export class Traffic {
         p.t = 0;
         p.k++;
         p.crossing = -1;
-        if (p.k >= p.nodes.length - 1) { done.push(p); break; }
+        if (p.k >= p.nodes.length - 1) { if (p.durak !== undefined) this.yolcular.vardi(p); else done.push(p); break; }
         p.cur = p.nodes[p.k] >> 2;
       }
       if (p.crossing >= 0) this.pedCross.add(p.crossing);

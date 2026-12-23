@@ -11,11 +11,13 @@ const p = (id: string, tur: SorunGorev['tur']) => ({ id, tur }) as SorunGorev;
 describe('görev ve olay tekrarı (SORULAR 157)', () => {
   it('olaylar torbadan çekilir: ilk on olayda hiçbir tür iki kez gelmez', () => {
     const w = buildDemoCity();
-    const gorulen = new Set<number>(); const dizi: string[] = [];
+    // Deneme şehrinin hazır olayları torbadan çekilmez: sayılmaz, yer açmak için kalkar
+    const gorulen = new Set<number>(w.events.list.map((e) => e.id)); const dizi: string[] = [];
     for (let k = 0; k < 9000 && dizi.length < 10; k++) {
       w.step();
       // hasar depremden gelir, torbadan değil
       for (const e of w.events.list) if (!gorulen.has(e.id)) { gorulen.add(e.id); if (e.tur !== 'hasar') dizi.push(e.tur); }
+      w.events.list.length = 0;
     }
     expect(dizi.length).toBe(10);
     expect(new Set(dizi).size).toBe(10);

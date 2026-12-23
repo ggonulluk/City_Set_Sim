@@ -498,7 +498,12 @@ input.onTap = (ndc) => {
   if (t) binaAc(t.i, t.j, true); // Not 119: ev, dükkân, fabrika kartı
   // Not 127: kartı olmayan öğe (istasyon, iskele, ray, lamba, gişe): kısa tanıtım balonu, dokunulduğu için okunur
   const tan = t && !world.rotatable(t.i, t.j) && !dertli ? tanitimAt(t.i, t.j) : null;
-  if (tan) { const d = TANITIM[tan]; hud.say(`${d.ikon} ${d.ad}: ${d.metin}`, -1, -1, null); }
+  if (tan) {
+    const d = TANITIM[tan], k = t ? world.idx(t.i, t.j) : 0, y = world.traffic.yolcular;
+    const dolu = tan === 'otobusDurak' && world.traffic.otobusTurlari.some((x) => x.includes(k));
+    if (dolu) hud.say(`${d.ikon} ${d.ad}: ${OTOBUS_METIN.dokun(y.bekleyen(k), y.bugunBinen(k))}`, -1, -1, null, undefined, `${d.ad}: ${d.metin}`);
+    else hud.say(`${d.ikon} ${d.ad}: ${d.metin}`, -1, -1, null);
+  }
   // Not 71: ihtiyaç simgesine ya da binasına dokununca ne istediği (seçim kartının sesinden sonra söylenir)
   const yer = simge ?? t;
   const ih = yer ? ihtiyacAt(world, yer.i, yer.j) : null;
@@ -558,7 +563,9 @@ function takipKare(dt: number, time: number): void {
   if (!takip) return;
   if (rig.panSay !== takipPan || tools.tool !== 'gez' || editTool !== null) { takipBitir(); return; } // oyuncu kamerayı kaydırdı ya da araç seçti
   const tr = world.traffic;
-  const c = takip.tur === 'arac' ? tr.cars.find((x) => x.id === takip!.id) : undefined;
+  // SORULAR 169: otobüse binen yolcu otobüsüyle birlikte izlenir
+  const binen = takip.tur === 'yaya' ? tr.yolcular.icinde.find((x) => x.p.id === takip!.id) : undefined;
+  const c = takip.tur === 'arac' ? tr.cars.find((x) => x.id === takip!.id) : binen ? tr.cars.find((x) => x.id === binen.bus) : undefined;
   const w = takip.tur === 'yaya' ? tr.walkers.find((x) => x.id === takip!.id) : undefined;
   if (!c && !w) {
     if (takip.vardi === null) takip.vardi = time;
@@ -575,10 +582,13 @@ function takipKare(dt: number, time: number): void {
     takipV.set(takipPose.x, deckHeightAt(world.terrain, takipPose.x, takipPose.z) + 0.25, takipPose.z).project(rig.camera);
     hud.takipIsaret((takipV.x + 1) / 2 * innerWidth, (1 - takipV.y) / 2 * innerHeight);
   } else hud.takipIsaret(null);
-  const kart = c ? takipKart('arac', c.kind, c.amac, ilerlemeOf(c.path.length, c.k, c.t), false)
+  const kart = c && binen ? takipKart('yaya', null, binen.p.amac, ilerlemeOf(c.path.length, c.k, c.t), false)
+    : c ? takipKart('arac', c.kind, c.amac, ilerlemeOf(c.path.length, c.k, c.t), false)
     : w ? takipKart('yaya', null, w.amac, ilerlemeOf(w.nodes.length - 1, w.k, w.t), false)
     : takipKart(takip.tur, kartTur, kartAmac, 1, true);
-  if (c) { kartTur = c.kind; kartAmac = c.amac; } else if (w) { kartTur = null; kartAmac = w.amac; }
+  // Durakta insan varken dokunuş kişiyi seçer: durağın sayıları da bu kartta (SORULAR 169)
+  if (w?.hal === 'bekle' && w.durak !== undefined) kart.ek = OTOBUS_METIN.dokun(tr.yolcular.bekleyen(w.durak), tr.yolcular.bugunBinen(w.durak));
+  if (c && binen) { kartTur = null; kartAmac = binen.p.amac; } else if (c) { kartTur = c.kind; kartAmac = c.amac; } else if (w) { kartTur = null; kartAmac = w.amac; }
   // Otobüs isteği: bir süre izlendi ya da izlenirken vardı
   if (kartTur !== null && OTOBUSLER.includes(kartTur) && (takipOtobus += dt) >= (c ? ISTEK.izle : 0)) world.missions.isaret('otobus');
   hud.showTakip(kart);

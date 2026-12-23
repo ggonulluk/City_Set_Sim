@@ -20,6 +20,8 @@ export interface TakipKart {
   ilerleme: number;
   zincir?: { adimlar: string[]; simdi: number };
   bitti: boolean;
+  /** Yalnızca ekranda duran ek satır (durakta bekleyen ve binen sayısı); varsa ilerleme çubuğu yerine çizilir. */
+  ek?: string;
 }
 
 /** Amacı bilinmeyen araçlar için türünden tahmin. */

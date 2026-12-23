@@ -1803,7 +1803,7 @@ export class Hud {
   showTakip(k: TakipKart | null): void {
     this.root.classList.toggle('takipte', !!k);
     if (!k) { this.tkcard.hidden = true; this.takipAnahtar = this.takipMetin = ''; return; }
-    const anahtar = `${k.ad}|${k.metin}|${k.zincir?.simdi ?? ''}`;
+    const anahtar = `${k.ad}|${k.metin}|${k.zincir?.simdi ?? ''}|${k.ek ?? ''}`;
     if (anahtar !== this.takipAnahtar) {
       const yeniMetin = k.metin !== this.takipMetin;
       this.takipAnahtar = anahtar;
@@ -1811,7 +1811,7 @@ export class Hud {
       const z = k.zincir ? `<div class="tkz">${k.zincir.adimlar.map((a, n) => `<span class="${n === k.zincir!.simdi ? 'on' : n < k.zincir!.simdi ? 'gecti' : ''}">${a}</span>`).join('<i>›</i>')}</div>` : '';
       this.tkcard.innerHTML = `<div class="tkh"><span class="tki">${k.ikon}</span><b>${k.ad}</b><small>${TAKIP_METIN.izliyor}</small>`
         + `<button data-tkbirak class="x" aria-label="${TAKIP_METIN.birak}">${TAKIP_METIN.birak}</button></div>`
-        + `<p>${esc(k.metin)}</p>${z}<div class="tkbar"><i></i></div>`;
+        + `<p>${esc(k.metin)}</p>${z}${k.ek ? `<p class="tkek">${esc(k.ek)}</p>` : ''}<div class="tkbar"${k.ek ? ' hidden' : ''}><i></i></div>`;
       this.tkcard.classList.toggle('bitti', k.bitti);
       this.tkcard.hidden = false;
       if (yeniMetin) this.onSpeak(k.metin, false);
