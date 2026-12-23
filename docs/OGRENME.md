@@ -520,3 +520,6 @@ Süslü muhtarlık üçgen sınırını biraz aştı. Sınırı yükseltmek kola
 
 ## 283. Tahmin etme, kopyada dene
 "Kasaba yaparsan ne olur?" sorusunu ayrı bir hesapla cevaplasaydık aynı kuralı iki yere yazmış olurduk; biri değişince öteki yalan söylerdi. Bunun yerine şehrin kopyası alınıp değişiklik orada gerçekten yapılıyor ve sonuç okunuyor. Kopya küçükse (burada saniyenin onda birinden az) en doğru önizleme budur.
+
+## 284. Ceza koymadan önce iyi oyuncuyu ölç
+"Fazla üretim zarar versin" kuralı kulağa basit geliyor. Ölçünce dengeli şehirlerin de dükkânların istediğinin 3-4 katı mal ürettiği çıktı; kural düz konsaydı iyi oynayan da ceza alırdı. Yeni bir kuralın eşiği, önce doğru oynanan şehirlerde ölçülüp onların dışına konur.
