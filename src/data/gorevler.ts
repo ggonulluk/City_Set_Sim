@@ -114,6 +114,8 @@ export const SORUN = {
   enAzBekleyen: 6,
   /** Bekleyenlerin bu kadarı kalsa da görev biter (hepsi değil: kenar mahalleler). */
   kalabilir: 0.2,
+  /** 📍 bu yarıçapta (kare) en çok bekleyeni olan yeri gösterir; tek okul hepsine yetişsin. */
+  mahalle: 6,
   trafikEsik: 0.6,
   odul: 500,
   metin: {

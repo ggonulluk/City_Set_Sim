@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TICKS_PER_SECOND, World } from '../src/sim/world';
 import { GOREVLER, MOLA } from '../src/data/gorevler';
+import { YETERLI } from '../src/data/hizmetler';
 import { findProblem } from '../src/sim/problems';
 import { buildDemoCity } from '../src/sim/demo';
 
@@ -63,5 +64,43 @@ describe('sorun görevleri (Not 21)', () => {
     const p = findProblem(w, null, new Set());
     expect(p!.tur).toBe('buyume');
     expect(p!.hedef).toBeGreaterThanOrEqual(50);
+  });
+
+  /** İki uzak mahallede okul bekleyen evler (liste elle: büyümeyi beklemeden). */
+  function okulBekleyen() {
+    const w = new World(5, 128, { flat: true });
+    const koy = (i: number, j: number) => {
+      const k = w.idx(i, j);
+      w.zones[k] = 1;
+      w.buildings.set(k, { id: 100000 + k, i, j, zone: 1, level: 1, facing: 0, variant: 0, bornTick: -1e6 });
+      w.version.buildings++;
+    };
+    const bekle = () => { w.blocked.clear(); for (const [k, b] of w.buildings) if (b.zone && w.coverageAt(b.i, b.j, 'egitim') < YETERLI) w.blocked.set(k, 'egitim'); w.version.needs++; };
+    w.placeRoads(row(0, 30, 128), 1);
+    for (let i = 0; i < 5; i++) koy(10 + i, 29);
+    for (let i = 0; i < 3; i++) koy(100 + i, 29);
+    koy(50, 29);
+    bekle();
+    return { w, koy, bekle, gorev: () => findProblem(w, null, new Set(['x']))! };
+  }
+
+  it('SORULAR 154: gösterilen yere okul kurulunca sayaç artar, yer sıradaki mahalleye geçer', () => {
+    const { w, bekle, gorev } = okulBekleyen();
+    const p = gorev();
+    expect(p.id).toBe('sorun-egitim');
+    expect(p.yer![0]).toBeLessThan(20); // en kalabalık mahalle, ortadaki tek ev değil
+    expect(w.placeService(p.yer![0], 31, 'okul')).toBe(true);
+    bekle();
+    expect(p.olc(w)).toBe(5);
+    expect(p.yer![0]).toBeGreaterThan(90);
+  });
+
+  it('SORULAR 154: sonradan bekleyen yeni evler sayacı geri almaz', () => {
+    const { w, koy, bekle, gorev } = okulBekleyen();
+    const p = gorev();
+    w.placeService(12, 31, 'okul');
+    for (let i = 0; i < 6; i++) koy(70 + i, 29);
+    bekle();
+    expect(p.olc(w)).toBe(5);
   });
 });

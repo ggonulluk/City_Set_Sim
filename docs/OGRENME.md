@@ -424,3 +424,6 @@ Kavşakta araçlar üst üste biniyordu, suçlu belliydi: "20 saniye bekleyen zo
 
 ## 251. Aynı adlı iki sayı, iki ayrı soru sorabilir
 Planda deneme şehri için "evlerin %32'si durağa yakın" yazıyordu, oyun %27 gösterdi. Hata yoktu, soru değişmişti. İlk ölçüm her durağı ve sabit 4 kareyi saymıştı; oyun yalnızca *işe yarayan* durağı (hattın öbür ucunda iş ya da dükkân olan) ve her taşıtın kendi yürüme uzaklığını sayıyor. Evleri tek tek saysak %23, içinde yaşayan insanı saysak %27 çıkıyor. Bir yüzde gördüğünde iki şey sor: **neyin yüzdesi** ve **kim sayıldı?** Sınır bu iki sayının arasındaysa (burada %30) tanım, sonucu değiştirir.
+
+## 252. Hareket eden hedefle ilerleme ölçülmez
+"8 bina okul bekliyor" görevinde sayaç, baştaki sayıdan *şu an* bekleyenleri çıkarıyordu. Şehir büyürken yeni evler de okul beklemeye başladığı için çocuk 5 evi çözse bile sayaç 0 gösterebiliyordu. Doğrusu, görev başlarken listeyi dondurmak: "bu 8 binadan kaçı çözüldü?" Yapılacaklar listende de böyledir. Güne 8 işle başlayıp 5'ini bitirdiysen, öğlen eklenen 5 yeni iş "hiç ilerlemedin" demek değildir. Hatayı düzeltmeden önce onu gösteren testi yazmak da işe yarar: test eski kodda kaldı, yeni kodda geçti; böylece gerçekten bu hatayı düzelttiğimizi biliyoruz.

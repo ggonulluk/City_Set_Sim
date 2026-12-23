@@ -51,30 +51,39 @@ function problems(w: World, introsDone: Set<string>): SorunGorev[] {
   const top = [...count.entries()].sort((a, b) => b[1].length - a[1].length)[0];
   if (top && top[1].length >= SORUN.enAzBekleyen) {
     const [need, keys] = top;
-    const n0 = keys.length, N = w.size;
-    // Bekleyenlerin ortasına en yakın bina: kamera oraya
-    const cx = keys.reduce((s, k) => s + (k % N), 0) / n0, cz = keys.reduce((s, k) => s + Math.floor(k / N), 0) / n0;
-    const near = keys.reduce((b, k) => (Math.hypot((k % N) - cx, Math.floor(k / N) - cz) < Math.hypot((b % N) - cx, Math.floor(b / N) - cz) ? k : b));
-    const kalan = () => [...w.blocked.values()].filter((x) => x === need).length;
+    const n0 = keys.length;
+    // SORULAR 154: yalnızca görev verildiğinde bekleyenler sayılır; sonradan bekleyen yeni binalar sayacı geri almaz
+    const bekleyen = () => keys.filter((k) => w.blocked.get(k) === need);
+    const cozulen = () => n0 - bekleyen().length;
+    // 📍 bekleyenlerin en kalabalık olduğu yer; orası çözülünce sıradaki mahalle
+    let yerSurum = -1, yer = enKalabalik(keys, w.size);
+    const yerBul = (): [number, number] => {
+      if (w.version.needs !== yerSurum) {
+        yerSurum = w.version.needs;
+        const kalan = bekleyen();
+        if (kalan.length) yer = enKalabalik(kalan, w.size);
+      }
+      return yer;
+    };
     const hedef = n0 - Math.floor(n0 * SORUN.kalabilir);
     // Not 114: ekmek buğday yüzünden yetmiyorsa çözüm köyde: köy yoksa köy kur, varsa köye tarla
     if (need === 'gida' && w.foodNext() === 'tarla' && w.kis && w.koyVar() && !w.ambarSayisi()) {
       // Not 114, 3. aşama: kışın ekmek yetmiyor ve ambar yok
       out.push({
         id: 'sorun-gida', tur: 'hizmet', ikon: '🛖', metin: KOY_METIN.ambarKur,
-        olc: () => Math.max(0, n0 - kalan()), hedef, odul: SORUN.odul, yer: w.koyYeri() ?? [near % N, Math.floor(near / N)],
+        olc: cozulen, hedef, odul: SORUN.odul, yer: w.koyYeri() ?? yer,
         eylem: { arac: 'hizmet', hizmet: 'ambar' },
       });
     } else if (need === 'gida' && w.foodNext() === 'tarla') {
       const koy = w.koyVar();
       out.push({
         id: 'sorun-gida', tur: 'hizmet', ikon: '🌾', metin: koy ? KOY_METIN.koyBuyut : KOY_METIN.koyKur,
-        olc: () => Math.max(0, n0 - kalan()), hedef, odul: SORUN.odul, yer: w.koyYeri() ?? [near % N, Math.floor(near / N)],
+        olc: cozulen, hedef, odul: SORUN.odul, yer: w.koyYeri() ?? yer,
         eylem: koy ? { arac: 'hizmet', hizmet: 'tarla' } : { arac: 'konut', yog: 2 },
       });
     } else out.push({
       id: `sorun-${need}`, tur: 'hizmet', ikon: IHTIYAC_BILGI[need].ikon, metin: SORUN.bekleyen(n0, need), soz: SORUN.bekleyenSoz[need],
-      olc: () => Math.max(0, n0 - kalan()), hedef, odul: SORUN.odul, yer: [near % N, Math.floor(near / N)],
+      olc: cozulen, hedef, odul: SORUN.odul, get yer() { return yerBul(); },
       eylem: need === 'mal' && w.goodsNext() === 'sanayi' ? { arac: 'sanayi' } : { arac: 'hizmet', hizmet: need === 'gida' ? w.foodNext() : IHTIYAC_HIZMET[need] },
     });
   }
@@ -116,6 +125,18 @@ function problems(w: World, introsDone: Set<string>): SorunGorev[] {
   const hedef = Math.max(50, Math.ceil((w.population * 1.2) / 50) * 50);
   out.push({ id: `buyu-${hedef}`, tur: 'buyume', ikon: '🏙️', metin: SORUN.buyu(hedef), soz: SORUN.buyuSoz, olc: () => w.population, hedef, odul: SORUN.odul, eylem: { arac: 'konut' } });
   return out;
+}
+
+/** Çevresinde (SORUN.mahalle kare) en çok bekleyen olan bina. */
+function enKalabalik(keys: number[], N: number): [number, number] {
+  let best = keys[0], enCok = -1;
+  for (const k of keys) {
+    const i = k % N, j = Math.floor(k / N);
+    let n = 0;
+    for (const o of keys) if (Math.hypot((o % N) - i, Math.floor(o / N) - j) <= SORUN.mahalle) n++;
+    if (n > enCok) { enCok = n; best = k; }
+  }
+  return [best % N, Math.floor(best / N)];
 }
 
 /** Yola erişen ama boş kalan ev kareleri. */
