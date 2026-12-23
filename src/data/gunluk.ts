@@ -27,6 +27,7 @@ export const GUNLUK_METIN = {
   rozetKat: (ad: string) => `${ad} rozeti bir kat daha parladı`,
   gorev: (metin: string) => `Görev tamam: ${metin}`,
   cag: (ad: string) => `Yeni çağ: ${ad}`,
+  koyTamam: 'Köyün her şeyi tamamlandı',
   acildi: (adlar: string) => `Yeni açıldı: ${adlar}`,
   tanisti: (ad: string) => `${ad} ile tanıştın`,
   /** Okunan sözler (sayısız, kayda uygun) */

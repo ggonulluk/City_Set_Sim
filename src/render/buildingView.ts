@@ -2230,6 +2230,48 @@ function citSirasi(g: GeoBuilder, x0: number, x1: number, z: number, renk = '#c6
   for (let k = 0; k <= n; k++) g.box(0.025, 0.1, 0.025, x0 + ((x1 - x0) * k) / n, 0.02, z, renk);
   g.box(x1 - x0, 0.02, 0.015, (x0 + x1) / 2, 0.08, z, renk);
 }
+/** Muhtarlık (Not 116). `tamam`: köyün her şeyi tamam, bayrak dizileri ve çiçekler (SORULAR 167). */
+function muhtarlik(tamam: boolean): THREE.BufferGeometry {
+  // Muhtarlık: küçük badanalı oda, yeşil kapı, ilan panosu, çınar altında bank, köy çeşmesi
+  const g = kirsalTaban();
+  g.box(1.2, 0.012, 0.9, 0.1, 0.02, 0.4, '#ddd0b4'); // meydan taşı
+  g.box(0.8, 0.42, 0.55, -0.4, 0.02, -0.45, BADANA);
+  gable(g, 0.9, 0.24, 0.65, -0.4, 0.44, -0.45, '#b8503a');
+  g.panel(0.14, 0.26, -0.4, 0.02, -0.173, '#3f7a4a').panel(0.4, 0.08, -0.4, 0.31, -0.172, '#3f7a4a');
+  g.panel(0.1, 0.1, -0.65, 0.16, -0.173, GLASS, 1).panel(0.1, 0.1, -0.15, 0.16, -0.173, GLASS, 1);
+  g.box(0.3, 0.2, 0.03, 0.15, 0.12, -0.3, WOOD).panel(0.26, 0.16, 0.15, 0.14, -0.284, '#f3ead2'); // ilan panosu
+  g.box(0.02, 0.12, 0.02, 0.05, 0.0, -0.3, WOOD).box(0.02, 0.12, 0.02, 0.25, 0.0, -0.3, WOOD);
+  // Çınar ve bank
+  g.cylinder(0.06, 0.5, 0.55, 0.02, -0.35, '#7a5a3a', 7);
+  g.add(new THREE.IcosahedronGeometry(0.38, 0).scale(1, 0.75, 1).translate(0.55, 0.75, -0.35), '#5e9e48');
+  g.box(0.3, 0.03, 0.08, 0.55, 0.1, -0.05, WOOD).box(0.3, 0.08, 0.02, 0.55, 0.13, -0.09, WOOD);
+  // Çeşme: taş gövde, oluk, yalak
+  g.box(0.22, 0.32, 0.1, -0.3, 0.02, 0.45, STONE_D).roof(0.26, 0.08, 0.14, -0.3, 0.34, 0.45, ROOF_OLD);
+  g.box(0.28, 0.06, 0.14, -0.3, 0.02, 0.56, STONE_D).box(0.24, 0.01, 0.1, -0.3, 0.08, 0.56, '#6fb6e0');
+  flag(g, 0.75, 0.02, 0.7, 0.75);
+  citSirasi(g, -0.9, 0.9, -0.88);
+  tree(g, -0.8, 0.75, 1.1);
+  if (tamam) {
+    const RENK = ['#e8412c', '#f6c21c', '#2f80ed', '#ffffff', '#4caf50'];
+    // Bayrak dizileri: önde ve iki yanda direkten direğe, ortada sarkık
+    const dizi = (x0: number, z0: number, x1: number, z1: number) => {
+      const n = 9, yon = Math.atan2(-(z1 - z0), x1 - x0);
+      for (let k = 0; k < n; k++) {
+        const t = (k + 0.5) / n, y = 0.92 - Math.sin(t * Math.PI) * 0.14;
+        const f = new THREE.Shape([new THREE.Vector2(-0.07, 0), new THREE.Vector2(0.07, 0), new THREE.Vector2(0, -0.17)]);
+        g.add(new THREE.ExtrudeGeometry(f, { depth: 0.012, bevelEnabled: false }).rotateY(yon).translate(x0 + (x1 - x0) * t, y, z0 + (z1 - z0) * t), RENK[k % RENK.length]);
+      }
+    };
+    for (const [x, z] of [[-0.88, 0.88], [0.88, 0.88], [0.88, -0.8], [-0.88, -0.8]]) g.cylinder(0.016, 0.95, x, 0.02, z, '#f2f2ee', 6);
+    dizi(-0.88, 0.88, 0.88, 0.88); dizi(0.88, 0.88, 0.88, -0.8); dizi(-0.88, -0.8, -0.88, 0.88);
+    // Çiçek tarhları: evin önü, meydanın kıyısı
+    const cicek = (x: number, z: number, k: number) => g.box(0.012, 0.07, 0.012, x, 0.02, z, '#4e8f3e').add(new THREE.OctahedronGeometry(0.04, 0).translate(x, 0.11, z), ['#e65a8c', '#f6c21c', '#ffffff', '#e8412c'][k % 4]);
+    g.box(0.3, 0.05, 0.1, -0.64, 0.02, -0.1, '#8a5a36').box(0.3, 0.05, 0.1, -0.15, 0.02, -0.1, '#8a5a36').box(1.2, 0.03, 0.12, 0.2, 0.02, 0.8, '#8a5a36');
+    for (let k = 0; k < 4; k++) { cicek(-0.75 + k * 0.073, -0.1, k); cicek(-0.26 + k * 0.073, -0.1, k + 1); }
+    for (let k = 0; k < 13; k++) cicek(-0.36 + k * 0.093, 0.8 + (k % 2 ? 0.025 : -0.025), k);
+  }
+  return g.build();
+}
 Object.assign(SERVICE_MODELS, {
   'hizmet-itfaiye@kirsal': () => {
     // Köy itfaiyesi: tek garajlı badanalı yapı, ahşap çan kulesi, su tankı, küçük arazöz
@@ -2284,28 +2326,8 @@ Object.assign(SERVICE_MODELS, {
     tree(g, -0.75, -0.7, 1.2); tree(g, 0.3, -0.75, 1.1);
     return g.build();
   },
-  'hizmet-belediye@kirsal': () => {
-    // Muhtarlık: küçük badanalı oda, yeşil kapı, ilan panosu, çınar altında bank, köy çeşmesi
-    const g = kirsalTaban();
-    g.box(1.2, 0.012, 0.9, 0.1, 0.02, 0.4, '#ddd0b4'); // meydan taşı
-    g.box(0.8, 0.42, 0.55, -0.4, 0.02, -0.45, BADANA);
-    gable(g, 0.9, 0.24, 0.65, -0.4, 0.44, -0.45, '#b8503a');
-    g.panel(0.14, 0.26, -0.4, 0.02, -0.173, '#3f7a4a').panel(0.4, 0.08, -0.4, 0.31, -0.172, '#3f7a4a');
-    g.panel(0.1, 0.1, -0.65, 0.16, -0.173, GLASS, 1).panel(0.1, 0.1, -0.15, 0.16, -0.173, GLASS, 1);
-    g.box(0.3, 0.2, 0.03, 0.15, 0.12, -0.3, WOOD).panel(0.26, 0.16, 0.15, 0.14, -0.284, '#f3ead2'); // ilan panosu
-    g.box(0.02, 0.12, 0.02, 0.05, 0.0, -0.3, WOOD).box(0.02, 0.12, 0.02, 0.25, 0.0, -0.3, WOOD);
-    // Çınar ve bank
-    g.cylinder(0.06, 0.5, 0.55, 0.02, -0.35, '#7a5a3a', 7);
-    g.add(new THREE.IcosahedronGeometry(0.38, 0).scale(1, 0.75, 1).translate(0.55, 0.75, -0.35), '#5e9e48');
-    g.box(0.3, 0.03, 0.08, 0.55, 0.1, -0.05, WOOD).box(0.3, 0.08, 0.02, 0.55, 0.13, -0.09, WOOD);
-    // Çeşme: taş gövde, oluk, yalak
-    g.box(0.22, 0.32, 0.1, -0.3, 0.02, 0.45, STONE_D).roof(0.26, 0.08, 0.14, -0.3, 0.34, 0.45, ROOF_OLD);
-    g.box(0.28, 0.06, 0.14, -0.3, 0.02, 0.56, STONE_D).box(0.24, 0.01, 0.1, -0.3, 0.08, 0.56, '#6fb6e0');
-    flag(g, 0.75, 0.02, 0.7, 0.75);
-    citSirasi(g, -0.9, 0.9, -0.88);
-    tree(g, -0.8, 0.75, 1.1);
-    return g.build();
-  },
+  'hizmet-belediye@kirsal': () => muhtarlik(false),
+  'hizmet-belediye@tamam': () => muhtarlik(true),
   'hizmet-okul@kirsal': () => {
     // Köy okulu: tek katlı uzun badanalı yapı, sıra pencereler, bayrak direği, salıncak, bahçe çiti
     const g = kirsalTaban();
@@ -2434,7 +2456,7 @@ export class BuildingView {
     // Çağ atlamasından sonra yenilenmemiş binalar eski çağın modelini kullanır (Not 2, 40, 3. adım)
     const cags = new Set([world.cag, ...[...world.buildings.values()].flatMap((b) => (b.cag ? [b.cag] : []))]);
     const era = (m: Record<string, unknown>) => ([key]: [string, unknown]) =>
-      key.endsWith('@kirsal') || key.endsWith('@kis') ? true : key.includes('@') ? cags.has(key.slice(key.indexOf('@') + 1) as Cag) : [...cags].some((c) => !m[`${key}@${c}`]);
+      key.endsWith('@kirsal') || key.endsWith('@tamam') || key.endsWith('@kis') ? true : key.includes('@') ? cags.has(key.slice(key.indexOf('@') + 1) as Cag) : [...cags].some((c) => !m[`${key}@${c}`]);
     // Ev tipleri (Not 51): kırsal her çağda, diğerleri kendi çağında
     const tips = Object.entries(TIPLER).filter(([k]) => k.startsWith('kirsal') || (k.includes('@') ? cags.has(k.slice(k.indexOf('@') + 1, k.indexOf('~')) as Cag) : cags.has('gunumuz')));
     for (const [key, make] of [...Object.entries(MODELS).filter(era(MODELS)), ...tips, ...Object.entries(SERVICE_MODELS).filter(era(SERVICE_MODELS))]) {
@@ -2491,7 +2513,9 @@ export class BuildingView {
     this.karanlik.value.forEach((v, k) => { const d = this.world.events.karanlik[k]; if (d) v.set(d[0], d[1], d[2]); else v.set(0, 0, 0); });
     // Not 116: bölge değişince köy modeli de değişebilir
     const gor = this.world.version.buildings * 100003 + this.world.version.zones + (this.world.yazAcik ? 0.5 : 0); // havuzun kış hâli mevsimle değişir
-    if (gor !== this.seen) {
+    const koyTamam = [...this.world.koyTamam.muhtar].join(); // köy tamamlanınca muhtarlık süslenir
+    if (gor !== this.seen || koyTamam !== this.seenKoy) {
+      this.seenKoy = koyTamam;
       this.seen = gor;
       this.rebuild(time);
     } else if (this.animating || this.world.version.terrain !== this.seenTerrain) {
@@ -2502,6 +2526,7 @@ export class BuildingView {
     for (const f of this.suzgec.values()) f.uygula();
   }
 
+  private seenKoy = '';
   /** Görüş süzgeci (model başına): tam liste saklanır, yalnızca ekrandakiler çizilir. */
   private suzgec = new Map<string, Suzgec>();
 
@@ -2520,10 +2545,11 @@ export class BuildingView {
 
   private rebuild(time: number): void {
     this.lists.clear();
+    const tamam = this.world.koyTamam.muhtar;
     const alive = new Set<string>();
     for (const b of this.world.buildings.values()) {
       const cag = b.cag ?? this.world.cag;
-      const koyK = b.service && this.world.koyHizmeti(b) ? `hizmet-${b.service}@kirsal` : '';
+      const koyK = b.service && this.world.koyHizmeti(b) ? `hizmet-${b.service}@${b.service === 'belediye' && tamam.has(this.world.idx(b.i, b.j)) ? 'tamam' : 'kirsal'}` : '';
       const kisK = b.service && HIZMETLER[b.service].yaz && !this.world.yazAcik ? `hizmet-${b.service}@kis` : '';
       const base = kisK && this.meshes.has(kisK) ? kisK : koyK && this.meshes.has(koyK) ? koyK : b.service ? this.eraKey(`hizmet-${b.service}`, cag) : this.world.density[this.world.idx(b.i, b.j)] === 2 ? `kirsal-${b.zone}` : this.eraKey(BINALAR[b.zone as 1 | 2 | 3][b.level - 1].model, cag);
       const key = b.service ? base : this.tipKey(base, b.i, b.j);

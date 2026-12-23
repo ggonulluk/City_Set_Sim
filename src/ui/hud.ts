@@ -1,4 +1,4 @@
-import { KOY_HIZMET_AD, KOY_KART, type KoyIhtiyacId } from '../data/koy';
+import { KOY, KOY_HIZMET_AD, KOY_KART, type KoyIhtiyacId } from '../data/koy';
 import type { KoyBilgi } from '../sim/koy';
 import { IHTIYAC_ACIKLAMA } from '../data/ihtiyac';
 import { BINA_KART } from '../data/binaKart';
@@ -727,7 +727,7 @@ export class Hud {
     if (!g) return;
     const E = KOY_KART, isaret = { var: '✓', yolsuz: '🛣️', kilitli: '🔒', yok: '!' };
     const parca = [E.kisi(g.kisi), ...g.tarim.map((t) => `${hizmetIkon(t.id, this.cag)} ${t.adet}`), ...(g.ambar === null ? [] : [`${hizmetIkon('ambar', this.cag)} ${E.ambar[g.ambar]}`])];
-    const html = `<div class="kp">${parca.map((x) => `<span>${x}</span>`).join('')}</div><small>${g.tamam ? E.tamam : E.ihtiyac}</small>`
+    const html = `<div class="kp">${parca.map((x) => `<span>${x}</span>`).join('')}</div><small>${g.tamam ? `${E.tamam}<br>${E.verim(Math.round((KOY.tamamVerim - 1) * 100))}` : E.ihtiyac}</small>`
       + `<div class="ki">${g.ihtiyac.map((x) => {
         const ad = (x.durum !== 'var' || x.bina) && KOY_HIZMET_AD[x.id] || hizmetAd(x.id, this.cag); // şehirdeki yetişiyorsa şehirdeki adı
         return `<button data-koy="${x.id}" class="${x.durum}">${hizmetIkon(x.id, this.cag)} <small>${ad}</small><i>${isaret[x.durum]}</i></button>`;

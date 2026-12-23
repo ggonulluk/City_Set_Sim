@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { World, Zone, type Building } from '../src/sim/world';
 import { enYakinKare, koyBilgi, koyler, koyOf, koyYerleri } from '../src/sim/koy';
 import { buildDemoCity } from '../src/sim/demo';
-import { KOY_IHTIYAC } from '../src/data/koy';
+import { KOY, KOY_IHTIYAC, KOY_METIN } from '../src/data/koy';
 
 const alan = (i: number, j: number, n: number, m: number) => Array.from({ length: n * m }, (_, k) => [i + k % n, j + Math.floor(k / n)] as [number, number]);
 /** Yolun altında bir köy, ortasında muhtarlık. */
@@ -41,6 +41,35 @@ describe('muhtarlık kartı (SORULAR 167)', () => {
     expect(g.tamam).toBe(true);
     expect(g.tarim).toEqual([{ id: 'tarla', adet: 1 }]);
     expect(g.ambar).toBe(0);
+  });
+
+  it('köy tamamlanınca bir kez kutlanır, tarımı biraz artar; eksilince artış biter (2. adım)', () => {
+    const { w, m } = koylu();
+    const kur = (id: (typeof KOY_IHTIYAC)[number]) => {
+      const [i, j] = enYakinKare(koyYerleri(w, koyBilgi(w, m)!.koy, id), w.size, [m.i, m.j])!, y = w.hizmetYeri(i, j, id);
+      expect(w.placeService(y.i, y.j, id, y.yon)).toBe(true);
+    };
+    const haber = () => w.events.news.filter((h) => h.text === KOY_METIN.tamamlandi).length;
+    for (const id of KOY_IHTIYAC.slice(0, -1)) kur(id);
+    const tarla = [...w.buildings.values()].find((b) => b.service === 'tarla')!;
+    expect(w.fieldYield(tarla)).toBe(1);
+    expect(haber()).toBe(0);
+    kur(KOY_IHTIYAC[KOY_IHTIYAC.length - 1]);
+    expect(haber()).toBe(1);
+    expect(w.koyKutlama).toEqual([m.i, m.j]);
+    expect(w.fieldYield(tarla)).toBe(KOY.tamamVerim);
+    // Köyün dışındaki tarla artmaz
+    w.zoneTiles(alan(44, 31, 5, 2), Zone.Residential, 2);
+    expect(w.placeService(46, 28, 'tarla')).toBe(true);
+    expect(w.fieldYield(w.buildingAt(46, 28)!)).toBe(1);
+    // Kayıttan açılınca yeniden kutlanmaz
+    const y = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
+    for (let t = 0; t < 200; t++) y.step();
+    expect(y.koyKutlama).toBeNull();
+    expect(y.koyTamam.muhtar.size).toBe(1);
+    // Muhtarlık yıkılınca ödül de biter
+    w.bulldoze([[m.i, m.j]]);
+    expect(w.fieldYield(tarla)).toBe(1);
   });
 
   it('yola bağlı olmayan yapı "yolsuz", kapalı yapı "kilitli" görünür', () => {

@@ -54,6 +54,7 @@ import { gunlugeYaz, gunlukSaat, gunlukYukle, yeniGunluk, type Gunluk, type YilA
 import { GUNLUK_METIN } from '../data/gunluk';
 import { KOY, KOY_HIZMET_AD, KOY_METIN, type EkmekSoz } from '../data/koy';
 import { bakimKalemi, BUTCE_NEDEN, type KalemId } from '../data/butceRapor';
+import { tamamKoyler, type TamamKoyler } from './koy';
 import { ORGANIZE, ORGANIZE_METIN } from '../data/organize';
 import { organizeHesap, type Organize } from './organize';
 import { butceNedeni, kasabaIndirimi, vergiKalemleri, type ButceGun } from './vergi';
@@ -108,6 +109,8 @@ export interface Building {
   facing: number;
   /** Oyuncu döndürdü: yol sonradan gelse de kendiliğinden dönmez. */
   turned?: boolean;
+  /** Muhtarlık: köyünün tamamlanması bir kez kutlandı (SORULAR 167). */
+  kutlandi?: true;
   /** Görsel çeşitlilik için. */
   variant: number;
   /** Çağ atlamasından önce kurulmuş, henüz yenilenmemiş bina: kendi çağında görünür (yoksa şehrin çağı). */
@@ -669,7 +672,7 @@ export class World {
       ...(this.vapurlar.length ? { vapur: this.vapurlar.map(([a, b]) => [a, b] as [number, number]) } : {}),
       ...(this.pistes.length ? { pistes: this.pistes.map((p) => [...p]) } : {}),
       ...(this.map === 'ozel' || this.treesEdited ? { treeList: t.trees.flatMap((tr) => [Math.round(tr.x * 100), Math.round(tr.z * 100), tr.kind, Math.round(tr.scale * 100), Math.round(tr.rot * 100)]) } : {}),
-      buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick, b.w ?? 1, b.d ?? 1, b.service ?? '', b.turned ? 1 : 0, b.cag ?? '']),
+      buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick, b.w ?? 1, b.d ?? 1, b.service ?? '', b.turned ? 1 : 0, b.cag ?? '', ...(b.kutlandi ? [1] : [])]),
     };
   }
 
@@ -734,6 +737,7 @@ export class World {
       if (row[10]) b.service = row[10] as unknown as HizmetId;
       if (row[11]) b.turned = true;
       if (row[12]) b.cag = row[12] as Cag;
+      if (row[13]) b.kutlandi = true;
       w.buildings.set(w.idx(i, j), b);
     }
     w.tick = d.tick;
@@ -2363,6 +2367,7 @@ export class World {
     // Köy 5. aşama: ilk tarla kurulunca Tarladan Sofraya dersi önerilir (bir kez)
     if (id === 'tarla' && !this.akademi.has(KOY.bicerdoverDers) && this.serviceCount('tarla') === 1) this.events.news.push({ text: AKADEMI_METIN.tarimOner, i, j });
     this.updateStats();
+    this.koyKutla();
     return true;
   }
 
@@ -2867,7 +2872,7 @@ export class World {
     let col = 0;
     for (let dj = 0; dj < n; dj++) for (let di = 0; di < n; di++) if (this.terrain.tiles[this.idx(b.i + di, b.j + dj)] === Tile.Desert) col++;
     // Not 114: köyün dışında kalmış (eski kayıt) tarım yapısı yarı ürün verir
-    return (1 - (col / (n * n)) * (1 - GIDA.colVerim)) * (this.koyde(b) ? 1 : KOY.disVerim);
+    return (1 - (col / (n * n)) * (1 - GIDA.colVerim)) * (this.koyde(b) ? 1 : KOY.disVerim) * (this.koyTamam.tarim.has(this.idx(b.i, b.j)) ? KOY.tamamVerim : 1);
   }
 
   /** Simge gösterilecek binaları güncelle: büyümeye hazır ama hizmet bekleyenler. */
@@ -3171,7 +3176,7 @@ export class World {
         if (a) { this.acilirHaber = true; const k = a.orta[0]; this.events.news.push({ text: KOPRU_METIN.acildi, i: k % this.size, j: Math.floor(k / this.size) }); }
       }
     }
-    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); this.ambarSaat(); this.hasatSaat(); oylamaSaat(this); this.rozetSaat(); this.organizeSaat(); this.yazSaat(); this.takvimSaatlik(); this.komsuSaatlik(); this.gunlukSaatlik(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
+    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); this.ambarSaat(); this.hasatSaat(); oylamaSaat(this); this.rozetSaat(); this.organizeSaat(); this.koyKutla(); this.yazSaat(); this.takvimSaatlik(); this.komsuSaatlik(); this.gunlukSaatlik(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
     if (this.tick === this.gunBitis) {
       this.yolcuDostu++;
       this.events.news.push({ text: TOPLU_METIN.haberGunBitti, i: -1, j: -1 });
@@ -3531,6 +3536,28 @@ export class World {
       m.set(id, (m.get(id) ?? 0) + v);
     }
     return m;
+  }
+
+  private koyTamamBellek: { key: string; v: TamamKoyler } | null = null;
+  /** Tamamlanmış köyler; şehir değişince ve saatte bir (kilit, kapsam) yeniden hesaplanır. */
+  get koyTamam(): TamamKoyler {
+    const v = this.version, key = `${v.buildings}.${v.zones}.${v.roads}.${v.paths}.${v.rails}.${Math.floor(this.tick / TICKS_PER_HOUR)}`;
+    if (this.koyTamamBellek?.key !== key) this.koyTamamBellek = { key, v: tamamKoyler(this) };
+    return this.koyTamamBellek!.v;
+  }
+
+  /** Köyü yeni tamamlanan muhtarlık: görüntü kutlar ve boşaltır. */
+  koyKutlama: [number, number] | null = null;
+  /** Köy tamamlanınca muhtarlık başına bir kez haber ve kutlama. */
+  private koyKutla(): void {
+    for (const k of this.koyTamam.muhtar) {
+      const b = this.buildings.get(k)!;
+      if (b.kutlandi) continue;
+      b.kutlandi = true;
+      this.koyKutlama = [b.i, b.j];
+      this.events.news.push({ text: KOY_METIN.tamamlandi, i: b.i, j: b.j });
+      this.gunlugeYaz('🎉', GUNLUK_METIN.koyTamam);
+    }
   }
 
   private organizeBellek: { b: number; r: number; p: number; v: Organize } | null = null;

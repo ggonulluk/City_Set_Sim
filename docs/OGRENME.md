@@ -514,3 +514,6 @@ Oyuncu "Köy" adlı bir alan çiziyor, oyun "burada köy yok" diyor. İki sistem
 
 ## 281. Ödülün kötüye kullanımını önce kendin dene
 Bir kural yazınca "bunu en ucuza nasıl kazanırım?" diye sor. Sanayi planı bedava olduğu için bütün şehri sanayi boyamak herkese kazanç verirdi. "Fabrika evden çok olsun" koşulu hem bu açığı kapattı hem de asıl amacı (fabrikaları ayrı toplamak) anlattı.
+
+## 282. Bütçe testi kızınca bütçeyi büyütme
+Süslü muhtarlık üçgen sınırını biraz aştı. Sınırı yükseltmek kolaydı, ama her aşan model bunu yapsa sınırın anlamı kalmaz ve telefon yavaşlar. Uzaktan farkı görülmeyen yerden (çiçek başı, sap) kısmak hem kuralı hem görüntüyü korudu.

@@ -1627,6 +1627,12 @@ stage.renderer.setAnimationLoop((now: number) => {
   olayView.update(time);
   planKare();
   asmaIsikView.update(day.night, time);
+  if (world.koyKutlama) {
+    const [ki, kj] = world.koyKutlama;
+    world.koyKutlama = null;
+    // Yılbaşı fişeği yüksekte patlar; köyünki muhtarlığın hemen üstünde olsun
+    takvimView.kutla(new THREE.Vector3(ki + 1, deckHeightAt(world.terrain, ki + 1, kj + 1) - 2.2, kj + 1), KOY.kutlamaSure);
+  }
   // Yaşayan şehir A: takvim süsleri ve havai fişek; fişek başlarken bir kez alkış ve sevinç
   {
     // Dik izdüşümde nokta boyu pikseldir: dünya birimini piksele çevir

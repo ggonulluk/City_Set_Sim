@@ -19,6 +19,9 @@ export class TakvimView {
   private key = '';
   private zaman = { value: 0 };
   private fisek: Fisek | null = null;
+  /** Bir yerin üstünde kısa kutlama (köy tamamlandı): merkez, süre ve bitiş anı. */
+  private kut: { yer: THREE.Vector3; sure: number; bitis: number } | null = null;
+  kutla(yer: THREE.Vector3, sure: number): void { this.kut = { yer, sure, bitis: 0 }; }
 
   constructor(private world: World) {
     this.group.userData.noAO = true; // ışıklar ve kıvılcımlar AO almasın
@@ -36,10 +39,12 @@ export class TakvimView {
     const key = o ? `${o.sus}|${v.roads}|${v.terrain}|${w.cag}|${gfx.level}` : '';
     if (key !== this.key) { this.key = key; this.kur(o?.sus ?? null); }
     this.zaman.value = time;
-    const fisek = fisekAt(w.ay, w.hour, w.year);
+    if (this.kut && !this.kut.bitis) this.kut.bitis = time + this.kut.sure;
+    if (this.kut && time > this.kut.bitis) this.kut = null;
+    const fisek = !!this.kut || fisekAt(w.ay, w.hour, w.year);
     if (fisek && !this.fisek) { this.fisek = new Fisek(gfx.level >= 1 ? TAKVIM_SUS.fisek.kivilcim : TAKVIM_SUS.fisek.kivilcim / 2); this.group.add(this.fisek.points); }
     if (!fisek && this.fisek) { this.group.remove(this.fisek.points); this.fisek.dispose(); this.fisek = null; }
-    this.fisek?.update(time, merkez, yaricap, w.seed, pikselBirim);
+    this.fisek?.update(time, this.kut?.yer ?? merkez, this.kut ? 2.5 : yaricap, w.seed, pikselBirim);
   }
 
   /** Havai fişek şu an oynuyor mu (ses için). */

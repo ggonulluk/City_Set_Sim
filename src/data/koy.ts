@@ -25,6 +25,10 @@ export const KOY = {
   kisAylar: [9, 10, 11],
   /** Kışın tarım yapılarının ürün oranı. */
   kisVerim: 0.3,
+  /** Muhtarlığı olan ve her ihtiyacı tamam köyün tarım yapıları bu kadar kat ürün verir (SORULAR 167, 2. adım). */
+  tamamVerim: 1.1,
+  /** Tamamlanınca havai fişek süresi (gerçek sn). */
+  kutlamaSure: 7,
   /** Bir ambarın sakladığı en çok buğday (günlük buğday birimi; bir tarla günde 800 verir). */
   ambarKapasite: 3000,
   /** Ambar varken fırına buğday kamyonla gider: sefer oranı bu kadarına iner (kamyon çok taşır). */
@@ -51,6 +55,8 @@ export const KOY_HIZMET_AD: Partial<Record<HizmetId, string>> = {
 export const KOY_METIN = {
   red: 'Tarla, çiftlik ve meyve bahçesi köyde kurulur. Planla ile köy yeri çiz ya da yakına kırsal bölge boya.',
   disarida: 'Bu tarım yeri köyün dışında kaldı, yarısı kadar ürün veriyor. Yakınına kırsal bölge çiz, köye katılsın.',
+  /** Köy tamamlanınca bir kez (muhtarlık başına). */
+  tamamlandi: 'Köyün tamamlandı! Muhtarlık bayraklarla ve çiçeklerle süslendi. Köyün artık daha çok ürün veriyor.',
   koyKur: 'Ekmek yetmiyor ve şehrinin köyü yok. Şehrin kenarına kırsal bölge çiz, köy kur. Sonra köye tarla kur.',
   koyBuyut: 'Köyün ekmeğe yetmiyor. Köyüne yeni tarla kur, yer kalmadıysa köyü büyüt.',
   /** Ambar (3. aşama). */
@@ -90,6 +96,7 @@ export const KOY_KART = {
   ambar: ['boş', 'doluyor', 'dolu'],
   ihtiyac: 'Köyün ihtiyaçları',
   tamam: 'Köyün her şeyi tamam 🎉',
+  verim: (y: number) => `🌾 Ürün %${y} fazla`,
   koyum: 'Köyüm',
   /** Parlayan yerlerin ve köyün gösterildiği süre (sn). */
   sure: 25,

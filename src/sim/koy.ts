@@ -140,3 +140,24 @@ export function enYakinKare(kareler: number[], n: number, [i, j]: [number, numbe
   const k = kareler.reduce((en, x) => (uz(x) < uz(en) ? x : en));
   return [k % n, Math.floor(k / n)];
 }
+
+export interface TamamKoyler {
+  /** Köyü tamam olan muhtarlıklar (bina anahtarı). */
+  muhtar: Set<number>;
+  /** O köylerin tarım yapıları (bina anahtarı): KOY.tamamVerim kadar ürün verir. */
+  tarim: Set<number>;
+}
+
+/** Tamamlanmış köyler (SORULAR 167, 2. adım). Muhtarlığı olmayan köyde oyun sessiz kalır, ödül de yok. */
+export function tamamKoyler(w: World): TamamKoyler {
+  const o: TamamKoyler = { muhtar: new Set(), tarim: new Set() };
+  for (const [key, b] of w.buildings) {
+    if (b.service !== 'belediye' || !w.koyHizmeti(b)) continue;
+    const g = koyBilgi(w, b);
+    if (!g?.tamam) continue;
+    o.muhtar.add(key);
+    const m = cevre(w, g.koy);
+    for (const [k, t] of w.buildings) if (t.service && KOY.tarim.includes(t.service) && deger(w, m, t.i, t.j, t.w ?? 1, t.d ?? t.w ?? 1)) o.tarim.add(k);
+  }
+  return o;
+}
