@@ -79,6 +79,8 @@ export interface SaveData {
   sorun?: number;
   /** SORULAR 157: son görevler (hemen tekrar gelmesin). */
   gorevSon?: string[];
+  /** İstek görevleri: gelenler (eskiden yeniye), sıradaki istek mi, süren istek. */
+  istek?: { l: string[]; s?: 1; d?: import('./istek').IstekDurum };
   /** SORULAR 155: olay rastgeleliği ve verilmiş haberler. */
   olay?: import('./events').OlayHafiza;
   /** v5: süs öğeleri (kare başına SUS_SIRASI + 1). */

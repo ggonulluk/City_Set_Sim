@@ -269,7 +269,7 @@ export const T = {
     kilitliSoz: 'Bu henüz kilitli. Şehrini büyüt, açılır!',
     kilitli: (n: number) => `🔒 ${n.toLocaleString('tr-TR')} kişi olunca açılır. Şehrini büyüt!`,
   },
-  gorev: { baslik: '🎯 Görev', mola: '☀️ Serbest zaman', yeni: 'Yeni görev:', oku: 'Görev:', bitti: 'Bütün görevleri bitirdin! Şehrine bakıyorum, yeni görev geliyor…' },
+  gorev: { baslik: '🎯 Görev', istek: '💛 İstek', mola: '☀️ Serbest zaman', yeni: 'Yeni görev:', oku: 'Görev:', bitti: 'Bütün görevleri bitirdin! Şehrine bakıyorum, yeni görev geliyor…' },
 };
 
 /** Yık önizlemesi: silinecek şeyin adı (Not 25). */

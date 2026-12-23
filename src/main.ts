@@ -4,6 +4,7 @@ import type { Parca } from './sim/roadPieces';
 import { SU } from './data/su';
 import { KATLI_METIN, KAVSAK_PARCA_METIN, TEK_YON, TEK_YON_METIN } from './data/yollar';
 import { mahalleler } from './sim/mahalle';
+import { ISTEK, OTOBUSLER } from './data/istekler';
 import { GOREV_GEC } from './data/gorevler';
 import { TOPLU, TOPLU_METIN } from './data/topluTasima';
 import { TekKart } from './ui/tekKart';
@@ -461,6 +462,8 @@ let teamEv: Olay | null = null;
 // Takip modu (Yaşayan şehir D): yalnızca kamera ve arayüz
 let takip: Takip | null = null;
 let takipPan = 0;
+/** İzlenen otobüsün ekranda geçen süresi (istek görevi). */
+let takipOtobus = 0;
 const takipPose: Pose = { x: 0, z: 0, dx: 0, dz: 1 };
 const takipV = new THREE.Vector3();
 /** Son görülen tür ve amaç: araç kaybolunca varış kartı bunlarla yazılır. */
@@ -480,6 +483,7 @@ function takipAday(ndc: THREE.Vector2): Takip | null {
 function takipBasla(t: Takip): void {
   takip = t;
   takipPan = rig.panSay;
+  takipOtobus = 0;
   hud.showTakip(null); // yeni kart: metni yeniden okunsun
   rig.yakinlas(TAKIP_AYAR.yakinlik);
 }
@@ -515,6 +519,8 @@ function takipKare(dt: number, time: number): void {
     : w ? takipKart('yaya', null, w.amac, ilerlemeOf(w.nodes.length - 1, w.k, w.t), false)
     : takipKart(takip.tur, kartTur, kartAmac, 1, true);
   if (c) { kartTur = c.kind; kartAmac = c.amac; } else if (w) { kartTur = null; kartAmac = w.amac; }
+  // Otobüs isteği: bir süre izlendi ya da izlenirken vardı
+  if (kartTur !== null && OTOBUSLER.includes(kartTur) && (takipOtobus += dt) >= (c ? ISTEK.izle : 0)) world.missions.isaret('otobus');
   hud.showTakip(kart);
 }
 

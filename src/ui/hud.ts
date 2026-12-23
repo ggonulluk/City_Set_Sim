@@ -1440,10 +1440,11 @@ export class Hud {
       if (e.yol !== undefined) a.selectRoad(e.yol);
       if (e.kavsak !== undefined) a.selectJunction(e.kavsak);
       if (e.ray !== undefined) a.selectRail(e.ray);
+      if (e.kopru !== undefined) a.selectKopru(e.kopru);
       if (e.yog !== undefined) a.selectYogunluk(e.yog);
     });
-    this.openDrawer(true);
-    const sel = e.hizmet ? `[data-service="${e.hizmet}"]` : e.sus ? `[data-decor="${e.sus}"]` : e.yol !== undefined && e.arac === 'yol' ? `[data-road="${e.yol}"]`
+    this.openDrawer(e.arac !== 'gez');
+    const sel = e.kopru !== undefined ? `[data-kopru="${e.kopru}"]` : e.hizmet ? `[data-service="${e.hizmet}"]` : e.sus ? `[data-decor="${e.sus}"]` : e.yol !== undefined && e.arac === 'yol' ? `[data-road="${e.yol}"]`
       : e.kavsak !== undefined ? `[data-junction="${e.kavsak}"]` : e.ray !== undefined ? `[data-rail="${e.ray}"]` : e.yog !== undefined ? `[data-yog="${e.yog}"]` : `[data-tool="${e.arac}"]`;
     const b = this.drawer.querySelector<HTMLElement>(sel);
     this.drawer.querySelectorAll('.goster').forEach((x) => x.classList.remove('goster'));
@@ -1562,6 +1563,7 @@ export class Hud {
   /** Görev kartı: sıradaki görev, ilerleme çubuğu ve ödül. null = hepsi bitti. */
   setMission(v: MissionView | null, odulVar: boolean): void {
     const el = this.root.querySelector<HTMLElement>('.mission')!;
+    this.missionYer = v?.yer; // yer kayabilir (giden otobüs): kart aynı kalsa da yenilenir
     const key = v ? `${v.no}|${v.gorev.id}|${v.simdi}|${v.tutulan}|${odulVar}|${this.yardim}` : 'bitti';
     if (key === this.missionKey) return;
     this.missionKey = key;
@@ -1569,7 +1571,6 @@ export class Hud {
     requestAnimationFrame(() => this.fitRail());
     // Yeni görev gelince sesli oku (ilk açılışta değil: ses henüz açık olmaz)
     const missionNo = v ? v.no * 1000 + (v.gorev.id.length % 997) : 0;
-    this.missionYer = v?.yer;
     this.missionEylem = v?.gorev.eylem;
     el.querySelector<HTMLElement>('.mgo')!.hidden = !v?.yer;
     el.querySelector<HTMLElement>('.mgec')!.hidden = !v?.gec;
@@ -1592,7 +1593,7 @@ export class Hud {
       return;
     }
     const g = v.gorev;
-    no.textContent = v.mola ? T.gorev.mola : v.toplam ? `${T.gorev.baslik} ${v.no}/${v.toplam}` : `${T.gorev.baslik} ${v.no}`;
+    no.textContent = v.mola ? T.gorev.mola : v.toplam ? `${T.gorev.baslik} ${v.no}/${v.toplam}` : g.id.startsWith('istek-') ? T.gorev.istek : `${T.gorev.baslik} ${v.no}`;
     ikon.textContent = g.ikon;
     metin.textContent = gm;
     if (v.mola) { bar.style.width = `${Math.round(Math.min(1, v.simdi / g.hedef) * 100)}%`; odul.textContent = ''; return; }

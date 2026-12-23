@@ -14,6 +14,8 @@ export interface Eylem {
   yol?: number;
   kavsak?: number;
   ray?: number;
+  /** Köprü türü (yol aracında, yolla birlikte). */
+  kopru?: number;
   /** Bölge yoğunluğu (Not 114: köy için 2 kırsal). */
   yog?: number;
   yer?: [number, number];

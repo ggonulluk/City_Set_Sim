@@ -7,6 +7,7 @@ import { trafficAdvice } from './advisor';
 import { IHTIYAC_HIZMET, OGUT_EYLEM, type Eylem } from '../data/eylem';
 import type { Tanitim } from '../data/gorevler';
 import { Zone, type World } from './world';
+import type { IstekDurum } from './istek';
 import { BOS_BOLGE, BOS_METIN } from '../data/bosBolge';
 
 /** Şehrin durumundan üretilen görev: sorun ya da yeni özellik tanıtımı. */
@@ -14,6 +15,8 @@ export interface SorunGorev extends Gorev {
   tur: SorunTuru;
   /** Kamera buraya gidebilir (📍). */
   yer?: [number, number];
+  /** İstek görevinin kayda yazılan durumu (SORULAR 157, 2. adım; sim/istek.ts). */
+  durum?: IstekDurum;
 }
 
 /** Tekrar hafızası anahtarı: hizmet görevlerinde ihtiyaç ayrı ayrı (okul ile hastane aynı görev değil), ötekilerde tür. */

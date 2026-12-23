@@ -230,7 +230,7 @@ html, body {
 .selcard.tasiyor { outline: 3px solid #f2b84b; }
 /* ⏭️ altta, çubuğun yanındaki satırda: üstte dördüncü düğme görev yazısını sıkıştırırdı */
 .mission .mgec { position: absolute; right: 12px; bottom: 6px; float: none; margin: 0; width: 32px; height: 28px; font-size: 15px; }
-.mission .mt { display: flex; gap: 6px; align-items: flex-start; font-size: 14px; line-height: 1.25; margin: 2px 0 6px; }
+.mission .mt { display: flex; gap: 6px; align-items: flex-start; font-size: 14px; line-height: 1.25; margin: 2px 0 6px; clear: right; }
 .mission .mt span { font-size: 20px; line-height: 1; }
 .mission .mbar { height: 8px; border-radius: 4px; background: rgba(36,80,106,.12); overflow: hidden; }
 .mission .mbar i { display: block; height: 100%; width: 0; background: #3fbf55; border-radius: 4px; transition: width .4s ease; }

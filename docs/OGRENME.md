@@ -439,3 +439,6 @@ Gerçek rastgelelik kümelenir: zar üç kez üst üste 6 gelebilir ve oyuncu "h
 
 ## 256. Tek model, sekiz renk
 Her renk için ayrı kamyon modeli yapmak yerine kasayı **beyaz** bıraktık; ekran kartı çizerken her kamyonun kendi rengiyle çarpıyor (beyaz × mavi = mavi). Böylece yüzlerce kamyon hâlâ tek seferde çiziliyor, bellek de artmıyor. Kabin, cam ve tekerleğe "boyama" işareti konduğu için onlar kendi renginde kalıyor. Renk de rastgele ama kalıcı: numara araç doğarken veriliyor, kamyon yolda renk değiştirmiyor.
+
+## 257. Görev vermeden önce "bu yapılabilir mi?" diye sor
+"Parkı süsle" isteğini yazarken test bir hata yakaladı: çevresinde yalnızca iki boş kare olan bir park seçilmişti, görev hiç bitemezdi. Bu yüzden her isteğin iki sorusu var: **başlayabilir mi** (yer var mı, otobüs var mı, köprü var mı) ve **ne kadar ilerledi**. İlk soru "hayır" derse istek hiç gelmez. İkincisi de baştaki sayıyı hatırlar: "beş ağaç var mı" değil, "başladığından beri beş ağaç daha dikildi mi". Bu başlangıç sayısı kayda yazılır; yoksa ↩️ geri al'a basınca sayaç sıfırlanırdı.

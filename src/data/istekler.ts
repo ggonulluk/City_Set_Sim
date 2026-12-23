@@ -1,0 +1,47 @@
+import type { MahalleOlcut } from './mahalle';
+
+/**
+ * İstek görevleri (SORULAR 157, 2. adım): bir şey bozuk olduğu için değil, şehir güzelleşsin diye.
+ * Hikâye bitince sorun görevleriyle dönüşümlü gelir, hepsi geçilebilir. Kurallar: sim/istek.ts.
+ * Metinlerde sayı yok (kayıtlı ses): kaç tane gerektiğini karttaki çubuk gösterir.
+ */
+export type IstekId = 'agac' | 'park' | 'otobus' | 'ornek' | 'plan' | 'bisiklet' | 'komsu' | 'kopru';
+
+/** Geliş sırası: en uzun süredir gelmeyen, şehre uyan ilk istek seçilir. */
+export const ISTEK_SIRASI: readonly IstekId[] = ['agac', 'otobus', 'park', 'komsu', 'plan', 'bisiklet', 'ornek', 'kopru'];
+
+export const ISTEK = {
+  odul: 300,
+  /** Ağaç ve süs, 📍 yerinin bu kadar yakınında sayılır (kare). */
+  agacYaricap: 5,
+  parkYaricap: 4,
+  agac: 5,
+  sus: 6,
+  /** Otobüs bu kadar saniye izlenince (ya da varınca) görev biter. */
+  izle: 5,
+  /** Park ile okul arasındaki yol en az / en çok bu kadar kare (çok kısa ya da çok uzun olmasın). */
+  bisikletEnAz: 3,
+  bisikletEnCok: 24,
+};
+
+/** Otobüs sayılan araç türleri: şehirlerarası, okul servisi, belediye. */
+export const OTOBUSLER: readonly number[] = [7, 9, 10];
+
+export const ISTEK_METIN: Record<IstekId, { ikon: string; metin: string; neden: string }> = {
+  agac: { ikon: '🌳', metin: 'Yeşili az bir mahalleye birkaç ağaç dik', neden: 'Ağaçlar gölge yapar, kuşlara yuva olur' },
+  park: { ikon: '🌷', metin: 'Bir parkın çevresini çiçek, bank ya da fenerle süsle', neden: 'Süslü bir park herkesi gülümsetir' },
+  otobus: { ikon: '🚌', metin: 'Bir otobüse dokun, nereye gittiğini izle', neden: 'Otobüsler bütün gün insan taşır' },
+  ornek: { ikon: '🏘️', metin: 'Bir mahalleyi örnek mahalle yap', neden: 'Bu mahalle örnek olmaya çok yakın' },
+  plan: { ikon: '🧩', metin: 'Bir bölge planla ve ona ad ver', neden: 'Güzel şehirler önce planlanır' },
+  bisiklet: { ikon: '🚲', metin: 'Bir parkı okula bisiklet yoluyla bağla', neden: 'Çocuklar okula bisikletle gitmek istiyor' },
+  komsu: { ikon: '💛', metin: 'Bir komşuya yardım et', neden: 'Bir komşu senden yardım bekliyor' },
+  kopru: { ikon: '🌉', metin: 'Bir köprünün türünü değiştir', neden: 'Her köprünün ayrı bir güzelliği var' },
+};
+
+/** Örnek mahalle isteğinde eksik ölçüt (kartta neden olarak yazar). */
+export const ISTEK_ORNEK: Record<MahalleOlcut, string> = {
+  karisim: 'Bu mahallenin evlerine yakın dükkân lazım',
+  hizmet: 'Bu mahalleye okul ve hastane yetişsin',
+  yesil: 'Bu mahallenin parka, ağaca ya da çiçeğe ihtiyacı var',
+  sessiz: 'Bu mahallenin fabrikaları evlerden uzaklaşsın',
+};

@@ -1,4 +1,5 @@
 import { GOREVLER, MOLA, type Gorev, type GorevDunyasi } from '../data/gorevler';
+import type { IstekDurum } from './istek';
 import { gorevAnahtari, type SorunGorev } from './problems';
 
 export interface MissionView {
@@ -20,11 +21,15 @@ export interface MissionView {
 /** Sorun görevi üreten işlev (World verir): yakın zamanda gelenleri atlamaya çalışır. */
 export type SorunBul = (skip: readonly string[], intros: Set<string>) => SorunGorev | null;
 
+/** İstek görevi üreten işlev (SORULAR 157, 2. adım); `eski`: kayıttan gelen yarım istek. */
+export type IstekBul = (son: readonly string[], eski?: IstekDurum) => SorunGorev | null;
+
 /**
  * Görev akışı (Not 21, Not 32). Saniyede bir bakılır; tamamlanınca ödül (bütçeli modda) ve haber.
  * - Hikâye görevleri sırayla; her biri koşulu gelince açılır, açıldığında zaten yapılmışsa sessizce geçilir.
  * - Öğretici görevlerden sonra her görevin ardından mola (MOLA); sim yardımında mola uzun, hedefler büyük.
- * - Zincir bitince şehrin durumundan gelen sorun görevleri, aralarında yine mola.
+ * - Zincir bitince şehrin durumundan gelen sorun görevleri, aralarında yine mola;
+ *   sorun görevleriyle istek görevleri (şehri güzelleştiren küçük işler) dönüşümlü gelir.
  * Saf: grafik bilmez. Kayda yalnızca `index`, `solved` ve tanıtımlar yazılır (mola yüklemede sıfırlanır).
  */
 export class Missions {
@@ -56,7 +61,19 @@ export class Missions {
   /** SORULAR 157: son görevlerin anahtarları (eskiden yeniye; kayda yazılır) ve sonuncunun üstünden geçen süre. */
   son: string[] = [];
   private sonSure = 0;
+  /** SORULAR 157, 2. adım: gelen istekler (eskiden yeniye) ve sıradaki görev istek mi. İkisi de kayda yazılır. */
+  istekler: string[] = [];
+  istekSira = false;
+  /** Kayıttan gelen yarım istek; ilk bakışta kaldığı yerden sürer. */
+  istekYarim?: IstekDurum;
+  /** Süren isteğe dışarıdan işaret: otobüs izlendi (main), köprünün türü değişti (world). */
+  isaret(id: IstekDurum['id']): void {
+    const d = this.problem?.durum;
+    if (d?.id === id) d.n = 1;
+  }
   private hatirla(p: SorunGorev): void {
+    this.istekSira = p.tur !== 'istek';
+    if (p.durum) { this.istekler = [...this.istekler.filter((x) => x !== p.durum!.id), p.durum.id]; return; }
     const a = gorevAnahtari(p);
     this.son = [...this.son.filter((x) => x !== a), a].slice(-MOLA.hafiza);
     this.sonSure = 0;
@@ -130,16 +147,16 @@ export class Missions {
   }
 
   /** dt saniye geçti. Tamamlanan görevi döndürür (en fazla bir tane: haberler üst üste binmesin). */
-  check(w: GorevDunyasi, dt: number, bul?: SorunBul): Gorev | null {
+  check(w: GorevDunyasi, dt: number, bul?: SorunBul, istek?: IstekBul): Gorev | null {
     if (this.mola > 0) {
       const before = Math.round(this.mola);
       this.mola = Math.max(0, this.mola - dt);
       if (Math.round(this.mola) !== before) this.version++;
       // Mola bittiği anda sorun görevi hazır olsun: arada “bütün görevler bitti” görünmesin (SORULAR 155)
-      if (this.mola <= 0 && this.done && !this.problem && bul) return this.checkProblem(w, 0, bul);
+      if (this.mola <= 0 && this.done && !this.problem && bul) return this.checkProblem(w, 0, bul, istek);
       return null;
     }
-    if (this.done) return bul ? this.checkProblem(w, dt, bul) : null;
+    if (this.done) return bul ? this.checkProblem(w, dt, bul, istek) : null;
     let g = GOREVLER[this.index];
     if (g.kosul && !g.kosul(w)) return null;
     if (!this.opened) {
@@ -180,10 +197,15 @@ export class Missions {
     return this.held >= g.tut;
   }
 
-  private checkProblem(w: GorevDunyasi, dt: number, bul: SorunBul): Gorev | null {
+  private checkProblem(w: GorevDunyasi, dt: number, bul: SorunBul, istek?: IstekBul): Gorev | null {
     this.sonSure += dt;
     if (!this.problem) {
-      this.problem = bul(this.son, this.intros);
+      const sorun = bul(this.son, this.intros);
+      // Su ve elektrik beklemez; yeni geçildiyse (hafızada) istek yine sırasını alır
+      const acil = (sorun?.tur === 'su' || sorun?.tur === 'elektrik') && !this.son.includes(sorun.tur);
+      const yarim = this.istekYarim;
+      this.istekYarim = undefined;
+      this.problem = (istek && (yarim || (this.istekSira && !acil)) ? istek(this.istekler, yarim) : null) ?? sorun;
       this.held = 0;
       this.version++;
       return null;

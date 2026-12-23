@@ -95,7 +95,7 @@ export const MOLA = {
 
 // ---------- Sorun görevleri (Not 21) ----------
 
-export type SorunTuru = 'su' | 'elektrik' | 'hizmet' | 'trafik' | 'butce' | 'tanitim' | 'buyume' | 'talep';
+export type SorunTuru = 'su' | 'elektrik' | 'hizmet' | 'trafik' | 'butce' | 'tanitim' | 'buyume' | 'talep' | 'istek';
 
 /** Bina hangi ihtiyaç için ne kursun (sorun görevi metni). */
 const COZUM: Record<string, string> = {
