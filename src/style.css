@@ -761,6 +761,8 @@ html, body {
 .paraucar { position: absolute; pointer-events: none; z-index: 6; font-size: 20px; font-weight: 800; white-space: nowrap; text-shadow: 0 0 4px #fff, 0 0 4px #fff, 0 1px 3px #fff; animation: paraucar 1.8s ease-out forwards; }
 .paraucar.arti { color: #1f8a4c; } .paraucar.eksi { color: #c2412d; } .paraucar.kisi { color: #24608a; font-size: 16px; }
 @keyframes paraucar { from { transform: translate(-50%, -60%); opacity: 1; } 70% { opacity: 1; } to { transform: translate(-50%, -260%); opacity: 0; } }
+.yetiket[hidden] { display: none; }
+.yetiket span { display: inline-block; padding: 1px 5px; border-radius: 9px; margin: 0 1px; }
 .yetiket { position: absolute; left: 0; top: 0; pointer-events: none; font-size: 22px; padding: 2px 8px; border-radius: 14px; background: #fffbe9; box-shadow: 0 2px 6px rgba(36,80,106,.45); border: 2px solid #ffb703; z-index: 5; white-space: nowrap; animation: tkzipla 1s ease-in-out infinite alternate; }
 .tkisaret { position: absolute; left: -11px; top: -30px; pointer-events: none; font-size: 18px; color: #ffb703; text-shadow: 0 0 3px #24506a, 0 1px 2px #24506a; animation: tkzipla 1s ease-in-out infinite alternate; z-index: 5; }
 @keyframes tkzipla { from { margin-top: 0; } to { margin-top: -6px; } }

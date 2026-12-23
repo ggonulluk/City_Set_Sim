@@ -32,6 +32,7 @@ import { KOMSULAR, KOMSULAR_METIN } from '../data/komsular';
 import { GUNLUK_METIN } from '../data/gunluk';
 import type { KomsuKart } from '../sim/komsular';
 import type { ErisimHedef, Refah } from '../sim/refah';
+import { ERISIM_SUS } from '../sim/refah';
 import { YOGUNLUK } from '../data/binalar';
 import { ALT_CUBUK, ETIKET_METIN, ETIKET_IPUCU_SURE, GOREV_KAPAN, GRUPLAR, HIZMET_GRUPLARI, grupOf, type GrupId } from '../data/menu';
 import { EKIPLER, EKIP_METIN, KOMSU_METIN } from '../data/olaylar';
@@ -580,7 +581,7 @@ export class Hud {
       if (t.closest('.x')) this.rcard.hidden = true;
       else if (t.closest('[data-album]')) { this.rcard.hidden = true; this.openAlbum(); }
       else if (t.closest('[data-komsular]')) { this.rcard.hidden = true; this.openAlbum(true); }
-      else if (t.closest('[data-go]') && this.refahEylem) { this.rcard.hidden = true; this.goTo(this.refahEylem); }
+      else if (t.closest('[data-go]') && this.refahEylem) { this.rcard.hidden = true; this.goTo(this.refahEylem); if (this.refahEylem.yer && this.lastRefah?.erisimHedef) this.onErisim(this.lastRefah.erisimHedef, true); }
       else if (t.closest('[data-erisim]') && this.lastRefah?.erisimHedef) { this.rcard.hidden = true; this.onErisim(this.lastRefah.erisimHedef); }
     });
     this.demandBtn.addEventListener('click', () => {
@@ -1476,11 +1477,11 @@ export class Hud {
     if (!low) return undefined;
     if (low.id === 'turizm' && !r.disBagli) return { arac: 'yol', yol: 2 };
     const e = REFAH_EYLEM[low.id];
-    if (low.id === 'erisim' && e && r.erisimHedef) return { ...e, sus: r.erisimHedef.eksik[0] === 'bank' ? 'bank' : r.erisimHedef.eksik[0] === 'golge' ? 'susAgaci' : 'gecit', yer: [r.erisimHedef.i, r.erisimHedef.j] };
+    if (low.id === 'erisim' && e && r.erisimHedef) return { ...e, sus: ERISIM_SUS[r.erisimHedef.konur[0] ?? r.erisimHedef.eksik[0]], yer: [r.erisimHedef.i, r.erisimHedef.j] };
     return e;
   }
   /** Refah kartında 📍 Eksik evi göster (Not 95). */
-  onErisim: (h: ErisimHedef) => void = () => {};
+  onErisim: (h: ErisimHedef, sessiz?: boolean) => void = () => {};
 
   /** En çok puan kaybedilen parça (öğüt için). */
   private refahEylem: Eylem | undefined;
@@ -1727,11 +1728,12 @@ export class Hud {
   }
 
   /** Haritadaki bir yerin üstünde kısa etiket (Not 95: eksik erişim öğeleri). null = gizle. */
-  yerEtiketi(metin: string | null, x = 0, y = 0): void {
+  yerEtiketi(parca: { ikon: string; renk: string }[] | null, x = 0, y = 0): void {
     const el = this.root.querySelector<HTMLElement>('.yetiket')!;
-    el.hidden = metin === null;
-    if (metin === null) return;
-    if (el.textContent !== metin) el.textContent = metin;
+    el.hidden = !parca;
+    if (!parca) return;
+    const html = parca.map((p) => `<span style="background:${p.renk}">${p.ikon}</span>`).join('');
+    if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
     el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
   }
 

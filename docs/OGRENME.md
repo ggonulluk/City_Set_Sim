@@ -478,3 +478,6 @@ Ses listesinde kaydı olmayan cümleler görünüyordu; ama asıl tehlike **list
 
 ## 269. Tek kural, tek yer
 Haritada parlayan kareleri ayrı bir formülle hesaplasaydım, bir gün kurma kuralı değişince ipucu yalan söylemeye başlardı: parlıyor ama kurulmuyor. Bunun yerine ipucu, kurma aracının kendi kuralına soruyor. Aynı bilgi iki yerde yazılıysa er geç birbirinden ayrılır; bir yerde yazıp öbüründen sormak en sağlamıdır.
+
+## 270. İstemeden önce yapılabilir mi diye bak
+Oyun "bu eve bank ve ağaç lazım" diyordu ama o evin yanında boş kare yoktu. Hesap doğruydu, istek yapılamazdı. Bir öneri üretirken iki soru sorulur: "Eksik mi?" ve "Oyuncu bunu şu an yapabilir mi?" İkincisi atlanırsa doğru bilgi bile oyuncuyu çıkmaza sokar.

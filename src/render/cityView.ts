@@ -1,5 +1,7 @@
 import { gercekKareler, YerTarama } from '../sim/yerIpucu';
 import type { HizmetId } from '../data/hizmetler';
+import { ERISIM_METIN } from '../data/refah';
+import type { ErisimAlan } from '../sim/refah';
 import * as THREE from 'three';
 import { deckHeightAt, heightAt } from '../sim/terrain';
 import { DIRS, Zone, type World } from '../sim/world';
@@ -70,6 +72,7 @@ export class CityView {
   /** Not 131 / köy: tarım ve köy yapısı seçiliyken kurulabilen kareler yeşil. */
   private koy: THREE.Mesh;
   private yer: THREE.Mesh;
+  private erisim: THREE.Mesh;
   private koySeen = '';
   private coverKind: Kapsam | null = null;
   private coverSeen = -1;
@@ -108,6 +111,11 @@ export class CityView {
     this.yer.renderOrder = 2;
     this.yer.visible = false;
     this.group.add(this.yer);
+    this.erisim = new THREE.Mesh(new THREE.BufferGeometry(), overlay(0.6));
+    (this.erisim.material as THREE.MeshBasicMaterial).depthTest = false; // binaların ardındaki boş kare de görünsün
+    this.erisim.renderOrder = 3;
+    this.erisim.visible = false;
+    this.group.add(this.erisim);
     this.group.add(this.roads, this.drives, this.zones, this.preview, this.traffic);
   }
 
@@ -123,6 +131,25 @@ export class CityView {
     if (this.link.visible) this.updateLink();
     if (this.koy.visible) this.updateKoy();
     if (this.yerId) this.updateYer();
+  }
+
+  /** Not 113: eksik bank, ağaç ve geçidin konacağı kareler (null: gizle). */
+  setErisim(alan: ErisimAlan[] | null): void {
+    this.erisim.visible = !!alan?.length;
+    if (!alan?.length) return;
+    const t = this.world.terrain, n = this.world.size, q = new SurfaceQuads((x, z) => deckHeightAt(t, x, z));
+    const renk = { bank: new THREE.Color(ERISIM_METIN.renk.bank), golge: new THREE.Color(ERISIM_METIN.renk.golge), gecit: new THREE.Color(ERISIM_METIN.renk.gecit) };
+    for (const { kare, oge } of alan) {
+      const i = kare % n, j = Math.floor(kare / n);
+      q.quad(i + 0.05, j + 0.05, i + 0.95, j + 0.95, 0.16, renk[oge]);
+    }
+    this.erisim.geometry.dispose();
+    this.erisim.geometry = q.toGeometry();
+  }
+
+  /** Hafif yanıp sönme; son bir buçuk saniyede söner. */
+  erisimNabiz(now: number, kalan: number): void {
+    (this.erisim.material as THREE.MeshBasicMaterial).opacity = (0.6 + 0.15 * Math.sin(now * 3)) * Math.min(1, kalan / 1.5);
   }
 
   private yerId: HizmetId | null = null;

@@ -48,8 +48,16 @@ export const ERISIM_METIN = {
     gecit: 'Bu evin yakınında rampalı yaya geçidi yok',
   } as Record<ErisimOge, string>,
   goster: '📍 Eksik evi göster',
-  /** Halka rengi (park yeşiliyle karışmasın). */
+  /** Durak ve benzeri halkaların rengi (park yeşiliyle karışmasın). */
   halkaRenk: 0x2f7dff,
+  /** Not 113: eksik öğenin konacağı karelerin ve etiketinin rengi (çimenle ve birbiriyle karışmasın). */
+  renk: { bank: '#2f7dff', golge: '#ff5fb4', gecit: '#ff9a1f' } as Record<ErisimOge, string>,
+  /** Alan boyaması bu kadar saniye kalır (menüden seçip koymaya yetsin); öğe konunca yenilenir. */
+  sure: 25,
+  /** Eve yaklaşan kameranın yüksekliği. */
+  kamera: 11,
+  /** Yeri olan ev aranırken en çok bu kadar aday denenir. */
+  aday: 400,
   /** Eksik evi bulurken komşu evleri sayan pencere (kare). */
   pencere: 3,
 };

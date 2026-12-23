@@ -47,7 +47,8 @@ import { TakvimView } from './render/takvimView';
 import { NedenView } from './render/nedenView';
 import { nedenAt } from './sim/neden';
 import { NEDEN_AYAR, NEDEN_METIN } from './data/neden';
-import { ERISIM, ERISIM_METIN } from './data/refah';
+import { ERISIM_METIN, type ErisimOge } from './data/refah';
+import { erisimAlani, evEksik } from './sim/refah';
 import { EKRAN_MOLA, MOLA_METIN } from './data/mola';
 import { molaAdim, yeniMola } from './ui/ekranMola';
 import { MOD_METIN } from './data/mod';
@@ -405,7 +406,9 @@ function undoStep(): void {
   const w = geriAl.undo(world);
   if (!w) { sound.play('olmaz'); return; }
   const cam = { x: rig.target.x, y: rig.target.y, z: rig.target.z, h: rig.viewH, yaw: rig.yaw };
+  const eksikEv = erisimGoster; // Not 113: geri alınca boyama sürsün
   showWorld(w);
+  if (eksikEv) erisimGoster = { ...eksikEv, surum: '' };
   rig.target.set(cam.x, cam.y, cam.z);
   rig.viewH = rig.viewHTarget = cam.h;
   rig.yaw = rig.yawTarget = cam.yaw;
@@ -659,6 +662,7 @@ function showWorld(w: World, keepCam = false): void {
     for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, gemiView, ucakView, tarimView, acilirView, olayView, asmaIsikView, takvimView, planView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
+    if (erisimGoster) { if (keepCam) erisimGoster.surum = ''; else erisimBitir(); } // Not 113: başka şehirde söner
   }
   if (typeof editTool !== 'undefined' && editTool) stopEditing(); // atölyeden başka şehre geçiş
   world = w;
@@ -1040,22 +1044,32 @@ hud.onLocate = (i, j) => {
   marker = { i, j, until: performance.now() / 1000 + 6 };
   seenNeeds = -1;
 };
-// Not 95: refah kartında "Eksik evi göster": kamera eve gider, eksik öğeler evin üstünde, halka bankın yetişeceği alan
-let erisimEtiket: { x: number; z: number; metin: string; bitis: number } | null = null;
+// Not 95, 113: "Eksik evi göster": kamera eve gider, eksikler evin üstünde, konacakları kareler aynı renkte parlar
+let erisimGoster: { i: number; j: number; eksik: ErisimOge[]; surum: string; bitis: number } | null = null;
 const erisimV = new THREE.Vector3();
-hud.onErisim = (h) => {
-  takipBitir();
+hud.onErisim = (h, sessiz = false) => {
   hud.onLocate(h.i, h.j);
-  const now = performance.now() / 1000;
-  nedenView.show({ bina: { x: h.i + 0.5, z: h.j + 0.5 }, kaynak: null, halka: { x: h.i + 0.5, z: h.j + 0.5, r: ERISIM.bank }, tur: 'uzak' }, world.terrain, now, NEDEN_AYAR.sure, Math.max(1, rig.viewH / 16), ERISIM_METIN.halkaRenk);
-  erisimEtiket = { x: h.i + 0.5, z: h.j + 0.5, metin: h.eksik.map((o) => ERISIM_METIN.ikon[o]).join(' '), bitis: now + NEDEN_AYAR.sure };
-  h.eksik.forEach((o, k) => speech.say(ERISIM_METIN.eksik[o], k === 0));
+  rig.yakinlas(ERISIM_METIN.kamera);
+  nedenView.show(null, world.terrain, 0, 0);
+  erisimGoster = { i: h.i, j: h.j, eksik: h.eksik, surum: '', bitis: performance.now() / 1000 + ERISIM_METIN.sure };
+  if (!sessiz) h.eksik.forEach((o, k) => speech.say(ERISIM_METIN.eksik[o], k === 0));
 };
+function erisimBitir(): void { erisimGoster = null; hud.yerEtiketi(null); cityView.setErisim(null); }
 function erisimKare(time: number): void {
-  if (!erisimEtiket) return;
-  if (time > erisimEtiket.bitis) { erisimEtiket = null; hud.yerEtiketi(null); return; }
-  erisimV.set(erisimEtiket.x, deckHeightAt(world.terrain, erisimEtiket.x, erisimEtiket.z) + 1.2, erisimEtiket.z).project(rig.camera);
-  hud.yerEtiketi(erisimEtiket.metin, (erisimV.x + 1) / 2 * innerWidth, (1 - erisimV.y) / 2 * innerHeight);
+  const g = erisimGoster;
+  if (!g) return;
+  if (time > g.bitis) { erisimBitir(); return; }
+  const v = world.version, surum = `${v.decor}.${v.buildings}.${v.roads}.${v.paths}.${v.terrain}.${v.trees}`;
+  if (surum !== g.surum) {
+    g.surum = surum;
+    const ev = world.buildingAt(g.i, g.j);
+    g.eksik = ev && ev.zone === 1 ? evEksik(world, g.i, g.j) : [];
+    if (!g.eksik.length) { erisimBitir(); return; } // hepsi kondu (ya da ev gitti)
+    cityView.setErisim(erisimAlani(world, g.i, g.j, g.eksik));
+  }
+  cityView.erisimNabiz(time, g.bitis - time);
+  erisimV.set(g.i + 0.5, deckHeightAt(world.terrain, g.i + 0.5, g.j + 0.5) + 1.2, g.j + 0.5).project(rig.camera);
+  hud.yerEtiketi(g.eksik.map((o) => ({ ikon: ERISIM_METIN.ikon[o], renk: ERISIM_METIN.renk[o] })), (erisimV.x + 1) / 2 * innerWidth, (1 - erisimV.y) / 2 * innerHeight);
 }
 /** Not 145, 147: gelen bağış ve büyüyen evin nüfusu olduğu yerde uçar; ekran dışındakiler atlanır. */
 function ucanYazi(i: number, j: number, yukari: number, yaz: (x: number, y: number) => void): void {

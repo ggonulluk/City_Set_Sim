@@ -184,7 +184,8 @@ export function erisimOrani(w: World, homes?: Building[]): number {
   return erisimDetay(w, homes).tam;
 }
 
-export interface ErisimHedef { i: number; j: number; eksik: ErisimOge[] }
+/** `konur`: eksiklerden, yakınında boş yeri olanlar (Not 113). */
+export interface ErisimHedef { i: number; j: number; eksik: ErisimOge[]; konur: ErisimOge[] }
 export interface ErisimDetay {
   /** Üçü de yakın evlerin payı. */
   tam: number;
@@ -226,16 +227,53 @@ export function erisimDetay(w: World, homes?: Building[]): ErisimDetay {
     eksikler.push({ h, eksik });
     eksikIzgara[h.j * N + h.i] = 1;
   }
-  let hedef: ErisimHedef | null = null, enIyi = -1;
+  let hedef: ErisimHedef | null = null;
   if (eksikler.length) {
     const say = sayac(N, eksikIzgara), R = ERISIM_METIN.pencere;
-    for (const { h, eksik } of eksikler) {
-      // çok komşusu eksik olan önce; eşitse eksiği az olan (çabuk tamamlanır), sonra konuma göre (kararlı)
-      const v = say(h.i, h.j, R) * 4 + (3 - eksik.length);
-      if (v > enIyi) { enIyi = v; hedef = { i: h.i, j: h.j, eksik }; }
+    // çok komşusu eksik olan önce; eşitse eksiği az olan (çabuk tamamlanır), sonra konuma göre (kararlı)
+    const sirali = eksikler.map((e, n) => ({ ...e, n, v: say(e.h.i, e.h.j, R) * 4 + (3 - e.eksik.length) })).sort((a, b) => b.v - a.v || a.n - b.n);
+    // Not 113: eksiklerin hepsine yakınında boş yer olan ilk ev; yoksa en çok eksiğine yer olan
+    for (const { h, eksik } of sirali.slice(0, ERISIM_METIN.aday)) {
+      const alan = erisimAlani(w, h.i, h.j, eksik), konur = eksik.filter((o) => alan.some((a) => a.oge === o));
+      if (!hedef || konur.length / eksik.length > hedef.konur.length / hedef.eksik.length) hedef = { i: h.i, j: h.j, eksik, konur };
+      if (konur.length === eksik.length) break;
     }
   }
   return { tam: tam / evler.length, kismi: puan / evler.length, hedef };
+}
+
+/** Not 113: eksik öğenin konacağı kareler; `oge` o karede kurulacak şey. */
+export interface ErisimAlan { kare: number; oge: ErisimOge }
+export const ERISIM_SUS = { bank: 'bank', golge: 'susAgaci', gecit: 'gecit' } as const;
+
+/** Bir evin eksikleri (yalnızca o ev için; alan boyaması sürerken her değişiklikte sorulur). */
+export function evEksik(w: World, i: number, j: number): ErisimOge[] {
+  const N = w.size, bankK = SUS_SIRASI.indexOf('bank') + 1, yesil = yesilIzgara(w);
+  const var_: Record<ErisimOge, (k: number) => boolean> = { bank: (k) => w.decor[k] === bankK, golge: (k) => !!yesil[k], gecit: (k) => !!w.crossings[k] };
+  return ERISIM_OGE.filter((o) => !cevre(N, i, j, ERISIM[o]).some(var_[o]));
+}
+
+function cevre(N: number, i: number, j: number, R: number): number[] {
+  const out: number[] = [];
+  for (let b = Math.max(0, j - R); b <= Math.min(N - 1, j + R); b++) for (let a = Math.max(0, i - R); a <= Math.min(N - 1, i + R); a++) out.push(b * N + a);
+  return out;
+}
+
+/**
+ * Not 113: eksik öğelerin gerçekten konabileceği ve evi tamamlayacağı kareler.
+ * Bank ile ağaç aynı boş kareye sığar gibi görünür ama her kareye tek süs konur: ağaç yeri dar (2 kare) olduğundan
+ * yakın kareler ağaca, uzak kareler banka ayrılır; ağaca ayrılınca banka yer kalmıyorsa kareler sırayla paylaşılır.
+ */
+export function erisimAlani(w: World, i: number, j: number, eksik: ErisimOge[]): ErisimAlan[] {
+  const N = w.size, konur = (o: ErisimOge) => (eksik.includes(o) ? cevre(N, i, j, ERISIM[o]).filter((k) => w.canDecor(k % N, Math.floor(k / N), ERISIM_SUS[o])) : []);
+  const gecit = konur('gecit'), bank = konur('bank'), agac = new Set(konur('golge'));
+  const uzakBank = bank.filter((k) => !agac.has(k)), ortak = bank.filter((k) => agac.has(k));
+  if (!uzakBank.length && ortak.length > 1) ortak.forEach((k, n) => { if (n % 2) { agac.delete(k); uzakBank.push(k); } });
+  return [
+    ...uzakBank.map((kare) => ({ kare, oge: 'bank' as const })),
+    ...[...agac].map((kare) => ({ kare, oge: 'golge' as const })),
+    ...gecit.map((kare) => ({ kare, oge: 'gecit' as const })),
+  ];
 }
 
 /** Sıradaki parçalar (kartta gösterim sırası). */

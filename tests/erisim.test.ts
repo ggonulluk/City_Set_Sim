@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { World, Zone } from '../src/sim/world';
-import { erisimDetay, erisimOrani, hesaplaRefah } from '../src/sim/refah';
+import { buildDemoCity } from '../src/sim/demo';
+import { ERISIM_SUS, erisimAlani, erisimDetay, erisimOrani, evEksik, evlerOf, hesaplaRefah } from '../src/sim/refah';
 import { ERISIM_METIN, REFAH_PARCA } from '../src/data/refah';
 
 const row = (i0: number, j: number, n: number): [number, number][] => Array.from({ length: n }, (_, k) => [i0 + k, j]);
@@ -47,5 +48,28 @@ describe('herkes için şehir (Not 95)', () => {
     expect(p.enCok).toBe(REFAH_PARCA.erisim.enCok);
     expect(p.puan).toBe(Math.round(r.erisimKismi * p.enCok));
     expect(r.erisimHedef).not.toBeNull();
+  });
+
+  it('Not 113: boyanan karelere konunca ev gerçekten tamamlanır', () => {
+    const w = town();
+    const h = erisimDetay(w).hedef!;
+    expect(h.konur).toEqual(h.eksik);
+    for (const sus of ['bank', 'golge', 'gecit'] as const) {
+      const a = erisimAlani(w, h.i, h.j, evEksik(w, h.i, h.j)).find((x) => x.oge === sus)!;
+      expect(w.placeDecor([[a.kare % w.size, Math.floor(a.kare / w.size)]], ERISIM_SUS[sus]), sus).toBe(1);
+      expect(evEksik(w, h.i, h.j)).not.toContain(sus);
+    }
+    expect(erisimAlani(w, h.i, h.j, evEksik(w, h.i, h.j))).toEqual([]);
+  });
+
+  it('Not 113: deneme şehrinde gösterilen evin eksiklerine boş yer var', () => {
+    const h = erisimDetay(buildDemoCity()).hedef!;
+    expect(h.konur).toEqual(h.eksik);
+  });
+
+  it('Not 113: tek tek ev sorgusu toplu sayımla aynı', () => {
+    const w = buildDemoCity(), evler = evlerOf(w);
+    const kismi = evler.reduce((t, h) => t + (3 - evEksik(w, h.i, h.j).length) / 3, 0) / evler.length;
+    expect(erisimDetay(w).kismi).toBeCloseTo(kismi, 6);
   });
 });
