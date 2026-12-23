@@ -2763,14 +2763,23 @@ export class World {
   /** Binanın bir üst seviyeye çıkması için eksik olan ilk hizmet; yoksa null. */
   missingNeed(b: Building): Ihtiyac | null {
     if (!b.zone || b.level >= this.levelCap(this.idx(b.i, b.j))) return null; // yoğunluk tavanı (Not 31)
-    for (const kind of IHTIYACLAR[b.zone][(b.level + 1) as 2 | 3]) {
-      if (kind === 'su' || kind === 'elektrik') { if (!this.hasSupply(b, kind)) return kind; }
-      else if (kind === 'hammadde' || kind === 'mal') { if (this.zincirZor && !this.hasGoods(b, kind)) return kind; }
-      else if (kind === 'paket') { if (this.zincirZor && this.paketBekleyen.has(this.idx(b.i, b.j))) return kind; }
-      else if (kind === 'gida') { if (this.coverageAt(b.i, b.j, kind) < YETERLI || !this.hasFood(b)) return kind; }
-      else if (this.coverageAt(b.i, b.j, kind) < YETERLI) return kind;
-    }
+    for (const kind of IHTIYACLAR[b.zone][(b.level + 1) as 2 | 3]) if (!this.needMet(b, kind)) return kind;
     return null;
+  }
+
+  /** Bu ihtiyaç bu şehirde aranıyor mu (ham madde zinciri yalnızca Sim yardımında zorunlu). */
+  needApplies(kind: Ihtiyac): boolean {
+    return this.zincirZor || (kind !== 'hammadde' && kind !== 'mal' && kind !== 'paket');
+  }
+
+  /** Binanın bu ihtiyacı karşılanıyor mu (büyüme kuralı ve Not 119 bina kartı aynı yerden sorar). */
+  needMet(b: Building, kind: Ihtiyac): boolean {
+    if (!this.needApplies(kind)) return true;
+    if (kind === 'su' || kind === 'elektrik') return this.hasSupply(b, kind);
+    if (kind === 'hammadde' || kind === 'mal') return this.hasGoods(b, kind);
+    if (kind === 'paket') return !this.paketBekleyen.has(this.idx(b.i, b.j));
+    if (kind === 'gida' && !this.hasFood(b)) return false;
+    return this.coverageAt(b.i, b.j, kind) >= YETERLI;
   }
 
   /**

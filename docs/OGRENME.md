@@ -481,3 +481,6 @@ Haritada parlayan kareleri ayrı bir formülle hesaplasaydım, bir gün kurma ku
 
 ## 270. İstemeden önce yapılabilir mi diye bak
 Oyun "bu eve bank ve ağaç lazım" diyordu ama o evin yanında boş kare yoktu. Hesap doğruydu, istek yapılamazdı. Bir öneri üretirken iki soru sorulur: "Eksik mi?" ve "Oyuncu bunu şu an yapabilir mi?" İkincisi atlanırsa doğru bilgi bile oyuncuyu çıkmaza sokar.
+
+## 271. Kuralı bölünce iki yer kullanır
+Büyüme kuralı tek parçaydı: "eksik olan ilk şey ne?" Kart ise bütün listeyi istiyordu. Listeyi yeniden yazmak yerine kuralı küçük bir soruya böldüm: "bu ihtiyaç karşılanıyor mu?" Şimdi büyüme de kart da aynı soruyu soruyor. Büyük bir işlevi küçük sorulara bölmek, onu başka yerde kullanmanın en kolay yoludur.

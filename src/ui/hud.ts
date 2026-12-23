@@ -1,3 +1,6 @@
+import { IHTIYAC_ACIKLAMA } from '../data/ihtiyac';
+import { BINA_KART } from '../data/binaKart';
+import type { BinaBilgi } from '../sim/binaBilgi';
 import { KOPRU_METIN, KOPRU_SIRA, KOPRU_TUR, KOPRU_YOL, type KopruTur } from '../data/kopruler';
 import { GOREV_GEC } from '../data/gorevler';
 import { AKADEMI_METIN, type AkademiId } from '../data/akademi';
@@ -286,7 +289,7 @@ export class Hud {
         <div class="ek">${EKIPLER.map((e) => `<button data-ekip="${e.hizmet}"><span>${e.ikon}</span><small>${e.ad}</small></button>`).join('')}</div>
         <button class="x" data-evx aria-label="${T.secim.kapat}">✖</button></div>
       <div class="tkcard" hidden></div><div class="tkisaret" hidden>▼</div><div class="yetiket" hidden></div><div class="planetiketler"></div><div class="dcard pcard" hidden></div><div class="dcard bcard" hidden></div><div class="gozisaret" hidden></div><div class="molakart" hidden></div>
-      <div class="selcard" hidden><span class="si"></span><b></b>
+      <div class="selcard" hidden><span class="si"></span><b></b><span class="sc" hidden></span>
         <div class="kgo" hidden><div class="kr"><button data-kamyonet="-1" aria-label="${KARGO_METIN.azalt}">➖</button><span class="kn"></span><button data-kamyonet="1" aria-label="${KARGO_METIN.artir}">➕</button></div><small class="kd"></small></div>
         <button data-a="rotateSel" class="rot" aria-label="${T.secim.dondur}">↻ <small>${T.secim.dondur}</small></button>
         <button data-a="deleteSel" class="rot del" aria-label="${T.secim.sil}">🗑️ <small>${T.secim.sil}</small></button>
@@ -294,6 +297,7 @@ export class Hud {
         <button data-a="bulSel" class="rot bul" hidden aria-label="${T.bul.sonraki}">🔍 <small></small></button>
         <small class="stas">👆 ${T.secim.tasiyor}</small>
         <button data-a="closeSel" class="x" aria-label="${T.secim.kapat}">✖</button></div>
+      <div class="selcard bkart" hidden></div>
       <div class="roadbar" hidden>
         ${[1, 2, 3, 8].map((r) => `<button data-road="${r}" class="r${r}"><i></i><small>${T.yolTurleri[r]}</small></button>`).join('')}
         <button data-road="4" class="r4"><span>🚸</span><small>${SUSLAR.gecit.ad}</small></button>
@@ -668,13 +672,29 @@ export class Hud {
   private decor: SusId = 'cicek';
 
   /** Seçim kartı (Gez aracıyla dokunulan süs ya da hizmet binası). null: kapat. */
-  showSelection(sel: { ikon: string; ad: string; kargo?: { n: number; durum: string }; tasiyor?: boolean; bul?: { sira: number; adet: number } } | null): void {
+  /** Not 119: ev, dükkân, fabrika kartı (null: kapat). Aynı içerik yeniden çizilmez. */
+  showBina(b: BinaBilgi | null): void {
+    const el = this.root.querySelector<HTMLElement>('.bkart')!, E = BINA_KART.ekran;
+    el.hidden = !b;
+    if (!b) return;
+    const html = `<span class="si">${b.ikon}</span><b>${b.ad}</b><span class="yl" aria-label="${b.seviye}">${'⭐'.repeat(b.seviye)}</span>`
+      + `<button data-a="closeSel" class="x" aria-label="${T.secim.kapat}">✖</button>`
+      + `<div class="bs">${b.bolge === 1 ? E.kisi(b.kisi) : E.is(b.kisi)}</div>`
+      + (b.sonra !== null ? `<div class="bg"><span>${E.sonra(b.bolge, b.sonra)}</span>${b.gerek.map((g) => `<i class="${g.tamam ? 'ok' : 'yok'}">${IHTIYAC_ACIKLAMA[g.ne].split(' ')[0]}<sup>${g.tamam ? '✓' : '!'}</sup></i>`).join('')}</div>` : '')
+      + (b.durum === 'eksik' ? '' : `<small class="bd">${BINA_KART.soz[b.durum]}</small>`);
+    if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
+  }
+
+  showSelection(sel: { ikon: string; ad: string; calisan?: number; kargo?: { n: number; durum: string }; tasiyor?: boolean; bul?: { sira: number; adet: number } } | null): void {
     const el = this.root.querySelector<HTMLElement>('.selcard')!;
     el.hidden = !sel;
     if (!sel) return;
     el.querySelector('.si')!.textContent = sel.ikon;
     el.querySelector('b')!.textContent = sel.ad;
     el.classList.toggle('tasiyor', !!sel.tasiyor);
+    const sc = el.querySelector<HTMLElement>('.sc')!;
+    sc.hidden = !sel.calisan || !!sel.tasiyor;
+    sc.textContent = `👷 ${sel.calisan ?? 0}`; // Not 119: kaç kişi çalışıyor
     const bul = el.querySelector<HTMLElement>('.bul')!;
     bul.hidden = !sel.bul || sel.bul.adet < 2;
     if (sel.bul) bul.querySelector('small')!.textContent = `${sel.bul.sira}/${sel.bul.adet}`;

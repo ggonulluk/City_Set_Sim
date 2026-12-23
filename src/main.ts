@@ -106,6 +106,8 @@ import { Speech } from './audio/speech';
 import { SES_METIN, type OkuTur } from './data/ses';
 import { komsuKartlari } from './sim/komsular';
 import { kurulanlar, siradaki } from './sim/bul';
+import { binaBilgi } from './sim/binaBilgi';
+import { BINA_KART } from './data/binaKart';
 import { gercekKareler } from './sim/yerIpucu';
 import { ipucuSaydi, loadSoundSettings, secimOkunacak, SoundPanel } from './ui/soundPanel';
 import { AdvisorPanel } from './ui/advisorPanel';
@@ -483,6 +485,7 @@ input.onTap = (ndc) => {
   takipBitir();
   // Olay yoksa: süs ya da hizmet binası seçilir (↻ döndürmek için)
   select(t && world.rotatable(t.i, t.j) ? t : null);
+  if (t) binaAc(t.i, t.j, true); // Not 119: ev, dükkân, fabrika kartı
   // Not 127: kartı olmayan öğe (istasyon, iskele, ray, lamba, gişe): kısa tanıtım balonu, dokunulduğu için okunur
   const tan = t && !world.rotatable(t.i, t.j) && !dertli ? tanitimAt(t.i, t.j) : null;
   if (tan) { const d = TANITIM[tan]; hud.say(`${d.ikon} ${d.ad}: ${d.metin}`, -1, -1, null); }
@@ -592,8 +595,31 @@ function tanitimAt(i: number, j: number): TanitimId | null {
 let selected: { i: number; j: number } | null = null;
 /** Seçim kartında 🔀 Taşı’ya basıldı: sonraki dokunuş seçili öğeyi oraya götürür. */
 let tasiyor = false;
+/** Not 119: kartı açık ev, dükkân ya da fabrika. */
+let binaSec: { id: number; i: number; j: number; surum: string } | null = null;
+function binaSecKapat(): void { if (binaSec) { binaSec = null; hud.showBina(null); } }
+function binaAc(i: number, j: number, oku: boolean): void {
+  const b = world.buildingAt(i, j), g = binaBilgi(world, b);
+  if (!b || !g) return;
+  binaSec = { id: b.id, i: b.i, j: b.j, surum: '' };
+  cityView.setPreview([{ i: b.i, j: b.j, ok: true }]);
+  binaKare();
+  if (!oku) return;
+  if (soundSettings.oku.yapim) speech.say(`${g.ad}.`, true);
+  if (g.durum !== 'eksik' && soundSettings.oku.yapim) speech.say(BINA_KART.soz[g.durum], false);
+}
+/** Kart açıkken bina büyür, ihtiyacı değişir ya da yıkılırsa kart da değişir. */
+function binaKare(): void {
+  if (!binaSec) return;
+  const v = world.version, surum = `${v.buildings}.${v.needs}.${Math.floor(world.tick / 20)}`;
+  if (surum === binaSec.surum) return;
+  binaSec.surum = surum;
+  const b = world.buildingAt(binaSec.i, binaSec.j), g = b?.id === binaSec.id ? binaBilgi(world, b) : null;
+  if (g) hud.showBina(g); else { binaSecKapat(); cityView.setPreview([]); }
+}
 function select(t: { i: number; j: number } | null, sessiz = false): void {
   tasiyor = false;
+  binaSecKapat();
   const r = t ? world.rotatable(t.i, t.j) : null;
   selected = r ? t : null;
   if (!r) { hud.showSelection(null); cityView.setPreview([]); return; }
@@ -605,7 +631,7 @@ function select(t: { i: number; j: number } | null, sessiz = false): void {
   const info = r.kind === 'sus' ? SUSLAR[r.id] : { ikon: hizmetIkon(r.b.service!, world.cag), ad: world.binaAdi(r.b) };
   const kargo = r.kind === 'hizmet' && r.b.service === 'kargo' ? kargoKart(world.idx(r.b.i, r.b.j)) : undefined;
   const ayni = b ? kurulanlar(world, b.service!) : [];
-  hud.showSelection({ ikon: info.ikon, ad: info.ad, kargo, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
+  hud.showSelection({ ikon: info.ikon, ad: info.ad, kargo, calisan: b ? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
   if (sessiz) return; // 🔍 ile gezerken aynı ad her adımda yeniden okunmasın
   // Not 83: ad 🏗️ Yapım ile, ipucu 💡 İpuçları ile; ipucu ilk birkaç kez okunur, sonra kendiliğinden susar
   const s = secimOkunacak(soundSettings, info.ad, T.secim.ipucu, kargo?.soz || undefined);
@@ -671,6 +697,7 @@ function showWorld(w: World, keepCam = false): void {
   w.events.yas = loadYas() ?? 'kucuk'; // SORULAR 164: seçilmediyse bugünkü liste
   if (!keepCam) hud.openDrawer(false); // Not 119: yeni haritada eski çekmece açık kalmasın
   if (typeof selected !== 'undefined' && selected) { selected = null; hud.showSelection(null); }
+  if (typeof binaSec !== 'undefined') binaSecKapat();
   // Şehirde arazi düzenleme fırçası (atölyedekinin kurallı hali)
   const prevTerra = typeof terraTool !== 'undefined' ? terraTool : null;
   terraTool = new EditTool(world, pickTile, true);
@@ -1440,6 +1467,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   input.update(dt);
   takipKare(dt, time);
   erisimKare(time);
+  binaKare();
   ucanlarKare();
   rig.update(dt);
   // Hafif deprem: kamera kısa süre titrer (sonra kendiliğinden yerine oturur).

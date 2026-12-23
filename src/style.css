@@ -1012,3 +1012,29 @@ html, body {
   .alt-cubuk .selcard { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 128px); }
 }
 @media (min-width: 561px) { .selcard { width: max-content; } .selcard b { white-space: nowrap; } }
+
+/* Not 119: bina bilgi kartı (ev, dükkân, fabrika) */
+.selcard .sc { font-size: 14px; font-weight: 800; white-space: nowrap; margin-right: 4px; }
+.selcard .sc[hidden], .selcard.bkart[hidden] { display: none; }
+.selcard.bkart { flex-wrap: wrap; gap: 4px 10px; max-width: min(380px, calc(100vw - 24px)); justify-content: flex-start; }
+.selcard.bkart b { flex: 1 1 auto; text-align: left; }
+.selcard.bkart::after { content: none; }
+.bkart .yl { font-size: 14px; letter-spacing: 1px; }
+.bkart .bs, .bkart .bg, .bkart .bd { flex-basis: 100%; text-align: left; }
+.bkart .bs { font-size: 16px; font-weight: 800; }
+.bkart .bg { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; }
+.bkart .bg > span { flex-basis: 100%; }
+.bkart .bg i { position: relative; font-style: normal; font-size: 18px; width: 34px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: #e3f6e8; }
+.bkart .bg i.yok { background: #ffe3d6; outline: 2px solid #e8743b; }
+.bkart .bg sup { position: absolute; right: 1px; top: -4px; font-size: 12px; font-weight: 900; color: #1f8a45; }
+.bkart .bg i.yok sup { color: #c4410c; }
+.bkart .bd { font-size: 13px; font-weight: 700; opacity: .85; }
+/* Telefonda seçim kartı ipucu yazısının üstüne geliyor: kart açıkken yazı gizlenir */
+@media (max-width: 560px) { #hud:has(.selcard:not([hidden])) .hint { display: none; } }
+@media (max-width: 560px) {
+  .evcard, .alt-cubuk.drawer-on .evcard { left: 8px; right: 8px; transform: none; max-width: none; padding-left: 8px; padding-right: 8px; }
+  .evcard .ek { gap: 5px; width: 100%; }
+  .evcard .ek button { flex: 1 1 0; min-width: 0; padding-left: 2px; padding-right: 2px; }
+  .evcard .ek button small { font-size: 11px; }
+}
+.selcard button.x { justify-content: center; }

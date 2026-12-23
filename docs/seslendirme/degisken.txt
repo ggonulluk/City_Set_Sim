@@ -123,6 +123,9 @@ mahalle.MAHALLE_METIN.ad
 mahalle.MAHALLE_METIN.sayi
 kopruler.kopruUyar
 kopruler.asmaIsikRengi
+binaKart.BINA_KART.ekran.kisi
+binaKart.BINA_KART.ekran.is
+binaKart.BINA_KART.ekran.sonra
 butceRapor.bakimKalemi
 kredi.KREDI_METIN.aylik
 kredi.KREDI_METIN.kaldi
