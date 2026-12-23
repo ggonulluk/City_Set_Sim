@@ -28,4 +28,4 @@ it('dolu şehirde simülasyon adımı ucuz kalır', () => {
   const ms = (performance.now() - t0) / 2000;
   expect(ms).toBeLessThan(2);
   expect(JSON.stringify(w.toSave()).length).toBeLessThan(150_000);
-});
+}, 20000); // CI'da toplam 3,4-5,1 sn sürüyor; asıl ölçüt adım başına ms, bu yalnızca zaman aşımı
