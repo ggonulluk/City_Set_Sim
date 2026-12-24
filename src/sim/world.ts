@@ -28,7 +28,7 @@ import { BINA_RENK } from '../data/binaKart';
 import { temizHava } from './orman';
 import { KARGO } from '../data/kargo';
 import { GEMI, GEMI_METIN } from '../data/gemi';
-import { GISE, GISE_METIN } from '../data/gise';
+import { GISE, GISE_METIN, type GiseRed } from '../data/gise';
 import { OTOBUS, OTOBUS_METIN } from '../data/otobus';
 import { durakTurlari, otobusRed } from './otobus';
 import { HAVALIMANI, HAVALIMANI_METIN } from '../data/havalimani';
@@ -3595,9 +3595,19 @@ export class World {
 
   /** Gişe konur mu: otoyolun düz, kavşak olmayan karesi (tünel, üst geçit, yaya geçidi değil). */
   canGise(i: number, j: number): boolean {
-    if (!this.inBounds(i, j)) return false;
+    return this.giseRed(i, j) === null;
+  }
+
+  /** Gişe buraya neden konamaz (null: konur). Yan yana iki otoyolda her kare kavşak sayılır, bu ayrı söylenir. */
+  giseRed(i: number, j: number): GiseRed | null {
+    const oto = (x: number, y: number) => this.inBounds(x, y) && this.roads[this.idx(x, y)] === OTOYOL.tur;
+    if (!oto(i, j)) return 'otoyol';
     const k = this.idx(i, j), m = this.roadMask(i, j);
-    return this.roads[k] === OTOYOL.tur && !this.gise[k] && !this.tunnels[k] && !this.viaduct[k] && !this.crossings[k] && m !== 0 && straight(m) && !this.isJunction(i, j);
+    if (this.gise[k]) return 'var';
+    if (this.tunnels[k] || this.viaduct[k] || this.crossings[k]) return 'ust';
+    if (m !== 0 && straight(m) && !this.isJunction(i, j)) return null;
+    for (const a of [1, -1]) for (const b of [1, -1]) if (oto(i + a, j) && oto(i, j + b) && oto(i + a, j + b)) return 'yanYana';
+    return 'duz';
   }
 
   /** Gişe kur; kurulan sayı. */

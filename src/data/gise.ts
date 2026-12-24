@@ -13,6 +13,8 @@ export const GISE = {
   yavas: 0.7,
 };
 
+export type GiseRed = 'otoyol' | 'yanYana' | 'duz' | 'ust' | 'var';
+
 export const GISE_METIN = {
   ad: 'Gişe',
   butce: 'Gişe geliri',
@@ -23,5 +25,13 @@ export const GISE_METIN = {
     'Dengeli: hem araç geçer hem para gelir.',
     'Araç başına çok para gelir, ama bazı sürücüler bedava yola kaçar.',
   ],
+  /** SORULAR 202: gişe neden konamadı (okunur). */
+  red: {
+    otoyol: 'Gişe yalnızca otoyola konur. Yol aracından otoyol çiz, sonra otoyola dokun',
+    yanYana: 'Burada iki otoyol yan yana. Gişe için otoyol tek sıra olmalı',
+    duz: 'Gişe otoyolun düz yerine konur. Kavşağın ve dönemecin biraz uzağına dokun',
+    ust: 'Gişe tünele, üst geçide ve yaya geçidine konmaz. Otoyolun düz bir yerine dokun',
+    var: 'Burada zaten bir gişe var',
+  } as Record<GiseRed, string>,
   haberIlk: 'İlk araç gişeden geçti! Otoyol artık şehre para kazandırıyor.',
 };

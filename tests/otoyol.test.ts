@@ -58,6 +58,23 @@ describe('ücret gişesi (Not 103)', () => {
     expect(w.canGise(12, 20)).toBe(false); // zaten var
   });
 
+  it('konamayınca nedeni bellidir (SORULAR 202)', () => {
+    const w = new World(3, 40, { flat: true });
+    w.placeRoads(row(10, 0, 39), RoadType.Bulvar);
+    w.placeRoads(row(20, 0, 39), RoadType.Otoyol);
+    expect(w.giseRed(5, 5)).toBe('otoyol');
+    expect(w.giseRed(5, 10)).toBe('otoyol');
+    expect(w.giseRed(5, 20)).toBeNull();
+    w.placeGise([[5, 20]]);
+    expect(w.giseRed(5, 20)).toBe('var');
+    w.placeRoads([[10, 21], [10, 22]], RoadType.Sokak);
+    expect(w.giseRed(10, 20)).toBe('duz');
+    w.placeRoads(row(30, 0, 39), RoadType.Otoyol);
+    w.placeRoads(row(31, 0, 39), RoadType.Otoyol);
+    expect(w.giseRed(12, 30)).toBe('yanYana');
+    expect(w.giseRed(12, 31)).toBe('yanYana');
+  });
+
   it('yol türü değişince ya da yıkılınca gişe kalkar; kayıtta kalır', () => {
     const w = new World(3, 40, { flat: true });
     w.placeRoads(row(20, 0, 39), RoadType.Otoyol);

@@ -633,3 +633,7 @@ Bir ayarı saklamadan önce sorulacak soru: bu kime ait? Ses düzeyi cihaza aitt
 ## 314. Hazır birleşimler
 
 İki ayarın ikişer seçeneği varsa dört birleşim olur; üç ayarda sekiz. Oyuncu bunları tek tek düşünmek zorunda kalırsa çoğu varsayılanda bırakır. Çözüm hazır birleşimdir (preset): altta ayarlar ayrı durur, üstte anlamlı adları olan birkaç paket görünür. Kodda da kazanç var: paket yalnızca küçük bir tablodur, kurallar değişmez, eski kayıtlar bozulmaz.
+
+## 315. Sessiz ret
+
+Bir düğme çalışıyor ama koşul tutmadığı için hiçbir şey yapmıyorsa, oyuncu bunu “bozuk” diye okur; haklıdır da. Kural kodda evet/hayır döndürüyorsa neden bilgisi kaybolur. Çözüm, soruyu “olur mu?” yerine “neden olmaz?” diye sormaktır: cevap boşsa olur, doluysa ekrana yazılacak neden zaten eldedir. Gişede tam bunu yaptık.

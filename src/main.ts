@@ -1,3 +1,4 @@
+import { GISE_METIN } from './data/gise';
 import { enYakinKare, kasabaSonuc, kasabaYap, type KasabaSonuc, koyBilgi, koyYerleri, type KoyBilgi } from './sim/koy';
 import { KOPRU_METIN, KOPRU_YOL } from './data/kopruler';
 import { KOY, KOY_KART, KOY_METIN, type KoyIhtiyacId } from './data/koy';
@@ -287,6 +288,8 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
     if (s) hud.say(OTOBUS_METIN.sonuc[s], -1, -1, 'yapim');
     else if (!n && !world.refused && tools.durakRed) { hud.say(OTOBUS_METIN.red[tools.durakRed], -1, -1, 'yapim'); sound.play('olmaz'); }
   }
+  // SORULAR 202: gişe neden konamadı
+  if (t === 'yol' && tools.roadType === 9 && !n && !world.refused && tools.giseRed) { hud.say(GISE_METIN.red[tools.giseRed], -1, -1, 'yapim'); sound.play('olmaz'); }
   // SORULAR 169: ray durağına yürüyecek yol yoksa söyle
   if (t === 'ray' && n && tools.railMode === 4 && world.traffic.yolcular.yolsuz(tools.sonDurak)) hud.say(TOPLU_METIN.yolsuz, -1, -1, 'yapim');
   // Not 111: yeni katlı kavşakta dönüş yolu yoksa söyle (📍 kavşak)

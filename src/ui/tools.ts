@@ -9,6 +9,7 @@ import { PIST, TELEFERIK, VAPUR, VAPUR_METIN, type RayTuru } from '../data/rayla
 import { TASI_ETIKET, YIK_ETIKET } from '../data/metinler';
 import { BOLGE_TAHMIN, bolgeTahmin, type Yogunluk } from '../data/binalar';
 import { type Parca, pieceTiles } from '../sim/roadPieces';
+import type { GiseRed } from '../data/gise';
 import { OTOBUS, type DurakRed } from '../data/otobus';
 import { otobusRed } from '../sim/otobus';
 import { parcaYonu, type KavsakParca } from '../sim/kavsakParca';
@@ -80,6 +81,8 @@ export class ToolController {
   /** SORULAR 169: son otobüs durağı denemesi (kare ya da neden konamadığı). */
   sonDurak = -1;
   durakRed: DurakRed | null = null;
+  /** SORULAR 202: son gişe denemesi neden olmadı. */
+  giseRed: GiseRed | null = null;
   /** Not 112: son boyanan bölge kareleri (uyum ipucu). */
   lastZoneTiles: [number, number][] = [];
   /** Parlayacak nesnelerin kareleri (Yık: silinecek bina ya da süs kırmızı yanıp söner). */
@@ -122,7 +125,7 @@ export class ToolController {
       else if (this.tool === 'yol' && this.roadType === 5) n = w.placeTunnel(tiles);
       else if (this.tool === 'yol' && this.roadType === 6) n = w.placeViaduct(tiles);
       else if (this.tool === 'yol' && this.roadType === 7) n = w.placeBikes(tiles);
-      else if (this.tool === 'yol' && this.roadType === 9) n = w.placeGise(tiles);
+      else if (this.tool === 'yol' && this.roadType === 9) { this.giseRed = w.giseRed(this.current.i, this.current.j); n = w.placeGise(tiles); }
       else if (this.tool === 'yol' && this.roadType === OTOBUS.tur) {
         this.durakRed = otobusRed(w, this.current.i, this.current.j);
         n = w.placeOtobus(this.current.i, this.current.j);
