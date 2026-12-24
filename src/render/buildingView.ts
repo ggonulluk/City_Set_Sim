@@ -1,3 +1,4 @@
+import { FABRIKA } from './fabrika';
 import { BINA_MEVSIM, mevsimEkle } from './mevsimBoya';
 import * as THREE from 'three';
 import type { Highlight } from './highlight';
@@ -51,7 +52,7 @@ function gable(g: GeoBuilder, w: number, h: number, d: number, x: number, y: num
 export const TIP_SAYISI = 4;
 
 /**
- * Not 105: `~4`..`~7` ek biçimler (günümüz konutu). Yarısı eski biçiminde kalır: n yerine n + TIP_SAYISI.
+ * Not 105: `~4`..`~7` ek biçimler (günümüz konutu ve fabrikası). Yarısı eski biçiminde kalır: n yerine n + TIP_SAYISI.
  * Böylece kayıtlı şehirlerde evlerin yalnızca yarısı değişir, öbür bölge ve çağlar aynı kalır.
  */
 export function tipSec(i: number, j: number, var_: (n: number) => boolean): number {
@@ -561,6 +562,7 @@ export const TIPLER: Record<string, () => THREE.BufferGeometry> = {
     return g.cylinder(0.012, 0.4, 0, 2.52, 0, '#888', 4).build();
   },
   // ---------- Fabrika tipleri (Not 51, 3. adım) ----------
+  ...FABRIKA,
   'sanayi-1~1': () => {
     // Kemer çatılı depo: oluklu yarım silindir, büyük kapı, paletler
     const g = new GeoBuilder().box(0.8, 0.6, 0.76, 0, -0.55, 0, BASE);
@@ -2648,6 +2650,7 @@ export class BuildingView {
       this.addCut(sh);
       this.highlight?.inject(sh);
       sh.vertexShader = sh.vertexShader
+        .replace('#include <color_vertex>', `#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nif (glow > 0.015 && glow < 0.03) vColor.rgb = color.rgb; // BOYASIZ (fabrika ürünü)\n#endif`)
         .replace('#include <common>', `#include <common>\nuniform vec3 uKaranlik[${KARANLIK_EN_COK}];\n` + 'attribute float glow;\nvarying float vGlow;\n' + DRESS_VARY)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           vec2 ip = instanceMatrix[3].xz;

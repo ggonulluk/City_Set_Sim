@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TIP_SAYISI, TIPLER, tipSec } from '../src/render/buildingView';
+import { DUKKAN } from '../src/render/dukkan';
+import { BOYASIZ, FABRIKA } from '../src/render/fabrika';
 import { hash2 } from '../src/sim/rng';
 
 describe('ev tipleri (Not 51)', () => {
@@ -12,6 +14,24 @@ describe('ev tipleri (Not 51)', () => {
     for (const z of ['ticaret', 'sanayi']) for (const lv of [1, 2, 3]) {
       for (let n = 1; n < TIP_SAYISI; n++) expect(TIPLER[`${z}-${lv}~${n}`]).toBeDefined();
       for (const cag of ['1900', '1950']) expect(TIPLER[`${z}-${lv}@${cag}~1`]).toBeDefined();
+    }
+  });
+  it('fabrikada günümüzde 8, eski çağlarda 3 biçim; ürün çatıda değil bahçede (Not 105)', () => {
+    for (const lv of [1, 2, 3]) {
+      for (let n = 4; n < 8; n++) expect(FABRIKA[`sanayi-${lv}~${n}`]).toBeDefined();
+      for (const cag of ['1900', '1950']) expect(FABRIKA[`sanayi-${lv}@${cag}~2`]).toBeDefined();
+    }
+    for (const k of Object.keys(FABRIKA)) { expect(TIPLER[k], k).toBeDefined(); expect(k.startsWith('sanayi-')).toBe(true); expect(DUKKAN[k]).toBeUndefined(); }
+  });
+  it('fabrikanın ürünü duvar boyasıyla boyanmaz; duvarı ve kiremit çatısı boyanır', () => {
+    for (const [k, f] of Object.entries(FABRIKA)) {
+      const g = f(), w = g.getAttribute('glow'), c = g.getAttribute('color');
+      let urun = 0, duvar = 0;
+      for (let n = 0; n < w.count; n++) {
+        if (Math.abs(w.getX(n) - BOYASIZ) < 1e-4) urun++;
+        else if (w.getX(n) === 0 && c.getX(n) + c.getY(n) + c.getZ(n) > 2.99) duvar++;
+      }
+      expect(urun, k).toBeGreaterThan(0); expect(duvar, k).toBeGreaterThan(0);
     }
   });
   it('her tipin geometrisi geçerli ve karesine sığar', () => {

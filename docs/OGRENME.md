@@ -617,3 +617,7 @@ Bina kartındaki kazanç, bütçe kartındaki vergiden ayrı hesaplanıyor. Ayn�
 ## 310. Kaynağı bir tane tut
 
 Rayı çizen kod ile treni yürüten kod aynı yayı bilmek zorunda; biri 1,2, öteki 0,5 kare sansaydı tren rayın dışından giderdi. Bu yüzden yarıçapı tek bir işlev söylüyor, ikisi de ona soruyor. Bir bilgi iki yerde yazılıysa er geç ayrışır; tek yerde duruyorsa ayrışamaz. Buna tek doğruluk kaynağı denir.
+
+## 311. Bir işaret tek anlama gelmeli
+
+Fabrikaya ürününü çatıda göstermek kolaydı ama çatıda nesne zaten "burası dükkân" demek. Aynı işaret iki anlama gelirse ikisi de okunmaz olur. Bu yüzden fabrikanın ürünü bahçeye kondu. Tasarımda buna görsel dil denir: yeni bir şey eklerken önce o işaretin zaten bir anlamı var mı diye bakılır.
