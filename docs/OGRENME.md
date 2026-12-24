@@ -584,4 +584,4 @@ Yüzlerce binayı parlatmak için hepsini yeniden boyamak gerekmez. Haritanın h
 
 ## 302. Yüzde neyin yüzdesi?
 
-Çarşıya %10 ek gelir verdik, kulağa iyi geliyor. Ölçünce günde yalnızca 40 altın çıktı, çünkü yüzde bütün gelirden değil, o bölgedeki dükkânların iş yeri vergisinden alınıyor. Bir oranı seçmeden önce "neyin yüzdesi?" diye sormak ve gerçek şehirde ölçmek gerekir. Oyuncu fark etmiyorsa kural doğru çalışsa da ödül yok gibidir.
+Çarşıya %10 ek gelir verdik, kulağa iyi geliyor. Ölçünce günde yalnızca 40 altın çıktı, çünkü yüzde bütün gelirden değil, o bölgedeki dükkânların iş yeri vergisinden alınıyor. Bir oranı seçmeden önce "neyin yüzdesi?" diye sormak ve gerçek şehirde ölçmek gerekir. Oyuncu fark etmiyorsa kural doğru çalışsa da ödül yok gibidir. Sonunda %25 seçildi: günde 100 altın.

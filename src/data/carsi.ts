@@ -8,7 +8,7 @@ export const CARSI = {
   /** Yola bağlı en az dükkân. */
   enAz: 6,
   /** Dükkânların iş yeri vergisine ek (bütçeli oyun). Yalnızca bir çarşı kazandırır: işi en çok olan. */
-  gelir: 0.1,
+  gelir: 0.25,
   /** Biri yeter, yola bağlı olmalı. */
   bulusma: ['pazar', 'belediye', 'banka', 'avm', 'otel'] as readonly HizmetId[],
 };
