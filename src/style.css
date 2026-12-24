@@ -656,7 +656,7 @@ html, body {
 @media (max-height: 480px) { .baslangic .bkart { padding: 14px 18px; } .baslangic h1 { font-size: 28px; } .baslangic .bsub { margin-bottom: 10px; } }
 
 /* Not 60 5. adım: ilk oturum öğreticisi */
-.ogretici { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); z-index: 30; display: flex; gap: 10px; align-items: flex-start;
+.ogretici { position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%); z-index: 30; display: flex; gap: 10px; align-items: flex-start;
   width: min(540px, calc(100% - 180px)); background: #fffdf6; border-radius: 18px; padding: 12px 14px; box-shadow: 0 6px 22px rgba(30, 50, 70, 0.25);
   border: 3px solid #ffd36b; pointer-events: auto; animation: ogr-gir 0.35s ease-out; }
 .ogretici[hidden] { display: none; }
@@ -671,11 +671,18 @@ html, body {
 .ogretici button { border: 0; border-radius: 12px; padding: 7px 12px; font: inherit; font-size: 14px; background: #eef2f5; color: #24394d; cursor: pointer; }
 .ogretici button.go { background: #4caf50; color: #fff; font-weight: 700; }
 @keyframes ogr-gir { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
-.ogr-hedef { position: relative; z-index: 31; animation: ogr-parla 1.2s ease-in-out infinite; border-radius: 14px; }
-@keyframes ogr-parla { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 184, 0, 0.9); } 50% { box-shadow: 0 0 0 9px rgba(255, 184, 0, 0); } }
+/* Konumunu değiştirmez: görev kartı ve para göstergesi kendi yerinde kalır (telefonda rozet ekran boyunca uzuyordu) */
+.ogr-hedef { animation: ogr-parla 1s ease-in-out infinite !important; border-radius: 14px; }
+/* Işık düğmenin içinde: kayan menüler dışarı taşan gölgeyi keser */
+@keyframes ogr-parla {
+  0%, 100% { background-color: #ffe08a; box-shadow: inset 0 0 0 4px #ffb300, 0 0 0 0 rgba(255, 179, 0, .9); }
+  50% { background-color: #fff6d6; box-shadow: inset 0 0 0 4px #ffcf4d, 0 0 0 9px rgba(255, 179, 0, 0); }
+}
 .ogr-el { position: absolute; left: 50%; top: 50%; z-index: 29; font-size: 44px; pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.3));
   animation: ogr-surukle 2.2s ease-in-out infinite; }
 .ogr-el[hidden] { display: none; }
+/* Yatay telefonda rehber kartı ortaya kadar uzanır: el kartın üstünde kalmasın */
+@media (max-height: 420px) { .ogr-el { top: 30%; } }
 @keyframes ogr-surukle { 0% { transform: translate(-60px, 10px); opacity: 0; } 15% { opacity: 1; } 70% { transform: translate(60px, -20px); opacity: 1; } 100% { transform: translate(60px, -20px); opacity: 0; } }
 @media (max-width: 700px) { .ogretici { width: calc(100% - 24px); bottom: 70px; } }
 

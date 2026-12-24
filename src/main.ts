@@ -1346,7 +1346,9 @@ const speech = new Speech(soundSettings);
 /** Kendiliğinden okuma: türü ayarda açıksa (Not 45). Varsayılan yalnızca yapım bilgisi. */
 /** Not 141: kendiliğinden gelen bu türler dokunuş keserse dokunuş sesinden sonra baştan okunur. */
 const GERI_GELIR = new Set<OkuTur>(['haber', 'komsu', 'olay', 'gorev']);
-const oku = (tur: OkuTur, text: string, interrupt = false, kim: 'rehber' | 'haber' = 'rehber') => { if (soundSettings.oku[tur]) speech.say(text, interrupt, kim, !interrupt && GERI_GELIR.has(tur)); };
+/** İlk adımlar sürerken görev ve haber sözü rehberi kesmez (balon yine görünür; SORULAR 156). */
+let ogretiyor: () => boolean = () => false;
+const oku = (tur: OkuTur, text: string, interrupt = false, kim: 'rehber' | 'haber' = 'rehber') => { if (soundSettings.oku[tur] && !(ogretiyor() && GERI_GELIR.has(tur))) speech.say(text, interrupt, kim, !interrupt && GERI_GELIR.has(tur)); };
 /** Not 101: menü açılışında ya da Götür'de oyun seçer; o seçimler ipucunu okutmaz. */
 let ipucuSus = false;
 const speakHint = () => { if (!ipucuSus) oku('yapim', hud.hintText, true); };
@@ -1621,6 +1623,8 @@ let gunlukBekle = 0;
 const ogretici = new Ogretici(hudRoot);
 ogretici.onSpeak = (t) => oku('yapim', t, true);
 ogretici.onStep = () => sound.play('cozuldu');
+ogretiyor = () => ogretici.aktif;
+ogretici.onHarita = () => { if (hudRoot.classList.contains('alt-cubuk')) hud.openDrawer(false); };
 const ogrDurum = (): OgreticiDurum => ({
   x: rig.target.x, z: rig.target.z, viewH: rig.viewH, tool: tools.tool, yol: world.traffic.roadCount,
   konut: () => { let n = 0; for (const z of world.zones) if (z === Zone.Residential) n++; return n; },
@@ -1708,7 +1712,7 @@ hud.onTakipBirak = takipBitir;
 function ogreticiDene(zorla = false): void {
   if (ogretici.aktif || world.map === 'ozel') return;
   if (!zorla && (ogreticiBitti() || world.traffic.roadCount > 0)) return;
-  ogretici.baslat(ogrDurum());
+  ogretici.baslat(ogrDurum(), turOf(world.mode, world.yardim ?? 'arcade'));
 }
 // Not 49: tarayıcıdan kalıcı depolama iste; Şehrim panelinde durum yazar
 void korumaIste().then((k) => { menu.koruma = k; menu.refresh(); });
@@ -2201,3 +2205,10 @@ stage.renderer.setAnimationLoop((now: number) => {
     return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
   },
 };
+
+// Açılış ekranı (index.html): şehrin ilk karesi çizilince kaybolur; bekletme yok.
+requestAnimationFrame(() => requestAnimationFrame(() => {
+  const a = document.getElementById('acilis');
+  a?.classList.add('gitti');
+  setTimeout(() => a?.remove(), 400);
+}));

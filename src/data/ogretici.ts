@@ -1,40 +1,45 @@
+import type { OyunTuru } from './oyunTuru';
+
 /**
- * İlk oturum öğreticisi (Not 60 5. adım). Her adım çocuk o şeyi gerçekten yapınca biter.
- * Metinler okunur (seslendirme listesine girer); fare ve dokunmatik için ayrı cümle.
+ * İlk oturum öğreticisi (Not 60 5. adım; SORULAR 156 1. adım). Her adım çocuk o şeyi gerçekten yapınca biter.
+ * Metinler okunur (seslendirme listesine girer). Yön söylenmez ("soldaki", "üstteki"): düzen telefonda
+ * değişir; hep "parlayan" düğme denir. Fare ile dokunmatik yalnızca hareket farklıysa ayrı cümledir.
  */
-export type OgreticiId = 'gez' | 'yakin' | 'gorev' | 'yol' | 'ev' | 'talep';
+export type OgreticiId = 'gez' | 'yakin' | 'ulasim' | 'yol' | 'ev' | 'gorev' | 'tur';
 
 export interface OgreticiAdim {
   id: OgreticiId;
   fare: string;
-  dokun: string;
-  /** Parlatılacak düğme (HUD içinde CSS seçici). Yoksa ve `el` doğruysa haritada el işareti. */
-  hedef?: string;
-  el?: boolean;
+  dokun?: string;
   /** Kendiliğinden bitmez: Tamam düğmesi. */
   tamam?: boolean;
 }
 
 export const OGRETICI: OgreticiAdim[] = [
-  { id: 'gez', el: true,
+  { id: 'gez',
     fare: 'Merhaba! Ben rehberin. Haritayı farenle tutup sürükle, şehrini gez.',
     dokun: 'Merhaba! Ben rehberin. Haritayı parmağınla sürükle, şehrini gez.' },
-  { id: 'yakin', hedef: '[data-a="zoomIn"]',
-    fare: 'Fare tekerleğiyle yakınlaş ve uzaklaş. Sağdaki artı ve eksi düğmeleri de olur.',
-    dokun: 'İki parmağını açıp kapatarak yakınlaş ve uzaklaş. Sağdaki artı ve eksi düğmeleri de olur.' },
-  { id: 'gorev', hedef: '.mission',
-    fare: 'Soldaki kart senin görevin. Parmak düğmesine bas ya da soldan Ulaşım, sonra Yol seç.',
-    dokun: 'Soldaki kart senin görevin. Parmak düğmesine bas ya da soldan Ulaşım, sonra Yol seç.' },
-  { id: 'yol', el: true,
+  { id: 'yakin',
+    fare: 'Fare tekerleğini çevir, şehrine yakınlaş ve uzaklaş.',
+    dokun: 'İki parmağını açıp kapat, şehrine yakınlaş ve uzaklaş.' },
+  { id: 'ulasim', fare: 'Önce yol yapalım. Parlayan düğmeye bas.' },
+  { id: 'yol',
     fare: 'Haritaya tıkla ve sürükle: yol çizilir. Bırakınca yol yapılır.',
     dokun: 'Parmağını haritada sürükle: yol çizilir. Bırakınca yol yapılır.' },
-  { id: 'ev', hedef: '[data-grup="bolge"]',
-    fare: 'Şimdi soldan Bölgeler, sonra Ev seç. Yolun yanını boya, oraya evler gelecek.',
-    dokun: 'Şimdi soldan Bölgeler, sonra Ev seç. Yolun yanını boya, oraya evler gelecek.' },
-  { id: 'talep', hedef: '.demand', tamam: true,
-    fare: 'Evler kendiliğinden çıkar. Üstteki çubuklar şehrin ne istediğini gösterir. Gerisi sende, iyi eğlenceler!',
-    dokun: 'Evler kendiliğinden çıkar. Üstteki çubuklar şehrin ne istediğini gösterir. Gerisi sende, iyi eğlenceler!' },
+  { id: 'ev', fare: 'Şimdi evlere yer açalım. Parlayan düğmeye bas, sonra yolun yanını boya.' },
+  { id: 'gorev', tamam: true, fare: 'Evler kendiliğinden gelir. Parlayan kart senin görevin. Şehrine ne gerektiğini orada görürsün.' },
 ];
+
+/** Son adım: seçilen oyun türü (Sim + Serbest'in türü yoktur, adım atlanır). */
+export const OGRETICI_TUR: Record<OyunTuru, string> = {
+  serbest: 'Bu oyunda para yok, dilediğin her şeyi kur. İyi eğlenceler!',
+  baskan: 'Sen şehir başkanısın. Parlayan yerde paran yazar. Şehrin büyüdükçe kazanırsın. İyi eğlenceler!',
+  usta: 'Sen usta başkansın. Paranı, malını ve ham maddeni sen düşünürsün. İyi eğlenceler!',
+};
+
+/** O tür için bütün adımlar. */
+export const ogreticiAdimlari = (tur: OyunTuru | null): OgreticiAdim[] =>
+  tur ? [...OGRETICI, { id: 'tur', tamam: true, fare: OGRETICI_TUR[tur] }] : OGRETICI;
 
 /** Adım bitti mi: ölçümler adımın başındaki değerlerle karşılaştırılır. */
 export const OGRETICI_ESIK = {
@@ -49,7 +54,6 @@ export const OGRETICI_ESIK = {
 };
 
 export const OGRETICI_METIN = {
-  baslik: 'Rehber',
   gec: 'Geç',
   tamam: 'Tamam',
   dinle: 'Dinle',

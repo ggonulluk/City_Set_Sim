@@ -98,6 +98,7 @@ kargo.KARGO_METIN.durum
 kargo.KARGO_METIN.yetmiyor
 kargo.KARGO_METIN.uzak
 kargo.KARGO_METIN.bakim
+ogretici.ogreticiAdimlari
 refah.REFAH_METIN.turist
 refah.REFAH_METIN.erisim
 oyunTuru.TUR_METIN.ol

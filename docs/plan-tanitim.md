@@ -1,6 +1,6 @@
 # Arayüz tanıtımı (SORULAR 156, 138, 139)
 
-Taslak görsel: `docs/gorsel-tanitim-taslak.png`. **Kararlar A-E onay bekliyor; kod onaydan sonra.**
+Taslak görsel: `docs/gorsel-tanitim-taslak.png`. **Kararlar A-E önerildiği gibi onaylandı (2026-12-24).**
 
 ## Bugün (ilk açılış telefonda ve bilgisayarda baştan oynandı)
 - Yaş ve oyun türü seçilir, ardından 🦉 altı adım gösterir: gez, yakınlaş, görev, yol, ev, talep.
@@ -28,7 +28,7 @@ Taslak görsel: `docs/gorsel-tanitim-taslak.png`. **Kararlar A-E onay bekliyor; 
 - **Ekran kaybından dönüş ve `?demo`:** hiçbir tanıtım açılmaz.
 
 ## Adımlar (her biri ayrı main'e)
-1. Açılış ekranı + ilk adımların düzeltilmesi (telefondaki yanlış yönlendirme burada biter).
+1. ✅ Açılış ekranı + ilk adımların düzeltilmesi (2026-12-24, `docs/gorsel-ilk-adimlar.png`). Talep çubuğu durağı 3. adımdaki göstergeler turuna taşındı: telefonda çubuklar 📊 altında gizli.
 2. Menülerin ilk açılış cümleleri.
 3. 🎓 Öğren kartı: turlar ve dersler.
 

@@ -653,3 +653,7 @@ Kupayı tek bir final maçı belirleseydi, en güçlü takım bile bir kötü za
 ## 319. "Solda" demek yerine göstermek
 
 Öğretici "soldaki kart" diyordu ve bilgisayarda doğruydu. Telefon düzeni değişince kart üste, menü alta taşındı ama cümle yerinde kaldı. Kod hata vermedi, testler de geçti; yanlışı ancak oyunu baştan oynayınca gördük. Ders: bir metin ekranın düzenini anlatıyorsa düzen her değiştiğinde bozulabilir. "Parlayan düğmeye bas" gibi bir cümle ise düğme nereye giderse gitsin doğru kalır.
+
+## 320. Kutunun dışına taşan ışık
+
+Parlayan düğmenin ışığı ilk denemede neredeyse hiç görünmedi. Işık, düğmenin dışına yayılan bir gölgeydi; düğme ise yana kayan bir menünün içindeydi. Kayan kutular taşan her şeyi keser, yoksa kayan düğmeler menünün dışına da çizilirdi. Işığı düğmenin içine alınca (`inset` gölge ve sarı zemin) sorun bitti. Ölçüm betiği "hedef parlıyor" diyordu, çünkü yalnızca sınıf adına bakıyordu; kusuru ancak ekran görüntüsüne bakınca gördük. Bir şeyin kodda var olması, gözle göründüğü anlamına gelmez.
