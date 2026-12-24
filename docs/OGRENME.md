@@ -621,3 +621,7 @@ Rayı çizen kod ile treni yürüten kod aynı yayı bilmek zorunda; biri 1,2, �
 ## 311. Bir işaret tek anlama gelmeli
 
 Fabrikaya ürününü çatıda göstermek kolaydı ama çatıda nesne zaten "burası dükkân" demek. Aynı işaret iki anlama gelirse ikisi de okunmaz olur. Bu yüzden fabrikanın ürünü bahçeye kondu. Tasarımda buna görsel dil denir: yeni bir şey eklerken önce o işaretin zaten bir anlamı var mı diye bakılır.
+
+## 312. İkonun güvenli alanı
+
+Telefonlar ikonu kendi biçimine keser: daire, damla, yuvarlak kare. Kesin görünen yer yalnızca ortadaki, çapı ikonun %80’i kadar olan dairedir; buna güvenli alan denir. Bizim resimde el sol alt köşedeydi, yani tam kesilen yerde. Kural: anlatmak istediğin şey ortada, kenarda yalnızca gök ve çim gibi kesilse de olur şeyler.

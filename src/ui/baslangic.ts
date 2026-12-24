@@ -100,7 +100,7 @@ export class Baslangic {
       ? `${devam.ad ? `${esc(devam.ad)} · ` : ''}👥 ${devam.nufus.toLocaleString('tr-TR')} · ${B.gun} ${devam.gun}`
       : B.yeniBekliyor;
     this.el.innerHTML = `<div class="bkart" role="dialog" aria-label="${B.baslik}">
-      <h1><span>🏡</span> ${B.baslik}</h1><p class="bsub">${B.alt}</p>
+      <h1><img class="blogo" src="./simge/simge-192.png" alt=""> ${B.baslik}</h1><p class="bsub">${B.alt}</p>
       <button class="bdevam" data-b="devam">${resim}<div><b>▶ ${devam ? B.devam : B.basla}</b><small>${alt}</small></div></button>
       <div class="bsira">
         <button data-b="yeni"><span>🏙️</span>${B.yeni}</button>
