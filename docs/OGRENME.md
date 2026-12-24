@@ -689,3 +689,7 @@ Beş ders var, akla gelen en üst rozet eşiği de beş. Ama derslerden biri esk
 ## 328. Aynı yükseklikte iki yüzey
 
 Köy karelerinin yeşil çimeni ile altındaki gri kaidenin üst yüzü tam aynı yükseklikteydi. Ekran kartı hangisinin önde olduğuna karar veremez, sonuç piksel piksel değişebilir; buna derinlik çakışması denir. Çözüm yüzeylerden birini gözün göremeyeceği kadar, burada karenin binde dördü kadar kaydırmaktır. Titreyen ya da bir görünüp bir kaybolan yüzeyde ilk şüpheli budur.
+
+## 329. Eski planı ölçmeden uygulama
+
+Fotoğraf albümünün eski planında çağ kaydırıcısı “yalnızca görüntü anahtarı” diye yazıyordu. Koda bakınca çağın her binada ayrı saklandığı ve birkaç ayrı görünümde kullanıldığı ortaya çıktı. Plan yazıldığı günün bilgisidir; işe başlamadan önce dayandığı varsayımları koda bakarak yeniden sınamak, yarı yolda büyüyen işleri önler.
