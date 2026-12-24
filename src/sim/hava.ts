@@ -12,6 +12,8 @@ export interface Hava {
   kar: number;
   /** Gökkuşağı görünürlüğü. */
   gokkusagi: number;
+  /** Sabah sisi (yağışsız sabahlarda). */
+  sis: number;
 }
 
 /** Bir dilimin türü: şehrin tohumu, dilim sırası ve ay (0 Mart .. 11 Şubat) (kayıt gerekmez, hep aynı çıkar). */
@@ -43,5 +45,20 @@ export function havaAt(seed: number, gun: number, saat: number, ay: number, once
   const g = HAVA.gokkusagi;
   const gokkusagi = onceki === 'yagmur' && tur === 'acik' && saat >= g.gunBasi && saat <= g.gunSonu
     ? smooth(ici / HAVA.gecis) * (1 - smooth((ici - g.saat + 0.5) / 0.5)) : 0;
-  return { tur, bulut: mix(a.bulut, b.bulut), yagmur: mix(a.yagmur, b.yagmur), kar: mix(a.kar, b.kar), gokkusagi };
+  return { tur, bulut: mix(a.bulut, b.bulut), yagmur: mix(a.yagmur, b.yagmur), kar: mix(a.kar, b.kar), gokkusagi, sis: sabahSisi(seed, gun, saat, ay) };
+}
+
+/** Sabah sisi 0..1: güne göre seçilir; sabahın iki diliminden biri yağışlıysa ya da ilk gün (açık başlar) yok. */
+export function sabahSisi(seed: number, gun: number, saat: number, ay: number): number {
+  const S = HAVA.sis;
+  if (gun <= 1 || saat <= S.bas || saat >= S.son || hash2(seed, gun, 0x515) >= S.ay[((ay % 12) + 12) % 12]) return 0;
+  const ilk = (gun - 1) * (24 / HAVA.dilim), yagis = (t: HavaTur) => t === 'yagmur' || t === 'kar';
+  if (yagis(dilimTuru(seed, ilk, ay)) || yagis(dilimTuru(seed, ilk + 1, ay))) return 0;
+  return smooth((saat - S.bas) / (S.tam - S.bas)) * (1 - smooth((saat - S.bit) / (S.son - S.bit)));
+}
+
+/** Yolun ıslaklığı 0..1: yağmurda çabuk ıslanır, sonra yavaş kurur. `gecen`: geçen oyun saati. */
+export function islaklikAdim(once: number, yagmur: number, gecen: number): number {
+  const I = HAVA.islak, h = Math.max(0, gecen);
+  return yagmur > once ? Math.min(yagmur, once + h / I.islan) : Math.max(yagmur, once - h / I.kuru);
 }

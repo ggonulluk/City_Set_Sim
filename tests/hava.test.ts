@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dilimTuru, havaAt } from '../src/sim/hava';
+import { dilimTuru, havaAt, islaklikAdim, sabahSisi } from '../src/sim/hava';
 
 describe('hava olayları (Not 50)', () => {
   it('aynı tohum ve saatte hep aynı hava; yeni şehir açık başlar', () => {
@@ -30,6 +30,26 @@ describe('hava olayları (Not 50)', () => {
       expect(a.gokkusagi).toBeGreaterThanOrEqual(0);
       expect(a.gokkusagi).toBeLessThanOrEqual(1);
     }
+  });
+  it('sis yalnızca yağışsız sabahlarda, yazın ve ilk gün yok, sıçramadan çöker ve dağılır', () => {
+    let sisli = 0;
+    for (let gun = 1; gun < 300; gun++) for (let s = 0; s < 23.9; s += 0.1) {
+      const h = havaAt(9, gun, s, 8);
+      expect(sabahSisi(9, gun, s, 4)).toBe(0);
+      expect(Math.abs(sabahSisi(9, gun, s + 0.1, 8) - h.sis)).toBeLessThan(0.15);
+      if (h.sis > 0) { if (h.sis === 1) sisli++; expect(gun).toBeGreaterThan(1); expect(s).toBeGreaterThan(4); expect(s).toBeLessThan(10); expect(h.yagmur + h.kar).toBeLessThan(0.99); expect(['yagmur', 'kar']).not.toContain(h.tur); }
+    }
+    expect(sisli).toBeGreaterThan(0);
+  });
+
+  it('yol yağmurda çabuk ıslanır, dindikten sonra yavaş kurur', () => {
+    let x = 0, islan = 0, kuru = 0;
+    while (x < 1 && islan < 99) { x = islaklikAdim(x, 1, 0.1); islan++; }
+    while (x > 0 && kuru < 99) { x = islaklikAdim(x, 0, 0.1); kuru++; }
+    expect(islan).toBeLessThan(6);
+    expect(kuru).toBeGreaterThan(20);
+    expect(kuru).toBeLessThan(30);
+    expect(islaklikAdim(0.5, 0, -3)).toBe(0.5); // saat geri giderse kurumaz
   });
   it('gökkuşağı yalnızca yağmurdan sonra açan gündüz havasında', () => {
     let seen = 0;

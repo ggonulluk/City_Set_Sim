@@ -565,3 +565,7 @@ Düz ışık saate bakar, akıllı ışık yola bakar. Kural kısa: yeşil yönd
 ## 297. Kar yağdırmanın ucuz yolu: gölgelendirici
 
 Kışlık ev, kışlık ağaç, kışlık okul diye yeni modeller yapmak yüzlerce model demekti. Bunun yerine ekran kartına kısa bir kural verdik: yüzey yukarı bakıyorsa rengini beyaza yaklaştır, renk yeşilse çimendir, onu da ört. Aynı kural bütün şehre uygulanır, yeni şekil ya da çizim çağrısı gerekmez. Bedeli şu: kural rengi okuduğu için, yeşil boyanmış ama çim olmayan bir şeyin üstü de karlanabilir.
+
+## 298. Durum mu, hesap mı: ıslak yolun hafızası
+
+Oyundaki hava bir hesaptır: tohum, gün ve saat verilince hep aynı sonuç çıkar, kaydetmek gerekmez. Yolun ıslaklığı ise bir durumdur: "az önce yağmış mıydı" sorusunun cevabı geçmişe bağlıdır. Çabuk ıslanıp yavaş kurumasını istediğimiz için bir önceki değeri aklımızda tutup her adımda biraz ilerletiyoruz. Hesaplanabilen şeyi hesaplamak, yalnızca gerekeni hatırlamak hataları azaltır: unutulacak ya da bozulacak daha az şey kalır.

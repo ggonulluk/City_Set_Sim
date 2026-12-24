@@ -15,6 +15,8 @@ export interface SesDurumu {
   hour: number;
   /** Yılın ayı (Mart = 0): ağustos böceği yalnızca sıcak aylarda. */
   ay?: number;
+  /** Yağmur yoğunluğu 0..1 (Not 50). */
+  yagmur?: number;
   cars: number;
   /** Yoldaki görev aracı (itfaiye, ambulans, polis, tamir) sayısı. */
   sirens: number;
@@ -46,6 +48,7 @@ export class SoundEngine {
   /** Ortam katmanları (Not 67): deniz dalgası, rüzgâr, yaprak hışırtısı. */
   private deniz!: GainNode;
   private ruzgar!: GainNode;
+  private yagmur!: GainNode;
   private ruzgarSuz!: BiquadFilterNode;
   private yaprak!: GainNode;
   private bocek!: GainNode;
@@ -129,6 +132,7 @@ export class SoundEngine {
     [this.deniz] = yatak('lowpass', 520, 0.6, 0.4);
     [this.ruzgar, this.ruzgarSuz] = yatak('bandpass', 420, 1.2, 0.9);
     [this.yaprak] = yatak('highpass', 3200, 0.5, 1.3);
+    [this.yagmur] = yatak('bandpass', 1500, 0.35, 0.7);
     // Ağustos böceği (SORULAR 184): dar bantlı hışırtı, hızlı titreşimle cırlar. Nota yok, zil gibi duyulmaz.
     const cir = ctx.createGain(), titre = ctx.createOscillator(), derin = ctx.createGain();
     cir.gain.value = 0.55; derin.gain.value = 0.45; titre.frequency.value = 38;
@@ -357,7 +361,7 @@ export class SoundEngine {
     const night = s.hour < 6 || s.hour >= 20.5;
     // Sürekli katmanlar: trafik, deniz, rüzgâr, yaprak; en baskın üçü tam duyulur (Not 67)
     const o = s.ortam ?? ORTAM_YOK;
-    const k = ortamKarisim(o, { cars: s.cars, yakinlik: s.yakinlik, night, ay: s.ay });
+    const k = ortamKarisim(o, { cars: s.cars, yakinlik: s.yakinlik, night, ay: s.ay, yagmur: s.yagmur });
     this.hum.gain.setTargetAtTime(k.hum, now, 0.4);
     // Dalga: yavaş kabarıp çekilir; rüzgâr: perdesi ve gücü dalgalanır. Geçişler birkaç saniyede.
     const dalga = 0.55 + 0.45 * Math.sin(now * 0.55) * Math.sin(now * 0.21 + 1);
@@ -366,6 +370,7 @@ export class SoundEngine {
     this.ruzgar.gain.setTargetAtTime(k.ruzgar * esinti, now, 1.2);
     this.ruzgarSuz.frequency.setTargetAtTime(320 + 260 * esinti, now, 1.5);
     this.yaprak.gain.setTargetAtTime(k.yaprak * (0.5 + 0.5 * esinti), now, 1);
+    this.yagmur.gain.setTargetAtTime(k.yagmur * (0.88 + 0.12 * esinti), now, 1.2);
     this.cocuk?.gain.setTargetAtTime(k.cocuk, now, 1.2);
     // Cırlama kabarır, durulur; düzenli aralık yok
     const cirla = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(now * 0.9 + 2 * Math.sin(now * 0.23)), 1.5);
@@ -377,7 +382,7 @@ export class SoundEngine {
     // Kuşlar ve martılar (gündüz)
     if (this.heard('sehir') && now >= this.nextAmbient) {
       const out = this.bus.sehir, near = 0.4 + 0.6 * s.yakinlik;
-      if (night) {
+      if (night || (s.yagmur ?? 0) > 0.5) { // yağmurda kuşlar saklanır
         this.nextAmbient = now + 1; // gece kuş yok; böcek sürekli katmanda (this.bocek)
       } else if (o.su > 0.35 && this.rand() < o.su * 0.6) {
         // Deniz kıyısında kuş yerine martı

@@ -372,7 +372,7 @@ export class World {
   get hava(): Hava {
     const h = havaAt(this.seed, this.day, this.hour, this.ay, (this.ay + 11) % 12);
     // Kurak yaz (Not 56): o gün yağmur yağmaz
-    if (this.ay === SU.kurak.ay && this.kurakYil && h.tur === 'yagmur') return { tur: 'acik', bulut: 0, yagmur: 0, kar: 0, gokkusagi: 0 };
+    if (this.ay === SU.kurak.ay && this.kurakYil && h.tur === 'yagmur') return { tur: 'acik', bulut: 0, yagmur: 0, kar: 0, gokkusagi: 0, sis: h.sis };
     return h;
   }
 

@@ -1,3 +1,4 @@
+import { islakYol } from './islakYol';
 import { gercekKareler, YerTarama } from '../sim/yerIpucu';
 import type { HizmetId } from '../data/hizmetler';
 import { ERISIM_METIN } from '../data/refah';
@@ -83,6 +84,8 @@ export class CityView {
     const era = ERA_COL[world.cag] ?? ERA_COL.gunumuz;
     for (const [k, v] of Object.entries({ ...ERA_COL.gunumuz, ...era })) COL[k as keyof typeof era & keyof typeof COL].set(v);
     const roadMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    roadMat.onBeforeCompile = (sh) => islakYol(sh);
+    roadMat.customProgramCacheKey = () => 'yol-islak';
     this.roads = new THREE.Mesh(new THREE.BufferGeometry(), roadMat);
     this.roads.receiveShadow = true;
     this.drives = new THREE.Mesh(new THREE.BufferGeometry(), roadMat);

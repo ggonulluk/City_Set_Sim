@@ -33,7 +33,7 @@ export const ORTAM = {
   enCok: 3,
   /** Baskın olmayan katmanın kalan payı. */
   kisik: 0.25,
-  tavan: { hum: 0.5, deniz: 0.32, ruzgar: 0.22, yaprak: 0.16, cocuk: 0.3, bocek: 0.5 },
+  tavan: { hum: 0.5, deniz: 0.32, ruzgar: 0.22, yaprak: 0.16, cocuk: 0.3, bocek: 0.5, yagmur: 0.34 },
   /** SORULAR 184: ağustos böceği, aylara göre pay (Mart = 0): yazın tam, ilkbahar ve sonbaharda az, kışın yok. */
   bocekAy: [0, 0.2, 0.5, 1, 1, 1, 0.6, 0.2, 0, 0, 0, 0],
   /** Not 98: çocuk sesleri. Saatler oyun saati; aylar AYLAR sırası (Mart = 0). */
@@ -124,22 +124,23 @@ export function ortamOlc(w: World, cx: number, cz: number, r: number, uzak: numb
 }
 
 /** Sürekli katmanların düzeyleri. */
-export interface Karisim { hum: number; deniz: number; ruzgar: number; yaprak: number; cocuk: number; bocek: number }
+export interface Karisim { hum: number; deniz: number; ruzgar: number; yaprak: number; cocuk: number; bocek: number; yagmur: number }
 
 /**
  * Ortamdan sürekli katman düzeyleri. Yalnızca en baskın `ORTAM.enCok` katman tam duyulur,
  * gerisi kısılır: kalabalık olmasın.
  */
-export function ortamKarisim(o: Ortam, s: { cars: number; yakinlik: number; night: boolean; ay?: number }): Karisim {
-  const T = ORTAM.tavan, y = s.yakinlik;
+export function ortamKarisim(o: Ortam, s: { cars: number; yakinlik: number; night: boolean; ay?: number; yagmur?: number }): Karisim {
+  const T = ORTAM.tavan, y = s.yakinlik, yag = s.yagmur ?? 0;
   const k: Karisim = {
     hum: Math.min(1, s.cars / 150) * T.hum * (0.35 + 0.65 * y),
     deniz: Math.pow(o.su, 0.7) * T.deniz * (0.55 + 0.45 * y),
     ruzgar: o.ruzgar * T.ruzgar,
     yaprak: o.doga * T.yaprak * (0.3 + 0.7 * y) * (s.night ? 0.5 : 1),
-    cocuk: Math.pow(o.cocuk, 0.8) * T.cocuk * (s.night ? 0 : 1),
+    cocuk: Math.pow(o.cocuk, 0.8) * T.cocuk * (s.night ? 0 : 1) * (1 - 0.7 * yag),
     // Yalnızca yaz gecesi; yeşile yaklaşınca artar, açık denizde susar
-    bocek: s.night ? (ORTAM.bocekAy[s.ay ?? 0] ?? 0) * T.bocek * (0.35 + 0.65 * o.doga) * (1 - o.su) * (0.3 + 0.7 * y) : 0,
+    bocek: s.night ? (ORTAM.bocekAy[s.ay ?? 0] ?? 0) * T.bocek * (0.35 + 0.65 * o.doga) * (1 - o.su) * (0.3 + 0.7 * y) * (1 - yag) : 0,
+    yagmur: Math.pow(yag, 0.8) * T.yagmur * (0.55 + 0.45 * y),
   };
   const sira = (Object.keys(k) as (keyof Karisim)[]).sort((a, b) => k[b] - k[a]);
   for (let n = ORTAM.enCok; n < sira.length; n++) k[sira[n]] *= ORTAM.kisik;

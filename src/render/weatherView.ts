@@ -8,6 +8,8 @@ import type { Hava } from '../sim/hava';
 /** Yağmur damlası oranı (kar tanesine göre seyrek: yağmur çizgisi gözü daha çok yorar). */
 const YAGMUR_ORAN = 0.55;
 
+const SIS_GECE = new THREE.Color('#6f7f9c');
+
 export class WeatherView {
   readonly group = new THREE.Group();
   private rain: THREE.InstancedMesh;
@@ -18,12 +20,16 @@ export class WeatherView {
     uSnowAmount: { value: 0 }, uLight: { value: 1 }, uShift: { value: new THREE.Vector2() }, uScale: { value: 1 },
   };
   private bowUni = { uAlpha: { value: 0 } };
+  /** Sabah sisi: yerin hemen üstünde tek yatay yüzey; evlerin tepesi sisten çıkar. */
+  private fog: THREE.Mesh;
+  private fogUni = { uAlpha: { value: 0 }, uTime: { value: 0 }, uRenk: { value: new THREE.Color() }, uN: { value: 64 } };
 
   constructor(max = 1800) {
     this.rain = this.particles(new THREE.BoxGeometry(0.012, 0.28, 0.012), '#d8e8f7', 0.55, 13, 0.16, 'uAmount', max);
     this.snow = this.particles(new THREE.IcosahedronGeometry(0.035, 0), '#ffffff', 0.9, 1.6, 0, 'uSnowAmount', max);
     this.bow = this.rainbow();
-    this.group.add(this.rain, this.snow, this.bow);
+    this.fog = this.sisYuzey();
+    this.group.add(this.rain, this.snow, this.bow, this.fog);
     this.group.userData.noAO = true;
   }
 
@@ -66,6 +72,37 @@ export class WeatherView {
     mesh.visible = false;
     mesh.renderOrder = 3;
     return mesh;
+  }
+
+  private sisYuzey(): THREE.Mesh {
+    const mat = new THREE.ShaderMaterial({
+      uniforms: this.fogUni, transparent: true, depthWrite: false,
+      vertexShader: 'varying vec2 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      // Öbekler dünyaya bağlı, yavaşça kayar; haritanın kenarında biter
+      fragmentShader: `uniform float uAlpha, uTime, uN; uniform vec3 uRenk; varying vec2 vW;
+        void main() {
+          vec2 p = vW * 0.16 + vec2(uTime * 0.02, uTime * 0.011);
+          float n = sin(p.x * 1.3 + 1.6 * sin(p.y * 0.9)) * sin(p.y * 1.2 + 1.4 * sin(p.x * 0.7)) + 0.5 * sin(p.x * 2.3 - p.y * 1.9);
+          vec2 k = min(vW, uN - vW);
+          float kenar = smoothstep(0.0, 3.0, min(k.x, k.y));
+          gl_FragColor = vec4(uRenk, uAlpha * kenar * (0.14 + 0.26 * smoothstep(-0.7, 0.9, n)));
+          #include <colorspace_fragment>
+        }`,
+    });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat);
+    m.visible = m.frustumCulled = false;
+    m.renderOrder = 2;
+    return m;
+  }
+
+  /** Sis 0..1; y: yüzeyin yüksekliği, N: harita boyu. Gece koyulaşır. */
+  sis(guc: number, time: number, center: THREE.Vector3, radius: number, y: number, N: number, night: number): void {
+    this.fog.visible = guc > 0.01;
+    if (!this.fog.visible) return;
+    this.fogUni.uAlpha.value = guc; this.fogUni.uTime.value = time; this.fogUni.uN.value = N;
+    this.fogUni.uRenk.value.set('#f2f6fa').lerp(SIS_GECE, night);
+    this.fog.position.set(center.x, y, center.z);
+    this.fog.scale.set(radius * 3, 1, radius * 3);
   }
 
   /** Gökkuşağı: dikey duran yarım halka, renkleri yarıçapa göre. */
@@ -120,6 +157,6 @@ export class WeatherView {
   }
 
   dispose(): void {
-    for (const m of [this.rain, this.snow, this.bow]) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
+    for (const m of [this.rain, this.snow, this.bow, this.fog]) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
   }
 }

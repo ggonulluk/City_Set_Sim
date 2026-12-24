@@ -119,6 +119,14 @@ describe('kuş ve korna (SORULAR 182, 183)', () => {
     for (const kis of [9, 10, 11]) expect(b(kis, true)).toBe(0);
   });
 
+  it('yağmur sesi yalnızca yağmurda; o sırada böcek susar, çocuk sesi kısılır (Not 50)', () => {
+    const k = (yagmur: number, night = false) => ortamKarisim({ ...ORTAM_YOK, doga: 0.5, cocuk: 1 }, { cars: 0, yakinlik: 1, night, ay: 4, yagmur });
+    expect(k(0).yagmur).toBe(0);
+    expect(k(1).yagmur).toBeGreaterThan(k(0.35).yagmur);
+    expect(k(1).cocuk).toBeLessThan(k(0).cocuk * 0.5);
+    expect(k(1, true).bocek).toBe(0);
+  });
+
   it('korna yalnızca sıkışık yola yakından bakınca; sıkıştıkça güçlü, gece seyrek', () => {
     expect(kornaAyar(1, 0, false)).toBeNull();
     expect(kornaAyar(0.05, 1, false)).toBeNull();

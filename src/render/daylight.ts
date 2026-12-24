@@ -86,6 +86,7 @@ export function weatherIcon(h: Hava, hour: number): string {
   if (h.gokkusagi > 0.3) return HAVA.ikon.gokkusagi;
   if (h.kar > 0.5) return HAVA.ikon.kar;
   if (h.yagmur > 0.5) return HAVA.ikon.yagmur;
+  if (h.sis > 0.4) return HAVA.ikon.sis;
   if (h.bulut > 0.4) return HAVA.ikon.bulutlu;
   return clockIcon(hour);
 }

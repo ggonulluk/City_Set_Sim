@@ -74,6 +74,8 @@ import { AutoQuality, detectQuality, gfx, gfxFor, GRAFIK_DUZEY, startLevel, type
 import { daylight, weatherIcon, withWeather } from './render/daylight';
 import { WeatherView } from './render/weatherView';
 import { mevsimUni } from './render/mevsimBoya';
+import { islakUni } from './render/islakYol';
+import { islaklikAdim } from './sim/hava';
 import { mevsimGorunum } from './data/mevsim';
 import type { Hava } from './sim/hava';
 import { AYLAR, GUN } from './data/zaman';
@@ -165,13 +167,15 @@ stage.scene.add(nedenView.group);
 const havaZorla: Hava | null = (() => {
   const z = params.get('hava');
   if (!z) return null;
-  return { tur: z === 'gokkusagi' ? 'acik' : (z as Hava['tur']), bulut: z === 'yagmur' ? 1 : z === 'kar' ? 0.85 : z === 'bulutlu' ? 0.55 : 0, yagmur: z === 'yagmur' ? 1 : 0, kar: z === 'kar' ? 1 : 0, gokkusagi: z === 'gokkusagi' ? 1 : 0 };
+  return { tur: z === 'gokkusagi' || z === 'sis' ? 'acik' : (z as Hava['tur']), bulut: z === 'yagmur' ? 1 : z === 'kar' ? 0.85 : z === 'bulutlu' ? 0.55 : 0, yagmur: z === 'yagmur' ? 1 : 0, kar: z === 'kar' ? 1 : 0, gokkusagi: z === 'gokkusagi' ? 1 : 0, sis: z === 'sis' ? 1 : 0 };
 })();
 const autoQuality = new AutoQuality(applyQuality, 28, params.get('kalite') === 'yuksek');
 let havaAyar = loadHava();
-const ACIK_HAVA: Hava = { tur: 'acik', bulut: 0, yagmur: 0, kar: 0, gokkusagi: 0 };
+const ACIK_HAVA: Hava = { tur: 'acik', bulut: 0, yagmur: 0, kar: 0, gokkusagi: 0, sis: 0 };
 /** Hafif hava: yağış seyrek, kararma az (gökkuşağı aynı). */
-const hafiflet = (h: Hava, on: boolean): Hava => on ? { ...h, bulut: h.bulut * 0.5, yagmur: h.yagmur * 0.35, kar: h.kar * 0.4 } : h;
+const hafiflet = (h: Hava, on: boolean): Hava => on ? { ...h, bulut: h.bulut * 0.5, yagmur: h.yagmur * 0.35, kar: h.kar * 0.4, sis: h.sis * 0.5 } : h;
+/** Islak yol (Not 50): yağmur dinince yavaş kurur; hangi saatte kaldığı. Sis: araç seçiliyken çekilir. */
+let islakSaat = -1, sisGuc = 0, sisYol = -1, sisY = 1;
 let golge = params.get('kalite') === 'yuksek' || loadGolge();
 let grafik: Grafik = params.get('kalite') === 'yuksek' ? 'yuksek' : loadGrafik();
 function setGrafik(g: Grafik): void {
@@ -1681,6 +1685,21 @@ stage.renderer.setAnimationLoop((now: number) => {
   terrainView.update(time, gfx.level >= 1 ? 1 : 0, (1 - day.night) * (1 - hv.bulut), hv.bulut * (1 - day.night * 0.7));
   // Not 54: kar örtüsü ve sonbahar; kapsam görünümünde binanın rengi bilgi taşır, kar çekilir
   { const mv = mevsimGorunum(world.ay, world.hour); mevsimUni.uGuz.value = mv.guz; mevsimUni.uKar.value = buildingView.kapsamAcik ? 0 : mv.kar; }
+  {
+    const saat = world.day * 24 + world.hour, gecen = saat - islakSaat;
+    islakUni.uIslak.value = islakSaat < 0 || gecen < 0 || gecen > 6 ? hv.yagmur : havaAyar === 'kapali' ? 0 : islaklikAdim(islakUni.uIslak.value, hv.yagmur, gecen);
+    islakSaat = saat; islakUni.uGok.value.copy(day.skyTop); islakUni.uIslakT.value = time;
+    // Sis yolların ortalama yüksekliğinin biraz üstünde: sokak buğulu, çatılar açık
+    if (sisYol !== world.version.roads + world.version.terrain * 1e6) {
+      sisYol = world.version.roads + world.version.terrain * 1e6;
+      let t = 0, n = 0;
+      for (let k = 0; k < world.roads.length; k++) if (world.roads[k]) { t += cornerHeight(world.terrain, k % world.size, Math.floor(k / world.size)); n++; }
+      sisY = (n ? t / n : world.terrain.waterLevel) + 0.45;
+    }
+    // Yol, bölge ya da bina yerleştirirken zemin açık görünsün
+    sisGuc += ((tools.tool === 'gez' && !buildingView.kapsamAcik ? hv.sis : 0) - sisGuc) * Math.min(1, dt * 2.5);
+    weatherView.sis(sisGuc, time, rig.target, rig.groundRadius(), sisY, world.size, day.night);
+  }
   weatherView.update(hv, time, rig.target, rig.groundRadius() * 1.1, rig.viewH, rig.yaw, rig.pitch, gfx.level >= 1 ? 1 : 0, 1 - day.night * 0.55, gfx.level >= 2 ? 1 : 0.55);
   terrainView.syncTerrain(world.version.terrain);
   // Yumuşak arazi (Not 52): grafik düzeyi ya da şehir öğeleri değişince kilitli kareler yeniden hesaplanır
@@ -1824,7 +1843,7 @@ stage.renderer.setAnimationLoop((now: number) => {
     // Ortam sesi (Not 67): görülen alanda su, yeşil, ray, vapur
     ortamHere = ortamOlc(world, rig.target.x, rig.target.z, Math.max(4, rig.viewH * 0.45), 1 - yakinlikOf());
   }
-  sound.update({ hour: world.hour, ay: world.ay, cars: world.traffic.cars.length, sirens, sikisiklik: jamHere, yakinlik: yakinlikOf(), ortam: ortamHere });
+  sound.update({ yagmur: hv.yagmur, hour: world.hour, ay: world.ay, cars: world.traffic.cars.length, sirens, sikisiklik: jamHere, yakinlik: yakinlikOf(), ortam: ortamHere });
   if (world.events.news.length) { const n = world.events.news.splice(0).pop()!; hud.say(n.text, n.i, n.j, n.kim ? 'komsu' : 'olay', n.kim, n.soz); }
 
   // Fare altındaki kare
