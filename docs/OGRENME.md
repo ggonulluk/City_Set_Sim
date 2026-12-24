@@ -597,3 +597,7 @@ Yüzlerce binayı parlatmak için hepsini yeniden boyamak gerekmez. Haritanın h
 ## 305. Yeni kural, eski kuralın varsayımını bozabilir
 
 "Orman dik" önerisi planlı yerleri atlıyordu; çünkü eskiden plan "buraya bina yapacağım" demekti. Doğa planı bir anlam kazanınca bu varsayım yanlış oldu: çocuğun ağaç için ayırdığı yer hiç önerilmiyordu. İki kural da tek başına doğruydu, birlikte yanlıştı. Yeni özellik eklerken aynı bilgiyi kullanan eski yerleri aramak, bu tür sessiz hataları bulur.
+
+## 306. Hareketi ekran kartına yaptırmak
+
+Bir sürünün kanadını çırptırmanın pahalı yolu, her karede bütün köşelerin yerini işlemcide hesaplayıp ekran kartına göndermektir. Ucuz yolu: model bir kez gönderilir, her leylek için yalnızca iki sayı (omuz ve uç açısı) yollanır, köşeleri ekran kartı büker. Binlerce köşe yerine 52 sayı gider. Uç açısının omuzdan biraz geç gelmesi de hareketi canlı gösterir.
