@@ -29,3 +29,33 @@ Merkez, Okul, Eğlence ve Doğa için benzer küçük etkiler. Önce sanayi dene
 - 2026-12-23: kullanıcı önerildiği gibi onayladı (A: en az 5, B: ikisi birlikte, C: önce sanayi). Yapıldı. Oranlar `src/data/organize.ts`.
 - Ölçüm (deneme şehri, iki gün): plansız araç 185, trafik puanı 0,375, gelir 12.841; Sanayi planıyla araç 171, puan 0,395, gelir 12.955; bütün fabrikalar organize olsa araç 151, puan 0,401, gelir 13.295.
 - Ek kural: bölgede fabrika evden çok olmalı.
+
+# 2. bölüm: Merkez, Okul mahallesi, Eğlence, Doğa (öneri, 2026-12-24, onay bekliyor)
+
+## İlkeler
+- Her tür tek bir şey öğretir, tek bir etkisi olur. Para yalnızca Merkez ve Eğlence'de.
+- Koşul tutmazsa ceza yok; plansız şehir aynı çalışır.
+- Koşul Bölgelerim kartında satır olarak görünür (organize sanayideki gibi), tamamlanınca bir kez kutlanır.
+- Aynı türden ikinci bölge para getirmez: bütün şehri Merkez boyamak kazandırmasın.
+
+| Plan | Koşul | Etki | Öğrettiği |
+|---|---|---|---|
+| 🏙️ Merkez → Çarşı | Yola bağlı en az 6 dükkân ve bir buluşma yeri (semt pazarı, belediye, banka, AVM ya da otel); fabrika yok | Dükkânların iş yeri geliri %10 artar (bütçeli oyun) | Yan yana dükkânlar birbirine müşteri getirir |
+| 🏫 Okul mahallesi → Yürünen okul | Bir okul ya da lise, en az 8 ev; fabrika yok | Bu okulun çocukları servis yerine yürür: servis aracı azalır, sabah yürüyen çocuk çoğalır | Okul eve yakınsa araba gerekmez |
+| 🎡 Eğlence → Eğlence semti | Yola bağlı 3 ayrı tür eğlence yeri | Turizmde fazladan bir çeşit sayılır (+%6); öğleden sonra gezmeye gelen çoğalır | Farklı yerler bir arada daha çok ziyaretçi çeker |
+| 🌳 Doğa → Koruluk | En az 25 ağaçlı kare; park dışında bina yok | Temiz hava bir kare daha uzağa ulaşır, şehirliler yürüyüşe gelir | Korunan orman çevresine de iyi gelir |
+
+## Çelişki denetimi
+- Çarşı ile organize sanayi: ikisi ayrı bölge türü, aynı bina iki ek almaz.
+- Eğlence ile otel (193): otelin ek turisti odasıyla sınırlı, artış üst üste büyümez.
+- Eğlence ile çeşit bonusunun tavanı (%48): büyük şehir tavandaysa para artmaz, yalnızca ziyaretçi artar; kart bunu söylemeli.
+- Koruluk ile temiz hava (117): yeni bir mutluluk eki değil, var olanın menzili.
+- Yürünen okul ile yaz tatili: tatilde okul yolculuğu zaten yok.
+- Denge bekçisi (`tests/butce-denge.test.ts`): deneme şehrinde Merkez planı zaten çizili; üst sınıra yakın, sınır gevşetilmez, gerekirse oran küçülür.
+
+## Sıra
+Dört ayrı adım: Merkez, Okul, Eğlence, Doğa. Her adım önce ve sonra ölçülür.
+
+## Karar soruları
+- A. Etkiler ve koşullar tablodaki gibi (öneri) / değişiklik.
+- B. Sırayla dört adım (öneri) / hepsi birden.
