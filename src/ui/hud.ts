@@ -33,6 +33,7 @@ import { CETELE_BOLGE, CETELE_METIN, type CeteleTur } from '../data/cetele';
 import { ERISIM_METIN, REFAH, REFAH_METIN } from '../data/refah';
 import { MOLA_METIN } from '../data/mola';
 import { SU_METIN } from '../data/su';
+import { BORU_KART } from '../data/boru';
 import { MAHALLE_METIN, MAHALLE_OLCUT, MAHALLE_SIRASI } from '../data/mahalle';
 import type { Mahalle } from '../sim/mahalle';
 import { PLAN, PLAN_HAZIR, PLAN_METIN, type PlanHazirId } from '../data/plan';
@@ -143,6 +144,8 @@ export interface HudActions {
   butceliOyna(): void;
   /** Su tasarrufu kampanyası başlat (Not 56). */
   suKampanya(): void;
+  /** SORULAR 94: yerin altı görünümü. */
+  borular(): void;
   rotateLeft(): void;
   rotateRight(): void;
   zoomIn(): void;
@@ -313,7 +316,7 @@ export class Hud {
       <div class="evcard" hidden><span class="ei"></span><b>${EKIP_METIN.soru}</b>
         <div class="ek">${EKIPLER.map((e) => `<button data-ekip="${e.hizmet}"><span>${e.ikon}</span><small>${e.ad}</small></button>`).join('')}</div>
         <button class="x" data-evx aria-label="${T.secim.kapat}">✖</button></div>
-      <div class="tkcard" hidden></div><div class="tkisaret" hidden>▼</div><div class="yetiket" hidden></div><div class="planetiketler"></div><div class="dcard pcard" hidden></div><div class="dcard bcard" hidden></div><div class="gozisaret" hidden></div><div class="molakart" hidden></div>
+      <div class="tkcard" hidden></div><div class="tkisaret" hidden>▼</div><div class="tkcard brcard" hidden></div><div class="damla" hidden>💧</div><div class="yetiket" hidden></div><div class="planetiketler"></div><div class="dcard pcard" hidden></div><div class="dcard bcard" hidden></div><div class="gozisaret" hidden></div><div class="molakart" hidden></div>
       <div class="selcard" hidden><span class="si"></span><b></b><span class="sc" hidden></span>
         <div class="kgo" hidden><div class="kr"><button data-kamyonet="-1" aria-label="${KARGO_METIN.azalt}">➖</button><span class="kn"></span><button data-kamyonet="1" aria-label="${KARGO_METIN.artir}">➕</button></div><small class="kd"></small></div>
         <div class="koyk" hidden></div><div class="koyk takimk" hidden></div>
@@ -633,6 +636,7 @@ export class Hud {
       if (t.closest('.x')) this.scard.hidden = true;
       else if (t.closest('[data-kur]')) this.kaynakKur('su');
       else if (t.closest('[data-suders]')) { this.scard.hidden = true; this.a.akademi('su'); }
+      else if (t.closest('[data-boru]')) { this.scard.hidden = true; this.a.borular(); }
       else if (t.closest('[data-kampanya]')) { this.a.suKampanya(); this.renderSu(); }
     });
     this.rcard = root.querySelector('.rcard')!;
@@ -1955,6 +1959,24 @@ export class Hud {
     this.ucur(`${tutar > 0 ? '+' : '−'}${Math.round(Math.abs(tutar)).toLocaleString('tr-TR')} 🪙`, tutar > 0 ? 'arti' : 'eksi', x, y);
   }
 
+  onBoruKapat: () => void = () => {};
+  /** Yerin altı kartı (SORULAR 94); null = kapalı. Ses main'de. */
+  boruKart(k: { baslik: string; metin: string } | null): void {
+    const el = this.root.querySelector<HTMLElement>('.brcard')!;
+    this.root.classList.toggle('boruda', !!k);
+    el.hidden = !k;
+    if (!k) return;
+    el.innerHTML = `<div class="tkh"><span class="tki">💧</span><b>${k.baslik}</b><button class="x" aria-label="${BORU_KART.kapat}" title="${BORU_KART.kapat}">✖</button></div><p>${esc(k.metin)}</p>`;
+    el.querySelector('.x')!.addEventListener('click', () => this.onBoruKapat());
+  }
+
+  /** Borudaki damla (ekran pikseli; null = gizle). */
+  damla(x: number | null, y = 0): void {
+    const el = this.root.querySelector<HTMLElement>('.damla')!;
+    el.hidden = x === null;
+    if (x !== null) el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  }
+
   /** Takip modu kartı (Yaşayan şehir D). Metin değişince okunur; her karede çağrılabilir. */
   showTakip(k: TakipKart | null): void {
     this.root.classList.toggle('takipte', !!k);
@@ -2177,6 +2199,7 @@ export class Hud {
       + (d.depo !== undefined ? `<p>${M.depo(d.depo)}</p>` : '')
       + (d.orman !== undefined ? `<p class="${d.ormanVar ? '' : 'wait'}">${(d.ormanVar ? M.orman : M.ormanAz)(Math.round(d.orman * 100))}</p>` : '')
       + (d.sizinti ? `<p class="wait">${M.sizinti(d.sizinti)}</p>` : '')
+      + (d.uretim > 0 ? `<button class="go kampanya boru" data-boru>${BORU_KART.dugme}</button>` : '')
       + this.suAzaltan(d) + (this.suOneri(d) ? `<p class="tip">${this.suOneri(d)}</p>` : '') + kamp
       + (d.ekip ? `<p>${M.ekip}</p>` : `<button class="go kampanya" data-suders>${AKADEMI_METIN.suDugme}</button>`);
   }

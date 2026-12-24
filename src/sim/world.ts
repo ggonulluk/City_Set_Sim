@@ -71,6 +71,7 @@ import { CARSI, CARSI_METIN } from '../data/carsi';
 import { carsiHesap, type Carsi } from './carsi';
 import { OKUL_YOLU_METIN } from '../data/okulYolu';
 import { okulYoluHesap, type OkulYolu } from './okulYolu';
+import { boruHesap, type BoruAgi } from './boru';
 import { EGLENCE_SEMTI_METIN } from '../data/eglenceSemti';
 import { eglenceSemtiHesap, type EglenceSemti } from './eglenceSemti';
 import { KORULUK_METIN } from '../data/koruluk';
@@ -3746,6 +3747,16 @@ export class World {
     if (c && c.b === v.buildings && c.r === v.roads && c.p === this.plan.surum) return c.v;
     const yeni = carsiHesap(this);
     this.carsiBellek = { b: v.buildings, r: v.roads, p: this.plan.surum, v: yeni };
+    return yeni;
+  }
+
+  private boruBellek: { b: number; r: number; y: number; v: BoruAgi } | null = null;
+  /** Yer altı boruları (SORULAR 94): yalnızca görünüm okur, su kuralını etkilemez. */
+  get boru(): BoruAgi {
+    const c = this.boruBellek, v = this.version;
+    if (c && c.b === v.buildings && c.r === v.roads && c.y === v.paths) return c.v;
+    const yeni = boruHesap(this);
+    this.boruBellek = { b: v.buildings, r: v.roads, y: v.paths, v: yeni };
     return yeni;
   }
 

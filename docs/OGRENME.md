@@ -673,3 +673,7 @@ Kartın üstten uzaklığı bir yerde, en çok boyu başka bir yerde yazılıyd�
 ## 324. Önce ölç, sonra tasarla
 
 Boru sızıntısı iki oyun yılında on kez çıkıyor ama suya ortalama etkisi yalnızca binde üç. Oyunda bir kuralın bulunması, oyuncunun onu hissettiği anlamına gelmez. Yeni özellik eklemeden önce var olanın ne kadar görüldüğünü ölçmek, bazen yeni kural değil daha iyi bir görüntü gerektiğini gösterir.
+
+## 325. Renk nerede karışıyor?
+
+Aynı karartma telefonda koyu, bilgisayarda soluk çıktı. Yüksek kalitede görüntü ekrana gitmeden önce bir ara resme çiziliyor ve orada renkler ışık miktarı gibi, yani doğrusal karışıyor. Yüzde 60 siyah, ışığı yüzde 40'a indirir ama göz bunu çok daha aydınlık görür. Yarı saydam bir şey iki yerde farklı görünüyorsa ilk bakılacak yer, karışımın hangi renk uzayında yapıldığıdır.

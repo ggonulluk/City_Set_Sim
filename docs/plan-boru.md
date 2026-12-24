@@ -1,6 +1,6 @@
 # Yer altı boru ağı (SORULAR 94)
 
-Taslak görsel: `docs/gorsel-boru-taslak.png` (gerçek deneme şehri, borular gerçek hesapla çizildi). **Kararlar bekleniyor, kod yok.**
+Taslak görsel: `docs/gorsel-boru-taslak.png` (gerçek deneme şehri, borular gerçek hesapla çizildi). **Kararlar 2026-12-24’te önerildiği gibi onaylandı.**
 
 ## Bugün
 - Su kapasiteyle çalışır: tesislerin toplam üretimi bütün şehre yeter ya da yetmez. Boru çizilmez.
@@ -24,7 +24,7 @@ Borular yolların altından kendiliğinden geçer. Çocuk boru kurmaz; yerin alt
 - 24 oyun gününde (iki yıl) 10 sızıntı çıktı, toplam 30 saat açık kaldı. Bir sızıntı suyu %6 artırdığı için ortalama etkisi %0,3: bugün neredeyse hiç hissedilmiyor.
 
 ## Adımlar
-1. **Yerin altı görünümü ve damla.** 💧 su kartına "Boruları göster" düğmesi. Şehir soluklaşır, borular parlar; çok binaya giden boru kalın görünür. Bir eve dokununca damla en yakın su yapısından eve kadar gider.
+1. ✅ **Yerin altı görünümü ve damla.** 💧 su kartına "Boruları göster" düğmesi. Şehir soluklaşır, borular parlar; çok binaya giden boru kalın görünür. Bir eve dokununca damla en yakın su yapısından eve kadar gider.
 2. **Kaçağı bul.** Sızıntı bir boru karesinde çıkar, yolda su birikintisi görünür. Yerin altı görünümünde boru orada kırmızı yanar; çocuk dokunur, tamir ekibi gider. Bugünkü dokunma ve belediye kuralı aynı kalır.
 
 ## Oyunun kuralı değişmez

@@ -88,6 +88,7 @@ su.SU_METIN.sizinti
 su.SU_METIN.depo
 su.SU_METIN.orman
 su.SU_METIN.ormanAz
+boru.suYapisiMi
 vatandas.OYLAMA_METIN.sure
 vatandas.OYLAMA_METIN.oySayi
 vatandas.OYLAMA_METIN.sonuc

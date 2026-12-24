@@ -10,6 +10,8 @@ Numaralı paket (Not 99): python3 scripts/konusma-excel.py --paket → konusmala
   NN docs/seslendirme/paket.txt'de. Açık paket, sesler entegre edilene kadar aynı numarayla yenilenir
   (kaydı eksikler + yeniden.txt'de 'paket' etiketliler). Sesler entegre edilince:
   python3 scripts/konusma-excel.py --paket-kapat → numara bir artar; sonraki metinler yeni pakete gider.
+Paket kayda verildi, sesler daha gelmedi: python3 scripts/konusma-excel.py --paket-gonder → satırları gonderilen.txt'ye
+  yazar ve numarayı artırır; giden cümleler yeni pakete girmez. Sesler entegre edilince --paket-geldi (gonderilen.txt boşalır).
 """
 import csv
 import re
@@ -59,7 +61,21 @@ def paket_no():
         if l and not l.startswith('#'):
             return int(l)
     return 1
-if '--paket-kapat' in sys.argv:
+GONDERILEN = KOK + 'gonderilen.txt'
+gonderilen = {l.strip() for l in open(GONDERILEN, encoding='utf-8') if l.strip() and not l.startswith('#')} if os.path.exists(GONDERILEN) else set()
+def gonderilen_yaz(adlar):
+    with open(GONDERILEN, 'w', encoding='utf-8') as f:
+        f.write('# Kayda verilmiş, sesi beklenen satırların dosya adları (--paket-gonder yazar, --paket-geldi boşaltır).\n')
+        f.writelines(a + '\n' for a in sorted(adlar))
+if '--paket-geldi' in sys.argv:
+    gonderilen_yaz(set())
+    print(f'{len(gonderilen)} satır düştü.')
+    sys.exit(0)
+if '--paket-gonder' in sys.argv:
+    from openpyxl import load_workbook
+    ws = load_workbook(f'{KOK}konusmalar-paket-{paket_no():02d}.xlsx')['Seslendirme']
+    gonderilen_yaz(gonderilen | {r[1] for r in ws.iter_rows(min_row=2, values_only=True) if r[1]})
+if '--paket-kapat' in sys.argv or '--paket-gonder' in sys.argv:
     n = paket_no()
     with open(PAKET_DOSYA, 'w', encoding='utf-8') as f:
         f.write('# Açık seslendirme paketinin numarası (Not 99). Sesler entegre edilince --paket-kapat artırır.\n')
@@ -99,6 +115,8 @@ if TOPLU:
             secili.append(r)
     for y in sorted(set(yeniden) - bulunan):
         print('UYARI: yeniden.txt satırı bulunamadı:', y)
+    if PAKET:
+        secili = [r for r in secili if r['dosya'] not in gonderilen]
     # Önce yeniden okunacaklar, sonra eksikler
     satirlar = sorted(secili, key=lambda r: not NEDEN[r['dosya']].startswith('Yeniden'))
 elif EKSIK or YENI:
