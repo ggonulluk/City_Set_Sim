@@ -57,6 +57,5 @@ export const OGRETICI_METIN = {
   gec: 'Geç',
   tamam: 'Tamam',
   dinle: 'Dinle',
-  yeniden: '🎓 Öğreticiyi yeniden oyna',
-  yenidenAciklama: 'İlk adımları yeniden gösterir: gezmek, yol, ev.',
+  yeniden: '👣 İlk adımları yeniden oyna',
 };

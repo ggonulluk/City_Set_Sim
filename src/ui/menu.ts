@@ -4,7 +4,7 @@ import { ebeveynSorusu, HAVA_SECIM, loadGelistirici, loadMola, saveGelistirici, 
 import { EKRAN_MOLA, MOLA_METIN, type MolaSure } from '../data/mola';
 import { HAKKINDA } from '../data/hakkinda';
 import { T } from '../data/metinler';
-import { OGRETICI_METIN } from '../data/ogretici';
+import { OGREN_KART } from '../data/ogren';
 import { HARITA_BOYU, HARITA_KAYNAK, HARITALAR, HARITA_TURLERI, type HaritaBoyu, type MapType } from '../data/haritalar';
 import { readMeta, SLOTS, type SlotId } from './storage';
 import type { Koruma } from './dosya';
@@ -43,7 +43,7 @@ export interface MenuActions {
   /** Ses panelini aç (Ayarlar'dan). */
   sesAc(): void;
   /** Öğreticiyi yeniden oynat (Not 60 5. adım). */
-  ogretici(): void;
+  ogren(): void;
   /** Not 97: ekran molası süresi değişti. */
   setMola(v: MolaSure): void;
 }
@@ -164,7 +164,7 @@ export class Menu {
     const eras = `<div class="modes">${CAG_SECIM.map((c) => `<button data-cag="${c}" class="${this.cag === c ? 'active' : ''}">${M.cag[c]}</button>`).join('')}<small>${M.cagAciklama[this.cag]}</small></div>`;
     const Y = YARDIM_METIN, yd = this.a.yardim();
     const help = `<h3>${Y.baslik}</h3><div class="modes">${(['arcade', 'sim'] as Yardim[]).map((y) => `<button data-yardim="${y}" class="${yd === y ? 'active' : ''}">${Y.ad[y]}</button>`).join('')}<small>${Y.aciklama[yd]}</small></div>`
-      + `<div class="modes"><button data-ogretici>${OGRETICI_METIN.yeniden}</button><small>${OGRETICI_METIN.yenidenAciklama}</small></div>`;
+      + `<div class="modes"><button data-ogren>${OGREN_KART.dugme}</button><small>${OGREN_KART.aciklama}</small></div>`;
     const YM = YAS_METIN, ys = this.a.yas();
     const yas = `<h3 data-bolum="ayar">${YM.baslik}</h3><div class="modes">${YASLAR.map((y) => `<button data-yas="${y}" class="${ys === y ? 'active' : ''}">${YM.kisa[y]}</button>`).join('')}<small>${ys ? YM.aciklama[ys] : YM.secilmedi}</small></div>`;
     const G = GRAFIK_METIN, gr = this.a.grafik();
@@ -240,7 +240,7 @@ export class Menu {
     else if ('dosyaYes' in d) this.dosyaYukle(this.bekleyenDosya);
     else if ('dosyaNo' in d) { this.bekleyenDosya = null; this.render(); }
     else if ('sesAc' in d) { this.close(); this.a.sesAc(); }
-    else if ('ogretici' in d) { this.close(); this.a.ogretici(); }
+    else if ('ogren' in d) { this.close(); this.a.ogren(); }
     else if ('demoGoster' in d) { this.kapiNe = 'demo'; this.kapi = ebeveynSorusu(Date.now()); this.render(); }
     else if ('molaKilit' in d) { this.kapiNe = 'mola'; this.kapi = ebeveynSorusu(Date.now() + 3); this.render(); }
     else if (d.mola !== undefined && this.molaAcik) { const v = Number(d.mola) as MolaSure; saveMola(v); this.a.setMola(v); this.render(); }

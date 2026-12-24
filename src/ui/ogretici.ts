@@ -1,4 +1,5 @@
 import { OGRETICI, OGRETICI_ESIK, OGRETICI_METIN, ogreticiAdimlari, type OgreticiAdim, type OgreticiId } from '../data/ogretici';
+import { gorunenHedef, karttanKacin } from './parlat';
 import type { OyunTuru } from '../data/oyunTuru';
 
 /** Öğreticinin her karede baktığı ölçümler. */
@@ -121,8 +122,7 @@ export class Ogretici {
   /** Hedef düğmeyi parlat (araç değişince ya da görev kartı geç açılınca hedef değişebilir). */
   private parlat(tool: string): void {
     const id = this.adimlar[this.adim].id, sec = adimHedef(id, tool);
-    let h: HTMLElement | null = null;
-    for (const s of sec) { const x = this.root.querySelector<HTMLElement>(s); if (x && x.getClientRects().length) { h = x; break; } }
+    const h = gorunenHedef(this.root, sec);
     const harita = id === 'yol' || (id === 'ev' && !sec.length);
     if (harita && !this.haritada) this.onHarita();
     this.haritada = harita;
@@ -132,15 +132,7 @@ export class Ogretici {
       this.hedef = h;
       h?.classList.add('ogr-hedef');
     }
-    if (h) this.kacin(h);
-  }
-
-  /** Rehber kartı parlayan yeri örtüyorsa hemen altına (ekranın alt yarısındaysa üstüne) geçer. */
-  private kacin(h: HTMLElement): void {
-    const a = h.getBoundingClientRect(), b = this.el.getBoundingClientRect();
-    if (a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom) return;
-    if (a.top + a.bottom < innerHeight) { this.el.style.top = `${Math.round(a.bottom + 10)}px`; this.el.style.bottom = 'auto'; }
-    else { this.el.style.bottom = `${Math.round(innerHeight - a.top + 10)}px`; this.el.style.top = 'auto'; }
+    if (h) karttanKacin(this.el, h);
   }
 
   /** Her karede: adım bittiyse sonrakine geç. */

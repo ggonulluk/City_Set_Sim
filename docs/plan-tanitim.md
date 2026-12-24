@@ -30,7 +30,7 @@ Taslak görsel: `docs/gorsel-tanitim-taslak.png`. **Kararlar A-E önerildiği gi
 ## Adımlar (her biri ayrı main'e)
 1. ✅ Açılış ekranı + ilk adımların düzeltilmesi (2026-12-24, `docs/gorsel-ilk-adimlar.png`). Talep çubuğu durağı 3. adımdaki göstergeler turuna taşındı: telefonda çubuklar 📊 altında gizli.
 2. ✅ Menülerin ilk açılış cümleleri (2026-12-24, `docs/gorsel-menu-tanit.png`). Öğren kartı gelene kadar cümleler Ayarlar'daki "Öğreticiyi yeniden oyna" ile baştan açılır.
-3. 🎓 Öğren kartı: turlar ve dersler.
+3. ✅ 🎓 Öğren kartı: turlar ve dersler (2026-12-24, `docs/gorsel-ogren.png`).
 
 ## Ses
 Yaklaşık 25 yeni cümle (6 düzeltme + 3 tür + 5 menü + tur durakları). Yön söyleyen 12 eski cümle silinir. Paket 05'i kaydetmek için bu işin bitmesini beklemek iki kez kayıt yapmayı önler.

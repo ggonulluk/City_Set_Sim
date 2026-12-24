@@ -8,6 +8,7 @@ import type { BinaBilgi } from '../sim/binaBilgi';
 import { KOPRU_METIN, KOPRU_SIRA, KOPRU_TUR, KOPRU_YOL, type KopruTur } from '../data/kopruler';
 import { GOREV_GEC } from '../data/gorevler';
 import { AKADEMI_METIN, type AkademiId } from '../data/akademi';
+import { OGREN_KART } from '../data/ogren';
 import { cekmeceKapanir, hizmetGrubu, gorunurGrup, fiyatParcasi } from './cekmece';
 import { GEMI_METIN } from '../data/gemi';
 import { GISE_METIN } from '../data/gise';
@@ -598,6 +599,7 @@ export class Hud {
     this.acard.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       if (t.closest('.x')) { this.acard.hidden = true; return; }
+      if (t.closest('[data-ogren]')) { this.acard.hidden = true; this.onOgren(); return; }
       if (t.closest('[data-mgoster]')) { const ac = !this.yildizAcik; if (ac) this.acard.hidden = true; this.onYildizlar(ac); if (!ac) this.renderAlbum(); return; }
       const mah = t.closest<HTMLElement>('[data-mah]');
       if (mah) {
@@ -1518,6 +1520,19 @@ export class Hud {
    */
   private ctl = { acik: true, kilit: true, timer: 0 };
   private ctlSync: () => void = () => {};
+  /** Albümdeki 🎓 Öğren düğmesi. */
+  onOgren: () => void = () => {};
+  private turOnce: boolean | null = null;
+  /** Tur durağı: telefonda gizli duran göstergeleri ya da düğme şeridini açar; null eski hâline döndürür. */
+  turHazirla(ne: 'gosterge' | 'dugme' | null): void {
+    this.root.querySelector('.stats')!.classList.toggle('acik', ne === 'gosterge' && this.root.querySelector('.statsmore')!.getClientRects().length > 0);
+    if (ne === 'dugme') {
+      this.turOnce ??= this.ctl.acik;
+      clearTimeout(this.ctl.timer);
+      if (!this.ctl.acik) { this.ctl.acik = true; this.ctlSync(); }
+    } else if (this.turOnce !== null) { this.ctl.acik = this.turOnce; this.turOnce = null; this.ctlSync(); }
+    this.fitRail();
+  }
   private initControls(el: HTMLElement): void {
     try { Object.assign(this.ctl, JSON.parse(localStorage.getItem(SAG_MENU_KEY) ?? '{}')); } catch { /* depo kapalı */ }
     const sync = () => {
@@ -2084,7 +2099,7 @@ export class Hud {
       + `<small>${k.rica ? `💬 ${k.rica}` : k.bitti ? `💛 ${KM.tamam}` : KM.sonra}</small>`
       + (k.hatiralar.length ? `<i>${k.hatiralar.map((h) => `<u title="${h.kisa}">${h.ikon}</u>`).join('')}</i>` : '') + `</div></div>`).join('')
       : `<p class="asayi">${KM.bos}</p>`;
-    this.acard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.baslik(esc(ad))}</h4>`
+    this.acard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.baslik(esc(ad))}</h4><button class="mgoster" data-ogren>${OGREN_KART.dugme}</button>`
       + `<h5>${KM.dugme}</h5><div class="komsular">${komsu}</div><h5>${MAHALLE_METIN.baslik}</h5>${this.mahalleHtml()}<h5>${TAKIM_KART.album}</h5>${this.takimHtml()}<h5>${ROZET_METIN.dugme}</h5>`
       + `<p class="asayi">${M.sayi(var_.size, ROZET_SIRASI.length)}</p><div class="rozetler">${kartlar}</div>`;
   }

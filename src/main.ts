@@ -128,6 +128,9 @@ import { deleteSave, readMeta, readSave, writeSave, type SlotId } from './ui/sto
 import { SoundEngine, type Efekt } from './audio/sound';
 import { ortamOlc, ORTAM_YOK, type Ortam } from './audio/ortam';
 import { MenuTanit } from './ui/menuTanit';
+import { Tur, bitenTurlar } from './ui/tur';
+import { OgrenKart } from './ui/ogrenKart';
+import { OGREN_METIN } from './data/ogren';
 import { Ogretici, ogreticiBitti, type OgreticiDurum } from './ui/ogretici';
 import { Ders, type DersDurum } from './ui/ders';
 import type { AkademiId, DersHedef } from './data/akademi';
@@ -1490,7 +1493,30 @@ const advisor = new AdvisorPanel(hudRoot, (o: Ogut) => {
   }
 }, () => updateAdvisor(), (text, interrupt) => speech.say(text, interrupt, 'haber'));
 hud.kaynakOku = (id) => kaynakBilgi(world, id);
-const tekKart = new TekKart([...hud.bilgiKartlari(), ...hudRoot.querySelectorAll<HTMLElement>('.advisor, .soundpanel')]);
+// Tanıtım 3. adım: 🎓 Öğren kartı (Ayarlar ve albüm), kısa turlar ve bütün dersler tek yerde
+const tur = new Tur(hudRoot);
+tur.onSpeak = (t) => oku('yapim', t, true);
+tur.onStep = () => sound.play('tik');
+tur.onDurak = (d) => { hud.turHazirla(d?.hazir ?? null); if (d?.menu) menuTanit.anlatildi(d.menu); };
+const ogrenKart = new OgrenKart(hudRoot, {
+  durum: () => ({ turlar: bitenTurlar(), dersler: world.akademi, akilliVar: world.akilliVar, menuSoz: menuTanit.soz }),
+  tur: (id) => { sound.play('tik'); if (ogretici.aktif) ogretici.bitir(); ders.kapat(); menuTanit.kapat(); hud.goGez(); tur.baslat(id); },
+  ders: (id) => { sound.play('tik'); if (ogretici.aktif) ogretici.bitir(); dersAc(id); },
+  dersYok: () => { sound.play('kilit'); oku('yapim', OGREN_METIN.cagYok, true); },
+  ilkAdimlar: () => { menuTanit.sifirla(); ogreticiDene(true); },
+  menuSoz: (acik) => { sound.play('tik'); menuTanit.ayarla(acik); },
+});
+function ogrenAc(): void {
+  if (hudRoot.classList.contains('editing')) { hud.say('🎓 ' + OGREN_METIN.atolye, -1, -1, null); return; }
+  const once = ogretici.aktif;
+  baslangicKapat(); // Ayarlar başlangıç ekranından açıldıysa önce oyuna girilir
+  if (ogretici.aktif && !once) return; // yeni oyuncu: ilk adımlar şimdi başladı
+  ders.kapat(); tur.kapat();
+  ogrenKart.ac();
+  oku('yapim', OGREN_METIN.soru, true);
+}
+hud.onOgren = ogrenAc;
+const tekKart = new TekKart([ogrenKart.el, ...hud.bilgiKartlari(), ...hudRoot.querySelectorAll<HTMLElement>('.advisor, .soundpanel')]);
 /** Telefonda kart gösterilen yeri örter: 📍 basılınca kapanır. */
 function danismanCekil(): void {
   if (advisor.isOpen && hudRoot.classList.contains('alt-cubuk')) advisor.toggle();
@@ -1579,7 +1605,7 @@ const menu = new Menu(document.getElementById('hud')!, {
     menu.dosyaGeldi(r.kayit);
   }),
   sesAc: () => sesPanel.open(),
-  ogretici: () => { menuTanit.sifirla(); ogreticiDene(true); },
+  ogren: () => ogrenAc(),
   setMola: (v) => { molaDk = v; },
   dosyaAc: (kayit) => {
     try { showWorld(World.fromSave(kayit as SaveData)); world.sakinAcilis(); } catch { return false; }
@@ -1624,12 +1650,12 @@ let gunlukBekle = 0;
 const ogretici = new Ogretici(hudRoot);
 ogretici.onSpeak = (t) => oku('yapim', t, true);
 ogretici.onStep = () => sound.play('cozuldu');
-ogretiyor = () => ogretici.aktif;
+ogretiyor = () => ogretici.aktif || tur.aktif;
 ogretici.onHarita = () => { if (hudRoot.classList.contains('alt-cubuk')) hud.openDrawer(false); };
 // Tanıtım 2. adım: menü ilk kez açılınca bir cümle. Oyunu zaten bilen oyuncuda kapalı başlar.
 const menuTanit = new MenuTanit(hudRoot, () => ogreticiBitti() || (readMeta('oto')?.population ?? 0) > 0);
 menuTanit.onSpeak = (t) => oku('yapim', t, true);
-hud.onMenu = (g) => menuTanit.menuAcildi(g, ogretici.aktif || ders.aktif || otoYok || world.map === 'ozel');
+hud.onMenu = (g) => menuTanit.menuAcildi(g, ogretici.aktif || ders.aktif || tur.aktif || otoYok || world.map === 'ozel');
 hud.onOge = () => menuTanit.kapat();
 const ogrDurum = (): OgreticiDurum => ({
   x: rig.target.x, z: rig.target.z, viewH: rig.viewH, tool: tools.tool, yol: world.traffic.roadCount,
@@ -1691,6 +1717,7 @@ ders.onBitti = (id) => {
 function dersAc(id: AkademiId = 'trafik'): void {
   if (ogretici.aktif) ogretici.bitir();
   if (ders.aktif) return;
+  tur.kapat();
   menuTanit.kapat();
   hud.goGez(); // kapsama boyası dersin gösterdiği yapıyı örtmesin
   ders.baslat(id, dersDurum());
@@ -1718,6 +1745,7 @@ hud.onGunluk = gunlukAc;
 hud.onTakipBirak = takipBitir;
 function ogreticiDene(zorla = false): void {
   if (ogretici.aktif || world.map === 'ozel') return;
+  if (zorla) { ders.kapat(); tur.kapat(); hud.goGez(); }
   if (!zorla && (ogreticiBitti() || world.traffic.roadCount > 0)) return;
   ogretici.baslat(ogrDurum(), turOf(world.mode, world.yardim ?? 'arcade'));
 }
@@ -1842,8 +1870,10 @@ function ekranMola(gercekDt: number): void {
 }
 
 stage.renderer.setAnimationLoop((now: number) => {
-  ekranMola((now - last) / 1000);
-  const dt = Math.min(0.1, (now - last) / 1000);
+  // Karenin damgası yükleme bitmeden atılmış olabilir (now < last): eksi süre kamerayı milyonlarca birim uzağa fırlatır
+  const gecen = Math.max(0, now - last) / 1000;
+  ekranMola(gecen);
+  const dt = Math.min(0.1, gecen);
   last = now;
   resize(); // ucuz: boyut değişmediyse hemen döner
   const time = now / 1000;
@@ -2039,6 +2069,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   soundEvents();
   ogretici.update(dt, ogrDurum());
   menuTanit.update(hud.acikMenu);
+  tur.update(dt);
   ders.update(dt, dersDurum());
   let sirens = 0;
   for (const c of world.traffic.cars) if (c.task !== undefined && GOREV_ARACI(c.kind)) sirens++;

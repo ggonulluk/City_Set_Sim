@@ -70,7 +70,24 @@ export class MenuTanit {
     if (this.grup && acikMenu !== this.grup) this.kapat();
   }
 
-  /** Öğretici yeniden istenince cümleler de baştan çıkar. */
+  get soz(): boolean { return !this.durum.kapali; }
+
+  /** Kurma turunda anlatılan menü ilk açılışta yeniden anlatılmaz. */
+  anlatildi(g: TanitGrup): void {
+    if (this.durum.goruldu.includes(g)) return;
+    this.durum.goruldu.push(g);
+    this.kaydet();
+  }
+
+  /** 🎓 Öğren kartındaki anahtar: açınca cümleler baştan çıkar. */
+  ayarla(acik: boolean): void {
+    if (acik) { this.sifirla(); return; }
+    this.durum.kapali = true;
+    this.kaydet();
+    this.kapat();
+  }
+
+  /** Cümleler baştan çıkar. */
   sifirla(): void {
     this.durum = { goruldu: [], kapali: false };
     this.kaydet();

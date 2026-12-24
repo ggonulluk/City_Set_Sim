@@ -29,6 +29,7 @@ import { KOPRU_METIN, KOPRU_TUR } from '../src/data/kopruler';
 import { TOPLU_METIN } from '../src/data/topluTasima';
 import { TAKIM_ADLARI, TAKIM_METIN } from '../src/data/takim';
 import { GISE_METIN } from '../src/data/gise';
+import { OGREN_METIN, TUR_METIN_DURAK } from '../src/data/ogren';
 import { MENU_TANIT } from '../src/data/menuTanit';
 import { OGRETICI, OGRETICI_TUR } from '../src/data/ogretici';
 import { OTOBUS_METIN } from '../src/data/otobus';
@@ -80,7 +81,7 @@ it('okunan sabit metinlerin hepsi seslendirme listesinde (bütün çağlar)', ()
   agac('akademi', Object.fromEntries(Object.values(AKADEMI).map((a) => [a.ad, [a.bitti, ...a.adimlar.map((x) => x.metin)]]))); agac('akM', AKADEMI_METIN); agac('koy', KOY_METIN); agac('koyAd', KOY_HIZMET_AD);
   for (const x of [...Object.values(BINA_KART.ad).flat(), ...Object.values(BINA_KART.koyAd)]) bak('binaAd', `${x}.`); agac('binaSoz', BINA_KART.soz); agac('kazancSoz', BINA_KART.kazancSoz); for (const r of BINA_RENK) bak('renk', `${r.ad}.`); bak('renk', BINA_RENK_METIN.sor); bak('renk', `${BINA_RENK_METIN.kendi}.`);
   agac('takim', TAKIM_METIN.engel); agac('takim', TAKIM_METIN.guc); agac('takim', TAKIM_METIN.destek); for (const x of [TAKIM_METIN.tamGuc, TAKIM_METIN.berabere, TAKIM_METIN.kaybetti]) bak('takim', x); for (const x of [TAKIM_METIN.calisiyor, TAKIM_METIN.adSec]) bak('takim', x); for (const ad of TAKIM_ADLARI) for (const x of ['', TAKIM_METIN.var, ...Object.values(TAKIM_METIN.kuruldu), ...Object.values(TAKIM_METIN.kazandi), TAKIM_METIN.kupa, TAKIM_METIN.kupalar]) bak('takimAd', `${x} ${ad}.`.trim());
-  agac('gise', GISE_METIN.red); agac('otobus', OTOBUS_METIN); agac('menuTanit', MENU_TANIT); agac('ogreticiTur', OGRETICI_TUR); for (const a of OGRETICI) { bak(`ogretici.${a.id}`, a.fare); if (a.dokun) bak(`ogretici.${a.id}`, a.dokun); } bak('yolIpucu', ipucuSozu(T.yolIpucu[11]));
+  agac('gise', GISE_METIN.red); agac('otobus', OTOBUS_METIN); agac('menuTanit', MENU_TANIT); agac('ogren', OGREN_METIN); agac('tur', TUR_METIN_DURAK); agac('ogreticiTur', OGRETICI_TUR); for (const a of OGRETICI) { bak(`ogretici.${a.id}`, a.fare); if (a.dokun) bak(`ogretici.${a.id}`, a.dokun); } bak('yolIpucu', ipucuSozu(T.yolIpucu[11]));
   bak('mola', `${MOLA.metin}. ${MOLA.neden}`); bak('mola', `${MOLA.metin}. ${MOLA.bekle}`);
 bak('kilit', T.butce.kilitliSoz); bak('cag', SEHIR_HABER.cag);
   for (const k of KILITLER) bak('acilan', `${SEHIR_HABER.acildi} ${[...(k.hizmet ?? []).map((h) => HIZMETLER[h].ad), 'Bulvar', 'Göbek'].map((x) => `${x}.`).join(' ')}`);

@@ -661,3 +661,7 @@ Parlayan düğmenin ışığı ilk denemede neredeyse hiç görünmedi. Işık, 
 ## 321. Bilgiyi merak anında vermek
 
 Bütün menüleri baştan anlatan uzun bir tur yapabilirdik ama çocuk o sırada menüyü henüz merak etmiyor, söyleneni de unutur. Şimdi cümle, çocuk menüyü kendi açtığı anda çıkıyor: soru aklındayken gelen cevap daha kolay hatırlanır. Aynı bilginin ikinci kez söylenmemesi de önemli; bunun için cihaz hangi menünün anlatıldığını hatırlıyor. Bu bilgi şehre değil cihaza yazılıyor, çünkü öğrenen şehir değil oyuncu.
+
+## 322. Eksi zaman olur mu?
+
+Oyun her karede "son kareden beri ne kadar geçti" diye sorar ve kamerayı o kadar ilerletir. Tarayıcı ilk karenin saatini bazen yükleme bitmeden yazıyor; oyun kendi saatini daha geç kurduğu için fark eksi çıkıyordu. Yumuşak geçiş formülü eksi sürede ters çalışır: hedefe yaklaşmak yerine katlanarak uzaklaşır. Kamera milyonlarca birim uzağa gidiyor, harita bir iki saniye görünmüyordu. Çözüm tek satır: süreyi sıfırın altına indirmemek. Dışarıdan gelen her sayıya "en az, en çok kaç olabilir" diye sormak, böyle hataları baştan önler.
