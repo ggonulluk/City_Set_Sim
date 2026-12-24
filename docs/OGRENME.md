@@ -569,3 +569,7 @@ Kışlık ev, kışlık ağaç, kışlık okul diye yeni modeller yapmak yüzler
 ## 298. Durum mu, hesap mı: ıslak yolun hafızası
 
 Oyundaki hava bir hesaptır: tohum, gün ve saat verilince hep aynı sonuç çıkar, kaydetmek gerekmez. Yolun ıslaklığı ise bir durumdur: "az önce yağmış mıydı" sorusunun cevabı geçmişe bağlıdır. Çabuk ıslanıp yavaş kurumasını istediğimiz için bir önceki değeri aklımızda tutup her adımda biraz ilerletiyoruz. Hesaplanabilen şeyi hesaplamak, yalnızca gerekeni hatırlamak hataları azaltır: unutulacak ya da bozulacak daha az şey kalır.
+
+## 299. Haritada etiket: hepsini göstermek göstermemektir
+
+On sekiz mahallenin yıldızı telefonda üst üste bindi ve hiçbiri okunmadı. Harita çizenlerin eski çözümü burada da işe yaradı: önce yazıyı kısalt, yine sığmıyorsa önemlisini bırak, ötekiler yakınlaşınca çıksın. Kural, ekranı bilmeyen küçük bir işlevde duruyor: noktaları alıyor, kalacakları veriyor. Böylece telefon olmadan da kırk etiketle denenebiliyor.

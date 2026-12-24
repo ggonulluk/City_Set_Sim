@@ -33,6 +33,10 @@ export const MAHALLE_METIN = {
   baslik: '🏘️ Mahallelerim',
   bos: 'Evleri çoğalan mahalleler burada yıldız alacak ⭐',
   yildiz: (n: number) => '⭐'.repeat(n) + '☆'.repeat(3 - n),
+  kisa: (n: number) => (n ? '⭐'.repeat(n) : '☆'),
+  /** Albümdeki düğme: yıldız etiketleri haritada açılır, kapanır. */
+  goster: '🗺️ Yıldızları haritada göster',
+  gizle: '🗺️ Haritadaki yıldızları gizle',
   ad: (n: number) => `${n}. mahalle`,
   tam: 'Örnek mahalle! Her şey yerli yerinde 🌟',
   sayi: (ornek: number, toplam: number) => `${ornek} / ${toplam} örnek mahalle`,

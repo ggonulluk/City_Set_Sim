@@ -956,6 +956,13 @@ html, body {
 .pcard .pdugme button { border: 0; border-radius: 12px; padding: 8px 14px; font-size: 15px; background: #eef1f6; color: #24506a; cursor: pointer; }
 .pcard .pdugme .tamam { background: #2f9e5a; color: #fff; font-weight: 700; }
 .pcard .pdugme .tamam:disabled { opacity: .45; cursor: default; }
+.yildizlar > div { position: absolute; left: 0; top: 0; pointer-events: none; display: flex; align-items: center; gap: 3px; font-size: 15px; letter-spacing: 1px; padding: 3px 9px; border-radius: 14px; background: rgba(255,251,233,.94); border: 2px solid #e0b84a; color: #c79200; white-space: nowrap; box-shadow: 0 2px 6px rgba(36,80,106,.25); z-index: 0; }
+.yildizlar > div[hidden] { display: none; }
+.yildizlar > div i { font-style: normal; font-size: 14px; padding-left: 5px; border-left: 1px solid #e6d3a0; }
+.yildizlar > div.tam { background: #fff1b8; border-color: #f0a800; }
+.acard .mgoster { width: 100%; margin: 4px 0 8px; border: 0; border-radius: 12px; padding: 9px; min-height: 40px; font-size: 14px; background: #eef1f6; color: #24506a; cursor: pointer; }
+.acard .mgoster.active { background: #24506a; color: #fff; }
+.acard .mah.secili { background: #fff6d6; border-radius: 12px; }
 .planetiketler > div { position: absolute; left: 0; top: 0; pointer-events: none; font-size: 15px; font-weight: 700; padding: 3px 10px; border-radius: 14px; background: rgba(255,255,255,.93); border: 2.5px solid #4a90e2; color: #26324a; white-space: nowrap; z-index: 0; }
 /* Not 112, 2. adım: Bölgelerim kartı (sağ şeridin yanında) */
 .bcard { left: auto; right: 92px; top: 84px; width: 330px; max-height: calc(100vh - 120px); overflow-y: auto; z-index: 6; }

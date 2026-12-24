@@ -61,5 +61,20 @@ export function mahalleler(w: World): Mahalle[] {
   return out.sort((a, b) => (a.plan ?? 99) - (b.plan ?? 99) || a.mj - b.mj || a.mi - b.mi);
 }
 
+/** Haritadaki yıldız etiketinin boyu (piksel): tam (üç yıldız + eksik simge) ve kısa (yalnızca kazanılan yıldızlar). */
+export const ETIKET = { tam: 104, kisa: 62, boy: 30 };
+
+/**
+ * Hangi etiketler, hangi boyda (Not 104). Hepsi sığıyorsa tam; sığmıyorsa kısa boy ve hâlâ üst üste binenlerden
+ * çok evli olan kalır (yakınlaşınca ötekiler de görünür). Saf.
+ */
+export function etiketSec<T extends { x: number; y: number; ev: number }>(l: T[]): { kisa: boolean; list: T[] } {
+  const bin = (a: T, b: T, en: number) => Math.abs(a.x - b.x) < en && Math.abs(a.y - b.y) < ETIKET.boy;
+  if (!l.some((a, n) => l.some((b, m) => m > n && bin(a, b, ETIKET.tam)))) return { kisa: false, list: l };
+  const list: T[] = [];
+  for (const a of [...l].sort((p, q) => q.ev - p.ev)) if (!list.some((b) => bin(a, b, ETIKET.kisa))) list.push(a);
+  return { kisa: true, list };
+}
+
 /** Üç yıldızlı (örnek) mahalle sayısı. */
 export const ornekMahalle = (w: World): number => mahalleler(w).filter((m) => m.yildiz === 3).length;

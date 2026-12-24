@@ -4,7 +4,8 @@ import { KOY, KOY_KART, KOY_METIN, type KoyIhtiyacId } from './data/koy';
 import type { Parca } from './sim/roadPieces';
 import { SU } from './data/su';
 import { KATLI_METIN, KAVSAK_PARCA_METIN, TEK_YON, TEK_YON_METIN } from './data/yollar';
-import { mahalleler } from './sim/mahalle';
+import { etiketSec, mahalleler, type Mahalle } from './sim/mahalle';
+import { MAHALLE_OLCUT, MAHALLE_SIRASI } from './data/mahalle';
 import { ISTEK, YONETICI, OTOBUSLER } from './data/istekler';
 import { GOREV_GEC } from './data/gorevler';
 import { durakEylem } from './sim/durak';
@@ -328,6 +329,8 @@ function planCekmece(): void {
 /** Bölgelerim kartı (Not 112, 2. adım): açık satır, haritada göster. Kart yalnızca açıkken hesaplanır. */
 let bolgeAcikNo = 0;
 let planGoster = false;
+/** Yıldızlar açılınca kamera bu kadar uzaklaşır (harita boyunun payı): bütün şehir görünür. */
+const YILDIZ_BAKIS = 0.75;
 let bolgeYenile = 0;
 function bolgeKartCiz(): void {
   if (!hud.bolgeKartAcik) return;
@@ -377,6 +380,33 @@ function planKare(): void {
     planV.set(m.x, deckHeightAt(world.terrain, m.x, m.z) + 0.3, m.z).project(rig.camera);
     return { ad: m.ad, renk: m.renk, x: (planV.x + 1) / 2 * innerWidth, y: (1 - planV.y) / 2 * innerHeight };
   }).filter((v) => v.x > -50 && v.x < innerWidth + 50 && v.y > -50 && v.y < innerHeight + 50));
+}
+/**
+ * Mahalle yıldızları haritada (Not 104): albümdeki düğmeyle açılır, bir araç seçilince kapanır.
+ * Plan görünümü açıkken gizlenir (ad etiketleriyle üst üste binmesin). Puan 2 saniyede bir tazelenir.
+ */
+let yildizListe: Mahalle[] = [];
+let yildizYenile = 0;
+let yildizEkran: { m: Mahalle; ev: number; x: number; y: number }[] = [];
+function yildizKare(simdi: number): void {
+  if (hud.yildizAcik && tools.tool !== 'gez') hud.yildizAcik = false;
+  if (!hud.yildizAcik || planView.group.visible || ders.aktif) { if (yildizEkran.length) { yildizEkran = []; hud.yildizEtiketleri([]); } return; }
+  if (simdi > yildizYenile) { yildizYenile = simdi + 2; yildizListe = mahalleler(world); }
+  const sec = etiketSec(yildizListe.map((m) => {
+    planV.set(m.i + 0.5, deckHeightAt(world.terrain, m.i + 0.5, m.j + 0.5) + 1, m.j + 0.5).project(rig.camera);
+    return { m, ev: m.ev + (m.yildiz === 3 ? 1e4 : 0), x: (planV.x + 1) / 2 * innerWidth, y: (1 - planV.y) / 2 * innerHeight };
+  }).filter((v) => v.x > -50 && v.x < innerWidth + 50 && v.y > -30 && v.y < innerHeight + 30));
+  yildizEkran = sec.list;
+  hud.yildizEtiketleri(yildizEkran.map(({ m, x, y }) => {
+    const eksik = MAHALLE_SIRASI.find((o) => !m.gecen.includes(o));
+    return { yildiz: m.yildiz, eksik: sec.kisa ? undefined : eksik && MAHALLE_OLCUT[eksik].ikon, kisa: sec.kisa, x, y };
+  }));
+}
+/** Dokunulan yıldız etiketi. */
+function yildizDokun(x: number, y: number): boolean {
+  const v = yildizEkran.find((e) => Math.abs(e.x - x) < 46 && Math.abs(e.y - y) < 20);
+  if (v) hud.mahalleAc(v.m);
+  return !!v;
 }
 /** Not 92: bulunan bina kısa süre yeşil parlar; Yık önizlemesi gelirse o öne geçer. */
 let bulBitis = 0;
@@ -467,6 +497,7 @@ function yakinSimge<T extends { x: number; y: number; z: number }>(list: T[], nd
 }
 // Gez aracıyla olaya dokununca yardım (süre kısalır) ya da ne kurulacağına dair ipucu.
 input.onTap = (ndc) => {
+  if (!tasiyor && yildizDokun((ndc.x + 1) / 2 * innerWidth, (1 - ndc.y) / 2 * innerHeight)) return;
   if (gunlukBekle > 0) hud.gunlukKapat();
   // 🔀 Taşı bekliyor (seçim kartı): dokunulan kareye götür; olmazsa söyle ve beklemeye devam et
   if (tasiyor && selected) {
@@ -1234,6 +1265,11 @@ hud.onTeam = (h) => {
 /** Danışmanın gösterdiği yer: kısa süre 📍 simgesi. */
 let marker: { i: number; j: number; until: number } | null = null;
 hud.mahalleKaynak = () => mahalleler(world);
+hud.onYildizlar = (ac) => {
+  hud.yildizAcik = ac;
+  yildizYenile = 0;
+  if (ac) { hud.goGez(); rig.odakla(world.size / 2, 1, world.size / 2, rig.maxViewH); rig.viewHTarget = Math.min(rig.maxViewH, world.size * YILDIZ_BAKIS / Math.min(1, innerWidth / innerHeight)); }
+};
 hud.mahallePlanAd = (no) => { const b = world.plan.bolge(no); return b ? { ad: b.ad, ikon: PLAN_HAZIR.find((h) => h.id === b.hazir)?.ikon ?? '🧩' } : null; };
 hud.onGorevGec = () => { if (world.missions.gec()) hud.say(GOREV_GEC.haber, -1, -1, null); };
 hud.onLocate = (i, j) => {
@@ -1731,6 +1767,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   acilirView.update();
   olayView.update(time);
   planKare();
+  yildizKare(time);
   asmaIsikView.update(day.night, time);
   if (world.koyKutlama) {
     const [ki, kj] = world.koyKutlama;

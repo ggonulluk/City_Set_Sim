@@ -262,6 +262,7 @@ export class Hud {
 
   constructor(private root: HTMLElement, private a: HudActions) {
     root.innerHTML = `
+      <div class="yildizlar"></div>
       <div class="title"><button class="name" title="${T.sehirAdi.degistir}" aria-label="${T.sehirAdi.degistir}">${T.baslik}</button><span class="seed"></span></div>
       <div class="stats" title="${T.talep}">
         <div class="clock" title="${T.saat}"><span class="ci">☀️</span><b>07:00</b><small></small></div>
@@ -575,6 +576,7 @@ export class Hud {
     this.acard.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       if (t.closest('.x')) { this.acard.hidden = true; return; }
+      if (t.closest('[data-mgoster]')) { const ac = !this.yildizAcik; if (ac) this.acard.hidden = true; this.onYildizlar(ac); if (!ac) this.renderAlbum(); return; }
       const mah = t.closest<HTMLElement>('[data-mah]');
       if (mah) {
         const m = this.mahalleListe[Number(mah.dataset.mah)];
@@ -1904,6 +1906,33 @@ export class Hud {
     this.onSpeak(n ? `${ROZET_METIN.albumSoz} ${this.rozetler.map((id) => `${ROZETLER[id as keyof typeof ROZETLER].ad}.`).join(' ')}` : ROZET_METIN.albumBos, true);
   }
 
+  /** Yıldız etiketleri haritada açık mı (Not 104); main yönetir. */
+  yildizAcik = false;
+  onYildizlar: (ac: boolean) => void = () => {};
+  /** Mahalle yıldızları haritada (ekran konumu main verir); boş liste gizler. Dokunma haritadan gelir. */
+  yildizEtiketleri(list: { yildiz: number; eksik?: string; kisa?: boolean; x: number; y: number }[]): void {
+    const kap = this.root.querySelector<HTMLElement>('.yildizlar')!;
+    while (kap.children.length < list.length) kap.append(document.createElement('div'));
+    [...kap.children].forEach((el, k) => {
+      const e = el as HTMLElement, v = list[k];
+      e.hidden = !v;
+      if (!v) return;
+      const yildiz = (v.kisa ? MAHALLE_METIN.kisa : MAHALLE_METIN.yildiz)(v.yildiz), yazi = yildiz + (v.eksik ?? '');
+      if (e.dataset.y !== yazi) { e.dataset.y = yazi; e.innerHTML = `<span>${yildiz}</span>${v.eksik ? `<i>${v.eksik}</i>` : ''}`; e.classList.toggle('tam', v.yildiz === 3); }
+      e.style.transform = `translate(${Math.round(v.x)}px, ${Math.round(v.y)}px) translate(-50%, -50%)`;
+    });
+  }
+  /** Albümü bu mahallenin satırında aç, ipucunu oku. */
+  mahalleAc(m: Mahalle): void {
+    this.openAlbum(true);
+    const n = this.mahalleListe.findIndex((x) => x.i === m.i && x.j === m.j);
+    const el = this.acard.querySelector<HTMLElement>(`[data-mah="${n}"]`);
+    el?.scrollIntoView({ block: 'center' });
+    el?.classList.add('secili');
+    const eksik = MAHALLE_SIRASI.find((o) => !m.gecen.includes(o));
+    this.onSpeak(eksik ? MAHALLE_OLCUT[eksik].eksik : MAHALLE_METIN.tam, true);
+  }
+
   /** Mahalle puanları (Not 104); main verir, albüm açılınca okunur. */
   mahalleKaynak: () => Mahalle[] = () => [];
   /** Not 112: plan bölgesinin adı ve simgesi (main verir). */
@@ -1915,7 +1944,7 @@ export class Hud {
     if (!l.length) return `<p class="asayi">${MM.bos}</p>`;
     const ornek = l.filter((m) => m.yildiz === 3).length;
     let parca = 0;
-    return `<p class="asayi">${MM.sayi(ornek, l.length)}</p><div class="komsular">` + l.map((m, n) => {
+    return `<p class="asayi">${MM.sayi(ornek, l.length)}</p><button class="mgoster ${this.yildizAcik ? 'active' : ''}" data-mgoster>${this.yildizAcik ? MM.gizle : MM.goster}</button><div class="komsular">` + l.map((m, n) => {
       const pb = m.plan ? this.mahallePlanAd(m.plan) : null;
       const ad = pb ? esc(pb.ad) : MM.ad(++parca);
       const eksik = MAHALLE_SIRASI.find((o) => !m.gecen.includes(o));
