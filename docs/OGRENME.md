@@ -585,3 +585,7 @@ Yüzlerce binayı parlatmak için hepsini yeniden boyamak gerekmez. Haritanın h
 ## 302. Yüzde neyin yüzdesi?
 
 Çarşıya %10 ek gelir verdik, kulağa iyi geliyor. Ölçünce günde yalnızca 40 altın çıktı, çünkü yüzde bütün gelirden değil, o bölgedeki dükkânların iş yeri vergisinden alınıyor. Bir oranı seçmeden önce "neyin yüzdesi?" diye sormak ve gerçek şehirde ölçmek gerekir. Oyuncu fark etmiyorsa kural doğru çalışsa da ödül yok gibidir. Sonunda %25 seçildi: günde 100 altın.
+
+## 303. Koşulu açık bırakma
+
+İlk kural "bölgede okul ve sekiz ev olsun" idi. Ama haritanın bir ucuna okul, öbür ucuna ev koyan biri de bunu sağlardı; çocuklar o yolu yürüyemezdi. Koşula "yürüme mesafesinde" eklenince kural, öğretmek istediği şeyi ölçmeye başladı. Bir kural yazarken "bunu amacına uymadan nasıl sağlarım?" diye sormak, açığı oyuncudan önce buldurur.

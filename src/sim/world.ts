@@ -66,6 +66,8 @@ import { ORGANIZE, ORGANIZE_METIN } from '../data/organize';
 import { organizeHesap, type Organize } from './organize';
 import { CARSI, CARSI_METIN } from '../data/carsi';
 import { carsiHesap, type Carsi } from './carsi';
+import { OKUL_YOLU_METIN } from '../data/okulYolu';
+import { okulYoluHesap, type OkulYolu } from './okulYolu';
 import { butceNedeni, kasabaIndirimi, vergiKalemleri, type ButceGun } from './vergi';
 import { KREDI, KREDI_METIN, type KrediId, type KrediRed } from '../data/kredi';
 import { destekTuru, kalanAna, krediAc, krediRed, krediSaat, krediYukle, type Kredi } from './kredi';
@@ -3680,21 +3682,33 @@ export class World {
     return yeni;
   }
 
-  /** Bölge organize sanayi ya da çarşı olunca bir kez haber verilir. */
+  private okulYoluBellek: { b: number; r: number; y: number; p: number; v: OkulYolu } | null = null;
+  /** Yürünen okullar (Okul mahallesi planı); bina, yol, patika ya da plan değişince yeniden hesaplanır. */
+  get okulYolu(): OkulYolu {
+    const c = this.okulYoluBellek, v = this.version;
+    if (c && c.b === v.buildings && c.r === v.roads && c.y === v.paths && c.p === this.plan.surum) return c.v;
+    const yeni = okulYoluHesap(this, Traffic.WALK_RANGE);
+    this.okulYoluBellek = { b: v.buildings, r: v.roads, y: v.paths, p: this.plan.surum, v: yeni };
+    return yeni;
+  }
+
+  /**
+   * Bölge organize sanayi, çarşı ya da yürünen okul olunca bir kez haber verilir. Saatte bir haber:
+   * ekran aynı anda yalnızca birini gösterir, öbürü kaybolmasın.
+   */
   private organizeSaat(): void {
-    for (const [no, d] of this.carsi.durum) {
-      const b = this.plan.bolge(no)!;
-      if (!d.oldu || b.org) continue;
-      b.org = true;
-      const m = this.plan.merkez(no)!;
-      this.events.news.push({ text: CARSI_METIN.oldu + (this.mode === 'simulasyon' && this.carsi.kazanan === no ? ` ${CARSI_METIN.kazanc}` : ''), i: Math.floor(m.x), j: Math.floor(m.z) });
-    }
-    for (const no of this.organize.bolgeler) {
+    const sim = this.mode === 'simulasyon';
+    for (const no of this.plan.numaralar) {
       const b = this.plan.bolge(no)!;
       if (b.org) continue;
+      const soz = this.organize.bolgeler.has(no) ? ORGANIZE_METIN.oldu + (sim ? ` ${ORGANIZE_METIN.kazanc}` : '')
+        : this.carsi.durum.get(no)?.oldu ? CARSI_METIN.oldu + (sim && this.carsi.kazanan === no ? ` ${CARSI_METIN.kazanc}` : '')
+        : this.okulYolu.durum.get(no)?.oldu ? OKUL_YOLU_METIN.oldu : '';
+      if (!soz) continue;
       b.org = true;
       const m = this.plan.merkez(no)!;
-      this.events.news.push({ text: ORGANIZE_METIN.oldu + (this.mode === 'simulasyon' ? ` ${ORGANIZE_METIN.kazanc}` : ''), i: Math.floor(m.x), j: Math.floor(m.z) });
+      this.events.news.push({ text: soz, i: Math.floor(m.x), j: Math.floor(m.z) });
+      return;
     }
   }
 

@@ -3,6 +3,7 @@ import { BINALAR } from '../data/binalar';
 import { HIZMETLER, YETERLI, type Kapsam } from '../data/hizmetler';
 import { PLAN } from '../data/plan';
 import type { CarsiDurum } from './carsi';
+import type { OkulYoluDurum } from './okulYolu';
 
 export interface BolgeBilgi {
   ev: number;
@@ -14,6 +15,8 @@ export interface BolgeBilgi {
   organize?: { fabrika: number; oldu: boolean; evli: boolean };
   /** Merkez planı: çarşı koşulları; `kazanir`: ek geliri bu çarşı getiriyor. */
   carsi?: CarsiDurum & { kazanir: boolean };
+  /** Okul mahallesi planı: yürünen okul koşulları. */
+  okul?: OkulYoluDurum;
 }
 
 /** Bir plan bölgesinin kısa bilgisi (Not 112, 2. adım). Saf: yalnızca dünyayı okur; kart açıkken çağrılır. */
@@ -32,6 +35,6 @@ export function bolgeBilgi(w: World, no: number): BolgeBilgi {
     ? PLAN.eksikKapsam.filter((k) => evler.filter(([i, j]) => w.coverageAt(i, j, k) >= YETERLI).length < evler.length * PLAN.eksikPay)
     : [];
   const o = w.organize, fabrika = o.sayi.get(no);
-  const c = w.carsi, cd = c.durum.get(no);
-  return { ev: evler.length, nufus, is, eksik, ...(fabrika === undefined ? {} : { organize: { fabrika, oldu: o.bolgeler.has(no), evli: o.evli.has(no) } }), ...(cd ? { carsi: { ...cd, kazanir: c.kazanan === no } } : {}) };
+  const ok = w.okulYolu.durum.get(no), c = w.carsi, cd = c.durum.get(no);
+  return { ev: evler.length, nufus, is, eksik, ...(fabrika === undefined ? {} : { organize: { fabrika, oldu: o.bolgeler.has(no), evli: o.evli.has(no) } }), ...(cd ? { carsi: { ...cd, kazanir: c.kazanan === no } } : {}), ...(ok ? { okul: ok } : {}) };
 }

@@ -22,6 +22,8 @@ import type { RailNet } from './rail';
 import { HIZMETLER } from '../data/hizmetler';
 import { SUS_SIRASI } from '../data/suslar';
 import type { Organize } from './organize';
+import type { OkulYolu } from './okulYolu';
+import { OKUL_YOLU } from '../data/okulYolu';
 import { geziYeri, varisAmaci, type TakipAmac } from '../data/takip';
 import { durakTuru, yolcuPose, Yolcular } from './yolcu';
 
@@ -57,6 +59,8 @@ const KOY_YOL: YolTanimi = { ...YOLLAR[1], ad: 'Köy patikası', hiz: YOLLAR[1].
 export interface TrafficWorld {
   /** Organize sanayi (SORULAR 176). */
   readonly organize: Organize;
+  /** Yürünen okullar: çocukları yürür, servis çıkmaz. */
+  readonly okulYolu: OkulYolu;
   readonly size: number;
   readonly roads: Uint8Array;
   readonly junctions: Uint8Array;
@@ -1070,10 +1074,11 @@ export class Traffic {
     // Okul servisi: sabah evden okula, öğleden sonra okuldan eve
     const S = GUNDELIK.servis;
     if (this.schools.length && !OKUL_TATIL.includes(this.w.ay) && this.homes.length && (inside(S.sabah) || inside(S.ogleden))) {
-      acc.servis += this.schools.length * S.oran * dt;
-      if (acc.servis >= 1) {
+      const yuru = this.w.okulYolu.okullar, servisli = yuru.size ? this.schools.filter((b) => !yuru.has(this.w.idx(b.i, b.j))) : this.schools;
+      acc.servis += servisli.length * S.oran * dt;
+      if (acc.servis >= 1 && servisli.length) {
         acc.servis -= 1;
-        const school = this.w.roadAccess(pickOf(this.schools)), home = this.w.roadAccess(this.pick(this.homes));
+        const school = this.w.roadAccess(pickOf(servisli)), home = this.w.roadAccess(this.pick(this.homes));
         if (room()) inside(S.sabah) ? this.launch(home, school, AracTuru.Servis, { amac: 'servisSabah' }) : this.launch(school, home, AracTuru.Servis, { amac: 'servisAksam' });
       }
     }
@@ -1552,7 +1557,7 @@ export class Traffic {
   }
 
   /** Yayanın yürüyebileceği en uzak mesafe (kare, kuş uçuşu). */
-  private static readonly WALK_RANGE = 10;
+  static readonly WALK_RANGE = 10;
 
   private get walkMap(): WalkMap {
     return this.w;
@@ -1660,10 +1665,14 @@ export class Traffic {
     if (this.otobusTurlari.length && hash2(this.nextId, 169) < OTOBUS.yolcuPay && this.yolcular.gonder()) return;
     const h = this.w.hour, S = GUNDELIK.servis, gidis = h >= S.sabah[0] && h < S.sabah[1], donus = h >= S.ogleden[0] && h < S.ogleden[1];
     // SORULAR 128: okula yürüyen çocuklar (yakında evi olan okul), öğleden sonra gezmeye çıkanlar
+    const yuru = this.w.okulYolu.okullar, zar = hash2(this.nextId, 128);
     let cocuk = false, okul: Building | null = null, ev: Building | null = null, yer: Building | null = null;
-    if ((gidis || donus) && this.schools.length && !OKUL_TATIL.includes(this.w.ay) && hash2(this.nextId, 128) < GEZI.okul) {
-      okul = this.schools[this.rng.int(0, this.schools.length - 1)];
-      ev = near(okul, this.homes, 24);
+    if ((gidis || donus) && this.schools.length && !OKUL_TATIL.includes(this.w.ay) && zar < (yuru.size ? OKUL_YOLU.yaya : GEZI.okul)) {
+      // Yürünen okul varsa eklenen pay onun çocukları; evleri de kendi mahallesinden
+      const l = zar < GEZI.okul ? this.schools : this.schools.filter((x) => yuru.has(this.w.idx(x.i, x.j)));
+      okul = l[this.rng.int(0, l.length - 1)] ?? null;
+      const evler = okul && yuru.get(this.w.idx(okul.i, okul.j));
+      ev = evler ? evler[this.rng.int(0, evler.length - 1)] : okul && near(okul, this.homes, 24);
     } else if (this.gezi.length && h >= GEZI.saat[0] && h < GEZI.saat[1] && hash2(this.nextId, 129) < GEZI.yaya) {
       yer = this.pick(this.gezi);
       ev = near(yer, this.homes, 24);

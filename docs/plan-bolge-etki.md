@@ -30,7 +30,7 @@ Merkez, Okul, Eğlence ve Doğa için benzer küçük etkiler. Önce sanayi dene
 - Ölçüm (deneme şehri, iki gün): plansız araç 185, trafik puanı 0,375, gelir 12.841; Sanayi planıyla araç 171, puan 0,395, gelir 12.955; bütün fabrikalar organize olsa araç 151, puan 0,401, gelir 13.295.
 - Ek kural: bölgede fabrika evden çok olmalı.
 
-# 2. bölüm: Merkez, Okul mahallesi, Eğlence, Doğa (2026-12-24 onaylandı; 1. adım Merkez yapıldı)
+# 2. bölüm: Merkez, Okul mahallesi, Eğlence, Doğa (2026-12-24 onaylandı; 1. adım Merkez, 2. adım Okul yapıldı)
 
 ## İlkeler
 - Her tür tek bir şey öğretir, tek bir etkisi olur. Para yalnızca Merkez ve Eğlence'de.
@@ -41,7 +41,7 @@ Merkez, Okul, Eğlence ve Doğa için benzer küçük etkiler. Önce sanayi dene
 | Plan | Koşul | Etki | Öğrettiği |
 |---|---|---|---|
 | 🏙️ Merkez → Çarşı | Yola bağlı en az 6 dükkân ve bir buluşma yeri (semt pazarı, belediye, banka, AVM ya da otel); fabrika yok | Dükkânların iş yeri geliri %25 artar (öneri %10'du, ölçümde az kaldı) (bütçeli oyun) | Yan yana dükkânlar birbirine müşteri getirir |
-| 🏫 Okul mahallesi → Yürünen okul | Bir okul ya da lise, en az 8 ev; fabrika yok | Bu okulun çocukları servis yerine yürür: servis aracı azalır, sabah yürüyen çocuk çoğalır | Okul eve yakınsa araba gerekmez |
+| 🏫 Okul mahallesi → Yürünen okul | Bir okul ya da lise, ona yürüme mesafesinde en az 8 ev; fabrika yok | Bu okulun çocukları servis yerine yürür: servis aracı azalır, sabah yürüyen çocuk çoğalır | Okul eve yakınsa araba gerekmez |
 | 🎡 Eğlence → Eğlence semti | Yola bağlı 3 ayrı tür eğlence yeri | Turizmde fazladan bir çeşit sayılır (+%6); öğleden sonra gezmeye gelen çoğalır | Farklı yerler bir arada daha çok ziyaretçi çeker |
 | 🌳 Doğa → Koruluk | En az 25 ağaçlı kare; park dışında bina yok | Temiz hava bir kare daha uzağa ulaşır, şehirliler yürüyüşe gelir | Korunan orman çevresine de iyi gelir |
 
