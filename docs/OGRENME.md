@@ -589,3 +589,7 @@ Yüzlerce binayı parlatmak için hepsini yeniden boyamak gerekmez. Haritanın h
 ## 303. Koşulu açık bırakma
 
 İlk kural "bölgede okul ve sekiz ev olsun" idi. Ama haritanın bir ucuna okul, öbür ucuna ev koyan biri de bunu sağlardı; çocuklar o yolu yürüyemezdi. Koşula "yürüme mesafesinde" eklenince kural, öğretmek istediği şeyi ölçmeye başladı. Bir kural yazarken "bunu amacına uymadan nasıl sağlarım?" diye sormak, açığı oyuncudan önce buldurur.
+
+## 304. Tavan, ödülü nasıl siler?
+
+Çeşit bonusunun bir üst sınırı (tavanı) var. Çeşidi az olan şehir yeni ödülü alır, zaten tavanda olan büyük şehir hiçbir şey almaz. Tavan dengeyi korur ama oyuncu nedenini bilmezse oyunu bozuk sanır. Bu yüzden kart açıkça "çeşit zaten bol, fazlası eklenmez" der. Görünmeyen sınır hata gibi görünür, söylenen sınır kural gibi.

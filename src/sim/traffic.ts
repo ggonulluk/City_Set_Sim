@@ -24,6 +24,8 @@ import { SUS_SIRASI } from '../data/suslar';
 import type { Organize } from './organize';
 import type { OkulYolu } from './okulYolu';
 import { OKUL_YOLU } from '../data/okulYolu';
+import type { EglenceSemti } from './eglenceSemti';
+import { EGLENCE_SEMTI } from '../data/eglenceSemti';
 import { geziYeri, varisAmaci, type TakipAmac } from '../data/takip';
 import { durakTuru, yolcuPose, Yolcular } from './yolcu';
 
@@ -61,6 +63,8 @@ export interface TrafficWorld {
   readonly organize: Organize;
   /** Yürünen okullar: çocukları yürür, servis çıkmaz. */
   readonly okulYolu: OkulYolu;
+  /** Eğlence semtleri: gezmeye gelen çoğalır. */
+  readonly eglenceSemti: EglenceSemti;
   readonly size: number;
   readonly roads: Uint8Array;
   readonly junctions: Uint8Array;
@@ -1312,6 +1316,12 @@ export class Traffic {
       const g = this.pick(this.gezi);
       pair = this.rng.chance(0.5) ? [home, g] : [g, home];
     }
+    // Eğlence semti (bölge planı): yolculukların bir kısmı daha oraya; araç sayısı artmaz
+    const semt = this.w.eglenceSemti.yerler;
+    if (semt.length && hour >= GEZI.saat[0] && hour < GEZI.saat[1] && this.rng.chance(EGLENCE_SEMTI.araba)) {
+      const g = semt[this.rng.int(0, semt.length - 1)];
+      pair = this.rng.chance(0.5) ? [home, g] : [g, home];
+    }
     // Maç akşamı: yolculukların bir kısmı stadyuma. Yakında otopark varsa oraya park eder, yoksa yer arar.
     if (this.matchOn && this.rng.chance(MAC.pay)) {
       const st = this.stadiums[Math.floor(this.rng.next() * this.stadiums.length)];
@@ -1321,7 +1331,7 @@ export class Traffic {
       return [from, this.w.roadAccess(st), { search: MAC.dolasma, amac: 'mac' }];
     }
     let [a, b] = pair;
-    let amac: TakipAmac = b === home ? 'eve' : b && b !== work && geziYeri(b.service) ? 'gezi' : b === shop && shop !== work ? varisAmaci(b?.service, false) : 'ise';
+    let amac: TakipAmac = b === home ? 'eve' : b && semt.includes(b) ? varisAmaci(b.service, false) : b && b !== work && geziYeri(b.service) ? 'gezi' : b === shop && shop !== work ? varisAmaci(b?.service, false) : 'ise';
     if (!b || a === b) {
       // İş yeri yoksa evden eve ziyaret
       const other = this.pick(this.homes);
@@ -1665,7 +1675,7 @@ export class Traffic {
     if (this.otobusTurlari.length && hash2(this.nextId, 169) < OTOBUS.yolcuPay && this.yolcular.gonder()) return;
     const h = this.w.hour, S = GUNDELIK.servis, gidis = h >= S.sabah[0] && h < S.sabah[1], donus = h >= S.ogleden[0] && h < S.ogleden[1];
     // SORULAR 128: okula yürüyen çocuklar (yakında evi olan okul), öğleden sonra gezmeye çıkanlar
-    const yuru = this.w.okulYolu.okullar, zar = hash2(this.nextId, 128);
+    const semt = this.w.eglenceSemti.yerler, yuru = this.w.okulYolu.okullar, zar = hash2(this.nextId, 128);
     let cocuk = false, okul: Building | null = null, ev: Building | null = null, yer: Building | null = null;
     if ((gidis || donus) && this.schools.length && !OKUL_TATIL.includes(this.w.ay) && zar < (yuru.size ? OKUL_YOLU.yaya : GEZI.okul)) {
       // Yürünen okul varsa eklenen pay onun çocukları; evleri de kendi mahallesinden
@@ -1676,9 +1686,12 @@ export class Traffic {
     } else if (this.gezi.length && h >= GEZI.saat[0] && h < GEZI.saat[1] && hash2(this.nextId, 129) < GEZI.yaya) {
       yer = this.pick(this.gezi);
       ev = near(yer, this.homes, 24);
+    } else if (semt.length && h >= GEZI.saat[0] && h < GEZI.saat[1] && hash2(this.nextId, 130) < EGLENCE_SEMTI.yaya) {
+      yer = semt[this.rng.int(0, semt.length - 1)];
+      ev = near(yer, this.homes, 24);
     }
     if (okul && ev) { cocuk = true; [a, b, amac] = gidis ? [ev, okul, 'yayaOkul'] : [okul, ev, 'yayaOkulEv']; }
-    else if (yer && ev) [a, b, amac] = [ev, yer, 'yayaGezi'];
+    else if (yer && ev) [a, b, amac] = [ev, yer, varisAmaci(yer.service, true)];
     else if (d === 'aksam' && this.jobs.length) { a = this.pick(this.jobs); b = near(a, this.homes); amac = 'yayaEv'; }
     else {
       a = this.pick(this.homes);

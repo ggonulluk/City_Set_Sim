@@ -7,12 +7,13 @@ import { SUS_SIRASI } from '../data/suslar';
 import { clamp } from './math';
 import { OTEL } from '../data/pazarOtel';
 import { oteller } from './pazarOtel';
+import { EGLENCE_SEMTI } from '../data/eglenceSemti';
 
 /**
  * Turizm (Not 29): şehir dışına yol varsa turizm geliri ve turist sayısı.
  * Aynı türün k. yapısı 1/k getirir; farklı türler geliri artırır (çeşit bonusu).
  */
-export function turizm(w: World): { gelir: number; turist: number; turler: number; bagli: boolean } {
+export function turizm(w: World): { gelir: number; turist: number; turler: number; bagli: boolean; tavan: boolean } {
   // Not 77: havalimanı da dış bağlantıdır (turist uçakla gelir) ve turizmi artırır
   const ucak = w.havalimanlari().length > 0;
   const bagli = w.traffic.connected || ucak;
@@ -28,12 +29,14 @@ export function turizm(w: World): { gelir: number; turist: number; turler: numbe
     sayi.set(b.service, k);
     gelir += t / k;
   }
-  if (!bagli) return { gelir: 0, turist: 0, turler: sayi.size, bagli };
-  gelir *= 1 + Math.min(TURIZM.enCokBonus, TURIZM.cesitBonus * Math.max(0, sayi.size - 1));
+  // Eğlence semti (bölge planı) fazladan bir çeşit sayılır; tavan aynı
+  const cesit = TURIZM.cesitBonus * Math.max(0, sayi.size - 1), tavan = cesit >= TURIZM.enCokBonus - 1e-9;
+  if (!bagli) return { gelir: 0, turist: 0, turler: sayi.size, bagli, tavan };
+  gelir *= 1 + Math.min(TURIZM.enCokBonus, cesit + (w.eglenceSemti.yerler.length ? EGLENCE_SEMTI.cesit * TURIZM.cesitBonus : 0));
   if (ucak) gelir *= HAVALIMANI.turizm;
   // SORULAR 193: dolu oteller gezilecek yerlerin etkisini büyütür, tek başına turist getirmez
   if (gelir) gelir += Math.min(gelir * OTEL.artis, OTEL.oda * TURIZM.turistBasi) * [...oteller(w).values()].filter((d) => d === 'dolu').length;
-  return { gelir: Math.round(gelir * TURIZM.gelirCarpan), turist: Math.round(gelir / TURIZM.turistBasi), turler: sayi.size, bagli };
+  return { gelir: Math.round(gelir * TURIZM.gelirCarpan), turist: Math.round(gelir / TURIZM.turistBasi), turler: sayi.size, bagli, tavan };
 }
 
 export interface RefahParca { id: RefahParcaId | 'gurultu' | 'mac' | 'vergi'; ikon: string; ad: string; puan: number; enCok: number; ogut: string }

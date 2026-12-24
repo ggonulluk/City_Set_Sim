@@ -1,6 +1,6 @@
 import { PLAN, PLAN_HAZIR, PLAN_UYUM, type PlanHazirId } from '../data/plan';
 
-/** Bir plan bölgesi (Not 112): ad, renk ve hazır tür. Köy bölgesinde tarım yapısı kurulur (Not 175), Sanayi organize sanayi olur (176), Merkez çarşı (carsi.ts), Okul mahallesi yürünen okul (okulYolu.ts); öteki türler kurala karışmaz. */
+/** Bir plan bölgesi (Not 112): ad, renk ve hazır tür. Köy bölgesinde tarım yapısı kurulur (Not 175), Sanayi organize sanayi olur (176), Merkez çarşı (carsi.ts), Okul mahallesi yürünen okul (okulYolu.ts), Eğlence eğlence semti (eglenceSemti.ts); Doğa kurala karışmaz. */
 export interface PlanBolge {
   ad: string;
   /** PLAN.renkler sırası. */
@@ -15,7 +15,9 @@ export interface PlanBolge {
   merkez?: true;
   /** Okul mahallesi diye planlandı; ad değişse de kalır (yürünen okul). */
   okul?: true;
-  /** Organize sanayi, çarşı ya da yürünen okul olduğu bir kez haber verildi. */
+  /** Eğlence diye planlandı; ad değişse de kalır (eğlence semti). */
+  eglence?: true;
+  /** Organize sanayi, çarşı, yürünen okul ya da eğlence semti olduğu bir kez haber verildi. */
   org?: true;
   /** Uyum ipucu bir kez söylendi (Not 112, 3. adım). */
   uyum?: true;
@@ -47,7 +49,7 @@ export class PlanKatmani {
     if (bos < 0) return 0;
     const temiz = planAdi(ad, hazir);
     if (!temiz) return 0;
-    this.bolgeler[bos] = { ad: temiz, renk: ((renk % PLAN.renkler.length) + PLAN.renkler.length) % PLAN.renkler.length, ...(hazir ? { hazir } : {}), ...(hazir === 'koy' ? { koy: true as const } : {}), ...(hazir === 'sanayi' ? { sanayi: true as const } : {}), ...(hazir === 'merkez' ? { merkez: true as const } : {}), ...(hazir === 'okul' ? { okul: true as const } : {}) };
+    this.bolgeler[bos] = { ad: temiz, renk: ((renk % PLAN.renkler.length) + PLAN.renkler.length) % PLAN.renkler.length, ...(hazir ? { hazir } : {}), ...(hazir === 'koy' ? { koy: true as const } : {}), ...(hazir === 'sanayi' ? { sanayi: true as const } : {}), ...(hazir === 'merkez' ? { merkez: true as const } : {}), ...(hazir === 'okul' ? { okul: true as const } : {}), ...(hazir === 'eglence' ? { eglence: true as const } : {}) };
     this.surum++;
     return bos + 1;
   }
@@ -95,6 +97,7 @@ export class PlanKatmani {
     if (b.hazir === 'sanayi') b.sanayi = true;
     if (b.hazir === 'merkez') b.merkez = true;
     if (b.hazir === 'okul') b.okul = true;
+    if (b.hazir === 'eglence') b.eglence = true;
     b.ad = temiz;
     delete b.hazir; // serbest ad: türü artık bilinmez
     this.surum++;
@@ -124,6 +127,13 @@ export class PlanKatmani {
     const b = this.bolge(no);
     if (!b || this.sanayiBolgesi(no) || this.koyBolgesi(no) || this.merkezBolgesi(no)) return false;
     return !!b.okul || b.hazir === 'okul' || b.ad.toLocaleLowerCase('tr').includes('okul');
+  }
+
+  /** Eğlence diye planlanmış mı: hazır ad ya da adında eğlence geçen bölge; öbür türler önde gelir. */
+  eglenceBolgesi(no: number): boolean {
+    const b = this.bolge(no);
+    if (!b || this.sanayiBolgesi(no) || this.koyBolgesi(no) || this.merkezBolgesi(no) || this.okulBolgesi(no)) return false;
+    return !!b.eglence || b.hazir === 'eglence' || b.ad.toLocaleLowerCase('tr').includes('eğlence');
   }
 
   koyBolgesi(no: number): boolean {
@@ -179,7 +189,7 @@ export class PlanKatmani {
     if (k.length === this.kare.length) this.kare.set(k);
     for (let n = 0; n < PLAN.enCok; n++) {
       const b = d.b[n];
-      this.bolgeler[n] = b && typeof b.ad === 'string' ? { ad: b.ad.slice(0, PLAN.adUzunluk), renk: b.renk | 0, ...(b.hazir ? { hazir: b.hazir } : {}), ...(b.koy ? { koy: true as const } : {}), ...(b.sanayi ? { sanayi: true as const } : {}), ...(b.merkez ? { merkez: true as const } : {}), ...(b.okul ? { okul: true as const } : {}), ...(b.org ? { org: true as const } : {}), ...(b.uyum ? { uyum: true as const } : {}) } : null;
+      this.bolgeler[n] = b && typeof b.ad === 'string' ? { ad: b.ad.slice(0, PLAN.adUzunluk), renk: b.renk | 0, ...(b.hazir ? { hazir: b.hazir } : {}), ...(b.koy ? { koy: true as const } : {}), ...(b.sanayi ? { sanayi: true as const } : {}), ...(b.merkez ? { merkez: true as const } : {}), ...(b.okul ? { okul: true as const } : {}), ...(b.eglence ? { eglence: true as const } : {}), ...(b.org ? { org: true as const } : {}), ...(b.uyum ? { uyum: true as const } : {}) } : null;
     }
     for (let n = 0; n < this.kare.length; n++) if (this.kare[n] && !this.bolge(this.kare[n])) this.kare[n] = 0; // bozuk kayıt
     this.temizle(new Set(this.numaralar)); // kayıtta karesiz bölge kalmasın

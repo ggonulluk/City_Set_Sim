@@ -1289,6 +1289,7 @@ export class Hud {
 
   private bcard!: HTMLElement;
   private bolgeHtml = '';
+  private bolgeAcik = '';
 
   /** Not 112, 2. adım: 🧩 düğmesi yalnızca bölge varken görünür. */
   setBolgeDugme(gorunur: boolean): void {
@@ -1300,7 +1301,7 @@ export class Hud {
 
   /** Bölgelerim kartı: satır başına renk, ad, 📍 ✏️ 🗑️; açık satırda nüfus, iş, eksik hizmetler. null kapatır. */
   bolgeKart(k: { satirlar: { no: number; ad: string; renk: number; ikon: string; yildiz?: number; bilgi?: { ev: number; nufus: number; is: number; eksik: string[]; etki?: string } }[]; goster: boolean } | null): void {
-    if (!k) { this.bcard.hidden = true; this.bolgeHtml = ''; return; }
+    if (!k) { this.bcard.hidden = true; this.bolgeHtml = this.bolgeAcik = ''; return; }
     const M = PLAN_METIN;
     const satir = (s: (typeof k.satirlar)[number]) => `<div class="bsatir ${s.bilgi ? 'acik' : ''}" data-bsatir="${s.no}">
         <i class="pnokta" style="background:${PLAN.renkler[s.renk]}"></i><b data-ad="${esc(s.ad)}">${s.ikon} ${esc(s.ad)}</b>${s.yildiz !== undefined ? `<span class="myil">${MAHALLE_METIN.yildiz(s.yildiz)}</span>` : ''}
@@ -1311,7 +1312,16 @@ export class Hud {
       ${k.satirlar.length ? k.satirlar.map(satir).join('') : `<p>${M.bos}</p>`}
       ${k.satirlar.length ? `<button class="bhepsi ${k.goster ? 'active' : ''}" data-bhepsi>${k.goster ? M.gizle : M.hepsi}</button>` : ''}`;
     this.bcard.hidden = false;
-    if (html !== this.bolgeHtml && !this.bcard.querySelector('input')) { this.bolgeHtml = html; this.bcard.innerHTML = html; }
+    if (html !== this.bolgeHtml && !this.bcard.querySelector('input')) {
+      this.bolgeHtml = html; this.bcard.innerHTML = html;
+      // Alçak ekranda alttaki satırın açılan bilgisi kartın dışında kalmasın (yalnızca açılan satır değişince)
+      const el = this.bcard.querySelector<HTMLElement>('.bsatir.acik'), no = el?.dataset.bsatir ?? '';
+      if (el && no !== this.bolgeAcik) {
+        const r = el.getBoundingClientRect(), k = this.bcard.getBoundingClientRect();
+        if (r.bottom > k.bottom) this.bcard.scrollTop += Math.min(r.bottom - k.bottom + 8, r.top - k.top - 4);
+      }
+      this.bolgeAcik = no;
+    }
   }
 
   /** ✏️: satırdaki adın yerine yazı kutusu (şehir adı gibi). */

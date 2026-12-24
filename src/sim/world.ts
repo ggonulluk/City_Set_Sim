@@ -68,6 +68,8 @@ import { CARSI, CARSI_METIN } from '../data/carsi';
 import { carsiHesap, type Carsi } from './carsi';
 import { OKUL_YOLU_METIN } from '../data/okulYolu';
 import { okulYoluHesap, type OkulYolu } from './okulYolu';
+import { EGLENCE_SEMTI_METIN } from '../data/eglenceSemti';
+import { eglenceSemtiHesap, type EglenceSemti } from './eglenceSemti';
 import { butceNedeni, kasabaIndirimi, vergiKalemleri, type ButceGun } from './vergi';
 import { KREDI, KREDI_METIN, type KrediId, type KrediRed } from '../data/kredi';
 import { destekTuru, kalanAna, krediAc, krediRed, krediSaat, krediYukle, type Kredi } from './kredi';
@@ -3692,8 +3694,18 @@ export class World {
     return yeni;
   }
 
+  private eglenceBellek: { b: number; r: number; y: number; p: number; v: EglenceSemti } | null = null;
+  /** Eğlence semtleri (Eğlence planı); yürünen okul gibi önbellekli. */
+  get eglenceSemti(): EglenceSemti {
+    const c = this.eglenceBellek, v = this.version;
+    if (c && c.b === v.buildings && c.r === v.roads && c.y === v.paths && c.p === this.plan.surum) return c.v;
+    const yeni = eglenceSemtiHesap(this);
+    this.eglenceBellek = { b: v.buildings, r: v.roads, y: v.paths, p: this.plan.surum, v: yeni };
+    return yeni;
+  }
+
   /**
-   * Bölge organize sanayi, çarşı ya da yürünen okul olunca bir kez haber verilir. Saatte bir haber:
+   * Bölge organize sanayi, çarşı, yürünen okul ya da eğlence semti olunca bir kez haber verilir. Saatte bir haber:
    * ekran aynı anda yalnızca birini gösterir, öbürü kaybolmasın.
    */
   private organizeSaat(): void {
@@ -3703,7 +3715,8 @@ export class World {
       if (b.org) continue;
       const soz = this.organize.bolgeler.has(no) ? ORGANIZE_METIN.oldu + (sim ? ` ${ORGANIZE_METIN.kazanc}` : '')
         : this.carsi.durum.get(no)?.oldu ? CARSI_METIN.oldu + (sim && this.carsi.kazanan === no ? ` ${CARSI_METIN.kazanc}` : '')
-        : this.okulYolu.durum.get(no)?.oldu ? OKUL_YOLU_METIN.oldu : '';
+        : this.okulYolu.durum.get(no)?.oldu ? OKUL_YOLU_METIN.oldu
+        : this.eglenceSemti.durum.get(no)?.oldu ? EGLENCE_SEMTI_METIN.oldu : '';
       if (!soz) continue;
       b.org = true;
       const m = this.plan.merkez(no)!;
