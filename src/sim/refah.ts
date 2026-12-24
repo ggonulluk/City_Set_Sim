@@ -1,3 +1,4 @@
+import { TAKIM_KART, TAKIM_NESE } from '../data/takim';
 import type { Building, World } from './world';
 import { HIZMETLER, gercekYerde, IKONIK, type HizmetId } from '../data/hizmetler';
 import { HIZMET_FIYAT, TURIZM } from '../data/ekonomi';
@@ -39,7 +40,7 @@ export function turizm(w: World): { gelir: number; turist: number; turler: numbe
   return { gelir: Math.round(gelir * TURIZM.gelirCarpan), turist: Math.round(gelir / TURIZM.turistBasi), turler: sayi.size, bagli, tavan };
 }
 
-export interface RefahParca { id: RefahParcaId | 'gurultu' | 'mac' | 'vergi'; ikon: string; ad: string; puan: number; enCok: number; ogut: string }
+export interface RefahParca { id: RefahParcaId | 'gurultu' | 'mac' | 'takim' | 'vergi'; ikon: string; ad: string; puan: number; enCok: number; ogut: string }
 
 export interface Refah {
   /** 0-100 */
@@ -110,6 +111,8 @@ export function hesaplaRefah(w: World): Refah {
     const v = Math.round((m.parked / tot - 0.5) * 2 * REFAH.mac);
     if (v) parcalar.push({ id: 'mac', ikon: '⚽', ad: 'Maç günü', puan: v, enCok: REFAH.mac, ogut: v > 0 ? 'Taraftarlar otoparka rahat park etti' : 'Arabalar park yeri aradı: stadyumun yanına otopark kur' });
   }
+  // SORULAR 203: takım kazandı, bir ay sevinç
+  if (w.takimNese > w.tick) parcalar.push({ id: 'takim', ikon: '🏆', ad: TAKIM_KART.nese.ad, puan: TAKIM_NESE.puan, enCok: TAKIM_NESE.puan, ogut: TAKIM_KART.nese.ogut });
   // Not 149: vergi kademesi ailelerin refahını da etkiler (yalnızca bütçeli oyunda)
   const vr = w.mode === 'simulasyon' ? REFAH.vergi[w.tax] ?? 0 : 0;
   if (vr) {

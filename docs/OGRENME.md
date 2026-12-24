@@ -645,3 +645,7 @@ Bir hedef “altı ay boyunca şu koşul sağlansın” diyorsa iki tasarım var
 ## 317. Şans var ama hile yok: tohumlu zar
 
 Maçın sonucu her seferinde yeni bir zarla belirlenseydi, oyuncu kaybedince kaydı yeniden açıp kazanana kadar deneyebilirdi. Bunun yerine zar, şehrin tohum sayısından ve maçın gününden hesaplanıyor: sonuç önceden bilinmiyor ama aynı şehir aynı günde hep aynı sonucu veriyor. Sonucu değiştirmenin tek yolu takımı güçlendirmek. Yan faydası da var: hata ararken aynı maç istendiği kadar tekrar oynatılabiliyor.
+
+## 318. Tek zar mı, çok zar mı?
+
+Kupayı tek bir final maçı belirleseydi, en güçlü takım bile bir kötü zarla bütün yılı kaybedebilirdi. Kupa yıl içindeki galibiyet sayısına bağlanınca şans maçlara dağılıyor: tek maçta sürpriz yine olur ama yıl sonunda çoğunlukla iyi hazırlanan takım öne çıkar. Oyun tasarımında genel kural şu: ödül büyüdükçe onu tek bir zara bağlamamak gerekir. Aynı düşünce sınav notlarında da var; tek sınav yerine birkaç sınavın toplamı gerçek durumu daha iyi gösterir.

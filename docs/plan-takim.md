@@ -62,7 +62,7 @@ Dört takımın ortalama geliri ayda 🪙 350-450 olur; 1.000 kişilik dengeli �
 ## Adımlar (her biri ayrı main’e)
 1. Takım kurma: şartlar, süre, ad, bina kartında bölüm. **Yapıldı.** Plandan tek fark: yüzme 4 ayda kurulur, çünkü havuz yılda yalnızca 5 ay açık; 6 ay istense takım ikinci yaza kalırdı.
 2. Maçlar: güç, sonuç, para, bütçe kalemi, haber. **Yapıldı** (`docs/gorsel-takim-mac.png`). Plandan farklar: basketbolda da beraberlik yok; futbolun Temmuz arası yok, çünkü takvim bugünkü maç akşamıyla aynı; haber yalnızca ilk maçta, galibiyette ve her üçüncü üst üste yenilgide çıkar, bütün sonuçlar günlüğe yazılır.
-3. Destek düğmesi, yıl sonu kupası, albüm ve rozet; kazanınca sahada konfeti (kutlama görüntüsü hazır).
+3. Destek düğmesi, yıl sonu kupası, albüm ve rozet; kazanınca sahada konfeti (kutlama görüntüsü hazır). **Yapıldı (2026-12-24).** Plandan farkı: kupa tek bir final maçına bağlı değil, yıl içinde yeterince maç kazanan takım alır (4 galibiyet, yüzmede 2) ve Ocak ayında verilir. Destek düğmesi takım 5 ⭐ iken ya da maç yapamazken görünmez. Görsel `docs/gorsel-takim-kupa.png`.
 
 Yaklaşık 30-40 yeni okunan cümle çıkar. Paket 05 kaydına başlandıysa bunlar paket 06’ya kalsın.
 

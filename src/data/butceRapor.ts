@@ -13,7 +13,7 @@ export const RAPOR = {
 
 export type KalemId =
   | 'vergi' | 'calisan' | 'isyeri' | 'alisveris' | 'indirim' | 'turizm' | 'kargo' | 'gemi' | 'ucus' | 'gise' | 'pazar' | 'takim' | 'bagis' | 'destek' | 'kredi'
-  | 'bSu' | 'bOkul' | 'bGuvenlik' | 'bGida' | 'bMahalle' | 'bEglence' | 'yol' | 'yapim' | 'taksit';
+  | 'bSu' | 'bOkul' | 'bGuvenlik' | 'bGida' | 'bMahalle' | 'bEglence' | 'yol' | 'yapim' | 'takimDestek' | 'taksit';
 
 export interface Kalem { ikon: string; ad: string; gider?: true }
 
@@ -41,6 +41,7 @@ export const KALEMLER: Record<KalemId, Kalem> = {
   bEglence: { ikon: '🎡', ad: 'Eğlence ve gezi', gider: true },
   yol: { ikon: '🛣️', ad: 'Yol bakımı', gider: true },
   yapim: { ikon: '🏗️', ad: 'Yeni yapılar', gider: true },
+  takimDestek: { ikon: '📣', ad: 'Takıma destek', gider: true },
   taksit: { ikon: '🏦', ad: 'Kredi taksiti', gider: true },
 };
 
@@ -93,6 +94,7 @@ export const RAPOR_METIN = {
     bEglence: 'En büyük giderin eğlence ve gezi yerleri.',
     yol: 'En büyük giderin yol bakımı.',
     yapim: 'En büyük giderin yeni yapılar: şehrin büyüyor!',
+    takimDestek: 'En büyük giderin takıma verdiğin destek.',
     taksit: 'En büyük giderin kredi taksiti.',
   } as Record<string, string>,
   arttiSoz: 'Bu ay kumbaran doldu.',

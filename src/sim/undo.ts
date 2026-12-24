@@ -60,7 +60,7 @@ export class GeriAl {
     const d0 = cur.missions.problem?.durum ?? cur.missions.istekYarim, d1 = w.missions.istekYarim;
     if (d0 && d1 && d0.id === d1.id && YONETICI.includes(d0.id)) { d1.n = d0.n; d1.taban = d0.taban; }
     // Takımların emeği de saat gibi korunur (SORULAR 203)
-    w.takimlar = cur.takimlar;
+    w.takimlar = cur.takimlar; w.takimNese = cur.takimNese; w.takimKutlama = cur.takimKutlama;
     // Yardım düzeyi bir kurma adımı değildir: geri alınca değişmez (SORULAR 200)
     if (cur.yardim) w.yardimSec(cur.yardim);
     w.tick = cur.tick;

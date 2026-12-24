@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SPORLAR, TAKIM_ADLARI } from '../src/data/takim';
-import { macHaberi, macSaat, macSonucu, takimAdi, takimBilgi, takimGelir, takimHaberi, takimSaat } from '../src/sim/takim';
+import { kupaSaat, kupaSayisi, macHaberi, macSaat, macSonucu, takimAdi, takimBilgi, takimDestekle, takimGelir, takimHaberi, takimListesi, takimSaat } from '../src/sim/takim';
 import { GeriAl } from '../src/sim/undo';
+import { rozetKati } from '../src/sim/rozetler';
 import { World } from '../src/sim/world';
 
 /** SORULAR 203, 1. adım: tesis + sporcu + okul + emek = şehrin takımı. */
@@ -140,6 +141,48 @@ describe('şehrin takımları (SORULAR 203)', () => {
     Object.assign(t, { son: ['k', 'k'], kayip: 2 }); expect(macHaberi(w, m)).toBe(false);
     Object.assign(t, { son: ['k', 'k', 'k'], kayip: 3, haber: 2 }); expect(macHaberi(w, m)).toBe(true);
     expect(takimHaberi(w, 'basketbol')).toContain('hastane');
-    expect(World.fromSave(JSON.parse(JSON.stringify(w.toSave()))).takimlar.get('basketbol')).toEqual(t);
+    expect(World.fromSave(JSON.parse(JSON.stringify(w.toSave()))).takimlar.get('basketbol')).toMatchObject(t);
+  });
+
+  it('yılda dört galibiyet Ocak’ta kupa getirir; tek haber, para bir kez, rozet, sayaç sıfırlanır', () => {
+    const { w } = kurulu(), s = w as unknown as { takimSaatlik(): void };
+    w.mode = 'simulasyon';
+    Object.assign(w.takimlar.get('basketbol')!, { son: ['g'], yil: 4 });
+    w.takimlar.set('tenis', { saat: 144, ad: 3, haber: 0, son: ['g'], yil: 5 });
+    w.takimlar.set('yuzme', { saat: 96, ad: 5, haber: 0, son: ['k'], yil: 1 });
+    gune(w, 11, 12);
+    expect(w.ay).toBe(10); // Ocak
+    const once = w.money;
+    s.takimSaatlik();
+    expect(w.money - once).toBe(1000);
+    expect(w.events.news.map((n) => n.text)).toEqual([expect.stringContaining('Leylekler. Çınarlar.')]);
+    expect(kupaSayisi(w)).toBe(2);
+    expect([...w.takimlar.values()].map((t) => t.yil)).toEqual([0, 0, 0]);
+    expect(rozetKati(w, 'sampiyon')).toBe(1);
+    expect(w.refah.parcalar.some((p) => p.id === 'takim')).toBe(true);
+    expect(kupaSaat(w)).toEqual([]);
+    expect(takimListesi(w).map((t) => [t.ad, t.kupa])).toEqual([['Leylekler', 1], ['Çınarlar', 1], ['Yunuslar', 0]]);
+    const y = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
+    expect([kupaSayisi(y), y.takimNese]).toEqual([2, w.takimNese]);
+  });
+
+  it('destek: bir takım, bir maç, bütçelide paralı; para yetmezse verilmez', () => {
+    const { w } = kurulu();
+    w.mode = 'simulasyon'; w.money = 150;
+    expect(w.placeService(28, 21, 'park')).toBeDefined();
+    w.takimlar.set('tenis', { saat: 144, ad: 3, haber: 0 });
+    w.money = 150;
+    expect(takimDestekle(w, 'basketbol')).toBe('verildi');
+    expect([w.money, w.butce.acik.k.takimDestek]).toEqual([50, 100]);
+    expect(takimDestekle(w, 'basketbol')).toBe('var');
+    expect(takimDestekle(w, 'tenis')).toBe('baska');
+    expect(World.fromSave(JSON.parse(JSON.stringify(w.toSave()))).takimlar.get('basketbol')!.destek).toBe(true);
+    gune(w, 3, 19); macSaat(w);
+    expect(w.takimlar.get('basketbol')!.destek).toBe(false);
+    expect(takimDestekle(w, 'basketbol')).toBe('para');
+    expect(w.refused).toBeNull();
+    w.mode = 'serbest';
+    expect(takimDestekle(w, 'basketbol')).toBe('verildi');
+    expect(w.money).toBe(50);
   });
 });

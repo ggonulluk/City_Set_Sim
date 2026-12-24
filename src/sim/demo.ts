@@ -497,7 +497,7 @@ function kavsakParcasi(w: World): void {
   // Not 94: su ekibi ve akıllı ışık (şehrin ortasındaki kavşak)
   w.akademi.add('su'); w.akademi.add('sinyal');
   w.setJunctions(Array.from({ length: N }, (_, k): [number, number] => [k, k]).filter(([i, j]) => w.junctions[w.idx(i, j)] === Junction.Light), Junction.Akilli);
-  w.takimlar.set('basketbol', { saat: 144, ad: 2, haber: 0, son: ['k', 'g'], kayip: 0 }); // SORULAR 203: kurulmuş bir takım
+  w.takimlar.set('basketbol', { saat: 144, ad: 2, haber: 0, son: ['k', 'g'], kayip: 0, yil: 1, kupa: 1 }); // SORULAR 203: kurulmuş bir takım
   w.akademi.add(KOY.bicerdoverDers); // biçerdöver (Not 114, Tarladan sofraya dersi)
   for (const tur of [KAVSAK_PARCA.Yonca, KAVSAK_PARCA.Elmas] as KavsakParca[]) {
     const L = kavsakPlan(tur, 0, 0).yari;

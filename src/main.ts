@@ -1,5 +1,5 @@
-import { TAKIM_ADLARI, TAKIM_METIN } from './data/takim';
-import { gucAraci, takimAdi, takimBilgi } from './sim/takim';
+import { TAKIM_ADLARI, TAKIM_METIN, TAKIM_NESE } from './data/takim';
+import { gucAraci, takimAdi, takimBilgi, takimDestekle, takimListesi } from './sim/takim';
 import { GISE_METIN } from './data/gise';
 import { enYakinKare, kasabaSonuc, kasabaYap, type KasabaSonuc, koyBilgi, koyYerleri, type KoyBilgi } from './sim/koy';
 import { KOPRU_METIN, KOPRU_YOL } from './data/kopruler';
@@ -23,7 +23,7 @@ import { OYUN_TURU, turOf, turSozu, yasTuru, type OyunTuru } from './data/oyunTu
 import { eskiYardim, loadGolge, loadGrafik, loadHava, loadMola, loadYas, saveGolge, saveGrafik, saveHava, saveYas } from './ui/ayarlar';
 import { OGUT_EYLEM, type Yardim } from './data/eylem';
 import * as THREE from 'three';
-import { gorusAyarla } from './render/gorus';
+import { gorunur, gorusAyarla } from './render/gorus';
 import { lodUzak } from './render/lod';
 import { World, Zone, Junction, isikli, TICKS_PER_SECOND, TICKS_PER_HOUR, type Building } from './sim/world';
 import { tileAt, tileSlope, isBuildable } from './sim/terrain';
@@ -819,9 +819,16 @@ function select(t: { i: number; j: number } | null, sessiz = false): void {
 /** SORULAR 203: ad listesi açık mı; seçim değişince kapanır. */
 let takimAdSec = false;
 /** Takım kartı: eksik şart için doğru araç, ad listesi, ad seçimi. */
-function takimDugme(ne: 'git' | 'ad', no?: number): void {
+function takimDugme(ne: 'git' | 'ad' | 'destek', no?: number): void {
   const b = selected && world.buildingAt(selected.i, selected.j), g = takimBilgi(world, b || undefined);
   if (!b || !g) return;
+  if (ne === 'destek') {
+    const s = takimDestekle(world, g.spor);
+    if (s === 'verildi') { dirty = true; sound.play('alkis'); }
+    hud.say(TAKIM_METIN.destek[s], -1, -1, null);
+    hud.takimKart(takimBilgi(world, b), takimAdSec);
+    return;
+  }
   if (ne === 'ad') {
     if (no === undefined) { takimAdSec = true; speech.say(TAKIM_METIN.adSec, true); }
     else {
@@ -1406,6 +1413,7 @@ hud.onTeam = (h) => {
 /** Danışmanın gösterdiği yer: kısa süre 📍 simgesi. */
 let marker: { i: number; j: number; until: number } | null = null;
 hud.mahalleKaynak = () => mahalleler(world);
+hud.takimKaynak = () => takimListesi(world);
 hud.onYildizlar = (ac) => {
   hud.yildizAcik = ac;
   yildizYenile = 0;
@@ -1927,6 +1935,12 @@ stage.renderer.setAnimationLoop((now: number) => {
     world.koyKutlama = null;
     // Yılbaşı fişeği yüksekte patlar; köyünki muhtarlığın hemen üstünde olsun
     takvimView.kutla(new THREE.Vector3(ki + 1, deckHeightAt(world.terrain, ki + 1, kj + 1) - 2.2, kj + 1), KOY.kutlamaSure);
+  }
+  if (world.takimKutlama) {
+    const { i, j, kupa } = world.takimKutlama;
+    world.takimKutlama = null;
+    // Ekranda olmayan galibiyetin alkışı da duyulmaz; yılbaşı fişeği varken karışmaz. Kupa her zaman kutlanır.
+    if (!world.takvimOlay && (kupa || gorunur(i + 0.5, j + 0.5, 1))) takvimView.kutla(new THREE.Vector3(i + 1, deckHeightAt(world.terrain, i + 1, j + 1) - 2.2, j + 1), TAKIM_NESE.kutlamaSn);
   }
   // Yaşayan şehir A: takvim süsleri ve havai fişek; fişek başlarken bir kez alkış ve sevinç
   {

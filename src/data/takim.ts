@@ -19,14 +19,16 @@ export interface Spor {
   /** Kaç ay çalışınca kurulur (havuz yılda beş ay açık: tek yaza sığsın). */
   ay: number;
   /** Maç: iki ayda bir; `sira` 0 çift, 1 tek aylar (aynı ay en çok iki maç). `saat`: sonucun belli olduğu saat (futbolda maç akşamının bitişi). */
-  mac: { sira: 0 | 1; saat: number; beraber?: true; bilet: number; odul: number };
+  mac: { sira: 0 | 1; saat: number; beraber?: true; bilet: number; odul: number;
+    /** Yıl içinde bu kadar galibiyet yıl sonu kupasını getirir; kupanın parası. */
+    kupa: number; kupaPara: number };
 }
 
 export const SPORLAR: Record<SporId, Spor> = {
-  futbol: { tesis: 'stadyum', ikon: '⚽', yaricap: 16, kisi: 600, okul: ['lise', 'universite'], ay: 6, mac: { sira: 0, saat: MAC.bit, beraber: true, bilet: 300, odul: 400 } },
-  basketbol: { tesis: 'basketbol', ikon: '🏀', yaricap: 8, kisi: 100, ay: 6, mac: { sira: 1, saat: 19, bilet: 40, odul: 60 } },
-  tenis: { tesis: 'tenis', ikon: '🎾', yaricap: 8, kisi: 100, ay: 6, mac: { sira: 0, saat: 17, bilet: 40, odul: 60 } },
-  yuzme: { tesis: 'havuz', ikon: '🏊', yaricap: 10, kisi: 100, ay: 4, mac: { sira: 1, saat: 16, bilet: 40, odul: 60 } },
+  futbol: { tesis: 'stadyum', ikon: '⚽', yaricap: 16, kisi: 600, okul: ['lise', 'universite'], ay: 6, mac: { sira: 0, saat: MAC.bit, beraber: true, bilet: 300, odul: 400, kupa: 4, kupaPara: 2000 } },
+  basketbol: { tesis: 'basketbol', ikon: '🏀', yaricap: 8, kisi: 100, ay: 6, mac: { sira: 1, saat: 19, bilet: 40, odul: 60, kupa: 4, kupaPara: 500 } },
+  tenis: { tesis: 'tenis', ikon: '🎾', yaricap: 8, kisi: 100, ay: 6, mac: { sira: 0, saat: 17, bilet: 40, odul: 60, kupa: 4, kupaPara: 500 } },
+  yuzme: { tesis: 'havuz', ikon: '🏊', yaricap: 10, kisi: 100, ay: 4, mac: { sira: 1, saat: 16, bilet: 40, odul: 60, kupa: 2, kupaPara: 500 } },
 };
 export const SPOR_SIRASI = Object.keys(SPORLAR) as SporId[];
 /** Çevredeki insanların en az bu kadarının yakınında okul olmalı. */
@@ -44,6 +46,10 @@ export const TAKIM_GUC = {
 };
 /** Maçın şansı: güç farkının her yıldızı kazanma olasılığını `fark` kadar değiştirir. Rakip 1..rakip ⭐. */
 export const TAKIM_MAC = { fark: 0.2, enAz: 0.08, enCok: 0.92, beraber: 0.4, rakip: 4, son: 3, ogut: 3 };
+/** Şehir desteği: bedel (bütçeli oyunda) ve sonraki maçta eklenen ⭐. Kupa töreni: Ocak'ın bu saati. Neşe: refah puanı ve kaç saat. */
+export const TAKIM_DESTEK = { bedel: 100, yildiz: 1 };
+export const TAKIM_KUPA = { saat: 12 };
+export const TAKIM_NESE = { puan: 2, saat: 24, kutlamaSn: 7 };
 /** Kazandı, berabere, kaybetti (kayda harf yazılır). */
 export type MacSonuc = 'g' | 'b' | 'k';
 
@@ -83,6 +89,14 @@ export const TAKIM_METIN = {
     refah: 'Mutlu şehrin takımı da güçlü olur. Şehrin refahını artır.',
     emek: 'Takım daha yeni. Çalıştıkça güçlenecek.',
   } as Record<GucId, string>,
+  kupa: 'Yılın kupası bizim! Kupayı kazanan takım:',
+  kupalar: 'Yılın kupaları bizim! Kupa kazanan takımlar:',
+  destek: {
+    verildi: 'Bütün şehir takımın arkasında! Sonraki maçta daha güçlü olacaklar.',
+    var: 'Takımını zaten destekliyorsun. Şimdi maç gününü bekle.',
+    baska: 'Şu an başka bir takımı destekliyorsun. Önce onun maçı bitsin.',
+    para: 'Takımı desteklemek için paran yetmiyor. Vergiler gelince yeniden dene.',
+  },
   tamGuc: 'Takımın çok güçlü. Böyle devam!',
 };
 
@@ -96,8 +110,17 @@ export const TAKIM_KART = {
   calisma: (n: number, g: number) => `📅 ${n}/${g} ay çalıştılar`,
   guc: { saglik: ['🏥', 'Sağlık'], tesis2: ['➕', 'İkinci tesis'], refah: ['😊', 'Refah'], emek: ['📅', 'Emek'] } as Record<GucId, [string, string]>,
   yildiz: (n: number) => `${n}/5 ⭐`,
-  sonuc: { g: '🏆', b: '🤝', k: '💪' } as Record<MacSonuc, string>,
+  sonuc: { g: '✅', b: '🤝', k: '💪' } as Record<MacSonuc, string>,
   son: 'Son maçlar',
+  kupaYolu: (n: number, g: number) => `🏆 ${Math.min(n, g)}/${g}`,
+  kupaYoluAd: (g: number) => `Bir yılda ${g} galibiyet kupa getirir`,
+  destek: (bedel: number) => (bedel ? `📣 Destekle 🪙 ${bedel}` : '📣 Destekle'),
+  desteklendi: '📣 Destekleniyor',
+  kupaGunluk: 'yılın kupasını kazandı',
+  album: '🏆 Takımlarım',
+  albumBos: 'Bir spor tesisi kur: çocuklar çalışınca şehrin takımı olurlar.',
+  albumKupa: (n: number) => (n ? '🏆'.repeat(Math.min(n, 5)) + (n > 5 ? ` ×${n}` : '') : 'Henüz kupa yok'),
+  nese: { ad: 'Takım sevinci', ogut: 'Şehrin takımı kazandı, herkes neşeli' },
   macYok: 'Henüz maç yapmadı',
   siradaki: (buAy: boolean) => `Sıradaki maç: ${buAy ? 'bu ay' : 'gelecek ay'}`,
   macGunluk: { g: 'maçı kazandı', b: 'berabere kaldı', k: 'güzel oynadı, kazanamadı' } as Record<MacSonuc, string>,

@@ -1232,6 +1232,9 @@ html, body {
 .takimk .kp i { font-style: normal; background: #e3f6e8; border-radius: 10px; padding: 5px 9px; font-size: 16px; font-weight: 900; color: #1f8a45; }
 .takimk .kp i small { font-size: 14px; font-weight: 800; color: #24506a; }
 .takimk .kp i.yok { background: #ffe3d6; color: #c4410c; }
+.takimk .tsat .tad { margin-right: auto; }
+.takimk .tsat .tds { background: #ffe9c2; color: #7a4a00; padding: 0 10px; }
+.takimk .tsat .tds.on { background: #2f8f4e; color: #fff; }
 .takimk .kp i.yildiz { background: #fff3cd; color: #7a5200; }
 .takimk .kp button { min-height: 44px; min-width: 0; padding: 0 11px; font-size: 15px; font-weight: 700; border-radius: 12px; background: #eef4f7; color: #24506a; }
 .takimk .kp button.on { background: #2f8f4e; color: #fff; }

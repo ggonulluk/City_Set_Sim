@@ -1,5 +1,5 @@
-import { GUC_SIRASI, SPORLAR, TAKIM_ADLARI, TAKIM_KART, TAKIM_METIN } from '../data/takim';
-import { gucAraci, type TakimBilgi } from '../sim/takim';
+import { GUC_SIRASI, SPORLAR, TAKIM_ADLARI, TAKIM_DESTEK, TAKIM_KART, TAKIM_METIN } from '../data/takim';
+import { gucAraci, type TakimBilgi, type TakimKartBilgi } from '../sim/takim';
 import { KOY, KOY_HIZMET_AD, KOY_KART, type KoyIhtiyacId } from '../data/koy';
 import type { KasabaSonuc, KoyBilgi } from '../sim/koy';
 import { IHTIYAC_ACIKLAMA } from '../data/ihtiyac';
@@ -170,7 +170,7 @@ export interface HudActions {
   boya(renk: number): void;
   /** Muhtarlık kartı: 📍 Köyüm ve eksiğe dokunma. */
   /** SORULAR 203: takım kartı; eksik şarta götür, ad listesini aç, ad seç. */
-  takim(ne: 'git' | 'ad', no?: number): void;
+  takim(ne: 'git' | 'ad' | 'destek', no?: number): void;
   koyum(): void;
   /** Köyü kasaba yap: sor, yap ya da köy kalsın. */
   kasaba(ne: 'sor' | 'yap' | 'kalsin'): void;
@@ -402,7 +402,7 @@ export class Hud {
       const t = e.target as HTMLElement, r = t.closest<HTMLElement>('[data-renk]');
       if (t.closest('.x')) a.closeSel(); else if (r) a.boya(Number(r.dataset.renk)); else if (t.closest('[data-boya]')) a.boyaAc();
     });
-    root.querySelector('.selcard .takimk')!.addEventListener('click', (e) => { const d = (e.target as HTMLElement).closest<HTMLElement>('[data-takim]')?.dataset; if (d) a.takim(d.takim as 'git' | 'ad', d.no ? Number(d.no) : undefined); });
+    root.querySelector('.selcard .takimk')!.addEventListener('click', (e) => { const d = (e.target as HTMLElement).closest<HTMLElement>('[data-takim]')?.dataset; if (d) a.takim(d.takim as 'git' | 'ad' | 'destek', d.no ? Number(d.no) : undefined); });
     root.querySelector('.selcard .koyk')!.addEventListener('click', (e) => { const id = (e.target as HTMLElement).closest<HTMLElement>('[data-koy]')?.dataset.koy; if (id) a.koyEksik(id as KoyIhtiyacId); const ks = (e.target as HTMLElement).closest<HTMLElement>('[data-kasaba]')?.dataset.kasaba; if (ks) a.kasaba(ks as 'sor' | 'yap' | 'kalsin'); });
     root.querySelectorAll<HTMLButtonElement>('button[data-kamyonet]').forEach((b) => b.addEventListener('click', () => a.kamyonet(Number(b.dataset.kamyonet))));
     root.querySelectorAll<HTMLButtonElement>('button[data-a]').forEach((b) => {
@@ -606,6 +606,12 @@ export class Hud {
         this.onSpeak(eksik ? MAHALLE_OLCUT[eksik].eksik : MAHALLE_METIN.tam, true);
         return;
       }
+      const tk = this.takimListe[Number(t.closest<HTMLElement>('[data-tk]')?.dataset.tk ?? -1)];
+      if (tk) {
+        if (t.closest('[data-tkyer]') && tk.yer) { this.acard.hidden = true; this.onLocate(...tk.yer); }
+        else this.onSpeak(`${tk.ad}.`, true);
+        return;
+      }
       const yer = t.closest<HTMLElement>('[data-kyer]');
       const k = this.komsular.find((x) => x.id === (yer ?? t.closest<HTMLElement>('[data-komsu]'))?.dataset[yer ? 'kyer' : 'komsu']);
       if (!k) return;
@@ -776,10 +782,13 @@ export class Hud {
     if (!g) return;
     const S = SPORLAR[g.spor], sart = (ok: boolean, ikon: string, ad: string) => `<i class="${ok ? 'ok' : 'yok'}">${ikon} <small>${ad}</small> ${ok ? '✓' : '!'}</i>`;
     const bas = `<strong>${S.ikon} ${g.ad ?? E.ad[g.spor]}</strong>`;
+    // Beş yıldızlıya ya da maç yapamayana destek gerekmez
+    const destek = g.destek ? `<button data-takim="destek" class="tds on">${E.desteklendi}</button>`
+      : g.yildiz < 5 && g.macBuAy !== null ? `<button data-takim="destek" class="tds">${E.destek(this.economy ? TAKIM_DESTEK.bedel : 0)}</button>` : '';
     const html = (g.ad && !adSec ? '' : bas)
       + (g.ad ? (adSec ? `<div class="kp">${TAKIM_ADLARI.map((ad, i) => `<button data-takim="ad" data-no="${i + 1}" class="${g.adNo === i + 1 ? 'on' : ''}" ${g.dolu.includes(i + 1) ? 'disabled' : ''}>${ad}</button>`).join('')}</div>`
-        : `<div class="tsat">${bas}<button data-takim="ad">✏️ ${E.adDegis}</button></div>`
-          + `<div class="kp"><i class="yildiz">${E.yildiz(g.yildiz)}</i>${GUC_SIRASI.map((x) => sart(!g.eksik.includes(x), ...E.guc[x])).join('')}</div>`
+        : `<div class="tsat">${bas}<button data-takim="ad" class="tad" aria-label="${E.adDegis}">✏️</button>${destek}</div>`
+          + `<div class="kp"><i class="yildiz">${E.yildiz(g.yildiz)}</i><i class="yildiz" title="${E.kupaYoluAd(S.mac.kupa)}">${E.kupaYolu(g.yil, S.mac.kupa)}</i>${GUC_SIRASI.map((x) => sart(!g.eksik.includes(x), ...E.guc[x])).join('')}</div>`
           + `<span class="tay tson">${g.son.length ? `${E.son}: ${g.son.map((x) => E.sonuc[x]).join(' ')}` : E.macYok}${g.macBuAy === null ? '' : ` · ${E.siradaki(g.macBuAy)}`}</span>`
           + `<div class="tne">${g.ogut}</div>`
           + (gucAraci(g) && this.yardim === 'arcade' ? `<button data-takim="git" class="tgit">${YARDIM_METIN.gotur}</button>` : ''))
@@ -2022,6 +2031,9 @@ export class Hud {
 
   /** Mahalle puanları (Not 104); main verir, albüm açılınca okunur. */
   mahalleKaynak: () => Mahalle[] = () => [];
+  /** Şehrin takımları (SORULAR 203); main verir, albüm açılınca okunur. */
+  takimKaynak: () => TakimKartBilgi[] = () => [];
+  private takimListe: TakimKartBilgi[] = [];
   /** Not 112: plan bölgesinin adı ve simgesi (main verir). */
   mahallePlanAd: (no: number) => { ad: string; ikon: string } | null = () => null;
   private mahalleListe: Mahalle[] = [];
@@ -2042,6 +2054,14 @@ export class Hud {
     }).join('') + '</div>';
   }
 
+  /** Albümde Takımlarım: ad, güç, kupalar; 📍 tesise götürür. */
+  private takimHtml(): string {
+    const E = TAKIM_KART, l = (this.takimListe = this.takimKaynak());
+    if (!l.length) return `<p class="asayi">${E.albumBos}</p>`;
+    return `<div class="komsular">${l.map((t, k) => `<div class="komsu" data-tk="${k}"><span class="kik">${SPORLAR[t.spor].ikon}</span><div><b>${t.ad}</b>${t.yer ? ` <button class="kyer" data-tkyer aria-label="📍">📍</button>` : ''}`
+      + `<small>${E.ad[t.spor]}${t.yildiz ? ` · ${E.yildiz(t.yildiz)}` : ''}</small><small>${E.albumKupa(t.kupa)}</small></div></div>`).join('')}</div>`;
+  }
+
   private renderAlbum(): void {
     const ad = this.root.querySelector('.title .name')?.textContent ?? '';
     const M = ROZET_METIN, var_ = new Set(this.rozetler);
@@ -2058,7 +2078,7 @@ export class Hud {
       + (k.hatiralar.length ? `<i>${k.hatiralar.map((h) => `<u title="${h.kisa}">${h.ikon}</u>`).join('')}</i>` : '') + `</div></div>`).join('')
       : `<p class="asayi">${KM.bos}</p>`;
     this.acard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.baslik(esc(ad))}</h4>`
-      + `<h5>${KM.dugme}</h5><div class="komsular">${komsu}</div><h5>${MAHALLE_METIN.baslik}</h5>${this.mahalleHtml()}<h5>${ROZET_METIN.dugme}</h5>`
+      + `<h5>${KM.dugme}</h5><div class="komsular">${komsu}</div><h5>${MAHALLE_METIN.baslik}</h5>${this.mahalleHtml()}<h5>${TAKIM_KART.album}</h5>${this.takimHtml()}<h5>${ROZET_METIN.dugme}</h5>`
       + `<p class="asayi">${M.sayi(var_.size, ROZET_SIRASI.length)}</p><div class="rozetler">${kartlar}</div>`;
   }
 
