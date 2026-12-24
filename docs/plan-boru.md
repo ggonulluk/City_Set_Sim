@@ -25,7 +25,7 @@ Borular yolların altından kendiliğinden geçer. Çocuk boru kurmaz; yerin alt
 
 ## Adımlar
 1. ✅ **Yerin altı görünümü ve damla.** 💧 su kartına "Boruları göster" düğmesi. Şehir soluklaşır, borular parlar; çok binaya giden boru kalın görünür. Bir eve dokununca damla en yakın su yapısından eve kadar gider.
-2. **Kaçağı bul.** Sızıntı bir boru karesinde çıkar, yolda su birikintisi görünür. Yerin altı görünümünde boru orada kırmızı yanar; çocuk dokunur, tamir ekibi gider. Bugünkü dokunma ve belediye kuralı aynı kalır.
+2. ✅ **Kaçağı bul.** Sızıntı bir boru karesinde çıkar, yolda su birikintisi görünür. Yerin altı görünümünde boru orada kırmızı yanar; çocuk dokunur, tamir ekibi gider. Bugünkü dokunma ve belediye kuralı aynı kalır.
 
 ## Oyunun kuralı değişmez
 Su yeterliliği, büyüme, bütçe ve kayıt aynı kalır. Borunun geçmediği yapı susuz sayılmaz; ona kesik çizgili hat çizilir.

@@ -2199,7 +2199,7 @@ export class Hud {
       + (d.depo !== undefined ? `<p>${M.depo(d.depo)}</p>` : '')
       + (d.orman !== undefined ? `<p class="${d.ormanVar ? '' : 'wait'}">${(d.ormanVar ? M.orman : M.ormanAz)(Math.round(d.orman * 100))}</p>` : '')
       + (d.sizinti ? `<p class="wait">${M.sizinti(d.sizinti)}</p>` : '')
-      + (d.uretim > 0 ? `<button class="go kampanya boru" data-boru>${BORU_KART.dugme}</button>` : '')
+      + (d.uretim > 0 ? `<button class="go kampanya boru" data-boru>${d.sizinti ? BORU_KART.kacakDugme : BORU_KART.dugme}</button>` : '')
       + this.suAzaltan(d) + (this.suOneri(d) ? `<p class="tip">${this.suOneri(d)}</p>` : '') + kamp
       + (d.ekip ? `<p>${M.ekip}</p>` : `<button class="go kampanya" data-suders>${AKADEMI_METIN.suDugme}</button>`);
   }

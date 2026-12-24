@@ -1302,3 +1302,5 @@ html, body {
 .damla { position: absolute; left: -17px; top: -40px; font-size: 32px; line-height: 40px; pointer-events: none; z-index: 5; filter: drop-shadow(0 0 5px #fff); }
 /* Yatay telefonda harita dar: kart solda durur, damlanın yolunu örtmez */
 @media (max-height: 460px) and (orientation: landscape) { .brcard, .alt-cubuk .brcard { left: 12px; right: auto; top: 98px; bottom: auto; width: 200px; } .brcard .tki { display: none; } }
+/* Ekip seçme kartı açıkken boru kartı çekilir: ikisi aynı yerde durur */
+#hud:has(.evcard:not([hidden])) .brcard { display: none; }

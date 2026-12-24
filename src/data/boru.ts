@@ -12,6 +12,8 @@ export const BORU = {
   ev: 0.04, ince: 0.06, ek: 0.012, kalin: 0.19,
   /** Şehrin üstüne inen karartma (0-1): doğrudan çizimde ve son işlemde (renkler doğrusal karışır, daha çok ister). */
   karart: 0.6, karartSon: 0.77,
+  /** Kaçak, şikâyet eden binanın borusunda en çok bu kadar kare geride olur. */
+  kacakUzak: 6,
 };
 
 export type SuYapisi = 'sukulesi' | 'aritma' | 'baraj' | 'yagmurdeposu';
@@ -29,12 +31,15 @@ export const BORU_METIN = {
   } satisfies Record<SuYapisi, string>,
   vardi: 'Damla geldi! Musluğu açınca su akar. Kullanılan su borularla arıtmaya döner.',
   yetmiyor: 'Boru buraya geliyor ama şehrin suyu yetmiyor. Bir su kulesi daha kur.',
+  kacak: 'Bir boru sızdırıyor! Kırmızı yanan yeri bul, ona dokun.',
   kaynak: 'Su buradan çıkar, borularla bütün şehre dağılır.',
 };
 
 /** Yalnızca ekranda. */
 export const BORU_KART = {
   dugme: '🔍 Boruları göster',
+  kacakDugme: '🔍 Kaçağı bul',
+  kacakBaslik: 'Kaçağı bul',
   baslik: 'Yerin altındaki borular',
   damla: 'Bir damlanın yolculuğu',
   kapat: 'Boru görünümünü kapat',

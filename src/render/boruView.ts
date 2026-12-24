@@ -13,7 +13,9 @@ export class BoruView {
   private karart: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private boru: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private damla: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  private kacak: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private seen = '';
+  private seenOlay = '';
 
   constructor(private readonly world: World) {
     const g = new THREE.BufferGeometry();
@@ -44,7 +46,8 @@ export class BoruView {
     });
     this.boru = new THREE.Mesh(new THREE.BufferGeometry(), mat());
     this.damla = new THREE.Mesh(new THREE.BufferGeometry(), mat());
-    [this.karart, this.boru, this.damla].forEach((m, n) => { m.renderOrder = 40 + n; m.frustumCulled = false; this.group.add(m); });
+    this.kacak = new THREE.Mesh(new THREE.BufferGeometry(), mat());
+    [this.karart, this.boru, this.damla, this.kacak].forEach((m, n) => { m.renderOrder = 40 + n; m.frustumCulled = false; this.group.add(m); });
     this.damla.visible = false;
     this.group.userData.noAO = true;
     this.group.visible = false;
@@ -68,9 +71,12 @@ export class BoruView {
     if (!on) return;
     const w = this.world, key = `${w.version.roads}.${w.version.paths}.${w.version.buildings}.${w.version.terrain}`;
     if (key !== this.seen) { this.seen = key; this.kur(); }
+    const olay = `${key}.${w.events.version}`;
+    if (olay !== this.seenOlay) { this.seenOlay = olay; this.kacakKur(); }
     const kalin = Math.max(1, Math.min(3, viewH / 26)); // uzakta da seçilsin
     this.karart.material.uniforms.uKarart.value = sonIslem ? BORU.karartSon : BORU.karart;
-    for (const m of [this.boru, this.damla]) { m.material.uniforms.uSonIslem.value = sonIslem ? 1 : 0; m.material.uniforms.uT.value = now % 1000; m.material.uniforms.uKalin.value = kalin; }
+    for (const m of [this.boru, this.damla, this.kacak]) { m.material.uniforms.uSonIslem.value = sonIslem ? 1 : 0; m.material.uniforms.uT.value = now % 1000; m.material.uniforms.uKalin.value = kalin; }
+    this.kacak.material.uniforms.uKalin.value = kalin * (1.25 + 0.45 * Math.sin(now * 5)); // nabız gibi yanar
     this.damla.material.uniforms.uSon.value = gecen >= 1 || !yol ? 1e9 : gecen * yolBoyu(yol);
   }
 
@@ -99,12 +105,25 @@ export class BoruView {
     this.boru.geometry = s.geometri();
   }
 
+  /** Sızdıran borular kırmızı. */
+  private kacakKur(): void {
+    const w = this.world, s = new Serit(w);
+    const m = (k: number): [number, number] => [(k % w.size) + 0.5, Math.floor(k / w.size) + 0.5];
+    for (const e of w.events.list) if (e.boru !== undefined) {
+      const c = m(e.boru);
+      s.halka(c, 0.25, KACAK, 0);
+      s.halka(c, 0.75, KACAK, 0);
+    }
+    this.kacak.geometry.dispose();
+    this.kacak.geometry = s.geometri();
+  }
+
   dispose(): void {
-    for (const m of [this.karart, this.boru, this.damla]) { m.geometry.dispose(); m.material.dispose(); }
+    for (const m of [this.karart, this.boru, this.damla, this.kacak]) { m.geometry.dispose(); m.material.dispose(); }
   }
 }
 
-const ANA = new THREE.Color('#38a9ea'), EV = new THREE.Color('#5ab4e8'), PARLAK = new THREE.Color('#5fe0ff'), KAYNAK = new THREE.Color('#ffffff'), HEDEF = new THREE.Color('#ffd23f');
+const ANA = new THREE.Color('#38a9ea'), EV = new THREE.Color('#5ab4e8'), PARLAK = new THREE.Color('#5fe0ff'), KAYNAK = new THREE.Color('#ffffff'), HEDEF = new THREE.Color('#ffd23f'), KACAK = new THREE.Color('#ff3b30');
 
 /** Zemine yatık, genişliği gölgelendiricide açılan şeritler. */
 class Serit {

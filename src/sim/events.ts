@@ -7,6 +7,7 @@ import { GUN } from '../data/zaman';
 import { OTOYOL } from '../data/yollar';
 import { Tile, tileAt } from './terrain';
 import type { Yas } from '../data/yas';
+import { kacakYeri } from './boru';
 
 /** Olay bu yaş kümesinde çıkar mı (SORULAR 164). */
 export const olayUygun = (t: OlayTuru, yas: Yas): boolean => OLAYLAR[t].yaslar?.includes(yas) ?? true;
@@ -18,6 +19,8 @@ export interface Olay {
   tur: OlayTuru;
   /** Trafik kazası: yol karesi (SORULAR 164). */
   yol?: number;
+  /** Boru sızıntısı: sızdıran boru karesi (SORULAR 94); yoksa olay binada kalır. */
+  boru?: number;
   /** Olayın olduğu bina (anahtar ve konum). */
   key: number;
   i: number;
@@ -96,12 +99,23 @@ export class Events {
 
   /** Kaza yeri: binanın önündeki, araç geçen düz sokak karesi (kavşak, köprü, tünel, ray, gişe, otoyol olmaz). Yoksa -1. */
   kazaYeri(b: Building): number {
-    const w = this.w, k = w.roadAccess(b);
-    if (k < 0 || !w.roads[k] || w.roads[k] === OTOYOL.tur || w.traffic.isJunctionTile(k) || !(w.traffic.load[k] > 0)) return -1;
-    const i = k % w.size, j = Math.floor(k / w.size);
-    if (w.tunnels[k] || w.viaduct[k] || w.rails[k] || w.gise[k] || w.otobus[k] || tileAt(w.terrain, i, j) === Tile.Water) return -1;
-    return k;
+    const k = this.w.roadAccess(b);
+    return k >= 0 && this.w.traffic.load[k] > 0 && this.duzSokak(k) ? k : -1;
   }
+
+  private duzSokak(k: number): boolean {
+    const w = this.w;
+    return !!w.roads[k] && w.roads[k] !== OTOYOL.tur && !w.traffic.isJunctionTile(k) && !w.tunnels[k] && !w.viaduct[k] && !w.rails[k] && !w.gise[k] && !w.otobus[k]
+      && tileAt(w.terrain, k % w.size, Math.floor(k / w.size)) !== Tile.Water;
+  }
+
+  private boruYeri(ev: Olay): void {
+    const b = this.w.buildings.get(ev.key), k = b ? kacakYeri(this.w.boru, b, ev.id, (x) => this.duzSokak(x)) : -1;
+    ev.boru = k >= 0 ? k : undefined;
+  }
+
+  /** Bu boru karesinde sızıntı var mı (yoldaki su birikintisine dokunuş). */
+  sizintiAt(k: number): Olay | undefined { return this.list.find((e) => e.boru === k); }
 
   /** Kalan sakin açılış süresi (sn): yeni olay çıkmaz (SORULAR 155). */
   sakin = 0;
@@ -159,6 +173,7 @@ export class Events {
 
     for (const ev of [...this.list]) {
       if (!this.w.buildings.has(ev.key) || (ev.yol !== undefined && !this.w.roads[ev.yol])) { this.remove(ev); continue; } // bina ya da yol yıkıldı
+      if (ev.boru !== undefined && !this.duzSokak(ev.boru)) { this.boruYeri(ev); this.version++; } // yolu değişti: kaçak borunun başka yerinde
       if (ev.durum === 'yolda') {
         // Araç yolda kayboldu (yol yıkıldı): yeniden gönder.
         if (!this.w.traffic.cars.some((c) => c.id === ev.arac)) { ev.durum = 'bekliyor'; ev.arac = undefined; }
@@ -315,6 +330,7 @@ export class Events {
   start(b: Building, tur: OlayTuru, bekle = 0): Olay {
     const ev: Olay = { id: this.nextId++, tur, key: this.w.idx(b.i, b.j), i: b.i, j: b.j, durum: 'bekliyor', kalan: OLAYLAR[tur].komsu ? KOMSU.bekle : OLAYLAR[tur].kendiliginden, yardim: false, ...(bekle ? { bekle } : {}) };
     if (OLAYLAR[tur].hedef === 'yol') { const k = this.kazaYeri(b); if (k >= 0) ev.yol = k; }
+    if (tur === 'sizinti') this.boruYeri(ev);
     this.list.push(ev);
     this.etkiYenile();
     this.version++;
@@ -351,7 +367,9 @@ export class Events {
     if (!st || !target) return false;
     const from = this.w.roadAccess(st), to = this.w.roadAccess(target);
     if (from < 0 || to < 0) return false;
-    const id = this.w.traffic.dispatch(from, to, OLAYLAR[ev.tur].arac, ev.id);
+    // Tamir ekibi kaçağın olduğu kareye gider; oraya araç giremiyorsa eskisi gibi binaya
+    let id = ev.boru !== undefined ? this.w.traffic.dispatch(from, ev.boru, OLAYLAR[ev.tur].arac, ev.id) : -1;
+    if (id < 0) id = this.w.traffic.dispatch(from, to, OLAYLAR[ev.tur].arac, ev.id);
     if (id < 0) return false;
     ev.durum = 'yolda';
     ev.arac = id;
@@ -379,7 +397,7 @@ export class Events {
       // Ekip istasyona döner (görev yok, varınca kaybolur).
       const st = ev.istasyon !== undefined ? this.w.buildings.get(ev.istasyon) : undefined;
       const target = this.w.buildings.get(ev.key);
-      if (st && target && HIZMETLER[st.service!]) this.w.traffic.dispatch(this.w.roadAccess(target), this.w.roadAccess(st), def.arac);
+      if (st && target && HIZMETLER[st.service!]) this.w.traffic.dispatch(ev.boru ?? this.w.roadAccess(target), this.w.roadAccess(st), def.arac);
     }
     else if (def.komsu) this.gunluk.push(['🏡', KOMSU_METIN.gecti]); // Not 82: ceza yok; haber değil, günlüğe (SORULAR 157)
     this.remove(ev);

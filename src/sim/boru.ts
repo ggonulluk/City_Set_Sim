@@ -88,6 +88,22 @@ export function damlaYolu(w: World, ag: BoruAgi, b: Building): { kaynak: Buildin
   return { kaynak: s, yol: yol.reverse() };
 }
 
+/**
+ * Kaçağın yeri: binaya gelen borunun son karelerinden biri (`uygun`: su birikintisinin göründüğü düz sokak).
+ * `sec` olay kimliğidir: rastgelelik akışına dokunmaz. Uygun kare yoksa −1 (olay eskisi gibi binada kalır).
+ */
+export function kacakYeri(ag: BoruAgi, b: Building, sec: number, uygun: (k: number) => boolean): number {
+  const u = ag.uc.get(b);
+  if (!u || u.kopuk) return -1;
+  const l: number[] = [];
+  for (let k = u.k, n = 0; n < BORU.kacakUzak; n++) {
+    if (uygun(k)) l.push(k);
+    if (ag.ata[k] === k || ag.atlama.has(k)) break;
+    k = ag.ata[k];
+  }
+  return l.length ? l[(Math.imul(sec, 0x9e3779b1) >>> 8) % l.length] : -1;
+}
+
 export const yolBoyu = (yol: [number, number][]): number => yol.reduce((s, p, n) => (n ? s + Math.hypot(p[0] - yol[n - 1][0], p[1] - yol[n - 1][1]) : 0), 0);
 /** Damlanın yolculuk süresi (saniye). */
 export const damlaSuresi = (yol: [number, number][]): number => Math.min(BORU.enCok, Math.max(BORU.enAz, yolBoyu(yol) / BORU.hiz));

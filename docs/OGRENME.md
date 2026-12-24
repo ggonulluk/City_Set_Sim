@@ -677,3 +677,7 @@ Boru sızıntısı iki oyun yılında on kez çıkıyor ama suya ortalama etkisi
 ## 325. Renk nerede karışıyor?
 
 Aynı karartma telefonda koyu, bilgisayarda soluk çıktı. Yüksek kalitede görüntü ekrana gitmeden önce bir ara resme çiziliyor ve orada renkler ışık miktarı gibi, yani doğrusal karışıyor. Yüzde 60 siyah, ışığı yüzde 40'a indirir ama göz bunu çok daha aydınlık görür. Yarı saydam bir şey iki yerde farklı görünüyorsa ilk bakılacak yer, karışımın hangi renk uzayında yapıldığıdır.
+
+## 326. Rastgelelik sırasını bozmamak
+
+Kaçağın hangi karede çıkacağı rastgele görünmeli. Oyunun ortak zarını bir kez daha atsaydık, ondan sonraki bütün olaylar kayar, aynı tohumla açılan şehir başka gelişirdi. Bunun yerine olayın kendi numarası karıştırılıp kare seçiliyor: sonuç dağınık görünür ama zar hiç atılmaz. Yalnızca görüntüyü ilgilendiren çeşitlilik için kimlikten türetmek, ortak zarı kullanmaktan güvenlidir.

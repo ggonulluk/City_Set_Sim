@@ -610,6 +610,9 @@ input.onTap = (ndc) => {
     const d = Math.hypot((v.x - ndc.x) * (innerWidth / innerHeight), v.y - ndc.y);
     if (d < best) { best = d; t = { i: sp.i, j: sp.j }; }
   }
+  // Yoldaki su birikintisi (yerin altında kırmızı boru): olay binasına dokunulmuş gibi (SORULAR 94)
+  const kacak = t && world.events.sizintiAt(world.idx(t.i, t.j));
+  if (kacak) t = { i: kacak.i, j: kacak.j };
   // Ekip bekleyen olay: hangi ekip gitsin? (Not 16)
   const wait = t ? world.events.waitingAt(t.i, t.j) : null;
   if (wait) {
@@ -754,14 +757,24 @@ function takipKare(dt: number, time: number): void {
 
 // Yerin altı görünümü (SORULAR 94): yalnızca gösterir; metro gibi tek görünüm, Gez aracında
 interface Damla { yol: [number, number][]; bas: number; sure: number; vardi: boolean; bina: Building }
-let boru: { damla: Damla | null } | null = null;
+let boru: { damla: Damla | null; kacak: boolean } | null = null;
+/** Çocuğun bulacağı kaçak (ekip daha yola çıkmamış). */
+const acikKacak = () => world.events.list.find((e) => e.boru !== undefined && e.durum === 'bekliyor');
+const boruBos = (): [string, string] => (boru?.kacak ? [BORU_KART.kacakBaslik, BORU_METIN.kacak] : [BORU_KART.baslik, BORU_METIN.acilis]);
 function boruYaz(baslik: string, metin: string): void { hud.boruKart({ baslik, metin }); speech.say(metin, true); }
 function boruAc(): void {
   hud.goGez(); select(null); takipBitir();
   if (trafficMode) { trafficMode = false; cityView.setTrafficVisible(false); hud.setTrafficMode(false); }
-  boru = { damla: null };
+  const e = acikKacak();
+  boru = { damla: null, kacak: !!e };
   sound.play('tik');
-  boruYaz(BORU_KART.baslik, BORU_METIN.acilis);
+  // Kaçak ekranın dışındaysa o mahalleye git; tam yerini çocuk bulur
+  if (e) {
+    const x = (e.boru! % world.size) + 0.5, z = Math.floor(e.boru! / world.size) + 0.5;
+    planV.set(x, deckHeightAt(world.terrain, x, z), z).project(rig.camera);
+    if (Math.abs(planV.x) > 0.6 || planV.y > 0.5 || planV.y < -0.3) rig.odakla(e.i + 0.5, deckHeightAt(world.terrain, e.i + 0.5, e.j + 0.5), e.j + 0.5, 26);
+  }
+  boruYaz(...boruBos());
 }
 function boruKapat(): boolean {
   if (!boru) return false;
@@ -793,12 +806,14 @@ function boruKare(simdi: number): void {
   if (tools.tool !== 'gez' || editTool !== null || ders.aktif || tur.aktif || ogretici.aktif) { boruKapat(); return; }
   const d = boru.damla, t = d ? (simdi - d.bas) / d.sure : 1;
   boruView.update(true, simdi, rig.viewH, gfx.level >= 2, t, d?.yol);
+  const kacak = !!acikKacak();
+  if (kacak !== boru.kacak) { boru.kacak = kacak; if (!d) { const [baslik, metin] = boruBos(); hud.boruKart({ baslik, metin }); } }
   if (!d) return;
   const [x, z] = yolNokta(d.yol, t);
   takipV.set(x, deckHeightAt(world.terrain, x, z) + 0.05, z).project(rig.camera);
   hud.damla((takipV.x + 1) / 2 * innerWidth, (1 - takipV.y) / 2 * innerHeight);
   if (t >= 1 && !d.vardi) { d.vardi = true; sound.play('sevinc'); hud.boruKart({ baslik: BORU_KART.damla, metin: BORU_METIN.vardi }); speech.say(BORU_METIN.vardi, false); }
-  if (simdi > d.bas + d.sure + BORU.kal) { boru.damla = null; hud.damla(null); boruView.setDamla(null); hud.boruKart({ baslik: BORU_KART.baslik, metin: BORU_METIN.acilis }); }
+  if (simdi > d.bas + d.sure + BORU.kal) { boru.damla = null; hud.damla(null); boruView.setDamla(null); const [baslik, metin] = boruBos(); hud.boruKart({ baslik, metin }); }
 }
 
 /** Not 127: karedeki tanıtılacak öğe (öncelik: durak, iskele, gişe, ray, geçit, lamba, bisiklet yolu). */
@@ -2052,7 +2067,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   // Not 59: boş bölge simgeleri saatte bir, bölge ya da talep yönü değişince de tazelenir
   const d = world.demand, talepYon = (d.r > 0 ? 1 : 0) + (d.c > 0 ? 2 : 0) + (d.i > 0 ? 4 : 0);
   const needKey = world.version.needs + world.events.version * 7919 + (world.version.roads + world.version.paths + world.version.buildings) * 104729
-    + (world.version.zones * 31 + talepYon) * 15485863 + Math.floor(world.tick / TICKS_PER_HOUR) * 32452843;
+    + (world.suEkibi ? 86028121 : 0) + (world.version.zones * 31 + talepYon) * 15485863 + Math.floor(world.tick / TICKS_PER_HOUR) * 32452843;
   if (needKey !== seenNeeds) {
     seenNeeds = needKey;
     // Ekranda örnek: her 4×4 alanda tek simge, o alandaki en yaygın eksik (yüzlerce simge çocuğu boğmasın).
@@ -2076,7 +2091,8 @@ stage.renderer.setAnimationLoop((now: number) => {
       evKeys.add(Math.floor(b.i / 4) * 1000 + Math.floor(b.j / 4));
       const n = b.w ?? 1, m = b.d ?? n;
       const sp = { x: b.i + n / 2, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.3 : b.level === 2 ? 1.7 : 2.8), z: b.j + m / 2, icon: OLAYLAR[ev.tur].ikon };
-      if (ev.yol !== undefined) { sp.x = ev.yol % world.size + 0.5; sp.z = Math.floor(ev.yol / world.size) + 0.5; sp.y = cornerHeight(world.terrain, Math.floor(sp.x), Math.floor(sp.z)) + 0.8; } // kaza simgesi yolun üstünde
+      const yolda = ev.yol ?? (world.suEkibi ? ev.boru : undefined); // su dersi bitince ekip kaçağın yerini haritada gösterir
+      if (yolda !== undefined) { sp.x = yolda % world.size + 0.5; sp.z = Math.floor(yolda / world.size) + 0.5; sp.y = cornerHeight(world.terrain, Math.floor(sp.x), Math.floor(sp.z)) + 0.8; } // simge yolun üstünde
       spots.push(sp);
       eventSpots.push({ ...sp, i: b.i, j: b.j });
       // Not 28: altında küçük işaret: ekip yolda (araç) ya da gereken bina (yoksa)
