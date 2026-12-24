@@ -724,11 +724,14 @@ export class Hud {
     el.hidden = !b;
     if (!b) return;
     el.classList.toggle('boya', boya);
+    // SORULAR 199: parçalar tek tek yuvarlanır, yazan toplam onların toplamıdır
+    const z = b.kazanc, pay = z ? ([[E.isyeri, z.isyeri], [E.calisan, z.calisan], [E.alisveris, z.alisveris]] as [(n: number) => string, number][]).map(([f, n]) => [f, Math.round(n)] as const).filter((p) => p[1] > 0) : [];
     const html = `<span class="si">${b.ikon}</span><b>${b.ad}</b><span class="yl" aria-label="${b.seviye}">${'⭐'.repeat(b.seviye)}</span>`
       + `<button class="bb${boya ? ' on' : ''}" data-boya aria-label="${BINA_RENK_METIN.dugme}" aria-expanded="${boya}">🎨</button>`
       + `<button class="x" aria-label="${T.secim.kapat}">✖</button>`
       + (boya ? `<div class="br">${BINA_RENK.map((r, k) => `<button data-renk="${k + 1}" class="${b.renk === k + 1 ? 'on' : ''}" style="background:${r.renk}" aria-label="${r.ad}"></button>`).join('')}<button data-renk="0" class="kendi${b.renk ? '' : ' on'}" aria-label="${BINA_RENK_METIN.kendi}">↩️</button></div>` : '')
-      + `<div class="bs">${b.bolge === 1 ? E.kisi(b.kisi) : E.is(b.kisi)}</div>`
+      + `<div class="bs">${b.bolge === 1 ? E.kisi(b.kisi) : E.is(b.kisi) + (z && z.dolu < b.kisi ? E.dolu(z.dolu) : '')}</div>`
+      + (z ? `<div class="bk"><strong>${E.kazanc(pay.reduce((t, p) => t + p[1], 0))}</strong><small>${pay.map(([f, n]) => f(n)).join(' + ')}</small>${z.neden ? `<small class="bn">${BINA_KART.kazancSoz[z.neden]}</small>` : ''}</div>` : '')
       + (b.sonra !== null ? `<div class="bg"><span>${E.sonra(b.bolge, b.sonra)}</span>${b.gerek.map((g) => `<i class="${g.tamam ? 'ok' : 'yok'}">${(g.ne === 'paket' ? IHTIYAC_ACIKLAMA.paketAz : IHTIYAC_ACIKLAMA[g.ne]).split(' ')[0]}<sup>${g.tamam ? '✓' : '!'}</sup></i>`).join('')}</div>` : '')
       + (b.durum === 'eksik' ? '' : `<small class="bd">${BINA_KART.soz[b.durum]}</small>`);
     if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }

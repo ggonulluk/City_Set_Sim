@@ -3781,6 +3781,7 @@ export class World {
     return {
       gelir, gider, vergi: vk.toplam, calisan: vk.calisan, isyeri: vk.isyeri, alisveris: vk.alisveris, depo: vk.depo,
       turizm, bakim: bakimHam, indirim, indirimOran, yol, kargo, gemi, ucus, pazar, gise, giseKademe: giseVar ? this.giseKademe : -1,
+      doluluk: vk.doluluk, kayip, isAlisveris: com > 0 ? vk.alisveris / com : 0,
       neden: butceNedeni(gelir - gider, res, com, ind, srv),
     };
   }

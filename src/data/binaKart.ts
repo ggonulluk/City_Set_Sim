@@ -19,9 +19,20 @@ export const BINA_KART = {
     kasaba: 'Burası kasaba, binalar alçak kalır.',
     koy: 'Burası köy, binalar hep alçak kalır.',
   },
+  /** SORULAR 199: kazancın neden az olduğu; hem yazılır hem okunur. */
+  kazancSoz: {
+    kapali: 'Burası şimdi kapalı. Açılınca daha çok kazandıracak.',
+    calisanAz: 'Şehirde çalışacak insan az. Ev kurarsan burası daha çok kazandırır.',
+    depo: 'Depoda satılamayan mal bekliyor. Dükkân kurarsan burası daha çok kazandırır.',
+  },
   ekran: {
     kisi: (n: number) => `👪 ${n} kişi oturuyor`,
     is: (n: number) => `👷 ${n} kişiye iş veriyor`,
+    dolu: (n: number) => ` (şimdi ${n})`,
+    kazanc: (n: number) => `🪙 Kasaya günde ${n} getiriyor`,
+    isyeri: (n: number) => `iş yeri vergisi ${n}`,
+    calisan: (n: number) => `çalışanların vergisi ${n}`,
+    alisveris: (n: number) => `alışveriş vergisi ${n}`,
     sonra: (z: 1 | 2 | 3, n: number) => `⬆️ Büyüyünce ${z === 1 ? '👪' : '👷'} ${n}`,
   },
 };
@@ -45,4 +56,8 @@ export const BINA_RENK_METIN = {
   kendi: 'Kendi rengi',
 };
 
+/** Şehirdeki işlerin bundan azı doluysa kart “çalışan az” der. */
+export const BINA_CALISAN_AZ = 0.9;
+
+export type KazancNeden = keyof typeof BINA_KART.kazancSoz;
 export type BinaDurum = 'eksik' | keyof typeof BINA_KART.soz;

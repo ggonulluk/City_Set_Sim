@@ -1036,18 +1036,22 @@ html, body {
 .selcard .sc { font-size: 14px; font-weight: 800; white-space: nowrap; margin-right: 4px; }
 .selcard .sc[hidden], .selcard.bkart[hidden] { display: none; }
 .selcard.bkart { flex-wrap: wrap; gap: 4px 10px; max-width: min(380px, calc(100vw - 24px)); justify-content: flex-start; }
-.selcard.bkart b { flex: 1 1 auto; text-align: left; }
+.selcard.bkart b { flex: 1 1 0; min-width: 0; text-align: left; } /* uzun ad kendi içinde kırılır, ✖ üst satırda kalır */
 .selcard.bkart::after { content: none; }
 .bkart .bb { width: 40px; height: 40px; border-radius: 12px; font-size: 20px; display: grid; place-items: center; padding: 0; background: #eef5f9; }
 .bkart .bb.on { outline: 3px solid #235069; }
 /* Renk sırası açıkken yalnızca renkler: kart kısa kalır, bina görünür (yatay telefon) */
 .selcard.bkart.boya { max-width: min(544px, calc(100vw - 24px)); }
-.bkart.boya .bs, .bkart.boya .bg, .bkart.boya .bd { display: none; }
+.bkart.boya .bs, .bkart.boya .bk, .bkart.boya .bg, .bkart.boya .bd { display: none; }
 .bkart .br { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 2px; }
 .bkart .br button { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 2px solid rgba(35,80,105,.25); font-size: 18px; display: grid; place-items: center; }
 .bkart .br button.kendi { background: #eef5f9; }
 .bkart .br button.on { outline: 3px solid #235069; outline-offset: 1px; }
 .bkart .yl { font-size: 14px; letter-spacing: 1px; }
+.bkart .bk { flex-basis: 100%; text-align: left; display: grid; gap: 1px; }
+.bkart .bk strong { font-size: 16px; font-weight: 800; }
+.bkart .bk small { font-size: 13px; font-weight: 700; opacity: .85; }
+.bkart .bk .bn { opacity: 1; color: #a8480f; }
 .bkart .bs, .bkart .bg, .bkart .bd { flex-basis: 100%; text-align: left; }
 .bkart .bs { font-size: 16px; font-weight: 800; }
 .bkart .bg { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; }

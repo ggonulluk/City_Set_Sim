@@ -609,3 +609,7 @@ Gölgelendiricideki kural "eğimli ve kırmızı yüzey çatıdır, rengini çe�
 ## 308. Göz yakalamadan test yakalar, test yakalamadan göz
 
 Bayrakta iki hata vardı. Yıldızın ucu ters yöndeydi; uzaktan bakınca fark edilmiyordu, "ucu aya bakar" diyen küçük test yakaladı. Bazı bayraklar ise ayna gibi tersti; test tek bir bayrağın ölçüsüne baktığı için bunu göremedi, yakından çekilen ekran görüntüsü gösterdi. Test kuralı denetler, göz bütünü görür; ikisi birbirinin yerine geçmez.
+
+## 309. Parçaların toplamı bütünü tutmalı
+
+Bina kartındaki kazanç, bütçe kartındaki vergiden ayrı hesaplanıyor. Aynı parayı iki yerde hesaplamanın tehlikesi, birinin değişip ötekinin eski kalmasıdır. Bu yüzden bir test bütün kartları toplayıp bütçeyle karşılaştırıyor. Muhasebede buna mutabakat denir: iki ayrı kayıt aynı sonuca varıyorsa ikisine de güvenebilirsin.

@@ -772,11 +772,12 @@ function binaAc(i: number, j: number, oku: boolean): void {
   if (!oku) return;
   if (soundSettings.oku.yapim) speech.say(`${g.ad}.`, true);
   if (g.durum !== 'eksik' && soundSettings.oku.yapim) speech.say(BINA_KART.soz[g.durum], false);
+  if (g.kazanc?.neden && soundSettings.oku.yapim) speech.say(BINA_KART.kazancSoz[g.kazanc.neden], false);
 }
 /** Kart açıkken bina büyür, ihtiyacı değişir ya da yıkılırsa kart da değişir. */
 function binaKare(): void {
   if (!binaSec) return;
-  const v = world.version, surum = `${v.buildings}.${v.needs}.${Math.floor(world.tick / 20)}`;
+  const v = world.version, surum = `${v.buildings}.${v.needs}.${world.tax}.${world.mode}.${Math.floor(world.tick / 20)}`;
   if (surum === binaSec.surum) return;
   binaSec.surum = surum;
   const b = world.buildingAt(binaSec.i, binaSec.j), g = b?.id === binaSec.id ? binaBilgi(world, b) : null;

@@ -132,6 +132,11 @@ kopruler.kopruUyar
 kopruler.asmaIsikRengi
 binaKart.BINA_KART.ekran.kisi
 binaKart.BINA_KART.ekran.is
+binaKart.BINA_KART.ekran.dolu
+binaKart.BINA_KART.ekran.kazanc
+binaKart.BINA_KART.ekran.isyeri
+binaKart.BINA_KART.ekran.calisan
+binaKart.BINA_KART.ekran.alisveris
 binaKart.BINA_KART.ekran.sonra
 butceRapor.bakimKalemi
 organize.ORGANIZE_KART.sayi
