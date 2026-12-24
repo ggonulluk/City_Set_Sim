@@ -553,3 +553,7 @@ Leyleklerin yeri hiçbir yere kaydedilmiyor: "saat 11.20'de 7. leylek nerede?" s
 
 ## 294. Çeşitlilik parça birleştirerek ucuza gelir
 On iki yeni evin hepsi aynı birkaç parçadan yapıldı: kutu gövde, üç çeşit çatı, pencere sırası, balkon. Parçaların yerini ve boyunu değiştirince villa da çıkıyor, ikiz kule de. Ekran kartı için asıl bedel ev sayısı değil, farklı biçim sayısı: aynı biçimden yüz ev tek komutla çizilir, her yeni biçim yeni bir komut ister. Bu yüzden biçim eklerken önce komut sayısını ölçtük.
+
+## 295. Elle yazma, kuraldan türet
+
+Otuzdan fazla bina modeline arka pencereyi tek tek yazmak yerine bilgisayara bir kural öğrettik: “ön yüzde bir pencere sırası gördüğünde aynısını öbür yüzlere de diz, önünde duvar varsa atla.” Buna yordamsal üretim denir. Kazancı iki türlüdür: iş kısalır ve ileride eklenecek binalar da kendiliğinden pencereli olur. Bedeli de vardır: kuralın istisnaları (vitrin camı, bitişik duvar) düşünülmeli ve testle korunmalıdır. Pencereler binanın kendi kalıbına eklendiği için ekran kartına giden çizim emri sayısı değişmedi, yalnızca üçgen sayısı biraz arttı.

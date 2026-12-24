@@ -1,9 +1,15 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
+/** Modelin büyük gövdeleri ve ön yüz camları (yan ve arka pencereler için, render/cevrePencere.ts). engel: silindir, pencere taşımaz. */
+export interface Kutu { x: number; y: number; z: number; w: number; h: number; d: number; engel?: boolean }
+export interface Cam { x: number; y: number; z: number; w: number; h: number; renk: THREE.ColorRepresentation }
+
 /** Renkli (vertex color) parçaları birleştirip tek geometri yapan küçük yardımcı. */
 export class GeoBuilder {
   private parts: THREE.BufferGeometry[] = [];
+  private kutular: Kutu[] = [];
+  private camlar: Cam[] = [];
 
   /** limbs: parçalara 'limb' özniteliği (uzuv kodu, örnek rengini alma) eklenir: yürüyen figürler (render/figures.ts). */
   constructor(private limbs = false) {}
@@ -38,6 +44,7 @@ export class GeoBuilder {
 
   /** Kutu: (x, z) taban merkezi, y taban yüksekliği. */
   box(w: number, h: number, d: number, x: number, y: number, z: number, color: THREE.ColorRepresentation): this {
+    if (y >= 0 && Math.min(w, h, d) >= 0.25) this.kutular.push({ x, y, z, w, h, d });
     return this.add(new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z), color);
   }
 
@@ -46,6 +53,7 @@ export class GeoBuilder {
    * (x, z) taban merkezi, y taban yüksekliği.
    */
   panel(w: number, h: number, x: number, y: number, z: number, color: THREE.ColorRepresentation, glow = 0): this {
+    if (glow) this.camlar.push({ x, y, z, w, h, renk: color });
     return this.add(new THREE.PlaneGeometry(w, h).translate(x, y + h / 2, z), color, glow);
   }
 
@@ -56,6 +64,7 @@ export class GeoBuilder {
   }
 
   cylinder(r: number, h: number, x: number, y: number, z: number, color: THREE.ColorRepresentation, seg = 8): this {
+    if (y >= 0 && Math.min(r * 2, h) >= 0.2) this.kutular.push({ x, y, z, w: r * 2, h, d: r * 2, engel: true });
     return this.add(new THREE.CylinderGeometry(r, r, h, seg).translate(x, y + h / 2, z), color);
   }
 
@@ -63,6 +72,7 @@ export class GeoBuilder {
     const g = mergeGeometries(this.parts)!;
     this.parts.forEach((p) => p.dispose());
     this.parts = [];
+    g.userData = { kutular: this.kutular, camlar: this.camlar };
     return g;
   }
 }

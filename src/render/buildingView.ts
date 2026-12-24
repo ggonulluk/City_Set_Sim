@@ -7,6 +7,7 @@ import { hash2 } from '../sim/rng';
 import { gfx } from './quality';
 import { GeoBuilder } from './geo';
 import { kanat } from './tekne';
+import { CEVRE_PENCERE, cevrePencere } from './cevrePencere';
 import { Suzgec } from './gorus';
 import { duvarRengi, PALET_1900, PALET_1950, PALET_GUNUMUZ } from './duvarRenk';
 import { BINA_RENK } from '../data/binaKart';
@@ -2505,6 +2506,9 @@ Object.assign(SERVICE_MODELS, {
 
 /** 1950'ler: pastel sıva (nane, somon, tereyağı, gök mavisi); fabrikalar beton gri ve kiremit. */
 
+// Yüksek ev ve dükkânlar: yan ve arka yüzlere de pencere
+for (const M of [MODELS, TIPLER]) for (const [k, yap] of Object.entries(M)) if (CEVRE_PENCERE.model.test(k)) M[k] = () => cevrePencere(yap());
+
 const GROW_TIME = 0.6;
 const coverColor = new THREE.Color();
 const easeOutBack = (x: number) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
@@ -2640,7 +2644,7 @@ export class BuildingView {
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           vec2 ip = instanceMatrix[3].xz;
           float hs = fract(sin(dot(ip, vec2(12.9898, 78.233))) * 43758.5453);
-          float row = fract(sin(dot(ip + position.xy * 7.0, vec2(39.3468, 11.135))) * 24634.6345);
+          float row = fract(sin(dot(ip + (position.xy + vec2(position.z, 0.0)) * 7.0, vec2(39.3468, 11.135))) * 24634.6345);
           vGlow = glow * step(0.25, hs) * step(0.3, row);
           for (int kk = 0; kk < ${KARANLIK_EN_COK}; kk++) vGlow *= step(uKaranlik[kk].z, distance(ip, uKaranlik[kk].xy));
           vObjP = position; vObjN = normal; vHs = hs; vRawGlow = glow;
