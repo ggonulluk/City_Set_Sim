@@ -6,8 +6,8 @@ import { TAKVIM_SUS, fisekAt, type SusTuru } from '../data/takvim';
 import { gfx } from './quality';
 
 /**
- * Takvim süsleri (Yaşayan şehir A): yılbaşında yol boyunca renkli ampul dizileri, 23 Nisan'da bayrak dizileri,
- * yeni yılın ilk saatinde havai fişek. Yalnızca görüntü; olay yokken sahnede hiçbir şey çizilmez.
+ * Takvim süsleri (Yaşayan şehir A): yılbaşında yol boyunca renkli ampul dizileri, 23 Nisan'da flama dizileri,
+ * 29 Ekim'de ay yıldızlı bayraklar, yeni yılın ilk saatinde ve 29 Ekim akşamı havai fişek. Yalnızca görüntü; olay yokken sahnede hiçbir şey çizilmez.
  * Bütçe: süs 2 çizim çağrısı (parçalar + ip), havai fişek 1 (noktalar).
  */
 const DIZI = 5; // bir kare kenarındaki süs sayısı
@@ -42,7 +42,7 @@ export class TakvimView {
     if (this.kut && !this.kut.bitis) this.kut.bitis = time + this.kut.sure;
     if (this.kut && time > this.kut.bitis) this.kut = null;
     const fisek = !!this.kut || fisekAt(w.ay, w.hour, w.year);
-    if (fisek && !this.fisek) { this.fisek = new Fisek(gfx.level >= 1 ? TAKVIM_SUS.fisek.kivilcim : TAKVIM_SUS.fisek.kivilcim / 2); this.group.add(this.fisek.points); }
+    if (fisek && !this.fisek) { this.fisek = new Fisek(gfx.level >= 1 ? TAKVIM_SUS.fisek.kivilcim : TAKVIM_SUS.fisek.kivilcim / 2, this.kut ? undefined : o?.fisekRenk); this.group.add(this.fisek.points); }
     if (!fisek && this.fisek) { this.group.remove(this.fisek.points); this.fisek.dispose(); this.fisek = null; }
     this.fisek?.update(time, this.kut?.yer ?? merkez, this.kut ? 2.5 : yaricap, w.seed, pikselBirim);
   }
@@ -51,6 +51,7 @@ export class TakvimView {
   get fisekVar(): boolean { return !!this.fisek; }
 
   private temizle(): void {
+    ((this.parca?.material as THREE.MeshBasicMaterial | undefined)?.map)?.dispose();
     for (const m of [this.parca, this.ip]) if (m) { this.group.remove(m); m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
     this.parca = this.ip = null;
   }
@@ -60,7 +61,7 @@ export class TakvimView {
     if (!sus) return;
     const w = this.world, N = w.size, t = w.terrain;
     const eski = w.cag === '1900';
-    const renkler = sus === 'isik' ? (eski ? TAKVIM_SUS.isik.eski : TAKVIM_SUS.isik.gunumuz) : TAKVIM_SUS.bayrak;
+    const renkler = sus === 'isik' ? (eski ? TAKVIM_SUS.isik.eski : TAKVIM_SUS.isik.gunumuz) : sus === 'bayrak' ? TAKVIM_SUS.bayrak : ['#ffffff'];
     const azami = gfx.level >= 1 ? TAKVIM_SUS.azami : TAKVIM_SUS.azami / 2;
     // Her seçilen yol karesinin kaldırım kenarında bir dizi (kenar: bağlantısız yön)
     let diziler: [number, number, number, number, number, number][] = [];
@@ -87,9 +88,10 @@ export class TakvimView {
     ipGeo.setAttribute('position', new THREE.Float32BufferAttribute(ipNokta, 3));
     this.ip = new THREE.LineSegments(ipGeo, new THREE.LineBasicMaterial({ color: eski ? '#5a4632' : '#333a40' }));
     // Parçalar: ampul (küçük çokyüzlü) ya da üçgen flama
-    const geo = sus === 'isik' ? new THREE.IcosahedronGeometry(0.035, 0) : flama();
-    const mat = new THREE.MeshBasicMaterial({ side: sus === 'bayrak' ? THREE.DoubleSide : THREE.FrontSide });
+    const geo = sus === 'isik' ? new THREE.IcosahedronGeometry(0.035, 0) : sus === 'bayrak' ? flama() : new THREE.PlaneGeometry(0.168, 0.112).translate(0, -0.056, 0);
+    const mat = new THREE.MeshBasicMaterial({ side: sus === 'isik' ? THREE.FrontSide : THREE.DoubleSide, map: sus === 'ayYildiz' ? bayrakDokusu() : null });
     if (sus === 'isik') kirpistir(mat, this.zaman);
+    if (sus === 'ayYildiz') ikiYuzlu(mat);
     const n = diziler.length * DIZI;
     const mesh = new THREE.InstancedMesh(geo, mat, n);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3(), c = new THREE.Color();
@@ -125,6 +127,46 @@ function flama(): THREE.BufferGeometry {
   return g;
 }
 
+/**
+ * Bayrağın (x, y) noktası beyaz mı: ölçü birimi bayrağın eni (G), boyu 1,5 G; x uçkurluktan, y ortadan.
+ * Oranlar Türk Bayrağı Kanunu'ndaki gibi: ay dış çapı 1/2, iç çapı 2/5, yıldız çemberi 1/4, iç çember ile yıldız arası 1/3.
+ */
+export function ayYildizMi(x: number, y: number): boolean {
+  const ic = 0.5 + 0.0625;
+  if (Math.hypot(x - 0.5, y) < 0.25 && Math.hypot(x - ic, y) > 0.2) return true;
+  // Yıldız: bir ucu aya bakar; beş kolun kenar doğrularından en az dördünün içinde olan nokta
+  const yx = x - (ic - 0.2 + 1 / 3 + 0.125), R = 0.125 * Math.cos((2 * Math.PI) / 5);
+  let n = 0;
+  for (let k = 0; k < 5; k++) { const a = (k * 2 * Math.PI) / 5; if (-yx * Math.cos(a) + y * Math.sin(a) < R) n++; }
+  return n >= 4;
+}
+
+/** Ay yıldızlı bayrak (kodla; 3 × 3 örnekle yumuşak kenar, uzakta mipmap). */
+function bayrakDokusu(): THREE.DataTexture {
+  const h = 64, w = 96, d = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let n = 0;
+    for (let a = 0; a < 9; a++) if (ayYildizMi((x + ((a % 3) + 0.5) / 3) / h, (y + (Math.floor(a / 3) + 0.5) / 3) / h - 0.5)) n++;
+    const o = (y * w + x) * 4, b = n / 9;
+    d[o] = 227 + 28 * b; d[o + 1] = 10 + 245 * b; d[o + 2] = 23 + 232 * b; d[o + 3] = 255;
+  }
+  const t = new THREE.DataTexture(d, w, h);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true; t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
+}
+
+/** Bayrağın arka yüzü de doğru okunur: ay hep solda, yıldız sağda (ayna görüntüsü olmaz). */
+function ikiYuzlu(mat: THREE.MeshBasicMaterial): void {
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>',
+      'diffuseColor *= texture2D(map, vec2(gl_FrontFacing ? vMapUv.x : 1.0 - vMapUv.x, vMapUv.y));');
+  };
+  mat.customProgramCacheKey = () => 'takvim-bayrak';
+}
+
 /** Ampuller sırayla yanıp söner (gölgelendiricide, örnek sırasından evre). */
 function kirpistir(mat: THREE.MeshBasicMaterial, zaman: { value: number }): void {
   mat.onBeforeCompile = (sh) => {
@@ -145,9 +187,10 @@ class Fisek {
   private pos: Float32Array;
   private col: Float32Array;
   private yon: Float32Array;
-  private renk = TAKVIM_SUS.isik.gunumuz.map((r) => new THREE.Color(r));
+  private renk: THREE.Color[];
 
-  constructor(private kivilcim: number) {
+  constructor(private kivilcim: number, renkler: string[] = TAKVIM_SUS.isik.gunumuz) {
+    this.renk = renkler.map((r) => new THREE.Color(r));
     const n = TAKVIM_SUS.fisek.patlama * kivilcim;
     this.pos = new Float32Array(n * 3);
     this.col = new Float32Array(n * 3);

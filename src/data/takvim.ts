@@ -3,7 +3,7 @@
  * 0 Mart .. 9 Aralık, 10 Ocak, 11 Şubat). Saat ay × 24 + saat biçiminde "takvim saati"dir; olay iki aya yayılabilir.
  * Yeni olay eklemek bir veri satırıdır: süs türü, haberler, isteğe bağlı anlar.
  */
-export type SusTuru = 'isik' | 'bayrak';
+export type SusTuru = 'isik' | 'bayrak' | 'ayYildiz';
 
 export interface TakvimAn {
   /** Takvim saati (ay × 24 + saat), tam saat. */
@@ -12,7 +12,7 @@ export interface TakvimAn {
 }
 
 export interface TakvimOlay {
-  id: 'yilbasi' | 'cocukBayrami';
+  id: 'yilbasi' | 'cocukBayrami' | 'cumhuriyet';
   /** Kısa ad (yalnızca ekran; okunmaz). */
   kisa: string;
   ikon: string;
@@ -23,6 +23,8 @@ export interface TakvimOlay {
   sus: SusTuru;
   /** Havai fişek aralığı (takvim saati), varsa. */
   fisek?: [number, number];
+  /** Havai fişek renkleri (yoksa yılbaşınınki). */
+  fisekRenk?: string[];
   /** Bu yıldan önce yok (ör. Çocuk Bayramı 1929'dan beri kutlanır). */
   yildan?: number;
   haberBas: string;
@@ -35,7 +37,7 @@ export interface TakvimOlay {
 /** Takvim saati: ay sırası × 24 + saat. */
 export const takvimSaati = (ay: number, saat: number): number => ay * 24 + saat;
 
-const ARALIK = 9, OCAK_AY = 10, NISAN = 1;
+const ARALIK = 9, OCAK_AY = 10, NISAN = 1, EKIM = 7;
 
 export const TAKVIM: TakvimOlay[] = [
   {
@@ -53,6 +55,18 @@ export const TAKVIM: TakvimOlay[] = [
     bas: takvimSaati(NISAN, 7), bit: takvimSaati(NISAN, 21),
     haberBas: '🎈 Bugün 23 Nisan Ulusal Egemenlik ve Çocuk Bayramı! Şehir bayraklarla süslendi.',
     haberBit: '🎈 Bayram bitti. Ne güzel bir gündü!',
+  },
+  {
+    // SORULAR 198. Cumhuriyet 1923'te ilan edildi, 1925'ten beri resmî bayram
+    id: 'cumhuriyet', kisa: '29 Ekim', ikon: '🎉', sus: 'ayYildiz', yildan: 1925,
+    bas: takvimSaati(EKIM, 7), bit: takvimSaati(EKIM, 23),
+    fisek: [takvimSaati(EKIM, 20), takvimSaati(EKIM, 22)], fisekRenk: ['#ff2f3a', '#ffffff', '#ff7a7a'],
+    haberBas: '🎉 Bugün 29 Ekim Cumhuriyet Bayramı! Sokaklar bayraklarla süslendi.',
+    anlar: [
+      { t: takvimSaati(EKIM, 11), metin: '🗳️ Cumhuriyette halk, yöneticilerini kendisi seçer. Şehrindeki oylamalarda da herkesin sözü var!' },
+      { t: takvimSaati(EKIM, 20), metin: '🎆 Havai fişekler başladı! Cumhuriyet Bayramı kutlu olsun!' },
+    ],
+    haberBit: '🎉 Bayram bitti. Ne güzel bir gündü!',
   },
 ];
 
