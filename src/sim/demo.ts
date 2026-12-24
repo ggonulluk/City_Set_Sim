@@ -491,6 +491,9 @@ function bikeLanes(w: World): void {
 function kavsakParcasi(w: World): void {
   const N = w.size;
   w.akademi.add('trafik');
+  // Not 94: su ekibi ve akıllı ışık (şehrin ortasındaki kavşak)
+  w.akademi.add('su'); w.akademi.add('sinyal');
+  w.setJunctions(Array.from({ length: N }, (_, k): [number, number] => [k, k]).filter(([i, j]) => w.junctions[w.idx(i, j)] === Junction.Light), Junction.Akilli);
   w.akademi.add(KOY.bicerdoverDers); // biçerdöver (Not 114, Tarladan sofraya dersi)
   for (const tur of [KAVSAK_PARCA.Yonca, KAVSAK_PARCA.Elmas] as KavsakParca[]) {
     const L = kavsakPlan(tur, 0, 0).yari;

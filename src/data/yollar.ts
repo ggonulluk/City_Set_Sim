@@ -89,6 +89,11 @@ export const KAVSAK = {
   yayaYesil: 4,
   /** Yaya yeşilin ilk bu kadar saniyesinde karşıya geçmeye başlar (sonra bir sonrakini bekler). */
   yayaBaslama: 1.5,
+  /**
+   * Akıllı ışık (Not 94): kamera yaklaşan araçları sayar. Yeşil en az `enAz` saniye yanar; o yön boşalınca ve
+   * öbür yönde bekleyen varsa hemen değişir, boşalmazsa en çok `enCok` saniye sürer. Bekleyen yoksa yeşil kalır.
+   */
+  akilli: { enAz: 2, enCok: 6 },
 };
 
 /** Katlı kavşak (Ulaşım 2c): üstten geçen yönün köprü yüksekliği ve rampa boyu (kare). */

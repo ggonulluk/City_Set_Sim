@@ -17,7 +17,7 @@ export const EKONOMI = {
   /** Arazi düzenleme (peyzaj): değişen köşe başına ve ağaç dikilen kare başına. Ucuz ama ücretli. */
   arazi: { kose: 1, agac: 8 },
   /** Kavşak düzeni: 0 yol ver (bedava), 1 ışık, 2 göbek. */
-  kavsak: { 0: 0, 1: 100, 2: 200, 3: 1200, 4: 150 } as Record<number, number>,
+  kavsak: { 0: 0, 1: 100, 2: 200, 3: 1200, 4: 150, 5: 250 } as Record<number, number>,
   yikim: 5,
   /**
    * Günlük vergi üç kalemden (Not 144):

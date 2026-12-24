@@ -84,6 +84,8 @@ export interface SuDurum {
   uretim: number; tuketim: number; kurak: boolean; kampanyaSaat: number; bekleSaat: number; baraj?: number; sizinti: number;
   /** Not 108, 117: yağmuru tutan yapı sayısı, orman payı (0..1) ve eşiği geçiyor mu. */
   depo?: number; orman?: number; ormanVar?: boolean;
+  /** Su dersi bitti: su ekibi var (Not 94). */
+  ekip?: boolean;
 }
 
 /** Mahalle oylaması kartı (Not 56). saat: bitmesine; gun: kazananı kurmaya kalan. */
@@ -326,14 +328,15 @@ export class Hud {
         ${KOPRU_SIRA.map((k) => `<button data-kopru="${k}"${k ? '' : ' class="active"'}><span>${KOPRU_TUR[k].ikon}</span><small>${KOPRU_TUR[k].ad}</small></button>`).join('')}
       </div>
       <div class="roadbar junctionbar" hidden>
-        ${[0, 1, 2, 4, 3].map((r) => `<button data-junction="${r}"><span>${['⚠️', '🚦', '⭕', '🌉', '↗️'][r]}</span><small>${T.kavsakTurleri[r]}</small></button>`).join('')}
+        ${[0, 1, 5, 2, 4, 3].map((r) => `<button data-junction="${r}"><span>${['⚠️', '🚦', '⭕', '🌉', '↗️', '📷'][r]}</span><small>${T.kavsakTurleri[r]}</small></button>`).join('')}
+        <button data-akademi="sinyal"><span>🎓</span><small>${AKADEMI_METIN.dugme}</small></button>
       </div>
       <div class="roadbar railbar" hidden>
         ${[1, 2, 3, 5, 6, 7, 4].map((r) => `<button data-rail="${r}"><span>${T.rayIkon[r]}</span><small>${T.rayModlari[r]}</small>${r < 4 ? `<small class="price" hidden>🪙${RAYLAR[r as 1].fiyat} / kare</small>` : r === TELEFERIK.mod ? `<small class="price" hidden>🪙${TELEFERIK.istasyon * 2}+</small>` : r === PIST.mod ? `<small class="price" hidden>🪙${PIST.fiyat} / kare</small>` : r === VAPUR.mod ? `<small class="price" hidden>🪙${VAPUR.iskele * 2}+</small>` : ''}</button>`).join('')}
       </div>
       <div class="roadbar servicebar" hidden>
         <div class="gsekme">${HIZMET_GRUPLARI.map((g, k) => `<button data-hgrup="${k}"><span>${g.ad.split(' ')[0]}</span><small>${g.kisa}</small><i></i></button>`).join('')}</div>
-        <div class="gogeler">${HIZMET_GRUPLARI.map((g, k) => `<h5 data-hg="${k}">${g.ad}</h5>` + g.idler.map((id) => `<button data-service="${id}" data-hg="${k}"><span>${hizmetIkon(id, 'gunumuz')}</span><small class="sad">${hizmetAd(id, 'gunumuz')}</small><small class="price" hidden>🪙${HIZMET_FIYAT[id].fiyat.toLocaleString('tr-TR')}</small></button>`).join('') + (g.idler.includes('tarla') ? `<button data-akademi="tarim" data-hg="${k}"><span>🎓</span><small>${AKADEMI_METIN.dugme}</small></button>` : '')).join('')}</div>
+        <div class="gogeler">${HIZMET_GRUPLARI.map((g, k) => `<h5 data-hg="${k}">${g.ad}</h5>` + g.idler.map((id) => `<button data-service="${id}" data-hg="${k}"><span>${hizmetIkon(id, 'gunumuz')}</span><small class="sad">${hizmetAd(id, 'gunumuz')}</small><small class="price" hidden>🪙${HIZMET_FIYAT[id].fiyat.toLocaleString('tr-TR')}</small></button>`).join('') + (['tarla', 'sukulesi'] as const).filter((x) => g.idler.includes(x)).map((x) => `<button data-akademi="${x === 'tarla' ? 'tarim' : 'su'}" data-hg="${k}"><span>🎓</span><small>${AKADEMI_METIN.dugme}</small></button>`).join('')).join('')}</div>
       </div>
       <div class="roadbar decorbar" hidden>
         <div class="sizes dsizes">${[0, 1, 2].map((k) => `<button data-dsize="${k}" aria-label="${T.susFirca[k]}" title="${T.susFirca[k]}"><i style="width:${8 + k * 7}px;height:${8 + k * 7}px"></i></button>`).join('')}</div>
@@ -597,6 +600,7 @@ export class Hud {
       const t = e.target as HTMLElement;
       if (t.closest('.x')) this.scard.hidden = true;
       else if (t.closest('[data-kur]')) this.kaynakKur('su');
+      else if (t.closest('[data-suders]')) { this.scard.hidden = true; this.a.akademi('su'); }
       else if (t.closest('[data-kampanya]')) { this.a.suKampanya(); this.renderSu(); }
     });
     this.rcard = root.querySelector('.rcard')!;
@@ -786,13 +790,15 @@ export class Hud {
   /** Kilitli şeyin açılacağı nüfus (0: açık). main doldurur. */
   lockOf: (kind: 'hizmet' | 'yol' | 'kavsak' | 'ray', id: HizmetId | number) => number = () => 0;
   /** Not 107: hazır kavşak parçaları Ulaşım Akademisi trafik dersinden sonra açılır. */
-  akademiKilit: () => boolean = () => true;
+  akademiKilit: (id: AkademiId) => boolean = () => true;
 
   /** Kilit simgelerini güncelle (nüfus değişince). */
   private cag: Cag = 'gunumuz';
   /** Şehrin çağı: hizmet düğmelerinin adı ve simgesi ona göre; o çağda olmayanlar gizlenir. */
   setCag(cag: Cag, map?: MapType): void {
     this.root.querySelectorAll<HTMLButtonElement>('button[data-kopru]').forEach((b) => { b.hidden = !KOPRU_TUR[Number(b.dataset.kopru) as KopruTur].caglar.includes(cag); });
+    // Akıllı ışık ve dersi yalnızca günümüzde
+    this.root.querySelectorAll<HTMLButtonElement>('button[data-junction="5"], button[data-akademi="sinyal"]').forEach((b) => { b.hidden = cag === '1900' || cag === '1950'; });
     this.cag = cag;
     this.serviceBtns.forEach((b) => {
       const id = b.dataset.service as HizmetId;
@@ -828,9 +834,9 @@ export class Hud {
     this.roadBtns.forEach((b) => mark(b, this.lockOf('yol', Number(b.dataset.road))));
     this.junctionBtns.forEach((b) => mark(b, this.lockOf('kavsak', Number(b.dataset.junction))));
     this.railBtns.forEach((b) => mark(b, Number(b.dataset.rail) !== 4 ? this.lockOf('ray', Number(b.dataset.rail)) : 0));
-    const ak = this.akademiKilit();
-    this.root.querySelectorAll<HTMLButtonElement>('button[data-parca]').forEach((b) => {
-      if (Number(b.dataset.parca) < 3) return;
+    this.root.querySelectorAll<HTMLButtonElement>('button[data-parca], button[data-junction="5"]').forEach((b) => {
+      if (b.dataset.parca && Number(b.dataset.parca) < 3) return;
+      const ak = this.akademiKilit(b.dataset.parca ? 'trafik' : 'sinyal');
       b.classList.toggle('locked', ak);
       let tag = b.querySelector<HTMLElement>('.lock');
       if (ak && !tag) { tag = document.createElement('small'); tag.className = 'lock'; b.appendChild(tag); }
@@ -2013,7 +2019,8 @@ export class Hud {
       + (d.depo !== undefined ? `<p>${M.depo(d.depo)}</p>` : '')
       + (d.orman !== undefined ? `<p class="${d.ormanVar ? '' : 'wait'}">${(d.ormanVar ? M.orman : M.ormanAz)(Math.round(d.orman * 100))}</p>` : '')
       + (d.sizinti ? `<p class="wait">${M.sizinti(d.sizinti)}</p>` : '')
-      + this.suAzaltan(d) + (this.suOneri(d) ? `<p class="tip">${this.suOneri(d)}</p>` : '') + kamp;
+      + this.suAzaltan(d) + (this.suOneri(d) ? `<p class="tip">${this.suOneri(d)}</p>` : '') + kamp
+      + (d.ekip ? `<p>${M.ekip}</p>` : `<button class="go kampanya" data-suders>${AKADEMI_METIN.suDugme}</button>`);
   }
 
   /** Not 110: suyu azaltan nedenler (yalnızca şu an etkili olanlar). */

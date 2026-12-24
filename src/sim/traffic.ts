@@ -318,6 +318,11 @@ export function aracSerit(c: { lane: number; id: number }, serit: number, tekYon
   return tekYon ? c.id % (2 * serit) : c.lane % serit;
 }
 
+/** Işık durumu. ph: 0/1 yeşil eksen, 2 yaya yeşili. son, sonra: yalnızca akıllı ışıkta (sarının bitişi, yaya yeşilinden sonraki eksen). */
+interface Isik { ph: number; t: number; call: boolean; lastPed: number; son?: number; sonra?: number }
+/** 1 düz ışık, 5 akıllı ışık (Junction). */
+const isikliTur = (tur: number): boolean => tur === 1 || tur === 5;
+
 /**
  * Trafik: yolculuk üretimi, rota bulma, kuyruk ve sıkışma, yayalar.
  * Her kare için yumuşatılmış doluluk (load) tutulur: trafik haritası ve rota maliyeti bundan gelir.
@@ -349,7 +354,9 @@ export class Traffic {
   private junctionCount = new Map<number, number>();
   /** Not 90b: rampa karesinde ya da ona yaklaşan ana yol araçlarının gidiş yönleri (bit: DIR_OF), her tik. */
   private rampaDolu = new Map<number, number>();
-  private lights = new Map<number, { ph: number; t: number; call: boolean; lastPed: number }>();
+  private lights = new Map<number, Isik>();
+  /** Akıllı ışığa yaklaşan araçlar, eksene göre (Not 94). */
+  private yaklasan = new Map<number, [number, number]>();
   /** Yayaların şu an karşıya geçtiği kareler ve yaya geçidinde bekledikleri kareler. */
   private pedCross = new Set<number>();
   private zebraWait = new Set<number>();
@@ -470,12 +477,12 @@ export class Traffic {
   lightAxis(k: number): number {
     const s = this.light(k);
     if (s.ph === 2) return -2;
-    if (s.t > KAVSAK.isikDongu / 2 - KAVSAK.tumKirmizi) return -1;
+    if (this.w.junctions[k] === 5 ? s.son !== undefined : s.t > KAVSAK.isikDongu / 2 - KAVSAK.tumKirmizi) return -1;
     return s.ph;
   }
 
   /** Işık durumu: 0 kuzey-güney yeşil, 1 doğu-batı yeşil, 2 yaya yeşil (araçlara kırmızı). */
-  private light(k: number): { ph: number; t: number; call: boolean; lastPed: number } {
+  private light(k: number): Isik {
     let s = this.lights.get(k);
     if (!s) {
       const T = KAVSAK.isikDongu, t0 = hash2(k, 7) * T;
@@ -489,14 +496,34 @@ export class Traffic {
   advanceLights(dt: number): void {
     const half = KAVSAK.isikDongu / 2;
     for (const [k, s] of this.lights) {
-      if (this.w.junctions[k] !== 1 || !this.isJunctionTile(k)) { this.lights.delete(k); continue; }
+      const tur = this.w.junctions[k];
+      if ((tur !== 1 && tur !== 5) || !this.isJunctionTile(k)) { this.lights.delete(k); continue; }
       s.t += dt;
+      if (tur === 5) { this.akilliIsik(k, s); continue; }
+      s.son = undefined;
       const dur = s.ph === 2 ? KAVSAK.yayaYesil : half;
       if (s.t < dur) continue;
       s.t -= dur;
       if (s.ph === 0) s.ph = 1;
       else if (s.ph === 1 && s.call) { s.ph = 2; s.call = false; s.lastPed = this.time; }
       else s.ph = 0;
+    }
+  }
+
+  /** Akıllı ışık: yeşil, bekleyenin olduğu yöne; boşalan yön sırayı hemen verir. */
+  private akilliIsik(k: number, s: Isik): void {
+    const A = KAVSAK.akilli;
+    if (s.ph === 2) {
+      if (s.t >= KAVSAK.yayaYesil) { s.ph = s.sonra ?? 0; s.t = 0; s.son = undefined; }
+      return;
+    }
+    if (s.son === undefined) {
+      const y = this.yaklasan.get(k), ben = y?.[s.ph] ?? 0, obur = y?.[1 - s.ph] ?? 0;
+      if ((obur > 0 || s.call) && s.t >= (ben ? A.enCok : A.enAz)) s.son = s.t + KAVSAK.tumKirmizi;
+    } else if (s.t >= s.son) {
+      const sonra = 1 - s.ph;
+      if (s.call) { s.ph = 2; s.sonra = sonra; s.call = false; s.lastPed = this.time; } else s.ph = sonra;
+      s.t = 0; s.son = undefined;
     }
   }
 
@@ -525,7 +552,7 @@ export class Traffic {
     const type = this.w.junctions[k];
     const occ = this.axisOcc.get(k) ?? 0;
     const other = occ & (axis === 0 ? 2 : 1);
-    if (type === 1) return this.lightAxis(k) === axis && !other;
+    if (type === 1 || type === 5) return this.lightAxis(k) === axis && !other;
     if (type === 2) return (this.junctionCount.get(k) ?? 0) < KAVSAK.gobekKapasite;
     if (type === 3) return true; // katlı: yönler ayrı katlarda
     if (type === 4) { // rampa: ana yol hiç beklemez, yan yol boşluk kollar
@@ -542,7 +569,7 @@ export class Traffic {
   private junctionSpeed(k: number): number {
     if (!this.isJunctionTile(k)) return 1;
     const type = this.w.junctions[k];
-    return type === 1 ? KAVSAK.hizIsik : type === 2 ? KAVSAK.hizGobek : type === 3 ? KATLI.hiz : type === 4 ? KAVSAK.hizRampa : KAVSAK.hizYolVer;
+    return type === 1 || type === 5 ? KAVSAK.hizIsik : type === 2 ? KAVSAK.hizGobek : type === 3 ? KATLI.hiz : type === 4 ? KAVSAK.hizRampa : KAVSAK.hizYolVer;
   }
 
   /** 0..1: trafik ne kadar akıcı (1 = çok iyi). */
@@ -1361,6 +1388,7 @@ export class Traffic {
     }
     // Rampaya ana yoldan yaklaşanlar: yan yol bunların önüne çıkmaz
     this.rampaDolu.clear();
+    this.yaklasan.clear();
     const rampaYaz = (k: number, from: number, to: number) => {
       const axis = Math.abs(to - from) === N ? 0 : 1;
       if (axis !== rampaAna(N, this.w.roads, k, this.w.tekYon)) return;
@@ -1370,9 +1398,15 @@ export class Traffic {
       const tile = c.path[c.k];
       // Rampa karesinin içindeki ana yol aracı (geldiği yönle)
       if (c.k > 0 && this.w.junctions[tile] === 4 && this.isJunctionTile(tile)) rampaYaz(tile, c.path[c.k - 1], tile);
-      // Ana yoldan rampaya yaklaşan
-      if (c.t < KAVSAK.rampaBosluk || c.k + 1 >= c.path.length) continue;
+      if (c.k + 1 >= c.path.length) continue;
       const next = c.path[c.k + 1];
+      if (this.w.junctions[next] === 5) {
+        let y = this.yaklasan.get(next);
+        if (!y) this.yaklasan.set(next, (y = [0, 0]));
+        y[Math.abs(next - tile) === N ? 0 : 1]++;
+      }
+      // Ana yoldan rampaya yaklaşan
+      if (c.t < KAVSAK.rampaBosluk) continue;
       if (this.w.junctions[next] !== 4 || !this.isJunctionTile(next)) continue;
       rampaYaz(next, tile, next);
     }
@@ -1499,7 +1533,7 @@ export class Traffic {
   /** Yaya şimdi karşıya geçebilir mi? Işıkta yaya yeşili, geçitte araçlar durur, başka yerde boşluk beklenir. */
   private mayCross(p: Walker, k: number, dt: number): boolean {
     p.wait += dt;
-    if (this.w.junctions[k] === 1 && this.isJunctionTile(k)) return this.pedGreen(k);
+    if (isikliTur(this.w.junctions[k]) && this.isJunctionTile(k)) return this.pedGreen(k);
     if (this.w.crossings[k]) this.zebraWait.add(k); // geçitte bekleyen yayaya araçlar yol verir
     return this.occ[k] === 0 || p.wait > GECIS.azamiBekleme;
   }
@@ -1542,7 +1576,7 @@ export class Traffic {
   /** Karşıya geçmenin rota maliyeti. */
   private crossCost(k: number): number {
     if (this.w.crossings[k]) return GECIS.gecit;
-    if (this.w.junctions[k] === 1 && this.isJunctionTile(k)) return GECIS.isikli;
+    if (isikliTur(this.w.junctions[k]) && this.isJunctionTile(k)) return GECIS.isikli;
     // Not 103: banketli yolda (bulvar) yalnızca geçitten ve kavşaktan karşıya geçilir
     if (BANKET.turler.includes(this.w.roads[k]) && !this.isJunctionTile(k)) return Infinity;
     if (this.w.roads[k] === OTOYOL.tur) return Infinity;

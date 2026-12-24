@@ -57,6 +57,8 @@ export const SU = {
   },
   /** Boru sızıntısı (Not 56): her sızıntı su tüketimini bu oranda artırır (su boşa akar). */
   sizinti: 0.06,
+  /** Su ekibi (Not 94, su dersi): sızıntının boşa akıttığı su bu oranla çarpılır. */
+  ekip: 0.5,
 };
 
 export const SU_METIN = {
@@ -78,6 +80,7 @@ export const SU_METIN = {
   barajBos: 'Barajda su azaldı: yağmur bekle ya da su tasarrufu yap',
   haberBaraj: '🏞️ Barajda su azaldı! Su tasarrufu kampanyası barajı korur',
   sizinti: (n: number) => `🔧 ${n} boru sızdırıyor: su boşa akıyor, tamir ekibi gönder`,
+  ekip: '🎓 Su ekibin iş başında: sızan boru daha az su kaçırır',
   depo: (n: number) => `🌧️ Yağmuru tutan yapı: ${n} · yağmurda baraj daha hızlı dolar`,
   orman: (yuzde: number) => `🌲 Orman: %${yuzde} · yağmuru toprakta tutar, barajı korur`,
   ormanAz: (yuzde: number) => `🌲 Orman az (%${yuzde}): ağaç dikersen baraj daha iyi dolar`,

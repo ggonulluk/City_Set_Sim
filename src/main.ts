@@ -20,7 +20,7 @@ import { OGUT_EYLEM, type Yardim } from './data/eylem';
 import * as THREE from 'three';
 import { gorusAyarla } from './render/gorus';
 import { lodUzak } from './render/lod';
-import { World, Zone, TICKS_PER_SECOND, TICKS_PER_HOUR, type Building } from './sim/world';
+import { World, Zone, Junction, isikli, TICKS_PER_SECOND, TICKS_PER_HOUR, type Building } from './sim/world';
 import { tileAt, tileSlope, isBuildable } from './sim/terrain';
 import { Stage } from './render/stage';
 import { CameraRig } from './render/camera';
@@ -879,7 +879,7 @@ function showWorld(w: World, keepCam = false): void {
   seenNeeds = -1;
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
-  if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } hud.setEconomy(world.mode === 'simulasyon'); hud.akademiKilit = () => !world.akademi.has('trafik'); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
+  if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } hud.setEconomy(world.mode === 'simulasyon'); hud.akademiKilit = (id) => !world.akademi.has(id); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
   stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group, ucakView.group, tarimView.group, acilirView.group, olayView.group, asmaIsikView.group, takvimView.group, gocView.group, planView.group);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
@@ -1136,7 +1136,9 @@ const hud = new Hud(document.getElementById('hud')!, {
     speakHint();
   },
   akademi: (id) => dersAc(id),
-  selectJunction: (r: number) => { tools.junctionType = r; hud.setJunction(r); speakHint(); },
+  selectJunction: (r: number) => {
+    if (r === Junction.Akilli && !world.akademi.has('sinyal')) { sound.play('kilit'); dersAc('sinyal'); return; }
+    tools.junctionType = r; hud.setJunction(r); speakHint(); },
   setSpeed: (v: number) => setSpeed(v),
   selectBrush: (b) => { if (editTool) { editTool.brush = b; hud.setBrush(b); speakHint(); } },
   selectBrushSize: (k) => { if (editTool) { editTool.size = k; hud.setBrushSize(k); } },
@@ -1430,22 +1432,33 @@ const dersDurum = (): DersDurum => ({
   ambar: () => world.serviceCount('ambar'),
   agac: () => agacliKare(world),
   cayirVar: () => ormanYeri(world) !== null,
+  sudepo: () => world.serviceCount('yagmurdeposu'),
+  sudepoHazir: () => world.isUnlocked('hizmet', 'yagmurdeposu') && dersYeri('sudepo', true) >= 0,
+  isik: () => { let n = 0; const t = world.traffic; for (let k = 0; k < world.junctions.length; k++) if (isikli(world.junctions[k]) && t.isJunctionTile(k)) n++; return n; },
+  isiksizVar: () => dersYeri('isiksiz', true) >= 0,
   koyHazir: () => world.koyVar() && world.isUnlocked('hizmet', 'ambar'),
 });
 /** Dersin gösterdiği kavşak: en kalabalık kavşak; 'parca' için şehirdeki hazır (dönüşsüz katlı) kavşak. */
 function dersYeri(h: DersHedef, dene: boolean): number {
   if (h === 'orman') { const y = dene ? ormanYeri(world) : enSikOrman(world); return y ? world.idx(y[0], y[1]) : -1; }
-  if (h !== 'kavsak' && h !== 'parca') {
+  if (h === 'sudepo') {
+    const N = world.size, y = world.bosHizmetYeri('yagmurdeposu', Math.min(N - 1, Math.max(0, Math.floor(rig.target.x))), Math.min(N - 1, Math.max(0, Math.floor(rig.target.z))));
+    return y ? world.idx(y[0], y[1]) : -1;
+  }
+  if (h !== 'kavsak' && h !== 'parca' && h !== 'isik' && h !== 'isiksiz') {
     // Dene adımı (ambar): var olan yapı değil, köyde kurulabilecek yer (SORULAR 187)
-    if (dene) { const y = world.koydeBosYer(h) ?? world.koyYeri(); return y ? world.idx(y[0], y[1]) : -1; }
+    if (dene) { const y = world.koydeBosYer(h as HizmetIdT) ?? world.koyYeri(); return y ? world.idx(y[0], y[1]) : -1; }
     // Gıda yapısı: o türün ilk binası (yoksa gösterme)
-    for (const b of world.buildings.values()) if (b.service === h) return world.idx(b.i + Math.floor((b.w ?? 1) / 2), b.j + Math.floor((b.d ?? b.w ?? 1) / 2));
+    const uyar = (s?: string) => h === 'suyapi' ? s === 'sukulesi' || s === 'aritma' : h === 'baraj' ? s === 'baraj' || s === 'yagmurdeposu' : s === h;
+    for (const b of world.buildings.values()) if (uyar(b.service)) return world.idx(b.i + Math.floor((b.w ?? 1) / 2), b.j + Math.floor((b.d ?? b.w ?? 1) / 2));
     return -1;
   }
   const t = world.traffic;
   let best = -1, yuk = -1;
   for (let k = 0; k < world.roads.length; k++) {
     if (!world.roads[k] || !t.isJunctionTile(k)) continue;
+    if (h === 'isik' && !isikli(world.junctions[k])) continue;
+    if (h === 'isiksiz' && (isikli(world.junctions[k]) || !world.canSetJunction(k % world.size, Math.floor(k / world.size), Junction.Light))) continue;
     if (h === 'parca' && !world.viaduct[k] && world.katliDuzMu(k)) return k;
     if (t.load[k] > yuk) { yuk = t.load[k]; best = k; }
   }
@@ -1870,7 +1883,7 @@ stage.renderer.setAnimationLoop((now: number) => {
     });
     hud.kaynakYenile();
     const saatKalan = (t: number) => Math.max(0, Math.ceil((t - world.tick) / TICKS_PER_HOUR));
-    hud.setSu({ ...world.supply.su, kurak: world.kurak, kampanyaSaat: world.kampanya ? saatKalan(world.kampanyaBitis) : 0, bekleSaat: world.kampanya ? 0 : saatKalan(world.kampanyaSonra), ...(world.birikintiVar ? { baraj: Math.round(world.baraj * 100) / 100, depo: world.depoSayisi.depo + world.depoSayisi.baraj, orman: Math.round(world.ormanPayi * 100) / 100, ormanVar: world.ormanPayi >= SU.orman.esik } : {}), sizinti: world.sizintiSayisi });
+    hud.setSu({ ...world.supply.su, kurak: world.kurak, kampanyaSaat: world.kampanya ? saatKalan(world.kampanyaBitis) : 0, bekleSaat: world.kampanya ? 0 : saatKalan(world.kampanyaSonra), ...(world.birikintiVar ? { baraj: Math.round(world.baraj * 100) / 100, depo: world.depoSayisi.depo + world.depoSayisi.baraj, orman: Math.round(world.ormanPayi * 100) / 100, ormanVar: world.ormanPayi >= SU.orman.esik } : {}), sizinti: world.sizintiSayisi, ekip: world.suEkibi });
     const rozetToplam = world.rozetToplam;
     if (rozetToplam !== seenRozet) { if (rozetToplam > seenRozet && seenRozet >= 0) sound.play('sevinc'); seenRozet = rozetToplam; }
     hud.setRozetler([...world.rozetler], Object.fromEntries(world.rozetKat));

@@ -557,3 +557,7 @@ On iki yeni evin hepsi aynı birkaç parçadan yapıldı: kutu gövde, üç çe�
 ## 295. Elle yazma, kuraldan türet
 
 Otuzdan fazla bina modeline arka pencereyi tek tek yazmak yerine bilgisayara bir kural öğrettik: “ön yüzde bir pencere sırası gördüğünde aynısını öbür yüzlere de diz, önünde duvar varsa atla.” Buna yordamsal üretim denir. Kazancı iki türlüdür: iş kısalır ve ileride eklenecek binalar da kendiliğinden pencereli olur. Bedeli de vardır: kuralın istisnaları (vitrin camı, bitişik duvar) düşünülmeli ve testle korunmalıdır. Pencereler binanın kendi kalıbına eklendiği için ekran kartına giden çizim emri sayısı değişmedi, yalnızca üçgen sayısı biraz arttı.
+
+## 296. Uyarlanan denetim: az kural, doğru ölçüm
+
+Düz ışık saate bakar, akıllı ışık yola bakar. Kural kısa: yeşil yönde araba kalmadıysa ve öbür yönde bekleyen varsa sırayı ver. Yine de iki sınır gerekir. En az süre olmazsa ışık titrer, en çok süre olmazsa kalabalık yol öbürünü sonsuza kadar bekletir. Üst sınırı seçerken yalnızca iyi görünen duruma bakmadık: uzun sınır dengesiz kavşakta daha çok kazandırdı ama iki yolu da dolu kavşakta düz ışıktan kötü çıktı. İyi ayar, bir durumda rekor kıran değil, hiçbir durumda zarar vermeyendir.

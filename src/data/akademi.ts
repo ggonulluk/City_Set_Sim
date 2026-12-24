@@ -3,16 +3,16 @@
  * sonunda gerçek şehirde küçük bir "dene" adımı. Ders bitince gelişmiş öğeler açılır.
  * Cümleler okunur (seslendirme listesine girer): sayı yok, kodda birleştirilmez.
  */
-export type AkademiId = 'trafik' | 'tarim' | 'orman';
+export type AkademiId = 'trafik' | 'tarim' | 'orman' | 'su' | 'sinyal';
 
 /** anlat: İleri düğmesiyle geçilir. dene: çocuk şehirde istenen şeyi yapınca biter. */
 export type DersTur = 'anlat' | 'dene';
-/** Haritada ne gösterilir: en kalabalık kavşak, şehirdeki hazır kavşak, bir gıda yapısı ya da orman (dene adımında dikilecek yer). */
-export type DersHedef = 'kavsak' | 'parca' | 'tarla' | 'ambar' | 'firin' | 'market' | 'orman';
+/** Haritada ne gösterilir: en kalabalık kavşak, şehirdeki hazır kavşak, bir gıda yapısı, orman (dene adımında dikilecek yer), su yapıları ya da ışıklı ve ışıksız kavşak. */
+export type DersHedef = 'kavsak' | 'parca' | 'tarla' | 'ambar' | 'firin' | 'market' | 'orman' | 'suyapi' | 'baraj' | 'sudepo' | 'isik' | 'isiksiz';
 /** Dene adımında sayılan şey: düzenli kavşak sayısı ambar ya da ağaçlı kare sayısı (artınca adım biter). */
-export type DersOlcu = 'duzenli' | 'ambar' | 'agac';
+export type DersOlcu = 'duzenli' | 'ambar' | 'agac' | 'sudepo' | 'isik';
 /** Dene adımı yapılabilir mi: şehirde kavşak var mı, köy ambara hazır mı (yoksa Tamam ile geçilir). */
-export type DersKosul = 'kavsak' | 'koy' | 'cayir';
+export type DersKosul = 'kavsak' | 'koy' | 'cayir' | 'sudepo' | 'isiksiz';
 
 export interface DersAdim {
   tur: DersTur;
@@ -84,6 +84,36 @@ export const AKADEMI: Record<AkademiId, Akademi> = {
     bitti: 'Tebrikler, dersi bitirdin! Ormanın büyüdükçe sincaplar ve kuşlar gelecek. Bir ağaç diken, yarını düşünür.',
     gunluk: 'Orman dersini bitirdin',
   },
+  // Not 94: su akademisi; ders su ekibini açar (sızan boru daha az su kaçırır, `SU.ekip`)
+  su: {
+    ad: 'Damladan Musluğa',
+    ikon: '💧',
+    adimlar: [
+      { tur: 'anlat', metin: 'Damladan Musluğa dersine hoş geldin! Bir damla suyun yolculuğunu birlikte izleyelim.' },
+      { tur: 'anlat', hedef: 'baraj', metin: 'Yağmur yağınca su barajda ve depolarda birikir. Şehir bu suyu yağmursuz günlerde kullanır.' },
+      { tur: 'anlat', hedef: 'suyapi', metin: 'Su önce temizlenir, sonra evlere gönderilir. Bunun için su yapılarında çalışanlar var.' },
+      { tur: 'anlat', metin: 'Su evlere yer altındaki borularla gider. Boru sızdırırsa su boşa akar; tamir ekibi gelip onarır.' },
+      { tur: 'anlat', metin: 'Kurak yazda yağmur yağmaz, su azalır. Musluğu boşuna açık bırakmazsan herkese su yeter.' },
+      { tur: 'dene', hedef: 'sudepo', olcu: 'sudepo', kosul: 'sudepo', metin: 'Şimdi sen dene: Hizmetlerde su bölümünü aç, yağmuru biriktiren küçük yapıyı kur.' },
+    ],
+    bitti: 'Tebrikler, dersi bitirdin! Su ekibin hazır. Sızan boruyu çabuk bulur, su daha az boşa akar.',
+    gunluk: 'Damladan Musluğa dersini bitirdin',
+  },
+  // Not 94: akıllı sinyal; ders akıllı ışığı açar (Junction.Akilli)
+  sinyal: {
+    ad: 'Akıllı Işık',
+    ikon: '🚦',
+    adimlar: [
+      { tur: 'anlat', metin: 'Akıllı Işık dersine hoş geldin! Trafik ışığının nasıl düşündüğünü öğrenelim.' },
+      { tur: 'anlat', hedef: 'isik', metin: 'Düz ışık sırayla yanar. Önünde hiç araba olmasa bile yeşil kalır, öbür yoldakiler boşuna bekler.' },
+      { tur: 'anlat', hedef: 'isik', metin: 'Akıllı ışığın kamerası vardır. Yaklaşan arabaları sayar, bekleyenin olduğu yöne yeşil yakar.' },
+      { tur: 'anlat', metin: 'Yayalar da unutulmaz. Biri karşıya geçmek isterse arabalar durur, yaya yeşili yanar.' },
+      { tur: 'anlat', metin: 'Akıllı ışık, bir yolu kalabalık öbür yolu sakin kavşakta en çok işe yarar. İki yol da çok doluysa yeni bir yol gerekir.' },
+      { tur: 'dene', hedef: 'isiksiz', olcu: 'isik', kosul: 'isiksiz', metin: 'Şimdi sen dene: Kavşak aracıyla ışığı olmayan bir kavşağa ışık koy.' },
+    ],
+    bitti: 'Tebrikler, dersi bitirdin! Akıllı ışık açıldı. Kavşak aracında bulabilir, düz ışığın yerine koyabilirsin.',
+    gunluk: 'Akıllı Işık dersini bitirdin',
+  },
 };
 
 export const AKADEMI_METIN = {
@@ -97,6 +127,12 @@ export const AKADEMI_METIN = {
   koyYok: 'Köyün henüz ambara hazır değil. Kırsal bölge çiz, köyünü büyüt; şimdilik Tamam diyebilirsin.',
   /** Boş çayır yokken orman dersinin dene adımı. */
   cayirYok: 'Haritanda ağaç dikecek geniş bir çayır kalmamış. Şimdilik Tamam diyebilirsin.',
+  /** Su dersinin dene adımı: yapı kilitli ya da kuracak yer yok. */
+  sudepoYok: 'Bu yapı şehrin biraz daha büyüyünce açılacak. Şimdilik Tamam diyebilirsin.',
+  /** Işıksız kavşak yokken akıllı ışık dersinin dene adımı. */
+  isiksizYok: 'Şehrinde ışık bekleyen kavşak yok. Şimdilik Tamam diyebilirsin.',
+  /** Su kartındaki düğme. */
+  suDugme: '🎓 Damladan Musluğa dersi',
   /** İlk tarla kurulunca bir kez söylenir. */
   tarimOner: 'Tarladan Sofraya dersi seni bekliyor. Hizmetlerde gıda bölümündeki Akademi düğmesine dokun.',
   /** Yol aracındaki parça satırındaki düğme. */

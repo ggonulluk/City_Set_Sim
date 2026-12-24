@@ -61,11 +61,12 @@ describe('yaya geçişleri', () => {
     expect(blocked).toBe(true);
   });
 
-  it('ışıklı kavşakta yaya kendi yeşilini bekler, o sırada araçlara kırmızı', () => {
+  it.each([Junction.Light, Junction.Akilli])('ışıklı kavşakta (%i) yaya kendi yeşilini bekler, o sırada araçlara kırmızı', (tur) => {
     const w = new World(3, 40, { flat: true });
     w.placeRoads(row(2, 20, 30), 1);
     w.placeRoads(Array.from({ length: 30 }, (_, k) => [20, 2 + k] as [number, number]), 1);
-    w.setJunctions([[20, 20]], Junction.Light);
+    w.akademi.add('sinyal');
+    w.setJunctions([[20, 20]], tur);
     home(w);
     w.step();
     const k = w.idx(20, 20);

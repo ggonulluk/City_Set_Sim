@@ -73,7 +73,9 @@ export const TICKS_PER_SECOND = 10;
 export const TICKS_PER_HOUR = (GUN.saniye / 24) * TICKS_PER_SECOND;
 
 /** Kavşak düzeni: 0 = dur-bak-geç (yol ver), 1 = trafik ışığı, 2 = göbek (döner kavşak). */
-export const Junction = { Yield: 0, Light: 1, Roundabout: 2, Katli: 3, Rampa: 4 } as const;
+export const Junction = { Yield: 0, Light: 1, Roundabout: 2, Katli: 3, Rampa: 4, Akilli: 5 } as const;
+/** Işıklı kavşak mı (düz ya da akıllı ışık). */
+export const isikli = (tur: number): boolean => tur === Junction.Light || tur === Junction.Akilli;
 
 export const Zone = { None: 0, Residential: 1, Commercial: 2, Industrial: 3 } as const;
 export type ZoneType = (typeof Zone)[keyof typeof Zone];
@@ -1846,6 +1848,7 @@ export class World {
   /** Kavşak düzeni koy. Yalnızca kavşak karelerinde geçerli; katlı kavşak hemzemin geçide de konur. */
   canSetJunction(i: number, j: number, type: number): boolean {
     if (!this.inBounds(i, j) || this.junctions[this.idx(i, j)] === type || this.viaduct[this.idx(i, j)]) return false; // üst geçidin kesişmesi kavşak değil
+    if (type === Junction.Akilli && !this.akilliVar) return false;
     if (type !== Junction.Katli) return this.isJunction(i, j);
     if (!this.isJunction(i, j) && !this.levelCrossing(i, j)) return false;
     return this.overAxis(i, j) >= 0;
@@ -1958,7 +1961,11 @@ export class World {
     return false;
   }
 
+  /** Akıllı ışık bu çağda var mı (kameralı: günümüz ve sonrası). */
+  get akilliVar(): boolean { return this.cag !== '1900' && this.cag !== '1950'; }
+
   setJunctions(tiles: [number, number][], type: number): number {
+    if (type === Junction.Akilli && !this.akademi.has('sinyal')) { this.refused = 'akademi'; return 0; }
     if (!this.unlocked('kavsak', type) || !this.pay(this.junctionCost(tiles, type))) return 0;
     let n = 0;
     for (const [i, j] of tiles) {
@@ -2231,6 +2238,17 @@ export class World {
     const N = this.size, uz = (k: number) => Math.hypot((k % N) - o[0], Math.floor(k / N) - o[1]);
     const k = this.koyAlani().sort((a, b) => uz(a) - uz(b)).find((k) => this.canService(k % N, Math.floor(k / N), id));
     return k === undefined ? undefined : [k % N, Math.floor(k / N)];
+  }
+
+  /** Bir binanın yakınında, yola değen ve bu hizmetin kurulabileceği en yakın kare (su dersinin dene adımı). */
+  bosHizmetYeri(id: HizmetId, i: number, j: number): [number, number] | null {
+    let en: [number, number] | null = null, uz = Infinity;
+    for (let y = 0; y < this.size; y++) for (let x = 0; x < this.size; x++) {
+      const u = Math.hypot(x - i, y - j);
+      if (u >= uz || this.zones[this.idx(x, y)] || !DIRS.some(([a, b]) => this.inBounds(x + a, y + b) && this.isRoad(x + a, y + b)) || !this.canService(x, y, id)) continue;
+      uz = u; en = [x, y];
+    }
+    return en;
   }
 
   /**
@@ -2713,6 +2731,9 @@ export class World {
       this.gunlugeYaz(s.komsu.ikon, GUNLUK_METIN.hatira(s.komsu.kisa, h.ikon, h.kisa));
     } else if (s.tur === 'tanisma') this.gunlugeYaz(s.komsu.ikon, GUNLUK_METIN.tanisti(s.komsu.kisa));
   }
+
+  /** Su dersi bitince su ekibi sızıntıyı çabuk bulur (Not 94). */
+  get suEkibi(): boolean { return this.akademi.has('su'); }
 
   /** Akademi dersi bitti (Not 94): kaydedilir, günlüğe yazılır; ilk kez bittiyse true. */
   akademiBitir(id: AkademiId): boolean {
@@ -3944,7 +3965,7 @@ export class World {
     if (this.kurak) this.supply.su.uretim *= SU.kurak.uretim;
     if (this.kampanya) this.supply.su.tuketim *= 1 - SU.kampanya.tasarruf;
     const siz = this.sizintiSayisi;
-    if (siz) this.supply.su.tuketim *= 1 + SU.sizinti * siz;
+    if (siz) this.supply.su.tuketim *= 1 + SU.sizinti * siz * (this.suEkibi ? SU.ekip : 1);
     this.population = pop;
     this.gidaHam = bugday;
     bugday += this.ambarDestek;

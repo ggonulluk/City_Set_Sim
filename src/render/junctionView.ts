@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { deckHeightAt } from '../sim/terrain';
-import { Junction, type World } from '../sim/world';
+import { Junction, isikli, type World } from '../sim/world';
 import { KATLI } from '../data/yollar';
 import { GeoBuilder } from './geo';
 import { rampaAna } from '../sim/rampa';
@@ -89,7 +89,7 @@ export class JunctionView {
             }
             parts++;
           }
-        } else if (type === Junction.Light) {
+        } else if (isikli(type)) {
           // Köşelerde direk: iki köşe kuzey-güney trafiğine (eksen 0), iki köşe doğu-batı trafiğine (eksen 1) bakar
           const corners: [number, number, number][] = [[0.1, 0.1, 0], [0.9, 0.9, 0], [0.9, 0.1, 1], [0.1, 0.9, 1]];
           for (const [ox, oz, axis] of corners) {
@@ -97,6 +97,7 @@ export class JunctionView {
             const old = w.cag === '1900'; // 1900: yeşil dökme demir direk, pirinç kasa
             g.cylinder(old ? 0.018 : 0.012, 0.32, px, py + 0.05, pz, old ? '#2f4a3a' : '#3a3f45', old ? 8 : 5);
             g.box(0.07, 0.08, 0.07, px, py + 0.37, pz, old ? '#8a6a3a' : '#2a2d31');
+            if (type === Junction.Akilli && axis === 0) g.box(0.04, 0.12, 0.04, px, py + 0.5, pz, '#dfe6ec').box(0.13, 0.07, 0.09, px, py + 0.6, pz, '#f4f7fa').box(0.05, 0.05, 0.1, px, py + 0.61, pz, '#2f7fd0'); // sayan kamera
             if (lamp < this.lamps.instanceMatrix.count) {
               this.lamps.setMatrixAt(lamp, m.makeTranslation(px, py + 0.48, pz));
               this.lampAxis.push(axis);

@@ -28,7 +28,7 @@ it('hazır şehirde her öğeden var', () => {
   expect(w.otobusDuraklari().length).toBe(4); // SORULAR 169
   expect(w.traffic.otobusTurlari.length).toBeGreaterThan(0);
   expect([...roadTypes].sort()).toEqual([1, 2, 3, 8]);
-  expect([...junctions].sort()).toEqual([0, 1, 2, 3, 4]);
+  expect([...junctions].sort()).toEqual([0, 1, 2, 3, 4, 5]);
   // Not 107: hazır kavşak (dönüşsüz köprü + rampalar)
   expect(w.akademi.has('trafik')).toBe(true);
   expect(w.junctions.some((v, k) => v === 3 && w.katliDuzMu(k))).toBe(true);

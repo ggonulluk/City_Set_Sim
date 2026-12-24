@@ -79,7 +79,7 @@ describe('orman (Not 117)', () => {
     const d = AKADEMI.orman, dene = d.adimlar[d.adimlar.length - 1];
     for (const s of [...d.adimlar.map((a) => a.metin), d.bitti, d.gunluk, AKADEMI_METIN.cayirYok]) expect(s).not.toMatch(/\d/);
     let agac = 100, cayir = true;
-    const durum: DersDurum = { duzenli: () => 0, kavsakVar: () => true, ambar: () => 0, koyHazir: () => true, agac: () => agac, cayirVar: () => cayir };
+    const durum: DersDurum = { sudepo: () => 0, sudepoHazir: () => true, isik: () => 0, isiksizVar: () => true, duzenli: () => 0, kavsakVar: () => true, ambar: () => 0, koyHazir: () => true, agac: () => agac, cayirVar: () => cayir };
     expect(dersEngel(dene, durum)).toBeNull();
     agac = 105;
     expect(dersAdimBitti(dene, durum, 100)).toBe(false);

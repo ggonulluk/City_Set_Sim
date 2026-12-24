@@ -137,13 +137,14 @@ export const T = {
   binaGizle: 'Ortadaki binaları gizle (yol ve kavşak için)',
   geriAlBtn: 'Son yaptığını geri al',
   binaGizlendi: '🏗️ Ortadaki binalar gizlendi. Haritayı kaydır, daire de seninle gelir. Geri getirmek için yine bas',
-  kavsakTurleri: { 0: 'Yol ver', 1: 'Işık', 2: 'Göbek', 3: 'Katlı', 4: 'Rampa' } as Record<number, string>,
+  kavsakTurleri: { 0: 'Yol ver', 1: 'Işık', 2: 'Göbek', 3: 'Katlı', 4: 'Rampa', 5: 'Akıllı ışık' } as Record<number, string>,
   kavsakIpucu: {
     0: 'Yol ver: araçlar yavaşlar, çapraz yönden gelen varsa bekler',
     1: 'Trafik ışığı: kalabalık kavşaklar için, yönler sırayla geçer',
     2: 'Göbek: araçlar durmadan döner, orta yoğunlukta iyi çalışır',
     3: 'Katlı kavşak: bir yol köprüyle üstten geçer, kimse beklemez ama köprüde dönülmez. Dönmek için yanına bağlantı yolu yap. Tren yolunun üstüne de konur: bariyer kalkar',
     4: 'Katılım rampası: ana yol hiç durmaz, yan yoldan gelen boşluğu kollayıp akışa karışır',
+    5: 'Akıllı ışık: arabaları sayar, bekleyenin olduğu yöne yeşil yakar. Bir yolu kalabalık, öbürü sakin kavşakta en çok işe yarar',
   } as Record<number, string>,
   yolTurleri: { 1: 'Sokak', 2: 'Cadde', 3: 'Bulvar', 5: 'Tünel', 6: 'Üst geçit', 7: 'Bisiklet yolu', 8: 'Otoyol', 10: 'Tek yön', 11: 'Otobüs durağı' } as Record<number, string>,
   /** Hazır yol parçaları (Not 14). */

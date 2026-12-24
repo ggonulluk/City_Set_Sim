@@ -175,6 +175,44 @@ describe('kavşaklar', () => {
     expect(Math.abs(a - b)).toBeLessThan(a * 0.1);
   });
 
+  /** Doğu-batı yolu kalabalık, kuzey-güney yolu sakin. */
+  function dengesiz(tur: number) {
+    const w = new World(1, 48, { flat: true });
+    w.placeRoads(line(4, 24, 44, 24), RoadType.Cadde);
+    w.placeRoads(line(24, 4, 24, 44), RoadType.Cadde);
+    for (let k = 4; k <= 18; k++) {
+      put(w, k, 23, Zone.Residential, 3); put(w, 48 - k, 25, Zone.Industrial, 3);
+      if (k % 3 === 0) { put(w, 23, k, Zone.Residential, 1); put(w, 25, 48 - k, Zone.Industrial, 1); }
+    }
+    w.zones.fill(0);
+    w.akademi.add('sinyal');
+    expect(w.setJunctions([[24, 24]], tur)).toBe(1);
+    return w;
+  }
+
+  it('akıllı ışık dengesiz kavşakta düz ışıktan çok araç geçirir, dolu kavşakta zarar vermez (Not 94)', () => {
+    const duz = run(dengesiz(Junction.Light), 2000).tripsDone;
+    expect(run(dengesiz(Junction.Akilli), 2000).tripsDone).toBeGreaterThan(duz * 1.12);
+    const w = cross(Junction.Yield, 3);
+    w.akademi.add('sinyal');
+    w.setJunctions([[24, 24]], Junction.Akilli);
+    expect(run(w, 2000).tripsDone).toBeGreaterThan(run(cross(Junction.Light, 3), 2000).tripsDone * 0.93);
+  });
+
+  it('akıllı ışık derssiz ve eski çağda kurulmaz, kayda geçer', () => {
+    const w = cross(Junction.Light, 1);
+    expect(w.setJunctions([[24, 24]], Junction.Akilli)).toBe(0);
+    expect(w.refused).toBe('akademi');
+    expect(w.junctions[w.idx(24, 24)]).toBe(Junction.Light);
+    w.akademiBitir('sinyal');
+    expect(w.setJunctions([[24, 24]], Junction.Akilli)).toBe(1);
+    expect(World.fromSave(w.toSave()).junctions[w.idx(24, 24)]).toBe(Junction.Akilli);
+    const eski = new World(1, 48, { flat: true }); eski.cag = '1900';
+    eski.placeRoads(line(4, 24, 44, 24)); eski.placeRoads(line(24, 4, 24, 44));
+    eski.akademi.add('sinyal');
+    expect(eski.setJunctions([[24, 24]], Junction.Akilli)).toBe(0);
+  });
+
   it('ışık iki ekseni sırayla yeşil yapar, arada herkese kırmızı yanar', () => {
     const w = cross(Junction.Light, 1);
     const seen = new Set<number>();

@@ -1,4 +1,4 @@
-import { Junction, type World } from './world';
+import { isikli, type World } from './world';
 import { dogaOrani, erisimOrani } from './refah';
 import { ornekMahalle } from './mahalle';
 import { ROZET_ESIK as E, ROZET_KADEME, ROZET_SIRASI, type RozetId } from '../data/rozetler';
@@ -76,7 +76,7 @@ export function trafikKurallari(w: World): { gecit: number; isik: number } {
   const N = w.size;
   for (let k = 0; k < w.crossings.length; k++) {
     if (w.crossings[k]) gecit++;
-    if (w.junctions[k] === Junction.Light && w.isJunction(k % N, Math.floor(k / N))) isik++;
+    if (isikli(w.junctions[k]) && w.isJunction(k % N, Math.floor(k / N))) isik++;
   }
   return { gecit, isik };
 }

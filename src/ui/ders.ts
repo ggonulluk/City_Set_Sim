@@ -14,11 +14,17 @@ export interface DersDurum {
   agac: () => number;
   /** Ağaç dikecek geniş bir çayır var mı. */
   cayirVar: () => boolean;
+  /** Yağmur suyu deposu sayısı ve kurulabiliyor mu. */
+  sudepo: () => number;
+  sudepoHazir: () => boolean;
+  /** Işıklı kavşak sayısı ve ışıksız kavşak var mı. */
+  isik: () => number;
+  isiksizVar: () => boolean;
 }
 
 /** Saf: dene adımının ölçtüğü sayı. */
 export function dersOlcu(a: DersAdim, d: DersDurum): number {
-  return a.olcu === 'ambar' ? d.ambar() : a.olcu === 'agac' ? d.agac() : d.duzenli();
+  return d[a.olcu ?? 'duzenli']();
 }
 
 /** Saf: dene adımı şehirde yapılabilir mi; yapılamıyorsa okunacak açıklama. */
@@ -27,6 +33,8 @@ export function dersEngel(a: DersAdim, d: DersDurum): string | null {
   if (a.kosul === 'kavsak' && !d.kavsakVar()) return AKADEMI_METIN.kavsakYok;
   if (a.kosul === 'koy' && !d.koyHazir()) return AKADEMI_METIN.koyYok;
   if (a.kosul === 'cayir' && !d.cayirVar()) return AKADEMI_METIN.cayirYok;
+  if (a.kosul === 'sudepo' && !d.sudepoHazir()) return AKADEMI_METIN.sudepoYok;
+  if (a.kosul === 'isiksiz' && !d.isiksizVar()) return AKADEMI_METIN.isiksizYok;
   return null;
 }
 
