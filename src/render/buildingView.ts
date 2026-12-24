@@ -6,6 +6,7 @@ import type { Building, World } from '../sim/world';
 import { BINALAR, type Cag } from '../data/binalar';
 import { hash2 } from '../sim/rng';
 import { gfx } from './quality';
+import { CATI_DEGIL, DUKKAN, dukkanYap } from './dukkan';
 import { GeoBuilder } from './geo';
 import { kanat } from './tekne';
 import { CEVRE_PENCERE, cevrePencere } from './cevrePencere';
@@ -495,7 +496,7 @@ export const TIPLER: Record<string, () => THREE.BufferGeometry> = {
     // Mahalle marketi: enli ve alçak, yeşil saçak, çatıda tabela, önünde alışveriş arabaları
     const g = new GeoBuilder().box(0.8, 0.6, 0.66, 0, -0.55, 0, BASE);
     g.box(0.76, 0.34, 0.5, 0, 0.05, -0.06, WALL).box(0.8, 0.04, 0.54, 0, 0.39, -0.06, '#d9d4c9');
-    g.panel(0.6, 0.2, 0, 0.07, 0.191, '#86b7d6', 1).box(0.76, 0.03, 0.12, 0, 0.3, 0.24, '#3fa36b');
+    g.panel(0.6, 0.2, 0, 0.07, 0.191, '#86b7d6', 1);
     g.box(0.5, 0.12, 0.03, 0, 0.43, -0.06, '#f6c945').box(0.02, 0.05, 0.02, -0.2, 0.43, -0.06, '#8a8f96');
     for (const x of [0.22, 0.3]) g.box(0.06, 0.06, 0.09, x, 0.07, 0.32, '#c9cfd4');
     return g.build();
@@ -812,7 +813,6 @@ export const MODELS: Record<string, () => THREE.BufferGeometry> = {
     const g = new GeoBuilder().box(0.72, 0.6, 0.66, 0, -0.55, 0, BASE);
     g.box(0.66, 0.42, 0.6, 0, 0.05, 0, WALL).box(0.7, 0.04, 0.64, 0, 0.47, 0, '#d9d4c9');
     g.panel(0.5, 0.2, 0, 0.08, 0.316, '#86b7d6', 1);
-    g.add(new THREE.BoxGeometry(0.66, 0.03, 0.2).rotateX(0.35).translate(0, 0.34, 0.38), '#e8574a');
     return g.box(0.4, 0.09, 0.03, 0, 0.5, 0.25, '#f6c945').build();
   },
   'ticaret-2': () => {
@@ -914,7 +914,7 @@ Object.assign(MODELS, {
     const g = new GeoBuilder().box(0.72, 0.6, 0.66, 0, -0.55, 0, BASE);
     g.box(0.64, 0.4, 0.56, 0, 0.05, -0.02, WALL).roof(0.74, 0.22, 0.66, 0, 0.45, -0.02, ROOF_OLD);
     g.panel(0.5, 0.24, 0, 0.06, 0.262, WOOD).panel(0.42, 0.17, 0, 0.09, 0.265, '#e8c477', 1);
-    for (let k = 0; k < 6; k++) g.add(new THREE.BoxGeometry(0.105, 0.02, 0.18).rotateX(0.4).translate(-0.27 + k * 0.105, 0.36, 0.33), k % 2 ? '#ffffff' : '#c8423a');
+    for (let k = 0; k < 6; k++) g.add(new THREE.BoxGeometry(0.105, 0.02, 0.18).rotateX(0.4).translate(-0.27 + k * 0.105, 0.36, 0.33), k % 2 ? '#ffffff' : '#c8423a', CATI_DEGIL);
     g.box(0.36, 0.08, 0.02, 0, 0.42, 0.27, '#2f4f3a');
     for (const x of [-0.2, 0.2]) g.box(0.1, 0.06, 0.08, x, 0.05, 0.36, '#b98a52').box(0.08, 0.03, 0.06, x, 0.11, 0.36, x < 0 ? '#e0283c' : '#f2a23a');
     return g.build();
@@ -2512,6 +2512,8 @@ Object.assign(SERVICE_MODELS, {
 
 // Yüksek ev ve dükkânlar: yan ve arka yüzlere de pencere
 for (const M of [MODELS, TIPLER]) for (const [k, yap] of Object.entries(M)) if (CEVRE_PENCERE.model.test(k)) M[k] = () => cevrePencere(yap());
+// Dükkânlar apartmandan ayrılsın: tente, vitrin, çatıda sattığı şey
+for (const M of [MODELS, TIPLER]) for (const [k, yap] of Object.entries(M)) if (DUKKAN[k]) M[k] = () => dukkanYap(k, yap());
 
 const GROW_TIME = 0.6;
 const coverColor = new THREE.Color();
@@ -2528,7 +2530,7 @@ const DRESS_VARY = 'varying vec3 vObjP;\nvarying vec3 vObjN;\nvarying float vHs;
 const DRESS_FRAG = `#include <color_fragment>
   {
     vec3 n = normalize(vObjN); vec3 p = vObjP;
-    bool roof = n.y > 0.3 && n.y < 0.97;
+    bool roof = n.y > 0.3 && n.y < 0.97 && !(vRawGlow > 0.005 && vRawGlow < 0.5); // ara değer: CATI_DEGIL (dükkân tentesi)
     bool wall = abs(n.y) < 0.2 && vRawGlow < 0.5;
     float k = 1.0;
 #if VARIETY

@@ -601,3 +601,7 @@ Yüzlerce binayı parlatmak için hepsini yeniden boyamak gerekmez. Haritanın h
 ## 306. Hareketi ekran kartına yaptırmak
 
 Bir sürünün kanadını çırptırmanın pahalı yolu, her karede bütün köşelerin yerini işlemcide hesaplayıp ekran kartına göndermektir. Ucuz yolu: model bir kez gönderilir, her leylek için yalnızca iki sayı (omuz ve uç açısı) yollanır, köşeleri ekran kartı büker. Binlerce köşe yerine 52 sayı gider. Uç açısının omuzdan biraz geç gelmesi de hareketi canlı gösterir.
+
+## 307. Genel kural, beklemediğin şeyi de yakalar
+
+Gölgelendiricideki kural "eğimli ve kırmızı yüzey çatıdır, rengini çeşitlendir" diyordu. Dükkân tentesi de eğimli ve kırmızıydı; bu yüzden çoğu dükkânın tentesi koyu renge dönüyordu. Kural evler için doğruydu ama kimse tenteye bakmamıştı. Çözüm, kuralı zorlaştırmak yerine tenteye küçük bir işaret koymak oldu: "ben çatı değilim".
