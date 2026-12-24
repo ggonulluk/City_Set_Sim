@@ -1172,3 +1172,20 @@ html, body {
 }
 /* Bilgisayar: ders ya da öğretici kartı açıkken ↩️ ve 🔍 kartın üstüne çıkar */
 #hud:not(.alt-cubuk):has(.ogretici:not([hidden])) .hbulkap { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 200px); }
+
+/* SORULAR 195: Binalarım çetelesi ve parlayan türün etiketi */
+.ccard { left: auto; right: 92px; top: 84px; width: 340px; max-height: calc(100vh - 120px); overflow-y: auto; z-index: 6; }
+.ccard p { margin: 0 0 8px; font-size: 13px; color: #6a8494; }
+.ccard h5 { margin: 10px 0 5px; font-size: 13px; color: #3b6178; }
+.ccard .cizgi { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ccard .cizgi button { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 8px; border: 2px solid #dbe6ed; border-radius: 12px; background: #fff; color: #24506a; text-align: left; cursor: pointer; }
+.ccard .cizgi button.active { border-color: #2f9e5a; background: #e6f7ec; }
+.ccard .cizgi span { font-size: 22px; }
+.ccard .cizgi small { flex: 1; min-width: 0; font-size: 13px; line-height: 1.15; }
+.ccard .cizgi b { font-size: 16px; }
+.alt-cubuk .ccard { right: 8px; left: 8px; width: auto; }
+.controls button.cetelebtn.on { background: #dff7e6; box-shadow: 0 0 0 3px #2f9e5a inset; }
+.parlak { position: absolute; right: 92px; bottom: max(18px, env(safe-area-inset-bottom)); min-height: 44px; padding: 8px 14px; border: 0; border-radius: 22px; background: #2f9e5a; color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; box-shadow: 0 3px 10px rgba(36,80,106,.35); z-index: 5; }
+.parlak[hidden] { display: none; }
+.alt-cubuk .parlak { right: auto; left: calc(max(8px, env(safe-area-inset-left)) + 172px); bottom: auto; top: calc(max(4px, env(safe-area-inset-top)) + 56px); z-index: 3; }
+@media (max-width: 560px) { .alt-cubuk .parlak { left: 10px; top: calc(max(4px, env(safe-area-inset-top)) + 172px); } }

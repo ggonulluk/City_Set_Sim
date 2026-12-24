@@ -577,3 +577,7 @@ On sekiz mahallenin yıldızı telefonda üst üste bindi ve hiçbiri okunmadı.
 ## 300. Ekran görüntüsü testin görmediğini görür
 
 Pazarın akşam görüntüsü hazırdı, bütün testler geçiyordu, balon da "Pazar toplandı" diyordu. Ama ekranda tezgâhlar hâlâ açıktı: görüntüyü yükleyen kod `kapali` ekini bir çağ adı sanmış, modeli atlamıştı. Kural doğru, resim yanlıştı. Ekrana bakmak hatayı buldurdu; ardından yazılan küçük test de aynı hatanın bir daha gizlenmesini önlüyor.
+
+## 301. Bir maske, bin bina
+
+Yüzlerce binayı parlatmak için hepsini yeniden boyamak gerekmez. Haritanın her karesi için bir bayt tutan küçük bir resim (maske) ekran kartına gönderilir; her bina çizilirken kendi karesine bakıp "parlayacak mıyım?" diye sorar. Böylece 1 bina da 350 bina da aynı maliyettedir. Yık aracının kırmızısı için kurulan bu düzen, çetelenin yeşili için hiç değişmeden kullanıldı.

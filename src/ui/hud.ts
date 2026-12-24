@@ -24,7 +24,8 @@ import { BRUSHES, type Brush } from '../sim/mapEdit';
 import { EKONOMI, HIZMET_FIYAT } from '../data/ekonomi';
 import { SUSLAR, SUS_DUGME, type SusId } from '../data/suslar';
 import { PIST, RAYLAR, TELEFERIK, VAPUR } from '../data/raylar';
-import { YIK_MODLARI } from '../data/katmanlar';
+import { BINA_AD, YIK_MODLARI } from '../data/katmanlar';
+import { CETELE_BOLGE, CETELE_METIN, type CeteleTur } from '../data/cetele';
 import { ERISIM_METIN, REFAH, REFAH_METIN } from '../data/refah';
 import { MOLA_METIN } from '../data/mola';
 import { SU_METIN } from '../data/su';
@@ -109,6 +110,9 @@ export interface HudActions {
   planYeni(): void;
   planOlustur(ad: string, renk: number, hazir?: PlanHazirId): void;
   planVazgec(): void;
+  /** SORULAR 195: Binalarım çetelesi; seçilen tür şehirde parlar, aynı tür ya da null söndürür. */
+  cetele(): void;
+  ceteleSec(t: CeteleTur | null): void;
   /** Not 112, 2. adım: Bölgelerim kartı. */
   bolgelerim(): void;
   bolgeKapat(): void;
@@ -298,6 +302,8 @@ export class Hud {
       <div class="dcard ocard" hidden></div>
       <div class="dcard acard" hidden></div>
       <div class="dcard gcard" hidden></div>
+      <div class="dcard ccard" hidden></div>
+      <button class="parlak" hidden aria-label="${CETELE_METIN.sondur}" title="${CETELE_METIN.sondur}"></button>
       <div class="evcard" hidden><span class="ei"></span><b>${EKIP_METIN.soru}</b>
         <div class="ek">${EKIPLER.map((e) => `<button data-ekip="${e.hizmet}"><span>${e.ikon}</span><small>${e.ad}</small></button>`).join('')}</div>
         <button class="x" data-evx aria-label="${T.secim.kapat}">✖</button></div>
@@ -380,6 +386,7 @@ export class Hud {
         <button data-a="zoomOut" aria-label="${T.uzaklas}" title="${T.uzaklas}">－</button>
         <button data-a="toggleTraffic" class="traffic" aria-label="${T.trafikHaritasi}" title="${T.trafikHaritasi}">🗺️</button>
         <button data-a="toggleXray" class="xray" aria-label="${T.binaGizle}" title="${T.binaGizle}">🏢</button>
+        <button data-a="cetele" class="cetelebtn" aria-label="${CETELE_METIN.dugme}" title="${CETELE_METIN.dugme}">🔎</button>
         <button data-a="bolgelerim" class="bolgebtn" aria-label="${PLAN_METIN.kartBaslik.slice(3)}" title="${PLAN_METIN.kartBaslik.slice(3)}" hidden>🧩</button>
         <button data-a="undoCity" class="cundo" aria-label="${T.geriAlBtn}" title="${T.geriAlBtn}" disabled>↩️</button>
         <button data-a="openMenu" class="menubtn" aria-label="${T.sehrim}" title="${T.sehrim}">📁</button>
@@ -471,6 +478,13 @@ export class Hud {
       else if (d.bad) this.bolgeAdYaz(Number(d.bad));
       else if (d.bsatir) a.bolgeAc(Number(d.bsatir));
     });
+    this.ccard = root.querySelector('.ccard')!;
+    this.ccard.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement, b = t.closest<HTMLElement>('[data-ct]');
+      if (t.closest('.x')) this.ccard.hidden = true;
+      else if (b) { this.ccard.hidden = true; a.ceteleSec(b.dataset.ct as CeteleTur); }
+    });
+    root.querySelector('.parlak')!.addEventListener('click', () => a.ceteleSec(null));
     this.zoneBar = root.querySelector('.zonebar')!;
     root.querySelectorAll<HTMLButtonElement>('button[data-yog]').forEach((b) => b.addEventListener('click', () => a.selectYogunluk(Number(b.dataset.yog))));
     root.querySelectorAll<HTMLButtonElement>('button[data-parca]').forEach((b) => b.addEventListener('click', () => a.selectParca(Number(b.dataset.parca))));
@@ -1107,7 +1121,7 @@ export class Hud {
 
   /** Çekmeceyi açık mı kapalı mı tutar (dışarıdan: Götür, atölye). */
   /** Üst bilgi kartları (Not 119): aynı anda biri açık olur, Esc kapatır. */
-  bilgiKartlari(): HTMLElement[] { return [this.budgetEl, this.dcard, this.rcard, this.scard, this.kcard, this.acard, this.gcard, this.ocard]; }
+  bilgiKartlari(): HTMLElement[] { return [this.budgetEl, this.dcard, this.rcard, this.scard, this.kcard, this.acard, this.gcard, this.ocard, this.ccard]; }
 
   openDrawer(on: boolean): void {
     this.drawerOpen = on;
@@ -1242,6 +1256,35 @@ export class Hud {
       <div class="prenk" aria-label="${PLAN_METIN.renk}">${PLAN.renkler.map((r, k) => `<button data-prenk="${k}" class="${k === P.renk ? 'active' : ''}" style="background:${r}" aria-label="${PLAN_METIN.renk} ${k + 1}"></button>`).join('')}</div>
       <div class="pdugme"><button data-pvaz>${PLAN_METIN.vazgec}</button><button data-ptamam class="tamam" ${!P.kendi && !P.hazir ? 'disabled' : ''}>${PLAN_METIN.tamam}</button></div>`;
     if (P.kendi) this.pcard.querySelector<HTMLInputElement>('input')!.focus();
+  }
+
+  private ccard!: HTMLElement;
+  private readonly ceteleAd = (t: CeteleTur): { ikon: string; ad: string } => {
+    const z = CETELE_BOLGE.indexOf(t as 'z1') + 1;
+    return z ? BINA_AD[z as 1 | 2 | 3] : { ikon: hizmetIkon(t as HizmetId, this.cag), ad: hizmetAd(t as HizmetId, this.cag) };
+  };
+
+  /** SORULAR 195: şehirdeki binaların çetelesi; satıra dokununca o tür parlar. Açıksa kapatır. */
+  ceteleKart(say: Map<CeteleTur, number>, secili: CeteleTur | null): void {
+    if (!this.ccard.hidden) { this.ccard.hidden = true; return; }
+    const M = CETELE_METIN;
+    const dugme = (t: CeteleTur) => { const n = this.ceteleAd(t); return `<button data-ct="${t}" class="${t === secili ? 'active' : ''}"><span>${n.ikon}</span><small>${n.ad}</small><b>${say.get(t)}</b></button>`; };
+    const grup = (ad: string, l: CeteleTur[]) => { const v = l.filter((t) => say.get(t)); return v.length ? `${ad ? `<h5>${ad}</h5>` : ''}<div class="cizgi">${v.map(dugme).join('')}</div>` : ''; };
+    this.ccard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.baslik}</h4><p>${say.size ? M.ipucu : M.bos}</p>${grup('', [...CETELE_BOLGE])}${HIZMET_GRUPLARI.map((g) => grup(g.ad, g.idler)).join('')}`;
+    this.ccard.scrollTop = 0;
+    this.ccard.hidden = false;
+  }
+
+  ceteleKapat(): void { this.ccard.hidden = true; }
+
+  /** Parlayan türün etiketi: dokununca söner. */
+  ceteleEtiket(t: CeteleTur | null, n = 0): void {
+    const el = this.root.querySelector<HTMLElement>('.parlak')!;
+    el.hidden = !t;
+    this.root.querySelector('.cetelebtn')!.classList.toggle('on', !!t);
+    if (!t) return;
+    const a = this.ceteleAd(t), yazi = `${a.ikon} ${a.ad} ${n}  ✖`;
+    if (el.textContent !== yazi) el.textContent = yazi;
   }
 
   private bcard!: HTMLElement;

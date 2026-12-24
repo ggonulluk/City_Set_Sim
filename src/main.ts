@@ -93,6 +93,9 @@ import { T, TASI_ETIKET } from './data/metinler';
 import { BOS_BOLGE, BOS_IKON, BOS_METIN } from './data/bosBolge';
 import { bosSimgeler } from './sim/bosBolge';
 import { ihtiyacAt } from './sim/ihtiyac';
+import { BINA_AD } from './data/katmanlar';
+import { cetele, ceteleKare } from './sim/cetele';
+import { CETELE_BOLGE, CETELE_METIN, type CeteleTur } from './data/cetele';
 import { OTEL_METIN, PAZAR_METIN } from './data/pazarOtel';
 import { oteller, pazarMusteri, pazarUrun } from './sim/pazarOtel';
 import { IHTIYAC_ACIKLAMA } from './data/ihtiyac';
@@ -431,9 +434,46 @@ let bulBitis = 0;
 let bulSon: { id: HizmetIdT; i: number; j: number; sira: number } | null = null;
 tools.onHighlight = (t) => {
   if (!t.length && bulBitis) return; // boş önizleme bulunan binayı söndürmesin
-  bulBitis = 0; highlight.renk('yik'); highlight.set(t);
+  bulBitis = 0;
+  if (!t.length) { ceteleYak(); return; }
+  yikVurgu = true; highlight.renk('yik'); highlight.set(t);
 };
-function bulKare(time: number): void { if (bulBitis && time > bulBitis) { bulBitis = 0; highlight.set([]); } }
+function bulKare(time: number): void {
+  if (bulBitis && time > bulBitis) { bulBitis = 0; ceteleYak(); }
+  const v = world.version, durak = tools.tool === 'yol' && tools.roadType === OTOBUS.tur && sonGorev === 'tanit-otobus';
+  // Durak görevi "biri dükkânların yanında" der: durak aracı seçiliyken dükkânlar kendiliğinden parlar
+  const tur = ceteleTur ?? (durak ? 'z2' : null), surum = `${tur}.${v.buildings}`;
+  if (surum === ceteleSurum) return;
+  ceteleSurum = surum; ceteleGoster = tur;
+  if (!bulBitis && !yikVurgu) ceteleYak();
+}
+/** SORULAR 195: çetelede seçilen tür (kalıcı parlama). Yık önizlemesi ve 🔍 bulma öne geçer, bitince geri gelir. */
+let ceteleTur: CeteleTur | null = null;
+let ceteleGoster: CeteleTur | null = null;
+let ceteleSurum = '';
+let yikVurgu = false;
+let sonGorev = '';
+function ceteleYak(): void {
+  yikVurgu = false;
+  const kare = ceteleGoster ? ceteleKare(world, ceteleGoster) : [];
+  if (kare.length) highlight.renk('bul');
+  highlight.set(kare);
+  hud.ceteleEtiket(kare.length ? ceteleTur : null, ceteleTur ? cetele(world).get(ceteleTur) : 0);
+}
+function ceteleSec(t: CeteleTur | null): void {
+  ceteleTur = t === ceteleTur ? null : t;
+  bulBitis = 0; ceteleSurum = '';
+  sound.play('tik');
+  if (!ceteleTur) return;
+  const z = (CETELE_BOLGE as readonly string[]).indexOf(ceteleTur) + 1;
+  speech.say(`${z ? BINA_AD[z as 1 | 2 | 3].ad : hizmetAd(ceteleTur as HizmetIdT, world.cag)}.`, true);
+  // Hiçbiri ekranda değilse en yakınına git
+  const kare = ceteleKare(world, ceteleTur), v = new THREE.Vector3();
+  if (!kare.length || kare.some(([i, j]) => { v.set(i + 0.5, cornerHeight(world.terrain, i, j), j + 0.5).project(rig.camera); return Math.abs(v.x) < 0.8 && Math.abs(v.y) < 0.6; })) return;
+  const uzak = ([i, j]: [number, number]) => Math.hypot(i - rig.target.x, j - rig.target.z);
+  const [i, j] = kare.reduce((a, b) => (uzak(b) < uzak(a) ? b : a));
+  rig.odakla(i + 0.5, cornerHeight(world.terrain, i, j), j + 0.5, CETELE_METIN.kamera);
+}
 /** 🔍 Kurduklarım düğmesi: yalnızca Hizmetler aracında, seçili türden varsa. */
 function bulGuncelle(): void {
   const l = tools.tool === 'hizmet' ? kurulanlar(world, tools.service) : [];
@@ -914,7 +954,7 @@ function showWorld(w: World, keepCam = false): void {
   iconView.group.userData.noAO = true; // son işlemde simge balonları AO almasın (gri hale)
   decorView = new DecorView(world);
   highlight?.tex.dispose();
-  highlight = new Highlight(world.size); bulBitis = 0; bulSon = null;
+  highlight = new Highlight(world.size); bulBitis = 0; bulSon = null; ceteleTur = null; ceteleSurum = ''; yikVurgu = false;
   buildingView.highlight = decorView.highlight = terrainView.highlight = highlight;
   railView = new RailView(world);
   cableView = new CableView(world);
@@ -1045,7 +1085,9 @@ const hud = new Hud(document.getElementById('hud')!, {
     hud.say(world.plan.koyBolgesi(no) ? PLAN_METIN.olduKoy : world.plan.sanayiBolgesi(no) ? PLAN_METIN.olduSanayi : PLAN_METIN.oldu, -1, -1, 'yapim');
   },
   planVazgec: () => { tools.planBekleyen = null; },
-  bolgelerim: () => { if (hud.bolgeKartAcik) hud.bolgeKart(null); else { hud.bolgeKart({ satirlar: [], goster: planGoster }); bolgeKartCiz(); } },
+  cetele: () => { hud.bolgeKart(null); hud.ceteleKart(cetele(world), ceteleTur); },
+  ceteleSec,
+  bolgelerim: () => { if (hud.bolgeKartAcik) hud.bolgeKart(null); else { hud.ceteleKapat(); hud.bolgeKart({ satirlar: [], goster: planGoster }); bolgeKartCiz(); } },
   bolgeKapat: () => hud.bolgeKart(null),
   bolgeAc: (no) => {
     bolgeAcikNo = bolgeAcikNo === no ? 0 : no;
@@ -1974,7 +2016,9 @@ stage.renderer.setAnimationLoop((now: number) => {
       oy: gorunenOy(oy, world.tick), cocuk: oy.cocuk, kazanan: oy.kazanan,
       saat: saatKalan(oy.bit), gun: Math.max(0, Math.ceil(((oy.sonTik ?? 0) - world.tick) / (24 * TICKS_PER_HOUR))),
     } : null);
-    hud.setMission(world.missions.view(world), world.mode === 'simulasyon');
+    const gorevGor = world.missions.view(world);
+    sonGorev = gorevGor?.gorev.id ?? '';
+    hud.setMission(gorevGor, world.mode === 'simulasyon');
     hud.setOlaylar(world.events.bekleyenler().length);
     if (world.mode === 'simulasyon') hud.setMoney(world.money, world.tax, world.budgetPerDay());
     hud.setRaporYeni(world.mode === 'simulasyon' && !!world.butce.yeni);
