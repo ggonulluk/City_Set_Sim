@@ -681,3 +681,7 @@ Aynı karartma telefonda koyu, bilgisayarda soluk çıktı. Yüksek kalitede gö
 ## 326. Rastgelelik sırasını bozmamak
 
 Kaçağın hangi karede çıkacağı rastgele görünmeli. Oyunun ortak zarını bir kez daha atsaydık, ondan sonraki bütün olaylar kayar, aynı tohumla açılan şehir başka gelişirdi. Bunun yerine olayın kendi numarası karıştırılıp kare seçiliyor: sonuç dağınık görünür ama zar hiç atılmaz. Yalnızca görüntüyü ilgilendiren çeşitlilik için kimlikten türetmek, ortak zarı kullanmaktan güvenlidir.
+
+## 327. Hedefi en dar koşula göre koy
+
+Beş ders var, akla gelen en üst rozet eşiği de beş. Ama derslerden biri eski çağlarda kapalı; o şehirlerde rozet hiç tamamlanamazdı. Bir hedef koyarken "en çok kaç olabilir" sorusu en geniş duruma göre değil, en kısıtlı duruma göre sorulur.

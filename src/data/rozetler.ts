@@ -2,7 +2,7 @@
  * Değer rozetleri (Not 56): yeşil gelecek, doğa sevgisi, su bilinci.
  * Saatte bir denetlenir; kazanılan rozet kalıcıdır (kayıtta). Koşullar sim/rozetler.ts'de.
  */
-export type RozetId = 'filiz' | 'yesilSehir' | 'suDostu' | 'pedal' | 'temizEnerji' | 'geriDonusum' | 'hayvanDostu' | 'iyiKomsu' | 'herkesIcin' | 'gonullu' | 'mahalleSesi' | 'trafikKurali' | 'sporcu' | 'ornekMahalle' | 'sampiyon' | 'ormanDostu' | 'yolcuDostu';
+export type RozetId = 'filiz' | 'yesilSehir' | 'suDostu' | 'pedal' | 'temizEnerji' | 'geriDonusum' | 'hayvanDostu' | 'iyiKomsu' | 'herkesIcin' | 'gonullu' | 'mahalleSesi' | 'trafikKurali' | 'sporcu' | 'ornekMahalle' | 'sampiyon' | 'ormanDostu' | 'yolcuDostu' | 'merakli';
 
 export const ROZETLER: Record<RozetId, { ikon: string; ad: string; neden: string; ipucu: string }> = {
   filiz: { ikon: '🌱', ad: 'Yeşil Filiz', neden: 'Evlerin yanına ağaç ve çiçek diktin', ipucu: 'Doğa puanını 5\'e çıkar: evlerin yanına ağaç, çiçek, park' },
@@ -21,10 +21,11 @@ export const ROZETLER: Record<RozetId, { ikon: string; ad: string; neden: string
   ornekMahalle: { ikon: '🏘️', ad: 'Örnek Mahalle', neden: 'Bir mahallende dükkân, okul, yeşil ve sessizlik bir arada', ipucu: 'Bir mahalleyi üç yıldızlı yap: dükkân yakın, okul ve hastane yetişsin, yeşil olsun, fabrika uzak' },
   ormanDostu: { ikon: '🌲', ad: 'Orman Dostu', neden: 'Şehrinin çevresi ormanla kaplı: yağmur toprakta kalıyor', ipucu: 'Arazi aracındaki orman fırçasıyla şehrin dışına ağaç dik' },
   yolcuDostu: { ikon: '🚋', ad: 'Yolcu Dostu', neden: 'Arabasız gün yaptın, daha çok kişi toplu taşımaya bindi', ipucu: 'Evlerin yakınına durak kur, 🚗 danışman kartından Arabasız gün başlat' },
+  merakli: { ikon: '🎓', ad: 'Meraklı Kaşif', neden: 'Akademide ders bitirdin, şehrinin nasıl çalıştığını öğrendin', ipucu: 'Bir akademi dersi bitir: yol çekmecesinde ve su kartında 🎓 düğmesi var' },
   temizEnerji: { ikon: '🌬️', ad: 'Temiz Enerji', neden: 'Bütün elektriğin rüzgârdan ve güneşten', ipucu: 'Elektriğin hepsini rüzgâr gülü ve güneş panelinden üret' },
 };
 
-export const ROZET_SIRASI: RozetId[] = ['filiz', 'yesilSehir', 'suDostu', 'pedal', 'temizEnerji', 'geriDonusum', 'hayvanDostu', 'iyiKomsu', 'herkesIcin', 'gonullu', 'mahalleSesi', 'trafikKurali', 'sporcu', 'ornekMahalle', 'ormanDostu', 'yolcuDostu', 'sampiyon'];
+export const ROZET_SIRASI: RozetId[] = ['filiz', 'yesilSehir', 'suDostu', 'pedal', 'temizEnerji', 'geriDonusum', 'hayvanDostu', 'iyiKomsu', 'herkesIcin', 'gonullu', 'mahalleSesi', 'trafikKurali', 'sporcu', 'ornekMahalle', 'ormanDostu', 'yolcuDostu', 'merakli', 'sampiyon'];
 
 /**
  * Koşul eşikleri, kademe kademe (Not 96): [1. kat, 2. kat, 3. kat]. Rozet kazanıldıktan sonra şehir büyüyüp
@@ -50,6 +51,8 @@ export const ROZET_ESIK = {
   ormanDostu: [{ pay: 0.15, nufus: 100 }, { pay: 0.25, nufus: 500 }, { pay: 0.35, nufus: 1500 }],
   /** Yapılan arabasız gün sayısı (SORULAR 148). */
   yolcuDostu: [{ sayi: 1 }, { sayi: 3 }, { sayi: 6 }],
+  /** Bitirilen akademi dersi (SORULAR 94). En üst kat 4: beşinci ders (Akıllı Işık) 1900 ve 1950'de yok. */
+  merakli: [{ sayi: 1 }, { sayi: 2 }, { sayi: 4 }],
   /** Kazanılan kupa sayısı (SORULAR 203). */
   sampiyon: [{ sayi: 1 }, { sayi: 3 }, { sayi: 6 }],
   /** Her spor alanından kaç tane. */

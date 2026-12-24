@@ -38,6 +38,12 @@ describe('değer rozetleri (Not 56)', () => {
     expect(b.rozetler.has('suDostu')).toBe(true);
   });
 
+  it('meraklı kaşif: akademi dersi bitince; 4 dersle en üst kata çıkar', () => {
+    const w = town();
+    expect(rozetKati(w, 'merakli')).toBe(0);
+    expect((['trafik', 'su', 'tarim', 'orman', 'sinyal'] as const).map((id) => { w.akademiBitir(id); return rozetKati(w, 'merakli'); })).toEqual([1, 2, 2, 3, 3]);
+  });
+
   it('yeşil filiz: evlerin yanı yeşillenince', () => {
     const w = town();
     expect(w.population).toBeGreaterThanOrEqual(100);
