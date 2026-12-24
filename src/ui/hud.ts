@@ -1,3 +1,5 @@
+import { SPORLAR, TAKIM_ADLARI, TAKIM_KART, TAKIM_METIN } from '../data/takim';
+import type { TakimBilgi } from '../sim/takim';
 import { KOY, KOY_HIZMET_AD, KOY_KART, type KoyIhtiyacId } from '../data/koy';
 import type { KasabaSonuc, KoyBilgi } from '../sim/koy';
 import { IHTIYAC_ACIKLAMA } from '../data/ihtiyac';
@@ -167,6 +169,8 @@ export interface HudActions {
   boyaAc(): void;
   boya(renk: number): void;
   /** Muhtarlık kartı: 📍 Köyüm ve eksiğe dokunma. */
+  /** SORULAR 203: takım kartı; eksik şarta götür, ad listesini aç, ad seç. */
+  takim(ne: 'git' | 'ad', no?: number): void;
   koyum(): void;
   /** Köyü kasaba yap: sor, yap ya da köy kalsın. */
   kasaba(ne: 'sor' | 'yap' | 'kalsin'): void;
@@ -311,7 +315,7 @@ export class Hud {
       <div class="tkcard" hidden></div><div class="tkisaret" hidden>▼</div><div class="yetiket" hidden></div><div class="planetiketler"></div><div class="dcard pcard" hidden></div><div class="dcard bcard" hidden></div><div class="gozisaret" hidden></div><div class="molakart" hidden></div>
       <div class="selcard" hidden><span class="si"></span><b></b><span class="sc" hidden></span>
         <div class="kgo" hidden><div class="kr"><button data-kamyonet="-1" aria-label="${KARGO_METIN.azalt}">➖</button><span class="kn"></span><button data-kamyonet="1" aria-label="${KARGO_METIN.artir}">➕</button></div><small class="kd"></small></div>
-        <div class="koyk" hidden></div>
+        <div class="koyk" hidden></div><div class="koyk takimk" hidden></div>
         <button data-a="koyum" class="rot koyum" hidden aria-label="${KOY_KART.koyum}">📍 <small>${KOY_KART.koyum}</small></button>
         <button data-a="rotateSel" class="rot" aria-label="${T.secim.dondur}">↻ <small>${T.secim.dondur}</small></button>
         <button data-a="deleteSel" class="rot del" aria-label="${T.secim.sil}">🗑️ <small>${T.secim.sil}</small></button>
@@ -398,6 +402,7 @@ export class Hud {
       const t = e.target as HTMLElement, r = t.closest<HTMLElement>('[data-renk]');
       if (t.closest('.x')) a.closeSel(); else if (r) a.boya(Number(r.dataset.renk)); else if (t.closest('[data-boya]')) a.boyaAc();
     });
+    root.querySelector('.selcard .takimk')!.addEventListener('click', (e) => { const d = (e.target as HTMLElement).closest<HTMLElement>('[data-takim]')?.dataset; if (d) a.takim(d.takim as 'git' | 'ad', d.no ? Number(d.no) : undefined); });
     root.querySelector('.selcard .koyk')!.addEventListener('click', (e) => { const id = (e.target as HTMLElement).closest<HTMLElement>('[data-koy]')?.dataset.koy; if (id) a.koyEksik(id as KoyIhtiyacId); const ks = (e.target as HTMLElement).closest<HTMLElement>('[data-kasaba]')?.dataset.kasaba; if (ks) a.kasaba(ks as 'sor' | 'yap' | 'kalsin'); });
     root.querySelectorAll<HTMLButtonElement>('button[data-kamyonet]').forEach((b) => b.addEventListener('click', () => a.kamyonet(Number(b.dataset.kamyonet))));
     root.querySelectorAll<HTMLButtonElement>('button[data-a]').forEach((b) => {
@@ -738,7 +743,7 @@ export class Hud {
     if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
   }
 
-  showSelection(sel: { ikon: string; ad: string; calisan?: number; kargo?: { n: number; durum: string }; tasiyor?: boolean; bul?: { sira: number; adet: number }; koy?: KoyBilgi | null } | null): void {
+  showSelection(sel: { ikon: string; ad: string; calisan?: number; kargo?: { n: number; durum: string }; tasiyor?: boolean; bul?: { sira: number; adet: number }; koy?: KoyBilgi | null; takim?: TakimBilgi | null } | null): void {
     const el = this.root.querySelector<HTMLElement>('.selcard')!;
     el.hidden = !sel;
     if (!sel) return;
@@ -752,6 +757,7 @@ export class Hud {
     bul.hidden = !sel.bul || sel.bul.adet < 2;
     if (sel.bul) bul.querySelector('small')!.textContent = `${sel.bul.sira}/${sel.bul.adet}`;
     this.koyKart(sel.koy ?? null);
+    this.takimKart(sel.takim ?? null);
     // Kargo deposu (Not 37): kamyonet sayısı ➖ n ➕ ve durum satırı
     const k = el.querySelector<HTMLElement>('.kgo')!;
     k.hidden = !sel.kargo;
@@ -760,6 +766,23 @@ export class Hud {
     k.querySelector('.kd')!.textContent = sel.kargo.durum;
     k.querySelector<HTMLButtonElement>('[data-kamyonet="-1"]')!.disabled = sel.kargo.n <= KARGO.enAz;
     k.querySelector<HTMLButtonElement>('[data-kamyonet="1"]')!.disabled = sel.kargo.n >= KARGO.enCok;
+  }
+
+  /** SORULAR 203: spor tesisinin takım bölümü (null: gizle). `adSec`: ad listesi açık. */
+  takimKart(g: TakimBilgi | null, adSec = false): void {
+    const el = this.root.querySelector<HTMLElement>('.selcard:not(.bkart)')!, k = el.querySelector<HTMLElement>('.takimk')!, E = TAKIM_KART;
+    el.classList.toggle('takim', !!g);
+    k.hidden = !g;
+    if (!g) return;
+    const S = SPORLAR[g.spor], sart = (ok: boolean, ikon: string, ad: string) => `<i class="${ok ? 'ok' : 'yok'}">${ikon} <small>${ad}</small> ${ok ? '✓' : '!'}</i>`;
+    const html = `<strong>${S.ikon} ${g.ad ?? E.ad[g.spor]}</strong>`
+      + (g.ad ? (adSec ? `<div class="kp">${TAKIM_ADLARI.map((ad, i) => `<button data-takim="ad" data-no="${i + 1}" class="${g.adNo === i + 1 ? 'on' : ''}" ${g.dolu.includes(i + 1) ? 'disabled' : ''}>${ad}</button>`).join('')}</div>`
+        : `<div class="tsat"><small>${E.ad[g.spor]}</small><button data-takim="ad">✏️ ${E.adDegis}</button></div>`)
+      : `<div class="kp">${sart(g.tesis, hizmetIkon(S.tesis, this.cag), E.tesis)}${sart(g.sporcu, '👪', E.sporcu(g.kisi, g.gereken))}${sart(g.okul, S.okul ? '🎒' : '🏫', S.okul ? E.lise : E.okul)}</div>`
+        + `<div class="tbar"><i style="width:${Math.round(g.ilerleme * 100)}%"></i></div><span class="tay">${E.calisma(g.ay, g.hedef)}</span>`
+        + `<div class="tne">${g.engel ? TAKIM_METIN.engel[g.engel] : TAKIM_METIN.calisiyor}</div>`
+        + (g.engel && g.engel !== 'kis' && this.yardim === 'arcade' ? `<button data-takim="git" class="tgit">${YARDIM_METIN.gotur}</button>` : ''));
+    if (k.dataset.h !== html) { k.dataset.h = html; k.innerHTML = html; }
   }
 
   /** Muhtarlık kartının köy bölümü (null: gizle). Aynı içerik yeniden çizilmez. */

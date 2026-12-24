@@ -1,3 +1,5 @@
+import { TAKIM_ADLARI, TAKIM_METIN } from './data/takim';
+import { takimAdi, takimBilgi } from './sim/takim';
 import { GISE_METIN } from './data/gise';
 import { enYakinKare, kasabaSonuc, kasabaYap, type KasabaSonuc, koyBilgi, koyYerleri, type KoyBilgi } from './sim/koy';
 import { KOPRU_METIN, KOPRU_YOL } from './data/kopruler';
@@ -790,6 +792,7 @@ function binaKare(): void {
 function select(t: { i: number; j: number } | null, sessiz = false): void {
   tasiyor = false;
   kasabaOnay = null;
+  takimAdSec = false;
   binaSecKapat();
   const r = t ? world.rotatable(t.i, t.j) : null;
   selected = r ? t : null;
@@ -802,14 +805,41 @@ function select(t: { i: number; j: number } | null, sessiz = false): void {
   const info = r.kind === 'sus' ? SUSLAR[r.id] : { ikon: hizmetIkon(r.b.service!, world.cag), ad: world.binaAdi(r.b) };
   const kargo = r.kind === 'hizmet' && r.b.service === 'kargo' ? kargoKart(world.idx(r.b.i, r.b.j)) : undefined;
   const ayni = b ? kurulanlar(world, b.service!) : [];
-  const koy = muhtarBilgi();
-  hud.showSelection({ ikon: info.ikon, ad: info.ad, koy, kargo, calisan: b ? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
+  const koy = muhtarBilgi(), takim = takimBilgi(world, b ?? undefined);
+  hud.showSelection({ ikon: info.ikon, ad: info.ad, koy, takim, kargo, calisan: b ? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
   if (sessiz) return; // 🔍 ile gezerken aynı ad her adımda yeniden okunmasın
   // Not 83: ad 🏗️ Yapım ile, ipucu 💡 İpuçları ile; ipucu ilk birkaç kez okunur, sonra kendiliğinden susar
   const s = secimOkunacak(soundSettings, info.ad, T.secim.ipucu, kargo?.soz || undefined);
   if (s.metin) speech.say(s.metin, true);
   if (s.ipucuOkundu) { ipucuSaydi(soundSettings); sesPanel.kaydet(); }
   if (koy && soundSettings.oku.yapim) speech.say(koy.tamam ? KOY_METIN.muhtarTamam : KOY_METIN.muhtarEksik, false);
+  // Yolu yoksa nedeni zaten ihtiyaç balonu söyler
+  if (takim && takim.engel !== 'yol' && soundSettings.oku.yapim) speech.say(takim.ad ? `${TAKIM_METIN.var} ${takim.ad}.` : takim.engel ? TAKIM_METIN.engel[takim.engel] : TAKIM_METIN.calisiyor, false);
+}
+/** SORULAR 203: ad listesi açık mı; seçim değişince kapanır. */
+let takimAdSec = false;
+/** Takım kartı: eksik şart için doğru araç, ad listesi, ad seçimi. */
+function takimDugme(ne: 'git' | 'ad', no?: number): void {
+  const b = selected && world.buildingAt(selected.i, selected.j), g = takimBilgi(world, b || undefined);
+  if (!b || !g) return;
+  if (ne === 'ad') {
+    if (no === undefined) { takimAdSec = true; speech.say(TAKIM_METIN.adSec, true); }
+    else {
+      takimAdSec = false;
+      if (takimAdi(world, g.spor, no)) { dirty = true; sound.play('sevinc'); }
+      speech.say(`${TAKIM_ADLARI[no - 1]}.`, true);
+    }
+    hud.takimKart(takimBilgi(world, b), takimAdSec);
+    return;
+  }
+  if (!g.engel || g.engel === 'kis') return;
+  const yer: [number, number] = [b.i, b.j], okul = g.engel === 'lise' ? 'lise' : 'okul';
+  if ((g.engel === 'lise' || g.engel === 'okul') && !world.isUnlocked('hizmet', okul)) { hud.say(T.butce.kilitli(kilitNufus('hizmet', okul)), -1, -1, null, 'haber', T.butce.kilitliSoz); return; }
+  const engel = g.engel;
+  select(null);
+  hud.goTo(engel === 'yol' ? { arac: 'yol', yol: 1, yer } : engel === 'sporcu' ? { arac: 'konut', yog: 0, yer } : { arac: 'hizmet', hizmet: okul, yer });
+  if (hudRoot.classList.contains('alt-cubuk')) hud.openDrawer(false);
+  hud.say(TAKIM_METIN.engel[engel], -1, -1, null);
 }
 /** SORULAR 167: seçili bina muhtarlıksa köyünün bilgisi. */
 function muhtarBilgi(): KoyBilgi | null {
@@ -828,6 +858,7 @@ function muhtarKare(): void {
   const g = muhtarBilgi(), b = world.buildingAt(selected.i, selected.j);
   if (kasabaOnay && g && b && !surum.startsWith(kasabaSurum)) { kasabaOnay = kasabaSor(b); } // şehir değişti: sonuç da değişmiş olabilir
   hud.koyKart(g, kasabaOnay);
+  hud.takimKart(takimBilgi(world, b), takimAdSec);
 }
 let kasabaSurum = '';
 function kasabaSor(b: Building): KasabaSonuc | null {
@@ -1199,6 +1230,7 @@ const hud = new Hud(document.getElementById('hud')!, {
     if (soundSettings.oku.yapim) speech.say(`${renk ? BINA_RENK[renk - 1].ad : BINA_RENK_METIN.kendi}.`, true);
   },
   koyEksik: (id) => koyEksik(id),
+  takim: (ne, no) => takimDugme(ne, no),
   kasaba: (ne) => kasaba(ne),
   koyum: () => {
     const g = muhtarBilgi(), m = selected;

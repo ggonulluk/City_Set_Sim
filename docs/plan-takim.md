@@ -1,6 +1,6 @@
 # Şehrin takımları (SORULAR 203)
 
-Taslak görsel: `docs/gorsel-takim-taslak.png` (sayılar örnek). **Kararlar kullanıcı onayı bekliyor; kod yok.**
+Taslak görsel: `docs/gorsel-takim-taslak.png` (sayılar örnek). **Kararlar A-E önerildiği gibi onaylandı (2026-12-24).**
 
 ## Bugün
 - Basketbol sahası, tenis kortu, açık havuz ve stadyum var; yaptıkları iş yalnızca mutluluk (stadyumda turizm de).
@@ -60,7 +60,7 @@ Dört takımın ortalama geliri ayda 🪙 350-450 olur; 1.000 kişilik dengeli �
 - **Performans:** yeni 3B model gerekmez; hesap ayda bir yapılır.
 
 ## Adımlar (her biri ayrı main’e)
-1. Takım kurma: şartlar, süre, ad, bina kartında bölüm.
+1. Takım kurma: şartlar, süre, ad, bina kartında bölüm. **Yapıldı.** Plandan tek fark: yüzme 4 ayda kurulur, çünkü havuz yılda yalnızca 5 ay açık; 6 ay istense takım ikinci yaza kalırdı.
 2. Maçlar: güç, sonuç, para, bütçe kalemi, haber.
 3. Destek düğmesi, yıl sonu kupası, albüm ve rozet; kazanınca sahada konfeti (kutlama görüntüsü hazır).
 

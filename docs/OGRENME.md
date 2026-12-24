@@ -637,3 +637,7 @@ Bir ayarı saklamadan önce sorulacak soru: bu kime ait? Ses düzeyi cihaza aitt
 ## 315. Sessiz ret
 
 Bir düğme çalışıyor ama koşul tutmadığı için hiçbir şey yapmıyorsa, oyuncu bunu “bozuk” diye okur; haklıdır da. Kural kodda evet/hayır döndürüyorsa neden bilgisi kaybolur. Çözüm, soruyu “olur mu?” yerine “neden olmaz?” diye sormaktır: cevap boşsa olur, doluysa ekrana yazılacak neden zaten eldedir. Gişede tam bunu yaptık.
+
+## 316. Biriken ilerleme: sıfırla mı, durdur mu?
+
+Bir hedef “altı ay boyunca şu koşul sağlansın” diyorsa iki tasarım var. Koşul bozulunca sayacı sıfırlarsan oyuncu tek aksaklıkta her şeyi kaybeder; durdurursan yalnızca bekler. İlki gerilim yaratır, ikincisi güven. Çocuk oyununda ikincisini seçtik. Kodda da kolay: her saat koşula bakılır, tamamsa sayaç bir artar, değilse hiçbir şey yapılmaz.
