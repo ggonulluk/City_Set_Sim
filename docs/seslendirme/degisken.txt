@@ -121,6 +121,7 @@ gunluk.GUNLUK_METIN.tanisti
 takip.geziYeri
 takip.varisAmaci
 mahalle.MAHALLE_METIN.yildiz
+mahalle.MAHALLE_METIN.kisa
 mahalle.MAHALLE_METIN.ad
 mahalle.MAHALLE_METIN.sayi
 koy.KOY_KART.kisi

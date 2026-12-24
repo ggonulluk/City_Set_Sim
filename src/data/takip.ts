@@ -15,7 +15,7 @@ export type TakipAmac =
 
 /** Gidilen hizmet binası dükkân değilse ne denir: gezi yeri ya da başka bir yer; listede olmayan (market, lokanta, AVM) alışveriştir. */
 const BASKA: HizmetId[] = ['cami', 'kilise', 'otogar'];
-const ALISVERIS: HizmetId[] = ['market', 'avm', 'lokanta', 'dondurma', 'restoran'];
+const ALISVERIS: HizmetId[] = ['market', 'avm', 'lokanta', 'dondurma', 'restoran', 'pazar'];
 export const geziYeri = (id: HizmetId | undefined): boolean => !!id && !!HIZMETLER[id].ziyaret && !BASKA.includes(id) && !ALISVERIS.includes(id);
 export function varisAmaci(id: HizmetId | undefined, yaya: boolean): TakipAmac {
   if (geziYeri(id)) return yaya ? 'yayaGezi' : 'gezi';

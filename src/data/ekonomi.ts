@@ -105,6 +105,8 @@ export const HIZMET_FIYAT: Record<HizmetId, { fiyat: number; bakim: number; turi
   havuz: { fiyat: 1200, bakim: 80 },
   baraj: { fiyat: 5000, bakim: 250 },
   yagmurdeposu: { fiyat: 250, bakim: 10 },
+  pazar: { fiyat: 350, bakim: 25 },
+  otel: { fiyat: 1500, bakim: 40 },
 };
 
 /**
@@ -121,9 +123,9 @@ export const TURIZM = { cesitBonus: 0.06, enCokBonus: 0.48, turistBasi: 5, gelir
  */
 export const KILITLER: { nufus: number; hizmet?: HizmetId[]; yol?: number[]; kavsak?: number[]; ray?: number[] }[] = [
   { nufus: 0, hizmet: ['park', 'okul', 'sukulesi', 'ruzgar', 'polis', 'itfaiye', 'cami', 'kilise', 'dondurma', 'heykel', 'basketbol'], yol: [1, 2], kavsak: [0, 1] },
-  { nufus: 100, hizmet: ['hastane', 'belediye', 'banka', 'postane', 'lokanta', 'sinema', 'tarla', 'ambar', 'firin', 'market', 'tasocagi', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'barinak', 'yagmurdeposu', 'kutuphane', 'tenis', 'galata', 'kizkulesi'], ray: [2], yol: [7, 10, 11] },
+  { nufus: 100, hizmet: ['hastane', 'belediye', 'banka', 'postane', 'lokanta', 'sinema', 'tarla', 'ambar', 'firin', 'market', 'tasocagi', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'barinak', 'yagmurdeposu', 'kutuphane', 'tenis', 'pazar', 'galata', 'kizkulesi'], ray: [2], yol: [7, 10, 11] },
   { nufus: 150, hizmet: ['liman'] },
-  { nufus: 250, hizmet: ['lise', 'gunes', 'restoran', 'anit', 'saat', 'kargo', 'maden', 'santral', 'geridonusum', 'havuz', 'ayasofya', 'sultanahmet', 'suleymaniye', 'topkapi', 'beylerbeyi'], yol: [3], kavsak: [2, 4], ray: [1, 7] },
+  { nufus: 250, hizmet: ['lise', 'gunes', 'restoran', 'anit', 'saat', 'otel', 'kargo', 'maden', 'santral', 'geridonusum', 'havuz', 'ayasofya', 'sultanahmet', 'suleymaniye', 'topkapi', 'beylerbeyi'], yol: [3], kavsak: [2, 4], ray: [1, 7] },
   { nufus: 500, hizmet: ['baraj', 'aritma', 'otogar', 'avm', 'konser', 'muze', 'dolmabahce'], ray: [3], kavsak: [3], yol: [5, 6, 8, 9] },
   { nufus: 800, hizmet: ['universite', 'lunapark', 'kayak', 'buyukAnit'], ray: [5] },
   { nufus: 1000, hizmet: ['havalimani'] },

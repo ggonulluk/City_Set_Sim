@@ -12,7 +12,7 @@ export const RAPOR = {
 };
 
 export type KalemId =
-  | 'vergi' | 'calisan' | 'isyeri' | 'alisveris' | 'indirim' | 'turizm' | 'kargo' | 'gemi' | 'ucus' | 'gise' | 'bagis' | 'destek' | 'kredi'
+  | 'vergi' | 'calisan' | 'isyeri' | 'alisveris' | 'indirim' | 'turizm' | 'kargo' | 'gemi' | 'ucus' | 'gise' | 'pazar' | 'bagis' | 'destek' | 'kredi'
   | 'bSu' | 'bOkul' | 'bGuvenlik' | 'bGida' | 'bMahalle' | 'bEglence' | 'yol' | 'yapim' | 'taksit';
 
 export interface Kalem { ikon: string; ad: string; gider?: true }
@@ -28,6 +28,7 @@ export const KALEMLER: Record<KalemId, Kalem> = {
   gemi: { ikon: '🚢', ad: 'Liman' },
   ucus: { ikon: '✈️', ad: 'Uçuşlar' },
   gise: { ikon: '🎫', ad: 'Gişe' },
+  pazar: { ikon: '🍅', ad: 'Semt pazarı' },
   bagis: { ikon: '💝', ad: 'Komşu bağışı' },
   destek: { ikon: '🤝', ad: 'Belediye desteği' },
   kredi: { ikon: '🏦', ad: 'Alınan kredi' },
@@ -49,7 +50,7 @@ grup('bSu', ['sukulesi', 'aritma', 'yagmurdeposu', 'baraj', 'ruzgar', 'gunes', '
 grup('bOkul', ['okul', 'lise', 'universite', 'hastane']);
 grup('bGuvenlik', ['polis', 'itfaiye', 'belediye', 'banka', 'postane', 'kargo', 'otogar', 'liman', 'havalimani']);
 grup('bGida', ['tarla', 'ambar', 'firin', 'market', 'ciftlik', 'bahce', 'balikci', 'tasocagi', 'maden', 'benzinci', 'tamirci']);
-grup('bEglence', ['sinema', 'avm', 'konser', 'lunapark', 'heykel', 'anit', 'saat', 'muze', 'buyukAnit', 'kayak', 'restoran',
+grup('bEglence', ['sinema', 'avm', 'konser', 'lunapark', 'heykel', 'anit', 'saat', 'muze', 'buyukAnit', 'kayak', 'restoran', 'otel',
   'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'topkapi', 'dolmabahce', 'beylerbeyi']);
 export const bakimKalemi = (id: HizmetId): KalemId => BAKIM_KALEMI[id] ?? 'bMahalle';
 
@@ -76,6 +77,7 @@ export const RAPOR_METIN = {
     gemi: 'En büyük gelirin limandan.',
     ucus: 'En büyük gelirin uçuşlardan.',
     gise: 'En büyük gelirin gişeden.',
+    pazar: 'En büyük gelirin semt pazarından.',
     bagis: 'En büyük gelirin komşu bağışlarından.',
     destek: 'Bu ay belediye destek verdi.',
     kredi: 'Bu ay kredi aldın. Onu taksitlerle geri ödeyeceksin.',

@@ -573,3 +573,7 @@ Oyundaki hava bir hesaptır: tohum, gün ve saat verilince hep aynı sonuç çı
 ## 299. Haritada etiket: hepsini göstermek göstermemektir
 
 On sekiz mahallenin yıldızı telefonda üst üste bindi ve hiçbiri okunmadı. Harita çizenlerin eski çözümü burada da işe yaradı: önce yazıyı kısalt, yine sığmıyorsa önemlisini bırak, ötekiler yakınlaşınca çıksın. Kural, ekranı bilmeyen küçük bir işlevde duruyor: noktaları alıyor, kalacakları veriyor. Böylece telefon olmadan da kırk etiketle denenebiliyor.
+
+## 300. Ekran görüntüsü testin görmediğini görür
+
+Pazarın akşam görüntüsü hazırdı, bütün testler geçiyordu, balon da "Pazar toplandı" diyordu. Ama ekranda tezgâhlar hâlâ açıktı: görüntüyü yükleyen kod `kapali` ekini bir çağ adı sanmış, modeli atlamıştı. Kural doğru, resim yanlıştı. Ekrana bakmak hatayı buldurdu; ardından yazılan küçük test de aynı hatanın bir daha gizlenmesini önlüyor.

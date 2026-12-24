@@ -73,7 +73,7 @@ export const VERGI_SIRASI: VergiKalem[] = ['egitim', 'saglik', 'guvenlik', 'alty
 
 /** Kapsamı olmayan ya da özel yapılar. */
 export const VERGI_OZEL: Partial<Record<HizmetId, VergiKalem>> = {
-  kutuphane: 'egitim', muze: 'egitim', geridonusum: 'doga', barinak: 'doga', belediye: 'is',
+  kutuphane: 'egitim', muze: 'egitim', geridonusum: 'doga', barinak: 'doga', belediye: 'is', pazar: 'is',
 };
 
 /** Sayının iyelik eki (1'i, 2'si, 3'ü ...). */

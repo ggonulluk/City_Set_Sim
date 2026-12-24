@@ -882,6 +882,7 @@ export class Hud {
       ${b.kargo ? `<tr><td>➕ ${B.kargo}</td><td>${f(b.kargo)}</td></tr>` : ''}
       ${b.gemi ? `<tr><td>🚢 ${GEMI_METIN.butce}</td><td>${f(b.gemi)}</td></tr>` : ''}
       ${b.ucus ? `<tr><td>✈️ ${HAVALIMANI_METIN.butce}</td><td>${f(b.ucus)}</td></tr>` : ''}
+      ${b.pazar ? `<tr><td>${KALEMLER.pazar.ikon} ${KALEMLER.pazar.ad}</td><td>${f(b.pazar)}</td></tr>` : ''}
       ${b.gise ? `<tr><td>🎫 ${GISE_METIN.butce}</td><td>${f(b.gise)}</td></tr>` : ''}
       <tr><td>➖ ${B.bakim}</td><td>${f(b.bakim)}</td></tr>
       ${b.indirim >= 1 ? `<tr class="indirim"><td>${KALEMLER.indirim.ikon} ${KALEMLER.indirim.ad}</td><td>−${f(b.indirim)}</td></tr>` : ''}

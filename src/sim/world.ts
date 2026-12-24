@@ -46,6 +46,8 @@ import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } fr
 import { MapEditor, type EditGuard } from './mapEdit';
 import { RailNet } from './rail';
 import { BINA_AD, KATMAN_AD, KATMAN_SIRA, type Katman } from '../data/katmanlar';
+import { PAZAR } from '../data/pazarOtel';
+import { oteller, pazarGelir } from './pazarOtel';
 import { hesaplaRefah, turizm as turizmHesap, type Refah } from './refah';
 import { PIST, RAYLAR, Ray, TELEFERIK, VAPUR, type RayTuru } from '../data/raylar';
 import type { BosNeden } from '../data/bosBolge';
@@ -88,7 +90,7 @@ export const ROAD_REACH = 3;
 /** Yalnızca patikayla bağlanması yeten hizmetler (araç gerekmez). */
 // Not 42: anıt ve heykele patika da yeter; Not 8: tarlaya da (traktör yolu sayılır)
 // Yayayla gidilen yapılar: patika da yeter. Tarihî yarımadanın camileri ve Ayasofya da (Not 69: dar sokaklı, yaya bölgesi)
-const YAYA_YETER = new Set<HizmetId>(['park', 'cami', 'kilise', 'heykel', 'anit', 'buyukAnit', 'saat', 'tarla', 'ayasofya', 'sultanahmet', 'suleymaniye', 'topkapi', 'basketbol', 'tenis', 'havuz']);
+const YAYA_YETER = new Set<HizmetId>(['park', 'cami', 'kilise', 'heykel', 'anit', 'buyukAnit', 'saat', 'tarla', 'ayasofya', 'sultanahmet', 'suleymaniye', 'topkapi', 'basketbol', 'tenis', 'havuz', 'pazar']);
 /**
  * Not 72: araç çıkaran hizmetler (ekip aracı, kamyon, otobüs, otopark). Bunlar yol ister; geri kalanlara
  * ana yola bağlanan patika ağı da yeter (patika binalar arasında dolanıp sonunda ana yola çıkıyorsa).
@@ -2514,7 +2516,16 @@ export class World {
   get yazAcik(): boolean {
     return YAZ.aylar.includes(this.ay);
   }
+  /** SORULAR 193: semt pazarının tezgâhları kurulu mu. */
+  get pazarAcik(): boolean {
+    return this.hour >= PAZAR.saat[0] && this.hour < PAZAR.saat[1];
+  }
   private yazSon: boolean | null = null;
+
+  /** Turist kalan oteller (trafik: turist arabaları buradan da çıkar). */
+  doluOteller(): Building[] {
+    return [...oteller(this)].filter(([, d]) => d === 'dolu').map(([b]) => b);
+  }
 
   /** Not 84: havuz açılınca ve kapanınca haber (şehirde açık havuz varsa). */
   private yazSaat(): void {
@@ -3379,7 +3390,7 @@ export class World {
     if (!D.gecmis.length && !Object.keys(D.acik.k).length) D.acik.ay = this.ay; // yeni şehir: ilk ayın adı doğru olsun
     defterYaz(D, 'calisan', b.calisan / 24); defterYaz(D, 'isyeri', b.isyeri / 24); defterYaz(D, 'alisveris', b.alisveris / 24);
     defterYaz(D, 'indirim', b.indirim / 24); defterYaz(D, 'turizm', b.turizm / 24); defterYaz(D, 'kargo', b.kargo / 24);
-    defterYaz(D, 'ucus', b.ucus / 24); defterYaz(D, 'yol', b.yol / 24);
+    defterYaz(D, 'ucus', b.ucus / 24); defterYaz(D, 'pazar', b.pazar / 24); defterYaz(D, 'yol', b.yol / 24);
     for (const [k, v] of this.bakimKalemleri()) defterYaz(D, k, v / 24);
     // Not 144: net birkaç saat üst üste eksiyse en büyük neden bir kez haber olur (sonra bir süre susar)
     this.eksiSaat = b.neden ? this.eksiSaat + 1 : 0;
@@ -3703,10 +3714,11 @@ export class World {
     // Not 103: gişe (tahmin = dünkü gelir, ilk gün bugünkü; para her geçişte `giseGecti` ile gelir)
     const giseVar = this.gise.some((x) => x);
     const gise = this.mode === 'serbest' || !giseVar ? 0 : this.giseDun || this.giseBugun;
-    const gelir = vk.toplam + turizm + kargo + gemi + ucus + gise, gider = bakimHam - indirim + yol;
+    const pazar = this.mode === 'serbest' ? 0 : pazarGelir(this);
+    const gelir = vk.toplam + turizm + kargo + gemi + ucus + gise + pazar, gider = bakimHam - indirim + yol;
     return {
       gelir, gider, vergi: vk.toplam, calisan: vk.calisan, isyeri: vk.isyeri, alisveris: vk.alisveris, depo: vk.depo,
-      turizm, bakim: bakimHam, indirim, indirimOran, yol, kargo, gemi, ucus, gise, giseKademe: giseVar ? this.giseKademe : -1,
+      turizm, bakim: bakimHam, indirim, indirimOran, yol, kargo, gemi, ucus, pazar, gise, giseKademe: giseVar ? this.giseKademe : -1,
       neden: butceNedeni(gelir - gider, res, com, ind, srv),
     };
   }

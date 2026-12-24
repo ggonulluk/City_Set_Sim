@@ -6,6 +6,7 @@ import type { Rng } from './rng';
 import { findGraphPath, findPath } from './pathfind';
 import { clamp } from './math';
 import { GISE } from '../data/gise';
+import { OTEL } from '../data/pazarOtel';
 import { OTOBUS } from '../data/otobus';
 import { BANKET, OTOYOL, GECIS, KATLI, KAVSAK, speedFactor, TRAFIK, YOLLAR, YURUME, BISIKLET, type YolTanimi } from '../data/yollar';
 import { KOY } from '../data/koy';
@@ -94,6 +95,9 @@ export interface TrafficWorld {
   population: number;
   /** Oyun saati 0-24. */
   readonly hour: number;
+  /** SORULAR 193: pazar tezgâhları kurulu mu; turist kalan oteller. */
+  readonly pazarAcik: boolean;
+  doluOteller(): Building[];
   /** Yılın ayı (Mart = 0): yaz tatilinde okul yok. */
   readonly ay: number;
   /** Arabasız gün sürüyor (SORULAR 148). */
@@ -1255,6 +1259,9 @@ export class Traffic {
     this.touristAcc -= 1;
     if (this.cars.length >= this.aracTavani) return;
     const s = this.w.roadAccess(this.sights[Math.floor(this.rng.next() * this.sights.length)]);
+    // SORULAR 193: otelde kalan turist gezmeye otelden çıkar
+    const otel = this.w.doluOteller();
+    if (otel.length && this.rng.chance(OTEL.yolculuk)) { this.launch(this.w.roadAccess(otel[Math.floor(this.rng.next() * otel.length)]), s, AracTuru.Otomobil, { amac: 'turist' }); return; }
     if (this.rng.chance(0.5)) this.launch(this.randomEdge(), s, AracTuru.Otomobil, { amac: 'turist' }); else this.launch(s, this.randomEdge(), AracTuru.Otomobil, { amac: 'disaridan' });
   }
 
@@ -1288,7 +1295,7 @@ export class Traffic {
   private tripFor(hour: number): [number, number, Partial<Car>?] | null {
     const home = this.pick(this.homes);
     const work = this.jobs.length ? this.pick(this.jobs) : null;
-    const shop = this.shops.length ? this.pick(this.shops) : work;
+    const shop = this.dukkan() ?? work;
     const d = dilim(hour);
     let pair: [Building, Building | null];
     if (d === 'sabah') pair = this.rng.chance(0.85) ? [home, work] : [work ?? home, home];
@@ -1334,6 +1341,12 @@ export class Traffic {
       return a === home ? [this.randomEdge(), to, { amac }] : [from, this.randomEdge(), { amac: 'disaridan' }];
     }
     return [from, to, { amac }];
+  }
+
+  /** Alışveriş yeri; toplanmış semt pazarına gidilmez (SORULAR 193). */
+  private dukkan(): Building | null {
+    const s = this.shops.length ? this.pick(this.shops) : null;
+    return s?.service === 'pazar' && !this.w.pazarAcik ? null : s;
   }
 
   private isciAcc = 0;
@@ -1662,6 +1675,7 @@ export class Traffic {
       a = this.pick(this.homes);
       const hedef = d === 'sabah' ? this.jobs : this.shops.length ? this.shops : this.homes;
       b = near(a, hedef);
+      if (b?.service === 'pazar' && !this.w.pazarAcik) return;
       amac = hedef === this.jobs ? 'yayaIs' : hedef === this.shops ? varisAmaci(b?.service, true) : 'yayaZiyaret';
     }
     if (!b) return;

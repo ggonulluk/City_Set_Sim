@@ -5,6 +5,8 @@ import { HAVALIMANI } from '../data/havalimani';
 import { DOGA, ERISIM, ERISIM_METIN, ERISIM_OGE, REFAH, REFAH_METIN, REFAH_PARCA, REFAH_SIRASI, type ErisimOge, type RefahParcaId } from '../data/refah';
 import { SUS_SIRASI } from '../data/suslar';
 import { clamp } from './math';
+import { OTEL } from '../data/pazarOtel';
+import { oteller } from './pazarOtel';
 
 /**
  * Turizm (Not 29): şehir dışına yol varsa turizm geliri ve turist sayısı.
@@ -29,6 +31,8 @@ export function turizm(w: World): { gelir: number; turist: number; turler: numbe
   if (!bagli) return { gelir: 0, turist: 0, turler: sayi.size, bagli };
   gelir *= 1 + Math.min(TURIZM.enCokBonus, TURIZM.cesitBonus * Math.max(0, sayi.size - 1));
   if (ucak) gelir *= HAVALIMANI.turizm;
+  // SORULAR 193: dolu oteller gezilecek yerlerin etkisini büyütür, tek başına turist getirmez
+  if (gelir) gelir += Math.min(gelir * OTEL.artis, OTEL.oda * TURIZM.turistBasi) * [...oteller(w).values()].filter((d) => d === 'dolu').length;
   return { gelir: Math.round(gelir * TURIZM.gelirCarpan), turist: Math.round(gelir / TURIZM.turistBasi), turler: sayi.size, bagli };
 }
 

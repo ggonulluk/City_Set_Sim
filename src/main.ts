@@ -93,6 +93,8 @@ import { T, TASI_ETIKET } from './data/metinler';
 import { BOS_BOLGE, BOS_IKON, BOS_METIN } from './data/bosBolge';
 import { bosSimgeler } from './sim/bosBolge';
 import { ihtiyacAt } from './sim/ihtiyac';
+import { OTEL_METIN, PAZAR_METIN } from './data/pazarOtel';
+import { oteller, pazarMusteri, pazarUrun } from './sim/pazarOtel';
 import { IHTIYAC_ACIKLAMA } from './data/ihtiyac';
 import { gorunenOy, oyVer, vergiNereye } from './sim/vatandas';
 import { VERGI_KALEM } from './data/vatandas';
@@ -106,7 +108,7 @@ import type { SaveData } from './sim/save';
 import { Baslangic, type DevamBilgi } from './ui/baslangic';
 import { EkranKaybi } from './ui/ekranKaybi';
 import { dosyaAdi, dosyaIndir, dosyaOku, dosyaSec, dosyaYap, korumaIste } from './ui/dosya';
-import { GIDA, HIZMETLER, KAPSAM_BILGI, hizmetAd, hizmetIkon, hizmetVar, gercekYerde, IKONIK_METIN, type HizmetId as HizmetIdT, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
+import { GIDA, TAZE, HIZMETLER, KAPSAM_BILGI, hizmetAd, hizmetIkon, hizmetVar, gercekYerde, IKONIK_METIN, type HizmetId as HizmetIdT, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
 import { RAY, RAYLAR, TELEFERIK, type RayTuru } from './data/raylar';
 import type { Train } from './sim/rail';
 import { durakKare, durakTuru } from './sim/yolcu';
@@ -256,7 +258,7 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
     const id = t === 'hizmet' ? tools.service : t === 'sus' ? tools.decor : null;
     if (id && SEVINC.has(id)) setTimeout(() => sound.play('sevinc'), 250);
     else if (id && ALKIS.has(id)) setTimeout(() => sound.play('alkis'), 250);
-    if (t === 'hizmet') ikonikHaber(tools.service);
+    if (t === 'hizmet') { ikonikHaber(tools.service); pazarOtelHaber(tools.service); }
   }
   if (world.refused === 'para') hud.say(T.butce.yetmez, -1, -1, 'yapim');
   else if (world.refused === 'kilit') hud.say('🔒 Bu henüz kilitli. Şehrin büyüyünce açılacak', -1, -1, 'yapim', undefined, T.butce.kilitliSoz);
@@ -287,6 +289,22 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
   // Taşı: bırakılan öğe seçili kalır (↻ döndür, 🗑️ sil)
   if (t === 'tasi') select(tools.lastDrop);
 });
+/** SORULAR 193: semt pazarı ve otel ne durumda, daha iyisi için ne yapılır. */
+function pazarOtelSoz(b: Building): string {
+  if (b.service === 'otel') { const d = oteller(world).get(b); return d ? OTEL_METIN[d] : ''; }
+  if (b.service !== 'pazar') return '';
+  if (!pazarMusteri(world, b)) return PAZAR_METIN.musteriYok;
+  const s = world.pazarAcik ? PAZAR_METIN.acik : PAZAR_METIN.kapali;
+  return pazarUrun(world) < TAZE.turler.length ? `${s} ${PAZAR_METIN.urun}` : s;
+}
+/** Kurulunca yalnızca işe yaramıyorsa söylenir. */
+function pazarOtelHaber(id: HizmetIdT): void {
+  if (id !== 'otel' && id !== 'pazar') return;
+  const b = [...world.buildings.values()].filter((x) => x.service === id).pop();
+  if (!b || !world.serviceConnected(b)) return; // yol uyarısı zaten söylenir
+  const s = pazarOtelSoz(b);
+  if (s === PAZAR_METIN.musteriYok || (id === 'otel' && s !== OTEL_METIN.dolu)) hud.say(s, b.i, b.j, 'yapim');
+}
 /** Not 63: ikonik yapı gerçek yerine kurulduysa "doğru yer" haberi (değilse gerçek yerini söyler). */
 function ikonikHaber(id: HizmetIdT): void {
   if (!HIZMETLER[id].gercekYer) return;
@@ -562,6 +580,7 @@ input.onTap = (ndc) => {
   // Not 114: köyün dışında kalmış tarım yapısı (eski kayıt) yarı ürün verir, nedeni söylenir
   const tb = t ? world.buildingAt(t.i, t.j) : undefined;
   if (tb && !world.koyde(tb)) hud.say(KOY_METIN.disarida, -1, -1, null);
+  if (tb && !ih) { const s = pazarOtelSoz(tb); if (s) hud.say(s, -1, -1, null); }
   // Not 114, 3. aşama: ambara dokununca doluluğu söylenir
   if (tb?.service === 'ambar') hud.say([KOY_METIN.ambarBos, KOY_METIN.ambarYarim, KOY_METIN.ambarDolu][world.ambarDurum()], -1, -1, null);
   // Yaşayan şehir E: derdin nedeni okla (en yakın yapı) ve halkayla (buraya kurarsan yetişir) gösterilir

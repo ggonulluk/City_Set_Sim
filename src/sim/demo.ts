@@ -11,6 +11,7 @@ import { RoadType } from '../data/yollar';
 import { KOY } from '../data/koy';
 import { Ray } from '../data/raylar';
 import { hash2 } from './rng';
+import { pazarMusteri } from './pazarOtel';
 import { HIZMETLER, HIZMET_SIRASI, hizmetVar } from '../data/hizmetler';
 import { oylamaBaslat } from './vatandas';
 
@@ -431,7 +432,9 @@ function farms(w: World): void {
     if (var_.has(id) || d.dag || d.kiyi || !hizmetVar(id, w.cag)) continue;
     for (let j = 2, done = false; j < N - 3 && !done; j++) for (let i = 2; i < N - 3 && !done; i++) {
       if (w.zones[w.idx(i, j)] || !w.canService(i, j, id) || !w.placeService(i, j, id)) continue;
-      if (w.serviceConnected(w.buildingAt(i, j)!)) done = true;
+      const b = w.buildingAt(i, j)!;
+      // SORULAR 193: pazar evlerin yanına
+      if (w.serviceConnected(b) && (id !== 'pazar' || pazarMusteri(w, b) >= 0.5)) done = true;
       else w.bulldozeTop([[i, j]]);
     }
   }

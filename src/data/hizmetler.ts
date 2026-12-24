@@ -64,7 +64,7 @@ export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: st
 export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum' | 'kayak' | 'restoran'
   | 'postane' | 'kargo' | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat' | 'santral' | 'ciftlik' | 'bahce' | 'balikci' | 'benzinci' | 'tamirci' | 'liman'
   | 'tarla' | 'ambar' | 'firin' | 'market' | 'tasocagi' | 'maden' | 'geridonusum' | 'barinak' | 'baraj' | 'yagmurdeposu' | 'kutuphane' | 'basketbol' | 'tenis' | 'havuz'
-  | 'ayasofya' | 'sultanahmet' | 'suleymaniye' | 'galata' | 'kizkulesi' | 'havalimani' | 'topkapi' | 'dolmabahce' | 'beylerbeyi';
+  | 'ayasofya' | 'sultanahmet' | 'suleymaniye' | 'galata' | 'kizkulesi' | 'havalimani' | 'topkapi' | 'dolmabahce' | 'beylerbeyi' | 'pazar' | 'otel';
 
 export interface HizmetTanimi {
   ad: string;
@@ -203,6 +203,9 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   dolmabahce: { ad: 'Dolmabahçe Sarayı', ikon: '🏛️', boyut: 1, uzun: 3, kapsam: { mutluluk: [12, 1] }, ziyaret: 24, calisan: 10, meslek: 'Rehber', turistik: true, kiyi: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.dolmabahce, ipucu: 'Dolmabahçe Sarayı: deniz kıyısında upuzun beyaz saray, ortasındaki büyük salonda dev bir avize var. Kıyıya kurulur; gerçek yeri Beşiktaş, Boğaz\'ın Avrupa yakası' },
   beylerbeyi: { ad: 'Beylerbeyi Sarayı', ikon: '🏛️', boyut: 1, uzun: 2, kapsam: { mutluluk: [10, 0.8] }, ziyaret: 18, calisan: 8, meslek: 'Rehber', turistik: true, kiyi: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.beylerbeyi, ipucu: 'Beylerbeyi Sarayı: Boğaz kıyısında beyaz yazlık saray, iki küçük deniz köşkü var. Kıyıya kurulur; gerçek yeri Asya yakası, Boğaz Köprüsü\'nün dibi' },
   kilise: { ad: 'Kilise', ikon: '⛪', boyut: 2, kapsam: { mutluluk: [9, 0.8] }, ziyaret: 6, calisan: 3, meslek: 'Din görevlisi', ipucu: 'Kilise: mahalleye huzur verir' },
+  // SORULAR 193: kurallar `data/pazarOtel.ts` ve `sim/pazarOtel.ts`
+  pazar: { ad: 'Semt pazarı', ikon: '🍅', boyut: 1, uzun: 2, kapsam: { mutluluk: [7, 0.5], ekonomi: [6, 0.5] }, ziyaret: 14, calisan: 8, meslek: 'Pazarcı', ipucu: 'Semt pazarı: sabah kurulur, akşam toplanır. Çevresindeki evleri sevindirir, şehre para kazandırır' },
+  otel: { ad: 'Otel', ikon: '🏨', boyut: 1, kapsam: { ekonomi: [8, 0.4] }, calisan: 15, meslek: 'Otel görevlisi', ipucu: 'Otel: turistler kalacak yer bulunca daha çok gelir. Önce gezilecek bir yer kur' },
 };
 
 /**
@@ -251,7 +254,7 @@ export const HIZMET_RED_SOZ: Partial<Record<HizmetRed, string>> = {
 };
 
 export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'postane', 'kargo', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak',
-  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'ambar', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'liman', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'basketbol', 'tenis', 'havuz', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'havalimani', 'topkapi', 'dolmabahce', 'beylerbeyi'];
+  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'ambar', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'liman', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'basketbol', 'tenis', 'havuz', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'havalimani', 'topkapi', 'dolmabahce', 'beylerbeyi', 'pazar', 'otel'];
 
 /** Çağa göre ad, simge ve ipucu (Not 2, 40). Yazılmayan alan günümüzdekiyle aynı kalır. */
 export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: string; ikon?: string; ipucu?: string }>>>> = {

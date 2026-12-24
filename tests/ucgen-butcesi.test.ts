@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MODELS, SERVICE_MODELS, TIPLER } from '../src/render/buildingView';
+import { HAL_EKI, MODELS, SERVICE_MODELS, TIPLER } from '../src/render/buildingView';
 import { CarView } from '../src/render/carView';
 import { LOD, lodUzak, ucgen } from '../src/render/lod';
 import type * as THREE from 'three';
@@ -29,6 +29,11 @@ describe('üçgen bütçesi', () => {
       const ikonik = M === SERVICE_MODELS && !!HIZMETLER[id]?.tek;
       expect(ucgen(f()), k).toBeLessThanOrEqual(ikonik ? BUTCE.ikonik : BUTCE.bina);
     }
+  });
+
+  it('model eki ya çağ ya da bilinen hâl (yoksa model yüklenmez, SORULAR 193)', () => {
+    const bilinen = new Set([...HAL_EKI, '1900', '1950', 'gelecek']);
+    for (const k of Object.keys(SERVICE_MODELS)) if (k.includes('@')) expect(bilinen.has(k.split('@')[1]), k).toBe(true);
   });
 
   it('araç ve yaya modelleri bütçede; uzak modeller çok sade', () => {

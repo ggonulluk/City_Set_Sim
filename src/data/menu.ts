@@ -35,10 +35,10 @@ export const HIZMET_GRUPLARI: { ad: string; kisa: string; idler: HizmetId[] }[] 
   { ad: '👮 Güvenlik ve yönetim', kisa: 'Güvenlik', idler: ['polis', 'itfaiye', 'belediye', 'banka', 'postane', 'kargo', 'otogar', 'liman', 'havalimani'] },
   { ad: '🍞 Gıda', kisa: 'Gıda', idler: ['tarla', 'ambar', 'firin', 'market', 'ciftlik', 'bahce', 'balikci'] },
   { ad: '🏭 Ham madde ve servis', kisa: 'Ham madde', idler: ['tasocagi', 'maden', 'benzinci', 'tamirci'] },
-  { ad: '🌳 Mahalle', kisa: 'Mahalle', idler: ['park', 'cami', 'kilise', 'dondurma', 'lokanta', 'geridonusum', 'barinak', 'kutuphane'] },
+  { ad: '🌳 Mahalle', kisa: 'Mahalle', idler: ['park', 'cami', 'kilise', 'dondurma', 'lokanta', 'geridonusum', 'barinak', 'kutuphane', 'pazar'] },
   { ad: '🎡 Eğlence', kisa: 'Eğlence', idler: ['sinema', 'avm', 'konser', 'lunapark'] },
   { ad: '🏅 Spor', kisa: 'Spor', idler: ['basketbol', 'tenis', 'havuz', 'stadyum'] },
-  { ad: '📷 Turistik yerler', kisa: 'Gezi', idler: ['heykel', 'anit', 'saat', 'muze', 'buyukAnit'] },
+  { ad: '📷 Turistik yerler', kisa: 'Gezi', idler: ['heykel', 'anit', 'saat', 'muze', 'buyukAnit', 'otel'] },
   { ad: '⛰️ Dağ', kisa: 'Dağ', idler: ['kayak', 'restoran'] },
   { ad: '🌉 İstanbul', kisa: 'İstanbul', idler: ['ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'topkapi', 'dolmabahce', 'beylerbeyi'] },
 ];
