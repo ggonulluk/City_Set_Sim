@@ -581,3 +581,7 @@ Pazarın akşam görüntüsü hazırdı, bütün testler geçiyordu, balon da "P
 ## 301. Bir maske, bin bina
 
 Yüzlerce binayı parlatmak için hepsini yeniden boyamak gerekmez. Haritanın her karesi için bir bayt tutan küçük bir resim (maske) ekran kartına gönderilir; her bina çizilirken kendi karesine bakıp "parlayacak mıyım?" diye sorar. Böylece 1 bina da 350 bina da aynı maliyettedir. Yık aracının kırmızısı için kurulan bu düzen, çetelenin yeşili için hiç değişmeden kullanıldı.
+
+## 302. Yüzde neyin yüzdesi?
+
+Çarşıya %10 ek gelir verdik, kulağa iyi geliyor. Ölçünce günde yalnızca 40 altın çıktı, çünkü yüzde bütün gelirden değil, o bölgedeki dükkânların iş yeri vergisinden alınıyor. Bir oranı seçmeden önce "neyin yüzdesi?" diye sormak ve gerçek şehirde ölçmek gerekir. Oyuncu fark etmiyorsa kural doğru çalışsa da ödül yok gibidir.

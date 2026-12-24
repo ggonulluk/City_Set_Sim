@@ -22,15 +22,16 @@ export interface VergiKalem { calisan: number; isyeri: number; alisveris: number
  * (SORULAR 164): yalnızca iş yeri vergisi eksilir; çalışanlar başka yere kaymaz, işsiz de sayılmaz.
  * `kayip`: depoda bekleyen mal yüzünden fabrika payından düşen oran (SORULAR 170).
  * `ekI`: organize sanayinin ek kazancı, fabrika işi cinsinden (SORULAR 176); yeni iş sayılmaz.
+ * `ekC`: çarşının ek kazancı, dükkân işi cinsinden; o da yeni iş sayılmaz.
  */
-export function vergiKalemleri(pop: number, jobsC: number, jobsI: number, jobsS: number, carpan: number, kapaliC = 0, kapaliI = 0, ekI = 0, kayip = 0): VergiKalem {
+export function vergiKalemleri(pop: number, jobsC: number, jobsI: number, jobsS: number, carpan: number, kapaliC = 0, kapaliI = 0, ekI = 0, kayip = 0, ekC = 0): VergiKalem {
   const V = EKONOMI.vergi;
   const jobs = jobsC + jobsI + jobsS;
   const calisanSay = Math.min(pop, jobs);
   const doluluk = jobs > 0 ? calisanSay / jobs : 0;
   const calisan = (calisanSay * V.calisan + (pop - calisanSay) * V.issiz) * carpan;
   const fabrika = (jobsI - kapaliI + ekI) * V.sanayi * doluluk * carpan, depo = fabrika * kayip;
-  const isyeri = (jobsC - kapaliC) * V.ticaret * doluluk * carpan + fabrika - depo;
+  const isyeri = (jobsC - kapaliC + ekC) * V.ticaret * doluluk * carpan + fabrika - depo;
   const alisveris = Math.min(pop, jobsC * V.musteri) * V.alisveris * carpan;
   return { calisan, isyeri, alisveris, toplam: calisan + isyeri + alisveris, calisanSay, depo };
 }

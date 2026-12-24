@@ -48,7 +48,8 @@ import { PlanView } from './render/planView';
 import { PLAN, PLAN_HAZIR, PLAN_METIN, PLAN_UYUM } from './data/plan';
 import { uyumsuzBolge } from './sim/plan';
 import { ORGANIZE, ORGANIZE_KART, ORGANIZE_METIN } from './data/organize';
-import { bolgeBilgi } from './sim/planBilgi';
+import { CARSI, CARSI_KART, CARSI_METIN } from './data/carsi';
+import { bolgeBilgi, type BolgeBilgi } from './sim/planBilgi';
 import { TakvimView } from './render/takvimView';
 import { NedenView } from './render/nedenView';
 import { nedenAt } from './sim/neden';
@@ -353,6 +354,14 @@ let planGoster = false;
 /** Yıldızlar açılınca kamera bu kadar uzaklaşır (harita boyunun payı): bütün şehir görünür. */
 const YILDIZ_BAKIS = 0.75;
 let bolgeYenile = 0;
+/** Bölge türünün etkisi: karttaki satırlar (organize sanayi, çarşı). */
+function bolgeEtki(b: BolgeBilgi): string | undefined {
+  const para = world.mode === 'simulasyon', o = b.organize, c = b.carsi;
+  if (o) return (o.oldu ? [ORGANIZE_KART.oldu, ORGANIZE_KART.servis, ...(para ? [ORGANIZE_KART.kazanc(Math.round(ORGANIZE.gelir * 100))] : [])] : [ORGANIZE_KART.sayi(o.fabrika), ...(o.evli ? [ORGANIZE_KART.evli] : [])]).join('<br>');
+  if (c) return (c.oldu ? [CARSI_KART.oldu, ...(para ? [c.kazanir ? CARSI_KART.kazanc(Math.round(CARSI.gelir * 100)) : CARSI_KART.ikinci] : [])]
+    : [CARSI_KART.sayi(c.dukkan), c.bulusma ? CARSI_KART.bulusmaVar : CARSI_KART.bulusmaYok, ...(c.fabrika ? [CARSI_KART.fabrika] : [])]).join('<br>');
+  return undefined;
+}
 function bolgeKartCiz(): void {
   if (!hud.bolgeKartAcik) return;
   const p = world.plan;
@@ -364,7 +373,7 @@ function bolgeKartCiz(): void {
       const b = p.bolge(no)!, bilgi = no === bolgeAcikNo ? bolgeBilgi(world, no) : undefined;
       return {
         no, ad: b.ad, renk: b.renk, yildiz: yildiz.get(no), ikon: PLAN_HAZIR.find((h) => h.id === b.hazir)?.ikon ?? '',
-        bilgi: bilgi && { ...bilgi, organize: bilgi.organize && (bilgi.organize.oldu ? [ORGANIZE_KART.oldu, ORGANIZE_KART.servis, ...(world.mode === 'simulasyon' ? [ORGANIZE_KART.kazanc(Math.round(ORGANIZE.gelir * 100))] : [])].join('<br>') : ORGANIZE_KART.sayi(bilgi.organize.fabrika) + (bilgi.organize.evli ? `<br>${ORGANIZE_KART.evli}` : '')), eksik: bilgi.eksik.map((k) => `${KAPSAM_BILGI[k].ikon} ${KAPSAM_BILGI[k].ad}`) },
+        bilgi: bilgi && { ...bilgi, etki: bolgeEtki(bilgi), eksik: bilgi.eksik.map((k) => `${KAPSAM_BILGI[k].ikon} ${KAPSAM_BILGI[k].ad}`) },
       };
     }),
   });
@@ -1082,7 +1091,7 @@ const hud = new Hud(document.getElementById('hud')!, {
     geriAl.commit(world); hud.setCityUndo(true); dirty = true;
     sound.play('bolge');
     planCekmece();
-    hud.say(world.plan.koyBolgesi(no) ? PLAN_METIN.olduKoy : world.plan.sanayiBolgesi(no) ? PLAN_METIN.olduSanayi : PLAN_METIN.oldu, -1, -1, 'yapim');
+    hud.say(world.plan.koyBolgesi(no) ? PLAN_METIN.olduKoy : world.plan.sanayiBolgesi(no) ? PLAN_METIN.olduSanayi : world.plan.merkezBolgesi(no) ? PLAN_METIN.olduMerkez : PLAN_METIN.oldu, -1, -1, 'yapim');
   },
   planVazgec: () => { tools.planBekleyen = null; },
   cetele: () => { hud.bolgeKart(null); hud.ceteleKart(cetele(world), ceteleTur); },
@@ -1095,6 +1104,7 @@ const hud = new Hud(document.getElementById('hud')!, {
     if (!bolgeAcikNo) return;
     const b = bolgeBilgi(world, no);
     if (b.organize) speech.say(b.organize.oldu ? ORGANIZE_METIN.soz : b.organize.evli ? ORGANIZE_METIN.evliSoz : ORGANIZE_METIN.eksikSoz, true);
+    else if (b.carsi) speech.say(b.carsi.oldu ? CARSI_METIN.soz : b.carsi.fabrika ? CARSI_METIN.fabrikaSoz : b.carsi.dukkan < CARSI.enAz ? CARSI_METIN.dukkanSoz : CARSI_METIN.bulusmaSoz, true);
     else if (b.ev) speech.say(b.eksik.length ? PLAN_METIN.eksikSoz : PLAN_METIN.tamamSoz, true);
   },
   bolgeGit: (no) => {

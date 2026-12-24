@@ -2,6 +2,7 @@ import { Zone, type World } from './world';
 import { BINALAR } from '../data/binalar';
 import { HIZMETLER, YETERLI, type Kapsam } from '../data/hizmetler';
 import { PLAN } from '../data/plan';
+import type { CarsiDurum } from './carsi';
 
 export interface BolgeBilgi {
   ev: number;
@@ -11,6 +12,8 @@ export interface BolgeBilgi {
   eksik: Kapsam[];
   /** Sanayi planı: yola bağlı fabrika sayısı ve organize sanayi oldu mu (SORULAR 176). */
   organize?: { fabrika: number; oldu: boolean; evli: boolean };
+  /** Merkez planı: çarşı koşulları; `kazanir`: ek geliri bu çarşı getiriyor. */
+  carsi?: CarsiDurum & { kazanir: boolean };
 }
 
 /** Bir plan bölgesinin kısa bilgisi (Not 112, 2. adım). Saf: yalnızca dünyayı okur; kart açıkken çağrılır. */
@@ -29,5 +32,6 @@ export function bolgeBilgi(w: World, no: number): BolgeBilgi {
     ? PLAN.eksikKapsam.filter((k) => evler.filter(([i, j]) => w.coverageAt(i, j, k) >= YETERLI).length < evler.length * PLAN.eksikPay)
     : [];
   const o = w.organize, fabrika = o.sayi.get(no);
-  return { ev: evler.length, nufus, is, eksik, ...(fabrika === undefined ? {} : { organize: { fabrika, oldu: o.bolgeler.has(no), evli: o.evli.has(no) } }) };
+  const c = w.carsi, cd = c.durum.get(no);
+  return { ev: evler.length, nufus, is, eksik, ...(fabrika === undefined ? {} : { organize: { fabrika, oldu: o.bolgeler.has(no), evli: o.evli.has(no) } }), ...(cd ? { carsi: { ...cd, kazanir: c.kazanan === no } } : {}) };
 }

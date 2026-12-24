@@ -64,6 +64,8 @@ import { bakimKalemi, BUTCE_NEDEN, type KalemId } from '../data/butceRapor';
 import { tamamKoyler, type TamamKoyler } from './koy';
 import { ORGANIZE, ORGANIZE_METIN } from '../data/organize';
 import { organizeHesap, type Organize } from './organize';
+import { CARSI, CARSI_METIN } from '../data/carsi';
+import { carsiHesap, type Carsi } from './carsi';
 import { butceNedeni, kasabaIndirimi, vergiKalemleri, type ButceGun } from './vergi';
 import { KREDI, KREDI_METIN, type KrediId, type KrediRed } from '../data/kredi';
 import { destekTuru, kalanAna, krediAc, krediRed, krediSaat, krediYukle, type Kredi } from './kredi';
@@ -3668,8 +3670,25 @@ export class World {
     return yeni;
   }
 
-  /** Bölge organize sanayi olunca bir kez haber verilir. */
+  private carsiBellek: { b: number; r: number; p: number; v: Carsi } | null = null;
+  /** Çarşılar (Merkez planı); organize gibi önbellekli. */
+  get carsi(): Carsi {
+    const c = this.carsiBellek, v = this.version;
+    if (c && c.b === v.buildings && c.r === v.roads && c.p === this.plan.surum) return c.v;
+    const yeni = carsiHesap(this);
+    this.carsiBellek = { b: v.buildings, r: v.roads, p: this.plan.surum, v: yeni };
+    return yeni;
+  }
+
+  /** Bölge organize sanayi ya da çarşı olunca bir kez haber verilir. */
   private organizeSaat(): void {
+    for (const [no, d] of this.carsi.durum) {
+      const b = this.plan.bolge(no)!;
+      if (!d.oldu || b.org) continue;
+      b.org = true;
+      const m = this.plan.merkez(no)!;
+      this.events.news.push({ text: CARSI_METIN.oldu + (this.mode === 'simulasyon' && this.carsi.kazanan === no ? ` ${CARSI_METIN.kazanc}` : ''), i: Math.floor(m.x), j: Math.floor(m.z) });
+    }
     for (const no of this.organize.bolgeler) {
       const b = this.plan.bolge(no)!;
       if (b.org) continue;
@@ -3698,10 +3717,13 @@ export class World {
     // SORULAR 176: organize sanayideki açık fabrikalar biraz daha çok kazandırır
     let ekI = 0;
     for (const k of this.organize.fabrikalar) if (!this.events.kapali.has(k)) ekI += BINALAR[3][this.buildings.get(k)!.level - 1].kapasite * ORGANIZE.gelir;
+    // Çarşıdaki açık dükkânlar da (docs/plan-bolge-etki.md)
+    let ekC = 0;
+    for (const k of this.carsi.dukkanlar) if (!this.events.kapali.has(k)) ekC += BINALAR[2][this.buildings.get(k)!.level - 1].kapasite * CARSI.gelir;
     // Not 144: üç kalemli vergi (çalışan, iş yeri, alışveriş) ve küçük kasaba indirimi
     // SORULAR 170: satılamayan mal fabrikaların kazancını azaltır (yalnızca Sim yardımı ve bütçeli oyun)
     const kayip = this.zincirZor && this.mode !== 'serbest' ? depoKaybi(sehirSatis(this).depo, this.ham.mal) : 0;
-    const vk = vergiKalemleri(res, com, ind, srv, EKONOMI.vergiKademe[this.tax].carpan, kapC, kapI, ekI, kayip);
+    const vk = vergiKalemleri(res, com, ind, srv, EKONOMI.vergiKademe[this.tax].carpan, kapC, kapI, ekI, kayip, ekC);
     const indirimOran = this.mode === 'serbest' ? 0 : kasabaIndirimi(res);
     const indirim = bakimHam * indirimOran;
     const yol = this.roadCount * EKONOMI.yolBakim;
