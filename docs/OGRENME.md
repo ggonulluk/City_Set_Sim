@@ -613,3 +613,7 @@ Bayrakta iki hata vardı. Yıldızın ucu ters yöndeydi; uzaktan bakınca fark 
 ## 309. Parçaların toplamı bütünü tutmalı
 
 Bina kartındaki kazanç, bütçe kartındaki vergiden ayrı hesaplanıyor. Aynı parayı iki yerde hesaplamanın tehlikesi, birinin değişip ötekinin eski kalmasıdır. Bu yüzden bir test bütün kartları toplayıp bütçeyle karşılaştırıyor. Muhasebede buna mutabakat denir: iki ayrı kayıt aynı sonuca varıyorsa ikisine de güvenebilirsin.
+
+## 310. Kaynağı bir tane tut
+
+Rayı çizen kod ile treni yürüten kod aynı yayı bilmek zorunda; biri 1,2, öteki 0,5 kare sansaydı tren rayın dışından giderdi. Bu yüzden yarıçapı tek bir işlev söylüyor, ikisi de ona soruyor. Bir bilgi iki yerde yazılıysa er geç ayrışır; tek yerde duruyorsa ayrışamaz. Buna tek doğruluk kaynağı denir.

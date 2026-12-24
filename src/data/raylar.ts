@@ -43,6 +43,13 @@ export const RAY = {
   guvenli: 0.7,
   /** Raylı yolculuk payı en çok (bütün şehir için). */
   azamiPay: 0.4,
+  /**
+   * Dönüş yayının yarıçapı (kare, Not 36). Dar: yalnızca dönen kare. Geniş: komşu düz karelere de yayılır; balast yine
+   * ray karelerinin içinde kalır (1,22'den büyüğü yandaki kareye taşar). Yakın: iki dönüş arasında tek düz kare varsa.
+   */
+  darYay: 0.5,
+  yakinYay: 1,
+  genisYay: 1.2,
   /** Vagon arası (kare). */
   vagonBoy: 0.42,
   /** Yolcular (SORULAR 169, 3. adım): durakta en çok bekleyen, bir trene sığan; peronda ilk kişinin yeri (yol boyunca), kapının ortadan uzaklığı, peron yüksekliği. */

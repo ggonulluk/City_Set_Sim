@@ -401,7 +401,7 @@ Her aşamanın sonunda oynanabilir bir sürüm GitHub Pages'te yayınlanır.
 ### Yumuşak ray dönüşü (Not 36) ✅
 - Dönen ray karesi (tren ve tramvay) çeyrek yay çizilir: balast, traversler ve raylar yay boyunca (`railView`, yoldaki `softCorner/cornerArc` ile aynı). İstasyon ve köprü karesi düz kalır. Tramvaylı yol köşesi de artık yuvarlak.
 - Tren ve vagonlar yayı izler, yaya teğet döner (`RailNet.pose`, dönen düğümde yay). Simülasyon ızgarası ve hat süreleri aynı.
-- Sınır: yay yarıçapı yarım kare. Daha geniş kavis (trenin 2-3 kareye yayılan dönüşü) için ray aracının çapraz/merdiven çizmesi gerekir; ileride istenirse.
+- Geniş yay (2026-12-24): tren ve metroda dönüş komşu düz karelere yayılır, `RailNet.donus` (`RAY.genisYay` 1,2; `yakinYay` 1; `darYay` 0,5). Çizim ve tren aynı değeri okur. Vagonlar yay uzunluğuna göre dizilir (`ilerle`), dönüşte iç içe girmez.
 
 ### Kayak pisti (Not 35) ✅
 - Ulaşım → Raylar → ⛷️ Kayak pisti: kayak merkezinin yanından (her yönde 3 kare) yokuş aşağı sürüklenir; hangi uçtan çizildiği fark etmez (yüksek uç üst). Toplamda en az 0.5 inmeli, yokuş yukarı çıkmamalı (`world.pistePlan`, `PIST` data/raylar.ts). Kare başına 8 🪙, ağaçlar temizlenir.
@@ -861,6 +861,7 @@ Kullanıcı kararı: hepsi yapılacak, performansı bozmadan, planlı ve aşamal
 | 2026-12-16 | Üst geçit bir bütündür (Not 106) | Yık’ta havadaki tabla ve rampa zeminden önce yakalanır (ışın, tablanın yüksekliğinde kısa adımlarla yürür; yalnızca Yık seçiliyken ve haritada üst geçit varken). Rampa kareleri üst geçit katmanı sayılır; bir karesine dokununca bütün geçit vurgulanır ve kalkar, alttaki yollar kalır. |
 | 2026-12-18 | İkonik yapı ayrıntısı (Not 121) | Şehirde tek olan ikonik yapılara ayrı üçgen bütçesi 5.000 (öteki binalar 1.500). Ayasofya 690 → 2.516 üçgen; sahneye etkisi %1’in altında, uzak görünüm gerekmez. Sonra Sultanahmet 4.616, Süleymaniye 3.620, Galata 1.506, Kız Kulesi 650; beşi birlikte ~12.900 (tek tek kurulur, aynı anda en çok bu kadar). |
 | 2026-12-18 | Saraylar (Not 124) | Topkapı (2×3, patika yeter), Dolmabahçe (1×3 kıyı), Beylerbeyi (1×2 kıyı) yalnızca İstanbul’da, tek, gerçek yerinde turizm 1.5 kat. Kıyı + uzun yapı: kıyı denetimi bütün alana (`nearWaterArea` m). Kıyı saraylarında rıhtım modelin arkasında (−z), ön yüz yola bakar. |
+| 2026-12-24 | Tren ve metro dönüşü kendiliğinden genişler (yarıçap 1,2 kare); oyuncu yine kare kare çizer, tramvay dar döner | 1,2 kare, balastın ray karelerinden taşmadığı en büyük yarıçapa yakın; yandaki bina, ağaç ve yol etkilenmez, eski kayıtlar da kendiliğinden güzelleşir |
 | 2026-12-24 | Bina kartındaki kazanç sabit değil, o günkü gerçek katkıdır ve bütçe kartındaki vergiyle tutar; serbest oyunda görünmez | Sabit sayı, çalışan yokken de fabrika dizmeyi öğretirdi. Nedeniyle birlikte yazınca oyuncu ev ve iş dengesini öğrenir |
 | 2026-12-24 | 29 Ekim ayrı süsle kutlanır: ay yıldızlı bayrak kodla ve kanundaki oranlarla çizilir, iki yüzünden de doğru okunur; 1925 öncesinde yok, armağan yok | Bayrak yanlış ya da ayna görüntüsünde olmamalı. Armağan Çocuk Bayramı’na özel kalır, bayramlar birbirinden ayrılır |
 | 2026-12-24 | Her dükkân modeli ne sattığını gösteren büyük bir nesne ve çizgili tente taşır; apartmanlarda hiçbiri yoktur | Okuma bilmeyen çocuk dükkânı ilk bakışta ve her yönden tanır (cephe arkadan görünmez, çatı görünür). Var olan modele eklenir, yeni çizim çağrısı yok |

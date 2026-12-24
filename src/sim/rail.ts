@@ -47,6 +47,8 @@ export interface Train {
 
 /** DIRS ile aynı sıra: 0 güney (j+1), 1 doğu (i+1), 2 kuzey, 3 batı. */
 const DI = [0, 1, 0, -1], DJ = [1, 0, -1, 0];
+/** Dik iki kolu olan maskeler. */
+const KOSE = new Set([0b0011, 0b0110, 0b1100, 0b1001]);
 
 /**
  * Raylı ağ: hatları bulur, trenleri yürütür, hemzemin geçit bariyerlerini yönetir.
@@ -206,9 +208,9 @@ export class RailNet {
         if ((n - t.s) * t.dir > 1e-6 && (s - n) * t.dir >= 0) { s = n; t.wait = def.durak; t.durak = l.route[n]; this.yanasan.push({ t, k: t.durak }); break; }
       }
       // Uçta geri döner: gövde yerinde kalır, baş öbür uca geçer (iki başlı tren)
-      const len = Math.min(L, (def.vagon - 1) * RAY.vagonBoy);
-      if (s <= 0) { s = len; t.dir = 1; t.ps = s; }
-      else if (s >= L) { s = L - len; t.dir = -1; t.ps = s; }
+      const boy = (def.vagon - 1) * RAY.vagonBoy;
+      if (s <= 0) { s = this.ilerle(l, 0, 1, boy); t.dir = 1; t.ps = s; }
+      else if (s >= L) { s = this.ilerle(l, L, -1, boy); t.dir = -1; t.ps = s; }
       t.s = s;
     }
     this.updateBarriers();
@@ -230,26 +232,90 @@ export class RailNet {
 
   /**
    * Trenin (ya da arkadan `back` kare gerideki vagonun) konumu ve yönü. alpha: tikler arası yumuşatma.
-   * Dönüş [x, z, dx, dz] kare merkezleri arasında doğrusal.
+   * Dönüş [x, z, dx, dz]; düzde kare merkezleri arasında doğrusal, dönüşte çeyrek yay.
    */
   pose(t: Train, back: number, alpha: number): [number, number, number, number] {
     const l = this.lines[t.line], N = this.w.size, L = l.route.length - 1;
     const head = t.ps + (t.s - t.ps) * alpha;
-    const s = Math.max(0, Math.min(L, head - t.dir * back));
-    // En yakın düğüm n ve ondan sapma u (-0.5..0.5). Dönen düğümde yol çeyrek yay (Not 36).
-    const n = Math.round(s), u = s - n;
+    const s = this.ilerle(l, Math.max(0, Math.min(L, head)), t.dir > 0 ? -1 : 1, back);
     const at = (m: number) => { const k = l.route[m]; return [k % N, Math.floor(k / N)]; };
-    const [cx, cz] = at(n);
-    const inD = n > 0 ? at(n - 1) : null, outD = n < L ? at(n + 1) : null;
-    const di = inD ? [cx - inD[0], cz - inD[1]] : null, dout = outD ? [outD[0] - cx, outD[1] - cz] : null;
-    if (di && dout && (di[0] !== dout[0] || di[1] !== dout[1]) && (di[0] !== -dout[0] || di[1] !== -dout[1])) {
-      // Yay merkezi: giriş kenarı ortası + çıkış yönü × 0.5. v0 başlangıç, v1 bitiş vektörü (dik, boyu 0.5).
-      const ox = cx + 0.5 + (dout[0] - di[0]) * 0.5, oz = cz + 0.5 + (dout[1] - di[1]) * 0.5;
-      const v0x = -dout[0] * 0.5, v0z = -dout[1] * 0.5, v1x = di[0] * 0.5, v1z = di[1] * 0.5;
-      const a = (u + 0.5) * Math.PI / 2, c = Math.cos(a), sn = Math.sin(a);
-      return [ox + v0x * c + v1x * sn, oz + v0z * c + v1z * sn, (-v0x * sn + v1x * c) * t.dir, (-v0z * sn + v1z * c) * t.dir];
+    // Dönen düğümün yayı komşu düz karelere de yayılabilir (Not 36)
+    const c = this.yayda(l, s);
+    if (c) {
+      const { n, r } = c, [cx, cz] = at(n), a0 = at(n - 1), b0 = at(n + 1);
+      const di = [cx - a0[0], cz - a0[1]], dout = [b0[0] - cx, b0[1] - cz];
+      // Yay merkezi köşeden iki yöne r kadar içeride. v0 başlangıç, v1 bitiş vektörü (dik, boyu r).
+      const ox = cx + 0.5 + (dout[0] - di[0]) * r, oz = cz + 0.5 + (dout[1] - di[1]) * r;
+      const v0x = -dout[0] * r, v0z = -dout[1] * r, v1x = di[0] * r, v1z = di[1] * r;
+      const a = ((s - n + r) / (2 * r)) * Math.PI / 2, co = Math.cos(a), sn = Math.sin(a);
+      return [ox + v0x * co + v1x * sn, oz + v0z * co + v1z * sn, (-v0x * sn + v1x * co) / r * t.dir, (-v0z * sn + v1z * co) / r * t.dir];
     }
-    const d = (u >= 0 ? dout : di) ?? dout ?? di ?? [1, 0];
+    const n = Math.round(s), u = s - n, [cx, cz] = at(n), o = u >= 0 && n < L ? at(n + 1) : n > 0 ? at(n - 1) : at(Math.min(L, n + 1));
+    const y = u >= 0 && n < L ? 1 : n > 0 ? -1 : 1, d = L > 0 ? [(o[0] - cx) * y, (o[1] - cz) * y] : [1, 0];
     return [cx + 0.5 + d[0] * u, cz + 0.5 + d[1] * u, d[0] * t.dir, d[1] * t.dir];
+  }
+
+  /** Hattın n. karesinde dönüş varsa yayın yarıçapı, yoksa 0. */
+  private yay(l: RailLine, n: number): number {
+    if (n <= 0 || n >= l.route.length - 1 || l.route[n + 1] - l.route[n] === l.route[n] - l.route[n - 1]) return 0;
+    return this.donus(l.route[n], l.kind) || RAY.darYay;
+  }
+
+  /** s hangi dönüşün yayında (yaylar üst üste binmez). */
+  private yayda(l: RailLine, s: number): { n: number; r: number } | null {
+    const o = Math.round(s);
+    for (const n of [o, o - 1, o + 1]) { const r = this.yay(l, n); if (r && Math.abs(s - n) <= r) return { n, r }; }
+    return null;
+  }
+
+  /**
+   * s'den yon'e doğru gerçek uzunluğu b olan yolun sonu (sıra olarak). Yay, köşeden geçen kırık çizgiden kısadır:
+   * vagonlar sıra farkıyla dizilseydi dönüşte iç içe girerdi.
+   */
+  ilerle(l: RailLine, s: number, yon: 1 | -1, b: number): number {
+    const L = l.route.length - 1, Q = Math.PI / 4, E = 1e-9;
+    let p = s;
+    while (b > E && p >= 0 && p <= L) {
+      let ic = 0, son = 0, once = b;
+      for (let n = Math.floor(p) - 1; n <= Math.ceil(p) + 1; n++) {
+        const r = this.yay(l, n);
+        if (!r) continue;
+        const u = (p - n) * yon;
+        if (u >= -r - E && u < r - E) { ic = (r - u) * Q; son = n + yon * r; } else if (u < -r) once = Math.min(once, -r - u);
+      }
+      if (ic) { if (ic >= b) { p += (yon * b) / Q; break; } b -= ic; p = son; }
+      else { once = Math.min(once, 0.5); p += yon * once; b -= once; }
+    }
+    return Math.max(0, Math.min(L, p));
+  }
+
+  /** Dönüşün yanındaki kare yaya katılabilir mi: iki yana giden düz ray; istasyon, geçit ve makas değil. */
+  private duzRay(k: number, d: number, kind: number): boolean {
+    return this.mask(k, kind) === (d % 2 ? 0b1010 : 0b0101) && !this.isStop(k, kind) && (kind === 3 || !this.w.roads[k]);
+  }
+
+  /** İki yanı da düz raya açılan dönüş (tramvay sokağı izler, hep dar döner). */
+  private genisDonus(k: number, kind: number): boolean {
+    const m = this.mask(k, kind), N = this.w.size;
+    if (kind === 2 || !KOSE.has(m) || this.isStop(k, kind) || (kind !== 3 && this.w.roads[k])) return false;
+    for (let d = 0; d < 4; d++) if (m & (1 << d) && !this.duzRay(k + DJ[d] * N + DI[d], d, kind)) return false;
+    return true;
+  }
+
+  /** Bu karede dönen rayın yay yarıçapı (Not 36); dönmüyorsa, istasyonsa ya da makassa 0. Görüntü ve tren aynı yayı kullanır. */
+  donus(k: number, kind: number = this.w.rails[k]): number {
+    const m = this.mask(k, kind), N = this.w.size;
+    if (!KOSE.has(m) || this.isStop(k, kind)) return 0;
+    if (!this.genisDonus(k, kind)) return RAY.darYay;
+    for (let d = 0; d < 4; d++) if (m & (1 << d) && this.genisDonus(k + 2 * (DJ[d] * N + DI[d]), kind)) return RAY.yakinYay;
+    return RAY.genisYay;
+  }
+
+  /** Düz karenin d kolu ortadan ne kadar sonra başlar: komşu dönüşün yayı kapladıysa (0.5: hiç çizilmez). */
+  kolBasi(k: number, d: number, kind: number = this.w.rails[k]): number {
+    const m = this.mask(k, kind), N = this.w.size, e = (d + 2) % 4;
+    if (m & (1 << d) && this.genisDonus(k + DJ[d] * N + DI[d], kind)) return 0.5;
+    const o = k + DJ[e] * N + DI[e];
+    return m & (1 << e) && this.genisDonus(o, kind) ? this.donus(o, kind) - 1 : 0;
   }
 }

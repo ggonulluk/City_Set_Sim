@@ -30,6 +30,12 @@ function arm(q: SurfaceQuads, i: number, j: number, di: number, dj: number, a: n
   q.quad(Math.min(x0, x1) - (di ? 0 : hw), Math.min(z0, z1) - (dj ? 0 : hw), Math.max(x0, x1) + (di ? 0 : hw), Math.max(z0, z1) + (dj ? 0 : hw), lift, c);
 }
 
+/** Dönen rayın yayı: merkez, başlangıç açısı, tarama ve uzunluk (m: iki dik kol, R: yarıçap). */
+function rayYayi(i: number, j: number, m: number, R: number): { cx: number; cz: number; a0: number; sweep: number; boy: number } {
+  const c = cornerArc(i, j, softCorner(m)!); // merkezi yarım kareye göre: köşeden aynı yönde R'ye taşınır
+  return { ...c, cx: i + 0.5 + (c.cx - i - 0.5) * 2 * R, cz: j + 0.5 + (c.cz - j - 0.5) * 2 * R, boy: Math.abs(c.sweep) * R };
+}
+
 /**
  * Raylar, istasyonlar, hemzemin geçit bariyerleri ve trenler.
  * Raylar ve istasyonlar ray/yol/arazi değişince yeniden kurulur; trenler ve bariyerler her karede.
@@ -140,36 +146,53 @@ export class RailView {
       if (w.metro[k]) {
         // Metro: yer altı görünümünde mor kesikli hat
         const mm = net.mask(k, Ray.Metro);
-        DIRS.forEach(([di, dj], d) => { if (mm & (1 << d)) for (const [a, b] of [[0, 0.2], [0.3, 0.5]]) arm(u, i, j, di, dj, a, b, 0, 0.05, 0.08, COL.metro); });
-        u.quad(i + 0.38, j + 0.38, i + 0.62, j + 0.62, 0.08, w.metroStops[k] ? COL.metroStop : COL.metro);
+        const R = net.donus(k, Ray.Metro);
+        if (R) {
+          const y = rayYayi(i, j, mm, R), n = Math.round((y.boy + 0.1) / 0.3);
+          for (let f = 0; f < n; f++) u.ring(y.cx, y.cz, R - 0.05, R + 0.05, y.a0 + (y.sweep * (f + 0.17)) / n, (y.sweep * 0.66) / n, 0.08, COL.metro, 4);
+        } else {
+          const bas = DIRS.map((_, d) => net.kolBasi(k, d, Ray.Metro));
+          DIRS.forEach(([di, dj], d) => { if (mm & (1 << d)) for (const [a, b] of [[0, 0.2], [0.3, 0.5]]) if (b > bas[d]) arm(u, i, j, di, dj, Math.max(a, bas[d]), b, 0, 0.05, 0.08, COL.metro); });
+          if (!bas.some((b) => b)) u.quad(i + 0.38, j + 0.38, i + 0.62, j + 0.62, 0.08, w.metroStops[k] ? COL.metroStop : COL.metro);
+        }
         if (w.metroStops[k]) { this.metroEntrance(g, i, j); parts++; }
       }
       if (!r) continue;
       const m = net.mask(k), road = w.roads[k] !== 0;
       const arms = DIRS.map(([di, dj], d) => [di, dj, d] as const).filter(([, , d]) => m & (1 << d));
       const lone = !arms.length;
-      // Dönen ray (Not 36): çeyrek yay. İstasyon ve köprü karesi düz kalır.
-      const corner = !w.stops[k] && tileAt(t, i, j) !== Tile.Water && (r === Ray.Tramvay || !road) ? softCorner(m) : null;
-      if (corner) {
-        const { cx, cz, a0, sweep } = cornerArc(i, j, corner);
-        if (r === Ray.Tren) {
-          q.ring(cx, cz, 0.3, 0.7, a0, sweep, 0.02, COL.ballast);
-          for (let f = 0.06; f < 1; f += 0.125) q.ring(cx, cz, 0.35, 0.65, a0 + sweep * f, sweep * 0.06, 0.03, COL.sleeper, 1);
-          for (const off of [0.08, -0.08]) q.ring(cx, cz, 0.5 + off - 0.014, 0.5 + off + 0.014, a0, sweep, 0.045, COL.rail);
-        } else {
-          for (const off of [0.07, 0.15, -0.07, -0.15]) q.ring(cx, cz, 0.5 + off - 0.01, 0.5 + off + 0.01, a0, sweep, 0.058, COL.tramRail);
-          if (w.stops[k]) { this.tramStop(g, i, j, (w.roadMask(i, j) & 0b1010) !== 0); parts++; }
+      // Dönen tren rayı (Not 36): çeyrek yay, yer varsa komşu düz karelere de yayılır. İstasyon karesi düz kalır.
+      const R = r === Ray.Tren && !road ? net.donus(k) : 0;
+      if (R) {
+        const { cx, cz, a0, sweep, boy } = rayYayi(i, j, m, R), n = Math.round(boy / 0.125), seg = R > 0.5 ? 16 : 8;
+        q.ring(cx, cz, R - 0.2, R + 0.2, a0, sweep, 0.02, COL.ballast, seg);
+        for (let f = 0; f < n; f++) q.ring(cx, cz, R - 0.15, R + 0.15, a0 + (sweep * (f + 0.32)) / n, (sweep * 0.36) / n, 0.03, COL.sleeper, 1);
+        for (const off of [0.08, -0.08]) q.ring(cx, cz, R + off - 0.014, R + off + 0.014, a0, sweep, 0.045, COL.rail, seg);
+        if (tileAt(t, i, j) === Tile.Water) { // köprü ayağı rayın altında: yayın ortası
+          const ic = R * (1 - Math.SQRT1_2), x = i + 0.5 + Math.sign(cx - i - 0.5) * ic, z = j + 0.5 + Math.sign(cz - j - 0.5) * ic;
+          const bottom = heightAt(t, x, z) - 0.2;
+          g.box(0.12, deckHeightAt(t, x, z) - bottom, 0.12, x, bottom, z, '#a39f96'); parts++;
         }
         continue;
       }
+      const corner = r === Ray.Tramvay && !w.stops[k] && tileAt(t, i, j) !== Tile.Water ? softCorner(m) : null;
+      if (corner) {
+        const { cx, cz, a0, sweep } = cornerArc(i, j, corner);
+        for (const off of [0.07, 0.15, -0.07, -0.15]) q.ring(cx, cz, 0.5 + off - 0.01, 0.5 + off + 0.01, a0, sweep, 0.058, COL.tramRail);
+        continue;
+      }
       if (r === Ray.Tren) {
-        if (!road) q.quad(i + 0.3, j + 0.3, i + 0.7, j + 0.7, 0.02, COL.ballast);
-        for (const [di, dj] of arms) if (!road) arm(q, i, j, di, dj, 0, 0.5, 0, 0.2, 0.02, COL.ballast);
+        // Komşu dönüşün yayı bu kareye uzandıysa kollar yayın bittiği yerden başlar
+        const bas = DIRS.map((_, d) => net.kolBasi(k, d));
+        if (!road && !bas.some((b) => b)) q.quad(i + 0.3, j + 0.3, i + 0.7, j + 0.7, 0.02, COL.ballast);
+        for (const [di, dj, d] of arms) if (!road && bas[d] < 0.5) arm(q, i, j, di, dj, bas[d], 0.5, 0, 0.2, 0.02, COL.ballast);
         // Traversler ve raylar
-        for (const [di, dj] of lone ? [[1, 0], [-1, 0]] as const : arms) {
-          for (let a = 0.06; a < 0.5; a += 0.125) arm(q, i, j, di, dj, a, a + 0.045, 0, 0.15, road ? 0.05 : 0.03, COL.sleeper);
-          arm(q, i, j, di, dj, 0, 0.5, 0.08, 0.014, road ? 0.06 : 0.045, COL.rail);
-          arm(q, i, j, di, dj, 0, 0.5, -0.08, 0.014, road ? 0.06 : 0.045, COL.rail);
+        for (const [di, dj, d] of lone ? [[1, 0, 1], [-1, 0, 3]] as const : arms) {
+          const b = bas[d];
+          if (b >= 0.5) continue;
+          for (let a = 0.06; a < 0.5; a += 0.125) if (a >= b) arm(q, i, j, di, dj, a, a + 0.045, 0, 0.15, road ? 0.05 : 0.03, COL.sleeper);
+          arm(q, i, j, di, dj, b, 0.5, 0.08, 0.014, road ? 0.06 : 0.045, COL.rail);
+          arm(q, i, j, di, dj, b, 0.5, -0.08, 0.014, road ? 0.06 : 0.045, COL.rail);
         }
         // Köprü ayakları
         if (tileAt(t, i, j) === Tile.Water) {

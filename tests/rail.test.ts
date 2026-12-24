@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { World } from '../src/sim/world';
-import { Ray } from '../src/data/raylar';
+import { RAY, Ray } from '../src/data/raylar';
 
 const row = (i0: number, j: number, n: number) => Array.from({ length: n }, (_, k) => [i0 + k, j] as [number, number]);
 const col = (i: number, j0: number, n: number) => Array.from({ length: n }, (_, k) => [i, j0 + k] as [number, number]);
@@ -25,27 +25,57 @@ describe('raylı sistemler', () => {
     expect(hi - lo).toBeGreaterThan(14); // hattın neredeyse tamamını gezdi
   });
 
-  it('dönen rayda tren çeyrek yay izler: konum kesintisiz, köşeyi kesmez (Not 36)', () => {
-    const w = flat();
-    w.placeRails([...row(5, 10, 8), ...col(12, 11, 8)], Ray.Tren);
+  /** L biçimli hat: köşesi (12, 10), istasyonları uçlara yakın. */
+  const kose = (w: World, tur: 1 | 3 = Ray.Tren) => {
+    w.placeRails([...row(5, 10, 8), ...col(12, 11, 8)], tur);
     w.placeStop(6, 10);
     w.placeStop(12, 17);
     w.step();
-    const t = w.railNet.trains[0];
-    const line = w.railNet.activeLines.find((l) => l.route.includes(w.idx(12, 10))) ?? w.railNet.lines[t.line];
-    const turn = line.route.indexOf(w.idx(12, 10));
-    expect(turn).toBeGreaterThan(0);
-    let prev: number[] | null = null, maxJump = 0, minR = Infinity;
-    for (let s = turn - 1; s <= turn + 1; s += 0.02) {
-      t.ps = t.s = s;
-      const [x, z] = w.railNet.pose(t, 0, 0);
-      if (prev) maxJump = Math.max(maxJump, Math.hypot(x - prev[0], z - prev[1]));
-      prev = [x, z];
-      // Köşe karesinde (12,10) iç köşeye (12, 11) uzaklık yay yarıçapı 0.5 kalır
-      if (x > 12 && z < 11 && x < 13 && z > 10) minR = Math.min(minR, Math.hypot(x - 12, z - 11));
+    const t = w.railNet.trains[0], line = w.railNet.lines[t.line];
+    return { t, line, n: line.route.indexOf(w.idx(12, 10)) };
+  };
+  /** Köşenin iki yanında 2 kare boyunca yol: konumlar. */
+  const iz = (w: World, t: ReturnType<typeof kose>['t'], n: number) => {
+    const p: [number, number, number, number][] = [];
+    for (let s = n - 2; s <= n + 2; s += 0.02) { t.ps = t.s = s; p.push(w.railNet.pose(t, 0, 0)); }
+    return p;
+  };
+
+  it('dönen rayda tren geniş yay izler: konum ve yön kesintisiz, ray karelerinden çıkmaz (Not 36)', () => {
+    for (const tur of [Ray.Tren, Ray.Metro]) {
+      const w = flat(), { t, n } = kose(w, tur), p = iz(w, t, n);
+      expect(w.railNet.donus(w.idx(12, 10), tur)).toBe(RAY.genisYay);
+      for (let q = 1; q < p.length; q++) {
+        expect(Math.hypot(p[q][0] - p[q - 1][0], p[q][1] - p[q - 1][1])).toBeLessThan(0.03);
+        expect(p[q][2] * p[q - 1][2] + p[q][3] * p[q - 1][3]).toBeGreaterThan(0.99); // yön de sıçramaz
+      }
+      for (const [x, z, dx, dz] of p) {
+        // Balast (0.2) ray karelerinin içinde: rayın iki yanındaki noktalar da raylı karede
+        for (const y of [-0.2, 0.2]) expect(w.railNet.has(w.idx(Math.floor(x - dz * y), Math.floor(z + dx * y)), tur)).toBe(true);
+      }
     }
-    expect(maxJump).toBeLessThan(0.05); // sıçrama yok
-    expect(minR).toBeGreaterThan(0.45);
+  });
+
+  it('geniş yay yer yoksa daralır: istasyon, hemzemin geçit, yan yana iki dönüş; tramvay hep dar', () => {
+    const r = (f: (w: World) => void, i = 12, j = 10, tur: 1 | 2 = Ray.Tren) => { const w = flat(); f(w); return w.railNet.donus(w.idx(i, j), tur); };
+    const L = [...row(5, 10, 8), ...col(12, 11, 8)];
+    expect(r((w) => { w.placeRails(L, Ray.Tren); w.placeStop(11, 10); })).toBe(RAY.darYay);
+    expect(r((w) => w.placeRails([...L, [13, 10]], Ray.Tren))).toBe(0); // makas
+    expect(r((w) => { w.placeRails(L, Ray.Tren); w.placeRoads(col(11, 5, 10), 1); })).toBe(RAY.darYay);
+    expect(r((w) => w.placeRails([...row(5, 10, 8), ...row(12, 11, 8)], Ray.Tren))).toBe(RAY.darYay); // merdiven
+    expect(r((w) => w.placeRails([...row(5, 10, 8), [12, 11], ...row(12, 12, 8)], Ray.Tren))).toBe(RAY.yakinYay); // arada tek düz kare
+    expect(r((w) => { w.placeRoads(L, 1); w.placeRails(L, Ray.Tramvay); }, 12, 10, Ray.Tramvay)).toBe(RAY.darYay);
+  });
+
+  it('dönüşte vagonların arası düzdeki kadar kalır', () => {
+    const w = flat(), { t, n } = kose(w);
+    for (const dir of [1, -1] as const) for (let s = n - 2; s <= n + 2; s += 0.05) {
+      t.dir = dir; t.ps = t.s = s;
+      const a = w.railNet.pose(t, 0, 0), b = w.railNet.pose(t, RAY.vagonBoy, 0);
+      const ara = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      expect(ara).toBeGreaterThan(RAY.vagonBoy * 0.99);
+      expect(ara).toBeLessThan(RAY.vagonBoy * 1.0001);
+    }
   });
 
   it('tren yolu bina, bölge ve süsü engeller; tramvay yalnızca yolda, metro her yerde', () => {
