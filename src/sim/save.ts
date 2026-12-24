@@ -80,8 +80,8 @@ export interface SaveData {
   kredi?: [string, number, number];
   /** SORULAR 150: Sim yardımında hediye destek [takvim yılı, o yıl verilen, son destek günü]. */
   destek?: number[];
-  /** Şehrin takımları (SORULAR 203): [spor, çalışılan saat, ad sırası, haber bekliyor]. */
-  takim?: [string, number, number, number][];
+  /** Şehrin takımları (SORULAR 203), bkz. `TakimKayit`. */
+  takim?: import('./takim').TakimKayit[];
   butce?: { acik: import('./butceRapor').AyRapor; gecmis: import('./butceRapor').AyRapor[] };
   gonullu?: number;
   /** Not 37: [depo karesi, kamyonet sayısı] (yalnızca başlangıçtan farklılar). */

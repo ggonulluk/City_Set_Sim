@@ -1,5 +1,5 @@
-import { SPORLAR, TAKIM_ADLARI, TAKIM_KART, TAKIM_METIN } from '../data/takim';
-import type { TakimBilgi } from '../sim/takim';
+import { GUC_SIRASI, SPORLAR, TAKIM_ADLARI, TAKIM_KART, TAKIM_METIN } from '../data/takim';
+import { gucAraci, type TakimBilgi } from '../sim/takim';
 import { KOY, KOY_HIZMET_AD, KOY_KART, type KoyIhtiyacId } from '../data/koy';
 import type { KasabaSonuc, KoyBilgi } from '../sim/koy';
 import { IHTIYAC_ACIKLAMA } from '../data/ihtiyac';
@@ -775,9 +775,14 @@ export class Hud {
     k.hidden = !g;
     if (!g) return;
     const S = SPORLAR[g.spor], sart = (ok: boolean, ikon: string, ad: string) => `<i class="${ok ? 'ok' : 'yok'}">${ikon} <small>${ad}</small> ${ok ? '✓' : '!'}</i>`;
-    const html = `<strong>${S.ikon} ${g.ad ?? E.ad[g.spor]}</strong>`
+    const bas = `<strong>${S.ikon} ${g.ad ?? E.ad[g.spor]}</strong>`;
+    const html = (g.ad && !adSec ? '' : bas)
       + (g.ad ? (adSec ? `<div class="kp">${TAKIM_ADLARI.map((ad, i) => `<button data-takim="ad" data-no="${i + 1}" class="${g.adNo === i + 1 ? 'on' : ''}" ${g.dolu.includes(i + 1) ? 'disabled' : ''}>${ad}</button>`).join('')}</div>`
-        : `<div class="tsat"><small>${E.ad[g.spor]}</small><button data-takim="ad">✏️ ${E.adDegis}</button></div>`)
+        : `<div class="tsat">${bas}<button data-takim="ad">✏️ ${E.adDegis}</button></div>`
+          + `<div class="kp"><i class="yildiz">${E.yildiz(g.yildiz)}</i>${GUC_SIRASI.map((x) => sart(!g.eksik.includes(x), ...E.guc[x])).join('')}</div>`
+          + `<span class="tay tson">${g.son.length ? `${E.son}: ${g.son.map((x) => E.sonuc[x]).join(' ')}` : E.macYok}${g.macBuAy === null ? '' : ` · ${E.siradaki(g.macBuAy)}`}</span>`
+          + `<div class="tne">${g.ogut}</div>`
+          + (gucAraci(g) && this.yardim === 'arcade' ? `<button data-takim="git" class="tgit">${YARDIM_METIN.gotur}</button>` : ''))
       : `<div class="kp">${sart(g.tesis, hizmetIkon(S.tesis, this.cag), E.tesis)}${sart(g.sporcu, '👪', E.sporcu(g.kisi, g.gereken))}${sart(g.okul, S.okul ? '🎒' : '🏫', S.okul ? E.lise : E.okul)}</div>`
         + `<div class="tbar"><i style="width:${Math.round(g.ilerleme * 100)}%"></i></div><span class="tay">${E.calisma(g.ay, g.hedef)}</span>`
         + `<div class="tne">${g.engel ? TAKIM_METIN.engel[g.engel] : TAKIM_METIN.calisiyor}</div>`
@@ -924,6 +929,7 @@ export class Hud {
       ${b.gemi ? `<tr><td>🚢 ${GEMI_METIN.butce}</td><td>${f(b.gemi)}</td></tr>` : ''}
       ${b.ucus ? `<tr><td>✈️ ${HAVALIMANI_METIN.butce}</td><td>${f(b.ucus)}</td></tr>` : ''}
       ${b.pazar ? `<tr><td>${KALEMLER.pazar.ikon} ${KALEMLER.pazar.ad}</td><td>${f(b.pazar)}</td></tr>` : ''}
+      ${b.takim ? `<tr><td>${KALEMLER.takim.ikon} ${KALEMLER.takim.ad}</td><td>${f(b.takim)}</td></tr>` : ''}
       ${b.gise ? `<tr><td>🎫 ${GISE_METIN.butce}</td><td>${f(b.gise)}</td></tr>` : ''}
       <tr><td>➖ ${B.bakim}</td><td>${f(b.bakim)}</td></tr>
       ${b.indirim >= 1 ? `<tr class="indirim"><td>${KALEMLER.indirim.ikon} ${KALEMLER.indirim.ad}</td><td>−${f(b.indirim)}</td></tr>` : ''}

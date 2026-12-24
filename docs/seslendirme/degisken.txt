@@ -126,6 +126,8 @@ takip.geziYeri
 takip.varisAmaci
 takim.TAKIM_KART.sporcu
 takim.TAKIM_KART.calisma
+takim.TAKIM_KART.yildiz
+takim.TAKIM_KART.siradaki
 takim.TAKIM_KART.gunluk
 mahalle.MAHALLE_METIN.yildiz
 mahalle.MAHALLE_METIN.kisa

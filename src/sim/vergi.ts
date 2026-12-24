@@ -9,7 +9,7 @@ export interface ButceGun {
   /** Depoda bekleyen mal yüzünden eksilen iş yeri vergisi (SORULAR 170); `isyeri` bu düşülmüş hâlidir. */
   depo: number;
   turizm: number; bakim: number; indirim: number; indirimOran: number; yol: number;
-  kargo: number; gemi: number; ucus: number; pazar: number; gise: number; giseKademe: number;
+  kargo: number; gemi: number; ucus: number; pazar: number; takim: number; gise: number; giseKademe: number;
   /** SORULAR 199: işlerin dolu oranı, depoda kalan malın payı, bir dükkân işine düşen alışveriş vergisi (bina kartı bunları kullanır). */
   doluluk: number; kayip: number; isAlisveris: number;
   /** Net eksiyse en büyük neden. */

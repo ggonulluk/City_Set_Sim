@@ -1,6 +1,8 @@
 import { BINALAR } from '../data/binalar';
-import { YETERLI } from '../data/hizmetler';
-import { SPORLAR, SPOR_SIRASI, TAKIM_ADLARI, TAKIM_OKUL_PAYI, type SporId, type TakimEngel } from '../data/takim';
+import { YETERLI, type HizmetId } from '../data/hizmetler';
+import { GUC_SIRASI, SPORLAR, SPOR_SIRASI, TAKIM_ADLARI, TAKIM_GUC, TAKIM_MAC, TAKIM_METIN, TAKIM_OKUL_PAYI, type GucId, type MacSonuc, type SporId, type TakimEngel } from '../data/takim';
+import { MAC } from '../data/araclar';
+import { Rng } from './rng';
 import type { Building, World } from './world';
 
 export interface Takim {
@@ -8,8 +10,11 @@ export interface Takim {
   saat: number;
   /** Takım adı: TAKIM_ADLARI sırası, 1'den. 0: takım daha kurulmadı. */
   ad: number;
-  /** Kuruldu haberi bekliyor. */
-  haber: boolean;
+  /** Bekleyen haber: 0 yok, 1 takım kuruldu, 2 maç sonucu. */
+  haber: number;
+  /** Son maçlar (en yenisi sonda) ve üst üste yenilgi. */
+  son?: MacSonuc[];
+  kayip?: number;
 }
 
 export interface TakimSart {
@@ -18,6 +23,8 @@ export interface TakimSart {
   tesis: boolean;
   sporcu: boolean;
   okul: boolean;
+  /** Çevredekilerin yarısı sağlık hizmeti alıyor (takımın gücü). */
+  saglik: boolean;
   /** İlk eksik; null: hepsi tamam, çocuklar çalışıyor. */
   engel: TakimEngel | null;
 }
@@ -32,6 +39,14 @@ export interface TakimBilgi extends TakimSart {
   hedef: number;
   /** 0..1 */
   ilerleme: number;
+  /** Kurulmuş takımın gücü (1-5) ve eksikleri. */
+  yildiz: number;
+  eksik: GucId[];
+  /** Güç öğüdü (okunur). */
+  ogut: string;
+  son: MacSonuc[];
+  /** Sıradaki maç bu ay mı; null: maç yapamıyor. */
+  macBuAy: boolean | null;
   /** Öteki takımların kullandığı ad sıraları. */
   dolu: number[];
 }
@@ -44,7 +59,7 @@ export const sporOf = (b: Building | undefined): SporId | null => SPOR_SIRASI.fi
 /** Bu tesiste takım kurmanın şartları. Saf: yalnızca okur. */
 export function takimSart(w: World, b: Building, spor: SporId): TakimSart {
   const S = SPORLAR[spor], R = S.yaricap, x = b.i + (b.w ?? 1) / 2, z = b.j + (b.d ?? b.w ?? 1) / 2;
-  let kisi = 0, okullu = 0;
+  let kisi = 0, okullu = 0, saglikli = 0;
   for (let j = Math.max(0, Math.floor(z - R)); j < Math.min(w.size, z + R); j++)
     for (let i = Math.max(0, Math.floor(x - R)); i < Math.min(w.size, x + R); i++) {
       if (Math.hypot(i + 0.5 - x, j + 0.5 - z) > R) continue;
@@ -53,14 +68,90 @@ export function takimSart(w: World, b: Building, spor: SporId): TakimSart {
       const n = BINALAR[1][e.level - 1].kapasite;
       kisi += n;
       if (w.coverageAt(i, j, 'egitim') >= YETERLI) okullu += n;
+      if (w.coverageAt(i, j, 'saglik') >= YETERLI) saglikli += n;
     }
   const bagli = w.serviceConnected(b), kis = spor === 'yuzme' && !w.yazAcik;
   const lise = !S.okul || [...w.buildings.values()].some((o) => o.service && S.okul!.includes(o.service) && w.serviceConnected(o));
   const sporcu = kisi >= S.kisi, okul = lise && kisi > 0 && okullu >= kisi * TAKIM_OKUL_PAYI;
   return {
-    kisi, tesis: bagli && !kis, sporcu, okul,
+    kisi, tesis: bagli && !kis, sporcu, okul, saglik: kisi > 0 && saglikli >= kisi * TAKIM_GUC.saglik,
     engel: !bagli ? 'yol' : !sporcu ? 'sporcu' : !lise ? 'lise' : !okul ? 'okul' : kis ? 'kis' : null,
   };
+}
+
+const saatOf = (w: World): number => Math.round(w.hour) % 24;
+/** Takımın çalışan (yola bağlı, açık) tesisleri. */
+const tesisler = (w: World, spor: SporId): Building[] =>
+  spor === 'yuzme' && !w.yazAcik ? [] : [...w.buildings.values()].filter((b) => b.service === SPORLAR[spor].tesis && w.serviceConnected(b));
+
+/** Güç: 1 ⭐ + sağlanan her madde (bkz. TAKIM_GUC). */
+export function takimGuc(w: World, spor: SporId, sart: TakimSart): { yildiz: number; eksik: GucId[] } {
+  const var_: Record<GucId, boolean> = {
+    saglik: sart.saglik,
+    tesis2: tesisler(w, spor).length >= 2,
+    refah: w.refah.deger >= TAKIM_GUC.refah,
+    emek: (w.takimlar.get(spor)?.saat ?? 0) >= SPORLAR[spor].ay * GUN_SAAT * TAKIM_GUC.emek,
+  };
+  const eksik = GUC_SIRASI.filter((g) => !var_[g]);
+  return { yildiz: 5 - eksik.length, eksik };
+}
+
+/** Saf: iki sayı (0..1) ve takımın gücüyle maçın sonucu. */
+export function macSonucu(yildiz: number, spor: SporId, rakipZar: number, zar: number): MacSonuc {
+  const M = TAKIM_MAC, rakip = 1 + Math.floor(rakipZar * M.rakip);
+  const p = Math.min(M.enCok, Math.max(M.enAz, 0.5 + M.fark * (yildiz - rakip)));
+  return zar < p ? 'g' : SPORLAR[spor].mac.beraber && zar < p + (1 - p) * M.beraber ? 'b' : 'k';
+}
+
+export interface OynananMac { spor: SporId; sonuc: MacSonuc; para: number; tesis: Building }
+
+/** Saatte bir: bu saatte biten maçlar. Zar şehrin tohumundan ve günden gelir; dünyanın rastgele dizisi harcanmaz. */
+export function macSaat(w: World): OynananMac[] {
+  const out: OynananMac[] = [], h = saatOf(w);
+  for (const s of SPOR_SIRASI) {
+    const t = w.takimlar.get(s), m = SPORLAR[s].mac;
+    if (!t?.ad || m.saat !== h || w.day <= 0 || w.day % MAC.gun !== m.sira) continue;
+    const l = tesisler(w, s);
+    if (!l.length) continue;
+    let tesis = l[0], yildiz = 0;
+    for (const b of l) { const y = takimGuc(w, s, takimSart(w, b, s)).yildiz; if (y > yildiz) { yildiz = y; tesis = b; } }
+    const r = new Rng(w.seed ^ Math.imul(w.day * 4 + SPOR_SIRASI.indexOf(s) + 1, 0x9e3779b1));
+    const sonuc = macSonucu(yildiz, s, r.next(), r.next());
+    t.son = [...(t.son ?? []), sonuc].slice(-TAKIM_MAC.son);
+    t.kayip = sonuc === 'k' ? (t.kayip ?? 0) + 1 : 0;
+    out.push({ spor: s, sonuc, para: m.bilet + (sonuc === 'g' ? m.odul : 0), tesis });
+  }
+  return out;
+}
+
+/** Maç sonucu haber olsun mu: ilk maç, galibiyet, her üçüncü üst üste yenilgi; aynı ay iki maç varsa sırayla biri. */
+export function macHaberi(w: World, m: OynananMac): boolean {
+  const t = w.takimlar.get(m.spor)!;
+  if (!(t.son!.length === 1 || m.sonuc === 'g' || (t.kayip! > 0 && t.kayip! % TAKIM_MAC.ogut === 0))) return false;
+  const ayni = SPOR_SIRASI.filter((s) => w.takimlar.get(s)?.ad && SPORLAR[s].mac.sira === SPORLAR[m.spor].mac.sira && tesisler(w, s).length);
+  return ayni[Math.floor(w.day / MAC.gun) % ayni.length] === m.spor;
+}
+
+/** Bekleyen haberin metni (okunur; takım adı kendi cümlesidir). */
+export function takimHaberi(w: World, spor: SporId): string {
+  const t = w.takimlar.get(spor)!, M = TAKIM_METIN, ad = `${TAKIM_ADLARI[t.ad - 1]}.`, son = t.son?.[t.son.length - 1];
+  if (t.haber === 1 || !son) return `${M.kuruldu[spor]} ${ad}`;
+  if (son === 'g') return `${M.kazandi[spor]} ${ad}`;
+  if (son === 'b') return `${ad} ${M.berabere}`;
+  const b = t.kayip && t.kayip % TAKIM_MAC.ogut === 0 ? w.buildings.values() : [];
+  for (const x of b) if (sporOf(x) === spor) return `${ad} ${M.kaybetti} ${takimBilgi(w, x)!.ogut}`;
+  return `${ad} ${M.kaybetti}`;
+}
+
+/** Takımların aylık ortalama geliri (tahmin: son maçların ortalaması; para maç bitince gelir). */
+export function takimGelir(w: World): number {
+  let n = 0;
+  for (const [s, t] of w.takimlar) {
+    if (!t.ad || !t.son?.length || !tesisler(w, s).length) continue;
+    const m = SPORLAR[s].mac;
+    n += (m.bilet + (m.odul * t.son.filter((x) => x === 'g').length) / t.son.length) / MAC.gun;
+  }
+  return n;
 }
 
 /** Tesis kartının takım bölümü; spor tesisi değilse null. */
@@ -68,8 +159,11 @@ export function takimBilgi(w: World, b: Building | undefined): TakimBilgi | null
   const spor = sporOf(b);
   if (!b || !spor) return null;
   const t = w.takimlar.get(spor), S = SPORLAR[spor], saat = t?.saat ?? 0;
+  const sart = takimSart(w, b, spor), guc = takimGuc(w, spor, sart), ilk = guc.eksik[0];
   return {
-    ...takimSart(w, b, spor), spor, adNo: t?.ad ?? 0, ad: t?.ad ? TAKIM_ADLARI[t.ad - 1] : null, gereken: S.kisi,
+    ...sart, ...guc, son: t?.son ?? [], macBuAy: sart.tesis ? w.day % MAC.gun === S.mac.sira && saatOf(w) < S.mac.saat : null,
+    ogut: !sart.tesis || (ilk === 'emek' && sart.engel) ? TAKIM_METIN.engel[sart.engel ?? 'yol'] : ilk ? TAKIM_METIN.guc[ilk] : TAKIM_METIN.tamGuc,
+    spor, adNo: t?.ad ?? 0, ad: t?.ad ? TAKIM_ADLARI[t.ad - 1] : null, gereken: S.kisi,
     ay: Math.min(S.ay, Math.floor(saat / GUN_SAAT)), hedef: S.ay, ilerleme: Math.min(1, saat / (S.ay * GUN_SAAT)),
     dolu: [...w.takimlar].filter(([s, o]) => s !== spor && o.ad).map(([, o]) => o.ad),
   };
@@ -85,19 +179,19 @@ function bosAd(w: World, spor: SporId): number {
   return 1;
 }
 
-/** Saatte bir: şartı tamam sporlarda çalışma ilerler. Dönen: bu saat kurulan takımlar. */
+/** Saatte bir: şartı tamam sporlarda çalışma ilerler (kurulduktan sonra da, güç için). Dönen: bu saat kurulan takımlar. */
 export function takimSaat(w: World): SporId[] {
-  const kurulan: SporId[] = [], tesisler = new Map<SporId, Building[]>();
+  const kurulan: SporId[] = [], hepsi = new Map<SporId, Building[]>();
   for (const b of w.buildings.values()) {
     const s = sporOf(b);
-    if (s && !w.takimlar.get(s)?.ad) tesisler.set(s, [...(tesisler.get(s) ?? []), b]);
+    if (s && !((w.takimlar.get(s)?.saat ?? 0) >= SPORLAR[s].ay * GUN_SAAT * TAKIM_GUC.emek)) hepsi.set(s, [...(hepsi.get(s) ?? []), b]);
   }
-  for (const [s, l] of tesisler) {
+  for (const [s, l] of hepsi) {
     if (!l.some((b) => takimSart(w, b, s).engel === null)) continue;
-    const t = w.takimlar.get(s) ?? { saat: 0, ad: 0, haber: false };
+    const t = w.takimlar.get(s) ?? { saat: 0, ad: 0, haber: 0 };
     w.takimlar.set(s, t);
-    if (++t.saat < SPORLAR[s].ay * GUN_SAAT) continue;
-    t.ad = bosAd(w, s); t.haber = true;
+    if (++t.saat < SPORLAR[s].ay * GUN_SAAT || t.ad) continue;
+    t.ad = bosAd(w, s); t.haber = 1;
     kurulan.push(s);
   }
   return kurulan;
@@ -111,7 +205,10 @@ export function takimAdi(w: World, spor: SporId, no: number): boolean {
   return true;
 }
 
-export const takimKayit = (m: Map<SporId, Takim>): [string, number, number, number][] => [...m].map(([s, t]) => [s, t.saat, t.ad, t.haber ? 1 : 0]);
+/** Kayıt satırı: [spor, çalışılan saat, ad sırası, bekleyen haber, son maçlar (harf), üst üste yenilgi]. */
+export type TakimKayit = [string, number, number, number, string?, number?];
+export const takimKayit = (m: Map<SporId, Takim>): TakimKayit[] =>
+  [...m].map(([s, t]) => [s, t.saat, t.ad, t.haber, ...(t.son?.length ? [t.son.join(''), t.kayip ?? 0] as [string, number] : [])] as TakimKayit);
 
 export function takimYukle(v: unknown): Map<SporId, Takim> {
   const m = new Map<SporId, Takim>();
@@ -119,7 +216,12 @@ export function takimYukle(v: unknown): Map<SporId, Takim> {
   for (const r of v) {
     if (!Array.isArray(r) || !SPOR_SIRASI.includes(r[0])) continue;
     const ad = Number(r[2]) || 0;
-    m.set(r[0], { saat: Math.max(0, Number(r[1]) || 0), ad: TAKIM_ADLARI[ad - 1] ? ad : 0, haber: !!r[3] });
+    m.set(r[0], { saat: Math.max(0, Number(r[1]) || 0), ad: TAKIM_ADLARI[ad - 1] ? ad : 0, haber: Math.min(2, Math.max(0, Number(r[3]) | 0)),
+      ...(typeof r[4] === 'string' ? { son: [...r[4]].filter((x): x is MacSonuc => 'gbk'.includes(x)).slice(-TAKIM_MAC.son), kayip: Math.max(0, Number(r[5]) || 0) } : {}) });
   }
   return m;
 }
+
+/** Kurulmuş takımın öğüdü bir hizmet kurmaksa o hizmet (kartın 👉 düğmesi). */
+export const gucAraci = (g: TakimBilgi): HizmetId | null =>
+  !g.tesis ? null : g.eksik[0] === 'saglik' ? 'hastane' : g.eksik[0] === 'tesis2' ? SPORLAR[g.spor].tesis : null;

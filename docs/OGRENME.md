@@ -641,3 +641,7 @@ Bir düğme çalışıyor ama koşul tutmadığı için hiçbir şey yapmıyorsa
 ## 316. Biriken ilerleme: sıfırla mı, durdur mu?
 
 Bir hedef “altı ay boyunca şu koşul sağlansın” diyorsa iki tasarım var. Koşul bozulunca sayacı sıfırlarsan oyuncu tek aksaklıkta her şeyi kaybeder; durdurursan yalnızca bekler. İlki gerilim yaratır, ikincisi güven. Çocuk oyununda ikincisini seçtik. Kodda da kolay: her saat koşula bakılır, tamamsa sayaç bir artar, değilse hiçbir şey yapılmaz.
+
+## 317. Şans var ama hile yok: tohumlu zar
+
+Maçın sonucu her seferinde yeni bir zarla belirlenseydi, oyuncu kaybedince kaydı yeniden açıp kazanana kadar deneyebilirdi. Bunun yerine zar, şehrin tohum sayısından ve maçın gününden hesaplanıyor: sonuç önceden bilinmiyor ama aynı şehir aynı günde hep aynı sonucu veriyor. Sonucu değiştirmenin tek yolu takımı güçlendirmek. Yan faydası da var: hata ararken aynı maç istendiği kadar tekrar oynatılabiliyor.

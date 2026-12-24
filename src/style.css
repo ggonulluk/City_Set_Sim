@@ -1232,6 +1232,7 @@ html, body {
 .takimk .kp i { font-style: normal; background: #e3f6e8; border-radius: 10px; padding: 5px 9px; font-size: 16px; font-weight: 900; color: #1f8a45; }
 .takimk .kp i small { font-size: 14px; font-weight: 800; color: #24506a; }
 .takimk .kp i.yok { background: #ffe3d6; color: #c4410c; }
+.takimk .kp i.yildiz { background: #fff3cd; color: #7a5200; }
 .takimk .kp button { min-height: 44px; min-width: 0; padding: 0 11px; font-size: 15px; font-weight: 700; border-radius: 12px; background: #eef4f7; color: #24506a; }
 .takimk .kp button.on { background: #2f8f4e; color: #fff; }
 .takimk .kp button:disabled { opacity: .35; cursor: default; }
@@ -1241,11 +1242,12 @@ html, body {
 .takimk .tne { font-size: 14.5px; font-weight: 600; line-height: 1.3; }
 .takimk .tgit { align-self: flex-start; min-height: 44px; font-size: 16px; font-weight: 800; background: #2f8f4e; }
 .takimk .tsat { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.takimk .tsat small { font-size: 14px; font-weight: 700; }
 .takimk .tsat button { min-height: 44px; font-size: 14px; font-weight: 700; background: #eef4f7; color: #24506a; }
 /* Yatay telefon: kart üst çubuğu örtmesin */
 @media (max-height: 480px) {
-  .takimk .tay { display: none; }
+  .takimk .tay:not(.tson) { display: none; }
+  .takimk .tson { font-size: 13px; }
+  .takimk .tsat button { min-height: 40px; }
   .takimk .tbar:has(~ .tgit) { margin-right: 116px; }
   .takimk .tne { padding-right: 116px; font-size: 14px; }
   .takimk .tgit { position: absolute; right: 0; bottom: 0; min-height: 40px !important; }

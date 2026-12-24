@@ -12,7 +12,7 @@ export const RAPOR = {
 };
 
 export type KalemId =
-  | 'vergi' | 'calisan' | 'isyeri' | 'alisveris' | 'indirim' | 'turizm' | 'kargo' | 'gemi' | 'ucus' | 'gise' | 'pazar' | 'bagis' | 'destek' | 'kredi'
+  | 'vergi' | 'calisan' | 'isyeri' | 'alisveris' | 'indirim' | 'turizm' | 'kargo' | 'gemi' | 'ucus' | 'gise' | 'pazar' | 'takim' | 'bagis' | 'destek' | 'kredi'
   | 'bSu' | 'bOkul' | 'bGuvenlik' | 'bGida' | 'bMahalle' | 'bEglence' | 'yol' | 'yapim' | 'taksit';
 
 export interface Kalem { ikon: string; ad: string; gider?: true }
@@ -29,6 +29,7 @@ export const KALEMLER: Record<KalemId, Kalem> = {
   ucus: { ikon: '✈️', ad: 'Uçuşlar' },
   gise: { ikon: '🎫', ad: 'Gişe' },
   pazar: { ikon: '🍅', ad: 'Semt pazarı' },
+  takim: { ikon: '🏆', ad: 'Takımlar' },
   bagis: { ikon: '💝', ad: 'Komşu bağışı' },
   destek: { ikon: '🤝', ad: 'Belediye desteği' },
   kredi: { ikon: '🏦', ad: 'Alınan kredi' },
@@ -78,6 +79,7 @@ export const RAPOR_METIN = {
     ucus: 'En büyük gelirin uçuşlardan.',
     gise: 'En büyük gelirin gişeden.',
     pazar: 'En büyük gelirin semt pazarından.',
+    takim: 'En büyük gelirin şehrin takımlarından.',
     bagis: 'En büyük gelirin komşu bağışlarından.',
     destek: 'Bu ay belediye destek verdi.',
     kredi: 'Bu ay kredi aldın. Onu taksitlerle geri ödeyeceksin.',

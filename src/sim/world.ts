@@ -58,8 +58,8 @@ import { KOMSULAR, type KomsuId } from '../data/komsular';
 import { AKADEMI, AKADEMI_METIN, type AkademiId } from '../data/akademi';
 import { gocHaberSaati, gocYolu } from './goc';
 import { GOC_METIN } from '../data/goc';
-import { TAKIM_ADLARI, TAKIM_KART, TAKIM_METIN, SPORLAR, SPOR_SIRASI, type SporId } from '../data/takim';
-import { sporOf, takimKayit, takimSaat, takimYukle, type Takim } from './takim';
+import { TAKIM_ADLARI, TAKIM_KART, SPORLAR, SPOR_SIRASI, type SporId } from '../data/takim';
+import { macHaberi, macSaat, sporOf, takimGelir, takimHaberi, takimKayit, takimSaat, takimYukle, type Takim } from './takim';
 import { gunlugeYaz, gunlukSaat, gunlukYukle, yeniGunluk, type Gunluk, type YilAni } from './gunluk';
 import { GUNLUK_METIN } from '../data/gunluk';
 import { KOY, KOY_HIZMET_AD, KOY_METIN, type EkmekSoz } from '../data/koy';
@@ -2789,12 +2789,21 @@ export class World {
   /** SORULAR 203: çalışan sporcular; kurulan takımın haberi sırası gelince (sakin açılışta ve başka haber varken bekler). */
   private takimSaatlik(): void {
     for (const s of takimSaat(this)) this.gunlugeYaz(SPORLAR[s].ikon, TAKIM_KART.gunluk(TAKIM_ADLARI[this.takimlar.get(s)!.ad - 1]));
+    for (const m of macSaat(this)) {
+      const t = this.takimlar.get(m.spor)!;
+      this.gunlugeYaz(SPORLAR[m.spor].ikon, `${TAKIM_ADLARI[t.ad - 1]} ${TAKIM_KART.macGunluk[m.sonuc]}`);
+      if (!t.haber && macHaberi(this, m)) t.haber = 2;
+      if (this.mode === 'serbest') continue;
+      this.money += m.para; this.ledger.gelir += m.para;
+      defterYaz(this.butce, 'takim', m.para);
+      this.paraIzleri.push({ i: m.tesis.i, j: m.tesis.j, tutar: m.para });
+    }
     if (this.events.news.length || this.events.sakin > 0) return;
     const s = SPOR_SIRASI.find((x) => this.takimlar.get(x)?.haber);
     if (!s) return;
-    const t = this.takimlar.get(s)!, ad = TAKIM_ADLARI[t.ad - 1], b = [...this.buildings.values()].find((x) => sporOf(x) === s);
-    t.haber = false;
-    this.events.news.push({ text: `${SPORLAR[s].ikon} ${TAKIM_METIN.kuruldu[s]} ${ad}.`, i: b?.i ?? -1, j: b?.j ?? -1 });
+    const t = this.takimlar.get(s)!, text = `${SPORLAR[s].ikon} ${takimHaberi(this, s)}`, b = [...this.buildings.values()].find((x) => sporOf(x) === s);
+    t.haber = 0;
+    this.events.news.push({ text, i: b?.i ?? -1, j: b?.j ?? -1 });
   }
 
   /** Şehir Günlüğü: ay dönünce geçen ay saklanır, çözülen olaylar günlüğe yazılır. */
@@ -3414,7 +3423,7 @@ export class World {
   private economyHour(): void {
     if (this.mode === 'serbest') return;
     const b = this.budgetPerDay();
-    const gelir = (b.gelir - b.gemi - b.gise) / 24, gider = b.gider / 24; // gemi ve gişe geliri geçişte gelir
+    const gelir = (b.gelir - b.gemi - b.gise - b.takim) / 24, gider = b.gider / 24; // gemi ve gişe geliri geçişte, takımlarınki maç bitince gelir
     this.money += gelir - gider;
     this.ledger.gelir += gelir;
     this.ledger.gider += gider;
@@ -3812,10 +3821,12 @@ export class World {
     const giseVar = this.gise.some((x) => x);
     const gise = this.mode === 'serbest' || !giseVar ? 0 : this.giseDun || this.giseBugun;
     const pazar = this.mode === 'serbest' ? 0 : pazarGelir(this);
-    const gelir = vk.toplam + turizm + kargo + gemi + ucus + gise + pazar, gider = bakimHam - indirim + yol;
+    // SORULAR 203: takımlar (tahmin; para maç bitince gelir)
+    const takim = this.mode === 'serbest' ? 0 : takimGelir(this);
+    const gelir = vk.toplam + turizm + kargo + gemi + ucus + gise + pazar + takim, gider = bakimHam - indirim + yol;
     return {
       gelir, gider, vergi: vk.toplam, calisan: vk.calisan, isyeri: vk.isyeri, alisveris: vk.alisveris, depo: vk.depo,
-      turizm, bakim: bakimHam, indirim, indirimOran, yol, kargo, gemi, ucus, pazar, gise, giseKademe: giseVar ? this.giseKademe : -1,
+      turizm, bakim: bakimHam, indirim, indirimOran, yol, kargo, gemi, ucus, pazar, takim, gise, giseKademe: giseVar ? this.giseKademe : -1,
       doluluk: vk.doluluk, kayip, isAlisveris: com > 0 ? vk.alisveris / com : 0,
       neden: butceNedeni(gelir - gider, res, com, ind, srv),
     };

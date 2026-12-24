@@ -1,5 +1,5 @@
 import { TAKIM_ADLARI, TAKIM_METIN } from './data/takim';
-import { takimAdi, takimBilgi } from './sim/takim';
+import { gucAraci, takimAdi, takimBilgi } from './sim/takim';
 import { GISE_METIN } from './data/gise';
 import { enYakinKare, kasabaSonuc, kasabaYap, type KasabaSonuc, koyBilgi, koyYerleri, type KoyBilgi } from './sim/koy';
 import { KOPRU_METIN, KOPRU_YOL } from './data/kopruler';
@@ -814,7 +814,7 @@ function select(t: { i: number; j: number } | null, sessiz = false): void {
   if (s.ipucuOkundu) { ipucuSaydi(soundSettings); sesPanel.kaydet(); }
   if (koy && soundSettings.oku.yapim) speech.say(koy.tamam ? KOY_METIN.muhtarTamam : KOY_METIN.muhtarEksik, false);
   // Yolu yoksa nedeni zaten ihtiyaç balonu söyler
-  if (takim && takim.engel !== 'yol' && soundSettings.oku.yapim) speech.say(takim.ad ? `${TAKIM_METIN.var} ${takim.ad}.` : takim.engel ? TAKIM_METIN.engel[takim.engel] : TAKIM_METIN.calisiyor, false);
+  if (takim && takim.engel !== 'yol' && soundSettings.oku.yapim) speech.say(takim.ad ? `${TAKIM_METIN.var} ${takim.ad}. ${takim.ogut}` : takim.engel ? TAKIM_METIN.engel[takim.engel] : TAKIM_METIN.calisiyor, false);
 }
 /** SORULAR 203: ad listesi açık mı; seçim değişince kapanır. */
 let takimAdSec = false;
@@ -830,6 +830,17 @@ function takimDugme(ne: 'git' | 'ad', no?: number): void {
       speech.say(`${TAKIM_ADLARI[no - 1]}.`, true);
     }
     hud.takimKart(takimBilgi(world, b), takimAdSec);
+    return;
+  }
+  // Kurulmuş takım: gücün ilk eksiği bir hizmetse onu aç
+  if (g.ad) {
+    const id = gucAraci(g);
+    if (!id) return;
+    if (!world.isUnlocked('hizmet', id)) { hud.say(T.butce.kilitli(kilitNufus('hizmet', id)), -1, -1, null, 'haber', T.butce.kilitliSoz); return; }
+    select(null);
+    hud.goTo({ arac: 'hizmet', hizmet: id, yer: [b.i, b.j] });
+    if (hudRoot.classList.contains('alt-cubuk')) hud.openDrawer(false);
+    hud.say(g.ogut, -1, -1, null);
     return;
   }
   if (!g.engel || g.engel === 'kis') return;
