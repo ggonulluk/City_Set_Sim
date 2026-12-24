@@ -593,3 +593,7 @@ Yüzlerce binayı parlatmak için hepsini yeniden boyamak gerekmez. Haritanın h
 ## 304. Tavan, ödülü nasıl siler?
 
 Çeşit bonusunun bir üst sınırı (tavanı) var. Çeşidi az olan şehir yeni ödülü alır, zaten tavanda olan büyük şehir hiçbir şey almaz. Tavan dengeyi korur ama oyuncu nedenini bilmezse oyunu bozuk sanır. Bu yüzden kart açıkça "çeşit zaten bol, fazlası eklenmez" der. Görünmeyen sınır hata gibi görünür, söylenen sınır kural gibi.
+
+## 305. Yeni kural, eski kuralın varsayımını bozabilir
+
+"Orman dik" önerisi planlı yerleri atlıyordu; çünkü eskiden plan "buraya bina yapacağım" demekti. Doğa planı bir anlam kazanınca bu varsayım yanlış oldu: çocuğun ağaç için ayırdığı yer hiç önerilmiyordu. İki kural da tek başına doğruydu, birlikte yanlıştı. Yeni özellik eklerken aynı bilgiyi kullanan eski yerleri aramak, bu tür sessiz hataları bulur.

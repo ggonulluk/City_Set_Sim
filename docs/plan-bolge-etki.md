@@ -30,7 +30,7 @@ Merkez, Okul, Eğlence ve Doğa için benzer küçük etkiler. Önce sanayi dene
 - Ölçüm (deneme şehri, iki gün): plansız araç 185, trafik puanı 0,375, gelir 12.841; Sanayi planıyla araç 171, puan 0,395, gelir 12.955; bütün fabrikalar organize olsa araç 151, puan 0,401, gelir 13.295.
 - Ek kural: bölgede fabrika evden çok olmalı.
 
-# 2. bölüm: Merkez, Okul mahallesi, Eğlence, Doğa (2026-12-24 onaylandı; 1. adım Merkez, 2. adım Okul, 3. adım Eğlence yapıldı)
+# 2. bölüm: Merkez, Okul mahallesi, Eğlence, Doğa (2026-12-24 onaylandı; dört adım da yapıldı)
 
 ## İlkeler
 - Her tür tek bir şey öğretir, tek bir etkisi olur. Para yalnızca Merkez ve Eğlence'de.

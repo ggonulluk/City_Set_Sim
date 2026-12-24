@@ -26,6 +26,8 @@ import type { OkulYolu } from './okulYolu';
 import { OKUL_YOLU } from '../data/okulYolu';
 import type { EglenceSemti } from './eglenceSemti';
 import { EGLENCE_SEMTI } from '../data/eglenceSemti';
+import type { Koruluk } from './koruluk';
+import { KORULUK } from '../data/koruluk';
 import { geziYeri, varisAmaci, type TakipAmac } from '../data/takip';
 import { durakTuru, yolcuPose, Yolcular } from './yolcu';
 
@@ -65,6 +67,8 @@ export interface TrafficWorld {
   readonly okulYolu: OkulYolu;
   /** Eğlence semtleri: gezmeye gelen çoğalır. */
   readonly eglenceSemti: EglenceSemti;
+  /** Koruluklar: yürüyüşe gelinir. */
+  readonly koruluk: Koruluk;
   readonly size: number;
   readonly roads: Uint8Array;
   readonly junctions: Uint8Array;
@@ -1674,6 +1678,7 @@ export class Traffic {
     // SORULAR 169: otobüs yolcusu
     if (this.otobusTurlari.length && hash2(this.nextId, 169) < OTOBUS.yolcuPay && this.yolcular.gonder()) return;
     const h = this.w.hour, S = GUNDELIK.servis, gidis = h >= S.sabah[0] && h < S.sabah[1], donus = h >= S.ogleden[0] && h < S.ogleden[1];
+    if (this.w.koruluk.yollar.length && h >= GEZI.saat[0] && h < GEZI.saat[1] && hash2(this.nextId, 131) < KORULUK.yaya && this.yuruyus()) return;
     // SORULAR 128: okula yürüyen çocuklar (yakında evi olan okul), öğleden sonra gezmeye çıkanlar
     const semt = this.w.eglenceSemti.yerler, yuru = this.w.okulYolu.okullar, zar = hash2(this.nextId, 128);
     let cocuk = false, okul: Building | null = null, ev: Building | null = null, yer: Building | null = null;
@@ -1706,6 +1711,21 @@ export class Traffic {
     const nodes = this.walkPath(a, from, b, to);
     if (!nodes || nodes.length < 2 || nodes.length > Traffic.WALK_RANGE * 6) return;
     this.walkers.push({ id: this.nextId++, nodes, k: 0, t: 0, cur: from, color: this.rng.int(0, 7), wait: 0, crossing: -1, amac, ...(cocuk ? { cocuk } : {}) });
+  }
+
+  /** Koruluk yürüyüşü: evden koruluktaki bir yol karesine ya da oradan eve. */
+  private yuruyus(): boolean {
+    const N = this.w.size, l = this.w.koruluk.yollar, k = l[this.rng.int(0, l.length - 1)], x = k % N, z = Math.floor(k / N);
+    let ev: Building | null = null;
+    for (let n = 0; n < 24 && !ev; n++) { const b = this.pick(this.homes); if (Math.abs(b.i - x) + Math.abs(b.j - z) <= KORULUK.uzak) ev = b; }
+    const from = ev ? this.w.walkAccess(ev) : -1;
+    if (from < 0 || from === k) return false;
+    const nodes = this.walkGraph(this.doorNodes(ev!, from), new Set([0, 1, 2, 3].map((q) => k * 4 + q)), k);
+    if (!nodes || nodes.length < 2 || nodes.length > KORULUK.uzak * 6) return false;
+    const donus = this.rng.chance(0.5);
+    if (donus) nodes.reverse();
+    this.walkers.push({ id: this.nextId++, nodes, k: 0, t: 0, cur: nodes[0] >> 2, color: this.rng.int(0, 7), wait: 0, crossing: -1, amac: donus ? 'yayaEv' : 'yayaGezi' });
+    return true;
   }
 
   /** Not 122: evden yürüme mesafesindeki bir durağa yaya; durak karesi ya da yanındaki yürünür kare hedef. */

@@ -70,6 +70,8 @@ import { OKUL_YOLU_METIN } from '../data/okulYolu';
 import { okulYoluHesap, type OkulYolu } from './okulYolu';
 import { EGLENCE_SEMTI_METIN } from '../data/eglenceSemti';
 import { eglenceSemtiHesap, type EglenceSemti } from './eglenceSemti';
+import { KORULUK_METIN } from '../data/koruluk';
+import { korulukHesap, type Koruluk } from './koruluk';
 import { butceNedeni, kasabaIndirimi, vergiKalemleri, type ButceGun } from './vergi';
 import { KREDI, KREDI_METIN, type KrediId, type KrediRed } from '../data/kredi';
 import { destekTuru, kalanAna, krediAc, krediRed, krediSaat, krediYukle, type Kredi } from './kredi';
@@ -2439,7 +2441,7 @@ export class World {
   /** Kapsama, bina, yol ya da patika değişince yeniden hesaplanır (bağlantı değişebilir). */
   private coverageKey(): string {
     const v = this.version;
-    return `${v.buildings}.${v.roads}.${v.paths}.${v.decor}.${v.rails}.${v.trees}.${this.sevincSurum}.${this.yazAcik ? 1 : 0}`;
+    return `${v.buildings}.${v.roads}.${v.paths}.${v.decor}.${v.rails}.${v.trees}.${this.plan.surum}.${this.sevincSurum}.${this.yazAcik ? 1 : 0}`;
   }
 
   private buildCoverage(): void {
@@ -3704,8 +3706,18 @@ export class World {
     return yeni;
   }
 
+  private korulukBellek: { b: number; r: number; y: number; a: number; p: number; v: Koruluk } | null = null;
+  /** Koruluklar (Doğa planı); bina, yol, patika, ağaç ya da plan değişince yeniden hesaplanır. */
+  get koruluk(): Koruluk {
+    const c = this.korulukBellek, v = this.version;
+    if (c && c.b === v.buildings && c.r === v.roads && c.y === v.paths && c.a === v.trees && c.p === this.plan.surum) return c.v;
+    const yeni = korulukHesap(this);
+    this.korulukBellek = { b: v.buildings, r: v.roads, y: v.paths, a: v.trees, p: this.plan.surum, v: yeni };
+    return yeni;
+  }
+
   /**
-   * Bölge organize sanayi, çarşı, yürünen okul ya da eğlence semti olunca bir kez haber verilir. Saatte bir haber:
+   * Bölge organize sanayi, çarşı, yürünen okul, eğlence semti ya da koruluk olunca bir kez haber verilir. Saatte bir haber:
    * ekran aynı anda yalnızca birini gösterir, öbürü kaybolmasın.
    */
   private organizeSaat(): void {
@@ -3716,7 +3728,8 @@ export class World {
       const soz = this.organize.bolgeler.has(no) ? ORGANIZE_METIN.oldu + (sim ? ` ${ORGANIZE_METIN.kazanc}` : '')
         : this.carsi.durum.get(no)?.oldu ? CARSI_METIN.oldu + (sim && this.carsi.kazanan === no ? ` ${CARSI_METIN.kazanc}` : '')
         : this.okulYolu.durum.get(no)?.oldu ? OKUL_YOLU_METIN.oldu
-        : this.eglenceSemti.durum.get(no)?.oldu ? EGLENCE_SEMTI_METIN.oldu : '';
+        : this.eglenceSemti.durum.get(no)?.oldu ? EGLENCE_SEMTI_METIN.oldu
+        : this.koruluk.durum.get(no)?.oldu ? KORULUK_METIN.oldu : '';
       if (!soz) continue;
       b.org = true;
       const m = this.plan.merkez(no)!;

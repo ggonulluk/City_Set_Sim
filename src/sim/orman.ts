@@ -1,4 +1,5 @@
 import { SU } from '../data/su';
+import { KORULUK } from '../data/koruluk';
 import { yakinlik } from './refah';
 import { Tile } from './terrain';
 import type { World } from './world';
@@ -31,10 +32,11 @@ export function pencere(N: number, g: Uint8Array): (i: number, j: number, R: num
   };
 }
 
-/** Orman havası alan kareler: yakınında yeterince ağaçlı kare olanlar. */
+/** Orman havası alan kareler: yakınında yeterince ağaçlı kare olanlar; koruluğun havası bir kare daha uzağa ulaşır. */
 export function temizHava(w: World): (i: number, j: number) => boolean {
   const say = pencere(w.size, agacIzgara(w)), H = SU.orman.hava;
-  return (i, j) => say(i, j, H.yaricap) >= H.enAz;
+  const kr = w.koruluk.agaclar, uzak = kr && pencere(w.size, kr);
+  return (i, j) => say(i, j, H.yaricap) >= H.enAz || (!!uzak && uzak(i, j, H.yaricap + KORULUK.menzil) >= H.enAz);
 }
 
 /** Şehrin kapladığı kareler: yol, patika, ray, bina, boyalı bölge. */
@@ -47,8 +49,8 @@ function sehirIzgara(w: World): Uint8Array {
 }
 
 /**
- * Orman dikmeye en uygun yer: şehrin dışında ama yakınında, plan bölgesi olmayan boş çayır;
- * dağ eteği ve su kenarı önce. Yer yoksa null.
+ * Orman dikmeye en uygun yer: şehrin dışında ama yakınında, başka iş için planlanmamış boş çayır;
+ * Doğa diye planlanan yer, dağ eteği ve su kenarı önce. Yer yoksa null.
  */
 export function ormanYeri(w: World): [number, number] | null {
   const N = w.size, t = w.terrain, Y = SU.orman.yer, agac = agacIzgara(w);
@@ -58,7 +60,7 @@ export function ormanYeri(w: World): [number, number] | null {
     if (tur === Tile.Grass && !agac[k] && w.editGuard.treeOk(k % N, Math.floor(k / N))) bos[k] = 1;
     if (tur === Tile.Water || tur === Tile.Rock || tur === Tile.Snow || t.streams[k]) dag[k] = 1;
   }
-  const say = pencere(N, bos), sehir = sehirIzgara(w), sehirde = yakinlik(N, sehir), planli = yakinlik(N, w.plan.kare), etek = yakinlik(N, dag);
+  const say = pencere(N, bos), sehir = sehirIzgara(w), sehirde = yakinlik(N, sehir), planli = yakinlik(N, w.plan.kare.map((no) => (no && !w.plan.dogaBolgesi(no) ? 1 : 0))), etek = yakinlik(N, dag);
   let x = 0, z = 0, n = 0;
   for (let k = 0; k < N * N; k++) if (sehir[k]) { x += k % N; z += Math.floor(k / N); n++; }
   if (n) { x /= n; z /= n; } else x = z = N / 2;
@@ -66,7 +68,7 @@ export function ormanYeri(w: World): [number, number] | null {
   for (let j = Y.R; j < N - Y.R; j++) for (let i = Y.R; i < N - Y.R; i++) {
     const yer = say(i, j, Y.R);
     if (yer < Y.enAz || sehirde(i, j, Y.R + 1) || planli(i, j, Y.R)) continue;
-    const puan = yer + (sehirde(i, j, Y.yakin) ? 15 : 0) + (etek(i, j, Y.R + 2) ? 8 : 0) - Math.hypot(i - x, j - z) * 0.2;
+    const puan = yer + (sehirde(i, j, Y.yakin) ? 15 : 0) + (etek(i, j, Y.R + 2) ? 8 : 0) + (w.plan.dogaBolgesi(w.plan.kare[j * N + i]) ? 25 : 0) - Math.hypot(i - x, j - z) * 0.2;
     if (puan > en) { en = puan; best = [i, j]; }
   }
   return best;

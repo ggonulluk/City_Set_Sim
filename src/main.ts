@@ -51,6 +51,7 @@ import { ORGANIZE, ORGANIZE_KART, ORGANIZE_METIN } from './data/organize';
 import { CARSI, CARSI_KART, CARSI_METIN } from './data/carsi';
 import { OKUL_YOLU_KART, OKUL_YOLU_METIN } from './data/okulYolu';
 import { EGLENCE_SEMTI, EGLENCE_SEMTI_KART, EGLENCE_SEMTI_METIN } from './data/eglenceSemti';
+import { KORULUK, KORULUK_KART, KORULUK_METIN } from './data/koruluk';
 import { turizm } from './sim/refah';
 import { bolgeBilgi, type BolgeBilgi } from './sim/planBilgi';
 import { TakvimView } from './render/takvimView';
@@ -357,7 +358,7 @@ let planGoster = false;
 /** Yıldızlar açılınca kamera bu kadar uzaklaşır (harita boyunun payı): bütün şehir görünür. */
 const YILDIZ_BAKIS = 0.75;
 let bolgeYenile = 0;
-/** Bölge türünün etkisi: karttaki satırlar (organize sanayi, çarşı, yürünen okul, eğlence semti). */
+/** Bölge türünün etkisi: karttaki satırlar (organize sanayi, çarşı, yürünen okul, eğlence semti, koruluk). */
 function bolgeEtki(b: BolgeBilgi): string | undefined {
   const para = world.mode === 'simulasyon', o = b.organize, c = b.carsi;
   if (o) return (o.oldu ? [ORGANIZE_KART.oldu, ORGANIZE_KART.servis, ...(para ? [ORGANIZE_KART.kazanc(Math.round(ORGANIZE.gelir * 100))] : [])] : [ORGANIZE_KART.sayi(o.fabrika), ...(o.evli ? [ORGANIZE_KART.evli] : [])]).join('<br>');
@@ -368,6 +369,8 @@ function bolgeEtki(b: BolgeBilgi): string | undefined {
   const e = b.eglence, E = EGLENCE_SEMTI_KART, simge = (l: readonly HizmetIdT[]) => l.map((id) => hizmetIkon(id, world.cag)).join(' ');
   if (e?.oldu) { const t = turizm(world); return [E.oldu(simge(e.turler)), E.ziyaret, !t.bagli ? E.yolYok : !t.turist ? E.turistYok : t.tavan ? E.tavan : E.turist].join('<br>'); }
   if (e) return [E.sayi(e.turler.length, simge(e.turler)), E.ornek(simge(EGLENCE_SEMTI.ornek.filter((id) => !e.turler.includes(id) && world.isUnlocked('hizmet', id)).slice(0, 5)))].join('<br>');
+  const d = b.doga, D = KORULUK_KART;
+  if (d) return (d.oldu ? [D.oldu, D.hava, d.yol ? D.yuruyus : D.yolYok] : [D.sayi(d.agac), ...(d.bina ? [D.bina(d.bina)] : [])]).join('<br>');
   return undefined;
 }
 function bolgeKartCiz(): void {
@@ -1099,7 +1102,7 @@ const hud = new Hud(document.getElementById('hud')!, {
     geriAl.commit(world); hud.setCityUndo(true); dirty = true;
     sound.play('bolge');
     planCekmece();
-    hud.say(world.plan.koyBolgesi(no) ? PLAN_METIN.olduKoy : world.plan.sanayiBolgesi(no) ? PLAN_METIN.olduSanayi : world.plan.merkezBolgesi(no) ? PLAN_METIN.olduMerkez : world.plan.okulBolgesi(no) ? PLAN_METIN.olduOkul : world.plan.eglenceBolgesi(no) ? PLAN_METIN.olduEglence : PLAN_METIN.oldu, -1, -1, 'yapim');
+    hud.say(world.plan.koyBolgesi(no) ? PLAN_METIN.olduKoy : world.plan.sanayiBolgesi(no) ? PLAN_METIN.olduSanayi : world.plan.merkezBolgesi(no) ? PLAN_METIN.olduMerkez : world.plan.okulBolgesi(no) ? PLAN_METIN.olduOkul : world.plan.eglenceBolgesi(no) ? PLAN_METIN.olduEglence : world.plan.dogaBolgesi(no) ? PLAN_METIN.olduDoga : PLAN_METIN.oldu, -1, -1, 'yapim');
   },
   planVazgec: () => { tools.planBekleyen = null; },
   cetele: () => { hud.bolgeKart(null); hud.ceteleKart(cetele(world), ceteleTur); },
@@ -1115,6 +1118,7 @@ const hud = new Hud(document.getElementById('hud')!, {
     else if (b.carsi) speech.say(b.carsi.oldu ? CARSI_METIN.soz : b.carsi.fabrika ? CARSI_METIN.fabrikaSoz : b.carsi.dukkan < CARSI.enAz ? CARSI_METIN.dukkanSoz : CARSI_METIN.bulusmaSoz, true);
     else if (b.okul) speech.say(b.okul.oldu ? OKUL_YOLU_METIN.soz : b.okul.fabrika ? OKUL_YOLU_METIN.fabrikaSoz : !b.okul.okul ? OKUL_YOLU_METIN.okulSoz : OKUL_YOLU_METIN.evSoz, true);
     else if (b.eglence) speech.say(!b.eglence.oldu ? EGLENCE_SEMTI_METIN.eksikSoz : turizm(world).bagli ? EGLENCE_SEMTI_METIN.soz : `${EGLENCE_SEMTI_METIN.soz} ${EGLENCE_SEMTI_METIN.yolSoz}`, true);
+    else if (b.doga) speech.say(b.doga.oldu ? KORULUK_METIN.soz + (b.doga.yol ? '' : ` ${KORULUK_METIN.yolSoz}`) : b.doga.agac < KORULUK.enAz ? KORULUK_METIN.agacSoz : KORULUK_METIN.binaSoz, true);
     else if (b.ev) speech.say(b.eksik.length ? PLAN_METIN.eksikSoz : PLAN_METIN.tamamSoz, true);
   },
   bolgeGit: (no) => {

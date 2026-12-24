@@ -142,6 +142,8 @@ okulYolu.OKUL_YOLU_KART.sayi
 eglenceSemti.EGLENCE_SEMTI_KART.sayi
 eglenceSemti.EGLENCE_SEMTI_KART.ornek
 eglenceSemti.EGLENCE_SEMTI_KART.oldu
+koruluk.KORULUK_KART.sayi
+koruluk.KORULUK_KART.bina
 otobus.OTOBUS_METIN.dokun
 kredi.KREDI_METIN.aylik
 kredi.KREDI_METIN.kaldi
