@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { World } from '../src/sim/world';
 import { TURIZM } from '../src/data/ekonomi';
-import { EGLENCE_SEMTI_METIN } from '../src/data/eglenceSemti';
+import { EGLENCE_SEMTI, EGLENCE_SEMTI_METIN } from '../src/data/eglenceSemti';
 import type { HizmetId } from '../src/data/hizmetler';
 import { turizm } from '../src/sim/refah';
 import { bolgeBilgi } from '../src/sim/planBilgi';
@@ -38,9 +38,9 @@ describe('eğlence semti (Eğlence planı)', () => {
     expect(a.w.eglenceSemti.yerler.length).toBe(4);
   });
 
-  it('turizmde bir çeşit fazla sayılır, ikinci semt eklemez; dış yol yoksa turist gelmez', () => {
+  it('turizmde fazladan çeşit sayılır, ikinci semt eklemez; dış yol yoksa turist gelmez', () => {
     const x = sehir(UC), z = sehir(UC, { plan: false });
-    const oran = (1 + TURIZM.cesitBonus * 2) / (1 + TURIZM.cesitBonus);
+    const oran = (1 + TURIZM.cesitBonus * (1 + EGLENCE_SEMTI.cesit)) / (1 + TURIZM.cesitBonus);
     expect(turizm(z.w).turler).toBe(2); // dondurmacı turizm getirmez
     expect(Math.abs(turizm(x.w).gelir - turizm(z.w).gelir * oran)).toBeLessThan(1);
     const bir = turizm(x.w).gelir, iki = x.w.plan.yeni('', 5, 'eglence');

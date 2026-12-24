@@ -2,13 +2,13 @@ import type { HizmetId } from './hizmetler';
 
 /**
  * Eğlence semti (docs/plan-bolge-etki.md 2. bölüm, 3. adım): Eğlence diye planlanan bölgede yola bağlı, ayrı türden
- * yeterince eğlence yeri varsa turizmde fazladan bir çeşit sayılır (ikinci semt eklemez) ve öğleden sonra gezmeye gelen çoğalır.
+ * yeterince eğlence yeri varsa turizmde fazladan birkaç çeşit sayılır (ikinci semt eklemez) ve öğleden sonra gezmeye gelen çoğalır.
  */
 export const EGLENCE_SEMTI = {
   /** Yola bağlı en az ayrı tür. */
   enAz: 3,
   /** Turizm çeşidine eklenen (TURIZM.cesitBonus ve tavanı geçerli). */
-  cesit: 1,
+  cesit: 3,
   /** Gezi saatlerinde (GEZI.saat) yayaların ve otomobillerin ayrıca bu payı semte gider. Araç sayısı artmaz, yolculuğun yeri değişir. */
   yaya: 0.15,
   araba: 0.1,

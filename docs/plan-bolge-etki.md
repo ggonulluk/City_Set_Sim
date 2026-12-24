@@ -42,7 +42,7 @@ Merkez, Okul, Eğlence ve Doğa için benzer küçük etkiler. Önce sanayi dene
 |---|---|---|---|
 | 🏙️ Merkez → Çarşı | Yola bağlı en az 6 dükkân ve bir buluşma yeri (semt pazarı, belediye, banka, AVM ya da otel); fabrika yok | Dükkânların iş yeri geliri %25 artar (öneri %10'du, ölçümde az kaldı) (bütçeli oyun) | Yan yana dükkânlar birbirine müşteri getirir |
 | 🏫 Okul mahallesi → Yürünen okul | Bir okul ya da lise, ona yürüme mesafesinde en az 8 ev; fabrika yok | Bu okulun çocukları servis yerine yürür: servis aracı azalır, sabah yürüyen çocuk çoğalır | Okul eve yakınsa araba gerekmez |
-| 🎡 Eğlence → Eğlence semti | Yola bağlı 3 ayrı tür eğlence yeri | Turizmde fazladan bir çeşit sayılır (+%6); öğleden sonra gezmeye gelen çoğalır | Farklı yerler bir arada daha çok ziyaretçi çeker |
+| 🎡 Eğlence → Eğlence semti | Yola bağlı 3 ayrı tür eğlence yeri | Turizmde fazladan üç çeşit sayılır (+%18; öneri birdi, ölçümde az kaldı); öğleden sonra gezmeye gelen çoğalır | Farklı yerler bir arada daha çok ziyaretçi çeker |
 | 🌳 Doğa → Koruluk | En az 25 ağaçlı kare; park dışında bina yok | Temiz hava bir kare daha uzağa ulaşır, şehirliler yürüyüşe gelir | Korunan orman çevresine de iyi gelir |
 
 ## Çelişki denetimi

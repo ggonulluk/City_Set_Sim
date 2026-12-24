@@ -29,7 +29,7 @@ export function turizm(w: World): { gelir: number; turist: number; turler: numbe
     sayi.set(b.service, k);
     gelir += t / k;
   }
-  // Eğlence semti (bölge planı) fazladan bir çeşit sayılır; tavan aynı
+  // Eğlence semti (bölge planı) fazladan çeşit sayılır; tavan aynı
   const cesit = TURIZM.cesitBonus * Math.max(0, sayi.size - 1), tavan = cesit >= TURIZM.enCokBonus - 1e-9;
   if (!bagli) return { gelir: 0, turist: 0, turler: sayi.size, bagli, tavan };
   gelir *= 1 + Math.min(TURIZM.enCokBonus, cesit + (w.eglenceSemti.yerler.length ? EGLENCE_SEMTI.cesit * TURIZM.cesitBonus : 0));
