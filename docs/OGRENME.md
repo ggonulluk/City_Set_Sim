@@ -649,3 +649,7 @@ Maçın sonucu her seferinde yeni bir zarla belirlenseydi, oyuncu kaybedince kay
 ## 318. Tek zar mı, çok zar mı?
 
 Kupayı tek bir final maçı belirleseydi, en güçlü takım bile bir kötü zarla bütün yılı kaybedebilirdi. Kupa yıl içindeki galibiyet sayısına bağlanınca şans maçlara dağılıyor: tek maçta sürpriz yine olur ama yıl sonunda çoğunlukla iyi hazırlanan takım öne çıkar. Oyun tasarımında genel kural şu: ödül büyüdükçe onu tek bir zara bağlamamak gerekir. Aynı düşünce sınav notlarında da var; tek sınav yerine birkaç sınavın toplamı gerçek durumu daha iyi gösterir.
+
+## 319. "Solda" demek yerine göstermek
+
+Öğretici "soldaki kart" diyordu ve bilgisayarda doğruydu. Telefon düzeni değişince kart üste, menü alta taşındı ama cümle yerinde kaldı. Kod hata vermedi, testler de geçti; yanlışı ancak oyunu baştan oynayınca gördük. Ders: bir metin ekranın düzenini anlatıyorsa düzen her değiştiğinde bozulabilir. "Parlayan düğmeye bas" gibi bir cümle ise düğme nereye giderse gitsin doğru kalır.
