@@ -1,3 +1,4 @@
+import { BINA_MEVSIM, mevsimEkle } from './mevsimBoya';
 import * as THREE from 'three';
 import type { Highlight } from './highlight';
 import { cornerHeight, Tile, tileAt } from '../sim/terrain';
@@ -2582,6 +2583,8 @@ export class BuildingView {
   /** Kapsam görünümü: binalar hizmet düzeyine göre boyanır (gri = yok, renkli = var). */
   private coverKind: Kapsam | null = null;
 
+  get kapsamAcik(): boolean { return this.coverKind !== null; }
+
   setCoverage(kind: Kapsam | null): void {
     if (kind === this.coverKind) return;
     this.coverKind = kind;
@@ -2653,8 +2656,9 @@ export class BuildingView {
           transformed.y *= mix(1.0, 0.04, cutF);`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>\nuniform float uNight;\nuniform float uDress;\nvarying float vGlow;\n${DRESS_VARY}\n#define VARIETY ${variety ? 1 : 0}`)
-        .replace('#include <color_fragment>', DRESS_FRAG)
+        .replace('#include <color_fragment>', DRESS_FRAG + BINA_MEVSIM)
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.78, 0.42) * vGlow * uNight * 1.4;');
+      mevsimEkle(sh);
     };
     mat.customProgramCacheKey = () => `bina-${variety ? 'v' : 's'}`;
   }

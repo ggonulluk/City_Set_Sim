@@ -73,6 +73,8 @@ import { lockMask, smoothSteps } from './render/smoothTerrain';
 import { AutoQuality, detectQuality, gfx, gfxFor, GRAFIK_DUZEY, startLevel, type Grafik } from './render/quality';
 import { daylight, weatherIcon, withWeather } from './render/daylight';
 import { WeatherView } from './render/weatherView';
+import { mevsimUni } from './render/mevsimBoya';
+import { mevsimGorunum } from './data/mevsim';
 import type { Hava } from './sim/hava';
 import { AYLAR, GUN } from './data/zaman';
 import { kalanAna } from './sim/kredi';
@@ -1677,6 +1679,8 @@ stage.renderer.setAnimationLoop((now: number) => {
   if (world.version.cag !== seenCag) { const ilk = seenCag < 0; seenCag = world.version.cag; if (!ilk) { showWorld(world, true); if (world.zincirZor) sound.play('sevinc'); } }
   hud.setCagHazir(!world.zincirZor && world.cagHazir(false) ? sonrakiCag(world.cag) : null);
   terrainView.update(time, gfx.level >= 1 ? 1 : 0, (1 - day.night) * (1 - hv.bulut), hv.bulut * (1 - day.night * 0.7));
+  // Not 54: kar örtüsü ve sonbahar; kapsam görünümünde binanın rengi bilgi taşır, kar çekilir
+  { const mv = mevsimGorunum(world.ay, world.hour); mevsimUni.uGuz.value = mv.guz; mevsimUni.uKar.value = buildingView.kapsamAcik ? 0 : mv.kar; }
   weatherView.update(hv, time, rig.target, rig.groundRadius() * 1.1, rig.viewH, rig.yaw, rig.pitch, gfx.level >= 1 ? 1 : 0, 1 - day.night * 0.55, gfx.level >= 2 ? 1 : 0.55);
   terrainView.syncTerrain(world.version.terrain);
   // Yumuşak arazi (Not 52): grafik düzeyi ya da şehir öğeleri değişince kilitli kareler yeniden hesaplanır

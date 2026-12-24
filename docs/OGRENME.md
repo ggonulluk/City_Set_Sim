@@ -561,3 +561,7 @@ Otuzdan fazla bina modeline arka pencereyi tek tek yazmak yerine bilgisayara bir
 ## 296. Uyarlanan denetim: az kural, doğru ölçüm
 
 Düz ışık saate bakar, akıllı ışık yola bakar. Kural kısa: yeşil yönde araba kalmadıysa ve öbür yönde bekleyen varsa sırayı ver. Yine de iki sınır gerekir. En az süre olmazsa ışık titrer, en çok süre olmazsa kalabalık yol öbürünü sonsuza kadar bekletir. Üst sınırı seçerken yalnızca iyi görünen duruma bakmadık: uzun sınır dengesiz kavşakta daha çok kazandırdı ama iki yolu da dolu kavşakta düz ışıktan kötü çıktı. İyi ayar, bir durumda rekor kıran değil, hiçbir durumda zarar vermeyendir.
+
+## 297. Kar yağdırmanın ucuz yolu: gölgelendirici
+
+Kışlık ev, kışlık ağaç, kışlık okul diye yeni modeller yapmak yüzlerce model demekti. Bunun yerine ekran kartına kısa bir kural verdik: yüzey yukarı bakıyorsa rengini beyaza yaklaştır, renk yeşilse çimendir, onu da ört. Aynı kural bütün şehre uygulanır, yeni şekil ya da çizim çağrısı gerekmez. Bedeli şu: kural rengi okuduğu için, yeşil boyanmış ama çim olmayan bir şeyin üstü de karlanabilir.

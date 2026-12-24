@@ -1,3 +1,4 @@
+import { agacMevsim } from './mevsimBoya';
 import * as THREE from 'three';
 import { plajSaati } from '../data/hizmetler';
 import type { Highlight } from './highlight';
@@ -178,6 +179,8 @@ export class DecorView {
   /** Yüzenlerin yeri ve dalgalanma evresi (her karede sallanır). */
   private swimmers: { x: number; z: number; ph: number }[] = [];
   private mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, flatShading: true });
+  /** Süs ağacı ve çalı: mevsimle renk değiştirir (Not 54). */
+  private yaprakMat = this.mat.clone();
   private headMat = new THREE.MeshBasicMaterial({ color: DARK.clone() });
   private glowMat = new THREE.MeshBasicMaterial({ color: '#ffe2a0', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
   /** Bu yükseklikten (kamera görüş yüksekliği) sonra süsler gizlenir. */
@@ -188,6 +191,8 @@ export class DecorView {
 
   constructor(private world: World) {
     this.mat.onBeforeCompile = (sh) => this.highlight?.inject(sh);
+    this.yaprakMat.onBeforeCompile = (sh) => { this.highlight?.inject(sh); agacMevsim(sh); };
+    this.yaprakMat.customProgramCacheKey = () => 'agac-mevsim';
     this.groundMesh.receiveShadow = this.zebraMesh.receiveShadow = true;
     this.group.add(this.groundMesh, this.zebraMesh);
   }
@@ -455,7 +460,7 @@ export class DecorView {
       if (!mesh) {
         if (!mats.length) continue;
         const cap = Math.max(32, mats.length * 2);
-        const mat = m === 'lambaBas' ? this.headMat : m === 'isik' ? this.glowMat : this.mat;
+        const mat = m === 'lambaBas' ? this.headMat : m === 'isik' ? this.glowMat : m === 'agacTac' || m === 'caliOrta' || m === 'caliKol' ? this.yaprakMat : this.mat;
         mesh = new THREE.InstancedMesh(model(m, this.world.cag === '1900'), mat, cap);
         mesh.castShadow = m !== 'isik' && m !== 'lambaBas';
         mesh.receiveShadow = m !== 'isik';
@@ -474,6 +479,6 @@ export class DecorView {
   dispose(): void {
     for (const m of this.meshes.values()) { m.geometry.dispose(); m.dispose(); }
     this.groundMesh.geometry.dispose(); this.zebraMesh.geometry.dispose();
-    this.mat.dispose(); this.headMat.dispose(); this.glowMat.dispose();
+    this.mat.dispose(); this.yaprakMat.dispose(); this.headMat.dispose(); this.glowMat.dispose();
   }
 }

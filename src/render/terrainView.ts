@@ -1,3 +1,4 @@
+import { ARAZI_MEVSIM, agacMevsim, mevsimEkle } from './mevsimBoya';
 import type { Highlight } from './highlight';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -164,13 +165,14 @@ function withPaint(mat: THREE.MeshStandardMaterial, uni: PaintUni): void {
       .replace('#include <common>', '#include <common>\nuniform sampler2D uPaint;\nuniform float uPaintN;\nuniform float uCloud;\nuniform float uCloudT;\nvarying vec2 vPaintUv;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec4 pc = texture2D(uPaint, vPaintUv);
-        diffuseColor.rgb = diffuseColor.rgb * (1.0 - pc.a) + pc.rgb;
+        diffuseColor.rgb = diffuseColor.rgb * (1.0 - pc.a) + pc.rgb;${ARAZI_MEVSIM}
         // Bulut gölgesi (Not 50): rüzgârla kayan yumuşak lekeler
         if (uCloud > 0.0) {
           vec2 cp = vPaintUv * uPaintN * 0.09 + vec2(uCloudT * 0.06, uCloudT * 0.025);
           float n = sin(cp.x + 1.7 * sin(cp.y * 0.8)) * sin(cp.y * 1.1 + 1.3 * sin(cp.x * 0.6)) + 0.5 * sin((cp.x + cp.y) * 0.5);
           diffuseColor.rgb *= 1.0 - uCloud * 0.32 * smoothstep(0.1, 0.7, n);
         }`);
+    mevsimEkle(sh);
   };
   mat.customProgramCacheKey = () => 'arazi-boya-bulut';
 }
@@ -467,7 +469,10 @@ export class TerrainView {
   private smooth: SmoothSurface | null = null;
 
   constructor(private t: Terrain) {
-    for (const m of [this.treeMat, this.farTreeMat]) m.onBeforeCompile = (sh) => { this.highlight?.inject(sh); };
+    for (const m of [this.treeMat, this.farTreeMat]) {
+      m.onBeforeCompile = (sh) => { this.highlight?.inject(sh); agacMevsim(sh); };
+      m.customProgramCacheKey = () => 'agac-mevsim';
+    }
     const landMat = this.landMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
     this.paintTex = paintTexture(t, null);
     this.paintUni = { uPaint: { value: this.paintTex }, uPaintN: { value: t.size }, uCloud: { value: 0 }, uCloudT: { value: 0 } };
