@@ -15,8 +15,9 @@ import { TOPLU, TOPLU_METIN } from './data/topluTasima';
 import { TekKart } from './ui/tekKart';
 import { BOLGE_TAHMIN, CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
 import { ustGecitIsabet } from './sim/ustGecitSec';
-import { YAS_BASLANGIC, type Yas } from './data/yas';
-import { eskiYardim, loadGolge, loadGrafik, loadHava, loadMola, loadYardim, loadYas, saveGolge, saveGrafik, saveHava, saveYardim, saveYas } from './ui/ayarlar';
+import type { Yas } from './data/yas';
+import { OYUN_TURU, turOf, turSozu, yasTuru, type OyunTuru } from './data/oyunTuru';
+import { eskiYardim, loadGolge, loadGrafik, loadHava, loadMola, loadYas, saveGolge, saveGrafik, saveHava, saveYas } from './ui/ayarlar';
 import { OGUT_EYLEM, type Yardim } from './data/eylem';
 import * as THREE from 'three';
 import { gorusAyarla } from './render/gorus';
@@ -1009,10 +1010,10 @@ function showWorld(w: World, keepCam = false): void {
   autoQuality.reset();
 }
 
-function newWorld(map: MapType | 'demo', seed = randomSeed(), mode: Mod = 'serbest', cag: Cag = 'gunumuz', size: number = HARITA_BOYU.normal): void {
+function newWorld(map: MapType | 'demo', seed = randomSeed(), mode: Mod = 'serbest', cag: Cag = 'gunumuz', size: number = HARITA_BOYU.normal, yardim: Yardim = eskiYardim()): void {
   const w = map === 'demo' ? buildDemoCity(cag) : new World(seed, size, { map });
   if (map !== 'demo') w.mode = mode;
-  w.yardimSec(loadYardim());
+  w.yardimSec(yardim);
   w.cag = cag;
   geriAl.clear(); hud.setCityUndo(false);
   otoYok = map === 'demo';
@@ -1308,13 +1309,18 @@ const sesPanel = new SoundPanel(hudRoot, soundSettings, (a, k) => {
 }, () => (!speech.supported ? SES_METIN.desteklenmiyor : speech.turkish ? null : SES_METIN.turkceYok));
 // Tarayıcı sesi ancak ilk dokunuştan sonra açar. İlk dokunuşta görev de okunur.
 let speechUnlocked = false;
+/** Başlangıç ekranında çocuk hâlâ seçim yapıyor: görev, şehir açılınca okunur (SORULAR 200). */
+let gorevBekler = false;
+const ilkGorevOku = () => {
+  const v = world.missions.view(world);
+  if (v) oku('gorev', `${T.gorev.oku} ${v.gorev.soz ?? v.gorev.metin}`);
+};
 for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => {
   sound.unlock();
   if (speechUnlocked) return;
   speechUnlocked = true;
   speech.unlock();
-  const v = world.missions.view(world);
-  if (v) setTimeout(() => oku('gorev', `${T.gorev.oku} ${v.gorev.soz ?? v.gorev.metin}`), 400);
+  setTimeout(() => { if (baslangic.isOpen) gorevBekler = true; else ilkGorevOku(); }, 400);
 }, { capture: true });
 hudRoot.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button, .tface')) sound.play('tik'); }, { capture: true });
 /** Olayları sese çevirmek için son görülen durum. */
@@ -1478,18 +1484,24 @@ function yasSec(y: Yas): void {
   world.events.yas = y;
   const d = world.missions.problem?.durum; // 12+'dan inildi: yönetici görevi de kalkar
   if (d && y !== 'buyuk' && YONETICI.includes(d.id)) world.missions.gec();
-  const mod = menu.mode = YAS_BASLANGIC[y].mod;
-  // İlk açılıştaki boş şehir yaş sorulmadan kurulmuştu: henüz dokunulmadıysa türü yaşa uysun
-  if (baslangic.isOpen && !devamBilgi() && !world.traffic.roadCount) {
-    if (world.mode !== mod) newWorld('vadi', world.seed, mod);
-    yardimUygula(loadYardim());
+  turUygula(yasTuru(y)); // ilk açılıştaki boş şehir yaş sorulmadan kurulmuştu: türü yaşa uysun
+}
+/** SORULAR 200: yeni şehirlerin türü. Başlangıçta arkadaki şehir boşsa onun türü de yerinde değişir (harita aynı kalır). */
+function turUygula(t: OyunTuru): void {
+  menu.tur = t;
+  if (!baslangic.yeniSehir) return;
+  const { mod, yardim } = OYUN_TURU[t];
+  if (world.mode !== mod) {
+    if (mod === 'simulasyon') world.butceliyeGec(); else world.mode = mod;
+    hud.setEconomy(mod === 'simulasyon'); hud.refreshLocks(); seenRekor = world.rekor;
   }
+  yardimUygula(yardim);
 }
 const menu = new Menu(document.getElementById('hud')!, {
   save: (slot) => { pendingSave = slot; },
   load: (slot) => { const ok = loadFrom(slot); if (ok) baslangicKapat(); return ok; },
   remove: (slot) => deleteSave(slot),
-  newMap: (map, mode, cag, size) => { newWorld(map, randomSeed(), mode, cag, size); baslangicKapat(); if (map !== 'demo') ogreticiDene(); },
+  newMap: (map, tur, cag, size) => { const t = OYUN_TURU[tur]; newWorld(map, randomSeed(), t.mod, cag, size, t.yardim); baslangicKapat(); if (map !== 'demo') ogreticiDene(); },
   dirty: () => dirty,
   yardim: () => hud.yardim,
   grafik: () => grafik,
@@ -1498,9 +1510,10 @@ const menu = new Menu(document.getElementById('hud')!, {
   setHava: (v) => { havaAyar = v; saveHava(v); },
   setGolge: (on: boolean) => { golge = on; saveGolge(on); applyQuality(autoQuality.level); },
   setGrafik: (g) => { saveGrafik(g); setGrafik(g); },
-  setYardim: (y) => { saveYardim(y); yardimUygula(y); dirty = true; },
+  setYardim: (y) => { yardimUygula(y); dirty = true; },
   yas: loadYas,
   setYas: (y) => { yasSec(y); baslangic.tazele(); },
+  turOku: (t) => oku('yapim', turSozu(t), true),
   // Not 49: şehir dosyası
   dosyaKaydet: () => { dosyaIndir(dosyaYap(world.toSave(), world.ad), dosyaAdi(world.ad, world.day)); menu.toast(T.menu.dosyaKaydedildi); },
   dosyaSec: () => dosyaSec((metin) => {
@@ -1529,6 +1542,8 @@ const baslangic = new Baslangic(hudRoot, {
   ayarlar: () => menu.open('ayar'),
   yas: loadYas,
   setYas: (y) => { sound.play('tik'); yasSec(y); },
+  tur: () => turOf(world.mode, world.yardim ?? 'arcade'),
+  setTur: (t) => { turUygula(t); oku('yapim', turSozu(t), true); },
 });
 function baslangicAc(devam: DevamBilgi | null): void {
   setSpeed(0);
@@ -1541,6 +1556,7 @@ function baslangicKapat(): void {
   hudRoot.classList.remove('bas-acik');
   setSpeed(1);
   ogreticiDene();
+  if (gorevBekler) { gorevBekler = false; if (!ogretici.aktif) ilkGorevOku(); }
   // Kayıtlı şehre dönünce günlük kendiliğinden açılır (geçen ay varsa)
   if (!ogretici.aktif && world.gunluk?.gecen) { gunlukAc(); gunlukBekle = GUNLUK.bekle; }
   jamWarnTick = world.tick; // sıkışıklık uyarısı da açılışta hemen gelmesin
@@ -1642,7 +1658,7 @@ function ogreticiDene(zorla = false): void {
 }
 // Not 49: tarayıcıdan kalıcı depolama iste; Şehrim panelinde durum yazar
 void korumaIste().then((k) => { menu.koruma = k; menu.refresh(); });
-{ const y = loadYas(); if (y) menu.mode = YAS_BASLANGIC[y].mod; }
+{ const y = loadYas(); if (y) menu.tur = yasTuru(y); }
 // Not 46: tablette iki parmakla kısa dokunuş kurma aracından Gez'e döndürür; imleç araçla değişir
 input.onTwoFingerTap = () => { if (hud.goGez()) sound.play('tik'); };
 stage.renderer.domElement.style.cursor = toolCursor('gez');
@@ -1711,12 +1727,13 @@ const urlCag = CAG_SECIM.find((c) => c === params.get('cag')) ?? 'gunumuz'; // ?
 if (params.has('demo')) newWorld('demo', undefined, undefined, urlCag);
 else if (params.has('atolye')) newWorld('ozel');
 else if (params.has('harita')) newWorld(urlMap && HARITA_TURLERI.includes(urlMap) ? urlMap : 'vadi', Number(params.get('harita')) || randomSeed(), undefined, urlCag, params.get('boyut') === '128' ? HARITA_BOYU.buyuk : HARITA_BOYU.normal);
-else if (!loadFrom('oto')) newWorld('vadi', randomSeed(), YAS_BASLANGIC[loadYas() ?? 'orta'].mod);
+else if (!loadFrom('oto')) { const t = OYUN_TURU[yasTuru(loadYas() ?? 'orta')]; newWorld('vadi', randomSeed(), t.mod, undefined, undefined, t.yardim); }
 // Başlangıç ekranı: geliştirme adresleri (?demo, ?harita, ?atolye) doğrudan oyuna girer; ?baslangic zorla gösterir.
 /** Son şehrin bilgisi (boş yeni şehirde null: "Başla"). */
 function devamBilgi(): DevamBilgi | null {
   const m = readMeta('oto');
-  return world.buildings.size > 0 || m ? { ad: world.ad || undefined, nufus: world.population, gun: world.day, thumb: m?.thumb } : null;
+  // Boş şehir kaydı da "Başla"dır: telefon oyunu arka plana atınca daha başlanmamış şehir kaydediliyor
+  return world.buildings.size > 0 || world.traffic.roadCount > 0 ? { ad: world.ad || undefined, nufus: world.population, gun: world.day, thumb: m?.thumb } : null;
 }
 if (params.has('baslangic') || !(params.has('demo') || params.has('atolye') || params.has('harita') || params.has('devam'))) baslangicAc(devamBilgi());
 // Sekme kapanırken ya da arka plana geçerken kaydet (tablette uygulama değiştirmek gibi).

@@ -35,7 +35,7 @@ Yeni bir kural yazılmıyor: bugünkü iki ayarın üç hazır birleşimi. Yaş 
 
 ## Adımlar (her biri ayrı main'e)
 1. Yardım şehre kaydedilir + Sim açıklaması düzelir. Görünen değişiklik az, ama ötekilerin temeli. **Yapıldı:** `World.yardim/yardimSec`; yeni seçim ayrı anahtarda, açılmamış eski kayıtlar etkilenmez.
-2. Üç tür kartı: Yeni şehir ve ilk açılış; testler, telefon görüntüsü.
+2. Üç tür kartı: Yeni şehir ve ilk açılış; testler, telefon görüntüsü. **Yapıldı:** ses paketine 4 cümle (üç ad + Usta Başkan açıklaması); öbür iki açıklamanın kaydı vardı.
 
 Bu iş bitince arayüz tanıtımı (SORULAR 156) bu üç türü anlatarak başlar.
 

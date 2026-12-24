@@ -1,7 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { World } from '../src/sim/world';
 import { GeriAl } from '../src/sim/undo';
-import { eskiYardim, loadYardim, saveYardim, saveYas } from '../src/ui/ayarlar';
 
 const tekrar = (w: World) => World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
 
@@ -28,26 +27,5 @@ describe('yardım düzeyi şehre ait (SORULAR 200)', () => {
     w.yardimSec('sim');
     const r = g.undo(w)!;
     expect([r.yardim, r.zincirZor, r.missions.zor]).toEqual(['sim', true, true]);
-  });
-
-  describe('cihazdaki ayar', () => {
-    let m: Map<string, string>;
-    beforeEach(() => {
-      m = new Map();
-      vi.stubGlobal('localStorage', { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) });
-    });
-    afterEach(() => vi.unstubAllGlobals());
-
-    it('yeni seçim yalnızca yeni şehirlere geçer, eski kayıtlar önceki ayarda kalır', () => {
-      m.set('minik-sehir:yardim', 'arcade'); // güncellemeden önceki seçim
-      expect([loadYardim(), eskiYardim()]).toEqual(['arcade', 'arcade']);
-      saveYardim('sim');
-      expect([loadYardim(), eskiYardim()]).toEqual(['sim', 'arcade']);
-    });
-
-    it('hiç seçilmediyse ikisi de yaştan gelir', () => {
-      saveYas('buyuk');
-      expect([loadYardim(), eskiYardim()]).toEqual(['sim', 'sim']);
-    });
   });
 });

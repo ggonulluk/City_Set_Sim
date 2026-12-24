@@ -9,7 +9,7 @@ import type { Yardim } from './eylem';
 export type Yas = 'kucuk' | 'orta' | 'buyuk';
 export const YASLAR: readonly Yas[] = ['kucuk', 'orta', 'buyuk'];
 
-/** Oyuncu kendisi seçmediyse gelen Yardım düzeyi ve yeni şehirde seçili gelen oyun türü. */
+/** Oyuncu kendisi seçmediyse gelen oyun türü: `yasTuru` (data/oyunTuru.ts). */
 export const YAS_BASLANGIC: Record<Yas, { yardim: Yardim; mod: Mod }> = {
   kucuk: { yardim: 'arcade', mod: 'serbest' },
   orta: { yardim: 'arcade', mod: 'simulasyon' },
@@ -37,8 +37,8 @@ export const YAS_METIN = {
     buyuk: 'Daha ciddi olaylar, daha az yardım',
   } as Record<Yas, string>,
   aciklama: {
-    kucuk: 'Bütün sevimli olaylar gelir. Yeni şehir para derdi olmadan başlar.',
-    orta: 'Sevimli olaylara kayıp cüzdan ve elektrik kesintisi eklenir. Yeni şehir bütçeyle başlar.',
-    buyuk: 'Hırsızlık, trafik kazası, fabrikada duman, sahte mesaj gelir; kimse zarar görmez. Balon, uçurtma gibi küçük olaylar gelmez. Yönetici görevleri eklenir. Yeni şehir bütçeyle ve Sim yardımıyla başlar.',
+    kucuk: 'Bütün sevimli olaylar gelir. Önerilen oyun: Serbest Kur.',
+    orta: 'Sevimli olaylara kayıp cüzdan ve elektrik kesintisi eklenir. Önerilen oyun: Şehir Başkanı.',
+    buyuk: 'Hırsızlık, trafik kazası, fabrikada duman, sahte mesaj gelir; kimse zarar görmez. Balon, uçurtma gibi küçük olaylar gelmez. Yönetici görevleri eklenir. Önerilen oyun: Usta Başkan.',
   } as Record<Yas, string>,
 };

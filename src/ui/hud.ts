@@ -11,6 +11,7 @@ import { GEMI_METIN } from '../data/gemi';
 import { GISE_METIN } from '../data/gise';
 import { HAVALIMANI_METIN } from '../data/havalimani';
 import { MOD_METIN } from '../data/mod';
+import { TUR_METIN, turOf } from '../data/oyunTuru';
 import type { MapType } from '../data/haritalar';
 import { AYLAR, MEVSIM, SEHIR_ADI_UZUNLUK } from '../data/zaman';
 import type { OkuTur } from '../data/ses';
@@ -987,11 +988,11 @@ export class Hud {
 
   /** Not 78: serbest modda bütçe kartı yerine açıklama ve bütçeli oyuna geçiş. */
   private renderSerbest(): void {
-    const M = MOD_METIN;
+    const M = MOD_METIN, dugme = TUR_METIN.ol(turOf('simulasyon', this.yardim)!);
     this.budgetHtml = '';
     this.budgetEl.innerHTML = this.modOnay
-      ? `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.dugme}</h4><p>${M.onay}</p><div class="taxes"><button data-mod="evet">${M.evet}</button><button data-mod="vazgec">${M.vazgec}</button></div>`
-      : `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.serbest}</h4><p>${M.aciklama}</p><button class="vergi" data-mod="sor">${M.dugme}</button>`;
+      ? `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${dugme}</h4><p>${M.onay}</p><div class="taxes"><button data-mod="evet">${M.evet}</button><button data-mod="vazgec">${M.vazgec}</button></div>`
+      : `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.serbest}</h4><p>${M.aciklama}</p><button class="vergi" data-mod="sor">${dugme}</button>`;
   }
 
   /** Vergim nereye gidiyor (Not 56): kalem çubukları, en büyüğü cümleyle. */

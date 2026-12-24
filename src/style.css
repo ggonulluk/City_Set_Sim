@@ -280,6 +280,15 @@ html, body {
 .modes button { border: 2px solid #cfe0ea; background: #fff; border-radius: 12px; padding: 8px 14px; font-size: 15px; cursor: pointer; color: #24506a; }
 .modes button.active { background: #24506a; border-color: #24506a; color: #fff; }
 .modes small { color: #6a8494; }
+.tsoru { margin: 4px 0 6px; font-size: 16px; color: #24506a; }
+/* SORULAR 200: üç oyun türü kartı (ilk açılış ve Yeni şehir) */
+.turler { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+.turler button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; border: 3px solid #d5e3ea; border-radius: 18px; background: #fff; color: #24506a; padding: 7px 13px; font: inherit; text-align: left; cursor: pointer; }
+.turler button.active { border-color: #2f9e5b; background: #eef9f1; }
+.turler i { font-style: normal; font-size: 32px; flex: none; width: 42px; text-align: center; }
+.turler b { display: block; font-size: 19px; }
+.turler em { display: inline-block; font-style: normal; font-size: 12px; font-weight: 700; background: #2f9e5b; color: #fff; border-radius: 9px; padding: 1px 8px; vertical-align: middle; white-space: nowrap; }
+.turler small { display: block; font-size: 14px; font-weight: 600; color: #5b7c8f; }
 .money { font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; border: 0; background: none; color: inherit; font-size: 18px; padding: 0; }
 .money small { font-size: 11px; font-weight: 600; }
 .money small.up { color: #2f9e5a; } .money small.down { color: #d64532; }
@@ -602,6 +611,14 @@ html, body {
 .baslangic .bdevam:active { transform: translateY(3px); box-shadow: 0 3px 0 #227445; }
 .baslangic .bdevam img, .baslangic .bres { width: 112px; height: 70px; border-radius: 12px; object-fit: cover; border: 3px solid rgba(255,255,255,.7); flex: none; }
 .baslangic .bres { display: flex; align-items: center; justify-content: center; font-size: 40px; background: rgba(255,255,255,.18); box-sizing: border-box; }
+.baslangic .bbasla { justify-content: center; padding: 10px 16px; }
+.baslangic .btur .blogo { width: 72px; height: 72px; }
+.baslangic .btur h1 { font-size: 32px; }
+.baslangic .btur .bsub { margin-bottom: 10px; font-size: 17px; }
+.baslangic .btur .bsira { margin-top: 14px; }
+.baslangic .btur .bsira button { padding: 7px 6px; }
+.baslangic .btur .bsira button span { font-size: 22px; margin-bottom: 0; }
+.baslangic .btur .byasdug { margin-top: 10px; padding: 8px 16px; }
 .baslangic .bdevam b { display: block; font-size: 26px; }
 .baslangic .bdevam small { display: block; font-size: 14px; opacity: .92; font-weight: 600; }
 .baslangic .bsira { display: flex; gap: 10px; margin-top: 16px; }
@@ -621,6 +638,21 @@ html, body {
 .baslangic .bkapi p { margin: 0 0 8px; }
 .baslangic .bkapi input { width: 90px; font: inherit; font-size: 18px; padding: 8px 10px; border-radius: 10px; border: 2px solid #e2c9a6; text-align: center; }
 .baslangic .bkapi button { margin-left: 8px; border: 0; border-radius: 12px; background: #2f9e5b; color: #fff; font: inherit; font-weight: 700; padding: 10px 16px; min-height: 44px; cursor: pointer; }
+@media (max-width: 480px) { .baslangic .btur { padding: 16px 20px 14px; } .baslangic .btur .blogo { width: 60px; height: 60px; margin-bottom: 2px; } .baslangic .btur h1 { font-size: 28px; } }
+/* Yatay telefon: üç tür yan yana, ▶ Başla ekranda kalsın */
+@media (max-height: 480px) {
+  .baslangic .btur { width: min(700px, 94vw); padding: 10px 18px; }
+  .baslangic .btur .blogo { width: 36px; height: 36px; }
+  .baslangic .btur h1 { font-size: 24px; }
+  .baslangic .btur .turler { flex-direction: row; margin-bottom: 8px; }
+  .baslangic .btur .turler button { flex: 1; flex-direction: column; gap: 0; padding: 6px 8px; text-align: center; }
+  .baslangic .btur .turler i { font-size: 26px; }
+  .baslangic .btur .turler b { font-size: 16px; }
+  .baslangic .btur .turler small { font-size: 12.5px; }
+  .baslangic .btur .bbasla { padding: 6px 16px; }
+  .baslangic .btur .bbasla b { font-size: 22px; }
+  .baslangic .btur .bsira { margin-top: 12px; }
+}
 @media (max-height: 480px) { .baslangic .bkart { padding: 14px 18px; } .baslangic h1 { font-size: 28px; } .baslangic .bsub { margin-bottom: 10px; } }
 
 /* Not 60 5. adım: ilk oturum öğreticisi */

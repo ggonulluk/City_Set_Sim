@@ -3,7 +3,7 @@ import { OLAYLAR, OLAY_TURLERI, type OlayTuru } from '../src/data/olaylar';
 import { olayUygun } from '../src/sim/events';
 import { YASLAR, YAS_BASLANGIC } from '../src/data/yas';
 import { buildDemoCity } from '../src/sim/demo';
-import { loadYardim, loadYas, saveYardim, saveYas } from '../src/ui/ayarlar';
+import { eskiYardim, loadYas, saveYas } from '../src/ui/ayarlar';
 
 const KUCUK: OlayTuru[] = ['ordek', 'balon', 'ucurtma', 'limonata', 'kacanTop'];
 
@@ -39,13 +39,13 @@ describe('yaş aralığı (SORULAR 164)', () => {
     });
     afterEach(() => vi.unstubAllGlobals());
 
-    it('yaş yardıma yalnızca başlangıç değeri verir; oyuncunun seçimi üstündür', () => {
+    it('eski kayıt: yaş yardıma yalnızca başlangıç değeri verir; oyuncunun eski seçimi üstündür', () => {
       expect(loadYas()).toBeNull();
-      expect(loadYardim()).toBe('arcade');
-      for (const y of YASLAR) { saveYas(y); expect(loadYardim()).toBe(YAS_BASLANGIC[y].yardim); }
-      saveYardim('arcade');
+      expect(eskiYardim()).toBe('arcade');
+      for (const y of YASLAR) { saveYas(y); expect(eskiYardim()).toBe(YAS_BASLANGIC[y].yardim); }
+      localStorage.setItem('minik-sehir:yardim', 'arcade');
       expect(loadYas()).toBe('buyuk');
-      expect(loadYardim()).toBe('arcade');
+      expect(eskiYardim()).toBe('arcade');
     });
   });
 });

@@ -1,10 +1,11 @@
+import { TUR_METIN, yasTuru, type OyunTuru } from '../data/oyunTuru';
+import { turKartlari } from './turKart';
 import { ebeveynSorusu, HAVA_SECIM, loadGelistirici, loadMola, saveGelistirici, saveMola, type HavaAyar } from './ayarlar';
 import { EKRAN_MOLA, MOLA_METIN, type MolaSure } from '../data/mola';
 import { HAKKINDA } from '../data/hakkinda';
 import { T } from '../data/metinler';
 import { OGRETICI_METIN } from '../data/ogretici';
 import { HARITA_BOYU, HARITA_KAYNAK, HARITALAR, HARITA_TURLERI, type HaritaBoyu, type MapType } from '../data/haritalar';
-import type { Mod } from '../data/ekonomi';
 import { readMeta, SLOTS, type SlotId } from './storage';
 import type { Koruma } from './dosya';
 import { YASLAR, YAS_KAPILI, YAS_METIN, type Yas } from '../data/yas';
@@ -16,7 +17,7 @@ export interface MenuActions {
   save(slot: SlotId): void;
   load(slot: SlotId): boolean;
   remove(slot: SlotId): void;
-  newMap(type: MapType | 'demo', mode: Mod, cag: Cag, size: number): void;
+  newMap(type: MapType | 'demo', tur: OyunTuru, cag: Cag, size: number): void;
   /** Şimdiki şehir bir yuvaya kaydedilmemiş değişiklik içeriyor mu? */
   dirty(): boolean;
   /** Yardım düzeyi (Not 30): arcade / sim. */
@@ -24,6 +25,8 @@ export interface MenuActions {
   setYardim(y: Yardim): void;
   yas(): Yas | null;
   setYas(y: Yas): void;
+  /** Seçilen oyun türü kartını seslendir. */
+  turOku(t: OyunTuru): void;
   /** Grafik ayarı: yalnızca görüntü. */
   grafik(): Grafik;
   golge(): boolean;
@@ -56,7 +59,7 @@ export class Menu {
   private body: HTMLElement;
   private toastTimer = 0;
   /** Yeni şehrin modu (menüde seçilir). */
-  mode: Mod = 'simulasyon';
+  tur: OyunTuru = 'baskan';
   /** Yeni şehrin çağı (Not 2, 40). */
   cag: Cag = 'gunumuz';
   boyu: HaritaBoyu = 'normal';
@@ -156,7 +159,7 @@ export class Menu {
     // Gerçek harita verisinin atfı (lisans gereği görünür olmalı)
     const kaynaklar = Object.entries(HARITA_KAYNAK).map(([t, k]) => `<p class="kaynak">🌍 ${HARITALAR[t as MapType].ikon} ${k.uzun}</p>`).join('');
     const warn = confirm ? `<div class="confirm"><p>⚠️ ${M.uyari}</p><button data-map-yes="${confirm}" class="warn">${confirm === 'demo' ? '🧪' : HARITALAR[confirm].ikon} ${M.yineDe}</button><button data-cancel>${M.vazgec}</button></div>` : '';
-    const modes = (['simulasyon', 'serbest'] as Mod[]).map((m) => `<button data-mode="${m}" class="${this.mode === m ? 'active' : ''}">${M.mod[m]}</button>`).join('');
+    const yasi = this.a.yas(), turler = `<h4 class="tsoru">${TUR_METIN.soru}</h4>${turKartlari(this.tur, yasi && yasTuru(yasi))}`;
     const sizes = `<div class="modes">${(Object.keys(HARITA_BOYU) as HaritaBoyu[]).map((b) => `<button data-boyu="${b}" class="${this.boyu === b ? 'active' : ''}">${M.boyu[b]}</button>`).join('')}<small>${M.boyuAciklama[this.boyu]}</small></div>`;
     const eras = `<div class="modes">${CAG_SECIM.map((c) => `<button data-cag="${c}" class="${this.cag === c ? 'active' : ''}">${M.cag[c]}</button>`).join('')}<small>${M.cagAciklama[this.cag]}</small></div>`;
     const Y = YARDIM_METIN, yd = this.a.yardim();
@@ -191,7 +194,7 @@ export class Menu {
       giris?.focus();
       return;
     }
-    this.body.innerHTML = `<h3 data-bolum="kayit">${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.dosya}</h3>${dosya}<h3 data-bolum="yeni">${M.yeni}</h3><div class="modes">${modes}<small>${M.modAciklama[this.mode]}</small></div>${eras}${sizes}${warn}<div class="maps">${maps}</div>${kaynaklar}`;
+    this.body.innerHTML = `<h3 data-bolum="kayit">${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.dosya}</h3>${dosya}<h3 data-bolum="yeni">${M.yeni}</h3>${turler}${eras}${sizes}${warn}<div class="maps">${maps}</div>${kaynaklar}`;
   }
 
   /** Ebeveyn sorusunun cevabı: doğruysa deneme şehri açılır. */
@@ -216,9 +219,9 @@ export class Menu {
     else if (d.delYes) { this.a.remove(d.delYes as SlotId); this.render(); }
     else if (d.map) {
       if (this.a.dirty()) this.render(d.map as MapType | 'demo');
-      else { this.a.newMap(d.map as MapType | 'demo', this.mode, this.cag, HARITA_BOYU[this.boyu]); this.close(); }
-    } else if (d.mapYes) { this.a.newMap(d.mapYes as MapType | 'demo', this.mode, this.cag, HARITA_BOYU[this.boyu]); this.close(); }
-    else if (d.mode) { this.mode = d.mode as Mod; this.render(); }
+      else { this.a.newMap(d.map as MapType | 'demo', this.tur, this.cag, HARITA_BOYU[this.boyu]); this.close(); }
+    } else if (d.mapYes) { this.a.newMap(d.mapYes as MapType | 'demo', this.tur, this.cag, HARITA_BOYU[this.boyu]); this.close(); }
+    else if (d.tur) { this.tur = d.tur as OyunTuru; this.a.turOku(this.tur); this.render(); }
     else if (d.cag) { this.cag = d.cag as Cag; this.render(); }
     else if (d.boyu) { this.boyu = d.boyu as HaritaBoyu; this.render(); }
     else if (d.yardim) { this.a.setYardim(d.yardim as Yardim); this.render(); }

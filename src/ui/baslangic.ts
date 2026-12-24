@@ -1,5 +1,7 @@
 import { T } from '../data/metinler';
 import { YASLAR, YAS_KAPILI, YAS_METIN, type Yas } from '../data/yas';
+import { TUR_METIN, yasTuru, type OyunTuru } from '../data/oyunTuru';
+import { turKartlari } from './turKart';
 import { ebeveynSorusu } from './ayarlar';
 
 /** Başlangıç ekranındaki "Devam et" kartının bilgisi (son şehir). */
@@ -19,6 +21,9 @@ export interface BaslangicActions {
   /** Yaş aralığı (SORULAR 164): seçilmediyse null. */
   yas(): Yas | null;
   setYas(y: Yas): void;
+  /** Oyun türü (SORULAR 200): boş şehrin şimdiki türü ve seçim. */
+  tur(): OyunTuru | null;
+  setTur(t: OyunTuru): void;
 }
 
 const B = T.baslangic;
@@ -40,18 +45,22 @@ export class Baslangic {
     this.el.hidden = true;
     root.appendChild(this.el);
     this.el.addEventListener('click', (e) => {
-      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-b], button[data-yas]');
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-b], button[data-yas], button[data-tur]');
       if (!b) return;
       if (b.dataset.b === 'yasSor') { this.soru(); return; }
       if (b.dataset.b === 'kart') { this.kart(); return; }
       if (b.dataset.b === 'kapi') { this.kapiDene(); return; }
       if (b.dataset.yas) { this.yasSec(b.dataset.yas as Yas); return; }
+      if (b.dataset.tur) { this.a.setTur(b.dataset.tur as OyunTuru); this.kart(); return; }
       const k = b.dataset.b as 'devam' | 'yeni' | 'sehirlerim' | 'ayarlar';
       this.a[k]();
     });
   }
 
   get isOpen(): boolean { return !this.el.hidden; }
+
+  /** Açık ve arkadaki şehir boş: oyun türü hâlâ seçilebilir. */
+  get yeniSehir(): boolean { return this.isOpen && !this.bilgi; }
 
   /** devam: son şehrin bilgisi; yeni kurulmuş boş şehirde "Başla" yazar. */
   open(devam: DevamBilgi | null): void {
@@ -96,12 +105,13 @@ export class Baslangic {
     const devam = this.bilgi, yas = this.a.yas();
     this.kapi = null;
     const resim = devam?.thumb ? `<img src="${devam.thumb}" alt="">` : `<span class="bres">🏗️</span>`;
-    const alt = devam
-      ? `${devam.ad ? `${esc(devam.ad)} · ` : ''}👥 ${devam.nufus.toLocaleString('tr-TR')} · ${B.gun} ${devam.gun}`
-      : B.yeniBekliyor;
-    this.el.innerHTML = `<div class="bkart" role="dialog" aria-label="${B.baslik}">
-      <h1><img class="blogo" src="./simge/simge-192.png" alt=""> ${B.baslik}</h1><p class="bsub">${B.alt}</p>
-      <button class="bdevam" data-b="devam">${resim}<div><b>▶ ${devam ? B.devam : B.basla}</b><small>${alt}</small></div></button>
+    const alt = devam ? `${devam.ad ? `${esc(devam.ad)} · ` : ''}👥 ${devam.nufus.toLocaleString('tr-TR')} · ${B.gun} ${devam.gun}` : '';
+    const orta = devam
+      ? `<button class="bdevam" data-b="devam">${resim}<div><b>▶ ${B.devam}</b><small>${alt}</small></div></button>`
+      : `${turKartlari(this.a.tur(), yas && yasTuru(yas))}<button class="bdevam bbasla" data-b="devam"><b>▶ ${B.basla}</b></button>`;
+    this.el.innerHTML = `<div class="bkart${devam ? '' : ' btur'}" role="dialog" aria-label="${B.baslik}">
+      <h1><img class="blogo" src="./simge/simge-192.png" alt=""> ${B.baslik}</h1><p class="bsub">${devam ? B.alt : TUR_METIN.soru}</p>
+      ${orta}
       <div class="bsira">
         <button data-b="yeni"><span>🏙️</span>${B.yeni}</button>
         <button data-b="sehirlerim"><span>📂</span>${B.sehirlerim}</button>
