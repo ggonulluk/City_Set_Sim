@@ -669,3 +669,7 @@ Oyun her karede "son kareden beri ne kadar geçti" diye sorar ve kamerayı o kad
 ## 323. Aynı sayıyı iki yere yazmak
 
 Kartın üstten uzaklığı bir yerde, en çok boyu başka bir yerde yazılıydı. Biri 150'ye taşınınca öteki eski sayıyla kaldı ve kart ekranın altından taştı. Şimdi boy, üstten uzaklığın kendisinden hesaplanıyor: "ekran eksi başladığın yer". Birbirine bağlı iki sayıyı elle yazmak yerine birini ötekinden türetmek, biri değişince ötekinin unutulmasını önler.
+
+## 324. Önce ölç, sonra tasarla
+
+Boru sızıntısı iki oyun yılında on kez çıkıyor ama suya ortalama etkisi yalnızca binde üç. Oyunda bir kuralın bulunması, oyuncunun onu hissettiği anlamına gelmez. Yeni özellik eklemeden önce var olanın ne kadar görüldüğünü ölçmek, bazen yeni kural değil daha iyi bir görüntü gerektiğini gösterir.
