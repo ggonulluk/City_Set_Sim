@@ -298,7 +298,7 @@ export const TIPLER: Record<string, () => THREE.BufferGeometry> = {
   // ---------- Kırsal (Not 51, 2. adım) ----------
   'kirsal-1~1': () => {
     // Bostanlı köy evi: beşik çatı, sebze sıraları, korkuluk
-    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#a9d47f');
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0.004, 0, '#a9d47f');
     g.box(0.44, 0.3, 0.36, 0.14, 0.02, -0.2, '#f6ecd8');
     gable(g, 0.52, 0.22, 0.44, 0.14, 0.32, -0.2, '#b8503a');
     g.panel(0.1, 0.17, 0.14, 0.02, -0.019, '#7a4a2e').panel(0.09, 0.08, 0.3, 0.14, -0.019, GLASS, 1);
@@ -311,7 +311,7 @@ export const TIPLER: Record<string, () => THREE.BufferGeometry> = {
   },
   'kirsal-1~2': () => {
     // İki katlı çiftlik evi: ahşap balkon, merdiven, saman balyaları
-    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#b3d688');
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0.004, 0, '#b3d688');
     g.box(0.5, 0.52, 0.4, -0.08, 0.02, -0.14, '#efe2c8').roof(0.62, 0.26, 0.52, -0.08, 0.54, -0.14, '#9c4a3c');
     g.box(0.5, 0.03, 0.14, -0.08, 0.28, 0.12, WOOD).box(0.5, 0.08, 0.015, -0.08, 0.31, 0.19, WOOD);
     g.panel(0.1, 0.18, -0.08, 0.02, 0.061, '#7a4a2e');
@@ -321,7 +321,7 @@ export const TIPLER: Record<string, () => THREE.BufferGeometry> = {
   },
   'kirsal-1~3': () => {
     // Küçük ahşap ev + kuyu, çiçekli çit
-    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#9fd07a');
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0.004, 0, '#9fd07a');
     g.box(0.4, 0.28, 0.34, -0.16, 0.02, -0.16, '#a8774a');
     gable(g, 0.48, 0.22, 0.42, -0.16, 0.3, -0.16, '#6b4a3a');
     g.panel(0.1, 0.16, -0.16, 0.02, 0.011, '#5a3a24').panel(0.08, 0.08, -0.3, 0.13, 0.011, GLASS, 1);
@@ -333,7 +333,7 @@ export const TIPLER: Record<string, () => THREE.BufferGeometry> = {
   },
   'kirsal-2~1': () => {
     // Köy kahvesi: çardak, masalar, ağaç gölgesi
-    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#c2dd9a');
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0.004, 0, '#c2dd9a');
     g.box(0.52, 0.32, 0.38, -0.1, 0.02, -0.18, '#f4e9d2');
     gable(g, 0.6, 0.2, 0.46, -0.1, 0.34, -0.18, '#b8503a');
     g.panel(0.3, 0.14, -0.1, 0.08, 0.011, '#86b7d6', 1);
@@ -344,7 +344,7 @@ export const TIPLER: Record<string, () => THREE.BufferGeometry> = {
   },
   'kirsal-3~1': () => {
     // Meyve bahçesi ve ağıl: sıra ağaçlar, ahşap çit, kulübe
-    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#a7c96c');
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0.004, 0, '#a7c96c');
     for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) tree(g, -0.3 + c * 0.22, 0.12 + r * 0.22, 0.45);
     g.box(0.3, 0.24, 0.26, 0.24, 0.02, -0.24, '#b8432f');
     gable(g, 0.36, 0.14, 0.32, 0.24, 0.26, -0.24, '#7a2e22');
@@ -470,6 +470,207 @@ export const TIPLER: Record<string, () => THREE.BufferGeometry> = {
     }
     g.box(0.3, 0.12, 0.3, -0.2, 1.41, -0.1, '#e9e4d8').box(0.34, 0.02, 0.34, -0.2, 1.53, -0.1, '#c9c4b8');
     return g.panel(0.16, 0.16, 0.2, 0.05, 0.331, '#5a4632').build();
+  },
+  // ---------- Eski çağ evleri ve köy, ek biçimler (Not 105, 4. adım) ----------
+  'konut-1@1900~3': () => {
+    // Çıkmalı küçük ev: taş alt kat, sokağa taşan ahşap üst kat
+    const g = new GeoBuilder().box(0.66, 0.6, 0.58, 0, -0.55, 0, BASE);
+    g.box(0.44, 0.2, 0.34, 0, 0.05, -0.08, '#c9bca2').box(0.54, 0.24, 0.46, 0, 0.27, -0.03, WALL).box(0.56, 0.02, 0.48, 0, 0.25, -0.03, WOOD);
+    g.roof(0.68, 0.22, 0.6, 0, 0.51, -0.03, ROOF_OLD);
+    for (const x of [-0.2, 0.2]) g.add(new THREE.BoxGeometry(0.03, 0.13, 0.03).rotateX(0.7).translate(x, 0.2, 0.14), WOOD);
+    g.panel(0.1, 0.17, 0, 0.05, 0.091, WOOD);
+    oldWindow(g, -0.14, 0.33, 0.201, 0.07, 0.11); oldWindow(g, 0.14, 0.33, 0.201, 0.07, 0.11);
+    return chimney(g, 0.18, 0.55, -0.14, 0.16, 0.035, '#c9b79a').build();
+  },
+  'konut-2@1900~3': () => {
+    // Bahçe duvarlı konak: L plan, köşede açık sofa, duvarda çift kanatlı kapı
+    const g = new GeoBuilder().box(0.78, 0.6, 0.78, 0, -0.55, 0, BASE);
+    g.box(0.64, 0.6, 0.34, 0, 0.05, -0.18, WALL).box(0.3, 0.6, 0.3, -0.17, 0.05, 0.12, WALL);
+    g.roof(0.74, 0.24, 0.44, 0, 0.65, -0.18, ROOF_OLD).roof(0.4, 0.2, 0.42, -0.17, 0.65, 0.12, ROOF_OLD);
+    g.box(0.32, 0.02, 0.24, 0.15, 0.34, 0.1, WOOD).box(0.32, 0.07, 0.012, 0.15, 0.36, 0.215, WOOD);
+    for (const x of [0.01, 0.29]) g.box(0.025, 0.56, 0.025, x, 0.05, 0.2, WOOD);
+    g.box(0.34, 0.02, 0.26, 0.15, 0.61, 0.1, ROOF_OLD);
+    oldWindow(g, -0.17, 0.43, 0.271, 0.08, 0.14); oldWindow(g, -0.17, 0.14, 0.271, 0.08, 0.13);
+    oldWindow(g, 0.2, 0.42, -0.009, 0.08, 0.13, false); g.panel(0.1, 0.2, 0.13, 0.05, -0.009, WOOD);
+    g.box(0.24, 0.14, 0.03, -0.24, 0.05, 0.36, '#cbbd9f').box(0.3, 0.14, 0.03, 0.21, 0.05, 0.36, '#cbbd9f').box(0.17, 0.12, 0.02, -0.03, 0.05, 0.36, WOOD);
+    return g.add(new THREE.IcosahedronGeometry(0.08, 0).translate(0.27, 0.16, 0.28), '#5aa83f').build();
+  },
+  'konut-3@1900~2': () => {
+    // Çift cumbalı apartman: iki sıra cumba, üçgen alınlık, işlemeli kapı
+    const g = new GeoBuilder().box(0.86, 0.6, 0.86, 0, -0.55, 0, BASE);
+    g.box(0.78, 1.1, 0.64, 0, 0.05, -0.07, WALL).box(0.82, 0.05, 0.68, 0, 1.15, -0.07, '#e7dfcf');
+    onCati(g, 0.5, 0.2, 0.6, 0, 1.2, -0.05, ROOF_OLD);
+    for (const x of [-0.23, 0.23]) {
+      g.box(0.24, 0.8, 0.12, x, 0.33, 0.3, WALL).box(0.27, 0.03, 0.15, x, 0.3, 0.3, '#e7dfcf').box(0.27, 0.03, 0.15, x, 1.12, 0.3, '#e7dfcf');
+      for (let f = 0; f < 3; f++) oldWindow(g, x, 0.4 + f * 0.26, 0.361, 0.11, 0.14, false);
+      oldWindow(g, x, 0.11, 0.251, 0.1, 0.13);
+    }
+    g.panel(0.13, 0.2, 0, 0.05, 0.251, WOOD).box(0.18, 0.025, 0.06, 0, 0.27, 0.27, '#e7dfcf');
+    for (let f = 0; f < 3; f++) oldWindow(g, 0, 0.4 + f * 0.26, 0.251, 0.07, 0.14, false);
+    chimney(g, -0.32, 1.2, -0.25, 0.16, 0.04); chimney(g, 0.32, 1.2, -0.25, 0.16, 0.04);
+    return g.build();
+  },
+  'konut-3@1900~3': () => {
+    // Avlulu apartman: iki kanat, arduvaz tavan arası, avluda ağaç
+    const g = new GeoBuilder().box(0.9, 0.6, 0.88, 0, -0.55, 0, BASE);
+    g.box(0.8, 0.84, 0.34, 0, 0.05, -0.2, WALL);
+    for (const x of [-0.28, 0.28]) g.box(0.24, 0.84, 0.42, x, 0.05, 0.16, WALL);
+    const cati = (w: number, d: number, x: number, z: number) => { g.box(w + 0.04, 0.03, d + 0.04, x, 0.89, z, '#e7dfcf').box(w - 0.04, 0.16, d - 0.04, x, 0.92, z, '#5a6470').box(w - 0.08, 0.02, d - 0.08, x, 1.08, z, '#48515c'); };
+    cati(0.8, 0.34, 0, -0.2); for (const x of [-0.28, 0.28]) cati(0.24, 0.42, x, 0.16);
+    for (const x of [-0.28, 0.28]) { for (let f = 0; f < 3; f++) oldWindow(g, x, 0.13 + f * 0.27, 0.371, 0.09, 0.14); g.panel(0.08, 0.1, x, 0.95, 0.351, '#e0b866', 1); }
+    for (let f = 1; f < 3; f++) oldWindow(g, 0, 0.13 + f * 0.27, -0.029, 0.09, 0.14, false);
+    g.panel(0.12, 0.2, 0, 0.05, -0.029, WOOD).box(0.3, 0.02, 0.36, 0, 0.05, 0.16, '#cbbd9f');
+    tree(g, 0, 0.2, 0.55);
+    return chimney(g, 0.2, 1.08, -0.24, 0.14, 0.04).build();
+  },
+  'konut-1@1950~3': () => {
+    // Üçgen ev: çatısı yere kadar inen küçük ev, camlı cephe
+    const g = new GeoBuilder().box(0.66, 0.6, 0.62, 0, -0.55, 0, BASE);
+    onCati(g, 0.5, 0.54, 0.42, 0, 0.07, -0.05, '#e06a4e');
+    g.box(0.5, 0.02, 0.5, 0, 0.05, 0, '#e9e4d8');
+    g.panel(0.09, 0.18, -0.07, 0.07, 0.161, '#2f8f8a').panel(0.13, 0.13, 0.07, 0.1, 0.161, GLASS, 1).panel(0.12, 0.08, 0, 0.32, 0.161, GLASS, 1);
+    g.box(0.05, 0.42, 0.06, 0.2, 0.2, -0.16, '#b9a690');
+    return g.box(0.14, 0.05, 0.05, -0.23, 0.05, 0.27, '#e0283c').add(new THREE.IcosahedronGeometry(0.06, 0).translate(0.26, 0.11, 0.25), '#5aa83f').build();
+  },
+  'konut-2@1950~3': () => {
+    // Köprü ev: ince direkler üstünde üst kat, altında bahçe ve araba yeri
+    const g = new GeoBuilder().box(0.74, 0.6, 0.66, 0, -0.55, 0, BASE);
+    g.box(0.28, 0.28, 0.44, -0.2, 0.05, -0.06, '#d9cdb5').box(0.66, 0.3, 0.46, 0, 0.35, -0.02, WALL);
+    g.box(0.7, 0.03, 0.54, 0, 0.32, 0.02, '#e9e4d8').box(0.72, 0.035, 0.56, 0, 0.65, 0.01, '#5f7f8f');
+    for (const x of [0.08, 0.3]) for (const z of [-0.2, 0.2]) g.box(0.022, 0.27, 0.022, x, 0.05, z, '#d8d3c8');
+    g.panel(0.36, 0.13, 0.12, 0.43, 0.212, '#7fb0cf', 1).panel(0.12, 0.13, -0.2, 0.43, 0.212, '#7fb0cf', 1);
+    g.box(0.66, 0.05, 0.012, 0, 0.35, 0.285, '#f2c94c').panel(0.09, 0.18, -0.24, 0.05, 0.161, '#e06a4e').panel(0.08, 0.08, -0.12, 0.14, 0.161, '#7fb0cf', 1);
+    g.box(0.12, 0.05, 0.22, 0.19, 0.07, 0, '#8fd3c1').box(0.1, 0.045, 0.11, 0.19, 0.12, -0.02, '#cfe3f2');
+    for (const z of [-0.07, 0.07]) g.box(0.125, 0.04, 0.045, 0.19, 0.05, z, '#2b2b2b');
+    return g.build();
+  },
+  'konut-3@1950~2': () => {
+    // Basamaklı blok: her iki katta bir geri çekilen, teras bahçeli
+    const g = new GeoBuilder().box(0.88, 0.6, 0.86, 0, -0.55, 0, BASE);
+    const kat = [[0.8, 0.74, 0], [0.64, 0.6, -0.07], [0.46, 0.46, -0.14]];
+    kat.forEach(([w, d, z], k) => {
+      const y = 0.05 + k * 0.5;
+      g.box(w, 0.48, d, 0, y, z, WALL).box(w + 0.03, 0.03, d + 0.03, 0, y + 0.47, z, '#d8d2c6');
+      for (let f = 0; f < 2; f++) for (let m = 0; m < 4 - k; m++) if (k || f || m !== 1) g.panel(0.11, 0.12, -w / 2 + (w / (4 - k)) * (m + 0.5), y + 0.12 + f * 0.22, z + d / 2 + 0.006, '#7fb0cf', 1);
+      if (k < 2) for (const x of [-w / 2 + 0.1, w / 2 - 0.1]) g.box(0.14, 0.04, 0.06, x, y + 0.5, z + d / 2 - 0.05, ['#e0283c', '#5aa83f'][k]);
+    });
+    return g.panel(0.13, 0.18, -0.1, 0.05, 0.377, '#2f8f8a').box(0.12, 0.1, 0.14, 0, 1.52, -0.14, '#e9e4d8').build();
+  },
+  'konut-3@1950~3': () => {
+    // Ayaklı kule: pilotiler üstünde ince uzun apartman, renkli dikey bant
+    const g = new GeoBuilder().box(0.8, 0.6, 0.76, 0, -0.55, 0, BASE);
+    for (const x of [-0.25, 0.25]) for (const z of [-0.2, 0.2]) g.box(0.04, 0.24, 0.04, x, 0.05, z, '#e9e4d8');
+    g.box(0.2, 0.24, 0.26, 0, 0.05, -0.04, '#b9a690').panel(0.12, 0.17, 0, 0.05, 0.096, '#5a4632');
+    g.box(0.62, 1.42, 0.52, 0, 0.29, 0, WALL).box(0.12, 1.5, 0.05, 0, 0.29, 0.27, '#e06a4e');
+    for (let f = 0; f < 6; f++) {
+      const y = 0.38 + f * 0.225;
+      for (const x of [-0.19, 0.19]) g.panel(0.17, 0.1, x, y, 0.267, '#7fb0cf', 1).box(0.2, 0.02, 0.06, x, y - 0.05, 0.285, BALCONY);
+    }
+    g.box(0.66, 0.03, 0.56, 0, 1.71, 0, '#d8d2c6').box(0.24, 0.12, 0.2, -0.12, 1.74, -0.06, '#e9e4d8');
+    return g.box(0.012, 0.3, 0.012, 0.2, 1.74, -0.1, '#5a6670').box(0.12, 0.012, 0.012, 0.2, 1.96, -0.1, '#5a6670').build();
+  },
+  'ticaret-1@1900~2': () => {
+    // Mahalle fırını: taş bina, yanında kubbeli ocak ve baca, tezgâhta ekmek
+    const g = new GeoBuilder().box(0.78, 0.6, 0.7, 0, -0.55, 0, BASE);
+    g.box(0.42, 0.38, 0.44, 0.14, 0.05, -0.06, WALL).roof(0.5, 0.2, 0.52, 0.14, 0.43, -0.06, ROOF_OLD);
+    g.add(new THREE.SphereGeometry(0.18, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.2, 1).translate(-0.2, 0.05, -0.08), '#c98d6a');
+    g.panel(0.1, 0.1, -0.2, 0.08, 0.106, '#f29a3a', 1); chimney(g, -0.2, 0.22, -0.14, 0.4, 0.04);
+    g.panel(0.1, 0.2, 0.26, 0.05, 0.161, WOOD).panel(0.18, 0.13, 0.08, 0.15, 0.161, '#e8c477', 1);
+    g.box(0.24, 0.1, 0.1, 0.06, 0.05, 0.25, WOOD);
+    for (let k = 0; k < 3; k++) g.add(new THREE.SphereGeometry(0.035, 6, 4).scale(1, 0.7, 1.3).translate(-0.01 + k * 0.07, 0.165, 0.25), '#d99a4e');
+    return g.build();
+  },
+  'ticaret-2@1900~2': () => {
+    // Kemerli dükkân sırası: üç kemer, üstte iki pencereli kat, düz korniş
+    const g = new GeoBuilder().box(0.88, 0.6, 0.8, 0, -0.55, 0, BASE);
+    g.box(0.8, 0.74, 0.62, 0, 0.05, -0.05, WALL).box(0.84, 0.05, 0.66, 0, 0.79, -0.05, '#e7dfcf').box(0.82, 0.025, 0.64, 0, 0.4, -0.05, '#e7dfcf');
+    g.box(0.3, 0.12, 0.05, 0, 0.84, 0.24, WALL).roof(0.34, 0.07, 0.08, 0, 0.96, 0.24, ROOF_OLD);
+    for (const x of [-0.26, 0, 0.26]) g.panel(0.17, 0.17, x, 0.06, 0.261, x ? '#e3b45a' : WOOD, x ? 1 : 0).add(new THREE.CircleGeometry(0.085, 8, 0, Math.PI).translate(x, 0.23, 0.261), '#e3b45a', 1);
+    for (const x of [-0.26, 0, 0.26]) oldWindow(g, x, 0.5, 0.261, 0.09, 0.15);
+    return chimney(g, -0.28, 0.84, -0.22, 0.14, 0.035).build();
+  },
+  'ticaret-3@1900~2': () => {
+    // Pasaj: ortada camlı beşik tonoz, iki yanda dükkân katları
+    const g = new GeoBuilder().box(0.94, 0.6, 0.92, 0, -0.55, 0, BASE);
+    for (const x of [-0.29, 0.29]) {
+      g.box(0.28, 0.9, 0.78, x, 0.05, 0, WALL).box(0.31, 0.04, 0.82, x, 0.95, 0, '#e7dfcf').box(0.24, 0.12, 0.7, x, 0.99, 0, '#5a6470');
+      for (let f = 1; f < 3; f++) oldWindow(g, x, 0.24 + f * 0.26, 0.391, 0.11, 0.15, false);
+    }
+    g.box(0.3, 0.66, 0.74, 0, 0.05, 0, WALL).add(new THREE.CylinderGeometry(0.15, 0.15, 0.76, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(0, 0.71, 0), '#a9cfd8');
+    g.panel(0.2, 0.34, 0, 0.05, 0.372, WOOD).add(new THREE.CircleGeometry(0.1, 10, 0, Math.PI).translate(0, 0.39, 0.372), '#e3b45a', 1);
+    return g.box(0.014, 0.16, 0.014, 0, 0.85, 0.36, '#3d3a36').build();
+  },
+  'ticaret-1@1950~2': () => {
+    // Çiçekli yaz büfesi: yuvarlak gövde, disk çatı, iki şemsiyeli masa
+    const g = new GeoBuilder().box(0.74, 0.6, 0.72, 0, -0.55, 0, BASE);
+    g.cylinder(0.2, 0.3, 0, 0.05, -0.08, WALL, 14).cylinder(0.205, 0.12, 0, 0.17, -0.08, '#a9d5ee', 14).cylinder(0.3, 0.035, 0, 0.35, -0.08, '#e86a8a', 16).cylinder(0.24, 0.03, 0, 0.385, -0.08, '#fbf6ea', 16);
+    for (const x of [-0.24, 0.24]) g.cylinder(0.012, 0.2, x, 0.05, 0.22, '#d8d3c8', 5).cylinder(0.06, 0.012, x, 0.13, 0.22, '#fbf6ea', 8).add(new THREE.ConeGeometry(0.1, 0.06, 8).translate(x, 0.27, 0.22), x < 0 ? '#5ab3c4' : '#f5c96a');
+    return g.build();
+  },
+  'ticaret-2@1950~2': () => {
+    // Zikzak çatılı mağaza: katlanmış levha çatı, boydan vitrin
+    const g = new GeoBuilder().box(0.88, 0.6, 0.8, 0, -0.55, 0, BASE);
+    g.box(0.8, 0.5, 0.58, 0, 0.05, -0.08, WALL);
+    for (let k = 0; k < 4; k++) onCati(g, 0.2, 0.12, 0.62, -0.3 + k * 0.2, 0.55, -0.07, ['#e06a4e', '#f2c94c'][k % 2]);
+    for (let k = 0; k < 3; k++) g.panel(0.2, 0.2, -0.27 + k * 0.27, 0.07, 0.212, '#a9d5ee', 1);
+    return g.panel(0.6, 0.07, 0, 0.42, 0.212, '#2f8f8a').build();
+  },
+  'ticaret-3@1950~2': () => {
+    // Büyük mağaza: yuvarlak cam kule, yatay bantlar, geniş vitrinli taban
+    const g = new GeoBuilder().box(0.92, 0.6, 0.9, 0, -0.55, 0, BASE);
+    g.box(0.84, 0.34, 0.74, 0, 0.05, -0.02, WALL).box(0.88, 0.035, 0.78, 0, 0.39, -0.02, '#e9e4d8');
+    g.box(0.54, 0.86, 0.56, 0.13, 0.42, -0.09, WALL).box(0.57, 0.035, 0.59, 0.13, 1.28, -0.09, '#e9e4d8');
+    g.cylinder(0.19, 1.12, -0.2, 0.42, 0.02, '#8fbad6', 14);
+    for (let f = 0; f < 5; f++) g.cylinder(0.2, 0.03, -0.2, 0.42 + f * 0.27, 0.02, '#e9e4d8', 14);
+    for (let f = 0; f < 3; f++) g.panel(0.4, 0.1, 0.17, 0.54 + f * 0.24, 0.197, '#7fb0cf', 1);
+    for (const x of [-0.27, 0, 0.27]) g.panel(0.22, 0.17, x, 0.07, 0.357, '#a9d5ee', 1);
+    return g.build();
+  },
+  'kirsal-2~2': () => {
+    // Köy fırını: kubbeli taş ocak, odun istifi, ekmek tezgâhı
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0.004, 0, '#bfda94');
+    g.box(0.42, 0.32, 0.38, 0.18, 0.02, -0.2, '#f4e9d2');
+    gable(g, 0.5, 0.2, 0.46, 0.18, 0.34, -0.2, '#a8553c');
+    g.panel(0.1, 0.18, 0.28, 0.02, -0.009, '#7a4a2e').panel(0.12, 0.1, 0.09, 0.13, -0.009, GLASS, 1);
+    g.add(new THREE.SphereGeometry(0.17, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.15, 1).translate(-0.22, 0.02, -0.2), '#d8c3a0').panel(0.09, 0.09, -0.22, 0.05, -0.024, '#f29a3a', 1).cylinder(0.035, 0.3, -0.22, 0.16, -0.26, '#b9a690', 8);
+    for (let k = 0; k < 3; k++) for (let m = 0; m < 3 - k; m++) g.add(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 6).rotateX(Math.PI / 2).translate(-0.4 + m * 0.062 + k * 0.031, 0.05 + k * 0.053, 0.1), '#8a5a36');
+    g.box(0.34, 0.12, 0.12, 0.14, 0.02, 0.24, '#b98a52');
+    for (let k = 0; k < 4; k++) g.add(new THREE.SphereGeometry(0.036, 6, 4).scale(1, 0.75, 1.3).translate(0.02 + k * 0.08, 0.16, 0.24), '#d99a4e');
+    for (const x of [-0.04, 0.32]) g.box(0.02, 0.32, 0.02, x, 0.02, 0.32, WOOD);
+    return g.add(new THREE.BoxGeometry(0.42, 0.015, 0.22).rotateX(0.15).translate(0.14, 0.35, 0.24), '#e8c477').build();
+  },
+  'kirsal-2~3': () => {
+    // Süt evi: beyaz bina, güğümler, küçük el arabası, gölgede ağaç
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0.004, 0, '#b3d688');
+    g.box(0.54, 0.34, 0.4, -0.1, 0.02, -0.18, '#fbf8f0').box(0.55, 0.06, 0.41, -0.1, 0.02, -0.18, '#5d87a8').roof(0.64, 0.2, 0.5, -0.1, 0.36, -0.18, '#5f7f8f');
+    g.panel(0.12, 0.2, -0.22, 0.02, 0.031, '#5d87a8').panel(0.2, 0.1, 0.03, 0.15, 0.031, GLASS, 1);
+    for (const [x, z] of [[-0.02, 0.14], [0.09, 0.14], [0.035, 0.23], [0.15, 0.23]]) g.cylinder(0.04, 0.1, x, 0.02, z, '#cfd6db', 8).cylinder(0.025, 0.04, x, 0.12, z, '#b4bcc3', 8);
+    g.box(0.18, 0.05, 0.12, -0.27, 0.08, 0.28, '#c98d4e').box(0.012, 0.012, 0.2, -0.34, 0.12, 0.36, WOOD).box(0.012, 0.012, 0.2, -0.2, 0.12, 0.36, WOOD);
+    g.add(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 8).rotateZ(Math.PI / 2).translate(-0.27, 0.07, 0.2), '#4a4a4a');
+    return tree(g, 0.32, -0.28, 0.7), g.build();
+  },
+  'kirsal-3~2': () => {
+    // Seracı: iki cam sera, domates ve biber sıraları, su deposu
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0.004, 0, '#a7c96c');
+    for (const x of [-0.27, 0.05]) {
+      g.add(new THREE.CylinderGeometry(0.14, 0.14, 0.46, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(x, 0.02, -0.18), '#d6ecef');
+      for (let k = 0; k < 4; k++) g.add(new THREE.TorusGeometry(0.143, 0.006, 3, 8, Math.PI).translate(x, 0.02, -0.4 + k * 0.147), '#ffffff');
+      g.panel(0.08, 0.11, x, 0.02, 0.056, '#6aa84f');
+    }
+    for (let r = 0; r < 3; r++) { g.box(0.6, 0.025, 0.05, -0.1, 0.02, 0.16 + r * 0.11, '#8a5a36'); for (let m = 0; m < 6; m++) g.add(new THREE.IcosahedronGeometry(0.028, 0).translate(-0.36 + m * 0.104, 0.07, 0.16 + r * 0.11), m % 2 ? '#4fa83a' : ['#e0483c', '#f2a23a', '#e0283c'][r]); }
+    for (const [x, z] of [[0.25, -0.32], [0.39, -0.32], [0.25, -0.18], [0.39, -0.18]]) g.box(0.02, 0.26, 0.02, x, 0.02, z, WOOD);
+    g.cylinder(0.1, 0.16, 0.32, 0.28, -0.25, '#5d87a8', 10);
+    return g.box(0.14, 0.09, 0.12, 0.33, 0.02, 0.27, '#c98d4e').box(0.12, 0.02, 0.1, 0.33, 0.11, 0.27, '#e0483c').build();
+  },
+  'kirsal-3~3': () => {
+    // Arıcı: ahşap ev, renkli kovanlar, çiçek tarlası
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0.004, 0, '#a9d47f');
+    g.box(0.4, 0.28, 0.32, -0.2, 0.02, -0.24, '#c69a63');
+    gable(g, 0.48, 0.22, 0.4, -0.2, 0.3, -0.24, '#7a5a3a');
+    g.panel(0.1, 0.17, -0.27, 0.02, -0.079, '#5a3a24').panel(0.09, 0.09, -0.11, 0.12, -0.079, GLASS, 1);
+    ['#f5c96a', '#8fc7e8', '#f4a6b8', '#a8d8a0', '#ffffff', '#f5c96a'].forEach((c, k) => { const x = 0.14 + (k % 3) * 0.12, z = -0.32 + Math.floor(k / 3) * 0.17; g.box(0.085, 0.11, 0.085, x, 0.05, z, c).box(0.1, 0.02, 0.1, x, 0.16, z, '#8a949c').box(0.05, 0.03, 0.05, x, 0.02, z, WOOD).panel(0.04, 0.012, x, 0.065, z + 0.044, '#3d3a36'); });
+    for (let r = 0; r < 4; r++) for (let m = 0; m < 9; m++) g.add(new THREE.OctahedronGeometry(0.026, 0).translate(-0.38 + m * 0.095 + (r % 2) * 0.03, 0.05, 0.1 + r * 0.095), ['#b48cf0', '#ffd21f', '#f58fb0', '#ffffff'][r]);
+    return g.build();
   },
   // ---------- Dükkân tipleri (Not 51, 3. adım) ----------
   'ticaret-1~1': () => {
@@ -782,7 +983,7 @@ export const MODELS: Record<string, () => THREE.BufferGeometry> = {
   // ---------- Kırsal (Not 31): bahçeli, alçak ----------
   'kirsal-1': () => {
     // Bahçeli köy evi: çitle çevrili çimen, ağaç, küçük ev
-    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#9fd07a');
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0.004, 0, '#9fd07a');
     g.box(0.46, 0.3, 0.4, -0.12, 0.02, -0.14, '#f4ead6').roof(0.58, 0.26, 0.52, -0.12, 0.32, -0.14, '#b8503a');
     g.panel(0.1, 0.17, -0.12, 0.02, 0.061, '#7a4a2e').panel(0.1, 0.09, 0.03, 0.14, 0.061, GLASS, 1);
     for (let k = 0; k < 9; k++) g.box(0.025, 0.1, 0.025, -0.42 + k * 0.105, 0.02, 0.43, '#fff8ec');
@@ -793,7 +994,7 @@ export const MODELS: Record<string, () => THREE.BufferGeometry> = {
   },
   'kirsal-2': () => {
     // Köy bakkalı: tek katlı, tenteli, önünde kasalar
-    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#b9d98f');
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0.004, 0, '#b9d98f');
     g.box(0.6, 0.34, 0.46, 0, 0.02, -0.1, '#f2e3c4').roof(0.7, 0.2, 0.56, 0, 0.36, -0.1, '#8c5a3a');
     g.panel(0.36, 0.16, 0, 0.06, 0.131, '#86b7d6', 1);
     g.add(new THREE.BoxGeometry(0.6, 0.02, 0.18).rotateX(0.35).translate(0, 0.3, 0.2), '#3f9e5a');
@@ -803,7 +1004,7 @@ export const MODELS: Record<string, () => THREE.BufferGeometry> = {
   },
   'kirsal-3': () => {
     // Çiftlik: kırmızı ahır, silo, ekin tarlası
-    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#a7c96c');
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0.004, 0, '#a7c96c');
     for (let k = 0; k < 4; k++) g.box(0.82, 0.03, 0.06, 0, 0.02, 0.18 + k * 0.08, k % 2 ? '#d9b44a' : '#c2963a');
     g.box(0.44, 0.3, 0.34, -0.14, 0.02, -0.2, '#b8432f');
     g.add(new THREE.CylinderGeometry(0.25, 0.25, 0.34, 3, 1).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).scale(1, 0.5, 1).translate(-0.14, 0.35, -0.2), '#7a2e22');
@@ -1885,7 +2086,7 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
   // ---------- Eğlence (Not 26) ----------
   'hizmet-dondurma': () => {
     // Küçük dükkân, çizgili tente, dev külah tabela, önde iki masa
-    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#f3e9d9');
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0.004, 0, '#f3e9d9');
     g.box(0.6, 0.42, 0.4, 0, 0.02, -0.2, '#fde4ec').box(0.64, 0.04, 0.44, 0, 0.44, -0.2, '#f2f2ee');
     for (let k = 0; k < 4; k++) g.add(new THREE.BoxGeometry(0.15, 0.025, 0.18).rotateX(0.4).translate(-0.225 + k * 0.15, 0.36, 0.05), k % 2 ? '#ffffff' : '#ff7fa8');
     g.panel(0.36, 0.18, 0, 0.12, 0.006, '#86b7d6', 1);
@@ -1895,7 +2096,7 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     return g.build();
   },
   'hizmet-lokanta': () => {
-    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#d9c7a8');
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0.004, 0, '#d9c7a8');
     g.box(0.7, 0.5, 0.5, 0, 0.02, -0.16, '#f4e6c8').roof(0.78, 0.22, 0.58, 0, 0.52, -0.16, '#b5523b');
     g.panel(0.2, 0.28, -0.15, 0.02, 0.096, '#6b4a33').panel(0.22, 0.16, 0.16, 0.16, 0.096, '#86b7d6', 1);
     g.box(0.36, 0.08, 0.02, 0, 0.4, 0.1, '#3f8a3a'); // tabela
@@ -1904,7 +2105,7 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
   },
   'hizmet-sinema': () => {
     // Yüksek cephe, büyük afiş, ışıklı saçak
-    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#c9c3b6');
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0.004, 0, '#c9c3b6');
     g.box(0.8, 0.85, 0.66, 0, 0.02, -0.1, '#6b3a8a').box(0.84, 0.05, 0.7, 0, 0.87, -0.1, '#2c2140');
     g.panel(0.5, 0.32, 0, 0.42, 0.236, '#ffd23f', 1).panel(0.4, 0.22, 0, 0.47, 0.237, '#e8412c', 1);
     g.box(0.8, 0.05, 0.22, 0, 0.32, 0.34, '#f2f2ee');
@@ -1951,7 +2152,7 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
   },
   'hizmet-heykel': () => {
     // Kaide üstünde küçük figür
-    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#cfe3b4');
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0.004, 0, '#cfe3b4');
     g.box(0.5, 0.03, 0.5, 0, 0.02, 0, '#d9d4c7').box(0.26, 0.3, 0.26, 0, 0.05, 0, '#cbc4b3');
     g.box(0.12, 0.22, 0.08, 0, 0.35, 0, '#8fa9a0').add(new THREE.IcosahedronGeometry(0.06, 0).translate(0, 0.62, 0), '#8fa9a0');
     g.box(0.18, 0.04, 0.04, 0.06, 0.5, 0, '#8fa9a0'); // uzanan kol
@@ -1960,7 +2161,7 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
   },
   'hizmet-anit': () => {
     // Uzun dikilitaş, çevresinde çiçek
-    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#e3dccb');
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0.004, 0, '#e3dccb');
     g.box(0.46, 0.08, 0.46, 0, 0.02, 0, '#cbc4b3').box(0.3, 0.12, 0.3, 0, 0.1, 0, '#d9d4c7');
     g.add(new THREE.CylinderGeometry(0.06, 0.11, 1.4, 4, 1).rotateY(Math.PI / 4).translate(0, 0.92, 0), '#e9e1d0');
     g.add(new THREE.ConeGeometry(0.085, 0.16, 4).rotateY(Math.PI / 4).translate(0, 1.7, 0), '#c9b26a');
@@ -1981,7 +2182,7 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
   },
   'hizmet-saat': () => {
     // Taş saat kulesi: dört yüzde saat, sivri çatı
-    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0, 0, '#d9d4c7');
+    const g = new GeoBuilder().box(0.92, 0.6, 0.92, 0, -0.58, 0, BASE).box(0.9, 0.02, 0.9, 0, 0.004, 0, '#d9d4c7');
     g.box(0.4, 0.1, 0.4, 0, 0.02, 0, '#bdb4a2').box(0.32, 1.3, 0.32, 0, 0.1, 0, '#e3d3b0');
     for (let k = 0; k < 3; k++) g.box(0.34, 0.03, 0.34, 0, 0.45 + k * 0.35, 0, '#c9b896');
     for (let d = 0; d < 4; d++) {

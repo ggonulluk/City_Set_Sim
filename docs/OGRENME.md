@@ -685,3 +685,7 @@ Kaçağın hangi karede çıkacağı rastgele görünmeli. Oyunun ortak zarını
 ## 327. Hedefi en dar koşula göre koy
 
 Beş ders var, akla gelen en üst rozet eşiği de beş. Ama derslerden biri eski çağlarda kapalı; o şehirlerde rozet hiç tamamlanamazdı. Bir hedef koyarken "en çok kaç olabilir" sorusu en geniş duruma göre değil, en kısıtlı duruma göre sorulur.
+
+## 328. Aynı yükseklikte iki yüzey
+
+Köy karelerinin yeşil çimeni ile altındaki gri kaidenin üst yüzü tam aynı yükseklikteydi. Ekran kartı hangisinin önde olduğuna karar veremez, sonuç piksel piksel değişebilir; buna derinlik çakışması denir. Çözüm yüzeylerden birini gözün göremeyeceği kadar, burada karenin binde dördü kadar kaydırmaktır. Titreyen ya da bir görünüp bir kaybolan yüzeyde ilk şüpheli budur.

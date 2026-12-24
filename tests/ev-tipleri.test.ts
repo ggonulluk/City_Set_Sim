@@ -60,6 +60,13 @@ describe('ev tipleri (Not 51)', () => {
     expect(ayni / 3600).toBeGreaterThan(0.45);
     expect(ayni / 3600).toBeLessThan(0.55);
   });
+  it('eski çağ evinde 4, dükkânında 3, köyde her seviyede 4 biçim (Not 105)', () => {
+    for (const cag of ['1900', '1950']) for (const lv of [1, 2, 3]) {
+      for (const n of [1, 2, 3]) expect(TIPLER[`konut-${lv}@${cag}~${n}`], `konut-${lv}@${cag}~${n}`).toBeDefined();
+      expect(TIPLER[`ticaret-${lv}@${cag}~2`]).toBeDefined();
+    }
+    for (const lv of [1, 2, 3]) for (const n of [1, 2, 3]) expect(TIPLER[`kirsal-${lv}~${n}`]).toBeDefined();
+  });
   it('tip seçimi kareye göre dengeli dağılır', () => {
     const c = new Array(TIP_SAYISI).fill(0);
     for (let i = 0; i < 40; i++) for (let j = 0; j < 40; j++) c[Math.floor(hash2(i, j, 51) * TIP_SAYISI)]++;
