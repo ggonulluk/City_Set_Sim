@@ -665,3 +665,7 @@ Bütün menüleri baştan anlatan uzun bir tur yapabilirdik ama çocuk o sırada
 ## 322. Eksi zaman olur mu?
 
 Oyun her karede "son kareden beri ne kadar geçti" diye sorar ve kamerayı o kadar ilerletir. Tarayıcı ilk karenin saatini bazen yükleme bitmeden yazıyor; oyun kendi saatini daha geç kurduğu için fark eksi çıkıyordu. Yumuşak geçiş formülü eksi sürede ters çalışır: hedefe yaklaşmak yerine katlanarak uzaklaşır. Kamera milyonlarca birim uzağa gidiyor, harita bir iki saniye görünmüyordu. Çözüm tek satır: süreyi sıfırın altına indirmemek. Dışarıdan gelen her sayıya "en az, en çok kaç olabilir" diye sormak, böyle hataları baştan önler.
+
+## 323. Aynı sayıyı iki yere yazmak
+
+Kartın üstten uzaklığı bir yerde, en çok boyu başka bir yerde yazılıydı. Biri 150'ye taşınınca öteki eski sayıyla kaldı ve kart ekranın altından taştı. Şimdi boy, üstten uzaklığın kendisinden hesaplanıyor: "ekran eksi başladığın yer". Birbirine bağlı iki sayıyı elle yazmak yerine birini ötekinden türetmek, biri değişince ötekinin unutulmasını önler.
