@@ -625,3 +625,7 @@ Fabrikaya ürününü çatıda göstermek kolaydı ama çatıda nesne zaten "bur
 ## 312. İkonun güvenli alanı
 
 Telefonlar ikonu kendi biçimine keser: daire, damla, yuvarlak kare. Kesin görünen yer yalnızca ortadaki, çapı ikonun %80’i kadar olan dairedir; buna güvenli alan denir. Bizim resimde el sol alt köşedeydi, yani tam kesilen yerde. Kural: anlatmak istediğin şey ortada, kenarda yalnızca gök ve çim gibi kesilse de olur şeyler.
+
+## 313. Ayar kime ait?
+
+Bir ayarı saklamadan önce sorulacak soru: bu kime ait? Ses düzeyi cihaza aittir, hangi şehri açarsan aç aynı kalmalı. Zorluk ise şehre aittir, çünkü kuralları değiştirir. Yanlış yere konan ayar tek başına denendiğinde doğru çalışır; hata ancak ikinci şehir açılınca görünür. Bu yüzden ayarlar en az iki kayıtla denenir.

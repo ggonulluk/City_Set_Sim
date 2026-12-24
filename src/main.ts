@@ -16,7 +16,7 @@ import { TekKart } from './ui/tekKart';
 import { BOLGE_TAHMIN, CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
 import { ustGecitIsabet } from './sim/ustGecitSec';
 import { YAS_BASLANGIC, type Yas } from './data/yas';
-import { loadGolge, loadGrafik, loadHava, loadMola, loadYardim, loadYas, saveGolge, saveGrafik, saveHava, saveYardim, saveYas } from './ui/ayarlar';
+import { eskiYardim, loadGolge, loadGrafik, loadHava, loadMola, loadYardim, loadYas, saveGolge, saveGrafik, saveHava, saveYardim, saveYas } from './ui/ayarlar';
 import { OGUT_EYLEM, type Yardim } from './data/eylem';
 import * as THREE from 'three';
 import { gorusAyarla } from './render/gorus';
@@ -951,7 +951,9 @@ function showWorld(w: World, keepCam = false): void {
   if (typeof editTool !== 'undefined' && editTool) stopEditing(); // atölyeden başka şehre geçiş
   world = w;
   // Not 32: sim yardımında görevler seyrek ve zor; Not 8: ham madde zinciri yalnızca simde zorunlu
-  w.missions.zor = w.zincirZor = loadYardim() === 'sim';
+  // SORULAR 200: yardım şehre ait; yazılmamış eski kayıt cihazdaki ayarı alır
+  w.yardimSec(w.yardim ?? eskiYardim());
+  if (typeof hud !== 'undefined') hud.setYardim(w.yardim!);
   w.events.yas = loadYas() ?? 'kucuk'; // SORULAR 164: seçilmediyse bugünkü liste
   if (!keepCam) hud.openDrawer(false); // Not 119: yeni haritada eski çekmece açık kalmasın
   if (typeof selected !== 'undefined' && selected) { selected = null; hud.showSelection(null); }
@@ -1010,6 +1012,7 @@ function showWorld(w: World, keepCam = false): void {
 function newWorld(map: MapType | 'demo', seed = randomSeed(), mode: Mod = 'serbest', cag: Cag = 'gunumuz', size: number = HARITA_BOYU.normal): void {
   const w = map === 'demo' ? buildDemoCity(cag) : new World(seed, size, { map });
   if (map !== 'demo') w.mode = mode;
+  w.yardimSec(loadYardim());
   w.cag = cag;
   geriAl.clear(); hud.setCityUndo(false);
   otoYok = map === 'demo';
@@ -1468,17 +1471,19 @@ let speed = 1;
 /** Not 82: 📍 düğmesinde sıradaki olay. */
 let olaySira = 0;
 function setSpeed(v: number): void { gunlukBekle = 0; speed = v; hud.setSpeed(v); }
-function yardimUygula(y: Yardim): void { hud.setYardim(y); world.missions.zor = world.zincirZor = y === 'sim'; }
+function yardimUygula(y: Yardim): void { hud.setYardim(y); world.yardimSec(y); }
 /** SORULAR 164: yaş olayları süzer; yardım ve oyun türüne yalnızca başlangıç değeri verir. */
 function yasSec(y: Yas): void {
   saveYas(y);
   world.events.yas = y;
   const d = world.missions.problem?.durum; // 12+'dan inildi: yönetici görevi de kalkar
   if (d && y !== 'buyuk' && YONETICI.includes(d.id)) world.missions.gec();
-  yardimUygula(loadYardim());
   const mod = menu.mode = YAS_BASLANGIC[y].mod;
   // İlk açılıştaki boş şehir yaş sorulmadan kurulmuştu: henüz dokunulmadıysa türü yaşa uysun
-  if (baslangic.isOpen && !devamBilgi() && !world.traffic.roadCount && world.mode !== mod) newWorld('vadi', world.seed, mod);
+  if (baslangic.isOpen && !devamBilgi() && !world.traffic.roadCount) {
+    if (world.mode !== mod) newWorld('vadi', world.seed, mod);
+    yardimUygula(loadYardim());
+  }
 }
 const menu = new Menu(document.getElementById('hud')!, {
   save: (slot) => { pendingSave = slot; },
@@ -1493,7 +1498,7 @@ const menu = new Menu(document.getElementById('hud')!, {
   setHava: (v) => { havaAyar = v; saveHava(v); },
   setGolge: (on: boolean) => { golge = on; saveGolge(on); applyQuality(autoQuality.level); },
   setGrafik: (g) => { saveGrafik(g); setGrafik(g); },
-  setYardim: (y) => { saveYardim(y); yardimUygula(y); },
+  setYardim: (y) => { saveYardim(y); yardimUygula(y); dirty = true; },
   yas: loadYas,
   setYas: (y) => { yasSec(y); baslangic.tazele(); },
   // Not 49: şehir dosyası
@@ -1637,7 +1642,6 @@ function ogreticiDene(zorla = false): void {
 }
 // Not 49: tarayıcıdan kalıcı depolama iste; Şehrim panelinde durum yazar
 void korumaIste().then((k) => { menu.koruma = k; menu.refresh(); });
-hud.setYardim(loadYardim());
 { const y = loadYas(); if (y) menu.mode = YAS_BASLANGIC[y].mod; }
 // Not 46: tablette iki parmakla kısa dokunuş kurma aracından Gez'e döndürür; imleç araçla değişir
 input.onTwoFingerTap = () => { if (hud.goGez()) sound.play('tik'); };

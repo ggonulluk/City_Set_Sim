@@ -38,7 +38,7 @@ export class Missions {
   private held = 0;
   /** Görüntü değişince artar. */
   version = 0;
-  /** Sim yardımı (Not 30): görevler daha seyrek ve daha zor. main ayarlardan verir. */
+  /** Sim yardımı (Not 30): görevler daha seyrek ve daha zor. `World.yardimSec` verir. */
   zor = false;
   /** Kalan mola (sn) ve molanın toplam süresi. */
   private mola = 0;

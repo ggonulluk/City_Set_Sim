@@ -1,6 +1,6 @@
 # Oyun türü: tek soruda üç seçenek (SORULAR 200)
 
-Taslak görsel: `docs/gorsel-oyun-turu-taslak.png`. **Kararlar A-E kullanıcı onayı bekliyor; kod yok.**
+Taslak görsel: `docs/gorsel-oyun-turu-taslak.png`. **Kararlar A-E önerildiği gibi onaylandı (2026-12-24).**
 
 ## Bugün
 - İki ayrı ayar var: Yardım (🕹️ Arcade / 🧭 Sim) Ayarlar'da, oyun türü (🪙 Bütçeli / 🎨 Serbest) Yeni şehir ekranında. Dört birleşim mümkün.
@@ -34,7 +34,7 @@ Yeni bir kural yazılmıyor: bugünkü iki ayarın üç hazır birleşimi. Yaş 
 - **Telefon:** üç kart alt alta, küçük ekranda kart kayar.
 
 ## Adımlar (her biri ayrı main'e)
-1. Yardım şehre kaydedilir + Sim açıklaması düzelir. Görünen değişiklik az, ama ötekilerin temeli.
+1. Yardım şehre kaydedilir + Sim açıklaması düzelir. Görünen değişiklik az, ama ötekilerin temeli. **Yapıldı:** `World.yardim/yardimSec`; yeni seçim ayrı anahtarda, açılmamış eski kayıtlar etkilenmez.
 2. Üç tür kartı: Yeni şehir ve ilk açılış; testler, telefon görüntüsü.
 
 Bu iş bitince arayüz tanıtımı (SORULAR 156) bu üç türü anlatarak başlar.

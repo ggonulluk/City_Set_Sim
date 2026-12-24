@@ -29,11 +29,11 @@ export interface Eylem {
 export type Yardim = 'arcade' | 'sim';
 
 export const YARDIM_METIN = {
-  baslik: 'Yardım',
+  baslik: 'Yardım (bu şehirde)',
   ad: { arcade: '🕹️ Arcade', sim: '🧭 Sim' } as Record<Yardim, string>,
   aciklama: {
     arcade: 'Önerilere dokununca doğru araç açılır, yeri gösterilir. Küçükler için.',
-    sim: 'Öneriler yalnızca sorunu söyler; aracı sen bulursun. Daha zor.',
+    sim: 'Öneriler yalnızca sorunu söyler; aracı sen bulursun. Dükkânlar mal, fabrikalar ham madde gelmeden büyümez. Görevler daha seyrek ve büyük.',
   } as Record<Yardim, string>,
   gotur: '👉 Götür',
 };

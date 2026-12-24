@@ -1,4 +1,5 @@
 import type { PlanKayit } from './plan';
+import type { Yardim } from '../data/eylem';
 import type { Cag } from '../data/binalar';
 import type { MapType } from '../data/haritalar';
 
@@ -36,6 +37,8 @@ export interface SaveData {
   mode?: 'serbest' | 'simulasyon';
   /** Şehrin çağı (Not 2, 40); yoksa günümüz. */
   cag?: Cag;
+  /** SORULAR 200: bu şehrin yardım düzeyi; eski kayıtta yoktur (cihazdaki ayar kullanılır). */
+  yardim?: Yardim;
   /** Oyuncunun verdiği şehir adı (Not 54). */
   ad?: string;
   /** Şu anki çağın başladığı gün (takvim için). */

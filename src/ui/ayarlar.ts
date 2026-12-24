@@ -5,6 +5,8 @@ import { GRAFIK_SECIM, type Grafik } from '../render/quality';
 
 /** Oyuncu tercihleri (şehirden bağımsız, cihazda kalır). */
 const KEY = 'minik-sehir:yardim';
+/** SORULAR 200: yardım artık şehirle saklanır; bu, yeni şehre verilecek son seçimdir. KEY yalnızca eski kayıtlar için okunur. */
+const YENI_KEY = 'minik-sehir:yardim-yeni';
 
 const YKEY = 'minik-sehir:yas';
 
@@ -17,15 +19,22 @@ export function saveYas(y: Yas): void {
   try { localStorage.setItem(YKEY, y); } catch { /* depo kapalı: yalnızca bu oturum */ }
 }
 
-/** Oyuncunun kendi seçimi; seçmediyse yaşın başlangıç değeri. */
-export function loadYardim(): Yardim {
-  try { const v = localStorage.getItem(KEY); if (v === 'sim' || v === 'arcade') return v; } catch { /* depo kapalı */ }
+function yardimOku(...anahtarlar: string[]): Yardim {
+  try {
+    for (const k of anahtarlar) { const v = localStorage.getItem(k); if (v === 'sim' || v === 'arcade') return v; }
+  } catch { /* depo kapalı */ }
   const yas = loadYas();
   return yas ? YAS_BASLANGIC[yas].yardim : 'arcade';
 }
 
+/** Yeni şehrin yardım düzeyi: oyuncunun son seçimi; seçmediyse yaşın başlangıç değeri. */
+export function loadYardim(): Yardim { return yardimOku(YENI_KEY, KEY); }
+
+/** Yardım düzeyi yazılmamış eski kayıt: başka şehirde sonradan yapılan seçim onu değiştirmez. */
+export function eskiYardim(): Yardim { return yardimOku(KEY); }
+
 export function saveYardim(y: Yardim): void {
-  try { localStorage.setItem(KEY, y); } catch { /* depo kapalı: yalnızca bu oturum */ }
+  try { localStorage.setItem(YENI_KEY, y); } catch { /* depo kapalı: yalnızca bu oturum */ }
 }
 
 const GKEY = 'minik-sehir:grafik';
