@@ -669,6 +669,9 @@ html, body {
 .ogretici .ogr-nokta i.tam { background: #7cc47f; }
 .ogretici .ogr-nokta i.simdi { background: #ffb800; }
 .ogretici button { border: 0; border-radius: 12px; padding: 7px 12px; font: inherit; font-size: 14px; background: #eef2f5; color: #24394d; cursor: pointer; }
+/* Menü ilk açılış cümlesi: nokta sırası yok, düğmeler sağda tek satır */
+.ogretici.menut .ogr-alt { justify-content: flex-end; }
+.ogretici.menut button { white-space: nowrap; }
 .ogretici button.go { background: #4caf50; color: #fff; font-weight: 700; }
 @keyframes ogr-gir { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
 /* Konumunu değiştirmez: görev kartı ve para göstergesi kendi yerinde kalır (telefonda rozet ekran boyunca uzuyordu) */

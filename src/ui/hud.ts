@@ -421,6 +421,7 @@ export class Hud {
     this.drawer.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
       if (!b || !this.drawerOpen) return;
+      this.onOge();
       const alt = [...this.drawer.querySelectorAll<HTMLElement>('.roadbar')].some((x) => !x.hidden);
       if (cekmeceKapanir(Object.keys(b.dataset), b.classList.contains('locked'), alt)) this.openDrawer(false);
     });
@@ -428,10 +429,11 @@ export class Hud {
     this.grupBtns.forEach((b) => b.addEventListener('click', () => {
       const g = b.dataset.grup as GrupId;
       if (g === 'gez') { this.drawerOpen = false; a.selectTool('gez'); return; }
-      if (grupOf(this.tool) === g) { this.drawerOpen = !this.drawerOpen; this.setTool(this.tool); return; }
+      if (grupOf(this.tool) === g) { this.drawerOpen = !this.drawerOpen; this.setTool(this.tool); if (this.acikMenu) this.onMenu(g); return; }
       this.drawerOpen = true;
       // Not 101: son kullanılan öğe seçili gelir ama okunmaz; açıklama öğeye dokununca
       a.sessiz(() => a.selectTool(this.lastOf[g] ?? GRUPLAR.find((x) => x.id === g)!.araclar[0]));
+      if (this.acikMenu) this.onMenu(g);
     }));
     this.toolBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-tool]')];
     this.toolBtns.forEach((b) => b.addEventListener('click', () => a.selectTool(b.dataset.tool as ToolId)));
@@ -1157,6 +1159,11 @@ export class Hud {
 
   /** Sol menü (Not 27): seçili grup, çekmece, grupta son kullanılan araç. */
   private drawer!: HTMLElement;
+  /** Çocuk menü düğmesine basıp çekmeceyi açtı (👉 Götür değil) / çekmecede bir öğeye dokundu. */
+  onMenu: (g: GrupId) => void = () => {};
+  onOge: () => void = () => {};
+  /** Çekmecesi açık olan menü. */
+  get acikMenu(): GrupId | null { return this.drawer.hidden ? null : grupOf(this.tool); }
   private grupBtns: HTMLButtonElement[] = [];
   private drawerOpen = false;
   private lastOf: Partial<Record<GrupId, ToolId>> = {};

@@ -127,6 +127,7 @@ import { durakKare, durakTuru } from './sim/yolcu';
 import { deleteSave, readMeta, readSave, writeSave, type SlotId } from './ui/storage';
 import { SoundEngine, type Efekt } from './audio/sound';
 import { ortamOlc, ORTAM_YOK, type Ortam } from './audio/ortam';
+import { MenuTanit } from './ui/menuTanit';
 import { Ogretici, ogreticiBitti, type OgreticiDurum } from './ui/ogretici';
 import { Ders, type DersDurum } from './ui/ders';
 import type { AkademiId, DersHedef } from './data/akademi';
@@ -1578,7 +1579,7 @@ const menu = new Menu(document.getElementById('hud')!, {
     menu.dosyaGeldi(r.kayit);
   }),
   sesAc: () => sesPanel.open(),
-  ogretici: () => ogreticiDene(true),
+  ogretici: () => { menuTanit.sifirla(); ogreticiDene(true); },
   setMola: (v) => { molaDk = v; },
   dosyaAc: (kayit) => {
     try { showWorld(World.fromSave(kayit as SaveData)); world.sakinAcilis(); } catch { return false; }
@@ -1625,6 +1626,11 @@ ogretici.onSpeak = (t) => oku('yapim', t, true);
 ogretici.onStep = () => sound.play('cozuldu');
 ogretiyor = () => ogretici.aktif;
 ogretici.onHarita = () => { if (hudRoot.classList.contains('alt-cubuk')) hud.openDrawer(false); };
+// Tanıtım 2. adım: menü ilk kez açılınca bir cümle. Oyunu zaten bilen oyuncuda kapalı başlar.
+const menuTanit = new MenuTanit(hudRoot, () => ogreticiBitti() || (readMeta('oto')?.population ?? 0) > 0);
+menuTanit.onSpeak = (t) => oku('yapim', t, true);
+hud.onMenu = (g) => menuTanit.menuAcildi(g, ogretici.aktif || ders.aktif || otoYok || world.map === 'ozel');
+hud.onOge = () => menuTanit.kapat();
 const ogrDurum = (): OgreticiDurum => ({
   x: rig.target.x, z: rig.target.z, viewH: rig.viewH, tool: tools.tool, yol: world.traffic.roadCount,
   konut: () => { let n = 0; for (const z of world.zones) if (z === Zone.Residential) n++; return n; },
@@ -1685,6 +1691,7 @@ ders.onBitti = (id) => {
 function dersAc(id: AkademiId = 'trafik'): void {
   if (ogretici.aktif) ogretici.bitir();
   if (ders.aktif) return;
+  menuTanit.kapat();
   hud.goGez(); // kapsama boyası dersin gösterdiği yapıyı örtmesin
   ders.baslat(id, dersDurum());
 }
@@ -2031,6 +2038,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   if (marker && time > marker.until) { marker = null; seenNeeds = -1; }
   soundEvents();
   ogretici.update(dt, ogrDurum());
+  menuTanit.update(hud.acikMenu);
   ders.update(dt, dersDurum());
   let sirens = 0;
   for (const c of world.traffic.cars) if (c.task !== undefined && GOREV_ARACI(c.kind)) sirens++;

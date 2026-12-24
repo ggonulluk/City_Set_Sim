@@ -657,3 +657,7 @@ Kupayı tek bir final maçı belirleseydi, en güçlü takım bile bir kötü za
 ## 320. Kutunun dışına taşan ışık
 
 Parlayan düğmenin ışığı ilk denemede neredeyse hiç görünmedi. Işık, düğmenin dışına yayılan bir gölgeydi; düğme ise yana kayan bir menünün içindeydi. Kayan kutular taşan her şeyi keser, yoksa kayan düğmeler menünün dışına da çizilirdi. Işığı düğmenin içine alınca (`inset` gölge ve sarı zemin) sorun bitti. Ölçüm betiği "hedef parlıyor" diyordu, çünkü yalnızca sınıf adına bakıyordu; kusuru ancak ekran görüntüsüne bakınca gördük. Bir şeyin kodda var olması, gözle göründüğü anlamına gelmez.
+
+## 321. Bilgiyi merak anında vermek
+
+Bütün menüleri baştan anlatan uzun bir tur yapabilirdik ama çocuk o sırada menüyü henüz merak etmiyor, söyleneni de unutur. Şimdi cümle, çocuk menüyü kendi açtığı anda çıkıyor: soru aklındayken gelen cevap daha kolay hatırlanır. Aynı bilginin ikinci kez söylenmemesi de önemli; bunun için cihaz hangi menünün anlatıldığını hatırlıyor. Bu bilgi şehre değil cihaza yazılıyor, çünkü öğrenen şehir değil oyuncu.
