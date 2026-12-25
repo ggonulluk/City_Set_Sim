@@ -8,5 +8,5 @@ export const HAKKINDA = {
   seslendirme: 'Seslendirmeler Google Gemini modelleriyle hazırlandı.',
   kaynaklar: 'Ortam ve çocuk sesleri Freesound’dan (CC0, kamu malı). İstanbul haritasının yükseklik verisi SRTM (NASA/USGS), EU-DEM (Copernicus), GMTED2010 (USGS) ve ETOPO1 (NOAA) kaynaklarından.',
   kaynakBag: 'Kaynakların ayrıntısı',
-  gizlilik: 'Oyun hiçbir bilgi toplamaz ve göndermez. Şehirler ve ayarlar yalnızca bu cihazda saklanır.',
+  gizlilik: 'Oyun hiçbir bilgi göndermez. Şehirler, ayarlar ve ebeveyn özeti yalnızca bu cihazda saklanır.',
 };

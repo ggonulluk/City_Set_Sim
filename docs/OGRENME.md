@@ -749,3 +749,7 @@ Bir ayarı açıp kapatmak kolaydır, ama iki durum arasında gidip gelmek açı
 ## 343. Neyi ölçebildiğini bilmek
 
 Oyun, çocuğun su dersini bitirdiğini bilir ama suyu öğrendiğini bilemez. İkisi arasındaki fark küçük görünür, oysa özet “öğrendi” derse büyüğe yanlış güven verir. Bir rapor tasarlarken her satır için şunu sor: “Bunu gerçekten ölçtüm mü, yoksa tahmin mi ediyorum?” Ölçemediğin yerde yargı yerine soru koymak daha dürüsttür: sofrada sorulan bir soru, öğrenip öğrenmediğini oyundan iyi gösterir.
+
+## 344. Sayacı kapıya koymak
+
+Bir binaya kaç kişinin girdiğini öğrenmek için her odaya sayaç koymak yerine kapıya bir tane koymak yeter. Oyunda da yol, park ve ağaç araçlarının her birine sayaç eklemedik; hepsinin geçtiği “geri al” kapısında şehrin önceki ve sonraki hâlini karşılaştırdık. Böylece hiçbir araç unutulmaz ve geri alınan iş kendiliğinden düşer. Dikkat edilecek yanı, kapıdan beklenmedik şeylerin de geçmesidir: yol çizmek toprağı da düzelttiği için başta “araziyi şekillendirdi” diye sayılıyordu.

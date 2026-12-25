@@ -847,6 +847,23 @@ html, body {
 .menu .hakkinda p { margin: 4px 0 8px; font-size: 13px; line-height: 1.45; color: #24506a; }
 .menu .hakkinda a { color: #2f7dff; }
 .menu .modes button:disabled { opacity: .55; cursor: default; }
+/* Ebeveyn özeti (SORULAR 212) */
+.menu .hafta { color: #24506a; }
+.menu .hafta > p { margin: 8px 0; }
+.menu .hafta > small { color: #5b7d90; font-size: 12px; }
+.menu .hgez { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.menu .hgez button { min-height: 44px; padding: 6px 12px; border: 2px solid #cfe0e8; border-radius: 12px; background: #fff; color: #24506a; font-size: 14px; cursor: pointer; }
+.menu .hgez button:disabled { opacity: .4; cursor: default; }
+.menu .hozet { font-weight: 700; font-size: 16px; }
+.menu .hcubuk { display: flex; gap: 4px; }
+.menu .hcubuk > div { flex: 1; height: 92px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; font-size: 13px; }
+.menu .hcubuk i { width: 60%; max-width: 34px; border-radius: 6px 6px 2px 2px; background: #2f7fb5; }
+.menu .hcubuk i.bos { background: #d7e0e6; }
+.menu .hkonu { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid #e3eaee; }
+.menu .hkonu span { flex: none; width: 30px; font-size: 22px; text-align: center; }
+.menu .hkonu p { margin: 0; font-size: 14px; line-height: 1.35; color: #5b7d90; }
+.menu .hkonu b { display: block; font-size: 15px; color: #24506a; }
+.menu .hgizli { font-size: 13px; line-height: 1.45; color: #5b7d90; }
 
 /* Not 110: suyu azaltanlar */
 .scard .sazb { margin: 6px 0 2px; font-weight: 700; color: #7a5410; }

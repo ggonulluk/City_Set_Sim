@@ -1,6 +1,6 @@
 # Ebeveyn özeti planı (Yaşayan şehir H, SORULAR 212)
 
-Durum: karar bekliyor (2026-12-25). Taslak: `docs/gorsel-ebeveyn-taslak.png` (oyunun içine geçici çizildi, sayılar örnek).
+Durum: A-D önerildiği gibi onaylandı (2026-12-25). 1. adım yapıldı (`docs/gorsel-ebeveyn.png`); 2. adım bekliyor. Taslak: `docs/gorsel-ebeveyn-taslak.png` (oyunun içine geçici çizildi, sayılar örnek).
 
 ## Amaç
 Büyük, bir dakikada iki şeyi görsün: çocuk bu hafta oyunda ne yaptı ve bununla ilgili onunla ne konuşabilir. Karne değil: puan, sıralama, “geride kaldı” yok.

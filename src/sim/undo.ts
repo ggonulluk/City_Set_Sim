@@ -2,6 +2,7 @@ import { YONETICI } from '../data/istekler';
 import { World } from './world';
 import type { SaveData } from './save';
 import { defterYaz } from './butceRapor';
+import { kurulan, sayim, type Sayac } from './hafta';
 
 /** En çok kaç adım geri alınabilir. Bir adım ≈ kayıt boyu (deneme şehri ~160 KB). */
 export const GERI_AL_SINIR = 15;
@@ -12,8 +13,11 @@ export const GERI_AL_SINIR = 15;
  * yalnızca o adımın harcaması geri döner, saat ve gün de olduğu yerde kalır.
  */
 export class GeriAl {
-  private stack: { snap: string; moneyAfter: number }[] = [];
+  private stack: { snap: string; moneyAfter: number; kurulan?: Sayac; gun?: string }[] = [];
   private pending: string | null = null;
+  private once: Sayac | null = null;
+  /** SORULAR 212: bir adımda kurulanlar; geri alınınca aynı günle eksi gelir. Dönen: sayıldığı gün. */
+  say: ((f: Sayac, yon: 1 | -1, gun?: string) => string) | null = null;
 
   constructor(private limit = GERI_AL_SINIR) {}
 
@@ -24,12 +28,15 @@ export class GeriAl {
   /** Değişiklikten hemen önce (parmak bastığında). */
   before(w: World): void {
     this.pending = JSON.stringify(w.toSave());
+    this.once = this.say ? sayim(w) : null;
   }
 
   /** Değişiklik gerçekten olduysa adımı sakla. */
   commit(w: World): void {
     if (!this.pending) return;
-    this.stack.push({ snap: this.pending, moneyAfter: w.money });
+    const f = this.say && this.once ? kurulan(this.once, sayim(w)) : {};
+    const say = Object.keys(f).length > 0 && this.say ? { kurulan: f, gun: this.say(f, 1) } : {};
+    this.stack.push({ snap: this.pending, moneyAfter: w.money, ...say });
     if (this.stack.length > this.limit) this.stack.shift();
     this.pending = null;
   }
@@ -43,6 +50,7 @@ export class GeriAl {
   undo(cur: World): World | null {
     const top = this.stack.pop();
     if (!top) return null;
+    if (top.kurulan) this.say?.(top.kurulan, -1, top.gun);
     const d = JSON.parse(top.snap) as SaveData;
     const w = World.fromSave(d);
     // Oyun türü bir kurma adımı değildir: geri alınca değişmez (SORULAR 211)

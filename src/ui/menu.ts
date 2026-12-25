@@ -3,6 +3,9 @@ import { turKartlari } from './turKart';
 import { ebeveynSorusu, HAVA_SECIM, loadGelistirici, loadMola, saveGelistirici, saveMola, type HavaAyar } from './ayarlar';
 import { EKRAN_MOLA, MOLA_METIN, type MolaSure } from '../data/mola';
 import { HAKKINDA } from '../data/hakkinda';
+import { HAFTA_METIN } from '../data/hafta';
+import { haftaOzeti, type HaftaKayit } from '../sim/hafta';
+import { haftaHtml } from './haftaKart';
 import { T } from '../data/metinler';
 import { OGREN_KART } from '../data/ogren';
 import { HARITA_BOYU, HARITA_KAYNAK, HARITALAR, HARITA_TURLERI, type HaritaBoyu, type MapType } from '../data/haritalar';
@@ -46,6 +49,9 @@ export interface MenuActions {
   ogren(): void;
   /** Not 97: ekran molası süresi değişti. */
   setMola(v: MolaSure): void;
+  /** SORULAR 212: ebeveyn özetinin kaydı. */
+  hafta(): HaftaKayit;
+  haftaSil(): void;
 }
 
 const M = T.menu;
@@ -70,13 +76,16 @@ export class Menu {
   /** Açık ebeveyn sorusu (Not 60 4. adım). */
   private kapi: { a: number; b: number; cevap: number } | null = null;
   /** Ebeveyn sorusu ne için açıldı: deneme şehri ya da ekran molası (Not 97). */
-  private kapiNe: 'demo' | 'mola' | 'yas' = 'demo';
+  private kapiNe: 'demo' | 'mola' | 'yas' | 'hafta' = 'demo';
   /** Ebeveyn sorusu çözülünce seçilecek yaş (SORULAR 164). */
   private bekleyenYas: Yas | null = null;
   /** Bu açılışta ebeveyn sorusu çözüldü: mola süresi değiştirilebilir. */
   private molaAcik = false;
   /** Not 60: aynı panel iki görünüm: şehirler (kayıt, dosya, yeni şehir) ya da ayarlar. */
-  gorunum: 'sehir' | 'ayar' = 'sehir';
+  gorunum: 'sehir' | 'ayar' | 'hafta' = 'sehir';
+  /** Özet sayfası: kaç hafta geride, silme onayı açık mı. */
+  private haftaGeri = 0;
+  private haftaSilSor = false;
 
   constructor(root: HTMLElement, private a: MenuActions) {
     this.el = document.createElement('div');
@@ -97,13 +106,24 @@ export class Menu {
   /** bolum: açılınca o bölüme kaydır (başlangıç ekranından: yeni şehir, kayıtlar, ayarlar). */
   open(bolum?: 'yeni' | 'kayit' | 'ayar'): void {
     this.gorunum = bolum === 'ayar' ? 'ayar' : 'sehir';
-    const baslik = this.gorunum === 'ayar' ? `⚙️ ${M.ayarBaslik}` : `📁 ${M.baslik}`;
-    this.el.querySelector('h2')!.textContent = baslik;
-    this.el.querySelector('.panel')!.setAttribute('aria-label', baslik);
+    this.baslikYaz();
     this.render();
     this.el.hidden = false;
     const hedef = bolum && this.body.querySelector<HTMLElement>(`[data-bolum="${bolum}"]`);
     if (hedef) hedef.scrollIntoView({ block: 'start' });
+    else this.el.querySelector('.panel')!.scrollTop = 0;
+  }
+
+  private baslikYaz(): void {
+    const baslik = this.gorunum === 'hafta' ? HAFTA_METIN.baslik : this.gorunum === 'ayar' ? `⚙️ ${M.ayarBaslik}` : `📁 ${M.baslik}`;
+    this.el.querySelector('h2')!.textContent = baslik;
+    this.el.querySelector('.panel')!.setAttribute('aria-label', baslik);
+  }
+  /** Ayarlar ile ebeveyn özeti arasında geç. */
+  private gec(g: 'ayar' | 'hafta'): void {
+    this.gorunum = g; this.haftaGeri = 0; this.haftaSilSor = false;
+    this.baslikYaz(); this.render();
+    if (g === 'ayar') this.body.querySelector('[data-bolum="ebeveyn"]')?.scrollIntoView({ block: 'start' });
     else this.el.querySelector('.panel')!.scrollTop = 0;
   }
 
@@ -137,6 +157,7 @@ export class Menu {
   }
 
   private render(confirm: MapType | 'demo' | null = null, askDelete: SlotId | null = null): void {
+    if (this.gorunum === 'hafta') { this.body.innerHTML = haftaHtml(haftaOzeti(this.a.hafta(), new Date(), this.haftaGeri), this.haftaGeri, this.haftaSilSor, M.evet, M.vazgec); return; }
     const date = (ms: number) => new Date(ms).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const slots = SLOTS.filter((id) => id !== 'onceki' || readMeta(id)).map((id) => {
       const m = readMeta(id);
@@ -178,7 +199,7 @@ export class Menu {
     const ses = `<h3>${M.sesBaslik}</h3><div class="modes"><button data-ses-ac>${M.sesler}</button><small>${M.seslerAciklama}</small></div>`;
     const kapi = this.kapi
       ? `<div class="confirm kapi"><p>${M.kapiSoru(this.kapi.a, this.kapi.b)}</p><input type="text" inputmode="numeric" maxlength="4" data-kapi-giris aria-label="cevap"><button data-kapi-tamam class="go">${M.kapiTamam}</button><button data-cancel>${M.vazgec}</button></div>` : '';
-    const ebeveyn = `<h3 data-bolum="ebeveyn">${M.ebeveynBaslik}</h3><div class="modes">${loadGelistirici() ? `<button data-demo-gizle>${M.demoGizle}</button>` : `<button data-demo-goster>${M.demoGoster}</button>`}<small>${M.demoAyarAciklama}</small></div>${this.kapiNe === 'demo' ? kapi : ''}`;
+    const ebeveyn = `<h3 data-bolum="ebeveyn">${M.ebeveynBaslik}</h3><div class="modes"><button data-hafta>${HAFTA_METIN.baslik}</button><small>${HAFTA_METIN.dugmeAciklama}</small></div>${this.kapiNe === 'hafta' ? kapi : ''}<div class="modes">${loadGelistirici() ? `<button data-demo-gizle>${M.demoGizle}</button>` : `<button data-demo-goster>${M.demoGoster}</button>`}<small>${M.demoAyarAciklama}</small></div>${this.kapiNe === 'demo' ? kapi : ''}`;
     const ML = MOLA_METIN, md = loadMola();
     const mola = `<h3>${ML.ayarBaslik}</h3><div class="modes">${EKRAN_MOLA.secim.map((v) => `<button data-mola="${v}" class="${md === v ? 'active' : ''}"${this.molaAcik ? '' : ' disabled'}>${ML.ad[v]}</button>`).join('')}`
       + `${this.molaAcik ? '' : `<button data-mola-kilit>${ML.kilitli}</button>`}<small>${ML.aciklama}</small></div>`;
@@ -203,8 +224,9 @@ export class Menu {
     if (this.kapi && v === this.kapi.cevap) {
       if (this.kapiNe === 'mola') this.molaAcik = true;
       else if (this.kapiNe === 'yas') { if (this.bekleyenYas) this.a.setYas(this.bekleyenYas); }
-      else saveGelistirici(true);
-      this.kapi = null; this.render();
+      else if (this.kapiNe === 'demo') saveGelistirici(true);
+      this.kapi = null;
+      if (this.kapiNe === 'hafta') this.gec('hafta'); else this.render();
     }
     else { this.kapi = ebeveynSorusu(Date.now() + 7); this.render(); this.toast(M.kapiYanlis); }
   }
@@ -242,6 +264,12 @@ export class Menu {
     else if ('sesAc' in d) { this.close(); this.a.sesAc(); }
     else if ('ogren' in d) { this.close(); this.a.ogren(); }
     else if ('demoGoster' in d) { this.kapiNe = 'demo'; this.kapi = ebeveynSorusu(Date.now()); this.render(); }
+    else if ('hafta' in d) { this.kapiNe = 'hafta'; this.kapi = ebeveynSorusu(Date.now() + 9); this.render(); }
+    else if (d.haftaGeri !== undefined) { this.haftaGeri = Math.max(0, Number(d.haftaGeri)); this.haftaSilSor = false; this.render(); }
+    else if ('haftaKapat' in d) this.gec('ayar');
+    else if ('haftaSil' in d) { this.haftaSilSor = true; this.render(); this.body.querySelector('.confirm')?.scrollIntoView({ block: 'nearest' }); }
+    else if ('haftaSilYok' in d) { this.haftaSilSor = false; this.render(); }
+    else if ('haftaSilEvet' in d) { this.a.haftaSil(); this.gec('hafta'); this.toast(HAFTA_METIN.silindi); }
     else if ('molaKilit' in d) { this.kapiNe = 'mola'; this.kapi = ebeveynSorusu(Date.now() + 3); this.render(); }
     else if (d.mola !== undefined && this.molaAcik) { const v = Number(d.mola) as MolaSure; saveMola(v); this.a.setMola(v); this.render(); }
     else if ('demoGizle' in d) { saveGelistirici(false); this.render(); }

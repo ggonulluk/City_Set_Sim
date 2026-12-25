@@ -75,6 +75,7 @@ import { ERISIM_METIN, type ErisimOge } from './data/refah';
 import { erisimAlani, evEksik } from './sim/refah';
 import { EKRAN_MOLA, MOLA_METIN } from './data/mola';
 import { molaAdim, yeniMola } from './ui/ekranMola';
+import { HaftaDepo } from './ui/haftaDepo';
 import { MOD_METIN } from './data/mod';
 import { AnimalView } from './render/animalView';
 import { GocView } from './render/gocView';
@@ -282,6 +283,9 @@ const SEVINC = new Set<string>(['park', 'okul', 'lise', 'universite', 'lunapark'
 const ALKIS = new Set<string>(['hastane', 'itfaiye', 'polis', 'belediye', 'stadyum', 'otogar', 'aritma']);
 /** Geri al (Not 38): kurma, silme, arazi, döndürme adımlarından önceki şehir. */
 const geriAl = new GeriAl();
+/** SORULAR 212: ebeveyn özeti (deneme şehri sayılmaz). */
+const hafta = new HaftaDepo();
+geriAl.say = (f, yon, gun) => (otoYok ? '' : hafta.say(f, yon, gun));
 const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) => {
   if (n) { dirty = true; world.otobusTara(); geriAl.commit(world); } else geriAl.cancel();
   hud.setCityUndo(geriAl.size > 0);
@@ -1473,7 +1477,7 @@ const hud = new Hud(document.getElementById('hud')!, {
     const k = world.kredi, ana = k ? kalanAna(k) : 0;
     return { aktif: k ? { tur: k.tur, kalan: k.kalan, ana, yeter: world.money >= ana } : null, red: { kucuk: world.krediNeden('kucuk'), buyuk: world.krediNeden('buyuk') } };
   },
-  krediAl: (id) => krediSonra(world.krediAl(id)),
+  krediAl: (id) => { const ok = world.krediAl(id); if (ok && !otoYok) hafta.say({ kredi: 1 }); krediSonra(ok); },
   krediKapat: () => krediSonra(world.krediKapat()),
   vergiNereye: () => vergiNereye(world).map((v) => ({ ...VERGI_KALEM[v.kalem], pay: v.pay })),
   borular: () => boruAc(),
@@ -1576,8 +1580,8 @@ const hud = new Hud(document.getElementById('hud')!, {
   selectBrush: (b) => { if (editTool) { editTool.brush = b; hud.setBrush(b); speakHint(); } },
   selectBrushSize: (k) => { if (editTool) { editTool.size = k; hud.setBrushSize(k); } },
   undo: () => { editTool?.undo(); },
-  setTax: (k) => { world.tax = k; dirty = true; hud.setMoney(world.money, world.tax, world.budgetPerDay()); },
-  setGise: (k) => { world.giseAyarla(k); dirty = true; hud.setMoney(world.money, world.tax, world.budgetPerDay()); },
+  setTax: (k) => { if (k !== world.tax && !otoYok) hafta.say({ vergi: 1 }); world.tax = k; dirty = true; hud.setMoney(world.money, world.tax, world.budgetPerDay()); },
+  setGise: (k) => { if (!otoYok) hafta.say({ gise: 1 }); world.giseAyarla(k); dirty = true; hud.setMoney(world.money, world.tax, world.budgetPerDay()); },
   serbestOyna: () => {
     if (!world.serbesteGec()) return;
     hud.setEconomy(false); hud.refreshLocks(); seenRekor = world.rekor; watch.locks = 0;
@@ -1874,6 +1878,8 @@ const menu = new Menu(document.getElementById('hud')!, {
   sesAc: () => sesPanel.open(),
   ogren: () => ogrenAc(),
   setMola: (v) => { molaDk = v; },
+  hafta: () => { hafta.yaz(); return hafta.oku(); },
+  haftaSil: () => hafta.sil(),
   dosyaAc: (kayit) => {
     try { showWorld(World.fromSave(kayit as SaveData)); world.sakinAcilis(); } catch { return false; }
     otoYok = false;
@@ -2107,8 +2113,9 @@ new EkranKaybi(hudRoot, stage.renderer.domElement, {
   yenile: () => { saveNow(); const u = new URL(location.href); u.search = '?devam'; location.replace(u.href); },
   oku: (t) => oku('yapim', t, true),
 });
-window.addEventListener('pagehide', saveNow);
-document.addEventListener('visibilitychange', () => { sound.pause(document.hidden); if (document.hidden) saveNow(); else autoQuality.reset(); });
+window.addEventListener('pagehide', () => { saveNow(); hafta.yaz(); });
+for (const ad of ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const) window.addEventListener(ad, () => hafta.dokun(performance.now() / 1000), { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { sound.pause(document.hidden); if (document.hidden) { saveNow(); hafta.yaz(); } else autoQuality.reset(); });
 resize();
 
 // Oyun döngüsü: simülasyon sabit aralıklarla (tik), görüntü her karede.
@@ -2141,6 +2148,7 @@ function kare(now: number): void {
   // Karenin damgası yükleme bitmeden atılmış olabilir (now < last): eksi süre kamerayı milyonlarca birim uzağa fırlatır
   const gecen = Math.max(0, now - last) / 1000;
   ekranMola(gecen);
+  if (gecen <= EKRAN_MOLA.bosluk && !otoYok && !menu.isOpen && !baslangic.isOpen) hafta.sure(gecen, now / 1000);
   const dt = Math.min(0.1, gecen);
   last = now;
   resize(); // ucuz: boyut değişmediyse hemen döner
