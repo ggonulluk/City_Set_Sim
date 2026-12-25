@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { CAGRILAR, MERKEZ } from '../src/data/merkez';
 import { OLAYLAR } from '../src/data/olaylar';
 import { buildDemoCity } from '../src/sim/demo';
-import { GorevMerkezi } from '../src/sim/merkez';
+import { GorevMerkezi, karneOzet, type Sonuc } from '../src/sim/merkez';
+import { buildMerkezSehir } from '../src/sim/merkezSehir';
 import { TICKS_PER_SECOND as TPS } from '../src/sim/world';
 import type { Yas } from '../src/data/yas';
 
@@ -150,5 +151,73 @@ describe('Görev Merkezi (SORULAR 160)', () => {
     const { w } = kur();
     expect(Object.keys(w.toSave())).not.toContain('merkez');
     expect(Object.keys(w.toSave())).not.toContain('cagri');
+  });
+
+  it('vardiya: sakin ara, dört çağrı, karne; aynı tür art arda gelmez', () => {
+    const w = buildMerkezSehir(); w.events.yas = 'orta';
+    const m = w.merkez = new GorevMerkezi(w, 5), sn = (n: number) => { for (let k = 0; k < n * TPS; k++) w.step(); };
+    m.vardiyaBasla();
+    let once = -1;
+    for (let n = 0; n < MERKEZ.vardiya; n++) {
+      const a = m.ara!, tur = CAGRILAR[a.no].tur;
+      expect(m.cagri).toBeNull();
+      expect(a.no).not.toBe(once); once = a.no;
+      sn(MERKEZ.ilkAra - 2);
+      expect(m.cagri).toBeNull();
+      sn(MERKEZ.ara[1]);
+      const c = m.cagri!;
+      expect(c.olay.tur).toBe(tur); // haber doğru çıktı
+      m.ekipSec(c.hizmet); m.sayiSec(c.siddet); c.rota = c.enHizli; m.gonder();
+      while (!c.sonuc) w.step();
+      m.devam();
+    }
+    expect(m.karne && !m.ara && !m.cagri).toBe(true);
+    expect(m.sonuclar.length).toBe(4);
+    sn(60); expect(m.cagri).toBeNull();
+    m.vardiyaBasla();
+    expect(m.karne).toBe(false); expect(m.sonuclar).toEqual([]);
+  });
+
+  it('hazır ekip: çağrı onu bekler, yolu kısaltır, hedef süre değişmez; başka türde işe yaramaz', () => {
+    const w = buildMerkezSehir(); w.events.yas = 'orta';
+    const m = w.merkez = new GorevMerkezi(w, 5), orta = w.idx(28, 29);
+    let kazandi = 0;
+    for (let n = 0; n < 6; n++) {
+      m.vardiyaBasla();
+      const h = OLAYLAR[CAGRILAR[m.ara!.no].tur].hizmet!;
+      m.hazirSec(h); expect(m.ara!.secili).toBe(h);
+      for (let k = 0; k < 60 * TPS; k++) w.step();
+      expect(m.cagri).toBeNull(); // yer seçilirken çağrı gelmez
+      expect(m.hazirYer(orta)).toBe(true);
+      m.hemen(); w.step();
+      expect(m.cagri).toBeNull(); // ekip daha yolda
+      while (!m.cagri) w.step();
+      expect(m.hazir!.kalan).toBeLessThanOrEqual(0);
+      const c = m.cagri!, a = OLAYLAR[c.olay.tur].arac;
+      expect(c.kazanc).toBeGreaterThanOrEqual(0);
+      if (c.kazanc > 0) { kazandi++; expect(c.bas).toBe(orta); expect(c.hedef).toBeCloseTo(MERKEZ.dusunme.orta + MERKEZ.isBirim + w.traffic.idealSure(c.enHizli, a) + c.kazanc, 5); }
+      m.yeniCagri();
+      if (m.cagri!.hizmet !== h) expect(m.cagri!.kazanc).toBe(0);
+    }
+    expect(kazandi).toBeGreaterThan(2);
+  });
+
+  it('hazır şehir: 300-420 bina, beş ekip yola bağlı, her yaşta her türe yeterince yer', () => {
+    const w = buildMerkezSehir();
+    expect(w.buildings.size).toBeGreaterThan(300); expect(w.buildings.size).toBeLessThan(420);
+    for (const c of CAGRILAR) expect([...w.buildings.values()].some((b) => b.service === OLAYLAR[c.tur].hizmet && w.roadAccess(b) >= 0)).toBe(true);
+    for (const yas of ['kucuk', 'orta', 'buyuk'] as Yas[]) {
+      w.events.yas = yas;
+      const m = new GorevMerkezi(w, 1), yer = new Set<number>();
+      for (let n = 0; n < 40; n++) { expect(m.yeniCagri()).toBe(true); yer.add(m.cagri!.son); }
+      expect(yer.size).toBeGreaterThan(25);
+    }
+  });
+
+  it('karne özeti', () => {
+    const s = (yol: boolean, ekip: boolean, sure: boolean) => ({ yol, ekip, sure, yildiz: Math.max(1, +yol + +ekip + +sure) }) as Sonuc;
+    expect(karneOzet([s(true, true, true), s(true, true, true)])).toMatchObject({ toplam: 6, enCok: 6, baslik: 'harika', oneri: null });
+    expect(karneOzet([s(true, false, false), s(true, true, false)])).toMatchObject({ guclu: 'yol', oneri: 'sure', toplam: 3, baslik: 'baslangic' });
+    expect(karneOzet([s(false, false, false)])).toMatchObject({ guclu: null, toplam: 1 });
   });
 });

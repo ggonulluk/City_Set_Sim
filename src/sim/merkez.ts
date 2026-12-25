@@ -14,6 +14,25 @@ export interface Sonuc {
   yolSn: number; enHizliSn: number;
   gonderilen: number; gereken: number;
   sureSn: number; hedefSn: number;
+  /** Hazır bekleyen ekibin kazandırdığı yol süresi (sn). */
+  kazanc: number;
+}
+
+/** Çağrılar arasındaki sakin zaman: gelecek çağrının türü bellidir, `secili` ekip haritada yer bekler. */
+export interface Ara { kalan: number; no: number; secili: HizmetId | null }
+
+/** Vardiya karnesi (saf). */
+export function karneOzet(s: Sonuc[]) {
+  const say = { yol: 0, ekip: 0, sure: 0 }, ad = ['yol', 'ekip', 'sure'] as const;
+  for (const x of s) for (const k of ad) if (x[k]) say[k]++;
+  const toplam = s.reduce((t, x) => t + x.yildiz, 0), pay = s.length ? toplam / (s.length * 3) : 0;
+  const cok = ad.reduce((a, b) => (say[b] > say[a] ? b : a)), az = ad.reduce((a, b) => (say[b] < say[a] ? b : a));
+  return {
+    say, toplam, enCok: s.length * 3,
+    baslik: pay >= MERKEZ.karne.harika ? 'harika' as const : pay >= MERKEZ.karne.iyi ? 'iyi' as const : 'baslangic' as const,
+    /** En güçlü yanı (en az bir yıldızı varsa) ve geliştirebileceği yan (tam değilse). */
+    guclu: say[cok] ? cok : null, oneri: say[az] < s.length ? az : null,
+  };
 }
 
 export interface Cagri {
@@ -25,6 +44,8 @@ export interface Cagri {
   evre: Evre;
   /** Ekibin çıktığı kare ve olay yerinin önü. */
   bas: number; son: number;
+  /** En yakın merkez (iş bitince dönülür) ve hazır bekleyen ekibin yolda kazandırdığı süre. */
+  merkezi: number; kazanc: number;
   /** En hızlı yol ve ondan gerçekten başka olan ikinci yol. */
   enHizli: number[]; ikinci: number[];
   /** Küçük yaşta gösterilen iki yol (yeri karışık). */
@@ -54,11 +75,18 @@ export interface Cagri {
 export class GorevMerkezi {
   cagri: Cagri | null = null;
   no = 0;
+  /** Vardiya: biten çağrıların sonuçları; ara doluyken şehir sakin; karne vardiya bitince. */
+  sonuclar: Sonuc[] = [];
+  ara: Ara | null = null;
+  karne = false;
+  /** Yolda hazır bekleyen ekip; `kalan` yerine varmasına kalan süre. */
+  hazir: { hizmet: HizmetId; kare: number; kalan: number; arac: number } | null = null;
   /** Arayüz ve rota çizgisi için: bir şey değişince artar. */
   version = 0;
   private rng: Rng;
   private torba: number[] = [];
   private sonSiddet = 0;
+  private sonTur = -1;
   private yola: { t: number; path: number[]; task?: number }[] = [];
   private cikis = 0;
 
@@ -73,21 +101,83 @@ export class GorevMerkezi {
     return this.w.traffic.idealSure(path, OLAYLAR[c.olay.tur].arac);
   }
 
+  /** Yeni vardiya: önce kısa bir sakinlik. */
+  vardiyaBasla(): void {
+    if (this.cagri) this.w.events.cikar(this.cagri.olay);
+    this.cagri = null;
+    this.hazir = null;
+    this.no = 0;
+    this.sonuclar = [];
+    this.karne = false;
+    this.araBasla(MERKEZ.ilkAra);
+  }
+
+  /** Çağrı bitti: sıradaki sakin ara ya da karne. */
+  devam(): void {
+    if (this.cagri?.evre !== 'bitti') return;
+    this.cagri = null;
+    this.hazir = null;
+    if (this.sonuclar.length >= MERKEZ.vardiya) { this.karne = true; this.version++; } else this.araBasla(this.rng.int(MERKEZ.ara[0], MERKEZ.ara[1]));
+  }
+
+  private araBasla(kalan: number): void {
+    this.ara = { kalan, no: this.turSec(), secili: null };
+    this.version++;
+  }
+
+  /** Torbadan uygun tür; aynısı art arda gelmez. */
+  private turSec(): number {
+    for (;;) {
+      if (!this.torba.length) this.torba = CAGRILAR.map((_, k) => k);
+      const aday = this.torba.filter((k) => k !== this.sonTur || this.torba.length === 1), no = aday[this.rng.int(0, aday.length - 1)];
+      this.torba.splice(this.torba.indexOf(no), 1);
+      if (olayUygun(CAGRILAR[no].tur, this.w.events.yas)) return (this.sonTur = no);
+    }
+  }
+
+  /** Çocuk beklemek istemedi. Yerine giden ekip varsa önce o varır. */
+  hemen(): void { if (this.ara) { this.ara.secili = null; this.ara.kalan = 0; this.version++; } }
+
+  /** Sakin arada bekletilecek ekibi seç (aynısına dokunmak vazgeçer). */
+  hazirSec(h: HizmetId): void {
+    if (!this.ara) return;
+    this.ara.secili = this.ara.secili === h ? null : h;
+    this.version++;
+  }
+
+  /** Seçili ekibi bu yola gönder, orada beklesin. */
+  hazirYer(k: number): boolean {
+    const w = this.w, h = this.ara?.secili, cag = CAGRILAR.find((c) => OLAYLAR[c.tur].hizmet === h);
+    if (!h || !this.ara) return false;
+    const arac = OLAYLAR[cag?.tur ?? 'kedi'].arac;
+    let yol: number[] | null = null, en = Infinity;
+    for (const m of this.merkezler(h)) { const p = m === k ? null : w.traffic.sirenRota(m, k), s = p ? w.traffic.idealSure(p, arac) : Infinity; if (s < en) { en = s; yol = p; } }
+    if (!yol) return false;
+    this.hazir = { hizmet: h, kare: k, kalan: en, arac: w.traffic.dispatchYol(yol, arac) };
+    this.ara.secili = null;
+    this.version++;
+    return true;
+  }
+
+  private merkezler(h: HizmetId): number[] {
+    return [...this.w.buildings.values()].filter((b) => b.service === h && this.w.roadAccess(b) >= 0).map((b) => this.w.roadAccess(b));
+  }
+
   /** Yeni çağrı: türü torbadan, yeri iki yolu arasında anlamlı fark olan binalardan. Yer bulunamazsa false. */
-  yeniCagri(): boolean {
+  yeniCagri(turNo = this.turSec()): boolean {
     const w = this.w, ev = w.events;
     if (this.cagri) ev.cikar(this.cagri.olay);
     this.cagri = null;
+    this.ara = null;
     this.yola = [];
     for (let deneme = 0; deneme < CAGRILAR.length; deneme++) {
-      if (!this.torba.length) this.torba = CAGRILAR.map((_, k) => k);
-      const no = this.torba.splice(this.rng.int(0, this.torba.length - 1), 1)[0], { tur, ihbar } = CAGRILAR[no], def = OLAYLAR[tur];
+      const no = deneme ? this.turSec() : turNo, { tur, ihbar } = CAGRILAR[no], def = OLAYLAR[tur];
       if (!olayUygun(tur, ev.yas)) continue;
-      const mer = [...w.buildings.values()].filter((b) => b.service === def.hizmet && w.roadAccess(b) >= 0).map((b) => w.roadAccess(b));
+      const mer = this.merkezler(def.hizmet), hazir = this.hazir?.hizmet === def.hizmet ? this.hazir.kare : -1;
       const evler = [...w.buildings.values()].filter((b) => b.zone && w.roadAccess(b) >= 0 && (!def.bolgeler || def.bolgeler.includes(b.zone as 1 | 2 | 3)));
       if (!mer.length) continue;
       for (let n = 0; n < 60 && evler.length; n++) {
-        const b = evler.splice(this.rng.int(0, evler.length - 1), 1)[0], y = this.yollar(b, mer, tur);
+        const b = evler.splice(this.rng.int(0, evler.length - 1), 1)[0], y = this.yollar(b, mer, tur, hazir);
         if (!y) continue;
         // Aynı büyüklük iki kez üst üste gelmesin
         let siddet = this.rng.int(1, 3); if (siddet === this.sonSiddet) siddet = (siddet % 3) + 1;
@@ -95,10 +185,10 @@ export class GorevMerkezi {
         const olay = ev.cagriOlayi(b, tur, siddet as Siddet), is = siddet * MERKEZ.isBirim, kucuk = ev.yas === 'kucuk';
         this.cagri = {
           no: ++this.no, olay, siddet: siddet as Siddet, ihbar: ihbar[siddet - 1], hizmet: def.hizmet, evre: 'ekip',
-          bas: y.enHizli[0], son: y.enHizli[y.enHizli.length - 1], enHizli: y.enHizli, ikinci: y.ikinci,
+          merkezi: y.merkezi, kazanc: y.merkezSn - w.traffic.idealSure(y.enHizli, def.arac), bas: y.enHizli[0], son: y.enHizli[y.enHizli.length - 1], enHizli: y.enHizli, ikinci: y.ikinci,
           yollar: this.rng.int(0, 1) ? [y.enHizli, y.ikinci] : [y.ikinci, y.enHizli],
           rota: kucuk ? null : [y.enHizli[0]], gecmis: [], secenek: [], ekipSayisi: 0, giden: 0, varan: 0,
-          gecen: 0, hedef: MERKEZ.dusunme[ev.yas] + w.traffic.idealSure(y.enHizli, def.arac) + MERKEZ.isBirim,
+          gecen: 0, hedef: MERKEZ.dusunme[ev.yas] + y.merkezSn + MERKEZ.isBirim,
           is, isTop: is, mazeret: 0,
         };
         if (!kucuk) this.cagri.secenek = this.secenekler(this.cagri);
@@ -109,8 +199,8 @@ export class GorevMerkezi {
     return false;
   }
 
-  /** En hızlı yol (en yakın merkezden) ve gerçekten başka, daha yavaş ikinci yol; uygun değilse null. */
-  private yollar(b: Building, mer: number[], tur: Olay['tur']): { enHizli: number[]; ikinci: number[] } | null {
+  /** En hızlı yol (en yakın merkezden ya da hazır bekleyen ekipten) ve gerçekten başka, daha yavaş ikinci yol; uygun değilse null. */
+  private yollar(b: Building, mer: number[], tur: Olay['tur'], hazir = -1): { enHizli: number[]; ikinci: number[]; merkezi: number; merkezSn: number } | null {
     const w = this.w, t = w.traffic, son = w.roadAccess(b), arac = OLAYLAR[tur].arac;
     let enHizli: number[] | null = null, en = Infinity;
     for (const m of mer) {
@@ -119,11 +209,14 @@ export class GorevMerkezi {
     }
     const [az, cok] = MERKEZ.yolSn[w.events.yas];
     if (!enHizli || en < az || en > cok) return null;
+    // Yerin uzaklığı merkeze göre seçilir; bekleyen ekip yakındaysa kazancı çocuğundur
+    const merkezi = enHizli[0], merkezSn = en, kisa = hazir >= 0 && hazir !== son ? t.sirenRota(hazir, son) : null;
+    if (kisa && t.idealSure(kisa, arac) < en) { enHizli = kisa; en = t.idealSure(kisa, arac); }
     const yol = (k: number) => !!w.roads[k] || w.koyPatikasi(k), h = new Set(enHizli), orta = new Set(enHizli.slice(2, -2));
     // Önce en kısa görünen yol (asıl ders), olmazsa ortası başka olan yol
     for (const m of [(k: number) => (yol(k) ? 1 : Infinity), (k: number) => (yol(k) ? (1 / t.yolOf(k).hiz) * (orta.has(k) ? 2.2 : 1) : Infinity)]) {
       const p = t.rotaBul(enHizli[0], son, m);
-      if (p && t.idealSure(p, arac) >= en * MERKEZ.enAzFark && t.idealSure(p, arac) <= en * 1.8 && p.filter((k) => !h.has(k)).length / p.length >= MERKEZ.enAzBaska) return { enHizli, ikinci: p };
+      if (p && t.idealSure(p, arac) >= en * MERKEZ.enAzFark && t.idealSure(p, arac) <= en * 1.8 && p.filter((k) => !h.has(k)).length / p.length >= MERKEZ.enAzBaska) return { enHizli, ikinci: p, merkezi, merkezSn };
     }
     return null;
   }
@@ -266,6 +359,10 @@ export class GorevMerkezi {
       this.yola.splice(this.yola.indexOf(y), 1);
       if (c) w.traffic.dispatchYol([...y.path], OLAYLAR[c.olay.tur].arac, y.task);
     }
+    if (this.hazir && this.hazir.kalan > 0 && (this.hazir.kalan -= dt) <= 0) this.version++;
+    const a = this.ara;
+    // Çocuk yer seçerken ya da ekip yerine giderken çağrı bekler
+    if (a && (a.kalan -= dt) <= 0 && !a.secili && !(this.hazir && this.hazir.kalan > 0) && !this.yeniCagri(a.no)) this.ara = { ...a, kalan: 5 };
     if (!c || c.evre === 'bitti') return;
     c.gecen += dt;
     if (c.evre !== 'yolda' && c.evre !== 'is') return;
@@ -294,10 +391,11 @@ export class GorevMerkezi {
     const yol = yolSn <= enHizliSn * MERKEZ.yolPay, ekip = c.ekipSayisi === c.siddet, sure = sureSn <= c.hedef;
     c.is = 0;
     c.evre = 'bitti';
-    c.sonuc = { yol, ekip, sure, yildiz: Math.max(1, +yol + +ekip + +sure), yolSn, enHizliSn, gonderilen: c.ekipSayisi, gereken: c.siddet, sureSn, hedefSn: c.hedef };
+    c.sonuc = { yol, ekip, sure, yildiz: Math.max(1, +yol + +ekip + +sure), yolSn, enHizliSn, gonderilen: c.ekipSayisi, gereken: c.siddet, sureSn, hedefSn: c.hedef, kazanc: c.kazanc };
+    this.sonuclar.push(c.sonuc);
     this.w.events.cikar(c.olay);
     // Ekipler merkeze döner
-    const donus = this.w.traffic.sirenRota(c.son, c.bas);
+    const donus = this.w.traffic.sirenRota(c.son, c.merkezi);
     if (donus) for (let n = 0; n < c.varan; n++) this.yola.push({ t: 1 + n * MERKEZ.aralik, path: donus });
     this.version++;
   }

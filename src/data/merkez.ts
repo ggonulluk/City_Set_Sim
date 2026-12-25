@@ -7,25 +7,25 @@ import type { Yas } from './yas';
  */
 export type Siddet = 1 | 2 | 3;
 
-/** Çağrılar: her şiddetin ihbarı ayrı cümle. Çocuk büyüklüğü ihbardan anlar (sayı ele verilmez). */
-export const CAGRILAR: { tur: OlayTuru; ihbar: [string, string, string] }[] = [
-  { tur: 'yangin', ihbar: [
+/** Çağrılar: `haber` çağrıdan önceki sakin arada gelir (hangi ekip hazır beklesin?). Her şiddetin ihbarı ayrı cümle. Çocuk büyüklüğü ihbardan anlar (sayı ele verilmez). */
+export const CAGRILAR: { tur: OlayTuru; haber: string; ihbar: [string, string, string] }[] = [
+  { tur: 'yangin', haber: 'Hava çok kuru, rüzgâr da esiyor. Yangın çıkabilir.', ihbar: [
     'Bir evin mutfağından biraz duman çıkıyor. Küçük bir yangın.',
     'Bir evin bütün katı yanıyor. Orta büyüklükte bir yangın.',
     'Alevler çatıya ulaştı, duman uzaktan görünüyor. Büyük bir yangın! Herkes dışarı çıktı.'] },
-  { tur: 'hastalik', ihbar: [
+  { tur: 'hastalik', haber: 'Bu hafta grip yayılıyor. Hastalanan olabilir.', ihbar: [
     'Bir komşumuzun ateşi çıktı. Ambulans bekliyor.',
     'İki komşumuz birden hastalandı. Her hastaya bir ambulans gerekir.',
     'Üç komşumuz birden hastalandı. Her hastaya bir ambulans gerekir.'] },
-  { tur: 'sizinti', ihbar: [
+  { tur: 'sizinti', haber: 'Eski borular zorlanıyor. Bir yerde su sızabilir.', ihbar: [
     'Bir boru damla damla sızdırıyor. Küçük bir iş.',
     'Bir boru çatladı, su kaldırımı kapladı. Orta büyüklükte bir iş.',
     'Büyük bir boru patladı, su bütün sokağa yayıldı. Büyük bir iş!'] },
-  { tur: 'kedi', ihbar: [
+  { tur: 'kedi', haber: 'Bugün çok kedi sokağa çıkmış. Biri kaybolabilir.', ihbar: [
     'Bir kedi kayboldu. Tek bir sokakta aranacak.',
     'Bir kedi kayboldu. İki ayrı sokakta görülmüş, her sokağa bir ekip gerekir.',
     'Bir kedi kayboldu. Üç ayrı sokakta görülmüş, her sokağa bir ekip gerekir.'] },
-  { tur: 'yavru', ihbar: [
+  { tur: 'yavru', haber: 'Hava soğudu. Sokakta üşüyen yavru köpekler olabilir.', ihbar: [
     'Bir yavru köpek sokakta üşüyor.',
     'İki yavru köpek sokakta üşüyor. Her ekip bir yavru taşır.',
     'Üç yavru köpek sokakta üşüyor. Her ekip bir yavru taşır.'] },
@@ -45,6 +45,12 @@ export const MERKEZ = {
   yolSn: { kucuk: [7, 20], orta: [7, 28], buyuk: [7, 32] } as Record<Yas, [number, number]>,
   /** Aynı merkezden peş peşe çıkan araçların arası (sn). */
   aralik: 0.9,
+  /** Bir vardiyadaki çağrı. */
+  vardiya: 4,
+  /** Çağrılar arası sakin süre (sn, en az ve en çok) ve vardiyanın başındaki. */
+  ara: [20, 40], ilkAra: 15,
+  /** Karne başlığı: toplam yıldızın en az bu payı. */
+  karne: { harika: 0.83, iyi: 0.55 },
 };
 
 /** Okunan cümleler. */
@@ -68,16 +74,27 @@ export const MERKEZ_METIN = {
   ekipCok: 'Daha az ekip yeterdi. Boşta kalan ekip başka çağrıya gidebilir.',
   sureIyi: 'Zamanında yetiştin.',
   sureGec: 'Biraz uzun sürdü. Bir dahakine daha çabuk karar verebilirsin.',
+  basla: 'Vardiya başlıyor. Şehir şimdilik sakin.',
+  ara: 'Şehir sakin. Etrafa bakabilirsin.',
+  hazirla: 'İstersen bir ekibi yolda hazır beklet.',
+  hazirYer: 'Şimdi yola dokun. Ekip orada beklesin.',
+  hazirGidiyor: 'Ekip yerine gidiyor, orada bekleyecek.',
+  hazirIyi: 'Hazır bekleyen ekip yolu kısalttı.',
+  karne: { harika: 'Harika bir vardiya!', iyi: 'Çok iyi bir vardiya!', baslangic: 'Güzel bir başlangıç!' },
+  guclu: { yol: 'En iyi olduğun şey yol seçmek.', ekip: 'En iyi olduğun şey ekip sayısını bilmek.', sure: 'En iyi olduğun şey çabuk karar vermek.' },
+  oneri: { yol: 'Gelecek vardiyada geniş yollara dikkat et.', ekip: 'Gelecek vardiyada ihbarı dikkatle dinle, kaç ekip gerektiğini söylüyor.', sure: 'Gelecek vardiyada bir ekibi hazır beklet, daha çabuk varır.' },
+  hepsi: 'Bütün yıldızları topladın!',
 };
 
 /** Yalnızca ekranda. */
 export const MERKEZ_KART = {
   baslik: '🚨 Görev Merkezi',
-  cagri: (n: number) => `${n}. çağrı`,
+  cagri: (n: number) => `${n}. çağrı`, sayac: (n: number, t: number) => `Çağrı ${n} / ${t}`,
   yol: (n: number) => `${n}. yol`,
-  gonder: 'Gönder', geri: '↩️ Geri', bastan: 'Baştan', destek: '➕ Destek gönder', siradaki: 'Sıradaki çağrı ▶', cik: 'Çık',
+  gonder: 'Gönder', geri: '↩️ Geri', bastan: 'Baştan', destek: '➕ Destek gönder', devam: 'Devam ▶', hemen: 'Çağrı hemen gelsin ▶', yeni: 'Yeni vardiya', karne: 'Vardiya karnesi', bekliyor: 'hazır bekliyor', gidiyor: 'yerine gidiyor',
+  giris: 'Görev Merkezi', girisAlt: 'Hazır şehirde ekipleri sen yönet', enIyi: (n: number) => `En iyi vardiyan: ${n} ⭐`, rekor: 'Yeni rekor!', kazanc: (n: number) => `${Math.round(n)} sn kazandın`, cik: 'Çık',
   hedef: 'Hedef süre', dinle: 'Dinle',
-  satir: { yol: '🗺️ Yol', ekip: '👥 Ekip', sure: '⏱️ Süre' },
+  satir: { yol: '🗺️ Yol', ekip: '👥 Ekip', sure: '⏱️ Süre', hazir: '🅿️ Hazırlık' },
   sn: (n: number) => `${Math.round(n)} sn`,
   yolda: (n: number) => (n > 1 ? `${n} ekip yolda` : 'Ekip yolda'),
   is: (n: number) => (n > 1 ? `${n} ekip çalışıyor` : 'Ekip çalışıyor'),

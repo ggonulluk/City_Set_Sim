@@ -1,5 +1,6 @@
 import { T } from '../data/metinler';
 import { YASLAR, YAS_KAPILI, YAS_METIN, type Yas } from '../data/yas';
+import { MERKEZ_KART } from '../data/merkez';
 import { TUR_METIN, yasTuru, type OyunTuru } from '../data/oyunTuru';
 import { turKartlari } from './turKart';
 import { ebeveynSorusu } from './ayarlar';
@@ -18,6 +19,8 @@ export interface BaslangicActions {
   yeni(): void;
   sehirlerim(): void;
   ayarlar(): void;
+  /** Görev Merkezi (SORULAR 160): hazır şehirde oynanır, bu şehre dokunmaz. */
+  merkez(): void;
   /** Yaş aralığı (SORULAR 164): seçilmediyse null. */
   yas(): Yas | null;
   setYas(y: Yas): void;
@@ -52,7 +55,7 @@ export class Baslangic {
       if (b.dataset.b === 'kapi') { this.kapiDene(); return; }
       if (b.dataset.yas) { this.yasSec(b.dataset.yas as Yas); return; }
       if (b.dataset.tur) { this.a.setTur(b.dataset.tur as OyunTuru); this.kart(); return; }
-      const k = b.dataset.b as 'devam' | 'yeni' | 'sehirlerim' | 'ayarlar';
+      const k = b.dataset.b as 'devam' | 'yeni' | 'sehirlerim' | 'ayarlar' | 'merkez';
       this.a[k]();
     });
   }
@@ -112,6 +115,7 @@ export class Baslangic {
     this.el.innerHTML = `<div class="bkart${devam ? '' : ' btur'}" role="dialog" aria-label="${B.baslik}">
       <h1><img class="blogo" src="./simge/simge-192.png" alt=""> ${B.baslik}</h1><p class="bsub">${devam ? B.alt : TUR_METIN.soru}</p>
       ${orta}
+      <button class="bmerkez" data-b="merkez"><span>🚨</span><div><b>${MERKEZ_KART.giris}</b><small>${MERKEZ_KART.girisAlt}</small></div></button>
       <div class="bsira">
         <button data-b="yeni"><span>🏙️</span>${B.yeni}</button>
         <button data-b="sehirlerim"><span>📂</span>${B.sehirlerim}</button>

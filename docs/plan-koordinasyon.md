@@ -33,7 +33,10 @@ Betikler: scratchpad `olcum-koord.test.ts.txt`, `olcum-koord2.test.ts.txt`.
 
 ## Adımlar (her biri ayrı birleştirme)
 1. ✅ **Rota çizme ve yıldız.** Tek çağrı; rota seçme/çizme, varış, karşılaştırma. Deneme şehrinde denenir. En riskli parça bu: eğlenceli değilse burada dururuz.
-2. **Mod, hazır şehir, vardiya ve karne.** Başlangıç ekranından giriş, düzenli bir hazır şehir, 6 çağrı, karne.
+2. ✅ **Mod, hazır şehir, vardiya ve karne.** Başlangıç ekranından giriş, hazır şehir, 4 çağrı, sakin aralar, karne.
+   - **Hazırlık:** arada gelen haber sıradaki çağrının türünü sezdirir; çocuk ekibi yolda bekletebilir. Ölçüm: şehrin ortasında bekleyen ekip çoğu çağrıda 4-7 sn kazandırır.
+   - **2b. Aynı anda birden çok çağrı** (9-11 yaşta iki, 12+ için üçe kadar): ayrı parça.
+   - **2c. Kendi şehrinde “Ekipleri ben yöneteyim”:** ayrı parça.
 3. **Yatırım ve ikinci araç.** Üç seçenek, önce/sonra karşılaştırması, rozet.
 4. **Otobüs hattı.** Durakları sırayla seçme, bir turun süresi, binen yolcu. En büyük parça; ilk üç adım denendikten sonra yeniden konuşulur.
 
@@ -47,7 +50,7 @@ Betikler: scratchpad `olcum-koord.test.ts.txt`, `olcum-koord2.test.ts.txt`.
 ## İlk denemeden sonra (kullanıcı, 2026-12-25)
 - Düşünme süresi ve ihbar cümleleri yeterli bulundu.
 - **Rota kavşak kavşak çizilir (yapıldı):** yol merkezden başlar, sarı yuvarlaklar sıradaki kavşaklardır. Oyun yolu kendisi tamamlamaz; olay yerine ulaşmadan “Gönder” açılmaz. Uzağa dokununca oraya en kısa yoldan gider (en hızlısını oyun söylemez). Her kavşağa dokunmak zaman aldığından düşünme payı 8 sn arttı.
-- **Çağrılar zamana yayılmalı (öneri, onay bekliyor):**
+- **Çağrılar zamana yayılmalı (onaylandı 2026-12-25; vardiya, nefes ve çeşit yapıldı):**
   - **Vardiya 4 çağrıya iner** (6 yerine), sonra karne ve doğal bir bitiş.
   - **Arada 20-40 saniye nefes:** şehir yaşar, kamera serbesttir. Çocuk isterse “Hemen gelsin” der, isterse sıradaki ekibi bekleme yerine gönderir (hazırlık: iyi yerde bekleyen ekip daha erken varır).
   - **Çağrılar birbirine benzemez:** kısa ve kolay olanla büyük olan sırayla gelir, aynı tür art arda çıkmaz.

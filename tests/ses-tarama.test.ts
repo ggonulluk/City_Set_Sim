@@ -74,6 +74,7 @@ it('okunan sabit metinlerin hepsi seslendirme listesinde (bütün çağlar)', ()
   }
   for (const c of CAGRILAR) for (const x of c.ihbar) { bak(`cagri ${c.tur}`, `${x} ${MERKEZ_METIN.ekipSor}`); bak(`cagri ${c.tur}`, x); }
   agac('merkez', MERKEZ_METIN);
+  for (const c of CAGRILAR) bak(`haber ${c.tur}`, `${MERKEZ_METIN.ara} ${c.haber} ${MERKEZ_METIN.hazirla}`);
   agac('kedi', KEDI_METIN); bak('kediSevinc', `${KEDI_BULAN.cozuldu} ${KOMSU_METIN.sevinc}`);
   for (const r of Object.values(ROZETLER)) { bak('rozet', `${ROZET_METIN.yeniSoz} ${r.ad}. ${r.neden}`); bak('rozetKat', `${r.ad}. ${ROZET_METIN.katSoz}`); }
   agac('otel', OTEL_METIN); for (const x of [PAZAR_METIN.acik, PAZAR_METIN.kapali]) bak('pazar', `${x} ${PAZAR_METIN.urun}`); bak('pazar', PAZAR_METIN.musteriYok);

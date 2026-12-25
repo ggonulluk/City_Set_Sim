@@ -70,7 +70,10 @@ olaylar.olayTanimi
 olaylar.MAC_HABER.bitPark
 olaylar.MAC_HABER.bitDolasti
 merkez.MERKEZ_KART.cagri
+merkez.MERKEZ_KART.sayac
 merkez.MERKEZ_KART.yol
+merkez.MERKEZ_KART.enIyi
+merkez.MERKEZ_KART.kazanc
 merkez.MERKEZ_KART.sn
 merkez.MERKEZ_KART.yolda
 merkez.MERKEZ_KART.is

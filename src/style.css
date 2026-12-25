@@ -1419,6 +1419,7 @@ html, body {
 }
 .mkart[hidden], .misaret[hidden] { display: none !important; }
 .misaret { position: absolute; left: -23px; top: -52px; width: 46px; height: 46px; box-sizing: border-box; border-radius: 50%; background: #fffdf8; border: 3px solid #e5484d; display: grid; place-items: center; font-size: 25px; line-height: 1; box-shadow: 0 3px 8px rgba(30,60,80,.35); pointer-events: none; z-index: 3; }
+.misaret.hazir { border-color: #2f9e5b; }
 .misaret.merkez, .misaret.arac { border-color: #ff8c00; }
 .misaret.arac { left: -16px; top: -38px; width: 32px; height: 32px; border-width: 2px; font-size: 18px; z-index: 4; }
 .mkart p { margin: 0; line-height: 1.35; }
@@ -1437,6 +1438,15 @@ html, body {
 .mciz { font-size: 13px; line-height: 1.35; }
 .myildiz { text-align: center; font-size: 36px; line-height: 1.1; } .myildiz span { filter: grayscale(1); opacity: .3; }
 .mkart ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size: 14px; } .mkart li { display: flex; gap: 8px; line-height: 1.3; } .mkart li i { font-style: normal; font-size: 18px; width: 20px; text-align: center; } .mkart li em { font-style: normal; color: #6a8494; }
+.mek .on { box-shadow: inset 0 0 0 3px #ff9f1c; background: #fff4e0; }
+.mozet { display: flex; gap: 6px; flex-wrap: wrap; } .mozet span { background: #eef4f7; border-radius: 10px; padding: 3px 7px; font-size: 13px; }
+.mkb { text-align: center; font-size: 20px; } .mtop { text-align: center; font-size: 34px; font-weight: 800; line-height: 1.1; } .mtop small { font-size: 18px; color: #6a8494; }
+.mkarne { display: grid; grid-template-columns: auto auto; gap: 4px 12px; justify-content: center; } .mkarne i { font-style: normal; filter: grayscale(1); opacity: .3; }
+.baslangic .bmerkez { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 14px; border: 0; border-radius: 18px; background: #fff1ec; color: #a33420; padding: 8px 16px; font: inherit; text-align: left; cursor: pointer; box-shadow: 0 4px 0 #f0cfc5; min-height: 52px; }
+.baslangic .bmerkez:active { transform: translateY(2px); box-shadow: 0 2px 0 #f0cfc5; }
+.baslangic .bmerkez span { font-size: 28px; } .baslangic .bmerkez b { display: block; font-size: 18px; } .baslangic .bmerkez small { font-size: 13px; font-weight: 600; }
+@media (max-height: 480px) { .baslangic .btur .bbasla, .baslangic .btur .bmerkez { display: inline-flex; justify-content: center; width: calc(50% - 10px); vertical-align: top; margin: 0; min-height: 52px; box-sizing: border-box; } .baslangic .btur .bmerkez { margin-left: 10px; } .baslangic .bmerkez small { display: none; } }
+@media (max-height: 480px) { .baslangic .bmerkez { margin-top: 10px; min-height: 44px; padding: 4px 14px; } .baslangic .bmerkez div { display: flex; gap: 10px; align-items: baseline; } }
 @media (max-width: 640px) and (orientation: portrait) {
   .mkart { left: 8px; right: 8px; width: auto; top: auto; bottom: max(8px, env(safe-area-inset-bottom)); max-height: 60%; gap: 7px; padding: 10px 12px; }
 }

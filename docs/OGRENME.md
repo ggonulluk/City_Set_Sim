@@ -793,3 +793,7 @@ Planda “kısa yol %22, eski rota %16 geç” yazmıştım; ikisi de yanlışt�
 ## 354. Yardım, kararı elinden almamalı
 
 Rota aracının ilk hâli bir dokunuştan sonra yolun kalanını en hızlı biçimde tamamlıyordu. Kullanışlıydı ama oyunun asıl sorusunun cevabını da veriyordu. Bir araca kolaylık eklerken “bu, oyuncunun vermesi gereken karar mı, yoksa yalnızca el emeği mi?” diye sorulur: emek azaltılır, karar bırakılır.
+
+## 355. Bekleme anını karara çevirmek
+
+Oyunlarda tempo, gergin ve sakin anların sırasıyla kurulur. Ama sakin an tamamen boşsa oyuncu yalnızca bekler. Görev Merkezi'nde arada bir haber gelir (“Hava çok kuru, yangın çıkabilir”) ve çocuk ekibi önceden yola koyabilir. Zorlama yoktur, ama düşünen kazanır. İşe yarayıp yaramadığı da ölçüldü: ortada bekleyen ekip çoğu çağrıda 4-7 saniye kazandırıyor. Kazandırmasaydı bu düğme süs olurdu.

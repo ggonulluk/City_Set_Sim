@@ -1,11 +1,12 @@
-import { MERKEZ, MERKEZ_KART as K, MERKEZ_METIN as M } from '../data/merkez';
+import { CAGRILAR, MERKEZ, MERKEZ_KART as K, MERKEZ_METIN as M } from '../data/merkez';
 import type { HizmetId } from '../data/hizmetler';
 import { EKIPLER, OLAYLAR } from '../data/olaylar';
-import type { Cagri, GorevMerkezi } from '../sim/merkez';
+import { karneOzet, type Cagri, type GorevMerkezi } from '../sim/merkez';
 
+export type MerkezIsaret = 'olay' | 'merkez' | 'arac' | 'hazir';
 export interface MerkezOlay {
   ekip: (h: HizmetId) => void; sayi: (n: number) => void; yol: (k: 0 | 1) => void;
-  gonder: () => void; geri: () => void; bastan: () => void; destek: () => void; siradaki: () => void; cik: () => void; dinle: () => void;
+  gonder: () => void; geri: () => void; bastan: () => void; destek: () => void; devam: () => void; hazir: (h: HizmetId) => void; hemen: () => void; yeni: () => void; cik: () => void; dinle: () => void;
 }
 
 /** Görev Merkezi'nin tek kartı (SORULAR 160): çağrı → ekip → sayı ve yol → takip → yıldızlar. */
@@ -23,7 +24,8 @@ export class MerkezKart {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
       if (!b || b.disabled) return;
       const d = b.dataset;
-      if (d.ekip) on.ekip(d.ekip as HizmetId);
+      if (d.hazir) on.hazir(d.hazir as HizmetId);
+      else if (d.ekip) on.ekip(d.ekip as HizmetId);
       else if (d.sayi) on.sayi(Number(d.sayi));
       else if (d.yol) on.yol(Number(d.yol) as 0 | 1);
       else if (d.m) (on[d.m as 'gonder'])();
@@ -32,7 +34,7 @@ export class MerkezKart {
 
   private isaretler: HTMLElement[] = [];
   /** Harita üstündeki büyük simgeler: olay yeri, merkez, yoldaki ekipler (telefonda da seçilsin). Konum piksel. */
-  isaretle(list: { ikon: string; x: number; y: number; tur: 'olay' | 'merkez' | 'arac' }[]): void {
+  isaretle(list: { ikon: string; x: number; y: number; tur: MerkezIsaret }[]): void {
     while (this.isaretler.length < list.length) { const e = document.createElement('div'); this.el.before(e); this.isaretler.push(e); }
     this.isaretler.forEach((e, k) => {
       const m = list[k];
@@ -45,11 +47,12 @@ export class MerkezKart {
   }
 
   /** Her karede; içerik yalnızca bir şey değişince yazılır. */
-  guncelle(g: GorevMerkezi, kucuk: boolean): void {
+  guncelle(g: GorevMerkezi, kucuk: boolean, rekor: { enIyi: number; yeni: boolean }): void {
     const c = g.cagri;
-    this.el.hidden = !c;
+    this.el.hidden = !c && !g.ara && !g.karne;
+    if (this.el.hidden) return;
+    if (this.surum !== g.version) { this.surum = g.version; if (c) this.yaz(g, c, kucuk); else if (g.karne) this.karneYaz(g, rekor); else this.araYaz(g); }
     if (!c) return;
-    if (this.surum !== g.version) { this.surum = g.version; this.yaz(g, c, kucuk); }
     const bar = this.el.querySelector<HTMLElement>('.mbar i');
     if (bar) {
       const kalan = Math.max(0, 1 - (c.gecen - c.mazeret) / c.hedef);
@@ -58,6 +61,24 @@ export class MerkezKart {
     }
     const is = this.el.querySelector<HTMLElement>('.mis i');
     if (is) is.style.width = `${(1 - c.is / c.isTop) * 100}%`;
+  }
+
+  /** Sakin ara: şehir haberi, isteyen bir ekibi yolda bekletir. */
+  private araYaz(g: GorevMerkezi): void {
+    const a = g.ara!, h = g.hazir, ekip = h && EKIPLER.find((e) => e.hizmet === h.hizmet)!, y = g.sonuclar.map((s) => s.yildiz);
+    this.el.innerHTML = `<div class="mu"><span>🚨</span><b>${K.sayac(y.length + 1, MERKEZ.vardiya)}</b><button data-m="cik">${K.cik}</button></div>`
+      + (y.length ? `<div class="mozet">${y.map((n) => `<span>${'⭐'.repeat(n)}</span>`).join('')}</div>` : '')
+      + `<p>${CAGRILAR[a.no].haber}</p><strong>${a.secili ? `👆 ${M.hazirYer}` : ekip ? `${ekip.ikon} ${ekip.ad} ${h.kalan > 0 ? K.gidiyor : K.bekliyor}` : M.hazirla}</strong>`
+      + `<div class="mek">${EKIPLER.map((e) => `<button data-hazir="${e.hizmet}" class="${a.secili === e.hizmet ? 'on' : ''}" aria-pressed="${a.secili === e.hizmet}"><span>${e.ikon}</span><small>${e.ad}</small></button>`).join('')}</div>`
+      + `<div class="malt"><button data-m="hemen" ${h && h.kalan > 0 ? 'disabled' : ''}>${K.hemen}</button></div>`;
+  }
+
+  private karneYaz(g: GorevMerkezi, rekor: { enIyi: number; yeni: boolean }): void {
+    const o = karneOzet(g.sonuclar), n = g.sonuclar.length;
+    this.el.innerHTML = `<div class="mu"><span>📋</span><b>${K.karne}</b></div><strong class="mkb">${M.karne[o.baslik]}</strong><div class="mtop">⭐ ${o.toplam}<small> / ${o.enCok}</small></div>`
+      + `<div class="mkarne">${(['yol', 'ekip', 'sure'] as const).map((k) => `<b>${K.satir[k]}</b><span role="img" aria-label="${o.say[k]} / ${n}">${'⭐'.repeat(o.say[k])}<i>${'⭐'.repeat(n - o.say[k])}</i></span>`).join('')}</div>`
+      + `<p>${o.oneri ? `${o.guclu ? `${M.guclu[o.guclu]} ` : ''}${M.oneri[o.oneri]}` : M.hepsi}</p><small>${rekor.yeni ? `🏆 ${K.rekor}` : K.enIyi(rekor.enIyi)}</small>`
+      + `<div class="malt"><button data-m="cik">${K.cik}</button><button data-m="yeni" class="go">${K.yeni}</button></div>`;
   }
 
   private yaz(g: GorevMerkezi, c: Cagri, kucuk: boolean): void {
@@ -78,7 +99,8 @@ export class MerkezKart {
         + satir(s.yol, K.satir.yol, s.yol ? M.yolIyi : M.yolUzun, `${K.sn(s.yolSn)}${s.yol ? '' : ` · 🟦 ${K.sn(s.enHizliSn)}`}`)
         + satir(s.ekip, K.satir.ekip, s.ekip ? M.ekipIyi : s.gonderilen < s.gereken ? M.ekipAz : M.ekipCok, `${s.gonderilen}${s.ekip ? '' : ` → ${s.gereken}`}`)
         + satir(s.sure, K.satir.sure, s.sure ? M.sureIyi : M.sureGec, K.sn(s.sureSn))
-        + `</ul><div class="malt"><button data-m="siradaki" class="go">${K.siradaki}</button></div>`;
+        + (s.kazanc >= 1 ? satir(true, K.satir.hazir, M.hazirIyi, K.kazanc(s.kazanc)) : '')
+        + `</ul><div class="malt"><button data-m="devam" class="go">${K.devam}</button></div>`;
     }
     this.el.innerHTML = ust + (c.evre === 'bitti' ? '' : sure) + ic;
   }
