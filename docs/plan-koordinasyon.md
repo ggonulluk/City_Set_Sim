@@ -35,7 +35,7 @@ Betikler: scratchpad `olcum-koord.test.ts.txt`, `olcum-koord2.test.ts.txt`.
 1. ✅ **Rota çizme ve yıldız.** Tek çağrı; rota seçme/çizme, varış, karşılaştırma. Deneme şehrinde denenir. En riskli parça bu: eğlenceli değilse burada dururuz.
 2. ✅ **Mod, hazır şehir, vardiya ve karne.** Başlangıç ekranından giriş, hazır şehir, 4 çağrı, sakin aralar, karne.
    - **Hazırlık:** arada gelen haber sıradaki çağrının türünü sezdirir; çocuk ekibi yolda bekletebilir. Ölçüm: şehrin ortasında bekleyen ekip çoğu çağrıda 4-7 sn kazandırır.
-   - **2b. Aynı anda birden çok çağrı** (9-11 yaşta iki, 12+ için üçe kadar): ayrı parça.
+   - ✅ **2b. Aynı anda birden çok çağrı:** 9-11 yaşta son iki çağrı, 12+ için son üç çağrı 10-16 sn arayla üst üste gelir (12+ vardiyası 5 çağrı). Çocuk karttan ya da haritadaki simgeden çağrı değiştirir; bırakılan çağrı sürer. Bekleyen her çağrı için hedefe 12 sn eklenir. Merkez başına tek araç kuralı (D) uygulanmadı: çağrının büyüklüğü zaten 1-3 ekip istiyor.
    - **2c. Kendi şehrinde “Ekipleri ben yöneteyim”:** ayrı parça.
 3. **Yatırım ve ikinci araç.** Üç seçenek, önce/sonra karşılaştırması, rozet.
 4. **Otobüs hattı.** Durakları sırayla seçme, bir turun süresi, binen yolcu. En büyük parça; ilk üç adım denendikten sonra yeniden konuşulur.

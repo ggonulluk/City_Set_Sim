@@ -797,3 +797,7 @@ Rota aracının ilk hâli bir dokunuştan sonra yolun kalanını en hızlı biç
 ## 355. Bekleme anını karara çevirmek
 
 Oyunlarda tempo, gergin ve sakin anların sırasıyla kurulur. Ama sakin an tamamen boşsa oyuncu yalnızca bekler. Görev Merkezi'nde arada bir haber gelir (“Hava çok kuru, yangın çıkabilir”) ve çocuk ekibi önceden yola koyabilir. Zorlama yoktur, ama düşünen kazanır. İşe yarayıp yaramadığı da ölçüldü: ortada bekleyen ekip çoğu çağrıda 4-7 saniye kazandırıyor. Kazandırmasaydı bu düğme süs olurdu.
+
+## 356. Dikkati çalma, haber ver
+
+Birden çok iş aynı anda sürünce en kolay hata, yeni gelen işi öne atmaktır: çocuk yol çizerken ekran değişir ve düşündüğü yarım kalır. Burada yeni çağrı yalnızca haber verir, geçiş kararı çocuğundur ve yarım bıraktığı yol olduğu gibi bekler. Kodda karşılığı da basittir: “süren çağrılar” ile “bakılan çağrı” ayrı tutulur. Süre hepsinde işler, ama dokunuşlar yalnızca bakılana gider.

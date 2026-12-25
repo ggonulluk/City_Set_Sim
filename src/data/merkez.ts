@@ -45,8 +45,12 @@ export const MERKEZ = {
   yolSn: { kucuk: [7, 20], orta: [7, 28], buyuk: [7, 32] } as Record<Yas, [number, number]>,
   /** Aynı merkezden peş peşe çıkan araçların arası (sn). */
   aralik: 0.9,
-  /** Bir vardiyadaki çağrı. */
-  vardiya: 4,
+  /** Vardiya: her sakin aradan sonra birlikte gelen çağrı sayısı (yaş büyüdükçe sonlara doğru üst üste gelir). */
+  dalga: { kucuk: [1, 1, 1, 1], orta: [1, 1, 2], buyuk: [1, 1, 3] } as Record<Yas, number[]>,
+  /** Aynı dalgadaki çağrıların arası (sn, en az ve en çok) ve sıra bekleyen çağrının hedefine eklenen süre (sn, süren her çağrı için). */
+  dalgaAra: [10, 16], esPay: 12,
+  /** Birlikte süren çağrılar en az bu kadar kare ayrı yerde. */
+  uzak: 8,
   /** Çağrılar arası sakin süre (sn, en az ve en çok) ve vardiyanın başındaki. */
   ara: [20, 40], ilkAra: 15,
   /** Karne başlığı: toplam yıldızın en az bu payı. */
@@ -80,6 +84,9 @@ export const MERKEZ_METIN = {
   hazirYer: 'Şimdi yola dokun. Ekip orada beklesin.',
   hazirGidiyor: 'Ekip yerine gidiyor, orada bekleyecek.',
   hazirIyi: 'Hazır bekleyen ekip yolu kısalttı.',
+  coklu: 'Bu kez çağrılar üst üste gelebilir. Önce hangisine bakacağına sen karar ver.',
+  birDaha: 'Bir çağrı daha geldi. Sırayla ilgilenebilirsin.',
+  siradaki: 'Öteki çağrı seni bekliyor.',
   karne: { harika: 'Harika bir vardiya!', iyi: 'Çok iyi bir vardiya!', baslangic: 'Güzel bir başlangıç!' },
   guclu: { yol: 'En iyi olduğun şey yol seçmek.', ekip: 'En iyi olduğun şey ekip sayısını bilmek.', sure: 'En iyi olduğun şey çabuk karar vermek.' },
   oneri: { yol: 'Gelecek vardiyada geniş yollara dikkat et.', ekip: 'Gelecek vardiyada ihbarı dikkatle dinle, kaç ekip gerektiğini söylüyor.', sure: 'Gelecek vardiyada bir ekibi hazır beklet, daha çabuk varır.' },
@@ -89,7 +96,8 @@ export const MERKEZ_METIN = {
 /** Yalnızca ekranda. */
 export const MERKEZ_KART = {
   baslik: '🚨 Görev Merkezi',
-  cagri: (n: number) => `${n}. çağrı`, sayac: (n: number, t: number) => `Çağrı ${n} / ${t}`,
+  cagri: (n: number) => `${n}. çağrı`, sayac: (n: number, t: number, birlikte = 1) => `Çağrı ${birlikte > 1 ? `${n}-${n + birlikte - 1}` : n} / ${t}`,
+  hal: { ekip: 'bekliyor', yol: 'bekliyor', yolda: 'yolda', is: 'çalışıyor', bitti: 'bitti' },
   yol: (n: number) => `${n}. yol`,
   gonder: 'Gönder', geri: '↩️ Geri', bastan: 'Baştan', destek: '➕ Destek gönder', devam: 'Devam ▶', hemen: 'Çağrı hemen gelsin ▶', yeni: 'Yeni vardiya', karne: 'Vardiya karnesi', bekliyor: 'hazır bekliyor', gidiyor: 'yerine gidiyor',
   giris: 'Görev Merkezi', girisAlt: 'Hazır şehirde ekipleri sen yönet', enIyi: (n: number) => `En iyi vardiyan: ${n} ⭐`, rekor: 'Yeni rekor!', kazanc: (n: number) => `${Math.round(n)} sn kazandın`, cik: 'Çık',

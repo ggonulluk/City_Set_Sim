@@ -1700,8 +1700,12 @@ hud.onTeam = (h) => {
 // ---------- Görev Merkezi (SORULAR 160) ----------
 // Başlangıç ekranından ya da ?merkez adresiyle, hazır şehirde. Çocuğun şehrine ve kaydına dokunmaz (otoYok).
 const TURUNCU = 0xff8c00, MOR = 0xa04fe0, MAVI = 0x2f8df0;
-let merkezEvre: Evre | null = null, merkezNo = 0, merkezCizim = '', merkezHal = '';
+let merkezNo = 0, merkezCizim = '', merkezHal = '';
+/** Çağrı no → bakılırken anlatılan evre ve bakılmazken duyulan evre. */
+const merkezSoylenen = new Map<number, Evre>(), merkezDuyulan = new Map<number, Evre>();
 const MERKEZ_REKOR = 'minik-sehir:merkez', merkezRekor = { enIyi: 0, yeni: false };
+/** Rekor yaş aralığı başına: 12 yaş ve üstünün vardiyası daha uzun. */
+const merkezRekorAd = (): string => `${MERKEZ_REKOR}-${world.events.yas}`;
 const merkezKucuk = (): boolean => world.events.yas === 'kucuk';
 const merkezKart = new MerkezKart(hudRoot, {
   ekip: (h) => {
@@ -1710,14 +1714,15 @@ const merkezKart = new MerkezKart(hudRoot, {
   },
   sayi: (n) => world.merkez!.sayiSec(n),
   yol: (k) => world.merkez!.yolSec(k),
-  gonder: () => { if (world.merkez!.gonder()) speech.merkezSay(MERKEZ_METIN.yolda); },
+  gonder: () => { const m = world.merkez!; if (m.gonder()) speech.merkezSay(m.bekleyen ? `${MERKEZ_METIN.yolda} ${MERKEZ_METIN.siradaki}` : MERKEZ_METIN.yolda); },
+  cagri: (no) => { if (world.merkez!.sec(no)) sound.play('tik'); },
   geri: () => world.merkez!.geri(),
   bastan: () => world.merkez!.bastan(),
   destek: () => { if (world.merkez!.destek()) speech.merkezSay(MERKEZ_METIN.destek); },
   devam: () => { sound.play('tik'); world.merkez!.devam(); },
   hazir: (h) => { const m = world.merkez!; sound.play('tik'); m.hazirSec(h); if (m.ara?.secili) speech.merkezSay(MERKEZ_METIN.hazirYer); },
   hemen: () => world.merkez!.hemen(),
-  yeni: () => { sound.play('tik'); merkezNo = 0; merkezEvre = null; world.merkez!.vardiyaBasla(); },
+  yeni: () => { sound.play('tik'); merkezNo = 0; merkezSoylenen.clear(); merkezDuyulan.clear(); world.merkez!.vardiyaBasla(); },
   cik: () => { location.reload(); }, // başlangıç ekranı, çocuğun şehri kayıttan
   dinle: () => { const c = world.merkez?.cagri; if (c) speech.merkezSay(c.ihbar); },
 });
@@ -1732,7 +1737,7 @@ function merkezBasla(): void {
   showWorld(buildMerkezSehir());
   dirty = false;
   world.merkez = new GorevMerkezi(world, randomSeed());
-  try { merkezRekor.enIyi = Number(localStorage.getItem(MERKEZ_REKOR)) || 0; } catch { /* depo kapalı */ }
+  try { merkezRekor.enIyi = Number(localStorage.getItem(merkezRekorAd()) ?? localStorage.getItem(MERKEZ_REKOR)) || 0; } catch { /* depo kapalı */ }
   hudRoot.classList.add('merkezde');
   speech.yalniz = true;
   setSpeed(1);
@@ -1785,13 +1790,18 @@ function merkezDokun(ndc: THREE.Vector2): void {
     speech.merkezSay(ok ? MERKEZ_METIN.hazirGidiyor : MERKEZ_METIN.gidilmez);
     return;
   }
-  if (!c || c.evre !== 'yol' || merkezKucuk()) return;
+  if (!c) return;
+  const ciz = c.evre === 'yol' && !merkezKucuk();
   const N = world.size, v = new THREE.Vector3(), piksel = (x: number, y: number, z: number, kalk = 0) => { v.set(x, y, z).project(rig.camera); return Math.hypot((v.x - ndc.x) * innerWidth / 2, (v.y - ndc.y) * innerHeight / 2 + kalk); };
   let k = -1, en = 34; // parmak payı
   // Önce işaretli kavşaklar ve olay simgesi, sonra dokunulan yol
-  for (const p of c.secenek) { const q = p[p.length - 1], x = (q % N) + 0.5, z = Math.floor(q / N) + 0.5, d = piksel(x, deckHeightAt(world.terrain, x, z), z); if (d < en) { en = d; k = q; } }
-  const o = world.buildings.get(c.olay.key);
-  if (k < 0 && o && piksel(o.i + (o.w ?? 1) / 2, olayUst(o, c), o.j + (o.d ?? o.w ?? 1) / 2, 29) < 34) k = c.son;
+  if (ciz) for (const p of c.secenek) { const q = p[p.length - 1], x = (q % N) + 0.5, z = Math.floor(q / N) + 0.5, d = piksel(x, deckHeightAt(world.terrain, x, z), z); if (d < en) { en = d; k = q; } }
+  const ustunde = (x: Cagri) => { const o = world.buildings.get(x.olay.key); return !!o && x.evre !== 'bitti' && piksel(o.i + (o.w ?? 1) / 2, olayUst(o, x), o.j + (o.d ?? o.w ?? 1) / 2, 29) < 34; };
+  if (k < 0 && ciz && ustunde(c)) k = c.son;
+  // Öteki çağrının simgesi: ona geç
+  const oteki = k < 0 ? m.cagrilar.find((x) => x !== c && ustunde(x)) : undefined;
+  if (oteki) { m.sec(oteki.no); sound.play('tik'); return; }
+  if (!ciz) return;
   if (k < 0) k = yakinYol(ndc);
   if (k < 0) return;
   const once = m.yolTamam, s = m.nokta(k);
@@ -1806,16 +1816,18 @@ const olayUst = (b: Building, c: Cagri): number => buildingView.tepe(b) + (c.ola
 function merkezIsaret(c: Cagri | null): void {
   const N = world.size, list: Parameters<MerkezKart['isaretle']>[0] = [], v = new THREE.Vector3();
   const ekle = (ikon: string, tur: MerkezIsaret, x: number, y: number, z: number) => { v.set(x, y, z).project(rig.camera); list.push({ ikon, tur, x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }); };
-  const h = world.merkez!.hazir, a = h && h.kalan > 0 ? world.traffic.cars.find((x) => x.id === h.arac) : null;
+  const m = world.merkez!, h = m.hazir, a = h && h.kalan > 0 ? world.traffic.cars.find((x) => x.id === h.arac) : null;
   if (h && !(c && c.evre !== 'ekip' && c.hizmet === h.hizmet)) {
     const p = a ? aracKonum(N, world.roads, a, takipPose, world.tekYon, world.gobekMi(a.path[a.k])) : { x: (h.kare % N) + 0.5, z: Math.floor(h.kare / N) + 0.5 };
     ekle(EKIPLER.find((e) => e.hizmet === h.hizmet)!.ikon, a ? 'arac' : 'hazir', p.x, deckHeightAt(world.terrain, p.x, p.z) + 0.3, p.z);
   }
   if (!c) { merkezKart.isaretle(list); return; }
-  const ekip = OLAYLAR[c.olay.tur].aracIkon, b = world.buildings.get(c.olay.key);
-  if (b && c.evre !== 'bitti') ekle(OLAYLAR[c.olay.tur].ikon, 'olay', b.i + (b.w ?? 1) / 2, olayUst(b, c), b.j + (b.d ?? b.w ?? 1) / 2);
-  if (c.evre === 'yol') { const x = (c.bas % N) + 0.5, z = Math.floor(c.bas / N) + 0.5; ekle(ekip, 'merkez', x, deckHeightAt(world.terrain, x, z), z); }
-  for (const a of world.traffic.cars) if (a.task === c.olay.id) { const p = aracKonum(N, world.roads, a, takipPose, world.tekYon, world.gobekMi(a.path[a.k])); ekle(ekip, 'arac', p.x, deckHeightAt(world.terrain, p.x, p.z) + 0.3, p.z); }
+  for (const x of m.cagrilar) {
+    const b = world.buildings.get(x.olay.key), def = OLAYLAR[x.olay.tur];
+    if (b && x.evre !== 'bitti') ekle(def.ikon, x === c ? 'olay' : x.evre === 'ekip' || x.evre === 'yol' ? 'oteki bekler' : 'oteki', b.i + (b.w ?? 1) / 2, olayUst(b, x), b.j + (b.d ?? b.w ?? 1) / 2);
+    for (const a of world.traffic.cars) if (a.task === x.olay.id) { const p = aracKonum(N, world.roads, a, takipPose, world.tekYon, world.gobekMi(a.path[a.k])); ekle(def.aracIkon, 'arac', p.x, deckHeightAt(world.terrain, p.x, p.z) + 0.3, p.z); }
+  }
+  if (c.evre === 'yol') { const x = (c.bas % N) + 0.5, z = Math.floor(c.bas / N) + 0.5; ekle(OLAYLAR[c.olay.tur].aracIkon, 'merkez', x, deckHeightAt(world.terrain, x, z), z); }
   merkezKart.isaretle(list);
 }
 
@@ -1825,24 +1837,31 @@ function merkezKare(): void {
   const hal = c ? 'cagri' : m.karne ? 'karne' : m.ara ? `ara${m.sonuclar.length}` : '';
   if (hal !== merkezHal) {
     merkezHal = hal;
-    if (m.ara) speech.merkezSay(`${m.sonuclar.length ? MERKEZ_METIN.ara : MERKEZ_METIN.basla} ${CAGRILAR[m.ara.no].haber} ${MERKEZ_METIN.hazirla}`);
+    if (m.ara) speech.merkezSay(`${m.sonuclar.length ? MERKEZ_METIN.ara : MERKEZ_METIN.basla} ${CAGRILAR[m.ara.no].haber} ${m.siradakiDalga > 1 ? `${MERKEZ_METIN.coklu} ` : ''}${MERKEZ_METIN.hazirla}`);
     if (m.karne) {
       const o = karneOzet(m.sonuclar);
       merkezRekor.yeni = o.toplam > merkezRekor.enIyi;
-      if (merkezRekor.yeni) { merkezRekor.enIyi = o.toplam; try { localStorage.setItem(MERKEZ_REKOR, String(o.toplam)); } catch { /* depo kapalı */ } }
+      if (merkezRekor.yeni) { merkezRekor.enIyi = o.toplam; try { localStorage.setItem(merkezRekorAd(), String(o.toplam)); } catch { /* depo kapalı */ } }
       sound.play('sevinc');
       speech.merkezSay([MERKEZ_METIN.karne[o.baslik], o.oneri ? (o.guclu ? `${MERKEZ_METIN.guclu[o.guclu]} ` : '') + MERKEZ_METIN.oneri[o.oneri] : MERKEZ_METIN.hepsi].join(' '));
     }
   }
   merkezKart.guncelle(m, merkezKucuk(), merkezRekor);
   if (!c) { rotaView.temizle(); merkezCizim = ''; merkezIsaret(null); return; }
-  if (c.no !== merkezNo || c.evre !== merkezEvre) {
-    const yeni = c.no !== merkezNo;
-    merkezNo = c.no; merkezEvre = c.evre;
-    if (yeni || c.evre === 'yol') merkezSigdir([c.enHizli, c.ikinci]);
-    if (yeni) { sound.play('gorev'); speech.merkezSay(`${c.ihbar} ${MERKEZ_METIN.ekipSor}`); }
-    if (c.evre === 'is') speech.merkezSay(m.destekOlur() ? MERKEZ_METIN.azEkip : MERKEZ_METIN.isBasi);
-    if (c.evre === 'bitti' && c.sonuc) {
+  for (const x of m.cagrilar) {
+    const once = merkezDuyulan.get(x.no);
+    if (once === x.evre) continue;
+    merkezDuyulan.set(x.no, x.evre);
+    if (x === c) continue;
+    if (!once) { sound.play('gorev'); speech.merkezSay(MERKEZ_METIN.birDaha, false); } else if (x.evre === 'bitti') sound.play('sevinc');
+  }
+  if (c.no !== merkezNo || c.evre !== merkezSoylenen.get(c.no)) {
+    const gecti = c.no !== merkezNo, yeni = !merkezSoylenen.has(c.no), soyle = c.evre !== merkezSoylenen.get(c.no);
+    merkezNo = c.no; merkezSoylenen.set(c.no, c.evre);
+    if (gecti || c.evre === 'yol' || c.evre === 'bitti') merkezSigdir([c.enHizli, c.evre === 'bitti' ? c.rota! : c.ikinci]); // sonuç kartı büyür: yol yine görünsün
+    if (yeni && c.evre === 'ekip') { sound.play('gorev'); speech.merkezSay(`${c.ihbar} ${MERKEZ_METIN.ekipSor}`); }
+    if (soyle && c.evre === 'is') speech.merkezSay(m.destekOlur() ? MERKEZ_METIN.azEkip : MERKEZ_METIN.isBasi);
+    if (soyle && c.evre === 'bitti' && c.sonuc) {
       const s = c.sonuc;
       sound.play('sevinc');
       speech.merkezSay([MERKEZ_METIN.bitti, s.yol ? MERKEZ_METIN.yolIyi : MERKEZ_METIN.yolUzun, s.ekip ? MERKEZ_METIN.ekipIyi : s.gonderilen < s.gereken ? MERKEZ_METIN.ekipAz : MERKEZ_METIN.ekipCok, s.sure ? MERKEZ_METIN.sureIyi : MERKEZ_METIN.sureGec, ...(s.kazanc >= 1 ? [MERKEZ_METIN.hazirIyi] : [])].join(' '));

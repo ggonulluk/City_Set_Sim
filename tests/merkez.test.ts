@@ -154,11 +154,11 @@ describe('Görev Merkezi (SORULAR 160)', () => {
   });
 
   it('vardiya: sakin ara, dört çağrı, karne; aynı tür art arda gelmez', () => {
-    const w = buildMerkezSehir(); w.events.yas = 'orta';
+    const w = buildMerkezSehir(); w.events.yas = 'kucuk';
     const m = w.merkez = new GorevMerkezi(w, 5), sn = (n: number) => { for (let k = 0; k < n * TPS; k++) w.step(); };
     m.vardiyaBasla();
     let once = -1;
-    for (let n = 0; n < MERKEZ.vardiya; n++) {
+    for (let n = 0; n < m.toplam; n++) {
       const a = m.ara!, tur = CAGRILAR[a.no].tur;
       expect(m.cagri).toBeNull();
       expect(a.no).not.toBe(once); once = a.no;
@@ -176,6 +176,59 @@ describe('Görev Merkezi (SORULAR 160)', () => {
     sn(60); expect(m.cagri).toBeNull();
     m.vardiyaBasla();
     expect(m.karne).toBe(false); expect(m.sonuclar).toEqual([]);
+  });
+
+  it('üst üste gelen çağrılar: bırakılan sürer, türleri ve yerleri ayrı, karne hepsini sayar', () => {
+    for (const [yas, birlikte] of [['orta', 2], ['buyuk', 3]] as const) for (const seed of [2, 7]) {
+      const w = buildMerkezSehir(); w.events.yas = yas;
+      const m = w.merkez = new GorevMerkezi(w, seed), sn = (n: number) => { for (let k = 0; k < n * TPS; k++) w.step(); };
+      const yolla = () => { const c = m.cagri!; m.ekipSec(c.hizmet); m.sayiSec(c.siddet); c.rota = c.enHizli; expect(m.gonder()).toBe(true); return c; };
+      m.vardiyaBasla();
+      for (let d = 0; d < m.dalgalar.length - 1; d++) {
+        m.hemen(); sn(1);
+        const c = yolla(); while (!c.sonuc) w.step();
+        expect(m.cagrilar.length).toBe(1);
+        m.devam();
+      }
+      expect(m.siradakiDalga).toBe(birlikte);
+      m.hemen(); sn(1);
+      expect(m.cagrilar.length).toBe(1);
+      const ilk = m.cagri!;
+      sn(MERKEZ.dalgaAra[1] * (birlikte - 1) + 1);
+      expect(m.cagrilar.length).toBe(birlikte);
+      expect(m.cagri).toBe(ilk); // bakılan çağrı değişmez
+      expect(new Set(m.cagrilar.map((c) => c.olay.tur)).size).toBe(birlikte);
+      for (const a of m.cagrilar) for (const b of m.cagrilar) if (a !== b) expect(Math.hypot(a.olay.i - b.olay.i, a.olay.j - b.olay.j)).toBeGreaterThanOrEqual(MERKEZ.uzak);
+      const son = m.cagrilar[birlikte - 1], once = son.gecen;
+      // Sondakinden başla: ötekilerin süresi işler, hepsi kendi ekibiyle biter
+      while (m.bekleyen) { m.sec(m.cagrilar.filter((c) => c.evre === 'ekip').at(-1)!.no); yolla(); if (m.bekleyen) m.sec(m.bekleyen.no); if (!m.bekleyen && m.cagri!.evre === 'ekip') yolla(); }
+      expect(son.gecen).toBe(once);
+      for (let k = 0; k < 150 * TPS && m.cagrilar.some((c) => !c.sonuc); k++) w.step();
+      expect(m.cagrilar.every((c) => c.sonuc!.yol && c.sonuc!.ekip)).toBe(true);
+      expect(m.sonuclar.length).toBe(m.toplam);
+      for (let k = 0; k < birlikte; k++) { expect(m.karne).toBe(false); m.devam(); }
+      expect(m.karne).toBe(true);
+      expect(w.events.list).toEqual([]);
+    }
+  });
+
+  it('sırayla bakan çocuk (karar başına 20 sn) süre yıldızını kaçırmaz; ilk çağrı bitmeden dalga da bitmez', () => {
+    for (const yas of ['orta', 'buyuk'] as const) {
+      const w = buildMerkezSehir(); w.events.yas = yas;
+      const m = w.merkez = new GorevMerkezi(w, 11), sn = (n: number) => { for (let k = 0; k < n * TPS; k++) w.step(); };
+      m.vardiyaBasla();
+      for (let k = 0; k < 40 && !m.karne; k++) {
+        const c = m.cagri;
+        if (!c) { m.hemen(); sn(1); continue; }
+        if (c.evre === 'ekip') { sn(20); m.ekipSec(c.hizmet); m.sayiSec(c.siddet); c.rota = c.enHizli; m.gonder(); if (m.bekleyen) m.sec(m.bekleyen.no); }
+        else if (c.sonuc) m.devam();
+        else if (m.bekleyen) m.sec(m.bekleyen.no);
+        else sn(5);
+      }
+      expect(m.karne).toBe(true);
+      expect(m.sonuclar.length).toBe(m.toplam);
+      expect(m.sonuclar.every((s) => s.sure)).toBe(true);
+    }
   });
 
   it('hazır ekip: çağrı onu bekler, yolu kısaltır, hedef süre değişmez; başka türde işe yaramaz', () => {

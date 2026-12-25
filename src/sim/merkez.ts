@@ -65,6 +65,8 @@ export interface Cagri {
   is: number; isTop: number;
   /** Çocuğun elinde olmayan bekleme (bariyer, açık köprü): süreden düşülür. */
   mazeret: number;
+  /** Ekiplerin çıktığı an (`gecen` içinde). */
+  cikis: number;
   sonuc?: Sonuc;
 }
 
@@ -73,7 +75,9 @@ export interface Cagri {
  * Kayda yazılmaz.
  */
 export class GorevMerkezi {
+  /** Çocuğun baktığı çağrı; `cagrilar` içinde süren ve sonucu okunmamış bütün çağrılar. */
   cagri: Cagri | null = null;
+  cagrilar: Cagri[] = [];
   no = 0;
   /** Vardiya: biten çağrıların sonuçları; ara doluyken şehir sakin; karne vardiya bitince. */
   sonuclar: Sonuc[] = [];
@@ -87,8 +91,11 @@ export class GorevMerkezi {
   private torba: number[] = [];
   private sonSiddet = 0;
   private sonTur = -1;
-  private yola: { t: number; path: number[]; task?: number }[] = [];
-  private cikis = 0;
+  private yola: { t: number; path: number[]; arac: Cagri['olay']['tur']; task?: number }[] = [];
+  /** Kaçıncı dalga, bu dalgada daha gelecek çağrı ve ona kalan süre. */
+  private dalgaNo = 0;
+  private gelecek = 0;
+  private gelecekSn = 0;
 
   constructor(private w: World, seed = 1) {
     this.rng = new Rng(seed ^ 0x51ab33);
@@ -101,23 +108,50 @@ export class GorevMerkezi {
     return this.w.traffic.idealSure(path, OLAYLAR[c.olay.tur].arac);
   }
 
+  get dalgalar(): number[] { return MERKEZ.dalga[this.w.events.yas]; }
+  /** Vardiyadaki bütün çağrılar. */
+  get toplam(): number { return this.dalgalar.reduce((a, b) => a + b, 0); }
+  /** Sakin aradan sonra birlikte gelecek çağrı sayısı. */
+  get siradakiDalga(): number { return this.dalgalar[this.dalgaNo] ?? 1; }
+  /** Bakılmayan ve karar bekleyen çağrı. */
+  get bekleyen(): Cagri | undefined { return this.cagrilar.find((c) => c !== this.cagri && (c.evre === 'ekip' || c.evre === 'yol')); }
+
+  private bosalt(): void {
+    for (const c of this.cagrilar) this.w.events.cikar(c.olay);
+    this.cagrilar = [];
+    this.cagri = null;
+  }
+
+  /** Başka bir çağrıya bak. Bırakılan çağrı kaldığı yerden sürer. */
+  sec(no: number): boolean {
+    const c = this.cagrilar.find((x) => x.no === no);
+    if (!c || c === this.cagri) return false;
+    this.cagri = c;
+    this.version++;
+    return true;
+  }
+
   /** Yeni vardiya: önce kısa bir sakinlik. */
   vardiyaBasla(): void {
-    if (this.cagri) this.w.events.cikar(this.cagri.olay);
-    this.cagri = null;
+    this.bosalt();
     this.hazir = null;
+    this.dalgaNo = this.gelecek = 0;
     this.no = 0;
     this.sonuclar = [];
     this.karne = false;
     this.araBasla(MERKEZ.ilkAra);
   }
 
-  /** Çağrı bitti: sıradaki sakin ara ya da karne. */
+  /** Sonuç okundu: varsa öteki çağrı (önce karar bekleyen), yoksa sakin ara ya da karne. */
   devam(): void {
     if (this.cagri?.evre !== 'bitti') return;
+    this.cagrilar.splice(this.cagrilar.indexOf(this.cagri), 1);
     this.cagri = null;
+    this.version++;
+    if (this.cagrilar.length) { this.cagri = this.bekleyen ?? this.cagrilar.find((c) => c.evre !== 'bitti') ?? this.cagrilar[0]; return; }
+    if (this.gelecek > 0) { this.siradaki(); return; }
     this.hazir = null;
-    if (this.sonuclar.length >= MERKEZ.vardiya) { this.karne = true; this.version++; } else this.araBasla(this.rng.int(MERKEZ.ara[0], MERKEZ.ara[1]));
+    if (this.dalgaNo >= this.dalgalar.length) { this.karne = true; this.version++; } else this.araBasla(this.rng.int(MERKEZ.ara[0], MERKEZ.ara[1]));
   }
 
   private araBasla(kalan: number): void {
@@ -125,14 +159,20 @@ export class GorevMerkezi {
     this.version++;
   }
 
-  /** Torbadan uygun tür; aynısı art arda gelmez. */
+  /** Torbadan uygun tür; aynısı art arda ya da aynı anda gelmez. */
   private turSec(): number {
-    for (;;) {
-      if (!this.torba.length) this.torba = CAGRILAR.map((_, k) => k);
-      const aday = this.torba.filter((k) => k !== this.sonTur || this.torba.length === 1), no = aday[this.rng.int(0, aday.length - 1)];
-      this.torba.splice(this.torba.indexOf(no), 1);
-      if (olayUygun(CAGRILAR[no].tur, this.w.events.yas)) return (this.sonTur = no);
-    }
+    const uygun = (k: number) => k !== this.sonTur && olayUygun(CAGRILAR[k].tur, this.w.events.yas) && !this.cagrilar.some((c) => c.olay.tur === CAGRILAR[k].tur);
+    let aday = this.torba.filter(uygun);
+    if (!aday.length) { this.torba.push(...CAGRILAR.map((_, k) => k).filter((k) => !this.torba.includes(k))); aday = this.torba.filter(uygun); }
+    const no = aday[this.rng.int(0, aday.length - 1)];
+    this.torba.splice(this.torba.indexOf(no), 1);
+    return (this.sonTur = no);
+  }
+
+  /** Dalganın sıradaki çağrısı. */
+  private siradaki(): void {
+    if (this.ekle(this.turSec())) { this.gelecek--; this.gelecekSn = this.rng.int(MERKEZ.dalgaAra[0], MERKEZ.dalgaAra[1]); }
+    else this.gelecekSn = 5;
   }
 
   /** Çocuk beklemek istemedi. Yerine giden ekip varsa önce o varır. */
@@ -163,18 +203,22 @@ export class GorevMerkezi {
     return [...this.w.buildings.values()].filter((b) => b.service === h && this.w.roadAccess(b) >= 0).map((b) => this.w.roadAccess(b));
   }
 
-  /** Yeni çağrı: türü torbadan, yeri iki yolu arasında anlamlı fark olan binalardan. Yer bulunamazsa false. */
+  /** Süren çağrıların yerine tek yeni çağrı. */
   yeniCagri(turNo = this.turSec()): boolean {
-    const w = this.w, ev = w.events;
-    if (this.cagri) ev.cikar(this.cagri.olay);
-    this.cagri = null;
+    this.bosalt();
     this.ara = null;
     this.yola = [];
+    return this.ekle(turNo);
+  }
+
+  /** Yeni çağrı: yeri iki yolu arasında anlamlı fark olan binalardan. Bakılan çağrı varsa ötekilerin yanına eklenir. Yer bulunamazsa false. */
+  private ekle(turNo: number): boolean {
+    const w = this.w, ev = w.events, suren = this.cagrilar.filter((c) => c.evre !== 'bitti');
     for (let deneme = 0; deneme < CAGRILAR.length; deneme++) {
       const no = deneme ? this.turSec() : turNo, { tur, ihbar } = CAGRILAR[no], def = OLAYLAR[tur];
       if (!olayUygun(tur, ev.yas)) continue;
       const mer = this.merkezler(def.hizmet), hazir = this.hazir?.hizmet === def.hizmet ? this.hazir.kare : -1;
-      const evler = [...w.buildings.values()].filter((b) => b.zone && w.roadAccess(b) >= 0 && (!def.bolgeler || def.bolgeler.includes(b.zone as 1 | 2 | 3)));
+      const evler = [...w.buildings.values()].filter((b) => b.zone && w.roadAccess(b) >= 0 && suren.every((c) => Math.hypot(c.olay.i - b.i, c.olay.j - b.j) >= MERKEZ.uzak) && (!def.bolgeler || def.bolgeler.includes(b.zone as 1 | 2 | 3)));
       if (!mer.length) continue;
       for (let n = 0; n < 60 && evler.length; n++) {
         const b = evler.splice(this.rng.int(0, evler.length - 1), 1)[0], y = this.yollar(b, mer, tur, hazir);
@@ -183,15 +227,17 @@ export class GorevMerkezi {
         let siddet = this.rng.int(1, 3); if (siddet === this.sonSiddet) siddet = (siddet % 3) + 1;
         this.sonSiddet = siddet;
         const olay = ev.cagriOlayi(b, tur, siddet as Siddet), is = siddet * MERKEZ.isBirim, kucuk = ev.yas === 'kucuk';
-        this.cagri = {
+        const c: Cagri = {
           no: ++this.no, olay, siddet: siddet as Siddet, ihbar: ihbar[siddet - 1], hizmet: def.hizmet, evre: 'ekip',
           merkezi: y.merkezi, kazanc: y.merkezSn - w.traffic.idealSure(y.enHizli, def.arac), bas: y.enHizli[0], son: y.enHizli[y.enHizli.length - 1], enHizli: y.enHizli, ikinci: y.ikinci,
           yollar: this.rng.int(0, 1) ? [y.enHizli, y.ikinci] : [y.ikinci, y.enHizli],
           rota: kucuk ? null : [y.enHizli[0]], gecmis: [], secenek: [], ekipSayisi: 0, giden: 0, varan: 0,
-          gecen: 0, hedef: MERKEZ.dusunme[ev.yas] + y.merkezSn + MERKEZ.isBirim,
-          is, isTop: is, mazeret: 0,
+          gecen: 0, hedef: MERKEZ.dusunme[ev.yas] + y.merkezSn + MERKEZ.isBirim + suren.length * MERKEZ.esPay,
+          is, isTop: is, mazeret: 0, cikis: 0,
         };
-        if (!kucuk) this.cagri.secenek = this.secenekler(this.cagri);
+        if (!kucuk) c.secenek = this.secenekler(c);
+        this.cagrilar.push(c);
+        this.cagri ??= c;
         this.version++;
         return true;
       }
@@ -330,8 +376,9 @@ export class GorevMerkezi {
     c.evre = 'yolda';
     c.olay.durum = 'yolda';
     c.giden = c.ekipSayisi;
-    this.cikis = c.gecen;
-    for (let n = 0; n < c.giden; n++) this.yola.push({ t: n * MERKEZ.aralik, path: c.rota!, task: c.olay.id });
+    c.cikis = c.gecen;
+    if (this.hazir?.hizmet === c.hizmet && this.hazir.kare === c.bas) this.hazir = null; // bekleyen ekip yola çıktı
+    for (let n = 0; n < c.giden; n++) this.yola.push({ t: n * MERKEZ.aralik, path: c.rota!, arac: c.olay.tur, task: c.olay.id });
     this.w.events.version++;
     this.version++;
     return true;
@@ -346,24 +393,31 @@ export class GorevMerkezi {
     const c = this.cagri;
     if (!c || !this.destekOlur()) return false;
     c.giden++;
-    this.yola.push({ t: 0, path: c.enHizli, task: c.olay.id });
+    this.yola.push({ t: 0, path: c.enHizli, arac: c.olay.tur, task: c.olay.id });
     this.version++;
     return true;
   }
 
   /** Olaylar adımının yerine (dt sn); varanlar: olay kimlikleri. */
   step(dt: number, varanlar: number[]): void {
-    const w = this.w, c = this.cagri;
+    const w = this.w;
     for (const y of [...this.yola]) {
       if ((y.t -= dt) > 0) continue;
       this.yola.splice(this.yola.indexOf(y), 1);
-      if (c) w.traffic.dispatchYol([...y.path], OLAYLAR[c.olay.tur].arac, y.task);
+      w.traffic.dispatchYol([...y.path], OLAYLAR[y.arac].arac, y.task);
     }
     if (this.hazir && this.hazir.kalan > 0 && (this.hazir.kalan -= dt) <= 0) this.version++;
     const a = this.ara;
     // Çocuk yer seçerken ya da ekip yerine giderken çağrı bekler
-    if (a && (a.kalan -= dt) <= 0 && !a.secili && !(this.hazir && this.hazir.kalan > 0) && !this.yeniCagri(a.no)) this.ara = { ...a, kalan: 5 };
-    if (!c || c.evre === 'bitti') return;
+    if (a && (a.kalan -= dt) <= 0 && !a.secili && !(this.hazir && this.hazir.kalan > 0)) {
+      if (this.yeniCagri(a.no)) { this.gelecek = this.siradakiDalga - 1; this.dalgaNo++; this.gelecekSn = this.rng.int(MERKEZ.dalgaAra[0], MERKEZ.dalgaAra[1]); }
+      else this.ara = { ...a, kalan: 5 };
+    } else if (!a && this.gelecek > 0 && (this.gelecekSn -= dt) <= 0) this.siradaki();
+    for (const c of this.cagrilar) if (c.evre !== 'bitti') this.cagriAdim(c, dt, varanlar);
+  }
+
+  private cagriAdim(c: Cagri, dt: number, varanlar: number[]): void {
+    const w = this.w;
     c.gecen += dt;
     if (c.evre !== 'yolda' && c.evre !== 'is') return;
     let varan = c.varan + varanlar.filter((id) => id === c.olay.id).length;
@@ -374,7 +428,7 @@ export class GorevMerkezi {
       if (!c.varan) {
         c.evre = 'is';
         c.olay.durum = 'mudahale';
-        c.mazeret = Math.max(0, c.gecen - this.cikis - this.sn(c.rota!, c) - 1);
+        c.mazeret = Math.max(0, c.gecen - c.cikis - this.sn(c.rota!, c) - 1);
         w.events.version++;
       }
       c.varan = varan;
@@ -396,7 +450,7 @@ export class GorevMerkezi {
     this.w.events.cikar(c.olay);
     // Ekipler merkeze döner
     const donus = this.w.traffic.sirenRota(c.son, c.merkezi);
-    if (donus) for (let n = 0; n < c.varan; n++) this.yola.push({ t: 1 + n * MERKEZ.aralik, path: donus });
+    if (donus) for (let n = 0; n < c.varan; n++) this.yola.push({ t: 1 + n * MERKEZ.aralik, path: donus, arac: c.olay.tur });
     this.version++;
   }
 }
