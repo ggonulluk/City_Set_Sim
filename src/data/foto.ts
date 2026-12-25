@@ -13,6 +13,14 @@ export const FOTO = {
   secenekSure: 5000,
   /** Çekilen fotoğraf köşede bu kadar durur (ms). */
   kucukSure: 2600,
+  /** Çağ geçişi çifti (önce ve sonra): köşede daha uzun durur (ms). */
+  ciftSure: 7000,
+  /** Çift aynı aydınlıkta çekilsin: "sonra" resmi "önce"nin saatine en çok bu kadar yakınken alınır. */
+  saatPay: 0.5,
+  /** Oyuncu şehrine bakıyorsa onun baktığı yer çekilir: görünen alanda en az bu kadar bina ve bu aralıkta uzaklık. */
+  bina: 10, uzaklik: [9, 40] as const,
+  /** Bakmıyorsa en kalabalık yer, bu uzaklıktan. */
+  kalabalikUzaklik: 18,
 };
 
 /** Okunan cümleler. */
@@ -23,6 +31,8 @@ export const FOTO_METIN = {
   degisti: 'Yeni fotoğraf albüme girdi.',
   sor: 'Bu fotoğraf silinsin mi?',
   silindi: 'Fotoğraf silindi.',
+  sec: 'Yanına hangi fotoğrafı koyalım? Ona dokun.',
+  yenilendi: 'Şehrin yenilendi! Eski ve yeni hâlinin fotoğrafı albümünde yan yana.',
   bos: 'Albümde henüz fotoğraf yok. Şehrinin güzel bir yerini bul ve çek!',
 };
 
@@ -40,4 +50,7 @@ export const FOTO_KART = {
   onceki: 'Önceki fotoğraf',
   sonraki: 'Sonraki fotoğraf',
   yeni: 'Yeni fotoğraf',
+  yan: 'Yan yana koy',
+  cift: 'Önce ve sonra',
+  once: 'Önce', sonra: 'Sonra',
 };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FOTO, FOTO_METIN } from '../src/data/foto';
-import { FotoAlbum, fotoKesim, type Depo } from '../src/ui/foto';
+import { FOTO, FOTO_KART, FOTO_METIN } from '../src/data/foto';
+import { FotoAlbum, ciftYeri, fotoKesim, type Depo } from '../src/ui/foto';
 import { fotoHtml } from '../src/ui/fotoKart';
 
 /** Sınırlı depo: tarayıcı gibi dolunca hata verir. */
@@ -52,5 +52,39 @@ describe('fotoğraf albümü (SORULAR 206)', () => {
     expect(fotoHtml(l, { ...bos, acik: 1 })).not.toContain('<b>x');
     expect(fotoHtml(l, { ...bos, acik: 1, sor: true })).toContain('data-fevet');
     expect(fotoHtml(l, { ...bos, bekleyen: f(2) })).toContain(FOTO_METIN.dolu);
+  });
+  const kam = { x: 5, y: 1, z: 6, h: 14, yaw: 0.8 };
+  it('çağ çifti: bir kez çekilir, "sonra" gelince beklemek biter', () => {
+    const d = depo(), a = new FotoAlbum(d);
+    expect(a.ciftOlur('c')).toBe(true);
+    a.ekle({ ...f(1), cift: 'c', hal: 'once', kam, saat: 9 });
+    expect(a.ciftOlur('c')).toBe(false); expect(a.ciftOlur('b')).toBe(true);
+    expect(new FotoAlbum(d).bekleyen('c')!.kam).toEqual(kam); // oyun kapanıp açılsa da bekler
+    const s = a.ciftBitir('c', f(2))!;
+    expect(a.esi(s)!.yil).toBe(2001); expect(a.bekleyen('c')).toBeUndefined();
+    a.sil(s.id); expect(a.bekleyen('c')).toBeUndefined(); // silinen "sonra" yeniden çekilmez
+  });
+  it('çağ çifti: iki yer yoksa başlamaz, sonradan dolan albümde başka fotoğraf silinmez', () => {
+    const a = new FotoAlbum(depo());
+    for (let i = 0; i < FOTO.enCok - 1; i++) a.ekle(f(i));
+    expect(a.ciftOlur('c')).toBe(false);
+    a.ekle({ ...f(40), cift: 'c', hal: 'once', kam });
+    expect(a.ciftBitir('c', f(41))).toBeNull();
+    expect(a.liste.length).toBe(FOTO.enCok); expect(a.bekleyen('c')).toBeUndefined();
+  });
+  it('çift yeri: şehrine bakan oyuncunun yeri, bakmıyorsa en kalabalık yer', () => {
+    const b = [{ i: 60, j: 60 }]; for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) b.push({ i: 20 + i, j: 30 + j });
+    expect(ciftYeri(b, { ...kam, x: 23, z: 33 })).toEqual({ ...kam, x: 23, z: 33 });
+    const y = ciftYeri(b, kam); expect(Math.hypot(y.x - 23, y.z - 33)).toBeLessThan(4); expect(y.yaw).toBe(kam.yaw);
+    expect(ciftYeri(b, { ...kam, x: 23, z: 33, h: 60 }).h).toBe(FOTO.kalabalikUzaklik);
+    expect(ciftYeri([], kam)).toEqual(kam);
+  });
+  it('kart: çift yan yana, eskisi solda; elle seçilenlerde Önce ve Sonra yazmaz', () => {
+    const l = [{ id: 3, ...f(3) }, { id: 2, ...f(2), cift: 'c', hal: 'sonra' as const }, { id: 1, ...f(1), cift: 'c', hal: 'once' as const }], d = { acik: 2, sor: false, bekleyen: null };
+    expect(fotoHtml(l, d)).toContain('data-fyan="1"');
+    const h = fotoHtml(l, { ...d, yan: 1 });
+    expect(h.indexOf('data-foto="1"')).toBeLessThan(h.indexOf('data-foto="2"')); expect(h).toContain(`<i>${FOTO_KART.once}</i>`);
+    expect(fotoHtml(l, { ...d, acik: 3, yan: 1 })).not.toContain('<i>');
+    expect(fotoHtml(l, { ...d, acik: 3, seciyor: true })).not.toContain('data-fyan="3"');
   });
 });

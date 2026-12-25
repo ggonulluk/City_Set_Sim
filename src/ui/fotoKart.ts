@@ -6,7 +6,9 @@ const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const alt = (f: YeniFoto) => `${esc(f.ad)} · ${esc(f.ay)} ${Number(f.yil)}`;
 const resim = (f: YeniFoto) => `<img src="${esc(f.veri)}" alt="${alt(f)}">`;
 
-export interface FotoKartDurum { acik: number | null; sor: boolean; bekleyen: YeniFoto | null }
+export interface FotoKartDurum { acik: number | null; sor: boolean; bekleyen: YeniFoto | null;
+  /** Yan yana: seciyor = ikinci fotoğraf seçiliyor; yan = seçilen. */
+  seciyor?: boolean; yan?: number | null }
 
 /** Saf: kartın içi (test edilir). */
 export function fotoHtml(l: readonly Foto[], d: FotoKartDurum): string {
@@ -15,10 +17,17 @@ export function fotoHtml(l: readonly Foto[], d: FotoKartDurum): string {
   if (d.bekleyen) return `${bas}<div class="fyeni">${resim(d.bekleyen)}<b>${K.yeni}</b></div><p>${M.dolu}</p>${izgara}<div class="falt"><button data-fyeniyok>${K.yeniVazgec}</button></div>`;
   const f = l.find((x) => x.id === d.acik);
   if (!f) return `${bas}<button class="fcek" data-fcek>📷 ${K.cek}</button>${l.length ? izgara : `<p>${M.bos}</p>`}`;
+  const yan = l.find((x) => x.id === d.yan);
+  if (yan) {
+    const s = f.id < yan.id ? [f, yan] : [yan, f], cift = !!f.cift && f.cift === yan.cift; // eski çekilen solda
+    return `${bas}<div class="fyan">${s.map((x, n) => `<button data-foto="${x.id}">${resim(x)}${cift ? `<i>${n ? K.sonra : K.once}</i>` : ''}<small>${alt(x)}</small></button>`).join('')}</div><div class="falt"><button data-fgeri>▦ ${K.geri}</button></div>`;
+  }
+  if (d.seciyor) return `${bas}<div class="fyeni">${resim(f)}</div><p>${M.sec}</p><div class="fizgara">${l.filter((x) => x.id !== f.id).map((x) => `<button data-fyan="${x.id}">${resim(x)}<small>${esc(x.ay)} ${Number(x.yil)}</small></button>`).join('')}</div><div class="falt"><button data-fvazgec>${K.vazgec}</button></div>`;
+  const es = f.cift ? l.find((x) => x.cift === f.cift && x.id !== f.id) : undefined;
   const ok = l.length > 1;
   return `${bas}<div class="fbuyuk">${resim(f)}${ok ? `<button class="fo" data-fgez="-1" aria-label="${K.onceki}">◀</button><button class="fs" data-fgez="1" aria-label="${K.sonraki}">▶</button>` : ''}</div><p><b>${alt(f)}</b></p>`
     + (d.sor ? `<p>${M.sor}</p><div class="falt"><button data-fvazgec>${K.vazgec}</button><button class="fsil" data-fevet>🗑️ ${K.evet}</button></div>`
-      : `<div class="falt"><button data-fgeri>▦ ${K.geri}</button><button data-fsor>🗑️ ${K.sil}</button></div>`);
+      : `<div class="falt"><button data-fgeri>▦ ${K.geri}</button>${es ? `<button data-fyan="${es.id}">◧ ${K.cift}</button>` : ok ? `<button data-fsec>◧ ${K.yan}</button>` : ''}<button data-fsor>🗑️ ${K.sil}</button></div>`);
 }
 
 export interface FotoActions { cek(): void; oku(t: string): void; ses(s: 'tik' | 'yik' | 'olmaz' | 'sevinc'): void }
@@ -31,6 +40,7 @@ export class FotoKart {
   private kucuk = document.createElement('button');
   private flas = document.createElement('div');
   private d: FotoKartDurum = { acik: null, sor: false, bekleyen: null };
+  private kucukCift = false;
   private secenekSaat = 0; private kucukSaat = 0;
 
   constructor(private root: HTMLElement, private album: FotoAlbum, private a: FotoActions) {
@@ -48,7 +58,7 @@ export class FotoKart {
       if ('fcek' in b.dataset) a.cek(); else this.ac();
     });
     addEventListener('pointerdown', (e) => { if (!this.secenek.hidden && !(e.target as HTMLElement).closest?.('.gezsec, [data-grup="gez"]')) this.secenekKapat(); }, true);
-    this.kucuk.addEventListener('click', () => { this.kucuk.hidden = true; this.ac(this.album.liste[0]?.id); });
+    this.kucuk.addEventListener('click', () => { this.kucuk.hidden = true; const f = this.album.liste[0]; this.ac(f?.id); const es = f && this.kucukCift ? this.album.esi(f) : undefined; if (es) { this.d.yan = es.id; this.ciz(); } });
     // Kart dışarıdan da kapanabilir (Esc, başka kart): bekleyen fotoğraf sonraki açılışta sorulmasın
     new MutationObserver(() => { if (this.el.hidden) { this.d = { acik: null, sor: false, bekleyen: null }; this.el.innerHTML = ''; } }).observe(this.el, { attributes: true, attributeFilter: ['hidden'] });
   }
@@ -70,6 +80,9 @@ export class FotoKart {
     this.not('', f);
   }
 
+  /** Çağ geçişi bitti: çift köşede belirir, dokununca yan yana açılır. */
+  ciftGeldi(f: Foto): void { this.not('', f, true); }
+
   /** Gez düğmesine dokununca: seçenekler düğmenin yanında (altta çubuk varsa üstünde) açılır ya da kapanır. */
   secenekAc(dugme: HTMLElement): void {
     if (!this.secenek.hidden) { this.secenekKapat(); return; }
@@ -84,11 +97,12 @@ export class FotoKart {
   }
   secenekKapat(): void { clearTimeout(this.secenekSaat); this.secenek.hidden = true; }
 
-  private not(yazi: string, f?: YeniFoto): void {
-    this.kucuk.innerHTML = f ? `${resim(f)}<small>${esc(f.ay)} ${Number(f.yil)}</small>` : `<small>${yazi}</small>`;
+  private not(yazi: string, f?: YeniFoto, cift = false): void {
+    this.kucukCift = cift;
+    this.kucuk.innerHTML = f && cift ? `${resim(f)}<small>${K.cift}</small>` : f ? `${resim(f)}<small>${esc(f.ay)} ${Number(f.yil)}</small>` : `<small>${yazi}</small>`;
     this.kucuk.hidden = true; void this.kucuk.offsetWidth; this.kucuk.hidden = false;
     clearTimeout(this.kucukSaat);
-    this.kucukSaat = window.setTimeout(() => { this.kucuk.hidden = true; }, FOTO.kucukSure);
+    this.kucukSaat = window.setTimeout(() => { this.kucuk.hidden = true; }, cift ? FOTO.ciftSure : FOTO.kucukSure);
   }
   private goster(): void { this.ciz(); this.el.hidden = false; this.el.scrollTop = 0; }
   private ciz(): void { this.el.innerHTML = fotoHtml(this.album.liste, this.d); }
@@ -102,12 +116,14 @@ export class FotoKart {
       const s = this.album.ekle(d.bekleyen, Number(v.foto));
       d.bekleyen = null;
       this.a.ses(s === 'tamam' ? 'sevinc' : 'olmaz'); this.a.oku(s === 'tamam' ? M.degisti : M.yerYok);
-    } else if (v.foto) { d.acik = Number(v.foto); d.sor = false; }
+    } else if (v.foto) { d.acik = Number(v.foto); d.sor = false; d.yan = null; }
+    else if ('fsec' in v) { d.seciyor = true; this.a.oku(M.sec); }
+    else if (v.fyan) { d.yan = Number(v.fyan); d.seciyor = false; }
     else if (v.fgez) { const i = l.findIndex((x) => x.id === d.acik); d.acik = l[(i + Number(v.fgez) + l.length) % l.length].id; d.sor = false; }
     else if ('fsor' in v) { d.sor = true; this.a.oku(M.sor); }
-    else if ('fvazgec' in v) d.sor = false;
+    else if ('fvazgec' in v) d.sor = d.seciyor = false;
     else if ('fevet' in v) { if (this.album.sil(d.acik!)) { this.a.ses('yik'); this.a.oku(M.silindi); } d.acik = null; d.sor = false; }
-    else if ('fgeri' in v) d.acik = null;
+    else if ('fgeri' in v) d.acik = d.yan = null;
     this.ciz();
   }
 }

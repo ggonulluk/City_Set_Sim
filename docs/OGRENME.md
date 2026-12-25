@@ -697,3 +697,7 @@ Fotoğraf albümünün eski planında çağ kaydırıcısı “yalnızca görün
 ## 330. Önce yer var mı diye yoklamak
 
 Tarayıcının deposu sınırlıdır ve ne kadar yer kaldığını güvenilir biçimde söylemez. Fotoğraf yazıldıktan sonra oyun geçici bir parça daha yazmayı dener ve hemen siler. O parça sığmıyorsa fotoğraf geri alınır, çünkü yer şehir kaydına lazımdır. Kaynak paylaşan iki özellikte hangisinin öncelikli olduğuna baştan karar vermek, dolduğu gün sürpriz yaşatmaz.
+
+## 331. "Çalıştı" demek sonuca bakmak değildir
+
+Önce ve sonra fotoğrafında ilk deneme bütün sayılardan geçti: iki resim vardı, yılları ve yerleri doğruydu. Resme bakınca “Önce”de hiç bina yoktu. Çağ değişince binalar yeniden büyümeye başlıyor, resim de tam sıfır boydaki kareyi alıyordu. Bir işin yapıldığını saymak kolaydır; doğru yapıldığını görmek için sonucun kendisine bakmak gerekir.

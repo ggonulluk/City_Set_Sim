@@ -2805,6 +2805,8 @@ export class BuildingView {
   private lists = new Map<string, Building[]>();
   /** Büyüme animasyonu sürüyor mu (gölgeler her karede yenilenmeli). */
   animating = false;
+  /** Çağ geçişi fotoğrafı: bu karede kurulan binalar tam boy görünür. */
+  buyumesiz = false;
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
   private s = new THREE.Vector3();
@@ -2932,7 +2934,7 @@ export class BuildingView {
       this.lists.get(key)!.push(b);
       const bk = `${b.id}:${b.level}:${b.cag ?? ''}`; // yenilenen bina yeniden büyür
       alive.add(bk);
-      if (!this.born.has(bk)) this.born.set(bk, this.seen <= 0 ? time - GROW_TIME : time);
+      if (!this.born.has(bk)) this.born.set(bk, this.seen <= 0 || this.buyumesiz ? time - GROW_TIME : time);
     }
     for (const k of this.born.keys()) if (!alive.has(k)) this.born.delete(k);
 

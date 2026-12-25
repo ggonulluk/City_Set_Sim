@@ -6,7 +6,10 @@ export interface Foto {
   veri: string;
   /** Şehrin adı, ayı ve yılı: şehir silinse de fotoğrafın altında durur. */
   ad: string; ay: string; yil: number;
+  /** Çağ geçişi çifti: şehir ve yeni çağ. "önce" resmindeki kam, "sonra" çekilince silinir. */
+  cift?: string; hal?: 'once' | 'sonra'; kam?: FotoKamera; saat?: number;
 }
+export interface FotoKamera { x: number; y: number; z: number; h: number; yaw: number }
 export type YeniFoto = Omit<Foto, 'id'>;
 export type FotoSonuc = 'tamam' | 'dolu' | 'yerYok';
 export type Depo = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -18,6 +21,24 @@ export function fotoKesim(w: number, h: number): { x: number; y: number; w: numb
   const o = Math.min(FOTO.oran[1], Math.max(FOTO.oran[0], w / h));
   const kw = Math.min(w, h * o), kh = Math.min(h, w / o), k = FOTO.uzun / Math.max(kw, kh);
   return { x: (w - kw) / 2, y: (h - kh) / 2, w: kw, h: kh, en: Math.round(kw * k), boy: Math.round(kh * k) };
+}
+
+/** Saf: çağ geçişi fotoğrafının yeri. Oyuncu şehrine bakıyorsa onun yeri, yoksa en kalabalık yer. */
+export function ciftYeri(binalar: Iterable<{ i: number; j: number }>, k: FotoKamera): FotoKamera {
+  const H = 4, say = new Map<number, number>(), l = [...binalar], r = k.h * 0.45;
+  let gorulen = 0;
+  for (const b of l) {
+    if (Math.hypot(b.i + 0.5 - k.x, b.j + 0.5 - k.z) < r) gorulen++;
+    const a = Math.floor(b.i / H) * 1000 + Math.floor(b.j / H); say.set(a, (say.get(a) ?? 0) + 1);
+  }
+  if (!l.length || (gorulen >= FOTO.bina && k.h >= FOTO.uzaklik[0] && k.h <= FOTO.uzaklik[1])) return k;
+  let en = -1, yer = 0;
+  for (const a of say.keys()) {
+    let t = 0;
+    for (let x = -1; x <= 1; x++) for (let z = -1; z <= 1; z++) t += say.get(a + x * 1000 + z) ?? 0;
+    if (t > en) { en = t; yer = a; }
+  }
+  return { ...k, x: (Math.floor(yer / 1000) + 0.5) * H, z: ((yer % 1000) + 0.5) * H, h: FOTO.kalabalikUzaklik };
 }
 
 /** Fotoğraf listesi. Yazma başarısızsa eski liste olduğu gibi kalır. */
@@ -36,6 +57,22 @@ export class FotoAlbum {
     const yeni = [{ id: Math.max(0, ...this.l.map((x) => x.id)) + 1, ...f }, ...kalan];
     return this.yaz(yeni, true) ? 'tamam' : 'yerYok';
   }
+  /** Çift için iki yer var mı ve bu geçiş daha önce çekilmedi mi. */
+  ciftOlur(cift: string): boolean { return this.l.length <= FOTO.enCok - 2 && !this.l.some((f) => f.cift === cift); }
+  /** "Sonra"sı bekleyen fotoğraf. */
+  bekleyen(cift: string): Foto | undefined { return this.l.find((f) => f.cift === cift && f.hal === 'once' && !!f.kam); }
+  /** "Sonra"yı koyar. Yer yoksa çekilmez; iki durumda da beklemek biter. */
+  ciftBitir(cift: string, f: YeniFoto | null): Foto | null {
+    const eski = this.l.map((x) => { if (x.cift !== cift || !x.kam) return x; const { kam: _k, saat: _s, ...o } = x; return o; });
+    if (f && eski.length < FOTO.enCok) {
+      const yeni: Foto = { id: Math.max(0, ...eski.map((x) => x.id)) + 1, ...f, cift, hal: 'sonra' };
+      if (this.yaz([yeni, ...eski], true)) return yeni;
+    }
+    if (!this.yaz(eski, false)) this.l = eski; // depo kapalıysa bu oturumda yine de durur
+    return null;
+  }
+  /** Çiftin öbür yarısı. */
+  esi(f: Foto): Foto | undefined { return f.cift ? this.l.find((x) => x.cift === f.cift && x.id !== f.id) : undefined; }
   sil(id: number): boolean { return this.yaz(this.l.filter((x) => x.id !== id), false); }
 
   private yaz(yeni: Foto[], payli: boolean): boolean {

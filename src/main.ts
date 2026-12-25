@@ -133,8 +133,8 @@ import { ortamOlc, ORTAM_YOK, type Ortam } from './audio/ortam';
 import { MenuTanit } from './ui/menuTanit';
 import { Tur, bitenTurlar } from './ui/tur';
 import { OgrenKart } from './ui/ogrenKart';
-import { FOTO } from './data/foto';
-import { FotoAlbum, fotoKesim, type YeniFoto } from './ui/foto';
+import { FOTO, FOTO_METIN } from './data/foto';
+import { FotoAlbum, ciftYeri, fotoKesim, type FotoKamera, type YeniFoto } from './ui/foto';
 import { FotoKart } from './ui/fotoKart';
 import { OGREN_METIN } from './data/ogren';
 import { Ogretici, ogreticiBitti, type OgreticiDurum } from './ui/ogretici';
@@ -1215,6 +1215,51 @@ function fotoAl(day: { skyTop: { getHexString(): string }; skyBottom: { getHexSt
   } catch { return null; }
 }
 
+/** Çağ geçişi fotoğrafı (SORULAR 206, 2. adım): bir kare başka bir kamerayla ve ek görünümler olmadan çizilir; ekrana çıkmaz. */
+let cekim: { f: YeniFoto | null } | null = null;
+let sonYil = 0, ciftBak = false;
+const ciftAdi = () => `${world.map}-${world.seed}-${world.cag}`;
+function gizliCek(kam: FotoKamera): YeniFoto | null {
+  const o = { x: rig.target.x, y: rig.target.y, z: rig.target.z, h: rig.viewH, yaw: rig.yaw }, trafik = trafficMode;
+  const kur = (c: FotoKamera) => { rig.target.set(c.x, c.y, c.z); rig.viewH = c.h; rig.yaw = c.yaw; rig.apply(); };
+  const c: { f: YeniFoto | null } = { f: null };
+  cekim = c;
+  try {
+    cityView.setCoverage(null); buildingView.setCoverage(null); cityView.setLinkView(false); cityView.setKoyView(false); cityView.setYerView(null); cityView.setTrafficVisible(false);
+    buildingView.buyumesiz = true;
+    kur(kam);
+    kare(last);
+  } finally {
+    cekim = null; buildingView.buyumesiz = false;
+    kur(o); syncCoverage(); cityView.setTrafficVisible(trafik);
+  }
+  return c.f;
+}
+/** Çağ değişti ama görünüm henüz eski: "önce" resmi. Albümde iki yer yoksa çekilmez. */
+function ciftOnce(): void {
+  const cift = ciftAdi(), yeni = world.cag;
+  if (!fotoAlbum.ciftOlur(cift)) return;
+  const k = ciftYeri(world.buildings.values(), { x: rig.target.x, y: rig.target.y, z: rig.target.z, h: rig.viewH, yaw: rig.yaw });
+  if (k.x !== rig.target.x || k.z !== rig.target.z) k.y = deckHeightAt(world.terrain, k.x, k.z);
+  const eski = [...world.buildings.values()].find((b) => b.cag && b.cag !== yeni)?.cag;
+  if (!eski) return;
+  world.cag = eski;
+  let f: YeniFoto | null = null;
+  try { f = gizliCek(k); } finally { world.cag = yeni; }
+  if (f) fotoAlbum.ekle({ ...f, yil: sonYil || f.yil, cift, hal: 'once', kam: k, saat: world.hour });
+}
+/** Bütün binalar yenilenince, "önce"nin saatinde ve aynı yerden "sonra" resmi. */
+function ciftSonra(): void {
+  const cift = ciftAdi(), o = fotoAlbum.bekleyen(cift);
+  if (!o?.kam || world.eskiBina > 0) return;
+  const fark = Math.abs(world.hour - (o.saat ?? 12));
+  if (Math.min(fark, 24 - fark) > FOTO.saatPay || buildingView.animating || world.events.shake > 0 || tools.tool !== 'gez' || editTool !== null || ogretici.aktif || ders.aktif || tur.aktif) return;
+  const f = fotoAlbum.ciftBitir(cift, fotoAlbum.liste.length < FOTO.enCok ? gizliCek(o.kam) : null);
+  if (!f) return;
+  kare(last); // ekranda oyuncunun kendi görünümü kalsın
+  fotoKart.ciftGeldi(f); hud.say(FOTO_METIN.yenilendi, -1, -1, 'olay');
+}
+
 function saveTo(slot: SlotId, withThumb: boolean): boolean {
   if (slot === 'oto' && otoYok) return false;
   const ok = writeSave(slot, world.toSave(), {
@@ -1966,7 +2011,7 @@ function ekranMola(gercekDt: number): void {
   }
 }
 
-stage.renderer.setAnimationLoop((now: number) => {
+function kare(now: number): void {
   // Karenin damgası yükleme bitmeden atılmış olabilir (now < last): eksi süre kamerayı milyonlarca birim uzağa fırlatır
   const gecen = Math.max(0, now - last) / 1000;
   ekranMola(gecen);
@@ -1983,7 +2028,7 @@ stage.renderer.setAnimationLoop((now: number) => {
     if (gunlukBekle <= 0) acc += dt * speed;
   }
   world.hiz = speed; // Not 82: komşu olayları gerçek saniyeyle
-  for (let n = 0; acc >= TICK && n < 40; n++) {
+  for (let n = 0; !cekim && acc >= TICK && n < 40; n++) {
     world.step();
     acc -= TICK;
   }
@@ -2013,10 +2058,10 @@ stage.renderer.setAnimationLoop((now: number) => {
     rig.camera.position.x += Math.sin(time * 47) * a;
     rig.camera.position.z += Math.cos(time * 39) * a;
   } else if (shaking) { shaking = false; rig.apply(); }
+  // Çağ atladı (Not 2, 40): görünümler yeni çağla yeniden kurulur (araçlar, yollar, lambalar hemen; binalar yavaş yavaş)
+  if (world.version.cag !== seenCag) { const ilk = seenCag < 0; seenCag = world.version.cag; if (!ilk) { ciftOnce(); showWorld(world, true); if (world.zincirZor) sound.play('sevinc'); } }
   // Görüş alanı eleme (performans 2. adım): ekran dışındaki araç, yaya, ağaç ve bina çizilmez
   gorusAyarla(rig.target.x, rig.target.z, rig.groundRadius());
-  // Çağ atladı (Not 2, 40): görünümler yeni çağla yeniden kurulur (araçlar, yollar, lambalar hemen; binalar yavaş yavaş)
-  if (world.version.cag !== seenCag) { const ilk = seenCag < 0; seenCag = world.version.cag; if (!ilk) { showWorld(world, true); if (world.zincirZor) sound.play('sevinc'); } }
   hud.setCagHazir(!world.zincirZor && world.cagHazir(false) ? sonrakiCag(world.cag) : null);
   terrainView.update(time, gfx.level >= 1 ? 1 : 0, (1 - day.night) * (1 - hv.bulut), hv.bulut * (1 - day.night * 0.7));
   // Not 54: kar örtüsü ve sonbahar; kapsam görünümünde binanın rengi bilgi taşır, kar çekilir
@@ -2053,7 +2098,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   bikeView.update(dt * (speed ? 1 : 0), rig.viewH);
   cityView.update();
   // Bina gizleme dairesi ekranın ortasını izler; yakınlaştıkça küçülür.
-  buildingView.cut.on.value = xray ? 1 : 0;
+  buildingView.cut.on.value = xray && !cekim ? 1 : 0;
   buildingView.cut.center.value.set(rig.target.x, rig.target.z);
   buildingView.cut.radius.value = Math.min(80, Math.max(4, rig.viewH * 0.3));
   buildingView.update(time);
@@ -2220,10 +2265,14 @@ stage.renderer.setAnimationLoop((now: number) => {
   stage.renderer.info.reset();
   const t0 = performance.now();
   const simgeler = iconView.group.visible;
-  if (fotoIste) iconView.group.visible = false;
+  if (fotoIste || cekim) iconView.group.visible = false;
+  const ortuler = cekim ? [planView.group, nedenView.group, boruView.group].filter((g) => g.visible) : [];
+  for (const g of ortuler) g.visible = false;
   if (gfx.level >= 2) post.render(!buildingView.cut.on.value, day.night); else stage.renderer.render(stage.scene, rig.camera);
   cizimMs += (performance.now() - t0 - cizimMs) * 0.1;
 
+  for (const g of ortuler) g.visible = true;
+  if (cekim) { iconView.group.visible = simgeler; cekim.f = fotoAl(day); return; }
   if (fotoIste) {
     fotoIste = false; iconView.group.visible = simgeler;
     const f = fotoAl(day);
@@ -2243,6 +2292,7 @@ stage.renderer.setAnimationLoop((now: number) => {
   statsTime += dt;
   if (statsTime > 0.5) {
     statsTime = 0;
+    sonYil = world.year; ciftBak = true;
     hud.setClock(world.hour, world.day, weatherIcon(hv, world.hour), world.year, world.ay);
     document.body.style.background = `radial-gradient(ellipse at 50% 35%, #${day.skyTop.getHexString()} 0%, #${day.skyBottom.getHexString()} 100%)`;
     hud.setStats(world.population, world.demand, world.traffic.score, world.traffic.cars.length, waitingNeeds());
@@ -2294,7 +2344,9 @@ stage.renderer.setAnimationLoop((now: number) => {
     const gec = gfx.level >= 2 ? `  son işlem açık (AO x${AO_AYAR.olcek}${AO_AYAR.anaDerinlik ? ' ana' : ''})` : '';
     hud.setDebug(`${speech.kaynak ? `${speech.kaynak}\n` : ''}FPS ${fps.toFixed(0)}  kalite ${autoQuality.level}  çizim ${info.calls}  üçgen ${(info.triangles / 1000).toFixed(1)}k  gönderim ${cizimMs.toFixed(1)} ms${gec}  gölge ${stage.renderer.shadowMap.enabled ? 'açık' : 'kapalı'}  hava ${world.hava?.tur ?? '-'}\ntik ${world.tick}  bina ${world.buildings.size}  araç ${world.traffic.cars.length}  yaya ${world.traffic.walkers.length}  gecikme x${world.traffic.delayRatio.toFixed(2)}  iş ${world.jobs}\n${tileInfo}`);
   } else hud.setDebug(null);
-});
+  if (ciftBak) { ciftBak = false; ciftSonra(); }
+}
+stage.renderer.setAnimationLoop(kare);
 
 // Geliştirme ve otomatik test için: konsoldan erişim.
 (window as unknown as Record<string, unknown>).oyun = {
