@@ -753,3 +753,7 @@ Oyun, çocuğun su dersini bitirdiğini bilir ama suyu öğrendiğini bilemez. �
 ## 344. Sayacı kapıya koymak
 
 Bir binaya kaç kişinin girdiğini öğrenmek için her odaya sayaç koymak yerine kapıya bir tane koymak yeter. Oyunda da yol, park ve ağaç araçlarının her birine sayaç eklemedik; hepsinin geçtiği “geri al” kapısında şehrin önceki ve sonraki hâlini karşılaştırdık. Böylece hiçbir araç unutulmaz ve geri alınan iş kendiliğinden düşer. Dikkat edilecek yanı, kapıdan beklenmedik şeylerin de geçmesidir: yol çizmek toprağı da düzelttiği için başta “araziyi şekillendirdi” diye sayılıyordu.
+
+## 345. Ses dosyaları oyunlarda nasıl saklanır?
+
+Geliştirme sırasında her cümle ayrı dosyadır; konuşması bol oyunlarda bu sayı on binleri bulur. Fark yayında çıkar: masaüstü ve konsol oyunları bunları çoğu zaman birkaç büyük ses paketinde toplar, çünkü diskten tek dosya okumak hızlıdır. Bizim oyunumuz tarayıcıda çalıştığı için tersi daha iyidir: 1685 kayıt 84 MB tutar ama yalnızca o an gereken cümle iner, oyuncu hepsini beklemez.

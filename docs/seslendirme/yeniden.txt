@@ -17,5 +17,3 @@ hizmetler.HIZMETLER.stadyum.ad | İngilizce okunmuş (bina adı) | ses2
 hizmetler.HIZMETLER.suleymaniye.ad | İngilizce okunmuş (bina adı) | ses2
 hizmetler.HIZMETLER.sultanahmet.ad | İngilizce okunmuş (bina adı) | ses2
 suslar.SUSLAR.kafe.ad | İngilizce okunmuş (süs adı) | ses2
-metinler.T.talepKart.bolge.r.ad | İngilizce okunmuş; Türkçe telaffuzla yalnızca “Ev” (SORULAR 173) | paket
-vatandas.OYLAMA_METIN.parca.oyladi | Farklı bir ses gibi duyuluyor (SORULAR 173) | paket
