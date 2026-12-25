@@ -100,7 +100,7 @@ export type SorunTuru = 'su' | 'elektrik' | 'hizmet' | 'trafik' | 'butce' | 'tan
 /** Bina hangi ihtiyaç için ne kursun (sorun görevi metni). */
 const COZUM: Record<string, string> = {
   egitim: 'yakına okul kur', saglik: 'hastane kur', guvenlik: 'karakol kur', yangin: 'itfaiye kur',
-  mutluluk: 'park kur ya da süsle', ekonomi: 'banka kur',
+  mutluluk: 'park kur ya da süsle', ekonomi: 'yakına banka, postane ya da kargo deposu kur',
   gida: 'tarla, fırın ve market kur (yetmiyorsa bir tane daha)',
   hammadde: 'taş ocağı ya da maden kur',
   mal: 'fabrikaların ham maddesi olsun ya da daha çok fabrika boya',

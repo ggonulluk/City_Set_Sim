@@ -22,7 +22,7 @@ const merkez = (b: Building): Nokta => ({ x: b.i + (b.w ?? 1) / 2, z: b.j + (b.d
 export function yeterliYaricap(kind: Kapsam): number {
   const [r, p] = HIZMETLER[NEDEN_TEMEL[kind]].kapsam[kind]!;
   if (p <= YETERLI) return 0;
-  return r * Math.sqrt((1 - YETERLI / p) / 0.7);
+  return r * Math.min(1, Math.sqrt((1 - YETERLI / p) / 0.7)); // menzilin dışında kapsam yok
 }
 
 /** En yakın bina (merkezler arası), süzgece uyan; enUzak dışındaysa null. */

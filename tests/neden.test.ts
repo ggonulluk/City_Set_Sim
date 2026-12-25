@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HIZMETLER, YETERLI } from '../src/data/hizmetler';
 import { KUMBARA_METIN, NEDEN_METIN, NEDEN_TEMEL } from '../src/data/neden';
+import { IHTIYAC_ACIKLAMA } from '../src/data/ihtiyac';
 import { kumbara } from '../src/sim/kumbara';
 import { nedenAt, yeterliYaricap } from '../src/sim/neden';
 import { buildDemoCity } from '../src/sim/demo';
@@ -15,6 +16,21 @@ describe('neden-sonuç oku', () => {
     const d = r / R;
     expect(p * (1 - d * d * 0.7)).toBeCloseTo(YETERLI, 5);
     expect(r).toBeLessThan(R);
+  });
+
+  it('banka cümlesindeki üç yapı da halkanın içinden dükkâna yetişir (SORULAR 217)', () => {
+    const r = yeterliYaricap('ekonomi');
+    for (const id of ['banka', 'postane', 'kargo'] as const) {
+      expect(IHTIYAC_ACIKLAMA.ekonomi).toContain(HIZMETLER[id].ad.toLocaleLowerCase('tr'));
+      const [R, p] = HIZMETLER[id].kapsam.ekonomi!;
+      expect(r).toBeLessThanOrEqual(R);
+      expect(p * (1 - (r / R) ** 2 * 0.7)).toBeGreaterThanOrEqual(YETERLI - 1e-9);
+      const w = new World(5, 64, { flat: true });
+      w.terrain.trees = [];
+      w.placeRoads(row(4, 30, 56), 2);
+      expect(w.placeService(30, 31, id)).toBe(true);
+      expect(w.coverageAt(35, 29, 'ekonomi'), id).toBeGreaterThanOrEqual(YETERLI);
+    }
   });
 
   it('deneme şehrinde dertli bir bina için ok ya da halka çıkar', () => {

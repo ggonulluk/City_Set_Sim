@@ -777,3 +777,7 @@ Bir meydanda yüzlerce taş var ama oyunda tek taş bile yok. Bilgisayar her nok
 ## 350. Rastgele ama hep aynı
 
 Meydandaki kar öbekleri rastgele duruyor ama oyunu her açışında aynı yerdeler. Çünkü gerçek bir zar atılmıyor: her noktanın yeri bir hesaba sokuluyor, sonuç zar gibi karışık çıkıyor. Aynı yer hep aynı sonucu verdiği için öbekler titremez, kaydetmeye de gerek kalmaz. Komşu sonuçlar yumuşakça birbirine karıştırılınca da kare kare lekeler yerine kar öbeği görünür.
+
+## 351. Söz ile kural aynı şeyi söylemeli
+
+Oyunun kuralı üç yapıyı da kabul ediyordu ama cümlesi yalnızca birini söylüyordu. Oyuncu kuralı göremez, yalnızca cümleyi bilir; bu yüzden eksik cümle de bir hatadır. Düzeltirken ikinci bir uyuşmazlık çıktı: yeşil halka banka için çizilmişti, postane o kadar uzağa yetişmiyordu. Bir cümle değişince onunla birlikte görünen her şeye bakmak gerekir.

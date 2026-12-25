@@ -10,7 +10,7 @@ export const IHTIYAC_ACIKLAMA: Record<Exclude<Ihtiyac, 'paket'> | 'paketUzak' | 
   guvenlik: '👮 Bu bina karakol istiyor. Hizmetler bölümünden yakına bir karakol kur',
   yangin: '🚒 Bu bina itfaiye istiyor. Hizmetler bölümünden yakına bir itfaiye kur',
   mutluluk: '🌳 Burada oturanlar park istiyor. Yakına bir park kur',
-  ekonomi: '🏦 Bu bina banka istiyor. Hizmetler bölümünden yakına bir banka kur',
+  ekonomi: '🏦 Bu dükkân büyümek için banka istiyor. Yakına banka, postane ya da kargo deposu kur',
   gida: '🍞 Bu ev ekmek istiyor. Yakına market kur. Marketin rafını fırın, fırını da tarla doldurur',
   yakit: '⛽ Bu fabrika yakıt istiyor. Yakına bir benzinci kur',
   tamir: '🔧 Bu dükkân tamirci istiyor. Yakına bir tamirci kur',
