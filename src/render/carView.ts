@@ -10,6 +10,8 @@ import { AracTuru, GEZI } from '../data/araclar';
 import { gfx } from './quality';
 import { GeoBuilder } from './geo';
 import { gorunur } from './gorus';
+import { dugunSusu } from './dugunSus';
+import { DUGUN } from '../data/dugun';
 import { lodUzak, lodYakin, sadeArac, sadeYaya } from './lod';
 
 /** Sivil otomobiller (SORULAR 128): canlı renklerin yanında beyaz, gümüş, lacivert gibi gerçekte çok görülenler. */
@@ -53,6 +55,8 @@ export class CarView {
   /** Yayaların örnek başına (faz, yürüyor) özniteliği: tam ve orta ayrıntı. */
   private walk: THREE.InstancedBufferAttribute;
   private midWalk: THREE.InstancedBufferAttribute;
+  /** Düğün konvoyunun süsleri (SORULAR 208): gelin arabası ve arkadaşları; arabayla aynı konumda. */
+  private sus: THREE.InstancedMesh[] = [];
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
   private s = new THREE.Vector3(1, 1, 1);
@@ -84,6 +88,8 @@ export class CarView {
     this.midWalkers = new THREE.InstancedMesh(ortaAyrinti(walkerModel), walkMaterial(mat(), HUMAN_GAIT), walkerCapacity);
     this.midWalk = addWalkAttr(this.midWalkers);
     this.lowKinds = this.kinds.map((m) => new THREE.InstancedMesh(sadeArac(m.geometry), keepColorMaterial(mat()), m.instanceMatrix.count));
+    this.sus = [true, false].map((gelin) => new THREE.InstancedMesh(dugunSusu(gelin, this.kinds[0].geometry), mat(), DUGUN.araba));
+    for (const m of this.sus) { m.frustumCulled = false; m.count = 0; m.visible = false; this.group.add(m); }
     this.lowWalkers = new THREE.InstancedMesh(sadeYaya(), keepColorMaterial(mat()), walkerCapacity);
     for (const m of [...this.kinds, this.walkers, ...this.midKinds, this.midWalkers, ...this.lowKinds, this.lowWalkers]) {
       m.castShadow = false; // küçük araçların gölgesi görünmez; gölge haritası yalnızca şehir değişince yenilenir
@@ -135,9 +141,9 @@ export class CarView {
     const walk = this.yakin ? this.walk : this.midWalk;
     for (const m of [...this.kinds, this.walkers, ...this.midKinds, this.midWalkers, ...this.lowKinds, this.lowWalkers]) if (m !== walkers && !kinds.includes(m)) m.count = 0;
     if (w.version.junctions !== this.seenJ) { this.seenJ = w.version.junctions; this.katli = w.katliCount() > 0; }
-    const counts = this.kinds.map(() => 0);
+    const counts = this.kinds.map(() => 0), susSay = [0, 0];
     for (const c of tr.cars) {
-      const slot = c.kind === AracTuru.Otomobil ? GOVDE[c.id % GOVDE.length] : c.kind;
+      const slot = c.dugun !== undefined ? 0 : c.kind === AracTuru.Otomobil ? GOVDE[c.id % GOVDE.length] : c.kind;
       const mesh = kinds[slot];
       const n = counts[slot];
       if (n >= mesh.instanceMatrix.count) continue;
@@ -146,10 +152,12 @@ export class CarView {
       const tt = Math.min(0.999, c.t + c.v * tickDt * alpha);
       pose(N, c.path[c.k - 1] ?? -1, tile, c.path[c.k + 1] ?? -1, tt, aracOfset(w.roads[tile], !!w.tekYon[tile], c), this.pose, w.gobekMi(tile));
       if (!gorunur(this.pose.x, this.pose.z)) continue; // ekran dışı: çizilmez
-      this.place(mesh, n, this.pose, 0.04, c.kind === AracTuru.Kargo && !this.old ? CARGO_COLORS[c.color % 8] : c.kind >= 4 ? WHITE : !this.old && !this.fifties && c.kind === 0 ? CAR_COLORS[(c.color + (c.id & 1) * 8) % 16] : (this.old ? (c.kind === 0 ? CAR_COLORS_1900 : CART_COLORS_1900) : c.kind === 0 ? CAR_COLORS_1950 : TRUCK_COLORS)[c.color % 8], !this.uzak);
+      if (c.dugun !== undefined) { const q = c.dugun ? 1 : 0; if (susSay[q] < DUGUN.araba) this.place(this.sus[q], susSay[q]++, this.pose, 0.04, WHITE, !this.uzak); }
+      this.place(mesh, n, this.pose, 0.04, c.dugun === 0 ? WHITE : c.kind === AracTuru.Kargo && !this.old ? CARGO_COLORS[c.color % 8] : c.kind >= 4 ? WHITE : !this.old && !this.fifties && c.kind === 0 ? CAR_COLORS[(c.color + (c.id & 1) * 8) % 16] : (this.old ? (c.kind === 0 ? CAR_COLORS_1900 : CART_COLORS_1900) : c.kind === 0 ? CAR_COLORS_1950 : TRUCK_COLORS)[c.color % 8], !this.uzak);
       counts[slot]++;
     }
     kinds.forEach((m, k) => { m.count = counts[k]; });
+    this.sus.forEach((m, k) => { m.count = susSay[k]; m.visible = susSay[k] > 0; if (m.visible) m.instanceMatrix.needsUpdate = true; });
 
     const ws = tr.walkers;
     const cap = walkers.instanceMatrix.count;
@@ -174,7 +182,7 @@ export class CarView {
   }
 
   dispose(): void {
-    for (const mesh of [...this.kinds, this.walkers, ...this.midKinds, this.midWalkers, ...this.lowKinds, this.lowWalkers]) {
+    for (const mesh of [...this.sus, ...this.kinds, this.walkers, ...this.midKinds, this.midWalkers, ...this.lowKinds, this.lowWalkers]) {
       mesh.geometry.dispose();
       (mesh.material as THREE.Material).dispose();
       mesh.dispose();

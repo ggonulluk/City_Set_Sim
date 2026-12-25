@@ -9,6 +9,7 @@ import { cagaGore, HIZMETLER, hizmetAd, hizmetIpucu, type HizmetId } from '../sr
 import { SUSLAR } from '../src/data/suslar';
 import { OTEL_METIN, PAZAR_METIN } from '../src/data/pazarOtel';
 import { GOC_METIN } from '../src/data/goc';
+import { DUGUN_METIN } from '../src/data/dugun';
 import { TANITIM } from '../src/data/tanitim';
 import { KEDI_BULAN, KEDI_METIN, KEDI_OLAY, OLAYLAR, YAPRAK_OLAY, EKIP_METIN, KOMSU_METIN } from '../src/data/olaylar';
 import { ROZETLER, ROZET_METIN } from '../src/data/rozetler';
@@ -72,6 +73,7 @@ it('okunan sabit metinlerin hepsi seslendirme listesinde (bütün çağlar)', ()
   for (const r of Object.values(ROZETLER)) { bak('rozet', `${ROZET_METIN.yeniSoz} ${r.ad}. ${r.neden}`); bak('rozetKat', `${r.ad}. ${ROZET_METIN.katSoz}`); }
   agac('otel', OTEL_METIN); for (const x of [PAZAR_METIN.acik, PAZAR_METIN.kapali]) bak('pazar', `${x} ${PAZAR_METIN.urun}`); bak('pazar', PAZAR_METIN.musteriYok);
   for (const x of [GOC_METIN.haberGit, GOC_METIN.haberDon, GOC_METIN.dokun]) bak('goc', x);
+  bak('dugun', DUGUN_METIN.haber);
   for (const t of OYUN_TURLERI) bak(`tur ${t}`, turSozu(t));
   agac('ihtiyac', IHTIYAC_ACIKLAMA); agac('bos', BOS_METIN.neden); agac('ipucu', Object.fromEntries(Object.entries(T.ipucu).map(([k, x]) => [k, typeof x === 'string' ? ipucuSozu(x) : ''])));
   for (const [k, t] of Object.entries(TAKIP)) { bak(`takip ${k}`, t.yolda); bak(`takip ${k}`, t.vardi); }

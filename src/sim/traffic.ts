@@ -29,6 +29,7 @@ import { EGLENCE_SEMTI } from '../data/eglenceSemti';
 import type { Koruluk } from './koruluk';
 import { KORULUK } from '../data/koruluk';
 import { geziYeri, varisAmaci, type TakipAmac } from '../data/takip';
+import { Dugun } from './dugun';
 import { durakTuru, yolcuPose, Yolcular } from './yolcu';
 
 /** Not 122: meydan taşı zemin değeri; yaya için patika gibi yürünür. */
@@ -160,6 +161,8 @@ export interface Car {
   /** Belediye otobüsü: gittiği durak ve durakta kalan bekleme (saniye). */
   durak?: number;
   dur?: number;
+  /** Düğün konvoyundaki sırası (SORULAR 208); 0 gelin arabası. */
+  dugun?: number;
 }
 
 /** İşe yarayan durak: kare, yürüme uzaklığı (kare, her eksende), evlerin binme payı. */
@@ -437,6 +440,8 @@ export class Traffic {
   otobusTurlari: number[][] = [];
   /** Durağa yürüyen, bekleyen ve otobüsteki yolcular. */
   readonly yolcular: Yolcular;
+  /** Düğün konvoyu (SORULAR 208). */
+  readonly dugun: Dugun;
   yeniKimlik(): number { return this.nextId++; }
   /** Evlerin otobüs durağına yürüyen payı (belediye payına eklenir). */
   durakPayi = 0;
@@ -454,6 +459,7 @@ export class Traffic {
 
   constructor(private w: TrafficWorld, readonly rng: Rng) {
     this.yolcular = new Yolcular(this, w);
+    this.dugun = new Dugun(this);
     this.load = new Float32Array(w.size * w.size);
     this.occ = new Uint16Array(w.size * w.size);
     this.links = new Uint8Array(w.size * w.size);
@@ -1052,6 +1058,19 @@ export class Traffic {
     return n >= Math.max(YUK.enAz, this.aracTavani * YUK.tavanPayi);
   }
 
+  /** Yol bütün mü (yıkılan kare yok). */
+  yolSaglam(path: number[]): boolean { return path.every((k) => !!this.w.roads[k]); }
+
+  /** Konvoya araba kat (SORULAR 208): bütün konvoy aynı yoldan ve aynı şeritten gider. Şeritte yer yoksa false. */
+  konvoyaKat(path: number[], kind: AracTuru, dugun: number): boolean {
+    const car: Car = { id: this.nextId, path, k: 0, t: 0, v: 0, lane: 0, color: (dugun * 3 + 1) % 8, kind, born: this.time, ideal: this.idealSure(path, kind), waited: 0, amac: 'dugun', dugun };
+    const key = this.laneKey(car, 0);
+    if (this.cars.some((c) => c.t < TRAFIK.aracArasi && this.laneKey(c, c.k) === key)) return false;
+    this.nextId++;
+    this.cars.push(car);
+    return true;
+  }
+
   private launch(from: number, to: number, kind: AracTuru, extra?: Partial<Car>): boolean {
     if (from < 0 || to < 0 || from === to || this.yukDolu(kind, extra?.amac)) return false;
     const path = this.route(from, to);
@@ -1220,6 +1239,7 @@ export class Traffic {
 
   /** Biten yolculuk trafik ölçülerine yazılır. */
   private yolculukBitti(c: Car): void {
+    if (c.dugun !== undefined) return; // bilerek yavaş: trafik puanını etkilemez
     const dur = this.time - c.born;
     this.delayRatio += (Math.max(1, dur / Math.max(0.5, c.ideal)) - this.delayRatio) * 0.05;
     this.avgTripTime = this.tripsDone ? this.avgTripTime + (dur - this.avgTripTime) * 0.05 : dur;
@@ -1395,6 +1415,7 @@ export class Traffic {
   }
 
   private moveCars(dt: number): void {
+    this.dugun.adim(dt);
     const N2 = this.w.size * this.w.size;
     // Doluluk
     this.occ.fill(0);
@@ -1479,7 +1500,7 @@ export class Traffic {
         // Not 118: yokuş (geldiği kareden bu kareye; ilk karede bir sonrakine)
         const egim = c.k ? this.egim(c.path[c.k - 1], tile) : c.path.length > 1 ? this.egim(tile, c.path[1]) : 0;
         const speed = this.yolOf(tile).hiz * (siren ? 1 : speedFactor(this.load[tile]) * this.junctionSpeed(tile) * (gise ? GISE.yavas : 1) * (kaza?.has(tile) ? ETKI.kazaHiz : 1)) * ARACLAR[c.kind].hiz
-          * yokusCarpani(egim, agirArac(c.kind));
+          * yokusCarpani(egim, agirArac(c.kind)) * (c.dugun === undefined ? 1 : this.dugun.hiz(c));
         const t0 = c.t;
         let t = c.t + speed * dt;
         if (ahead !== Infinity && !siren) t = Math.min(t, ahead - gap * (aheadLen + len) / 2);
@@ -1536,6 +1557,7 @@ export class Traffic {
     }
     if (vazgecen.size) {
       for (const c of vazgecen) {
+        if (c.dugun !== undefined) continue;
         const p = c.park !== undefined ? this.parks.get(c.park) : undefined;
         if (p && p.used > 0) { p.used--; this.parkVersion++; }
         // Yarım kalan yolculuk da kötü yolculuktur: sıkışıklık puandan saklanmaz

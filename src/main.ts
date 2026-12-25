@@ -79,6 +79,7 @@ import { BikeView } from './render/bikeView';
 import { SUSLAR } from './data/suslar';
 import { TANITIM, type TanitimId } from './data/tanitim';
 import { cornerHeight, deckHeightAt } from './sim/terrain';
+import { DUGUN_METIN } from './data/dugun';
 import { TAKIP_AYAR, type TakipAmac } from './data/takip';
 import type { AracTuru } from './data/araclar';
 import { aracKonum, enYakinAday, ilerlemeOf, takipKart, yayaKonum, type Takip } from './sim/takip';
@@ -1570,8 +1571,12 @@ hud.onYildizlar = (ac) => {
 };
 hud.mahallePlanAd = (no) => { const b = world.plan.bolge(no); return b ? { ad: b.ad, ikon: PLAN_HAZIR.find((h) => h.id === b.hazir)?.ikon ?? '🧩' } : null; };
 hud.onGorevGec = () => { if (world.missions.gec()) hud.say(GOREV_GEC.haber, -1, -1, null); };
+let dugunHaber: [number, number] | null = null;
 hud.onLocate = (i, j) => {
   takipBitir(); // izlenen araç kamerayı geri çekmesin (Not 115)
+  // SORULAR 208: düğün haberinde kamera konvoyun peşine takılır (araba çoktan yola çıktı)
+  const gelin = dugunHaber && dugunHaber[0] === i && dugunHaber[1] === j ? world.traffic.dugun.oncu : undefined;
+  if (gelin) { hud.goGez(); takipBasla({ tur: 'arac', id: gelin.id, vardi: null }); return; }
   // SORULAR 190: leylek haberinde kamera gökteki sürüye bakar (yerdeki kareye değil)
   const suru = gocView.orta(), haberYer = suru && world.gocYeri();
   if (suru && haberYer && haberYer[0] === i && haberYer[1] === j) {
@@ -2037,6 +2042,7 @@ function kare(now: number): void {
     if (gunlukBekle <= 0) acc += dt * speed;
   }
   world.hiz = speed; // Not 82: komşu olayları gerçek saniyeyle
+  world.mesgul = ogretiyor() || ders.aktif; // düğün konvoyu ilk adımları ve dersi bölmesin
   for (let n = 0; !cekim && acc >= TICK && n < 40; n++) {
     world.step();
     acc -= TICK;
@@ -2246,7 +2252,7 @@ function kare(now: number): void {
     ortamHere = ortamOlc(world, rig.target.x, rig.target.z, Math.max(4, rig.viewH * 0.45), 1 - yakinlikOf());
   }
   sound.update({ yagmur: hv.yagmur, hour: world.hour, ay: world.ay, cars: world.traffic.cars.length, sirens, sikisiklik: jamHere, yakinlik: yakinlikOf(), ortam: ortamHere });
-  if (world.events.news.length) { const n = world.events.news.splice(0).pop()!; hud.say(n.text, n.i, n.j, n.kim ? 'komsu' : 'olay', n.kim, n.soz); }
+  if (world.events.news.length) { const n = world.events.news.splice(0).pop()!; dugunHaber = n.text === DUGUN_METIN.haber ? [n.i, n.j] : null; hud.say(n.text, n.i, n.j, n.kim ? 'komsu' : 'olay', n.kim, n.soz); }
 
   // Fare altındaki kare
   let tileInfo = '';

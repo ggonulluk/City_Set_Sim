@@ -88,6 +88,8 @@ export interface SaveData {
   gonullu?: number;
   /** Yaprakları toplanan parklar [kare, gün] (SORULAR 208). */
   yaprak?: [number, number][];
+  /** Son düğün konvoyunun günü (SORULAR 208). */
+  dugun?: number;
   /** Not 37: [depo karesi, kamyonet sayısı] (yalnızca başlangıçtan farklılar). */
   kamyonet?: [number, number][];
   oylama?: { o: import('./vatandas').Oylama | null; sonraki: number; yapildi: number };

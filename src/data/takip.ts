@@ -8,7 +8,7 @@ export type TakipAmac =
   | 'ise' | 'eve' | 'alisveris' | 'ziyaret' | 'disaridan' | 'turist' | 'mac'
   | 'isciGelir' | 'isciDoner' | 'servisSabah' | 'servisAksam' | 'belediye' | 'cop' | 'posta' | 'kargo' | 'kargoDepo'
   | 'bugday' | 'ekmek' | 'tas' | 'urun' | 'ihracat' | 'mikser' | 'sehirlerarasi' | 'gorev'
-  | 'gezi' | 'biryer' | 'yayaGezi' | 'yayaBiryer' | 'yayaOkul' | 'yayaOkulEv'
+  | 'dugun' | 'gezi' | 'biryer' | 'yayaGezi' | 'yayaBiryer' | 'yayaOkul' | 'yayaOkulEv'
   | 'yayaIs' | 'yayaEv' | 'yayaDukkan' | 'yayaZiyaret' | 'yayaDurak'
   | 'yayaOtobus' | 'yayaBekler' | 'yayaBindi' | 'yayaIndi'
   | 'rayYuru' | 'rayBekler' | 'rayBindi' | 'rayIndi';
@@ -44,6 +44,7 @@ export const TAKIP: Record<TakipAmac, TakipAnlatim> = {
   ziyaret: { ikon: '👋', yolda: 'Bir arkadaşını ziyarete gidiyor.', vardi: 'Arkadaşının evine vardı. Hoş geldin!' },
   disaridan: { ikon: '🛣️', yolda: 'Şehrin dışına doğru gidiyor.', vardi: 'Şehirden çıktı. Yine gel!' },
   turist: { ikon: '📸', yolda: 'Turistler şehrini gezmeye geldi.', vardi: 'Turistler vardı. Fotoğraf çekiyorlar!' },
+  dugun: { ikon: '💐', yolda: 'Düğün konvoyu! Gelin arabası önde, arkadaşları peşinde.', vardi: 'Konvoy turunu tamamladı. Mutluluklar!' },
   mac: { ikon: '⚽', yolda: 'Maçı izlemeye stadyuma gidiyor.', vardi: 'Stadyuma vardı. Haydi takım!' },
   servisSabah: {
     ikon: '🚌', yolda: 'Okul servisi çocukları okula götürüyor.', vardi: 'Okula vardı. Dersler başlıyor!',
