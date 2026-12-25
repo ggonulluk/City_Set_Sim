@@ -9,12 +9,12 @@ Taslak: `docs/gorsel-baslangic-taslak.png` (betik scratchpad `basT.cjs`; şehirl
 | Yeni şehir | Yolları çizilmiş, birkaç evli boş arsa |
 | Şehirlerim | Yan yana üç küçük şehir |
 | Ayarlar | Fabrika ve su kulesi |
-| Görev Merkezi | İtfaiye, hastane, polis |
+| Görev Modu (eski adı Görev Merkezi) | İtfaiye, hastane, polis |
 
 Yaş: altta her zaman görünen üç düğme. Bugün ayrı bir ekrana gidiliyor.
 
 ## Kararlar (konuşulacak)
-- **A. Görev Merkezi** haritada beşinci şehir olarak kalsın mı? Kullanıcının listesinde yoktu. Öneri: kalsın, başka girişi yok.
+- **A. Görev Modu** (ad kullanıcı kararı, 2026-12-25) haritada beşinci şehir olarak kalsın mı? Kullanıcının listesinde yoktu. Öneri: kalsın, başka girişi yok.
 - **B. Zemin** hazır resim mi, canlı çizim mi? Öneri: resim. Canlı çizim açılışta ikinci bir şehir yükler. Karşılığı: son şehir artık arkada görünmez, yalnızca Devam et düğmesindeki resimde kalır.
 - **C. İlk açılış** (kayıt yok): ortadaki düğme "Başla" olur, basınca bugünkü üç oyun türü kartı açılır.
 - **D. 12 yaş ve üstü** için ebeveyn sorusu bugünkü gibi kalır.

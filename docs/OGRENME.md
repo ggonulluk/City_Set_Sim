@@ -825,3 +825,7 @@ Yeni bir özelliği tek bir "açık mı?" ayarına bağlamaya özellik anahtarı
 ## 362. Görünmez katman
 
 Yön okları haritanın üstünde duran saydam, tam ekran bir katmanda çiziliyor. Saydam olması dokunuşu geçirmesi demek değildir: katman bütün dokunuşları yuttu ve harita tepkisiz kaldı. Gözle bakınca her şey doğru görünüyordu; hatayı, o noktada en üstte hangi öğe var diye soran deneme buldu.
+
+## 363. Ad ile kimlik ayrı
+
+Düğmede artık "Görev Modu" yazıyor, ama kodun içindeki kısa adı hâlâ "merkez". Ekranda görünen ad ile kodun kullandığı kimlik ayrı tutulursa, adı değiştirmek tek satırdır ve ona bağlı kayıtlar, örneğin en iyi vardiya puanı, bozulmaz.

@@ -115,7 +115,7 @@ export const MERKEZ_KART = {
   hal: { ekip: 'bekliyor', yol: 'bekliyor', yolda: 'yolda', is: 'çalışıyor', bitti: 'bitti' },
   yol: (n: number) => `${n}. yol`,
   gonder: 'Gönder', geri: '↩️ Geri', bastan: 'Baştan', destek: '➕ Destek gönder', devam: 'Devam ▶', hemen: 'Çağrı hemen gelsin ▶', yeni: 'Yeni vardiya', karne: 'Vardiya karnesi', bekliyor: 'hazır bekliyor', gidiyor: 'yerine gidiyor',
-  giris: 'Görev Merkezi', girisAlt: 'Hazır şehirde ekipleri sen yönet', enIyi: (n: number) => `En iyi vardiyan: ${n} ⭐`, rekor: 'Yeni rekor!', kazanc: (n: number) => `${Math.round(n)} sn kazandın`, cik: 'Çık',
+  giris: 'Görev Modu', girisAlt: 'Hazır şehirde ekipleri sen yönet', enIyi: (n: number) => `En iyi vardiyan: ${n} ⭐`, rekor: 'Yeni rekor!', kazanc: (n: number) => `${Math.round(n)} sn kazandın`, cik: 'Çık',
   kamera: '🎥 Kameradan izle', sehir: '🗺️ Şehre dön', canli: 'Canlı kamera',
   bolum: {
     hastalik: ['Görevliler araçtan iniyor', 'Sedye hastaya götürülüyor', 'Hasta sedyeye yatıyor', 'Hasta ambulansa taşınıyor', 'Hasta ambulansta'],
