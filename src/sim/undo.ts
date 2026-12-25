@@ -45,6 +45,9 @@ export class GeriAl {
     if (!top) return null;
     const d = JSON.parse(top.snap) as SaveData;
     const w = World.fromSave(d);
+    // Oyun türü bir kurma adımı değildir: geri alınca değişmez (SORULAR 211)
+    w.mode = cur.mode; w.duran = cur.duran; w.rekor = Math.max(w.rekor, cur.rekor);
+    if (w.mode === 'serbest' && w.missions.istekYarim?.id === 'yonButce') w.missions.istekYarim = undefined;
     // Harcanan geri gelir; adımdan sonraki gelir ve gider korunur.
     const fark = top.moneyAfter - w.money;
     w.money = cur.money - fark;

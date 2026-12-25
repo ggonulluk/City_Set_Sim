@@ -741,3 +741,7 @@ Oyundaki hava rastgele görünür ama değildir: her dilimin havası şehrin toh
 ## 341. Yeni kalabalık nasıl bedavaya gelir?
 
 Maça giden taraftarlar için fazladan yaya eklemedik. Şehirde aynı anda yürüyebilecek kişi sayısının bir tavanı var; taraftar, o an sokağa çıkacak sıradan bir yayanın yerini alıyor. Böylece hesap yükü aynı kalıyor, yalnızca kişinin amacı, rengi ve gideceği yer değişiyor. Atkı ve bayraklar da tek bir çizim komutuyla hepsine birden çiziliyor. Oyunlarda kalabalık hissi çoğu zaman sayıyı artırarak değil, var olan kişilere bir amaç vererek kurulur.
+
+## 342. Geri dönüş düğmesi neden göründüğünden zordur?
+
+Bir ayarı açıp kapatmak kolaydır, ama iki durum arasında gidip gelmek açık kapı bırakabilir. Bütçeliye her geçişte başlangıç parası verilseydi, oyuncu serbeste geçip dönerek sonsuz para kazanırdı. Çözüm, durumu silmek yerine dondurmaktır: kasa, kredi ve rapor saklanır, dönünce aynı yerden sürer. İyi bir sınama sorusu şudur: “Bu düğmeye on kez üst üste basarsam ne kazanırım?” Cevap “hiçbir şey” olmalı.

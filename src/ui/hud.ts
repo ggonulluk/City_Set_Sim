@@ -145,6 +145,7 @@ export interface HudActions {
   cagIlerle(): void;
   /** Not 78: serbest şehirden bütçeli oyuna geç (onaydan sonra). */
   butceliOyna(): void;
+  serbestOyna(): void;
   /** Su tasarrufu kampanyası başlat (Not 56). */
   suKampanya(): void;
   /** SORULAR 94: yerin altı görünümü. */
@@ -682,9 +683,9 @@ export class Hud {
       const t = e.target as HTMLElement;
       if (t.closest('.x')) { this.budgetEl.hidden = true; this.modOnay = false; return; }
       // Not 78: serbest kartı: geçiş düğmesi önce onay sorar
-      if (t.closest('[data-mod="sor"]')) { this.modOnay = true; this.renderSerbest(); this.onSpeak(MOD_METIN.onay, true); return; }
-      if (t.closest('[data-mod="vazgec"]')) { this.modOnay = false; this.renderSerbest(); return; }
-      if (t.closest('[data-mod="evet"]')) { this.modOnay = false; this.budgetEl.hidden = true; a.butceliOyna(); return; }
+      if (t.closest('[data-mod="sor"]')) { this.modOnay = true; this.renderSerbest(); this.onSpeak(this.economy ? MOD_METIN.serbestOnay : MOD_METIN.onay, true); return; }
+      if (t.closest('[data-mod="vazgec"]')) { this.modOnay = false; if (this.economy) this.renderBudget(); else this.renderSerbest(); return; }
+      if (t.closest('[data-mod="evet"]')) { this.modOnay = false; this.budgetEl.hidden = true; if (this.economy) a.serbestOyna(); else a.butceliOyna(); return; }
       const b = t.closest<HTMLButtonElement>('button[data-tax]');
       const g = t.closest<HTMLButtonElement>('button[data-gise]');
       if (g) { a.setGise(Number(g.dataset.gise)); this.onSpeak(GISE_METIN.kademeIpucu[Number(g.dataset.gise)], true); return; }
@@ -962,7 +963,7 @@ export class Hud {
   }
 
   private renderBudget(): void {
-    if (!this.budget) return;
+    if (!this.budget || this.modOnay) return; // geçiş onayı açıkken kart yenilenip onayı silmesin
     const { tax, b } = this.budget, B = T.butce;
     const f = (n: number) => Math.round(n).toLocaleString('tr-TR');
     const kredi = this.a.kredi(), taksit = kredi.aktif ? KREDI.tur[kredi.aktif.tur].taksit : 0;
@@ -987,7 +988,8 @@ export class Hud {
       ${(b.giseKademe ?? -1) >= 0 ? `<h5>🎫 ${GISE_METIN.baslik}</h5><div class="taxes">${GISE_METIN.kademe.map((ad, k) => `<button data-gise="${k}" class="${k === b.giseKademe ? 'active' : ''}">${ad}</button>`).join('')}</div><p>${GISE_METIN.kademeIpucu[b.giseKademe!]}</p>` : ''}
       <button class="vergi ${this.krediAcik ? 'active' : ''}" data-kredi>${KREDI_METIN.dugme}</button>${this.krediAcik ? this.krediHtml(kredi) : ''}
       <button class="vergi rapor ${this.raporAcik ? 'active' : ''} ${this.raporYeni ? 'yeni' : ''}" data-rapor>${RAPOR_METIN.dugme}</button>${this.raporAcik ? this.raporHtml() : ''}
-      <button class="vergi ${this.vergiAcik ? 'active' : ''}" data-vergi>${VERGI_METIN.dugme}</button>${this.vergiAcik ? this.vergiHtml() : ''}`;
+      <button class="vergi ${this.vergiAcik ? 'active' : ''}" data-vergi>${VERGI_METIN.dugme}</button>${this.vergiAcik ? this.vergiHtml() : ''}
+      <button class="vergi" data-mod="sor">${MOD_METIN.serbestDugme}</button>`;
     // Yalnızca değişince yeniden çiz: aksi hâlde düğmeler tıklama sırasında yenilenir, dokunuş kaçar.
     if (html !== this.budgetHtml) { this.budgetHtml = html; this.budgetEl.innerHTML = html; }
   }
@@ -1063,10 +1065,10 @@ export class Hud {
 
   /** Not 78: serbest modda bütçe kartı yerine açıklama ve bütçeli oyuna geçiş. */
   private renderSerbest(): void {
-    const M = MOD_METIN, dugme = TUR_METIN.ol(turOf('simulasyon', this.yardim)!);
+    const M = MOD_METIN, dugme = this.economy ? M.serbestDugme : TUR_METIN.ol(turOf('simulasyon', this.yardim)!);
     this.budgetHtml = '';
     this.budgetEl.innerHTML = this.modOnay
-      ? `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${dugme}</h4><p>${M.onay}</p><div class="taxes"><button data-mod="evet">${M.evet}</button><button data-mod="vazgec">${M.vazgec}</button></div>`
+      ? `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${dugme}</h4><p>${this.economy ? M.serbestOnay : M.onay}</p><div class="taxes"><button data-mod="evet">${M.evet}</button><button data-mod="vazgec">${M.vazgec}</button></div>`
       : `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.serbest}</h4><p>${M.aciklama}</p><button class="vergi" data-mod="sor">${dugme}</button>`;
   }
 

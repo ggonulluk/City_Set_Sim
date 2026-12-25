@@ -1578,11 +1578,18 @@ const hud = new Hud(document.getElementById('hud')!, {
   undo: () => { editTool?.undo(); },
   setTax: (k) => { world.tax = k; dirty = true; hud.setMoney(world.money, world.tax, world.budgetPerDay()); },
   setGise: (k) => { world.giseAyarla(k); dirty = true; hud.setMoney(world.money, world.tax, world.budgetPerDay()); },
+  serbestOyna: () => {
+    if (!world.serbesteGec()) return;
+    hud.setEconomy(false); hud.refreshLocks(); seenRekor = world.rekor; watch.locks = 0;
+    hud.say(MOD_METIN.serbestGecti, -1, -1, null); sound.play('sevinc');
+    dirty = true;
+  },
   butceliOyna: () => {
     if (!world.butceliyeGec()) return;
+    watch.locks = lockCount();
     hud.setEconomy(true); hud.refreshLocks(); seenRekor = world.rekor;
     hud.setMoney(world.money, world.tax, world.budgetPerDay());
-    hud.say(MOD_METIN.gecti, -1, -1, null); sound.play('sevinc');
+    hud.say(world.duran ? MOD_METIN.dondu : MOD_METIN.gecti, -1, -1, null); sound.play('sevinc');
     dirty = true;
   },
   finishMap: () => { stopEditing(); hud.say(T.atolye.kuruldu, -1, -1, 'yapim'); dirty = true; },

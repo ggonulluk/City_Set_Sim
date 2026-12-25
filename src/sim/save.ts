@@ -35,6 +35,8 @@ export interface SaveData {
   paths?: string;
   /** v4: 'serbest' | 'simulasyon' (yoksa serbest), para, vergi kademesi. */
   mode?: 'serbest' | 'simulasyon';
+  /** SORULAR 211: 1 = kasa donduruldu (serbeste geçti), 2 = bütçeliye geri döndü. */
+  duran?: number;
   /** Şehrin çağı (Not 2, 40); yoksa günümüz. */
   cag?: Cag;
   /** SORULAR 200: bu şehrin yardım düzeyi; eski kayıtta yoktur (cihazdaki ayar kullanılır). */
