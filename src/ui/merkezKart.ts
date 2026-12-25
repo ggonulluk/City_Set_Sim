@@ -52,6 +52,17 @@ export class MerkezKart {
   kamera = false;
   private kameraYazili = false;
 
+  /** Gönderilemedi: eksik olan yer parlar ve nedeni kartta yazar (kart yenilenince kalkar). */
+  uyar(yer: 'sayi' | 'yol', metin: string): void {
+    this.el.querySelector('.muyari')?.remove();
+    this.el.querySelectorAll('.parla').forEach((x) => x.classList.remove('parla'));
+    const u = document.createElement('small');
+    u.className = 'muyari'; u.setAttribute('role', 'alert'); u.textContent = `👆 ${metin}`;
+    this.el.querySelector('.malt')?.before(u);
+    const h = this.el.querySelector<HTMLElement>(yer === 'sayi' ? '.msay' : '.myol, .mciz');
+    if (h) { void h.offsetWidth; h.classList.add('parla'); h.scrollIntoView({ block: 'nearest' }); }
+  }
+
   /** Her karede; içerik yalnızca bir şey değişince yazılır. */
   guncelle(g: GorevMerkezi, kucuk: boolean, rekor: { enIyi: number; yeni: boolean }): void {
     const c = g.cagri;
@@ -105,8 +116,8 @@ export class MerkezKart {
     if (c.evre === 'ekip') ic = `<p>${c.ihbar}</p><strong>${M.ekipSor}</strong><div class="mek">${EKIPLER.map((e) => `<button data-ekip="${e.hizmet}"><span>${e.ikon}</span><small>${e.ad}</small></button>`).join('')}</div>`;
     else if (c.evre === 'yol') {
       ic = `<p>${c.ihbar}</p><strong>${M.kacEkip}</strong><div class="msay">${Array.from({ length: MERKEZ.enCokEkip }, (_, n) => `<button data-sayi="${n + 1}" class="${c.ekipSayisi === n + 1 ? 'on' : ''}" aria-pressed="${c.ekipSayisi === n + 1}" aria-label="${n + 1} ${ekip.ad}"><b>${n + 1}</b><span>${ekip.ikon.repeat(n + 1)}</span></button>`).join('')}</div>`
-        + (kucuk ? `<strong>${M.yolSec}</strong><div class="myol">${([0, 1] as const).map((k) => `<button data-yol="${k}" class="y${k} ${c.rota === c.yollar[k] ? 'on' : ''}" aria-pressed="${c.rota === c.yollar[k]}"><i></i>${K.yol(k + 1)}</button>`).join('')}</div>` : `<small class="mciz">👆 ${M.yolCiz}</small>`)
-        + `<div class="malt">${kucuk ? '' : `<button data-m="geri" ${c.gecmis.length ? '' : 'disabled'}>${K.geri}</button><button data-m="bastan" ${c.gecmis.length ? '' : 'disabled'}>${K.bastan}</button>`}<button data-m="gonder" class="go" ${g.yolTamam && c.ekipSayisi ? '' : 'disabled'}>${ekip.ikon} ${K.gonder}</button></div>`;
+        + (kucuk ? `<strong>${M.yolSec}</strong><div class="myol">${([0, 1] as const).map((k) => `<button data-yol="${k}" class="y${k} ${c.rota === c.yollar[k] ? 'on' : ''}" aria-pressed="${c.rota === c.yollar[k]}"><i></i>${K.yol(k + 1)}</button>`).join('')}</div>` : `<small class="mciz">👆 ${g.yolTamam ? M.yolHazir : c.rota!.length > 1 ? M.yolBirak : M.yolCiz}</small>`)
+        + `<div class="malt">${kucuk ? '' : `<button data-m="geri" ${c.gecmis.length ? '' : 'disabled'}>${K.geri}</button><button data-m="bastan" ${c.gecmis.length ? '' : 'disabled'}>${K.bastan}</button>`}<button data-m="gonder" class="go${g.eksik ? ' eksik' : ''}">${ekip.ikon} ${K.gonder}</button></div>`;
     } else if (c.evre === 'yolda') ic = `<strong>${ekip.ikon} ${K.yolda(c.giden)}</strong>`;
     else if (c.evre === 'is') ic = `<strong>${ekip.ikon} ${K.is(c.varan)}</strong><span class="mbol"></span><div class="mis"><i></i></div>` + (g.destekOlur() ? `<small>${M.bekler[c.olay.tur] ?? M.azEkip}</small>` : '')
       + `<div class="malt"><button data-m="kamera">${this.kamera ? K.sehir : K.kamera}</button>${g.destekOlur() ? `<button data-m="destek">${K.destek}</button>` : ''}</div>`;

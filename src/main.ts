@@ -1718,7 +1718,12 @@ const merkezKart = new MerkezKart(hudRoot, {
   },
   sayi: (n) => world.merkez!.sayiSec(n),
   yol: (k) => world.merkez!.yolSec(k),
-  gonder: () => { const m = world.merkez!; if (m.gonder()) speech.merkezSay(m.bekleyen ? `${MERKEZ_METIN.yolda} ${MERKEZ_METIN.siradaki}` : MERKEZ_METIN.yolda); },
+  gonder: () => {
+    const m = world.merkez!, e = m.eksik;
+    if (e) { const s = e === 'sayi' ? MERKEZ_METIN.sayiEksik : merkezKucuk() ? MERKEZ_METIN.yolSec : MERKEZ_METIN.yolEksik; sound.play('olmaz'); speech.merkezSay(s); merkezKart.uyar(e, s); return; }
+    if (m.gonder()) speech.merkezSay(m.bekleyen ? `${MERKEZ_METIN.yolda} ${MERKEZ_METIN.siradaki}` : MERKEZ_METIN.yolda);
+    else { sound.play('olmaz'); speech.merkezSay(MERKEZ_METIN.gidilmez); merkezKart.uyar('yol', MERKEZ_METIN.gidilmez); }
+  },
   kamera: () => { sound.play('tik'); const c = world.merkez!.cagri; if (kamera) { kameraKapat(); if (c) merkezSigdir([c.enHizli, c.rota ?? c.ikinci]); } else if (c) kameraAc(c); },
   cagri: (no) => { if (world.merkez!.sec(no)) sound.play('tik'); },
   geri: () => world.merkez!.geri(),

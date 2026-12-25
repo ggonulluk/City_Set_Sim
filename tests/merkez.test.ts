@@ -99,7 +99,7 @@ describe('Görev Merkezi (SORULAR 160)', () => {
     expect(oyna(f, { yol: 'hizli', fark: 2 }).sureSn).toBeCloseTo(oyna(k, { yol: 'hizli' }).sureSn, 0);
   });
 
-  it('yol kavşak kavşak çizilir: oyun tamamlamaz, sıradaki kavşaklar komşudur', () => {
+  it('yol kavşak kavşak çizilir: başlamadan gönderilmez, sıradaki kavşaklar komşudur', () => {
     const { m } = kur();
     for (let n = 0; n < 8; n++) {
       const c = m.cagri!;
@@ -113,12 +113,33 @@ describe('Görev Merkezi (SORULAR 160)', () => {
         expect(uz).toBeTruthy();
         for (const p of c.secenek) expect(m.gecerli(p)).toBe(true);
         expect(m.nokta(uz[uz.length - 1])).toBe('ok');
-        if (!m.yolTamam) expect(m.gonder()).toBe(false);
       }
       expect(c.rota).toEqual(c.enHizli);
       expect(c.secenek).toEqual([]);
       m.yeniCagri();
     }
+  });
+
+  it('yarım bırakılan yol: kalanı en kısa yoldan tamamlanır, seçilen kısım değişmez', () => {
+    const { w, m } = kur(); let uzun = 0;
+    for (let n = 0; n < 60; n++) {
+      m.yeniCagri();
+      const c = m.cagri!;
+      m.ekipSec(c.hizmet);
+      expect(m.eksik).toBe('sayi'); expect(m.gonder()).toBe(false);
+      m.sayiSec(1);
+      expect(m.eksik).toBe('yol'); expect(m.gonder()).toBe(false);
+      for (let q = 0; q <= n % 3 && !m.yolTamam && c.secenek.length; q++) { const p = c.secenek[(n + q) % c.secenek.length]; m.nokta(p[p.length - 1]); }
+      const yarim = [...c.rota!];
+      expect(m.eksik).toBe(null);
+      expect(m.gonder()).toBe(true);
+      expect(c.rota![c.rota!.length - 1]).toBe(c.son);
+      expect(m.gecerli(c.rota!)).toBe(true);
+      expect(new Set(c.rota).size).toBe(c.rota!.length);
+      if (yarim.every((k, q) => c.rota![q] === k)) uzun++;
+    }
+    expect(uzun).toBeGreaterThan(30); // ötekiler ters yöne çizilmiş, geri dönüş kısaltılmış yollar
+    expect(w.merkez).toBe(m);
   });
 
   it('geri, baştan, çizilmiş yola dokunma ve geçersiz yer', () => {

@@ -69,7 +69,11 @@ export const MERKEZ_METIN = {
   yanlisEkip: 'Bu iş başka bir ekibin. İhbarı bir daha dinle.',
   kacEkip: 'Kaç ekip gitsin?',
   yolSec: 'Hangi yoldan gidelim?',
-  yolCiz: 'Yuvarlaklara sırayla dokun, yolu olay yerine kadar çiz. Geniş yolda daha hızlı gidilir.',
+  yolCiz: 'Yuvarlaklara sırayla dokun, yolu seç. Geniş yolda daha hızlı gidilir.',
+  /** Yarım bırakılan yol (SORULAR 220). */
+  yolBirak: 'İstediğin yerde bırakabilirsin. Kalanını ekip en kısa yoldan gider.',
+  sayiEksik: 'Önce kaç ekip gideceğini seç.',
+  yolEksik: 'Önce yola dokun. Ekip nereden gideceğini bilsin.',
   yolHazir: 'Yol olay yerine ulaştı. Ekibi gönderebilirsin.',
   gidilmez: 'Oradan geçilemiyor. Başka bir yola dokun.',
   yolda: 'Ekipler yola çıktı.',

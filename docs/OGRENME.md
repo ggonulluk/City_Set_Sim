@@ -809,3 +809,7 @@ Ambulans sahnesinde "görevli bir adım at, sonra bir adım daha" diye durum tut
 ## 358. Testin haklı çıktığı an
 
 "İş bitmeden yetişemeyecekse destek önerme" kuralını yazınca eski bir test kaldı. İlk tepki testi değiştirmek olabilirdi. Oysa test doğruydu: kural, yoldaki desteği de şimdiden çalışıyor sayıyordu, bu yüzden ikinci desteği gereksiz görüyordu. Doğrusu, her ekibin yalnızca vardıktan sonraki işini toplamak. Kalan test önce "hangimiz yanılıyor?" sorusudur.
+
+## 359. Kilitli düğme neden kötü bir öğretmendir
+
+Soluk bir düğme "şimdi olmaz" der ama "neden"i söylemez; oyuncu bozuk sanır. Bu kez de öyle oldu: eksik olan ekip sayısıydı, sen yolu suçladın. Daha iyi yol düğmeyi basılabilir bırakıp basılınca eksik olanı söylemek ve oraya işaret etmektir. Aynı iş, ama hata mesajı yerine yol tarifi.

@@ -1436,6 +1436,10 @@ html, body {
 .myol button { flex: 1; border: 3px solid transparent; display: flex; align-items: center; justify-content: center; gap: 8px; } .myol i { width: 26px; height: 9px; border-radius: 5px; background: #ff8c00; } .myol .y1 i { background: #a04fe0; }
 .msay .on, .myol .on { border-color: #ff9f1c; background: #fff4e0; }
 .mciz { font-size: 13px; line-height: 1.35; }
+.mkart .go.eksik { opacity: 0.6; }
+.muyari { font-size: 14px; font-weight: 700; color: #b3420a; }
+.mkart .parla { border-radius: 12px; animation: mparla 0.7s ease-in-out 3; }
+@keyframes mparla { 50% { box-shadow: 0 0 0 4px #ff9f1c; } }
 .myildiz { text-align: center; font-size: 36px; line-height: 1.1; } .myildiz span { filter: grayscale(1); opacity: .3; }
 .mkart ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size: 14px; } .mkart li { display: flex; gap: 8px; line-height: 1.3; } .mkart li i { font-style: normal; font-size: 18px; width: 20px; text-align: center; } .mkart li em { font-style: normal; color: #6a8494; }
 .mek .on { box-shadow: inset 0 0 0 3px #ff9f1c; background: #fff4e0; }

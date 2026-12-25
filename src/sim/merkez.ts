@@ -381,9 +381,18 @@ export class GorevMerkezi {
       && !(q + 1 < p.length && w.katliDuzMu(k) && Math.abs(k - p[q - 1]) !== Math.abs(p[q + 1] - k))));
   }
 
+  /** Göndermek için eksik olan (SORULAR 220): ekip sayısı ya da hiç başlanmamış yol; yoksa null. */
+  get eksik(): 'sayi' | 'yol' | null {
+    const c = this.cagri;
+    return !c?.ekipSayisi ? 'sayi' : !c.rota || c.rota.length < 2 ? 'yol' : null;
+  }
+
+  /** Yol yarıda bırakıldıysa kalanını ekip en kısa yoldan gider (en hızlısı değil: onu çocuk seçer). */
   gonder(): boolean {
     const c = this.cagri;
-    if (!c || c.evre !== 'yol' || !c.ekipSayisi || !this.yolTamam) return false;
+    if (!c || c.evre !== 'yol' || this.eksik) return false;
+    if (!this.yolTamam) this.nokta(c.son);
+    if (!this.yolTamam) return false;
     c.evre = 'yolda';
     c.olay.durum = 'yolda';
     c.giden = c.ekipSayisi;
