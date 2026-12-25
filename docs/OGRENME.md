@@ -705,3 +705,7 @@ Tarayıcının deposu sınırlıdır ve ne kadar yer kaldığını güvenilir bi
 ## 332. İndirmek ile paylaşmak aynı şey değildir
 
 Telefonda bir resmi vermenin iki yolu var: cihaza indirmek ya da paylaşma penceresini açmak. Paylaşma penceresi daha kolaydır, ama mesajlaşma uygulamalarını da gösterir. Çocuk oyununda bu yüzden indirme seçildi. Bir özelliği eklerken kolay yolun yanında ne getirdiğine de bakmak gerekir.
+
+## 333. Eklemeden önce saymak
+
+“Şehre daha çok hikâye ekleyelim” deyince ilk akla gelen yeni olaylar yazmaktı. Önce sayıldı: kalabalık bir şehirde zaten 18 saniyede bir haber çıkıyor. Yani sorun azlık değil, hikâyelerin izlenememesiydi ve plan buna göre değişti. Kısa bir ölçüm, yanlış şeyi iyi yapmaktan korur.
