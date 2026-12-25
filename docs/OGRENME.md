@@ -837,3 +837,7 @@ Haritadaki düğmelerin yeri gerçek pikselle değil, "tasarım pikseli" ile yaz
 ## 365. Ölç, sonra karar ver
 
 Küçük canlı pencere şehri ikinci kez çiziyor, yani bedava değil. "Hızlı bilgisayarda açılsın" demek kolay, ama oyun bilgisayarın hızlı olup olmadığını adından bilemez. Bu yüzden iki saniye boyunca kaç kare çizebildiğini sayıyor: yeterliyse pencereyi açıyor, açınca yavaşlarsa kapatıyor. Açma sınırı (45) ile kapatma sınırı (36) bilerek farklı. Aynı olsaydı pencere sınırda bir açılıp bir kapanırdı. Evdeki termostat da aynı nedenle iki ayrı sıcaklık kullanır.
+
+## 366. Hangi saat?
+
+Günlük hep "Günaydın" diyordu, çünkü cümle tek ve sabitti. Düzeltirken ilk soru şuydu: hangi saate bakmalı, senin saatine mi, şehrin saatine mi? Oyunda iki saat var ve ekranda görünen şehrinki. Gökyüzü karanlıkken "İyi günler" demek tuhaf olurdu, bu yüzden selam şehrin saatine uyuyor. Bir programda aynı adı taşıyan iki bilgi varsa, hangisini kullandığını açıkça seçmek gerekir.

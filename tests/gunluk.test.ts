@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { TICKS_PER_HOUR, World } from '../src/sim/world';
 import { gunlugeYaz, gunlukSaat, gunlukYukle, yeniGunluk } from '../src/sim/gunluk';
-import { GUNLUK, GUNLUK_METIN } from '../src/data/gunluk';
+import { GUNLUK, GUNLUK_METIN, gunlukSelam } from '../src/data/gunluk';
 import { GUN, OCAK, YIL } from '../src/data/zaman';
 
 const an = (yil: number, nufus: number, rozet = 0, gorev = 0, hatira = 0) => ({ yil, nufus, rozet, gorev, hatira });
 
 describe('Şehir Günlüğü (Yaşayan şehir C)', () => {
+  it('selam şehrin saatine uyar (SORULAR 225)', () => {
+    for (const s of [5, 7, 10.9]) expect(gunlukSelam(s)).toContain('Günaydın');
+    for (const s of [11, 14, 16.9]) expect(gunlukSelam(s)).toContain('İyi günler');
+    for (const s of [17, 21, 23.9, 0, 4.9]) expect(gunlukSelam(s)).toContain('İyi akşamlar');
+  });
+
   it('ay dönünce biten ay "geçen ay" olur; nüfus başı ve sonu tutulur', () => {
     const g = yeniGunluk(1, 0, an(2025, 10));
     gunlugeYaz(g, ['🔥', 'Yangın söndü']);

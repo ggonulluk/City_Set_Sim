@@ -118,7 +118,7 @@ import { Hud, toolCursor, type GunlukGorunum, type RaporGorunum } from './ui/hud
 import { KALEMLER, RAPOR, RAPOR_METIN } from './data/butceRapor';
 import { gosterilecek, raporOzet } from './sim/butceRapor';
 import { TAKVIM } from './data/takvim';
-import { GUNLUK, GUNLUK_METIN } from './data/gunluk';
+import { GUNLUK, GUNLUK_METIN, gunlukSelam } from './data/gunluk';
 import { ToolController, ZONE_OF, type ToolId } from './ui/tools';
 import { EditTool } from './ui/editTool';
 import { kilitNufus, type Mod } from './data/ekonomi';
@@ -162,7 +162,7 @@ import { Ogretici, ogreticiBitti, type OgreticiDurum } from './ui/ogretici';
 import { Ders, type DersDurum } from './ui/ders';
 import type { AkademiId, DersHedef } from './data/akademi';
 import { agacliKare, enSikOrman, ormanYeri } from './sim/orman';
-import { Speech } from './audio/speech';
+import { kayitliSesler, Speech } from './audio/speech';
 import { SES_METIN, type OkuTur } from './data/ses';
 import { komsuKartlari } from './sim/komsular';
 import { kaynakBilgi } from './sim/kaynak';
@@ -2557,9 +2557,11 @@ let gunlukGorulen: number | undefined;
 function gunlukGorunum(): GunlukGorunum {
   const g = world.gunluk, ay = world.ay, yil = world.year;
   const bu = TAKVIM.find((o) => Math.floor(o.bas / 24) === ay && (!o.yildan || yil >= o.yildan));
-  const k = komsuKartlari(world.komsular).find((x) => x.rica);
+  const k = komsuKartlari(world.komsular).find((x) => x.rica), selam = gunlukSelam(world.hour);
   return {
     baslik: `${AYLAR[ay]} ${yil}`,
+    // Kaydı henüz yoksa selam atlanır: tek eksik cümle bütün günlüğü tarayıcı sesine düşürürdü
+    selam: kayitliSesler(Speech.clean(selam)) ? selam : '',
     gecen: g?.gecen ? { ay: AYLAR[g.gecen.ay], nufusBas: g.gecen.nufusBas, nufusSon: g.gecen.nufusSon, satirlar: g.gecen.satirlar.slice(-GUNLUK.enCok) } : null,
     buAy: bu ? { ikon: bu.ikon, kisa: bu.kisa } : null,
     mevsim: GUNLUK_METIN.mevsim[world.season],

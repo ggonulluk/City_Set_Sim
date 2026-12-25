@@ -33,6 +33,8 @@ export const GUNLUK_METIN = {
   /** Okunan sözler (sayısız, kayda uygun) */
   soz: {
     acilis: 'Günaydın! İşte şehrinin günlüğü.',
+    acilisGun: 'İyi günler! İşte şehrinin günlüğü.',
+    acilisAksam: 'İyi akşamlar! İşte şehrinin günlüğü.',
     ozelGun: 'Bu ay özel bir gün var!',
     yil: 'Bir yıl daha geçti! Şehrin çok güzel büyüdü, tebrikler!',
   },
@@ -44,3 +46,9 @@ export const GUNLUK_METIN = {
     '❄️ Hava soğuk. Sıcak bir çorba içme zamanı.',
   ],
 };
+
+/** Günlüğün selamı şehrin saatine uyar (SORULAR 225): 05-11 sabah, 11-17 gündüz, sonrası akşam ("İyi geceler" vedadır, kullanılmaz). */
+export function gunlukSelam(saat: number): string {
+  const s = GUNLUK_METIN.soz;
+  return saat >= 5 && saat < 11 ? s.acilis : saat >= 11 && saat < 17 ? s.acilisGun : s.acilisAksam;
+}

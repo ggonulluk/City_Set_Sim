@@ -139,6 +139,7 @@ gunluk.GUNLUK_METIN.gorev
 gunluk.GUNLUK_METIN.cag
 gunluk.GUNLUK_METIN.acildi
 gunluk.GUNLUK_METIN.tanisti
+gunluk.gunlukSelam
 takip.geziYeri
 takip.varisAmaci
 takim.TAKIM_KART.sporcu

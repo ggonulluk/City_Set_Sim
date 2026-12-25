@@ -101,6 +101,8 @@ export interface SuDurum {
 /** Şehir Günlüğü kartı (Yaşayan şehir C): main hazırlar. */
 export interface GunlukGorunum {
   baslik: string;
+  /** Okunan selam; boşsa atlanır (SORULAR 225). */
+  selam: string;
   gecen: { ay: string; nufusBas: number; nufusSon: number; satirlar: [string, string][] } | null;
   buAy: { ikon: string; kisa: string } | null;
   mevsim: string;
@@ -2057,7 +2059,7 @@ export class Hud {
     this.gcard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.baslik}</h4><small class="gtarih">${v.baslik}</small>${yil}${gecen}${bu}${k}`;
     this.gcard.hidden = false;
     this.setGunlukYeni(false);
-    this.onSpeak(`${M.soz.acilis} ${y ? M.soz.yil : ''} ${v.buAy ? M.soz.ozelGun : v.mevsim}`, true);
+    this.onSpeak(`${v.selam} ${y ? M.soz.yil : ''} ${v.buAy ? M.soz.ozelGun : v.mevsim}`, true);
     if (v.komsu) this.onSpeak(v.komsu.rica, false, v.komsu.sesi);
   }
 
