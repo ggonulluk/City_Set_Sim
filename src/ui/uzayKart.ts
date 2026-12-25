@@ -1,5 +1,5 @@
 import { ASAMALAR, UYDU_RENK, UZAY_KART, UZAY_METIN } from '../data/uzay';
-import type { UzayBilgi } from '../sim/uzay';
+import type { RampaBilgi, UzayBilgi } from '../sim/uzay';
 
 /** Uydunun resmi: çizimde kesik çizgi, montajda parçalar gelir, denemeden sonra anten ve ışıltı. */
 export function uyduSvg(asama: number, renk: string): string {
@@ -18,8 +18,19 @@ export function uzayHtml(g: UzayBilgi, gotur: string | null): string {
     return `<div class="${k === g.asama ? 'simdi' : ''}"><div class="tbar"><i style="width:${Math.round(dolu * 100)}%"></i></div><small>${UZAY_KART.asama[a]}</small></div>`;
   }).join('');
   const renk = UYDU_RENK.map((r, k) => `<button data-uzay="renk" data-no="${k}" class="urenk ${k === g.renk ? 'on' : ''}" aria-label="${r.ad}" aria-pressed="${k === g.renk}"><i style="background:${r.renk}"></i></button>`).join('');
-  return `<div class="uust">${uyduSvg(g.asama, UYDU_RENK[g.renk].renk)}<div><strong>${UZAY_KART.baslik}</strong><div class="urenkler" role="group" aria-label="${UZAY_METIN.renkSec}">${renk}</div></div></div>`
+  const ust = g.gokte ? '' : `<div class="urenkler" role="group" aria-label="${UZAY_METIN.renkSec}">${renk}</div>`; // giden uydunun rengi değişmez
+  return `<div class="uust">${uyduSvg(g.asama, UYDU_RENK[g.renk].renk)}<div><strong>${UZAY_KART.baslik}</strong>${ust}</div></div>`
     + `<div class="uasama">${cubuk}</div><div class="tne">${g.metin}</div>`
-    + (g.engel ? (gotur ? `<button data-uzay="git" class="tgit">${gotur}</button>` : '')
+    + (g.engel || g.rampaGerek ? (gotur ? `<button data-uzay="git" class="tgit">${gotur}</button>` : '')
       : g.simdi && g.pay === null ? `<button data-uzay="basla" class="ubasla">${UZAY_KART.basla(g.simdi, g.bedel)}</button>` : '');
+}
+
+/** 2. adım: fırlatma rampasının kartı. */
+export function rampaHtml(g: RampaBilgi, gotur: string | null): string {
+  const sart = (ok: boolean, ikon: string, ad: string) => `<i class="${ok ? 'ok' : 'yok'}">${ikon} <small>${ad}</small> ${ok ? '✓' : '!'}</i>`, S = UZAY_KART.sart;
+  return `<div class="uust">${uyduSvg(g.asama, UYDU_RENK[g.renk].renk)}<strong>${UZAY_KART.baslik}</strong></div>`
+    + (g.gokte ? '' : `<div class="kp">${sart(g.uydu, '🛰️', S.uydu)}${sart(g.yol, '🛣️', S.yol)}${sart(g.gok, '🌤️', S.gok)}</div>`)
+    + `<div class="tne">${g.metin}</div>`
+    + (g.gokte ? '' : !g.engel ? `<button data-uzay="firlat" class="ubasla">${UZAY_KART.sayimDugme}</button>`
+      : gotur && (g.engel === 'uydu' || g.engel === 'yol') ? `<button data-uzay="git" class="tgit">${gotur}</button>` : '');
 }

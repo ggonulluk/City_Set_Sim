@@ -3,7 +3,7 @@ import type { Building, World } from './world';
 import { HIZMETLER, gercekYerde, IKONIK, type HizmetId } from '../data/hizmetler';
 import { HIZMET_FIYAT, TURIZM } from '../data/ekonomi';
 import { HAVALIMANI } from '../data/havalimani';
-import { DOGA, ERISIM, ERISIM_METIN, ERISIM_OGE, REFAH, REFAH_METIN, REFAH_PARCA, REFAH_SIRASI, type ErisimOge, type RefahParcaId } from '../data/refah';
+import { REFAH_GURULTU_BUYUK, DOGA, ERISIM, ERISIM_METIN, ERISIM_OGE, REFAH, REFAH_METIN, REFAH_PARCA, REFAH_SIRASI, type ErisimOge, type RefahParcaId } from '../data/refah';
 import { SUS_SIRASI } from '../data/suslar';
 import { clamp } from './math';
 import { OTEL } from '../data/pazarOtel';
@@ -102,8 +102,10 @@ export function hesaplaRefah(w: World): Refah {
       const s = n.w ?? 1, t = n.d ?? s;
       return h.i >= n.i - R && h.i < n.i + s + R && h.j >= n.j - R && h.j < n.j + t + R;
     })) near++;
+    // Yakındaki gürültü yalnızca havalimanı ya da rampaysa öğüt onları söyler
+    const buyuk = !noisy.some((n) => typeof HIZMETLER[n.service!].gurultu !== 'number' && homes.some((h) => { const R = REFAH.gurultuYaricap, s = n.w ?? 1; return h.i >= n.i - R && h.i < n.i + s + R && h.j >= n.j - R && h.j < n.j + (n.d ?? s) + R; }));
     const ceza = Math.round((near / homes.length) * REFAH.gurultuCeza * 3);
-    if (ceza > 0) parcalar.push({ id: 'gurultu', ikon: '🔊', ad: 'Gürültü', puan: -Math.min(REFAH.gurultuCeza, ceza), enCok: REFAH.gurultuCeza, ogut: 'Konser salonu, stadyum, lunapark evlere çok yakın' });
+    if (ceza > 0) parcalar.push({ id: 'gurultu', ikon: '🔊', ad: 'Gürültü', puan: -Math.min(REFAH.gurultuCeza, ceza), enCok: REFAH.gurultuCeza, ogut: buyuk ? REFAH_GURULTU_BUYUK : 'Konser salonu, stadyum, lunapark evlere çok yakın' });
   }
   // Maç günü: son maçta otoparka rahat park edildi mi
   const m = w.traffic.matchStats, tot = m.parked + m.circled;

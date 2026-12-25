@@ -14,7 +14,7 @@ function otobussuz(): World {
 function yeterliSehir(): World {
   const w = otobussuz();
   for (let k = 0; k < 40; k++) w.step();
-  for (let n = 0; n < 60 && w.traffic.durakAgi.oran < TOPLU.yeter + 0.03; n++) {
+  for (let n = 0; n < 140 && w.traffic.durakAgi.oran < TOPLU.yeter + 0.03; n++) {
     const u = w.traffic.durakAgi.uzak!;
     w.bulldoze([[u.i, u.j]]);
     for (let k = 0; k < 10; k++) w.step();

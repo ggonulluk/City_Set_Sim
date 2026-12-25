@@ -1391,6 +1391,21 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     tree(g, -0.1, 1.15); tree(g, -1.25, 1.2); tree(g, 0.15, 0.35);
     return g.build();
   },
+  /** SORULAR 207: fırlatma rampası; roketi FirlatmaView ortaya koyar. */
+  'hizmet-firlatma': () => {
+    const g = new GeoBuilder().box(2.92, 0.6, 2.92, 0, -0.58, 0, BASE).box(2.88, 0.02, 2.88, 0, 0, 0, '#c9ccce');
+    g.cylinder(0.85, 0.06, 0, 0.02, 0, '#8d9499', 32).cylinder(0.3, 0.045, 0, 0.075, 0, '#5b6670', 20);
+    g.add(new THREE.TorusGeometry(0.85, 0.03, 6, 32).rotateX(Math.PI / 2).translate(0, 0.085, 0), '#f2c230');
+    // Servis kulesi: kırmızı beyaz kafes ve rokete uzanan kol
+    for (const [a, c] of [[-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12], [0.12, 0.12]]) g.box(0.035, 1.75, 0.035, -0.52 + a, 0.05, c, '#d9553f');
+    for (let q = 0; q < 7; q++) g.box(0.28, 0.025, 0.28, -0.52, 0.23 + q * 0.25, 0, q % 2 ? '#f4f4f0' : '#d9553f');
+    g.box(0.2, 0.04, 0.08, -0.29, 1.2, 0, '#8d9499');
+    // Kumanda odası ve yakıt küreleri
+    g.box(0.8, 0.38, 0.55, 0.95, 0.02, 1.0, '#e8edf0').box(0.84, 0.08, 0.59, 0.95, 0.4, 1.0, '#2f6fb8');
+    for (let q = 0; q < 3; q++) g.panel(0.16, 0.14, 0.71 + q * 0.24, 0.16, 1.278, GLASS, 1);
+    for (const z of [-0.95, -0.37]) { g.cylinder(0.05, 0.16, 1.05, 0.02, z, '#8d9499'); g.add(new THREE.SphereGeometry(0.24, 16, 10).translate(1.05, 0.33, z), '#f3f5f6'); }
+    return g.build();
+  },
   'hizmet-hastane': () => {
     const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#cfd6d9');
     g.box(1.5, 1.3, 0.9, 0, 0.02, -0.3, '#f7f7f4').box(1.54, 0.04, 0.94, 0, 1.32, -0.3, '#d9dde0');

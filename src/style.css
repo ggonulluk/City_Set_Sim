@@ -1377,3 +1377,10 @@ html, body {
 .uzayk .uasama .simdi small { color: #24506a; }
 .uzayk .ubasla { align-self: stretch; min-height: 46px; justify-content: center; font-size: 16px; font-weight: 800; background: #24506a; color: #fff; border-radius: 12px; }
 @media (max-height: 640px) and (orientation: landscape) { .uzayk .uust svg { height: 40px; width: 68px; } .uzayk .ubasla { min-height: 40px; } }
+.uzayk .uust > strong { flex: 1; }
+/* Kalkışın geri sayımı */
+.gsayim { position: absolute; left: 0; right: 0; top: 15%; text-align: center; pointer-events: none; z-index: 6; }
+.gsayim[hidden] { display: none; }
+.gsayim b { display: inline-block; font-size: 110px; line-height: 1; font-weight: 900; color: #fff; -webkit-text-stroke: 3px #24506a; paint-order: stroke fill; text-shadow: 0 5px 14px rgba(36,80,106,.55); animation: yilpop .9s ease-out; }
+.gsayim b.uzun { font-size: 58px; }
+@media (max-height: 640px) and (orientation: landscape) { .gsayim { top: 20%; } .gsayim b { font-size: 76px; } }

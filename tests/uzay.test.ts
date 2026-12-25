@@ -3,7 +3,7 @@ import { World } from '../src/sim/world';
 import { buildDemoCity } from '../src/sim/demo';
 import { GeriAl } from '../src/sim/undo';
 import { ASAMALAR, UZAY, UZAY_METIN } from '../src/data/uzay';
-import { merkezOf, universiteVar, uzayBasla, uzayBilgi, uzayHaberi, uzayRenk, uzaySaat, uzayYukle } from '../src/sim/uzay';
+import { merkezOf, rampaBilgi, rampaOlan, roketRampada, universiteVar, uzayFirlat, uzayBasla, uzayBilgi, uzayHaberi, uzayRenk, uzaySaat, uzayYukle } from '../src/sim/uzay';
 
 /** Deneme şehri; saatleri tek tek saymak için uzaySaat elle çağrılır. */
 describe('teknoloji merkezi ve uydu (SORULAR 207, 1. adım)', () => {
@@ -43,8 +43,8 @@ describe('teknoloji merkezi ve uydu (SORULAR 207, 1. adım)', () => {
       expect(w.uzay.haber).toBe(k + 1);
     }
     expect(uzayBasla(w)).toBe('yok');
-    expect(uzayBilgi(w, b)!.metin).toBe(UZAY_METIN.hazir);
-    expect(uzayHaberi(3)).toContain(UZAY_METIN.hazir);
+    expect(uzayBilgi(w, b)!.metin).toBe(UZAY_METIN.rampada);
+    expect(uzayHaberi(w)).toContain(UZAY_METIN.rampada);
   });
 
   it('küçük yaşta süre yarıdır; Serbest türde para istenmez; para yetmezse başlamaz', () => {
@@ -82,8 +82,8 @@ describe('teknoloji merkezi ve uydu (SORULAR 207, 1. adım)', () => {
     const n = g.undo(w)!;
     expect(n.uzay).toEqual(w.uzay);
     expect(n.money).toBe(w.money + 100);
-    expect(uzayYukle([9, 5, 7, 9])).toEqual({ asama: 3, pay: null, renk: 2, haber: 3 });
-    expect(uzayYukle('bozuk')).toEqual({ asama: 0, pay: null, renk: 0, haber: 0 });
+    expect(uzayYukle([9, 5, 7, 9])).toEqual({ asama: 3, pay: null, renk: 2, haber: 3, gokte: false });
+    expect(uzayYukle('bozuk')).toEqual({ asama: 0, pay: null, renk: 0, haber: 0, gokte: false });
   });
 
   it('biten aşamanın haberi başka haber varken bekler', () => {
@@ -94,5 +94,43 @@ describe('teknoloji merkezi ve uydu (SORULAR 207, 1. adım)', () => {
     expect(w.events.news.some((x) => x.text.includes(UZAY_METIN.bitti.tasarim))).toBe(false);
     w.events.sakin = 0; w.events.news.length = 0; w.tick = Math.ceil((w.tick + 1) / 150) * 150 - 1; w.step();
     expect(w.uzay.haber === 0 || w.events.news.length > 0).toBe(true);
+  });
+
+  const acik = { yagmur: 0, kar: 0 }, saatYap = (w: World, h: number) => { w.tick += Math.round((((h - w.hour) % 24) + 24) % 24 * 150); };
+  it('rampa merkez ister; roket yalnızca uydu bitince rampaya gelir', () => {
+    const w = kur(), r = rampaOlan(w)!, m = merkezOf(w)!;
+    expect(roketRampada(w)).toBe(false);
+    expect(rampaBilgi(w, r, acik)!.engel).toBe('uydu');
+    w.uzay.asama = 3;
+    expect(roketRampada(w)).toBe(true);
+    w.bulldoze([[r.i, r.j]]);
+    expect(uzayBilgi(w, m)!.rampaGerek).toBe(true);
+    w.bulldoze([[m.i, m.j]]);
+    expect(w.serviceWhy(r.i, r.j, 'firlatma')).toBe('merkez');
+  });
+
+  it('gece ve yağış bekletir, bulut bekletmez; bir kez gönderilir ve kayda yazılır', () => {
+    const w = kur(), r = rampaOlan(w)!;
+    w.uzay.asama = 3;
+    saatYap(w, 23); expect(rampaBilgi(w, r, acik)!.engel).toBe('gece');
+    saatYap(w, 12); expect(rampaBilgi(w, r, { yagmur: 1, kar: 0 })!.engel).toBe('yagis');
+    expect(uzayFirlat(w, { yagmur: 0, kar: 1 })).toBe(false);
+    expect(uzayFirlat(w, acik)).toBe(true);
+    expect(uzayFirlat(w, acik)).toBe(false);
+    expect(uzayRenk(w, 1)).toBe(false); // giden uydunun rengi değişmez
+    expect(roketRampada(w)).toBe(false);
+    w.bulldoze([[r.i, r.j]]);
+    expect(World.fromSave(JSON.parse(JSON.stringify(w.toSave()))).uzay.gokte).toBe(true);
+  });
+
+  it('kalkış sırasında rampa yıkılmaz, dönmez, taşınmaz', () => {
+    const w = kur(), r = rampaOlan(w)!, k: [number, number] = [r.i + 1, r.j + 1];
+    w.kalkis = true;
+    expect(w.bulldoze([k])).toBe(0);
+    expect(w.bulldozeTop([k])).toBe(0);
+    expect(w.rotateAt(...k)).toBe(false);
+    expect(w.moveAt(...k, 2, 2)).toBe(false);
+    w.kalkis = false;
+    expect(w.canBulldoze(...k)).toBe(true);
   });
 });

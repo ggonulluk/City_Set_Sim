@@ -95,3 +95,6 @@ export const REFAH_METIN = {
   /** Okunan refah düzeyi (sayı yerine; yüz simgesiyle aynı eşikler). */
   duzey: ['Şehrin refahı çok iyi', 'Şehrin refahı iyi', 'Şehrin refahı orta', 'Şehrin refahı düşük'],
 };
+
+/** Gürültü yalnızca havalimanı ya da fırlatma rampasından geliyorsa. */
+export const REFAH_GURULTU_BUYUK = 'Havalimanı ya da fırlatma rampası evlere çok yakın';

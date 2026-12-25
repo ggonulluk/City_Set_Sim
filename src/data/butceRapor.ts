@@ -50,7 +50,7 @@ export const KALEMLER: Record<KalemId, Kalem> = {
 export const BAKIM_KALEMI: Partial<Record<HizmetId, KalemId>> = {};
 const grup = (k: KalemId, idler: HizmetId[]) => { for (const id of idler) BAKIM_KALEMI[id] = k; };
 grup('bSu', ['sukulesi', 'aritma', 'yagmurdeposu', 'baraj', 'ruzgar', 'gunes', 'santral']);
-grup('bOkul', ['okul', 'lise', 'universite', 'hastane', 'teknoloji']);
+grup('bOkul', ['okul', 'lise', 'universite', 'hastane', 'teknoloji', 'firlatma']);
 grup('bGuvenlik', ['polis', 'itfaiye', 'belediye', 'banka', 'postane', 'kargo', 'otogar', 'liman', 'havalimani']);
 grup('bGida', ['tarla', 'ambar', 'firin', 'market', 'ciftlik', 'bahce', 'balikci', 'tasocagi', 'maden', 'benzinci', 'tamirci']);
 grup('bEglence', ['sinema', 'avm', 'konser', 'lunapark', 'heykel', 'anit', 'saat', 'muze', 'buyukAnit', 'kayak', 'restoran', 'otel',

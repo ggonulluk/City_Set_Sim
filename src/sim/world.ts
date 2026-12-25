@@ -59,7 +59,7 @@ import { KOMSULAR, type KomsuId } from '../data/komsular';
 import { AKADEMI, AKADEMI_METIN, type AkademiId } from '../data/akademi';
 import { gocHaberSaati, gocYolu } from './goc';
 import { dugunTuru } from './dugun';
-import { merkezOf, universiteVar, uzayHaberi, uzayKayit, uzaySaat, uzayYukle, yeniUzay } from './uzay';
+import { rampaOlan, merkezOf, universiteVar, uzayHaberi, uzayKayit, uzaySaat, uzayYukle, yeniUzay } from './uzay';
 import { UZAY_KART } from '../data/uzay';
 import { DUGUN, DUGUN_METIN } from '../data/dugun';
 import { GOC_METIN } from '../data/goc';
@@ -208,6 +208,8 @@ export class World {
   /** Sim yardımında bu takvim yılında verilen hediye destek (SORULAR 150). */
   destekYil = 0;
   destekSayi = 0;
+  /** Kalkış sürüyor (main yazar, kayda girmez): rampa o sırada yıkılmaz, taşınmaz, dönmez. */
+  kalkis = false;
   /** Uydu yapımı (SORULAR 207; kayıtta `uzay`). */
   uzay = yeniUzay();
   /** Şehrin takımları (SORULAR 203; kayıtta `takim`). */
@@ -2115,6 +2117,7 @@ export class World {
     if (!hizmetVar(id, this.cag, this.map)) return 'yer';
     if (def.tek && [...this.buildings.values()].some((b) => b.service === id)) return 'tek';
     if (id === 'teknoloji' && !universiteVar(this)) return 'universite';
+    if (id === 'firlatma' && !merkezOf(this)) return 'merkez';
     const duzle = def.kiyi || def.duzle;
     for (let dj = 0; dj < ed; dj++) for (let di = 0; di < ew; di++) {
       const x = i + di, y = j + dj;
@@ -2781,7 +2784,7 @@ export class World {
   /** Çeyrek tur döndür. Hizmet binası artık kendiliğinden yola dönmez (oyuncunun seçimi). */
   rotateAt(i: number, j: number): boolean {
     const r = this.rotatable(i, j);
-    if (!r) return false;
+    if (!r || this.kalkisKilit(i, j)) return false;
     if (r.kind === 'sus') {
       const k = this.idx(i, j);
       this.decorRot[k] = (this.decorRot[k] + 1) % 4;
@@ -2825,7 +2828,7 @@ export class World {
     this.gunlugeYaz(AKADEMI[id].ikon, AKADEMI[id].gunluk);
     return true;
   }
-  private gunlugeYaz(ikon: string, metin: string): void {
+  gunlugeYaz(ikon: string, metin: string): void {
     if (this.gunluk) gunlugeYaz(this.gunluk, [ikon, metin]);
   }
 
@@ -2868,9 +2871,9 @@ export class World {
     const bitti = uzaySaat(this);
     if (bitti) this.gunlugeYaz('🛰️', UZAY_KART.gunluk[bitti]);
     if (!this.uzay.haber || this.events.news.length || this.events.sakin > 0) return;
-    const b = merkezOf(this);
+    const b = (this.uzay.asama >= 3 && rampaOlan(this)) || merkezOf(this);
     if (!b) return;
-    this.events.news.push({ text: `🛰️ ${uzayHaberi(this.uzay.haber)}`, i: b.i, j: b.j });
+    this.events.news.push({ text: `🛰️ ${uzayHaberi(this)}`, i: b.i, j: b.j });
     this.uzay.haber = 0;
   }
 
@@ -3122,8 +3125,10 @@ export class World {
     return true;
   }
 
+  private kalkisKilit(i: number, j: number): boolean { return this.kalkis && this.buildingAt(i, j)?.service === 'firlatma'; }
+
   canBulldoze(i: number, j: number): boolean {
-    if (!this.inBounds(i, j)) return false;
+    if (!this.inBounds(i, j) || this.kalkisKilit(i, j)) return false;
     const k = this.idx(i, j);
     return this.roads[k] !== 0 || this.zones[k] !== 0 || this.paths[k] !== 0 || this.decor[k] !== 0 || this.ground[k] !== 0 || !!this.buildingAt(i, j) || this.rails[k] !== 0 || this.metro[k] !== 0 || this.ucDurak(k) || this.agacVar(k);
   }
@@ -3152,7 +3157,7 @@ export class World {
 
   /** Karede en üstteki şey (Yık önce bunu kaldırır). */
   topLayer(i: number, j: number): Katman | null {
-    if (!this.inBounds(i, j)) return null;
+    if (!this.inBounds(i, j) || this.kalkisKilit(i, j)) return null;
     const k = this.idx(i, j);
     if (this.metroStops[k]) return 'metroDurak';
     if (this.cableEnds.has(k)) return 'teleferik';
@@ -3268,7 +3273,7 @@ export class World {
    */
   moveAt(fi: number, fj: number, ti: number, tj: number): boolean {
     const r = this.rotatable(fi, fj);
-    if (!r || (fi === ti && fj === tj)) return false;
+    if (!r || (fi === ti && fj === tj) || this.kalkisKilit(fi, fj)) return false;
     if (r.kind === 'sus') {
       const from = this.idx(fi, fj);
       if (!this.inBounds(ti, tj) || this.decor[this.idx(ti, tj)]) return false;

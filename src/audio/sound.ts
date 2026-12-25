@@ -8,7 +8,7 @@ const SEVINC_DOSYALARI = ['ses/cocuk-sevinc-1.mp3', 'ses/cocuk-sevinc-2.mp3'];
 const BAHCE_DOSYA = 'ses/cocuk-bahce.mp3';
 const ZIL_DOSYA = 'ses/okul-zili.mp3';
 
-export type Efekt = 'tik' | 'yol' | 'bolge' | 'hizmet' | 'yik' | 'olmaz' | 'olay' | 'cozuldu' | 'gorev' | 'kilit' | 'deprem' | 'alkis' | 'sevinc';
+export type Efekt = 'tik' | 'yol' | 'bolge' | 'hizmet' | 'yik' | 'olmaz' | 'olay' | 'cozuldu' | 'gorev' | 'kilit' | 'deprem' | 'alkis' | 'sevinc' | 'sayim' | 'roket';
 
 /** Her karede verilen şehir durumu. */
 export interface SesDurumu {
@@ -345,6 +345,9 @@ export class SoundEngine {
       case 'cozuldu': arp([72, 76, 79], 0.09, 0.5, 0.15); break;
       case 'gorev': arp([72, 76, 79, 84], 0.11, 0.7, 0.17); arp([88, 91], 0.07, 0.4, 0.06); break;
       case 'kilit': arp([67, 71, 74, 79], 0.08, 0.6, 0.15, 'triangle'); break;
+      case 'sayim': this.tone(out, NOTA(76), t, 0.16, { type: 'triangle', gain: 0.16 }); break;
+      // Alçaktan gelen gürleme; roket uzaklaşırken söner
+      case 'roket': this.burst(out, t, 9, { freq: 130, type: 'lowpass', gain: 0.6, attack: 1.6 }); this.burst(out, t + 1.4, 5.5, { freq: 700, type: 'lowpass', gain: 0.14, attack: 0.8 }); break;
       case 'deprem': this.burst(out, t, 2.6, { freq: 90, type: 'lowpass', gain: 0.7, attack: 0.4 }); break;
       case 'alkis': this.applause(out, t); break;
       case 'sevinc': if (!this.sample(out, t)) this.cheer(out, t); arp([84, 88, 91, 96], 0.07, 0.35, 0.08, 'triangle'); this.applause(out, t + 0.3, 1.2, 5); break;

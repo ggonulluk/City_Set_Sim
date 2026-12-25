@@ -729,3 +729,7 @@ Fırlatma için "açık havayı bekle" kuralı ortalamada 1-3 dakika bekletiyord
 ## 338. İlerlemeyi nesneye değil, dünyaya bağla
 
 Uydunun ne kadarının bittiği teknoloji merkezi binasında değil, şehrin kaydında duruyor. Bina yalnızca çalışmanın yapıldığı yer. Böylece merkez yıkılıp başka yere kurulunca uydu kaldığı yerden sürüyor. Bilgiyi binanın içine yazsaydık bina silinince emek de silinirdi ve bunu engellemek için her yıkma, taşıma ve geri alma yoluna ayrı kod gerekirdi. Bir bilgiyi nereye koyacağını seçerken şunu sor: "Bu şey yok olunca bilgi de yok olmalı mı?"
+
+## 339. Önce sonucu kaydet, sonra gösteriyi oynat
+
+Çocuk geri sayım düğmesine bastığı anda oyun uyduyu "gökte" diye kaydediyor. Duman, alev ve kamera ondan sonra oynayan bir gösteri. Tersini yapıp kaydı gösterinin sonuna bıraksaydık, 13 saniyenin ortasında tablet kapanınca aylarca süren iş yarım kalırdı. Banka uygulamaları da böyle çalışır: para önce aktarılır, yeşil tik canlandırması sonra gelir. Önemli bir olay ile onun görüntüsünü ayrı tut ve önemli olanı önce yaz.
