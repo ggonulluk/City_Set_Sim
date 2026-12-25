@@ -673,11 +673,25 @@ export class Traffic {
 
   /** İki kare arasında rota (test ve araçlar için). */
   route(from: number, to: number): number[] | null {
-    return findPath(this.w.size, from, to, this.costOf, 1 / OTOYOL.enHizli, 20000, this.stepFn, this.yokusEk, this.duzFn, this.altFn);
+    return this.rotaBul(from, to, this.costOf);
+  }
+
+  /**
+   * Görev aracının en hızlı rotası (SORULAR 218): siren kuyruğa, kazaya ve gişeye takılmaz,
+   * bu yüzden kalabalıktan kaçıp yolunu uzatmaz; yalnızca yol türü ve yokuş sayılır.
+   */
+  sirenRota(from: number, to: number): number[] | null {
+    return this.rotaBul(from, to, this.sirenCost);
+  }
+  private sirenCost = (k: number): number => (this.w.roads[k] || this.w.koyPatikasi(k) ? 1 / this.yolOf(k).hiz : Infinity);
+
+  /** Verilen maliyetle rota: yolun bütün kuralları (tek yön, katlı kavşak, tünel, yokuş) geçerli. */
+  rotaBul(from: number, to: number, cost: (k: number) => number): number[] | null {
+    return findPath(this.w.size, from, to, cost, 1 / OTOYOL.enHizli, 20000, this.stepFn, this.yokusEk, this.duzFn, this.altFn);
   }
 
   /** Trafiksiz ideal süre (yokuş dahil: gecikme ölçüsü yalnızca kalabalığı saysın). */
-  private idealSure(path: number[], kind: AracTuru): number {
+  idealSure(path: number[], kind: AracTuru): number {
     let s = 0;
     const agir = agirArac(kind);
     for (let q = 0; q < path.length; q++) {
@@ -1043,11 +1057,14 @@ export class Traffic {
     return list.pick(this.rng.next())!;
   }
 
-  /** Bir aracı yola çıkar. Rota yoksa ya da çıkış şeridi doluysa false. */
   /** Görev aracı gönder (olaylar için). Çıkış şeridi dolu olsa da yola çıkar. Aracın kimliği ya da -1. */
   dispatch(from: number, to: number, kind: AracTuru, task?: number): number {
     if (from < 0 || to < 0) return -1;
-    const path = from === to ? [from, from] : this.route(from, to);
+    return this.dispatchYol(from === to ? [from, from] : this.sirenRota(from, to), kind, task);
+  }
+
+  /** Görev aracını hazır rotadan gönder (Görev Merkezi: rotayı çocuk seçer). */
+  dispatchYol(path: number[] | null, kind: AracTuru, task?: number): number {
     if (!path || path.length < 2) return -1;
     const car: Car = { id: this.nextId++, path, k: 0, t: 0, v: 0, lane: this.rng.int(0, 1), color: 0, kind, born: this.time, ideal: this.idealSure(path, kind), waited: 0, task, amac: 'gorev' };
     this.cars.push(car);
