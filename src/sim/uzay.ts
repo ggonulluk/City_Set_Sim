@@ -1,5 +1,7 @@
 import { ASAMALAR, FIRLATMA, UYDU_RENK, UZAY, UZAY_METIN, type AsamaId, type RampaEngel, type UzayEngel } from '../data/uzay';
-import type { Hava } from './hava';
+import { HAVA, type HavaTur } from '../data/hava';
+import { SU } from '../data/su';
+import { dilimTuru, type Hava } from './hava';
 import type { Building, World } from './world';
 
 /** Uydu yapımı (SORULAR 207). Merkez yıkılsa da silinmez: yeniden kurulunca kaldığı yerden sürer. */
@@ -14,8 +16,26 @@ export interface Uzay {
   haber: number;
   /** Uydu gönderildi. */
   gokte: boolean;
+  /** Kurak yaz uyarısı verilen gün (ayda bir gün: aynı ayda ikinci kez söylenmez). */
+  kurakGun: number;
 }
-export const yeniUzay = (): Uzay => ({ asama: 0, pay: null, renk: 0, haber: 0, gokte: false });
+export const yeniUzay = (): Uzay => ({ asama: 0, pay: null, renk: 0, haber: 0, gokte: false, kurakGun: 0 });
+
+export interface TahminDilim { /** 0-3: UZAY_KART.dilim */ sira: number; /** AYLAR sırası */ ay: number; tur: HavaTur; yeniAy: boolean }
+
+/**
+ * Hava tahmini: şimdiki dilim ve sıradaki `n` dilim. Hava tohumdan hesaplandığı için tahmin her zaman tutar;
+ * kural world.hava ile aynı olmalı (kurak yaz yağmuru siler). Saf.
+ */
+export function havaTahmini(w: World, n = 4): TahminDilim[] {
+  const D = 24 / HAVA.dilim, ilk = (w.day - 1) * D + Math.floor(w.hour / HAVA.dilim);
+  return Array.from({ length: n + 1 }, (_, k) => {
+    const dilim = ilk + k, gun = Math.floor(dilim / D) + 1, ay = (w.ay + gun - w.day) % 12, tur = dilimTuru(w.seed, dilim, ay);
+    return { sira: dilim % D, ay, tur: tur === 'yagmur' && ay === SU.kurak.ay && w.kurakYilGun(gun) ? 'acik' : tur, yeniAy: gun !== w.day };
+  });
+}
+/** Kurak ay bir sonraki aysa: kurak geçecek mi. Başka ayda null. */
+export const kurakTahmini = (w: World): boolean | null => (w.uzay.gokte && w.ay === SU.kurak.ay - 1 ? w.kurakYilGun(w.day + 1) : null);
 
 export interface UzayBilgi extends Uzay {
   /** Sıradaki ya da süren aşama; null: uydu hazır. */
@@ -24,6 +44,10 @@ export interface UzayBilgi extends Uzay {
   bedel: number;
   /** Uydu hazır ama rampa yok. */
   rampaGerek: boolean;
+  /** Uydu gökteyken: şimdi ve sıradaki dört dilim (hava olayları kapalıysa boş). */
+  tahmin: TahminDilim[];
+  /** Haziranda: gelecek ay kurak mı; başka ayda null. */
+  kurak: boolean | null;
   /** Kartta yazan ve okunan cümle. */
   metin: string;
 }
@@ -45,12 +69,13 @@ export function uzayEngel(w: World, b: Building): UzayEngel | null {
 const hazirSoz = (w: World): string => (w.uzay.gokte ? UZAY_METIN.gokte : rampaOlan(w) ? UZAY_METIN.rampada : UZAY_METIN.hazir);
 
 /** Seçili bina teknoloji merkeziyse kartı. Saf. */
-export function uzayBilgi(w: World, b: Building | undefined): UzayBilgi | null {
+export function uzayBilgi(w: World, b: Building | undefined, havaKapali = false): UzayBilgi | null {
   if (b?.service !== 'teknoloji') return null;
+  const tahmin = w.uzay.gokte && !havaKapali ? havaTahmini(w) : [];
   const u = w.uzay, simdi = ASAMALAR[u.asama] ?? null, engel = simdi ? uzayEngel(w, b) : null;
   return {
-    ...u, simdi, engel, bedel: w.mode === 'serbest' ? 0 : UZAY.bedel, rampaGerek: !simdi && !u.gokte && !rampaOlan(w),
-    metin: !simdi ? hazirSoz(w) : engel ? UZAY_METIN.engel[engel] : u.pay === null ? UZAY_METIN.sirada[simdi] : UZAY_METIN.suruyor[simdi],
+    ...u, simdi, engel, bedel: w.mode === 'serbest' ? 0 : UZAY.bedel, rampaGerek: !simdi && !u.gokte && !rampaOlan(w), tahmin, kurak: kurakTahmini(w),
+    metin: u.gokte ? (tahmin.length ? UZAY_METIN.tahmin[tahmin[1].tur] : UZAY_METIN.havaKapali) : !simdi ? hazirSoz(w) : engel ? UZAY_METIN.engel[engel] : u.pay === null ? UZAY_METIN.sirada[simdi] : UZAY_METIN.suruyor[simdi],
   };
 }
 
@@ -95,7 +120,7 @@ export const roketRampada = (w: World): boolean => uyduHazir(w) && !w.uzay.gokte
 export interface RampaBilgi {
   rampa: true;
   uydu: boolean; yol: boolean; gok: boolean;
-  gokte: boolean; asama: number; renk: number;
+  gokte: boolean; merkez: boolean; asama: number; renk: number;
   engel: RampaEngel | null;
   metin: string;
 }
@@ -105,7 +130,7 @@ export function rampaBilgi(w: World, b: Building | undefined, hava: Pick<Hava, '
   if (b?.service !== 'firlatma') return null;
   const u = w.uzay, uydu = uyduHazir(w), yol = w.serviceConnected(b), gece = w.hour < FIRLATMA.saatBas || w.hour >= FIRLATMA.saatSon, yagis = hava.yagmur > 0.05 || hava.kar > 0.05;
   const engel: RampaEngel | null = u.gokte ? null : !uydu ? 'uydu' : !yol ? 'yol' : gece ? 'gece' : yagis ? 'yagis' : null;
-  return { rampa: true, uydu, yol, gok: !gece && !yagis, gokte: u.gokte, asama: u.asama, renk: u.renk, engel, metin: u.gokte ? UZAY_METIN.gokte : engel ? UZAY_METIN.rampa[engel] : UZAY_METIN.hazirMisin };
+  return { rampa: true, uydu, yol, gok: !gece && !yagis, gokte: u.gokte, merkez: !!merkezOf(w), asama: u.asama, renk: u.renk, engel, metin: u.gokte ? (merkezOf(w) ? UZAY_METIN.gorevde : UZAY_METIN.gokte) : engel ? UZAY_METIN.rampa[engel] : UZAY_METIN.hazirMisin };
 }
 
 /** Uyduyu gönder. Durum hemen değişir: kalkışın ortasında oyun kapansa da emek kaybolmaz. */
@@ -117,9 +142,9 @@ export function uzayFirlat(w: World, hava: Pick<Hava, 'yagmur' | 'kar'>): boolea
   return true;
 }
 
-export type UzayKayit = [asama: number, pay: number, renk: number, haber: number, gokte?: 1];
+export type UzayKayit = [asama: number, pay: number, renk: number, haber: number, gokte?: 1, kurakGun?: number];
 /** Hiç başlanmadıysa kayda yazılmaz. */
-export const uzayKayit = (u: Uzay): UzayKayit | null => (u.asama || u.pay !== null || u.renk ? [u.asama, u.pay ?? -1, u.renk, u.haber, ...(u.gokte ? [1 as const] : [])] as UzayKayit : null);
+export const uzayKayit = (u: Uzay): UzayKayit | null => (u.asama || u.pay !== null || u.renk ? [u.asama, u.pay ?? -1, u.renk, u.haber, ...(u.gokte ? [1 as const, u.kurakGun] : [])] as UzayKayit : null);
 export function uzayYukle(v: unknown): Uzay {
   const u = yeniUzay();
   if (!Array.isArray(v)) return u;
@@ -129,5 +154,6 @@ export function uzayYukle(v: unknown): Uzay {
   u.renk = say(v[2], UYDU_RENK.length - 1);
   u.haber = say(v[3], u.asama);
   u.gokte = u.asama >= ASAMALAR.length && v[4] === 1;
+  u.kurakGun = Math.max(0, Number(v[5]) | 0);
   return u;
 }

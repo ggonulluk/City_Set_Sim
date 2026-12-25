@@ -733,3 +733,7 @@ Uydunun ne kadarının bittiği teknoloji merkezi binasında değil, şehrin kay
 ## 339. Önce sonucu kaydet, sonra gösteriyi oynat
 
 Çocuk geri sayım düğmesine bastığı anda oyun uyduyu "gökte" diye kaydediyor. Duman, alev ve kamera ondan sonra oynayan bir gösteri. Tersini yapıp kaydı gösterinin sonuna bıraksaydık, 13 saniyenin ortasında tablet kapanınca aylarca süren iş yarım kalırdı. Banka uygulamaları da böyle çalışır: para önce aktarılır, yeşil tik canlandırması sonra gelir. Önemli bir olay ile onun görüntüsünü ayrı tut ve önemli olanı önce yaz.
+
+## 340. Tahmin neden hiç yanılmıyor?
+
+Oyundaki hava rastgele görünür ama değildir: her dilimin havası şehrin tohum sayısından hesaplanır. Aynı tohum ve aynı zaman her seferinde aynı sonucu verir. Bu yüzden uydu geleceği tahmin etmez, oyunun birazdan yapacağı hesabı önceden yapar. Tek tuzak, kuralın iki yerde yazılmasıdır: kurak yaz yağmuru sildiği için tahmin de silmelidir. Test bunu, tahmini alıp zamanı ileri sararak ve gerçekleşen havayla karşılaştırarak denetler. Gerçek hava tahmini ise yanılabilir, çünkü dünyanın tohumunu bilmiyoruz.

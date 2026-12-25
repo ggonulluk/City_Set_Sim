@@ -2,8 +2,10 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { World } from '../src/sim/world';
 import { buildDemoCity } from '../src/sim/demo';
 import { GeriAl } from '../src/sim/undo';
+import { fotoKesim, uyduKamera } from '../src/ui/foto';
+import { rozetKati } from '../src/sim/rozetler';
 import { ASAMALAR, UZAY, UZAY_METIN } from '../src/data/uzay';
-import { merkezOf, rampaBilgi, rampaOlan, roketRampada, universiteVar, uzayFirlat, uzayBasla, uzayBilgi, uzayHaberi, uzayRenk, uzaySaat, uzayYukle } from '../src/sim/uzay';
+import { havaTahmini, kurakTahmini, merkezOf, rampaBilgi, rampaOlan, roketRampada, universiteVar, uzayFirlat, uzayBasla, uzayBilgi, uzayHaberi, uzayRenk, uzaySaat, uzayYukle } from '../src/sim/uzay';
 
 /** Deneme şehri; saatleri tek tek saymak için uzaySaat elle çağrılır. */
 describe('teknoloji merkezi ve uydu (SORULAR 207, 1. adım)', () => {
@@ -82,8 +84,8 @@ describe('teknoloji merkezi ve uydu (SORULAR 207, 1. adım)', () => {
     const n = g.undo(w)!;
     expect(n.uzay).toEqual(w.uzay);
     expect(n.money).toBe(w.money + 100);
-    expect(uzayYukle([9, 5, 7, 9])).toEqual({ asama: 3, pay: null, renk: 2, haber: 3, gokte: false });
-    expect(uzayYukle('bozuk')).toEqual({ asama: 0, pay: null, renk: 0, haber: 0, gokte: false });
+    expect(uzayYukle([9, 5, 7, 9])).toEqual({ asama: 3, pay: null, renk: 2, haber: 3, gokte: false, kurakGun: 0 });
+    expect(uzayYukle('bozuk')).toEqual({ asama: 0, pay: null, renk: 0, haber: 0, gokte: false, kurakGun: 0 });
   });
 
   it('biten aşamanın haberi başka haber varken bekler', () => {
@@ -132,5 +134,48 @@ describe('teknoloji merkezi ve uydu (SORULAR 207, 1. adım)', () => {
     expect(w.moveAt(...k, 2, 2)).toBe(false);
     w.kalkis = false;
     expect(w.canBulldoze(...k)).toBe(true);
+  });
+
+  const tohum = (w: World, s: number) => { (w as { seed: number }).seed = s; return w; };
+  it('hava tahmini her zaman tutar (kurak yaz dahil)', () => {
+    const w = kur(); let yanlis = 0, yagmur = 0;
+    for (const seed of [1, 7, 42, 99]) {
+      tohum(w, seed);
+      for (let g = 0; g < 40; g++) {
+        w.tick = g * 3600 + 700;
+        const t = havaTahmini(w), bas = w.tick;
+        t.forEach((d, k) => { w.tick = bas + k * 900; if (w.hava.tur !== d.tur || w.ay !== d.ay || Math.floor(w.hour / 6) !== d.sira) yanlis++; if (d.tur === 'yagmur') yagmur++; });
+      }
+    }
+    expect(yanlis).toBe(0);
+    expect(yagmur).toBeGreaterThan(20);
+  });
+
+  it('kurak yazı bir ay önceden, bir kez haber verir', () => {
+    const w = kur(); w.uzay.asama = 3; w.uzay.gokte = true; w.events.sakin = 0;
+    const say = () => { let n = 0; for (let k = 0; k < 150 * 5; k++) { w.step(); n += w.events.news.filter((x) => x.text.includes(UZAY_METIN.kurak)).length; w.events.news.length = 0; } return n; };
+    const hazir = (kurak: boolean) => { for (let s = 1; tohum(w, s).kurakYilGun(5) !== kurak; s++); w.tick = 3 * 3600 + 150; w.uzay.kurakGun = 0; };
+    hazir(true); expect([w.ay, kurakTahmini(w)]).toEqual([3, true]); expect(say()).toBe(1);
+    hazir(false); expect(kurakTahmini(w)).toBe(false); expect(say()).toBe(0);
+    hazir(true); w.uzay.gokte = false; expect(say()).toBe(0);
+  });
+
+  it('kart gökteyken tahmin gösterir; hava olayları kapalıysa söyler; rozet gelir', () => {
+    const w = kur(), b = merkezOf(w)!; w.uzay.asama = 3;
+    expect(rozetKati(w, 'uzay')).toBe(0);
+    w.uzay.gokte = true;
+    expect(uzayBilgi(w, b)!.tahmin.length).toBe(5);
+    expect(uzayBilgi(w, b, true)).toMatchObject({ tahmin: [], metin: UZAY_METIN.havaKapali });
+    expect(rozetKati(w, 'uzay')).toBeGreaterThan(0);
+  });
+
+  it('uydu fotoğrafına bütün binalar sığar (geniş ve dar ekran)', () => {
+    const l = [{ i: 5, j: 8 }, { i: 50, j: 20, w: 3 }, { i: 30, j: 60 }];
+    for (const [W, H] of [[1600, 700], [390, 844], [800, 800]]) {
+      const c = uyduKamera(l, 64, W, H), k = fotoKesim(W, H, true), yarimX = (c.h * k.w) / H / 2, yarimZ = (c.h * k.h) / H / 2;
+      expect(c.x - yarimX).toBeLessThanOrEqual(5); expect(c.x + yarimX).toBeGreaterThanOrEqual(53);
+      expect(c.z - yarimZ).toBeLessThanOrEqual(8); expect(c.z + yarimZ).toBeGreaterThanOrEqual(61);
+      expect([k.en, k.boy, c.x - yarimX >= -1e-9, c.z + yarimZ <= 64 + 1e-9]).toEqual([480, 480, true, true]);
+    }
   });
 });

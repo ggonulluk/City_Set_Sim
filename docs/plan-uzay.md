@@ -55,3 +55,5 @@ Orta şehirde kabaca 10-20 aylık birikim (1-2 saat oyun), büyük şehirde birk
 - **C. Bekleme küçük yaşta farklı olsun mu?** Öneri: 5-8 yaşta her aşama yarım ay (3 dakika), 9 yaş ve üstünde bir ay. Serbest türde para yok, süre aynı.
 - **D. Fırlatma başarısız olabilsin mi?** Öneri: hayır. Deneme aşamasında küçük bir eksik bulunur ve düzeltilir; “önce dene, sonra gönder” fikri ceza olmadan anlatılır.
 - **E. Birden çok uydu?** Öneri: şimdilik tek uydu. Beğenilirse ikinci görev (ör. Ay aracı) sonra konuşulur.
+
+**Durum (2026-12-25):** 3. adım (uydunun faydaları) yapıldı, plan bitti. `docs/gorsel-uydu-fayda.png`

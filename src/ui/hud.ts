@@ -179,7 +179,7 @@ export interface HudActions {
   /** SORULAR 203: takım kartı; eksik şarta götür, ad listesini aç, ad seç. */
   takim(ne: 'git' | 'ad' | 'destek', no?: number): void;
   /** SORULAR 207: teknoloji merkezi kartı. */
-  uzay(ne: 'basla' | 'renk' | 'git' | 'firlat', no?: number): void;
+  uzay(ne: 'basla' | 'renk' | 'git' | 'firlat' | 'foto', no?: number): void;
   koyum(): void;
   /** Köyü kasaba yap: sor, yap ya da köy kalsın. */
   kasaba(ne: 'sor' | 'yap' | 'kalsin'): void;
@@ -411,7 +411,7 @@ export class Hud {
       const t = e.target as HTMLElement, r = t.closest<HTMLElement>('[data-renk]');
       if (t.closest('.x')) a.closeSel(); else if (r) a.boya(Number(r.dataset.renk)); else if (t.closest('[data-boya]')) a.boyaAc();
     });
-    root.querySelector('.selcard .uzayk')!.addEventListener('click', (e) => { const d = (e.target as HTMLElement).closest<HTMLElement>('[data-uzay]')?.dataset; if (d) a.uzay(d.uzay as 'basla' | 'renk' | 'git' | 'firlat', d.no ? Number(d.no) : undefined); });
+    root.querySelector('.selcard .uzayk')!.addEventListener('click', (e) => { const d = (e.target as HTMLElement).closest<HTMLElement>('[data-uzay]')?.dataset; if (d) a.uzay(d.uzay as 'basla' | 'renk' | 'git' | 'firlat' | 'foto', d.no ? Number(d.no) : undefined); });
     root.querySelector('.selcard .takimk')!.addEventListener('click', (e) => { const d = (e.target as HTMLElement).closest<HTMLElement>('[data-takim]')?.dataset; if (d) a.takim(d.takim as 'git' | 'ad' | 'destek', d.no ? Number(d.no) : undefined); });
     root.querySelector('.selcard .koyk')!.addEventListener('click', (e) => { const id = (e.target as HTMLElement).closest<HTMLElement>('[data-koy]')?.dataset.koy; if (id) a.koyEksik(id as KoyIhtiyacId); const ks = (e.target as HTMLElement).closest<HTMLElement>('[data-kasaba]')?.dataset.kasaba; if (ks) a.kasaba(ks as 'sor' | 'yap' | 'kalsin'); });
     root.querySelectorAll<HTMLButtonElement>('button[data-kamyonet]').forEach((b) => b.addEventListener('click', () => a.kamyonet(Number(b.dataset.kamyonet))));

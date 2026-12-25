@@ -19,6 +19,8 @@ export class CameraRig {
   readonly target = new THREE.Vector3();
   /** Oyuncu kamerayı kaydırdıkça artar (takip modu bırakmak için). */
   panSay = 0;
+  /** Tam tepeden bakış (yalnızca uydu fotoğrafı). */
+  tepe = false;
   yaw = ISO_YAW;
   yawTarget = ISO_YAW;
   /** Görünen alanın yüksekliği (dünya birimi). Küçük = yakın. */
@@ -48,6 +50,7 @@ export class CameraRig {
   }
 
   get pitch(): number {
+    if (this.tepe) return 1.55;
     return lerp(PITCH_NEAR, PITCH_FAR, smoothstep(this.minViewH, this.maxViewH * 0.6, this.viewH));
   }
 

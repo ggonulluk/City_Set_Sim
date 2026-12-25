@@ -31,6 +31,7 @@ function tutar(w: World, id: RozetId, k: number, o: OnBilgi): boolean {
     case 'geriDonusum': { const e = E.geriDonusum[k]; return n >= e.nufus && d.geri >= e.pay; }
     case 'yolcuDostu': return w.yolcuDostu >= E.yolcuDostu[k].sayi;
     case 'merakli': return w.akademi.size >= E.merakli[k].sayi;
+    case 'uzay': return w.uzay.gokte && n >= E.uzay[k].nufus;
     case 'sampiyon': return kupaSayisi(w) >= E.sampiyon[k].sayi;
     case 'hayvanDostu': return w.hayvanDostu >= E.hayvanDostu[k].sayi;
     case 'iyiKomsu': return w.iyiKomsu >= E.iyiKomsu[k].sayi;

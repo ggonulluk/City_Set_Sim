@@ -1,4 +1,5 @@
 import { ASAMALAR, UYDU_RENK, UZAY_KART, UZAY_METIN } from '../data/uzay';
+import { AYLAR } from '../data/zaman';
 import type { RampaBilgi, UzayBilgi } from '../sim/uzay';
 
 /** Uydunun resmi: çizimde kesik çizgi, montajda parçalar gelir, denemeden sonra anten ve ışıltı. */
@@ -11,6 +12,13 @@ export function uyduSvg(asama: number, renk: string): string {
     + `<path d="M40 48a8 6 0 0 1 16 0z" ${st(tam, '#fff')}/>${tam ? '<path d="M78 4l1.6 4.4L84 10l-4.4 1.6L78 16l-1.6-4.4L72 10l4.4-1.6z" fill="#ffd23a"/><circle cx="14" cy="9" r="2" fill="#ffd23a"/>' : ''}</svg>`;
 }
 
+/** 3. adım: şimdi ve sıradaki dört dilim. */
+function tahminHtml(g: UzayBilgi): string {
+  if (!g.tahmin.length) return '';
+  const K = UZAY_KART;
+  return `<div class="utahmin" role="group" aria-label="${K.tahmin}">${g.tahmin.map((t, k) => `<div class="${k ? '' : 'simdi'}"><small>${k ? K.dilim[t.sira] : K.simdi}</small><b role="img" aria-label="${K.havaAd[t.tur]}">${t.tur === 'acik' && t.sira === 0 ? K.geceIkon : K.havaIkon[t.tur]}</b><small class="uay">${t.yeniAy ? AYLAR[t.ay] : ''}</small></div>`).join('')}</div>`;
+}
+
 /** SORULAR 207: teknoloji merkezinin kartı (seçim kartının içinde). */
 export function uzayHtml(g: UzayBilgi, gotur: string | null): string {
   const cubuk = ASAMALAR.map((a, k) => {
@@ -20,7 +28,8 @@ export function uzayHtml(g: UzayBilgi, gotur: string | null): string {
   const renk = UYDU_RENK.map((r, k) => `<button data-uzay="renk" data-no="${k}" class="urenk ${k === g.renk ? 'on' : ''}" aria-label="${r.ad}" aria-pressed="${k === g.renk}"><i style="background:${r.renk}"></i></button>`).join('');
   const ust = g.gokte ? '' : `<div class="urenkler" role="group" aria-label="${UZAY_METIN.renkSec}">${renk}</div>`; // giden uydunun rengi değişmez
   return `<div class="uust">${uyduSvg(g.asama, UYDU_RENK[g.renk].renk)}<div><strong>${UZAY_KART.baslik}</strong>${ust}</div></div>`
-    + `<div class="uasama">${cubuk}</div><div class="tne">${g.metin}</div>`
+    + (g.gokte ? tahminHtml(g) : `<div class="uasama">${cubuk}</div>`) + `<div class="tne">${g.metin}${g.kurak === null ? '' : `<br>${g.kurak ? `☀️ ${UZAY_METIN.kurak}` : `💧 ${UZAY_METIN.kurakYok}`}`}</div>`
+    + (g.gokte ? `<button data-uzay="foto" class="ubasla">${UZAY_KART.foto}</button>` : '')
     + (g.engel || g.rampaGerek ? (gotur ? `<button data-uzay="git" class="tgit">${gotur}</button>` : '')
       : g.simdi && g.pay === null ? `<button data-uzay="basla" class="ubasla">${UZAY_KART.basla(g.simdi, g.bedel)}</button>` : '');
 }
@@ -31,6 +40,6 @@ export function rampaHtml(g: RampaBilgi, gotur: string | null): string {
   return `<div class="uust">${uyduSvg(g.asama, UYDU_RENK[g.renk].renk)}<strong>${UZAY_KART.baslik}</strong></div>`
     + (g.gokte ? '' : `<div class="kp">${sart(g.uydu, '🛰️', S.uydu)}${sart(g.yol, '🛣️', S.yol)}${sart(g.gok, '🌤️', S.gok)}</div>`)
     + `<div class="tne">${g.metin}</div>`
-    + (g.gokte ? '' : !g.engel ? `<button data-uzay="firlat" class="ubasla">${UZAY_KART.sayimDugme}</button>`
+    + (g.gokte ? (g.merkez ? `<button data-uzay="git" class="tgit">${UZAY_KART.merkez}</button>` : '') : !g.engel ? `<button data-uzay="firlat" class="ubasla">${UZAY_KART.sayimDugme}</button>`
       : gotur && (g.engel === 'uydu' || g.engel === 'yol') ? `<button data-uzay="git" class="tgit">${gotur}</button>` : '');
 }

@@ -1384,3 +1384,9 @@ html, body {
 .gsayim b { display: inline-block; font-size: 110px; line-height: 1; font-weight: 900; color: #fff; -webkit-text-stroke: 3px #24506a; paint-order: stroke fill; text-shadow: 0 5px 14px rgba(36,80,106,.55); animation: yilpop .9s ease-out; }
 .gsayim b.uzun { font-size: 58px; }
 @media (max-height: 640px) and (orientation: landscape) { .gsayim { top: 20%; } .gsayim b { font-size: 76px; } }
+.uzayk .utahmin { display: flex; gap: 4px; background: #eef4f7; border-radius: 12px; padding: 6px 4px; }
+.uzayk .utahmin > div { flex: 1; min-width: 0; text-align: center; border-radius: 10px; padding: 2px 0; }
+.uzayk .utahmin .simdi { background: #fff; box-shadow: 0 1px 4px rgba(36,80,106,.18); }
+.uzayk .utahmin b { display: block; text-align: center; margin: 0; font-size: 24px; line-height: 1.25; }
+.uzayk .utahmin small { display: block !important; font-size: 12px; font-weight: 700; color: #45606f; }
+.uzayk .utahmin .uay { font-weight: 600; color: #5b7486; min-height: 1.1em; }

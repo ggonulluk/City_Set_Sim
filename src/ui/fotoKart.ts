@@ -4,7 +4,7 @@ import { dosyaIndir, fotoDosyaAdi, veriBlob } from './dosya';
 import { ciftYerlesim, type Foto, type FotoAlbum, type YeniFoto } from './foto';
 
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const alt = (f: YeniFoto) => `${esc(f.ad)} · ${esc(f.ay)} ${Number(f.yil)}`;
+const alt = (f: YeniFoto) => `${f.uydu ? '🛰️ ' : ''}${esc(f.ad)} · ${esc(f.ay)} ${Number(f.yil)}`;
 const resim = (f: YeniFoto) => `<img src="${esc(f.veri)}" alt="${alt(f)}">`;
 
 export interface FotoKartDurum { acik: number | null; sor: boolean; bekleyen: YeniFoto | null;
@@ -74,13 +74,13 @@ export class FotoKart {
   }
 
   /** Çekilen fotoğrafı albüme koy; doluysa hangisinin gideceğini sor. */
-  geldi(f: YeniFoto): void {
+  geldi(f: YeniFoto, soz = M.cekildi): void {
     this.flas.hidden = true; void this.flas.offsetWidth; this.flas.hidden = false;
     window.setTimeout(() => { this.flas.hidden = true; }, 400);
     const s = this.album.ekle(f);
     if (s === 'dolu') { this.d = { acik: null, sor: false, bekleyen: f }; this.goster(); this.a.ses('tik'); this.a.oku(M.dolu); return; }
     if (s === 'yerYok') { this.a.ses('olmaz'); this.a.oku(M.yerYok); this.not(M.yerYok); return; }
-    this.a.ses('tik'); this.a.oku(M.cekildi);
+    this.a.ses('tik'); this.a.oku(soz);
     this.not('', f);
   }
 

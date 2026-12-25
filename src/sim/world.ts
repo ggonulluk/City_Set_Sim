@@ -59,8 +59,8 @@ import { KOMSULAR, type KomsuId } from '../data/komsular';
 import { AKADEMI, AKADEMI_METIN, type AkademiId } from '../data/akademi';
 import { gocHaberSaati, gocYolu } from './goc';
 import { dugunTuru } from './dugun';
-import { rampaOlan, merkezOf, universiteVar, uzayHaberi, uzayKayit, uzaySaat, uzayYukle, yeniUzay } from './uzay';
-import { UZAY_KART } from '../data/uzay';
+import { kurakTahmini, rampaOlan, merkezOf, universiteVar, uzayHaberi, uzayKayit, uzaySaat, uzayYukle, yeniUzay } from './uzay';
+import { UZAY_KART, UZAY_METIN } from '../data/uzay';
 import { DUGUN, DUGUN_METIN } from '../data/dugun';
 import { GOC_METIN } from '../data/goc';
 import { TAKIM_ADLARI, TAKIM_KART, TAKIM_NESE, SPORLAR, SPOR_SIRASI, type SporId } from '../data/takim';
@@ -413,8 +413,10 @@ export class World {
   }
 
   /** Bu yıl kurak yaz mı (tohumdan, kayıt gerekmez). */
-  get kurakYil(): boolean {
-    const yil = Math.floor(Math.max(0, this.day - this.cagGun) / YIL.gun);
+  get kurakYil(): boolean { return this.kurakYilGun(this.day); }
+  /** Verilen günün yılında kurak yaz var mı (uydu gelecek aya bakar). */
+  kurakYilGun(gun: number): boolean {
+    const yil = Math.floor(Math.max(0, gun - this.cagGun) / YIL.gun);
     return hash2(this.seed, yil, 0xd0) < SU.kurak.olasilik;
   }
 
@@ -2870,7 +2872,14 @@ export class World {
   private uzaySaatlik(): void {
     const bitti = uzaySaat(this);
     if (bitti) this.gunlugeYaz('🛰️', UZAY_KART.gunluk[bitti]);
-    if (!this.uzay.haber || this.events.news.length || this.events.sakin > 0) return;
+    if (this.events.news.length || this.events.sakin > 0) return;
+    // Uydu kurak yazı bir ay önceden görür (su kullanan şehirde, merkez ayaktayken)
+    if (this.uzay.kurakGun !== this.day && kurakTahmini(this) && this.supply.su.tuketim > 0 && merkezOf(this)) {
+      this.uzay.kurakGun = this.day;
+      this.events.news.push({ text: `🛰️ ${UZAY_METIN.kurak}`, i: -1, j: -1 });
+      return;
+    }
+    if (!this.uzay.haber) return;
     const b = (this.uzay.asama >= 3 && rampaOlan(this)) || merkezOf(this);
     if (!b) return;
     this.events.news.push({ text: `🛰️ ${uzayHaberi(this)}`, i: b.i, j: b.j });
