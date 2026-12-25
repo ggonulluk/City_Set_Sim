@@ -977,7 +977,8 @@ export class Hud {
         <rect x="6" y="${66 - h}" width="32" height="${h}" rx="7" fill="${renk}" opacity=".35"/>${paralar}
         <rect x="9" y="6" width="26" height="9" rx="3" fill="#9cc3d6"/></svg><figcaption>${ikon} ${ad}</figcaption></figure>`;
     };
-    return `<div class="kumbara ${k.durum}">${kavanoz(k.gelen, '#4caf50', M.gelen, '➕')}<span class="ok">${k.durum === 'doluyor' ? '🐷⬆️' : k.durum === 'bosaliyor' ? '🐷⬇️' : '🐷'}</span>${kavanoz(k.giden, '#e76f51', M.giden, '➖')}<p>${M[k.durum]}</p></div>`;
+    const LIRA = '<i class="lira" aria-hidden="true">₺</i>'; // SORULAR 209
+    return `<div class="kumbara ${k.durum}">${kavanoz(k.gelen, '#4caf50', M.gelen, '➕')}<span class="ok">${k.durum === 'doluyor' ? LIRA + '⬆️' : k.durum === 'bosaliyor' ? LIRA + '⬇️' : LIRA}</span>${kavanoz(k.giden, '#e76f51', M.giden, '➖')}<p>${M[k.durum]}</p></div>`;
   }
   private krediAcik = false;
   /** Kredi bölümü: süren kredide taksit noktaları, yoksa iki seçenek ve verilmiyorsa nedeni. */
