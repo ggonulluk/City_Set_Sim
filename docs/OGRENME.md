@@ -721,3 +721,7 @@ Kayıp kediyi artık çocuk arıyor, ama polisin bulma kuralı silinmedi. Çocuk
 ## 336. Farkı ölçmeden önce gürültüyü ölç
 
 Konvoy trafiği yavaşlatıyor mu diye bakarken ilk ölçüm "20 sefer az" dedi. Sonra konvoysuz şehri iki ayrı rastgelelikle koştuk: ikisinin arasında da 8 sefer fark çıktı. Konvoylu sonuç bu aralığın içindeydi. Bir değişikliğin etkisini söylemeden önce, hiçbir şey değişmeden sonucun kendi kendine ne kadar oynadığını bilmelisin.
+
+## 337. Ortalamaya değil, en kötü duruma bak
+
+Fırlatma için "açık havayı bekle" kuralı ortalamada 1-3 dakika bekletiyordu, kulağa hoş geliyor. Ama 60 haritayı 6 yıl boyunca denediğimizde en şanssız çocuk 24 dakika bekliyordu. Ortalama, kuralın çoğu zaman nasıl hissettirdiğini söyler; en kötü durum, birinin oyunu bırakıp bırakmayacağını.
