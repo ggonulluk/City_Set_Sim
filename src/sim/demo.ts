@@ -133,7 +133,7 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   blocks.sort((a, b) => railBlock(a) - railBlock(b) || (homeBlock(b) ? 1 : 0) - (homeBlock(a) ? 1 : 0) || hash2(a[0], a[1], 11) - hash2(b[0], b[1], 11));
   // Büyükler önce (3×3 her blokta sığmayabilir), her blok bir kez.
   const used = new Set<number>();
-  const order = HIZMET_SIRASI.filter((id) => !HIZMETLER[id].dag && !HIZMETLER[id].kiyi && !HIZMETLER[id].uzun).sort((a, b) => HIZMETLER[b].boyut - HIZMETLER[a].boyut);
+  const order = HIZMET_SIRASI.filter((id) => !HIZMETLER[id].dag && !HIZMETLER[id].kiyi && !HIZMETLER[id].uzun && id !== 'teknoloji').sort((a, b) => HIZMETLER[b].boyut - HIZMETLER[a].boyut);
   for (const id of order) {
     // Not 114: tarım köyde (farms); bloğu yine ayrılır ki öteki hizmetlerin yeri değişmesin
     if (KOY.tarim.includes(id)) {

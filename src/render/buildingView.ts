@@ -1366,6 +1366,31 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     tree(g, -0.5, 1.1); tree(g, 0.5, 1.1); tree(g, -1.1, 1.2, 1.2); tree(g, 1.1, 1.2, 1.2);
     return g.build();
   },
+  /** SORULAR 207: laboratuvar, gözlem kubbesi, montaj atölyesi ve çanak anten. */
+  'hizmet-teknoloji': () => {
+    const g = new GeoBuilder().box(2.92, 0.6, 2.92, 0, -0.58, 0, BASE).box(2.88, 0.02, 2.88, 0, 0, 0, '#cfd6cf');
+    g.box(1.7, 0.78, 1.05, -0.45, 0.02, -0.75, '#eef2f4').box(1.74, 0.08, 1.09, -0.45, 0.8, -0.75, '#2f6fb8');
+    for (let q = 0; q < 2; q++) for (let k = 0; k < 5; k++) g.panel(0.26, 0.2, -1.09 + k * 0.32, 0.27 + q * 0.32, -0.222, GLASS, 1);
+    g.cylinder(0.36, 0.16, -0.8, 0.88, -0.8, '#dfe5e8', 16);
+    dome(g, 0.36, -0.8, 1.04, -0.8, '#f6f8f9', 18);
+    g.add(new THREE.BoxGeometry(0.09, 0.34, 0.05).rotateX(-0.75).translate(-0.8, 1.27, -0.56), '#33404a');
+    // Montaj atölyesi: büyük kapı, kırmızı çatı
+    g.box(0.9, 0.58, 1.55, 0.9, 0.02, 0.3, '#f7efe2').box(0.95, 0.07, 1.6, 0.9, 0.6, 0.3, '#e2483d');
+    g.box(0.62, 0.42, 0.03, 0.9, 0.02, 1.08, '#5b6670').box(0.62, 0.02, 0.035, 0.9, 0.16, 1.08, '#8d9aa3').box(0.62, 0.02, 0.035, 0.9, 0.3, 1.08, '#8d9aa3');
+    // Çanak anten
+    g.cylinder(0.06, 0.34, -0.85, 0.02, 0.6, '#8d9499', 10);
+    // Sığ çanak: dışı gri, içi beyaz; odağında kırmızı alıcı
+    const canak = (r: number, ters: boolean) => {
+      const c = new THREE.SphereGeometry(r, 18, 4, 0, Math.PI * 2, 0, 0.8);
+      if (ters) { c.index!.array.reverse(); c.computeVertexNormals(); }
+      return c.translate(0, -r, 0).rotateX(Math.PI + 1.0).rotateY(0.15).translate(-0.85, 0.52, 0.56);
+    };
+    g.add(canak(0.6, false), '#9fb0ba').add(canak(0.59, true), '#ffffff');
+    g.add(new THREE.CylinderGeometry(0.012, 0.012, 0.34, 5).translate(0, 0.17, 0).rotateX(1.0).rotateY(0.15).translate(-0.85, 0.52, 0.56), '#5b6670');
+    g.add(new THREE.SphereGeometry(0.045, 8, 6).translate(0, 0.35, 0).rotateX(1.0).rotateY(0.15).translate(-0.85, 0.52, 0.56), '#e2483d');
+    tree(g, -0.1, 1.15); tree(g, -1.25, 1.2); tree(g, 0.15, 0.35);
+    return g.build();
+  },
   'hizmet-hastane': () => {
     const g = new GeoBuilder().box(1.92, 0.6, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#cfd6d9');
     g.box(1.5, 1.3, 0.9, 0, 0.02, -0.3, '#f7f7f4').box(1.54, 0.04, 0.94, 0, 1.32, -0.3, '#d9dde0');

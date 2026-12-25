@@ -1,6 +1,6 @@
 # Teknoloji merkezi ve uydu planı (SORULAR 207)
 
-Durum: karar bekliyor (2026-12-25). Kod yok. Taslak: `docs/gorsel-uzay-taslak.png` (oyunun içine geçici konmuş nesneler; son hâl değil).
+Durum: A-E önerildiği gibi onaylandı (2026-12-25). 1. adım yapıldı (`docs/gorsel-teknoloji-merkezi.png`); 2. ve 3. adım bekliyor. Taslak: `docs/gorsel-uzay-taslak.png` (oyunun içine geçici konmuş nesneler; son hâl değil).
 
 ## Amaç
 Büyüyen şehre uzun soluklu bir hedef: çocuk bir şeyi planlar, bekler, dener ve sonunda gökyüzüne gönderir. Bugün en son açılan yapı 1.200 nüfustaki stadyum; ondan sonra yeni hedef az.

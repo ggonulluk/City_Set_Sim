@@ -1,4 +1,6 @@
 import { GUC_SIRASI, SPORLAR, TAKIM_ADLARI, TAKIM_DESTEK, TAKIM_KART, TAKIM_METIN } from '../data/takim';
+import { uzayHtml } from './uzayKart';
+import type { UzayBilgi } from '../sim/uzay';
 import { gucAraci, type TakimBilgi, type TakimKartBilgi } from '../sim/takim';
 import { KOY, KOY_HIZMET_AD, KOY_KART, type KoyIhtiyacId } from '../data/koy';
 import type { KasabaSonuc, KoyBilgi } from '../sim/koy';
@@ -176,6 +178,8 @@ export interface HudActions {
   /** Muhtarlık kartı: 📍 Köyüm ve eksiğe dokunma. */
   /** SORULAR 203: takım kartı; eksik şarta götür, ad listesini aç, ad seç. */
   takim(ne: 'git' | 'ad' | 'destek', no?: number): void;
+  /** SORULAR 207: teknoloji merkezi kartı. */
+  uzay(ne: 'basla' | 'renk' | 'git', no?: number): void;
   koyum(): void;
   /** Köyü kasaba yap: sor, yap ya da köy kalsın. */
   kasaba(ne: 'sor' | 'yap' | 'kalsin'): void;
@@ -320,7 +324,7 @@ export class Hud {
       <div class="tkcard" hidden></div><div class="tkisaret" hidden>▼</div><div class="tkcard brcard" hidden></div><div class="damla" hidden>💧</div><div class="yetiket" hidden></div><div class="planetiketler"></div><div class="dcard pcard" hidden></div><div class="dcard bcard" hidden></div><div class="gozisaret" hidden></div><div class="molakart" hidden></div>
       <div class="selcard" hidden><span class="si"></span><b></b><span class="sc" hidden></span>
         <div class="kgo" hidden><div class="kr"><button data-kamyonet="-1" aria-label="${KARGO_METIN.azalt}">➖</button><span class="kn"></span><button data-kamyonet="1" aria-label="${KARGO_METIN.artir}">➕</button></div><small class="kd"></small></div>
-        <div class="koyk" hidden></div><div class="koyk takimk" hidden></div>
+        <div class="koyk" hidden></div><div class="koyk takimk" hidden></div><div class="koyk takimk uzayk" hidden></div>
         <button data-a="koyum" class="rot koyum" hidden aria-label="${KOY_KART.koyum}">📍 <small>${KOY_KART.koyum}</small></button>
         <button data-a="rotateSel" class="rot" aria-label="${T.secim.dondur}">↻ <small>${T.secim.dondur}</small></button>
         <button data-a="deleteSel" class="rot del" aria-label="${T.secim.sil}">🗑️ <small>${T.secim.sil}</small></button>
@@ -407,6 +411,7 @@ export class Hud {
       const t = e.target as HTMLElement, r = t.closest<HTMLElement>('[data-renk]');
       if (t.closest('.x')) a.closeSel(); else if (r) a.boya(Number(r.dataset.renk)); else if (t.closest('[data-boya]')) a.boyaAc();
     });
+    root.querySelector('.selcard .uzayk')!.addEventListener('click', (e) => { const d = (e.target as HTMLElement).closest<HTMLElement>('[data-uzay]')?.dataset; if (d) a.uzay(d.uzay as 'basla' | 'renk' | 'git', d.no ? Number(d.no) : undefined); });
     root.querySelector('.selcard .takimk')!.addEventListener('click', (e) => { const d = (e.target as HTMLElement).closest<HTMLElement>('[data-takim]')?.dataset; if (d) a.takim(d.takim as 'git' | 'ad' | 'destek', d.no ? Number(d.no) : undefined); });
     root.querySelector('.selcard .koyk')!.addEventListener('click', (e) => { const id = (e.target as HTMLElement).closest<HTMLElement>('[data-koy]')?.dataset.koy; if (id) a.koyEksik(id as KoyIhtiyacId); const ks = (e.target as HTMLElement).closest<HTMLElement>('[data-kasaba]')?.dataset.kasaba; if (ks) a.kasaba(ks as 'sor' | 'yap' | 'kalsin'); });
     root.querySelectorAll<HTMLButtonElement>('button[data-kamyonet]').forEach((b) => b.addEventListener('click', () => a.kamyonet(Number(b.dataset.kamyonet))));
@@ -760,7 +765,7 @@ export class Hud {
     if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
   }
 
-  showSelection(sel: { ikon: string; ad: string; calisan?: number; kargo?: { n: number; durum: string }; tasiyor?: boolean; bul?: { sira: number; adet: number }; koy?: KoyBilgi | null; takim?: TakimBilgi | null } | null): void {
+  showSelection(sel: { ikon: string; ad: string; calisan?: number; kargo?: { n: number; durum: string }; tasiyor?: boolean; bul?: { sira: number; adet: number }; koy?: KoyBilgi | null; takim?: TakimBilgi | null; uzay?: UzayBilgi | null } | null): void {
     const el = this.root.querySelector<HTMLElement>('.selcard')!;
     el.hidden = !sel;
     if (!sel) return;
@@ -775,6 +780,7 @@ export class Hud {
     if (sel.bul) bul.querySelector('small')!.textContent = `${sel.bul.sira}/${sel.bul.adet}`;
     this.koyKart(sel.koy ?? null);
     this.takimKart(sel.takim ?? null);
+    this.uzayKart(sel.uzay ?? null);
     // Kargo deposu (Not 37): kamyonet sayısı ➖ n ➕ ve durum satırı
     const k = el.querySelector<HTMLElement>('.kgo')!;
     k.hidden = !sel.kargo;
@@ -783,6 +789,16 @@ export class Hud {
     k.querySelector('.kd')!.textContent = sel.kargo.durum;
     k.querySelector<HTMLButtonElement>('[data-kamyonet="-1"]')!.disabled = sel.kargo.n <= KARGO.enAz;
     k.querySelector<HTMLButtonElement>('[data-kamyonet="1"]')!.disabled = sel.kargo.n >= KARGO.enCok;
+  }
+
+  /** SORULAR 207: teknoloji merkezinin uydu bölümü (null: gizle). */
+  uzayKart(g: UzayBilgi | null): void {
+    const el = this.root.querySelector<HTMLElement>('.selcard:not(.bkart)')!, k = el.querySelector<HTMLElement>('.uzayk')!;
+    el.classList.toggle('uzay', !!g);
+    k.hidden = !g;
+    if (!g) return;
+    const html = uzayHtml(g, this.yardim === 'arcade' ? YARDIM_METIN.gotur : null);
+    if (k.dataset.h !== html) { k.dataset.h = html; k.innerHTML = html; }
   }
 
   /** SORULAR 203: spor tesisinin takım bölümü (null: gizle). `adSec`: ad listesi açık. */

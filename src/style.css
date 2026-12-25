@@ -1118,15 +1118,15 @@ html, body {
 
 /* SORULAR 167: muhtarlık kartı (köyün özeti ve ihtiyaçları) */
 .selcard .koyk[hidden], .selcard .koyum[hidden] { display: none; }
-.selcard:is(.koy, .takim) { flex-wrap: wrap; justify-content: flex-start; gap: 8px; width: min(380px, calc(100vw - 24px)); max-width: none; box-sizing: border-box; padding: 10px 12px; }
-.selcard:is(.koy, .takim) b { flex: 1 1 auto; text-align: left; }
-.selcard:is(.koy, .takim) button.x { order: 1; }
-.selcard:is(.koy, .takim) .koyk { order: 2; flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; text-align: left; }
-.selcard:is(.koy, .takim) .koyk[hidden] { display: none; }
-.selcard:is(.koy, .takim) .rot { order: 3; background: #eef4f7; color: #24506a; padding: 0 12px; min-height: 44px; }
-.selcard:is(.koy, .takim) .rot small { display: none; }
-.selcard:is(.koy, .takim) .koyum { flex: 1 1 auto; justify-content: center; background: #24506a; color: #fff; }
-.selcard:is(.koy, .takim) .koyum small { display: inline !important; }
+.selcard:is(.koy, .takim, .uzay) { flex-wrap: wrap; justify-content: flex-start; gap: 8px; width: min(380px, calc(100vw - 24px)); max-width: none; box-sizing: border-box; padding: 10px 12px; }
+.selcard:is(.koy, .takim, .uzay) b { flex: 1 1 auto; text-align: left; }
+.selcard:is(.koy, .takim, .uzay) button.x { order: 1; }
+.selcard:is(.koy, .takim, .uzay) .koyk { order: 2; flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.selcard:is(.koy, .takim, .uzay) .koyk[hidden] { display: none; }
+.selcard:is(.koy, .takim, .uzay) .rot { order: 3; background: #eef4f7; color: #24506a; padding: 0 12px; min-height: 44px; }
+.selcard:is(.koy, .takim, .uzay) .rot small { display: none; }
+.selcard:is(.koy, .takim, .uzay) .koyum { flex: 1 1 auto; justify-content: center; background: #24506a; color: #fff; }
+.selcard:is(.koy, .takim, .uzay) .koyum small { display: inline !important; }
 .koyk > small { font-size: 13px; font-weight: 700; opacity: .85; }
 .koyk .kp, .koyk .ki { display: flex; flex-wrap: wrap; gap: 6px; }
 .koyk .kp span { background: #f1f6f8; border-radius: 10px; padding: 4px 9px; font-size: 15px; font-weight: 800; }
@@ -1136,7 +1136,7 @@ html, body {
 .koyk .ki .yok, .koyk .ki .yolsuz { background: #ffe3d6; box-shadow: inset 0 0 0 2px #e8743b; }
 .koyk .ki .yok i { color: #c4410c; }
 .koyk .ki .kilitli { background: #eef1f3; opacity: .75; }
-.selcard:is(.koy, .takim) .koyk .kasabasec { align-self: flex-start; min-height: 40px; padding: 0 12px; font-size: 14px; font-weight: 700; background: transparent; color: #5b7486; box-shadow: inset 0 0 0 1.5px #cfdbe2; border-radius: 12px; }
+.selcard:is(.koy, .takim, .uzay) .koyk .kasabasec { align-self: flex-start; min-height: 40px; padding: 0 12px; font-size: 14px; font-weight: 700; background: transparent; color: #5b7486; box-shadow: inset 0 0 0 1.5px #cfdbe2; border-radius: 12px; }
 .selcard.kasabasor .rot { display: none; }
 .koyk strong { font-size: 17px; }
 .koyk ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 15px; font-weight: 600; }
@@ -1144,20 +1144,20 @@ html, body {
 .koyk .kd2 button { flex: 1 1 0; justify-content: center; min-height: 48px; font-size: 15px; font-weight: 800; background: #eef4f7; color: #24506a; border-radius: 14px; }
 .koyk .kd2 .kal { background: #2f8f4e; color: #fff; }
 .selcard.tasiyor .koyk { display: none; }
-@media (max-width: 560px) { .selcard:is(.koy, .takim) { width: auto; } .selcard:is(.koy, .takim)::after { content: none !important; } }
+@media (max-width: 560px) { .selcard:is(.koy, .takim, .uzay) { width: auto; } .selcard:is(.koy, .takim, .uzay)::after { content: none !important; } }
 /* Yatay telefon: kart alçak ve geniş, üst şerit görünür kalsın */
 @media (max-height: 480px) {
-  .selcard:is(.koy, .takim) { width: min(600px, calc(100vw - 100px)); gap: 5px; padding: 5px 10px; }
-  .alt-cubuk .selcard:is(.koy, .takim) { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 62px); }
-  .selcard:is(.koy, .takim) button { min-height: 38px; }
-  .selcard:is(.koy, .takim) .rot, .koyk .ki button { min-height: 38px; }
+  .selcard:is(.koy, .takim, .uzay) { width: min(600px, calc(100vw - 100px)); gap: 5px; padding: 5px 10px; }
+  .alt-cubuk .selcard:is(.koy, .takim, .uzay) { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 62px); }
+  .selcard:is(.koy, .takim, .uzay) button { min-height: 38px; }
+  .selcard:is(.koy, .takim, .uzay) .rot, .koyk .ki button { min-height: 38px; }
   .koyk .kp span { padding: 2px 8px; font-size: 14px; }
   .koyk > small { display: none; }
-  .selcard:is(.koy, .takim) .koyk { position: relative; }
-  .selcard:is(.koy, .takim) .koyk .kasabasec { position: absolute; right: 0; bottom: 0; min-height: 38px; } /* son satırın boş sağı: kart uzayıp üst çubuğu örtmesin */
-  .selcard:is(.koy, .takim) .koyk { gap: 5px; }
-  #hud:has(.selcard:is(.koy, .takim):not([hidden])) .hint { display: none; }
-  #hud:has(.selcard:is(.koy, .takim):not([hidden])) .hush { left: auto; right: 12px; top: auto; bottom: 12px; transform: none; }
+  .selcard:is(.koy, .takim, .uzay) .koyk { position: relative; }
+  .selcard:is(.koy, .takim, .uzay) .koyk .kasabasec { position: absolute; right: 0; bottom: 0; min-height: 38px; } /* son satırın boş sağı: kart uzayıp üst çubuğu örtmesin */
+  .selcard:is(.koy, .takim, .uzay) .koyk { gap: 5px; }
+  #hud:has(.selcard:is(.koy, .takim, .uzay):not([hidden])) .hint { display: none; }
+  #hud:has(.selcard:is(.koy, .takim, .uzay):not([hidden])) .hush { left: auto; right: 12px; top: auto; bottom: 12px; transform: none; }
 }
 
 /* SORULAR 181: ses paneli ve danışmanda başlık (✕) içerikle kaymaz; telefonda panel görünen ekrana sığar */
@@ -1362,3 +1362,18 @@ html, body {
 @media (max-height: 480px) { .falt.dort { flex-wrap: nowrap; } .falt.dort button { flex: 1 1 0; font-size: 12.5px; padding: 0 4px; } }
 .alt-cubuk .fbuyuk img { max-height: 38vh; }
 @media (max-height: 480px) { .alt-cubuk .fbuyuk img { max-height: 84px; } .fyan img { max-height: 84px; } .fcard p { font-size: 13px; } }
+
+/* SORULAR 207: teknoloji merkezinin uydu kartı */
+.uzayk .uust { display: flex; align-items: center; gap: 12px; }
+.uzayk .uust svg { flex: none; background: #eef4f7; border-radius: 12px; padding: 4px; }
+.uzayk .uust strong { font-size: 16px; }
+.uzayk .urenkler { display: flex; gap: 6px; margin-top: 4px; }
+.uzayk .urenk { min-width: 44px; min-height: 40px; padding: 0; display: grid; place-items: center; background: transparent; border-radius: 12px; }
+.uzayk .urenk i { width: 24px; height: 24px; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #cfdbe2; }
+.uzayk .urenk.on i { box-shadow: 0 0 0 2px #fff, 0 0 0 5px #24506a; }
+.uzayk .uasama { display: flex; gap: 8px; }
+.uzayk .uasama > div { flex: 1; text-align: center; }
+.uzayk .uasama small { display: inline !important; font-size: 12.5px; font-weight: 700; color: #5b7486; }
+.uzayk .uasama .simdi small { color: #24506a; }
+.uzayk .ubasla { align-self: stretch; min-height: 46px; justify-content: center; font-size: 16px; font-weight: 800; background: #24506a; color: #fff; border-radius: 12px; }
+@media (max-height: 640px) and (orientation: landscape) { .uzayk .uust svg { height: 40px; width: 68px; } .uzayk .ubasla { min-height: 40px; } }

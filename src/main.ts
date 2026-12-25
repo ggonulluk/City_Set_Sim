@@ -1,4 +1,6 @@
 import { TAKIM_ADLARI, TAKIM_METIN, TAKIM_NESE } from './data/takim';
+import { uzayBasla, uzayBilgi, uzayRenk } from './sim/uzay';
+import { UYDU_RENK, UZAY_METIN } from './data/uzay';
 import { gucAraci, takimAdi, takimBilgi, takimDestekle, takimListesi } from './sim/takim';
 import { GISE_METIN } from './data/gise';
 import { enYakinKare, kasabaSonuc, kasabaYap, type KasabaSonuc, koyBilgi, koyYerleri, type KoyBilgi } from './sim/koy';
@@ -329,6 +331,7 @@ function pazarOtelSoz(b: Building): string {
 }
 /** Kurulunca yalnızca işe yaramıyorsa söylenir. */
 function pazarOtelHaber(id: HizmetIdT): void {
+  if (id === 'teknoloji' && !world.uzay.asama && world.uzay.pay === null) { hud.say(UZAY_METIN.haber, -1, -1, 'yapim'); return; }
   if (id !== 'otel' && id !== 'pazar') return;
   const b = [...world.buildings.values()].filter((x) => x.service === id).pop();
   if (!b || !world.serviceConnected(b)) return; // yol uyarısı zaten söylenir
@@ -889,14 +892,15 @@ function select(t: { i: number; j: number } | null, sessiz = false): void {
   const info = r.kind === 'sus' ? SUSLAR[r.id] : { ikon: hizmetIkon(r.b.service!, world.cag), ad: world.binaAdi(r.b) };
   const kargo = r.kind === 'hizmet' && r.b.service === 'kargo' ? kargoKart(world.idx(r.b.i, r.b.j)) : undefined;
   const ayni = b ? kurulanlar(world, b.service!) : [];
-  const koy = muhtarBilgi(), takim = takimBilgi(world, b ?? undefined);
-  hud.showSelection({ ikon: info.ikon, ad: info.ad, koy, takim, kargo, calisan: b ? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
+  const koy = muhtarBilgi(), takim = takimBilgi(world, b ?? undefined), uzay = uzayBilgi(world, b ?? undefined);
+  hud.showSelection({ ikon: info.ikon, ad: info.ad, koy, takim, uzay, kargo, calisan: b ? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
   if (sessiz) return; // 🔍 ile gezerken aynı ad her adımda yeniden okunmasın
   // Not 83: ad 🏗️ Yapım ile, ipucu 💡 İpuçları ile; ipucu ilk birkaç kez okunur, sonra kendiliğinden susar
   const s = secimOkunacak(soundSettings, info.ad, T.secim.ipucu, kargo?.soz || undefined);
   if (s.metin) speech.say(s.metin, true);
   if (s.ipucuOkundu) { ipucuSaydi(soundSettings); sesPanel.kaydet(); }
   if (koy && soundSettings.oku.yapim) speech.say(koy.tamam ? KOY_METIN.muhtarTamam : KOY_METIN.muhtarEksik, false);
+  if (uzay && uzay.engel !== 'yol' && soundSettings.oku.yapim) speech.say(uzay.metin, false);
   // Yolu yoksa nedeni zaten ihtiyaç balonu söyler
   if (takim && takim.engel !== 'yol' && soundSettings.oku.yapim) speech.say(takim.ad ? `${TAKIM_METIN.var} ${takim.ad}. ${takim.ogut}` : takim.engel ? TAKIM_METIN.engel[takim.engel] : TAKIM_METIN.calisiyor, false);
 }
@@ -943,6 +947,29 @@ function takimDugme(ne: 'git' | 'ad' | 'destek', no?: number): void {
   if (hudRoot.classList.contains('alt-cubuk')) hud.openDrawer(false);
   hud.say(TAKIM_METIN.engel[engel], -1, -1, null);
 }
+/** SORULAR 207: uydunun sıradaki aşaması, rengi ve eksik şarta götürme. */
+function uzayDugme(ne: 'basla' | 'renk' | 'git', no = 0): void {
+  const b = selected && world.buildingAt(selected.i, selected.j), g = uzayBilgi(world, b || undefined);
+  if (!b || !g) return;
+  if (ne === 'git') {
+    if (!g.engel) return;
+    const engel = g.engel, id = engel === 'universite' ? 'universite' : 'ruzgar', yer: [number, number] = [b.i, b.j];
+    select(null);
+    hud.goTo(engel === 'yol' ? { arac: 'yol', yol: 1, yer } : { arac: 'hizmet', hizmet: id, yer });
+    if (hudRoot.classList.contains('alt-cubuk')) hud.openDrawer(false);
+    hud.say(UZAY_METIN.engel[engel], -1, -1, null);
+    return;
+  }
+  if (ne === 'renk') {
+    if (uzayRenk(world, no)) { dirty = true; sound.play('tik'); }
+    if (soundSettings.oku.yapim) speech.say(`${UYDU_RENK[no].ad}.`, true);
+  } else {
+    const s = uzayBasla(world);
+    if (s === 'basladi') { dirty = true; sound.play('sevinc'); hud.setMoney(world.money, world.tax, world.budgetPerDay()); if (soundSettings.oku.yapim) speech.say(UZAY_METIN.suruyor[g.simdi!], true); }
+    else if (s === 'para') { sound.play('olmaz'); hud.say(UZAY_METIN.para, -1, -1, null); }
+  }
+  hud.uzayKart(uzayBilgi(world, b));
+}
 /** SORULAR 167: seçili bina muhtarlıksa köyünün bilgisi. */
 function muhtarBilgi(): KoyBilgi | null {
   const b = selected && world.buildingAt(selected.i, selected.j);
@@ -961,6 +988,7 @@ function muhtarKare(): void {
   if (kasabaOnay && g && b && !surum.startsWith(kasabaSurum)) { kasabaOnay = kasabaSor(b); } // şehir değişti: sonuç da değişmiş olabilir
   hud.koyKart(g, kasabaOnay);
   hud.takimKart(takimBilgi(world, b), takimAdSec);
+  hud.uzayKart(uzayBilgi(world, b));
 }
 let kasabaSurum = '';
 function kasabaSor(b: Building): KasabaSonuc | null {
@@ -1397,6 +1425,7 @@ const hud = new Hud(document.getElementById('hud')!, {
   },
   koyEksik: (id) => koyEksik(id),
   takim: (ne, no) => takimDugme(ne, no),
+  uzay: (ne, no) => uzayDugme(ne, no),
   kasaba: (ne) => kasaba(ne),
   koyum: () => {
     const g = muhtarBilgi(), m = selected;

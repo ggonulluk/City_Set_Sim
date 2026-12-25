@@ -82,6 +82,8 @@ export interface SaveData {
   destek?: number[];
   /** Galibiyet neşesinin bittiği tik. */
   takimNese?: number;
+  /** Uydu yapımı (SORULAR 207), bkz. `UzayKayit`. */
+  uzay?: import('./uzay').UzayKayit;
   /** Şehrin takımları (SORULAR 203), bkz. `TakimKayit`. */
   takim?: import('./takim').TakimKayit[];
   butce?: { acik: import('./butceRapor').AyRapor; gecmis: import('./butceRapor').AyRapor[] };
