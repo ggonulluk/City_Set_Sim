@@ -757,3 +757,7 @@ Bir binaya kaç kişinin girdiğini öğrenmek için her odaya sayaç koymak yer
 ## 345. Ses dosyaları oyunlarda nasıl saklanır?
 
 Geliştirme sırasında her cümle ayrı dosyadır; konuşması bol oyunlarda bu sayı on binleri bulur. Fark yayında çıkar: masaüstü ve konsol oyunları bunları çoğu zaman birkaç büyük ses paketinde toplar, çünkü diskten tek dosya okumak hızlıdır. Bizim oyunumuz tarayıcıda çalıştığı için tersi daha iyidir: 1685 kayıt 84 MB tutar ama yalnızca o an gereken cümle iner, oyuncu hepsini beklemez.
+
+## 346. “Yeni” ne demek?
+
+Bir rozetin bu hafta kazanıldığını anlamak için rozetin var olması yetmez, az önce yok olması da gerekir. Bu yüzden oyun saniyede bir şehre bakar ve bir önceki bakışla karşılaştırır. Tuzak şehir açılırken: eski kayıttaki yirmi rozet, boş bir başlangıçla karşılaştırılırsa hepsi “bu hafta kazanıldı” görünür. Çözüm, şehir açılınca ilk bakışı sayım değil başlangıç noktası saymaktır. Değişim ölçen her yerde önce şunu sor: neye göre yeni?

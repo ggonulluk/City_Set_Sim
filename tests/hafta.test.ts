@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { World, Zone } from '../src/sim/world';
 import { GeriAl } from '../src/sim/undo';
-import { ekle, gunAnahtari, haftaOzeti, kayitYukle, kurulan, pazartesi, sayim } from '../src/sim/hafta';
-import { HAFTA_METIN, hizmetAdi, hizmetKonusu, KONULAR } from '../src/data/hafta';
+import { ekle, gunAnahtari, haftaOzeti, kayitYukle, kurulan, pazartesi, sayim, yasananlar, yeniYasanan } from '../src/sim/hafta';
+import { HAFTA_METIN, hizmetAdi, hizmetKonusu, KANITLAR, KAVRAMLAR, KONULAR, SOFRA } from '../src/data/hafta';
 import { HIZMETLER, type HizmetId } from '../src/data/hizmetler';
+import { ROZETLER, type RozetId } from '../src/data/rozetler';
+import { AKADEMI, type AkademiId } from '../src/data/akademi';
 import { HaftaDepo } from '../src/ui/haftaDepo';
 
 const CUMA = new Date(2026, 11, 25, 15); // 25 Aralık 2026
@@ -72,6 +74,34 @@ describe('ebeveyn özeti (SORULAR 212)', () => {
   it('bir dakikadan kısa açılan gün sayılmaz, ama boş hafta da denmez', () => {
     expect(haftaOzeti({ '2026-12-22': { sn: 1500, k: {} }, '2026-12-25': { sn: 20, k: {} } }, CUMA, 0).gun).toBe(1);
     expect(haftaOzeti({ '2026-12-25': { sn: 20, k: { yol: 1 } } }, CUMA, 0)).toMatchObject({ gun: 1, toplamDk: 0 });
+  });
+
+  it('yalnızca yeni yaşanan sayılır; eski rozetler bu haftaya yazılmaz', () => {
+    const w = new World(1, 32, { flat: true });
+    w.rozetler.add('filiz');
+    const once = yasananlar(w);
+    expect(yeniYasanan(once, yasananlar(w))).toEqual({});
+    w.rozetler.add('uzay'); w.akademi.add('su'); w.gonullu++; w.kampanyaBitis = 500;
+    expect(yeniYasanan(once, yasananlar(w))).toEqual({ 'rozet:uzay': 1, 'ders:su': 1, gonullu: 1, suKampanya: 1 });
+  });
+
+  it('konular ve sofra soruları kanıttan gelir, yoksa genel soru', () => {
+    const g = (k: Record<string, number>, t = CUMA) => haftaOzeti({ '2026-12-25': { sn: 600, k } }, t, 0);
+    const o = g({ 'ders:su': 1, vergi: 3, geridonusum: 1, yol: 2 });
+    expect(o.kavramlar.map((k) => k.id)).toEqual(['su', 'geri', 'para']);
+    expect(o.konular.map((k) => k.id)).toEqual(['ulasim', 'doga', 'para']); // ders burada satır olmaz
+    expect(o.sorular).toHaveLength(SOFRA.enCok);
+    const sorular = [KANITLAR['ders:su'], KANITLAR.vergi, KANITLAR.geridonusum].map((x) => x.soru);
+    for (const s of o.sorular) expect(sorular).toContain(s);
+    expect(g({ 'ders:su': 1, vergi: 3, geridonusum: 1 }, new Date(2026, 11, 26)).sorular).not.toEqual(o.sorular);
+    expect(g({ yol: 1 })).toMatchObject({ kavramlar: [], sorular: SOFRA.genel });
+    expect(g({ 'ders:su': 1 }).sorular).toHaveLength(1);
+  });
+
+  it('her rozetin ve dersin kanıtı, her kavramın adı var; “öğrendi” denmez', () => {
+    for (const id of Object.keys(ROZETLER) as RozetId[]) if (id !== 'merakli') expect(KANITLAR[`rozet:${id}`], id).toBeTruthy(); // meraklı: derslerin tekrarı
+    for (const id of Object.keys(AKADEMI) as AkademiId[]) expect(KANITLAR[`ders:${id}`], id).toBeTruthy();
+    for (const k of Object.values(KANITLAR)) { expect(KAVRAMLAR[k.konu]).toBeTruthy(); expect(k.soru.endsWith('?')).toBe(true); expect(k.metin).not.toMatch(/öğren/i); }
   });
 
   it('bozuk kayıt oyunu bozmaz; her hizmetin konusu ve adı var', () => {

@@ -1,5 +1,5 @@
 /** Ebeveyn özetinin hesabı (SORULAR 212), saf: tarih dışarıdan verilir, depo ui/haftaDepo.ts'te. */
-import { HAFTA, HAFTA_METIN, hizmetAdi, hizmetKonusu, ISLER, KONULAR, type IsId, type KonuId } from '../data/hafta';
+import { HAFTA, HAFTA_METIN, hizmetAdi, hizmetKonusu, ISLER, KANITLAR, KAVRAMLAR, KONULAR, SOFRA, type IsId, type KavramId, type KonuId } from '../data/hafta';
 import { HIZMETLER, type HizmetId } from '../data/hizmetler';
 import type { World } from './world';
 
@@ -34,6 +34,21 @@ export function kurulan(once: Sayac, sonra: Sayac): Sayac {
   return f;
 }
 
+/** Şehirde bugüne kadar yaşananlar (KANITLAR anahtarlarıyla). İki bakış arasındaki artış o gün olmuştur. */
+export function yasananlar(w: World): Sayac {
+  const s: Sayac = {
+    suKampanya: w.kampanyaBitis, arabasizGun: w.gunBitis, oylama: w.oylamaYapildi, komsu: w.iyiKomsu, gonullu: w.gonullu, yavru: w.hayvanDostu,
+  };
+  for (const id of w.rozetler) s[`rozet:${id}`] = 1;
+  for (const id of w.akademi) s[`ders:${id}`] = 1;
+  return s;
+}
+export function yeniYasanan(once: Sayac, sonra: Sayac): Sayac {
+  const f: Sayac = {};
+  for (const [id, n] of Object.entries(sonra)) if (n > (once[id] ?? 0) && id in KANITLAR) f[id] = 1;
+  return f;
+}
+
 const iki = (n: number): string => String(n).padStart(2, '0');
 export const gunAnahtari = (t: Date): string => `${t.getFullYear()}-${iki(t.getMonth() + 1)}-${iki(t.getDate())}`;
 const gunSonra = (t: Date, n: number): Date => new Date(t.getFullYear(), t.getMonth(), t.getDate() + n);
@@ -63,7 +78,7 @@ export function kayitYukle(v: unknown): HaftaKayit {
   for (const [g, d] of Object.entries(v as Record<string, Partial<GunKayit> | null>)) {
     if (!/^\d{4}-\d\d-\d\d$/.test(g) || !d || typeof d !== 'object') continue;
     const k: Sayac = {};
-    for (const [id, n] of Object.entries(d.k ?? {})) if ((id in ISLER || id in HIZMETLER) && typeof n === 'number' && n > 0) k[id] = Math.floor(n);
+    for (const [id, n] of Object.entries(d.k ?? {})) if ((id in ISLER || id in HIZMETLER || id in KANITLAR) && typeof n === 'number' && n > 0) k[id] = Math.floor(n);
     y[g] = { sn: typeof d.sn === 'number' && d.sn > 0 ? d.sn : 0, k };
   }
   return y;
@@ -77,6 +92,9 @@ export interface HaftaOzet {
   gun: number;
   toplamDk: number;
   konular: { id: KonuId; satir: string }[];
+  /** Karşılaştığı konular: yalnızca oyunun bildiği olaylardan. */
+  kavramlar: { id: KavramId; satir: string }[];
+  sorular: string[];
   /** Daha eski bir haftada kayıt var mı? */
   onceki: boolean;
 }
@@ -91,6 +109,7 @@ export function haftaOzeti(kayit: HaftaKayit, simdi: Date, geri: number): HaftaO
   const M = HAFTA_METIN, grup = new Map<KonuId, string[]>();
   for (const [id, n] of Object.entries(t).sort((a, b) => b[1] - a[1])) {
     const is = (ISLER as Record<string, { konu: KonuId; ad: string; kez?: boolean }>)[id as IsId];
+    if (!is && !(id in HIZMETLER)) continue; // yaşanan olay: aşağıda
     const konu = is?.konu ?? hizmetKonusu(id as HizmetId);
     const s = is?.kez ? M.kez(n, is.ad) : M.adet(n, is?.ad ?? hizmetAdi(id as HizmetId));
     grup.set(konu, [...(grup.get(konu) ?? []), s]);
@@ -99,11 +118,20 @@ export function haftaOzeti(kayit: HaftaKayit, simdi: Date, geri: number): HaftaO
     const l = grup.get(id)!, fazla = l.length - HAFTA.enCok;
     return { id, satir: (fazla > 1 ? [...l.slice(0, HAFTA.enCok), M.daha(fazla)] : l).join(', ') };
   });
+  // Kayıt sırası gün sırasıdır; aynı konunun en çok iki kanıtı yazılır
+  const kanit = Object.keys(KANITLAR).filter((id) => t[id] > 0);
+  const kavramlar = (Object.keys(KAVRAMLAR) as KavramId[]).map((id) => ({ id, l: kanit.filter((x) => KANITLAR[x].konu === id) })).filter((x) => x.l.length);
+  // Sorular her gün kayar: aynı hafta içinde bakan büyük başka soru da görür
+  const kay = Math.floor(gunSonra(simdi, 0).getTime() / 864e5), n = kavramlar.length;
+  const secilen = kavramlar.map((_, k) => kavramlar[(k + kay) % n]).slice(0, SOFRA.enCok).map((x) => KANITLAR[x.l[kay % x.l.length]].soru);
   const ilk = gunAnahtari(bas), dakika = sn.map((s) => Math.round(s / 60));
   return {
     bas, son: gunSonra(bas, 6), dakika,
     // Şöyle bir açılan gün sayılmaz; hepsi öyleyse bir gün denir
     gun: dakika.filter((d) => d > 0).length || Number(sn.some((s) => s > 0) || Object.keys(t).length > 0),
-    toplamDk: Math.round(sn.reduce((a, b) => a + b, 0) / 60), konular, onceki: Object.keys(kayit).some((g) => g < ilk),
+    toplamDk: Math.round(sn.reduce((a, b) => a + b, 0) / 60), konular,
+    kavramlar: kavramlar.map((x) => ({ id: x.id, satir: x.l.slice(0, 2).map((k) => KANITLAR[k].metin).join(' · ') })),
+    sorular: secilen.length ? secilen : SOFRA.genel,
+    onceki: Object.keys(kayit).some((g) => g < ilk),
   };
 }

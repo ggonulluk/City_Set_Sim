@@ -83,3 +83,68 @@ export const HAFTA_METIN = {
   silSor: 'Dört haftanın özeti silinsin mi? Şehirler silinmez.',
   silindi: 'Özet silindi',
 };
+
+export type KavramId = 'su' | 'yemek' | 'orman' | 'ulasim' | 'enerji' | 'geri' | 'karar' | 'yardim' | 'herkes' | 'hayvan' | 'para' | 'mahalle' | 'spor' | 'uzay';
+export const KAVRAMLAR: Record<KavramId, { ikon: string; ad: string }> = {
+  su: { ikon: '💧', ad: 'Suyun yolu ve tasarruf' },
+  yemek: { ikon: '🌾', ad: 'Yiyecek nereden gelir' },
+  orman: { ikon: '🌲', ad: 'Ağaç ve orman' },
+  ulasim: { ikon: '🚦', ad: 'Trafik ve toplu taşıma' },
+  enerji: { ikon: '🌬️', ad: 'Temiz enerji' },
+  geri: { ikon: '♻️', ad: 'Geri dönüşüm' },
+  karar: { ikon: '🗳️', ad: 'Birlikte karar verme' },
+  yardim: { ikon: '🤝', ad: 'Yardımlaşma' },
+  herkes: { ikon: '♿', ad: 'Herkes için şehir' },
+  hayvan: { ikon: '🐾', ad: 'Hayvan sevgisi' },
+  para: { ikon: '🪙', ad: 'Vergi ve borç' },
+  mahalle: { ikon: '🏘️', ad: 'İyi bir mahalle' },
+  spor: { ikon: '🏅', ad: 'Spor ve takım' },
+  uzay: { ikon: '🛰️', ad: 'Uzay ve teknoloji' },
+};
+
+/**
+ * Oyunun gerçekten bildiği olay → konu, büyüğe yazılan cümle, sohbet sorusu.
+ * “Öğrendi” denmez: oyun yalnızca karşılaştığını bilir. Sorular açık uçlu, tek doğru cevabı yok.
+ */
+export const KANITLAR: Record<string, { konu: KavramId; metin: string; soru: string }> = {
+  'ders:su': { konu: 'su', metin: '“Damladan Musluğa” dersini bitirdi', soru: 'Musluğu açınca gelen su sence nereden yola çıkıyor?' },
+  suKampanya: { konu: 'su', metin: 'Su tasarrufu kampanyası başlattı', soru: 'Şehrinde su azalınca ne yaptın? Biz evde ne yapabiliriz?' },
+  'rozet:suDostu': { konu: 'su', metin: 'Kurak yazda su biriktirdi', soru: 'Yazın hiç yağmur yağmazsa şehirde neler olur?' },
+  'ders:tarim': { konu: 'yemek', metin: '“Tarladan Sofraya” dersini bitirdi', soru: 'Bu ekmek soframıza gelene kadar kimlerin elinden geçmiştir?' },
+  'ders:orman': { konu: 'orman', metin: '“Orman Ne İşe Yarar?” dersini bitirdi', soru: 'Ormanlar olmasa sence neler değişirdi?' },
+  'rozet:ormanDostu': { konu: 'orman', metin: 'Şehrinin çevresini ormanla kapladı', soru: 'Şehrinin çevresine neden bu kadar ağaç diktin?' },
+  'rozet:filiz': { konu: 'orman', metin: 'Evlerin yanına ağaç ve çiçek dikti', soru: 'Bizim sokağa bir ağaç dikebilsen nereye dikerdin?' },
+  'rozet:yesilSehir': { konu: 'orman', metin: 'Büyük ve yeşil bir şehir kurdu', soru: 'Büyük bir şehir nasıl yeşil kalabilir?' },
+  'ders:trafik': { konu: 'ulasim', metin: '“Ulaşım Akademisi” dersini bitirdi', soru: 'Yollar neden tıkanıyor? Sen olsan nasıl çözerdin?' },
+  'ders:sinyal': { konu: 'ulasim', metin: '“Akıllı Işık” dersini bitirdi', soru: 'Trafik ışığı akıllı olsa sence neye bakardı?' },
+  arabasizGun: { konu: 'ulasim', metin: 'Arabasız gün düzenledi', soru: 'Bir gün hiç araba olmasa sokakta ne yapmak isterdin?' },
+  'rozet:yolcuDostu': { konu: 'ulasim', metin: 'Daha çok kişiyi toplu taşımaya bindirdi', soru: 'İnsanlar arabayı bırakıp otobüse binsin diye ne yaptın?' },
+  'rozet:pedal': { konu: 'ulasim', metin: 'Halkı yürüyen ve pedal çeviren bir şehir kurdu', soru: 'Bizim mahallede nereye yürüyerek gidebiliriz?' },
+  'rozet:trafikKurali': { konu: 'ulasim', metin: 'Yaya geçidi ve ışıklarla yolları güvenli yaptı', soru: 'Karşıya geçerken nelere bakıyoruz, neden?' },
+  'rozet:temizEnerji': { konu: 'enerji', metin: 'Elektriğin hepsini rüzgâr ve güneşten üretti', soru: 'Rüzgâr esmediği gün elektriği nereden bulurdun?' },
+  geridonusum: { konu: 'geri', metin: 'Geri dönüşüm merkezi kurdu', soru: 'Çöpe attığımız şeylerden hangisi yeniden işe yarar?' },
+  'rozet:geriDonusum': { konu: 'geri', metin: 'Evlerin çoğunun atığını geri dönüştürdü', soru: 'Bizim evde geri dönüşüm için ne yapabiliriz?' },
+  oylama: { konu: 'karar', metin: 'Mahallenin oyladığı şeyi kurdu', soru: 'Herkes başka şey isteyince karar nasıl verilmeli?' },
+  'rozet:mahalleSesi': { konu: 'karar', metin: 'Mahallenin sesini iki kez dinledi', soru: 'Ailece bir oylama yapsak neyi oylayalım?' },
+  komsu: { konu: 'yardim', metin: 'Bir komşuya yardım etti', soru: 'Şehrinde kime yardım ettin? Neye ihtiyacı vardı?' },
+  'rozet:iyiKomsu': { konu: 'yardim', metin: 'Beş komşusuna yardım etti', soru: 'Bizim komşulardan birine nasıl yardım edebiliriz?' },
+  gonullu: { konu: 'yardim', metin: 'Gönüllüleri topladı', soru: 'Gönüllü olmak ne demek? Sen neye gönüllü olurdun?' },
+  'rozet:gonullu': { konu: 'yardim', metin: 'Üç kez gönüllüleri topladı', soru: 'Mahallemiz için birlikte ne yapabiliriz?' },
+  'rozet:herkesIcin': { konu: 'herkes', metin: 'Yaşlılar ve tekerlekli sandalyedekiler için kolay bir şehir kurdu', soru: 'Tekerlekli sandalyedeki biri bizim sokakta rahat gezebilir mi?' },
+  yavru: { konu: 'hayvan', metin: 'Yavru bir köpeğe yuva buldu', soru: 'Üşüyen bir yavru görsek ne yapardık?' },
+  'rozet:hayvanDostu': { konu: 'hayvan', metin: 'Üç yavru köpeğe yuva buldu', soru: 'Sokaktaki hayvanlar için evden ne yapabiliriz?' },
+  vergi: { konu: 'para', metin: 'Vergi düzeyini değiştirdi', soru: 'Vergiyi değiştirince şehirde ne oldu? Vergi neye yarıyor?' },
+  kredi: { konu: 'para', metin: 'Belediye kredisi aldı', soru: 'Borç alınca ne kazandın, sonra ne ödedin?' },
+  'rozet:ornekMahalle': { konu: 'mahalle', metin: 'Dükkânı, okulu ve yeşili bir arada bir mahalle kurdu', soru: 'Bizim mahallede en çok neyi seviyorsun, ne eksik?' },
+  'rozet:sporcu': { konu: 'spor', metin: 'Üç ayrı spor için tesis kurdu', soru: 'Hangi sporu denemek isterdin?' },
+  'rozet:sampiyon': { konu: 'spor', metin: 'Takımı yılın kupasını kazandı', soru: 'Takımın kaybettiğinde ne yaptın?' },
+  'rozet:uzay': { konu: 'uzay', metin: 'Şehrinin ilk uydusunu uzaya gönderdi', soru: 'Uydu şehrine ne işe yaradı?' },
+};
+
+export const SOFRA = {
+  baslik: '💬 Sofrada sorabilirsiniz',
+  konuBaslik: '💡 Hangi konularla karşılaştı',
+  enCok: 2,
+  /** Özel bir konu çıkmayan haftada. */
+  genel: ['Şehrinde en sevdiğin yer neresi? Neden orası?', 'Bir gün belediye başkanı olsan ilk ne yapardın?'],
+};

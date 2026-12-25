@@ -863,6 +863,8 @@ html, body {
 .menu .hkonu span { flex: none; width: 30px; font-size: 22px; text-align: center; }
 .menu .hkonu p { margin: 0; font-size: 14px; line-height: 1.35; color: #5b7d90; }
 .menu .hkonu b { display: block; font-size: 15px; color: #24506a; }
+.menu .hsofra { background: #fff4d6; border-radius: 14px; padding: 4px 14px; font-size: 15px; line-height: 1.45; }
+.menu .hsofra p { margin: 8px 0; }
 .menu .hgizli { font-size: 13px; line-height: 1.45; color: #5b7d90; }
 
 /* Not 110: suyu azaltanlar */

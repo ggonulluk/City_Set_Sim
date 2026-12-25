@@ -76,6 +76,7 @@ import { erisimAlani, evEksik } from './sim/refah';
 import { EKRAN_MOLA, MOLA_METIN } from './data/mola';
 import { molaAdim, yeniMola } from './ui/ekranMola';
 import { HaftaDepo } from './ui/haftaDepo';
+import { yasananlar, yeniYasanan, type Sayac } from './sim/hafta';
 import { MOD_METIN } from './data/mod';
 import { AnimalView } from './render/animalView';
 import { GocView } from './render/gocView';
@@ -1645,12 +1646,22 @@ hudRoot.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest
 /** Olayları sese çevirmek için son görülen durum. */
 const watch = { event: 0, solved: 0, mission: 0, shake: false, locks: 0 };
 const lockCount = () => (world.mode === 'simulasyon' ? KILITLER.filter((k) => k.nufus > 0 && k.nufus <= world.rekor).length : 0);
+/** SORULAR 212: son görülen rozet, ders, oylama... Yeni şehir açılınca baştan alınır: eski rozetler bu haftaya yazılmaz. */
+let yasanan: Sayac = {}, yasananSn = 0;
+function yasananBak(t: number): void {
+  if (otoYok || t - yasananSn < 1) return;
+  yasananSn = t;
+  const y = yasananlar(world), f = yeniYasanan(yasanan, y);
+  yasanan = y;
+  if (Object.keys(f).length) hafta.say(f);
+}
 function resetSoundWatch(): void {
   watch.event = world.events.list.reduce((m, e) => Math.max(m, e.id), world.events.nextIdForTest - 1);
   watch.solved = world.events.cozulen;
   watch.mission = world.missions.index;
   watch.shake = world.events.shake > 0;
   watch.locks = lockCount();
+  yasanan = yasananlar(world);
 }
 function soundEvents(): void {
   for (const e of world.events.list) if (e.id > watch.event) { watch.event = e.id; sound.play('olay'); }
@@ -2349,7 +2360,7 @@ function kare(now: number): void {
   }
   iconView.update(rig.camera, time, rig.viewH / 22);
   if (marker && time > marker.until) { marker = null; seenNeeds = -1; }
-  soundEvents();
+  soundEvents(); yasananBak(now / 1000);
   ogretici.update(dt, ogrDurum());
   menuTanit.update(hud.acikMenu);
   tur.update(dt);
