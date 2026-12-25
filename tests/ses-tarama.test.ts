@@ -8,7 +8,7 @@ import { ISTEK_METIN, ISTEK_ORNEK } from '../src/data/istekler';
 import { cagaGore, HIZMETLER, hizmetAd, hizmetIpucu, type HizmetId } from '../src/data/hizmetler';
 import { SUSLAR } from '../src/data/suslar';
 import { OTEL_METIN, PAZAR_METIN } from '../src/data/pazarOtel';
-import { CAGRILAR, MERKEZ_METIN } from '../src/data/merkez';
+import { CAGRILAR, MERKEZ_METIN, YONET, YONET_METIN } from '../src/data/merkez';
 import { GOC_METIN } from '../src/data/goc';
 import { REFAH_GURULTU_BUYUK } from '../src/data/refah';
 import { UYDU_RENK, UZAY_METIN } from '../src/data/uzay';
@@ -74,7 +74,7 @@ it('okunan sabit metinlerin hepsi seslendirme listesinde (bütün çağlar)', ()
     bak(`olayY ${k}`, o.yolda);
   }
   for (const c of CAGRILAR) for (const x of c.ihbar) { bak(`cagri ${c.tur}`, `${x} ${MERKEZ_METIN.ekipSor}`); bak(`cagri ${c.tur}`, x); }
-  agac('merkez', MERKEZ_METIN);
+  agac('merkez', MERKEZ_METIN); for (const t of YONET.turler) bak(`yonet ${t}`, `${OLAYLAR[t].basladi} ${YONET_METIN.cagri}`); bak('yonet odul', `${MERKEZ_METIN.bitti} ${KOMSU_METIN.sevinc}`);
   bak('merkez coklu', `${MERKEZ_METIN.coklu} ${MERKEZ_METIN.hazirla}`); bak('merkez siradaki', `${MERKEZ_METIN.yolda} ${MERKEZ_METIN.siradaki}`);
   for (const c of CAGRILAR) bak(`haber ${c.tur}`, `${MERKEZ_METIN.ara} ${c.haber} ${MERKEZ_METIN.hazirla}`);
   agac('kedi', KEDI_METIN); bak('kediSevinc', `${KEDI_BULAN.cozuldu} ${KOMSU_METIN.sevinc}`);

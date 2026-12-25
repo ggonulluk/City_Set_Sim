@@ -1,4 +1,4 @@
-import { CAGRILAR, MERKEZ, MERKEZ_KART as K, MERKEZ_METIN as M } from '../data/merkez';
+import { CAGRILAR, MERKEZ, MERKEZ_KART as K, MERKEZ_METIN as M, YONET_KART as Y } from '../data/merkez';
 import type { HizmetId } from '../data/hizmetler';
 import { EKIPLER, OLAYLAR } from '../data/olaylar';
 import { sahneBolum } from '../sim/olayYeri';
@@ -14,6 +14,9 @@ export interface MerkezOlay {
 export class MerkezKart {
   readonly el = document.createElement('div');
   private surum = -1;
+  /** Başka şehrin ya da yeniden açılan kartın içeriği yazılsın. */
+  tazele(): void { this.surum = -1; }
+  kapat(): void { this.el.hidden = true; this.isaretle([]); }
 
   constructor(kok: HTMLElement, on: MerkezOlay) {
     this.el.className = 'mkart';
@@ -106,7 +109,7 @@ export class MerkezKart {
 
   private yaz(g: GorevMerkezi, c: Cagri, kucuk: boolean): void {
     const d = OLAYLAR[c.olay.tur], ekip = EKIPLER.find((e) => e.hizmet === c.hizmet)!;
-    const ust = `<div class="mu"><span>${d.ikon}</span><b>${K.cagri(c.no)}: ${d.ad}</b><button data-m="dinle" aria-label="${K.dinle}">🔈</button><button data-m="cik">${K.cik}</button></div>`;
+    const ust = `<div class="mu"><span>${d.ikon}</span><b>${g.kendi ? '' : `${K.cagri(c.no)}: `}${d.ad}</b><button data-m="dinle" aria-label="${K.dinle}">🔈</button>${g.kendi ? c.evre === 'bitti' ? '' : `<button data-m="cik">✖ ${Y.kapat}</button>` : `<button data-m="cik">${K.cik}</button>`}</div>`;
     const cok = g.cagrilar.length > 1 ? `<div class="mcag">${g.cagrilar.map((x) => {
       const o = OLAYLAR[x.olay.tur], bekler = x !== c && (x.evre === 'ekip' || x.evre === 'yol');
       return `<button data-cagri="${x.no}" class="${x === c ? 'on' : ''}${bekler ? ' bekler' : ''}" aria-pressed="${x === c}" aria-label="${K.cagri(x.no)}: ${o.ad}, ${K.hal[x.evre]}"><span>${o.ikon}</span><small>${x.sonuc ? '⭐'.repeat(x.sonuc.yildiz) : K.hal[x.evre]}</small></button>`;
@@ -128,7 +131,7 @@ export class MerkezKart {
         + satir(s.ekip, K.satir.ekip, s.ekip ? M.ekipIyi : s.gonderilen < s.gereken ? M.ekipAz : M.ekipCok, `${s.gonderilen}${s.ekip ? '' : ` → ${s.gereken}`}`)
         + satir(s.sure, K.satir.sure, s.sure ? M.sureIyi : M.sureGec, K.sn(s.sureSn))
         + (s.kazanc >= 1 ? satir(true, K.satir.hazir, M.hazirIyi, K.kazanc(s.kazanc)) : '')
-        + `</ul><div class="malt"><button data-m="devam" class="go">${K.devam}</button></div>`;
+        + `</ul>${g.kendi && s.yildiz === 3 ? `<strong>${Y.odul}</strong>` : ''}<div class="malt"><button data-m="devam" class="go">${g.kendi ? Y.tamam : K.devam}</button></div>`;
     }
     this.el.innerHTML = ust + cok + (c.evre === 'bitti' ? '' : sure) + ic;
   }

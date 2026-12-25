@@ -126,18 +126,18 @@ export class SahneView {
 
   /** ek: son tikten bu yana geçen oyun süresi (sn): hareket akıcı olsun. */
   update(ek: number, viewH: number): void {
-    const g = this.world.merkez, yakin = viewH < UZAK;
+    const g = this.world.merkez ?? this.world.yonetim, kendi = this.world.events.sahne.list, yakin = viewH < UZAK;
     this.park.length = 0;
     const hepsi = [...this.hepsi, ...this.araclar.values()];
     for (const m of hepsi) m.count = 0;
-    const isler: SahneIsi[] = g ? g.sahneler : this.world.events.sahne.list;
+    const isler: SahneIsi[] = g ? (g.kendi ? [...g.sahneler, ...kendi] : g.sahneler) : kendi;
     {
       for (const c of isler) if (c.varan) this.araclariKoy(c, ek);
       for (const c of new Set(g ? [...g.cagrilar, ...isler] : isler)) {
         const y = this.yer(c);
         if (!y || !gorunur(y.x, y.z, 2)) continue;
         // Çocuk pati izini sürerken evin önünde arama yok (SORULAR 208)
-        if (!g && c.olay.tur === 'kedi' && c.evre === 'yol') continue;
+        if (!this.world.merkez && c.olay.tur === 'kedi' && c.evre === 'yol') continue;
         const tur = c.olay.tur;
         if (tur === 'sizinti' && c.evre !== 'bitti') this.sizinti(c, ek, yakin); // su uzaktan da görünür
         if (!yakin) continue;

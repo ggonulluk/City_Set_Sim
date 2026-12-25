@@ -845,3 +845,7 @@ Günlük hep "Günaydın" diyordu, çünkü cümle tek ve sabitti. Düzeltirken 
 ## 367. Kapatmadan çıkmak
 
 Ana ekrana dönmenin kolay yolu sayfayı baştan yüklemekti. Ama o zaman şehir yalnızca kayıttan geri gelir; cihazda yer kalmadığı için kayıt yazılamadıysa kaybolurdu. Bu yüzden oyun kapanmıyor, ana ekranın arkasında bekliyor. Kayıt da ayrıca yazılıyor. Önemli bir şeyi tek bir yola bağlamamak, yani bir yol bozulursa ötekinin çalışması, programcılıkta sık kullanılan bir güvenlik kuralıdır.
+
+## 368. Davet et, bölme
+
+Kendi şehrinde çağrı gelince kartı hemen açmak kolaydı. Ama çocuk o sırada yol çiziyorsa işi yarıda kalırdı. Bu yüzden oyun yalnızca haber veriyor ve simge gösteriyor. Dokunan yönetiyor, dokunmayanın şehrinde ekip kendisi gidiyor ve ceza yok. Oyuncunun isteyerek girdiği bir görev, önüne açılan pencereden daha az rahatsız eder.

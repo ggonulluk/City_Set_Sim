@@ -135,6 +135,19 @@ export const MERKEZ_KART = {
 /** Kendi şehrindeki olaylarda aynı sahne (SORULAR 221): çocuk yardım edince iş bu kadar hızlanır; yer gösterilince kamera bu kadar yaklaşır. `acik: false` özelliği kaldırır, olaylar eski hâline döner. */
 export const SEHIR_SAHNE = { acik: true, yardimHiz: 1.5, kamera: 7 };
 /**
+ * Kendi şehrinde “Ekipleri ben yöneteyim” (Görev Merkezi 4. adım). `acik: false` özelliği ve ayarını kaldırır.
+ * Süreler gerçek saniye: ilk (seçenek açılınca ilk çağrı), acilis (şehir yüklenince), ara (iki çağrı arası), sabir (bakılmayan çağrıda ekip kendisi gider), tekrar (yer bulunamazsa).
+ * yolSn: en hızlı yolun sınırı; deneme: denenen bina. Kedi yok: kendi şehrinde pati izi oyunu var (SORULAR 208).
+ */
+export const YONET = { acik: true, turler: ['yangin', 'hastalik', 'sizinti', 'yavru'] as OlayTuru[], ilk: 12, acilis: [60, 120], ara: [110, 160], sabir: 45, tekrar: 30, yolSn: [5, 40] as [number, number], deneme: 40 };
+/** Okunan cümle: haberde olayın adından sonra. */
+export const YONET_METIN = { cagri: 'Bu çağrıyı sen yönet! Simgeye dokun.' };
+/** Yalnızca ekranda. */
+export const YONET_KART = {
+  baslik: 'Ekipler', ad: { acik: '🚨 Ben yöneteyim', kapali: '🤖 Kendileri gitsin' }, kapat: 'Kapat', tamam: 'Tamam', odul: '💛 Mahalle bugün daha mutlu',
+  aciklama: { acik: 'Birkaç dakikada bir çağrı gelir: ekibi, sayısını ve yolunu sen seçersin. Bakmazsan ekip kendisi gider.', kapali: 'Olaylara ekipler kendiliğinden gider. İstersen bazılarını sen yönetebilirsin.' },
+};
+/**
  * Kontrol odası (SORULAR 219, 3. adım): koyu çerçeve ve bilgisayarda küçük canlı pencere. `acik: false` ikisini, `pencere: false` yalnızca pencereyi kaldırır.
  * kare: pencerenin saniyedeki görüntüsü; enAz: ekran boyu (piksel); acFps/kapaFps: pencerenin açılması için gereken ve kapanacağı kare hızı; olcum, isin: saniye.
  */

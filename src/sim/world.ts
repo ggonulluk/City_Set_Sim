@@ -1,4 +1,5 @@
 import type { GorevMerkezi } from './merkez';
+import type { SehirYonetim } from './yonetim';
 import { MEVSIM_IZI, mevsimIzi } from '../data/mevsim';
 import { SEHIR_HABER } from '../data/sehirHaber';
 import { enSussuz } from './bul';
@@ -176,6 +177,8 @@ export class World {
   readonly events: Events;
   /** Görev Merkezi açıkken dolu (SORULAR 160); kayda girmez. */
   merkez: GorevMerkezi | null = null;
+  /** Kendi şehrinde çocuğun yönettiği çağrılar (seçenek açıkken); kayda girmez. */
+  yonetim: SehirYonetim | null = null;
   /** Görev zinciri (sırayla tek görev). */
   readonly missions = new Missions();
   tick = 0;

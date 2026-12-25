@@ -84,6 +84,17 @@ export function ebeveynSorusu(tohum: number): { a: number; b: number; cevap: num
   return { a, b, cevap: a * b };
 }
 
+const EKEY = 'minik-sehir:ekip-yonet';
+
+/** Kendi şehrinde “Ekipleri ben yöneteyim” (Görev Merkezi 4. adım); varsayılan kapalı. */
+export function loadYonet(): boolean {
+  try { return localStorage.getItem(EKEY) === 'acik'; } catch { return false; }
+}
+
+export function saveYonet(on: boolean): void {
+  try { localStorage.setItem(EKEY, on ? 'acik' : 'kapali'); } catch { /* depo kapalı: yalnızca bu oturum */ }
+}
+
 const MKEY = 'minik-sehir:mola';
 
 /** Not 97: ekran molası süresi (dakika; 0 kapalı). Ebeveyn sorusuyla değişir. */

@@ -10,7 +10,7 @@ import { OTOYOL } from '../data/yollar';
 import { Tile, tileAt } from './terrain';
 import type { Yas } from '../data/yas';
 import { kacakYeri } from './boru';
-import { SEHIR_SAHNE } from '../data/merkez';
+import { SEHIR_SAHNE, YONET_METIN } from '../data/merkez';
 import { SehirSahne } from './sehirSahne';
 
 /** Olay bu yaş kümesinde çıkar mı (SORULAR 164). */
@@ -27,6 +27,8 @@ export interface Olay {
   boru?: number;
   /** Görev Merkezi: çağrının büyüklüğü (1-3); alev ve duman buna göre çizilir. */
   siddet?: 1 | 2 | 3;
+  /** Kendi şehrinde çocuğun yönettiği çağrı: ekibi, süresi ve bitişi `World.yonetim` belirler. */
+  yonet?: boolean;
   /** Sonbaharda Gönüllü günü yaprak toplamadır (SORULAR 208). */
   yaprak?: boolean;
   /** Kayıp kedi (SORULAR 208): evden kediye pati izi; çocuk arıyor mu, buldu mu. */
@@ -91,8 +93,11 @@ export class Events {
 
   constructor(private w: World, seed: number) {
     this.rng = new Rng(seed ^ 0x2545f491);
-    this.sahne = new SehirSahne(w, (k) => this.duzSokak(k) && !w.crossings[k]);
+    this.sahne = new SehirSahne(w, (k) => this.sahneOlur(k));
   }
+
+  /** Bu yol karesinde olay yeri canlandırılabilir mi. */
+  sahneOlur(k: number): boolean { return this.duzSokak(k) && !this.w.crossings[k]; }
 
   /** Etkisi süren olaylar (SORULAR 164): kaza kareleri, kapalı binalar, karanlık yerler (dünya x, z, yarıçap). */
   readonly kazalar = new Set<number>();
@@ -173,11 +178,12 @@ export class Events {
     const arrivals = this.w.traffic.taskArrivals.splice(0);
     for (const id of arrivals) {
       const ev = this.list.find((e) => e.id === id);
-      if (ev && ev.durum === 'yolda') { ev.durum = 'mudahale'; ev.kalan = this.sahne.vardi(ev) ?? OLAYLAR[ev.tur].sure * (ev.yardim ? OLAY.yardimCarpani : 1); this.version++; }
+      if (ev && ev.durum === 'yolda' && !ev.yonet) { ev.durum = 'mudahale'; ev.kalan = this.sahne.vardi(ev) ?? OLAYLAR[ev.tur].sure * (ev.yardim ? OLAY.yardimCarpani : 1); this.version++; }
     }
 
     // Görev Merkezi açıkken şehrin kendi olayları durur (SORULAR 160)
     if (this.w.merkez) { this.w.merkez.step(dt, arrivals); return; }
+    this.w.yonetim?.step(dt, arrivals);
     this.sahne.step(dt, (s) => { if (s.donus >= 0) this.w.traffic.dispatch(s.son, s.donus, OLAYLAR[s.olay.tur].arac); });
     for (const s of this.sahne.list) if (s.evre === 'is') { const ev = this.list.find((e) => e.id === s.olay.id); if (ev) ev.kalan = s.is / s.hiz; }
 
@@ -193,6 +199,7 @@ export class Events {
     this.clock += sec;
 
     for (const ev of [...this.list]) {
+      if (ev.yonet) continue; // çocuğun çağrısı
       if (!this.w.buildings.has(ev.key) || (ev.yol !== undefined && !this.w.roads[ev.yol])) { this.remove(ev); continue; } // bina ya da yol yıkıldı
       if (ev.boru !== undefined && !this.duzSokak(ev.boru)) { this.boruYeri(ev); if (ev.durum === 'bekliyor') this.sahneKur(ev); this.version++; } // yolu değişti: kaçak borunun başka yerinde
       if (ev.durum === 'yolda') {
@@ -225,14 +232,14 @@ export class Events {
   bekleyenler(): Olay[] {
     return this.list
       .filter((e) => e.durum === 'bekliyor' && (OLAYLAR[e.tur].komsu || ((e.bekle ?? 0) > 0 && (!!e.iz || !!this.station(e)))))
-      .sort((a, b) => a.kalan - b.kalan);
+      .sort((a, b) => (a.yonet ? -1 : a.kalan) - (b.yonet ? -1 : b.kalan)); // çocuğun çağrısı önce
   }
 
   /** Ekip bekleyen olay (dokununca ekip seçme kartı açılır, Not 16). */
   waitingAt(i: number, j: number): Olay | null {
     const b = this.w.buildingAt(i, j);
     const ev = b ? this.list.find((e) => e.key === this.w.idx(b.i, b.j)) : undefined;
-    return ev && ev.durum === 'bekliyor' && !OLAYLAR[ev.tur].komsu && !ev.iz ? ev : null;
+    return ev && ev.durum === 'bekliyor' && !OLAYLAR[ev.tur].komsu && !ev.iz && !ev.yonet ? ev : null;
   }
 
   /** Çocuk ekip seçti. Doğruysa ekip hemen ve hızlı gider. Gösterilecek metin ve doğru mu. */
@@ -339,6 +346,7 @@ export class Events {
     const b = uygun[Math.floor(this.rng.next() * uygun.length)];
     // İyi kapsamlı mahallede olay seyrek: kapsamla orantılı olarak vazgeç.
     if (def.kapsam && this.rng.next() < this.w.coverageAt(b.i, b.j, def.kapsam) * (1 - OLAY.kapsamEtkisi)) return;
+    if (this.w.yonetim?.al(tur, b)) return;
     this.start(b, tur, OLAY.kendiGonder);
   }
 
@@ -365,6 +373,7 @@ export class Events {
   /** Simgenin altındaki işaret (Not 28): ekip yolda/işte → araç; hiç ekip gelemiyorsa gereken bina. */
   status(ev: Olay): string {
     const def = olayTanimi(ev);
+    if (ev.yonet && ev.durum === 'bekliyor') return '🚨';
     if (ev.iz && (ev.durum === 'bekliyor' || ev.bulan)) return '🐾';
     if (ev.durum !== 'bekliyor' || def.komsu) return def.aracIkon;
     if ((ev.bekle ?? 0) > 0 && this.station(ev)) return '❓'; // ekip seçimi bekliyor (Not 16): cevabı ele verme
@@ -487,6 +496,29 @@ export class Events {
     this.list.push(ev);
     this.yenile();
     return ev;
+  }
+  /** Kendi şehrinde yönetilecek çağrının haberi: ekran açılmaz, çocuk isterse dokunur. */
+  cagriHaber(ev: Olay, b: Building): void {
+    this.news.push({ text: `${OLAYLAR[ev.tur].basladi} ${YONET_METIN.cagri}`, i: b.i, j: b.j });
+    this.haberTur.add(ev.tur);
+    this.haberSon = this.clock;
+  }
+  /** Çocuk ilgilenmedi: olağan olay olur, ekip bir sonraki adımda çıkar. */
+  devral(ev: Olay): void {
+    delete ev.yonet;
+    ev.bekle = 0; ev.durum = 'bekliyor'; ev.kalan = OLAYLAR[ev.tur].kendiliginden;
+    if (ev.tur === 'yangin') ev.siddet = 1; else delete ev.siddet;
+    if (ev.tur === 'sizinti') this.boruYeri(ev);
+    this.sahneKur(ev);
+    this.yenile();
+  }
+  /** Çocuğun çağrısı bitti: olağan olay gibi sayılır. haber: kart kapalıysa haberi de verilir. */
+  cozuldu(ev: Olay, haber: boolean): void {
+    const def = olayTanimi(ev);
+    this.cozulen++;
+    if (ev.tur === 'yavru') this.w.hayvanDostu++;
+    if (haber) this.news.push({ text: def.cozuldu, i: ev.i, j: ev.j });
+    this.gunluk.push([def.ikon, def.cozuldu]);
   }
   cikar(ev: Olay): void { if (this.list.includes(ev)) this.remove(ev); }
 }

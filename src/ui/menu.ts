@@ -12,6 +12,7 @@ import { HARITA_BOYU, HARITA_KAYNAK, HARITALAR, HARITA_TURLERI, type HaritaBoyu,
 import { readMeta, SLOTS, type SlotId } from './storage';
 import type { Koruma } from './dosya';
 import { YASLAR, YAS_KAPILI, YAS_METIN, type Yas } from '../data/yas';
+import { YONET, YONET_KART } from '../data/merkez';
 import { GOLGE_METIN, GRAFIK_METIN, HAVA_METIN, YARDIM_METIN, type Yardim } from '../data/eylem';
 import { GRAFIK_SECIM, type Grafik } from '../render/quality';
 import { CAG_SECIM, type Cag } from '../data/binalar';
@@ -34,6 +35,9 @@ export interface MenuActions {
   grafik(): Grafik;
   golge(): boolean;
   setGolge(on: boolean): void;
+  /** Kendi şehrinde ekipleri çocuk yönetsin mi. */
+  yonet(): boolean;
+  setYonet(on: boolean): void;
   hava(): HavaAyar;
   setHava(v: HavaAyar): void;
   setGrafik(g: Grafik): void;
@@ -196,6 +200,8 @@ export class Menu {
     const G = GRAFIK_METIN, gr = this.a.grafik();
     const gfx = `<h3>${G.baslik}</h3><div class="modes">${GRAFIK_SECIM.map((g) => `<button data-grafik="${g}" class="${gr === g ? 'active' : ''}">${G.ad[g]}</button>`).join('')}<small>${G.aciklama[gr]}</small></div>`;
     const S = GOLGE_METIN, sg = this.a.golge() ? 'acik' : 'kapali';
+    const E = YONET_KART, yn = this.a.yonet() ? 'acik' : 'kapali';
+    const ekip = YONET.acik ? `<h3>${E.baslik}</h3><div class="modes">${(['acik', 'kapali'] as const).map((k) => `<button data-yonet="${k}" class="${yn === k ? 'active' : ''}">${E.ad[k]}</button>`).join('')}<small>${E.aciklama[yn]}</small></div>` : '';
     const H = HAVA_METIN, hv = this.a.hava();
     const weather = `<h3>${H.baslik}</h3><div class="modes">${HAVA_SECIM.map((k) => `<button data-hava="${k}" class="${hv === k ? 'active' : ''}">${H.ad[k]}</button>`).join('')}<small>${H.aciklama[hv]}</small></div>`;
     const shadow = `<h3>${S.baslik}</h3><div class="modes">${(['acik', 'kapali'] as const).map((k) => `<button data-golge="${k}" class="${sg === k ? 'active' : ''}">${S.ad[k]}</button>`).join('')}<small>${S.aciklama[sg]}</small></div>`;
@@ -211,7 +217,7 @@ export class Menu {
     const H2 = HAKKINDA;
     const hakkinda = `<h3>${H2.baslik}</h3><div class="hakkinda"><p><b>${H2.oyun}</b> · ${H2.surum(__SURUM__)}</p><p>${H2.hazirlayan}</p><p>${H2.teknoloji}</p><p>${H2.seslendirme}</p><p>${H2.kaynaklar} <a href="KAYNAKLAR.md" target="_blank" rel="noopener">${H2.kaynakBag}</a></p><p>🔒 ${H2.gizlilik}</p></div>`;
     if (this.gorunum === 'ayar') {
-      this.body.innerHTML = `${yas}${this.kapiNe === 'yas' ? kapi : ''}${help}${gfx}${shadow}${weather}${ses}${ebeveyn}${mola}${this.kapiNe === 'mola' ? kapi : ''}${hakkinda}`;
+      this.body.innerHTML = `${yas}${this.kapiNe === 'yas' ? kapi : ''}${help}${ekip}${gfx}${shadow}${weather}${ses}${ebeveyn}${mola}${this.kapiNe === 'mola' ? kapi : ''}${hakkinda}`;
       const giris = this.body.querySelector<HTMLInputElement>('[data-kapi-giris]');
       giris?.addEventListener('keydown', (e) => {
         e.stopPropagation(); // oyun kısayolları yazarken çalışmasın
@@ -260,6 +266,7 @@ export class Menu {
       this.render();
     }
     else if (d.hava) { this.a.setHava(d.hava as HavaAyar); this.render(); }
+    else if (d.yonet) { this.a.setYonet(d.yonet === 'acik'); this.render(); }
     else if (d.golge) { this.a.setGolge(d.golge === 'acik'); this.render(); }
     else if (d.grafik) { this.a.setGrafik(d.grafik as Grafik); this.render(); }
     else if ('dosyaKaydet' in d) this.a.dosyaKaydet();
