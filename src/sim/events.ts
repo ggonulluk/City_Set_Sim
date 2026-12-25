@@ -10,6 +10,7 @@ import { OTOYOL } from '../data/yollar';
 import { Tile, tileAt } from './terrain';
 import type { Yas } from '../data/yas';
 import { kacakYeri } from './boru';
+import { SehirSahne } from './sehirSahne';
 
 /** Olay bu yaş kümesinde çıkar mı (SORULAR 164). */
 export const olayUygun = (t: OlayTuru, yas: Yas): boolean => OLAYLAR[t].yaslar?.includes(yas) ?? true;
@@ -89,6 +90,7 @@ export class Events {
 
   constructor(private w: World, seed: number) {
     this.rng = new Rng(seed ^ 0x2545f491);
+    this.sahne = new SehirSahne(w, (k) => this.duzSokak(k) && !w.crossings[k]);
   }
 
   /** Etkisi süren olaylar (SORULAR 164): kaza kareleri, kapalı binalar, karanlık yerler (dünya x, z, yarıçap). */
@@ -126,6 +128,9 @@ export class Events {
 
   /** Bu boru karesinde sızıntı var mı (yoldaki su birikintisine dokunuş). */
   sizintiAt(k: number): Olay | undefined { return this.list.find((e) => e.boru === k); }
+
+  /** Olay yerinde canlandırılan işler (SORULAR 221). */
+  readonly sahne: SehirSahne;
 
   /** Kalan sakin açılış süresi (sn): yeni olay çıkmaz (SORULAR 155). */
   sakin = 0;
@@ -167,11 +172,13 @@ export class Events {
     const arrivals = this.w.traffic.taskArrivals.splice(0);
     for (const id of arrivals) {
       const ev = this.list.find((e) => e.id === id);
-      if (ev && ev.durum === 'yolda') { ev.durum = 'mudahale'; ev.kalan = OLAYLAR[ev.tur].sure * (ev.yardim ? OLAY.yardimCarpani : 1); this.version++; }
+      if (ev && ev.durum === 'yolda') { ev.durum = 'mudahale'; ev.kalan = this.sahne.vardi(ev) ?? OLAYLAR[ev.tur].sure * (ev.yardim ? OLAY.yardimCarpani : 1); this.version++; }
     }
 
     // Görev Merkezi açıkken şehrin kendi olayları durur (SORULAR 160)
     if (this.w.merkez) { this.w.merkez.step(dt, arrivals); return; }
+    this.sahne.step(dt, (s) => { if (s.donus >= 0) this.w.traffic.dispatch(s.son, s.donus, OLAYLAR[s.olay.tur].arac); });
+    for (const s of this.sahne.list) if (s.evre === 'is') { const ev = this.list.find((e) => e.id === s.olay.id); if (ev) ev.kalan = s.is / s.hiz; }
 
     const match = this.w.traffic.matchOn;
     if (match !== this.match) this.matchNews(match);
@@ -186,10 +193,10 @@ export class Events {
 
     for (const ev of [...this.list]) {
       if (!this.w.buildings.has(ev.key) || (ev.yol !== undefined && !this.w.roads[ev.yol])) { this.remove(ev); continue; } // bina ya da yol yıkıldı
-      if (ev.boru !== undefined && !this.duzSokak(ev.boru)) { this.boruYeri(ev); this.version++; } // yolu değişti: kaçak borunun başka yerinde
+      if (ev.boru !== undefined && !this.duzSokak(ev.boru)) { this.boruYeri(ev); if (ev.durum === 'bekliyor') this.sahneKur(ev); this.version++; } // yolu değişti: kaçak borunun başka yerinde
       if (ev.durum === 'yolda') {
         // Araç yolda kayboldu (yol yıkıldı): yeniden gönder.
-        if (!this.w.traffic.cars.some((c) => c.id === ev.arac)) { ev.durum = 'bekliyor'; ev.arac = undefined; }
+        if (!this.w.traffic.cars.some((c) => c.id === ev.arac)) { ev.durum = 'bekliyor'; ev.arac = undefined; this.sahneKur(ev); }
         continue;
       }
       if (ev.durum === 'bekliyor' && !(ev.bekle! > 0) && this.send(ev)) continue;
@@ -204,7 +211,7 @@ export class Events {
       // Not 82: çocuğu bekleyen komşu olayı gerçek saniyeyle geçer (⏩ kısaltmaz). Bekleyen iş 📍 düğmesinde görünür, ayrıca haber olmaz (SORULAR 157).
       if (def.komsu && ev.durum === 'bekliyor') {
         ev.kalan -= sec / Math.max(1, this.w.hiz);
-      } else ev.kalan -= sec;
+      } else if (this.sahne.bul(ev.id)?.evre !== 'is') ev.kalan -= sec; // sahnede kalan süreyi iş belirler
       if (ev.kalan <= 0) this.finish(ev);
     }
     this.spawn(sec);
@@ -260,6 +267,7 @@ export class Events {
     if (!ev.yardim) {
       ev.yardim = true;
       if (ev.durum !== 'yolda') ev.kalan *= OLAY.yardimCarpani;
+      this.sahne.yardim(ev);
     }
     return `${def.ad}: ${ev.durum === 'yolda' ? EKIP_METIN.yolda : EKIP_METIN.ekGeldi}`;
   }
@@ -373,8 +381,10 @@ export class Events {
     if (OLAYLAR[tur].hedef === 'yol') { const k = this.kazaYeri(b); if (k >= 0) ev.yol = k; }
     if (tur === 'sizinti') this.boruYeri(ev);
     if (tur === 'kedi' && bekle) { this.kediIzle(ev); if (ev.iz) ev.bekle = KEDI.bekle; }
+    if (tur === 'yangin') ev.siddet = 1; // küçük alev, görüntü için
     if (tur === 'parkTemizlik' && this.w.yaprakBoyu(ev.key) >= MEVSIM_IZI.yaprakEsik) ev.yaprak = true;
     this.list.push(ev);
+    this.sahneKur(ev);
     this.etkiYenile();
     this.version++;
     const sent = bekle ? false : this.send(ev);
@@ -402,6 +412,13 @@ export class Events {
     return best;
   }
 
+  /** Bekleyen olayın sahnesi: ekip hangi yönden gelecekse ona göre (gelince yer değiştirmesin). */
+  private sahneKur(ev: Olay): void {
+    if (OLAYLAR[ev.tur].komsu) return;
+    const st = this.station(ev), b = this.w.buildings.get(ev.key), from = st ? this.w.roadAccess(st) : -1, to = ev.boru ?? (b ? this.w.roadAccess(b) : -1);
+    this.sahne.kur(ev, from >= 0 && to >= 0 && from !== to ? this.w.traffic.sirenRota(from, to) : null, false);
+  }
+
   /** Ekip gönder. Gönderildiyse true. */
   private send(ev: Olay): boolean {
     if (OLAYLAR[ev.tur].komsu) return false;
@@ -417,6 +434,7 @@ export class Events {
     ev.durum = 'yolda';
     ev.arac = id;
     ev.istasyon = this.w.idx(st.i, st.j);
+    this.sahne.kur(ev, this.w.traffic.cars.find((c) => c.id === id)?.path ?? null, true);
     this.version++;
     return true;
   }
@@ -443,6 +461,8 @@ export class Events {
       // Ekip istasyona döner (görev yok, varınca kaybolur).
       const st = ev.istasyon !== undefined ? this.w.buildings.get(ev.istasyon) : undefined;
       const target = this.w.buildings.get(ev.key);
+      const don = st && HIZMETLER[st.service!] ? this.w.roadAccess(st) : -1;
+      if (this.sahne.bitti(ev, don)) { this.remove(ev); return; } // araç sahneden ayrılınca döner
       if (st && target && HIZMETLER[st.service!]) this.w.traffic.dispatch(ev.boru ?? this.w.roadAccess(target), this.w.roadAccess(st), def.arac);
     }
     else if (def.komsu) this.gunluk.push(['🏡', KOMSU_METIN.gecti]); // Not 82: ceza yok; haber değil, günlüğe (SORULAR 157)
@@ -451,6 +471,7 @@ export class Events {
 
   private remove(ev: Olay): void {
     this.list.splice(this.list.indexOf(ev), 1);
+    this.sahne.sil(ev.id, false);
     this.yenile();
   }
 

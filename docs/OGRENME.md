@@ -813,3 +813,7 @@ Ambulans sahnesinde "görevli bir adım at, sonra bir adım daha" diye durum tut
 ## 359. Kilitli düğme neden kötü bir öğretmendir
 
 Soluk bir düğme "şimdi olmaz" der ama "neden"i söylemez; oyuncu bozuk sanır. Bu kez de öyle oldu: eksik olan ekip sayısıydı, sen yolu suçladın. Daha iyi yol düğmeyi basılabilir bırakıp basılınca eksik olanı söylemek ve oraya işaret etmektir. Aynı iş, ama hata mesajı yerine yol tarifi.
+
+## 360. Aynı sahneyi iki yerde oynatmak
+
+Sahneyi çizen kod "Görev Merkezi" diye bir şey bilmiyordu; yalnızca birkaç bilgi okuyordu: olay ne, araç nerede durdu, iş kaçıncı saniyede. Kendi şehrindeki olaylara da aynı küçük bilgi kartını doldurunca yüzlerce satırlık çizim kodu değişmeden orada da çalıştı. Buna arayüz denir: iki taraf birbirini değil, aradaki kartı tanır.

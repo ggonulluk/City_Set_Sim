@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { OLAYLAR } from '../data/olaylar';
 import { MERKEZ, ORTAK, SAHNE } from '../data/merkez';
-import type { Cagri } from '../sim/merkez';
+import type { SahneIsi } from '../sim/sehirSahne';
 import { HASTA_YER, KEDI_YER, YAVRU_YER, hastaPoz, kediPoz, olayYeri, ortakPoz, yavruPoz, type OlayYeri } from '../sim/olayYeri';
 import { deckHeightAt } from '../sim/terrain';
 import type { Building, World } from '../sim/world';
 import { ANIMAL_GAIT, HUMAN_GAIT, addWalkAttr, animalModel, walkMaterial, walkerModel } from './figures';
 import { GeoBuilder } from './geo';
+import { gorunur } from './gorus';
 
 /** Kaldırım kenarında duran araç: yanından geçenler ona yer açar (carView). */
 export interface ParkEden { x: number; z: number; vx: number; vz: number; /** Yol ortasından uzaklığı; bulvarda iki şerit geçer. */ kenar: number; bulvar: boolean }
@@ -24,7 +25,7 @@ function sedyeModeli(): THREE.BufferGeometry {
   return g.build();
 }
 
-/** Görev Merkezi'nde olay yeri (SORULAR 219): park eden ekipler; hasta, yangın, sızıntı, kayıp kedi ve üşüyen yavruda çalışan ekip ve komşular. Yalnızca görüntü. */
+/** Görev Merkezi'nde ve kendi şehrinde olay yeri (SORULAR 219, 221): park eden ekipler; hasta, yangın, sızıntı, kayıp kedi ve üşüyen yavruda çalışan ekip ve komşular. Yalnızca görüntü. */
 export class SahneView {
   readonly group = new THREE.Group();
   readonly park: ParkEden[] = [];
@@ -52,7 +53,7 @@ export class SahneView {
   private hepsi: THREE.InstancedMesh[];
   private olcu = new THREE.Vector3();
   private hedef = new THREE.Vector3();
-  private yerler = new WeakMap<Cagri, OlayYeri>();
+  private yerler = new WeakMap<SahneIsi, OlayYeri>();
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
   private yatik = new THREE.Quaternion();
@@ -91,7 +92,8 @@ export class SahneView {
   }
 
   /** Çağrının olay yeri; binası ya da yolu yoksa null. */
-  yer(c: Cagri): OlayYeri | null {
+  yer(c: SahneIsi): OlayYeri | null {
+    if (c.yer) return c.yer;
     let y = this.yerler.get(c);
     const b = this.world.buildings.get(c.olay.key);
     if (!y && b) { const r = c.rota && c.rota.length > 1 ? c.rota : c.enHizli; y = olayYeri(this.world, b, c.son, r[r.length - 2]);
@@ -128,9 +130,14 @@ export class SahneView {
     this.park.length = 0;
     const hepsi = [...this.hepsi, ...this.araclar.values()];
     for (const m of hepsi) m.count = 0;
-    if (g) {
-      for (const c of g.sahneler) this.araclariKoy(c, ek);
-      for (const c of new Set([...g.cagrilar, ...g.sahneler])) {
+    const isler: SahneIsi[] = g ? g.sahneler : this.world.events.sahne.list;
+    {
+      for (const c of isler) if (c.varan) this.araclariKoy(c, ek);
+      for (const c of new Set(g ? [...g.cagrilar, ...isler] : isler)) {
+        const y = this.yer(c);
+        if (!y || !gorunur(y.x, y.z, 2)) continue;
+        // Çocuk pati izini sürerken evin önünde arama yok (SORULAR 208)
+        if (!g && c.olay.tur === 'kedi' && c.evre === 'yol') continue;
         const tur = c.olay.tur;
         if (tur === 'sizinti' && c.evre !== 'bitti') this.sizinti(c, ek, yakin); // su uzaktan da görünür
         if (!yakin) continue;
@@ -148,7 +155,7 @@ export class SahneView {
     for (const a of this.hayvanYuru) a.needsUpdate = true;
   }
 
-  private araclariKoy(c: Cagri, ek: number): void {
+  private araclariKoy(c: SahneIsi, ek: number): void {
     const y = this.yer(c), arac = OLAYLAR[c.olay.tur].arac;
     if (!y) return;
     let mesh = this.araclar.get(arac);
@@ -166,7 +173,7 @@ export class SahneView {
     }
   }
 
-  private hasta(c: Cagri, ek: number): void {
+  private hasta(c: SahneIsi, ek: number): void {
     const y = this.yer(c);
     if (!y) return;
     const renk = (n: number) => TISORT[(c.olay.id * 5 + n) % TISORT.length], yer = (k: number) => y.dur[Math.min(k, y.dur.length - 1)];
@@ -201,7 +208,7 @@ export class SahneView {
   private durak(h: number, y: OlayYeri): number { return y.dur[Math.min(Math.max(0, h), y.dur.length - 1)]; }
 
   /** Ortak işin bitmesine kalan süre (sn). */
-  private kalan(c: Cagri, ek: number): number { return c.evre === 'bitti' ? 0 : c.is / Math.max(1, Math.min(c.varan, c.siddet)) - ek; }
+  private kalan(c: SahneIsi, ek: number): number { return c.evre === 'bitti' ? 0 : c.is / Math.max(1, Math.min(c.varan, c.siddet)) - ek; }
 
   /** Olay yerinin (u, v, yerden y) noktası, dünyada. */
   private nokta(y: OlayYeri, u: number, v: number, kalk: number, out: THREE.Vector3): THREE.Vector3 {
@@ -218,7 +225,7 @@ export class SahneView {
     }
   }
 
-  private yangin(c: Cagri, ek: number): void {
+  private yangin(c: SahneIsi, ek: number): void {
     const y = this.yer(c), b = this.world.buildings.get(c.olay.key);
     if (!y || !b) return;
     // Evdekiler dışarıda, ilk aracın önünde bekliyor
@@ -249,9 +256,9 @@ export class SahneView {
     }
   }
 
-  private sizinti(c: Cagri, ek: number, yakin: boolean): void {
+  private sizinti(c: SahneIsi, ek: number, yakin: boolean): void {
     const y = this.yer(c);
-    if (!y) return;
+    if (!y || this.su.count > 8) return;
     const O = { u: this.durak(0, y) - 0.4, v: 0.4 }, oran = 1 - c.is / c.isTop, son = this.kalan(c, ek), t = c.gecen + ek, s = c.siddet, akan = Math.max(0, 1 - oran / 0.6);
     const buyuk = [0, 0.13, 0.2, 0.28][s] * (0.45 + 0.55 * akan);
     for (const [du, dv, r] of [[0, 0, 1], [0.9, -0.25, 0.7], [-0.85, -0.15, 0.65], [0.2, -0.6, 0.6]]) this.koy(this.su, y, O.u + du * buyuk, O.v + dv * buyuk, 0.062 + r * 0.004, this.yon(y, 0, 1), this.olcu.set(r * buyuk * 1.3, 1, r * buyuk * 0.8));
@@ -283,7 +290,7 @@ export class SahneView {
     }
   }
 
-  private kediAra(c: Cagri, ek: number): void {
+  private kediAra(c: SahneIsi, ek: number): void {
     const y = this.yer(c);
     if (!y) return;
     const S = KEDI_YER.sahip, C = KEDI_YER.cali, sonuncu = c.siddet - 1;
@@ -310,7 +317,7 @@ export class SahneView {
     this.hayvanYuru[tur].setXY(n, n, yuru ? 1 : 0);
   }
 
-  private yavru(c: Cagri, ek: number): void {
+  private yavru(c: SahneIsi, ek: number): void {
     const y = this.yer(c), Y = YAVRU_YER;
     if (!y) return;
     // Yavruyu gören komşu yanında bekliyor

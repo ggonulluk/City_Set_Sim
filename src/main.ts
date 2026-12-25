@@ -75,7 +75,7 @@ import { RotaView, type RotaCizgi } from './render/rotaView';
 import { MerkezKart, type MerkezIsaret } from './ui/merkezKart';
 import { buildMerkezSehir } from './sim/merkezSehir';
 import { GorevMerkezi, karneOzet, type Cagri, type Evre } from './sim/merkez';
-import { CAGRILAR, MERKEZ_KART, MERKEZ_METIN } from './data/merkez';
+import { CAGRILAR, MERKEZ_KART, MERKEZ_METIN, SEHIR_SAHNE } from './data/merkez';
 import { nedenAt } from './sim/neden';
 import { NEDEN_AYAR, NEDEN_METIN } from './data/neden';
 import { ERISIM_METIN, type ErisimOge } from './data/refah';
@@ -1978,6 +1978,16 @@ hud.onLocate = (i, j) => {
     rig.odakla(suru.x + d.x * n, yer, suru.z + d.z * n, 12);
     return;
   }
+  // SORULAR 221: ekip orada çalışıyor ya da bekleniyorsa olay yerine yaklaş
+  const sahne = world.events.sahne.list.find((s) => s.olay.key === world.idx(i, j));
+  if (sahne) {
+    // Ev önünü kapatmasın: gerekirse yolun olduğu yana dön; büyük iğne de konmaz, olayın kendi simgesi var
+    const y = sahne.yer, yon = Math.atan2(-y.vx, -y.vz), don = [0, 1, -1, 2, -2, 3, -3, 4].find((n) => Math.cos(rig.yawTarget + n * Math.PI / 4 - yon) > 0.6) ?? 0;
+    rig.yawTarget += don * Math.PI / 4;
+    rig.odakla(y.x, deckHeightAt(world.terrain, y.x, y.z), y.z, SEHIR_SAHNE.kamera);
+    marker = null; seenNeeds = -1;
+    return;
+  }
   rig.odakla(i + 0.5, cornerHeight(world.terrain, i, j), j + 0.5, 18);
   marker = { i, j, until: performance.now() / 1000 + 6 };
   seenNeeds = -1;
@@ -2520,7 +2530,7 @@ function kare(now: number): void {
   buildingView.cut.center.value.set(rig.target.x, rig.target.z);
   buildingView.cut.radius.value = Math.min(80, Math.max(4, rig.viewH * 0.3));
   buildingView.update(time);
-  sahneView.update(world.merkez ? Math.min(acc, TICK) : 0, rig.viewH);
+  sahneView.update(Math.min(acc, TICK), rig.viewH);
   carView.update(acc / TICK, TICK, dt * speed, rig.viewH);
   railView.update(acc / TICK);
   cableView.update(dt * speed);
@@ -2529,7 +2539,7 @@ function kare(now: number): void {
   ucakView.update(dt * speed);
   tarimView.update(dt * speed);
   acilirView.update();
-  olayView.update(time, world.merkez?.cagrilar);
+  olayView.update(time, world.merkez?.cagrilar ?? world.events.sahne.list);
   mevsimIzView.update(time, rig.viewH, !buildingView.kapsamAcik);
   kediIzView.update(time, dt * speed);
   planKare();

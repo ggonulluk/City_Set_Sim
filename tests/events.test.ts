@@ -28,6 +28,7 @@ describe('olaylar', () => {
     expect(w.events.list.length).toBe(0);
     expect(w.events.cozulen).toBe(1);
     expect(w.events.news.map((n) => n.text)).toContain(OLAYLAR.yangin.cozuldu);
+    run(w, 1.5); // görevliler araca binmiş, araç kaldırımdan ayrılıyor (SORULAR 221)
     expect(w.traffic.cars.some((c) => c.kind === AracTuru.Itfaiye && c.task === undefined)).toBe(true); // dönüş
   });
 

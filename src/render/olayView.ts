@@ -72,7 +72,7 @@ export class OlayView {
         g.position.set(i + 0.5, deckHeightAt(w.terrain, i + 0.5, j + 0.5) + 0.03, j + 0.5);
         if (!yatay) g.rotation.y = Math.PI / 2;
         this.group.add(g);
-      } else if (e.boru !== undefined && !w.merkez) { // Görev Merkezi'nde sahneView çizer
+      } else if (e.boru !== undefined && !w.merkez && !w.events.sahne.bul(e.id)) { // sahnesi varsa sahneView çizer
         const x = (e.boru % N) + 0.5, z = Math.floor(e.boru / N) + 0.5, g = new THREE.Group();
         for (const [dx, dz, r] of [[0, 0, 0.27], [0.2, 0.1, 0.17], [-0.19, 0.08, 0.15], [0.03, -0.2, 0.15]]) {
           const m = new THREE.Mesh(this.daire, this.mat.su); m.position.set(dx, 0.045 + r * 0.01, dz); m.scale.set(r, 1, r * 0.85); g.add(m);
@@ -81,7 +81,7 @@ export class OlayView {
         g.position.set(x, deckHeightAt(w.terrain, x, z), z);
         this.group.add(g);
       } else if (e.tur === 'yangin' && e.siddet) {
-        // Görev Merkezi: alev ve duman büyüklüğü ihbarı doğrular
+        // Alev ve duman büyüklüğü (Görev Merkezi'nde ihbarı doğrular; kendi şehrinde hep küçük)
         const b = w.buildings.get(e.key);
         if (!b) continue;
         const n = b.w ?? 1, m = b.d ?? n, x = b.i + n / 2, z = b.j + m / 2, y = this.tepe(b), s = e.siddet;
@@ -109,7 +109,7 @@ export class OlayView {
     }
   }
 
-  /** cagrilar: Görev Merkezi'nde söndürülen yangın iş ilerledikçe küçülür. */
+  /** cagrilar: olay yerinde söndürülen yangın iş ilerledikçe küçülür. */
   update(time: number, cagrilar?: readonly { olay: { id: number }; is: number; isTop: number }[]): void {
     const v = this.world.version, key = `${this.world.events.version}|${v.terrain}|${v.roads}`;
     if (key !== this.surum) { this.surum = key; this.kur(); }
@@ -121,7 +121,7 @@ export class OlayView {
       s.m.position.set(Math.cos(a) * f * 0.16, 0.05 + 4 * f * (1 - f) * 0.24, Math.sin(a) * f * 0.16);
       s.m.scale.setScalar(0.03 * (1.2 - f));
     }
-    const kalan = (no?: number) => { const c = cagrilar?.find((x) => x.olay.id === no); return c ? Math.max(0, c.is / c.isTop) : 1; };
+    const kalan = (no?: number) => { const c = cagrilar?.find((x) => x.olay.id === no); if (c) return Math.max(0, c.is / c.isTop); const e = this.world.events.list.find((x) => x.id === no); return e?.durum === 'mudahale' ? Math.min(1, e.kalan / 12) : 1; };
     for (const a of this.alevler) {
       const g = 0.12 + 0.88 * kalan(a.no), n = g * (1 + 0.18 * Math.sin(time * 9 + a.f) + 0.1 * Math.sin(time * 17 + a.f * 2));
       a.m.position.set(a.x, a.y + a.b * 0.5 * n, a.z);
