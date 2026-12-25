@@ -36,7 +36,7 @@ export const MERKEZ = {
   /** Bir birim iş, bir ekiple (sn). İş = şiddet × birim; ekipler birlikte çalışır. */
   isBirim: 14,
   /** Hedef sürenin düşünme payı (sn). */
-  dusunme: { kucuk: 40, orta: 32, buyuk: 25 } as Record<Yas, number>,
+  dusunme: { kucuk: 40, orta: 40, buyuk: 32 } as Record<Yas, number>,
   /** Yolun yıldızı: en hızlı yoldan en çok bu kadar geç. */
   yolPay: 1.1,
   /** Çağrı yeri: iki yolun farkı en az bu oran, ikinci yol en az bu kadar başka. */
@@ -45,8 +45,6 @@ export const MERKEZ = {
   yolSn: { kucuk: [7, 20], orta: [7, 28], buyuk: [7, 32] } as Record<Yas, [number, number]>,
   /** Aynı merkezden peş peşe çıkan araçların arası (sn). */
   aralik: 0.9,
-  /** Çocuğun koyabileceği en çok geçiş noktası (9 yaş ve üstü). */
-  enCokNokta: 4,
 };
 
 /** Okunan cümleler. */
@@ -55,9 +53,9 @@ export const MERKEZ_METIN = {
   yanlisEkip: 'Bu iş başka bir ekibin. İhbarı bir daha dinle.',
   kacEkip: 'Kaç ekip gitsin?',
   yolSec: 'Hangi yoldan gidelim?',
-  yolCiz: 'Yola dokun, ekibin geçeceği yeri seç. Geniş yolda daha hızlı gidilir.',
+  yolCiz: 'Yuvarlaklara sırayla dokun, yolu olay yerine kadar çiz. Geniş yolda daha hızlı gidilir.',
+  yolHazir: 'Yol olay yerine ulaştı. Ekibi gönderebilirsin.',
   gidilmez: 'Oradan geçilemiyor. Başka bir yola dokun.',
-  noktaDolu: 'Yeter bu kadar durak. Gönder ya da baştan çiz.',
   yolda: 'Ekipler yola çıktı.',
   isBasi: 'Ekip vardı, çalışıyor.',
   azEkip: 'Bu iş bu kadar ekibe büyük geldi. Destek gönderebilirsin.',
@@ -77,7 +75,7 @@ export const MERKEZ_KART = {
   baslik: '🚨 Görev Merkezi',
   cagri: (n: number) => `${n}. çağrı`,
   yol: (n: number) => `${n}. yol`,
-  gonder: 'Gönder', bastan: '↩️ Baştan', destek: '➕ Destek gönder', siradaki: 'Sıradaki çağrı ▶', cik: 'Çık',
+  gonder: 'Gönder', geri: '↩️ Geri', bastan: 'Baştan', destek: '➕ Destek gönder', siradaki: 'Sıradaki çağrı ▶', cik: 'Çık',
   hedef: 'Hedef süre', dinle: 'Dinle',
   satir: { yol: '🗺️ Yol', ekip: '👥 Ekip', sure: '⏱️ Süre' },
   sn: (n: number) => `${Math.round(n)} sn`,

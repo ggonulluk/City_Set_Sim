@@ -4,7 +4,7 @@ import type { World } from '../sim/world';
 
 export interface RotaCizgi { yol: number[]; renk: number; kalin?: number; soluk?: boolean; kay?: number }
 
-/** Görev Merkezi (SORULAR 160): haritadaki rota çizgileri, geçiş noktaları ve çıkış halkası. Yola yatık şerit, binaların ardında kalmaz. */
+/** Görev Merkezi (SORULAR 160): haritadaki rota çizgileri, dokunulacak kavşaklar (sarı) ve çıkış halkası. Yola yatık şerit, binaların ardında kalmaz. */
 export class RotaView {
   readonly group = new THREE.Group();
   private mats = new Map<string, THREE.MeshBasicMaterial>();
@@ -45,7 +45,7 @@ export class RotaView {
       for (let a = 0; a < 20; a++) for (const t of [null, a, a + 1]) pos.push(x + (t === null ? 0 : Math.cos(t / 10 * Math.PI) * r), yy, z + (t === null ? 0 : Math.sin(t / 10 * Math.PI) * r));
       this.ekle(pos, this.mat(renk, 1), sira);
     };
-    for (const [k, r] of [[bas, 0.55], ...noktalar.map((k) => [k, 0.42])] as [number, number][]) { daire(k, r * olcek, 0x1f3442, 40); daire(k, r * 0.75 * olcek, 0xffffff, 41); }
+    for (const [k, r] of [[bas, 0.55], ...noktalar.map((k) => [k, 0.62])] as [number, number][]) { daire(k, r * olcek, 0x1f3442, 40); daire(k, r * 0.78 * olcek, r > 0.6 ? 0xffd23a : 0xffffff, 41); }
   }
 
   private ekle(pos: number[], m: THREE.Material, sira: number): void {

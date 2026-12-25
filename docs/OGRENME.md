@@ -789,3 +789,7 @@ Planı yazarken “trafik ekipleri yavaşlatmazsa rota seçmenin anlamı olmaz�
 ## 353. Ölçümü de sınamak
 
 Planda “kısa yol %22, eski rota %16 geç” yazmıştım; ikisi de yanlıştı, çünkü ölçüm betiği yokuşları saymıyordu. Düzelttiğim ilk hâlde de “kısa yol en hızlıdan daha hızlı” çıktı. Bu imkânsızdı ve hatayı ele verdi: betik yolu yol olmayan karelerden geçirmişti. Bir sayıya güvenmeden önce “bu sonuç mümkün mü?” diye sormak ve oyunun kendi hesabını kullanmak gerekir.
+
+## 354. Yardım, kararı elinden almamalı
+
+Rota aracının ilk hâli bir dokunuştan sonra yolun kalanını en hızlı biçimde tamamlıyordu. Kullanışlıydı ama oyunun asıl sorusunun cevabını da veriyordu. Bir araca kolaylık eklerken “bu, oyuncunun vermesi gereken karar mı, yoksa yalnızca el emeği mi?” diye sorulur: emek azaltılır, karar bırakılır.

@@ -44,6 +44,15 @@ Betikler: scratchpad `olcum-koord.test.ts.txt`, `olcum-koord2.test.ts.txt`.
 - **Yıldızlar:** 🗺️ yol (en hızlıya %10 yakın), 👥 ekip (tam sayı), ⏱️ süre. En az bir yıldız hep var.
 - **Trafik konusunda her bulgu kullanıcıya söylenir** (kalıcı kural).
 
+## İlk denemeden sonra (kullanıcı, 2026-12-25)
+- Düşünme süresi ve ihbar cümleleri yeterli bulundu.
+- **Rota kavşak kavşak çizilir (yapıldı):** yol merkezden başlar, sarı yuvarlaklar sıradaki kavşaklardır. Oyun yolu kendisi tamamlamaz; olay yerine ulaşmadan “Gönder” açılmaz. Uzağa dokununca oraya en kısa yoldan gider (en hızlısını oyun söylemez). Her kavşağa dokunmak zaman aldığından düşünme payı 8 sn arttı.
+- **Çağrılar zamana yayılmalı (öneri, onay bekliyor):**
+  - **Vardiya 4 çağrıya iner** (6 yerine), sonra karne ve doğal bir bitiş.
+  - **Arada 20-40 saniye nefes:** şehir yaşar, kamera serbesttir. Çocuk isterse “Hemen gelsin” der, isterse sıradaki ekibi bekleme yerine gönderir (hazırlık: iyi yerde bekleyen ekip daha erken varır).
+  - **Çağrılar birbirine benzemez:** kısa ve kolay olanla büyük olan sırayla gelir, aynı tür art arda çıkmaz.
+  - **Kendi şehrinde (ayrı adım, 2b):** isteğe bağlı “Ekipleri ben yöneteyim” seçeneği. Şehrin olağan olaylarından yaklaşık üçte biri (3-4 dakikada bir) yönetilecek çağrı olur, ötekiler bugünkü gibi kendiliğinden çözülür. Bugün oyunda günde (6 dk) yaklaşık 6 ekip olayı var.
+
 ## Çelişki denetimi
 - **Kendi şehri:** mod ayrı bir şehirde oynanır. Çocuğun şehri, otomatik kaydı ve “önceki şehir” yedeği değişmez; çıkınca kaldığı yerden sürer. En önemli kural bu, testle korunacak.
 - **Kurma menüleri:** modda kapalı. Açık kalsa çocuk ikinci itfaiyeyi kendisi kurar, yatırım adımı anlamsız kalır. Geri al da gizlenir.

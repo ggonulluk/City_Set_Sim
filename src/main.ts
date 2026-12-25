@@ -1709,6 +1709,7 @@ const merkezKart = new MerkezKart(hudRoot, {
   sayi: (n) => world.merkez!.sayiSec(n),
   yol: (k) => world.merkez!.yolSec(k),
   gonder: () => { if (world.merkez!.gonder()) speech.merkezSay(MERKEZ_METIN.yolda); },
+  geri: () => world.merkez!.geri(),
   bastan: () => world.merkez!.bastan(),
   destek: () => { if (world.merkez!.destek()) speech.merkezSay(MERKEZ_METIN.destek); },
   siradaki: () => { world.merkez!.yeniCagri(); },
@@ -1746,29 +1747,37 @@ function merkezSigdir(yollar: number[][]): void {
   }
 }
 
-/** Harita dokunuşu: 9 yaş ve üstünde yola dokununca rota oradan geçer. */
+/** Harita dokunuşu: 9 yaş ve üstünde yol kavşak kavşak uzar. */
 function merkezDokun(ndc: THREE.Vector2): void {
-  const m = world.merkez!, c = m.cagri, t = pickTile(ndc);
-  if (!c || c.evre !== 'yol' || merkezKucuk() || !t) return;
-  // Parmak yolu az kaçırabilir: iki kare içindeki en yakın yol
-  let k = -1, en = 9;
-  for (let j = t.j - 2; j <= t.j + 2; j++) for (let i = t.i - 2; i <= t.i + 2; i++) {
-    if (i < 0 || j < 0 || i >= world.size || j >= world.size || !world.roads[world.idx(i, j)]) continue;
+  const m = world.merkez!, c = m.cagri;
+  if (!c || c.evre !== 'yol' || merkezKucuk()) return;
+  const N = world.size, v = new THREE.Vector3(), piksel = (x: number, y: number, z: number, kalk = 0) => { v.set(x, y, z).project(rig.camera); return Math.hypot((v.x - ndc.x) * innerWidth / 2, (v.y - ndc.y) * innerHeight / 2 + kalk); };
+  let k = -1, en = 34; // parmak payı
+  // Önce işaretli kavşaklar ve olay simgesi, sonra dokunulan yol
+  for (const p of c.secenek) { const q = p[p.length - 1], x = (q % N) + 0.5, z = Math.floor(q / N) + 0.5, d = piksel(x, deckHeightAt(world.terrain, x, z), z); if (d < en) { en = d; k = q; } }
+  const o = world.buildings.get(c.olay.key);
+  if (k < 0 && o && piksel(o.i + (o.w ?? 1) / 2, olayUst(o, c), o.j + (o.d ?? o.w ?? 1) / 2, 29) < 34) k = c.son;
+  const t = k < 0 ? pickTile(ndc) : null;
+  if (t) for (let j = t.j - 2, e = 9; j <= t.j + 2; j++) for (let i = t.i - 2; i <= t.i + 2; i++) {
+    if (i < 0 || j < 0 || i >= N || j >= N || !world.roads[world.idx(i, j)]) continue;
     const d = (i - t.i) ** 2 + (j - t.j) ** 2;
-    if (d < en) { en = d; k = world.idx(i, j); }
+    if (d < e) { e = d; k = world.idx(i, j); }
   }
   if (k < 0) return;
-  const s = m.nokta(k);
+  const once = m.yolTamam, s = m.nokta(k);
   sound.play(s === 'ok' ? 'tik' : 'olmaz');
-  if (s !== 'ok') speech.merkezSay(s === 'dolu' ? MERKEZ_METIN.noktaDolu : MERKEZ_METIN.gidilmez);
+  if (s !== 'ok') speech.merkezSay(MERKEZ_METIN.gidilmez);
+  else if (m.yolTamam && !once) speech.merkezSay(MERKEZ_METIN.yolHazir);
 }
+/** Olay simgesinin durduğu yükseklik (alevin üstü). */
+const olayUst = (b: Building, c: Cagri): number => buildingView.tepe(b) + (c.olay.tur === 'yangin' ? 0.7 : 0.2);
 
 /** Olay, merkez ve yoldaki ekiplerin simgeleri. */
 function merkezIsaret(c: Cagri): void {
   const N = world.size, list: Parameters<MerkezKart['isaretle']>[0] = [], v = new THREE.Vector3();
   const ekle = (ikon: string, tur: 'olay' | 'merkez' | 'arac', x: number, y: number, z: number) => { v.set(x, y, z).project(rig.camera); list.push({ ikon, tur, x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }); };
   const ekip = OLAYLAR[c.olay.tur].aracIkon, b = world.buildings.get(c.olay.key);
-  if (b && c.evre !== 'bitti') ekle(OLAYLAR[c.olay.tur].ikon, 'olay', b.i + (b.w ?? 1) / 2, buildingView.tepe(b) + (c.olay.tur === 'yangin' ? 0.7 : 0.2), b.j + (b.d ?? b.w ?? 1) / 2);
+  if (b && c.evre !== 'bitti') ekle(OLAYLAR[c.olay.tur].ikon, 'olay', b.i + (b.w ?? 1) / 2, olayUst(b, c), b.j + (b.d ?? b.w ?? 1) / 2);
   if (c.evre === 'yol') { const x = (c.bas % N) + 0.5, z = Math.floor(c.bas / N) + 0.5; ekle(ekip, 'merkez', x, deckHeightAt(world.terrain, x, z), z); }
   for (const a of world.traffic.cars) if (a.task === c.olay.id) { const p = aracKonum(N, world.roads, a, takipPose, world.tekYon, world.gobekMi(a.path[a.k])); ekle(ekip, 'arac', p.x, deckHeightAt(world.terrain, p.x, p.z) + 0.3, p.z); }
   merkezKart.isaretle(list);
@@ -1798,9 +1807,9 @@ function merkezKare(): void {
   const cizgi: RotaCizgi[] = [], kucuk = merkezKucuk(), renk = (y: number[] | null) => (kucuk && y === c.yollar[1] ? MOR : TURUNCU);
   if (c.evre === 'yol' && kucuk) for (const y of [...c.yollar].sort((a) => (a === c.rota ? 1 : -1))) cizgi.push({ yol: y, renk: renk(y), soluk: !!c.rota && y !== c.rota, kay: y === c.yollar[1] ? 0.16 : -0.16 });
   else if (c.evre === 'bitti' && !c.sonuc!.yol) cizgi.push({ yol: c.enHizli, renk: MAVI, kay: 0.16 }, { yol: c.rota!, renk: renk(c.rota), kay: -0.16 });
-  else if (c.rota && c.evre !== 'ekip') cizgi.push({ yol: c.rota, renk: renk(c.rota) });
+  else if (c.rota && c.rota.length > 1 && c.evre !== 'ekip') cizgi.push({ yol: c.rota, renk: renk(c.rota) });
   if (c.evre === 'ekip') rotaView.temizle();
-  else rotaView.goster(world, cizgi, c.evre === 'yol' ? c.noktalar : [], c.bas, olcek);
+  else rotaView.goster(world, cizgi, c.evre === 'yol' ? c.secenek.map((p) => p[p.length - 1]) : [], c.bas, olcek);
 }
 
 // ---------- Trafik danışmanı ----------

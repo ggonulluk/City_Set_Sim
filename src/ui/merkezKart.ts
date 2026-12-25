@@ -5,7 +5,7 @@ import type { Cagri, GorevMerkezi } from '../sim/merkez';
 
 export interface MerkezOlay {
   ekip: (h: HizmetId) => void; sayi: (n: number) => void; yol: (k: 0 | 1) => void;
-  gonder: () => void; bastan: () => void; destek: () => void; siradaki: () => void; cik: () => void; dinle: () => void;
+  gonder: () => void; geri: () => void; bastan: () => void; destek: () => void; siradaki: () => void; cik: () => void; dinle: () => void;
 }
 
 /** Görev Merkezi'nin tek kartı (SORULAR 160): çağrı → ekip → sayı ve yol → takip → yıldızlar. */
@@ -69,7 +69,7 @@ export class MerkezKart {
     else if (c.evre === 'yol') {
       ic = `<p>${c.ihbar}</p><strong>${M.kacEkip}</strong><div class="msay">${Array.from({ length: MERKEZ.enCokEkip }, (_, n) => `<button data-sayi="${n + 1}" class="${c.ekipSayisi === n + 1 ? 'on' : ''}" aria-pressed="${c.ekipSayisi === n + 1}" aria-label="${n + 1} ${ekip.ad}"><b>${n + 1}</b><span>${ekip.ikon.repeat(n + 1)}</span></button>`).join('')}</div>`
         + (kucuk ? `<strong>${M.yolSec}</strong><div class="myol">${([0, 1] as const).map((k) => `<button data-yol="${k}" class="y${k} ${c.rota === c.yollar[k] ? 'on' : ''}" aria-pressed="${c.rota === c.yollar[k]}"><i></i>${K.yol(k + 1)}</button>`).join('')}</div>` : `<small class="mciz">👆 ${M.yolCiz}</small>`)
-        + `<div class="malt">${kucuk ? '' : `<button data-m="bastan" ${c.noktalar.length ? '' : 'disabled'}>${K.bastan}</button>`}<button data-m="gonder" class="go" ${c.rota && c.ekipSayisi ? '' : 'disabled'}>${ekip.ikon} ${K.gonder}</button></div>`;
+        + `<div class="malt">${kucuk ? '' : `<button data-m="geri" ${c.gecmis.length ? '' : 'disabled'}>${K.geri}</button><button data-m="bastan" ${c.gecmis.length ? '' : 'disabled'}>${K.bastan}</button>`}<button data-m="gonder" class="go" ${g.yolTamam && c.ekipSayisi ? '' : 'disabled'}>${ekip.ikon} ${K.gonder}</button></div>`;
     } else if (c.evre === 'yolda') ic = `<strong>${ekip.ikon} ${K.yolda(c.giden)}</strong>`;
     else if (c.evre === 'is') ic = `<strong>${ekip.ikon} ${K.is(c.varan)}</strong><div class="mis"><i></i></div>` + (g.destekOlur() ? `<small>${M.azEkip}</small><div class="malt"><button data-m="destek">${K.destek}</button></div>` : '');
     else if (c.sonuc) {

@@ -29,9 +29,12 @@ export interface Cagri {
   enHizli: number[]; ikinci: number[];
   /** Küçük yaşta gösterilen iki yol (yeri karışık). */
   yollar: [number[], number[]];
-  /** Seçili yol (küçük yaşta seçilene dek boş) ve çocuğun koyduğu geçiş noktaları. */
-  rota: number[] | null; noktalar: number[];
-  /** Sıradaki kareye gidiş (çocuk seçimi). */
+  /** Seçili yol: küçük yaşta seçilene dek boş, 9 ve üstünde merkezden başlayıp dokundukça uzar. */
+  rota: number[] | null;
+  /** Çizilen yolun önceki hâlleri (↩️ Geri). */
+  gecmis: number[][];
+  /** Yolun ucundan gidilebilen sıradaki kavşaklar (ve olay yeri): her biri uçtan oraya kareler. */
+  secenek: number[][];
   ekipSayisi: number;
   /** Gönderilen (destek dahil) ve varan ekip. */
   giden: number; varan: number;
@@ -94,10 +97,11 @@ export class GorevMerkezi {
           no: ++this.no, olay, siddet: siddet as Siddet, ihbar: ihbar[siddet - 1], hizmet: def.hizmet, evre: 'ekip',
           bas: y.enHizli[0], son: y.enHizli[y.enHizli.length - 1], enHizli: y.enHizli, ikinci: y.ikinci,
           yollar: this.rng.int(0, 1) ? [y.enHizli, y.ikinci] : [y.ikinci, y.enHizli],
-          rota: kucuk ? null : y.ikinci, noktalar: [], ekipSayisi: 0, giden: 0, varan: 0,
+          rota: kucuk ? null : [y.enHizli[0]], gecmis: [], secenek: [], ekipSayisi: 0, giden: 0, varan: 0,
           gecen: 0, hedef: MERKEZ.dusunme[ev.yas] + w.traffic.idealSure(y.enHizli, def.arac) + MERKEZ.isBirim,
           is, isTop: is, mazeret: 0,
         };
+        if (!kucuk) this.cagri.secenek = this.secenekler(this.cagri);
         this.version++;
         return true;
       }
@@ -149,56 +153,92 @@ export class GorevMerkezi {
     this.version++;
   }
 
-  /** 9 yaş ve üstü: yola dokununca rota oradan geçer. */
-  nokta(k: number): 'ok' | 'yok' | 'dolu' {
+  /** Yol olay yerine ulaştı mı. */
+  get yolTamam(): boolean {
+    const r = this.cagri?.rota;
+    return !!r && r.length > 1 && r[r.length - 1] === this.cagri!.son;
+  }
+
+  /**
+   * 9 yaş ve üstü: yolu dokunulan yere uzat (SORULAR 160). Komşu kavşağa aradaki yoldan, uzağa en kısa yoldan gider;
+   * en hızlısını oyun bulmaz, çocuk seçer. Çizilmiş yola dokunmak yolu oraya kısaltır.
+   */
+  nokta(k: number): 'ok' | 'yok' {
     const c = this.cagri;
-    if (!c || c.evre !== 'yol' || !(this.w.roads[k] || this.w.koyPatikasi(k))) return 'yok';
-    if (c.noktalar.length >= MERKEZ.enCokNokta) return 'dolu';
-    const rota = this.rotaKur(c, [...c.noktalar, k]);
-    if (!rota) return 'yok';
-    c.noktalar.push(k);
-    c.rota = rota;
-    this.version++;
+    if (!c || c.evre !== 'yol' || !c.rota || !(this.w.roads[k] || this.w.koyPatikasi(k))) return 'yok';
+    const uc = c.rota[c.rota.length - 1], yol = (x: number) => (this.w.roads[x] || this.w.koyPatikasi(x) ? 1 : Infinity);
+    if (k === uc) return 'ok';
+    const q = c.rota.indexOf(k);
+    let yeni: number[] = c.rota.slice(0, q + 1);
+    if (q < 0) {
+      const ek = c.secenek.find((p) => p[p.length - 1] === k) ?? this.w.traffic.rotaBul(uc, k, yol);
+      if (!ek) return 'yok';
+      // Aynı kareye iki kez uğrayan ilmek atılır (geri dönüş)
+      yeni = [];
+      for (const x of [...c.rota, ...ek.slice(1)]) { const t = yeni.indexOf(x); if (t >= 0) yeni.length = t; yeni.push(x); }
+      // Olay yerinin önünden geçiyorsa yol orada biter
+      const son = yeni.indexOf(c.son); if (son >= 0) yeni.length = son + 1;
+      if (!this.gecerli(yeni)) return 'yok';
+    }
+    c.gecmis.push(c.rota);
+    this.rotaYaz(c, yeni);
     return 'ok';
+  }
+
+  geri(): void {
+    const c = this.cagri;
+    if (c?.evre === 'yol' && c.gecmis.length) this.rotaYaz(c, c.gecmis.pop()!);
   }
 
   bastan(): void {
     const c = this.cagri;
-    if (!c || c.evre !== 'yol' || !c.noktalar.length) return;
-    c.noktalar = [];
-    c.rota = c.ikinci;
+    if (!c || c.evre !== 'yol' || !c.gecmis.length) return;
+    c.gecmis = [];
+    this.rotaYaz(c, [c.bas]);
+  }
+
+  private rotaYaz(c: Cagri, rota: number[]): void {
+    c.rota = rota;
+    c.secenek = this.secenekler(c);
     this.version++;
   }
 
-  private rotaKur(c: Cagri, nok: number[]): number[] | null {
-    let hepsi = [c.bas];
-    for (const hedef of [...nok, c.son]) {
-      const p = this.w.traffic.sirenRota(hepsi[hepsi.length - 1], hedef);
-      if (!p) return null;
-      hepsi = hepsi.concat(p.slice(1));
+  /** Yolun ucundan her yöne, yol ayrımına ya da olay yerine kadar. Çıkmaz sokak ve geldiği yön yok. */
+  private secenekler(c: Cagri): number[][] {
+    const w = this.w, N = w.size, r = c.rota!, uc = r[r.length - 1], out: number[][] = [];
+    if (uc === c.son) return out;
+    const komsu = (once: number | undefined, k: number) => [k + 1, k - 1, k + N, k - N].filter((n) => n !== once && n >= 0 && n < N * N && (Math.abs(n - k) === N || Math.floor(n / N) === Math.floor(k / N))
+      && (w.roads[n] || w.koyPatikasi(n)) && this.gecerli(once === undefined ? [k, n] : [once, k, n]));
+    for (const ilk of komsu(r[r.length - 2], uc)) {
+      const p = [uc, ilk];
+      while (p.length < 200) {
+        const k = p[p.length - 1];
+        if (k === c.son) break;
+        const s = komsu(p[p.length - 2], k);
+        if (s.length > 1) break;
+        if (!s.length || p.includes(s[0])) { p.length = 0; break; }
+        p.push(s[0]);
+      }
+      if (p.length && !r.includes(p[p.length - 1])) out.push(p);
     }
-    // Aynı kareye iki kez uğrayan ilmek atılır (geri dönüş ya da çıkmaza dokunuş); yol kuralı izin vermezse kalır
-    const kisa: number[] = [];
-    for (const k of hepsi) { const q = kisa.indexOf(k); if (q >= 0) kisa.length = q; kisa.push(k); }
-    const son = this.gecerli(kisa) ? kisa : hepsi;
-    return this.gecerli(son) ? son : null;
+    return out;
   }
 
   /** Rota yolun kurallarına uyuyor mu (tek yön, üst geçit, dönüşsüz kavşak). */
   gecerli(p: number[]): boolean {
     const w = this.w, N = w.size;
-    return p.length > 1 && p.every((k, q) => q === 0 || (w.stepOk(p[q - 1], Math.abs(k - p[q - 1]) === N ? 0 : 1, k)
+    return p.every((k, q) => q === 0 || (w.stepOk(p[q - 1], Math.abs(k - p[q - 1]) === N ? 0 : 1, k)
       && !(q + 1 < p.length && w.katliDuzMu(k) && Math.abs(k - p[q - 1]) !== Math.abs(p[q + 1] - k))));
   }
 
   gonder(): boolean {
     const c = this.cagri;
-    if (!c || c.evre !== 'yol' || !c.rota || !c.ekipSayisi) return false;
+    if (!c || c.evre !== 'yol' || !c.ekipSayisi || !this.yolTamam) return false;
     c.evre = 'yolda';
     c.olay.durum = 'yolda';
     c.giden = c.ekipSayisi;
     this.cikis = c.gecen;
-    for (let n = 0; n < c.giden; n++) this.yola.push({ t: n * MERKEZ.aralik, path: c.rota, task: c.olay.id });
+    for (let n = 0; n < c.giden; n++) this.yola.push({ t: n * MERKEZ.aralik, path: c.rota!, task: c.olay.id });
     this.w.events.version++;
     this.version++;
     return true;

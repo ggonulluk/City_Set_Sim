@@ -97,18 +97,44 @@ describe('Görev Merkezi (SORULAR 160)', () => {
     expect(oyna(f, { yol: 'hizli', fark: 2 }).sureSn).toBeCloseTo(oyna(k, { yol: 'hizli' }).sureSn, 0);
   });
 
-  it('yola dokununca rota oradan geçer; baştan çizilir; geçersiz yer reddedilir', () => {
+  it('yol kavşak kavşak çizilir: oyun tamamlamaz, sıradaki kavşaklar komşudur', () => {
+    const { m } = kur();
+    for (let n = 0; n < 8; n++) {
+      const c = m.cagri!;
+      m.ekipSec(c.hizmet); m.sayiSec(1);
+      expect(c.rota).toEqual([c.bas]);
+      expect(m.gonder()).toBe(false);
+      let adim = 0;
+      // En hızlı yolun kavşaklarına sırayla dokun: yol tam o olur
+      while (!m.yolTamam && adim++ < 40) {
+        const uz = c.secenek.find((p) => p.every((k) => c.enHizli.includes(k)))!;
+        expect(uz).toBeTruthy();
+        for (const p of c.secenek) expect(m.gecerli(p)).toBe(true);
+        expect(m.nokta(uz[uz.length - 1])).toBe('ok');
+        if (!m.yolTamam) expect(m.gonder()).toBe(false);
+      }
+      expect(c.rota).toEqual(c.enHizli);
+      expect(c.secenek).toEqual([]);
+      m.yeniCagri();
+    }
+  });
+
+  it('geri, baştan, çizilmiş yola dokunma ve geçersiz yer', () => {
     const { w, m } = kur(), c = m.cagri!;
     m.ekipSec(c.hizmet);
-    const orta = c.enHizli[Math.floor(c.enHizli.length / 2)];
-    expect(m.nokta(orta)).toBe('ok');
-    expect(c.rota).toContain(orta);
-    expect(m.gecerli(c.rota!)).toBe(true);
-    expect(new Set(c.rota).size).toBe(c.rota!.length); // ilmek yok
-    m.bastan();
-    expect(c.rota).toBe(c.ikinci);
+    const son = (p: number[]) => p[p.length - 1], bir = son(c.secenek[0]);
+    m.nokta(bir); const ilk = [...c.rota!];
+    m.nokta(son(c.secenek[0]));
+    expect(c.rota!.length).toBeGreaterThan(ilk.length);
+    m.geri(); expect(c.rota).toEqual(ilk);
+    m.nokta(son(c.secenek[0])); m.nokta(bir); expect(c.rota).toEqual(ilk); // çizilmiş yola dokunmak kısaltır
+    m.bastan(); expect(c.rota).toEqual([c.bas]);
     const bos = w.roads.findIndex((r, k) => !r && !w.koyPatikasi(k));
     expect(m.nokta(bos)).toBe('yok');
+    // Uzağa dokunuş: en kısa yoldan, kurallara uygun, ilmeksiz
+    expect(m.nokta(c.son)).toBe('ok');
+    expect(m.yolTamam && m.gecerli(c.rota!)).toBe(true);
+    expect(new Set(c.rota).size).toBe(c.rota!.length);
   });
 
   it('küçük yaşta yol seçilmeden gönderilmez; yanlış ekip kabul edilmez', () => {
