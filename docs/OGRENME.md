@@ -769,3 +769,7 @@ Bir rozetin bu hafta kazanıldığını anlamak için rozetin var olması yetmez
 ## 348. Tahmin edilen sayı eskir, ölçülen sayı eskimez
 
 İhtiyaç simgesinin yüksekliği kodda sabit bir sayıydı ve ilk binalar için doğruydu. Sonra daha uzun ev biçimleri eklendi, kimse o sayıyı hatırlamadı ve simge binanın içinde kaldı. Şimdi yükseklik modelin kendisinden ölçülüyor; yarın daha uzun bir bina eklense de simge çatının üstünde durur. Bir sayı başka bir şeyin sonucuysa onu elle yazma, o şeye sor.
+
+## 349. Model mi, desen mi?
+
+Bir meydanda yüzlerce taş var ama oyunda tek taş bile yok. Bilgisayar her noktayı boyarken “bu nokta taşın içinde mi, arasındaki çizgide mi?” diye bir hesap yapıyor. Şekli yandan görünen şeyi (tribün, çatı) model yapmak gerekir, dümdüz yüzeydeki ayrıntıya desen yeter. İnce desenin tek tuzağı uzaklıktır: taş ekranda bir noktadan küçük kalınca titreşir, bu yüzden uzaklaştıkça ortalama renge yumuşatılır.

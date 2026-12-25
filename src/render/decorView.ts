@@ -11,6 +11,8 @@ import { MAC } from '../data/araclar';
 import { yolLambalari } from '../sim/yolIsik';
 import { OTOYOL } from '../data/yollar';
 import { asmaKareleri } from './kopru';
+import { MeydanVeri, meydanDoku, meydanUni } from './meydanDoku';
+import { gfx } from './quality';
 
 /** Bir süs çeşidinin modeli (kare merkezine göre, +z öne bakar). */
 type Model = 'gise' | 'otobusDurak' | 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
@@ -193,6 +195,8 @@ export class DecorView {
     this.mat.onBeforeCompile = (sh) => this.highlight?.inject(sh);
     this.yaprakMat.onBeforeCompile = (sh) => { this.highlight?.inject(sh); agacMevsim(sh); };
     this.yaprakMat.customProgramCacheKey = () => 'agac-mevsim';
+    this.groundMesh.material.onBeforeCompile = meydanDoku;
+    this.groundMesh.material.customProgramCacheKey = () => 'meydan-tasi';
     this.groundMesh.receiveShadow = this.zebraMesh.receiveShadow = true;
     this.group.add(this.groundMesh, this.zebraMesh);
   }
@@ -200,6 +204,7 @@ export class DecorView {
   update(night: number, viewH: number, hour = 12, time = 0, yagmur = 0): void {
     // Zemin uzaktan da görünür (alanı kaplar); küçük süsler gizlenir
     const near = viewH < DecorView.HIDE_VIEW;
+    meydanUni.uTas.value = gfx.level >= 1 ? 1 : 0;
     for (const m of this.meshes.values()) m.visible = near;
     const v = this.world.version;
     const pk = this.world.traffic.parkVersion;
@@ -258,6 +263,7 @@ export class DecorView {
     const gq = new SurfaceQuads((x, z) => heightAt(t, x, z));
     const zq = new SurfaceQuads((x, z) => deckHeightAt(t, x, z));
     this.swimmers = [];
+    const meydan = new MeydanVeri();
     for (let k = 0; k < w.ground.length; k++) {
       if (!w.ground[k]) continue;
       const i = k % N, j = (k - i) / N;
@@ -265,6 +271,7 @@ export class DecorView {
       const pal = kind === 'plaj' ? SAND : kind === 'kiyi' ? QUAY : PAVE;
       for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++)
         gq.quad(i + a / 2, j + b / 2, i + (a + 1) / 2, j + (b + 1) / 2, 0.032, pal[(a + b + (kind === 'plaj' ? 0 : i + j)) % 2], 2);
+      meydan.ekle(w, i, j, kind === 'meydan', gq.pos);
       const h = hash2(i, j, 91);
       if (kind === 'kiyi') {
         // Suya bakan kenarlara taş rıhtım
@@ -351,7 +358,7 @@ export class DecorView {
       if (!w.lamps[k] && !w.gise[k] && w.surfaceRoad(i, j) && !w.isJunction(i, j)) lambaKoy(i, j);
     }
     this.groundMesh.geometry.dispose();
-    this.groundMesh.geometry = gq.toGeometry();
+    this.groundMesh.geometry = meydan.yaz(gq.toGeometry());
     this.zebraMesh.geometry.dispose();
     this.zebraMesh.geometry = zq.toGeometry();
 

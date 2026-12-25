@@ -1,0 +1,94 @@
+import * as THREE from 'three';
+import { SUS_SIRASI } from '../data/suslar';
+import type { World } from '../sim/world';
+
+/**
+ * Meydan taşı (SORULAR 215): kesme taş ve derz, dışta koyu bordür, çeşmenin çevresinde halka döşeme.
+ * Desen yüzeyin üstüne gölgelendiricide çizilir: ek üçgen ve çizim çağrısı yok. Uzaklaştıkça ortalama
+ * renge yumuşar (ince çizgi titremesin); düşük grafikte (uTas 0) sade renkler kalır.
+ */
+export const meydanUni = { uTas: { value: 1 } };
+
+const MEYDAN = SUS_SIRASI.indexOf('meydan') + 1;
+/** Halka döşemenin yarıçapı (kare). */
+export const HALKA = 1.42;
+/** Komşular bit sırasıyla: +x, −x, +z, −z, sonra köşeler. */
+const KOMSU = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const;
+
+/** Karenin bordür bitleri: komşusu meydan olmayan kenarlar ve (iki kenarı da meydansa) içe dönen köşeler. */
+export function meydanKenar(w: World, i: number, j: number): number {
+  const ac = (di: number, dj: number) => !w.inBounds(i + di, j + dj) || w.ground[w.idx(i + di, j + dj)] !== MEYDAN;
+  return KOMSU.reduce((m, [di, dj], b) => (ac(di, dj) && (b < 4 || (!ac(di, 0) && !ac(0, dj))) ? m | (1 << b) : m), 0);
+}
+
+/** Kareye halkası uzanan en yakın çeşmenin ortası. */
+export function meydanCesme(w: World, i: number, j: number): [number, number] | null {
+  let out: [number, number] | null = null, en = Infinity;
+  for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
+    const u = Math.hypot(di, dj);
+    if (u < en && w.inBounds(i + di, j + dj) && w.decorAt(i + di, j + dj) === 'cesme') { en = u; out = [i + di + 0.5, j + dj + 0.5]; }
+  }
+  return out;
+}
+
+/** Zemin geometrisinin köşe verisi: `tas` (karedeki yer, bordür bitleri; meydan değilse −1) ve `cesme`. */
+export class MeydanVeri {
+  private tas: number[] = [];
+  private cesme: number[] = [];
+  /** pos: şimdiye dek yazılan köşeler; yeni eklenenler (i, j) karesine aittir. */
+  ekle(w: World, i: number, j: number, meydan: boolean, pos: number[]): void {
+    const bit = meydan ? meydanKenar(w, i, j) : -1, c = (meydan && meydanCesme(w, i, j)) || [-99, -99];
+    for (let k = this.tas.length; k < pos.length; k += 3) { this.tas.push(pos[k] - i, pos[k + 2] - j, bit); this.cesme.push(c[0], c[1]); }
+  }
+  yaz(g: THREE.BufferGeometry): THREE.BufferGeometry {
+    g.setAttribute('tas', new THREE.Float32BufferAttribute(this.tas, 3));
+    g.setAttribute('cesme', new THREE.Float32BufferAttribute(this.cesme, 2));
+    return g;
+  }
+}
+
+export function meydanDoku(sh: THREE.WebGLProgramParametersWithUniforms): void {
+  Object.assign(sh.uniforms, meydanUni);
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute vec3 tas; attribute vec2 cesme;\nvarying vec3 vTas; varying vec2 vTasP; varying vec2 vTasC;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTas = tas; vTasP = position.xz; vTasC = position.xz - cesme;');
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', `#include <common>
+      uniform float uTas; varying vec3 vTas; varying vec2 vTasP; varying vec2 vTasC;
+      float tasZar(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float tasBit(float m, float b) { return mod(floor(m / b), 2.0); }
+      // q: taş birimiyle yer; en: karşılık gelen dünya boyu. Derz payını döndürür.
+      float tasDerz(vec2 q, vec2 en, float px) {
+        vec2 f = abs(fract(q) - 0.5), u = (0.5 - f) * en;
+        return 1.0 - smoothstep(0.007 - px * 0.5, 0.011 + px, min(u.x, u.y));
+      }`)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      if (uTas > 0.5 && vTas.z > -0.5) {
+        float px = max(fwidth(vTasP.x), fwidth(vTasP.y));
+        float yakin = 1.0 - smoothstep(0.03, 0.075, px); // taş ekranda birkaç noktaya inince desen söner
+        float m = floor(vTas.z + 0.5);
+        vec2 a = 1.0 - vTas.xy, b = vTas.xy;
+        // Bordüre uzaklık: açık kenarlar ve içe dönen köşeler
+        float u = min(min(mix(9.0, a.x, tasBit(m, 1.0)), mix(9.0, b.x, tasBit(m, 2.0))), min(mix(9.0, a.y, tasBit(m, 4.0)), mix(9.0, b.y, tasBit(m, 8.0))));
+        u = min(u, min(mix(9.0, max(a.x, a.y), tasBit(m, 16.0)), mix(9.0, max(b.x, a.y), tasBit(m, 32.0))));
+        u = min(u, min(mix(9.0, max(a.x, b.y), tasBit(m, 64.0)), mix(9.0, max(b.x, b.y), tasBit(m, 128.0))));
+        float r = length(vTasC);
+        vec3 renk; vec2 q; vec2 en; float ton = 0.1;
+        if (u < 0.13) {
+          q = vec2((vTasP.x + vTasP.y) * 4.0, 0.5); en = vec2(0.25, 9.0); // kenar boyunca uzun taşlar
+          renk = vec3(0.36, 0.29, 0.22);
+        } else if (r < ${HALKA.toFixed(2)}) {
+          float s = floor(r / 0.177), n = max(8.0, floor(s * 5.0 + 5.0));
+          q = vec2((atan(vTasC.y, vTasC.x) / 6.2831853 + 0.5) * n + s * 0.5, r / 0.177); en = vec2(6.2831853 * r / n, 0.177);
+          renk = s > 6.5 ? vec3(0.42, 0.33, 0.25) : mod(s, 2.0) < 0.5 ? vec3(0.62, 0.5, 0.38) : vec3(0.7, 0.62, 0.5);
+        } else {
+          float s = floor(vTasP.y * 6.0);
+          q = vec2(vTasP.x * 4.0 + 0.5 * mod(s, 2.0), vTasP.y * 6.0); en = vec2(0.25, 1.0 / 6.0);
+          renk = vec3(0.65, 0.575, 0.46);
+        }
+        float zar = tasZar(floor(q));
+        vec3 tasi = renk * (1.0 + (zar - 0.5) * 2.0 * ton) * mix(vec3(1.0), vec3(1.05, 1.0, 0.93), step(0.72, zar));
+        float derz = max(tasDerz(q, en, px), 1.0 - smoothstep(0.004, 0.012 + px, abs(u - 0.13)));
+        diffuseColor.rgb = mix(renk * 0.96, mix(tasi, renk * 0.58, derz), yakin);
+      }`);
+}
