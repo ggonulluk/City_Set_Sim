@@ -8,12 +8,12 @@ import type { Yas } from './yas';
 export type Siddet = 1 | 2 | 3;
 
 /** Çağrılar: `haber` çağrıdan önceki sakin arada gelir (hangi ekip hazır beklesin?). Her şiddetin ihbarı ayrı cümle. Çocuk büyüklüğü ihbardan anlar (sayı ele verilmez). */
-export const CAGRILAR: { tur: OlayTuru; haber: string; ihbar: [string, string, string]; /** Her ekip ayrı işle ilgilenir (ihbar böyle söyler); ötekilerde ekipler tek işi bölüşür. */ ayri?: true; /** Canlı kamerada izlenir (SORULAR 219). */ sahne?: true }[] = [
+export const CAGRILAR: { tur: OlayTuru; haber: string; ihbar: [string, string, string]; /** Her ekip ayrı işle ilgilenir (ihbar böyle söyler); ötekilerde ekipler tek işi bölüşür. */ ayri?: true; }[] = [
   { tur: 'yangin', haber: 'Hava çok kuru, rüzgâr da esiyor. Yangın çıkabilir.', ihbar: [
     'Bir evin mutfağından biraz duman çıkıyor. Küçük bir yangın.',
     'Bir evin bütün katı yanıyor. Orta büyüklükte bir yangın.',
     'Alevler çatıya ulaştı, duman uzaktan görünüyor. Büyük bir yangın! Herkes dışarı çıktı.'] },
-  { tur: 'hastalik', ayri: true, sahne: true, haber: 'Bu hafta grip yayılıyor. Hastalanan olabilir.', ihbar: [
+  { tur: 'hastalik', ayri: true, haber: 'Bu hafta grip yayılıyor. Hastalanan olabilir.', ihbar: [
     'Bir komşumuzun ateşi çıktı. Ambulans bekliyor.',
     'İki komşumuz birden hastalandı. Her hastaya bir ambulans gerekir.',
     'Üç komşumuz birden hastalandı. Her hastaya bir ambulans gerekir.'] },
@@ -58,7 +58,10 @@ export const MERKEZ = {
 };
 
 /** Ambulans sahnesi (SORULAR 219): bölümlerin bittiği saniye (toplam `MERKEZ.isBirim`). `ara` araçların arası, `kenar` yol ortasından kaldırım kenarı. */
-export const SAHNE = { park: 1.4, ekip: 2.8, sedye: 4.2, git: 6, yat: 7.4, don: 9.6, al: 11.2, bin: 12.6, ara: 0.8, kenar: 0.29 };
+/** `bulvar`: iki şeritli yolda kaldırıma daha yakın durulur, yanından iki şerit geçer. */
+export const SAHNE = { park: 1.4, ekip: 2.8, sedye: 4.2, git: 6, yat: 7.4, don: 9.6, al: 11.2, bin: 12.6, ara: 0.8, kenar: 0.29, bulvar: 0.37 };
+/** Birlikte çalışılan sahneler (yangın, sızıntı): ekip iner, işin başına yürür, iş biterken toplanır (sn). */
+export const ORTAK = { in: 1.4, bas: 3.8, topla: 2.4 };
 
 /** Okunan cümleler. */
 export const MERKEZ_METIN = {
@@ -70,9 +73,12 @@ export const MERKEZ_METIN = {
   yolHazir: 'Yol olay yerine ulaştı. Ekibi gönderebilirsin.',
   gidilmez: 'Oradan geçilemiyor. Başka bir yola dokun.',
   yolda: 'Ekipler yola çıktı.',
-  isBasi: 'Ekip vardı, çalışıyor.',
-  hasta: 'Görevliler hastayı sedyeyle ambulansa alıyor.',
-  hastaBekler: 'Bir hasta daha bekliyor. Destek gönderebilirsin.',
+  /** Ekip varınca: ne yapıyor? */
+  isBasi: {
+    hastalik: 'Görevliler hastayı sedyeyle ambulansa alıyor.', yangin: 'İtfaiyeciler hortumla su sıkıyor.', sizinti: 'Tamirciler kırık boruyu değiştiriyor.',
+    kedi: 'Polisler sokakta kediyi arıyor.', yavru: 'Veteriner yavruyu battaniyeye sarıyor.',
+  } as Partial<Record<OlayTuru, string>>,
+  bekler: { hastalik: 'Bir hasta daha bekliyor. Destek gönderebilirsin.', kedi: 'Aranacak bir sokak daha var. Destek gönderebilirsin.', yavru: 'Bir yavru daha bekliyor. Destek gönderebilirsin.' } as Partial<Record<OlayTuru, string>>,
   azEkip: 'Bu iş bu kadar ekibe büyük geldi. Destek gönderebilirsin.',
   destek: 'Destek ekibi yola çıktı.',
   bitti: 'Görev tamam!',
@@ -107,7 +113,14 @@ export const MERKEZ_KART = {
   gonder: 'Gönder', geri: '↩️ Geri', bastan: 'Baştan', destek: '➕ Destek gönder', devam: 'Devam ▶', hemen: 'Çağrı hemen gelsin ▶', yeni: 'Yeni vardiya', karne: 'Vardiya karnesi', bekliyor: 'hazır bekliyor', gidiyor: 'yerine gidiyor',
   giris: 'Görev Merkezi', girisAlt: 'Hazır şehirde ekipleri sen yönet', enIyi: (n: number) => `En iyi vardiyan: ${n} ⭐`, rekor: 'Yeni rekor!', kazanc: (n: number) => `${Math.round(n)} sn kazandın`, cik: 'Çık',
   kamera: '🎥 Kameradan izle', sehir: '🗺️ Şehre dön', canli: 'Canlı kamera',
-  hasta: ['Görevliler araçtan iniyor', 'Sedye hastaya götürülüyor', 'Hasta sedyeye yatıyor', 'Hasta ambulansa taşınıyor', 'Hasta ambulansta'],
+  bolum: {
+    hastalik: ['Görevliler araçtan iniyor', 'Sedye hastaya götürülüyor', 'Hasta sedyeye yatıyor', 'Hasta ambulansa taşınıyor', 'Hasta ambulansta'],
+    yangin: ['İtfaiyeciler iniyor', 'Hortum açılıyor', 'Yangına su sıkılıyor', 'Alevler küçülüyor', 'Hortum toplanıyor'],
+    sizinti: ['Tamirciler iniyor', 'Dubalar konuyor', 'Kırık boru sökülüyor', 'Yeni boru takılıyor', 'Aletler toplanıyor'],
+    kedi: ['Polisler araçtan iniyor', 'Sokak aranıyor', 'Çalıların arasına bakılıyor', 'Kedi sahibine gidiyor', 'Ekip araca biniyor'],
+    kediYok: ['Polisler araçtan iniyor', 'Sokak aranıyor', 'Çalıların arasına bakılıyor', 'Kedi bu sokakta yok', 'Ekip araca biniyor'],
+    yavru: ['Veteriner araçtan iniyor', 'Veteriner yavruya yaklaşıyor', 'Yavru battaniyeye sarılıyor', 'Yavru araca taşınıyor', 'Yavru sıcacık araçta'],
+  } as Record<string, string[]>,
   hedef: 'Hedef süre', dinle: 'Dinle',
   satir: { yol: '🗺️ Yol', ekip: '👥 Ekip', sure: '⏱️ Süre', hazir: '🅿️ Hazırlık' },
   sn: (n: number) => `${Math.round(n)} sn`,

@@ -37,7 +37,7 @@ Yani ikinci bir canlı pencere, her karede çizilirse yükü yaklaşık iki kat�
 
 ## Adımlar (her biri ayrı main'e)
 1. ✅ Ambulans sahnesi, olay yerinde park eden araçlar (bütün ekipler) ve 🎥 / 🗺️ geçişi.
-2. Öteki dört ekibin sahnesi.
+2. ✅ Öteki dört ekibin sahnesi (`docs/gorsel-merkez-ekipler.png`).
 3. Kontrol odası çerçevesi, bilgisayarda küçük canlı pencere (ölçümle).
 4. Kendi şehrinde “Ekipleri ben yöneteyim” (önceki planın 2c adımı): aynı sahneler orada da görünür.
 

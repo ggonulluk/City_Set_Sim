@@ -805,3 +805,7 @@ Birden çok iş aynı anda sürünce en kolay hata, yeni gelen işi öne atmakt�
 ## 357. Animasyonu "zamanın fonksiyonu" yazmak
 
 Ambulans sahnesinde "görevli bir adım at, sonra bir adım daha" diye durum tutmuyoruz. Tek bir fonksiyon var: işin kaçıncı saniyesindeyiz → herkes nerede? 5,4. saniyeyi sorunca hep aynı cevabı verir. Böylece oyun duraklayınca, hızlanınca ya da kamera sonradan açılınca sahne bozulmaz; 14 saniyeyi testte 0,05 saniye adımlarla gezip kimsenin ışınlanmadığını da denetleyebiliriz.
+
+## 358. Testin haklı çıktığı an
+
+"İş bitmeden yetişemeyecekse destek önerme" kuralını yazınca eski bir test kaldı. İlk tepki testi değiştirmek olabilirdi. Oysa test doğruydu: kural, yoldaki desteği de şimdiden çalışıyor sayıyordu, bu yüzden ikinci desteği gereksiz görüyordu. Doğrusu, her ekibin yalnızca vardıktan sonraki işini toplamak. Kalan test önce "hangimiz yanılıyor?" sorusudur.

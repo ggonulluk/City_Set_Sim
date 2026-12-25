@@ -1237,7 +1237,7 @@ function showWorld(w: World, keepCam = false): void {
   tarimView = new TarimView(world);
   acilirView = new AcilirView(world);
   olayView = new OlayView(world, (b) => buildingView.tepe(b));
-  sahneView = new SahneView(world, (a) => carView.model(a));
+  sahneView = new SahneView(world, (a) => carView.model(a), (b) => buildingView.tepe(b));
   carView.park = sahneView.park;
   mevsimIzView = new MevsimIzView(world);
   kediIzView = new KediIzView(world);
@@ -1763,23 +1763,29 @@ function kameraAc(c: Cagri): boolean {
   const y = sahneView.yer(c);
   if (!y || kamera) return false;
   const N = world.size, nok: THREE.Vector3[] = [], say = Math.min(y.dur.length, Math.max(c.siddet, c.varan));
-  for (const d of y.dur.slice(0, say)) for (const [u, v] of [[0.2, 0.2], [0.2, 0.66], [-0.62, 0.2], [-0.62, 0.66]]) for (const k of [0, 0.25]) {
+  const [on, arka] = c.olay.tur === 'kedi' ? [0.55, -0.85] : [0.2, -0.62];
+  for (const d of y.dur.slice(0, say)) for (const [u, v] of [[on, 0.2], [on, 0.66], [arka, 0.2], [arka, 0.66]]) for (const k of [0, 0.25]) {
     const x = y.x + y.ux * (d + u) + y.vx * v, z = y.z + y.uz * (d + u) + y.vz * v;
     nok.push(new THREE.Vector3(x, deckHeightAt(world.terrain, x, z) + k, z));
   }
+  // Yangında çatı da görünsün
+  const ev = world.buildings.get(c.olay.key);
+  const cati: THREE.Vector3[] = c.olay.tur === 'yangin' && ev ? [-1, 1].map((s) => new THREE.Vector3(ev.i + (ev.w ?? 1) / 2 + y.ux * 0.12 * c.siddet * s, buildingView.tepe(ev) + 0.15 + 0.1 * c.siddet, ev.j + (ev.d ?? ev.w ?? 1) / 2 + y.uz * 0.12 * c.siddet * s)) : [];
+  nok.push(...cati);
   const kapali = (dx: number, dz: number, egim: number): number => {
     let n = 0;
     for (const p of nok) for (let s = 0.15; s < 7; s += 0.12) {
       const x = p.x + dx * s, z = p.z + dz * s, i = Math.floor(x), j = Math.floor(z);
       if (i < 0 || j < 0 || i >= N || j >= N) break;
       const h = p.y + s * Math.tan(egim), b = world.buildingAt(i, j);
+      if (b === ev && cati.includes(p)) continue;
       if (b ? buildingView.tepe(b) > h : world.agacVar(world.idx(i, j)) && deckHeightAt(world.terrain, x, z) + 0.6 > h) { n++; break; }
     }
     return n / nok.length;
   };
-  // Yolun boyuna doğru bakınca önü açıktır; önce yandan dene (daha güzel durur)
+  // Yolun boyuna doğru bakınca önü açıktır; önce yandan dene (daha güzel durur). Dik telefonda birden çok araç yol boyunca sığar
   let en = { yaw: rig.yaw, egim: 0.6, puan: Infinity };
-  [0.6, 0.85, 1.1].forEach((egim, e) => [40, 60, 75].forEach((aci, a) => [1, -1].forEach((yan) => {
+  [0.6, 0.85, 1.1].forEach((egim, e) => (innerWidth < innerHeight && say > 1 ? [75, 60, 40] : [40, 60, 75]).forEach((aci, a) => [1, -1].forEach((yan) => {
     const r = aci * Math.PI / 180, dx = -y.vx * Math.cos(r) + y.ux * Math.sin(r) * yan, dz = -y.vz * Math.cos(r) + y.uz * Math.sin(r) * yan;
     const puan = kapali(dx, dz, egim) + e * 0.12 + a * 0.04 + (yan > 0 ? 0.01 : 0);
     if (puan < en.puan) en = { yaw: Math.atan2(dx, dz), egim, puan };
@@ -1921,9 +1927,8 @@ function merkezKare(): void {
     if (gecti || c.evre === 'yol' || c.evre === 'bitti') merkezSigdir([c.enHizli, c.evre === 'bitti' ? c.rota! : c.ikinci]); // sonuç kartı büyür: yol yine görünsün
     if (yeni && c.evre === 'ekip') { sound.play('gorev'); speech.merkezSay(`${c.ihbar} ${MERKEZ_METIN.ekipSor}`); }
     if (soyle && c.evre === 'is') {
-      const hasta = c.olay.tur === 'hastalik';
-      if (hasta && !m.bekleyen) kameraAc(c);
-      speech.merkezSay(hasta ? MERKEZ_METIN.hasta + (m.destekOlur() ? ` ${MERKEZ_METIN.hastaBekler}` : '') : m.destekOlur() ? MERKEZ_METIN.azEkip : MERKEZ_METIN.isBasi);
+      if (!m.bekleyen) kameraAc(c);
+      speech.merkezSay(MERKEZ_METIN.isBasi[c.olay.tur]! + (m.destekOlur() ? ` ${MERKEZ_METIN.bekler[c.olay.tur] ?? MERKEZ_METIN.azEkip}` : ''));
     }
     if (soyle && c.evre === 'bitti' && c.sonuc) {
       const s = c.sonuc;
@@ -2519,7 +2524,7 @@ function kare(now: number): void {
   ucakView.update(dt * speed);
   tarimView.update(dt * speed);
   acilirView.update();
-  olayView.update(time);
+  olayView.update(time, world.merkez?.cagrilar);
   mevsimIzView.update(time, rig.viewH, !buildingView.kapsamAcik);
   kediIzView.update(time, dt * speed);
   planKare();

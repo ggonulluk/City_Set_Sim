@@ -3,7 +3,7 @@ import { MERKEZ, SAHNE } from '../src/data/merkez';
 import { yanindanGec } from '../src/render/sahneView';
 import { GorevMerkezi } from '../src/sim/merkez';
 import { buildMerkezSehir } from '../src/sim/merkezSehir';
-import { HASTA_YER, hastaBolum, hastaPoz, olayYeri } from '../src/sim/olayYeri';
+import { HASTA_YER, hastaPoz, kediPoz, olayYeri, ortakPoz, sahneBolum, yavruPoz } from '../src/sim/olayYeri';
 import { TICKS_PER_SECOND as TPS } from '../src/sim/world';
 
 const HASTA = 1; // CAGRILAR sırası
@@ -43,7 +43,7 @@ describe('canlı olay yeri (SORULAR 219)', () => {
       const p = hastaPoz(t);
       for (const k of [0, 1] as const) if (p.ekip[k].var && once.ekip[k].var) expect(Math.hypot(p.ekip[k].u - once.ekip[k].u, p.ekip[k].v - once.ekip[k].v), `ekip ${k} t=${t.toFixed(2)}`).toBeLessThan(0.05);
       if (p.sedye.var && once.sedye.var) expect(Math.hypot(p.sedye.u - once.sedye.u, p.sedye.v - once.sedye.v)).toBeLessThan(0.03);
-      expect(hastaBolum(t)).toBeGreaterThanOrEqual(hastaBolum(t - 0.05));
+      expect(sahneBolum('hastalik', t)).toBeGreaterThanOrEqual(sahneBolum('hastalik', t - 0.05));
       once = p;
     }
     expect(hastaPoz(SAHNE.git).sedye.u).toBeCloseTo(HASTA_YER.u); // sedye hastanın önünde
@@ -84,12 +84,49 @@ describe('canlı olay yeri (SORULAR 219)', () => {
     for (const t of [1, 4, 7]) { const a = oyna(false, t), b = oyna(true, t); expect(a.oneri, `yol ${a.yol}`).toBe(true); expect(b.sure).toBeLessThan(a.sure - 1); }
   });
 
+  it('ortak işte de destek ancak iş bitmeden yetişecekse önerilir', () => {
+    const w = buildMerkezSehir(); w.events.yas = 'orta';
+    const m = w.merkez = new GorevMerkezi(w, 4);
+    let k = 0; do m.yeniCagri(0); while ((m.cagri!.olay.tur !== 'yangin' || m.cagri!.siddet !== 3) && k++ < 80);
+    const c = m.cagri!; m.ekipSec(c.hizmet); m.sayiSec(1); c.rota = c.enHizli; m.gonder(); while (c.evre !== 'is') w.step();
+    expect(m.destekOlur()).toBe(true);
+    while (c.is > 5) w.step();
+    expect(m.destekOlur()).toBe(false);
+  });
+
   it('duran aracın yanından geçen yana açılır, karşı şerit ve uzaktaki etkilenmez', () => {
-    const park = [{ x: 0, z: 0.29, vx: 0, vz: 1 }], gec = (x: number, z: number) => { const p = { x, z }; yanindanGec(park, p); return p; };
+    const park = [{ x: 0, z: 0.29, vx: 0, vz: 1, kenar: 0.29, bulvar: false }], gec = (x: number, z: number) => { const p = { x, z }; yanindanGec(park, p); return p; };
     expect(gec(0, 0.2).z).toBeCloseTo(0.05); // araç eni 0,15: arada boşluk kalır
     expect(gec(0, -0.2).z).toBe(-0.2);
     expect(gec(1, 0.2).z).toBe(0.2);
     let once = gec(-1, 0.2).z;
     for (let x = -1; x <= 1; x += 0.02) { const z = gec(x, 0.2).z; expect(Math.abs(z - once)).toBeLessThan(0.02); once = z; }
+  });
+
+  it('bulvarda iki şerit de duran araca değmeden, birbirine girmeden geçer', () => {
+    const park = [{ x: 0, z: SAHNE.bulvar, vx: 0, vz: 1, kenar: SAHNE.bulvar, bulvar: true }], gec = (z: number) => { const p = { x: 0, z }; yanindanGec(park, p); return p.z; };
+    expect(SAHNE.bulvar - gec(0.32)).toBeGreaterThan(0.15);
+    expect(gec(0.32) - gec(0.16)).toBeGreaterThan(0.14);
+    expect(gec(0.16)).toBeGreaterThan(0);
+    expect(gec(-0.16)).toBe(-0.16);
+  });
+
+  it('kedi, yavru, itfaiye ve tamir sahneleri de kopuksuz: kimse ışınlanmaz, iş bitince herkes biner', () => {
+    type N = { u: number; v: number; var: boolean };
+    const izle = (ad: string, f: (t: number) => N[]) => {
+      let once = f(0);
+      for (let t = 0.05; t <= MERKEZ.isBirim + 1e-6; t += 0.05) {
+        const p = f(t);
+        p.forEach((a, k) => { if (a.var && once[k].var) expect(Math.hypot(a.u - once[k].u, a.v - once[k].v), `${ad} ${k} t=${t.toFixed(2)}`).toBeLessThan(0.055); });
+        once = p;
+      }
+      return once;
+    };
+    for (const bul of [true, false]) expect(izle('kedi', (t) => { const p = kediPoz(t, bul); return [...p.ekip, p.kedi]; }).map((x) => x.var)).toEqual([false, false, bul]);
+    expect(izle('yavru', (t) => { const p = yavruPoz(t); return [p.vet, p.yavru]; }).some((x) => x.var)).toBe(false);
+    izle('ortak', (t) => { const p = ortakPoz(t, MERKEZ.isBirim - t); return [{ u: p.yer, v: 0, var: p.var }]; });
+    expect(ortakPoz(7, 7).calis).toBe(true);
+    expect(ortakPoz(14, 0.1).var).toBe(false);
+    for (const tur of ['kedi', 'yavru']) for (let t = 0.1; t < 14; t += 0.1) expect(sahneBolum(tur, t)).toBeGreaterThanOrEqual(sahneBolum(tur, t - 0.1));
   });
 });

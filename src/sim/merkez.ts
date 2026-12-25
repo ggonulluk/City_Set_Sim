@@ -225,7 +225,7 @@ export class GorevMerkezi {
   private ekle(turNo: number): boolean {
     const w = this.w, ev = w.events, suren = this.cagrilar.filter((c) => c.evre !== 'bitti');
     for (let deneme = 0; deneme < CAGRILAR.length; deneme++) {
-      const no = deneme ? this.turSec() : turNo, { tur, ihbar, ayri, sahne } = CAGRILAR[no], def = OLAYLAR[tur];
+      const no = deneme ? this.turSec() : turNo, { tur, ihbar, ayri } = CAGRILAR[no], def = OLAYLAR[tur];
       if (!olayUygun(tur, ev.yas)) continue;
       const mer = this.merkezler(def.hizmet), hazir = this.hazir?.hizmet === def.hizmet ? this.hazir.kare : -1;
       const evler = [...w.buildings.values()].filter((b) => b.zone && w.roadAccess(b) >= 0 && suren.every((c) => Math.hypot(c.olay.i - b.i, c.olay.j - b.j) >= MERKEZ.uzak) && (!def.bolgeler || def.bolgeler.includes(b.zone as 1 | 2 | 3)));
@@ -233,7 +233,7 @@ export class GorevMerkezi {
       for (let n = 0; n < 60 && evler.length; n++) {
         const b = evler.splice(this.rng.int(0, evler.length - 1), 1)[0], y = this.yollar(b, mer, tur, hazir);
         if (!y) continue;
-        if (sahne) { const o = olayYeri(w, b, w.roadAccess(b)); if (!o.bitisik || o.dur.length < 3) continue; } // araçlar ve sedye sığsın
+        const o = olayYeri(w, b, w.roadAccess(b)); if (!o.bitisik || o.dur.length < 3) continue; // araçlar ve sahne sığsın
         // Aynı büyüklük iki kez üst üste gelmesin
         let siddet = this.rng.int(1, 3); if (siddet === this.sonSiddet) siddet = (siddet % 3) + 1;
         this.sonSiddet = siddet;
@@ -399,12 +399,16 @@ export class GorevMerkezi {
   destekOlur(): boolean {
     const c = this.cagri;
     if (!c || c.evre !== 'is' || c.giden >= c.siddet) return false;
-    if (!c.isler.length) return true;
+    /** Ekip `e` kaç saniye sonra olay yerinde (0: orada). */
+    const varis = (e: number) => e < c.varan ? 0 : e < c.ekipSayisi ? MERKEZ.aralik * (e - c.varan + 1) : Math.max(0, c.destekVaris[e - c.ekipSayisi] - c.gecen);
+    const ekipler = Array.from({ length: c.giden }, (_, e) => e), yol = this.yolSuresi(c) + 1;
+    // Ortak iş: destek varana kadar ötekiler işi bitirecekse önerilmez
+    if (!c.isler.length) return c.is > ekipler.reduce((t, e) => t + Math.max(0, yol - varis(e)), 0);
     // Her işin ayrı ekibi varsa: destek, sırası gelen ekipten önce yetişecekse işe yarar
-    const bos = Array.from({ length: c.giden }, (_, e) => { const x = c.isler.find((y) => y.ekip === e && y.t < MERKEZ.isBirim); return x ? MERKEZ.isBirim - x.t : e < c.varan ? 0 : e < c.ekipSayisi ? MERKEZ.aralik * (e - c.varan + 1) : Math.max(0, c.destekVaris[e - c.ekipSayisi] - c.gecen); });
+    const bos = ekipler.map((e) => { const x = c.isler.find((y) => y.ekip === e && y.t < MERKEZ.isBirim); return x ? MERKEZ.isBirim - x.t : varis(e); });
     let son = -1;
     for (const x of c.isler) if (x.ekip < 0) { bos.sort((q, r) => q - r); son = bos[0]; bos[0] += MERKEZ.isBirim; }
-    return son > this.yolSuresi(c) + 1;
+    return son > yol;
   }
   private yolSuresi(c: Cagri): number { return this.w.traffic.idealSure(c.enHizli, OLAYLAR[c.olay.tur].arac); }
   private destekVardi = false;

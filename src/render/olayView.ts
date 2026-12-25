@@ -28,8 +28,8 @@ export class OlayView {
   private daire = new THREE.CircleGeometry(1, 18).rotateX(-Math.PI / 2);
   private sular: { m: THREE.Mesh; f: number }[] = [];
   private top = new THREE.IcosahedronGeometry(1, 1);
-  private alevler: { m: THREE.Mesh; x: number; y: number; z: number; f: number; b: number }[] = [];
-  private dumanlar: { m: THREE.Mesh; x: number; y: number; z: number; f: number }[] = [];
+  private alevler: { m: THREE.Mesh; x: number; y: number; z: number; f: number; b: number; no: number }[] = [];
+  private dumanlar: { m: THREE.Mesh; x: number; y: number; z: number; f: number; no?: number }[] = [];
 
   constructor(private world: World, /** Çatının dünyadaki yüksekliği. */ private tepe: (b: Building) => number) {}
 
@@ -72,7 +72,7 @@ export class OlayView {
         g.position.set(i + 0.5, deckHeightAt(w.terrain, i + 0.5, j + 0.5) + 0.03, j + 0.5);
         if (!yatay) g.rotation.y = Math.PI / 2;
         this.group.add(g);
-      } else if (e.boru !== undefined) {
+      } else if (e.boru !== undefined && !w.merkez) { // Görev Merkezi'nde sahneView çizer
         const x = (e.boru % N) + 0.5, z = Math.floor(e.boru / N) + 0.5, g = new THREE.Group();
         for (const [dx, dz, r] of [[0, 0, 0.27], [0.2, 0.1, 0.17], [-0.19, 0.08, 0.15], [0.03, -0.2, 0.15]]) {
           const m = new THREE.Mesh(this.daire, this.mat.su); m.position.set(dx, 0.045 + r * 0.01, dz); m.scale.set(r, 1, r * 0.85); g.add(m);
@@ -89,12 +89,12 @@ export class OlayView {
           const a = k * 2.4, r = k ? 0.16 + 0.04 * s : 0, ax = x + Math.cos(a) * r * n, az = z + Math.sin(a) * r * m, buy = (0.07 + 0.035 * s) * (k ? 0.8 : 1);
           for (const [mt, o] of [[this.mat.alev, 1], [this.mat.alevIc, 0.55]] as const) {
             const g = new THREE.Mesh(this.top, mt); this.group.add(g);
-            this.alevler.push({ m: g, x: ax, y: y + buy * 0.6 * o, z: az, f: k * 1.7, b: buy * o });
+            this.alevler.push({ m: g, x: ax, y: y + buy * 0.6 * o, z: az, f: k * 1.7, b: buy * o, no: e.id });
           }
         }
         for (let k = 0; k < s * 4; k++) {
           const g = new THREE.Mesh(this.top, this.mat.duman); this.group.add(g);
-          this.dumanlar.push({ m: g, x, y: y + 0.12, z, f: k / (s * 4) });
+          this.dumanlar.push({ m: g, x, y: y + 0.12, z, f: k / (s * 4), no: e.id });
         }
       } else if (e.tur === 'duman') {
         const b = w.buildings.get(e.key);
@@ -109,7 +109,8 @@ export class OlayView {
     }
   }
 
-  update(time: number): void {
+  /** cagrilar: Görev Merkezi'nde söndürülen yangın iş ilerledikçe küçülür. */
+  update(time: number, cagrilar?: readonly { olay: { id: number }; is: number; isTop: number }[]): void {
     const v = this.world.version, key = `${this.world.events.version}|${v.terrain}|${v.roads}`;
     if (key !== this.surum) { this.surum = key; this.kur(); }
     if (!this.group.children.length) return;
@@ -120,15 +121,16 @@ export class OlayView {
       s.m.position.set(Math.cos(a) * f * 0.16, 0.05 + 4 * f * (1 - f) * 0.24, Math.sin(a) * f * 0.16);
       s.m.scale.setScalar(0.03 * (1.2 - f));
     }
+    const kalan = (no?: number) => { const c = cagrilar?.find((x) => x.olay.id === no); return c ? Math.max(0, c.is / c.isTop) : 1; };
     for (const a of this.alevler) {
-      const n = 1 + 0.18 * Math.sin(time * 9 + a.f) + 0.1 * Math.sin(time * 17 + a.f * 2);
+      const g = 0.12 + 0.88 * kalan(a.no), n = g * (1 + 0.18 * Math.sin(time * 9 + a.f) + 0.1 * Math.sin(time * 17 + a.f * 2));
       a.m.position.set(a.x, a.y + a.b * 0.5 * n, a.z);
-      a.m.scale.set(a.b * 0.8, a.b * 1.7 * n, a.b * 0.8);
+      a.m.scale.set(a.b * 0.8 * g, a.b * 1.7 * n, a.b * 0.8 * g);
     }
     for (const d of this.dumanlar) {
       const f = (d.f + time * 0.16) % 1;
       d.m.position.set(d.x + Math.sin((f + d.f) * 5) * 0.08 + f * 0.25, d.y + f * 1.1, d.z);
-      d.m.scale.setScalar((0.13 + f * 0.26) * Math.min(1, (1 - f) * 4));
+      d.m.scale.setScalar((0.35 + 0.65 * kalan(d.no)) * (0.13 + f * 0.26) * Math.min(1, (1 - f) * 4));
     }
   }
 
