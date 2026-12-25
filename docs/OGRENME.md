@@ -781,3 +781,7 @@ Meydandaki kar öbekleri rastgele duruyor ama oyunu her açışında aynı yerde
 ## 351. Söz ile kural aynı şeyi söylemeli
 
 Oyunun kuralı üç yapıyı da kabul ediyordu ama cümlesi yalnızca birini söylüyordu. Oyuncu kuralı göremez, yalnızca cümleyi bilir; bu yüzden eksik cümle de bir hatadır. Düzeltirken ikinci bir uyuşmazlık çıktı: yeşil halka banka için çizilmişti, postane o kadar uzağa yetişmiyordu. Bir cümle değişince onunla birlikte görünen her şeye bakmak gerekir.
+
+## 352. Tahmini ölçmek
+
+Planı yazarken “trafik ekipleri yavaşlatmazsa rota seçmenin anlamı olmaz” diye düşündüm. Ölçünce yanlış çıktı: kısa görünen yol bugünkü kuralla da en hızlıdan yaklaşık %22 geç varıyor, trafiği eklemek bunu neredeyse hiç değiştirmiyor. Farkı yolun genişliği yapıyor. Ölçmeseydik gereksiz bir kural yazacak, üstelik ekipleri de yavaşlatacaktık. Büyük bir işe başlamadan önce en önemli varsayımı küçük bir deneyle sınamak ucuzdur.
