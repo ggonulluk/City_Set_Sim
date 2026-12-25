@@ -2937,6 +2937,12 @@ export class BuildingView {
     return this.meshes.has(k) ? k : model;
   }
 
+  /** Binanın çizilen modelinin tepesi (dünya yüksekliği): simgeler bunun üstünde durur (SORULAR 214). */
+  private tepeler = new Map<number, number>();
+  tepe(b: Building): number {
+    return this.tepeler.get(b.id) ?? cornerHeight(this.world.terrain, b.i, b.j) + 1;
+  }
+
   /** Şehirde semt pazarı var mı: yoksa sabah akşam yeniden kurulum yapılmaz (SORULAR 193). */
   private pazarVar = false;
 
@@ -2981,8 +2987,11 @@ export class BuildingView {
     const t = this.world.terrain;
     const tint = new THREE.Color();
     this.animating = false;
+    this.tepeler.clear();
     for (const [key, mesh] of this.meshes) {
       const list = this.lists.get(key) ?? [];
+      if (list.length && !mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+      const boy = mesh.geometry.boundingBox?.max.y ?? 0;
       mesh.count = list.length;
       list.forEach((b, k) => {
         const n = b.w ?? 1, m = b.d ?? n;
@@ -2996,6 +3005,7 @@ export class BuildingView {
         const g = age >= 1 ? 1 : Math.max(0.01, easeOutBack(Math.max(0, age)));
         if (age < 1) this.animating = true;
         const jitter = b.service ? 1 : 0.97 + hash2(b.id, 3) * 0.06;
+        this.tepeler.set(b.id, h + boy * jitter);
         this.p.set(b.i + n / 2, h, b.j + m / 2);
         this.q.setFromAxisAngle(this.up, Math.atan2(DIR_X[b.facing], DIR_Z[b.facing]));
         this.s.set(jitter * (0.6 + 0.4 * g), jitter * g, jitter * (0.6 + 0.4 * g));

@@ -2304,6 +2304,7 @@ function kare(now: number): void {
       c.counts.set(need, (c.counts.get(need) ?? 0) + 1);
     }
     const spots = [];
+    const ustu = (b: Building, pay = 0.42) => buildingView.tepe(b) + pay; // SORULAR 214: çatının üstü
     // Olaylar önce: her biri ayrı simge, biraz daha yukarıda.
     const evKeys = new Set<number>();
     eventSpots = [];
@@ -2313,7 +2314,7 @@ function kare(now: number): void {
       if (!b) continue;
       evKeys.add(Math.floor(b.i / 4) * 1000 + Math.floor(b.j / 4));
       const n = b.w ?? 1, m = b.d ?? n;
-      const sp = { x: b.i + n / 2, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.3 : b.level === 2 ? 1.7 : 2.8), z: b.j + m / 2, icon: olayTanimi(ev).ikon };
+      const sp = { x: b.i + n / 2, y: ustu(b, 0.55), z: b.j + m / 2, icon: olayTanimi(ev).ikon };
       const yolda = ev.yol ?? (world.suEkibi ? ev.boru : undefined); // su dersi bitince ekip kaçağın yerini haritada gösterir
       if (yolda !== undefined) { sp.x = yolda % world.size + 0.5; sp.z = Math.floor(yolda / world.size) + 0.5; sp.y = cornerHeight(world.terrain, Math.floor(sp.x), Math.floor(sp.z)) + 0.8; } // simge yolun üstünde
       spots.push(sp);
@@ -2324,7 +2325,7 @@ function kare(now: number): void {
     for (const [cell, { counts, b }] of cells) {
       if (evKeys.has(cell)) continue; // olay simgesi bu alanda zaten var
       const need = [...counts].sort((x, y) => y[1] - x[1])[0][0] as Ihtiyac;
-      const sp = { x: b.i + 0.5, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.05 : 1.35), z: b.j + 0.5 };
+      const sp = { x: b.i + 0.5, y: ustu(b), z: b.j + 0.5 };
       spots.push({ ...sp, icon: IHTIYAC_BILGI[need].ikon });
       ihtiyacSpots.push({ ...sp, i: b.i, j: b.j });
     }
@@ -2338,7 +2339,7 @@ function kare(now: number): void {
         if (cells.has(cell) || evKeys.has(cell) || kargoHucre.has(cell)) continue;
         kargoHucre.add(cell);
         cells.set(cell, { counts: new Map(), b }); // boş bölge simgesi bu hücreye çıkmasın
-        const sp = { x: b.i + 0.5, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.0 : 1.3), z: b.j + 0.5 };
+        const sp = { x: b.i + 0.5, y: ustu(b, 0.38), z: b.j + 0.5 };
         spots.push({ ...sp, icon: IHTIYAC_BILGI.paket.ikon, size: 0.85 });
         ihtiyacSpots.push({ ...sp, i: b.i, j: b.j });
       }
@@ -2347,7 +2348,7 @@ function kare(now: number): void {
     for (const b of world.buildings.values()) {
       if (!b.service || world.serviceConnected(b)) continue;
       const n = b.w ?? 1, m = b.d ?? n;
-      const sp = { x: b.i + n / 2, y: cornerHeight(world.terrain, b.i, b.j) + 1.2 + Math.min(n, m) * 0.3, z: b.j + m / 2 };
+      const sp = { x: b.i + n / 2, y: ustu(b, 0.55), z: b.j + m / 2 };
       spots.push({ ...sp, icon: '🛣️', size: 1.3 });
       ihtiyacSpots.push({ ...sp, i: b.i, j: b.j });
     }
@@ -2359,7 +2360,8 @@ function kare(now: number): void {
       spots.push({ ...sp, icon: BOS_IKON[b.neden], size: 0.85, soluk: true });
       ihtiyacSpots.push({ ...sp, i: b.i, j: b.j });
     }
-    if (marker) spots.push({ x: marker.i + 0.5, y: cornerHeight(world.terrain, marker.i, marker.j) + 1.6, z: marker.j + 0.5, icon: '📍', size: 2 });
+    const isaretli = marker && world.buildingAt(marker.i, marker.j);
+    if (marker) spots.push({ x: marker.i + 0.5, y: Math.max(cornerHeight(world.terrain, marker.i, marker.j) + 1.6, isaretli ? ustu(isaretli, 0.6) : -Infinity), z: marker.j + 0.5, icon: '📍', size: 2 });
     iconView.set(spots);
   }
   iconView.update(rig.camera, time, rig.viewH / 22);

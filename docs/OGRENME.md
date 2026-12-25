@@ -765,3 +765,7 @@ Bir rozetin bu hafta kazanıldığını anlamak için rozetin var olması yetmez
 ## 347. Yüzeyin bir “ön yüzü” var
 
 Üç boyutlu modelde her yüzey, hangi yöne baktığını bir okla (normal) söyler. Oval tribünde oku yanlışlıkla ters çevirmiştim: telefonda her şey doğru görünüyordu, bilgisayarda yüksek grafikte tribün simsiyahtı. Çünkü telefon ışığı yüzeyin şeklinden hesaplıyor, yüksek grafikteki köşe gölgesi ise oka güveniyor. Aynı veriyi iki ayrı yer kullanıyorsa birinde doğru görünmesi yetmez; bu yüzden her grafik düzeyine ayrı bakılır ve artık bir test okların yönünü denetliyor.
+
+## 348. Tahmin edilen sayı eskir, ölçülen sayı eskimez
+
+İhtiyaç simgesinin yüksekliği kodda sabit bir sayıydı ve ilk binalar için doğruydu. Sonra daha uzun ev biçimleri eklendi, kimse o sayıyı hatırlamadı ve simge binanın içinde kaldı. Şimdi yükseklik modelin kendisinden ölçülüyor; yarın daha uzun bir bina eklense de simge çatının üstünde durur. Bir sayı başka bir şeyin sonucuysa onu elle yazma, o şeye sor.

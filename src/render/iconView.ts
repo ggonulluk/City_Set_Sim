@@ -84,10 +84,12 @@ export class IconView {
     if (!this.spots.length) return;
     const q = camera.quaternion;
     const sc = Math.min(2.2, Math.max(0.8, zoom));
+    // Uzakta simge büyür: alt yarısı çatıya girmesin diye o kadar yükselir
+    const kalk = 0.31 * Math.max(0, sc - 1);
     this.spots.forEach((sp, k) => {
       const z = sp.size ? sc * sp.size * (sp.soluk ? 1 : 1 + Math.sin(time * 6) * 0.12) : sc;
       this.s.set(z, z, z);
-      this.p.set(sp.x, sp.y + Math.sin(time * 2 + k) * 0.06 + (sp.size ? (sp.size - 1) * 0.5 : 0), sp.z);
+      this.p.set(sp.x, sp.y + kalk + Math.sin(time * 2 + k) * 0.06 + (sp.size ? (sp.size - 1) * 0.5 : 0), sp.z);
       this.mesh.setMatrixAt(k, this.m.compose(this.p, q, this.s));
     });
     this.mesh.instanceMatrix.needsUpdate = true;
