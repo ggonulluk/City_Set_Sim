@@ -8,12 +8,12 @@ import type { Yas } from './yas';
 export type Siddet = 1 | 2 | 3;
 
 /** Çağrılar: `haber` çağrıdan önceki sakin arada gelir (hangi ekip hazır beklesin?). Her şiddetin ihbarı ayrı cümle. Çocuk büyüklüğü ihbardan anlar (sayı ele verilmez). */
-export const CAGRILAR: { tur: OlayTuru; haber: string; ihbar: [string, string, string] }[] = [
+export const CAGRILAR: { tur: OlayTuru; haber: string; ihbar: [string, string, string]; /** Her ekip ayrı işle ilgilenir (ihbar böyle söyler); ötekilerde ekipler tek işi bölüşür. */ ayri?: true; /** Canlı kamerada izlenir (SORULAR 219). */ sahne?: true }[] = [
   { tur: 'yangin', haber: 'Hava çok kuru, rüzgâr da esiyor. Yangın çıkabilir.', ihbar: [
     'Bir evin mutfağından biraz duman çıkıyor. Küçük bir yangın.',
     'Bir evin bütün katı yanıyor. Orta büyüklükte bir yangın.',
     'Alevler çatıya ulaştı, duman uzaktan görünüyor. Büyük bir yangın! Herkes dışarı çıktı.'] },
-  { tur: 'hastalik', haber: 'Bu hafta grip yayılıyor. Hastalanan olabilir.', ihbar: [
+  { tur: 'hastalik', ayri: true, sahne: true, haber: 'Bu hafta grip yayılıyor. Hastalanan olabilir.', ihbar: [
     'Bir komşumuzun ateşi çıktı. Ambulans bekliyor.',
     'İki komşumuz birden hastalandı. Her hastaya bir ambulans gerekir.',
     'Üç komşumuz birden hastalandı. Her hastaya bir ambulans gerekir.'] },
@@ -21,11 +21,11 @@ export const CAGRILAR: { tur: OlayTuru; haber: string; ihbar: [string, string, s
     'Bir boru damla damla sızdırıyor. Küçük bir iş.',
     'Bir boru çatladı, su kaldırımı kapladı. Orta büyüklükte bir iş.',
     'Büyük bir boru patladı, su bütün sokağa yayıldı. Büyük bir iş!'] },
-  { tur: 'kedi', haber: 'Bugün çok kedi sokağa çıkmış. Biri kaybolabilir.', ihbar: [
+  { tur: 'kedi', ayri: true, haber: 'Bugün çok kedi sokağa çıkmış. Biri kaybolabilir.', ihbar: [
     'Bir kedi kayboldu. Tek bir sokakta aranacak.',
     'Bir kedi kayboldu. İki ayrı sokakta görülmüş, her sokağa bir ekip gerekir.',
     'Bir kedi kayboldu. Üç ayrı sokakta görülmüş, her sokağa bir ekip gerekir.'] },
-  { tur: 'yavru', haber: 'Hava soğudu. Sokakta üşüyen yavru köpekler olabilir.', ihbar: [
+  { tur: 'yavru', ayri: true, haber: 'Hava soğudu. Sokakta üşüyen yavru köpekler olabilir.', ihbar: [
     'Bir yavru köpek sokakta üşüyor.',
     'İki yavru köpek sokakta üşüyor. Her ekip bir yavru taşır.',
     'Üç yavru köpek sokakta üşüyor. Her ekip bir yavru taşır.'] },
@@ -57,6 +57,9 @@ export const MERKEZ = {
   karne: { harika: 0.83, iyi: 0.55 },
 };
 
+/** Ambulans sahnesi (SORULAR 219): bölümlerin bittiği saniye (toplam `MERKEZ.isBirim`). `ara` araçların arası, `kenar` yol ortasından kaldırım kenarı. */
+export const SAHNE = { park: 1.4, ekip: 2.8, sedye: 4.2, git: 6, yat: 7.4, don: 9.6, al: 11.2, bin: 12.6, ara: 0.8, kenar: 0.29 };
+
 /** Okunan cümleler. */
 export const MERKEZ_METIN = {
   ekipSor: 'Hangi ekip gitsin?',
@@ -68,6 +71,8 @@ export const MERKEZ_METIN = {
   gidilmez: 'Oradan geçilemiyor. Başka bir yola dokun.',
   yolda: 'Ekipler yola çıktı.',
   isBasi: 'Ekip vardı, çalışıyor.',
+  hasta: 'Görevliler hastayı sedyeyle ambulansa alıyor.',
+  hastaBekler: 'Bir hasta daha bekliyor. Destek gönderebilirsin.',
   azEkip: 'Bu iş bu kadar ekibe büyük geldi. Destek gönderebilirsin.',
   destek: 'Destek ekibi yola çıktı.',
   bitti: 'Görev tamam!',
@@ -101,6 +106,8 @@ export const MERKEZ_KART = {
   yol: (n: number) => `${n}. yol`,
   gonder: 'Gönder', geri: '↩️ Geri', bastan: 'Baştan', destek: '➕ Destek gönder', devam: 'Devam ▶', hemen: 'Çağrı hemen gelsin ▶', yeni: 'Yeni vardiya', karne: 'Vardiya karnesi', bekliyor: 'hazır bekliyor', gidiyor: 'yerine gidiyor',
   giris: 'Görev Merkezi', girisAlt: 'Hazır şehirde ekipleri sen yönet', enIyi: (n: number) => `En iyi vardiyan: ${n} ⭐`, rekor: 'Yeni rekor!', kazanc: (n: number) => `${Math.round(n)} sn kazandın`, cik: 'Çık',
+  kamera: '🎥 Kameradan izle', sehir: '🗺️ Şehre dön', canli: 'Canlı kamera',
+  hasta: ['Görevliler araçtan iniyor', 'Sedye hastaya götürülüyor', 'Hasta sedyeye yatıyor', 'Hasta ambulansa taşınıyor', 'Hasta ambulansta'],
   hedef: 'Hedef süre', dinle: 'Dinle',
   satir: { yol: '🗺️ Yol', ekip: '👥 Ekip', sure: '⏱️ Süre', hazir: '🅿️ Hazırlık' },
   sn: (n: number) => `${Math.round(n)} sn`,

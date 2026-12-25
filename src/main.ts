@@ -50,6 +50,7 @@ import { GemiView } from './render/gemiView';
 import { UcakView } from './render/ucakView';
 import { TarimView } from './render/tarimView';
 import { OlayView } from './render/olayView';
+import { SahneView } from './render/sahneView';
 import { KediIzView } from './render/kediIzView';
 import { MevsimIzView } from './render/mevsimIzView';
 import { AcilirView } from './render/acilirView';
@@ -74,7 +75,7 @@ import { RotaView, type RotaCizgi } from './render/rotaView';
 import { MerkezKart, type MerkezIsaret } from './ui/merkezKart';
 import { buildMerkezSehir } from './sim/merkezSehir';
 import { GorevMerkezi, karneOzet, type Cagri, type Evre } from './sim/merkez';
-import { CAGRILAR, MERKEZ_METIN } from './data/merkez';
+import { CAGRILAR, MERKEZ_KART, MERKEZ_METIN } from './data/merkez';
 import { nedenAt } from './sim/neden';
 import { NEDEN_AYAR, NEDEN_METIN } from './data/neden';
 import { ERISIM_METIN, type ErisimOge } from './data/refah';
@@ -249,6 +250,7 @@ let ucakView: UcakView;
 let tarimView: TarimView;
 let acilirView: AcilirView;
 let olayView: OlayView;
+let sahneView: SahneView;
 let mevsimIzView: MevsimIzView;
 let kediIzView: KediIzView;
 let asmaIsikView: AsmaIsikView;
@@ -1189,7 +1191,7 @@ function showWorld(w: World, keepCam = false): void {
   w.kalkis = false; // görünüm yenilenince kalkış da biter (uydu zaten gökte sayılır)
   if (typeof hud !== 'undefined') hud.geriSayim(null);
   if (terrainView) {
-    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, gemiView, ucakView, tarimView, acilirView, olayView, mevsimIzView, kediIzView, asmaIsikView, macIsikView, takvimView, gocView, firlatmaView, uyduView, planView, boruView]) { stage.scene.remove(v.group); v.dispose(); }
+    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, gemiView, ucakView, tarimView, acilirView, olayView, sahneView, mevsimIzView, kediIzView, asmaIsikView, macIsikView, takvimView, gocView, firlatmaView, uyduView, planView, boruView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
     koyGosterBitir();
@@ -1235,6 +1237,8 @@ function showWorld(w: World, keepCam = false): void {
   tarimView = new TarimView(world);
   acilirView = new AcilirView(world);
   olayView = new OlayView(world, (b) => buildingView.tepe(b));
+  sahneView = new SahneView(world, (a) => carView.model(a));
+  carView.park = sahneView.park;
   mevsimIzView = new MevsimIzView(world);
   kediIzView = new KediIzView(world);
   asmaIsikView = new AsmaIsikView(world);
@@ -1253,7 +1257,7 @@ function showWorld(w: World, keepCam = false): void {
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
   if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } hud.setEconomy(world.mode === 'simulasyon'); hud.akademiKilit = (id) => !world.akademi.has(id); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
-  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group, ucakView.group, tarimView.group, acilirView.group, olayView.group, mevsimIzView.group, kediIzView.group, asmaIsikView.group, macIsikView.group, takvimView.group, gocView.group, firlatmaView.group, uyduView.group, planView.group, boruView.group);
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group, ucakView.group, tarimView.group, acilirView.group, olayView.group, sahneView.group, mevsimIzView.group, kediIzView.group, asmaIsikView.group, macIsikView.group, takvimView.group, gocView.group, firlatmaView.group, uyduView.group, planView.group, boruView.group);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
   hud.setMap(HARITALAR[world.map].ad, world.seed);
@@ -1715,6 +1719,7 @@ const merkezKart = new MerkezKart(hudRoot, {
   sayi: (n) => world.merkez!.sayiSec(n),
   yol: (k) => world.merkez!.yolSec(k),
   gonder: () => { const m = world.merkez!; if (m.gonder()) speech.merkezSay(m.bekleyen ? `${MERKEZ_METIN.yolda} ${MERKEZ_METIN.siradaki}` : MERKEZ_METIN.yolda); },
+  kamera: () => { sound.play('tik'); const c = world.merkez!.cagri; if (kamera) { kameraKapat(); if (c) merkezSigdir([c.enHizli, c.rota ?? c.ikinci]); } else if (c) kameraAc(c); },
   cagri: (no) => { if (world.merkez!.sec(no)) sound.play('tik'); },
   geri: () => world.merkez!.geri(),
   bastan: () => world.merkez!.bastan(),
@@ -1745,9 +1750,61 @@ function merkezBasla(): void {
   world.merkez.vardiyaBasla();
 }
 
+// ---------- Canlı kamera (SORULAR 219) ----------
+/** Açıkken önceki bakış; tek kamera iki görünüm arasında geçer, ikinci bir çizim yapılmaz. */
+let kamera: { yaw: number; h: number; enAz: number; x: number; z: number; no: number } | null = null;
+const kameraCerceve = document.createElement('div');
+kameraCerceve.className = 'mkamera'; kameraCerceve.hidden = true;
+kameraCerceve.innerHTML = `<b><i></i>${MERKEZ_KART.canli}</b>`;
+hudRoot.append(kameraCerceve);
+
+/** Olay yerini yakından, önünü bina ya da ağaç kapatmayan açıdan göster. */
+function kameraAc(c: Cagri): boolean {
+  const y = sahneView.yer(c);
+  if (!y || kamera) return false;
+  const N = world.size, nok: THREE.Vector3[] = [], say = Math.min(y.dur.length, Math.max(c.siddet, c.varan));
+  for (const d of y.dur.slice(0, say)) for (const [u, v] of [[0.2, 0.2], [0.2, 0.66], [-0.62, 0.2], [-0.62, 0.66]]) for (const k of [0, 0.25]) {
+    const x = y.x + y.ux * (d + u) + y.vx * v, z = y.z + y.uz * (d + u) + y.vz * v;
+    nok.push(new THREE.Vector3(x, deckHeightAt(world.terrain, x, z) + k, z));
+  }
+  const kapali = (dx: number, dz: number, egim: number): number => {
+    let n = 0;
+    for (const p of nok) for (let s = 0.15; s < 7; s += 0.12) {
+      const x = p.x + dx * s, z = p.z + dz * s, i = Math.floor(x), j = Math.floor(z);
+      if (i < 0 || j < 0 || i >= N || j >= N) break;
+      const h = p.y + s * Math.tan(egim), b = world.buildingAt(i, j);
+      if (b ? buildingView.tepe(b) > h : world.agacVar(world.idx(i, j)) && deckHeightAt(world.terrain, x, z) + 0.6 > h) { n++; break; }
+    }
+    return n / nok.length;
+  };
+  // Yolun boyuna doğru bakınca önü açıktır; önce yandan dene (daha güzel durur)
+  let en = { yaw: rig.yaw, egim: 0.6, puan: Infinity };
+  [0.6, 0.85, 1.1].forEach((egim, e) => [40, 60, 75].forEach((aci, a) => [1, -1].forEach((yan) => {
+    const r = aci * Math.PI / 180, dx = -y.vx * Math.cos(r) + y.ux * Math.sin(r) * yan, dz = -y.vz * Math.cos(r) + y.uz * Math.sin(r) * yan;
+    const puan = kapali(dx, dz, egim) + e * 0.12 + a * 0.04 + (yan > 0 ? 0.01 : 0);
+    if (puan < en.puan) en = { yaw: Math.atan2(dx, dz), egim, puan };
+  })));
+  kamera = { yaw: rig.yaw, h: rig.viewH, enAz: rig.minViewH, x: rig.target.x, z: rig.target.z, no: c.no };
+  rig.minViewH = 1.2; rig.yaw = rig.yawTarget = en.yaw; rig.egim = en.egim;
+  rig.target.copy(nok[0]); rig.setViewH(4); rig.apply();
+  merkezKart.kamera = true; merkezKart.guncelle(world.merkez!, merkezKucuk(), merkezRekor);
+  sigdir(nok, 1.5);
+  kameraCerceve.hidden = false;
+  return true;
+}
+function kameraKapat(): void {
+  if (!kamera) return;
+  rig.egim = null; rig.minViewH = kamera.enAz; rig.yaw = rig.yawTarget = kamera.yaw;
+  rig.target.set(kamera.x, 1, kamera.z); rig.setViewH(kamera.h); rig.apply();
+  kamera = null; kameraCerceve.hidden = true; merkezKart.kamera = false; merkezCizim = '';
+}
+
 /** Rota ve olay yeri kartın örtmediği alana sığsın. */
 function merkezSigdir(yollar: number[][]): void {
-  const N = world.size, nok = [...new Set(yollar.flat())].map((k) => { const x = (k % N) + 0.5, z = Math.floor(k / N) + 0.5; return new THREE.Vector3(x, deckHeightAt(world.terrain, x, z), z); });
+  const N = world.size;
+  sigdir([...new Set(yollar.flat())].map((k) => { const x = (k % N) + 0.5, z = Math.floor(k / N) + 0.5; return new THREE.Vector3(x, deckHeightAt(world.terrain, x, z), z); }), 16);
+}
+function sigdir(nok: THREE.Vector3[], enAz: number): void {
   const kart = merkezKart.el.getBoundingClientRect(), dik = kart.width > innerWidth * 0.7;
   // Boş alan, NDC: dikey telefonda kartın üstü, ötekilerde sağı
   const sol = dik ? -0.9 : (kart.right / innerWidth) * 2 - 1 + 0.08, alt = dik ? 1 - (kart.top / innerHeight) * 2 + 0.08 : -0.88, sag = 0.92, ust = 0.8;
@@ -1758,7 +1815,7 @@ function merkezSigdir(yollar: number[][]): void {
   };
   for (let tur = 0; tur < 4; tur++) {
     let b = sinir();
-    rig.setViewH(Math.max(16, rig.viewH * Math.max((b[1] - b[0]) / (sag - sol), (b[3] - b[2]) / (ust - alt)))); rig.apply();
+    rig.setViewH(Math.max(enAz, rig.viewH * Math.max((b[1] - b[0]) / (sag - sol), (b[3] - b[2]) / (ust - alt)))); rig.apply();
     b = sinir();
     // Kaydırma: zeminde bir birimin ekrandaki karşılığından geri çöz
     const o = v.copy(rig.target).project(rig.camera).clone(), ex = v.copy(rig.target).add({ x: 1, y: 0, z: 0 } as THREE.Vector3).project(rig.camera).clone().sub(o), ez = v.copy(rig.target).add({ x: 0, y: 0, z: 1 } as THREE.Vector3).project(rig.camera).clone().sub(o);
@@ -1816,6 +1873,7 @@ const olayUst = (b: Building, c: Cagri): number => buildingView.tepe(b) + (c.ola
 function merkezIsaret(c: Cagri | null): void {
   const N = world.size, list: Parameters<MerkezKart['isaretle']>[0] = [], v = new THREE.Vector3();
   const ekle = (ikon: string, tur: MerkezIsaret, x: number, y: number, z: number) => { v.set(x, y, z).project(rig.camera); list.push({ ikon, tur, x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }); };
+  if (kamera) { merkezKart.isaretle([]); return; } // yakın görünümde simgeler sahneyi örtmesin
   const m = world.merkez!, h = m.hazir, a = h && h.kalan > 0 ? world.traffic.cars.find((x) => x.id === h.arac) : null;
   if (h && !(c && c.evre !== 'ekip' && c.hizmet === h.hizmet)) {
     const p = a ? aracKonum(N, world.roads, a, takipPose, world.tekYon, world.gobekMi(a.path[a.k])) : { x: (h.kare % N) + 0.5, z: Math.floor(h.kare / N) + 0.5 };
@@ -1847,7 +1905,7 @@ function merkezKare(): void {
     }
   }
   merkezKart.guncelle(m, merkezKucuk(), merkezRekor);
-  if (!c) { rotaView.temizle(); merkezCizim = ''; merkezIsaret(null); return; }
+  if (!c) { kameraKapat(); rotaView.temizle(); merkezCizim = ''; merkezIsaret(null); return; }
   for (const x of m.cagrilar) {
     const once = merkezDuyulan.get(x.no);
     if (once === x.evre) continue;
@@ -1858,9 +1916,15 @@ function merkezKare(): void {
   if (c.no !== merkezNo || c.evre !== merkezSoylenen.get(c.no)) {
     const gecti = c.no !== merkezNo, yeni = !merkezSoylenen.has(c.no), soyle = c.evre !== merkezSoylenen.get(c.no);
     merkezNo = c.no; merkezSoylenen.set(c.no, c.evre);
+    // Ekip varınca kamera açılır; başka çağrı karar bekliyorsa çocuk düğmeyle açar
+    if (kamera && (c.no !== kamera.no || c.evre !== 'is')) kameraKapat();
     if (gecti || c.evre === 'yol' || c.evre === 'bitti') merkezSigdir([c.enHizli, c.evre === 'bitti' ? c.rota! : c.ikinci]); // sonuç kartı büyür: yol yine görünsün
     if (yeni && c.evre === 'ekip') { sound.play('gorev'); speech.merkezSay(`${c.ihbar} ${MERKEZ_METIN.ekipSor}`); }
-    if (soyle && c.evre === 'is') speech.merkezSay(m.destekOlur() ? MERKEZ_METIN.azEkip : MERKEZ_METIN.isBasi);
+    if (soyle && c.evre === 'is') {
+      const hasta = c.olay.tur === 'hastalik';
+      if (hasta && !m.bekleyen) kameraAc(c);
+      speech.merkezSay(hasta ? MERKEZ_METIN.hasta + (m.destekOlur() ? ` ${MERKEZ_METIN.hastaBekler}` : '') : m.destekOlur() ? MERKEZ_METIN.azEkip : MERKEZ_METIN.isBasi);
+    }
     if (soyle && c.evre === 'bitti' && c.sonuc) {
       const s = c.sonuc;
       sound.play('sevinc');
@@ -1868,14 +1932,14 @@ function merkezKare(): void {
     }
   }
   merkezIsaret(c);
-  const olcek = Math.min(2.2, Math.max(1, rig.viewH / 26)), key = `${m.version}|${olcek.toFixed(1)}|${world.version.terrain}`;
+  const olcek = Math.min(2.2, Math.max(1, rig.viewH / 26)), key = `${!!kamera}|${m.version}|${olcek.toFixed(1)}|${world.version.terrain}`;
   if (key === merkezCizim) return;
   merkezCizim = key;
   const cizgi: RotaCizgi[] = [], kucuk = merkezKucuk(), renk = (y: number[] | null) => (kucuk && y === c.yollar[1] ? MOR : TURUNCU);
   if (c.evre === 'yol' && kucuk) for (const y of [...c.yollar].sort((a) => (a === c.rota ? 1 : -1))) cizgi.push({ yol: y, renk: renk(y), soluk: !!c.rota && y !== c.rota, kay: y === c.yollar[1] ? 0.16 : -0.16 });
   else if (c.evre === 'bitti' && !c.sonuc!.yol) cizgi.push({ yol: c.enHizli, renk: MAVI, kay: 0.16 }, { yol: c.rota!, renk: renk(c.rota), kay: -0.16 });
   else if (c.rota && c.rota.length > 1 && c.evre !== 'ekip') cizgi.push({ yol: c.rota, renk: renk(c.rota) });
-  if (c.evre === 'ekip') rotaView.temizle();
+  if (c.evre === 'ekip' || kamera) rotaView.temizle();
   else rotaView.goster(world, cizgi, c.evre === 'yol' ? c.secenek.map((p) => p[p.length - 1]) : [], c.bas, olcek);
 }
 
@@ -2446,6 +2510,7 @@ function kare(now: number): void {
   buildingView.cut.center.value.set(rig.target.x, rig.target.z);
   buildingView.cut.radius.value = Math.min(80, Math.max(4, rig.viewH * 0.3));
   buildingView.update(time);
+  sahneView.update(world.merkez ? Math.min(acc, TICK) : 0, rig.viewH);
   carView.update(acc / TICK, TICK, dt * speed, rig.viewH);
   railView.update(acc / TICK);
   cableView.update(dt * speed);
@@ -2714,6 +2779,7 @@ stage.renderer.setAnimationLoop(kare);
   get ucakView() { return ucakView; },
   get tarimView() { return tarimView; },
   get olayView() { return olayView; },
+  get sahne() { return { view: sahneView, ac: kameraAc, kapat: kameraKapat, get acik() { return !!kamera; } }; },
   get mevsimIz() { return mevsimIzView; },
   get kediIz() { return kediIzView; },
   get acilirView() { return acilirView; },

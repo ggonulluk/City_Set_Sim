@@ -21,6 +21,8 @@ export class CameraRig {
   panSay = 0;
   /** Tam tepeden bakış (yalnızca uydu fotoğrafı). */
   tepe = false;
+  /** Sabit eğim (radyan); yalnızca canlı kamera (SORULAR 219). */
+  egim: number | null = null;
   yaw = ISO_YAW;
   yawTarget = ISO_YAW;
   /** Görünen alanın yüksekliği (dünya birimi). Küçük = yakın. */
@@ -51,6 +53,7 @@ export class CameraRig {
 
   get pitch(): number {
     if (this.tepe) return 1.55;
+    if (this.egim !== null) return this.egim;
     return lerp(PITCH_NEAR, PITCH_FAR, smoothstep(this.minViewH, this.maxViewH * 0.6, this.viewH));
   }
 

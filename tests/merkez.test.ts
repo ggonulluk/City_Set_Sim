@@ -82,7 +82,8 @@ describe('Görev Merkezi (SORULAR 160)', () => {
   });
 
   it('az ekip işi uzatır, destek kısaltır, fazlası hızlandırmaz', () => {
-    const buyuk = () => { const g = kur(); while (g.m.cagri!.siddet !== 3) g.m.yeniCagri(); return g; };
+    // tek işi bölüşen ekipler (yangın, sızıntı); her işe ayrı ekip: olay-yeri.test.ts
+    const buyuk = () => { const g = kur(); while (g.m.cagri!.siddet !== 3 || g.m.cagri!.isler.length) g.m.yeniCagri(); return g; };
     const tam = oyna(buyuk(), { yol: 'hizli' }), az = oyna(buyuk(), { yol: 'hizli', fark: -2 });
     expect(az.sureSn).toBeGreaterThan(tam.sureSn + 20);
     const g = buyuk(), c = g.m.cagri!;

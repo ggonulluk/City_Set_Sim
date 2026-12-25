@@ -1411,7 +1411,7 @@ html, body {
 .uzayk .utahmin .uay { font-weight: 600; color: #5b7486; min-height: 1.1em; }
 
 /* SORULAR 160: Görev Merkezi. Modda yalnızca bu kart, mola ve tam ekran uyarılar görünür */
-.merkezde > *:not(.mkart):not(.misaret):not(.molakart):not(.gozisaret):not(.debug):not(.ekrankaybi) { display: none !important; }
+.merkezde > *:not(.mkart):not(.misaret):not(.mkamera):not(.molakart):not(.gozisaret):not(.debug):not(.ekrankaybi) { display: none !important; }
 .mkart {
   position: absolute; left: calc(max(12px, env(safe-area-inset-left))); top: calc(max(12px, env(safe-area-inset-top))); width: 330px; max-height: calc(100% - 24px); overflow-y: auto;
   display: flex; flex-direction: column; gap: 9px; padding: 12px 14px; border-radius: 20px; background: #fffdf8; color: #24506a;
@@ -1443,6 +1443,10 @@ html, body {
 .mcag .on { box-shadow: inset 0 0 0 3px #ff9f1c; background: #fff4e0; }
 .mcag .bekler { background: #fde4e1; color: #a3281d; }
 .misaret.oteki { opacity: .78; } .misaret.oteki.bekler { opacity: 1; box-shadow: 0 0 0 5px rgba(229, 72, 77, .28); }
+.mbol { font-size: 14px; }
+.mkamera { position: absolute; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 0 0 0 6px #14212b, inset 0 0 46px rgba(10, 25, 36, .45); }
+.mkamera[hidden] { display: none !important; }
+.mkamera b { position: absolute; right: calc(max(18px, env(safe-area-inset-right))); top: calc(max(18px, env(safe-area-inset-top))); background: rgba(13, 21, 27, .86); color: #fff; border-radius: 10px; padding: 6px 12px; font-size: 14px; } .mkamera i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #ff4d4d; margin-right: 7px; }
 .mozet { display: flex; gap: 6px; flex-wrap: wrap; } .mozet span { background: #eef4f7; border-radius: 10px; padding: 3px 7px; font-size: 13px; }
 .mkb { text-align: center; font-size: 20px; } .mtop { text-align: center; font-size: 34px; font-weight: 800; line-height: 1.1; } .mtop small { font-size: 18px; color: #6a8494; }
 .mkarne { display: grid; grid-template-columns: auto auto; gap: 4px 12px; justify-content: center; } .mkarne i { font-style: normal; filter: grayscale(1); opacity: .3; }

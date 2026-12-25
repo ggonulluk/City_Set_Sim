@@ -801,3 +801,7 @@ Oyunlarda tempo, gergin ve sakin anların sırasıyla kurulur. Ama sakin an tama
 ## 356. Dikkati çalma, haber ver
 
 Birden çok iş aynı anda sürünce en kolay hata, yeni gelen işi öne atmaktır: çocuk yol çizerken ekran değişir ve düşündüğü yarım kalır. Burada yeni çağrı yalnızca haber verir, geçiş kararı çocuğundur ve yarım bıraktığı yol olduğu gibi bekler. Kodda karşılığı da basittir: “süren çağrılar” ile “bakılan çağrı” ayrı tutulur. Süre hepsinde işler, ama dokunuşlar yalnızca bakılana gider.
+
+## 357. Animasyonu "zamanın fonksiyonu" yazmak
+
+Ambulans sahnesinde "görevli bir adım at, sonra bir adım daha" diye durum tutmuyoruz. Tek bir fonksiyon var: işin kaçıncı saniyesindeyiz → herkes nerede? 5,4. saniyeyi sorunca hep aynı cevabı verir. Böylece oyun duraklayınca, hızlanınca ya da kamera sonradan açılınca sahne bozulmaz; 14 saniyeyi testte 0,05 saniye adımlarla gezip kimsenin ışınlanmadığını da denetleyebiliriz.

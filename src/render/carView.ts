@@ -5,6 +5,7 @@ import { aracOfset, pose, walkerPose, type Pose } from '../sim/traffic';
 import { RAY } from '../data/raylar';
 import { durakTuru } from '../sim/yolcu';
 import { TRAFIK } from '../data/yollar';
+import { yanindanGec, type ParkEden } from './sahneView';
 import { HUMAN_GAIT, addWalkAttr, keepColorMaterial, ortaAyrinti, roundMissionVehicles, roundVehicles, taraftarSusu, walkClock, walkMaterial, walkerModel } from './figures';
 import { AracTuru, GEZI } from '../data/araclar';
 import { gfx } from './quality';
@@ -106,6 +107,10 @@ export class CarView {
     }
   }
 
+  /** Olay yerinde duran ekipler (SORULAR 219); sahneView yazar. */
+  park: readonly ParkEden[] = [];
+  model(arac: number): THREE.BufferGeometry { return this.kinds[arac].geometry; }
+
   /** 1900 araçları (Not 2, 40). */
   private old = false;
   private fifties = false;
@@ -159,6 +164,7 @@ export class CarView {
       const tt = Math.min(0.999, c.t + c.v * tickDt * alpha);
       pose(N, c.path[c.k - 1] ?? -1, tile, c.path[c.k + 1] ?? -1, tt, aracOfset(w.roads[tile], !!w.tekYon[tile], c), this.pose, w.gobekMi(tile));
       if (!gorunur(this.pose.x, this.pose.z)) continue; // ekran dışı: çizilmez
+      if (this.park.length) yanindanGec(this.park, this.pose);
       if (c.dugun !== undefined) { const q = c.dugun ? 1 : 0; if (susSay[q] < DUGUN.araba) this.place(this.sus[q], susSay[q]++, this.pose, 0.04, WHITE, !this.uzak); }
       this.place(mesh, n, this.pose, 0.04, c.dugun === 0 ? WHITE : c.kind === AracTuru.Kargo && !this.old ? CARGO_COLORS[c.color % 8] : c.kind >= 4 ? WHITE : !this.old && !this.fifties && c.kind === 0 ? CAR_COLORS[(c.color + (c.id & 1) * 8) % 16] : (this.old ? (c.kind === 0 ? CAR_COLORS_1900 : CART_COLORS_1900) : c.kind === 0 ? CAR_COLORS_1950 : TRUCK_COLORS)[c.color % 8], !this.uzak);
       counts[slot]++;

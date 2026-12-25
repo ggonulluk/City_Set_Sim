@@ -1,6 +1,6 @@
 # Görev Merkezi: kontrol odası ve canlı olay yeri (SORULAR 219)
 
-Durum: **taslak, onay bekliyor.** Kod yazılmadı. Görsel: `gorsel-merkez-kamera-taslak.png`.
+Durum: **A-D önerildiği gibi onaylandı (2026-12-25).** 1. adım bitti (`gorsel-merkez-ambulans.png`), sırada 2. adım. Görsel: `gorsel-merkez-kamera-taslak.png`.
 Görsel birleştirme: şehir ve olay yeri oyunun kendi çizimi, çerçeve ve yerleşim çizim taslağı (simgeler ve cümleler birbirini tutmuyor).
 
 ## İstek
@@ -36,7 +36,7 @@ Yani ikinci bir canlı pencere, her karede çizilirse yükü yaklaşık iki kat�
 | 🐾 Veteriner | Yavru battaniyeye sarılır, araca alınır |
 
 ## Adımlar (her biri ayrı main'e)
-1. Ambulans sahnesi, olay yerinde park eden araçlar (bütün ekipler) ve 🎥 / 🗺️ geçişi.
+1. ✅ Ambulans sahnesi, olay yerinde park eden araçlar (bütün ekipler) ve 🎥 / 🗺️ geçişi.
 2. Öteki dört ekibin sahnesi.
 3. Kontrol odası çerçevesi, bilgisayarda küçük canlı pencere (ölçümle).
 4. Kendi şehrinde “Ekipleri ben yöneteyim” (önceki planın 2c adımı): aynı sahneler orada da görünür.

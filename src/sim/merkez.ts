@@ -2,6 +2,7 @@ import { CAGRILAR, MERKEZ, type Siddet } from '../data/merkez';
 import type { HizmetId } from '../data/hizmetler';
 import { OLAYLAR } from '../data/olaylar';
 import { olayUygun, type Olay } from './events';
+import { olayYeri } from './olayYeri';
 import { Rng } from './rng';
 import type { Building, World } from './world';
 
@@ -67,6 +68,12 @@ export interface Cagri {
   mazeret: number;
   /** Ekiplerin çıktığı an (`gecen` içinde). */
   cikis: number;
+  /** Varan ekiplerin geldiği an (`gecen` içinde) ve iş bittiğinden beri geçen süre (araçlar sırayla ayrılır). */
+  geldi: number[]; biten: number;
+  /** Destek ekiplerinin beklenen varışı (`gecen` içinde). */
+  destekVaris: number[];
+  /** Her ekibin ayrı işi olan çağrılarda (hasta, yavru, sokak): yapılan süre ve ilgilenen ekip (-1: bekliyor). */
+  isler: { t: number; ekip: number }[];
   sonuc?: Sonuc;
 }
 
@@ -79,6 +86,8 @@ export class GorevMerkezi {
   cagri: Cagri | null = null;
   cagrilar: Cagri[] = [];
   no = 0;
+  /** Olay yerinde aracı duran çağrılar (bitenin araçları ayrılana kadar); yalnızca görüntü için. */
+  sahneler: Cagri[] = [];
   /** Vardiya: biten çağrıların sonuçları; ara doluyken şehir sakin; karne vardiya bitince. */
   sonuclar: Sonuc[] = [];
   ara: Ara | null = null;
@@ -119,6 +128,7 @@ export class GorevMerkezi {
   private bosalt(): void {
     for (const c of this.cagrilar) this.w.events.cikar(c.olay);
     this.cagrilar = [];
+    this.sahneler = [];
     this.cagri = null;
   }
 
@@ -215,7 +225,7 @@ export class GorevMerkezi {
   private ekle(turNo: number): boolean {
     const w = this.w, ev = w.events, suren = this.cagrilar.filter((c) => c.evre !== 'bitti');
     for (let deneme = 0; deneme < CAGRILAR.length; deneme++) {
-      const no = deneme ? this.turSec() : turNo, { tur, ihbar } = CAGRILAR[no], def = OLAYLAR[tur];
+      const no = deneme ? this.turSec() : turNo, { tur, ihbar, ayri, sahne } = CAGRILAR[no], def = OLAYLAR[tur];
       if (!olayUygun(tur, ev.yas)) continue;
       const mer = this.merkezler(def.hizmet), hazir = this.hazir?.hizmet === def.hizmet ? this.hazir.kare : -1;
       const evler = [...w.buildings.values()].filter((b) => b.zone && w.roadAccess(b) >= 0 && suren.every((c) => Math.hypot(c.olay.i - b.i, c.olay.j - b.j) >= MERKEZ.uzak) && (!def.bolgeler || def.bolgeler.includes(b.zone as 1 | 2 | 3)));
@@ -223,6 +233,7 @@ export class GorevMerkezi {
       for (let n = 0; n < 60 && evler.length; n++) {
         const b = evler.splice(this.rng.int(0, evler.length - 1), 1)[0], y = this.yollar(b, mer, tur, hazir);
         if (!y) continue;
+        if (sahne) { const o = olayYeri(w, b, w.roadAccess(b)); if (!o.bitisik || o.dur.length < 3) continue; } // araçlar ve sedye sığsın
         // Aynı büyüklük iki kez üst üste gelmesin
         let siddet = this.rng.int(1, 3); if (siddet === this.sonSiddet) siddet = (siddet % 3) + 1;
         this.sonSiddet = siddet;
@@ -233,7 +244,7 @@ export class GorevMerkezi {
           yollar: this.rng.int(0, 1) ? [y.enHizli, y.ikinci] : [y.ikinci, y.enHizli],
           rota: kucuk ? null : [y.enHizli[0]], gecmis: [], secenek: [], ekipSayisi: 0, giden: 0, varan: 0,
           gecen: 0, hedef: MERKEZ.dusunme[ev.yas] + y.merkezSn + MERKEZ.isBirim + suren.length * MERKEZ.esPay,
-          is, isTop: is, mazeret: 0, cikis: 0,
+          is, isTop: is, mazeret: 0, cikis: 0, geldi: [], destekVaris: [], biten: 0, isler: ayri ? Array.from({ length: siddet }, () => ({ t: 0, ekip: -1 })) : [],
         };
         if (!kucuk) c.secenek = this.secenekler(c);
         this.cagrilar.push(c);
@@ -387,12 +398,21 @@ export class GorevMerkezi {
   /** İş uzuyorsa bir ekip daha (en hızlı yoldan). */
   destekOlur(): boolean {
     const c = this.cagri;
-    return !!c && c.evre === 'is' && c.giden < c.siddet;
+    if (!c || c.evre !== 'is' || c.giden >= c.siddet) return false;
+    if (!c.isler.length) return true;
+    // Her işin ayrı ekibi varsa: destek, sırası gelen ekipten önce yetişecekse işe yarar
+    const bos = Array.from({ length: c.giden }, (_, e) => { const x = c.isler.find((y) => y.ekip === e && y.t < MERKEZ.isBirim); return x ? MERKEZ.isBirim - x.t : e < c.varan ? 0 : e < c.ekipSayisi ? MERKEZ.aralik * (e - c.varan + 1) : Math.max(0, c.destekVaris[e - c.ekipSayisi] - c.gecen); });
+    let son = -1;
+    for (const x of c.isler) if (x.ekip < 0) { bos.sort((q, r) => q - r); son = bos[0]; bos[0] += MERKEZ.isBirim; }
+    return son > this.yolSuresi(c) + 1;
   }
+  private yolSuresi(c: Cagri): number { return this.w.traffic.idealSure(c.enHizli, OLAYLAR[c.olay.tur].arac); }
+  private destekVardi = false;
   destek(): boolean {
     const c = this.cagri;
     if (!c || !this.destekOlur()) return false;
     c.giden++;
+    c.destekVaris.push(c.gecen + this.yolSuresi(c));
     this.yola.push({ t: 0, path: c.enHizli, arac: c.olay.tur, task: c.olay.id });
     this.version++;
     return true;
@@ -414,6 +434,9 @@ export class GorevMerkezi {
       else this.ara = { ...a, kalan: 5 };
     } else if (!a && this.gelecek > 0 && (this.gelecekSn -= dt) <= 0) this.siradaki();
     for (const c of this.cagrilar) if (c.evre !== 'bitti') this.cagriAdim(c, dt, varanlar);
+    const destekVar = this.destekOlur();
+    if (destekVar !== this.destekVardi) { this.destekVardi = destekVar; this.version++; }
+    for (const c of [...this.sahneler]) if (c.evre === 'bitti' && (c.biten += dt) > 1 + c.varan * MERKEZ.aralik) this.sahneler.splice(this.sahneler.indexOf(c), 1);
   }
 
   private cagriAdim(c: Cagri, dt: number, varanlar: number[]): void {
@@ -430,12 +453,20 @@ export class GorevMerkezi {
         c.olay.durum = 'mudahale';
         c.mazeret = Math.max(0, c.gecen - c.cikis - this.sn(c.rota!, c) - 1);
         w.events.version++;
+        this.sahneler.push(c);
       }
+      while (c.geldi.length < varan) c.geldi.push(c.gecen);
       c.varan = varan;
       this.version++;
     }
     if (c.evre === 'is') {
-      c.is -= dt * Math.min(c.varan, c.siddet);
+      if (c.isler.length) {
+        // Boş ekip bekleyen ilk işe geçer; iki ekip aynı işi hızlandırmaz
+        const suren = (x: { t: number; ekip: number }) => x.ekip >= 0 && x.t < MERKEZ.isBirim;
+        for (let e = 0; e < c.varan; e++) if (!c.isler.some((x) => x.ekip === e && suren(x))) { const x = c.isler.find((y) => y.ekip < 0); if (x) { x.ekip = e; this.version++; } }
+        c.is = 0;
+        for (const x of c.isler) { if (suren(x)) x.t = Math.min(MERKEZ.isBirim, x.t + dt); c.is += MERKEZ.isBirim - x.t; }
+      } else c.is -= dt * Math.min(c.varan, c.siddet);
       if (c.is <= 0) this.bitir(c);
     }
   }
