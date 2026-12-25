@@ -773,3 +773,7 @@ Bir rozetin bu hafta kazanıldığını anlamak için rozetin var olması yetmez
 ## 349. Model mi, desen mi?
 
 Bir meydanda yüzlerce taş var ama oyunda tek taş bile yok. Bilgisayar her noktayı boyarken “bu nokta taşın içinde mi, arasındaki çizgide mi?” diye bir hesap yapıyor. Şekli yandan görünen şeyi (tribün, çatı) model yapmak gerekir, dümdüz yüzeydeki ayrıntıya desen yeter. İnce desenin tek tuzağı uzaklıktır: taş ekranda bir noktadan küçük kalınca titreşir, bu yüzden uzaklaştıkça ortalama renge yumuşatılır.
+
+## 350. Rastgele ama hep aynı
+
+Meydandaki kar öbekleri rastgele duruyor ama oyunu her açışında aynı yerdeler. Çünkü gerçek bir zar atılmıyor: her noktanın yeri bir hesaba sokuluyor, sonuç zar gibi karışık çıkıyor. Aynı yer hep aynı sonucu verdiği için öbekler titremez, kaydetmeye de gerek kalmaz. Komşu sonuçlar yumuşakça birbirine karıştırılınca da kare kare lekeler yerine kar öbeği görünür.

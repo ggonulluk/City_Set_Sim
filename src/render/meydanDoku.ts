@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { SUS_SIRASI } from '../data/suslar';
 import type { World } from '../sim/world';
+import { mevsimEkle } from './mevsimBoya';
 
 /**
  * Meydan taşı (SORULAR 215): kesme taş ve derz, dışta koyu bordür, çeşmenin çevresinde halka döşeme.
  * Desen yüzeyin üstüne gölgelendiricide çizilir: ek üçgen ve çizim çağrısı yok. Uzaklaştıkça ortalama
- * renge yumuşar (ince çizgi titremesin); düşük grafikte (uTas 0) sade renkler kalır.
+ * renge yumuşar (ince çizgi titremesin); düşük grafikte (uTas 0) sade renkler kalır. Kışın üstüne hafif kar serpilir.
  */
 export const meydanUni = { uTas: { value: 1 } };
 
@@ -49,6 +50,7 @@ export class MeydanVeri {
 
 export function meydanDoku(sh: THREE.WebGLProgramParametersWithUniforms): void {
   Object.assign(sh.uniforms, meydanUni);
+  mevsimEkle(sh); // kar: çimle aynı takvim (uKar)
   sh.vertexShader = sh.vertexShader
     .replace('#include <common>', '#include <common>\nattribute vec3 tas; attribute vec2 cesme;\nvarying vec3 vTas; varying vec2 vTasP; varying vec2 vTasC;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTas = tas; vTasP = position.xz; vTasC = position.xz - cesme;');
@@ -56,6 +58,10 @@ export function meydanDoku(sh: THREE.WebGLProgramParametersWithUniforms): void {
     .replace('#include <common>', `#include <common>
       uniform float uTas; varying vec3 vTas; varying vec2 vTasP; varying vec2 vTasC;
       float tasZar(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float tasBenek(vec2 p) { // yumuşak kar öbekleri
+        vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(tasZar(i), tasZar(i + vec2(1.0, 0.0)), f.x), mix(tasZar(i + vec2(0.0, 1.0)), tasZar(i + vec2(1.0, 1.0)), f.x), f.y);
+      }
       float tasBit(float m, float b) { return mod(floor(m / b), 2.0); }
       // q: taş birimiyle yer; en: karşılık gelen dünya boyu. Derz payını döndürür.
       float tasDerz(vec2 q, vec2 en, float px) {
@@ -63,6 +69,7 @@ export function meydanDoku(sh: THREE.WebGLProgramParametersWithUniforms): void {
         return 1.0 - smoothstep(0.007 - px * 0.5, 0.011 + px, min(u.x, u.y));
       }`)
     .replace('#include <color_fragment>', `#include <color_fragment>
+      float karDerz = 0.0;
       if (uTas > 0.5 && vTas.z > -0.5) {
         float px = max(fwidth(vTasP.x), fwidth(vTasP.y));
         float yakin = 1.0 - smoothstep(0.03, 0.075, px); // taş ekranda birkaç noktaya inince desen söner
@@ -90,5 +97,11 @@ export function meydanDoku(sh: THREE.WebGLProgramParametersWithUniforms): void {
         vec3 tasi = renk * (1.0 + (zar - 0.5) * 2.0 * ton) * mix(vec3(1.0), vec3(1.05, 1.0, 0.93), step(0.72, zar));
         float derz = max(tasDerz(q, en, px), 1.0 - smoothstep(0.004, 0.012 + px, abs(u - 0.13)));
         diffuseColor.rgb = mix(renk * 0.96, mix(tasi, renk * 0.58, derz), yakin);
+        karDerz = derz * yakin;
+      }
+      if (uKar > 0.0 && vTas.z > -0.5) {
+        // Hafif serpinti: öbek öbek ve derzlerde; üstünde yürünen taş görünür kalır
+        float obek = 0.65 * tasBenek(vTasP * 2.3) + 0.35 * tasBenek(vTasP * 6.1);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mvKar, uKar * min(0.7, 0.55 * smoothstep(0.5, 0.68, obek) + 0.22 * karDerz));
       }`);
 }
