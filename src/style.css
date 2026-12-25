@@ -1488,3 +1488,56 @@ html, body {
 .suruste .hint, .suruste .selcard, .suruste .hbulkap { display: none; }
 .gezsec button.kilitli { opacity: .75; }
 @media (max-height: 460px) and (orientation: landscape) { .srcard .tkh b { display: none; } .srcard .sryer { flex: 1; } .srcard, .alt-cubuk .srcard { left: 12px; right: auto; transform: none; width: 250px; bottom: max(12px, env(safe-area-inset-bottom)); } }
+
+/* SORULAR 223: harita biçimli başlangıç ekranı. --u: bir tasarım pikselinin ekrandaki boyu (ui/baslangicHarita.ts) */
+.baslangic.haritali { background: #a5cf6b center / cover no-repeat; }
+.bharita { position: absolute; inset: 0; overflow: hidden; color: #24506a; animation: newsIn .3s ease-out; }
+.bharita::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(255,255,255,0) 55%, rgba(20,60,80,.28)); }
+.hbas { position: absolute; left: 50%; top: max(calc(14 * var(--u)), env(safe-area-inset-top)); transform: translateX(-50%); display: flex; align-items: center; gap: calc(12 * var(--u)); padding: calc(8 * var(--u)) calc(24 * var(--u)) calc(8 * var(--u)) calc(10 * var(--u)); border-radius: calc(26 * var(--u)); background: rgba(251,253,254,.94); box-shadow: 0 8px 22px rgba(20,45,60,.28); white-space: nowrap; }
+.hbas img { width: calc(84 * var(--u)); height: calc(84 * var(--u)); border-radius: calc(18 * var(--u)); }
+.baslangic .hbas h1 { font-size: calc(38 * var(--u)); line-height: 1.1; }
+.hbas p { margin: 2px 0 0; font-weight: 600; color: #5b7c8f; font-size: max(12px, calc(15 * var(--u))); }
+.baslangic .hdug { position: absolute; left: calc(50% + var(--x) * var(--u)); top: calc(50% + var(--y) * var(--u)); translate: -50% -50%; width: auto; margin: 0; white-space: nowrap; }
+/* Şehrin kendisine dokunmak da düğmeye basmaktır */
+.hdug::before { content: ''; position: absolute; z-index: -1; width: calc(150 * var(--u)); height: calc(100 * var(--u)); left: calc(50% + var(--sx) * var(--u)); top: calc(50% + var(--sy) * var(--u)); translate: -50% -50%; }
+.baslangic .hdug.bdevam { gap: calc(14 * var(--u)); padding: calc(10 * var(--u)) calc(20 * var(--u)) calc(10 * var(--u)) calc(12 * var(--u)); min-height: 48px; box-shadow: 0 6px 0 #227445, 0 12px 22px rgba(20,45,60,.3); }
+.hdug.bdevam::before { width: calc(330 * var(--u)); height: calc(170 * var(--u)); }
+.baslangic .hdug.bdevam img, .baslangic .hdug .bres { width: calc(112 * var(--u)); height: calc(70 * var(--u)); }
+.baslangic .hdug.bdevam b { font-size: calc(28 * var(--u)); }
+.baslangic .hdug.bdevam small { font-size: max(12px, calc(14 * var(--u))); }
+.hsad { display: inline-block; max-width: calc(130 * var(--u)); overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.baslangic .hdug.bbasla { padding: calc(14 * var(--u)) calc(44 * var(--u)); }
+.baslangic .hdug.bmerkez { min-height: 44px; padding: calc(8 * var(--u)) calc(16 * var(--u)); gap: calc(10 * var(--u)); box-shadow: 0 4px 0 #f0cfc5, 0 10px 18px rgba(20,45,60,.25); }
+.baslangic .hdug.bmerkez b { font-size: max(14px, calc(18 * var(--u))); }
+.baslangic .hdug.bmerkez span { font-size: calc(26 * var(--u)); }
+.baslangic .hdug.bmerkez small { font-size: max(11px, calc(13 * var(--u))); }
+.hkucuk { border: 0; border-radius: 18px; background: #f4f9fb; color: #24506a; font: inherit; font-weight: 700; font-size: max(14px, calc(17 * var(--u))); padding: calc(7 * var(--u)) calc(22 * var(--u)) calc(9 * var(--u)); min-height: 44px; cursor: pointer; box-shadow: 0 4px 0 #cfdde5, 0 10px 18px rgba(20,45,60,.25); }
+.hkucuk span { display: block; font-size: calc(28 * var(--u)); line-height: 1.2; }
+.hkucuk:active { transform: translateY(2px); box-shadow: 0 2px 0 #cfdde5; }
+.hyas { position: absolute; z-index: 1200; left: 50%; bottom: max(calc(14 * var(--u)), env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 24px; background: rgba(251,253,254,.95); box-shadow: 0 8px 22px rgba(20,45,60,.28); white-space: nowrap; }
+.hyas em { font-style: normal; font-weight: 700; font-size: max(15px, calc(15 * var(--u))); padding: 0 8px; }
+.hyas button { min-height: 48px; border: 3px solid transparent; border-radius: 16px; background: #eef4f7; color: #24506a; font: inherit; font-weight: 700; font-size: max(15px, calc(17 * var(--u))); padding: 6px 18px; cursor: pointer; }
+.hyas button.active { background: #e3f6ea; border-color: #2f9e5b; }
+.hyas.secilmedi { outline: 4px solid #ffb52e; }
+.dik .hbas { padding: calc(6 * var(--u)) calc(16 * var(--u)) calc(6 * var(--u)) calc(8 * var(--u)); top: max(calc(8 * var(--u)), env(safe-area-inset-top)); }
+.dik .hbas img { width: calc(58 * var(--u)); height: calc(58 * var(--u)); }
+.baslangic .dik .hbas h1 { font-size: calc(28 * var(--u)); }
+.dik .hbas p { font-size: calc(12.5 * var(--u)); }
+.baslangic .dik .hdug.bdevam img, .baslangic .dik .hdug .bres { width: calc(84 * var(--u)); height: calc(54 * var(--u)); }
+.baslangic .dik .hdug.bdevam b { font-size: calc(23 * var(--u)); }
+.dik .hdug.bdevam::before { width: calc(250 * var(--u)); height: calc(140 * var(--u)); }
+.baslangic .dik .hdug.bmerkez small, .baslangic .yatay .hdug.bmerkez small { display: none; }
+.dik .hkucuk { padding: calc(5 * var(--u)) calc(14 * var(--u)) calc(7 * var(--u)); font-size: max(14px, calc(15 * var(--u))); } .dik .hkucuk span { font-size: calc(24 * var(--u)); }
+.dik .hyas { display: grid; grid-template-columns: repeat(3, auto); gap: 4px 8px; padding: 6px 10px; } .dik .hyas em { grid-column: 1 / -1; text-align: center; line-height: 1.15; }
+@media (max-height: 620px) { .dik .hyas { padding: 3px 8px 5px; bottom: 4px; gap: 1px 8px; } .dik .hyas button { min-height: 44px; padding: 2px 16px; } }
+.yatay .hbas { padding: calc(4 * var(--u)) calc(14 * var(--u)) calc(4 * var(--u)) calc(5 * var(--u)); top: calc(6 * var(--u)); border-radius: calc(16 * var(--u)); } .yatay .hbas p { display: none; }
+.yatay .hbas img { width: calc(40 * var(--u)); height: calc(40 * var(--u)); border-radius: calc(10 * var(--u)); }
+.baslangic .yatay .hbas h1 { font-size: calc(24 * var(--u)); }
+.baslangic .yatay .hdug.bdevam { padding: calc(6 * var(--u)) calc(14 * var(--u)) calc(6 * var(--u)) calc(8 * var(--u)); }
+.baslangic .yatay .hdug.bdevam img, .baslangic .yatay .hdug .bres { width: calc(64 * var(--u)); height: calc(40 * var(--u)); }
+.baslangic .yatay .hdug.bdevam b { font-size: calc(20 * var(--u)); } .baslangic .yatay .hdug.bdevam small { font-size: max(11px, calc(12 * var(--u))); }
+.baslangic .yatay .hdug.bbasla { padding: calc(8 * var(--u)) calc(34 * var(--u)); }
+.yatay .hdug.bdevam::before { width: calc(230 * var(--u)); height: calc(120 * var(--u)); }
+.yatay .hkucuk { display: flex; align-items: center; gap: 6px; padding: 4px calc(14 * var(--u)); } .yatay .hkucuk span { font-size: calc(20 * var(--u)); }
+.baslangic .yatay .hdug.bmerkez span { font-size: calc(20 * var(--u)); }
+.yatay .hyas { padding: 4px 8px; bottom: calc(4 * var(--u)); } .yatay .hyas button { min-height: 44px; padding: 4px 14px; }

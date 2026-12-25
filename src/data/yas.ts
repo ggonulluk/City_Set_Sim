@@ -23,6 +23,7 @@ export const YAS_KAPILI: readonly Yas[] = ['buyuk'];
 export const YAS_METIN = {
   baslik: 'Yaş',
   soru: 'Kim oynuyor?',
+  haritaSoru: '👋 Kim oynuyor?',
   soruAlt: 'Olaylar yaşına göre gelsin',
   sonra: 'Bunu sonra ⚙️ Ayarlar’dan değiştirebilirsin.',
   sec: '👋 Kim oynuyor? Yaşını seç',

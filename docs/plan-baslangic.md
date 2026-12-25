@@ -13,13 +13,18 @@ Taslak: `docs/gorsel-baslangic-taslak.png` (betik scratchpad `basT.cjs`; şehirl
 
 Yaş: altta her zaman görünen üç düğme. Bugün ayrı bir ekrana gidiliyor.
 
-## Kararlar (konuşulacak)
+Durum: A-D önerildiği gibi onaylandı ve yapıldı (2026-12-25), `docs/gorsel-baslangic-harita.png`.
+Resimler `npm run build && node scripts/baslangic-harita.mjs` ile üretilir; yerler `src/data/baslangicHarita.ts`de.
+
+## Kararlar (onaylı)
 - **A. Görev Modu** (ad kullanıcı kararı, 2026-12-25) haritada beşinci şehir olarak kalsın mı? Kullanıcının listesinde yoktu. Öneri: kalsın, başka girişi yok.
 - **B. Zemin** hazır resim mi, canlı çizim mi? Öneri: resim. Canlı çizim açılışta ikinci bir şehir yükler. Karşılığı: son şehir artık arkada görünmez, yalnızca Devam et düğmesindeki resimde kalır.
 - **C. İlk açılış** (kayıt yok): ortadaki düğme "Başla" olur, basınca bugünkü üç oyun türü kartı açılır.
 - **D. 12 yaş ve üstü** için ebeveyn sorusu bugünkü gibi kalır.
 
-## Çelişki denetimi (kod öncesi)
-- Yatay telefon taslakta yok; en dar yükseklik orada, ayrı yerleşim gerekir.
+## Çelişki denetimi
+- Üç düzen: geniş, dik, yatay. Alçak bilgisayar penceresi de (560 pikselden kısa) yatay düzeni kullanır.
+- Yaş seçilmemişse şerit sarı çerçeveli durur. "Başla"ya yaşsız basılırsa önce yaş, sonra oyun türü sorulur.
+- Canlı şehir resmin arkasında çizilmeye devam eder (bugünkü gibi).
 - Şehrim ve Ayarlar panelleri bu ekranın üstünde açılmaya devam eder.
-- Eski ekran, kapatma anahtarıyla geri gelebilmeli.
+- `BAS_HARITA.acik: false` eski ekranı geri getirir.

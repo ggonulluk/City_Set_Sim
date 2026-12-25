@@ -829,3 +829,7 @@ Yön okları haritanın üstünde duran saydam, tam ekran bir katmanda çiziliyo
 ## 363. Ad ile kimlik ayrı
 
 Düğmede artık "Görev Modu" yazıyor, ama kodun içindeki kısa adı hâlâ "merkez". Ekranda görünen ad ile kodun kullandığı kimlik ayrı tutulursa, adı değiştirmek tek satırdır ve ona bağlı kayıtlar, örneğin en iyi vardiya puanı, bozulmaz.
+
+## 364. Tasarım pikseli
+
+Haritadaki düğmelerin yeri gerçek pikselle değil, "tasarım pikseli" ile yazıldı. Oyun açılınca ekrana bakıp bir tasarım pikselinin kaç gerçek piksel olduğunu hesaplıyor; resim, yerler ve yazılar aynı sayıyla büyüyüp küçülüyor. Böylece düğme her ekranda kendi şehrinin altında kalıyor. Yazıların bir de alt sınırı var, küçük telefonda okunmaz olmasınlar diye.
