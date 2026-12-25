@@ -13,6 +13,8 @@ const BUTCE = {
   bina: 1500, // bölge binası ve hizmet binası, model başına
   /** Not 121: İstanbul'un ikonik yapıları şehirde birer tane; daha ayrıntılı olabilir. */
   ikonik: 5000,
+  /** SORULAR 213: 3 × 3 karelik oval stadyum; şehirde birkaç tane olur. */
+  stadyum: 2200,
   arac: 4000, // ayrıntılı araç (yakın görünüm)
   yaya: 1200,
   /** Uzak görünüm: kalabalık bir şehirde (600 araç + 400 yaya) toplam. */
@@ -27,7 +29,7 @@ describe('üçgen bütçesi', () => {
     for (const M of [MODELS, SERVICE_MODELS, TIPLER]) for (const [k, f] of Object.entries(M)) {
       const id = k.replace(/^hizmet-/, '').split('@')[0] as HizmetId;
       const ikonik = M === SERVICE_MODELS && !!HIZMETLER[id]?.tek;
-      expect(ucgen(f()), k).toBeLessThanOrEqual(ikonik ? BUTCE.ikonik : BUTCE.bina);
+      expect(ucgen(f()), k).toBeLessThanOrEqual(ikonik ? BUTCE.ikonik : id === 'stadyum' ? BUTCE.stadyum : BUTCE.bina);
     }
   });
 

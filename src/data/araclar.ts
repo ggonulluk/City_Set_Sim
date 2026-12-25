@@ -83,6 +83,8 @@ export const MAC = {
   /** Maç saatleri: bu aralıkta yolculukların bir kısmı stadyuma. */
   bas: 18,
   bit: 21,
+  /** Stadyum ışıkları (SORULAR 213): yanma ve sönme saati, geçiş süresi (saat). */
+  isik: { yak: 17.5, son: 22.25, gecis: 0.35 },
   pay: 0.35,
   /** Maç günü otoparkı (Not 24): stadyuma bu kadar kare yakın otoparklar taraftar arabası alır. */
   yakin: 6,

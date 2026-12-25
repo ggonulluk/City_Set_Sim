@@ -761,3 +761,7 @@ Geliştirme sırasında her cümle ayrı dosyadır; konuşması bol oyunlarda bu
 ## 346. “Yeni” ne demek?
 
 Bir rozetin bu hafta kazanıldığını anlamak için rozetin var olması yetmez, az önce yok olması da gerekir. Bu yüzden oyun saniyede bir şehre bakar ve bir önceki bakışla karşılaştırır. Tuzak şehir açılırken: eski kayıttaki yirmi rozet, boş bir başlangıçla karşılaştırılırsa hepsi “bu hafta kazanıldı” görünür. Çözüm, şehir açılınca ilk bakışı sayım değil başlangıç noktası saymaktır. Değişim ölçen her yerde önce şunu sor: neye göre yeni?
+
+## 347. Yüzeyin bir “ön yüzü” var
+
+Üç boyutlu modelde her yüzey, hangi yöne baktığını bir okla (normal) söyler. Oval tribünde oku yanlışlıkla ters çevirmiştim: telefonda her şey doğru görünüyordu, bilgisayarda yüksek grafikte tribün simsiyahtı. Çünkü telefon ışığı yüzeyin şeklinden hesaplıyor, yüksek grafikteki köşe gölgesi ise oka güveniyor. Aynı veriyi iki ayrı yer kullanıyorsa birinde doğru görünmesi yetmez; bu yüzden her grafik düzeyine ayrı bakılır ve artık bir test okların yönünü denetliyor.

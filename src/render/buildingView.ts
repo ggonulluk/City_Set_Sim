@@ -8,6 +8,7 @@ import { BINALAR, type Cag } from '../data/binalar';
 import { hash2 } from '../sim/rng';
 import { gfx } from './quality';
 import { CATI_DEGIL, DUKKAN, dukkanYap } from './dukkan';
+import { stadyumModel } from './stadyum';
 import { GeoBuilder } from './geo';
 import { kanat } from './tekne';
 import { CEVRE_PENCERE, cevrePencere } from './cevrePencere';
@@ -2077,26 +2078,7 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     tree(g, 1.25, 1.25); tree(g, -1.25, 1.25);
     return g.build();
   },
-  'hizmet-stadyum': () => {
-    const g = new GeoBuilder().box(2.9, 0.6, 2.9, 0, -0.58, 0, BASE).box(2.88, 0.02, 2.88, 0, 0, 0, '#b8b4ab');
-    // Saha
-    g.box(1.7, 0.02, 1.1, 0, 0.02, 0, '#3f9e5f');
-    g.box(0.02, 0.022, 1.1, 0, 0.02, 0, '#ffffff').cylinder(0.18, 0.021, 0, 0.02, 0, '#ffffff', 16).cylinder(0.16, 0.022, 0, 0.02, 0, '#3f9e5f', 16);
-    g.box(1.7, 0.022, 0.02, 0, 0.02, 0.55, '#ffffff').box(1.7, 0.022, 0.02, 0, 0.02, -0.55, '#ffffff');
-    // Tribünler (basamaklı)
-    for (let k = 0; k < 3; k++) {
-      const h = 0.12 + k * 0.12, off = 0.65 + k * 0.15;
-      const c = ['#e8412c', '#f2f2ee', '#2f6fb8'][k];
-      g.box(2.0 + k * 0.3, h, 0.15, 0, 0.02, off, c).box(2.0 + k * 0.3, h, 0.15, 0, 0.02, -off, c);
-      g.box(0.15, h, 1.3 + k * 0.3, 0.95 + k * 0.15, 0.02, 0, c).box(0.15, h, 1.3 + k * 0.3, -(0.95 + k * 0.15), 0.02, 0, c);
-    }
-    // Işık direkleri
-    for (const [x, z] of [[-1.3, -1.1], [1.3, -1.1], [-1.3, 1.1], [1.3, 1.1]]) {
-      g.cylinder(0.03, 1.4, x, 0.02, z, '#8c949c', 6);
-      g.box(0.22, 0.12, 0.06, x, 1.42, z, '#f7f2c8');
-    }
-    return g.build();
-  },
+  'hizmet-stadyum': () => stadyumModel(BASE),
   'hizmet-kayak': () => {
     // Dağ evi: derin taş temel (dik yamaçta havada kalmasın), ahşap gövde, karlı çatı, kayak askısı
     const g = new GeoBuilder().box(1.92, 3, 1.92, 0, -2.98, 0, '#8f8a80').box(1.9, 0.02, 1.9, 0, 0, 0, '#eef2f5');
