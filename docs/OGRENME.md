@@ -817,3 +817,7 @@ Soluk bir düğme "şimdi olmaz" der ama "neden"i söylemez; oyuncu bozuk sanır
 ## 360. Aynı sahneyi iki yerde oynatmak
 
 Sahneyi çizen kod "Görev Merkezi" diye bir şey bilmiyordu; yalnızca birkaç bilgi okuyordu: olay ne, araç nerede durdu, iş kaçıncı saniyede. Kendi şehrindeki olaylara da aynı küçük bilgi kartını doldurunca yüzlerce satırlık çizim kodu değişmeden orada da çalıştı. Buna arayüz denir: iki taraf birbirini değil, aradaki kartı tanır.
+
+## 361. Özellik anahtarı
+
+Yeni bir özelliği tek bir "açık mı?" ayarına bağlamaya özellik anahtarı denir. Sorun çıkarsa kodu sökmek yerine anahtar kapatılır. Ama anahtar ancak kapalı hâli de denenirse işe yarar; bu yüzden test, kapalıyken eski davranışın döndüğünü ayrıca denetler.
