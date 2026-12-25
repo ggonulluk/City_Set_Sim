@@ -18,6 +18,7 @@ import { TUR_METIN, turOf } from '../data/oyunTuru';
 import type { MapType } from '../data/haritalar';
 import { AYLAR, MEVSIM, SEHIR_ADI_UZUNLUK } from '../data/zaman';
 import type { OkuTur } from '../data/ses';
+import { FOTO_KART } from '../data/foto';
 import type { MissionView } from '../sim/missions';
 import { T } from '../data/metinler';
 import type { ToolId } from './tools';
@@ -432,7 +433,7 @@ export class Hud {
     this.grupBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-grup]')];
     this.grupBtns.forEach((b) => b.addEventListener('click', () => {
       const g = b.dataset.grup as GrupId;
-      if (g === 'gez') { this.drawerOpen = false; a.selectTool('gez'); return; }
+      if (g === 'gez') { this.drawerOpen = false; a.selectTool('gez'); this.onGez(b); return; }
       if (grupOf(this.tool) === g) { this.drawerOpen = !this.drawerOpen; this.setTool(this.tool); if (this.acikMenu) this.onMenu(g); return; }
       this.drawerOpen = true;
       // Not 101: son kullanılan öğe seçili gelir ama okunmaz; açıklama öğeye dokununca
@@ -602,6 +603,8 @@ export class Hud {
     this.acard.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       if (t.closest('.x')) { this.acard.hidden = true; return; }
+      const ft = t.closest<HTMLElement>('[data-foto]')?.dataset.foto;
+      if (ft) { this.acard.hidden = true; this.onFoto(ft === 'cek' ? 'cek' : Number(ft)); return; }
       if (t.closest('[data-ogren]')) { this.acard.hidden = true; this.onOgren(); return; }
       if (t.closest('[data-mgoster]')) { const ac = !this.yildizAcik; if (ac) this.acard.hidden = true; this.onYildizlar(ac); if (!ac) this.renderAlbum(); return; }
       const mah = t.closest<HTMLElement>('[data-mah]');
@@ -1167,6 +1170,11 @@ export class Hud {
   private drawer!: HTMLElement;
   /** Çocuk menü düğmesine basıp çekmeceyi açtı (👉 Götür değil) / çekmecede bir öğeye dokundu. */
   onMenu: (g: GrupId) => void = () => {};
+  /** Gez düğmesine dokunuldu (SORULAR 206: fotoğraf seçenekleri). */
+  onGez: (dugme: HTMLElement) => void = () => {};
+  /** Fotoğraflar (main verir): albümün en üstündeki şerit. */
+  fotoKaynak: () => readonly { id: number; veri: string }[] = () => [];
+  onFoto: (id: number | 'cek') => void = () => {};
   onOge: () => void = () => {};
   /** Çekmecesi açık olan menü. */
   get acikMenu(): GrupId | null { return this.drawer.hidden ? null : grupOf(this.tool); }
@@ -2106,6 +2114,10 @@ export class Hud {
       + `<small>${E.ad[t.spor]}${t.yildiz ? ` · ${E.yildiz(t.yildiz)}` : ''}</small><small>${E.albumKupa(t.kupa)}</small></div></div>`).join('')}</div>`;
   }
 
+  private fotoSerit(): string {
+    const l = this.fotoKaynak();
+    return l.length ? `<div class="fserit">${l.map((f) => `<button data-foto="${f.id}" aria-label="${FOTO_KART.album}"><img src="${esc(f.veri)}" alt=""></button>`).join('')}</div>` : '';
+  }
   private renderAlbum(): void {
     const ad = this.root.querySelector('.title .name')?.textContent ?? '';
     const M = ROZET_METIN, var_ = new Set(this.rozetler);
@@ -2121,7 +2133,7 @@ export class Hud {
       + `<small>${k.rica ? `💬 ${k.rica}` : k.bitti ? `💛 ${KM.tamam}` : KM.sonra}</small>`
       + (k.hatiralar.length ? `<i>${k.hatiralar.map((h) => `<u title="${h.kisa}">${h.ikon}</u>`).join('')}</i>` : '') + `</div></div>`).join('')
       : `<p class="asayi">${KM.bos}</p>`;
-    this.acard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.baslik(esc(ad))}</h4><button class="mgoster" data-ogren>${OGREN_KART.dugme}</button>`
+    this.acard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.baslik(esc(ad))}</h4><button class="fcek" data-foto="cek">📷 ${FOTO_KART.cek}</button>${this.fotoSerit()}<button class="mgoster" data-ogren>${OGREN_KART.dugme}</button>`
       + `<h5>${KM.dugme}</h5><div class="komsular">${komsu}</div><h5>${MAHALLE_METIN.baslik}</h5>${this.mahalleHtml()}<h5>${TAKIM_KART.album}</h5>${this.takimHtml()}<h5>${ROZET_METIN.dugme}</h5>`
       + `<p class="asayi">${M.sayi(var_.size, ROZET_SIRASI.length)}</p><div class="rozetler">${kartlar}</div>`;
   }

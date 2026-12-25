@@ -171,3 +171,4 @@ kredi.KREDI_METIN.nufusKilit
 kaynak.KAYNAK_KART.bosa
 kaynak.KAYNAK_KART.kayip
 kaynak.KAYNAK_KART.kur
+foto.FOTO_KART.sayi

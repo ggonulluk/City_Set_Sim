@@ -133,6 +133,9 @@ import { ortamOlc, ORTAM_YOK, type Ortam } from './audio/ortam';
 import { MenuTanit } from './ui/menuTanit';
 import { Tur, bitenTurlar } from './ui/tur';
 import { OgrenKart } from './ui/ogrenKart';
+import { FOTO } from './data/foto';
+import { FotoAlbum, fotoKesim, type YeniFoto } from './ui/foto';
+import { FotoKart } from './ui/fotoKart';
 import { OGREN_METIN } from './data/ogren';
 import { Ogretici, ogreticiBitti, type OgreticiDurum } from './ui/ogretici';
 import { Ders, type DersDurum } from './ui/ders';
@@ -1198,6 +1201,20 @@ function thumbnail(): string | undefined {
   } catch { return undefined; }
 }
 
+/** Fotoğraf (SORULAR 206): bir sonraki kare ihtiyaç simgeleri olmadan çizilir ve hemen ardından alınır. */
+let fotoIste = false;
+function fotoAl(day: { skyTop: { getHexString(): string }; skyBottom: { getHexString(): string } }): YeniFoto | null {
+  try {
+    const src = stage.renderer.domElement, k = fotoKesim(src.width, src.height), c = document.createElement('canvas');
+    c.width = k.en; c.height = k.boy;
+    const ctx = c.getContext('2d')!, gok = ctx.createLinearGradient(0, 0, 0, k.boy);
+    gok.addColorStop(0, `#${day.skyTop.getHexString()}`); gok.addColorStop(1, `#${day.skyBottom.getHexString()}`);
+    ctx.fillStyle = gok; ctx.fillRect(0, 0, k.en, k.boy); // tuvalin göğü saydam
+    ctx.drawImage(src, k.x, k.y, k.w, k.h, 0, 0, k.en, k.boy);
+    return { veri: c.toDataURL('image/jpeg', FOTO.nitelik), ad: world.ad || T.baslik, ay: AYLAR[world.ay], yil: world.year };
+  } catch { return null; }
+}
+
 function saveTo(slot: SlotId, withThumb: boolean): boolean {
   if (slot === 'oto' && otoYok) return false;
   const ok = writeSave(slot, world.toSave(), {
@@ -1588,7 +1605,14 @@ function ogrenAc(): void {
   oku('yapim', OGREN_METIN.soru, true);
 }
 hud.onOgren = ogrenAc;
-const tekKart = new TekKart([ogrenKart.el, ...hud.bilgiKartlari(), ...hudRoot.querySelectorAll<HTMLElement>('.advisor, .soundpanel')]);
+/** Depo kapalıysa (gizli sekme) fotoğraf saklanamaz: kart bunu söyler. */
+const fotoDepo = { getItem: (k: string) => localStorage.getItem(k), setItem: (k: string, v: string) => localStorage.setItem(k, v), removeItem: (k: string) => localStorage.removeItem(k) };
+const fotoAlbum = new FotoAlbum(fotoDepo);
+const fotoKart = new FotoKart(hudRoot, fotoAlbum, { cek: () => { fotoIste = true; }, oku: (t) => oku('yapim', t, true), ses: (s) => sound.play(s) });
+hud.fotoKaynak = () => fotoAlbum.liste;
+hud.onFoto = (id) => { if (id === 'cek') fotoIste = true; else fotoKart.ac(id); };
+hud.onGez = (b) => { if (!ogretici.aktif && !ders.aktif && !tur.aktif && editTool === null) fotoKart.secenekAc(b); };
+const tekKart = new TekKart([ogrenKart.el, fotoKart.el, ...hud.bilgiKartlari(), ...hudRoot.querySelectorAll<HTMLElement>('.advisor, .soundpanel')]);
 /** Telefonda kart gösterilen yeri örter: 📍 basılınca kapanır. */
 function danismanCekil(): void {
   if (advisor.isOpen && hudRoot.classList.contains('alt-cubuk')) advisor.toggle();
@@ -2195,8 +2219,16 @@ stage.renderer.setAnimationLoop((now: number) => {
   stage.renderer.info.autoReset = false;
   stage.renderer.info.reset();
   const t0 = performance.now();
+  const simgeler = iconView.group.visible;
+  if (fotoIste) iconView.group.visible = false;
   if (gfx.level >= 2) post.render(!buildingView.cut.on.value, day.night); else stage.renderer.render(stage.scene, rig.camera);
   cizimMs += (performance.now() - t0 - cizimMs) * 0.1;
+
+  if (fotoIste) {
+    fotoIste = false; iconView.group.visible = simgeler;
+    const f = fotoAl(day);
+    if (f) fotoKart.geldi(f);
+  }
 
   // Kayıt: çizimin hemen ardından (çizim tamponu henüz temizlenmeden) küçük resim alınır.
   autosaveTime += dt;
@@ -2267,6 +2299,7 @@ stage.renderer.setAnimationLoop((now: number) => {
 // Geliştirme ve otomatik test için: konsoldan erişim.
 (window as unknown as Record<string, unknown>).oyun = {
   get icons() { return iconView; },
+  get foto() { return { kart: fotoKart, album: fotoAlbum }; },
   get world() { return world; },
   get hud() { return hud; },
   get animals() { return animalView; },

@@ -693,3 +693,7 @@ Köy karelerinin yeşil çimeni ile altındaki gri kaidenin üst yüzü tam ayn�
 ## 329. Eski planı ölçmeden uygulama
 
 Fotoğraf albümünün eski planında çağ kaydırıcısı “yalnızca görüntü anahtarı” diye yazıyordu. Koda bakınca çağın her binada ayrı saklandığı ve birkaç ayrı görünümde kullanıldığı ortaya çıktı. Plan yazıldığı günün bilgisidir; işe başlamadan önce dayandığı varsayımları koda bakarak yeniden sınamak, yarı yolda büyüyen işleri önler.
+
+## 330. Önce yer var mı diye yoklamak
+
+Tarayıcının deposu sınırlıdır ve ne kadar yer kaldığını güvenilir biçimde söylemez. Fotoğraf yazıldıktan sonra oyun geçici bir parça daha yazmayı dener ve hemen siler. O parça sığmıyorsa fotoğraf geri alınır, çünkü yer şehir kaydına lazımdır. Kaynak paylaşan iki özellikte hangisinin öncelikli olduğuna baştan karar vermek, dolduğu gün sürpriz yaşatmaz.
