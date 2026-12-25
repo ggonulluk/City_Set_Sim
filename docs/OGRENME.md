@@ -745,3 +745,7 @@ Maça giden taraftarlar için fazladan yaya eklemedik. Şehirde aynı anda yür�
 ## 342. Geri dönüş düğmesi neden göründüğünden zordur?
 
 Bir ayarı açıp kapatmak kolaydır, ama iki durum arasında gidip gelmek açık kapı bırakabilir. Bütçeliye her geçişte başlangıç parası verilseydi, oyuncu serbeste geçip dönerek sonsuz para kazanırdı. Çözüm, durumu silmek yerine dondurmaktır: kasa, kredi ve rapor saklanır, dönünce aynı yerden sürer. İyi bir sınama sorusu şudur: “Bu düğmeye on kez üst üste basarsam ne kazanırım?” Cevap “hiçbir şey” olmalı.
+
+## 343. Neyi ölçebildiğini bilmek
+
+Oyun, çocuğun su dersini bitirdiğini bilir ama suyu öğrendiğini bilemez. İkisi arasındaki fark küçük görünür, oysa özet “öğrendi” derse büyüğe yanlış güven verir. Bir rapor tasarlarken her satır için şunu sor: “Bunu gerçekten ölçtüm mü, yoksa tahmin mi ediyorum?” Ölçemediğin yerde yargı yerine soru koymak daha dürüsttür: sofrada sorulan bir soru, öğrenip öğrenmediğini oyundan iyi gösterir.

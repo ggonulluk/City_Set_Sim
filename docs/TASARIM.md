@@ -633,7 +633,7 @@ Kullanıcı kararı: hepsi yapılacak, performansı bozmadan, planlı ve aşamal
 5. **E. Neden-sonuç ve kumbara.** ✅ (2026-12-16: `data/neden.ts` `NEDEN_TEMEL/NEDEN_AYAR/NEDEN_METIN/KUMBARA_METIN`, `sim/neden.ts` `nedenAt/yeterliYaricap` (saf; halka yarıçapı kapsam eğrisinden: temel hizmet halkanın içine kurulursa eşiği geçer), `render/nedenView.ts` (zemine yatık turuncu ok + kesikli yeşil halka, derinlik testi yok, dokuz saniye, uzakta kalın), `sim/kumbara.ts`; bütçe kartında iki kavanoz (SVG, sayısız), açılınca durum cümlesi okunur. Simgeye ya da dertli binaya dokunuş takipten önce gelir. Su, elektrik, ham madde şehir geneli: ok yok, açıklama yeter.) Mutsuz binada okla nedenini göster (ihtiyaç açıklamasının görsel hâli, tek çizgi katmanı); bütçede gelir/gider kavanozu (HTML/SVG, 3B değil).
 6. **F. Fotoğraf albümü + çağ karşılaştırma.** 📷 çek, albüme koy, önce/sonra; çağ kaydırıcısı. Plan: `docs/plan-foto.md` (A-D onaylı, üç adım da yapıldı; kaydırıcı yerine önce/sonra fotoğrafı).
 7. **G. Küçük hikâyeler ve mevsim izleri.** Kayıp kedi, pazar kurulması, gökkuşağı, düğün konvoyu (olay sistemi); kışın kardan adam, sonbaharda yaprak gönüllüleri, havuzun kapanması (var). Plan: `docs/plan-hikaye.md` (2026-12-25, onaylı; üç adım da yapıldı).
-8. **H. Ebeveyn özeti.** 👪 bölümünde "bu hafta neleri denedi" (yerel, dışarı gönderilmez).
+8. **H. Ebeveyn özeti.** 👪 bölümünde "bu hafta neleri denedi" (yerel, dışarı gönderilmez). Plan: `docs/plan-ebeveyn.md` (karar bekliyor).
 
 **İlkeler:** seri/kaçırma baskısı yok; quiz yok; her yeni öğe demo şehre ve testlere girer; metinler `src/data/` altında, konuşma listesine modül olarak eklenir.
 
