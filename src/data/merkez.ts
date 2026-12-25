@@ -116,7 +116,7 @@ export const MERKEZ_KART = {
   yol: (n: number) => `${n}. yol`,
   gonder: 'Gönder', geri: '↩️ Geri', bastan: 'Baştan', destek: '➕ Destek gönder', devam: 'Devam ▶', hemen: 'Çağrı hemen gelsin ▶', yeni: 'Yeni vardiya', karne: 'Vardiya karnesi', bekliyor: 'hazır bekliyor', gidiyor: 'yerine gidiyor',
   giris: 'Görev Modu', girisAlt: 'Hazır şehirde ekipleri sen yönet', enIyi: (n: number) => `En iyi vardiyan: ${n} ⭐`, rekor: 'Yeni rekor!', kazanc: (n: number) => `${Math.round(n)} sn kazandın`, cik: 'Çık',
-  kamera: '🎥 Kameradan izle', sehir: '🗺️ Şehre dön', canli: 'Canlı kamera',
+  kamera: '🎥 Kameradan izle', sehir: '🗺️ Şehre dön', canli: 'Canlı kamera', pencereBos: 'Kamera hazır, ekip bekleniyor', buyut: '🔍 Büyüt',
   bolum: {
     hastalik: ['Görevliler araçtan iniyor', 'Sedye hastaya götürülüyor', 'Hasta sedyeye yatıyor', 'Hasta ambulansa taşınıyor', 'Hasta ambulansta'],
     yangin: ['İtfaiyeciler iniyor', 'Hortum açılıyor', 'Yangına su sıkılıyor', 'Alevler küçülüyor', 'Hortum toplanıyor'],
@@ -134,3 +134,8 @@ export const MERKEZ_KART = {
 };
 /** Kendi şehrindeki olaylarda aynı sahne (SORULAR 221): çocuk yardım edince iş bu kadar hızlanır; yer gösterilince kamera bu kadar yaklaşır. `acik: false` özelliği kaldırır, olaylar eski hâline döner. */
 export const SEHIR_SAHNE = { acik: true, yardimHiz: 1.5, kamera: 7 };
+/**
+ * Kontrol odası (SORULAR 219, 3. adım): koyu çerçeve ve bilgisayarda küçük canlı pencere. `acik: false` ikisini, `pencere: false` yalnızca pencereyi kaldırır.
+ * kare: pencerenin saniyedeki görüntüsü; enAz: ekran boyu (piksel); acFps/kapaFps: pencerenin açılması için gereken ve kapanacağı kare hızı; olcum, isin: saniye.
+ */
+export const MERKEZ_ODA = { acik: true, pencere: true, kare: 10, enAzEn: 1100, enAzBoy: 600, acFps: 45, kapaFps: 36, olcum: 2, isin: 1.5, deneme: 5 };

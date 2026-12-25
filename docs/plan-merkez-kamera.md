@@ -1,6 +1,6 @@
 # Görev Merkezi: kontrol odası ve canlı olay yeri (SORULAR 219)
 
-Durum: **A-D önerildiği gibi onaylandı (2026-12-25).** 1. adım bitti (`gorsel-merkez-ambulans.png`), sırada 2. adım. Görsel: `gorsel-merkez-kamera-taslak.png`.
+Durum: **A-D önerildiği gibi onaylandı (2026-12-25).** 1, 2 ve 3. adım bitti (`gorsel-merkez-ambulans.png`, `gorsel-merkez-ekipler.png`, `gorsel-merkez-oda.png`), sırada 4. adım. Görsel: `gorsel-merkez-kamera-taslak.png`.
 Görsel birleştirme: şehir ve olay yeri oyunun kendi çizimi, çerçeve ve yerleşim çizim taslağı (simgeler ve cümleler birbirini tutmuyor).
 
 ## İstek
@@ -51,3 +51,14 @@ Yani ikinci bir canlı pencere, her karede çizilirse yükü yaklaşık iki kat�
 - **B. Kameraya geçiş:** ekip varınca kendiliğinden mi, düğmeyle mi? Öneri: başka çağrı beklemiyorsa kendiliğinden, bekliyorsa düğmeyle.
 - **C. Sıra:** ambulansla başlayıp sonra ötekiler (öneri).
 - **D. Çerçeve:** koyu kontrol odası görünümü yalnızca Görev Merkezi'nde (öneri), kendi şehrinde olmaz.
+
+## 3. adım ölçümü (2026-12-25)
+
+Yazılımla çizen test ortamı, 1280×720; süreler yalnızca birbirine göre anlamlıdır. Ekip yoldayken:
+
+| Grafik | Ana kare | Pencerenin bir çizimi | Pencere içeriği |
+|---|---|---|---|
+| Orta | 217 ms | 56 ms (%26) | 68 çizim, 344 bin üçgen |
+| Yüksek | 310 ms | 68 ms (%22) | 57 çizim, 333 bin üçgen |
+
+60 karelik bir saniyede 10 çizim, ortalama yükte yaklaşık %4 artış demektir; yük altı karede bir gelir. Gerçek ekran kartında ölçülmedi. Bu yüzden oyun kendisi ölçer (`PencereOlcum`): pencere en az 45 FPS’te açılır, 36’nın altında kapanır. `?debug` satırı durumu ve süreyi yazar. `MERKEZ_ODA.acik: false` her şeyi, `pencere: false` yalnızca pencereyi kaldırır.

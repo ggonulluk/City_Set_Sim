@@ -833,3 +833,7 @@ Düğmede artık "Görev Modu" yazıyor, ama kodun içindeki kısa adı hâlâ "
 ## 364. Tasarım pikseli
 
 Haritadaki düğmelerin yeri gerçek pikselle değil, "tasarım pikseli" ile yazıldı. Oyun açılınca ekrana bakıp bir tasarım pikselinin kaç gerçek piksel olduğunu hesaplıyor; resim, yerler ve yazılar aynı sayıyla büyüyüp küçülüyor. Böylece düğme her ekranda kendi şehrinin altında kalıyor. Yazıların bir de alt sınırı var, küçük telefonda okunmaz olmasınlar diye.
+
+## 365. Ölç, sonra karar ver
+
+Küçük canlı pencere şehri ikinci kez çiziyor, yani bedava değil. "Hızlı bilgisayarda açılsın" demek kolay, ama oyun bilgisayarın hızlı olup olmadığını adından bilemez. Bu yüzden iki saniye boyunca kaç kare çizebildiğini sayıyor: yeterliyse pencereyi açıyor, açınca yavaşlarsa kapatıyor. Açma sınırı (45) ile kapatma sınırı (36) bilerek farklı. Aynı olsaydı pencere sınırda bir açılıp bir kapanırdı. Evdeki termostat da aynı nedenle iki ayrı sıcaklık kullanır.

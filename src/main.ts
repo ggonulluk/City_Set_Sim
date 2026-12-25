@@ -73,9 +73,10 @@ import { TakvimView } from './render/takvimView';
 import { NedenView } from './render/nedenView';
 import { RotaView, type RotaCizgi } from './render/rotaView';
 import { MerkezKart, type MerkezIsaret } from './ui/merkezKart';
+import { MerkezOda, PencereOlcum, pencereCagri } from './ui/merkezOda';
 import { buildMerkezSehir } from './sim/merkezSehir';
 import { GorevMerkezi, karneOzet, type Cagri, type Evre } from './sim/merkez';
-import { CAGRILAR, MERKEZ_KART, MERKEZ_METIN, SEHIR_SAHNE } from './data/merkez';
+import { CAGRILAR, MERKEZ_KART, MERKEZ_METIN, MERKEZ_ODA, SEHIR_SAHNE } from './data/merkez';
 import { nedenAt } from './sim/neden';
 import { NEDEN_AYAR, NEDEN_METIN } from './data/neden';
 import { ERISIM_METIN, type ErisimOge } from './data/refah';
@@ -1759,6 +1760,7 @@ function merkezBasla(): void {
   world.merkez = new GorevMerkezi(world, randomSeed());
   try { merkezRekor.enIyi = Number(localStorage.getItem(merkezRekorAd()) ?? localStorage.getItem(MERKEZ_REKOR)) || 0; } catch { /* depo kapalı */ }
   hudRoot.classList.add('merkezde');
+  if (MERKEZ_ODA.acik) { hudRoot.classList.add('oda'); oda.el.hidden = false; pRig.setMapSize(world.size); pRig.minViewH = 1.2; }
   speech.yalniz = true;
   setSpeed(1);
   rig.target.set(31, 1, 30); rig.setViewH(34); rig.viewHTarget = 34; rig.apply();
@@ -1773,10 +1775,10 @@ kameraCerceve.className = 'mkamera'; kameraCerceve.hidden = true;
 kameraCerceve.innerHTML = `<b><i></i>${MERKEZ_KART.canli}</b>`;
 hudRoot.append(kameraCerceve);
 
-/** Olay yerini yakından, önünü bina ya da ağaç kapatmayan açıdan göster. */
-function kameraAc(c: Cagri): boolean {
+/** Olay yerinin görünmesi gereken noktaları ve önünü bina ya da ağaç kapatmayan bakış açısı. */
+function sahneAcisi(c: Cagri, dik: boolean): { nok: THREE.Vector3[]; yaw: number; egim: number } | null {
   const y = sahneView.yer(c);
-  if (!y || kamera) return false;
+  if (!y) return null;
   const N = world.size, nok: THREE.Vector3[] = [], say = Math.min(y.dur.length, Math.max(c.siddet, c.varan));
   const [on, arka] = c.olay.tur === 'kedi' ? [0.55, -0.85] : [0.2, -0.62];
   for (const d of y.dur.slice(0, say)) for (const [u, v] of [[on, 0.2], [on, 0.66], [arka, 0.2], [arka, 0.66]]) for (const k of [0, 0.25]) {
@@ -1800,11 +1802,19 @@ function kameraAc(c: Cagri): boolean {
   };
   // Yolun boyuna doğru bakınca önü açıktır; önce yandan dene (daha güzel durur). Dik telefonda birden çok araç yol boyunca sığar
   let en = { yaw: rig.yaw, egim: 0.6, puan: Infinity };
-  [0.6, 0.85, 1.1].forEach((egim, e) => (innerWidth < innerHeight && say > 1 ? [75, 60, 40] : [40, 60, 75]).forEach((aci, a) => [1, -1].forEach((yan) => {
+  [0.6, 0.85, 1.1].forEach((egim, e) => (dik && say > 1 ? [75, 60, 40] : [40, 60, 75]).forEach((aci, a) => [1, -1].forEach((yan) => {
     const r = aci * Math.PI / 180, dx = -y.vx * Math.cos(r) + y.ux * Math.sin(r) * yan, dz = -y.vz * Math.cos(r) + y.uz * Math.sin(r) * yan;
     const puan = kapali(dx, dz, egim) + e * 0.12 + a * 0.04 + (yan > 0 ? 0.01 : 0);
     if (puan < en.puan) en = { yaw: Math.atan2(dx, dz), egim, puan };
   })));
+  return { nok, yaw: en.yaw, egim: en.egim };
+}
+/** Olay yerini yakından göster. */
+function kameraAc(c: Cagri): boolean {
+  const en = kamera ? null : sahneAcisi(c, innerWidth < innerHeight);
+  if (!en) return false;
+  const nok = en.nok;
+  oda.pencere.hidden = true;
   kamera = { yaw: rig.yaw, h: rig.viewH, enAz: rig.minViewH, x: rig.target.x, z: rig.target.z, no: c.no };
   rig.minViewH = 1.2; rig.yaw = rig.yawTarget = en.yaw; rig.egim = en.egim;
   rig.target.copy(nok[0]); rig.setViewH(4); rig.apply();
@@ -1826,9 +1836,14 @@ function merkezSigdir(yollar: number[][]): void {
   sigdir([...new Set(yollar.flat())].map((k) => { const x = (k % N) + 0.5, z = Math.floor(k / N) + 0.5; return new THREE.Vector3(x, deckHeightAt(world.terrain, x, z), z); }), 16);
 }
 function sigdir(nok: THREE.Vector3[], enAz: number): void {
-  const kart = merkezKart.el.getBoundingClientRect(), dik = kart.width > innerWidth * 0.7;
+  const kart = merkezKart.el.getBoundingClientRect(), dik = kart.width > innerWidth * 0.7, pen = oda.pencere.hidden ? null : oda.pencere.getBoundingClientRect();
   // Boş alan, NDC: dikey telefonda kartın üstü, ötekilerde sağı
-  const sol = dik ? -0.9 : (kart.right / innerWidth) * 2 - 1 + 0.08, alt = dik ? 1 - (kart.top / innerHeight) * 2 + 0.08 : -0.88, sag = 0.92, ust = 0.8;
+  const sol = dik ? -0.9 : (kart.right / innerWidth) * 2 - 1 + 0.08, alt = dik ? 1 - (kart.top / innerHeight) * 2 + 0.08 : -0.88, sag = pen ? (pen.left / innerWidth) * 2 - 1 - 0.05 : 0.92;
+  const serit = oda.el.hidden ? 0 : oda.el.firstElementChild!.getBoundingClientRect().height; // simge üst şeridin altında kalsın
+  alanaSigdir(rig, nok, enAz, sol, sag, alt, serit ? Math.min(0.8, 1 - ((serit + 56) / innerHeight) * 2) : 0.8);
+}
+/** Noktaları kameranın verilen NDC alanına sığdır. */
+function alanaSigdir(rig: CameraRig, nok: THREE.Vector3[], enAz: number, sol: number, sag: number, alt: number, ust: number): void {
   const v = new THREE.Vector3(), sinir = () => {
     const b = [Infinity, -Infinity, Infinity, -Infinity];
     for (const p of nok) { v.copy(p).project(rig.camera); b[0] = Math.min(b[0], v.x); b[1] = Math.max(b[1], v.x); b[2] = Math.min(b[2], v.y); b[3] = Math.max(b[3], v.y); }
@@ -1844,6 +1859,92 @@ function sigdir(nok: THREE.Vector3[], enAz: number): void {
     rig.target.x += (dx * ez.y - ez.x * dy) / det; rig.target.z += (ex.x * dy - dx * ex.y) / det; rig.apply();
   }
 }
+
+// ---------- Kontrol odası (SORULAR 219, 3. adım) ----------
+/** Küçük pencerenin kendi kamerası; ana kameraya dokunmaz. */
+const pRig = new CameraRig(), pencereOlcum = new PencereOlcum();
+const oda = new MerkezOda(hudRoot, () => {
+  const m = world.merkez, c = m && pencereCagri(m);
+  if (!m || !c || kamera) return;
+  sound.play('tik');
+  if (c !== m.cagri) m.sec(c.no);
+  if (c.evre !== 'is') return;
+  merkezNo = c.no; merkezKart.guncelle(m, merkezKucuk(), merkezRekor); // kart bu çağrının olsun, kamera kartın yanına sığsın
+  kameraAc(c);
+});
+let pencereSaat = 0, pencereBakis = '', pencereMs = 0, pencereSay = 0, pencereCizildi = false, pencereZorla = false;
+
+/** Pencere görünür mü: yalnızca bilgisayarda, Orta ve Yüksek grafikte, cihaz yetişiyorsa; büyük kamera açıkken gizli. */
+function pencereDurum(gecen: number): void {
+  if (!world.merkez || oda.el.hidden) return;
+  oda.guncelle(world.merkez);
+  const uygun = MERKEZ_ODA.pencere && !quality.isTouch && gfx.level >= 1 && innerWidth >= MERKEZ_ODA.enAzEn && innerHeight >= MERKEZ_ODA.enAzBoy;
+  // Pencere yüzünden düşen hız grafik düzeyini de düşürmesin: önce pencere kapanır
+  if (uygun && !pencereZorla && pencereOlcum.adim(gecen, pencereCizildi) && pencereOlcum.durum === 'kapali') autoQuality.reset();
+  const gizli = !uygun || !!kamera || !(pencereZorla || pencereOlcum.durum === 'acik');
+  if (gizli === oda.pencere.hidden) return;
+  oda.pencere.hidden = gizli;
+  pencereSaat = 0;
+  const c = world.merkez.cagri;
+  if (!kamera && c) merkezSigdir([c.enHizli, c.rota ?? c.ikinci]); // boş alan değişti
+}
+
+/** Pencereyi saniyede birkaç kez çiz: aynı tuvalin köşesine, oradan pencereye; ardından ana görüntü üstüne çizilir. */
+function pencereCiz(dt: number, time: number): void {
+  pencereCizildi = false;
+  const m = world.merkez;
+  if (!m || oda.pencere.hidden || cekim) return;
+  const c = pencereCagri(m), N = world.size;
+  oda.goster(c ? `${OLAYLAR[c.olay.tur].ikon} ${OLAYLAR[c.olay.tur].ad}` : '', c?.evre === 'is');
+  if (!c) { pencereBakis = ''; return; }
+  pencereCizildi = true;
+  pencereSaat -= dt;
+  if (pencereSaat > 0) return;
+  pencereSaat = 1 / MERKEZ_ODA.kare;
+  const t0 = performance.now(), r = stage.renderer, pr = r.getPixelRatio(), W = Math.min(oda.tuval.clientWidth, sizeW), H = Math.min(oda.tuval.clientHeight, sizeH);
+  if (!W || !H) return;
+  pRig.setAspect(W / H);
+  if (c.evre === 'is') {
+    const bak = `${c.no}|${c.varan}|${W}x${H}`;
+    if (bak !== pencereBakis) {
+      const en = sahneAcisi(c, false);
+      if (!en) return;
+      pencereBakis = bak;
+      pRig.yaw = pRig.yawTarget = en.yaw; pRig.egim = en.egim; pRig.target.copy(en.nok[0]); pRig.setViewH(4); pRig.apply();
+      alanaSigdir(pRig, en.nok, 1.5, -0.86, 0.86, -0.8, 0.7);
+    }
+  } else {
+    const a = world.traffic.cars.find((x) => x.task === c.olay.id);
+    if (!a) return;
+    const p = aracKonum(N, world.roads, a, takipPose, world.tekYon, world.gobekMi(a.path[a.k]));
+    pencereBakis = '';
+    pRig.yaw = pRig.yawTarget = Math.PI / 4; pRig.egim = 0.95; pRig.target.set(p.x, deckHeightAt(world.terrain, p.x, p.z), p.z); pRig.setViewH(5); pRig.apply();
+  }
+  // Yakın görünümün ayrıntısı; ana görüntü bu karenin devamında kendi ayrıntısını yeniden kurar
+  gorusAyarla(pRig.target.x, pRig.target.z, pRig.groundRadius());
+  terrainView.setTreeView(false);
+  buildingView.update(time);
+  sahneView.update(Math.min(acc, TICK), pRig.viewH);
+  carView.update(acc / TICK, TICK, 0, pRig.viewH);
+  const gizle = [iconView.group, rotaView.group].filter((g) => g.visible), golge = r.shadowMap.needsUpdate;
+  for (const g of gizle) g.visible = false;
+  r.shadowMap.needsUpdate = false;
+  r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setScissorTest(true);
+  r.info.autoReset = false; r.info.reset();
+  r.render(stage.scene, pRig.camera);
+  r.setScissorTest(false); r.setViewport(0, 0, sizeW, sizeH);
+  r.shadowMap.needsUpdate = golge;
+  for (const g of gizle) g.visible = true;
+  const t = oda.tuval, w = Math.floor(W * pr), h = Math.floor(H * pr), kaynak = r.domElement;
+  if (t.width !== w || t.height !== h) { t.width = w; t.height = h; }
+  const ctx = t.getContext('2d')!;
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(kaynak, 0, kaynak.height - h, w, h, 0, 0, w, h);
+  pencereSay++;
+  pencereMs += (performance.now() - t0 - pencereMs) * 0.1;
+  pencereOzet = `pencere ${r.info.render.calls} çizim ${(r.info.render.triangles / 1000).toFixed(0)}k`;
+}
+let pencereOzet = '';
 
 /** Dokunulan yere en yakın yol karesi (iki kare pay); yoksa -1. */
 function yakinYol(ndc: THREE.Vector2): number {
@@ -2655,6 +2756,7 @@ function kare(now: number): void {
   // Çağ atladı (Not 2, 40): görünümler yeni çağla yeniden kurulur (araçlar, yollar, lambalar hemen; binalar yavaş yavaş)
   if (world.version.cag !== seenCag) { const ilk = seenCag < 0; seenCag = world.version.cag; if (!ilk) { ciftOnce(); showWorld(world, true); if (world.zincirZor) sound.play('sevinc'); } }
   // Görüş alanı eleme (performans 2. adım): ekran dışındaki araç, yaya, ağaç ve bina çizilmez
+  pencereDurum(gecen); pencereCiz(dt, time);
   gorusAyarla(rig.target.x, rig.target.z, rig.groundRadius());
   hud.setCagHazir(!world.zincirZor && world.cagHazir(false) ? sonrakiCag(world.cag) : null);
   terrainView.update(time, gfx.level >= 1 ? 1 : 0, (1 - day.night) * (1 - hv.bulut), hv.bulut * (1 - day.night * 0.7));
@@ -2947,7 +3049,7 @@ function kare(now: number): void {
   if (debug) {
     const info = stage.renderer.info.render;
     const gec = gfx.level >= 2 ? `  son işlem açık (AO x${AO_AYAR.olcek}${AO_AYAR.anaDerinlik ? ' ana' : ''})` : '';
-    hud.setDebug(`${speech.kaynak ? `${speech.kaynak}\n` : ''}FPS ${fps.toFixed(0)}  kalite ${autoQuality.level}  çizim ${info.calls}  üçgen ${(info.triangles / 1000).toFixed(1)}k  gönderim ${cizimMs.toFixed(1)} ms${gec}  gölge ${stage.renderer.shadowMap.enabled ? 'açık' : 'kapalı'}  hava ${world.hava?.tur ?? '-'}\ntik ${world.tick}  bina ${world.buildings.size}  araç ${world.traffic.cars.length}  yaya ${world.traffic.walkers.length}  gecikme x${world.traffic.delayRatio.toFixed(2)}  iş ${world.jobs}\n${tileInfo}`);
+    hud.setDebug(`${speech.kaynak ? `${speech.kaynak}\n` : ''}FPS ${fps.toFixed(0)}  kalite ${autoQuality.level}  çizim ${info.calls}  üçgen ${(info.triangles / 1000).toFixed(1)}k  gönderim ${cizimMs.toFixed(1)} ms${gec}${world.merkez ? `  pencere: ${pencereOlcum.durum} (ölçülen ${pencereOlcum.fps.toFixed(0)} FPS) ${pencereOzet} ${pencereMs.toFixed(1)} ms` : ''}  gölge ${stage.renderer.shadowMap.enabled ? 'açık' : 'kapalı'}  hava ${world.hava?.tur ?? '-'}\ntik ${world.tick}  bina ${world.buildings.size}  araç ${world.traffic.cars.length}  yaya ${world.traffic.walkers.length}  gecikme x${world.traffic.delayRatio.toFixed(2)}  iş ${world.jobs}\n${tileInfo}`);
   } else hud.setDebug(null);
   if (ciftBak) { ciftBak = false; ciftSonra(); }
 }
@@ -2970,6 +3072,7 @@ stage.renderer.setAnimationLoop(kare);
   get tarimView() { return tarimView; },
   get olayView() { return olayView; },
   get sahne() { return { view: sahneView, ac: kameraAc, kapat: kameraKapat, get acik() { return !!kamera; } }; },
+  get pencere() { return { olcum: pencereOlcum, zorla: (v: boolean) => { pencereZorla = v; }, ms: pencereMs, ozet: pencereOzet, say: pencereSay }; },
   get mevsimIz() { return mevsimIzView; },
   get kediIz() { return kediIzView; },
   get acilirView() { return acilirView; },
