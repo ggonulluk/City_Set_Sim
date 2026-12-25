@@ -15,7 +15,7 @@ const SPEED = 0.85; // kare/sn
 
 interface Rider { a: number; b: number; t: number; speed: number }
 
-function bikeModel(): THREE.BufferGeometry {
+export function bikeModel(): THREE.BufferGeometry {
   // +x yönüne bakar; insan ~0,145 kare boyunda
   const g = new GeoBuilder();
   for (const x of [-0.045, 0.045]) g.add(new THREE.TorusGeometry(0.026, 0.006, 4, 10).translate(x, 0.028, 0), '#2a2d31');
@@ -25,7 +25,7 @@ function bikeModel(): THREE.BufferGeometry {
   return g.build();
 }
 
-function riderModel(): THREE.BufferGeometry {
+export function riderModel(): THREE.BufferGeometry {
   const g = new GeoBuilder();
   g.add(new THREE.BoxGeometry(0.03, 0.05, 0.035).rotateZ(-0.35).translate(-0.005, 0.098, 0), '#ffffff'); // gövde (tişört rengi)
   g.add(new THREE.BoxGeometry(0.012, 0.045, 0.012).translate(-0.01, 0.06, 0.01), '#3b4a6b');

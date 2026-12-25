@@ -821,3 +821,7 @@ Sahneyi çizen kod "Görev Merkezi" diye bir şey bilmiyordu; yalnızca birkaç 
 ## 361. Özellik anahtarı
 
 Yeni bir özelliği tek bir "açık mı?" ayarına bağlamaya özellik anahtarı denir. Sorun çıkarsa kodu sökmek yerine anahtar kapatılır. Ama anahtar ancak kapalı hâli de denenirse işe yarar; bu yüzden test, kapalıyken eski davranışın döndüğünü ayrıca denetler.
+
+## 362. Görünmez katman
+
+Yön okları haritanın üstünde duran saydam, tam ekran bir katmanda çiziliyor. Saydam olması dokunuşu geçirmesi demek değildir: katman bütün dokunuşları yuttu ve harita tepkisiz kaldı. Gözle bakınca her şey doğru görünüyordu; hatayı, o noktada en üstte hangi öğe var diye soran deneme buldu.

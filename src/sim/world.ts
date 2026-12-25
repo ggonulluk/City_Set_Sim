@@ -2632,6 +2632,11 @@ export class World {
     this.sevincSurum++;
   }
 
+  /** Orada sevinç zaten sürüyor mu (üst üste binmesin). */
+  sevincVar(i: number, j: number): boolean {
+    return this.sevincler.some((s) => s.i === i && s.j === j && s.bitis > this.tick);
+  }
+
   /** Toplam yapım harcaması sayacı: görüntü iki okuma arasındaki farkı uçurur (kayda girmez). */
   harcanan = 0;
   /** Haritada uçuşacak para sayıları (görüntü okur ve boşaltır; kayda girmez). */

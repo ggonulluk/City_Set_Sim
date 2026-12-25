@@ -59,6 +59,7 @@ export class FotoKart {
       const b = (e.target as HTMLElement).closest('button');
       if (!b) return;
       this.secenekKapat();
+      if ('surus' in b.dataset) return; // bisiklet (SORULAR 222) kendi dinleyicisinde
       if ('fcek' in b.dataset) a.cek(); else this.ac();
     });
     addEventListener('pointerdown', (e) => { if (!this.secenek.hidden && !(e.target as HTMLElement).closest?.('.gezsec, [data-grup="gez"]')) this.secenekKapat(); }, true);

@@ -565,6 +565,9 @@ export class Traffic {
     return false;
   }
 
+  /** Işıkta bekleyen bisikletli (SORULAR 222) yaya düğmesine basar: arabasız sokakta akıllı ışık da sıra versin. */
+  dugmeyeBas(k: number): void { this.light(k).call = true; }
+
   /** Bu ışıklı kavşakta son döngülerde yaya yeşili yandı mı (danışman için)? */
   pedCalls(k: number): boolean {
     const s = this.lights.get(k);

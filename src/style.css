@@ -1463,3 +1463,28 @@ html, body {
   .mkart { left: 8px; right: 8px; width: auto; top: auto; bottom: max(8px, env(safe-area-inset-bottom)); max-height: 60%; gap: 7px; padding: 10px 12px; }
 }
 @media (max-height: 460px) and (orientation: landscape) { .mkart { gap: 5px; width: 310px; font-size: 14px; padding: 8px 12px; } .mek button { min-height: 44px; } .msay button { flex-direction: row; justify-content: center; gap: 4px; } .msay span { font-size: 14px; } }
+
+/* Bisikletle gezme (SORULAR 222) */
+#hud > .srkat { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.srkat[hidden], .srkat [hidden] { display: none; }
+.srok { position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: none; }
+.srok path { pointer-events: auto; }
+.srok svg { width: 64px; height: 48px; display: block; margin: 8px 0; filter: drop-shadow(0 2px 3px rgba(20,50,70,.4)); }
+.srok path { fill: #2f8df0; stroke: #fff; stroke-width: 3; stroke-linejoin: round; }
+.srok.secili path { fill: #ff9f1c; }
+.srok.geri { opacity: .75; } .srok.geri path { fill: #7d93a3; }
+.srok i { position: absolute; left: 21px; top: 21px; width: 22px; height: 22px; line-height: 22px; text-align: center; font-style: normal; font-weight: 800; font-size: 15px; color: #fff; }
+.srok:focus-visible { outline: 3px solid #ffd66b; border-radius: 14px; }
+.srigne { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; padding: 0; border-radius: 50%; border: 4px solid #3fbf55; background: #fff; font-size: 24px; line-height: 1; cursor: pointer; pointer-events: auto; box-shadow: 0 2px 6px rgba(20,50,70,.35); }
+.srisaret { position: absolute; left: -21px; top: -50px; }
+.srisaret span { display: grid; place-items: center; width: 42px; height: 42px; box-sizing: border-box; border-radius: 50%; border: 3px solid #fff; background: #ff9f1c; font-size: 20px; box-shadow: 0 2px 6px rgba(20,50,70,.35); }
+.srisaret::after { content: ''; position: absolute; left: 14px; top: 38px; border: 7px solid transparent; border-top: 10px solid #fff; border-bottom: 0; }
+.srcard .tkh b { flex: 1; }
+.srcard .sryer { display: flex; gap: 6px; font-size: 22px; } .srcard .sryer i { font-style: normal; }
+.srcard small { color: #5c7f93; font-weight: 700; font-size: 13px; }
+.srcard .srbuyuk { width: 100%; min-height: 46px; border: 0; border-radius: 14px; background: #ffd66b; color: #24506a; font: inherit; font-weight: 800; font-size: 16px; cursor: pointer; }
+.srcard .tkh b { white-space: nowrap; }
+@media (max-width: 460px) { .srcard .tkh b { display: none; } .srcard .sryer { flex: 1; } }
+.suruste .hint, .suruste .selcard, .suruste .hbulkap { display: none; }
+.gezsec button.kilitli { opacity: .75; }
+@media (max-height: 460px) and (orientation: landscape) { .srcard .tkh b { display: none; } .srcard .sryer { flex: 1; } .srcard, .alt-cubuk .srcard { left: 12px; right: auto; transform: none; width: 250px; bottom: max(12px, env(safe-area-inset-bottom)); } }

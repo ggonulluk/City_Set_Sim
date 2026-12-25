@@ -40,6 +40,11 @@ export class InputController {
   /** Kurma aracı basılmadan hemen önce ve bırakıldıktan hemen sonra (geri al kaydı için). */
   onToolBegin: (() => void) | null = null;
   onToolEnd: (() => void) | null = null;
+  /** Sürüşte (SORULAR 222) yön tuşları haritayı kaydırmaz: 0 yukarı, 1 sağ, 2 aşağı, 3 sol. null = eskisi gibi. */
+  onOk: ((yon: number) => void) | null = null;
+  /** Bisikletliden başlayan parmak çekmesi: `basla` true dönerse harita kaymaz. null = eskisi gibi. */
+  cekme: { basla(ndc: THREE.Vector2): boolean; tasi(ndc: THREE.Vector2): void; bitir(ndc: THREE.Vector2 | null): void } | null = null;
+  private ceken: number | null = null;
   /** Parmak şu an bir araçla çiziyor mu. */
   get kuruyor(): boolean { return this.toolPointer !== null; }
   private down: { id: number; x: number; y: number; t: number } | null = null;
@@ -82,6 +87,8 @@ export class InputController {
       const g = this.gesture();
       this.twoTap = { t: e.timeStamp, x: g.mid.x, y: g.mid.y, dist: g.dist, ok: true };
     } else if (this.pts.size > 2 && this.twoTap) this.twoTap.ok = false;
+    if (this.ceken !== null && this.pts.size > 1) { this.ceken = null; this.cekme?.bitir(null); } // ikinci parmak: kamera
+    else if (this.pts.size === 1 && e.button === 0 && this.cekme?.basla(this.ndc(e.clientX, e.clientY))) this.ceken = e.pointerId;
     if (this.pts.size === 2) {
       this.twistAccum = 0; this.twisting = false;
       // İkinci parmak geldi: kurmayı bırak, kamera hareketine geç.
@@ -106,6 +113,7 @@ export class InputController {
       this.tool?.move(this.ndc(e.clientX, e.clientY));
       return;
     }
+    if (e.pointerId === this.ceken) { p.x = e.clientX; p.y = e.clientY; this.cekme?.tasi(this.ndc(e.clientX, e.clientY)); return; }
     if (this.rotating) {
       this.rig.yaw += (e.clientX - p.x) * 0.008;
       this.rig.yawTarget = this.rig.yaw;
@@ -144,6 +152,11 @@ export class InputController {
   private onUp = (e: PointerEvent) => {
     if (!this.pts.has(e.pointerId)) return;
     this.pts.delete(e.pointerId);
+    if (e.pointerId === this.ceken) {
+      this.ceken = null; this.down = null;
+      this.cekme?.bitir(e.type === 'pointerup' ? this.ndc(e.clientX, e.clientY) : null);
+      return;
+    }
     const d = this.down;
     if (d && d.id === e.pointerId && e.type === 'pointerup' && this.toolPointer === null && !this.rotating
       && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8 && e.timeStamp - d.t < 450) this.onTap?.(this.ndc(e.clientX, e.clientY));
@@ -175,6 +188,8 @@ export class InputController {
       if (k === '+' || k === '=') this.rig.zoomBy(0.8);
       if (k === '-') this.rig.zoomBy(1.25);
     }
+    const ok = this.onOk ? ['arrowup', 'arrowright', 'arrowdown', 'arrowleft'].indexOf(k) : -1;
+    if (ok >= 0 && down) { this.onOk!(ok); return; }
     if (down) this.keys.add(k); else this.keys.delete(k);
   }
 

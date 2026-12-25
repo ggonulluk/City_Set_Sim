@@ -1,7 +1,8 @@
 # Sürüş görevleri planı (SORULAR 222)
 
 Kullanıcı fikri: bonus olarak bisikletle gezme; yön tuşlarıyla ya da dokunarak, bir amaç için. Beğenilirse okul servisi ve boğaz turu.
-Taslak: `docs/gorsel-surus-taslak.png` (betik scratchpad `surus-taslak.cjs`; oklar, kart ve hedef çizimdir, kod yok).
+Taslak: `docs/gorsel-surus-taslak.png` (betik scratchpad `surus-taslak.cjs`).
+Durum: A-E kararları onaylandı (2026-12-25). 1. adım yapıldı, `docs/gorsel-bisiklet.png`; kullanıcı denemesi bekleniyor.
 
 ## Nasıl oynanır (bisiklet)
 1. Şart sağlanınca 🚲 düğmesi açılır, bir kez haber verilir. Sürüş kendiliğinden başlamaz.
@@ -16,11 +17,11 @@ Taslak: `docs/gorsel-surus-taslak.png` (betik scratchpad `surus-taslak.cjs`; okl
 | Deneme şehri | 37 kare (53) | 8 | 54 kare (64) |
 | Görev Merkezi şehri | 52 kare (73) | 8 | 80 kare (108) |
 
-Bugünkü bisikletli hızıyla (0,85 kare/sn) üç yer turu ortanca 44-61 saniye, seçim beklemeleri hariç. 1-2 dakika hedefine uyuyor.
+Sürüş hızı 1 kare/sn oldu (öteki bisikletliler 0,85); üç yer turu ortanca 37-52 saniye, seçim beklemeleri hariç. 1-2 dakika hedefine uyuyor.
 Taslakta yüksek binalar bisikletliyi örttü; oyundaki 🏢 bina gizleme sürüşte kendiliğinden açılınca yol görünüyor.
 
 ## Adımlar (her biri ayrı commit, ayrı birleştirme)
-1. Sürüş altyapısı ve bisiklet: tek görev, "Üç yeri gez".
+1. ✅ Sürüş altyapısı ve bisiklet: tek görev, "Üç yeri gez".
 2. Kullanıcı denemesinden sonra ikinci bisiklet görevi (mektup götür).
 3. Okul servisi: dört duraktan çocukları topla, okula bırak.
 4. Boğaz turu: su üzerinde serbest rota, yalnızca uygun haritalar.
@@ -37,11 +38,11 @@ Taslakta yüksek binalar bisikletliyi örttü; oyundaki 🏢 bina gizleme sürü
 - **Dokunma:** sürükleme haritayı kaydırmaya devam eder; yalnızca bisikletlinin üstünden başlayan çekme sürüşe sayılır.
 - **Takip modu ve 📍:** ikisi de kamerayı ister. Sürüş başlayınca takip biter; haritayı kaydırınca kamera bırakır, "Bisiklete dön" düğmesi çıkar.
 - **🏢 bina gizleme:** çocuğun kendi ayarı saklanır, sürüş bitince geri gelir.
-- **Kurma araçları:** araç seçilince sürüş biter. Yol yıkılırsa bisikletli en yakın yola geçer, yol yoksa sürüş kapanır.
-- **Olay, görev, haber:** sürüşte görev ve haber sesi bekler; olaylar kendi kendine çözülmeye devam eder.
+- **Kurma araçları:** araç seçilince sürüş biter. Yol yıkılırsa sürüş bir cümleyle biter.
+- **Olay, görev, haber:** sürüşte görev ve haber sesi susar, balon yine görünür; ihtiyaç balonları gizlenir (gezilecek yerlerle karışıyordu); olaylar kendi kendine çözülmeye devam eder.
 - **Duraklatma:** ⏸ iken bisiklet de durur; ⏩ bisikleti hızlandırmaz.
 - **Ders, tanıtım, Görev Merkezi:** bunlar sürerken 🚲 düğmesi çıkmaz.
-- **Trafik:** bisikletli yalnızca görüntüdür, arabaları yavaşlatmaz ve kazaya karışmaz. Otoyola ve tünele girmez, tek yönün tersine gitmez, kırmızı ışıkta kendiliğinden durur.
+- **Trafik:** bisikletli yalnızca görüntüdür, arabaları yavaşlatmaz ve kazaya karışmaz. Otoyola ve tünele girmez, tek yönün tersine gitmez, kırmızı ışıkta kendiliğinden durur. Beklerken yaya düğmesine basar: etkisi karşıya geçen bir yaya kadar.
 - **Ses:** kart cümleleri paket 07'ye girer.
 
 ## Kararlar
