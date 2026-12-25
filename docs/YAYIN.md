@@ -13,8 +13,11 @@ Oyunu telefon ve tablette, Google Play, App Store ve Steam'de yayımlamak için 
 ## 1. Önce çözülmesi gerekenler
 
 1. [ ] **Gemini sesleri ve yaş şartı (en önemli).** Seslendirmeler Gemini ile üretildi. Güncel Gemini API ek şartları, hizmetin 18 yaş altına yönelik uygulamaların içinde kullanılmasını yasaklıyor **(resmî)**. Bizde Gemini oyunun içinde çalışmıyor, yalnızca önceden üretilmiş ses dosyaları var. Bunun yasağa girip girmediğine dair resmî bir cevap bulunamadı; aynı soru Google'ın geliştirici forumunda sorulmuş, bağlayıcı yanıt yok.
-   - Yapılacak: sesler hangi üründen üretildi (Gemini uygulaması, AI Studio, API) netleşsin, o ürünün şartları okunsun, Google'a ya da bir hukukçuya yazılı sorulsun.
-   - Yedek yol: başka bir seslendirme hizmeti ya da insan sesi. Metin listesi ve dosya düzeni hazır olduğu için kod değişmez, yalnızca kayıtlar yenilenir (yaklaşık 1.700 kayıt).
+   - Sesler **Google AI Studio'nun ücretli katmanında** üretildi (kullanıcı, 2026-12-25). Faturalı hesapla kullanılan AI Studio "ücretli hizmet" sayılır ve Gemini API ek şartlarına girer; Google bu girdileri ürün geliştirmede kullanmaz **(resmî)**. Google üretilen içerik üzerinde sahiplik iddia etmez **(resmî, Ekim 2025 sürümü)**.
+   - Ücretli olması yaş maddesini kaldırıyor mu: buna dair bir metin bulunamadı, kaldırmadığı varsayılır **(kontrol)**.
+   - Çocuk uygulamasında hazır ses dosyası sorusu forumda en az beş kez sorulmuş. Görülebilen tek Google cevabı: forumda hukuki yorum yapamayız, şartlara bakın.
+   - [ ] Google'a yazılı soru (metin 11. bölümde). [ ] Şartların tam metni okunup o günkü kopyası saklansın (bu oturumdan siteye erişilemedi). [ ] Üretim kanıtı saklansın: fatura, tarih, kullanılan model ve ses adı.
+   - Yedek yol: başka bir seslendirme hizmeti ya da insan sesi. Google Cloud Text-to-Speech ayrı şartlara bağlı; belgesi üretilen dosyaların uygulamalarda kullanılabileceğini yazıyor **(resmî)**, ama orada da 18 yaş koşulu olup olmadığı doğrulanmadı **(kontrol)**. Hangi hizmet seçilirse seçilsin çocuk uygulaması izni önceden okunur. Metin listesi ve dosya düzeni hazır olduğu için kod değişmez, yalnızca kayıtlar yenilenir (yaklaşık 1.700 kayıt).
    - Cevap gelene kadar yeni ses paketine büyük emek harcamadan önce bu madde hatırlatılır.
 2. [ ] **Apple'ın "web sitesinin kopyası" kuralı (4.2).** Uygulama, paketlenmiş bir web sitesinden fazlasını sunmalı **(resmî)**. Bizim önlemimiz: bütün oyun paketin içinde olsun ve internetsiz çalışsın, titreşim ve cihaza kayıt gibi yerel özellikler kullanılsın. Yine de onay garantisi yoktur.
 3. [ ] **Hedef kitle kararı.** Çocuklara yönelik uygulama saymak, Apple'da Çocuklar kategorisini ve Google'da Aile politikasını getirir. Oyun 5-8, 9-11 ve 12+ yaş seçimi sunduğu için bu karar mağaza formlarından önce verilir.
@@ -141,6 +144,7 @@ Android'in önce gelmesi önerilir: ücreti düşük, Mac gerekmez ve gerçek te
 | 2026-12-23 | Ana ekrana ekleme ve güncellenme (SORULAR 177, 178) | Çalışıyor; çevrimdışı gelince sürüm bildirimi de gerekir | 3 |
 | 2026-12-25 | Mobilde çevrimdışı, tam ekran, titreşim, ses, dokunma ve `dispose()` sağlanabilir mi? | Büyük kısmı evet; bir doku sızıntısı bulundu, düzeltme onay bekliyor | 2, 3 |
 | 2026-12-25 | Steam, Android ve iOS için nasıl derlenir, hangi teknoloji? | Mobilde Capacitor, masaüstünde Electron | 4-7 |
+| 2026-12-25 | Sesler AI Studio ücretli katmanda üretildi, yeterli mi? | Sahiplik ve gizlilik için iyi; yaş maddesi açık kaldı, Google'a yazılı sorulmalı | 1, 11 |
 
 ## 10. Kaynaklar (2026-12-25)
 
@@ -152,3 +156,16 @@ Android'in önce gelmesi önerilir: ücreti düşük, Mac gerekmez ve gerçek te
 - Capacitor: https://capacitorjs.com/docs/main/reference/support-policy · https://capacitorjs.com/docs/ios
 - Electron, Tauri ve Steam katmanı (ikincil): https://www.npmjs.com/package/steamworks.js · https://github.com/MicrosoftEdge/WebView2Feedback/discussions/4019
 - Titreşim desteği: https://w3c.github.io/vibration/reports/implementation.html
+- Google Cloud Text-to-Speech: https://cloud.google.com/text-to-speech/quotas
+
+## 11. Google'a sorulacak metin
+
+Faturalı Google Cloud hesabının destek ya da satış kanalından gönderilir, cevap yazılı saklanır. Göndermeden önce hesap ve proje bilgisi eklenir.
+
+> Subject: Gemini API Additional Terms, Age Requirements: static pre-generated TTS audio in a children's game
+>
+> I am an adult developer. Using Google AI Studio on a paid, billing-enabled project, I generated Turkish speech audio files during development. The finished audio files are shipped as static assets in a city-building game that is directed to children (ages 5 and up). The game does not call the Gemini API, contains no API key, and sends no data to Google or anyone else. Players never interact with a Google service.
+>
+> 1. Does the "Age Requirements" clause, which prohibits using the Services as part of an application directed towards individuals under 18, apply to static audio output generated offline by an adult?
+> 2. If it does, is there another Google product (for example Cloud Text-to-Speech) whose terms allow shipping generated audio in an app for children?
+> 3. Is any attribution or AI disclosure required for the audio?
