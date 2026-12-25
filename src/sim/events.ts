@@ -23,6 +23,8 @@ export interface Olay {
   yol?: number;
   /** Boru sızıntısı: sızdıran boru karesi (SORULAR 94); yoksa olay binada kalır. */
   boru?: number;
+  /** Görev Merkezi: çağrının büyüklüğü (1-3); alev ve duman buna göre çizilir. */
+  siddet?: 1 | 2 | 3;
   /** Sonbaharda Gönüllü günü yaprak toplamadır (SORULAR 208). */
   yaprak?: boolean;
   /** Kayıp kedi (SORULAR 208): evden kediye pati izi; çocuk arıyor mu, buldu mu. */
@@ -167,6 +169,9 @@ export class Events {
       const ev = this.list.find((e) => e.id === id);
       if (ev && ev.durum === 'yolda') { ev.durum = 'mudahale'; ev.kalan = OLAYLAR[ev.tur].sure * (ev.yardim ? OLAY.yardimCarpani : 1); this.version++; }
     }
+
+    // Görev Merkezi açıkken şehrin kendi olayları durur (SORULAR 160)
+    if (this.w.merkez) { this.w.merkez.step(dt, arrivals); return; }
 
     const match = this.w.traffic.matchOn;
     if (match !== this.match) this.matchNews(match);
@@ -446,7 +451,20 @@ export class Events {
 
   private remove(ev: Olay): void {
     this.list.splice(this.list.indexOf(ev), 1);
+    this.yenile();
+  }
+
+  yenile(): void {
     this.etkiYenile();
     this.version++;
   }
+
+  /** Görev Merkezi: çağrının olayı. Ekibi çocuk seçer; kendiliğinden bitmez. */
+  cagriOlayi(b: Building, tur: OlayTuru, siddet: 1 | 2 | 3): Olay {
+    const ev: Olay = { id: this.nextId++, tur, key: this.w.idx(b.i, b.j), i: b.i, j: b.j, durum: 'bekliyor', kalan: Infinity, yardim: false, bekle: Infinity, siddet };
+    this.list.push(ev);
+    this.yenile();
+    return ev;
+  }
+  cikar(ev: Olay): void { if (this.list.includes(ev)) this.remove(ev); }
 }

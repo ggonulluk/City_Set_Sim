@@ -1,6 +1,6 @@
 # Görev Merkezi planı (görev koordinasyon modu, SORULAR 160)
 
-Durum: **A-E onaylandı (2026-12-25), kullanıcı ekleriyle; 1. adım yapılıyor.** Taslak: `docs/gorsel-koordinasyon-taslak.png` (deneme şehri üstüne çizildi; son hâl değil, kartlardaki yıldız ve “…” değerleri örnektir).
+Durum: **A-E onaylandı (2026-12-25), kullanıcı ekleriyle; 1. adım yapıldı (`?merkez`, `docs/gorsel-merkez-1.png`).** Taslak: `docs/gorsel-koordinasyon-taslak.png` (deneme şehri üstüne çizildi; son hâl değil, kartlardaki yıldız ve “…” değerleri örnektir).
 
 ## Amaç
 Bugün çocuk şehri kurar, ekipler yolunu kendi bulur. Bu modda şehir hazırdır; çocuk ekipleri yönetir: doğru ekibi seçer, yolunu belirler, sonucu görür, eksik olanı tamamlar.
@@ -32,7 +32,7 @@ Betikler: scratchpad `olcum-koord.test.ts.txt`, `olcum-koord2.test.ts.txt`.
 - **Yıldız saniyeye değil orana göre:** yoksa yakın olay hep kolay, uzak olay hep zor olur.
 
 ## Adımlar (her biri ayrı birleştirme)
-1. **Rota çizme ve yıldız.** Tek çağrı; rota seçme/çizme, varış, karşılaştırma. Deneme şehrinde denenir. En riskli parça bu: eğlenceli değilse burada dururuz.
+1. ✅ **Rota çizme ve yıldız.** Tek çağrı; rota seçme/çizme, varış, karşılaştırma. Deneme şehrinde denenir. En riskli parça bu: eğlenceli değilse burada dururuz.
 2. **Mod, hazır şehir, vardiya ve karne.** Başlangıç ekranından giriş, düzenli bir hazır şehir, 6 çağrı, karne.
 3. **Yatırım ve ikinci araç.** Üç seçenek, önce/sonra karşılaştırması, rozet.
 4. **Otobüs hattı.** Durakları sırayla seçme, bir turun süresi, binen yolcu. En büyük parça; ilk üç adım denendikten sonra yeniden konuşulur.

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { deckHeightAt } from '../sim/terrain';
-import type { World } from '../sim/world';
+import type { Building, World } from '../sim/world';
 
 /**
  * Olayların şehirdeki izi (SORULAR 164): trafik kazasında yol kenarında duran iki araba, dubalar ve uyarı üçgeni;
@@ -18,6 +18,8 @@ export class OlayView {
     duba: new THREE.MeshStandardMaterial({ color: '#f0672a', roughness: 0.8 }),
     ucgen: new THREE.MeshStandardMaterial({ color: '#d8342b', roughness: 0.7 }),
     su: new THREE.MeshStandardMaterial({ color: '#4fa9dc', roughness: 0.12, transparent: true, opacity: 0.85 }),
+    alev: new THREE.MeshBasicMaterial({ color: '#ff8a1f', transparent: true, opacity: 0.92 }),
+    alevIc: new THREE.MeshBasicMaterial({ color: '#ffd23a' }),
     duman: new THREE.MeshLambertMaterial({ color: '#8b9096', transparent: true, opacity: 0.72, depthWrite: false }),
   };
   private kutu = new THREE.BoxGeometry(1, 1, 1);
@@ -26,9 +28,10 @@ export class OlayView {
   private daire = new THREE.CircleGeometry(1, 18).rotateX(-Math.PI / 2);
   private sular: { m: THREE.Mesh; f: number }[] = [];
   private top = new THREE.IcosahedronGeometry(1, 1);
+  private alevler: { m: THREE.Mesh; x: number; y: number; z: number; f: number; b: number }[] = [];
   private dumanlar: { m: THREE.Mesh; x: number; y: number; z: number; f: number }[] = [];
 
-  constructor(private world: World) {}
+  constructor(private world: World, /** Çatının dünyadaki yüksekliği. */ private tepe: (b: Building) => number) {}
 
   private parca(g: THREE.Object3D, m: THREE.Material, sx: number, sy: number, sz: number, x: number, y: number, z: number): void {
     const o = new THREE.Mesh(this.kutu, m);
@@ -49,6 +52,7 @@ export class OlayView {
   private kur(): void {
     this.group.clear();
     this.dumanlar = [];
+    this.alevler = [];
     this.sular = [];
     const w = this.world, N = w.size;
     for (const e of w.events.list) {
@@ -76,6 +80,22 @@ export class OlayView {
         for (let k = 0; k < 5; k++) { const m = new THREE.Mesh(this.top, this.mat.su); g.add(m); this.sular.push({ m, f: k / 5 }); }
         g.position.set(x, deckHeightAt(w.terrain, x, z), z);
         this.group.add(g);
+      } else if (e.tur === 'yangin' && e.siddet) {
+        // Görev Merkezi: alev ve duman büyüklüğü ihbarı doğrular
+        const b = w.buildings.get(e.key);
+        if (!b) continue;
+        const n = b.w ?? 1, m = b.d ?? n, x = b.i + n / 2, z = b.j + m / 2, y = this.tepe(b), s = e.siddet;
+        for (let k = 0; k < [0, 1, 3, 6][s]; k++) {
+          const a = k * 2.4, r = k ? 0.16 + 0.04 * s : 0, ax = x + Math.cos(a) * r * n, az = z + Math.sin(a) * r * m, buy = (0.07 + 0.035 * s) * (k ? 0.8 : 1);
+          for (const [mt, o] of [[this.mat.alev, 1], [this.mat.alevIc, 0.55]] as const) {
+            const g = new THREE.Mesh(this.top, mt); this.group.add(g);
+            this.alevler.push({ m: g, x: ax, y: y + buy * 0.6 * o, z: az, f: k * 1.7, b: buy * o });
+          }
+        }
+        for (let k = 0; k < s * 4; k++) {
+          const g = new THREE.Mesh(this.top, this.mat.duman); this.group.add(g);
+          this.dumanlar.push({ m: g, x, y: y + 0.12, z, f: k / (s * 4) });
+        }
       } else if (e.tur === 'duman') {
         const b = w.buildings.get(e.key);
         if (!b) continue;
@@ -99,6 +119,11 @@ export class OlayView {
       const f = (s.f + time * 0.9) % 1, a = s.f * Math.PI * 2;
       s.m.position.set(Math.cos(a) * f * 0.16, 0.05 + 4 * f * (1 - f) * 0.24, Math.sin(a) * f * 0.16);
       s.m.scale.setScalar(0.03 * (1.2 - f));
+    }
+    for (const a of this.alevler) {
+      const n = 1 + 0.18 * Math.sin(time * 9 + a.f) + 0.1 * Math.sin(time * 17 + a.f * 2);
+      a.m.position.set(a.x, a.y + a.b * 0.5 * n, a.z);
+      a.m.scale.set(a.b * 0.8, a.b * 1.7 * n, a.b * 0.8);
     }
     for (const d of this.dumanlar) {
       const f = (d.f + time * 0.16) % 1;

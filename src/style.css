@@ -1409,3 +1409,35 @@ html, body {
 .uzayk .utahmin b { display: block; text-align: center; margin: 0; font-size: 24px; line-height: 1.25; }
 .uzayk .utahmin small { display: block !important; font-size: 12px; font-weight: 700; color: #45606f; }
 .uzayk .utahmin .uay { font-weight: 600; color: #5b7486; min-height: 1.1em; }
+
+/* SORULAR 160: Görev Merkezi. Modda yalnızca bu kart, mola ve tam ekran uyarılar görünür */
+.merkezde > *:not(.mkart):not(.misaret):not(.molakart):not(.gozisaret):not(.debug):not(.ekrankaybi) { display: none !important; }
+.mkart {
+  position: absolute; left: calc(max(12px, env(safe-area-inset-left))); top: calc(max(12px, env(safe-area-inset-top))); width: 330px; max-height: calc(100% - 24px); overflow-y: auto;
+  display: flex; flex-direction: column; gap: 9px; padding: 12px 14px; border-radius: 20px; background: #fffdf8; color: #24506a;
+  box-shadow: 0 6px 18px rgba(30,60,80,.25); z-index: 5; pointer-events: auto; box-sizing: border-box; font-size: 15px;
+}
+.mkart[hidden], .misaret[hidden] { display: none !important; }
+.misaret { position: absolute; left: -23px; top: -52px; width: 46px; height: 46px; box-sizing: border-box; border-radius: 50%; background: #fffdf8; border: 3px solid #e5484d; display: grid; place-items: center; font-size: 25px; line-height: 1; box-shadow: 0 3px 8px rgba(30,60,80,.35); pointer-events: none; z-index: 3; }
+.misaret.merkez, .misaret.arac { border-color: #ff8c00; }
+.misaret.arac { left: -16px; top: -38px; width: 32px; height: 32px; border-width: 2px; font-size: 18px; z-index: 4; }
+.mkart p { margin: 0; line-height: 1.35; }
+.mkart button { border: 0; border-radius: 12px; background: #eef4f7; color: #24506a; font: inherit; font-weight: 700; cursor: pointer; min-height: 44px; padding: 6px 12px; }
+.mkart button:disabled { opacity: .45; cursor: default; }
+.mkart .go { background: #ff9f1c; color: #fff; flex: 1; font-size: 17px; }
+.mu { display: flex; align-items: center; gap: 8px; } .mu span { font-size: 26px; line-height: 1; } .mu b { flex: 1; font-size: 16px; }
+.mbar { display: flex; align-items: center; gap: 6px; } .mbar div, .mis { flex: 1; height: 10px; border-radius: 5px; background: #e3ecf0; overflow: hidden; }
+.mis { flex: none; height: 14px; border-radius: 7px; }
+.mbar i, .mis i { display: block; height: 100%; border-radius: inherit; background: #43b581; } .mbar i.az { background: #ffb02e; } .mis i { background: #3f8fe0; }
+.mek, .msay, .myol, .malt { display: flex; gap: 6px; }
+.mek button { flex: 1 1 0; min-width: 0; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; } .mek span { font-size: 25px; line-height: 1; } .mek small { font-size: 11px; }
+.msay button { flex: 1 1 0; min-width: 0; padding: 5px 2px; border: 3px solid transparent; display: flex; flex-direction: column; align-items: center; } .msay b { font-size: 18px; } .msay span { font-size: 17px; letter-spacing: -2px; white-space: nowrap; }
+.myol button { flex: 1; border: 3px solid transparent; display: flex; align-items: center; justify-content: center; gap: 8px; } .myol i { width: 26px; height: 9px; border-radius: 5px; background: #ff8c00; } .myol .y1 i { background: #a04fe0; }
+.msay .on, .myol .on { border-color: #ff9f1c; background: #fff4e0; }
+.mciz { font-size: 13px; line-height: 1.35; }
+.myildiz { text-align: center; font-size: 36px; line-height: 1.1; } .myildiz span { filter: grayscale(1); opacity: .3; }
+.mkart ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size: 14px; } .mkart li { display: flex; gap: 8px; line-height: 1.3; } .mkart li i { font-style: normal; font-size: 18px; width: 20px; text-align: center; } .mkart li em { font-style: normal; color: #6a8494; }
+@media (max-width: 640px) and (orientation: portrait) {
+  .mkart { left: 8px; right: 8px; width: auto; top: auto; bottom: max(8px, env(safe-area-inset-bottom)); max-height: 60%; gap: 7px; padding: 10px 12px; }
+}
+@media (max-height: 460px) and (orientation: landscape) { .mkart { gap: 5px; width: 310px; font-size: 14px; padding: 8px 12px; } .mek button { min-height: 44px; } .msay button { flex-direction: row; justify-content: center; gap: 4px; } .msay span { font-size: 14px; } }

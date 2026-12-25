@@ -70,6 +70,10 @@ import { turizm } from './sim/refah';
 import { bolgeBilgi, type BolgeBilgi } from './sim/planBilgi';
 import { TakvimView } from './render/takvimView';
 import { NedenView } from './render/nedenView';
+import { RotaView, type RotaCizgi } from './render/rotaView';
+import { MerkezKart } from './ui/merkezKart';
+import { GorevMerkezi, type Cagri, type Evre } from './sim/merkez';
+import { MERKEZ_METIN } from './data/merkez';
 import { nedenAt } from './sim/neden';
 import { NEDEN_AYAR, NEDEN_METIN } from './data/neden';
 import { ERISIM_METIN, type ErisimOge } from './data/refah';
@@ -199,6 +203,8 @@ stage.scene.add(weatherView.group);
 // Yaşayan şehir E: mutsuz binanın derdini gösteren ok ve halka (haritadan bağımsız, dokununca kurulur)
 const nedenView = new NedenView();
 stage.scene.add(nedenView.group);
+const rotaView = new RotaView();
+stage.scene.add(rotaView.group);
 const havaZorla: Hava | null = (() => {
   const z = params.get('hava');
   if (!z) return null;
@@ -613,6 +619,7 @@ function yakinSimge<T extends { x: number; y: number; z: number }>(list: T[], nd
 }
 // Gez aracıyla olaya dokununca yardım (süre kısalır) ya da ne kurulacağına dair ipucu.
 input.onTap = (ndc) => {
+  if (world.merkez) { merkezDokun(ndc); return; }
   if (!tasiyor && yildizDokun((ndc.x + 1) / 2 * innerWidth, (1 - ndc.y) / 2 * innerHeight)) return;
   if (gunlukBekle > 0) hud.gunlukKapat();
   // 🔀 Taşı bekliyor (seçim kartı): dokunulan kareye götür; olmazsa söyle ve beklemeye devam et
@@ -1226,7 +1233,7 @@ function showWorld(w: World, keepCam = false): void {
   ucakView = new UcakView(world);
   tarimView = new TarimView(world);
   acilirView = new AcilirView(world);
-  olayView = new OlayView(world);
+  olayView = new OlayView(world, (b) => buildingView.tepe(b));
   mevsimIzView = new MevsimIzView(world);
   kediIzView = new KediIzView(world);
   asmaIsikView = new AsmaIsikView(world);
@@ -1689,6 +1696,113 @@ hud.onTeam = (h) => {
   else hud.showTeams(`${OLAYLAR[teamEv.tur].ikon} ${OLAYLAR[teamEv.tur].ad}`, OLAYLAR[teamEv.tur].hizmet);
 };
 
+// ---------- Görev Merkezi (SORULAR 160) ----------
+// 1. adım: ?merkez adresiyle hazır deneme şehrinde. Çocuğun şehrine ve kaydına dokunmaz (otoYok).
+const TURUNCU = 0xff8c00, MOR = 0xa04fe0, MAVI = 0x2f8df0;
+let merkezEvre: Evre | null = null, merkezNo = 0, merkezCizim = '';
+const merkezKucuk = (): boolean => world.events.yas === 'kucuk';
+const merkezKart = new MerkezKart(hudRoot, {
+  ekip: (h) => {
+    if (world.merkez!.ekipSec(h)) { sound.play('sevinc'); speech.merkezSay(`${MERKEZ_METIN.kacEkip} ${merkezKucuk() ? MERKEZ_METIN.yolSec : MERKEZ_METIN.yolCiz}`); }
+    else { sound.play('olmaz'); speech.merkezSay(MERKEZ_METIN.yanlisEkip); }
+  },
+  sayi: (n) => world.merkez!.sayiSec(n),
+  yol: (k) => world.merkez!.yolSec(k),
+  gonder: () => { if (world.merkez!.gonder()) speech.merkezSay(MERKEZ_METIN.yolda); },
+  bastan: () => world.merkez!.bastan(),
+  destek: () => { if (world.merkez!.destek()) speech.merkezSay(MERKEZ_METIN.destek); },
+  siradaki: () => { world.merkez!.yeniCagri(); },
+  cik: () => { location.reload(); }, // adresten ?merkez silindi: başlangıç ekranı, çocuğun şehri kayıttan
+  dinle: () => { const c = world.merkez?.cagri; if (c) speech.merkezSay(c.ihbar); },
+});
+
+function merkezBasla(): void {
+  world.merkez = new GorevMerkezi(world, randomSeed());
+  hudRoot.classList.add('merkezde');
+  speech.yalniz = true;
+  setSpeed(1);
+  world.merkez.yeniCagri();
+}
+
+/** Rota ve olay yeri kartın örtmediği alana sığsın. */
+function merkezSigdir(yollar: number[][]): void {
+  const N = world.size, nok = [...new Set(yollar.flat())].map((k) => { const x = (k % N) + 0.5, z = Math.floor(k / N) + 0.5; return new THREE.Vector3(x, deckHeightAt(world.terrain, x, z), z); });
+  const kart = merkezKart.el.getBoundingClientRect(), dik = kart.width > innerWidth * 0.7;
+  // Boş alan, NDC: dikey telefonda kartın üstü, ötekilerde sağı
+  const sol = dik ? -0.9 : (kart.right / innerWidth) * 2 - 1 + 0.08, alt = dik ? 1 - (kart.top / innerHeight) * 2 + 0.08 : -0.88, sag = 0.92, ust = 0.8;
+  const v = new THREE.Vector3(), sinir = () => {
+    const b = [Infinity, -Infinity, Infinity, -Infinity];
+    for (const p of nok) { v.copy(p).project(rig.camera); b[0] = Math.min(b[0], v.x); b[1] = Math.max(b[1], v.x); b[2] = Math.min(b[2], v.y); b[3] = Math.max(b[3], v.y); }
+    return b;
+  };
+  for (let tur = 0; tur < 4; tur++) {
+    let b = sinir();
+    rig.setViewH(Math.max(16, rig.viewH * Math.max((b[1] - b[0]) / (sag - sol), (b[3] - b[2]) / (ust - alt)))); rig.apply();
+    b = sinir();
+    // Kaydırma: zeminde bir birimin ekrandaki karşılığından geri çöz
+    const o = v.copy(rig.target).project(rig.camera).clone(), ex = v.copy(rig.target).add({ x: 1, y: 0, z: 0 } as THREE.Vector3).project(rig.camera).clone().sub(o), ez = v.copy(rig.target).add({ x: 0, y: 0, z: 1 } as THREE.Vector3).project(rig.camera).clone().sub(o);
+    const dx = (b[0] + b[1]) / 2 - (sol + sag) / 2, dy = (b[2] + b[3]) / 2 - (alt + ust) / 2, det = ex.x * ez.y - ez.x * ex.y;
+    rig.target.x += (dx * ez.y - ez.x * dy) / det; rig.target.z += (ex.x * dy - dx * ex.y) / det; rig.apply();
+  }
+}
+
+/** Harita dokunuşu: 9 yaş ve üstünde yola dokununca rota oradan geçer. */
+function merkezDokun(ndc: THREE.Vector2): void {
+  const m = world.merkez!, c = m.cagri, t = pickTile(ndc);
+  if (!c || c.evre !== 'yol' || merkezKucuk() || !t) return;
+  // Parmak yolu az kaçırabilir: iki kare içindeki en yakın yol
+  let k = -1, en = 9;
+  for (let j = t.j - 2; j <= t.j + 2; j++) for (let i = t.i - 2; i <= t.i + 2; i++) {
+    if (i < 0 || j < 0 || i >= world.size || j >= world.size || !world.roads[world.idx(i, j)]) continue;
+    const d = (i - t.i) ** 2 + (j - t.j) ** 2;
+    if (d < en) { en = d; k = world.idx(i, j); }
+  }
+  if (k < 0) return;
+  const s = m.nokta(k);
+  sound.play(s === 'ok' ? 'tik' : 'olmaz');
+  if (s !== 'ok') speech.merkezSay(s === 'dolu' ? MERKEZ_METIN.noktaDolu : MERKEZ_METIN.gidilmez);
+}
+
+/** Olay, merkez ve yoldaki ekiplerin simgeleri. */
+function merkezIsaret(c: Cagri): void {
+  const N = world.size, list: Parameters<MerkezKart['isaretle']>[0] = [], v = new THREE.Vector3();
+  const ekle = (ikon: string, tur: 'olay' | 'merkez' | 'arac', x: number, y: number, z: number) => { v.set(x, y, z).project(rig.camera); list.push({ ikon, tur, x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }); };
+  const ekip = OLAYLAR[c.olay.tur].aracIkon, b = world.buildings.get(c.olay.key);
+  if (b && c.evre !== 'bitti') ekle(OLAYLAR[c.olay.tur].ikon, 'olay', b.i + (b.w ?? 1) / 2, buildingView.tepe(b) + (c.olay.tur === 'yangin' ? 0.7 : 0.2), b.j + (b.d ?? b.w ?? 1) / 2);
+  if (c.evre === 'yol') { const x = (c.bas % N) + 0.5, z = Math.floor(c.bas / N) + 0.5; ekle(ekip, 'merkez', x, deckHeightAt(world.terrain, x, z), z); }
+  for (const a of world.traffic.cars) if (a.task === c.olay.id) { const p = aracKonum(N, world.roads, a, takipPose, world.tekYon, world.gobekMi(a.path[a.k])); ekle(ekip, 'arac', p.x, deckHeightAt(world.terrain, p.x, p.z) + 0.3, p.z); }
+  merkezKart.isaretle(list);
+}
+
+/** Her karede: kart, rota çizgisi, evre değişince ses ve kamera. */
+function merkezKare(): void {
+  const m = world.merkez!, c = m.cagri;
+  merkezKart.guncelle(m, merkezKucuk());
+  if (!c) { rotaView.temizle(); return; }
+  if (c.no !== merkezNo || c.evre !== merkezEvre) {
+    const yeni = c.no !== merkezNo;
+    merkezNo = c.no; merkezEvre = c.evre;
+    if (yeni || c.evre === 'yol') merkezSigdir([c.enHizli, c.ikinci]);
+    if (yeni) { sound.play('gorev'); speech.merkezSay(`${c.ihbar} ${MERKEZ_METIN.ekipSor}`); }
+    if (c.evre === 'is') speech.merkezSay(m.destekOlur() ? MERKEZ_METIN.azEkip : MERKEZ_METIN.isBasi);
+    if (c.evre === 'bitti' && c.sonuc) {
+      const s = c.sonuc;
+      sound.play('sevinc');
+      speech.merkezSay([MERKEZ_METIN.bitti, s.yol ? MERKEZ_METIN.yolIyi : MERKEZ_METIN.yolUzun, s.ekip ? MERKEZ_METIN.ekipIyi : s.gonderilen < s.gereken ? MERKEZ_METIN.ekipAz : MERKEZ_METIN.ekipCok, s.sure ? MERKEZ_METIN.sureIyi : MERKEZ_METIN.sureGec].join(' '));
+    }
+  }
+  merkezIsaret(c);
+  const olcek = Math.min(2.2, Math.max(1, rig.viewH / 26)), key = `${m.version}|${olcek.toFixed(1)}|${world.version.terrain}`;
+  if (key === merkezCizim) return;
+  merkezCizim = key;
+  const cizgi: RotaCizgi[] = [], kucuk = merkezKucuk(), renk = (y: number[] | null) => (kucuk && y === c.yollar[1] ? MOR : TURUNCU);
+  if (c.evre === 'yol' && kucuk) for (const y of [...c.yollar].sort((a) => (a === c.rota ? 1 : -1))) cizgi.push({ yol: y, renk: renk(y), soluk: !!c.rota && y !== c.rota, kay: y === c.yollar[1] ? 0.16 : -0.16 });
+  else if (c.evre === 'bitti' && !c.sonuc!.yol) cizgi.push({ yol: c.enHizli, renk: MAVI, kay: 0.16 }, { yol: c.rota!, renk: renk(c.rota), kay: -0.16 });
+  else if (c.rota && c.evre !== 'ekip') cizgi.push({ yol: c.rota, renk: renk(c.rota) });
+  if (c.evre === 'ekip') rotaView.temizle();
+  else rotaView.goster(world, cizgi, c.evre === 'yol' ? c.noktalar : [], c.bas, olcek);
+}
+
 // ---------- Trafik danışmanı ----------
 /** Danışmanın gösterdiği yer: kısa süre 📍 simgesi. */
 let marker: { i: number; j: number; until: number } | null = null;
@@ -2094,6 +2208,7 @@ window.addEventListener('keydown', (e) => {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
+  if (world.merkez) return; // Görev Merkezi: duraklatma ve araç kısayolları kapalı
   if (e.key === ' ' && !menu.isOpen && !baslangic.isOpen) { e.preventDefault(); setSpeed(speed ? 0 : 1); }
   // Not 46: Esc önce açık paneli kapatır, sonra kurma aracından Gez'e döner
   if (e.key === 'Escape') {
@@ -2105,7 +2220,7 @@ window.addEventListener('keydown', (e) => {
 // Açılış: adreste ?harita=tohum (&tur=ada) varsa o harita; yoksa son şehir; o da yoksa yeni vadi.
 const urlMap = params.get('tur') as MapType | null;
 const urlCag = CAG_SECIM.find((c) => c === params.get('cag')) ?? 'gunumuz'; // ?cag=1900 (deneme, ekran görüntüsü)
-if (params.has('demo')) newWorld('demo', undefined, undefined, urlCag);
+if (params.has('demo') || params.has('merkez')) newWorld('demo', undefined, undefined, urlCag);
 else if (params.has('atolye')) newWorld('ozel');
 else if (params.has('harita')) newWorld(urlMap && HARITA_TURLERI.includes(urlMap) ? urlMap : 'vadi', Number(params.get('harita')) || randomSeed(), undefined, urlCag, params.get('boyut') === '128' ? HARITA_BOYU.buyuk : HARITA_BOYU.normal);
 else if (!loadFrom('oto')) { const t = OYUN_TURU[yasTuru(loadYas() ?? 'orta')]; newWorld('vadi', randomSeed(), t.mod, undefined, undefined, t.yardim); }
@@ -2116,9 +2231,10 @@ function devamBilgi(): DevamBilgi | null {
   // Boş şehir kaydı da "Başla"dır: telefon oyunu arka plana atınca daha başlanmamış şehir kaydediliyor
   return world.buildings.size > 0 || world.traffic.roadCount > 0 ? { ad: world.ad || undefined, nufus: world.population, gun: world.day, thumb: m?.thumb } : null;
 }
-if (params.has('baslangic') || !(params.has('demo') || params.has('atolye') || params.has('harita') || params.has('devam'))) baslangicAc(devamBilgi());
+if (params.has('baslangic') || !(params.has('demo') || params.has('atolye') || params.has('harita') || params.has('devam') || params.has('merkez'))) baslangicAc(devamBilgi());
+if (params.has('merkez')) merkezBasla();
 // Sekme kapanırken ya da arka plana geçerken kaydet (tablette uygulama değiştirmek gibi).
-if (params.has('harita') || params.has('demo') || params.has('atolye') || params.has('devam')) { const u = new URL(location.href); for (const p of ['harita', 'tur', 'demo', 'atolye', 'devam']) u.searchParams.delete(p); u.searchParams.delete('cag'); history.replaceState(null, '', u); }
+if (params.has('harita') || params.has('demo') || params.has('atolye') || params.has('devam') || params.has('merkez')) { const u = new URL(location.href); for (const p of ['harita', 'tur', 'demo', 'atolye', 'devam', 'merkez']) u.searchParams.delete(p); u.searchParams.delete('cag'); history.replaceState(null, '', u); }
 const saveNow = () => { saveTo('oto', false); };
 // Ekran kaybı (webglcontextlost): bağlam geri gelirse Three.js yeniden yükler; gelmezse düğmeyle kayıttan yeniden aç.
 new EkranKaybi(hudRoot, stage.renderer.domElement, {
@@ -2311,7 +2427,7 @@ function kare(now: number): void {
     ihtiyacSpots = [];
     for (const ev of world.events.list) {
       const b = world.buildings.get(ev.key);
-      if (!b) continue;
+      if (!b || world.merkez) continue; // Görev Merkezi kendi büyük simgesini çizer
       evKeys.add(Math.floor(b.i / 4) * 1000 + Math.floor(b.j / 4));
       const n = b.w ?? 1, m = b.d ?? n;
       const sp = { x: b.i + n / 2, y: ustu(b, 0.55), z: b.j + m / 2, icon: olayTanimi(ev).ikon };
@@ -2323,7 +2439,7 @@ function kare(now: number): void {
       spots.push({ x: sp.x, y: sp.y + 0.62, z: sp.z, icon: world.events.status(ev), size: 0.62 });
     }
     for (const [cell, { counts, b }] of cells) {
-      if (evKeys.has(cell)) continue; // olay simgesi bu alanda zaten var
+      if (evKeys.has(cell) || world.merkez) continue; // olay simgesi bu alanda zaten var
       const need = [...counts].sort((x, y) => y[1] - x[1])[0][0] as Ihtiyac;
       const sp = { x: b.i + 0.5, y: ustu(b), z: b.j + 0.5 };
       spots.push({ ...sp, icon: IHTIYAC_BILGI[need].ikon });
@@ -2391,6 +2507,7 @@ function kare(now: number): void {
     ortamHere = ortamOlc(world, rig.target.x, rig.target.z, Math.max(4, rig.viewH * 0.45), 1 - yakinlikOf());
   }
   sound.update({ yagmur: hv.yagmur, hour: world.hour, ay: world.ay, cars: world.traffic.cars.length, sirens, sikisiklik: jamHere, yakinlik: yakinlikOf(), ortam: ortamHere });
+  if (world.merkez) { world.events.news.length = 0; merkezKare(); }
   if (world.events.news.length && !world.kalkis) { const n = world.events.news.splice(0).pop()!; dugunHaber = n.text === DUGUN_METIN.haber ? [n.i, n.j] : null; hud.say(n.text, n.i, n.j, n.kim ? 'komsu' : 'olay', n.kim, n.soz); }
 
   // Fare altındaki kare

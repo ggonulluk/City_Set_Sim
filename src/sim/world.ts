@@ -1,3 +1,4 @@
+import type { GorevMerkezi } from './merkez';
 import { MEVSIM_IZI, mevsimIzi } from '../data/mevsim';
 import { SEHIR_HABER } from '../data/sehirHaber';
 import { enSussuz } from './bul';
@@ -173,6 +174,8 @@ export class World {
   readonly buildings = new Map<number, Building>();
   readonly traffic: Traffic;
   readonly events: Events;
+  /** Görev Merkezi açıkken dolu (SORULAR 160); kayda girmez. */
+  merkez: GorevMerkezi | null = null;
   /** Görev zinciri (sırayla tek görev). */
   readonly missions = new Missions();
   tick = 0;
@@ -3382,7 +3385,7 @@ export class World {
 
   step(): void {
     this.tick++;
-    if (this.tick % BUYUME.aralikTik === 0) this.grow();
+    if (this.tick % BUYUME.aralikTik === 0 && !this.merkez) this.grow(); // Görev Merkezi'nde şehir sabit
     if (this.tick % 20 === 0) this.updateBlocked();
     this.otobusTara();
     this.traffic.step(1 / TICKS_PER_SECOND, this.roadCount);
@@ -3408,7 +3411,7 @@ export class World {
       this.traffic.rayPayiYenile();
     }
     if (this.tick === this.kampanyaBitis) { this.events.news.push({ text: SU_METIN.haberKampanyaBitti, i: -1, j: -1 }); this.updateStats(); }
-    if (this.tick % TICKS_PER_SECOND === 0) { this.checkMission(); if (this.zincirZor && this.cagHazir(true)) this.cagIlerle(); }
+    if (this.tick % TICKS_PER_SECOND === 0) { if (!this.merkez) this.checkMission(); if (this.zincirZor && this.cagHazir(true)) this.cagIlerle(); }
   }
 
   /** Sıradaki çağa geçilebilir mi (Not 2, 40). sim: Sim yardımı (nüfus ve gün şartı); yoksa Arcade (yalnızca nüfus). */

@@ -195,12 +195,20 @@ export class Speech {
     } catch { /* ses yok sayılır */ }
   }
 
+  /** Görev Merkezi açıkken şehrin öteki sözleri susar; yalnızca `merkezSay` konuşur. */
+  yalniz = false;
+  merkezSay(text: string, interrupt = true): void {
+    this.yalniz = false;
+    this.say(text, interrupt);
+    this.yalniz = true;
+  }
+
   /**
    * Metni oku. interrupt: söyleneni kes, hemen bunu söyle (çocuk dokununca).
    * Aynı cümle 4 sn içinde tekrar gelirse okunmaz (balonlar üst üste binmesin).
    */
   say(text: string, interrupt = false, kim: 'rehber' | 'haber' = 'rehber', geriGel = false): void {
-    if (!this.enabled) return;
+    if (!this.enabled || this.yalniz) return;
     const clean = Speech.clean(text).trim();
     if (!/[\p{L}\d]/u.test(clean)) return; // okunacak bir şey yok
     const now = performance.now();

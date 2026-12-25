@@ -785,3 +785,7 @@ Oyunun kuralı üç yapıyı da kabul ediyordu ama cümlesi yalnızca birini sö
 ## 352. Tahmini ölçmek
 
 Planı yazarken “trafik ekipleri yavaşlatmazsa rota seçmenin anlamı olmaz” diye düşündüm. Ölçünce yanlış çıktı: kısa görünen yol bugünkü kuralla da en hızlıdan geç varıyor, trafiği eklemek bunu neredeyse hiç değiştirmiyor. Farkı yolun genişliği yapıyor. Ölçmeseydik gereksiz bir kural yazacak, üstelik ekipleri de yavaşlatacaktık. Büyük bir işe başlamadan önce en önemli varsayımı küçük bir deneyle sınamak ucuzdur.
+
+## 353. Ölçümü de sınamak
+
+Planda “kısa yol %22, eski rota %16 geç” yazmıştım; ikisi de yanlıştı, çünkü ölçüm betiği yokuşları saymıyordu. Düzelttiğim ilk hâlde de “kısa yol en hızlıdan daha hızlı” çıktı. Bu imkânsızdı ve hatayı ele verdi: betik yolu yol olmayan karelerden geçirmişti. Bir sayıya güvenmeden önce “bu sonuç mümkün mü?” diye sormak ve oyunun kendi hesabını kullanmak gerekir.

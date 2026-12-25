@@ -69,6 +69,12 @@ olaylar.EKIP_METIN.yanlis
 olaylar.olayTanimi
 olaylar.MAC_HABER.bitPark
 olaylar.MAC_HABER.bitDolasti
+merkez.MERKEZ_KART.cagri
+merkez.MERKEZ_KART.yol
+merkez.MERKEZ_KART.sn
+merkez.MERKEZ_KART.yolda
+merkez.MERKEZ_KART.is
+merkez.MERKEZ_KART.yildiz
 suslar.obekSiniri
 uzay.UZAY_KART.basla
 hizmetler.plajSaati

@@ -8,6 +8,7 @@ import { ISTEK_METIN, ISTEK_ORNEK } from '../src/data/istekler';
 import { cagaGore, HIZMETLER, hizmetAd, hizmetIpucu, type HizmetId } from '../src/data/hizmetler';
 import { SUSLAR } from '../src/data/suslar';
 import { OTEL_METIN, PAZAR_METIN } from '../src/data/pazarOtel';
+import { CAGRILAR, MERKEZ_METIN } from '../src/data/merkez';
 import { GOC_METIN } from '../src/data/goc';
 import { REFAH_GURULTU_BUYUK } from '../src/data/refah';
 import { UYDU_RENK, UZAY_METIN } from '../src/data/uzay';
@@ -71,6 +72,8 @@ it('okunan sabit metinlerin hepsi seslendirme listesinde (bütün çağlar)', ()
     bak(`olayC ${k}`, o.cozuldu); if (o.komsu) for (const x of [KOMSU_METIN.bagis, KOMSU_METIN.sevinc]) bak(`olayK ${k}`, `${o.cozuldu} ${x}`);
     bak(`olayY ${k}`, o.yolda);
   }
+  for (const c of CAGRILAR) for (const x of c.ihbar) { bak(`cagri ${c.tur}`, `${x} ${MERKEZ_METIN.ekipSor}`); bak(`cagri ${c.tur}`, x); }
+  agac('merkez', MERKEZ_METIN);
   agac('kedi', KEDI_METIN); bak('kediSevinc', `${KEDI_BULAN.cozuldu} ${KOMSU_METIN.sevinc}`);
   for (const r of Object.values(ROZETLER)) { bak('rozet', `${ROZET_METIN.yeniSoz} ${r.ad}. ${r.neden}`); bak('rozetKat', `${r.ad}. ${ROZET_METIN.katSoz}`); }
   agac('otel', OTEL_METIN); for (const x of [PAZAR_METIN.acik, PAZAR_METIN.kapali]) bak('pazar', `${x} ${PAZAR_METIN.urun}`); bak('pazar', PAZAR_METIN.musteriYok);
