@@ -1,3 +1,4 @@
+import { MEVSIM_IZI } from './mevsim';
 import { AracTuru } from './araclar';
 import type { HizmetId, Kapsam } from './hizmetler';
 import type { Yas } from './yas';
@@ -249,6 +250,15 @@ export const EKIP_METIN = {
   yanlisSoz: 'Hmm, bu iş için başka bir ekip gerekir.',
   tekrar: 'Bir daha dene!',
 };
+/** Sonbaharda Gönüllü günü (SORULAR 208): aynı olay, çöp yerine yaprak yığını. */
+export const YAPRAK_OLAY: OlayTanimi = {
+  ...OLAYLAR.parkTemizlik, ikon: '🍂', sure: MEVSIM_IZI.sure,
+  basladi: 'Park yapraklarla dolmuş. Gönüllü günü: birlikte toplayalım mı? 🍂', yolda: 'Tırmıklar hazır! Gönüllüler yaprakları topluyor 🍂',
+  cozuldu: 'Yapraklar toplandı! Çürüyünce toprağı besleyen gübre olacak 🌱👏',
+};
+/** Olayın geçerli tanımı: metin ve simge gösteren her yer bunu kullanır. */
+export const olayTanimi = (e: { tur: OlayTuru; yaprak?: boolean }): OlayTanimi => (e.yaprak ? YAPRAK_OLAY : OLAYLAR[e.tur]);
+
 export const OLAY_TURLERI = Object.keys(OLAYLAR) as OlayTuru[];
 
 export const OLAY = {

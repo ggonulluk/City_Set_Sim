@@ -709,3 +709,7 @@ Telefonda bir resmi vermenin iki yolu var: cihaza indirmek ya da paylaşma pence
 ## 333. Eklemeden önce saymak
 
 “Şehre daha çok hikâye ekleyelim” deyince ilk akla gelen yeni olaylar yazmaktı. Önce sayıldı: kalabalık bir şehirde zaten 18 saniyede bir haber çıkıyor. Yani sorun azlık değil, hikâyelerin izlenememesiydi ve plan buna göre değişti. Kısa bir ölçüm, yanlış şeyi iyi yapmaktan korur.
+
+## 334. Yeni şey, eski saate bakmalı
+
+Kardan adam için ayrı bir “kış başladı” kuralı yazılmadı. Çatılardaki karı belirleyen eğri kardan adamın boyunu da belirliyor. Böylece kar erirken o da küçülüyor ve ikisi hiç çelişmiyor. Aynı bilgi iki yerde tutulursa bir gün biri değişir, öbürü eski kalır.

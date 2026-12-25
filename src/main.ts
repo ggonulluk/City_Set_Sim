@@ -46,6 +46,7 @@ import { GemiView } from './render/gemiView';
 import { UcakView } from './render/ucakView';
 import { TarimView } from './render/tarimView';
 import { OlayView } from './render/olayView';
+import { MevsimIzView } from './render/mevsimIzView';
 import { AcilirView } from './render/acilirView';
 import { AsmaIsikView } from './render/asmaIsikView';
 import { PlanView } from './render/planView';
@@ -116,7 +117,7 @@ import { VERGI_KALEM } from './data/vatandas';
 import { HARITA_BOYU, HARITALAR, HARITA_TURLERI, type MapType } from './data/haritalar';
 import { Menu } from './ui/menu';
 import { buildDemoCity } from './sim/demo';
-import { EKIP_METIN, OLAYLAR } from './data/olaylar';
+import { EKIP_METIN, OLAYLAR, YAPRAK_OLAY, olayTanimi } from './data/olaylar';
 import type { Olay } from './sim/events';
 import { KARGO, KARGO_METIN } from './data/kargo';
 import type { SaveData } from './sim/save';
@@ -232,6 +233,7 @@ let ucakView: UcakView;
 let tarimView: TarimView;
 let acilirView: AcilirView;
 let olayView: OlayView;
+let mevsimIzView: MevsimIzView;
 let asmaIsikView: AsmaIsikView;
 let planView: PlanView;
 let boruView: BoruView;
@@ -248,7 +250,7 @@ let seenNeeds = -1;
 /** Simge atlası: eksik hizmetler + ileride altyapı ve olaylar. */
 // Olay simgeleri ve altındaki işaretler tanımlardan: yeni olay eklenince atlasa kendiliğinden girer
 const ICONS = [...new Set([...IHTIYAC_LISTESI.map((k) => IHTIYAC_BILGI[k].ikon), '⚠️', '📍', '🛣️', '❓',
-  ...Object.values(OLAYLAR).flatMap((d) => [d.ikon, d.aracIkon, HIZMETLER[d.hizmet].ikon]), ...Object.values(BOS_IKON)])];
+  ...[...Object.values(OLAYLAR), YAPRAK_OLAY].flatMap((d) => [d.ikon, d.aracIkon, HIZMETLER[d.hizmet].ikon]), ...Object.values(BOS_IKON)])];
 
 function pickTile(ndc: THREE.Vector2) {
   raycaster.setFromCamera(ndc, rig.camera);
@@ -630,7 +632,7 @@ input.onTap = (ndc) => {
   const msg = t ? world.events.help(t.i, t.j) : null;
   if (msg) {
     // Not 56: komşuya yardım etti
-    if (Object.values(OLAYLAR).some((d) => d.komsu && d.yolda === msg)) sound.play('sevinc');
+    if ([...Object.values(OLAYLAR), YAPRAK_OLAY].some((d) => d.komsu && d.yolda === msg)) sound.play('sevinc');
     hud.say(msg, -1, -1, null); seenNeeds = -1; select(null); return;
   }
   if (boru) { boruDokun(t); return; }
@@ -1071,7 +1073,7 @@ let seenCag = -1;
 function showWorld(w: World, keepCam = false): void {
   if (w !== world) seenCag = -1;
   if (terrainView) {
-    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, gemiView, ucakView, tarimView, acilirView, olayView, asmaIsikView, takvimView, gocView, planView, boruView]) { stage.scene.remove(v.group); v.dispose(); }
+    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, gemiView, ucakView, tarimView, acilirView, olayView, mevsimIzView, asmaIsikView, takvimView, gocView, planView, boruView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
     koyGosterBitir();
@@ -1117,6 +1119,7 @@ function showWorld(w: World, keepCam = false): void {
   tarimView = new TarimView(world);
   acilirView = new AcilirView(world);
   olayView = new OlayView(world);
+  mevsimIzView = new MevsimIzView(world);
   asmaIsikView = new AsmaIsikView(world);
   planView = new PlanView(world);
   boruView = new BoruView(world);
@@ -1130,7 +1133,7 @@ function showWorld(w: World, keepCam = false): void {
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
   if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } hud.setEconomy(world.mode === 'simulasyon'); hud.akademiKilit = (id) => !world.akademi.has(id); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
-  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group, ucakView.group, tarimView.group, acilirView.group, olayView.group, asmaIsikView.group, takvimView.group, gocView.group, planView.group, boruView.group);
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group, ucakView.group, tarimView.group, acilirView.group, olayView.group, mevsimIzView.group, asmaIsikView.group, takvimView.group, gocView.group, planView.group, boruView.group);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
   hud.setMap(HARITALAR[world.map].ad, world.seed);
@@ -1349,7 +1352,7 @@ const hud = new Hud(document.getElementById('hud')!, {
     const L = world.events.bekleyenler();
     if (!L.length) return;
     const ev = L[olaySira++ % L.length];
-    const def = OLAYLAR[ev.tur];
+    const def = olayTanimi(ev);
     hud.onLocate(ev.i, ev.j);
     hud.say(`${def.basladi} ${def.komsu ? def.yardimYok : EKIP_METIN.dokun}`, ev.i, ev.j, null);
   },
@@ -2111,6 +2114,7 @@ function kare(now: number): void {
   tarimView.update(dt * speed);
   acilirView.update();
   olayView.update(time);
+  mevsimIzView.update(time, rig.viewH, !buildingView.kapsamAcik);
   planKare();
   yildizKare(time);
   asmaIsikView.update(day.night, time);
@@ -2159,7 +2163,7 @@ function kare(now: number): void {
       if (!b) continue;
       evKeys.add(Math.floor(b.i / 4) * 1000 + Math.floor(b.j / 4));
       const n = b.w ?? 1, m = b.d ?? n;
-      const sp = { x: b.i + n / 2, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.3 : b.level === 2 ? 1.7 : 2.8), z: b.j + m / 2, icon: OLAYLAR[ev.tur].ikon };
+      const sp = { x: b.i + n / 2, y: cornerHeight(world.terrain, b.i, b.j) + (b.level === 1 ? 1.3 : b.level === 2 ? 1.7 : 2.8), z: b.j + m / 2, icon: olayTanimi(ev).ikon };
       const yolda = ev.yol ?? (world.suEkibi ? ev.boru : undefined); // su dersi bitince ekip kaçağın yerini haritada gösterir
       if (yolda !== undefined) { sp.x = yolda % world.size + 0.5; sp.z = Math.floor(yolda / world.size) + 0.5; sp.y = cornerHeight(world.terrain, Math.floor(sp.x), Math.floor(sp.z)) + 0.8; } // simge yolun üstünde
       spots.push(sp);
@@ -2362,6 +2366,7 @@ stage.renderer.setAnimationLoop(kare);
   get ucakView() { return ucakView; },
   get tarimView() { return tarimView; },
   get olayView() { return olayView; },
+  get mevsimIz() { return mevsimIzView; },
   get acilirView() { return acilirView; },
   get asmaIsikView() { return asmaIsikView; },
   get planView() { return planView; },

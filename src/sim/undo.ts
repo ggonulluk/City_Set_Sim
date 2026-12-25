@@ -61,6 +61,8 @@ export class GeriAl {
     if (d0 && d1 && d0.id === d1.id && YONETICI.includes(d0.id)) { d1.n = d0.n; d1.taban = d0.taban; }
     // Takımların emeği de saat gibi korunur (SORULAR 203)
     w.takimlar = cur.takimlar; w.takimNese = cur.takimNese; w.takimKutlama = cur.takimKutlama;
+    // Toplanan yapraklar geri gelmesin (SORULAR 208)
+    w.yaprakTemiz.clear(); for (const [k, g] of cur.yaprakTemiz) w.yaprakTemiz.set(k, g);
     // Yardım düzeyi bir kurma adımı değildir: geri alınca değişmez (SORULAR 200)
     if (cur.yardim) w.yardimSec(cur.yardim);
     w.tick = cur.tick;

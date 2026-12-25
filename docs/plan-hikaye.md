@@ -1,6 +1,6 @@
 # Küçük hikâyeler ve mevsim izleri planı (Yaşayan şehir G)
 
-Durum: A-D kararları kullanıcıda, kod yazılmadı. Taslak: `docs/gorsel-hikaye-taslak.png` (oyunun içine geçici konmuş nesneler; son hâl değil).
+Durum: A-D önerildiği gibi onaylandı (2026-12-25). 1. adım yapıldı (`docs/gorsel-mevsim-izleri.png`); 2 ve 3 sırada. Taslak: `docs/gorsel-hikaye-taslak.png` (oyunun içine geçici konmuş nesneler; son hâl değil).
 
 ## Bugün ne var
 - 29 olay türü var. Çoğu bir simge ve bir dokunuş; çocuğun baştan sona izleyebileceği bir hikâye az.
@@ -24,11 +24,11 @@ Sonuç: eksik olan yeni olay türü değil. **Var olanlar izlenebilir olmalı, h
 - **Park modelleri:** kardan adam ve yığın süslerin, oyun alanının, havuzun üstüne gelmemeli; boş yer bulunamayan parkta çıkmaz.
 - **Bayrak ve ampuller:** 29 Ekim ve yılbaşı süsleri yol boyunda, mevsim izleri park içinde; aynı yere gelmez.
 - **Telefon:** yeni düğme ve kart yok. İz ve kedi parmakla dokunulacak kadar büyük olmalı, geniş dokunma alanı verilecek.
-- **Kayıt ve geri al:** kayda yeni alan gerekmez; olaylar bugün de kayda yazılmıyor.
+- **Kayıt ve geri al:** planda “kayda yeni alan gerekmez” yazıyordu; 1. adımda gerekti. Toplanan yığın oyun kapanıp açılınca ya da geri alınca yeniden belirirdi, bu yüzden toplanan parklar kayda yazılır.
 - **Performans sınırı:** her öğe en çok 2 çizim çağrısı ve 20 bin üçgen, yalnızca etkinken sahnede. Düşük grafik ayarında parktaki çocuklar çizilmez.
 - **Ses:** yeni cümleler paket 06’ya girer; 05 kayıtta, değişmez.
 
-## Kararlar (kullanıcıda)
+## Kararlar (önerildiği gibi onaylandı)
 - **A. Sıra?** Öneri: mevsim izleri, kayıp kedi, düğün konvoyu. En az riskli olan önce, trafiğe dokunan en son.
 - **B. Kediyi kim bulsun?** Öneri: çocuk. Yalnızca bu olayda ekip kartı açılmaz. Çocuk ilgilenmezse polis bugünkü gibi kendiliğinden bulur, olay yarım kalmaz.
 - **C. Konvoy ne sıklıkta?** Öneri: ilkbahar ve yazın, ayda en çok bir kez. Şehirde yeterince ev ve bağlı yol yoksa çıkmaz.

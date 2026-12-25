@@ -62,6 +62,7 @@ rozetler.ROZET_METIN.kat
 rozetler.ROZET_METIN.rozetKat
 olaylar.EKIP_METIN.dogru
 olaylar.EKIP_METIN.yanlis
+olaylar.olayTanimi
 olaylar.MAC_HABER.bitPark
 olaylar.MAC_HABER.bitDolasti
 suslar.obekSiniri

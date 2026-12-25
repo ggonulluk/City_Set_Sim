@@ -10,7 +10,7 @@ import { SUSLAR } from '../src/data/suslar';
 import { OTEL_METIN, PAZAR_METIN } from '../src/data/pazarOtel';
 import { GOC_METIN } from '../src/data/goc';
 import { TANITIM } from '../src/data/tanitim';
-import { OLAYLAR, EKIP_METIN, KOMSU_METIN } from '../src/data/olaylar';
+import { OLAYLAR, YAPRAK_OLAY, EKIP_METIN, KOMSU_METIN } from '../src/data/olaylar';
 import { ROZETLER, ROZET_METIN } from '../src/data/rozetler';
 import { IHTIYAC_ACIKLAMA } from '../src/data/ihtiyac';
 import { BOS_METIN } from '../src/data/bosBolge';
@@ -63,7 +63,7 @@ it('okunan sabit metinlerin hepsi seslendirme listesinde (bütün çağlar)', ()
   }
   for (const [k, s] of Object.entries(SUSLAR)) { bak(`sus ${k}`, `${s.ad}. ${T.secim.ipucu}`); bak(`susIpucu ${k}`, ipucuSozu(s.ipucu)); }
   for (const [k, t] of Object.entries(TANITIM)) bak(`tanitim ${k}`, `${t.ikon} ${t.ad}: ${t.metin}`);
-  for (const [k, o] of Object.entries(OLAYLAR)) {
+  for (const [k, o] of Object.entries({ ...OLAYLAR, yaprak: YAPRAK_OLAY })) {
     for (const x of [o.yolda, EKIP_METIN.dokun, o.yardimYok, EKIP_METIN.soru]) bak(`olay ${k}`, `${o.basladi} ${x}`);
     bak(`olayC ${k}`, o.cozuldu); if (o.komsu) for (const x of [KOMSU_METIN.bagis, KOMSU_METIN.sevinc]) bak(`olayK ${k}`, `${o.cozuldu} ${x}`);
     bak(`olayY ${k}`, o.yolda);

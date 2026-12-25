@@ -26,3 +26,24 @@ export function mevsimGorunum(ay: number, saat: number): { kar: number; guz: num
   const x = ay + saat / 24;
   return { kar: egri(MEVSIM_GORUNUM.kar, x), guz: egri(MEVSIM_GORUNUM.guz, x) };
 }
+
+/**
+ * Mevsim izleri (SORULAR 208, 1. adım): kardan adam ve yaprak yığınının boyu, 0 (yok) .. 1 (tam).
+ * Ayrı takvimleri yok: kar örtüsü ve yaprak sararması eğrilerini izler. Yığın, kar yerleşmeden kaybolur.
+ */
+export function mevsimIzi(ay: number, saat: number): { kardan: number; yaprak: number } {
+  const { kar, guz } = mevsimGorunum(ay, saat), k = (x: number) => Math.min(1, Math.max(0, x));
+  // Kışın yaprak soluk kalır (guz 0,55) ama yerde yığın olmaz: kar eridikten sonra yeniden belirmesin
+  return { kardan: k((kar - 0.35) / 0.5), yaprak: ay >= 6 && ay <= 9 ? k((guz - 0.55) / 0.4) * k(1 - kar * 3) : 0 };
+}
+
+export const MEVSIM_IZI = {
+  /** Yığın bu boydan büyükse Gönüllü günü yaprak toplamaya döner. */
+  yaprakEsik: 0.5,
+  /** Yapraklar kaç saniyede toplanır (gönüllüler görünsün diye çöp toplamadan uzun). */
+  sure: 9,
+  /** Toplanan parkta yığın kaç oyun günü (ay) yeniden çıkmaz: o sonbahar temiz kalır. */
+  temizGun: 6,
+  /** Çocuklar kardan adamın yanında bu saatler arasında oynar. */
+  oyunSaat: [9, 18],
+} as const;

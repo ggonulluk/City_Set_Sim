@@ -1,7 +1,8 @@
+import { MEVSIM_IZI } from '../data/mevsim';
 import { Rng } from './rng';
 import type { Building, World } from './world';
 import { HIZMETLER } from '../data/hizmetler';
-import { DEPREM, EKIPLER, EKIP_METIN, ETKI, KOMSU, KOMSU_METIN, MAC_HABER, OLAY, OLAYLAR, OLAY_TEKRAR, OLAY_TURLERI, type OlayTuru } from '../data/olaylar';
+import { DEPREM, EKIPLER, EKIP_METIN, ETKI, KOMSU, KOMSU_METIN, MAC_HABER, OLAY, OLAYLAR, OLAY_TEKRAR, OLAY_TURLERI, olayTanimi, type OlayTuru } from '../data/olaylar';
 import type { HizmetId } from '../data/hizmetler';
 import { GUN } from '../data/zaman';
 import { OTOYOL } from '../data/yollar';
@@ -21,6 +22,8 @@ export interface Olay {
   yol?: number;
   /** Boru sızıntısı: sızdıran boru karesi (SORULAR 94); yoksa olay binada kalır. */
   boru?: number;
+  /** Sonbaharda Gönüllü günü yaprak toplamadır (SORULAR 208). */
+  yaprak?: boolean;
   /** Olayın olduğu bina (anahtar ve konum). */
   key: number;
   i: number;
@@ -181,7 +184,7 @@ export class Events {
       }
       if (ev.durum === 'bekliyor' && !(ev.bekle! > 0) && this.send(ev)) continue;
       if (ev.bekle) ev.bekle = Math.max(0, ev.bekle - sec);
-      const def = OLAYLAR[ev.tur];
+      const def = olayTanimi(ev);
       // Not 82: çocuğu bekleyen komşu olayı gerçek saniyeyle geçer (⏩ kısaltmaz). Bekleyen iş 📍 düğmesinde görünür, ayrıca haber olmaz (SORULAR 157).
       if (def.komsu && ev.durum === 'bekliyor') {
         ev.kalan -= sec / Math.max(1, this.w.hiz);
@@ -210,7 +213,7 @@ export class Events {
 
   /** Çocuk ekip seçti. Doğruysa ekip hemen ve hızlı gider. Gösterilecek metin ve doğru mu. */
   choose(ev: Olay, h: HizmetId): { text: string; ok: boolean; soz?: string } {
-    const def = OLAYLAR[ev.tur];
+    const def = olayTanimi(ev);
     const ekip = (x: HizmetId) => { const e = EKIPLER.find((k) => k.hizmet === x)!; return `${e.ikon} ${e.ad}`; };
     const ad = (x: HizmetId) => EKIPLER.find((k) => k.hizmet === x)!.ad;
     if (h !== def.hizmet) return { text: EKIP_METIN.yanlis(`${def.ikon} ${def.ad}`, ekip(def.hizmet)), ok: false, soz: `${EKIP_METIN.yanlisSoz} ${ad(def.hizmet)}. ${EKIP_METIN.tekrar}` };
@@ -225,7 +228,7 @@ export class Events {
     const b = this.w.buildingAt(i, j);
     const ev = b ? this.list.find((e) => e.key === this.w.idx(b.i, b.j)) : undefined;
     if (!ev) return null;
-    const def = OLAYLAR[ev.tur];
+    const def = olayTanimi(ev);
     // Komşu olayı (Not 56): çocuk yardım etti, birazdan çözülür
     if (def.komsu) {
       if (ev.durum === 'bekliyor') { ev.durum = 'mudahale'; ev.kalan = def.sure; ev.yardim = true; this.version++; }
@@ -315,7 +318,7 @@ export class Events {
 
   /** Simgenin altındaki işaret (Not 28): ekip yolda/işte → araç; hiç ekip gelemiyorsa gereken bina. */
   status(ev: Olay): string {
-    const def = OLAYLAR[ev.tur];
+    const def = olayTanimi(ev);
     if (ev.durum !== 'bekliyor' || def.komsu) return def.aracIkon;
     if ((ev.bekle ?? 0) > 0 && this.station(ev)) return '❓'; // ekip seçimi bekliyor (Not 16): cevabı ele verme
     return this.station(ev) ? def.aracIkon : HIZMETLER[def.hizmet].ikon;
@@ -331,6 +334,7 @@ export class Events {
     const ev: Olay = { id: this.nextId++, tur, key: this.w.idx(b.i, b.j), i: b.i, j: b.j, durum: 'bekliyor', kalan: OLAYLAR[tur].komsu ? KOMSU.bekle : OLAYLAR[tur].kendiliginden, yardim: false, ...(bekle ? { bekle } : {}) };
     if (OLAYLAR[tur].hedef === 'yol') { const k = this.kazaYeri(b); if (k >= 0) ev.yol = k; }
     if (tur === 'sizinti') this.boruYeri(ev);
+    if (tur === 'parkTemizlik' && this.w.yaprakBoyu(ev.key) >= MEVSIM_IZI.yaprakEsik) ev.yaprak = true;
     this.list.push(ev);
     this.etkiYenile();
     this.version++;
@@ -339,7 +343,7 @@ export class Events {
     // Not 28: olay kendini anlatsın. Depremdeki kontroller ayrı haberle gelir.
     // Not 82: komşu olayları hep haber verir (çocuk yapabilsin diye), aralık sınırına takılmaz.
     if (tur !== 'hasar' && (OLAYLAR[tur].komsu || !this.haberTur.has(tur) || this.clock - this.haberSon >= OLAY.haberAra)) {
-      const def = OLAYLAR[tur];
+      const def = olayTanimi(ev);
       this.news.push({ text: `${def.basladi} ${sent ? def.yolda : secilebilir ? EKIP_METIN.dokun : def.yardimYok}`, i: b.i, j: b.j });
       this.haberTur.add(tur);
       this.haberSon = this.clock;
@@ -379,9 +383,10 @@ export class Events {
   }
 
   private finish(ev: Olay): void {
-    const def = OLAYLAR[ev.tur];
+    const def = olayTanimi(ev);
     if (ev.durum === 'mudahale') {
       this.cozulen++;
+      if (ev.yaprak) this.w.yaprakTemiz.set(ev.key, this.w.day);
       if (ev.tur === 'yavru') this.w.hayvanDostu++; // Not 56 rozeti
       if (def.komsu) {
         if (def.gonullu) this.w.gonullu++; else this.w.iyiKomsu++;
