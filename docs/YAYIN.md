@@ -1,0 +1,154 @@
+# Yayın planı ve kontrol listesi
+
+Oyunu telefon ve tablette, Google Play, App Store ve Steam'de yayımlamak için konuştuklarımız burada toplanır.
+**Durum (2026-12-25): yalnızca plan. Bu dosyadaki hiçbir iş kullanıcı onayı olmadan koda geçmez.**
+
+## Bu dosya nasıl kullanılır
+
+- Kullanıcı yayınla ilgili bir soru sorunca cevap verilir, çıkan kural ya da iş ilgili bölüme yazılır, 9. bölümdeki soru defterine bir satır eklenir.
+- İşaretler: `[ ]` yapılacak, `[x]` hazır, `[~]` kısmen.
+- Mağaza kuralları sık değişir. Güven notu: **(resmî)** mağazanın ya da ürünün kendi sayfasından, **(ikincil)** başka sitelerden, **(kontrol)** doğrulanmadı.
+- Kurallar 2026-12-25'te arama sonuçlarından okundu, sayfaların tamamı tek tek incelenmedi. **Mağazaya başvurmadan önce hepsi kaynağından yeniden kontrol edilir.** Bu dosya hukuk görüşü değildir.
+
+## 1. Önce çözülmesi gerekenler
+
+1. [ ] **Gemini sesleri ve yaş şartı (en önemli).** Seslendirmeler Gemini ile üretildi. Güncel Gemini API ek şartları, hizmetin 18 yaş altına yönelik uygulamaların içinde kullanılmasını yasaklıyor **(resmî)**. Bizde Gemini oyunun içinde çalışmıyor, yalnızca önceden üretilmiş ses dosyaları var. Bunun yasağa girip girmediğine dair resmî bir cevap bulunamadı; aynı soru Google'ın geliştirici forumunda sorulmuş, bağlayıcı yanıt yok.
+   - Yapılacak: sesler hangi üründen üretildi (Gemini uygulaması, AI Studio, API) netleşsin, o ürünün şartları okunsun, Google'a ya da bir hukukçuya yazılı sorulsun.
+   - Yedek yol: başka bir seslendirme hizmeti ya da insan sesi. Metin listesi ve dosya düzeni hazır olduğu için kod değişmez, yalnızca kayıtlar yenilenir (yaklaşık 1.700 kayıt).
+   - Cevap gelene kadar yeni ses paketine büyük emek harcamadan önce bu madde hatırlatılır.
+2. [ ] **Apple'ın "web sitesinin kopyası" kuralı (4.2).** Uygulama, paketlenmiş bir web sitesinden fazlasını sunmalı **(resmî)**. Bizim önlemimiz: bütün oyun paketin içinde olsun ve internetsiz çalışsın, titreşim ve cihaza kayıt gibi yerel özellikler kullanılsın. Yine de onay garantisi yoktur.
+3. [ ] **Hedef kitle kararı.** Çocuklara yönelik uygulama saymak, Apple'da Çocuklar kategorisini ve Google'da Aile politikasını getirir. Oyun 5-8, 9-11 ve 12+ yaş seçimi sunduğu için bu karar mağaza formlarından önce verilir.
+4. [ ] **Kim adına yayımlanacak:** kişi mi, şirket mi. Kişisel Apple hesabında satıcı adı olarak gerçek ad görünür **(resmî)**.
+
+## 2. Bugünkü durum
+
+| Konu | Durum | Kalan iş |
+|---|---|---|
+| Kayıt | Şehir cihazda, dosyaya yedek var | Mağaza sürümünde uygulamanın kendi dosya alanına yazmak |
+| Çevrimdışı | Yok: açılış internete bağlı | Web için service worker; mağaza sürümünde dosyalar paketin içinde |
+| Tam ekran | Ana ekrana eklenince adres çubuğu yok | Saat ve pil çubuğunu gizlemek mağaza sürümünde |
+| Ses | İlk dokunuştan sonra çalışıyor | Arka plana geçiş ve sessiz mod gerçek cihazda denenecek |
+| Titreşim | Yok | Android web'de olabilir; iPhone tarayıcısında yok **(resmî, W3C raporu)**, mağaza sürümünde yerel eklentiyle |
+| Dokunma | Tek ve iki parmak, telefon düzeni var | Akıcılık gerçek cihazlarda ölçülecek |
+| Bellek | Şehir değişince görünümler temizleniyor | 3. bölümdeki doku sızıntısı ve telefonda ölçüm |
+| Gizlilik | Oyun hiçbir bilgi göndermez, reklam ve satın alma yok | Yazılı gizlilik politikası sayfası |
+| Boyut | Yaklaşık 88 MB, 84'ü konuşma sesi | Ses dosyalarını küçültme denenebilir, kalite dinlenerek |
+
+## 3. Teknik iş listesi (bütün platformlar)
+
+**Bellek**
+- [ ] Doku sızıntısı: her şehir yüklemesinde bir doku temizlenmiyor (8 yüklemede 27 → 34; geometri 253'te, oyun belleği 50 MB'ta sabit). Hangi doku olduğu aranacak, düzeltilince sayımı denetleyen bir ölçüm kalacak. Ölçüm: `renderer.info.memory`, `oyun.reloadWorld()`.
+- [ ] Büyük şehirde (128 harita) telefonda bellek ve kare hızı ölçümü. Asıl risk geçişler değil, tek büyük şehir olabilir.
+- [ ] Kural: yeni görünüm eklenince `dispose()` yazılır ve `showWorld` listesine girer.
+- Not: "Hiç kapanmaz" sözü verilemez, sınırı işletim sistemi koyar. Ekran kaybında oyun kaydetmeyi dener ve yeniden açma düğmesi gösterir (var).
+
+**Çevrimdışı (web)**
+- [ ] Service worker: önce oyun, sonra sesler (isteğe bağlı) indirilir.
+- [ ] Yeni sürüm bildirimi: eski sürüm önbellekte takılı kalmasın. Bu yüzden iş, geliştirme durulunca yapılır.
+
+**Titreşim**
+- [ ] Yalnızca anlamlı yerlerde kısa titreşim (kurma, olmaz, kutlama) ve Ayarlar'da kapatma düğmesi.
+
+**Yayın temizliği**
+- [ ] 🧪 Deneme şehri menüden kalkar; `?demo`, `?debug`, K tuşu ve `oyun` konsol nesnesi yayın paketinde kapanır.
+- [ ] Sürüm numarası düzeni (şimdi 0.1.0) ve değişiklik listesi.
+- [ ] Eski kayıtlar yeni sürümde açılıyor mu, her sürümde denenir.
+- [ ] Hakkında'daki "Tarayıcıda çalışır" gibi cümleler mağaza sürümüne göre düzeltilir.
+
+**Lisans ve haklar**
+- [ ] Sesler (1. bölüm), Freesound kayıtları (CC0), İstanbul yükseklik verisi atıfları, Twemoji simgeleri (CC BY 4.0), Three.js ve öteki paketlerin lisans listesi. Başlangıç: `public/KAYNAKLAR.md`.
+- [ ] Oyun simgesinin ve mağaza görsellerinin nasıl üretildiği yazılsın.
+- [ ] "Minik Şehir" adı mağazalarda ve marka kaydında kullanılıyor mu.
+- [ ] Takım adları gerçek kulüplere benzemiyor mu.
+
+**Cihaz denemesi**
+- [ ] En az: eski ve yeni iPhone, iPad, ucuz bir Android telefon, Android tablet. 30 dakika oyun, arka plana alıp dönme, internet kapalı açılış, düşük pil.
+
+## 4. Hangi teknoloji
+
+| Hedef | Öneri | Neden | Ötekiler |
+|---|---|---|---|
+| Android ve iOS | **Capacitor** | Var olan oyun yeniden yazılmadan pakete girer; titreşim, dosya ve tam ekran için eklentileri var; tek proje iki mağaza | TWA (yalnızca Android, siteye bağlı); Tauri mobil (daha az denenmiş); baştan yazmak |
+| Windows, macOS, Linux (Steam) | **Electron** | Kendi Chromium'uyla gelir, her bilgisayarda aynı motor; Steam katmanı için hazır araçlar var **(ikincil)** | Tauri: paket küçük ama sistemin web görünümünü kullanır, Steam katmanında sorun bildirilmiş **(ikincil)** |
+| Daha gerçekçi ayrı oyun | **Godot** | Kullanıcı kararı: bu proje bitince, ayrı sürüm | – |
+
+Tek kaynak kod korunur: `dist/` klasörü hem siteye hem paketlere girer. Platforma özel işler (titreşim, kayıt, başarımlar) ince bir ara dosyada toplanır.
+
+Sürüm bilgisi: Capacitor belgeleri 9'u güncel sürüm sayıyor; iOS 16 ve üstü ile Xcode 27 ve üstünü istiyor **(resmî)**. Başlarken en güncel sürüm yeniden bakılır.
+
+## 5. Google Play
+
+**Derleme:** `npm run build` → `npx cap sync android` → Android Studio'da imzalı **AAB** dosyası.
+
+- [ ] Geliştirici hesabı: bir kez 25 dolar **(resmî)**.
+- [ ] **Kapalı test:** 13 Kasım 2023'ten sonra açılan kişisel hesapta yayından önce en az 12 kişi kesintisiz 14 gün testte olmalı **(resmî)**. Takvime en az 3-4 hafta payı konur, kişiler önceden bulunur.
+- [ ] Hedef sürüm: 31 Ağustos 2026'dan beri yeni uygulama ve güncellemede Android 16 (API 36) **(resmî)**. Her yıl yükselir.
+- [ ] 16 KB bellek sayfası desteği; Android sayfası 1 Şubat 2027'den sonra desteklemeyen güncellemelerin çıkamayacağını yazıyor **(resmî, tarih daha önce değişmiş)**.
+- [ ] Boyut: ana paket için bulunan sınırlar 200 MB ve 500 MB, kaynaklar çelişiyor **(kontrol)**. Biz yaklaşık 88 MB'ız, ikisinin de altında.
+- [ ] Hedef kitle bölümü ve Aile politikası: çocuk seçilirse kurallara uyum şart, veri toplama bildirilir **(resmî)**.
+- [ ] Veri güvenliği formu, içerik derecelendirme anketi, gizlilik politikası adresi.
+- [ ] İmza anahtarı güvenli yerde yedeklenir, depoya konmaz.
+
+## 6. App Store (iPhone ve iPad)
+
+**Derleme:** `npm run build` → `npx cap sync ios` → Xcode'da arşiv → App Store Connect. **Mac gerekir** (kendi bilgisayarın ya da kiralık/bulut Mac).
+
+- [ ] Apple Developer Program: yılda 99 dolar **(resmî)**. Şirket hesabı için D-U-N-S numarası **(resmî)**.
+- [ ] 28 Nisan 2026'dan beri yüklemeler Xcode 26 ve iOS 26 SDK ile yapılmalı **(resmî)**; Nisan 2027'de iOS 27 SDK bekleniyor **(ikincil)**.
+- [ ] Çocuklar kategorisi: dışarı çıkan bağlantı ve satın alma ebeveyn kapısının arkasında olmalı **(resmî)**; üçüncü taraf ölçüm ve reklam olmamalı **(ikincil)**. Bizde ebeveyn sorusu var, reklam ve ölçüm yok; dış bağlantılar taranacak.
+- [ ] Yaş derecelendirme anketi, gizlilik etiketi ("veri toplanmıyor"), gizlilik politikası adresi.
+- [ ] iPad ve iPhone ekran görüntüleri; güncel boyutlar başvuruda bakılır.
+- [ ] TestFlight ile deneme.
+- [ ] 4.2 kuralı için inceleme notu: oyun tamamen paketin içinde ve internetsiz çalışır.
+
+## 7. Steam
+
+**Derleme:** `npm run build` → Electron paketi (Windows; isteğe göre macOS ve Linux) → SteamPipe ile yükleme.
+
+- [ ] Uygulama başına 100 dolar; 1.000 dolar gelirden sonra geri ödenir **(resmî)**.
+- [ ] Ücretten sonra en az 30 gün bekleme **(resmî)**. "Yakında" sayfasının en az iki hafta açık kalması **(kontrol)**.
+- [ ] **Yapay zekâ bildirimi:** oyunla gelen ve yapay zekâ ile üretilen içerik (seslerimiz dahil) içerik anketinde bildirilir, çoğu mağaza sayfasında görünür **(resmî)**.
+- [ ] Fare ve klavye rahatlığı, pencere ve tam ekran, çıkış düğmesi, büyük ekran yazıları.
+- [ ] Kayıtlar dosyada ve Steam Cloud'da; rozetler Steam başarımlarına bağlanabilir.
+- [ ] Oyun kolu ve Steam Deck: ayrı iş, önce ihtiyaç mı karar verilir.
+- [ ] Masaüstüne özel zengin grafik (SORULAR 168): önce birkaç binayla ölçüm.
+- [ ] İngilizce olmadan Steam'de kitle dar kalır; dil kararı 8. bölümde.
+
+## 8. Önerilen sıra
+
+| Aşama | İş | Bitti sayılır |
+|---|---|---|
+| 0 | 1. bölümdeki dört konu, özellikle sesler | Her birinin yazılı cevabı var |
+| 1 | Doku sızıntısı, telefonda ölçüm | Sayım sabit, 30 dakika sorunsuz |
+| 2 | Oyun içeriği durulur, yayın temizliği, lisans listesi | Liste tamam |
+| 3 | Web'de çevrimdışı ve sürüm bildirimi | Uçak modunda açılıyor |
+| 4 | Capacitor ile Android, kapalı test | 12 kişi 14 gün |
+| 5 | iOS, TestFlight, inceleme | Onay |
+| 6 | Electron ve Steam | "Yakında" sayfası, sonra yayın |
+
+Android'in önce gelmesi önerilir: ücreti düşük, Mac gerekmez ve gerçek telefonlarda erken geri bildirim verir.
+
+**Kullanıcının vereceği kararlar:** ücretli mi ücretsiz mi · yalnızca Türkçe mi, İngilizce de mi · kişi mi şirket mi · hedef yaş grubu · ses yolu · Mac nasıl sağlanacak.
+
+Ücretli olursa vergi, banka ve satış sözleşmeleri ayrıca araştırılacak **(kontrol)**. Türkiye'de KVKK ve satılan ülkelerin çocuk verisi kuralları (COPPA, GDPR) için hukukçuya danışılması önerilir; veri toplamamak işi çok kolaylaştırır ama formları kaldırmaz.
+
+## 9. Soru defteri
+
+| Tarih | Soru | Kısa cevap | Bölüm |
+|---|---|---|---|
+| 2026-12-10 | Oyun bitince nasıl yayınlanmalı? (SORULAR 48) | itch.io, web, mağazalar | 4, 8 |
+| 2026-12-23 | Steam için kurulabilir oyun (SORULAR 168) | En sona, Electron | 4, 7 |
+| 2026-12-23 | Ana ekrana ekleme ve güncellenme (SORULAR 177, 178) | Çalışıyor; çevrimdışı gelince sürüm bildirimi de gerekir | 3 |
+| 2026-12-25 | Mobilde çevrimdışı, tam ekran, titreşim, ses, dokunma ve `dispose()` sağlanabilir mi? | Büyük kısmı evet; bir doku sızıntısı bulundu, düzeltme onay bekliyor | 2, 3 |
+| 2026-12-25 | Steam, Android ve iOS için nasıl derlenir, hangi teknoloji? | Mobilde Capacitor, masaüstünde Electron | 4-7 |
+
+## 10. Kaynaklar (2026-12-25)
+
+- Gemini API ek şartları: https://ai.google.dev/gemini-api/terms · ilgili forum sorusu: https://discuss.ai.google.dev/t/gemini-api-terms-pre-generated-tts-audio-in-an-app-whose-audience-includes-under-18s/196200
+- Apple: inceleme kuralları https://developer.apple.com/app-store/review/guidelines/ · çocuklar https://developer.apple.com/app-store/kids-apps/ · SDK https://developer.apple.com/news/upcoming-requirements/ · üyelik https://developer.apple.com/programs/enroll/
+- Apple 2027 beklentisi (ikincil): https://visualinnovate.com/en/updates/apple/app-store-sdk-minimum-requirement/
+- Google Play: kapalı test https://support.google.com/googleplay/android-developer/answer/14151465 · hedef sürüm https://support.google.com/googleplay/android-developer/answer/11926878 · aile politikası https://support.google.com/googleplay/android-developer/answer/9893335 · boyut https://support.google.com/googleplay/android-developer/answer/9859372 · hesap https://support.google.com/googleplay/android-developer/answer/6112435 · 16 KB https://developer.android.com/guide/practices/page-sizes
+- Steam: ücret https://partner.steamgames.com/doc/gettingstarted/appfee · süreç https://partner.steamgames.com/steamdirect · içerik anketi https://partner.steamgames.com/doc/gettingstarted/contentsurvey
+- Capacitor: https://capacitorjs.com/docs/main/reference/support-policy · https://capacitorjs.com/docs/ios
+- Electron, Tauri ve Steam katmanı (ikincil): https://www.npmjs.com/package/steamworks.js · https://github.com/MicrosoftEdge/WebView2Feedback/discussions/4019
+- Titreşim desteği: https://w3c.github.io/vibration/reports/implementation.html
