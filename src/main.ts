@@ -721,7 +721,7 @@ function takipAday(ndc: THREE.Vector2): Takip | null {
     if (Math.abs(takipV.x) <= 1 && Math.abs(takipV.y) <= 1) ad.push({ x: takipV.x, y: takipV.y, v });
   };
   for (const c of tr.cars) if (!world.tunnels[c.path[c.k]]) ekle(aracKonum(N, world.roads, c, takipPose, world.tekYon, world.gobekMi(c.path[c.k])), { tur: 'arac', id: c.id, vardi: null });
-  for (const w of tr.walkers) if (!w.gizli) ekle(yayaKonum(world, w, takipPose), { tur: 'yaya', id: w.id, vardi: null });
+  for (const w of tr.walkers) if (!w.gizli && w.hal !== 'seyir') ekle(yayaKonum(world, w, takipPose), { tur: 'yaya', id: w.id, vardi: null });
   return enYakinAday(ad, ndc.x, ndc.y, innerWidth / innerHeight, 28 / (innerHeight / 2));
 }
 function takipBasla(t: Takip): void {

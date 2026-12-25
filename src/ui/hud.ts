@@ -825,7 +825,7 @@ export class Hud {
       + (g.ad ? (adSec ? `<div class="kp">${TAKIM_ADLARI.map((ad, i) => `<button data-takim="ad" data-no="${i + 1}" class="${g.adNo === i + 1 ? 'on' : ''}" ${g.dolu.includes(i + 1) ? 'disabled' : ''}>${ad}</button>`).join('')}</div>`
         : `<div class="tsat">${bas}<button data-takim="ad" class="tad" aria-label="${E.adDegis}">✏️</button>${destek}</div>`
           + `<div class="kp"><i class="yildiz">${E.yildiz(g.yildiz)}</i><i class="yildiz" title="${E.kupaYoluAd(S.mac.kupa)}">${E.kupaYolu(g.yil, S.mac.kupa)}</i>${GUC_SIRASI.map((x) => sart(!g.eksik.includes(x), ...E.guc[x])).join('')}</div>`
-          + `<span class="tay tson">${g.son.length ? `${E.son}: ${g.son.map((x) => E.sonuc[x]).join(' ')}` : E.macYok}${g.macBuAy === null ? '' : ` · ${E.siradaki(g.macBuAy)}`}</span>`
+          + `<span class="tay tson">${g.son.length ? `${E.son}: ${g.son.map((x) => E.sonuc[x]).join(' ')}` : E.macYok}${g.macBuAy === null ? '' : ` · ${g.taraftar ? E.taraftar(g.taraftar) : E.siradaki(g.macBuAy)}`}</span>`
           + `<div class="tne">${g.ogut}</div>`
           + (gucAraci(g) && this.yardim === 'arcade' ? `<button data-takim="git" class="tgit">${YARDIM_METIN.gotur}</button>` : ''))
       : `<div class="kp">${sart(g.tesis, hizmetIkon(S.tesis, this.cag), E.tesis)}${sart(g.sporcu, '👪', E.sporcu(g.kisi, g.gereken))}${sart(g.okul, S.okul ? '🎒' : '🏫', S.okul ? E.lise : E.okul)}</div>`

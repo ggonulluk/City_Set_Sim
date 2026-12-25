@@ -737,3 +737,7 @@ Uydunun ne kadarının bittiği teknoloji merkezi binasında değil, şehrin kay
 ## 340. Tahmin neden hiç yanılmıyor?
 
 Oyundaki hava rastgele görünür ama değildir: her dilimin havası şehrin tohum sayısından hesaplanır. Aynı tohum ve aynı zaman her seferinde aynı sonucu verir. Bu yüzden uydu geleceği tahmin etmez, oyunun birazdan yapacağı hesabı önceden yapar. Tek tuzak, kuralın iki yerde yazılmasıdır: kurak yaz yağmuru sildiği için tahmin de silmelidir. Test bunu, tahmini alıp zamanı ileri sararak ve gerçekleşen havayla karşılaştırarak denetler. Gerçek hava tahmini ise yanılabilir, çünkü dünyanın tohumunu bilmiyoruz.
+
+## 341. Yeni kalabalık nasıl bedavaya gelir?
+
+Maça giden taraftarlar için fazladan yaya eklemedik. Şehirde aynı anda yürüyebilecek kişi sayısının bir tavanı var; taraftar, o an sokağa çıkacak sıradan bir yayanın yerini alıyor. Böylece hesap yükü aynı kalıyor, yalnızca kişinin amacı, rengi ve gideceği yer değişiyor. Atkı ve bayraklar da tek bir çizim komutuyla hepsine birden çiziliyor. Oyunlarda kalabalık hissi çoğu zaman sayıyı artırarak değil, var olan kişilere bir amaç vererek kurulur.

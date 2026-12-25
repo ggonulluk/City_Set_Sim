@@ -139,6 +139,7 @@ takim.TAKIM_KART.kupaYolu
 takim.TAKIM_KART.kupaYoluAd
 takim.TAKIM_KART.destek
 takim.TAKIM_KART.albumKupa
+takim.TAKIM_KART.taraftar
 takim.TAKIM_KART.siradaki
 takim.TAKIM_KART.gunluk
 mahalle.MAHALLE_METIN.yildiz

@@ -11,6 +11,7 @@ export type TakipAmac =
   | 'dugun' | 'gezi' | 'biryer' | 'yayaGezi' | 'yayaBiryer' | 'yayaOkul' | 'yayaOkulEv'
   | 'yayaIs' | 'yayaEv' | 'yayaDukkan' | 'yayaZiyaret' | 'yayaDurak'
   | 'yayaOtobus' | 'yayaBekler' | 'yayaBindi' | 'yayaIndi'
+  | 'yayaMac' | 'yayaSeyir' | 'yayaMacSevinc' | 'yayaMacEv'
   | 'rayYuru' | 'rayBekler' | 'rayBindi' | 'rayIndi';
 
 /** Gidilen hizmet binası dükkân değilse ne denir: gezi yeri ya da başka bir yer; listede olmayan (market, lokanta, AVM) alışveriştir. */
@@ -36,6 +37,8 @@ export interface TakipAnlatim {
 /** Otobüs yolcusunun adımları (SORULAR 169). */
 const YOLCU_ZINCIR = ['🚶 Yürü', '🚏 Bekle', '🚌 Bin', '👋 İn'];
 const RAY_ZINCIR = ['🚶 Yürü', '🚉 Bekle', '🚆 Bin', '👋 İn'];
+
+const MAC_ZINCIR = ['🏠 Ev', '🚶 Yürü', '📣 Maç', '🏠 Ev'];
 
 export const TAKIP: Record<TakipAmac, TakipAnlatim> = {
   ise: { ikon: '💼', yolda: 'Evinden çıktı, işe gidiyor.', vardi: 'İşine vardı. Bugün çok çalışacak!' },
@@ -105,6 +108,10 @@ export const TAKIP: Record<TakipAmac, TakipAnlatim> = {
   yayaBiryer: { ikon: '🚶', yolda: 'Şehirde bir yere yürüyor.', vardi: 'Gideceği yere vardı.' },
   yayaOkul: { ikon: '🎒', yolda: 'Çantasını aldı, okula yürüyor.', vardi: 'Okula vardı. Arkadaşları onu bekliyor!' },
   yayaOkulEv: { ikon: '🎒', yolda: 'Okul bitti, evine yürüyor.', vardi: 'Evine vardı. Şimdi oyun zamanı!' },
+  yayaMac: { ikon: '📣', yolda: 'Atkısını taktı, takımının maçına yürüyor.', vardi: 'Maç yerine vardı. Haydi takım!', zincir: { adimlar: MAC_ZINCIR, simdi: 1 } },
+  yayaSeyir: { ikon: '📣', yolda: 'Maçı izliyor, takımına tezahürat yapıyor.', vardi: 'Maç bitti, evine gitti.', zincir: { adimlar: MAC_ZINCIR, simdi: 2 } },
+  yayaMacSevinc: { ikon: '🎉', yolda: 'Takımı kazandı! Sevinçle evine dönüyor.', vardi: 'Evine vardı. Maçı ailesine anlatacak!', zincir: { adimlar: MAC_ZINCIR, simdi: 3 } },
+  yayaMacEv: { ikon: '📣', yolda: 'Maç bitti, evine dönüyor. Yine de takımını seviyor.', vardi: 'Evine vardı. Bir dahaki maçı bekleyecek.', zincir: { adimlar: MAC_ZINCIR, simdi: 3 } },
   yayaIs: { ikon: '🚶', yolda: 'Yürüyerek işe gidiyor.', vardi: 'İşine vardı.' },
   yayaEv: { ikon: '🚶', yolda: 'Yürüyerek evine dönüyor.', vardi: 'Evine vardı.' },
   yayaDukkan: { ikon: '🚶', yolda: 'Yürüyerek dükkâna gidiyor.', vardi: 'Dükkâna vardı.' },
@@ -133,6 +140,7 @@ export const TAKIP_AYAR = {
 
 export const TAKIP_METIN = {
   yaya: 'Yaya',
+  taraftar: 'Taraftar',
   cocuk: 'Öğrenci',
   birak: '✖ Bırak',
   izliyor: '🎥 İzliyorsun',

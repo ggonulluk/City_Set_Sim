@@ -203,6 +203,17 @@ export function walkerModel(): THREE.BufferGeometry {
   return g.build();
 }
 
+/** Taraftarın atkısı ve bayrağı (SORULAR 210): beyaz parçalar takım rengine boyanır; yayayla aynı konumda çizilir. */
+export function taraftarSusu(): THREE.BufferGeometry {
+  const g = new GeoBuilder(true);
+  g.add(new THREE.TorusGeometry(0.017, 0.0075, 5, 10).rotateX(Math.PI / 2).translate(0, 0.109, 0), '#ffffff');
+  g.box(0.013, 0.042, 0.007, 0.01, 0.066, 0.019, '#ffffff');
+  g.add(new THREE.CylinderGeometry(0.0032, 0.0032, 0.21, 4).translate(-0.036, 0.165, 0.004), '#7a5a3a', 0, 0, 1);
+  g.add(new THREE.BoxGeometry(0.004, 0.084, 0.125).translate(-0.036, 0.225, -0.06), '#ffffff');
+  g.add(new THREE.BoxGeometry(0.0046, 0.026, 0.125).translate(-0.036, 0.225, -0.06), '#ffffff', 0, 0, 1);
+  return g.build();
+}
+
 export interface Gait {
   /** Uzuvların döndüğü yatay eksen: insan +z'ye bakar ('z'), hayvan +x'e ('x'). */
   axis: 'z' | 'x';

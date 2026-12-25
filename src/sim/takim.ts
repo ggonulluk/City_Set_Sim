@@ -56,6 +56,8 @@ export interface TakimBilgi extends TakimSart {
   destek: boolean;
   /** Sıradaki maç bu ay mı; null: maç yapamıyor. */
   macBuAy: boolean | null;
+  /** Maç için yolda ya da tesiste olan taraftarlar. */
+  taraftar: number;
   /** Öteki takımların kullandığı ad sıraları. */
   dolu: number[];
 }
@@ -114,16 +116,23 @@ export function macSonucu(yildiz: number, spor: SporId, rakipZar: number, zar: n
 
 export interface OynananMac { spor: SporId; sonuc: MacSonuc; para: number; tesis: Building }
 
+/** Maçın oynandığı yer: takımın en güçlü olduğu tesis. */
+export function macTesisi(w: World, s: SporId): { tesis: Building; yildiz: number } | null {
+  let out: { tesis: Building; yildiz: number } | null = null;
+  for (const b of tesisler(w, s)) { const yildiz = takimGuc(w, s, takimSart(w, b, s)).yildiz; if (!out || yildiz > out.yildiz) out = { tesis: b, yildiz }; }
+  return out;
+}
+
 /** Saatte bir: bu saatte biten maçlar. Zar şehrin tohumundan ve günden gelir; dünyanın rastgele dizisi harcanmaz. */
 export function macSaat(w: World): OynananMac[] {
   const out: OynananMac[] = [], h = saatOf(w);
   for (const s of SPOR_SIRASI) {
     const t = w.takimlar.get(s), m = SPORLAR[s].mac;
     if (!t?.ad || m.saat !== h || w.day <= 0 || w.day % MAC.gun !== m.sira) continue;
-    const l = tesisler(w, s);
-    if (!l.length) continue;
-    let tesis = l[0], yildiz = 0;
-    for (const b of l) { const y = takimGuc(w, s, takimSart(w, b, s)).yildiz; if (y > yildiz) { yildiz = y; tesis = b; } }
+    const yer = macTesisi(w, s);
+    if (!yer) continue;
+    const tesis = yer.tesis;
+    let yildiz = yer.yildiz;
     if (t.destek) { yildiz = Math.min(5, yildiz + TAKIM_DESTEK.yildiz); t.destek = false; }
     const r = new Rng(w.seed ^ Math.imul(w.day * 4 + SPOR_SIRASI.indexOf(s) + 1, 0x9e3779b1));
     const sonuc = macSonucu(yildiz, s, r.next(), r.next());
@@ -201,7 +210,7 @@ export function takimBilgi(w: World, b: Building | undefined): TakimBilgi | null
   const t = w.takimlar.get(spor), S = SPORLAR[spor], saat = t?.saat ?? 0;
   const sart = takimSart(w, b, spor), guc = takimGuc(w, spor, sart), ilk = guc.eksik[0];
   return {
-    ...sart, ...guc, son: t?.son ?? [], yil: t?.yil ?? 0, kupa: t?.kupa ?? 0, destek: !!t?.destek, macBuAy: sart.tesis ? w.day % MAC.gun === S.mac.sira && saatOf(w) < S.mac.saat : null,
+    ...sart, ...guc, taraftar: w.traffic.taraftar.sayi(b), son: t?.son ?? [], yil: t?.yil ?? 0, kupa: t?.kupa ?? 0, destek: !!t?.destek, macBuAy: sart.tesis ? w.day % MAC.gun === S.mac.sira && saatOf(w) < S.mac.saat : null,
     ogut: !sart.tesis || (ilk === 'emek' && sart.engel) ? TAKIM_METIN.engel[sart.engel ?? 'yol'] : ilk ? TAKIM_METIN.guc[ilk] : TAKIM_METIN.tamGuc,
     spor, adNo: t?.ad ?? 0, ad: t?.ad ? TAKIM_ADLARI[t.ad - 1] : null, gereken: S.kisi,
     ay: Math.min(S.ay, Math.floor(saat / GUN_SAAT)), hedef: S.ay, ilerleme: Math.min(1, saat / (S.ay * GUN_SAAT)),

@@ -13,8 +13,8 @@ import { KOY } from '../data/koy';
 import { hash2 } from './rng';
 import { agirArac, yokusCarpani } from './yokus';
 import { rampaAna } from './rampa';
-import type { Building } from './world';
-import { dilim, etkinlik, OKUL_TATIL } from '../data/zaman';
+import type { Building, World } from './world';
+import { GUN, dilim, etkinlik, OKUL_TATIL } from '../data/zaman';
 import { ARACLAR, AracTuru, DIS, GEZI, GOREV_ARACI, GUNDELIK, MAC, OTOGAR, YUK, YUK_ARACI } from '../data/araclar';
 import { BINALAR } from '../data/binalar';
 import { RAY, RAYLAR, VAPUR } from '../data/raylar';
@@ -30,6 +30,8 @@ import type { Koruluk } from './koruluk';
 import { KORULUK } from '../data/koruluk';
 import { geziYeri, varisAmaci, type TakipAmac } from '../data/takip';
 import { Dugun } from './dugun';
+import { Taraftarlar } from './taraftar';
+import type { SporId } from '../data/takim';
 import { durakTuru, yolcuPose, Yolcular } from './yolcu';
 
 /** Not 122: meydan taşı zemin değeri; yaya için patika gibi yürünür. */
@@ -198,7 +200,11 @@ export interface Walker {
   amac?: TakipAmac;
   /** Otobüs yolcusu (sim/yolcu.ts): gittiği durak, durumu, sabit yeri ve yürüdüğü nokta, sırası, evi. */
   durak?: number;
-  hal?: 'sira' | 'bekle' | 'bin' | 'yuru';
+  hal?: 'sira' | 'bekle' | 'bin' | 'yuru' | 'seyir';
+  /** Taraftar (sim/taraftar.ts): takımının sporu (dönüşte de durur), gittiği tesis, izlemeye başladığı gün. */
+  taraftar?: SporId;
+  mac?: Building;
+  seyirGun?: number;
   yer?: Pose;
   hedef?: [number, number];
   sira?: number;
@@ -442,6 +448,7 @@ export class Traffic {
   readonly yolcular: Yolcular;
   /** Düğün konvoyu (SORULAR 208). */
   readonly dugun: Dugun;
+  readonly taraftar: Taraftarlar;
   yeniKimlik(): number { return this.nextId++; }
   /** Evlerin otobüs durağına yürüyen payı (belediye payına eklenir). */
   durakPayi = 0;
@@ -460,6 +467,7 @@ export class Traffic {
   constructor(private w: TrafficWorld, readonly rng: Rng) {
     this.yolcular = new Yolcular(this, w);
     this.dugun = new Dugun(this);
+    this.taraftar = new Taraftarlar(this.w as unknown as World, this);
     this.load = new Float32Array(w.size * w.size);
     this.occ = new Uint16Array(w.size * w.size);
     this.links = new Uint8Array(w.size * w.size);
@@ -1695,6 +1703,7 @@ export class Traffic {
       return null;
     };
     let a: Building, b: Building | null, amac: TakipAmac;
+    if (this.taraftar.gonder(this.nextId)) return; // SORULAR 210
     // Not 122: bazı yayalar evden en yakın durağa (istasyon, metro, teleferik, iskele) yürür
     if (d !== 'gece' && hash2(this.nextId, 122) < (this.w.arabasizGun ? TOPLU.gun.yayaPay : YURUME.durakPay) && ((d === 'aksam' && this.yolcular.gonder(true)) || this.yuruDurak())) return;
     // SORULAR 169: otobüs yolcusu
@@ -1733,6 +1742,28 @@ export class Traffic {
     const nodes = this.walkPath(a, from, b, to);
     if (!nodes || nodes.length < 2 || nodes.length > Traffic.WALK_RANGE * 6) return;
     this.walkers.push({ id: this.nextId++, nodes, k: 0, t: 0, cur: from, color: this.rng.int(0, 7), wait: 0, crossing: -1, amac, ...(cocuk ? { cocuk } : {}) });
+  }
+
+  /** Taraftarların kullandığı yardımcılar (sim/taraftar.ts). */
+  evler(): Building[] { return this.homes.items; }
+  yayaYolu(a: Building, b: Building, enCok: number): number[] | null {
+    const from = this.w.walkAccess(a), to = this.w.walkAccess(b);
+    if (from < 0 || to < 0 || from === to) return null;
+    const n = this.walkPath(a, from, b, to);
+    return n && n.length >= 2 && n.length <= enCok ? n : null;
+  }
+  yayaEkle(nodes: number[], ek: Partial<Walker>): void {
+    this.walkers.push({ id: this.nextId++, nodes, k: 0, t: 0, cur: nodes[0] >> 2, color: 0, wait: 0, crossing: -1, ...ek });
+  }
+  /** Yürüyüş kaç oyun saati sürer (karşıya geçerken beklemeler hariç). */
+  yayaSaat(nodes: number[]): number {
+    let u = 0;
+    for (let k = 1; k < nodes.length; k++) u += segLen(this.walkMap, nodes[k - 1], nodes[k]);
+    return (u / TRAFIK.yayaHizi) / (GUN.saniye / 24);
+  }
+  yayaYeri(p: Walker): Pose {
+    const [x, z] = nodePos(this.walkMap, p.nodes[p.nodes.length - 1]);
+    return { x, z, dx: 0.001, dz: 1 };
   }
 
   /** Koruluk yürüyüşü: evden koruluktaki bir yol karesine ya da oradan eve. */
@@ -1781,7 +1812,8 @@ export class Traffic {
   }
 
   private moveWalkers(dt: number, roadCount: number): void {
-    if (!this.homes.length) { this.walkers.length = 0; this.yolcular.icinde.length = 0; return; }
+    if (!this.homes.length) { this.walkers.length = 0; this.yolcular.icinde.length = 0; this.taraftar.icerde.length = 0; return; }
+    this.taraftar.cik(dt);
     this.yolcular.trenler();
     this.yolcular.temizle();
     const yolda = this.walkers.length + this.yolcular.icinde.length;
@@ -1795,6 +1827,7 @@ export class Traffic {
     this.pedCross.clear();
     this.zebraWait.clear();
     for (const p of this.walkers) {
+      if (p.hal === 'seyir') { if (!this.taraftar.adim(p, dt, TRAFIK.yayaHizi)) done.push(p); continue; }
       if (p.hal) { if (!this.yolcular.adim(p, dt, TRAFIK.yayaHizi)) done.push(p); continue; }
       let step = TRAFIK.yayaHizi * dt;
       while (step > 0) {
@@ -1815,7 +1848,7 @@ export class Traffic {
         p.t = 0;
         p.k++;
         p.crossing = -1;
-        if (p.k >= p.nodes.length - 1) { if (p.durak !== undefined) this.yolcular.vardi(p); else done.push(p); break; }
+        if (p.k >= p.nodes.length - 1) { if (p.durak !== undefined) this.yolcular.vardi(p); else if (p.mac && this.taraftar.vardi(p)) break; else done.push(p); break; }
         p.cur = p.nodes[p.k] >> 2;
       }
       if (p.crossing >= 0) this.pedCross.add(p.crossing);

@@ -121,6 +121,7 @@ export const TAKIM_KART = {
   albumBos: 'Bir spor tesisi kur: çocuklar çalışınca şehrin takımı olurlar.',
   albumKupa: (n: number) => (n ? '🏆'.repeat(Math.min(n, 5)) + (n > 5 ? ` ×${n}` : '') : 'Henüz kupa yok'),
   nese: { ad: 'Takım sevinci', ogut: 'Şehrin takımı kazandı, herkes neşeli' },
+  taraftar: (n: number) => `📣 ${n} taraftar`,
   macYok: 'Henüz maç yapmadı',
   siradaki: (buAy: boolean) => `Sıradaki maç: ${buAy ? 'bu ay' : 'gelecek ay'}`,
   macGunluk: { g: 'maçı kazandı', b: 'berabere kaldı', k: 'güzel oynadı, kazanamadı' } as Record<MacSonuc, string>,
