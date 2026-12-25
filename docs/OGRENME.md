@@ -713,3 +713,7 @@ Telefonda bir resmi vermenin iki yolu var: cihaza indirmek ya da paylaşma pence
 ## 334. Yeni şey, eski saate bakmalı
 
 Kardan adam için ayrı bir “kış başladı” kuralı yazılmadı. Çatılardaki karı belirleyen eğri kardan adamın boyunu da belirliyor. Böylece kar erirken o da küçülüyor ve ikisi hiç çelişmiyor. Aynı bilgi iki yerde tutulursa bir gün biri değişir, öbürü eski kalır.
+
+## 335. Yeni oyunun altında eski çözüm dursun
+
+Kayıp kediyi artık çocuk arıyor, ama polisin bulma kuralı silinmedi. Çocuk ilgilenmezse, bulamazsa ya da izin yolu yıkılırsa eski kural devreye giriyor. Yeni bir özelliği çalışan eskisinin üstüne kurarsan, yeni özelliğin takıldığı yerde oyun durmaz.

@@ -2576,8 +2576,7 @@ export class World {
 
   /** Not 82: komşuya yardım edildi. Çevre bir gün daha mutlu; bütçeli modda bağış gelir (geldiyse true). */
   komsuSevinci(i: number, j: number): number {
-    this.sevincler.push({ i, j, bitis: this.tick + Math.round(KOMSU.sevincGun * GUN.saniye * TICKS_PER_SECOND) });
-    this.sevincSurum++;
+    this.sevincEkle(i, j);
     if (this.mode === 'serbest') return 0;
     // Not 145: bağış şehirle büyür
     const tutar = Math.round(Math.min(KOMSU.bagisEnCok, Math.max(KOMSU.bagisEnAz, this.budgetPerDay().vergi * KOMSU.bagisPay)) / 10) * 10;
@@ -2586,6 +2585,12 @@ export class World {
     defterYaz(this.butce, 'bagis', tutar);
     this.paraIzleri.push({ i, j, tutar });
     return tutar;
+  }
+
+  /** Çevredeki evler bir gün daha mutlu (parasız). */
+  sevincEkle(i: number, j: number): void {
+    this.sevincler.push({ i, j, bitis: this.tick + Math.round(KOMSU.sevincGun * GUN.saniye * TICKS_PER_SECOND) });
+    this.sevincSurum++;
   }
 
   /** Toplam yapım harcaması sayacı: görüntü iki okuma arasındaki farkı uçurur (kayda girmez). */

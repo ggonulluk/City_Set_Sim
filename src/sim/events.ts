@@ -1,8 +1,9 @@
 import { MEVSIM_IZI } from '../data/mevsim';
+import { izSaglam, kediIzi, type KediIz } from './kediIz';
 import { Rng } from './rng';
 import type { Building, World } from './world';
 import { HIZMETLER } from '../data/hizmetler';
-import { DEPREM, EKIPLER, EKIP_METIN, ETKI, KOMSU, KOMSU_METIN, MAC_HABER, OLAY, OLAYLAR, OLAY_TEKRAR, OLAY_TURLERI, olayTanimi, type OlayTuru } from '../data/olaylar';
+import { DEPREM, EKIPLER, EKIP_METIN, ETKI, KOMSU, KOMSU_METIN, MAC_HABER, KEDI, KEDI_METIN, OLAY, OLAYLAR, OLAY_TEKRAR, OLAY_TURLERI, olayTanimi, type OlayTuru } from '../data/olaylar';
 import type { HizmetId } from '../data/hizmetler';
 import { GUN } from '../data/zaman';
 import { OTOYOL } from '../data/yollar';
@@ -24,6 +25,10 @@ export interface Olay {
   boru?: number;
   /** Sonbaharda Gönüllü günü yaprak toplamadır (SORULAR 208). */
   yaprak?: boolean;
+  /** Kayıp kedi (SORULAR 208): evden kediye pati izi; çocuk arıyor mu, buldu mu. */
+  iz?: KediIz;
+  ara?: boolean;
+  bulan?: boolean;
   /** Olayın olduğu bina (anahtar ve konum). */
   key: number;
   i: number;
@@ -183,7 +188,13 @@ export class Events {
         continue;
       }
       if (ev.durum === 'bekliyor' && !(ev.bekle! > 0) && this.send(ev)) continue;
-      if (ev.bekle) ev.bekle = Math.max(0, ev.bekle - sec);
+      if (ev.iz && !ev.bulan && ev.durum === 'bekliyor' && !izSaglam(this.w, ev.iz)) this.kediIzle(ev); // yol değişti: kedi başka yerde
+      const arama = !!ev.ara, bekliyor = ev.bekle! > 0;
+      if (ev.bekle) ev.bekle = Math.max(0, ev.bekle - (arama ? sec / Math.max(1, this.w.hiz) : sec));
+      if (ev.iz && ev.durum === 'bekliyor' && bekliyor) {
+        if (arama && !ev.bekle) { ev.ara = false; this.version++; } // bulunamadı: izler söner, polis arar
+        continue;
+      }
       const def = olayTanimi(ev);
       // Not 82: çocuğu bekleyen komşu olayı gerçek saniyeyle geçer (⏩ kısaltmaz). Bekleyen iş 📍 düğmesinde görünür, ayrıca haber olmaz (SORULAR 157).
       if (def.komsu && ev.durum === 'bekliyor') {
@@ -200,7 +211,7 @@ export class Events {
    */
   bekleyenler(): Olay[] {
     return this.list
-      .filter((e) => e.durum === 'bekliyor' && (OLAYLAR[e.tur].komsu || ((e.bekle ?? 0) > 0 && !!this.station(e))))
+      .filter((e) => e.durum === 'bekliyor' && (OLAYLAR[e.tur].komsu || ((e.bekle ?? 0) > 0 && (!!e.iz || !!this.station(e)))))
       .sort((a, b) => a.kalan - b.kalan);
   }
 
@@ -208,7 +219,7 @@ export class Events {
   waitingAt(i: number, j: number): Olay | null {
     const b = this.w.buildingAt(i, j);
     const ev = b ? this.list.find((e) => e.key === this.w.idx(b.i, b.j)) : undefined;
-    return ev && ev.durum === 'bekliyor' && !OLAYLAR[ev.tur].komsu ? ev : null;
+    return ev && ev.durum === 'bekliyor' && !OLAYLAR[ev.tur].komsu && !ev.iz ? ev : null;
   }
 
   /** Çocuk ekip seçti. Doğruysa ekip hemen ve hızlı gider. Gösterilecek metin ve doğru mu. */
@@ -234,12 +245,33 @@ export class Events {
       if (ev.durum === 'bekliyor') { ev.durum = 'mudahale'; ev.kalan = def.sure; ev.yardim = true; this.version++; }
       return def.yolda;
     }
+    // Kayıp kedi: dokununca izler parlar (yeniden dokunmak süreyi uzatmaz)
+    if (ev.bulan) return KEDI_METIN.bulundu;
+    if (ev.iz && ev.durum === 'bekliyor') {
+      if (!ev.ara) { ev.ara = true; ev.yardim = true; ev.bekle = KEDI.ara; this.version++; }
+      return KEDI_METIN.ara;
+    }
     if (ev.durum === 'bekliyor' && ev.istasyon === undefined && !this.station(ev)) return def.yardimYok;
     if (!ev.yardim) {
       ev.yardim = true;
       if (ev.durum !== 'yolda') ev.kalan *= OLAY.yardimCarpani;
     }
     return `${def.ad}: ${ev.durum === 'yolda' ? EKIP_METIN.yolda : EKIP_METIN.ekGeldi}`;
+  }
+
+  /** Çocuk kediye dokundu: kedi izlerden eve döner. Söylenecek metin (kedi artık aranmıyorsa null). */
+  kediBul(id: number): string | null {
+    const ev = this.list.find((e) => e.id === id);
+    if (!ev?.iz || !ev.ara || ev.durum !== 'bekliyor') return null;
+    ev.ara = false; ev.bulan = true; ev.bekle = 0; ev.durum = 'mudahale'; ev.kalan = KEDI.donus;
+    this.version++;
+    return KEDI_METIN.bulundu;
+  }
+
+  private kediIzle(ev: Olay): void {
+    const b = this.w.buildings.get(ev.key), iz = b && kediIzi(this.w, b, ev.id);
+    if (iz) ev.iz = iz; else { delete ev.iz; ev.ara = false; }
+    this.version++;
   }
 
   private spawn(sec: number): void {
@@ -319,6 +351,7 @@ export class Events {
   /** Simgenin altındaki işaret (Not 28): ekip yolda/işte → araç; hiç ekip gelemiyorsa gereken bina. */
   status(ev: Olay): string {
     const def = olayTanimi(ev);
+    if (ev.iz && (ev.durum === 'bekliyor' || ev.bulan)) return '🐾';
     if (ev.durum !== 'bekliyor' || def.komsu) return def.aracIkon;
     if ((ev.bekle ?? 0) > 0 && this.station(ev)) return '❓'; // ekip seçimi bekliyor (Not 16): cevabı ele verme
     return this.station(ev) ? def.aracIkon : HIZMETLER[def.hizmet].ikon;
@@ -334,6 +367,7 @@ export class Events {
     const ev: Olay = { id: this.nextId++, tur, key: this.w.idx(b.i, b.j), i: b.i, j: b.j, durum: 'bekliyor', kalan: OLAYLAR[tur].komsu ? KOMSU.bekle : OLAYLAR[tur].kendiliginden, yardim: false, ...(bekle ? { bekle } : {}) };
     if (OLAYLAR[tur].hedef === 'yol') { const k = this.kazaYeri(b); if (k >= 0) ev.yol = k; }
     if (tur === 'sizinti') this.boruYeri(ev);
+    if (tur === 'kedi' && bekle) { this.kediIzle(ev); if (ev.iz) ev.bekle = KEDI.bekle; }
     if (tur === 'parkTemizlik' && this.w.yaprakBoyu(ev.key) >= MEVSIM_IZI.yaprakEsik) ev.yaprak = true;
     this.list.push(ev);
     this.etkiYenile();
@@ -344,7 +378,7 @@ export class Events {
     // Not 82: komşu olayları hep haber verir (çocuk yapabilsin diye), aralık sınırına takılmaz.
     if (tur !== 'hasar' && (OLAYLAR[tur].komsu || !this.haberTur.has(tur) || this.clock - this.haberSon >= OLAY.haberAra)) {
       const def = olayTanimi(ev);
-      this.news.push({ text: `${def.basladi} ${sent ? def.yolda : secilebilir ? EKIP_METIN.dokun : def.yardimYok}`, i: b.i, j: b.j });
+      this.news.push({ text: `${def.basladi} ${sent ? def.yolda : secilebilir && !ev.iz ? EKIP_METIN.dokun : def.yardimYok}`, i: b.i, j: b.j });
       this.haberTur.add(tur);
       this.haberSon = this.clock;
     }
@@ -397,7 +431,9 @@ export class Events {
         this.remove(ev);
         return;
       }
-      this.news.push({ text: def.cozuldu, i: ev.i, j: ev.j });
+      // Kediyi çocuk buldu: ödül para değil, mahallenin sevinci (SORULAR 208, karar D)
+      if (ev.bulan) this.w.sevincEkle(ev.i, ev.j);
+      this.news.push({ text: ev.bulan ? `${def.cozuldu} ${KOMSU_METIN.sevinc}` : def.cozuldu, i: ev.i, j: ev.j });
       this.gunluk.push([def.ikon, def.cozuldu]);
       // Ekip istasyona döner (görev yok, varınca kaybolur).
       const st = ev.istasyon !== undefined ? this.w.buildings.get(ev.istasyon) : undefined;

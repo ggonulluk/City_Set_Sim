@@ -1,6 +1,6 @@
 # Küçük hikâyeler ve mevsim izleri planı (Yaşayan şehir G)
 
-Durum: A-D önerildiği gibi onaylandı (2026-12-25). 1. adım yapıldı (`docs/gorsel-mevsim-izleri.png`); 2 ve 3 sırada. Taslak: `docs/gorsel-hikaye-taslak.png` (oyunun içine geçici konmuş nesneler; son hâl değil).
+Durum: A-D önerildiği gibi onaylandı (2026-12-25). 1. adım (`docs/gorsel-mevsim-izleri.png`) ve 2. adım (`docs/gorsel-kayip-kedi.png`) yapıldı; 3. adım sırada. Taslak: `docs/gorsel-hikaye-taslak.png` (oyunun içine geçici konmuş nesneler; son hâl değil).
 
 ## Bugün ne var
 - 29 olay türü var. Çoğu bir simge ve bir dokunuş; çocuğun baştan sona izleyebileceği bir hikâye az.

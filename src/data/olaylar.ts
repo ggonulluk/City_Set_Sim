@@ -256,8 +256,28 @@ export const YAPRAK_OLAY: OlayTanimi = {
   basladi: 'Park yapraklarla dolmuş. Gönüllü günü: birlikte toplayalım mı? 🍂', yolda: 'Tırmıklar hazır! Gönüllüler yaprakları topluyor 🍂',
   cozuldu: 'Yapraklar toplandı! Çürüyünce toprağı besleyen gübre olacak 🌱👏',
 };
+/** Kayıp kediyi çocuk arar (SORULAR 208): ekip kartı yok; ilgilenmezse polis bulur. */
+export const KEDI = {
+  /** Kedinin eve uzaklığı (kare) ve denenecek yer sayısı. */
+  enYakin: 6, enUzak: 11, dene: 6,
+  /** Çocuk dokunmazsa polis bu kadar saniye sonra yola çıkar. */
+  bekle: 30,
+  /** İzler açılınca çocuğun arama süresi (gerçek saniye; ⏩ kısaltmaz). */
+  ara: 120,
+  /** Bulunan kedi eve kaç saniyede döner. */
+  donus: 6,
+};
+export const KEDI_METIN = {
+  ara: 'Pati izleri parlıyor! İzleri takip et, kediyi bulunca ona dokun 🐾',
+  bulundu: 'Buldun! Kedi evine dönüyor 🐈',
+};
+/** İzi olan kedi olayı: çocuk arayabilir. */
+export const KEDI_OLAY: OlayTanimi = { ...OLAYLAR.kedi, yardimYok: 'Dokun, pati izlerini takip edelim! 👆' };
+/** Kediyi çocuk buldu. */
+export const KEDI_BULAN: OlayTanimi = { ...KEDI_OLAY, cozuldu: 'Kayıp kedi evine kavuştu. Onu sen buldun! 🐈👏' };
 /** Olayın geçerli tanımı: metin ve simge gösteren her yer bunu kullanır. */
-export const olayTanimi = (e: { tur: OlayTuru; yaprak?: boolean }): OlayTanimi => (e.yaprak ? YAPRAK_OLAY : OLAYLAR[e.tur]);
+export const olayTanimi = (e: { tur: OlayTuru; yaprak?: boolean; iz?: unknown; bulan?: boolean }): OlayTanimi =>
+  (e.yaprak ? YAPRAK_OLAY : e.bulan ? KEDI_BULAN : e.iz ? KEDI_OLAY : OLAYLAR[e.tur]);
 
 export const OLAY_TURLERI = Object.keys(OLAYLAR) as OlayTuru[];
 
