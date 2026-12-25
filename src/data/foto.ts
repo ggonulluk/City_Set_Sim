@@ -33,6 +33,7 @@ export const FOTO_METIN = {
   silindi: 'Fotoğraf silindi.',
   sec: 'Yanına hangi fotoğrafı koyalım? Ona dokun.',
   yenilendi: 'Şehrin yenilendi! Eski ve yeni hâlinin fotoğrafı albümünde yan yana.',
+  iniyor: 'Fotoğraf cihazına iniyor. Onu indirilenler arasında bulursun.',
   bos: 'Albümde henüz fotoğraf yok. Şehrinin güzel bir yerini bul ve çek!',
 };
 
@@ -52,5 +53,6 @@ export const FOTO_KART = {
   yeni: 'Yeni fotoğraf',
   yan: 'Yan yana koy',
   cift: 'Önce ve sonra',
+  indir: 'Cihaza kaydet',
   once: 'Önce', sonra: 'Sonra',
 };

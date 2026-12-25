@@ -1,6 +1,6 @@
 # Fotoğraf albümü planı (Yaşayan şehir F)
 
-Durum: A-D önerildiği gibi onaylandı (2026-12-25); 1. ve 2. adım yapıldı. Taslak: `docs/gorsel-foto-taslak.png`.
+Durum: A-D önerildiği gibi onaylandı (2026-12-25); üç adım da yapıldı. Taslak: `docs/gorsel-foto-taslak.png`.
 
 ## Ne yapar
 Çocuk şehrinin resmini çeker, albüme koyar, eski hâliyle yeni hâlini yan yana görür.

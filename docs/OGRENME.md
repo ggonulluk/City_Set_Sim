@@ -701,3 +701,7 @@ Tarayıcının deposu sınırlıdır ve ne kadar yer kaldığını güvenilir bi
 ## 331. "Çalıştı" demek sonuca bakmak değildir
 
 Önce ve sonra fotoğrafında ilk deneme bütün sayılardan geçti: iki resim vardı, yılları ve yerleri doğruydu. Resme bakınca “Önce”de hiç bina yoktu. Çağ değişince binalar yeniden büyümeye başlıyor, resim de tam sıfır boydaki kareyi alıyordu. Bir işin yapıldığını saymak kolaydır; doğru yapıldığını görmek için sonucun kendisine bakmak gerekir.
+
+## 332. İndirmek ile paylaşmak aynı şey değildir
+
+Telefonda bir resmi vermenin iki yolu var: cihaza indirmek ya da paylaşma penceresini açmak. Paylaşma penceresi daha kolaydır, ama mesajlaşma uygulamalarını da gösterir. Çocuk oyununda bu yüzden indirme seçildi. Bir özelliği eklerken kolay yolun yanında ne getirdiğine de bakmak gerekir.

@@ -1356,3 +1356,8 @@ html, body {
 #hud .fcard:has(.fyan) { width: 620px; }
 @media (max-height: 480px) { .fyan img { max-height: 104px; } }
 @media (min-height: 481px) { .fyan { clear: both; } }
+/* Fotoğrafın altındaki dört düğme: iki sıra; yatay telefonda tek sıra */
+.falt.dort { flex-wrap: wrap; } .falt.dort button { flex: 1 1 40%; }
+@media (max-height: 480px) { .falt.dort { flex-wrap: nowrap; } .falt.dort button { flex: 1 1 0; font-size: 12.5px; padding: 0 4px; } }
+.alt-cubuk .fbuyuk img { max-height: 38vh; }
+@media (max-height: 480px) { .alt-cubuk .fbuyuk img { max-height: 84px; } .fyan img { max-height: 84px; } .fcard p { font-size: 13px; } }

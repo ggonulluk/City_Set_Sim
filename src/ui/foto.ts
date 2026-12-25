@@ -23,6 +23,12 @@ export function fotoKesim(w: number, h: number): { x: number; y: number; w: numb
   return { x: (w - kw) / 2, y: (h - kh) / 2, w: kw, h: kh, en: Math.round(kw * k), boy: Math.round(kh * k) };
 }
 
+/** Saf: iki fotoğraf tek resimde; boyları eşitlenir, altlarında yazı şeridi kalır. */
+export function ciftYerlesim(a: { w: number; h: number }, b: { w: number; h: number }): { en: number; boy: number; h: number; yer: { x: number; w: number }[] } {
+  const P = 12, YAZI = 34, h = Math.max(a.h, b.h), aw = Math.round((a.w * h) / a.h), bw = Math.round((b.w * h) / b.h);
+  return { en: aw + bw + P * 3, boy: h + P + YAZI, h, yer: [{ x: P, w: aw }, { x: P * 2 + aw, w: bw }] };
+}
+
 /** Saf: çağ geçişi fotoğrafının yeri. Oyuncu şehrine bakıyorsa onun yeri, yoksa en kalabalık yer. */
 export function ciftYeri(binalar: Iterable<{ i: number; j: number }>, k: FotoKamera): FotoKamera {
   const H = 4, say = new Map<number, number>(), l = [...binalar], r = k.h * 0.45;

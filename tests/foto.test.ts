@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FOTO, FOTO_KART, FOTO_METIN } from '../src/data/foto';
-import { FotoAlbum, ciftYeri, fotoKesim, type Depo } from '../src/ui/foto';
+import { FotoAlbum, ciftYeri, ciftYerlesim, fotoKesim, type Depo } from '../src/ui/foto';
 import { fotoHtml } from '../src/ui/fotoKart';
 
 /** Sınırlı depo: tarayıcı gibi dolunca hata verir. */
@@ -10,6 +10,7 @@ function depo(sinir = Infinity): Depo & { m: Map<string, string> } {
     setItem: (k, v) => { let t = v.length; for (const [a, b] of m) if (a !== k) t += b.length; if (t > sinir) throw new Error('dolu'); m.set(k, v); } };
 }
 const f = (n: number, boy = 10) => ({ veri: `data:image/jpeg;base64,${'A'.repeat(boy)}`, ad: 'Şehir', ay: 'Mart', yil: 2000 + n });
+import { dosyaAdi, fotoDosyaAdi, veriBlob } from '../src/ui/dosya';
 
 describe('fotoğraf albümü (SORULAR 206)', () => {
   it('ortadan kırpar: geniş, dik ve çok dar ekran', () => {
@@ -86,5 +87,13 @@ describe('fotoğraf albümü (SORULAR 206)', () => {
     expect(h.indexOf('data-foto="1"')).toBeLessThan(h.indexOf('data-foto="2"')); expect(h).toContain(`<i>${FOTO_KART.once}</i>`);
     expect(fotoHtml(l, { ...d, acik: 3, yan: 1 })).not.toContain('<i>');
     expect(fotoHtml(l, { ...d, acik: 3, seciyor: true })).not.toContain('data-fyan="3"');
+  });
+  it('cihaza kaydet: dosya adı, içerik ve iki resmin yerleşimi', async () => {
+    expect(fotoDosyaAdi('Güneş / Şehri', 'Ağustos', 1950)).toBe('minik-sehir-gunes-sehri-agustos-1950.jpg');
+    expect(fotoDosyaAdi('Minik Şehir', 1900, 1950)).toBe('minik-sehir-1900-1950.jpg'); expect(fotoDosyaAdi('???', 1950)).toBe('minik-sehir-1950.jpg');
+    expect(dosyaAdi('Güneş Şehri', 3)).toBe('minik-sehir-Gunes-Sehri-gun3.json'); // şehir dosyasının adı değişmedi
+    const b = veriBlob(`data:image/jpeg;base64,${btoa('abc')}`); expect(b.type).toBe('image/jpeg'); expect(await b.text()).toBe('abc');
+    const y = ciftYerlesim({ w: 480, h: 300 }, { w: 384, h: 480 });
+    expect(y.yer[0].w).toBe(768); expect(y.yer[1].x).toBeGreaterThan(y.yer[0].x + y.yer[0].w); expect(y.yer[1].x + y.yer[1].w).toBeLessThan(y.en);
   });
 });

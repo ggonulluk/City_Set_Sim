@@ -21,11 +21,28 @@ export function dosyaYap(kayit: SaveData, ad?: string): string {
   return JSON.stringify(d);
 }
 
-/** Dosya adı: şehrin adı (ya da "sehrim") + gün; dosya sisteminde sorun çıkarmayan harfler. */
-export function dosyaAdi(ad: string | undefined, gun: number): string {
+/** Dosya sisteminde sorun çıkarmayan harfler. */
+function temizAd(ad: string | undefined): string {
   const tr: Record<string, string> = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', Ç: 'C', Ğ: 'G', İ: 'I', Ö: 'O', Ş: 'S', Ü: 'U' };
-  const temiz = (ad ?? '').replace(/[çğıöşüÇĞİÖŞÜ]/g, (c) => tr[c]).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
-  return `minik-sehir-${temiz || 'sehrim'}-gun${gun}.json`;
+  return (ad ?? '').replace(/[çğıöşüÇĞİÖŞÜ]/g, (c) => tr[c]).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
+}
+
+/** Dosya adı: şehrin adı (ya da "sehrim") + gün. */
+export function dosyaAdi(ad: string | undefined, gun: number): string {
+  return `minik-sehir-${temizAd(ad) || 'sehrim'}-gun${gun}.json`;
+}
+
+/** Fotoğraf dosyasının adı (SORULAR 206, 3. adım): şehir + ay ve yıl; çiftte iki yıl. */
+export function fotoDosyaAdi(ad: string, ...tarih: (string | number)[]): string {
+  const a = temizAd(ad).toLowerCase().replace(/^minik-sehir-?/, ''); // şehrin adı değişmemişse iki kez yazmasın
+  return ['minik-sehir', a, ...tarih.map((t) => temizAd(String(t)).toLowerCase())].filter(Boolean).join('-') + '.jpg';
+}
+
+/** JPEG veri adresi → dosya içeriği (saf). */
+export function veriBlob(veri: string): Blob {
+  const b = atob(veri.slice(veri.indexOf(',') + 1)), d = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) d[i] = b.charCodeAt(i);
+  return new Blob([d], { type: 'image/jpeg' });
 }
 
 /** Dosyayı oku ve denetle. Bozuk, başka oyunun ya da yeni sürümün dosyasıysa nedenini döndürür. */
@@ -44,9 +61,9 @@ export function dosyaOku(metin: string): { kayit: SaveData } | { hata: 'bozuk' |
   return { kayit: k as SaveData };
 }
 
-/** Metni dosya olarak cihaza ver (tarayıcı indirmesi; iPad'de "Dosyalar'a kaydet" sorar). */
-export function dosyaIndir(metin: string, ad: string): void {
-  const blob = new Blob([metin], { type: 'application/json' });
+/** Metni ya da hazır içeriği dosya olarak cihaza ver (tarayıcı indirmesi; iPad'de "Dosyalar'a kaydet" sorar). */
+export function dosyaIndir(metin: string | Blob, ad: string): void {
+  const blob = metin instanceof Blob ? metin : new Blob([metin], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = ad;
