@@ -841,3 +841,7 @@ Küçük canlı pencere şehri ikinci kez çiziyor, yani bedava değil. "Hızlı
 ## 366. Hangi saat?
 
 Günlük hep "Günaydın" diyordu, çünkü cümle tek ve sabitti. Düzeltirken ilk soru şuydu: hangi saate bakmalı, senin saatine mi, şehrin saatine mi? Oyunda iki saat var ve ekranda görünen şehrinki. Gökyüzü karanlıkken "İyi günler" demek tuhaf olurdu, bu yüzden selam şehrin saatine uyuyor. Bir programda aynı adı taşıyan iki bilgi varsa, hangisini kullandığını açıkça seçmek gerekir.
+
+## 367. Kapatmadan çıkmak
+
+Ana ekrana dönmenin kolay yolu sayfayı baştan yüklemekti. Ama o zaman şehir yalnızca kayıttan geri gelir; cihazda yer kalmadığı için kayıt yazılamadıysa kaybolurdu. Bu yüzden oyun kapanmıyor, ana ekranın arkasında bekliyor. Kayıt da ayrıca yazılıyor. Önemli bir şeyi tek bir yola bağlamamak, yani bir yol bozulursa ötekinin çalışması, programcılıkta sık kullanılan bir güvenlik kuralıdır.

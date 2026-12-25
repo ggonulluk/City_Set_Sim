@@ -21,6 +21,7 @@ export const T = {
   menu: {
     baslik: 'Şehrim',
     ayarBaslik: 'Ayarlar',
+    anaEkran: '🏠 Ana ekran',
     sesler: '🔊 Sesleri ayarla',
     seslerAciklama: 'Ses düzeyi, konuşma, hangi haberler okunsun',
     sesBaslik: 'Sesler',

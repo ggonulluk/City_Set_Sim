@@ -52,6 +52,9 @@ export interface MenuActions {
   /** SORULAR 212: ebeveyn özetinin kaydı. */
   hafta(): HaftaKayit;
   haftaSil(): void;
+  /** SORULAR 226: oyundan başlangıç ekranına dönülebilir mi, ve dön. */
+  anaVar(): boolean;
+  anaEkran(): void;
 }
 
 const M = T.menu;
@@ -92,11 +95,12 @@ export class Menu {
     this.el.className = 'menu';
     this.el.hidden = true;
     this.el.innerHTML = `<div class="panel" role="dialog" aria-label="${M.baslik}">
-      <header><h2></h2><button class="close" aria-label="${M.kapat}">✕</button></header>
+      <header><h2></h2><button class="mana" hidden>${M.anaEkran}</button><button class="close" aria-label="${M.kapat}">✕</button></header>
       <div class="body"></div><div class="toast" hidden></div></div>`;
     root.appendChild(this.el);
     this.body = this.el.querySelector('.body')!;
     this.el.querySelector('.close')!.addEventListener('click', () => this.close());
+    this.el.querySelector('.mana')!.addEventListener('click', () => { this.close(); this.a.anaEkran(); });
     this.el.addEventListener('pointerdown', (e) => { if (e.target === this.el) this.close(); });
     this.body.addEventListener('click', (e) => this.onClick(e));
   }
@@ -117,6 +121,7 @@ export class Menu {
   private baslikYaz(): void {
     const baslik = this.gorunum === 'hafta' ? HAFTA_METIN.baslik : this.gorunum === 'ayar' ? `⚙️ ${M.ayarBaslik}` : `📁 ${M.baslik}`;
     this.el.querySelector('h2')!.textContent = baslik;
+    this.el.querySelector<HTMLElement>('.mana')!.hidden = this.gorunum === 'hafta' || !this.a.anaVar();
     this.el.querySelector('.panel')!.setAttribute('aria-label', baslik);
   }
   /** Ayarlar ile ebeveyn özeti arasında geç. */

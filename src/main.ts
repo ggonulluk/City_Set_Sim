@@ -2436,6 +2436,8 @@ const menu = new Menu(document.getElementById('hud')!, {
   setMola: (v) => { molaDk = v; },
   hafta: () => { hafta.yaz(); return hafta.oku(); },
   haftaSil: () => hafta.sil(),
+  anaVar: () => !baslangic.isOpen && !world.merkez && editTool === null,
+  anaEkran: () => anaEkran(),
   dosyaAc: (kayit) => {
     try { showWorld(World.fromSave(kayit as SaveData)); world.sakinAcilis(); } catch { return false; }
     otoYok = false;
@@ -2448,7 +2450,7 @@ const menu = new Menu(document.getElementById('hud')!, {
 });
 // Not 60: başlangıç ekranı (taslak A). Açıkken şehir arkada durur (zaman akmaz), HUD gizlenir.
 const baslangic = new Baslangic(hudRoot, {
-  devam: () => { sound.play('tik'); baslangicKapat(); },
+  devam: () => { sound.play('tik'); baslangicKapat(true); },
   yeni: () => menu.open('yeni'),
   sehirlerim: () => menu.open('kayit'),
   ayarlar: () => menu.open('ayar'),
@@ -2463,15 +2465,33 @@ function baslangicAc(devam: DevamBilgi | null): void {
   hudRoot.classList.add('bas-acik');
   baslangic.open(devam);
 }
-function baslangicKapat(): void {
+/** SORULAR 226: ana ekrana oyunun içinden dönüldüyse o andaki hız; sayfa yeni açıldıysa null. */
+let anaHiz: number | null = null;
+/** Oyundan başlangıç ekranına dön. Sayfa yenilenmez: kayıt yazılamasa da şehir arkada durur, "Devam et" aynı yerden sürdürür. */
+function anaEkran(): void {
+  if (baslangic.isOpen || world.merkez || editTool !== null) return;
+  // Açık kalan görünümler Görev Modu'na ya da başka şehre taşınmasın
+  surusBitir(); ders.kapat(); tur.kapat(); menuTanit.kapat(); boruKapat(); takipBitir(); tekKart.kapat(); hud.goGez(); select(null); hud.openDrawer(false);
+  if (trafficMode) { trafficMode = false; cityView.setTrafficVisible(false); hud.setTrafficMode(false); }
+  if (xray) { xray = false; hud.setXray(false); }
+  hud.yildizAcik = false; planGoster = false;
+  speech.stop();
+  kare(last); // düğmedeki küçük resim şehrin şimdiki hâli olsun
+  saveTo('oto', true); hafta.yaz();
+  anaHiz = speed;
+  baslangicAc(devamBilgi());
+}
+function baslangicKapat(devam = false): void {
   if (!baslangic.isOpen) return;
+  const hiz = anaHiz; anaHiz = null;
   baslangic.close();
   hudRoot.classList.remove('bas-acik');
-  setSpeed(1);
+  setSpeed((devam && hiz) || 1);
   ogreticiDene();
   if (gorevBekler) { gorevBekler = false; if (!ogretici.aktif) ilkGorevOku(); }
   // Kayıtlı şehre dönünce günlük kendiliğinden açılır (geçen ay varsa)
-  if (!ogretici.aktif && world.gunluk?.gecen) { gunlukAc(); gunlukBekle = GUNLUK.bekle; }
+  if (!(devam && hiz !== null) && !ogretici.aktif && world.gunluk?.gecen) { // oyundan çıkıp dönene günlük yeniden okunmaz
+    gunlukAc(); gunlukBekle = GUNLUK.bekle; }
   jamWarnTick = world.tick; // sıkışıklık uyarısı da açılışta hemen gelmesin
 }
 /** SORULAR 155: devam edince açılan günlük okunurken şehir bekler (kalan gerçek sn). Kart kapanınca, haritaya dokununca ya da hız seçilince biter. */
@@ -2660,7 +2680,7 @@ else if (!loadFrom('oto')) { const t = OYUN_TURU[yasTuru(loadYas() ?? 'orta')]; 
 function devamBilgi(): DevamBilgi | null {
   const m = readMeta('oto');
   // Boş şehir kaydı da "Başla"dır: telefon oyunu arka plana atınca daha başlanmamış şehir kaydediliyor
-  return world.buildings.size > 0 || world.traffic.roadCount > 0 ? { ad: world.ad || undefined, nufus: world.population, gun: world.day, thumb: m?.thumb } : null;
+  return world.buildings.size > 0 || world.traffic.roadCount > 0 ? { ad: world.ad || undefined, nufus: world.population, gun: world.day, thumb: otoYok ? undefined : m?.thumb } : null;
 }
 if (params.has('baslangic') || !(params.has('demo') || params.has('atolye') || params.has('harita') || params.has('devam') || params.has('merkez'))) baslangicAc(devamBilgi());
 if (params.has('merkez')) merkezBasla();
