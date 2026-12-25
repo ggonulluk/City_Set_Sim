@@ -54,6 +54,7 @@ export class SehirSahne {
 
   /** Olay başladı ya da ekip yola çıktı (rota: ekibin yolu). */
   kur(ev: Olay, rota: number[] | null, yolda: boolean): void {
+    if (!SEHIR_SAHNE.acik) return;
     const eski = this.bul(ev.id), y = sahneYeri(this.w, ev, this.uygun, rota);
     this.sil(ev.id);
     if (!y) return;

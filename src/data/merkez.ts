@@ -132,5 +132,5 @@ export const MERKEZ_KART = {
   is: (n: number) => (n > 1 ? `${n} ekip çalışıyor` : 'Ekip çalışıyor'),
   yildiz: (n: number) => `${n} yıldız`,
 };
-/** Kendi şehrindeki olaylarda aynı sahne (SORULAR 221): çocuk yardım edince iş bu kadar hızlanır; yer gösterilince kamera bu kadar yaklaşır. */
-export const SEHIR_SAHNE = { yardimHiz: 1.5, kamera: 7 };
+/** Kendi şehrindeki olaylarda aynı sahne (SORULAR 221): çocuk yardım edince iş bu kadar hızlanır; yer gösterilince kamera bu kadar yaklaşır. `acik: false` özelliği kaldırır, olaylar eski hâline döner. */
+export const SEHIR_SAHNE = { acik: true, yardimHiz: 1.5, kamera: 7 };

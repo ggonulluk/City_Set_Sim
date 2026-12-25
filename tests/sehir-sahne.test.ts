@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { MERKEZ, SEHIR_SAHNE } from '../src/data/merkez';
 import { buildDemoCity } from '../src/sim/demo';
-import type { OlayTuru } from '../src/data/olaylar';
+import { OLAYLAR, type OlayTuru } from '../src/data/olaylar';
 import type { Olay } from '../src/sim/events';
 import type { World } from '../src/sim/world';
 
@@ -43,6 +43,19 @@ describe('Kendi şehrinde olay yeri (SORULAR 221)', () => {
       expect(s.varan).toBe(tur === 'yangin' && s.yer.dur.length > 1 ? 2 : 1);
       expect(bitene(w, ev)).toBeLessThan(MERKEZ.isBirim / SEHIR_SAHNE.yardimHiz + 1.5);
     }
+  });
+
+  afterEach(() => { SEHIR_SAHNE.acik = true; });
+  it.each(TURLER)('%s: anahtar kapalıyken olay eski hâlindeki gibi', (tur) => {
+    const { w, ev } = kur(tur), key = ev.key;
+    w.events.cikar(ev); w.events.sahne.list.length = 0;
+    SEHIR_SAHNE.acik = false;
+    const e = w.events.start(w.buildings.get(key)!, tur);
+    expect(e.durum).toBe('yolda'); expect(e.siddet).toBeUndefined(); expect(w.events.sahne.list).toHaveLength(0);
+    varana(w, e);
+    const sn = bitene(w, e);
+    expect(Math.abs(sn - OLAYLAR[tur].sure)).toBeLessThanOrEqual(1.2);
+    expect(w.traffic.cars.some((c) => c.kind === OLAYLAR[tur].arac && c.task === undefined)).toBe(true); // dönüş hemen
   });
 
   it('sahne sığmayan evde olay eskisi gibi çözülür; bina yıkılınca sahne kalkar', () => {

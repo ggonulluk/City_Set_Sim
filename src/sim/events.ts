@@ -10,6 +10,7 @@ import { OTOYOL } from '../data/yollar';
 import { Tile, tileAt } from './terrain';
 import type { Yas } from '../data/yas';
 import { kacakYeri } from './boru';
+import { SEHIR_SAHNE } from '../data/merkez';
 import { SehirSahne } from './sehirSahne';
 
 /** Olay bu yaş kümesinde çıkar mı (SORULAR 164). */
@@ -381,7 +382,7 @@ export class Events {
     if (OLAYLAR[tur].hedef === 'yol') { const k = this.kazaYeri(b); if (k >= 0) ev.yol = k; }
     if (tur === 'sizinti') this.boruYeri(ev);
     if (tur === 'kedi' && bekle) { this.kediIzle(ev); if (ev.iz) ev.bekle = KEDI.bekle; }
-    if (tur === 'yangin') ev.siddet = 1; // küçük alev, görüntü için
+    if (tur === 'yangin' && SEHIR_SAHNE.acik) ev.siddet = 1; // küçük alev, görüntü için
     if (tur === 'parkTemizlik' && this.w.yaprakBoyu(ev.key) >= MEVSIM_IZI.yaprakEsik) ev.yaprak = true;
     this.list.push(ev);
     this.sahneKur(ev);
