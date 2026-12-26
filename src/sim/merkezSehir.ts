@@ -77,3 +77,19 @@ export function buildMerkezSehir(): World {
   for (let k = 0; k < 300; k++) w.step(); // sokaklar dolsun
   return w;
 }
+
+/** Yeni köprü yapılabilecek yerler: ırmakta kesilen sokakların eksik kareleri (yol, bina ve istasyon yoksa). */
+export function kopruYerleri(w: World): [number, number][][] {
+  const M = MERKEZ_SEHIR, x1 = M.x[M.x.length - 1], out: [number, number][][] = [];
+  for (const j of M.y) {
+    const kareler: [number, number][] = [];
+    for (let i = M.x[0]; i <= x1; i++) {
+      if (w.isRoad(i, j)) continue;
+      const bas = i; while (i < x1 && !w.isRoad(i, j)) i++;
+      const parca = Array.from({ length: i - bas }, (_, q): [number, number] => [bas + q, j]);
+      if (parca.some(([a, b]) => tileAt(w.terrain, a, b) === Tile.Water)) kareler.push(...parca);
+    }
+    if (kareler.length && kareler.every(([a, b]) => w.canRoad(a, b, RoadType.Cadde))) out.push(kareler);
+  }
+  return out;
+}

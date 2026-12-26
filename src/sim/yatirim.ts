@@ -1,26 +1,30 @@
 import { ARACLAR, type AracTuru } from '../data/araclar';
 import { HIZMETLER, type HizmetId } from '../data/hizmetler';
-import { OLAYLAR } from '../data/olaylar';
+import { EKIPLER, OLAYLAR } from '../data/olaylar';
 import { CAGRILAR } from '../data/merkez';
 import { YATIRIM } from '../data/yatirim';
+import { RoadType, YOLLAR } from '../data/yollar';
+import { kopruYerleri } from './merkezSehir';
 import type { Building, World } from './world';
 import { agirArac, yokusCarpani } from './yokus';
 
-/** Kurulan yatırım: ikinci istasyonun önündeki yol karesi. */
-export interface Yatirilan { hizmet: HizmetId; kare: number }
+/** Kurulan yatırım: ikinci istasyon (önündeki yol karesi) ya da köprünün yeni yol kareleri. */
+export interface Yatirilan { hizmet?: HizmetId; kare?: number; yol?: number[] }
 /** İstasyonun kurulabileceği yer (sol üst köşe), önündeki yol ve ortalama yolu ne kadar kısalttığı (sn). */
 export interface YatirimYeri { i: number; j: number; kare: number; kazanc: number }
+/** Köprü yeri: yapılacak kareler, simgenin yeri (sol üst köşe), ekip başına yolu kısalan binalar (`evler` sırası) ve en çok kısalan süre; kazanc: ekiplerin ortalama kısalması. */
+export interface KopruYeri { i: number; j: number; kareler: [number, number][]; kazanc: number; evler: number[]; ekipler: { hizmet: HizmetId; evler: number[]; enCok: number; ortalama: number }[] }
 export interface YolOlcum { hizli: number; ortalama: number }
 
-/** Verilen karelerden bütün yollara siren süresi (sn); ulaşılmayan yer sonsuz. Dönüşsüz katlı kavşak sayılmaz (hazır şehirde yok). */
-export function sirenSureleri(w: World, baslar: number[], arac: AracTuru): Float64Array {
-  const N = w.size, t = w.traffic, agir = agirArac(arac), hiz = ARACLAR[arac].hiz, s = new Float64Array(N * N).fill(Infinity), kuyruk: number[] = [], sirada = new Uint8Array(N * N);
-  for (const k of baslar) { s[k] = 1 / t.yolOf(k).hiz / hiz; kuyruk.push(k); sirada[k] = 1; }
+/** Verilen karelerden bütün yollara siren süresi (sn); ulaşılmayan yer sonsuz. Dönüşsüz katlı kavşak sayılmaz (hazır şehirde yok). yeni: yapılmış gibi sayılan cadde kareleri. */
+export function sirenSureleri(w: World, baslar: number[], arac: AracTuru, yeni?: Set<number>): Float64Array {
+  const N = w.size, t = w.traffic, agir = agirArac(arac), hiz = ARACLAR[arac].hiz, s = new Float64Array(N * N).fill(Infinity), kuyruk: number[] = [], sirada = new Uint8Array(N * N), yolHiz = (k: number) => (yeni?.has(k) ? YOLLAR[RoadType.Cadde] : t.yolOf(k)).hiz;
+  for (const k of baslar) { s[k] = 1 / yolHiz(k) / hiz; kuyruk.push(k); sirada[k] = 1; }
   for (let q = 0; q < kuyruk.length; q++) {
     const k = kuyruk[q], i = k % N; sirada[k] = 0;
     for (const n of [i > 0 ? k - 1 : -1, i < N - 1 ? k + 1 : -1, k - N, k + N]) {
-      if (n < 0 || n >= N * N || !(w.roads[n] || w.koyPatikasi(n)) || !w.stepOk(k, Math.abs(n - k) === N ? 0 : 1, n)) continue;
-      const y = s[k] + 1 / (t.yolOf(n).hiz * yokusCarpani(t.egim(k, n), agir)) / hiz;
+      if (n < 0 || n >= N * N || !(w.roads[n] || yeni?.has(n) || w.koyPatikasi(n)) || !w.stepOk(k, Math.abs(n - k) === N ? 0 : 1, n)) continue;
+      const y = s[k] + 1 / (yolHiz(n) * yokusCarpani(t.egim(k, n), agir)) / hiz;
       if (y >= s[n] - 1e-9) continue;
       s[n] = y;
       if (!sirada[n]) { sirada[n] = 1; kuyruk.push(n); }
@@ -39,10 +43,15 @@ export class YatirimSecim {
   sureler: number[] = [];
   once: YolOlcum = { hizli: 0, ortalama: 0 };
   sonra: YolOlcum | null = null;
+  /** Köprü seçiliyorsa yerleri ve denenen yer. */
+  kopruler: KopruYeri[] | null = null;
+  kopru: KopruYeri | null = null;
+  readonly kopruVar: boolean;
   private ilk: ArrayLike<number> = [];
 
   constructor(private w: World) {
     this.evler = [...w.buildings.values()].filter((b) => b.zone).map((b) => ({ b, yol: w.roadAccess(b) })).filter((e) => e.yol >= 0);
+    this.kopruVar = kopruYerleri(w).length > 0;
   }
 
   private arac(h: HizmetId): AracTuru { return OLAYLAR[CAGRILAR.find((c) => OLAYLAR[c.tur].hizmet === h)!.tur].arac; }
@@ -90,6 +99,24 @@ export class YatirimSecim {
     return out.sort((a, b) => (a.i - a.j) - (b.i - b.j));
   }
 
+  /** Köprü yeri seç: her yerde hangi ekip hangi binaya daha çabuk varır. uc: küçük yaşta en iyi iki yer ve en zayıfı. */
+  kopruAc(merkezler: (h: HizmetId) => number[], uc: boolean): void {
+    this.bosalt();
+    const w = this.w, bugun = EKIPLER.map(({ hizmet }) => { const arac = this.arac(hizmet), mer = merkezler(hizmet); return { hizmet, arac, mer, s: sirenSureleri(w, mer, arac) }; });
+    const s = kopruYerleri(w).map((kareler): KopruYeri => {
+      const yeni = new Set(kareler.map(([i, j]) => w.idx(i, j))), hepsi = new Set<number>();
+      const ekipler = bugun.map(({ hizmet, arac, mer, s: once }) => {
+        const sonra = sirenSureleri(w, mer, arac, yeni), fark = this.evler.map((e) => once[e.yol] - sonra[e.yol]), evler = fark.flatMap((f, k) => (f >= YATIRIM.fark ? [k] : []));
+        for (const k of evler) hepsi.add(k);
+        return { hizmet, evler, enCok: Math.max(0, ...fark), ortalama: fark.reduce((a, b) => a + b, 0) / Math.max(1, fark.length) };
+      });
+      const orta = kareler[kareler.length >> 1];
+      return { i: orta[0], j: orta[1], kareler, evler: [...hepsi], ekipler, kazanc: ekipler.reduce((a, e) => a + e.ortalama, 0) / ekipler.length };
+    }).sort((a, b) => b.kazanc - a.kazanc);
+    this.enIyi = Math.max(0, ...s.map((y) => y.kazanc));
+    this.kopruler = (uc && s.length > 3 ? [s[0], s[1], s[s.length - 1]] : s).sort((a, b) => a.j - b.j);
+  }
+
   /** Yan yana duran yerlerden birer tane (en iyiden başlayarak). */
   private seyrelt(): YatirimYeri[] {
     const out: YatirimYeri[] = [];
@@ -105,9 +132,9 @@ export class YatirimSecim {
 
   /** Seçili yer ne kadar işe yarıyor (en iyi yere göre). */
   get sonuc(): 'iyi' | 'orta' | 'az' {
-    const p = this.enIyi > 0 ? (this.secili?.kazanc ?? 0) / this.enIyi : 0;
+    const p = this.enIyi > 0 ? ((this.kopru ?? this.secili)?.kazanc ?? 0) / this.enIyi : 0;
     return p >= YATIRIM.iyi ? 'iyi' : p >= YATIRIM.orta ? 'orta' : 'az';
   }
 
-  bosalt(): void { this.hizmet = null; this.yerler = []; this.secili = null; this.sonra = null; this.sureler = []; }
+  bosalt(): void { this.kopruler = this.kopru = null; this.hizmet = null; this.yerler = []; this.secili = null; this.sonra = null; this.sureler = []; }
 }

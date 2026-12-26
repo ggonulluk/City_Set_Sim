@@ -683,8 +683,8 @@ export class Traffic {
    * Görev aracının en hızlı rotası (SORULAR 218): siren kuyruğa, kazaya ve gişeye takılmaz,
    * bu yüzden kalabalıktan kaçıp yolunu uzatmaz; yalnızca yol türü ve yokuş sayılır.
    */
-  sirenRota(from: number, to: number): number[] | null {
-    return this.rotaBul(from, to, this.sirenCost);
+  sirenRota(from: number, to: number, haric?: Set<number>): number[] | null {
+    return this.rotaBul(from, to, haric?.size ? (k) => (haric.has(k) ? Infinity : this.sirenCost(k)) : this.sirenCost);
   }
   private sirenCost = (k: number): number => (this.w.roads[k] || this.w.koyPatikasi(k) ? 1 / this.yolOf(k).hiz : Infinity);
 

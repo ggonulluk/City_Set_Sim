@@ -1,13 +1,14 @@
 /**
- * Görev Modu yatırımları (SORULAR 229): karneden sonra şehre ikinci bir istasyon kurulur, sonraki vardiyada farkı görünür.
- * `acik: false` özelliği kaldırır. enCok: oyun boyunca yatırım; hizli: “çabuk varılan” bina (sn);
+ * Görev Modu yatırımları (SORULAR 229): karneden sonra şehre ikinci bir istasyon kurulur ya da ırmağa köprü yapılır, sonraki vardiyada farkı görünür.
+ * `acik: false` özelliği kaldırır, `kopru: false` yalnızca köprüyü. fark: köprünün işe yaradığı bina (en az bu kadar sn). enCok: oyun boyunca yatırım; hizli: “çabuk varılan” bina (sn);
  * iyi, orta: yerin kazancı, en iyi yerin kazancının en az bu payı; ara: küçük yaşta gösterilen üç yerin birbirine uzaklığı; seyrek: 9 yaş ve üstünde gösterilen yerlerin arası (kare; parmakla seçilebilsin).
  */
-export const YATIRIM = { acik: true, enCok: 3, hizli: 10, iyi: 0.75, orta: 0.35, ara: 8, seyrek: 2.9 };
+export const YATIRIM = { acik: true, kopru: true, fark: 1, enCok: 3, hizli: 10, iyi: 0.75, orta: 0.35, ara: 8, seyrek: 2.9 };
 
 /** Okunan cümleler (sayı yok). */
 export const YATIRIM_METIN = {
   sor: 'Şehre bir yatırım yapabilirsin. Hangi ekibe ikinci istasyon kuralım?',
+  sorKopru: 'Şehre bir yatırım yapabilirsin. Bir ekibe ikinci istasyon kur ya da ırmağa yeni köprü yap.',
   yer: 'Mavi yerlerden birine dokun. Ekibin nereye çabuk vardığını göreceksin.',
   yerKucuk: 'Üç yerden birine dokun. Ekibin nereye çabuk vardığını göreceksin.',
   sonuc: {
@@ -17,6 +18,15 @@ export const YATIRIM_METIN = {
   },
   kuruldu: 'Yeni istasyon kuruldu. Bakalım ekip ne kadar çabuk varacak.',
   kazanc: 'Yeni istasyon yolu kısalttı.',
+  kopru: {
+    yer: 'Köprü için işaretli yerlerden birine dokun. Yolu kısalan binaları göreceksin.',
+    iyi: 'Bu köprü çok işe yarar. Ekipler birçok binaya daha çabuk varacak.',
+    orta: 'Bu köprü işe yarar. Daha iyisi de olabilir.',
+    az: 'Bu köprü az binaya yarıyor. Başka bir yer de deneyebilirsin.',
+    kuruldu: 'Yeni köprü yapıldı. Bakalım ekipler ne kadar çabuk varacak.',
+    kazanc: 'Yeni köprü yolu kısalttı.',
+    ikisi: 'Yaptığın yatırımlar yolu kısalttı.',
+  },
 };
 
 /** Yalnızca ekranda. */
@@ -28,4 +38,7 @@ export const YATIRIM_KART = {
   cabuk: (n: number) => `${n} saniyede varıyor`, gec: 'Daha geç varıyor',
   vardiya: (n: number) => `🏢 Yeni istasyon bu vardiyada ${Math.round(n)} sn kazandırdı`, vardiyaYok: '🏢 Bu vardiyada yeni istasyondan ekip çıkmadı',
   enIyi: 'yatırımlı şehir',
+  kopru: '🌉 Yeni köprü', kopruYap: '🏗️ Yap', baskaYatirim: '↩️ Başka yatırım', kopruBina: 'Daha çabuk varılan bina', kopruNokta: 'Bir ekip daha çabuk varıyor',
+  enCok: (ikon: string, ad: string, sn: number) => `En çok kısalan yol: ${ikon} ${ad}, ${Math.round(sn)} sn`,
+  ikisi: '🏗️ Yatırımların', hepsi: (n: number) => `🏗️ Yatırımların bu vardiyada ${Math.round(n)} sn kazandırdı`, hepsiYok: '🏗️ Bu vardiyada yatırımların yolu kısaltmadı',
 };

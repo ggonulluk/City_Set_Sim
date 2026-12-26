@@ -857,3 +857,7 @@ Kendi şehrinde çağrı gelince kartı hemen açmak kolaydı. Ama çocuk o sır
 ## 370. Çok seçenek, seçememek demektir
 
 İkinci istasyon haritada 75 yere kurulabiliyordu ve ilk hâlinde hepsini gösterdim. Mavi yerler birbirine yapıştı, parmakla istediğine dokunmak zorlaştı. Oysa yan yana iki yerin sonucu neredeyse aynıydı. Şimdi her küçük bölgeden yalnızca en iyi yer görünüyor. Çocuk daha az yer görüyor ama gerçekten farklı yerler arasında seçim yapıyor.
+
+## 371. Zincir, en yavaş halkası kadar hızlıdır
+
+Irmağa hızlı bir köprü yapmak itfaiyenin yolunu ortalama 1,2 saniye kısalttı. Köprüye giden dar sokağı da genişletince kazanç 3 saniyeye çıktı. Köprünün kendisi değişmedi, ama önündeki dar yol artık onu yavaşlatmıyordu. Bir şeyi hızlandırmak istersen önce en çok nerede beklendiğine bak: orası düzelmeden başka yeri iyileştirmek az işe yarar.

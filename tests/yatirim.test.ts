@@ -5,7 +5,7 @@ import type { Yas } from '../src/data/yas';
 import { YATIRIM } from '../src/data/yatirim';
 import type { HizmetId } from '../src/data/hizmetler';
 import { GorevMerkezi } from '../src/sim/merkez';
-import { buildMerkezSehir } from '../src/sim/merkezSehir';
+import { buildMerkezSehir, kopruYerleri } from '../src/sim/merkezSehir';
 import { sirenSureleri } from '../src/sim/yatirim';
 import { TICKS_PER_SECOND as TPS } from '../src/sim/world';
 
@@ -88,5 +88,55 @@ describe('Görev Modu yatırımı (SORULAR 229)', () => {
       return out;
     };
     expect(iz(true)).toEqual(iz(false));
+  });
+
+  // ---------- 2. adım: yeni köprü ----------
+  const kopruKur = (yas: Yas, sira: number, seed = 3) => { const k = kur(yas, seed); k.m.yatirimKopru(); const p = [...k.y.kopruler!].sort((a, b) => b.kazanc - a.kazanc)[sira]; k.m.kopruYer(p); const sonuc = k.y.sonuc; expect(k.m.yatirimKur()).toBe(true); return { ...k, p, sonuc }; };
+
+  it('köprü yerleri: önizleme, köprü yapılınca ölçülenle aynı; iyi ve zayıf yer ayrılır; küçük yaşta üç yer', () => {
+    const { w, m, y } = kur(); m.yatirimKopru();
+    const yerler = y.kopruler!;
+    expect(yerler.length).toBe(4);
+    expect(w.isRoad(yerler[0].i, yerler[0].j)).toBe(false); // yalnızca önizleme
+    const olc = (v: typeof w, h: HizmetId) => sirenSureleri(v, m['merkezler'](h), OLAYLAR[CAGRILAR[noOf(h)].tur].arac), once = EKIP.map((h) => olc(w, h));
+    for (const p of yerler) {
+      const k = buildMerkezSehir(); k.placeRoads(p.kareler, 2);
+      EKIP.forEach((h, q) => {
+        const s = olc(k, h), n = y.evler.filter((e) => once[q][e.yol] - s[e.yol] >= YATIRIM.fark).length;
+        expect(Math.abs(n - p.ekipler.find((e) => e.hizmet === h)!.evler.length)).toBeLessThanOrEqual(3);
+      });
+    }
+    const s = [...yerler].sort((a, b) => b.kazanc - a.kazanc);
+    m.kopruYer(s[0]); expect(y.sonuc).toBe('iyi'); expect(s[0].evler.length).toBeGreaterThan(200);
+    m.kopruYer(s[3]); expect(y.sonuc).toBe('az');
+    const a = kur('kucuk'); a.m.yatirimKopru(); expect(a.y.kopruler!.length).toBe(3);
+  });
+
+  it('köprü yapılınca ilk çağrı ondan geçer; hedef köprüsüz yola göre kalır, kazanç çocuğundur', () => {
+    for (const yas of ['kucuk', 'orta', 'buyuk'] as const) for (const sira of [0, 2]) {
+      const { w, m, p } = kopruKur(yas, sira), yeni = new Set(p.kareler.map(([i, j]) => w.idx(i, j)));
+      expect(p.kareler.every(([i, j]) => w.roadType(i, j) === 2)).toBe(true);
+      m.hemen(); for (let k = 0; k < TPS; k++) w.step();
+      expect(m.cagri!.kopru).toBe(true); expect(m.cagri!.kazanc).toBeGreaterThan(0.5);
+      for (let n = 0; n < 20; n++) {
+        m.yeniCagri();
+        const c = m.cagri!, arac = OLAYLAR[c.olay.tur].arac, bas = m['merkezler'](c.hizmet)[0], eski = w.traffic.idealSure(w.traffic.sirenRota(bas, c.son, yeni)!, arac);
+        expect(c.hedef).toBeCloseTo(MERKEZ.dusunme[yas] + eski + MERKEZ.isBirim, 5);
+        expect(c.kopru).toBe(c.enHizli.some((k) => yeni.has(k)));
+        expect(c.yatirimSn).toBeCloseTo(eski - w.traffic.idealSure(c.enHizli, arac), 5);
+        expect(m.gecerli(c.ikinci)).toBe(true);
+      }
+    }
+  });
+
+  it('köprü ve istasyon birlikte çalışır; yapılan yer listeden çıkar; anahtar yalnızca köprüyü kapatır', () => {
+    const { w, m, p } = kopruKur('orta', 0);
+    expect(kopruYerleri(w).length).toBe(3);
+    m.karne = true; m.yatirimAc(); m.yatirimEkip('itfaiye'); expect(m.yatirim!.kopruler).toBeNull(); m.yatirimYer(m.yatirim!.yerler[0]); expect(m.yatirimKur()).toBe(true);
+    expect(m.yatirimlar.map((x) => !!x.yol)).toEqual([true, false]);
+    m.karne = true; m.yatirimAc(); m.yatirimKopru(); expect(m.yatirim!.kopruler!.some((q) => q.j === p.j)).toBe(false);
+    m.yatirimEkip(null); expect(m.yatirim!.kopruler).toBeNull(); expect(m.yatirimKur()).toBe(false);
+    YATIRIM.kopru = false;
+    try { const k = kur(); k.m.yatirimKopru(); expect(k.y.kopruler).toBeNull(); expect(k.m.yatirimOlur).toBe(true); } finally { YATIRIM.kopru = true; }
   });
 });

@@ -72,13 +72,13 @@ import { bolgeBilgi, type BolgeBilgi } from './sim/planBilgi';
 import { TakvimView } from './render/takvimView';
 import { NedenView } from './render/nedenView';
 import { RotaView, type RotaCizgi } from './render/rotaView';
-import { MerkezKart, type MerkezIsaret } from './ui/merkezKart';
+import { MerkezKart, kazancSoz, type MerkezIsaret } from './ui/merkezKart';
 import { MerkezOda, PencereOlcum, pencereCagri } from './ui/merkezOda';
 import { buildMerkezSehir } from './sim/merkezSehir';
 import { GorevMerkezi, karneOzet, type Cagri, type Evre } from './sim/merkez';
 import { YatirimView } from './render/yatirimView';
-import type { YatirimYeri } from './sim/yatirim';
-import { YATIRIM_METIN } from './data/yatirim';
+import type { KopruYeri, YatirimYeri } from './sim/yatirim';
+import { YATIRIM, YATIRIM_METIN } from './data/yatirim';
 import { CAGRILAR, MERKEZ_KART, MERKEZ_METIN, MERKEZ_ODA, SEHIR_SAHNE, YONET, YONET_METIN } from './data/merkez';
 import { SehirYonetim } from './sim/yonetim';
 import { nedenAt } from './sim/neden';
@@ -1766,12 +1766,14 @@ const merkezKart = new MerkezKart(hudRoot, {
   hazir: (h) => { const m = gm()!; sound.play('tik'); m.hazirSec(h); if (m.ara?.secili) speech.merkezSay(MERKEZ_METIN.hazirYer); },
   hemen: () => gm()!.hemen(),
   yeni: () => { sound.play('tik'); merkezNo = 0; merkezSoylenen.clear(); merkezDuyulan.clear(); gm()!.vardiyaBasla(); },
-  yatirim: () => { sound.play('tik'); gm()!.yatirimAc(); speech.merkezSay(YATIRIM_METIN.sor); },
+  yatirim: () => { sound.play('tik'); gm()!.yatirimAc(); speech.merkezSay(YATIRIM.kopru && gm()!.yatirim?.kopruVar ? YATIRIM_METIN.sorKopru : YATIRIM_METIN.sor); },
   yatirimEkip: (h) => { sound.play('tik'); gm()!.yatirimEkip(h); if (h) speech.merkezSay(merkezKucuk() ? YATIRIM_METIN.yerKucuk : YATIRIM_METIN.yer); },
+  yatirimKopru: () => { sound.play('tik'); gm()!.yatirimKopru(); speech.merkezSay(YATIRIM_METIN.kopru.yer); },
   yatirimKapat: () => { sound.play('tik'); gm()!.yatirimKapat(); },
   yatirimKur: () => {
     merkezNo = 0; merkezSoylenen.clear(); merkezDuyulan.clear();
-    if (gm()!.yatirimKur()) { sound.play('sevinc'); yatirimYeni = true; } else sound.play('olmaz');
+    const kopru = !!gm()!.yatirim?.kopru;
+    if (gm()!.yatirimKur()) { sound.play('sevinc'); yatirimYeni = kopru ? YATIRIM_METIN.kopru.kuruldu : YATIRIM_METIN.kuruldu; } else sound.play('olmaz');
   },
   cik: () => { if (world.merkez) location.reload(); else { sound.play('tik'); yonetKapat(); } }, // başlangıç ekranı, çocuğun şehri kayıttan
   dinle: () => { const c = gm()?.cagri; if (c) speech.merkezSay(c.ihbar); },
@@ -2057,21 +2059,21 @@ function merkezDokun(ndc: THREE.Vector2): void {
   if (s !== 'ok') speech.merkezSay(MERKEZ_METIN.gidilmez);
   else if (m.yolTamam && !once) speech.merkezSay(MERKEZ_METIN.yolHazir);
 }
-// ---------- Yatırım: ikinci istasyon (SORULAR 229) ----------
+// ---------- Yatırım: ikinci istasyon ve köprü (SORULAR 229) ----------
 /** Az önce kuruldu (sonraki sakin ara bunu söyler); çizilen sürüm ve açılmadan önceki bakış. */
-let yatirimYeni = false, yatirimCizim = '', yatirimOnce: { x: number; z: number; h: number } | null = null;
-const yatirimNokta = (y: YatirimYeri, b: number): THREE.Vector3 => new THREE.Vector3(y.i + b / 2, deckHeightAt(world.terrain, y.i + b / 2, y.j + b / 2), y.j + b / 2);
+let yatirimYeni = '', yatirimCizim = '', yatirimOnce: { x: number; z: number; h: number } | null = null;
+const yatirimNokta = (y: YatirimYeri | KopruYeri, b: number): THREE.Vector3 => new THREE.Vector3(y.i + b / 2, deckHeightAt(world.terrain, y.i + b / 2, y.j + b / 2), y.j + b / 2);
 /** Her karede: noktalar, simgeler ve bütün şehri gösteren kamera. */
 function yatirimKare(m: GorevMerkezi): void {
   const y = m.yatirim, h = y?.hizmet;
-  if (!y || !h) {
+  if (!y || !(h || y.kopruler)) {
     if (!yatirimOnce) return;
     yatirimView.temizle(); yatirimCizim = '';
     rig.target.set(yatirimOnce.x, 1, yatirimOnce.z); rig.setViewH(yatirimOnce.h); rig.viewHTarget = yatirimOnce.h; rig.apply();
     yatirimOnce = null;
     return;
   }
-  const kucuk = merkezKucuk(), boy = HIZMETLER[h].boyut;
+  const kucuk = merkezKucuk(), boy = h ? HIZMETLER[h].boyut : 1;
   if (!yatirimOnce) {
     yatirimOnce = { x: rig.target.x, z: rig.target.z, h: rig.viewH };
     merkezUstSinir();
@@ -2080,14 +2082,23 @@ function yatirimKare(m: GorevMerkezi): void {
   }
   if (yatirimCizim !== `${m.version}`) { yatirimCizim = `${m.version}`; yatirimView.goster(world, y, !kucuk); }
   yatirimView.update(rig.camera, innerHeight / rig.viewH);
-  const list: Parameters<MerkezKart['isaretle']>[0] = [], ikon = EKIPLER.find((e) => e.hizmet === h)!.ikon;
+  const list: Parameters<MerkezKart['isaretle']>[0] = [], ikon = EKIPLER.find((e) => e.hizmet === h)?.ikon ?? '🌉';
   const ekle = (yazi: string, tur: MerkezIsaret, p: THREE.Vector3) => { p.project(rig.camera); list.push({ ikon: yazi, tur, x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight }); };
-  for (const b of world.buildings.values()) if (b.service === h) ekle(ikon, 'merkez', yatirimNokta(b as unknown as YatirimYeri, boy));
+  if (h) for (const b of world.buildings.values()) if (b.service === h) ekle(ikon, 'merkez', yatirimNokta(b as unknown as YatirimYeri, boy));
   y.yerler.forEach((q, k) => { if (q === y.secili) ekle(ikon, 'yer secili', yatirimNokta(q, boy)); else if (kucuk) ekle('ABC'[k], 'yer', yatirimNokta(q, boy)); });
+  y.kopruler?.forEach((q, k) => ekle(q === y.kopru ? ikon : 'ABCDE'[k], q === y.kopru ? 'yer secili' : 'yer', yatirimNokta(q, 1)));
   merkezKart.isaretle(list);
 }
 function yatirimDokun(ndc: THREE.Vector2): void {
   const m = gm()!, y = m.yatirim!;
+  if (y.kopruler) { // simgesine ya da mavi karelerine
+    let en = 44, yer: KopruYeri | null = null;
+    const bak = (q: KopruYeri, p: THREE.Vector3, kalk: number) => { p.project(rig.camera); const d = Math.hypot((p.x - ndc.x) * innerWidth / 2, (p.y - ndc.y) * innerHeight / 2 + kalk); if (d < en) { en = d; yer = q; } };
+    for (const q of y.kopruler) { bak(q, yatirimNokta(q, 1), 29); for (const [i, j] of q.kareler) bak(q, yatirimNokta({ ...q, i, j }, 1), 0); }
+    if (!yer || yer === y.kopru) return;
+    sound.play('tik'); m.kopruYer(yer); speech.merkezSay(YATIRIM_METIN.kopru[y.sonuc]);
+    return;
+  }
   if (!y.hizmet) return;
   const kucuk = merkezKucuk(), boy = HIZMETLER[y.hizmet].boyut;
   let en = kucuk ? 44 : 34, yer: YatirimYeri | null = null;
@@ -2129,8 +2140,8 @@ function merkezKare(): void {
   const hal = c ? 'cagri' : m.karne ? 'karne' : m.ara ? `ara${m.sonuclar.length}` : '';
   if (hal !== merkezHal) {
     merkezHal = hal;
-    if (m.ara) speech.merkezSay(`${m.sonuclar.length ? MERKEZ_METIN.ara : yatirimYeni ? YATIRIM_METIN.kuruldu : MERKEZ_METIN.basla} ${CAGRILAR[m.ara.no].haber} ${m.siradakiDalga > 1 ? `${MERKEZ_METIN.coklu} ` : ''}${MERKEZ_METIN.hazirla}`);
-    yatirimYeni = false;
+    if (m.ara) speech.merkezSay(`${m.sonuclar.length ? MERKEZ_METIN.ara : yatirimYeni || MERKEZ_METIN.basla} ${CAGRILAR[m.ara.no].haber} ${m.siradakiDalga > 1 ? `${MERKEZ_METIN.coklu} ` : ''}${MERKEZ_METIN.hazirla}`);
+    yatirimYeni = '';
     if (m.karne) {
       const o = karneOzet(m.sonuclar);
       merkezRekorOku();
@@ -2142,7 +2153,7 @@ function merkezKare(): void {
   }
   merkezKart.guncelle(m, merkezKucuk(), merkezRekor);
   yatirimKare(m);
-  if (!c) { kameraKapat(); rotaView.temizle(); merkezCizim = ''; if (!m.yatirim?.hizmet) merkezIsaret(null); return; }
+  if (!c) { kameraKapat(); rotaView.temizle(); merkezCizim = ''; if (!m.yatirim?.hizmet && !m.yatirim?.kopruler) merkezIsaret(null); return; }
   for (const x of m.cagrilar) {
     const once = merkezDuyulan.get(x.no);
     if (once === x.evre) continue;
@@ -2164,7 +2175,7 @@ function merkezKare(): void {
     if (soyle && c.evre === 'bitti' && c.sonuc) {
       const s = c.sonuc;
       sound.play('sevinc');
-      speech.merkezSay([MERKEZ_METIN.bitti, s.yol ? MERKEZ_METIN.yolIyi : MERKEZ_METIN.yolUzun, s.ekip ? MERKEZ_METIN.ekipIyi : s.gonderilen < s.gereken ? MERKEZ_METIN.ekipAz : MERKEZ_METIN.ekipCok, s.sure ? MERKEZ_METIN.sureIyi : MERKEZ_METIN.sureGec, ...(s.kazanc >= 1 ? [s.istasyon ? YATIRIM_METIN.kazanc : MERKEZ_METIN.hazirIyi] : []), ...(m.kendi && s.yildiz === 3 ? [KOMSU_METIN.sevinc] : [])].join(' '));
+      speech.merkezSay([MERKEZ_METIN.bitti, s.yol ? MERKEZ_METIN.yolIyi : MERKEZ_METIN.yolUzun, s.ekip ? MERKEZ_METIN.ekipIyi : s.gonderilen < s.gereken ? MERKEZ_METIN.ekipAz : MERKEZ_METIN.ekipCok, s.sure ? MERKEZ_METIN.sureIyi : MERKEZ_METIN.sureGec, ...(s.kazanc >= 1 ? [kazancSoz(s)] : []), ...(m.kendi && s.yildiz === 3 ? [KOMSU_METIN.sevinc] : [])].join(' '));
     }
   }
   merkezIsaret(c);

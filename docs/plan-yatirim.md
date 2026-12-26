@@ -1,6 +1,6 @@
 # Görev Modu: yatırımlar (SORULAR 229)
 
-Durum: **A-E önerildiği gibi onaylandı (2026-12-26). 1. adım bitti** (`gorsel-yatirim.png`; main’e alınması onay bekliyor). Taslak: `gorsel-yatirim-taslak.png` (şehir oyunun kendi çizimi, kartlar ve noktalar taslak; “21 sn” örnek, öteki sayılar ölçüm).
+Durum: **A-E önerildiği gibi onaylandı (2026-12-26). 1. adım bitti** (`gorsel-yatirim.png`; main’de, da090ac). **2. adım bitti** (`gorsel-yatirim-kopru.png`; main’e alınması onay bekliyor). Taslak: `gorsel-yatirim-taslak.png` (şehir oyunun kendi çizimi, kartlar ve noktalar taslak; “21 sn” örnek, öteki sayılar ölçüm).
 Betikler scratchpad’de: `yt.cjs`, `olcum-yatirim.test.ts.txt`.
 
 ## Amaç
@@ -57,6 +57,20 @@ Eski plandaki “ikinci araç” çıkıyor: her merkezde tek araç kuralı uygu
 - 9 yaş ve üstünde yan yana yerlerden birer tane gösterilir (`YATIRIM.seyrek`); 75 yer parmakla seçilemeyecek kadar sıkıştı.
 - Kurulduktan sonraki ilk çağrı o ekibin olur ve yeni istasyonun işe yaradığı bir evden gelir. Kazanç az da olsa gerçek sayıdır.
 - Yeni istasyonun yakınında iki yol arasındaki fark kuralı esnetildi, yoksa çağrılar yine uzağa kayıyordu. Ölçüm: en iyi yere kurulunca 30 çağrının 26-30’u yeni istasyondan çıkıyor, ortalama 4-10 sn kazanıyor.
+
+## 2. adım: yeni köprü
+Irmakta kesilen dört sokak (y = 18, 24, 35, 40) aday; köprü iki şeritli cadde olur, sokağın gerisi sokak kalır. Ölçüm (köprünün en az 1 sn kısalttığı bina sayısı):
+
+| Yer | 🚒 | 🚑 | 🚓 | 🛠️ | 🐾 | Köprüden geçen çağrı (100’de) |
+|---|---|---|---|---|---|---|
+| A (18) | 220 | 22 | 42 | 15 | 22 | 32 |
+| B (24) | 215 | 31 | 22 | 12 | 31 | 24 |
+| C (35) | 0 | 13 | 5 | 62 | 5 | 14 |
+| D (40) | 0 | 8 | 4 | 83 | 4 | 13 |
+
+- Köprüden geçen çağrı ortalama 1,5-2 sn kazanır: istasyondan (4-10 sn) belirgin zayıf. Kart sayıları gizlemez.
+- **3. adım için bulgu:** A’da köprüyle birlikte sokağın tamamı cadde olursa itfaiyenin ortalama kazancı 1,2’den 3,0 sn’ye çıkar. Geniş yol, köprünün devamı olarak önerilmeli.
+- Hedef süre köprüsüz ağa göre kalır (`sirenRota(.., haric)`); ilk çağrı köprünün yolunu kısalttığı bir evden gelir. Küçük yaşta en iyi iki yer ve en zayıfı görünür. `YATIRIM.kopru: false` yalnızca köprüyü kapatır.
 
 ## Bulunan trafik hatası (düzeltildi)
 Hazır şehirde bir ev (22, 33) hiçbir merkezden ulaşılamıyordu. Irmak kıyısında kalan iki yol karesi (23, 33 ve 23, 34) öteki yollara bağlı değildi. `buildMerkezSehir` artık ana ağa bağlanmayan parçayı kaldırır; o ev de kalktı.

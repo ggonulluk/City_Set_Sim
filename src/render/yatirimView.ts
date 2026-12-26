@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { YATIRIM } from '../data/yatirim';
 import type { YatirimSecim } from '../sim/yatirim';
-import { heightAt } from '../sim/terrain';
+import { deckHeightAt, heightAt } from '../sim/terrain';
 import type { Building, World } from '../sim/world';
 
 const YESIL = 0x2fa860, TURUNCU = 0xef8e1f, MAVI = 0x2f8df0;
@@ -16,6 +16,10 @@ export class YatirimView {
   goster(w: World, y: YatirimSecim, yerleriGoster: boolean): void {
     this.temizle();
     const hizli: THREE.Vector3[] = [], gec: THREE.Vector3[] = [];
+    if (y.kopruler) { // köprü: yapılacak kareler mavi, yolu kısalan binalar yeşil
+      for (const k of y.kopru?.evler ?? []) { const b = y.evler[k].b; hizli.push(new THREE.Vector3(b.i + (b.w ?? 1) / 2, this.tepe(b) + 0.15, b.j + (b.d ?? b.w ?? 1) / 2)); }
+      this.ekle(y.kopruler.flatMap((p) => p.kareler).map(([i, j]) => new THREE.Vector3(i + 0.5, deckHeightAt(w.terrain, i + 0.5, j + 0.5) + 0.15, j + 0.5)), 24, 0.36, MAVI, true);
+    }
     y.sureler.forEach((s, k) => { const b = y.evler[k].b; (s <= YATIRIM.hizli ? hizli : gec).push(new THREE.Vector3(b.i + (b.w ?? 1) / 2, this.tepe(b) + 0.15, b.j + (b.d ?? b.w ?? 1) / 2)); });
     this.ekle(hizli, 24, 0.3, YESIL, false); this.ekle(gec, 4, 0.34, TURUNCU, false);
     if (yerleriGoster) this.ekle(y.yerler.filter((q) => q !== y.secili).map((q) => new THREE.Vector3(q.i + 0.5, heightAt(w.terrain, q.i + 0.5, q.j + 0.5) + 0.12, q.j + 0.5)), 24, 0.75, MAVI, true);
