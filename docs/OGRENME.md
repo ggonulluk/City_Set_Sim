@@ -869,3 +869,7 @@ Irmağa hızlı bir köprü yapmak itfaiyenin yolunu ortalama 1,2 saniye kısalt
 ## 373. Az örnek seni kandırabilir
 
 Rozet eşiğini koymadan önce zayıf yatırımları 25 vardiyayla ölçtük ve “6 saniyeyi geçmiyor” dedik. Test aynı şeyi yeniden deneyince 8 saniye çıktı. 3600 vardiyayla ölçünce gerçek sınır göründü ve eşik 8’den 10’a çıktı. Nadir olan şey az denemede hiç görünmez; “hiç olmuyor” demeden önce kaç kez denediğine bak.
+
+## 374. Önce ölç, sonra vaat et
+
+Üst geçidin “trafiği çözeceğini” sanmak kolaydı. Oyuna eklemeden önce kaynağa geçici bir deneme kancası koyup aynı kaydı üç türlü yürüttük: hiçbir şey yok, yaya geçidi, üst geçit. Ortadaki araçlar yaya geçidinde yavaşladı, üst geçitte yavaşlamadı; ama şehrin biten yolculuk sayısı belirgin değişmedi. Asıl fark otoyolda çıktı: karşıya geçen yaya sıfırdan iki yüze yükseldi. Aynı başlangıçtan yalnızca tek şeyi değiştirerek denemek (kontrollü deney), bir özelliğin neye yaradığını ve neye yaramadığını yazmaya başlamadan gösterir.

@@ -1,6 +1,6 @@
 # Görev Modu: yatırımlar (SORULAR 229)
 
-Durum: **A-E önerildiği gibi onaylandı (2026-12-26). 1. adım bitti** (`gorsel-yatirim.png`; main’de, da090ac). **2. adım bitti** (`gorsel-yatirim-kopru.png`; main’de, e9ea791). **3. adım bitti** (`gorsel-yatirim-genis.png`; main’de, 6f8b1ef). **4. adım bitti** (`gorsel-yatirim-kalici.png`; main’e alınması onay bekliyor). Plan tamam. Taslak: `gorsel-yatirim-taslak.png` (şehir oyunun kendi çizimi, kartlar ve noktalar taslak; “21 sn” örnek, öteki sayılar ölçüm).
+Durum: **A-E önerildiği gibi onaylandı (2026-12-26). 1. adım bitti** (`gorsel-yatirim.png`; main’de, da090ac). **2. adım bitti** (`gorsel-yatirim-kopru.png`; main’de, e9ea791). **3. adım bitti** (`gorsel-yatirim-genis.png`; main’de, 6f8b1ef). **4. adım bitti** (`gorsel-yatirim-kalici.png`; main’de, 60a291e). Plan tamam. Taslak: `gorsel-yatirim-taslak.png` (şehir oyunun kendi çizimi, kartlar ve noktalar taslak; “21 sn” örnek, öteki sayılar ölçüm).
 Betikler scratchpad’de: `yt.cjs`, `olcum-yatirim.test.ts.txt`.
 
 ## Amaç
