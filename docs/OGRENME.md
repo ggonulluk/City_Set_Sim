@@ -897,3 +897,7 @@ Danışman “bu geçidin yerine üst geçit koy” demeden önce, oyuncunun ora
 ## 380. Tavan, altındaki ritmi gizler
 
 Şehirde gece az, sabah çok araba çıksın diye bir saat eğrisi var. Ölçünce araç sayısının bütün gün aynı kaldığı görüldü: yollar tıkalı olduğu için sayı hep en üst sınırda duruyor ve eğri hiç görünmüyor. Bir ayar etkisiz görünüyorsa önce başka bir sınırın onu örtüp örtmediğine bak.
+
+## 381. Zincir en dar halkası kadar akar
+
+Bütün şehir tıkalı görünüyordu ama sebep tek bir dar sokaktı. Yolcu sayısını onda bire indirmek bile işe yaramadı, o sokağı genişletmek geçen araba sayısını ikiye katladı. Dar yer genişleyince sıra bir sonraki dar yere gelir, o yüzden ilk düzeltmede sonuç hemen görünmeyebilir. Bir şeyi hızlandırmak istiyorsan önce en yavaş noktayı ölçerek bul.
