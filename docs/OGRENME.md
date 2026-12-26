@@ -853,3 +853,7 @@ Kendi şehrinde çağrı gelince kartı hemen açmak kolaydı. Ama çocuk o sır
 ## 369. Ölçüyü değiştirirsen iyileşmeyi göremezsin
 
 İkinci itfaiyeyi kurunca hedef süre de yeni istasyona göre kısalsaydı, çocuk daha hızlı varır ama karnesi aynı kalırdı. İyileşmeyi görmek için hedefi eski şehre göre sabit tutmak gerekir. Aynı şey deneylerde de geçerlidir: önce ve sonra aynı cetvelle ölçülür. Bu planı hazırlarken ben de bir ölçü hatası yaptım; taslakta itfaiye yerine otobüsün hızını kullanmıştım. Sayılar önceki ölçümle uyuşmayınca fark ettim.
+
+## 370. Çok seçenek, seçememek demektir
+
+İkinci istasyon haritada 75 yere kurulabiliyordu ve ilk hâlinde hepsini gösterdim. Mavi yerler birbirine yapıştı, parmakla istediğine dokunmak zorlaştı. Oysa yan yana iki yerin sonucu neredeyse aynıydı. Şimdi her küçük bölgeden yalnızca en iyi yer görünüyor. Çocuk daha az yer görüyor ama gerçekten farklı yerler arasında seçim yapıyor.

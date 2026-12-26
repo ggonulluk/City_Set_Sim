@@ -1,6 +1,6 @@
 # Görev Modu: yatırımlar (SORULAR 229)
 
-Durum: **plan, onay bekliyor.** Kod yok. Görsel: `gorsel-yatirim-taslak.png` (şehir oyunun kendi çizimi, kartlar ve noktalar taslak; “21 sn” örnek, öteki sayılar ölçüm).
+Durum: **A-E önerildiği gibi onaylandı (2026-12-26). 1. adım bitti** (`gorsel-yatirim.png`; main’e alınması onay bekliyor). Taslak: `gorsel-yatirim-taslak.png` (şehir oyunun kendi çizimi, kartlar ve noktalar taslak; “21 sn” örnek, öteki sayılar ölçüm).
 Betikler scratchpad’de: `yt.cjs`, `olcum-yatirim.test.ts.txt`.
 
 ## Amaç
@@ -52,8 +52,14 @@ Yani istasyon güçlü, köprü orta, geniş yol zayıf. Kart bunu gizlemez; ço
 
 Eski plandaki “ikinci araç” çıkıyor: her merkezde tek araç kuralı uygulanmadı, çağrılara zaten 1-3 ekip gidiyor.
 
-## Bulunan trafik hatası
-Hazır şehirde bir ev (22, 33) hiçbir merkezden ulaşılamıyor. Irmak kıyısında kalan tek yol karesi (23, 33) öteki yollara bağlı değil. Bugün o evden çağrı çıkmıyor, yani çocuğu etkilemiyor. 1. adımda düzeltilmeli, çünkü noktalı haritada hep turuncu kalır.
+## 1. adımda plandan ayrılanlar
+- Ayrı bir “Yatırımsız devam” kartı yok: karnede “🏗️ Yatırım yap” ve “Yeni vardiya” yan yana durur, istemeyen çocuk fazladan karta uğramaz.
+- 9 yaş ve üstünde yan yana yerlerden birer tane gösterilir (`YATIRIM.seyrek`); 75 yer parmakla seçilemeyecek kadar sıkıştı.
+- Kurulduktan sonraki ilk çağrı o ekibin olur ve yeni istasyonun işe yaradığı bir evden gelir. Kazanç az da olsa gerçek sayıdır.
+- Yeni istasyonun yakınında iki yol arasındaki fark kuralı esnetildi, yoksa çağrılar yine uzağa kayıyordu. Ölçüm: en iyi yere kurulunca 30 çağrının 26-30’u yeni istasyondan çıkıyor, ortalama 4-10 sn kazanıyor.
+
+## Bulunan trafik hatası (düzeltildi)
+Hazır şehirde bir ev (22, 33) hiçbir merkezden ulaşılamıyordu. Irmak kıyısında kalan iki yol karesi (23, 33 ve 23, 34) öteki yollara bağlı değildi. `buildMerkezSehir` artık ana ağa bağlanmayan parçayı kaldırır; o ev de kalktı.
 
 ## Çelişki denetimi
 - **Kurma menüleri** modda kapalı kalır; yatırım yalnızca kendi kartından kurulur.

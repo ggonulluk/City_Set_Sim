@@ -1,13 +1,14 @@
 import { CAGRILAR, MERKEZ, MERKEZ_KART as K, MERKEZ_METIN as M, YONET_KART as Y } from '../data/merkez';
 import type { HizmetId } from '../data/hizmetler';
+import { YATIRIM, YATIRIM_KART as YK, YATIRIM_METIN as YM } from '../data/yatirim';
 import { EKIPLER, OLAYLAR } from '../data/olaylar';
 import { sahneBolum } from '../sim/olayYeri';
 import { karneOzet, type Cagri, type GorevMerkezi } from '../sim/merkez';
 
-export type MerkezIsaret = 'olay' | 'oteki' | 'oteki bekler' | 'merkez' | 'arac' | 'hazir';
+export type MerkezIsaret = 'olay' | 'oteki' | 'oteki bekler' | 'merkez' | 'arac' | 'hazir' | 'yer' | 'yer secili';
 export interface MerkezOlay {
   ekip: (h: HizmetId) => void; sayi: (n: number) => void; yol: (k: 0 | 1) => void;
-  gonder: () => void; geri: () => void; bastan: () => void; destek: () => void; devam: () => void; hazir: (h: HizmetId) => void; hemen: () => void; yeni: () => void; cagri: (no: number) => void; kamera: () => void; cik: () => void; dinle: () => void;
+  gonder: () => void; geri: () => void; bastan: () => void; destek: () => void; devam: () => void; hazir: (h: HizmetId) => void; hemen: () => void; yeni: () => void; yatirim: () => void; yatirimEkip: (h: HizmetId | null) => void; yatirimKur: () => void; yatirimKapat: () => void; cagri: (no: number) => void; kamera: () => void; cik: () => void; dinle: () => void;
 }
 
 /** Görev Merkezi'nin tek kartı (SORULAR 160): çağrı → ekip → sayı ve yol → takip → yıldızlar. */
@@ -29,6 +30,7 @@ export class MerkezKart {
       if (!b || b.disabled) return;
       const d = b.dataset;
       if (d.hazir) on.hazir(d.hazir as HizmetId);
+      else if (d.yatirim !== undefined) on.yatirimEkip((d.yatirim || null) as HizmetId | null);
       else if (d.ekip) on.ekip(d.ekip as HizmetId);
       else if (d.cagri) on.cagri(Number(d.cagri));
       else if (d.sayi) on.sayi(Number(d.sayi));
@@ -71,7 +73,7 @@ export class MerkezKart {
     const c = g.cagri;
     this.el.hidden = !c && !g.ara && !g.karne;
     if (this.el.hidden) return;
-    if (this.surum !== g.version || this.kameraYazili !== this.kamera) { this.surum = g.version; this.kameraYazili = this.kamera; if (c) this.yaz(g, c, kucuk); else if (g.karne) this.karneYaz(g, rekor); else this.araYaz(g); }
+    if (this.surum !== g.version || this.kameraYazili !== this.kamera) { this.surum = g.version; this.kameraYazili = this.kamera; if (c) this.yaz(g, c, kucuk); else if (g.yatirim) this.yatirimYaz(g, kucuk); else if (g.karne) this.karneYaz(g, rekor); else this.araYaz(g); }
     if (!c) return;
     const bar = this.el.querySelector<HTMLElement>('.mbar i');
     if (bar) {
@@ -99,12 +101,31 @@ export class MerkezKart {
       + `<div class="malt"><button data-m="hemen" ${h && h.kalan > 0 ? 'disabled' : ''}>${K.hemen}</button></div>`;
   }
 
+  /** Yatırım (SORULAR 229): önce ekip, sonra yer; önce ve sonra yan yana. */
+  private yatirimYaz(g: GorevMerkezi, kucuk: boolean): void {
+    const y = g.yatirim!, ekip = EKIPLER.find((e) => e.hizmet === y.hizmet), ust = (ikon: string, ad: string) => `<div class="mu"><span>${ikon}</span><b>${ad}</b></div>`;
+    if (!ekip) {
+      const uzun = [...g.sonuclar].sort((a, b) => b.enHizliSn - a.enHizliSn)[0], u = EKIPLER.find((e) => e.hizmet === uzun?.hizmet);
+      this.el.innerHTML = ust('🏗️', YK.baslik) + (u ? `<p>${YK.enUzun(u.ikon, u.ad, uzun.enHizliSn)}</p>` : '') + `<strong>${YM.sor}</strong><div class="mek">${EKIPLER.map((e) => {
+        const v = g.yatirimlar.some((x) => x.hizmet === e.hizmet);
+        return `<button data-yatirim="${e.hizmet}" ${v ? 'disabled' : ''}><span>${e.ikon}</span><small>${v ? YK.var : e.ad}</small></button>`;
+      }).join('')}</div><small>${YK.kalan(YATIRIM.enCok - g.yatirimlar.length)}</small><div class="malt"><button data-m="yatirimKapat">${YK.karne}</button></div>`;
+      return;
+    }
+    const s = y.sonra, satir = (ad: string, a: string, b: string) => `<span>${ad}</span><b>${a}</b><b class="son">${b}</b>`;
+    this.el.innerHTML = ust(ekip.ikon, YK.yer(ekip.ad)) + `<p>${s ? YM.sonuc[y.sonuc] : kucuk ? YM.yerKucuk : YM.yer}</p>`
+      + `<div class="myat"><i></i><i>${YK.once}</i><i>${YK.sonra}</i>${satir(YK.hizli(YATIRIM.hizli), `${y.once.hizli}`, s ? `${s.hizli}` : '–')}${satir(YK.ortalama, K.sn(y.once.ortalama), s ? K.sn(s.ortalama) : '–')}</div>`
+      + `<small class="mnok"><i></i>${YK.cabuk(YATIRIM.hizli)} <i class="gec"></i>${YK.gec}</small>`
+      + `<div class="malt"><button data-yatirim="">${YK.baska}</button><button data-m="yatirimKur" class="go" ${s ? '' : 'disabled'}>${YK.kur}</button></div>`;
+  }
+
   private karneYaz(g: GorevMerkezi, rekor: { enIyi: number; yeni: boolean }): void {
-    const o = karneOzet(g.sonuclar), n = g.sonuclar.length;
+    const o = karneOzet(g.sonuclar), n = g.sonuclar.length, ist = Math.round(g.sonuclar.reduce((a, s) => a + (s.istasyon ? s.kazanc : 0), 0));
     this.el.innerHTML = `<div class="mu"><span>📋</span><b>${K.karne}</b></div><strong class="mkb">${M.karne[o.baslik]}</strong><div class="mtop">⭐ ${o.toplam}<small> / ${o.enCok}</small></div>`
       + `<div class="mkarne">${(['yol', 'ekip', 'sure'] as const).map((k) => `<b>${K.satir[k]}</b><span role="img" aria-label="${o.say[k]} / ${n}">${'⭐'.repeat(o.say[k])}<i>${'⭐'.repeat(n - o.say[k])}</i></span>`).join('')}</div>`
-      + `<p>${o.oneri ? `${o.guclu ? `${M.guclu[o.guclu]} ` : ''}${M.oneri[o.oneri]}` : M.hepsi}</p><small>${rekor.yeni ? `🏆 ${K.rekor}` : K.enIyi(rekor.enIyi)}</small>`
-      + `<div class="malt"><button data-m="cik">${K.cik}</button><button data-m="yeni" class="go">${K.yeni}</button></div>`;
+      + `<p>${o.oneri ? `${o.guclu ? `${M.guclu[o.guclu]} ` : ''}${M.oneri[o.oneri]}` : M.hepsi}</p><small>${rekor.yeni ? `🏆 ${K.rekor}` : K.enIyi(rekor.enIyi)}${g.yatirimlar.length ? ` (${YK.enIyi})` : ''}</small>${g.yatirimlar.length ? `<small>${ist ? YK.vardiya(ist) : YK.vardiyaYok}</small>` : ''}`
+      + (g.yatirimOlur ? `<div class="malt"><button data-m="yatirim" class="go">${YK.dugme}</button></div>` : '')
+      + `<div class="malt"><button data-m="cik">${K.cik}</button><button data-m="yeni" class="${g.yatirimOlur ? 'yan' : 'go'}">${K.yeni}</button></div>`;
   }
 
   private yaz(g: GorevMerkezi, c: Cagri, kucuk: boolean): void {
@@ -130,7 +151,7 @@ export class MerkezKart {
         + satir(s.yol, K.satir.yol, s.yol ? M.yolIyi : M.yolUzun, `${K.sn(s.yolSn)}${s.yol ? '' : ` · 🟦 ${K.sn(s.enHizliSn)}`}`)
         + satir(s.ekip, K.satir.ekip, s.ekip ? M.ekipIyi : s.gonderilen < s.gereken ? M.ekipAz : M.ekipCok, `${s.gonderilen}${s.ekip ? '' : ` → ${s.gereken}`}`)
         + satir(s.sure, K.satir.sure, s.sure ? M.sureIyi : M.sureGec, K.sn(s.sureSn))
-        + (s.kazanc >= 1 ? satir(true, K.satir.hazir, M.hazirIyi, K.kazanc(s.kazanc)) : '')
+        + (s.kazanc >= 1 ? satir(true, s.istasyon ? YK.satir : K.satir.hazir, s.istasyon ? YM.kazanc : M.hazirIyi, K.kazanc(s.kazanc)) : '')
         + `</ul>${g.kendi && s.yildiz === 3 ? `<strong>${Y.odul}</strong>` : ''}<div class="malt"><button data-m="devam" class="go">${g.kendi ? Y.tamam : K.devam}</button></div>`;
     }
     this.el.innerHTML = ust + cok + (c.evre === 'bitti' ? '' : sure) + ic;

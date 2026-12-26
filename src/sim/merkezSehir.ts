@@ -39,6 +39,12 @@ export function buildMerkezSehir(): World {
       if (tur(dik, c) !== t) continue;
       w.placeRoads(ciz(dik, c).filter(([i, j]) => t !== RoadType.Sokak || tileAt(w.terrain, i, j) !== Tile.Water), t);
     }
+  // Irmak kıyısında öteki yollara bağlanmadan kalan sokak parçası kalkar (SORULAR 229)
+  const bagli = new Set([w.idx(M.bulvar.x, M.bulvar.y)]);
+  for (const k of bagli) for (const n of [k - 1, k + 1, k - w.size, k + w.size]) if (w.roads[n]) bagli.add(n);
+  const yalniz: [number, number][] = [];
+  for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) if (w.isRoad(i, j) && !bagli.has(w.idx(i, j))) yalniz.push([i, j]);
+  if (yalniz.length) w.bulldoze(yalniz);
   for (const j of M.y) for (const i of M.x) {
     if (!w.isJunction(i, j)) continue;
     if (i === M.bulvar.x || j === M.bulvar.y) w.setJunctions([[i, j]], Junction.Light);

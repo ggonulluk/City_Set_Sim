@@ -78,6 +78,12 @@ merkez.MERKEZ_KART.sn
 merkez.MERKEZ_KART.yolda
 merkez.MERKEZ_KART.is
 merkez.MERKEZ_KART.yildiz
+yatirim.YATIRIM_KART.enUzun
+yatirim.YATIRIM_KART.yer
+yatirim.YATIRIM_KART.kalan
+yatirim.YATIRIM_KART.hizli
+yatirim.YATIRIM_KART.cabuk
+yatirim.YATIRIM_KART.vardiya
 suslar.obekSiniri
 uzay.UZAY_KART.basla
 hizmetler.plajSaati
