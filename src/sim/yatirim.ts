@@ -8,8 +8,8 @@ import { genisYerleri, kopruYerleri } from './merkezSehir';
 import type { Building, World } from './world';
 import { agirArac, yokusCarpani } from './yokus';
 
-/** Kurulan yatırım: ikinci istasyon (önündeki yol karesi), köprünün yeni yol kareleri (`yol`) ya da genişletilen sokağın kareleri (`genis`). */
-export interface Yatirilan { hizmet?: HizmetId; kare?: number; yol?: number[]; genis?: number[] }
+/** Kurulan yatırım: ikinci istasyon (önündeki yol karesi ve sol üst köşesi), köprünün yeni yol kareleri (`yol`) ya da genişletilen sokağın kareleri (`genis`). */
+export interface Yatirilan { hizmet?: HizmetId; kare?: number; yer?: [number, number]; yol?: number[]; genis?: number[] }
 /** İstasyonun kurulabileceği yer (sol üst köşe), önündeki yol ve ortalama yolu ne kadar kısalttığı (sn). */
 export interface YatirimYeri { i: number; j: number; kare: number; kazanc: number }
 /** Köprü yeri ya da genişletilecek sokak (devam: yatırım köprüsüne çıkıyor): yapılacak kareler, simgenin yeri (sol üst köşe), ekip başına yolu kısalan binalar (`evler` sırası) ve en çok kısalan süre; kazanc: ekiplerin ortalama kısalması. */
@@ -32,6 +32,11 @@ export function sirenSureleri(w: World, baslar: number[], arac: AracTuru, yeni?:
   }
   return s;
 }
+
+/** Bir vardiyada yatırımların kazandırdığı süre (karnede yazan sayı). */
+export const yatirimKazanci = (s: readonly { yatirimSn?: number }[]): number => Math.round(s.reduce((a, x) => a + (x.yatirimSn ?? 0), 0));
+/** Şehir Planlamacısı rozetinin katı (0 yok). */
+export const planciKati = (sn: number): number => YATIRIM.rozet.filter((e) => sn >= e).length;
 
 /** Karneden sonraki yatırım kartı: ekip seçilir, yer denenir. Kurmak `GorevMerkezi.yatirimKur`. */
 export class YatirimSecim {

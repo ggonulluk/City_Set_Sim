@@ -1,6 +1,6 @@
 # Görev Modu: yatırımlar (SORULAR 229)
 
-Durum: **A-E önerildiği gibi onaylandı (2026-12-26). 1. adım bitti** (`gorsel-yatirim.png`; main’de, da090ac). **2. adım bitti** (`gorsel-yatirim-kopru.png`; main’de, e9ea791). **3. adım bitti** (`gorsel-yatirim-genis.png`; main’e alınması onay bekliyor). Taslak: `gorsel-yatirim-taslak.png` (şehir oyunun kendi çizimi, kartlar ve noktalar taslak; “21 sn” örnek, öteki sayılar ölçüm).
+Durum: **A-E önerildiği gibi onaylandı (2026-12-26). 1. adım bitti** (`gorsel-yatirim.png`; main’de, da090ac). **2. adım bitti** (`gorsel-yatirim-kopru.png`; main’de, e9ea791). **3. adım bitti** (`gorsel-yatirim-genis.png`; main’de, 6f8b1ef). **4. adım bitti** (`gorsel-yatirim-kalici.png`; main’e alınması onay bekliyor). Plan tamam. Taslak: `gorsel-yatirim-taslak.png` (şehir oyunun kendi çizimi, kartlar ve noktalar taslak; “21 sn” örnek, öteki sayılar ölçüm).
 Betikler scratchpad’de: `yt.cjs`, `olcum-yatirim.test.ts.txt`.
 
 ## Amaç
@@ -89,6 +89,20 @@ Bir sokak çizgi boyunca cadde olur (hız 1,2 → 2,0 kare/sn). Kesilmeden giden
 - Hedef süre, sokak hâlâ darmış gibi ölçülür (`sirenRota/idealSure(.., dar)`). Geniş sokağı yalnızca karşıdan karşıya geçen çağrı ondan yararlanmış sayılmaz.
 - `YATIRIM.genis: false` yalnızca geniş yolu kapatır.
 - Görünüş: oyunda sokak ve cadde aynı enlidir, fark sarı çift çizgidir.
+
+## 4. adım: cihazda kalma ve rozet
+- Yatırımlar kurulunca cihaza yazılır (`minik-sehir:merkez-sehir`); mod açılınca hazır şehir kurulur, yatırımlar yapıldıkları sırayla yeniden kurulur. Artık uymayan ya da bozuk kayıt atlanır. Cihazda tek şehir vardır, yaş aralıkları ortak kullanır (rekorlar ayrı).
+- “🔄 Baştan başlat” karnede ve vardiyanın ilk sakin arasında durur, önce sorar; soru açıkken çağrı bekler. Rekorlar ve rozet kalır.
+- **Şehir Planlamacısı rozeti:** yatırımların bir vardiyada kazandırdığı süre 10, 15, 20 sn (×1, ×2, ×3). Ölçüm (üç yatırım, kurulum başına 300 vardiya; vardiyaların yüzdesi):
+
+| Yatırımların yeri | 10 sn | 15 sn | 20 sn |
+|---|---|---|---|
+| En iyi | %23-92 | %2-71 | %0-39 |
+| Orta | %0-57 | %0-25 | %0-5 |
+| Zayıf | yaklaşık %0 | %0 | %0 |
+
+- Rozet şehir albümünde değil karnede durur: albüm çocuğun kendi şehrine aittir ve şehirle saklanır, bu rozet cihazda (`minik-sehir:merkez-rozet`). Haftalık ebeveyn özetine de yazılır.
+- `YATIRIM.kalici: false` saklamayı, düğmeyi ve rozeti kapatır; yatırımlar yine oyun kapanana kadar sürer.
 
 ## Bulunan trafik hatası (düzeltildi)
 Hazır şehirde bir ev (22, 33) hiçbir merkezden ulaşılamıyordu. Irmak kıyısında kalan iki yol karesi (23, 33 ve 23, 34) öteki yollara bağlı değildi. `buildMerkezSehir` artık ana ağa bağlanmayan parçayı kaldırır; o ev de kalktı.

@@ -84,6 +84,8 @@ yatirim.YATIRIM_KART.kalan
 yatirim.YATIRIM_KART.hizli
 yatirim.YATIRIM_KART.cabuk
 yatirim.YATIRIM_KART.vardiya
+yatirim.YATIRIM_KART.rozet
+yatirim.YATIRIM_KART.rozetHedef
 yatirim.YATIRIM_KART.enCok
 yatirim.YATIRIM_KART.hepsi
 suslar.obekSiniri

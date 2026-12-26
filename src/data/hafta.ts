@@ -119,6 +119,7 @@ export const KANITLAR: Record<string, { konu: KavramId; metin: string; soru: str
   'ders:sinyal': { konu: 'ulasim', metin: '“Akıllı Işık” dersini bitirdi', soru: 'Trafik ışığı akıllı olsa sence neye bakardı?' },
   arabasizGun: { konu: 'ulasim', metin: 'Arabasız gün düzenledi', soru: 'Bir gün hiç araba olmasa sokakta ne yapmak isterdin?' },
   'rozet:yolcuDostu': { konu: 'ulasim', metin: 'Daha çok kişiyi toplu taşımaya bindirdi', soru: 'İnsanlar arabayı bırakıp otobüse binsin diye ne yaptın?' },
+  merkezPlan: { konu: 'ulasim', metin: 'Görev Modu’nda istasyonu ve yolu işe yarayan yere kurdu', soru: 'İtfaiye bir yere geç kalıyorsa sen olsan ne yapardın?' },
   'rozet:pedal': { konu: 'ulasim', metin: 'Halkı yürüyen ve pedal çeviren bir şehir kurdu', soru: 'Bizim mahallede nereye yürüyerek gidebiliriz?' },
   'rozet:trafikKurali': { konu: 'ulasim', metin: 'Yaya geçidi ve ışıklarla yolları güvenli yaptı', soru: 'Karşıya geçerken nelere bakıyoruz, neden?' },
   'rozet:temizEnerji': { konu: 'enerji', metin: 'Elektriğin hepsini rüzgâr ve güneşten üretti', soru: 'Rüzgâr esmediği gün elektriği nereden bulurdun?' },

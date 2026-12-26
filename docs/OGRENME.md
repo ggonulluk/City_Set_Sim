@@ -865,3 +865,7 @@ Irmağa hızlı bir köprü yapmak itfaiyenin yolunu ortalama 1,2 saniye kısalt
 ## 372. Önce herkesin geçtiği yeri düzelt
 
 Şehirde on üç sokağı tek tek genişletip ölçtük. En çok işe yarayan, en uzun ya da en kalabalık sokak değildi; istasyonun kapısından başlayan sokaktı. Çünkü ekip nereye giderse gitsin önce oradan geçiyor. Bir işin her seferinde tekrarlanan adımını biraz hızlandırmak, ara sıra yapılan bir adımı çok hızlandırmaktan daha çok kazandırır.
+
+## 373. Az örnek seni kandırabilir
+
+Rozet eşiğini koymadan önce zayıf yatırımları 25 vardiyayla ölçtük ve “6 saniyeyi geçmiyor” dedik. Test aynı şeyi yeniden deneyince 8 saniye çıktı. 3600 vardiyayla ölçünce gerçek sınır göründü ve eşik 8’den 10’a çıktı. Nadir olan şey az denemede hiç görünmez; “hiç olmuyor” demeden önce kaç kez denediğine bak.

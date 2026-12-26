@@ -3,8 +3,11 @@ import type { HizmetId } from '../data/hizmetler';
 import { YATIRIM, YATIRIM_KART as YK, YATIRIM_METIN as YM } from '../data/yatirim';
 import { EKIPLER, OLAYLAR } from '../data/olaylar';
 import { sahneBolum } from '../sim/olayYeri';
+import { yatirimKazanci } from '../sim/yatirim';
 import { karneOzet, type Cagri, type GorevMerkezi } from '../sim/merkez';
 
+/** Karnede yazan rekor ve Şehir Planlamacısı rozetinin katı. */
+export interface Rekor { enIyi: number; yeni: boolean; rozet: number; rozetYeni: boolean }
 type Neden = { istasyon?: boolean; kopru?: boolean; genis?: boolean };
 /** Yolu ne kısalttı: yeni istasyon, köprü, geniş yol, birden çoğu ya da hazır bekleyen ekip. */
 const neden = <T,>(s: Neden, cok: T, istasyon: T, kopru: T, genis: T, hazir: T): T => (+!!s.istasyon + +!!s.kopru + +!!s.genis > 1 ? cok : s.istasyon ? istasyon : s.kopru ? kopru : s.genis ? genis : hazir);
@@ -14,7 +17,7 @@ export const sorSoz = (y: { kopruVar: boolean; genisVar: boolean }): string => (
 export type MerkezIsaret = 'olay' | 'oteki' | 'oteki bekler' | 'merkez' | 'arac' | 'hazir' | 'yer' | 'yer secili';
 export interface MerkezOlay {
   ekip: (h: HizmetId) => void; sayi: (n: number) => void; yol: (k: 0 | 1) => void;
-  gonder: () => void; geri: () => void; bastan: () => void; destek: () => void; devam: () => void; hazir: (h: HizmetId) => void; hemen: () => void; yeni: () => void; yatirim: () => void; yatirimGenis: () => void; yatirimEkip: (h: HizmetId | null) => void; yatirimKopru: () => void; yatirimKur: () => void; yatirimKapat: () => void; cagri: (no: number) => void; kamera: () => void; cik: () => void; dinle: () => void;
+  gonder: () => void; geri: () => void; bastan: () => void; destek: () => void; devam: () => void; hazir: (h: HizmetId) => void; hemen: () => void; yeni: () => void; yatirim: () => void; yatirimGenis: () => void; yatirimEkip: (h: HizmetId | null) => void; yatirimKopru: () => void; yatirimKur: () => void; yatirimKapat: () => void; bastanSor: () => void; bastanYok: () => void; bastanEvet: () => void; cagri: (no: number) => void; kamera: () => void; cik: () => void; dinle: () => void;
 }
 
 /** Görev Merkezi'nin tek kartı (SORULAR 160): çağrı → ekip → sayı ve yol → takip → yıldızlar. */
@@ -75,11 +78,11 @@ export class MerkezKart {
   }
 
   /** Her karede; içerik yalnızca bir şey değişince yazılır. */
-  guncelle(g: GorevMerkezi, kucuk: boolean, rekor: { enIyi: number; yeni: boolean }): void {
+  guncelle(g: GorevMerkezi, kucuk: boolean, rekor: Rekor): void {
     const c = g.cagri;
     this.el.hidden = !c && !g.ara && !g.karne;
     if (this.el.hidden) return;
-    if (this.surum !== g.version || this.kameraYazili !== this.kamera) { this.surum = g.version; this.kameraYazili = this.kamera; if (c) this.yaz(g, c, kucuk); else if (g.yatirim) this.yatirimYaz(g, kucuk); else if (g.karne) this.karneYaz(g, rekor); else this.araYaz(g); }
+    if (this.surum !== g.version || this.kameraYazili !== this.kamera) { this.surum = g.version; this.kameraYazili = this.kamera; if (c) this.yaz(g, c, kucuk); else if (g.bastanSor) this.bastanYaz(); else if (g.yatirim) this.yatirimYaz(g, kucuk); else if (g.karne) this.karneYaz(g, rekor); else this.araYaz(g); }
     if (!c) return;
     const bar = this.el.querySelector<HTMLElement>('.mbar i');
     if (bar) {
@@ -104,6 +107,7 @@ export class MerkezKart {
       + (y.length ? `<div class="mozet">${y.map((n) => `<span>${'⭐'.repeat(n)}</span>`).join('')}</div>` : '')
       + `<p>${CAGRILAR[a.no].haber}</p>${g.siradakiDalga > 1 ? `<small>🔔 ${M.coklu}</small>` : ''}<strong>${a.secili ? `👆 ${M.hazirYer}` : ekip ? `${ekip.ikon} ${ekip.ad} ${h.kalan > 0 ? K.gidiyor : K.bekliyor}` : M.hazirla}</strong>`
       + `<div class="mek">${EKIPLER.map((e) => `<button data-hazir="${e.hizmet}" class="${a.secili === e.hizmet ? 'on' : ''}" aria-pressed="${a.secili === e.hizmet}"><span>${e.ikon}</span><small>${e.ad}</small></button>`).join('')}</div>`
+      + (g.bastanOlur ? `<div class="mduran"><small>${YK.yatirimlarin} ${g.yatirimlar.map((x) => (x.yol ? YK.kopru : x.genis ? YK.genis : EKIPLER.find((e) => e.hizmet === x.hizmet)!.ikon).split(' ')[0]).join(' ')}</small><button data-m="bastanSor">${YK.bastan}</button></div>` : '')
       + `<div class="malt"><button data-m="hemen" ${h && h.kalan > 0 ? 'disabled' : ''}>${K.hemen}</button></div>`;
   }
 
@@ -136,12 +140,17 @@ export class MerkezKart {
       + `<div class="malt"><button data-yatirim="">${YK.baskaYatirim}</button><button data-m="yatirimKur" class="go" ${p ? '' : 'disabled'}>${YK.kopruYap}</button></div>`;
   }
 
-  private karneYaz(g: GorevMerkezi, rekor: { enIyi: number; yeni: boolean }): void {
-    const o = karneOzet(g.sonuclar), n = g.sonuclar.length, ist = Math.round(g.sonuclar.reduce((a, s) => a + (s.yatirimSn ?? 0), 0)), yalnizIst = g.yatirimlar.every((x) => !x.yol && !x.genis);
+  private bastanYaz(): void {
+    this.el.innerHTML = `<div class="mu"><span>🔄</span><b>${YK.bastanBaslik}</b></div><p>${YM.kalici.sor}</p><div class="malt"><button data-m="bastanEvet">${YK.bastan}</button><button data-m="bastanYok" class="go">${YK.vazgec}</button></div>`;
+  }
+
+  private karneYaz(g: GorevMerkezi, rekor: Rekor): void {
+    const o = karneOzet(g.sonuclar), n = g.sonuclar.length, ist = yatirimKazanci(g.sonuclar), kat = rekor.rozet, bastan = g.bastanOlur ? `<button data-m="bastanSor">${YK.bastan}</button>` : '', hedef = YATIRIM.rozet[kat], yalnizIst = g.yatirimlar.every((x) => !x.yol && !x.genis);
     this.el.innerHTML = `<div class="mu"><span>📋</span><b>${K.karne}</b></div><strong class="mkb">${M.karne[o.baslik]}</strong><div class="mtop">⭐ ${o.toplam}<small> / ${o.enCok}</small></div>`
       + `<div class="mkarne">${(['yol', 'ekip', 'sure'] as const).map((k) => `<b>${K.satir[k]}</b><span role="img" aria-label="${o.say[k]} / ${n}">${'⭐'.repeat(o.say[k])}<i>${'⭐'.repeat(n - o.say[k])}</i></span>`).join('')}</div>`
       + `<p>${o.oneri ? `${o.guclu ? `${M.guclu[o.guclu]} ` : ''}${M.oneri[o.oneri]}` : M.hepsi}</p><small>${rekor.yeni ? `🏆 ${K.rekor}` : K.enIyi(rekor.enIyi)}${g.yatirimlar.length ? ` (${YK.enIyi})` : ''}</small>${g.yatirimlar.length ? `<small>${yalnizIst ? (ist ? YK.vardiya(ist) : YK.vardiyaYok) : ist ? YK.hepsi(ist) : YK.hepsiYok}</small>` : ''}`
-      + (g.yatirimOlur ? `<div class="malt"><button data-m="yatirim" class="go">${YK.dugme}</button></div>` : '')
+      + (YATIRIM.kalici && g.yatirimlar.length ? rekor.rozetYeni ? `<strong class="mroz">${YK.rozet(kat, true)}</strong>` : `<small>${[kat && YK.rozet(kat, false), hedef && YK.rozetHedef(hedef, kat)].filter(Boolean).join(' · ')}</small>` : '')
+      + (g.yatirimOlur || bastan ? `<div class="malt">${bastan}${g.yatirimOlur ? `<button data-m="yatirim" class="go">${YK.dugme}</button>` : ''}</div>` : '')
       + `<div class="malt"><button data-m="cik">${K.cik}</button><button data-m="yeni" class="${g.yatirimOlur ? 'yan' : 'go'}">${K.yeni}</button></div>`;
   }
 

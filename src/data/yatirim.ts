@@ -1,9 +1,10 @@
 /**
  * Görev Modu yatırımları (SORULAR 229): karneden sonra şehre ikinci bir istasyon kurulur, ırmağa köprü yapılır ya da bir sokak genişletilir, sonraki vardiyada farkı görünür.
+ * `kalici: false` cihazda saklamayı, baştan başlatmayı ve rozeti kapatır. rozet: bir vardiyada yatırımların kazandırdığı süre (sn), kat kat; ölçümde üç zayıf yatırım 10 sn'ye 3600 vardiyada en çok bir iki kez ulaştı.
  * `acik: false` özelliği kaldırır, `kopru: false` yalnızca köprüyü, `genis: false` yalnızca geniş yolu. sokak: genişletilebilecek en kısa sokak (kare). fark: yolun işe yaradığı bina (en az bu kadar sn). enCok: oyun boyunca yatırım; hizli: “çabuk varılan” bina (sn);
  * iyi, orta: yerin kazancı, en iyi yerin kazancının en az bu payı; ara: küçük yaşta gösterilen üç yerin birbirine uzaklığı; seyrek: 9 yaş ve üstünde gösterilen yerlerin arası (kare; parmakla seçilebilsin).
  */
-export const YATIRIM = { acik: true, kopru: true, genis: true, sokak: 8, fark: 1, enCok: 3, hizli: 10, iyi: 0.75, orta: 0.35, ara: 8, seyrek: 2.9 };
+export const YATIRIM = { acik: true, kopru: true, genis: true, kalici: true, rozet: [10, 15, 20], sokak: 8, fark: 1, enCok: 3, hizli: 10, iyi: 0.75, orta: 0.35, ara: 8, seyrek: 2.9 };
 
 /** Okunan cümleler (sayı yok). */
 export const YATIRIM_METIN = {
@@ -37,6 +38,13 @@ export const YATIRIM_METIN = {
     kuruldu: 'Sokak genişledi. Bakalım ekipler ne kadar çabuk varacak.',
     kazanc: 'Geniş yol ekibi hızlandırdı.',
   },
+  kalici: {
+    donus: 'Yaptığın yatırımlar yerinde duruyor.',
+    sor: 'Şehir ilk hâline dönsün mü? Yatırımların kalkar, rekorların ve rozetin kalır.',
+    bitti: 'Şehir ilk hâline döndü. Yatırımları yeniden sen seçeceksin.',
+  },
+  rozet: 'Şehir Planlamacısı rozetini kazandın. Yatırımlarını işe yarayan yerlere yaptın.',
+  rozetKat: 'Şehir Planlamacısı rozetin bir kat daha parladı.',
 };
 
 /** Yalnızca ekranda. */
@@ -47,7 +55,9 @@ export const YATIRIM_KART = {
   once: 'Önce', sonra: 'Sonra', hizli: (n: number) => `${n} saniyede varılan bina`, ortalama: 'Ortalama yol',
   cabuk: (n: number) => `${n} saniyede varıyor`, gec: 'Daha geç varıyor',
   vardiya: (n: number) => `🏢 Yeni istasyon bu vardiyada ${Math.round(n)} sn kazandırdı`, vardiyaYok: '🏢 Bu vardiyada yeni istasyondan ekip çıkmadı',
-  enIyi: 'yatırımlı şehir',
+  enIyi: 'yatırımlı şehir', yatirimlarin: 'Yatırımların:', bastan: '🔄 Baştan başlat', bastanBaslik: 'Şehri baştan başlat', vazgec: 'Vazgeç',
+  rozet: (kat: number, yeni: boolean) => `🏅 ${yeni ? 'Yeni rozet: ' : ''}Şehir Planlamacısı${kat > 1 ? ` ×${kat}` : ''}${yeni ? '!' : ''}`,
+  rozetHedef: (sn: number, kat: number) => (kat ? `×${kat + 1} için bir vardiyada ${sn} sn` : `🏅 Rozet için yatırımların bir vardiyada ${sn} sn kazandırsın`),
   kopru: '🌉 Yeni köprü', kopruYap: '🏗️ Yap', baskaYatirim: '↩️ Başka yatırım', kopruBina: 'Daha çabuk varılan bina', kopruNokta: 'Bir ekip daha çabuk varıyor',
   genis: '🛣️ Geniş yol',
   enCok: (ikon: string, ad: string, sn: number) => `En çok kısalan yol: ${ikon} ${ad}, ${Math.round(sn)} sn`,

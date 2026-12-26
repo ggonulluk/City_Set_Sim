@@ -78,7 +78,9 @@ import { buildMerkezSehir } from './sim/merkezSehir';
 import { GorevMerkezi, karneOzet, type Cagri, type Evre } from './sim/merkez';
 import { YatirimView } from './render/yatirimView';
 import type { KopruYeri, YatirimYeri } from './sim/yatirim';
-import { YATIRIM_METIN } from './data/yatirim';
+import { YATIRIM, YATIRIM_METIN } from './data/yatirim';
+import { planciKati, yatirimKazanci } from './sim/yatirim';
+import { rozetOku, rozetYaz, yatirimOku, yatirimYaz } from './ui/yatirimDepo';
 import { CAGRILAR, MERKEZ_KART, MERKEZ_METIN, MERKEZ_ODA, SEHIR_SAHNE, YONET, YONET_METIN } from './data/merkez';
 import { SehirYonetim } from './sim/yonetim';
 import { nedenAt } from './sim/neden';
@@ -1733,7 +1735,7 @@ const gm = (): GorevMerkezi | null => world.merkez ?? (yonetAcik ? world.yonetim
 let merkezNo = 0, merkezCizim = '', merkezHal = '';
 /** Çağrı no → bakılırken anlatılan evre ve bakılmazken duyulan evre. */
 const merkezSoylenen = new Map<number, Evre>(), merkezDuyulan = new Map<number, Evre>();
-const MERKEZ_REKOR = 'minik-sehir:merkez', merkezRekor = { enIyi: 0, yeni: false };
+const MERKEZ_REKOR = 'minik-sehir:merkez', merkezRekor = { enIyi: 0, yeni: false, rozet: rozetOku(), rozetYeni: false };
 /** Rekor yaş aralığı başına: 12 yaş ve üstünün vardiyası daha uzun. */
 const merkezRekorAd = (): string => `${MERKEZ_REKOR}-${world.events.yas}${world.merkez?.yatirimlar.length ? '-yatirim' : ''}`;
 /** Yatırımlı şehirde yıldız toplamak daha kolay: rekoru ayrı. */
@@ -1774,8 +1776,11 @@ const merkezKart = new MerkezKart(hudRoot, {
   yatirimKur: () => {
     merkezNo = 0; merkezSoylenen.clear(); merkezDuyulan.clear();
     const y = gm()!.yatirim, soz = y?.kopru ? (y.genis ? YATIRIM_METIN.genis : YATIRIM_METIN.kopru) : YATIRIM_METIN;
-    if (gm()!.yatirimKur()) { sound.play('sevinc'); yatirimYeni = soz.kuruldu; } else sound.play('olmaz');
+    if (gm()!.yatirimKur()) { sound.play('sevinc'); yatirimYeni = soz.kuruldu; yatirimYaz(gm()!.yatirimlar); } else sound.play('olmaz');
   },
+  bastanSor: () => { sound.play('tik'); gm()!.bastanAc(true); if (gm()!.bastanSor) speech.merkezSay(YATIRIM_METIN.kalici.sor); },
+  bastanYok: () => { sound.play('tik'); gm()!.bastanAc(false); },
+  bastanEvet: () => { sound.play('yik'); yatirimYaz([]); merkezNo = 0; merkezHal = merkezCizim = ''; merkezSoylenen.clear(); merkezDuyulan.clear(); merkezKart.tazele(); merkezSehirAc(); yatirimYeni = YATIRIM_METIN.kalici.bitti; },
   cik: () => { if (world.merkez) location.reload(); else { sound.play('tik'); yonetKapat(); } }, // başlangıç ekranı, çocuğun şehri kayıttan
   dinle: () => { const c = gm()?.cagri; if (c) speech.merkezSay(c.ihbar); },
 });
@@ -1821,17 +1826,24 @@ function merkezBasla(): void {
   saveTo('oto', false); // başlangıçta seçilen tür ve yaş kaybolmasın
   geriAl.clear(); hud.setCityUndo(false);
   otoYok = true;
-  showWorld(buildMerkezSehir());
-  dirty = false;
-  world.yonetim = null;
-  world.merkez = new GorevMerkezi(world, randomSeed());
-  merkezRekorOku();
+  merkezSehirAc(yatirimOku());
+  if (world.merkez!.yatirimlar.length) yatirimYeni = YATIRIM_METIN.kalici.donus;
   hudRoot.classList.add('merkezde');
   if (MERKEZ_ODA.acik) { hudRoot.classList.add('oda'); oda.el.hidden = false; pRig.setMapSize(world.size); pRig.minViewH = 1.2; }
   speech.yalniz = true;
+}
+/** Hazır şehri kur, cihazdaki yatırımları yerine koy ve vardiyayı başlat. */
+function merkezSehirAc(yatirimlar: unknown = null): void {
+  const w = buildMerkezSehir(), m = new GorevMerkezi(w, randomSeed());
+  m.yatirimYukle(yatirimlar);
+  showWorld(w);
+  dirty = false;
+  w.yonetim = null;
+  w.merkez = m;
+  merkezRekorOku();
   setSpeed(1);
   rig.target.set(31, 1, 30); rig.setViewH(34); rig.viewHTarget = 34; rig.apply();
-  world.merkez.vardiyaBasla();
+  m.vardiyaBasla();
 }
 
 // ---------- Canlı kamera (SORULAR 219) ----------
@@ -2148,8 +2160,11 @@ function merkezKare(): void {
       merkezRekorOku();
       merkezRekor.yeni = o.toplam > merkezRekor.enIyi;
       if (merkezRekor.yeni) { merkezRekor.enIyi = o.toplam; merkezRekorlar.set(merkezRekorAd(), o.toplam); try { localStorage.setItem(merkezRekorAd(), String(o.toplam)); } catch { /* depo kapalı */ } }
+      const kat = YATIRIM.kalici && m.yatirimlar.length ? planciKati(yatirimKazanci(m.sonuclar)) : 0, ilk = !merkezRekor.rozet;
+      merkezRekor.rozetYeni = kat > merkezRekor.rozet;
+      if (merkezRekor.rozetYeni) { rozetYaz(merkezRekor.rozet = kat); hafta.say({ merkezPlan: 1 }); }
       sound.play('sevinc');
-      speech.merkezSay([MERKEZ_METIN.karne[o.baslik], o.oneri ? (o.guclu ? `${MERKEZ_METIN.guclu[o.guclu]} ` : '') + MERKEZ_METIN.oneri[o.oneri] : MERKEZ_METIN.hepsi].join(' '));
+      speech.merkezSay([...(merkezRekor.rozetYeni ? [ilk ? YATIRIM_METIN.rozet : YATIRIM_METIN.rozetKat] : []), MERKEZ_METIN.karne[o.baslik], o.oneri ? (o.guclu ? `${MERKEZ_METIN.guclu[o.guclu]} ` : '') + MERKEZ_METIN.oneri[o.oneri] : MERKEZ_METIN.hepsi].join(' '));
     }
   }
   merkezKart.guncelle(m, merkezKucuk(), merkezRekor);

@@ -6,7 +6,7 @@ import { YATIRIM } from '../src/data/yatirim';
 import type { HizmetId } from '../src/data/hizmetler';
 import { GorevMerkezi } from '../src/sim/merkez';
 import { buildMerkezSehir, genisYerleri, kopruYerleri } from '../src/sim/merkezSehir';
-import { sirenSureleri } from '../src/sim/yatirim';
+import { planciKati, sirenSureleri, yatirimKazanci } from '../src/sim/yatirim';
 import { TICKS_PER_SECOND as TPS } from '../src/sim/world';
 
 const EKIP: HizmetId[] = ['itfaiye', 'hastane', 'polis', 'belediye', 'barinak'];
@@ -186,5 +186,51 @@ describe('Görev Modu yatırımı (SORULAR 229)', () => {
     }
     YATIRIM.genis = false;
     try { const k = kur(); k.m.yatirimGenis(); expect(k.y.kopruler).toBeNull(); k.m.yatirimKopru(); expect(k.y.kopruler!.length).toBe(4); } finally { YATIRIM.genis = true; }
+  });
+
+  // ---------- 4. adım: cihazda kalma ve rozet ----------
+  /** Üç türü de yap; dönen kayıt cihaza yazılanın aynısı. */
+  const ucKur = (sira: number) => {
+    const k = kur('orta'), { m } = k, sec = (l: { kazanc: number }[]) => [...l].sort((a, b) => b.kazanc - a.kazanc)[sira ? l.length - 1 : 0];
+    m.yatirimKopru(); m.kopruYer(sec(m.yatirim!.kopruler!) as never); expect(m.yatirimKur()).toBe(true);
+    m.karne = true; m.yatirimAc(); m.yatirimGenis(); m.kopruYer(sec(m.yatirim!.kopruler!) as never); expect(m.yatirimKur()).toBe(true);
+    m.karne = true; m.yatirimAc(); m.yatirimEkip('itfaiye'); m.yatirimYer(sec(m.yatirim!.yerler) as never); expect(m.yatirimKur()).toBe(true);
+    return { ...k, kayit: JSON.parse(JSON.stringify(m.yatirimlar)) as unknown };
+  };
+  const yukle = (kayit: unknown) => { const w = buildMerkezSehir(); w.events.yas = 'orta'; const m = w.merkez = new GorevMerkezi(w, 3); m.yatirimYukle(kayit); return { w, m }; };
+
+  it('saklanan yatırımlar yeni açılan şehirde aynı yere kurulur: yollar, kavşaklar, istasyonlar ve süreler aynı', () => {
+    for (const sira of [0, 1]) {
+      const a = ucKur(sira), b = yukle(a.kayit);
+      expect(b.m.yatirimlar).toEqual(a.m.yatirimlar);
+      expect([...b.w.roads]).toEqual([...a.w.roads]);
+      expect([...b.w.junctions]).toEqual([...a.w.junctions]);
+      for (const h of EKIP) expect(b.m['merkezler'](h).sort()).toEqual(a.m['merkezler'](h).sort());
+      b.m.vardiyaBasla(); expect(b.m.bastanOlur).toBe(true); b.m.karne = true; expect(b.m.yatirimOlur).toBe(false);
+      b.m.yeniCagri(noOf('itfaiye')); expect(b.m.cagri!.hizmet).toBe('itfaiye'); expect(b.m.gecerli(b.m.cagri!.enHizli)).toBe(true);
+    }
+  });
+
+  it('bozuk, uymayan ya da kapatılmış kayıt oyunu bozmaz; sınırlar geçerli', () => {
+    const bos = buildMerkezSehir(), { kayit } = ucKur(0), l = kayit as object[];
+    for (const k of [null, 5, 'x', {}, [null], [{}], [{ yol: [1, 2] }], [{ genis: [] }], [{ hizmet: 'itfaiye', yer: [28, 29] }], [{ hizmet: 'park', yer: [5, 5] }], [{ hizmet: 'polis', yer: [-3, 900] }], [{ hizmet: 'polis', yer: ['a', 1] }]]) {
+      const { w, m } = yukle(k); expect(m.yatirimlar).toEqual([]); expect([...w.roads]).toEqual([...bos.roads]); expect(w.buildings.size).toBe(bos.buildings.size);
+    }
+    expect(yukle([l[2], l[2], ...l]).m.yatirimlar.length).toBe(3); // aynı ekip ikinci kez kurulmaz
+    YATIRIM.kopru = false; try { expect(yukle(l).m.yatirimlar.some((x) => x.yol)).toBe(false); } finally { YATIRIM.kopru = true; }
+  });
+
+  it('baştan başlat: yalnızca yatırım varken; soru açıkken çağrı bekler; kapalıyken düğme yok', () => {
+    const a = kur(); a.m.yatirimKapat(); a.m.bastanAc(true); expect(a.m.bastanSor).toBe(false); expect(a.m.bastanOlur).toBe(false);
+    const { w, m } = yukle(ucKur(0).kayit); m.vardiyaBasla(); m.bastanAc(true); expect(m.bastanSor).toBe(true); m.hemen();
+    for (let k = 0; k < TPS * 3; k++) w.step();
+    expect(m.cagri).toBeNull(); m.bastanAc(false); for (let k = 0; k < TPS; k++) w.step(); expect(m.cagri).not.toBeNull(); expect(m.bastanOlur).toBe(false);
+    YATIRIM.kalici = false; try { m.karne = true; expect(m.bastanOlur).toBe(false); } finally { YATIRIM.kalici = true; }
+  });
+
+  it('rozet iyi yeri ödüllendirir: zayıf üç yatırım hiçbir vardiyada yetmez, iyi üçü sık sık yeter', () => {
+    const oran = (sira: number) => { const { m } = ucKur(sira); let n = 0; for (let v = 0; v < 60; v++) { const s = []; for (let k = 0; k < m.toplam; k++) { m.yeniCagri(); s.push({ yatirimSn: m.cagri!.yatirimSn }); } if (planciKati(yatirimKazanci(s)) > 0) n++; } return n / 60; };
+    expect(oran(1)).toBe(0); expect(oran(0)).toBeGreaterThan(0.3);
+    expect(YATIRIM.rozet.map((e) => planciKati(e))).toEqual([1, 2, 3]); expect(planciKati(YATIRIM.rozet[0] - 1)).toBe(0);
   });
 });

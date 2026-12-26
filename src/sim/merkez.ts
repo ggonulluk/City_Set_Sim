@@ -1,8 +1,9 @@
 import { CAGRILAR, MERKEZ, type Siddet } from '../data/merkez';
 import type { HizmetId } from '../data/hizmetler';
 import { YATIRIM } from '../data/yatirim';
-import { OLAYLAR } from '../data/olaylar';
+import { EKIPLER, OLAYLAR } from '../data/olaylar';
 import { olayUygun, type Olay } from './events';
+import { genisYerleri, kopruYerleri } from './merkezSehir';
 import { olayYeri } from './olayYeri';
 import { Rng } from './rng';
 import type { Building, World } from './world';
@@ -194,24 +195,50 @@ export class GorevMerkezi {
     const y = this.yatirim, s = y?.secili, h = y?.hizmet;
     if (y?.kopru) return this.yolKur(y, y.kopru);
     if (!s || !h || !this.yatirimOlur || !this.w.placeService(s.i, s.j, h)) return false;
-    this.yatirimlar.push({ hizmet: h, kare: s.kare });
+    this.yatirimlar.push({ hizmet: h, kare: s.kare, yer: [s.i, s.j] });
     this.vardiyaBasla(h);
     this.goster = { hizmet: h };
     return true;
   }
   private yolKur(y: YatirimSecim, p: KopruYeri): boolean {
-    const w = this.w;
-    if (!this.yatirimOlur || w.placeRoads(p.kareler, RoadType.Cadde) !== p.kareler.length) return false;
-    const kareler = p.kareler.map(([i, j]) => w.idx(i, j));
-    // Bulvarla yeni kesişme şehrin öteki bulvar kavşakları gibi ışıklı olur
-    const uc = y.genis ? [] : p.kareler.flatMap(([i, j]): [number, number][] => [[i - 1, j], [i + 1, j]]).filter(([i, j]) => w.roadType(i, j) === RoadType.Bulvar && w.isJunction(i, j));
-    if (uc.length) w.setJunctions(uc, Junction.Light);
-    this.yatirimlar.push(y.genis ? { genis: kareler } : { yol: kareler });
+    if (!this.yatirimOlur || !this.yolYap(p.kareler, y.genis)) return false;
     const e = p.ekipler.reduce((a, b) => (b.ortalama > a.ortalama ? b : a));
     this.vardiyaBasla(e.hizmet);
     this.goster = { hizmet: e.hizmet, evler: new Set(e.evler.map((k) => y.evler[k].b)) };
     return true;
   }
+  private yolYap(yer: [number, number][], genis: boolean): boolean {
+    const w = this.w;
+    if (w.placeRoads(yer, RoadType.Cadde) !== yer.length) return false;
+    const kareler = yer.map(([i, j]) => w.idx(i, j));
+    // Bulvarla yeni kesişme şehrin öteki bulvar kavşakları gibi ışıklı olur
+    const uc = genis ? [] : yer.flatMap(([i, j]): [number, number][] => [[i - 1, j], [i + 1, j]]).filter(([i, j]) => w.roadType(i, j) === RoadType.Bulvar && w.isJunction(i, j));
+    if (uc.length) w.setJunctions(uc, Junction.Light);
+    this.yatirimlar.push(genis ? { genis: kareler } : { yol: kareler });
+    return true;
+  }
+  /** Cihazda saklanan yatırımları yeni kurulmuş hazır şehre, yapıldıkları sırayla yeniden kur. Artık uymayan (şehir değişti, tür kapalı, kayıt bozuk) atlanır. */
+  yatirimYukle(kayit: unknown): void {
+    if (!YATIRIM.acik || !Array.isArray(kayit)) return;
+    const w = this.w, ayni = (a: number[], yer: [number, number][]) => a.length === yer.length && yer.every(([i, j]) => a.includes(w.idx(i, j)));
+    for (const x of kayit as Yatirilan[]) {
+      if (this.yatirimlar.length >= YATIRIM.enCok || !x) continue;
+      if (Array.isArray(x.yol)) { const p = YATIRIM.kopru && kopruYerleri(w).find((q) => ayni(x.yol!, q)); if (p) this.yolYap(p, false); }
+      else if (Array.isArray(x.genis)) { const p = YATIRIM.genis && genisYerleri(w, YATIRIM.sokak).find((q) => ayni(x.genis!, q.dar)); if (p) this.yolYap(p.dar, true); }
+      else if (Array.isArray(x.yer) && x.yer.every(Number.isInteger) && EKIPLER.some((e) => e.hizmet === x.hizmet) && !this.ekler(x.hizmet!).length) {
+        const [i, j] = x.yer;
+        if (!w.placeService(i, j, x.hizmet!)) continue;
+        const b = w.buildingAt(i, j)!, kare = w.roadAccess(b);
+        this.yatirimlar.push({ hizmet: x.hizmet, kare, yer: [i, j] });
+      }
+    }
+    this.version++;
+  }
+  /** “Şehri baştan başlat” sorusu açık: çağrı bekler. */
+  bastanSor = false;
+  bastanAc(ac: boolean): void { this.bastanSor = ac && YATIRIM.kalici && this.yatirimlar.length > 0 && !this.cagri; this.version++; }
+  /** Baştan başlat düğmesi: karnede ve vardiyanın ilk sakin arasında. */
+  get bastanOlur(): boolean { return YATIRIM.kalici && this.yatirimlar.length > 0 && (this.karne || (!!this.ara && !this.sonuclar.length)); }
   /** Yatırımın ilk çağrısı: yeri, işe yaradığı evlerden seçilir ki fark hemen görülsün (kazanç az da olsa gerçek). evler: köprünün ya da geniş yolun yolunu kısalttığı binalar. */
   private goster: { hizmet: HizmetId; evler?: Set<Building> } | null = null;
   private ekler(h: HizmetId): number[] { return this.yatirimlar.filter((y) => y.hizmet === h).map((y) => y.kare!); }
@@ -556,7 +583,7 @@ export class GorevMerkezi {
     if (this.hazir && this.hazir.kalan > 0 && (this.hazir.kalan -= dt) <= 0) this.version++;
     const a = this.ara;
     // Çocuk yer seçerken ya da ekip yerine giderken çağrı bekler
-    if (a && (a.kalan -= dt) <= 0 && !a.secili && !(this.hazir && this.hazir.kalan > 0)) {
+    if (a && (a.kalan -= dt) <= 0 && !a.secili && !this.bastanSor && !(this.hazir && this.hazir.kalan > 0)) {
       if (this.yeniCagri(a.no)) { this.gelecek = this.siradakiDalga - 1; this.dalgaNo++; this.gelecekSn = this.rng.int(MERKEZ.dalgaAra[0], MERKEZ.dalgaAra[1]); }
       else this.ara = { ...a, kalan: 5 };
     } else if (!a && this.gelecek > 0 && (this.gelecekSn -= dt) <= 0) this.siradaki();
