@@ -1,15 +1,12 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { Tile, tileAt } from '../sim/terrain';
+import { basamakBoy, hatNokta, iskeleYonu } from '../sim/vapur';
 import { surfaceY } from './smoothTerrain';
 import { GeoBuilder } from './geo';
 import { tekneGovde, yuvarlakKutu } from './tekne';
 import { VAPUR } from '../data/raylar';
 import { gorunur } from './gorus';
 import type { World } from '../sim/world';
-
-/** Bir hattın vapur yolu: iskele uçlarından su kareleri boyunca yumuşatılmış çizgi. */
-interface Hat { pts: THREE.Vector3[]; acc: number[]; len: number; sayi: number }
 
 /**
  * Vapur (Not 64): iskeleler, hat boyunca şamandıralar ve gidip gelen vapurlar (yalnızca görüntü;
@@ -20,7 +17,6 @@ export class VapurView {
   private statics: THREE.Mesh;
   /** Vapurlar: çağa göre iki model, her biri örneklemeli. */
   private gemiler: Record<'yeni' | 'eski', THREE.InstancedMesh>;
-  private hatlar: Hat[] = [];
   private seen = { r: -1, t: -1, c: '' };
   private time = 0;
   private m = new THREE.Matrix4();
@@ -38,40 +34,32 @@ export class VapurView {
     this.group.add(this.statics, this.gemiler.yeni, this.gemiler.eski);
   }
 
-  update(dt = 0): void {
+  /** sn: oyun saniyesi (tik + kare payı); vapurun yeri simülasyondaki tarifeden (sim/vapur.ts). */
+  update(sn = 0): void {
     const v = this.world.version;
     if (v.rails !== this.seen.r || v.terrain !== this.seen.t || this.world.cag !== this.seen.c) {
       if (v.terrain !== this.seen.t) this.world.vapurYenile(); // arazi değişince su yolu yeniden
       this.seen = { r: v.rails, t: v.terrain, c: this.world.cag };
       this.rebuild();
     }
-    this.time += dt;
+    this.time = sn;
     this.yazGemiler();
   }
 
-  /** Vapurlar hattın iki ucu arasında gidip gelir; uçta `VAPUR.bekle` sn bekler. Aynı hattakiler eşit aralıklı. */
   private yazGemiler(): void {
     const eski = this.world.cag === '1900', mesh = this.gemiler[eski ? 'eski' : 'yeni'];
     this.gemiler[eski ? 'yeni' : 'eski'].count = 0;
     const W = this.world.terrain.waterLevel;
     let n = 0;
-    for (const h of this.hatlar) {
-      const yol = h.len / VAPUR.hiz, T = 2 * (yol + VAPUR.bekle);
-      for (let g = 0; g < h.sayi && n < 48; g++) {
-        const u = (this.time + (g * T) / h.sayi) % T;
-        // Gidiş: bekle, yol; dönüş: bekle, yol (geri)
-        const yarim = yol + VAPUR.bekle, geri = u >= yarim, v = geri ? u - yarim : u;
-        const f = v < VAPUR.bekle ? 0 : Math.min(1, (v - VAPUR.bekle) / yol);
-        const d = (geri ? 1 - f : f) * h.len;
-        konum(h, d, this.p);
-        if (!gorunur(this.p.x, this.p.z, 1)) continue;
-        // Yön: yolun teğeti (iki uçlu vapur: geri giderken de aynı yöne bakar, model simetrik)
-        konum(h, Math.min(h.len, d + 0.05), tmpA); konum(h, Math.max(0, d - 0.05), tmpB);
-        const yaw = Math.atan2(tmpA.x - tmpB.x, tmpA.z - tmpB.z);
-        this.p.y = W + 0.015 * Math.sin(this.time * 1.7 + g * 2.1 + h.len); // hafif dalga
-        this.q.setFromAxisAngle(this.up, yaw);
-        mesh.setMatrixAt(n++, this.m.compose(this.p, this.q, this.s));
-      }
+    for (const { h, d } of this.world.vapurSefer.yerler(this.time)) {
+      if (n >= 48) break;
+      const [x, z] = hatNokta(h, d);
+      if (!gorunur(x, z, 1)) continue;
+      // Yön: yolun teğeti (iki uçlu vapur: geri giderken de aynı yöne bakar, model simetrik)
+      const [ax, az] = hatNokta(h, Math.min(h.len, d + 0.05)), [bx, bz] = hatNokta(h, Math.max(0, d - 0.05));
+      this.p.set(x, W + 0.015 * Math.sin(this.time * 1.7 + n * 2.1 + h.len), z); // hafif dalga
+      this.q.setFromAxisAngle(this.up, Math.atan2(ax - bx, az - bz));
+      mesh.setMatrixAt(n++, this.m.compose(this.p, this.q, this.s));
     }
     mesh.count = n;
     mesh.instanceMatrix.needsUpdate = true;
@@ -82,19 +70,12 @@ export class VapurView {
     const parts: THREE.BufferGeometry[] = [];
     const eski = w.cag === '1900';
     const buoys = new GeoBuilder();
-    this.hatlar = [];
     w.vapurlar.forEach(([a, b], n) => {
       const yol = w.vapurYollari[n] ?? [a, b];
-      this.hatlar.push(hatYap(yol, N, W));
       for (const [uc, komsu] of [[a, yol[1]], [b, yol[yol.length - 2]]]) {
         const i = uc % N, j = Math.floor(uc / N);
-        // İskelenin yüzü: hattın ilk su karesine doğru (yoksa herhangi bir su komşusu)
-        let ki = komsu % N, kj = Math.floor(komsu / N);
-        if (komsu === undefined || Math.abs(ki - i) + Math.abs(kj - j) !== 1) {
-          const s = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([di, dj]) => tileAt(t, i + di, j + dj) === Tile.Water) ?? [0, 1];
-          ki = i + s[0]; kj = j + s[1];
-        }
-        parts.push(iskele(i + 0.5, surfaceY(t, i + 0.5, j + 0.5), j + 0.5, Math.atan2(ki - i, kj - j), W, eski));
+        const [di, dj] = iskeleYonu(w, uc, komsu);
+        parts.push(iskele(i + 0.5, surfaceY(t, i + 0.5, j + 0.5), j + 0.5, Math.atan2(di, dj), W, eski));
       }
       // Şamandıralar: su karelerinde, aralıklı (iskelelerin hemen önü hariç)
       for (let k = 2; k < yol.length - 2; k += VAPUR.samandira) {
@@ -130,11 +111,12 @@ export function iskele(x: number, y: number, z: number, yaw: number, W: number, 
   g.panel(0.14, 0.22, 0, 0.02, 0.021, '#5b4636').panel(0.12, 0.1, -0.2, 0.16, 0.021, '#86b7d6', 1).panel(0.12, 0.1, 0.2, 0.16, 0.021, '#86b7d6', 1);
   g.box(0.24, 0.07, 0.02, 0, 0.27, 0.025, '#2f6fb0'); // tabela
   if (fark > 0.06) {
-    // Basamaklar: salonun önünden (yerel z 0.05) rıhtım kenarına (0.45) doğru iner
+    // Basamaklar: rıhtımın kenarından (0.45) iskele tahtasına iner (yolcular bunlardan geçer)
+    const L = basamakBoy(fark);
     const n = Math.min(8, Math.max(2, Math.round(fark / 0.06)));
     for (let k = 0; k < n; k++) {
       const h = fark * (1 - (k + 1) / n);
-      g.box(0.3, h + 0.04, 0.4 / n, 0, deck + 0.02, 0.05 + (k + 0.5) * (0.4 / n), '#b9b3a6');
+      g.box(0.3, h + 0.04, L / n, 0, deck + 0.02, 0.45 + (k + 0.5) * (L / n), '#b9b3a6');
     }
   }
   g.box(0.46, 0.05, 1.05, 0, deck + 0.02, 0.65, '#8a6a46'); // suya uzanan iskele (0.12-1.17)
@@ -144,49 +126,6 @@ export function iskele(x: number, y: number, z: number, yaw: number, W: number, 
   geo.rotateY(yaw);
   geo.translate(x, y, z);
   return geo;
-}
-
-const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
-
-/**
- * Hat çizgisi: iskelenin ucundan (kıyıdan ~1.55 kare suya) su karelerinin ortalarından karşı iskeleye;
- * iki kez Chaikin yumuşatması (uçlar sabit). Vapur sayısı uzunlukla (`VAPUR.hatBasina`, en az 1, en çok `azami`).
- */
-export function hatYap(yol: number[], N: number, W: number): Hat {
-  const xz = (k: number): [number, number] => [(k % N) + 0.5, Math.floor(k / N) + 0.5];
-  const ic = yol.slice(1, -1).map(xz);
-  const uc = (iskeleK: number, su: [number, number] | undefined): [number, number] => {
-    const [x, z] = xz(iskeleK);
-    if (!su) return [x, z];
-    // İskelenin ucuna burunla yanaşır: iskele 1.17 kare uzanır, vapurun yarı boyu ~0.37
-    const L = Math.hypot(su[0] - x, su[1] - z) || 1;
-    return [x + ((su[0] - x) / L) * 1.55, z + ((su[1] - z) / L) * 1.55];
-  };
-  let p: [number, number][] = [uc(yol[0], ic[0]), ...ic, uc(yol[yol.length - 1], ic[ic.length - 1])];
-  for (let r = 0; r < 2 && p.length > 2; r++) {
-    const q: [number, number][] = [p[0]];
-    for (let k = 0; k < p.length - 1; k++) {
-      const [ax, az] = p[k], [bx, bz] = p[k + 1];
-      if (k > 0) q.push([ax * 0.75 + bx * 0.25, az * 0.75 + bz * 0.25]);
-      if (k < p.length - 2) q.push([ax * 0.25 + bx * 0.75, az * 0.25 + bz * 0.75]);
-    }
-    q.push(p[p.length - 1]);
-    p = q;
-  }
-  const pts = p.map(([x, z]) => new THREE.Vector3(x, W, z));
-  const acc = [0];
-  for (let k = 1; k < pts.length; k++) acc.push(acc[k - 1] + pts[k].distanceTo(pts[k - 1]));
-  const len = acc[acc.length - 1];
-  return { pts, acc, len, sayi: Math.max(1, Math.min(VAPUR.azami, Math.round(len * VAPUR.hatBasina))) };
-}
-
-/** Hat üzerinde d uzaklığındaki nokta. */
-export function konum(h: Hat, d: number, out: THREE.Vector3): THREE.Vector3 {
-  if (h.pts.length < 2 || h.len <= 0) return out.copy(h.pts[0] ?? out);
-  let k = 1;
-  while (k < h.acc.length - 1 && h.acc[k] < d) k++;
-  const a = h.pts[k - 1], b = h.pts[k], L = h.acc[k] - h.acc[k - 1] || 1;
-  return out.lerpVectors(a, b, Math.max(0, Math.min(1, (d - h.acc[k - 1]) / L)));
 }
 
 /**

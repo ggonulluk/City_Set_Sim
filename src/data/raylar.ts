@@ -139,6 +139,11 @@ export const VAPUR = {
   yolUzak: 2,
   /** Not 75: dokunulan kare iskele olamıyorsa bu kadar çevrede en yakın kıyı karesi aranır. */
   kiyiAra: 2,
+  /**
+   * Yolcular (SORULAR 233): iskelede en çok bekleyen, vapura sığan, bina ile iskele arası en çok (kare); sıranın yeri.
+   * `acik: false` kapatır: yaya iskeleye yürür ve orada kaybolur (eski davranış).
+   */
+  yolcu: { acik: true, bekleyen: 6, sigan: 60, yakin: 7, siraBas: 0.55, siraAra: 0.11, uc: 1.12, en: 0.14 },
 };
 
 /** Vapur aracının önizleme etiketi (Not 75; okunur, sayısız). */

@@ -1,3 +1,4 @@
+import type { VapurSefer } from './vapur';
 import { ETKI } from '../data/olaylar';
 import { ORGANIZE } from '../data/organize';
 import { TOPLU } from '../data/topluTasima';
@@ -108,6 +109,7 @@ export interface TrafficWorld {
   readonly acilir: { kapali(k: number): boolean };
   /** Not 64: vapur hatları (iki iskele karesi). */
   readonly vapurlar: [number, number][];
+  readonly vapurSefer: VapurSefer;
   /** Not 122: zemin kaplaması (meydan taşı yürünür) ve yayaların yürüdüğü duraklar. */
   readonly ground: Uint8Array;
   yayaDuraklari(): number[];
@@ -212,6 +214,9 @@ export interface Walker {
   mac?: Building;
   seyirGun?: number;
   yer?: Pose;
+  /** İskelede (kare): yükseklik oradan; `ara` = hedeften sonra yürünecek noktalar (salonun çevresinden). */
+  iskele?: number;
+  ara?: [number, number][];
   hedef?: [number, number];
   sira?: number;
   sure?: number;
@@ -1774,6 +1779,9 @@ export class Traffic {
     );
   }
 
+  /** Üst üste kaç denemede kimse çıkamadı: kimlik ilerlemeyince zar da hep aynı gelirdi (yakında yürünecek yer yokken durağa da çıkılmazdı). */
+  private bosYaya = 0;
+
   /** Saate uygun kısa bir yürüyüş: sabah işe, öğlen alışverişe ve gezmeye (sonra eve), akşam ve gece eve. */
   private spawnWalker(): void {
     const d = dilim(this.w.hour);
@@ -1785,11 +1793,12 @@ export class Traffic {
       return null;
     };
     let a: Building, b: Building | null, amac: TakipAmac;
+    const durakZar = this.nextId + Math.floor(this.bosYaya / 10);
     if (this.taraftar.gonder(this.nextId)) return; // SORULAR 210
     // Not 122: bazı yayalar evden en yakın durağa (istasyon, metro, teleferik, iskele) yürür
-    if (d !== 'gece' && hash2(this.nextId, 122) < (this.w.arabasizGun ? TOPLU.gun.yayaPay : YURUME.durakPay) && ((d === 'aksam' && this.yolcular.gonder(true)) || this.yuruDurak())) return;
+    if (d !== 'gece' && hash2(durakZar, 122) < (this.w.arabasizGun ? TOPLU.gun.yayaPay : YURUME.durakPay) && ((d === 'aksam' && this.yolcular.gonder(true)) || this.yuruDurak())) return;
     // SORULAR 169: otobüs yolcusu
-    if (this.otobusTurlari.length && hash2(this.nextId, 169) < OTOBUS.yolcuPay && this.yolcular.gonder()) return;
+    if (this.otobusTurlari.length && hash2(durakZar, 169) < OTOBUS.yolcuPay && this.yolcular.gonder()) return;
     const h = this.w.hour, S = GUNDELIK.servis, gidis = h >= S.sabah[0] && h < S.sabah[1], donus = h >= S.ogleden[0] && h < S.ogleden[1];
     if (this.w.koruluk.yollar.length && h >= GEZI.saat[0] && h < GEZI.saat[1] && hash2(this.nextId, 131) < KORULUK.yaya && this.yuruyus()) return;
     // SORULAR 128: okula yürüyen çocuklar (yakında evi olan okul), öğleden sonra gezmeye çıkanlar
@@ -1886,9 +1895,9 @@ export class Traffic {
       if (d <= Traffic.WALK_RANGE && d < bd) { bd = d; best = k; }
     }
     if (best < 0) return false;
-    // SORULAR 169: çalışan raylı durakta yolcu bekler ve biner; teleferik ve iskelede eskisi gibi
+    // SORULAR 169: çalışan raylı durakta yolcu bekler ve biner; teleferikte eskisi gibi
     const ray = this.yolcular.durakAt(best);
-    if (durakTuru(ray)) return this.yolcular.yolaCik(a, ray);
+    if (ray >= 0 && durakTuru(ray)) return this.yolcular.yolaCik(a, ray);
     const from = this.w.walkAccess(a);
     if (from < 0) return false;
     const bi = best % N, bj = Math.floor(best / N), goals = new Set<number>();
@@ -1909,13 +1918,14 @@ export class Traffic {
     this.kisi?.adim();
     this.taraftar.cik(dt);
     this.yolcular.trenler();
+    this.yolcular.vapurlar();
     this.yolcular.temizle();
     const yolda = this.walkers.length + this.yolcular.icinde.length;
     const target = Math.min(this.maxWalkers, Math.floor(this.w.population * (0.05 + this.walkShare * 0.3) * etkinlik(this.w.hour)), roadCount);
     // Yeni yayalar kademeli çıkar: eksik ne kadar çoksa o kadar hızlı
     if (yolda < target) {
       this.walkAcc += dt * (5 + (target - yolda) * 0.5);
-      for (let n = 0; this.walkAcc >= 1 && n < 10; n++) { this.walkAcc -= 1; this.spawnWalker(); }
+      for (let n = 0; this.walkAcc >= 1 && n < 10; n++) { this.walkAcc -= 1; const no = this.nextId; this.spawnWalker(); this.bosYaya = no === this.nextId ? this.bosYaya + 1 : 0; }
     } else this.walkAcc = 0;
     const done: Walker[] = [];
     this.pedCross.clear();

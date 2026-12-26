@@ -909,3 +909,7 @@ Danışman eskiden tıkanan tek kareyi gösteriyordu. O kareyi genişleten çocu
 ## 383. Düğme koymadan önce neyi değiştirdiğini ölç
 
 "Otobüs ekle" düğmesi planlarken önce otobüs sayısını iki katına çıkarıp ölçtük: trafik neredeyse aynı kaldı, çünkü hesap otobüs sayısına hiç bakmıyordu. Düğmeyi hemen yapsaydık çocuk basacak ama bir şey değişmeyecekti. Ölçü seçmek de önemli: otobüsün başarısı daha çok araba yolculuğu değil, daha az arabadır.
+
+## 384. İki yer aynı saate bakmalı
+
+Vapur eskiden yalnızca ekranda yüzüyordu; oyunun hesabı onun nerede olduğunu bilmiyordu. Yolcu binebilsin diye vapurun yerini tek bir tarifeden (oyun saatinden) hesapladık: hem ekran hem yolcu oraya bakıyor. Aynı bilgi iki yerde ayrı ayrı tutulursa er geç ayrışır, yolcu boş suya biner. Tek kaynak, iki okuyan.

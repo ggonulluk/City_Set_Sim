@@ -1,6 +1,6 @@
 # Toplu taşıma 2: vapur yolcusu, durak talebi, Otobüslerim (SORULAR 233)
 
-Taslak görsel: `docs/gorsel-toplu2-taslak.png` (sayılar örnek; betik scratchpad `toplu-taslak.cjs`). **Kararlar bekliyor, kod yok.**
+Taslak görsel: `docs/gorsel-toplu2-taslak.png` (sayılar örnek; betik scratchpad `toplu-taslak.cjs`). **A-E önerildiği gibi onaylandı (2026-12-26).**
 
 ## Bugün
 - Otobüs, tren, tramvay ve metroda yolcu bekler, biner, başka durakta iner. Vapurda yolcu yok.
@@ -26,9 +26,17 @@ Bulgular:
 3. **Deneme şehrinde etki küçük kalır:** dört durağın ikisinin 2 kare yakınında hiç ev yok, durak payı yalnızca %2,1. İki iskelenin 4 kare yakınında da ev yok. Durakların yeri de düzeltilmeli.
 4. **Yer var:** yaya sayısı ortalama 115, en çok 179 (tavan 200). Yolcular bu tavanın içinde kalır, çizilecek yeni figür eklenmez.
 
-## Öneri: üç adım, her biri ayrı commit, ayrı kapatma anahtarı, ayrı main
+## Sıra (SORULAR 236 ile genişledi)
+1 vapur yolcusu ✅, 2 aktarma, 3 gerçek durak talebi, 4 Otobüslerim, 5 tren garı ve Haydarpaşa Garı.
 
-### 1. Vapur yolcusu
+**Aktarma:** yolcu bir araçtan inince yakındaki başka hattın durağına yürür ve ikinci araca biner (en çok 2 biniş ile başlanır). Böylece yanında ev olmayan iskele de otobüsle beslenir.
+
+**Tren garı ve Haydarpaşa:** önce taslak görsel, sonra kod. Tren garı her haritada kurulan istasyon binası, Haydarpaşa yalnızca İstanbul haritasında ikonik yapı.
+
+## İlk öneri: üç adım, her biri ayrı commit, ayrı kapatma anahtarı, ayrı main
+
+### 1. Vapur yolcusu ✅
+- Yapıldı: `sim/vapur.ts` (tarife oyun saatinden), `VAPUR.yolcu` (`acik: false` kapatır), `docs/gorsel-vapur-yolcu.png`. Deneme şehrinde tek koşuda iki iskeleden günde 9 ve 7 kişi bindi; araba sayısı değişmedi (154), çünkü payı bu adım değiştirmez.
 - İskeleye yürür, sırada bekler, vapur yanaşınca biner, karşı iskelede iner, işine yürür. Takipte aynı kişi kalır.
 - Vapurun yeri bugün yalnızca görüntüde hesaplanıyor. Saf bir tarifeye (`sim`) taşınır, görüntü onu okur. Vapurların hareketi değişmez.
 - Deneme şehrinde iskelenin yakınına ev ya da iş yeri gerekir.

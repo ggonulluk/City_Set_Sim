@@ -187,9 +187,10 @@ export class CarView {
       // Taraftar takım renginde; sahanın kenarında ara sıra zıplar
       const renk = p.taraftar ? TAKIM_RENKLERI[((w.takimlar.get(p.taraftar)?.ad || 1) - 1) % TAKIM_RENKLERI.length] : null;
       const ust = this.pose.ust ? yayaZemin(w.terrain, this.pose) - deckHeightAt(w.terrain, this.pose.x, this.pose.z) : 0; // üst geçitte (SORULAR 230)
+      const isk = p.iskele !== undefined ? w.vapurSefer.yukseklik(p.iskele, this.pose.x, this.pose.z) - deckHeightAt(w.terrain, this.pose.x, this.pose.z) : 0;
       const zip = p.hal === 'seyir' && p.wait > 0 && gfx.walk ? Math.max(0, Math.sin(walkClock.value * 7 + p.id * 1.9)) * 0.022 : 0;
       if (renk && !this.uzak && ta < this.atki.instanceMatrix.count) this.place(this.atki, ta++, this.pose, 0.065 + zip + ust, renk);
-      this.place(walkers, m++, this.pose, 0.065 + zip + ust + (p.yer && p.durak !== undefined && durakTuru(p.durak) === 1 ? RAY.peronY : 0), renk ?? SHIRTS[p.color % SHIRTS.length], false, p.cocuk ? GEZI.cocukBoy : 1);
+      this.place(walkers, m++, this.pose, 0.065 + zip + ust + isk + (p.yer && p.durak !== undefined && durakTuru(p.durak) === 1 ? RAY.peronY : 0), renk ?? SHIRTS[p.color % SHIRTS.length], false, p.cocuk ? GEZI.cocukBoy : 1);
     }
     walkers.count = m;
     this.atki.count = ta; this.atki.visible = ta > 0;

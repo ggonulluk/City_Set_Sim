@@ -91,11 +91,11 @@ describe('vapur yolcu ve görüntü', () => {
   });
 
   it('hat çizgisi iskele uçlarından başlar, vapur sayısı uzunlukla', async () => {
-    const { hatYap } = await import('../src/render/vapurView');
+    const { hatCiz } = await import('../src/sim/vapur');
     const w = dunya();
     expect(w.placeVapur([28, 15], [28, 45])).toBe(true);
-    const h = hatYap(w.vapurYollari[0], 64, w.terrain.waterLevel);
-    expect(h.pts[0].x).toBeGreaterThan(28.5); // kıyıdan suya
+    const h = hatCiz(w.vapurYollari[0], 64);
+    expect(h.pts[0][0]).toBeGreaterThan(28.5); // kıyıdan suya
     expect(h.len).toBeGreaterThan(25);
     expect(h.sayi).toBeGreaterThanOrEqual(1);
     expect(h.sayi).toBeLessThanOrEqual(VAPUR.azami);

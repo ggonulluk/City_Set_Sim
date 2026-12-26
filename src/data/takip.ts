@@ -12,7 +12,8 @@ export type TakipAmac =
   | 'yayaIs' | 'yayaEv' | 'yayaDukkan' | 'yayaZiyaret' | 'yayaDurak'
   | 'yayaOtobus' | 'yayaBekler' | 'yayaBindi' | 'yayaIndi'
   | 'yayaMac' | 'yayaSeyir' | 'yayaMacSevinc' | 'yayaMacEv'
-  | 'rayYuru' | 'rayBekler' | 'rayBindi' | 'rayIndi';
+  | 'rayYuru' | 'rayBekler' | 'rayBindi' | 'rayIndi'
+  | 'vapurYuru' | 'vapurBekler' | 'vapurBindi' | 'vapurIndi';
 
 /** Gidilen hizmet binası dükkân değilse ne denir: gezi yeri ya da başka bir yer; listede olmayan (market, lokanta, AVM) alışveriştir. */
 const BASKA: HizmetId[] = ['cami', 'kilise', 'otogar'];
@@ -38,6 +39,7 @@ export interface TakipAnlatim {
 const YOLCU_ZINCIR = ['🚶 Yürü', '🚏 Bekle', '🚌 Bin', '👋 İn'];
 const RAY_ZINCIR = ['🚶 Yürü', '🚉 Bekle', '🚆 Bin', '👋 İn'];
 
+const VAPUR_ZINCIR = ['🚶 Yürü', '⚓ Bekle', '⛴️ Bin', '👋 İn'];
 const MAC_ZINCIR = ['🏠 Ev', '🚶 Yürü', '📣 Maç', '🏠 Ev'];
 
 export const TAKIP: Record<TakipAmac, TakipAnlatim> = {
@@ -125,6 +127,10 @@ export const TAKIP: Record<TakipAmac, TakipAnlatim> = {
   rayBekler: { ikon: '🚉', yolda: 'Durakta bekliyor, birazdan binecek.', vardi: 'Yolculuğu bitti.', zincir: { adimlar: RAY_ZINCIR, simdi: 1 } },
   rayBindi: { ikon: '🚆', yolda: 'Bindi, yolculuk başladı!', vardi: 'Yolculuğu bitti.', zincir: { adimlar: RAY_ZINCIR, simdi: 2 } },
   rayIndi: { ikon: '🚶', yolda: 'Durakta indi, gideceği yere yürüyor.', vardi: 'Gideceği yere vardı. Arabasız geldi, yollar rahatladı!', zincir: { adimlar: RAY_ZINCIR, simdi: 3 } },
+  vapurYuru: { ikon: '⚓', yolda: 'İskeleye yürüyor, vapurla karşıya geçecek.', vardi: 'Yolculuğu bitti.', zincir: { adimlar: VAPUR_ZINCIR, simdi: 0 } },
+  vapurBekler: { ikon: '⚓', yolda: 'İskelede vapuru bekliyor.', vardi: 'Yolculuğu bitti.', zincir: { adimlar: VAPUR_ZINCIR, simdi: 1 } },
+  vapurBindi: { ikon: '⛴️', yolda: 'Vapura bindi, karşı kıyıya geçiyor!', vardi: 'Yolculuğu bitti.', zincir: { adimlar: VAPUR_ZINCIR, simdi: 2 } },
+  vapurIndi: { ikon: '🚶', yolda: 'Vapurdan indi, gideceği yere yürüyor.', vardi: 'Gideceği yere vardı. Denizden geldi, köprü rahatladı!', zincir: { adimlar: VAPUR_ZINCIR, simdi: 3 } },
 };
 
 export const TAKIP_AYAR = {

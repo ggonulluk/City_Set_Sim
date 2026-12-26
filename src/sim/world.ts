@@ -34,6 +34,7 @@ import { GEMI, GEMI_METIN } from '../data/gemi';
 import { GISE, GISE_METIN, type GiseRed } from '../data/gise';
 import { YAYA_UST, YAYA_UST_METIN } from '../data/yayaUst';
 import { yanlar, yayaUstRed } from './yayaUst';
+import { VapurSefer } from './vapur';
 import { OTOBUS, OTOBUS_METIN } from '../data/otobus';
 import { durakTurlari, otobusRed } from './otobus';
 import { HAVALIMANI, HAVALIMANI_METIN } from '../data/havalimani';
@@ -329,6 +330,8 @@ export class World {
   /** Not 64: vapur hatları (iki iskele karesi) ve su üstündeki yolları (kare dizini, iskeleden iskeleye). */
   vapurlar: [number, number][] = [];
   vapurYollari: number[][] = [];
+  /** Vapurların tarifesi (sim/vapur.ts). */
+  readonly vapurSefer = new VapurSefer(this);
   /** İskele karesi → hat sırası. */
   private iskeleUc = new Map<number, number>();
   /** Hatlar ve trenler. */
@@ -1830,6 +1833,7 @@ export class World {
       const N = this.size;
       return this.vapurYolu([a % N, Math.floor(a / N)], [b % N, Math.floor(b / N)]) ?? [a, b];
     });
+    this.vapurSefer.yenile();
   }
 
   // ---------- Kayak pisti (Not 35) ----------
