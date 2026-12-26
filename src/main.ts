@@ -27,7 +27,7 @@ import { ustGecitIsabet } from './sim/ustGecitSec';
 import type { Yas } from './data/yas';
 import { OYUN_TURU, turOf, turSozu, yasTuru, type OyunTuru } from './data/oyunTuru';
 import { eskiYardim, loadGolge, loadGrafik, loadHava, loadMola, loadYas, loadYonet, saveGolge, saveGrafik, saveHava, saveYas, saveYonet } from './ui/ayarlar';
-import { OGUT_EYLEM, type Yardim } from './data/eylem';
+import { type Yardim } from './data/eylem';
 import * as THREE from 'three';
 import { gorunur, gorusAyarla } from './render/gorus';
 import { lodUzak } from './render/lod';
@@ -37,7 +37,7 @@ import { Stage } from './render/stage';
 import { CameraRig } from './render/camera';
 import { InputController } from './render/input';
 import { TerrainView } from './render/terrainView';
-import { CityView } from './render/cityView';
+import { CityView, COL as CITY_COL } from './render/cityView';
 import { BuildingView } from './render/buildingView';
 import { CarView } from './render/carView';
 import { JunctionView } from './render/junctionView';
@@ -182,8 +182,8 @@ import { BINA_RENK, BINA_RENK_METIN, BINA_KART } from './data/binaKart';
 import { gercekKareler } from './sim/yerIpucu';
 import { ipucuSaydi, loadSoundSettings, secimOkunacak, SoundPanel } from './ui/soundPanel';
 import { AdvisorPanel } from './ui/advisorPanel';
-import { trafficAdvice, type Ogut } from './sim/advisor';
-import { DANISMAN } from './data/ogutler';
+import { ogutEylem, trafficAdvice, type Ogut } from './sim/advisor';
+import { DANISMAN, DAR_YOL } from './data/ogutler';
 import { GOREV_ARACI } from './data/araclar';
 import { KILITLER } from './data/ekonomi';
 
@@ -1176,7 +1176,22 @@ function kasaba(ne: 'sor' | 'yap' | 'kalsin'): void {
 }
 /** Köyün kendisi ya da bir eksiğin konacağı yerler parlar. `adet`: bakılırken köydeki sayı (artınca iş bitti). */
 let koyGoster: { m: { i: number; j: number }; id: KoyIhtiyacId | null; adet: number; surum: string; bitis: number } | null = null;
-function koyGosterBitir(): void { if (koyGoster) { koyGoster = null; cityView.setKoyYer(null); } }
+/** Danışmanın gösterdiği dar yol (SORULAR 234); aynı örtüyü kullanır, ikisi birlikte yanmaz. */
+let darGoster: { kareler: number[]; tur: number; surum: number; bitis: number } | null = null;
+function koyGosterBitir(): void { if (koyGoster || darGoster) { koyGoster = darGoster = null; cityView.setKoyYer(null); } }
+function darGosterKare(time: number): void {
+  const g = darGoster;
+  if (!g) return;
+  if (tools.tool === 'yol' && !editTool) g.bitis = Math.max(g.bitis, time + 4); // yol aracı eldeyken sönmesin
+  if (time > g.bitis) { koyGosterBitir(); return; }
+  if (world.version.roads !== g.surum) {
+    g.surum = world.version.roads;
+    const kalan = g.kareler.filter((k) => world.roads[k] === g.tur); // genişleyen kare söner
+    if (!kalan.length) { koyGosterBitir(); return; }
+    cityView.setKoyYer(kalan, CITY_COL.darYol);
+  }
+  cityView.koyNabiz(time, g.bitis - time);
+}
 function koyGosterKare(time: number): void {
   const g = koyGoster;
   if (!g) return;
@@ -1193,6 +1208,7 @@ function koyGosterKare(time: number): void {
 }
 function koyParlat(m: { i: number; j: number }, id: KoyIhtiyacId | null): void {
   erisimBitir();
+  koyGosterBitir();
   koyGoster = { m, id, adet: id ? world.serviceCount(id) : 0, surum: '', bitis: performance.now() / 1000 + (id ? KOY_KART.sure : KOY_KART.koySure) };
 }
 /** Muhtarlık kartında ihtiyaca dokunuldu: varsa binaya gider; yoksa yerleri parlar, Arcade'da yapı da seçilir. */
@@ -2342,11 +2358,21 @@ const advisor = new AdvisorPanel(hudRoot, (o: Ogut) => {
   if (o.i === undefined || o.j === undefined) return;
   danismanCekil();
   takipBitir();
-  rig.odakla(o.i + 0.5, cornerHeight(world.terrain, o.i, o.j), o.j + 0.5, 18);
+  const yol = o.kareler ?? [];
+  if (yol.length) {
+    if (advisor.isOpen) advisor.toggle(); // kart yolun ucunu örtmesin
+    // Yolun tamamı ekrana sığsın
+    const is = yol.map((k) => k % world.size), js = yol.map((k) => Math.floor(k / world.size));
+    const [i0, i1, j0, j1] = [Math.min(...is), Math.max(...is), Math.min(...js), Math.max(...js)], mi = Math.round((i0 + i1) / 2), mj = Math.round((j0 + j1) / 2);
+    rig.odakla(mi + 0.5, cornerHeight(world.terrain, mi, mj), mj + 0.5, Math.min(rig.maxViewH, Math.max(18, (i1 - i0 + j1 - j0) * Math.max(1.1, 0.9 * innerHeight / innerWidth))));
+    erisimBitir();
+    koyGosterBitir();
+    darGoster = { kareler: yol, tur: world.roads[yol[0]], surum: -1, bitis: performance.now() / 1000 + DAR_YOL.sure };
+  } else rig.odakla(o.i + 0.5, cornerHeight(world.terrain, o.i, o.j), o.j + 0.5, 18);
   marker = { i: o.i, j: o.j, until: performance.now() / 1000 + 6 };
   seenNeeds = -1;
   // Arcade yardım (Not 30): öğüdün aracı da açılır
-  const e = OGUT_EYLEM[o.tur];
+  const e = ogutEylem(o, world);
   if (e && hud.yardim === 'arcade') hud.goTo(e);
   // Yol sorunlarında trafik haritası açılsın: kırmızı yerler görünsün
   if ((o.tur === 'kavsak' || o.tur === 'dar' || o.tur === 'bulvar' || o.tur === 'mac') && !trafficMode) {
@@ -2972,6 +2998,7 @@ function kare(now: number): void {
   surusKare(dt, time);
   erisimKare(time);
   koyGosterKare(time);
+  darGosterKare(time);
   boruKare(performance.now() / 1000);
   binaKare();
   muhtarKare();

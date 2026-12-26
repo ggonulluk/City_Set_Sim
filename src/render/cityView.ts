@@ -15,11 +15,13 @@ import { BANKET, OTOYOL, YOKUS, YOLLAR } from '../data/yollar';
 const TEK_OK: Record<number, [number, number]> = { 1: [1, 0], 2: [-1, 0], 3: [0, 1], 4: [0, -1] };
 import { kareEgimi } from '../sim/yokus';
 
-const COL = {
+export const COL = {
   bike: new THREE.Color('#3fae5a'),
   bikePath: new THREE.Color('#78b98a'),
   cableReach: new THREE.Color('#5fb7ff'),
   koy: new THREE.Color('#f2ff5c'),
+  /** Danışmanın gösterdiği dar yol: trafik haritasının ve bölgelerin renklerinden ayrı. */
+  darYol: new THREE.Color('#c81dff'),
   gercek: new THREE.Color('#ff9a1f'),
   cutRoad: new THREE.Color('#ff8a3d'),
   asphalt: new THREE.Color('#50565d'),
@@ -199,11 +201,12 @@ export class CityView {
   }
 
   /** Muhtarlık kartı: parlayan kareler (köyün kendisi ya da eksiğin konacağı yerler; null: gizle). */
-  setKoyYer(kareler: number[] | null): void {
+  setKoyYer(kareler: number[] | null, renk = COL.koy): void {
     this.koyYer.visible = !!kareler?.length;
+    (this.koyYer.material as THREE.MeshBasicMaterial).depthTest = renk === COL.koy; // dar yol binaların ardında da görünsün
     if (!kareler?.length) return;
     const w = this.world, q = new SurfaceQuads((x, z) => deckHeightAt(w.terrain, x, z));
-    for (const k of kareler) { const i = k % w.size, j = Math.floor(k / w.size); q.quad(i + 0.06, j + 0.06, i + 0.94, j + 0.94, 0.16, COL.koy); }
+    for (const k of kareler) { const i = k % w.size, j = Math.floor(k / w.size); q.quad(i + 0.06, j + 0.06, i + 0.94, j + 0.94, 0.16, renk); }
     this.koyYer.geometry.dispose();
     this.koyYer.geometry = q.toGeometry();
   }

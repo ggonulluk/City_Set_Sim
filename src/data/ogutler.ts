@@ -17,6 +17,9 @@ const UST_GECIT: OgutMetni = {
   cozumler: ['🚶 Bu geçidin yerine yaya üst geçidi koy: yayalar yukarıdan geçer, araçlar durmaz.', '🛣️ Araçlar için yakına ikinci bir yol aç.'],
 };
 
+/** Tıkalı dar yolun tamamı (SORULAR 234, sim/darYol.ts): kavşağın ötesine ancak bu dolulukta geçer; en çok kare; parlama süresi (saniye). */
+export const DAR_YOL = { dolu: 0.5, enCok: 40, sure: 14 };
+
 export const OGUT: Record<OgutTuru, OgutMetni> = {
   kavsak: {
     ikon: '⚠️',
@@ -33,7 +36,7 @@ export const OGUT: Record<OgutTuru, OgutMetni> = {
   dar: {
     ikon: '🚗',
     sorun: 'Bu yol araçlara dar geliyor, kuyruk oluşuyor.',
-    cozumler: ['⬆️ Yolu caddeye ya da bulvara çevir: şerit artar.', '🛣️ Yanına paralel bir yol yap: araçlar ikiye bölünsün.', '🏪 Evlerin yanına dükkân boya: insanlar uzağa gitmesin.'],
+    cozumler: ['⬆️ Göster’e dokun, parlayan yolun hepsini caddeye ya da bulvara çevir.', '🛣️ Yanına paralel bir yol yap: araçlar ikiye bölünsün.', '🏪 Evlerin yanına dükkân boya: insanlar uzağa gitmesin.', '🔎 Kuyruk sonra sıradaki dar yola kayabilir. O zaman bana yine sor.'],
   },
   bulvar: {
     ikon: '🛣️',

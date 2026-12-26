@@ -2,6 +2,8 @@ import type { OgutTuru } from '../data/ogutler';
 import { GUNDELIK } from '../data/araclar';
 import { OTOBUS } from '../data/otobus';
 import { RoadType, YOKUS, YURUME } from '../data/yollar';
+import { OGUT_EYLEM, type Eylem } from '../data/eylem';
+import { darYol } from './darYol';
 import { kareEgimi } from './yokus';
 import { asansorOlur, yayaUstOnerilir, yayaUstRed } from './yayaUst';
 import { DIRS, type World } from './world';
@@ -11,8 +13,16 @@ export interface Ogut {
   /** Gösterilecek kare (yoksa genel öğüt). */
   i?: number;
   j?: number;
+  /** Dar yolun tamamı: 📍 basılınca parlar (SORULAR 234). */
+  kareler?: number[];
   /** Önem: büyük olan önce. */
   onem: number;
+}
+
+/** Öğüdün aracı; dolan yol zaten caddeyse bulvar açılır (cadde üstüne cadde bir şey değiştirmez). */
+export function ogutEylem(o: Ogut, w: World): Eylem | undefined {
+  const e = OGUT_EYLEM[o.tur];
+  return o.tur === 'dar' && w.roads[w.idx(o.i!, o.j!)] === RoadType.Cadde ? { arac: 'yol', yol: RoadType.Bulvar } : e;
 }
 
 /** Bu doluluğun üstündeki yol karesi tıkalı sayılır. */
@@ -64,7 +74,8 @@ export function trafficAdvice(w: World, max = 4): Ogut[] {
     if (ust >= 0) out.push({ tur: asansorOlur(w) ? 'ustGecitAsansor' : 'ustGecit', i: ust % n, j: Math.floor(ust / n), onem });
     else if (zebra >= 0) out.push({ tur: 'gecit', i: zebra % n, j: Math.floor(zebra / n), onem });
     else if (junction >= 0) out.push({ tur: 'kavsak', i: junction % n, j: Math.floor(junction / n), onem });
-    else out.push({ tur: w.roads[k] < 3 ? 'dar' : 'bulvar', i, j, onem });
+    else if (w.roads[k] < 3) out.push({ tur: 'dar', i, j, onem, kareler: darYol(w, k) });
+    else out.push({ tur: 'bulvar', i, j, onem });
   }
 
   // 2) Maç akşamı

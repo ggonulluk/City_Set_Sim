@@ -901,3 +901,7 @@ Danışman “bu geçidin yerine üst geçit koy” demeden önce, oyuncunun ora
 ## 381. Zincir en dar halkası kadar akar
 
 Bütün şehir tıkalı görünüyordu ama sebep tek bir dar sokaktı. Yolcu sayısını onda bire indirmek bile işe yaramadı, o sokağı genişletmek geçen araba sayısını ikiye katladı. Dar yer genişleyince sıra bir sonraki dar yere gelir, o yüzden ilk düzeltmede sonuç hemen görünmeyebilir. Bir şeyi hızlandırmak istiyorsan önce en yavaş noktayı ölçerek bul.
+
+## 382. Sorunu gösterirken bütününü göster
+
+Danışman eskiden tıkanan tek kareyi gösteriyordu. O kareyi genişleten çocuk hiçbir değişiklik görmüyordu, çünkü kuyruk yandaki dar kareye geçiyordu. Şimdi yolun tamamı parlıyor ve ilk düzeltmede fark görülüyor. Bir öğüt doğru olsa bile sonucu görünmüyorsa insan ona güvenmez; öğüdü, uygulayınca işe yarayacak büyüklükte ver.

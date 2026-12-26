@@ -4,8 +4,8 @@ import type { Gorev } from '../data/gorevler';
 import { SORUN, TANITIMLAR, type SorunTuru } from '../data/gorevler';
 import { IHTIYAC_BILGI, type Ihtiyac } from '../data/hizmetler';
 import { kilitNufus } from '../data/ekonomi';
-import { trafficAdvice } from './advisor';
-import { IHTIYAC_HIZMET, OGUT_EYLEM, type Eylem } from '../data/eylem';
+import { ogutEylem, trafficAdvice } from './advisor';
+import { IHTIYAC_HIZMET, type Eylem } from '../data/eylem';
 import type { Tanitim } from '../data/gorevler';
 import { Zone, type World } from './world';
 import type { IstekDurum } from './istek';
@@ -105,7 +105,7 @@ function problems(w: World, introsDone: Set<string>): SorunGorev[] {
       id: 'sorun-trafik', tur: 'trafik', ikon: '🚦', metin: SORUN.metin.trafik,
       olc: () => (w.traffic.score > 0.75 ? 1 : 0), hedef: 1, tut: 30, odul: SORUN.odul,
       yer: o?.i !== undefined && o.j !== undefined ? [o.i, o.j] : undefined,
-      eylem: (o && OGUT_EYLEM[o.tur]) ?? { arac: 'kavsak', kavsak: 1 },
+      eylem: (o && ogutEylem(o, w)) ?? { arac: 'kavsak', kavsak: 1 },
     });
   }
   // 3b) Not 59: ev talebi iş yüzünden saatlerdir eksi, boyanmış evler boş: dükkân boya (yalnızca Arcade)
