@@ -135,7 +135,9 @@ export class KisiGun {
       return;
     }
     const amac: TakipAmac = yer === 'ev' ? (this.amac === 'yayaOkul' ? 'yayaOkulEv' : 'yayaEv') : yer === 'is' ? 'yayaIs' : yer === 'okul' ? 'yayaOkul' : varisAmaci(b.service, true);
-    if (yer === 'gezi' && GUN_AMAC[amac] === 'dukkan') this.plan[n] = { ...this.plan[n], yer: 'dukkan' };
+    // Kart gidilen yeri gösterir: gezi yerine dükkâna ya da dükkân yerine gezi yerine gidilebilir
+    const gidilen = GUN_AMAC[amac];
+    if ((yer === 'gezi' || yer === 'dukkan') && gidilen && gidilen !== yer) this.plan[n] = { ...this.plan[n], yer: gidilen };
     this.simdi = n;
     this.yaya = this.t.yayaEkle(nodes, { color: this.renk, amac, cikis: this.bina, varis: b, ...(this.cocuk ? { cocuk: true } : {}) });
     this.bina = b; this.amac = amac;
