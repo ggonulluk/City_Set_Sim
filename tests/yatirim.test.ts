@@ -5,7 +5,7 @@ import type { Yas } from '../src/data/yas';
 import { YATIRIM } from '../src/data/yatirim';
 import type { HizmetId } from '../src/data/hizmetler';
 import { GorevMerkezi } from '../src/sim/merkez';
-import { buildMerkezSehir, kopruYerleri } from '../src/sim/merkezSehir';
+import { buildMerkezSehir, genisYerleri, kopruYerleri } from '../src/sim/merkezSehir';
 import { sirenSureleri } from '../src/sim/yatirim';
 import { TICKS_PER_SECOND as TPS } from '../src/sim/world';
 
@@ -138,5 +138,53 @@ describe('Görev Modu yatırımı (SORULAR 229)', () => {
     m.yatirimEkip(null); expect(m.yatirim!.kopruler).toBeNull(); expect(m.yatirimKur()).toBe(false);
     YATIRIM.kopru = false;
     try { const k = kur(); k.m.yatirimKopru(); expect(k.y.kopruler).toBeNull(); expect(k.m.yatirimOlur).toBe(true); } finally { YATIRIM.kopru = true; }
+  });
+
+  // ---------- 3. adım: geniş yol ----------
+  const genisSec = (k: ReturnType<typeof kur>, sira = 0) => { k.m.karne = true; k.m.yatirimAc(); k.m.yatirimGenis(); const y = k.m.yatirim!, p = [...y.kopruler!].sort((a, b) => b.kazanc - a.kazanc)[sira]; k.m.kopruYer(p); return { y, p }; };
+
+  it('geniş yol yerleri: her ekibin en çok yararlandığı sokak ve zayıf bir sokak; önizleme şehri değiştirmez', () => {
+    const { w, m, y } = kur(), once = w.version.roads; m.yatirimGenis();
+    const yerler = y.kopruler!, hepsi = genisYerleri(w, YATIRIM.sokak);
+    expect(w.version.roads).toBe(once); expect(y.genis).toBe(true); expect(y.kopruVar && y.genisVar).toBe(true);
+    expect(hepsi.length).toBeGreaterThan(yerler.length);
+    expect(yerler.length).toBeGreaterThanOrEqual(5); expect(yerler.length).toBeLessThanOrEqual(8);
+    for (const p of yerler) expect(p.kareler.every(([i, j]) => w.roadType(i, j) === 1)).toBe(true);
+    EKIP.forEach((h) => expect(Math.max(...yerler.map((p) => p.ekipler.find((e) => e.hizmet === h)!.evler.length))).toBeGreaterThan(100));
+    const s = [...yerler].sort((a, b) => b.kazanc - a.kazanc);
+    m.kopruYer(s[0]); expect(y.sonuc).toBe('iyi'); m.kopruYer(s[s.length - 1]); expect(y.sonuc).toBe('az');
+    for (const p of yerler) for (const q of yerler) if (p !== q) expect(Math.hypot(p.i - q.i, p.j - q.j)).toBeGreaterThan(4); // simgeler üst üste binmez
+    const a = kur('kucuk'); a.m.yatirimGenis(); expect(a.y.kopruler!.length).toBe(3);
+  });
+
+  it('sokak genişleyince ilk çağrı ondan geçer; hedef dar yola göre kalır, kazanç çocuğundur', () => {
+    for (const yas of ['kucuk', 'orta', 'buyuk'] as const) for (const sira of [0, 1]) {
+      const k = kur(yas), { p } = genisSec(k, sira), { w, m } = k; expect(m.yatirimKur()).toBe(true);
+      const dar = new Set(p.kareler.map(([i, j]) => w.idx(i, j))), eskiSehir = buildMerkezSehir();
+      expect(p.kareler.every(([i, j]) => w.roadType(i, j) === 2)).toBe(true);
+      m.hemen(); for (let n = 0; n < TPS; n++) w.step();
+      expect(m.cagri!.genis).toBe(true); expect(m.cagri!.kopru).toBe(false); expect(m.cagri!.kazanc).toBeGreaterThan(0.5);
+      for (let n = 0; n < 20; n++) {
+        m.yeniCagri();
+        const c = m.cagri!, arac = OLAYLAR[c.olay.tur].arac, bas = m['merkezler'](c.hizmet)[0], eski = eskiSehir.traffic.idealSure(eskiSehir.traffic.sirenRota(bas, c.son)!, arac);
+        expect(c.hedef).toBeCloseTo(MERKEZ.dusunme[yas] + eski + MERKEZ.isBirim, 5); // genişlemeden önceki şehirle aynı
+        expect(c.genis).toBe(c.enHizli.filter((q) => dar.has(q)).length > 2);
+        expect(c.yatirimSn).toBeCloseTo(eski - w.traffic.idealSure(c.enHizli, arac), 5);
+        expect(m.gecerli(c.ikinci)).toBe(true);
+      }
+    }
+  });
+
+  it('köprüye çıkan sokak önerilir; üç yatırım birlikte çalışır; anahtar yalnızca geniş yolu kapatır', () => {
+    for (const yas of ['kucuk', 'orta'] as const) {
+      const k = kopruKur(yas, 0); k.m.karne = true; k.m.yatirimAc(); k.m.yatirimGenis();
+      const d = k.m.yatirim!.kopruler!.filter((q) => q.devam); expect(d.length).toBe(1); expect(d[0].kareler.every(([, j]) => j === k.p.j)).toBe(true);
+      k.m.kopruYer(d[0]); expect(k.m.yatirimKur()).toBe(true);
+      k.m.karne = true; k.m.yatirimAc(); k.m.yatirimEkip('itfaiye'); k.m.yatirimYer(k.m.yatirim!.yerler[0]); expect(k.m.yatirimKur()).toBe(true);
+      expect(k.m.yatirimlar.map((x) => (x.yol ? 'k' : x.genis ? 'g' : 'i')).join('')).toBe('kgi');
+      for (let n = 0; n < 15; n++) { expect(k.m.yeniCagri()).toBe(true); expect(k.m.cagri!.kazanc).toBeGreaterThanOrEqual(-1e-6); }
+    }
+    YATIRIM.genis = false;
+    try { const k = kur(); k.m.yatirimGenis(); expect(k.y.kopruler).toBeNull(); k.m.yatirimKopru(); expect(k.y.kopruler!.length).toBe(4); } finally { YATIRIM.genis = true; }
   });
 });

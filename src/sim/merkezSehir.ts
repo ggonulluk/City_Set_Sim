@@ -93,3 +93,20 @@ export function kopruYerleri(w: World): [number, number][][] {
   }
   return out;
 }
+
+/** Genişletilebilecek sokaklar: çizgi boyunca kesilmeden giden yol (`hat`) ve onun hâlâ sokak olan kareleri (`dar`). Büyük yolla kesişme zaten geniştir. */
+export function genisYerleri(w: World, enAz: number): { hat: [number, number][]; dar: [number, number][] }[] {
+  const M = MERKEZ_SEHIR, out: { hat: [number, number][]; dar: [number, number][] }[] = [];
+  for (const dik of [true, false]) for (const c of dik ? M.x : M.y) {
+    const s = dik ? M.y : M.x;
+    let hat: [number, number][] = [];
+    for (let k = s[0]; k <= s[s.length - 1] + 1; k++) {
+      const [i, j] = dik ? [c, k] : [k, c];
+      if (k <= s[s.length - 1] && w.isRoad(i, j)) { hat.push([i, j]); continue; }
+      const dar = hat.filter(([a, b]) => w.roadType(a, b) === RoadType.Sokak && w.canRoad(a, b, RoadType.Cadde));
+      if (dar.length >= enAz) out.push({ hat, dar });
+      hat = [];
+    }
+  }
+  return out;
+}

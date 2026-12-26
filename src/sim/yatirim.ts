@@ -4,16 +4,16 @@ import { EKIPLER, OLAYLAR } from '../data/olaylar';
 import { CAGRILAR } from '../data/merkez';
 import { YATIRIM } from '../data/yatirim';
 import { RoadType, YOLLAR } from '../data/yollar';
-import { kopruYerleri } from './merkezSehir';
+import { genisYerleri, kopruYerleri } from './merkezSehir';
 import type { Building, World } from './world';
 import { agirArac, yokusCarpani } from './yokus';
 
-/** Kurulan yatırım: ikinci istasyon (önündeki yol karesi) ya da köprünün yeni yol kareleri. */
-export interface Yatirilan { hizmet?: HizmetId; kare?: number; yol?: number[] }
+/** Kurulan yatırım: ikinci istasyon (önündeki yol karesi), köprünün yeni yol kareleri (`yol`) ya da genişletilen sokağın kareleri (`genis`). */
+export interface Yatirilan { hizmet?: HizmetId; kare?: number; yol?: number[]; genis?: number[] }
 /** İstasyonun kurulabileceği yer (sol üst köşe), önündeki yol ve ortalama yolu ne kadar kısalttığı (sn). */
 export interface YatirimYeri { i: number; j: number; kare: number; kazanc: number }
-/** Köprü yeri: yapılacak kareler, simgenin yeri (sol üst köşe), ekip başına yolu kısalan binalar (`evler` sırası) ve en çok kısalan süre; kazanc: ekiplerin ortalama kısalması. */
-export interface KopruYeri { i: number; j: number; kareler: [number, number][]; kazanc: number; evler: number[]; ekipler: { hizmet: HizmetId; evler: number[]; enCok: number; ortalama: number }[] }
+/** Köprü yeri ya da genişletilecek sokak (devam: yatırım köprüsüne çıkıyor): yapılacak kareler, simgenin yeri (sol üst köşe), ekip başına yolu kısalan binalar (`evler` sırası) ve en çok kısalan süre; kazanc: ekiplerin ortalama kısalması. */
+export interface KopruYeri { i: number; j: number; kareler: [number, number][]; kazanc: number; evler: number[]; ekipler: { hizmet: HizmetId; evler: number[]; enCok: number; ortalama: number }[]; devam?: boolean }
 export interface YolOlcum { hizli: number; ortalama: number }
 
 /** Verilen karelerden bütün yollara siren süresi (sn); ulaşılmayan yer sonsuz. Dönüşsüz katlı kavşak sayılmaz (hazır şehirde yok). yeni: yapılmış gibi sayılan cadde kareleri. */
@@ -43,15 +43,18 @@ export class YatirimSecim {
   sureler: number[] = [];
   once: YolOlcum = { hizli: 0, ortalama: 0 };
   sonra: YolOlcum | null = null;
-  /** Köprü seçiliyorsa yerleri ve denenen yer. */
+  /** Köprü ya da geniş yol (`genis`) seçiliyorsa yerleri ve denenen yer. */
+  genis = false;
   kopruler: KopruYeri[] | null = null;
   kopru: KopruYeri | null = null;
   readonly kopruVar: boolean;
+  readonly genisVar: boolean;
   private ilk: ArrayLike<number> = [];
 
   constructor(private w: World) {
     this.evler = [...w.buildings.values()].filter((b) => b.zone).map((b) => ({ b, yol: w.roadAccess(b) })).filter((e) => e.yol >= 0);
     this.kopruVar = kopruYerleri(w).length > 0;
+    this.genisVar = genisYerleri(w, YATIRIM.sokak).length > 0;
   }
 
   private arac(h: HizmetId): AracTuru { return OLAYLAR[CAGRILAR.find((c) => OLAYLAR[c.tur].hizmet === h)!.tur].arac; }
@@ -102,8 +105,31 @@ export class YatirimSecim {
   /** Köprü yeri seç: her yerde hangi ekip hangi binaya daha çabuk varır. uc: küçük yaşta en iyi iki yer ve en zayıfı. */
   kopruAc(merkezler: (h: HizmetId) => number[], uc: boolean): void {
     this.bosalt();
+    const s = this.yolOlc(kopruYerleri(this.w), merkezler).sort((a, b) => b.kazanc - a.kazanc);
+    this.enIyi = Math.max(0, ...s.map((y) => y.kazanc));
+    this.kopruler = (uc && s.length > 3 ? [s[0], s[1], s[s.length - 1]] : s).sort((a, b) => a.j - b.j);
+  }
+
+  /** Genişletilecek sokak seç: her ekibe en çok yarayan sokak, yatırım köprüsüne çıkan sokak ve en zayıfı. uc: küçük yaşta üçü. kopru: yatırımla yapılan köprülerin kareleri. */
+  genisAc(merkezler: (h: HizmetId) => number[], uc: boolean, kopru: Set<number>): void {
+    this.bosalt();
+    this.genis = true;
+    const w = this.w, y = genisYerleri(w, YATIRIM.sokak), s = this.yolOlc(y.map((x) => x.dar), merkezler);
+    s.forEach((p, k) => { p.devam = y[k].hat.some(([i, j]) => kopru.has(w.idx(i, j))); });
+    s.sort((a, b) => b.kazanc - a.kazanc);
+    this.enIyi = Math.max(0, ...s.map((p) => p.kazanc));
+    const sirali = [...s.filter((p) => p.devam), ...s.filter((p) => !p.devam)], ekibin = EKIPLER.map((_, e) => s.reduce((a, b) => (b.ekipler[e].ortalama > a.ekipler[e].ortalama ? b : a), s[0]));
+    const sec = s.length ? [...new Set([...(uc ? sirali.slice(0, 2) : [...ekibin, ...s.filter((p) => p.devam)]), s[s.length - 1]])] : [];
+    // Simge sokağın ötekilerin simgesinden en uzak karesine konur (yan yana sokaklarda üst üste binmesin)
+    const uzak = (p: KopruYeri, [i, j]: [number, number]) => Math.min(99, ...sec.slice(0, sec.indexOf(p)).map((o) => Math.hypot(o.i - o.j - i + j, (o.i + o.j - i - j) / 2)));
+    for (const p of sec.slice(1)) [p.i, p.j] = p.kareler.reduce((a, b) => (uzak(p, b) > uzak(p, a) ? b : a));
+    this.kopruler = sec.sort((a, b) => (a.i - a.j) - (b.i - b.j));
+  }
+
+  /** Yerlerin her birinde (hepsi cadde olsa) hangi ekip hangi binaya ne kadar çabuk varır. */
+  private yolOlc(yerler: [number, number][][], merkezler: (h: HizmetId) => number[]): KopruYeri[] {
     const w = this.w, bugun = EKIPLER.map(({ hizmet }) => { const arac = this.arac(hizmet), mer = merkezler(hizmet); return { hizmet, arac, mer, s: sirenSureleri(w, mer, arac) }; });
-    const s = kopruYerleri(w).map((kareler): KopruYeri => {
+    return yerler.map((kareler): KopruYeri => {
       const yeni = new Set(kareler.map(([i, j]) => w.idx(i, j))), hepsi = new Set<number>();
       const ekipler = bugun.map(({ hizmet, arac, mer, s: once }) => {
         const sonra = sirenSureleri(w, mer, arac, yeni), fark = this.evler.map((e) => once[e.yol] - sonra[e.yol]), evler = fark.flatMap((f, k) => (f >= YATIRIM.fark ? [k] : []));
@@ -112,9 +138,7 @@ export class YatirimSecim {
       });
       const orta = kareler[kareler.length >> 1];
       return { i: orta[0], j: orta[1], kareler, evler: [...hepsi], ekipler, kazanc: ekipler.reduce((a, e) => a + e.ortalama, 0) / ekipler.length };
-    }).sort((a, b) => b.kazanc - a.kazanc);
-    this.enIyi = Math.max(0, ...s.map((y) => y.kazanc));
-    this.kopruler = (uc && s.length > 3 ? [s[0], s[1], s[s.length - 1]] : s).sort((a, b) => a.j - b.j);
+    });
   }
 
   /** Yan yana duran yerlerden birer tane (en iyiden başlayarak). */
@@ -136,5 +160,5 @@ export class YatirimSecim {
     return p >= YATIRIM.iyi ? 'iyi' : p >= YATIRIM.orta ? 'orta' : 'az';
   }
 
-  bosalt(): void { this.kopruler = this.kopru = null; this.hizmet = null; this.yerler = []; this.secili = null; this.sonra = null; this.sureler = []; }
+  bosalt(): void { this.kopruler = this.kopru = null; this.genis = false; this.hizmet = null; this.yerler = []; this.secili = null; this.sonra = null; this.sureler = []; }
 }

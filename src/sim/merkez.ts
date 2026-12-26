@@ -23,8 +23,9 @@ export interface Sonuc {
   kazanc: number;
   /** Ekip yatırımla kurulan istasyondan mı çıktı. */
   istasyon?: boolean;
-  /** Yol yatırımla yapılan köprüden mi geçti; yatırımların kazandırdığı süre (sn). */
+  /** Yol yatırımla yapılan köprüden, genişletilen sokaktan mı geçti; yatırımların kazandırdığı süre (sn). */
   kopru?: boolean;
+  genis?: boolean;
   yatirimSn?: number;
   hizmet?: HizmetId;
 }
@@ -46,7 +47,7 @@ export function karneOzet(s: Sonuc[]) {
   };
 }
 
-interface Yollar { enHizli: number[]; ikinci: number[]; merkezi: number; merkezSn: number; istasyon?: boolean; kopru?: boolean; yatirimSn?: number }
+interface Yollar { enHizli: number[]; ikinci: number[]; merkezi: number; merkezSn: number; istasyon?: boolean; kopru?: boolean; genis?: boolean; yatirimSn?: number }
 
 export interface Cagri {
   no: number;
@@ -58,7 +59,7 @@ export interface Cagri {
   /** Ekibin çıktığı kare ve olay yerinin önü. */
   bas: number; son: number;
   /** En yakın merkez (iş bitince dönülür) ve hazır bekleyen ekibin yolda kazandırdığı süre. */
-  merkezi: number; kazanc: number; istasyon?: boolean; kopru?: boolean; yatirimSn?: number;
+  merkezi: number; kazanc: number; istasyon?: boolean; kopru?: boolean; genis?: boolean; yatirimSn?: number;
   /** En hızlı yol ve ondan gerçekten başka olan ikinci yol. */
   enHizli: number[]; ikinci: number[];
   /** Küçük yaşta gösterilen iki yol (yeri karışık). */
@@ -171,7 +172,7 @@ export class GorevMerkezi {
     this.araBasla(MERKEZ.ilkAra, istek);
   }
 
-  // ---------- Yatırım: ikinci istasyon ve köprü (SORULAR 229) ----------
+  // ---------- Yatırım: ikinci istasyon, köprü ve geniş yol (SORULAR 229) ----------
   /** Karneden sonra, yatırım hakkı varsa. */
   get yatirimOlur(): boolean { return YATIRIM.acik && !this.kendi && this.karne && this.yatirimlar.length < YATIRIM.enCok; }
   yatirimAc(): void { if (this.yatirimOlur) { this.yatirim = new YatirimSecim(this.w); this.version++; } }
@@ -184,35 +185,40 @@ export class GorevMerkezi {
   }
   /** Köprü yerlerini aç. */
   yatirimKopru(): void { if (YATIRIM.kopru) { this.yatirim?.kopruAc((h) => this.merkezler(h), this.w.events.yas === 'kucuk'); this.version++; } }
+  /** Genişletilecek sokakları aç. */
+  yatirimGenis(): void { if (YATIRIM.genis) { this.yatirim?.genisAc((h) => this.merkezler(h), this.w.events.yas === 'kucuk', this.yeniYol); this.version++; } }
   kopruYer(yer: KopruYeri): void { if (this.yatirim) { this.yatirim.kopru = yer; this.version++; } }
   yatirimYer(yer: YatirimYeri): void { this.yatirim?.dene(yer); this.version++; }
-  /** Seçili yere kur; yeni vardiya o ekibin (köprüde en çok yaradığı ekibin) çağrısıyla başlar. */
+  /** Seçili yere kur; yeni vardiya o ekibin (yolda en çok yaradığı ekibin) çağrısıyla başlar. */
   yatirimKur(): boolean {
     const y = this.yatirim, s = y?.secili, h = y?.hizmet;
-    if (y?.kopru) return this.kopruKur(y, y.kopru);
+    if (y?.kopru) return this.yolKur(y, y.kopru);
     if (!s || !h || !this.yatirimOlur || !this.w.placeService(s.i, s.j, h)) return false;
     this.yatirimlar.push({ hizmet: h, kare: s.kare });
     this.vardiyaBasla(h);
     this.goster = { hizmet: h };
     return true;
   }
-  private kopruKur(y: YatirimSecim, p: KopruYeri): boolean {
+  private yolKur(y: YatirimSecim, p: KopruYeri): boolean {
     const w = this.w;
     if (!this.yatirimOlur || w.placeRoads(p.kareler, RoadType.Cadde) !== p.kareler.length) return false;
+    const kareler = p.kareler.map(([i, j]) => w.idx(i, j));
     // Bulvarla yeni kesişme şehrin öteki bulvar kavşakları gibi ışıklı olur
-    const uc = p.kareler.flatMap(([i, j]): [number, number][] => [[i - 1, j], [i + 1, j]]).filter(([i, j]) => w.roadType(i, j) === RoadType.Bulvar && w.isJunction(i, j));
+    const uc = y.genis ? [] : p.kareler.flatMap(([i, j]): [number, number][] => [[i - 1, j], [i + 1, j]]).filter(([i, j]) => w.roadType(i, j) === RoadType.Bulvar && w.isJunction(i, j));
     if (uc.length) w.setJunctions(uc, Junction.Light);
-    this.yatirimlar.push({ yol: p.kareler.map(([i, j]) => w.idx(i, j)) });
+    this.yatirimlar.push(y.genis ? { genis: kareler } : { yol: kareler });
     const e = p.ekipler.reduce((a, b) => (b.ortalama > a.ortalama ? b : a));
     this.vardiyaBasla(e.hizmet);
     this.goster = { hizmet: e.hizmet, evler: new Set(e.evler.map((k) => y.evler[k].b)) };
     return true;
   }
-  /** Yatırımın ilk çağrısı: yeri, işe yaradığı evlerden seçilir ki fark hemen görülsün (kazanç az da olsa gerçek). evler: köprünün yolunu kısalttığı binalar. */
+  /** Yatırımın ilk çağrısı: yeri, işe yaradığı evlerden seçilir ki fark hemen görülsün (kazanç az da olsa gerçek). evler: köprünün ya da geniş yolun yolunu kısalttığı binalar. */
   private goster: { hizmet: HizmetId; evler?: Set<Building> } | null = null;
   private ekler(h: HizmetId): number[] { return this.yatirimlar.filter((y) => y.hizmet === h).map((y) => y.kare!); }
   /** Yatırımla yapılan yol kareleri. */
   private get yeniYol(): Set<number> { return new Set(this.yatirimlar.flatMap((y) => y.yol ?? [])); }
+  /** Yatırımla genişletilen sokak kareleri. */
+  private get darYol(): Set<number> { return new Set(this.yatirimlar.flatMap((y) => y.genis ?? [])); }
 
   /** Sonuç okundu: varsa öteki çağrı (önce karar bekleyen), yoksa sakin ara ya da karne. */
   devam(): void {
@@ -298,7 +304,7 @@ export class GorevMerkezi {
       if (goster?.evler) { const s = evler.filter((b) => goster.evler!.has(b)); if (s.length) evler = s; }
       for (let n = 0; n < sinir && evler.length; n++) {
         const b = evler.splice(this.rng.int(0, evler.length - 1), 1)[0], y = this.yollar(b, mer, tur, hazir, ek);
-        if (!y || (goster && !(goster.evler ? y.kopru : y.istasyon) && n < 100)) continue;
+        if (!y || (goster && !(goster.evler ? y.kopru || y.genis : y.istasyon) && n < 100)) continue;
         const o = olayYeri(w, b, w.roadAccess(b)); if (!o.bitisik || o.dur.length < 3) continue; // araçlar ve sahne sığsın
         this.cagriYap(b, no, this.siddetSec(), y, suren.length);
         this.goster = null;
@@ -334,7 +340,7 @@ export class GorevMerkezi {
   protected yolYaz(c: Cagri, y: Yollar): void {
     const kucuk = this.w.events.yas === 'kucuk';
     Object.assign(c, {
-      merkezi: y.merkezi, kazanc: y.merkezSn - this.sn(y.enHizli, c), istasyon: !!y.istasyon, kopru: !!y.kopru, yatirimSn: y.yatirimSn ?? 0, bas: y.enHizli[0], son: y.enHizli[y.enHizli.length - 1], enHizli: y.enHizli, ikinci: y.ikinci,
+      merkezi: y.merkezi, kazanc: y.merkezSn - this.sn(y.enHizli, c), istasyon: !!y.istasyon, kopru: !!y.kopru, genis: !!y.genis, yatirimSn: y.yatirimSn ?? 0, bas: y.enHizli[0], son: y.enHizli[y.enHizli.length - 1], enHizli: y.enHizli, ikinci: y.ikinci,
       yollar: this.rng.int(0, 1) ? [y.enHizli, y.ikinci] : [y.ikinci, y.enHizli], rota: kucuk ? null : [y.enHizli[0]], gecmis: [],
     });
     c.secenek = kucuk ? [] : this.secenekler(c);
@@ -348,10 +354,10 @@ export class GorevMerkezi {
 
   /** En hızlı yol (en yakın merkezden ya da hazır bekleyen ekipten) ve gerçekten başka, daha yavaş ikinci yol; uygun değilse null. */
   protected yollar(b: Building, mer: number[], tur: Olay['tur'], hazir = -1, ek: number[] = []): Yollar | null {
-    const w = this.w, t = w.traffic, son = w.roadAccess(b), arac = OLAYLAR[tur].arac, yeni = this.yeniYol;
+    const w = this.w, t = w.traffic, son = w.roadAccess(b), arac = OLAYLAR[tur].arac, yeni = this.yeniYol, dar = this.darYol, yolVar = yeni.size + dar.size > 0;
     let enHizli: number[] | null = null, en = Infinity;
     for (const m of mer) {
-      const p = m === son ? null : t.sirenRota(m, son, yeni), s = p ? t.idealSure(p, arac) : Infinity;
+      const p = m === son ? null : t.sirenRota(m, son, yeni, dar), s = p ? t.idealSure(p, arac, dar) : Infinity;
       if (s < en) { en = s; enHizli = p; }
     }
     const [az, cok] = this.yolSinir;
@@ -359,18 +365,20 @@ export class GorevMerkezi {
     if (ek.includes(son)) return null; // yeni istasyonun kapısı
     // Yerin uzaklığı ve hedef süre ilk merkeze ve ilk yollara göre seçilir; bekleyen ekibin ve yatırımların kazancı çocuğundur
     const merkezSn = en; let merkezi = enHizli[0], bas = -1;
-    for (const k of [hazir, ...ek, ...(yeni.size ? mer : [])]) {
+    for (const k of [hazir, ...ek, ...(yolVar ? mer : [])]) {
       const kisa = k >= 0 && k !== son ? t.sirenRota(k, son) : null, s = kisa ? t.idealSure(kisa, arac) : Infinity;
       if (s >= en) continue;
       enHizli = kisa!; en = s; bas = k;
       if (k !== hazir) merkezi = k;
     }
     const bekleyen = bas >= 0 && bas === hazir, istasyon = !bekleyen && ek.includes(bas), kopru = enHizli.some((k) => yeni.has(k));
-    // Bekleyen ekip köprüden geçtiyse köprünün payı, aynı yerden köprüsüz yolla ölçülür
-    const eski = bekleyen && kopru ? t.sirenRota(bas, son, yeni) : null, yatirimSn = eski ? t.idealSure(eski, arac) - en : istasyon || (kopru && !bekleyen) ? merkezSn - en : 0;
+    // Geniş sokağı karşıdan karşıya geçmek ondan yararlanmak sayılmaz
+    const genis = enHizli.filter((k) => dar.has(k)).length > 2;
+    // Bekleyen ekip yatırım yolundan geçtiyse yolun payı, aynı yerden eski yollarla ölçülür
+    const eski = bekleyen && (kopru || genis) ? t.sirenRota(bas, son, yeni, dar) : null, yatirimSn = eski ? t.idealSure(eski, arac, dar) - en : bekleyen ? 0 : merkezSn - en;
     // Yatırım yolu kısaltınca seçenek azalır: yolların farkında daha esnek (yoksa çağrılar uzağa kayar, yatırım boşa görünür)
-    const ikinci = this.ikinciYol(enHizli, en, arac, MERKEZ.enAzFark, 1.8, MERKEZ.enAzBaska) ?? (istasyon || kopru ? this.ikinciYol(enHizli, en, arac, 1.02, 4, 0.2) : null);
-    return ikinci && { enHizli, ikinci, merkezi, merkezSn, istasyon, kopru: kopru && !bekleyen, yatirimSn };
+    const ikinci = this.ikinciYol(enHizli, en, arac, MERKEZ.enAzFark, 1.8, MERKEZ.enAzBaska) ?? (istasyon || kopru || genis ? this.ikinciYol(enHizli, en, arac, 1.02, 4, 0.2) : null);
+    return ikinci && { enHizli, ikinci, merkezi, merkezSn, istasyon, kopru: kopru && !bekleyen, genis: genis && !bekleyen, yatirimSn };
   }
 
   /** En hızlısından gerçekten başka yol: süresi `az`-`cok` katı, karelerinin en az `baska` payı ayrı. */
@@ -595,7 +603,7 @@ export class GorevMerkezi {
     const yol = yolSn <= enHizliSn * MERKEZ.yolPay, ekip = c.ekipSayisi === c.siddet, sure = sureSn <= c.hedef;
     c.is = 0;
     c.evre = 'bitti';
-    c.sonuc = { yol, ekip, sure, yildiz: Math.max(1, +yol + +ekip + +sure), yolSn, enHizliSn, gonderilen: c.ekipSayisi, gereken: c.siddet, sureSn, hedefSn: c.hedef, kazanc: c.kazanc, istasyon: !!c.istasyon, kopru: !!c.kopru, yatirimSn: c.yatirimSn, hizmet: c.hizmet };
+    c.sonuc = { yol, ekip, sure, yildiz: Math.max(1, +yol + +ekip + +sure), yolSn, enHizliSn, gonderilen: c.ekipSayisi, gereken: c.siddet, sureSn, hedefSn: c.hedef, kazanc: c.kazanc, istasyon: !!c.istasyon, kopru: !!c.kopru, genis: !!c.genis, yatirimSn: c.yatirimSn, hizmet: c.hizmet };
     this.sonuclar.push(c.sonuc);
     this.bittiOnce(c);
     this.w.events.cikar(c.olay);

@@ -8,7 +8,7 @@ import { clamp } from './math';
 import { GISE } from '../data/gise';
 import { OTEL } from '../data/pazarOtel';
 import { OTOBUS } from '../data/otobus';
-import { BANKET, OTOYOL, GECIS, KATLI, KAVSAK, speedFactor, TRAFIK, YOLLAR, YURUME, BISIKLET, type YolTanimi } from '../data/yollar';
+import { BANKET, OTOYOL, GECIS, KATLI, KAVSAK, RoadType, speedFactor, TRAFIK, YOLLAR, YURUME, BISIKLET, type YolTanimi } from '../data/yollar';
 import { KOY } from '../data/koy';
 import { hash2 } from './rng';
 import { agirArac, yokusCarpani } from './yokus';
@@ -683,8 +683,8 @@ export class Traffic {
    * Görev aracının en hızlı rotası (SORULAR 218): siren kuyruğa, kazaya ve gişeye takılmaz,
    * bu yüzden kalabalıktan kaçıp yolunu uzatmaz; yalnızca yol türü ve yokuş sayılır.
    */
-  sirenRota(from: number, to: number, haric?: Set<number>): number[] | null {
-    return this.rotaBul(from, to, haric?.size ? (k) => (haric.has(k) ? Infinity : this.sirenCost(k)) : this.sirenCost);
+  sirenRota(from: number, to: number, haric?: Set<number>, dar?: Set<number>): number[] | null {
+    return this.rotaBul(from, to, haric?.size || dar?.size ? (k) => (haric?.has(k) ? Infinity : dar?.has(k) ? 1 / YOLLAR[RoadType.Sokak].hiz : this.sirenCost(k)) : this.sirenCost);
   }
   private sirenCost = (k: number): number => (this.w.roads[k] || this.w.koyPatikasi(k) ? 1 / this.yolOf(k).hiz : Infinity);
 
@@ -693,13 +693,13 @@ export class Traffic {
     return findPath(this.w.size, from, to, cost, 1 / OTOYOL.enHizli, 20000, this.stepFn, this.yokusEk, this.duzFn, this.altFn);
   }
 
-  /** Trafiksiz ideal süre (yokuş dahil: gecikme ölçüsü yalnızca kalabalığı saysın). */
-  idealSure(path: number[], kind: AracTuru): number {
+  /** Trafiksiz ideal süre (yokuş dahil: gecikme ölçüsü yalnızca kalabalığı saysın). dar: hâlâ sokakmış gibi sayılan kareler. */
+  idealSure(path: number[], kind: AracTuru, dar?: Set<number>): number {
     let s = 0;
     const agir = agirArac(kind);
     for (let q = 0; q < path.length; q++) {
       const k = path[q];
-      s += 1 / (this.yolOf(k).hiz * (q ? yokusCarpani(this.egim(path[q - 1], k), agir) : 1));
+      s += 1 / ((dar?.has(k) ? YOLLAR[RoadType.Sokak] : this.yolOf(k)).hiz * (q ? yokusCarpani(this.egim(path[q - 1], k), agir) : 1));
     }
     return s / ARACLAR[kind].hiz;
   }

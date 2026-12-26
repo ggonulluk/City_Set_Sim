@@ -1,6 +1,6 @@
 # Görev Modu: yatırımlar (SORULAR 229)
 
-Durum: **A-E önerildiği gibi onaylandı (2026-12-26). 1. adım bitti** (`gorsel-yatirim.png`; main’de, da090ac). **2. adım bitti** (`gorsel-yatirim-kopru.png`; main’e alınması onay bekliyor). Taslak: `gorsel-yatirim-taslak.png` (şehir oyunun kendi çizimi, kartlar ve noktalar taslak; “21 sn” örnek, öteki sayılar ölçüm).
+Durum: **A-E önerildiği gibi onaylandı (2026-12-26). 1. adım bitti** (`gorsel-yatirim.png`; main’de, da090ac). **2. adım bitti** (`gorsel-yatirim-kopru.png`; main’de, e9ea791). **3. adım bitti** (`gorsel-yatirim-genis.png`; main’e alınması onay bekliyor). Taslak: `gorsel-yatirim-taslak.png` (şehir oyunun kendi çizimi, kartlar ve noktalar taslak; “21 sn” örnek, öteki sayılar ölçüm).
 Betikler scratchpad’de: `yt.cjs`, `olcum-yatirim.test.ts.txt`.
 
 ## Amaç
@@ -38,7 +38,7 @@ Taslaktaki üç yer (bütün binalar, itfaiye; 10 saniyede varılan bina 74, ort
 - Irmağa köprü, o hattın tamamı cadde olarak: en iyisi itfaiyeye 3,3, polise 1,3, hastaneye 0,7 sn. Birkaç ekibe birden yarar. Köprünün ve genişletmenin payı ayrı ölçülmedi.
 - Bütün sokakları genişletmek bile itfaiyede yalnızca 2,6 sn kazandırır.
 
-Yani istasyon güçlü, köprü orta, geniş yol zayıf. Kart bunu gizlemez; çocuk farkı kurmadan önce görür.
+(3. adımda düzeltildi: istasyonun kapısından başlayan sokak tek ekibe köprüden çok yarıyor, aşağıda.) Yani istasyon güçlü, köprü orta, geniş yol zayıf. Kart bunu gizlemez; çocuk farkı kurmadan önce görür.
 
 ## Kural: hedef süre değişmez
 Çağrının yeri ve hedef süresi bugün en yakın istasyona göre seçiliyor. İyi bir ikinci istasyondan sonra evlerin yalnızca %35-59’u bu kurala uyuyor: çağrılar uzağa kayar, hedef de kısalır, yatırım işe yaramamış görünür.
@@ -71,6 +71,24 @@ Irmakta kesilen dört sokak (y = 18, 24, 35, 40) aday; köprü iki şeritli cadd
 - Köprüden geçen çağrı ortalama 1,5-2 sn kazanır: istasyondan (4-10 sn) belirgin zayıf. Kart sayıları gizlemez.
 - **3. adım için bulgu:** A’da köprüyle birlikte sokağın tamamı cadde olursa itfaiyenin ortalama kazancı 1,2’den 3,0 sn’ye çıkar. Geniş yol, köprünün devamı olarak önerilmeli.
 - Hedef süre köprüsüz ağa göre kalır (`sirenRota(.., haric)`); ilk çağrı köprünün yolunu kısalttığı bir evden gelir. Küçük yaşta en iyi iki yer ve en zayıfı görünür. `YATIRIM.kopru: false` yalnızca köprüyü kapatır.
+
+## 3. adım: geniş yol
+Bir sokak çizgi boyunca cadde olur (hız 1,2 → 2,0 kare/sn). Kesilmeden giden yolun sokak kareleri birlikte genişler; 8 kareden kısa sokak gösterilmez (`YATIRIM.sokak`). 9 yaş ve üstünde her ekibe en çok yarayan sokak, yeni köprüye çıkan sokak ve en zayıf sokak; 5-8 yaşta üç sokak.
+
+| Sokak | En çok yarayan ekip | Daha çabuk varılan bina | O ekibin ortalama kazancı | Sokaktan geçen çağrı (100’de) | Geçen çağrının kazancı |
+|---|---|---|---|---|---|
+| x = 34 | 🚓 | 361 | 2,1 sn | 44 | 1,6 sn |
+| x = 17 güney | 🛠️ | 352 | 1,7 | 30 | 1,5 |
+| x = 39 | 🚑 | 318 | 1,4 | 38 | 1,6 |
+| x = 45 | 🐾 | 151 | 1,3 | 40 | 1,3 |
+| x = 17 kuzey | 🚒 | 341 | 1,1 | 22 | 1,1 |
+| y = 18 doğu (zayıf) | 🐾 | 8 | 0,1 | 4 | 0,9 |
+
+- **Bulgu:** en çok yarayan sokak, istasyonun kapısından başlayandır; ekip onu her görevde kullanır. Her ekibin 60 çağrısının 60’ı kendi sokağından geçti.
+- **Köprünün devamı:** köprüden sonra aynı sokak genişlerse kazanç katlanır (y = 18: itfaiyeye 0,9 yerine 1,8 sn; y = 35: tamirciye 0,4 yerine 1,7 sn). Bu sokak listede hep vardır ve kartta “Bu sokak yeni köprüye çıkıyor” yazar.
+- Hedef süre, sokak hâlâ darmış gibi ölçülür (`sirenRota/idealSure(.., dar)`). Geniş sokağı yalnızca karşıdan karşıya geçen çağrı ondan yararlanmış sayılmaz.
+- `YATIRIM.genis: false` yalnızca geniş yolu kapatır.
+- Görünüş: oyunda sokak ve cadde aynı enlidir, fark sarı çift çizgidir.
 
 ## Bulunan trafik hatası (düzeltildi)
 Hazır şehirde bir ev (22, 33) hiçbir merkezden ulaşılamıyordu. Irmak kıyısında kalan iki yol karesi (23, 33 ve 23, 34) öteki yollara bağlı değildi. `buildMerkezSehir` artık ana ağa bağlanmayan parçayı kaldırır; o ev de kalktı.

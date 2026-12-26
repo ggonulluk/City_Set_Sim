@@ -861,3 +861,7 @@ Kendi şehrinde çağrı gelince kartı hemen açmak kolaydı. Ama çocuk o sır
 ## 371. Zincir, en yavaş halkası kadar hızlıdır
 
 Irmağa hızlı bir köprü yapmak itfaiyenin yolunu ortalama 1,2 saniye kısalttı. Köprüye giden dar sokağı da genişletince kazanç 3 saniyeye çıktı. Köprünün kendisi değişmedi, ama önündeki dar yol artık onu yavaşlatmıyordu. Bir şeyi hızlandırmak istersen önce en çok nerede beklendiğine bak: orası düzelmeden başka yeri iyileştirmek az işe yarar.
+
+## 372. Önce herkesin geçtiği yeri düzelt
+
+Şehirde on üç sokağı tek tek genişletip ölçtük. En çok işe yarayan, en uzun ya da en kalabalık sokak değildi; istasyonun kapısından başlayan sokaktı. Çünkü ekip nereye giderse gitsin önce oradan geçiyor. Bir işin her seferinde tekrarlanan adımını biraz hızlandırmak, ara sıra yapılan bir adımı çok hızlandırmaktan daha çok kazandırır.

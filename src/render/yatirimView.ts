@@ -16,9 +16,11 @@ export class YatirimView {
   goster(w: World, y: YatirimSecim, yerleriGoster: boolean): void {
     this.temizle();
     const hizli: THREE.Vector3[] = [], gec: THREE.Vector3[] = [];
-    if (y.kopruler) { // köprü: yapılacak kareler mavi, yolu kısalan binalar yeşil
+    if (y.kopruler) { // köprü ya da geniş yol: kareler mavi, yolu kısalan binalar yeşil; seçilen sokak iri, ötekiler ince
       for (const k of y.kopru?.evler ?? []) { const b = y.evler[k].b; hizli.push(new THREE.Vector3(b.i + (b.w ?? 1) / 2, this.tepe(b) + 0.15, b.j + (b.d ?? b.w ?? 1) / 2)); }
-      this.ekle(y.kopruler.flatMap((p) => p.kareler).map(([i, j]) => new THREE.Vector3(i + 0.5, deckHeightAt(w.terrain, i + 0.5, j + 0.5) + 0.15, j + 0.5)), 24, 0.36, MAVI, true);
+      const kare = (p: typeof y.kopruler) => p.flatMap((q) => q.kareler).map(([i, j]) => new THREE.Vector3(i + 0.5, deckHeightAt(w.terrain, i + 0.5, j + 0.5) + 0.15, j + 0.5));
+      if (y.genis) { this.ekle(kare(y.kopruler.filter((p) => p !== y.kopru)), 24, 0.24, MAVI, true); if (y.kopru) this.ekle(kare([y.kopru]), 24, 0.44, MAVI, true); }
+      else this.ekle(kare(y.kopruler), 24, 0.36, MAVI, true);
     }
     y.sureler.forEach((s, k) => { const b = y.evler[k].b; (s <= YATIRIM.hizli ? hizli : gec).push(new THREE.Vector3(b.i + (b.w ?? 1) / 2, this.tepe(b) + 0.15, b.j + (b.d ?? b.w ?? 1) / 2)); });
     this.ekle(hizli, 24, 0.3, YESIL, false); this.ekle(gec, 4, 0.34, TURUNCU, false);
