@@ -12,6 +12,8 @@ export const EKONOMI = {
   baslangic: 10000,
   /** Yol karesi fiyatı (türüne göre); suda köprü katı. */
   yol: { 1: 10, 2: 25, 3: 50, 5: 60, 6: 45, 7: 6, 8: 70, 9: 150, 11: 100, 12: 150 } as Record<number, number>,
+  /** Yaya üst geçidine eklenen asansör. */
+  asansor: 100,
   kopruCarpani: 3,
   patika: 5,
   /** Arazi düzenleme (peyzaj): değişen köşe başına ve ağaç dikilen kare başına. Ucuz ama ücretli. */

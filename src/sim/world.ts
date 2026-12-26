@@ -262,7 +262,7 @@ export class World {
   readonly ground: Uint8Array;
   /** Yaya geçidi olan yol kareleri (1). */
   readonly crossings: Uint8Array;
-  /** Yaya üst geçidi olan yol kareleri (SORULAR 230). */
+  /** Yaya üst geçidi olan yol kareleri (SORULAR 230): 1 merdivenli, 2 asansörlü. */
   readonly yayaUst: Uint8Array;
   /** Yol lambası olan yol kareleri (1): kaldırımda durur (Not 24). */
   readonly lamps: Uint8Array;
@@ -734,7 +734,8 @@ export class World {
       ...((pk) => (pk ? { plan: pk } : {}))(this.plan.kayit(bytesToB64)),
       ...(this.ambarStok > 0 ? { ambar: Math.round(this.ambarStok) } : {}),
       ...(this.otobus.some((x) => x) ? { otobus: this.otobusDuraklari() } : {}),
-      ...(this.yayaUst.includes(1) ? { yayaUst: this.yayaUstleri() } : {}),
+      ...(this.yayaUst.some((x) => x) ? { yayaUst: this.yayaUstleri() } : {}),
+      ...(this.yayaUst.includes(2) ? { asansor: this.yayaUstleri().filter((k) => this.yayaUst[k] === 2) } : {}),
       ...(this.gise.some((x) => x) || this.giseHaber || this.giseKademe !== GISE.varsayilan ? { gise: { k: bytesToB64(this.gise), u: this.giseKademe, h: this.giseHaber ? 1 as const : 0 as const } } : {}),
       ...(this.density.some((x) => x) ? { density: bytesToB64(this.density) } : {}),
       ...(this.decorRot.some((x) => x) ? { decorRot: bytesToB64(this.decorRot) } : {}),
@@ -786,7 +787,10 @@ export class World {
     if (d.lamps) w.lamps.set(b64ToBytes(d.lamps));
     if (d.plan) w.plan.yukle(d.plan, b64ToBytes);
     if (d.ambar) w.ambarStok = d.ambar;
-    if (d.yayaUst && YAYA_UST.acik) for (const k of d.yayaUst) w.yayaUst[k] = 1;
+    if (d.yayaUst && YAYA_UST.acik) {
+      for (const k of d.yayaUst) w.yayaUst[k] = 1;
+      if (YAYA_UST.asansor.acik) for (const k of d.asansor ?? []) if (w.yayaUst[k]) w.yayaUst[k] = 2;
+    }
     if (d.gise) { w.gise.set(b64ToBytes(d.gise.k)); w.giseKademe = d.gise.u; w.giseHaber = !!d.gise.h; }
     if (d.otobus) for (const k of d.otobus) w.otobus[k] = 1;
     if (d.density) w.density.set(b64ToBytes(d.density));
@@ -3754,13 +3758,16 @@ export class World {
 
   yayaUstleri(): number[] {
     const out: number[] = [];
-    for (let k = this.yayaUst.indexOf(1); k >= 0; k = this.yayaUst.indexOf(1, k + 1)) out.push(k);
+    this.yayaUst.forEach((x, k) => { if (x) out.push(k); });
     return out;
   }
 
-  /** Geçit kur; 1 ya da 0. Otoyolda merdivenlerin indiği iki kareye patika kendiliğinden gelir. */
+  /** Geçit kur, geçit varsa asansör ekle; 1 ya da 0. Otoyolda merdivenlerin indiği iki kareye patika kendiliğinden gelir. */
   placeYayaUst(i: number, j: number): number {
-    if (!YAYA_UST.acik || !YAYA_UST.caglar.includes(this.cag) || !this.unlocked('yol', YAYA_UST.tur) || yayaUstRed(this, i, j) || !this.pay(EKONOMI.yol[YAYA_UST.tur])) return 0;
+    if (!YAYA_UST.acik || !YAYA_UST.caglar.includes(this.cag) || !this.unlocked('yol', YAYA_UST.tur) || yayaUstRed(this, i, j)) return 0;
+    const var_ = this.yayaUst[this.idx(i, j)];
+    if (!this.pay(var_ ? EKONOMI.asansor : EKONOMI.yol[YAYA_UST.tur])) return 0;
+    if (var_) { this.yayaUst[this.idx(i, j)] = 2; this.version.decor++; return 1; }
     if (this.roads[this.idx(i, j)] === OTOYOL.tur) for (const y of yanlar(this, i, j)) {
       if (y && !this.traffic.yurunur(this.idx(...y))) this.patikaYap(this.idx(...y));
     }
@@ -3773,9 +3780,10 @@ export class World {
   private yayaUstKaldir(k: number): boolean {
     if (!this.yayaUst[k]) return false;
     this.traffic.gecitKalkti(k);
+    const asansor = this.yayaUst[k] === 2 ? EKONOMI.asansor : 0;
     this.yayaUst[k] = 0;
     this.version.decor++;
-    if (this.duran !== 2) this.refund(EKONOMI.yol[YAYA_UST.tur]);
+    if (this.duran !== 2) this.refund(EKONOMI.yol[YAYA_UST.tur] + asansor);
     return true;
   }
 

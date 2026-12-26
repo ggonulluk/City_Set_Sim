@@ -23,9 +23,15 @@ export const YAYA_UST = {
   serit: 0.03,
   /** Merdivenin bastığı yer köprünün ortasından en çok bu kadar alçak ya da yüksek olabilir. */
   egim: 0.16,
+  /**
+   * Asansör (♿, 2. adım): duran geçide bir daha dokununca eklenir, yalnızca günümüzde. acik false: eklenmez,
+   * kayıttaki asansörler merdivenli geçit olarak yüklenir. pay: yayaların üçte biri asansöre biner.
+   * Kule merdivenin öbür yanında: yol boyunca `boyuna`, karşıya `bulvar`/`otoyol` kadar uzakta.
+   */
+  asansor: { acik: true, caglar: ['gunumuz'] as readonly Cag[], maliyet: 0.8, her: 3, boyuna: -0.155, bulvar: 0.475, otoyol: 0.575 },
 };
 
-export type YayaUstRed = 'yol' | 'duz' | 'kopru' | 'gecit' | 'durak' | 'ray' | 'yan' | 'dik' | 'yakin' | 'var';
+export type YayaUstRed = 'yol' | 'duz' | 'kopru' | 'gecit' | 'durak' | 'ray' | 'yan' | 'dik' | 'yakin' | 'var' | 'cag';
 
 /** Okunan cümleler: sayısız. */
 export const YAYA_UST_METIN = {
@@ -40,12 +46,16 @@ export const YAYA_UST_METIN = {
     yan: 'Merdivenler yolun iki yanına iner. İki yanı da boş olan bir yere dokun',
     dik: 'Burası çok eğimli, merdiven yere değmez. Daha düz bir yere dokun',
     yakin: 'Hemen yanında bir yaya üst geçidi var. Biraz uzağa dokun',
-    var: 'Burada zaten bir yaya üst geçidi var',
+    var: 'Bu yaya üst geçidinin asansörü zaten var',
+    cag: 'Burada zaten bir yaya üst geçidi var',
   } as Record<YayaUstRed, string>,
   /** Kurulunca söylenen. */
   sonuc: {
     hazir: 'Yaya üst geçidi hazır! Yayalar yukarıdan geçer, arabalar hiç durmaz',
     patika: 'Yaya üst geçidi hazır! Şimdi merdivenlerin indiği yerden evlere ve dükkânlara patika çiz',
+    asansor: 'Asansör hazır! Tekerlekli sandalye, bebek arabası ve yaşlılar da karşıya geçebilir',
   },
+  /** Merdivenli geçit kurulunca, asansör eklenebiliyorsa. */
+  asansorOner: 'Merdiven herkese uymaz. Asansör eklemek için geçide bir daha dokun',
   haberKalkti: 'Yol ya da patika değişti, buradaki yaya üst geçidi kalktı. Yeni bir yere koyabilirsin',
 };

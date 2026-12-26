@@ -6,6 +6,8 @@ import { World } from '../src/sim/world';
 import type { Building } from '../src/sim/world';
 import { ustGecis, walkerPose, type Pose, type Walker } from '../src/sim/traffic';
 import { yayaUstBagsiz, yayaUstRed } from '../src/sim/yayaUst';
+import { evEksik, erisimDetay } from '../src/sim/refah';
+import { trafikKurallari } from '../src/sim/rozetler';
 import { GeriAl } from '../src/sim/undo';
 
 const yat = (j: number, a: number, b: number) => Array.from({ length: b - a + 1 }, (_, n) => [a + n, j] as [number, number]);
@@ -29,7 +31,7 @@ const yuru = (w: World, nodes: number[], her?: (p: Walker) => void) => {
   return !w.traffic.walkers.includes(p);
 };
 
-afterEach(() => { YAYA_UST.acik = true; });
+afterEach(() => { YAYA_UST.acik = true; YAYA_UST.asansor.acik = true; });
 
 describe('yaya üst geçidi (SORULAR 230)', () => {
   it.each([false, true])('bulvarda karşıya üstten geçilir, araçlar durmaz (dikey %s)', (dikey) => {
@@ -93,7 +95,7 @@ describe('yaya üst geçidi (SORULAR 230)', () => {
     w.placeOtobus(13, 20);
     expect(red(13, 20)).toBe('durak');
     expect(w.placeYayaUst(16, 20)).toBe(1);
-    expect([red(16, 20), red(17, 20), red(18, 20)]).toEqual(['var', 'yakin', null]);
+    expect([red(16, 20), red(17, 20), red(18, 20)]).toEqual([null, 'yakin', null]); // ikinci dokunuş asansör ekler
     // Karenin üstüne geçit, lamba, durak konmaz
     expect(w.canDecor(16, 20, 'gecit') || w.canDecor(16, 20, 'yolLambasi')).toBe(false);
     expect(w.placeOtobus(16, 20)).toBe(0);
@@ -168,5 +170,78 @@ describe('yaya üst geçidi (SORULAR 230)', () => {
     expect(yol(y, bld(12, 19), bld(12, 21), from, from)).toEqual(eski);
     expect(y.placeYayaUst(15, 20)).toBe(0);
     expect(OTOBUS.tur).not.toBe(YAYA_UST.tur);
+  });
+});
+
+describe('üst geçide asansör (SORULAR 230, 2. adım)', () => {
+  const butceli = (tur = 3) => { const w = sehir(tur); w.mode = 'butce' as World['mode']; w.rekor = 5000; w.money = 1000; return w; };
+
+  it('ikinci dokunuş asansör ekler, üçüncüsü olmaz; yıkınca iki ücret de geri gelir', () => {
+    for (const tur of [3, 8]) {
+      const w = butceli(tur), k = w.idx(15, 20);
+      w.placeYayaUst(15, 20); w.step();
+      const para = w.money;
+      expect(w.placeYayaUst(15, 20)).toBe(1);
+      expect([w.yayaUst[k], para - w.money, yayaUstRed(w, 15, 20)]).toEqual([2, EKONOMI.asansor, 'var']);
+      expect(w.placeYayaUst(15, 20)).toBe(0);
+      w.step();
+      expect(w.yayaUst[k]).toBe(2);
+      const once = w.money;
+      w.bulldozeTop([[15, 20]]);
+      expect(w.money - once).toBe(EKONOMI.yol[YAYA_UST.tur] + EKONOMI.asansor - EKONOMI.yikim);
+    }
+    const w = butceli(); w.placeYayaUst(15, 20); w.money = 50;
+    expect([w.placeYayaUst(15, 20), w.yayaUst[w.idx(15, 20)], w.money]).toEqual([0, 1, 50]);
+  });
+
+  it('yalnızca asansörlüsü Herkes için puanına ve rozete sayılır', () => {
+    const w = sehir(3), ev: Building = { id: 7000, i: 15, j: 19, zone: 1, level: 1, facing: 0, variant: 0, bornTick: 0 };
+    w.buildings.set(w.idx(15, 19), ev); w.version.buildings++;
+    w.placeYayaUst(15, 20);
+    const once = erisimDetay(w, [ev]).kismi;
+    expect(evEksik(w, 15, 19)).toContain('gecit');
+    expect(trafikKurallari(w).gecit).toBe(0);
+    w.placeYayaUst(15, 20);
+    expect(evEksik(w, 15, 19)).not.toContain('gecit');
+    expect(erisimDetay(w, [ev]).kismi).toBeCloseTo(once + 1 / 3);
+    expect(trafikKurallari(w).gecit).toBe(1);
+  });
+
+  it('asansöre binen yaya sıçramaz, yolun üstünde hep yukarıdadır, yerinde düşey çıkar', () => {
+    for (const tur of [3, 8]) {
+      const w = sehir(tur), k = w.idx(15, 20);
+      w.placeYayaUst(15, 20); w.placeYayaUst(15, 20);
+      for (const nodes of [[k * 4 + 1, k * 4 + 3], [k * 4 + 3, k * 4 + 1]]) {
+        let once: Pose | null = null, dusey = 0;
+        for (let n = 0; n <= 400; n++) {
+          const o: Pose = { x: 0, z: 0, dx: 0, dz: 0 };
+          walkerPose(w, { id: YAYA_UST.asansor.her, nodes, k: 0, t: n / 400, cur: k, color: 0, wait: 0, crossing: -1 }, 0, o);
+          if (once) {
+            const yatay = Math.hypot(o.x - once.x, o.z - once.z);
+            expect(yatay).toBeLessThan(0.03);
+            if (yatay < 1e-9 && o.ust !== once.ust) dusey++;
+          }
+          if (Math.abs(o.z - 20.5) < 0.38) expect(o.ust).toBe(1);
+          expect(Math.hypot(o.dx, o.dz)).toBeGreaterThan(0);
+          once = o;
+        }
+        expect(dusey).toBeGreaterThan(20);
+      }
+    }
+  });
+
+  it('kayıt, geri al, 1950 ve kapatma', () => {
+    const w = sehir(3), g = new GeriAl(), k = w.idx(15, 20);
+    w.placeYayaUst(15, 20);
+    g.before(w); w.placeYayaUst(15, 20); g.commit(w);
+    const d = JSON.parse(JSON.stringify(w.toSave()));
+    expect(World.fromSave(d).yayaUst[k]).toBe(2);
+    expect(g.undo(w)!.yayaUst[k]).toBe(1);
+    YAYA_UST.asansor.acik = false;
+    const y = World.fromSave(d);
+    expect([y.yayaUst[k], y.placeYayaUst(15, 20), yayaUstRed(y, 15, 20)]).toEqual([1, 0, 'cag']);
+    YAYA_UST.asansor.acik = true;
+    y.cag = '1950';
+    expect([y.placeYayaUst(15, 20), yayaUstRed(y, 15, 20)]).toEqual([0, 'cag']);
   });
 });

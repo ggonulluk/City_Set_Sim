@@ -339,7 +339,7 @@ export function walkerPose(m: WalkMap, p: Walker, extra: number, out: Pose): Pos
   const a = p.nodes[p.k], b = p.nodes[Math.min(p.k + 1, p.nodes.length - 1)];
   const s = ustGecis(m, a, b);
   if (s) {
-    const k = a >> 2, oto = m.roads[k] === OTOYOL.tur, u = ustNokta(oto, s, p.t + extra / ustBoy(oto));
+    const k = a >> 2, oto = m.roads[k] === OTOYOL.tur, u = ustNokta(oto, s, p.t + extra / ustBoy(oto), m.yayaUst[k] === 2 && p.id % YAYA_UST.asansor.her === 0);
     const x = k % m.size + 0.5, z = Math.floor(k / m.size) + 0.5, ew = yolDogu(m, k);
     out.x = x + u.p[ew ? 0 : 1]; out.z = z + u.p[ew ? 1 : 0];
     out.dx = u.d[ew ? 0 : 1] || 0.001; out.dz = u.d[ew ? 1 : 0];
@@ -1054,7 +1054,7 @@ export class Traffic {
     this.destSum = prefix(dest);
     // Yaya geçidi de patika gibi sayılır: güvenli geçiş yürümeyi özendirir
     const walkable = new Uint8Array(n * n);
-    for (let k = 0; k < walkable.length; k++) walkable[k] = this.w.paths[k] | this.w.crossings[k] | this.w.yayaUst[k] | (this.w.ground[k] === MEYDAN ? 1 : 0);
+    for (let k = 0; k < walkable.length; k++) walkable[k] = this.w.paths[k] | this.w.crossings[k] | (this.w.yayaUst[k] ? 1 : 0) | (this.w.ground[k] === MEYDAN ? 1 : 0);
     this.pathSum = prefix(walkable);
     let total = 0, walk = 0;
     for (const b of this.w.buildings.values()) {
@@ -1695,8 +1695,9 @@ export class Traffic {
   private crossCost(k: number, a: number, b: number): number {
     if (this.w.yayaUst[k]) {
       // Bulvarda merdiven karenin doğu (güney) yanında: öteki köşeler önce kaldırımdan oraya yürür
-      if (this.w.roads[k] === OTOYOL.tur) return YAYA_UST.maliyet;
-      return ((a & b) & (yolDogu(this.w, k) ? 1 : 2)) && ustGecis(this.w, a, b) ? YAYA_UST.maliyet : Infinity;
+      const zahmet = this.w.yayaUst[k] === 2 ? YAYA_UST.asansor.maliyet : YAYA_UST.maliyet;
+      if (this.w.roads[k] === OTOYOL.tur) return zahmet;
+      return ((a & b) & (yolDogu(this.w, k) ? 1 : 2)) && ustGecis(this.w, a, b) ? zahmet : Infinity;
     }
     if (this.w.crossings[k]) return GECIS.gecit;
     if (isikliTur(this.w.junctions[k]) && this.isJunctionTile(k)) return GECIS.isikli;

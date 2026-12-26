@@ -79,7 +79,7 @@ export function trafikKurallari(w: World): { gecit: number; isik: number } {
   let gecit = 0, isik = 0;
   const N = w.size;
   for (let k = 0; k < w.crossings.length; k++) {
-    if (w.crossings[k]) gecit++;
+    if (w.crossings[k] || w.yayaUst[k] === 2) gecit++; // asansörlü üst geçit de sayılır (SORULAR 230)
     if (isikli(w.junctions[k]) && w.isJunction(k % N, Math.floor(k / N))) isik++;
   }
   return { gecit, isik };

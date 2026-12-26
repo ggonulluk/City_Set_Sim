@@ -118,6 +118,8 @@ export interface SaveData {
   /** Ücret gişeleri (Not 103): kareler, ücret kademesi, ilk haber. */
   /** Yaya üst geçidi olan kareler (SORULAR 230). */
   yayaUst?: number[];
+  /** Bunlardan asansörü olanlar. */
+  asansor?: number[];
   gise?: { k: string; u: number; h: 0 | 1 };
   /** Not 114, 3. aşama: ambardaki buğday. */
   ambar?: number;

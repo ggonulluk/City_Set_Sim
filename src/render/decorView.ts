@@ -16,7 +16,7 @@ import { MeydanVeri, meydanDoku, meydanUni } from './meydanDoku';
 import { gfx } from './quality';
 
 /** Bir süs çeşidinin modeli (kare merkezine göre, +z öne bakar). */
-type Model = 'gise' | 'yayaUst' | 'yayaUstOto' | 'otobusDurak' | 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
+type Model = 'gise' | 'yayaUst' | 'yayaUstOto' | 'yayaUst2' | 'yayaUstOto2' | 'otobusDurak' | 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
   | 'kafe' | 'kiyiKenar' | 'semsiye0' | 'semsiye1' | 'semsiye2' | 'havlu' | 'yatan' | 'yuzen';
 
 const SEMSIYE = ['#ff6b5a', '#3fa9f5', '#ffd23f'];
@@ -99,8 +99,8 @@ function model(m: Model, old = false): THREE.BufferGeometry {
       for (const x of [-0.44, 0.44]) for (const z of [-0.2, 0.2]) g.box(0.03, 0.42, 0.03, x, 0.06, z, '#9aa0a6');
       g.box(1.0, 0.04, 0.5, 0, 0.48, 0, '#f2f0ea').box(1.0, 0.06, 0.02, 0, 0.44, 0.25, '#d64532').box(1.0, 0.06, 0.02, 0, 0.44, -0.25, '#d64532');
       break;
-    case 'yayaUst': case 'yayaUstOto':
-      yayaUstModeli(g, m === 'yayaUstOto');
+    case 'yayaUst': case 'yayaUstOto': case 'yayaUst2': case 'yayaUstOto2':
+      yayaUstModeli(g, m.startsWith('yayaUstOto'), m.endsWith('2'));
       break;
     case 'lambaDirek':
       g.cylinder(0.018, 0.55, 0, 0, 0, '#3a4048', 6).box(0.14, 0.02, 0.03, 0.05, 0.55, 0, '#3a4048');
@@ -157,7 +157,7 @@ function model(m: Model, old = false): THREE.BufferGeometry {
 }
 
 /** Yol z boyunca, köprü x boyunca. Bulvarda merdiven +z yönüne (kaldırımda), otoyolda dışarı (patikaya) iner. */
-function yayaUstModeli(g: GeoBuilder, oto: boolean): void {
+function yayaUstModeli(g: GeoBuilder, oto: boolean, asansor: boolean): void {
   const H = YAYA_UST.yukseklik, B = YAYA_UST.bulvar, O = YAYA_UST.otoyol, GOV = '#e9edf0', KOR = '#2f86c9', AYAK = '#b4bdc4';
   const yarim = oto ? O.ust + 0.02 : 0.505, en = 0.17, basamak = 8;
   g.box(yarim * 2, 0.03, en, 0, H - 0.03, 0, GOV);
@@ -166,9 +166,29 @@ function yayaUstModeli(g: GeoBuilder, oto: boolean): void {
     const k = new THREE.BoxGeometry(L, 0.012, 0.012).rotateZ(-a).translate(0, H / 2 + 0.1, 0);
     return { k, x, z };
   };
+  if (asansor) for (const s of [1, -1]) { // açık camlı kule: dört direk, taban, çatı, iki yanında mavi ♿ levhası
+    const A = YAYA_UST.asansor, x = s * (oto ? A.otoyol : A.bulvar), z = A.boyuna, a = 0.055, T = H + 0.2;
+    g.box(a * 2 + 0.02, 0.22, a * 2 + 0.02, x, -0.2, z, AYAK);
+    for (const p of [1, -1]) for (const q of [1, -1]) g.box(0.014, T, 0.014, x + p * a, 0, z + q * a, KOR);
+    for (const h of [0.16, 0.32]) g.box(a * 2, 0.01, 0.008, x, h, z - a, '#bfe3f5');
+    g.box(a * 2 + 0.03, 0.03, a * 2 + 0.03, x, T, z, GOV);
+    g.box(0.09, 0.09, 0.012, x, T + 0.03, z, KOR);
+    for (const q of [1, -1]) { // tekerlekli sandalye işareti
+      const y = T + 0.03, f = z + q * 0.008;
+      g.box(0.014, 0.014, 0.004, x - 0.008, y + 0.068, f, '#ffffff');
+      g.box(0.01, 0.03, 0.004, x - 0.008, y + 0.036, f, '#ffffff');
+      g.box(0.032, 0.009, 0.004, x + 0.003, y + 0.032, f, '#ffffff');
+      g.box(0.009, 0.024, 0.004, x + 0.018, y + 0.012, f, '#ffffff');
+      g.box(0.03, 0.008, 0.004, x - 0.01, y + 0.01, f, '#ffffff');
+      g.box(0.008, 0.024, 0.004, x - 0.025, y + 0.012, f, '#ffffff');
+    }
+    // Kuleden köprüye geçiş
+    const d0 = oto ? 0.41 : 0.43, d1 = Math.abs(x) + a;
+    g.box(d1 - d0, 0.03, 0.14, s * (d0 + d1) / 2, H - 0.03, z + 0.005, GOV);
+  }
   for (const s of [1, -1]) {
     // Köprünün korkuluğu; bulvarda merdivenin çıktığı uçta açık
-    const x1 = !oto && s > 0 ? 0.41 : yarim;
+    const x1 = s > 0 ? (oto ? yarim : 0.41) : asansor ? 0.4 : yarim; // kapı: merdiven +z, asansör -z yanında
     g.box(x1 * 2, 0.012, 0.012, 0, H + 0.1, s * en / 2, KOR);
     for (let n = 0; n <= 6; n++) g.box(0.01, 0.11, 0.01, -x1 + x1 * 2 * n / 6, H, s * en / 2, KOR);
     g.box(0.05, H, 0.05, s * 0.465, 0, oto ? 0 : -0.055, AYAK);
@@ -189,7 +209,7 @@ function yayaUstModeli(g: GeoBuilder, oto: boolean): void {
 
 /** Bank insana göre büyüktü (Not 25): biraz küçültüldü. */
 const BANK_OLCEK = 0.75;
-const MODELS: Model[] = ['gise', 'yayaUst', 'yayaUstOto', 'otobusDurak', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen'];
+const MODELS: Model[] = ['gise', 'yayaUst', 'yayaUstOto', 'yayaUst2', 'yayaUstOto2', 'otobusDurak', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen'];
 /** Yalnızca sıcak aylarda duran plaj eşyası; insanlar ayrıca saate ve yağmura bakar (`plajSaati`). */
 const PLAJ_ESYA: Model[] = ['semsiye0', 'semsiye1', 'semsiye2', 'havlu'];
 const PLAJ_INSAN: Model[] = ['yatan', 'yuzen'];
@@ -384,7 +404,7 @@ export class DecorView {
     for (const k of w.yayaUstleri()) {
       const i = k % N, j = (k - i) / N;
       if (!w.isRoad(i, j)) continue;
-      put(w.roads[k] === OTOYOL.tur ? 'yayaUstOto' : 'yayaUst', i + 0.5, j + 0.5, (w.roadMask(i, j) & 0b1010) !== 0 ? Math.PI / 2 : 0, 1, deckHeightAt(t, i + 0.5, j + 0.5) + 0.06);
+      put(`${w.roads[k] === OTOYOL.tur ? 'yayaUstOto' : 'yayaUst'}${w.yayaUst[k] === 2 ? '2' : ''}` as Model, i + 0.5, j + 0.5, (w.roadMask(i, j) & 0b1010) !== 0 ? Math.PI / 2 : 0, 1, deckHeightAt(t, i + 0.5, j + 0.5) + 0.06);
     }
     // Ücret gişesi (Not 103): sundurma yolun karşısına uzanır
     for (let k = 0; k < w.gise.length; k++) {

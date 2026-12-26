@@ -694,7 +694,7 @@ function yayaUstGecitleri(w: World): void {
       for (let y = j - 4; y <= j + 4; y++) for (let x = i - 4; x <= i + 4; x++) if (w.buildingAt(x, y)) n++;
       if (n > en) { en = n; yer = [i, j]; }
     }
-    if (yer) w.placeYayaUst(...yer);
+    if (yer) { w.placeYayaUst(...yer); if (tur === RoadType.Bulvar) w.placeYayaUst(...yer); } // bulvardaki asansörlü
   }
 }
 

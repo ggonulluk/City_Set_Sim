@@ -881,3 +881,7 @@ Rozet eşiğini koymadan önce zayıf yatırımları 25 vardiyayla ölçtük ve 
 ## 376. “Yoksa” dalına dikkat
 
 Gece dükkâna yürüyen yayalar bilerek yazılmamıştı. Kural “sabahsa işe, akşamsa eve, yoksa dükkâna” diyordu. Gece, kimse düşünmediği için “yoksa”nın içine düşmüştü. Bir kuralın “geri kalan her şey” bölümünde neler olduğunu sayıp görmek, sessiz hataları bulmanın en kolay yollarından biridir.
+
+## 377. “Var mı?” ile “kaç?” farklı sorudur
+
+Üst geçidi haritada 1 sayısıyla tutuyorduk. Asansörlü olana 2 dedik. Kodda “1 mi?” diye soran her yer asansörlü geçidi bir anda görmez olurdu; “0 değil mi?” diye soranlar ise hiç etkilenmedi. Bir şeyin yalnızca var olup olmadığını öğrenmek istiyorsan tam sayısını sorma: ileride yeni bir çeşit gelince kod kendiliğinden doğru kalır.

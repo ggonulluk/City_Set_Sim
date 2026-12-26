@@ -9,12 +9,15 @@ export function yanlar(w: World, i: number, j: number): ([number, number] | null
   return [-1, 1].map((s) => { const x = ew ? i : i + s, y = ew ? j + s : j; return w.inBounds(x, y) ? [x, y] : null; });
 }
 
+/** Bu şehirde üst geçide asansör eklenebilir mi. */
+export const asansorOlur = (w: World): boolean => YAYA_UST.asansor.acik && YAYA_UST.asansor.caglar.includes(w.cag);
+
 /** Yaya üst geçidi buraya neden konamaz (null: konur). mevcut: duran geçidin hâlâ geçerli olup olmadığına bakılır. */
 export function yayaUstRed(w: World, i: number, j: number, mevcut = false): YayaUstRed | null {
   if (!w.inBounds(i, j)) return 'yol';
   const k = w.idx(i, j), oto = w.roads[k] === OTOYOL.tur;
   if (!oto && w.roads[k] !== RoadType.Bulvar) return 'yol';
-  if (!mevcut && w.yayaUst[k]) return 'var';
+  if (!mevcut && w.yayaUst[k]) return w.yayaUst[k] === 2 ? 'var' : asansorOlur(w) ? null : 'cag'; // ikinci dokunuş: asansör
   if (w.tunnels[k] || w.viaduct[k] || w.rampaOf(k) >= 0 || tileAt(w.terrain, i, j) === Tile.Water) return 'kopru';
   const m = w.roadMask(i, j);
   // İki ucu da yola bağlı düz yol (yolun ucunda yaya zaten dolaşır)
@@ -48,8 +51,12 @@ export function yayaUstBagsiz(w: World, i: number, j: number): boolean {
 export type UstNokta = readonly [boyuna: number, karsi: number, h: number];
 
 /** Bir yakanın köşesinden ötekine: köşe, merdiven, köprü, merdiven, köşe. s: gidilen yaka (1 ya da -1). */
-export function ustYol(oto: boolean, s: number): UstNokta[] {
+export function ustYol(oto: boolean, s: number, asansor = false): UstNokta[] {
   const B = YAYA_UST.bulvar, O = YAYA_UST.otoyol, e = s * YAYA_UST.serit;
+  if (asansor) { // kulenin önüne yürür, düşey çıkar, köprüden geçer, öbür kuleden iner
+    const x = YAYA_UST.asansor.boyuna, c = oto ? YAYA_UST.asansor.otoyol : YAYA_UST.asansor.bulvar, on = oto ? O.alt : B.kaldirim, bas = oto ? e : TRAFIK_KOSE;
+    return [[bas, -s * on, 0], [x, -s * on, 0], [x, -s * c, 0], [x, -s * c, 1], [e, -s * 0.46, 1], [e, s * 0.46, 1], [x, s * c, 1], [x, s * c, 0], [x, s * on, 0], [bas, s * on, 0]];
+  }
   if (oto) return [[e, -s * O.alt, 0], [e, -s * O.ust, 1], [e, s * O.ust, 1], [e, s * O.alt, 0]];
   return [[TRAFIK_KOSE, -s * B.kaldirim, 0], [B.alt, -s * B.merdiven, 0], [B.ust, -s * B.merdiven, 1], [e, -s * (B.merdiven - 0.03), 1],
     [e, s * (B.merdiven - 0.03), 1], [B.ust, s * B.merdiven, 1], [B.alt, s * B.merdiven, 0], [TRAFIK_KOSE, s * B.kaldirim, 0]];
@@ -58,18 +65,20 @@ export function ustYol(oto: boolean, s: number): UstNokta[] {
 export const TRAFIK_KOSE = 0.43;
 
 const boyu = (a: UstNokta, b: UstNokta) => Math.hypot(b[0] - a[0], b[1] - a[1], (b[2] - a[2]) * YAYA_UST.yukseklik);
-const BOY = [false, true].map((oto) => { const p = ustYol(oto, 1); let L = 0; for (let n = 1; n < p.length; n++) L += boyu(p[n - 1], p[n]); return L; });
+const uzunluk = (oto: boolean, asansor: boolean) => { const p = ustYol(oto, 1, asansor); let L = 0; for (let n = 1; n < p.length; n++) L += boyu(p[n - 1], p[n]); return L; };
+const BOY = [false, true].map((oto) => uzunluk(oto, false)), BOY_ASANSOR = [false, true].map((oto) => uzunluk(oto, true));
+/** Rotada sayılan boy; asansörle geçen de aynı sürede geçer. */
 export const ustBoy = (oto: boolean): number => BOY[oto ? 1 : 0];
 
 /** t (0-1) kadar yürümüş yayanın yeri ve gidiş yönü. */
-export function ustNokta(oto: boolean, s: number, t: number): { p: UstNokta; d: [number, number] } {
-  const p = ustYol(oto, s);
-  let u = Math.max(0, Math.min(1, t)) * ustBoy(oto);
+export function ustNokta(oto: boolean, s: number, t: number, asansor = false): { p: UstNokta; d: [number, number] } {
+  const p = ustYol(oto, s, asansor);
+  let u = Math.max(0, Math.min(1, t)) * (asansor ? BOY_ASANSOR : BOY)[oto ? 1 : 0];
   for (let n = 1; ; n++) {
     const L = boyu(p[n - 1], p[n]);
     if (u <= L || n === p.length - 1) {
       const q = Math.min(1, u / L), a = p[n - 1], b = p[n];
-      return { p: [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q], d: [b[0] - a[0], b[1] - a[1]] };
+      return { p: [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q], d: a[0] === b[0] && a[1] === b[1] ? [0, s] : [b[0] - a[0], b[1] - a[1]] }; // asansörde karşıya bakar
     }
     u -= L;
   }

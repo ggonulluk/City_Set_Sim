@@ -6,7 +6,7 @@ import { UyduView } from './render/uyduView';
 import { gucAraci, takimAdi, takimBilgi, takimDestekle, takimListesi } from './sim/takim';
 import { GISE_METIN } from './data/gise';
 import { YAYA_UST, YAYA_UST_METIN } from './data/yayaUst';
-import { yayaUstBagsiz, yayaZemin } from './sim/yayaUst';
+import { asansorOlur, yayaUstBagsiz, yayaZemin } from './sim/yayaUst';
 import { enYakinKare, kasabaSonuc, kasabaYap, type KasabaSonuc, koyBilgi, koyYerleri, type KoyBilgi } from './sim/koy';
 import { KOPRU_METIN, KOPRU_YOL } from './data/kopruler';
 import { KOY, KOY_KART, KOY_METIN, type KoyIhtiyacId } from './data/koy';
@@ -350,7 +350,12 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
   if (t === 'yol' && tools.roadType === 9 && !n && !world.refused && tools.giseRed) { hud.say(GISE_METIN.red[tools.giseRed], -1, -1, 'yapim'); sound.play('olmaz'); }
   // SORULAR 230: yaya üst geçidi kuruldu ya da neden konamadı
   if (t === 'yol' && tools.roadType === YAYA_UST.tur) {
-    if (n) hud.say(YAYA_UST_METIN.sonuc[yayaUstBagsiz(world, tools.sonDurak % world.size, Math.floor(tools.sonDurak / world.size)) ? 'patika' : 'hazir'], -1, -1, 'yapim');
+    const M = YAYA_UST_METIN;
+    if (n && world.yayaUst[tools.sonDurak] === 2) { hud.say(M.sonuc.asansor, -1, -1, 'yapim'); sound.play('sevinc'); }
+    else if (n) {
+      const s = yayaUstBagsiz(world, tools.sonDurak % world.size, Math.floor(tools.sonDurak / world.size)) ? 'patika' : 'hazir';
+      hud.say(s === 'hazir' && asansorOlur(world) ? `${M.sonuc.hazir}. ${M.asansorOner}.` : M.sonuc[s], -1, -1, 'yapim');
+    }
     else if (!world.refused && tools.ustRed) { hud.say(YAYA_UST_METIN.red[tools.ustRed], -1, -1, 'yapim'); sound.play('olmaz'); }
   }
   // SORULAR 169: ray durağına yürüyecek yol yoksa söyle
@@ -890,7 +895,7 @@ function tanitimAt(i: number, j: number): TanitimId | null {
   if (world.metroStops[k]) return 'metroDurak';
   if (world.stops[k]) return world.rails[k] === 2 ? 'tramvayDurak' : 'trenDurak';
   if (world.gise[k]) return 'gise';
-  if (world.yayaUst[k]) return 'yayaUst';
+  if (world.yayaUst[k]) return world.yayaUst[k] === 2 ? 'yayaUstAsansor' : 'yayaUst';
   if (world.otobus[k]) return 'otobusDurak';
   if (world.rails[k]) return world.rails[k] === 2 ? 'tramvayYolu' : 'trenYolu';
   if (world.crossings[k]) return 'gecit';

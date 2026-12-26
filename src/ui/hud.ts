@@ -1307,7 +1307,7 @@ export class Hud {
       return;
     }
     if (tool === 'yol' && this.road === 4) { this.hintEl.textContent = SUSLAR.gecit.ipucu + (this.economy ? ` · 🪙${SUSLAR.gecit.fiyat}` : ''); return; }
-    const price = !this.economy ? '' : tool === 'yol' && !EKONOMI.yol[this.road] ? '' : tool === 'yol' ? ` · 🪙${EKONOMI.yol[this.road]}${this.road === 11 || this.road === YAYA_UST.tur ? '' : ' / kare'}` : tool === 'patika' ? ` · 🪙${EKONOMI.patika} / kare`
+    const price = !this.economy ? '' : tool === 'yol' && !EKONOMI.yol[this.road] ? '' : tool === 'yol' ? ` · 🪙${EKONOMI.yol[this.road]}${this.road === YAYA_UST.tur ? (YAYA_UST.asansor.acik && YAYA_UST.asansor.caglar.includes(this.cag) ? ` · asansör 🪙${EKONOMI.asansor}` : '') : this.road === 11 ? '' : ' / kare'}` : tool === 'patika' ? ` · 🪙${EKONOMI.patika} / kare`
       : tool === 'kavsak' && EKONOMI.kavsak[this.junction] ? ` · 🪙${EKONOMI.kavsak[this.junction]}` : tool === 'hizmet' ? ` · 🪙${HIZMET_FIYAT[this.service].fiyat.toLocaleString('tr-TR')}` : '';
     const lock = tool === 'yol' ? this.lockOf('yol', this.road) : tool === 'kavsak' ? this.lockOf('kavsak', this.junction) : tool === 'hizmet' ? this.lockOf('hizmet', this.service) : 0;
     if (lock) { this.hintEl.textContent = T.butce.kilitli(lock); return; }

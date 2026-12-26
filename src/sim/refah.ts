@@ -217,6 +217,9 @@ function sayac(N: number, grid: Uint8Array): (i: number, j: number, R: number) =
   };
 }
 
+/** Herkesin geçebildiği yerler: yaya geçidi ve asansörlü yaya üst geçidi (merdivenlisi sayılmaz, SORULAR 230). */
+const gecitIzgara = (w: World): Uint8Array => (w.yayaUst.includes(2) ? w.crossings.map((x, k) => (x || w.yayaUst[k] === 2 ? 1 : 0)) : w.crossings);
+
 /** Her evin eksikleri, kısmi puan ve gösterilecek ev (Not 95). */
 export function erisimDetay(w: World, homes?: Building[]): ErisimDetay {
   const evler = homes ?? evlerOf(w);
@@ -227,7 +230,7 @@ export function erisimDetay(w: World, homes?: Building[]): ErisimDetay {
   const yak: Record<ErisimOge, (i: number, j: number) => boolean> = {
     bank: ((f) => (i: number, j: number) => f(i, j, ERISIM.bank))(yakinlik(N, bank)),
     golge: ((f) => (i: number, j: number) => f(i, j, ERISIM.golge))(yakinlik(N, yesilIzgara(w))),
-    gecit: ((f) => (i: number, j: number) => f(i, j, ERISIM.gecit))(yakinlik(N, w.crossings)),
+    gecit: ((f) => (i: number, j: number) => f(i, j, ERISIM.gecit))(yakinlik(N, gecitIzgara(w))),
   };
   let tam = 0, puan = 0;
   const eksikler: { h: Building; eksik: ErisimOge[] }[] = [];
@@ -261,7 +264,7 @@ export const ERISIM_SUS = { bank: 'bank', golge: 'susAgaci', gecit: 'gecit' } as
 /** Bir evin eksikleri (yalnızca o ev için; alan boyaması sürerken her değişiklikte sorulur). */
 export function evEksik(w: World, i: number, j: number): ErisimOge[] {
   const N = w.size, bankK = SUS_SIRASI.indexOf('bank') + 1, yesil = yesilIzgara(w);
-  const var_: Record<ErisimOge, (k: number) => boolean> = { bank: (k) => w.decor[k] === bankK, golge: (k) => !!yesil[k], gecit: (k) => !!w.crossings[k] };
+  const var_: Record<ErisimOge, (k: number) => boolean> = { bank: (k) => w.decor[k] === bankK, golge: (k) => !!yesil[k], gecit: (k) => !!w.crossings[k] || w.yayaUst[k] === 2 };
   return ERISIM_OGE.filter((o) => !cevre(N, i, j, ERISIM[o]).some(var_[o]));
 }
 
