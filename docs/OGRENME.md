@@ -905,3 +905,7 @@ Bütün şehir tıkalı görünüyordu ama sebep tek bir dar sokaktı. Yolcu say
 ## 382. Sorunu gösterirken bütününü göster
 
 Danışman eskiden tıkanan tek kareyi gösteriyordu. O kareyi genişleten çocuk hiçbir değişiklik görmüyordu, çünkü kuyruk yandaki dar kareye geçiyordu. Şimdi yolun tamamı parlıyor ve ilk düzeltmede fark görülüyor. Bir öğüt doğru olsa bile sonucu görünmüyorsa insan ona güvenmez; öğüdü, uygulayınca işe yarayacak büyüklükte ver.
+
+## 383. Düğme koymadan önce neyi değiştirdiğini ölç
+
+"Otobüs ekle" düğmesi planlarken önce otobüs sayısını iki katına çıkarıp ölçtük: trafik neredeyse aynı kaldı, çünkü hesap otobüs sayısına hiç bakmıyordu. Düğmeyi hemen yapsaydık çocuk basacak ama bir şey değişmeyecekti. Ölçü seçmek de önemli: otobüsün başarısı daha çok araba yolculuğu değil, daha az arabadır.
