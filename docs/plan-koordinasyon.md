@@ -37,7 +37,7 @@ Betikler: scratchpad `olcum-koord.test.ts.txt`, `olcum-koord2.test.ts.txt`.
    - **Hazırlık:** arada gelen haber sıradaki çağrının türünü sezdirir; çocuk ekibi yolda bekletebilir. Ölçüm: şehrin ortasında bekleyen ekip çoğu çağrıda 4-7 sn kazandırır.
    - ✅ **2b. Aynı anda birden çok çağrı:** 9-11 yaşta son iki çağrı, 12+ için son üç çağrı 10-16 sn arayla üst üste gelir (12+ vardiyası 5 çağrı). Çocuk karttan ya da haritadaki simgeden çağrı değiştirir; bırakılan çağrı sürer. Bekleyen her çağrı için hedefe 12 sn eklenir. Merkez başına tek araç kuralı (D) uygulanmadı: çağrının büyüklüğü zaten 1-3 ekip istiyor.
    - ✅ **2c. Kendi şehrinde “Ekipleri ben yöneteyim”** (SORULAR 228, `sim/yonetim.ts`): Ayarlar > Ekipler, varsayılan kapalı. Olağan bir ekip olayının yerine çağrı gelir, olay sayısı artmaz. Ölçüm (30 dakika, hiç bakılmadan): büyük şehirde 6-7 çağrı (4-5 dakikada bir), küçük şehirde 4 çağrı (yaklaşık 8 dakikada bir).
-3. **Yatırım ve ikinci araç.** Üç seçenek, önce/sonra karşılaştırması, rozet.
+3. **Yatırım ve ikinci araç.** Üç seçenek, önce/sonra karşılaştırması, rozet. Ayrıntılı plan: `plan-yatirim.md` (ikinci araç yerine yeni köprü önerildi; onay bekliyor).
 4. **Otobüs hattı.** Durakları sırayla seçme, bir turun süresi, binen yolcu. En büyük parça; ilk üç adım denendikten sonra yeniden konuşulur.
 
 ## Kullanıcının ekleri (2026-12-25)

@@ -849,3 +849,7 @@ Ana ekrana dönmenin kolay yolu sayfayı baştan yüklemekti. Ama o zaman şehir
 ## 368. Davet et, bölme
 
 Kendi şehrinde çağrı gelince kartı hemen açmak kolaydı. Ama çocuk o sırada yol çiziyorsa işi yarıda kalırdı. Bu yüzden oyun yalnızca haber veriyor ve simge gösteriyor. Dokunan yönetiyor, dokunmayanın şehrinde ekip kendisi gidiyor ve ceza yok. Oyuncunun isteyerek girdiği bir görev, önüne açılan pencereden daha az rahatsız eder.
+
+## 369. Ölçüyü değiştirirsen iyileşmeyi göremezsin
+
+İkinci itfaiyeyi kurunca hedef süre de yeni istasyona göre kısalsaydı, çocuk daha hızlı varır ama karnesi aynı kalırdı. İyileşmeyi görmek için hedefi eski şehre göre sabit tutmak gerekir. Aynı şey deneylerde de geçerlidir: önce ve sonra aynı cetvelle ölçülür. Bu planı hazırlarken ben de bir ölçü hatası yaptım; taslakta itfaiye yerine otobüsün hızını kullanmıştım. Sayılar önceki ölçümle uyuşmayınca fark ettim.
