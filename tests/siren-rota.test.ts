@@ -21,6 +21,9 @@ describe('görev aracının rotası (SORULAR 218)', () => {
 
   it('dolu şehirde hiçbir olaya eski rotadan geç gidilmez', () => {
     const w = buildDemoCity(), t = w.traffic;
+    // Kuzey-güney bağlantısı yeniden dar: deneme şehri artık akıyor (SORULAR 234), sınama kalabalık ister
+    for (const [i, j] of [...dikey(34, 10, 28), ...yatay(28, 40, 22)]) if (w.roads[w.idx(i, j)] === 2) w.roads[w.idx(i, j)] = 1;
+    w.version.roads++;
     for (let k = 0; k < 150 * 8; k++) w.step();
     const st = [...w.buildings.values()].find((b) => b.service === 'itfaiye' && w.roadAccess(b) >= 0)!;
     let eski = 0, yeni = 0;

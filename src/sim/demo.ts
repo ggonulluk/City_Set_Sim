@@ -305,6 +305,13 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   // Bölge planı (Not 112): üç örnek bölge; yalnızca Planla aracında görünür.
   planOrnek(w, lo, hi, mid);
 
+  // Kuzey-güney bağlantısı cadde (SORULAR 234): bulvar kuzey yamacında kesik, bütün trafik bu dar sokağa kalıyordu.
+  // En sonda, ki kavşak türleri ve öteki öğelerin yerleri değişmesin.
+  const bag: [number, number][] = [];
+  for (let j = lo; j <= mid; j++) bag.push([mid + step, j]);
+  for (let i = mid; i <= mid + 2 * step; i++) bag.push([i, mid - step]);
+  w.placeRoads(bag.filter(([i, j]) => w.roads[w.idx(i, j)] === RoadType.Sokak), RoadType.Cadde);
+
   // Trafik yola çıksın.
   for (let k = 0; k < 600; k++) w.step();
 

@@ -97,3 +97,12 @@ describe('deneme şehri dağ ormanı', () => {
   });
 });
 
+
+it('kuzey ile güney arasındaki tek bağlantı dar değil, trafik akıyor (SORULAR 234)', () => {
+  const w = buildDemoCity();
+  for (let j = 10; j <= 28; j++) expect(w.roads[w.idx(34, j)]).not.toBe(1);
+  for (let k = 0; k < 900; k++) w.step();
+  const bas = w.traffic.tripsDone;
+  for (let k = 0; k < 900; k++) w.step();
+  expect(w.traffic.tripsDone - bas).toBeGreaterThan(200); // dar sokakla yaklaşık 145
+});
