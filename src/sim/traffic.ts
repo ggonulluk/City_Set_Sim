@@ -1365,7 +1365,7 @@ export class Traffic {
     // SORULAR 193: otelde kalan turist gezmeye otelden çıkar
     const otel = this.w.doluOteller();
     if (otel.length && this.rng.chance(OTEL.yolculuk)) { this.launch(this.w.roadAccess(otel[Math.floor(this.rng.next() * otel.length)]), s, AracTuru.Otomobil, { amac: 'turist' }); return; }
-    if (this.rng.chance(0.5)) this.launch(this.randomEdge(), s, AracTuru.Otomobil, { amac: 'turist' }); else this.launch(s, this.randomEdge(), AracTuru.Otomobil, { amac: 'disaridan' });
+    if (this.rng.chance(1 - this.donusPayi(8, 20))) this.launch(this.randomEdge(), s, AracTuru.Otomobil, { amac: 'turist' }); else this.launch(s, this.randomEdge(), AracTuru.Otomobil, { amac: 'disaridan' });
   }
 
   private spawnTrips(dt: number): void {
@@ -1392,7 +1392,8 @@ export class Traffic {
   }
 
   /**
-   * Yolculuğun amacı saate göre: sabah evden işe, öğlen alışverişe, akşam eve, gece karışık.
+   * Yolculuğun amacı saate göre: sabah evden işe, öğlen alışverişe, akşam işten ve dükkândan eve, gece eve.
+   * Alışveriş ve gezide dönüş payı saat ilerledikçe artar (`donusPayi`, yayalarla aynı kural).
    * Dönüş: [nereden, nereye].
    */
   private tripFor(hour: number): [number, number, Partial<Car>?] | null {
@@ -1402,19 +1403,22 @@ export class Traffic {
     const d = dilim(hour);
     let pair: [Building, Building | null];
     if (d === 'sabah') pair = this.rng.chance(0.85) ? [home, work] : [work ?? home, home];
-    else if (d === 'aksam') pair = this.rng.chance(0.8) ? [work ?? home, home] : [home, shop];
-    else if (d === 'oglen') pair = this.rng.chance(0.5) ? [home, shop] : [shop ?? home, home];
-    else pair = this.rng.chance(0.5) ? [home, work] : [work ?? home, home];
+    else if (d === 'aksam') {
+      const z = this.rng.next();
+      pair = z < 0.8 * GEZI.aksamDukkan ? [shop ?? home, home] : z < 0.8 ? [work ?? home, home] : [home, shop];
+    }
+    else if (d === 'oglen') pair = this.rng.chance(1 - this.donusPayi()) ? [home, shop] : [shop ?? home, home];
+    else pair = this.rng.chance(1 - GEZI.geceEve) ? [home, work] : [work ?? home, home];
     // Gezinti: öğleden sonra evden parka, müzeye, saraya ya da dönüş (SORULAR 128)
     if (this.gezi.length && hour >= GEZI.saat[0] && hour < GEZI.saat[1] && this.rng.chance(GEZI.araba)) {
       const g = this.pick(this.gezi);
-      pair = this.rng.chance(0.5) ? [home, g] : [g, home];
+      pair = this.rng.chance(1 - this.donusPayi()) ? [home, g] : [g, home];
     }
     // Eğlence semti (bölge planı): yolculukların bir kısmı daha oraya; araç sayısı artmaz
     const semt = this.w.eglenceSemti.yerler;
     if (semt.length && hour >= GEZI.saat[0] && hour < GEZI.saat[1] && this.rng.chance(EGLENCE_SEMTI.araba)) {
       const g = semt[this.rng.int(0, semt.length - 1)];
-      pair = this.rng.chance(0.5) ? [home, g] : [g, home];
+      pair = this.rng.chance(1 - this.donusPayi()) ? [home, g] : [g, home];
     }
     // Maç akşamı: yolculukların bir kısmı stadyuma. Yakında otopark varsa oraya park eder, yoksa yer arar.
     if (this.matchOn && this.rng.chance(MAC.pay)) {
@@ -1450,6 +1454,11 @@ export class Traffic {
       return a === home ? [this.randomEdge(), to, { amac }] : [from, this.randomEdge(), { amac: 'disaridan' }];
     }
     return [from, to, { amac }];
+  }
+
+  /** Gezmeden ve dükkândan dönenlerin payı: ilk saatte az, son saatte çok (SORULAR 231). */
+  private donusPayi(bas: number = GEZI.saat[0], son: number = GEZI.saat[1]): number {
+    return GEZI.donus[0] + (GEZI.donus[1] - GEZI.donus[0]) * Math.max(0, Math.min(1, (this.w.hour - bas) / (son - bas)));
   }
 
   /** Alışveriş yeri; toplanmış semt pazarına gidilmez (SORULAR 193). */
@@ -1785,7 +1794,7 @@ export class Traffic {
     if (this.w.koruluk.yollar.length && h >= GEZI.saat[0] && h < GEZI.saat[1] && hash2(this.nextId, 131) < KORULUK.yaya && this.yuruyus()) return;
     // SORULAR 128: okula yürüyen çocuklar (yakında evi olan okul), öğleden sonra gezmeye çıkanlar
     const semt = this.w.eglenceSemti.yerler, yuru = this.w.okulYolu.okullar, zar = hash2(this.nextId, 128);
-    const eve = hash2(this.nextId, 231) < GEZI.donus[0] + (GEZI.donus[1] - GEZI.donus[0]) * Math.max(0, Math.min(1, (h - GEZI.saat[0]) / (GEZI.saat[1] - GEZI.saat[0])));
+    const eve = hash2(this.nextId, 231) < this.donusPayi();
     let cocuk = false, okul: Building | null = null, ev: Building | null = null, yer: Building | null = null;
     if ((gidis || donus) && this.schools.length && !OKUL_TATIL.includes(this.w.ay) && zar < (yuru.size ? OKUL_YOLU.yaya : GEZI.okul)) {
       // Yürünen okul varsa eklenen pay onun çocukları; evleri de kendi mahallesinden

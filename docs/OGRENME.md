@@ -893,3 +893,7 @@ Danışman “bu geçidin yerine üst geçit koy” demeden önce, oyuncunun ora
 ## 379. Plan ile gerçekleşen ayrı şeylerdir
 
 İzlenen kişinin kartı sabahtan yazılmış planı gösteriyordu. Kişi dükkâna yetişemeyince kart yine de oraya gitmiş gibi sayıyordu. Artık gidilemeyen durak plandan çıkıyor ve sayaç yalnızca gerçekten varılan yerleri sayıyor. Ekranda ilerleme gösteriyorsan onu niyetten değil, olan bitenden hesapla.
+
+## 380. Tavan, altındaki ritmi gizler
+
+Şehirde gece az, sabah çok araba çıksın diye bir saat eğrisi var. Ölçünce araç sayısının bütün gün aynı kaldığı görüldü: yollar tıkalı olduğu için sayı hep en üst sınırda duruyor ve eğri hiç görünmüyor. Bir ayar etkisiz görünüyorsa önce başka bir sınırın onu örtüp örtmediğine bak.

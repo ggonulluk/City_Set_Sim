@@ -58,6 +58,8 @@ export const GEZI = {
   /** Akşam eve yürüyenlerin bu payı işten değil dükkândan döner. */
   aksamDukkan: 0.25,
   araba: 0.2,
+  /** Gece otomobil yolculuklarının eve dönen payı; kalanı gece vardiyasına gider (SORULAR 231). */
+  geceEve: 0.9,
   /** Okul saatlerinde (GUNDELIK.servis) yola çıkan yayaların bu payı okula yürüyen ya da okuldan dönen çocuk. */
   okul: 0.35,
   /** Çocuk yayanın boyu (yetişkin 1). */
