@@ -14,7 +14,7 @@ const dolu = (a: Uint8Array): number => { let n = 0; for (let k = 0; k < a.lengt
 /** Şehirde şu an neden kaç tane var. */
 export function sayim(w: World): Sayac {
   const s: Sayac = {
-    yol: dolu(w.roads), kavsak: dolu(w.junctions), ray: dolu(w.rails), patika: dolu(w.paths), durak: dolu(w.otobus), gecit: dolu(w.crossings),
+    yol: dolu(w.roads), kavsak: dolu(w.junctions), ray: dolu(w.rails), patika: dolu(w.paths), durak: dolu(w.otobus), gecit: dolu(w.crossings), yayaUst: dolu(w.yayaUst),
     konut: 0, ticaret: 0, sanayi: 0, agac: w.terrain.trees.length, sus: dolu(w.decor), arazi: w.version.terrain,
   };
   const bolge = [null, 'konut', 'ticaret', 'sanayi'] as const;

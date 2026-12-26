@@ -32,6 +32,8 @@ import { temizHava } from './orman';
 import { KARGO } from '../data/kargo';
 import { GEMI, GEMI_METIN } from '../data/gemi';
 import { GISE, GISE_METIN, type GiseRed } from '../data/gise';
+import { YAYA_UST, YAYA_UST_METIN } from '../data/yayaUst';
+import { yanlar, yayaUstRed } from './yayaUst';
 import { OTOBUS, OTOBUS_METIN } from '../data/otobus';
 import { durakTurlari, otobusRed } from './otobus';
 import { HAVALIMANI, HAVALIMANI_METIN } from '../data/havalimani';
@@ -260,6 +262,8 @@ export class World {
   readonly ground: Uint8Array;
   /** Yaya geçidi olan yol kareleri (1). */
   readonly crossings: Uint8Array;
+  /** Yaya üst geçidi olan yol kareleri (SORULAR 230). */
+  readonly yayaUst: Uint8Array;
   /** Yol lambası olan yol kareleri (1): kaldırımda durur (Not 24). */
   readonly lamps: Uint8Array;
   /** Ücret gişesi (Not 103): otoyolun düz karesinde 1. */
@@ -355,6 +359,7 @@ export class World {
     this.decor = new Uint8Array(size * size);
     this.ground = new Uint8Array(size * size);
     this.crossings = new Uint8Array(size * size);
+    this.yayaUst = new Uint8Array(size * size);
     this.tunnels = new Uint8Array(size * size);
     this.viaduct = new Uint8Array(size * size);
     this.bikes = new Uint8Array(size * size);
@@ -729,6 +734,7 @@ export class World {
       ...((pk) => (pk ? { plan: pk } : {}))(this.plan.kayit(bytesToB64)),
       ...(this.ambarStok > 0 ? { ambar: Math.round(this.ambarStok) } : {}),
       ...(this.otobus.some((x) => x) ? { otobus: this.otobusDuraklari() } : {}),
+      ...(this.yayaUst.includes(1) ? { yayaUst: this.yayaUstleri() } : {}),
       ...(this.gise.some((x) => x) || this.giseHaber || this.giseKademe !== GISE.varsayilan ? { gise: { k: bytesToB64(this.gise), u: this.giseKademe, h: this.giseHaber ? 1 as const : 0 as const } } : {}),
       ...(this.density.some((x) => x) ? { density: bytesToB64(this.density) } : {}),
       ...(this.decorRot.some((x) => x) ? { decorRot: bytesToB64(this.decorRot) } : {}),
@@ -780,6 +786,7 @@ export class World {
     if (d.lamps) w.lamps.set(b64ToBytes(d.lamps));
     if (d.plan) w.plan.yukle(d.plan, b64ToBytes);
     if (d.ambar) w.ambarStok = d.ambar;
+    if (d.yayaUst && YAYA_UST.acik) for (const k of d.yayaUst) w.yayaUst[k] = 1;
     if (d.gise) { w.gise.set(b64ToBytes(d.gise.k)); w.giseKademe = d.gise.u; w.giseHaber = !!d.gise.h; }
     if (d.otobus) for (const k of d.otobus) w.otobus[k] = 1;
     if (d.density) w.density.set(b64ToBytes(d.density));
@@ -928,15 +935,18 @@ export class World {
     let n = 0;
     for (const [i, j] of tiles) {
       if (!this.canPath(i, j)) continue;
-      const k = this.idx(i, j);
-      this.paths[k] = 1;
-      this.clearDecor(k, true);
-      if (this.zones[k]) { this.zones[k] = Zone.None; this.zonedDirty = true; this.version.zones++; }
-      if (clearTrees(this.terrain, i, j)) this.version.trees++;
+      this.patikaYap(this.idx(i, j));
       n++;
     }
-    if (n) this.version.paths++;
     return n;
+  }
+
+  private patikaYap(k: number): void {
+    this.paths[k] = 1;
+    this.version.paths++;
+    this.clearDecor(k, true);
+    if (this.zones[k]) { this.zones[k] = Zone.None; this.zonedDirty = true; this.version.zones++; }
+    if (clearTrees(this.terrain, k % this.size, Math.floor(k / this.size))) this.version.trees++;
   }
 
   /** Kaç yöne bağlı (kavşak: 3 ya da 4). */
@@ -2713,9 +2723,9 @@ export class World {
     if (!this.inBounds(i, j)) return false;
     const k = this.idx(i, j), def = SUSLAR[id];
     const g = tileAt(this.terrain, i, j);
-    if (def.katman === 'kaldirim') return this.surfaceRoad(i, j) && !this.lamps[k] && !this.otobus[k] && this.junctions[k] !== 3;
+    if (def.katman === 'kaldirim') return this.surfaceRoad(i, j) && !this.lamps[k] && !this.otobus[k] && !this.yayaUst[k] && this.junctions[k] !== 3;
     if (def.katman === 'yol') {
-      if (!this.roads[k] || this.crossings[k] || this.otobus[k] || g === Tile.Water) return false;
+      if (!this.roads[k] || this.crossings[k] || this.yayaUst[k] || this.otobus[k] || g === Tile.Water) return false;
       const m = this.roadMask(i, j);
       return (m & 0b1010) === 0 || (m & 0b0101) === 0; // kavşak ve dönemeç değil
     }
@@ -3190,6 +3200,7 @@ export class World {
     const b = this.buildingAt(i, j);
     if (b) return b.service ? 'hizmet' : 'bina';
     if (this.roads[k] && this.gise[k]) return 'gise';
+    if (this.roads[k] && this.yayaUst[k]) return 'yayaUst';
     if (this.roads[k] && this.otobus[k]) return 'otobusDurak';
     if (this.roads[k] && this.lamps[k]) return 'lamba';
     if (this.roads[k] && this.crossings[k]) return 'gecit';
@@ -3263,6 +3274,7 @@ export class World {
       case 'hizmet': this.removeBuildingAt(i, j); this.updateStats(); break;
       case 'bina': this.removeBuildingAt(i, j); this.zones[k] = 0; this.zonedDirty = true; v.zones++; this.updateStats(); break;
       case 'gise': this.gise[k] = 0; v.decor++; break;
+      case 'yayaUst': this.yayaUstKaldir(k); break;
       case 'otobusDurak': this.otobusKaldir(k); break;
       case 'lamba': this.lamps[k] = 0; v.decor++; break;
       case 'gecit': this.crossings[k] = 0; v.decor++; break;
@@ -3272,7 +3284,7 @@ export class World {
       case 'agac': this.agacKes(i, j); break;
       case 'tramvay': this.rails[k] = 0; this.stops[k] = 0; v.rails++; break;
       case 'yol':
-        this.otobusKaldir(k);
+        this.otobusKaldir(k); this.yayaUstKaldir(k);
         this.roads[k] = 0; this.junctions[k] = 0; this.bikes[k] = 0;
         if (this.crossings[k] || this.lamps[k] || this.gise[k]) { this.crossings[k] = 0; this.lamps[k] = 0; this.gise[k] = 0; v.decor++; }
         this.roadCount--; v.roads++; v.junctions++;
@@ -3375,7 +3387,7 @@ export class World {
       if (r === Ray.Tren && !surface) { this.rails[k] = 0; this.stops[k] = 0; this.version.rails++; n++; continue; }
       if (this.metro[k] && !r && !surface) { this.metro[k] = 0; this.version.rails++; n++; continue; }
       if (this.roads[k] && this.rails[k] === Ray.Tramvay) { this.rails[k] = 0; this.stops[k] = 0; this.version.rails++; }
-      this.otobusKaldir(k);
+      this.otobusKaldir(k); this.yayaUstKaldir(k);
       if (this.roads[k]) { this.roads[k] = 0; this.junctions[k] = 0; if (this.crossings[k] || this.lamps[k] || this.gise[k]) { this.crossings[k] = 0; this.lamps[k] = 0; this.gise[k] = 0; this.version.decor++; } this.roadCount--; this.version.roads++; this.version.junctions++; }
       if (this.zones[k]) { this.zones[k] = 0; this.zonedDirty = true; this.version.zones++; }
       if (this.paths[k]) { this.paths[k] = 0; this.version.paths++; }
@@ -3396,6 +3408,7 @@ export class World {
     if (this.tick % BUYUME.aralikTik === 0 && !this.merkez) this.grow(); // Görev Merkezi'nde şehir sabit
     if (this.tick % 20 === 0) this.updateBlocked();
     this.otobusTara();
+    this.yayaUstTara();
     this.traffic.step(1 / TICKS_PER_SECOND, this.roadCount);
     this.railNet.step(1 / TICKS_PER_SECOND, (k) => this.traffic.carsOn(k) > 0);
     this.events.step(1 / TICKS_PER_SECOND);
@@ -3737,6 +3750,46 @@ export class World {
   }
   private otobusSurum = '';
 
+  // ---------- Yaya üst geçidi (SORULAR 230) ----------
+
+  yayaUstleri(): number[] {
+    const out: number[] = [];
+    for (let k = this.yayaUst.indexOf(1); k >= 0; k = this.yayaUst.indexOf(1, k + 1)) out.push(k);
+    return out;
+  }
+
+  /** Geçit kur; 1 ya da 0. Otoyolda merdivenlerin indiği iki kareye patika kendiliğinden gelir. */
+  placeYayaUst(i: number, j: number): number {
+    if (!YAYA_UST.acik || !YAYA_UST.caglar.includes(this.cag) || !this.unlocked('yol', YAYA_UST.tur) || yayaUstRed(this, i, j) || !this.pay(EKONOMI.yol[YAYA_UST.tur])) return 0;
+    if (this.roads[this.idx(i, j)] === OTOYOL.tur) for (const y of yanlar(this, i, j)) {
+      if (y && !this.traffic.yurunur(this.idx(...y))) this.patikaYap(this.idx(...y));
+    }
+    this.yayaUst[this.idx(i, j)] = 1;
+    this.version.decor++;
+    return 1;
+  }
+
+  /** Geçidi kaldır, parasını geri ver (patikalar kalır). */
+  private yayaUstKaldir(k: number): boolean {
+    if (!this.yayaUst[k]) return false;
+    this.traffic.gecitKalkti(k);
+    this.yayaUst[k] = 0;
+    this.version.decor++;
+    if (this.duran !== 2) this.refund(EKONOMI.yol[YAYA_UST.tur]);
+    return true;
+  }
+
+  /** Altındaki yol ya da merdivenin indiği patika değişen geçitleri kaldırır ve haber verir. */
+  private yayaUstTara(): void {
+    const v = this.version, key = `${v.roads}.${v.rails}.${v.junctions}.${v.paths}.${v.decor}`;
+    if (key === this.yayaUstSurum) return;
+    let yer = -1;
+    for (const k of this.yayaUstleri()) if (yayaUstRed(this, k % this.size, Math.floor(k / this.size), true) && this.yayaUstKaldir(k)) yer = k;
+    this.yayaUstSurum = `${v.roads}.${v.rails}.${v.junctions}.${v.paths}.${v.decor}`;
+    if (yer >= 0) this.events.news.push({ text: YAYA_UST_METIN.haberKalkti, i: yer % this.size, j: Math.floor(yer / this.size) });
+  }
+  private yayaUstSurum = '';
+
   // ---------- Ücret gişesi (Not 103, 3. parça) ----------
 
   /** Gişe konur mu: otoyolun düz, kavşak olmayan karesi (tünel, üst geçit, yaya geçidi değil). */
@@ -3750,7 +3803,7 @@ export class World {
     if (!oto(i, j)) return 'otoyol';
     const k = this.idx(i, j), m = this.roadMask(i, j);
     if (this.gise[k]) return 'var';
-    if (this.tunnels[k] || this.viaduct[k] || this.crossings[k]) return 'ust';
+    if (this.tunnels[k] || this.viaduct[k] || this.crossings[k] || this.yayaUst[k]) return 'ust';
     if (m !== 0 && straight(m) && !this.isJunction(i, j)) return null;
     for (const a of [1, -1]) for (const b of [1, -1]) if (oto(i + a, j) && oto(i, j + b) && oto(i + a, j + b)) return 'yanYana';
     return 'duz';

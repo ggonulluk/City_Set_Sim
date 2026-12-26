@@ -1,6 +1,6 @@
 # Yaya üst geçidi planı (SORULAR 230)
 
-Durum: **plan ve taslak, onay bekliyor; kod yok.** Taslak: `docs/gorsel-ustgecit-taslak.png` (şehir oyunun kendi çizimi, geçit taslak model).
+Durum: **A-E önerildiği gibi onaylandı (2026-12-26). 1. adım yapıldı** (`docs/gorsel-ustgecit.png`; main’e alınması onay bekliyor), 2 ve 3 sırada. Taslak: `docs/gorsel-ustgecit-taslak.png` (şehir oyunun kendi çizimi, geçit taslak model).
 Betikler scratchpad’de: `ug-taslak.cjs`, `ug-kart.cjs`, `olcum-ustgecit.test.ts.txt` + `ustgecit-kanca.patch` (ölçüm için geçici kanca, repoda yok).
 
 ## Bugün
@@ -23,6 +23,18 @@ Betikler scratchpad’de: `ug-taslak.cjs`, `ug-kart.cjs`, `olcum-ustgecit.test.t
 - **Bulgu 1:** yaya geçidi ortadaki araçları yaklaşık %13 yavaşlatıyor; üst geçit hiç yavaşlatmıyor, geçen yaya sayısı aynı.
 - **Bulgu 2:** asıl kazanç otoyolda: iki yaka ilk kez yürüyerek birleşiyor.
 - **Bulgu 3:** bu küçük şehirde biten yolculuk ve gecikme belirgin değişmedi. Üst geçit trafiği “çözen” bir araç diye anlatılmamalı. Kalabalık bulvarda etkisi 1. adımda yeniden ölçülür.
+
+## 1. adım sonrası ölçüm (gerçek kod, aynı üç tohum, 2 oyun günü)
+| | Ortadaki araç hızı | Ortadan geçen yaya |
+|---|---|---|
+| Bulvar, geçit yok | 2,38 | 0 |
+| Bulvar, yaya geçidi | 2,09 | 110 |
+| Bulvar, üst geçit | 2,38 | 101 |
+| Daha geniş şehirde bulvar, yaya geçidi / üst geçit | 2,11 / 2,38 | 106 / 106 |
+| Otoyol, üst geçit yok / var | 3,18 / 3,18 | 0 / 188 |
+
+Biten yolculuk yine belirgin değişmedi. “Daha geniş şehir” beklendiği kadar kalabalıklaşmadı (424-468 kişi), gerçekten kalabalık bir bulvar ölçülmedi.
+Eğim: 12 doğal haritada denenen düz karelerin bulvarda %2’si, otoyolda %4’ü “çok eğimli” (`YAYA_UST.egim` 0,16).
 
 ## Öneri: üç adım, her biri ayrı commit ve ayrı main
 1. **Üst geçit.** Yol aracında yeni öğe. Bulvar ve otoyolun düz karesine dokununca kurulur. Bulvarda merdiven kaldırıma, otoyolda iki yandaki patikaya iner. Yayalar merdivenden çıkıp üstten geçer, araçlar durmaz. Kapatma: `UST_GECIT.acik`.

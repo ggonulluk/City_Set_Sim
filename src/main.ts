@@ -5,6 +5,8 @@ import { FirlatmaView } from './render/firlatmaView';
 import { UyduView } from './render/uyduView';
 import { gucAraci, takimAdi, takimBilgi, takimDestekle, takimListesi } from './sim/takim';
 import { GISE_METIN } from './data/gise';
+import { YAYA_UST, YAYA_UST_METIN } from './data/yayaUst';
+import { yayaUstBagsiz, yayaZemin } from './sim/yayaUst';
 import { enYakinKare, kasabaSonuc, kasabaYap, type KasabaSonuc, koyBilgi, koyYerleri, type KoyBilgi } from './sim/koy';
 import { KOPRU_METIN, KOPRU_YOL } from './data/kopruler';
 import { KOY, KOY_KART, KOY_METIN, type KoyIhtiyacId } from './data/koy';
@@ -346,6 +348,11 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
   }
   // SORULAR 202: gişe neden konamadı
   if (t === 'yol' && tools.roadType === 9 && !n && !world.refused && tools.giseRed) { hud.say(GISE_METIN.red[tools.giseRed], -1, -1, 'yapim'); sound.play('olmaz'); }
+  // SORULAR 230: yaya üst geçidi kuruldu ya da neden konamadı
+  if (t === 'yol' && tools.roadType === YAYA_UST.tur) {
+    if (n) hud.say(YAYA_UST_METIN.sonuc[yayaUstBagsiz(world, tools.sonDurak % world.size, Math.floor(tools.sonDurak / world.size)) ? 'patika' : 'hazir'], -1, -1, 'yapim');
+    else if (!world.refused && tools.ustRed) { hud.say(YAYA_UST_METIN.red[tools.ustRed], -1, -1, 'yapim'); sound.play('olmaz'); }
+  }
   // SORULAR 169: ray durağına yürüyecek yol yoksa söyle
   if (t === 'ray' && n && tools.railMode === 4 && world.traffic.yolcular.yolsuz(tools.sonDurak)) hud.say(TOPLU_METIN.yolsuz, -1, -1, 'yapim');
   // Not 111: yeni katlı kavşakta dönüş yolu yoksa söyle (📍 kavşak)
@@ -754,7 +761,7 @@ let kartAmac: TakipAmac | undefined;
 function takipAday(ndc: THREE.Vector2): Takip | null {
   const tr = world.traffic, N = world.size, ad: { x: number; y: number; v: Takip }[] = [];
   const ekle = (p: Pose, v: Takip) => {
-    takipV.set(p.x, deckHeightAt(world.terrain, p.x, p.z), p.z).project(rig.camera);
+    takipV.set(p.x, yayaZemin(world.terrain, p), p.z).project(rig.camera);
     if (Math.abs(takipV.x) <= 1 && Math.abs(takipV.y) <= 1) ad.push({ x: takipV.x, y: takipV.y, v });
   };
   for (const c of tr.cars) if (!world.tunnels[c.path[c.k]]) ekle(aracKonum(N, world.roads, c, takipPose, world.tekYon, world.gobekMi(c.path[c.k])), { tur: 'arac', id: c.id, vardi: null });
@@ -795,9 +802,9 @@ function takipKare(dt: number, time: number): void {
     const k = 1 - Math.exp(-dt * TAKIP_AYAR.yumusak);
     rig.target.x += (takipPose.x - rig.target.x) * k;
     rig.target.z += (takipPose.z - rig.target.z) * k;
-    rig.target.y += (deckHeightAt(world.terrain, takipPose.x, takipPose.z) - rig.target.y) * k;
+    rig.target.y += (yayaZemin(world.terrain, takipPose) - rig.target.y) * k;
     rig.apply();
-    takipV.set(takipPose.x, deckHeightAt(world.terrain, takipPose.x, takipPose.z) + 0.25, takipPose.z).project(rig.camera);
+    takipV.set(takipPose.x, yayaZemin(world.terrain, takipPose) + 0.25, takipPose.z).project(rig.camera);
     hud.takipIsaret((takipV.x + 1) / 2 * innerWidth, (1 - takipV.y) / 2 * innerHeight);
   } else hud.takipIsaret(null);
   const kart = c && binen ? takipKart('yaya', null, binen.p.amac, ilerlemeOf(c.path.length, c.k, c.t), false)
@@ -883,6 +890,7 @@ function tanitimAt(i: number, j: number): TanitimId | null {
   if (world.metroStops[k]) return 'metroDurak';
   if (world.stops[k]) return world.rails[k] === 2 ? 'tramvayDurak' : 'trenDurak';
   if (world.gise[k]) return 'gise';
+  if (world.yayaUst[k]) return 'yayaUst';
   if (world.otobus[k]) return 'otobusDurak';
   if (world.rails[k]) return world.rails[k] === 2 ? 'tramvayYolu' : 'trenYolu';
   if (world.crossings[k]) return 'gecit';

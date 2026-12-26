@@ -116,6 +116,8 @@ export interface SaveData {
   /** Otobüs durakları (SORULAR 169): yol kareleri. */
   otobus?: number[];
   /** Ücret gişeleri (Not 103): kareler, ücret kademesi, ilk haber. */
+  /** Yaya üst geçidi olan kareler (SORULAR 230). */
+  yayaUst?: number[];
   gise?: { k: string; u: number; h: 0 | 1 };
   /** Not 114, 3. aşama: ambardaki buğday. */
   ambar?: number;

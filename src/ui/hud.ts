@@ -14,6 +14,7 @@ import { OGREN_KART } from '../data/ogren';
 import { cekmeceKapanir, hizmetGrubu, gorunurGrup, fiyatParcasi } from './cekmece';
 import { GEMI_METIN } from '../data/gemi';
 import { GISE_METIN } from '../data/gise';
+import { YAYA_UST } from '../data/yayaUst';
 import { HAVALIMANI_METIN } from '../data/havalimani';
 import { MOD_METIN } from '../data/mod';
 import { TUR_METIN, turOf } from '../data/oyunTuru';
@@ -339,6 +340,7 @@ export class Hud {
       <div class="roadbar" hidden>
         ${[1, 2, 3, 8].map((r) => `<button data-road="${r}" class="r${r}"><i></i><small>${T.yolTurleri[r]}</small></button>`).join('')}
         <button data-road="4" class="r4"><span>🚸</span><small>${SUSLAR.gecit.ad}</small></button>
+        ${YAYA_UST.acik ? `<button data-road="12" class="r12"><span>🚶</span><small>${T.yolTurleri[12]}</small></button>` : ''}
         <button data-road="11" class="r11"><span>🚏</span><small>${T.yolTurleri[11]}</small></button>
         <button data-road="5" class="r5"><span>⛰️</span><small>${T.yolTurleri[5]}</small></button>
         <button data-road="6" class="r6"><span>🌉</span><small>${T.yolTurleri[6]}</small></button>
@@ -893,6 +895,7 @@ export class Hud {
   /** Şehrin çağı: hizmet düğmelerinin adı ve simgesi ona göre; o çağda olmayanlar gizlenir. */
   setCag(cag: Cag, map?: MapType): void {
     this.root.querySelectorAll<HTMLButtonElement>('button[data-kopru]').forEach((b) => { b.hidden = !KOPRU_TUR[Number(b.dataset.kopru) as KopruTur].caglar.includes(cag); });
+    this.root.querySelectorAll<HTMLButtonElement>('button[data-road="12"]').forEach((b) => { b.hidden = !YAYA_UST.caglar.includes(cag); });
     // Akıllı ışık ve dersi yalnızca günümüzde
     this.root.querySelectorAll<HTMLButtonElement>('button[data-junction="5"], button[data-akademi="sinyal"]').forEach((b) => { b.hidden = cag === '1900' || cag === '1950'; });
     this.cag = cag;
@@ -1304,7 +1307,7 @@ export class Hud {
       return;
     }
     if (tool === 'yol' && this.road === 4) { this.hintEl.textContent = SUSLAR.gecit.ipucu + (this.economy ? ` · 🪙${SUSLAR.gecit.fiyat}` : ''); return; }
-    const price = !this.economy ? '' : tool === 'yol' && !EKONOMI.yol[this.road] ? '' : tool === 'yol' ? ` · 🪙${EKONOMI.yol[this.road]}${this.road === 11 ? '' : ' / kare'}` : tool === 'patika' ? ` · 🪙${EKONOMI.patika} / kare`
+    const price = !this.economy ? '' : tool === 'yol' && !EKONOMI.yol[this.road] ? '' : tool === 'yol' ? ` · 🪙${EKONOMI.yol[this.road]}${this.road === 11 || this.road === YAYA_UST.tur ? '' : ' / kare'}` : tool === 'patika' ? ` · 🪙${EKONOMI.patika} / kare`
       : tool === 'kavsak' && EKONOMI.kavsak[this.junction] ? ` · 🪙${EKONOMI.kavsak[this.junction]}` : tool === 'hizmet' ? ` · 🪙${HIZMET_FIYAT[this.service].fiyat.toLocaleString('tr-TR')}` : '';
     const lock = tool === 'yol' ? this.lockOf('yol', this.road) : tool === 'kavsak' ? this.lockOf('kavsak', this.junction) : tool === 'hizmet' ? this.lockOf('hizmet', this.service) : 0;
     if (lock) { this.hintEl.textContent = T.butce.kilitli(lock); return; }

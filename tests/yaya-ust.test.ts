@@ -1,0 +1,172 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { YAYA_UST, YAYA_UST_METIN } from '../src/data/yayaUst';
+import { OTOBUS } from '../src/data/otobus';
+import { EKONOMI } from '../src/data/ekonomi';
+import { World } from '../src/sim/world';
+import type { Building } from '../src/sim/world';
+import { ustGecis, walkerPose, type Pose, type Walker } from '../src/sim/traffic';
+import { yayaUstBagsiz, yayaUstRed } from '../src/sim/yayaUst';
+import { GeriAl } from '../src/sim/undo';
+
+const yat = (j: number, a: number, b: number) => Array.from({ length: b - a + 1 }, (_, n) => [a + n, j] as [number, number]);
+const dik = (i: number, a: number, b: number) => yat(i, a, b).map(([x, y]) => [y, x] as [number, number]);
+const bld = (i: number, j: number) => ({ i, j, w: 1 }) as Building;
+const sehir = (tur: number, dikey = false) => {
+  const w = new World(3, 40, { flat: true });
+  w.placeRoads(dikey ? dik(20, 2, 37) : yat(20, 2, 37), tur);
+  const b: Building = { id: 9999, i: 4, j: 4, zone: 1, level: 1, facing: 0, variant: 0, bornTick: 0 };
+  w.buildings.set(w.idx(4, 4), b); w.version.buildings++;
+  w.step();
+  return w;
+};
+const yol = (w: World, a: Building, b: Building, from: number, to: number): number[] | null =>
+  (w.traffic as unknown as { walkPath(a: Building, f: number, b: Building, t: number): number[] | null }).walkPath(a, from, b, to);
+const gecitler = (w: World, n: number[]) => n.slice(1).flatMap((b, q) => (w.traffic.crossTile(n[q], b) >= 0 ? [w.traffic.crossTile(n[q], b)] : []));
+const yuru = (w: World, nodes: number[], her?: (p: Walker) => void) => {
+  const p: Walker = { id: 1, nodes, k: 0, t: 0, cur: nodes[0] >> 2, color: 0, wait: 0, crossing: -1 };
+  w.traffic.walkers = [p]; w.traffic.maxWalkers = 1;
+  for (let n = 0; n < 4000 && w.traffic.walkers.includes(p); n++) { w.step(); her?.(p); }
+  return !w.traffic.walkers.includes(p);
+};
+
+afterEach(() => { YAYA_UST.acik = true; });
+
+describe('yaya üst geçidi (SORULAR 230)', () => {
+  it.each([false, true])('bulvarda karşıya üstten geçilir, araçlar durmaz (dikey %s)', (dikey) => {
+    const w = sehir(3, dikey), c = (i: number, j: number) => (dikey ? [j, i] : [i, j]) as [number, number];
+    const from = w.idx(...c(12, 20));
+    expect(w.placeYayaUst(...c(15, 20))).toBe(1);
+    const n = yol(w, bld(...c(12, 19)), bld(...c(12, 21)), from, from)!;
+    expect(gecitler(w, n)).toEqual([w.idx(...c(15, 20))]);
+    let durdu = false, tepe = 0;
+    const o: Pose = { x: 0, z: 0, dx: 0, dz: 0 };
+    expect(yuru(w, n, (p) => { durdu ||= w.traffic.pedBlocks(w.idx(...c(15, 20))); tepe = Math.max(tepe, walkerPose(w, p, 0, o).ust ?? 0); })).toBe(true);
+    expect(durdu).toBe(false);
+    expect(tepe).toBe(1);
+  });
+
+  it('merdivende konum sıçramaz ve yolun üstünde hep yukarıdadır', () => {
+    for (const tur of [3, 8]) for (const dikey of [false, true]) {
+      const w = sehir(tur, dikey), k = w.idx(...((dikey ? [20, 15] : [15, 20]) as [number, number]));
+      expect(w.placeYayaUst(k % 40, Math.floor(k / 40))).toBe(1);
+      const [a, b] = dikey ? [k * 4 + 2, k * 4 + 3] : [k * 4 + 1, k * 4 + 3];
+      for (const nodes of [[a, b], [b, a]]) {
+        expect(ustGecis(w, nodes[0], nodes[1])).not.toBe(0);
+        let once: Pose | null = null;
+        for (let n = 0; n <= 200; n++) {
+          const o: Pose = { x: 0, z: 0, dx: 0, dz: 0 };
+          walkerPose(w, { id: 1, nodes, k: 0, t: n / 200, cur: k, color: 0, wait: 0, crossing: -1 }, 0, o);
+          if (once) expect(Math.hypot(o.x - once.x, o.z - once.z)).toBeLessThan(0.03);
+          const karsi = Math.abs((dikey ? o.x : o.z) - 20.5);
+          if (karsi < 0.38) expect(o.ust).toBe(1); // şeritlerin üstünde yere inmez
+          once = o;
+        }
+      }
+    }
+  });
+
+  it('otoyolda patika kendiliğinden gelir; iki yaka ilk kez birleşir, otoyol boyunca yürünmez', () => {
+    const w = sehir(8);
+    w.placeRoads(yat(16, 10, 25), 1); w.placeRoads(yat(24, 10, 25), 1);
+    const a = w.idx(12, 16), b = w.idx(12, 24);
+    expect(yol(w, bld(12, 15), bld(12, 25), a, b)).toBeNull();
+    expect(w.placeYayaUst(15, 20)).toBe(1);
+    expect(w.isPath(15, 19) && w.isPath(15, 21)).toBe(true);
+    expect(yayaUstBagsiz(w, 15, 20)).toBe(true);
+    expect(yol(w, bld(12, 15), bld(12, 25), a, b)).toBeNull(); // patika daha evlere bağlı değil
+    w.placePaths([...dik(15, 17, 18), ...dik(15, 22, 23)]);
+    expect(yayaUstBagsiz(w, 15, 20)).toBe(false);
+    const n = yol(w, bld(12, 15), bld(12, 25), a, b)!;
+    expect(gecitler(w, n)).toContain(w.idx(15, 20));
+    expect(new Set(n.map((x) => x >> 2).filter((k) => w.roads[k] === 8))).toEqual(new Set([w.idx(15, 20)]));
+    expect(yuru(w, n)).toBe(true);
+  });
+
+  it('konamayacağı yerlerin nedeni', () => {
+    const w = sehir(3);
+    w.placeRoads(yat(10, 5, 15), 1);
+    w.placeRoads(dik(25, 21, 28), 1);
+    const red = (i: number, j: number) => yayaUstRed(w, i, j);
+    expect([red(8, 10), red(8, 30), red(25, 20), red(2, 20)]).toEqual(['yol', 'yol', 'duz', 'duz']);
+    w.placeDecor([[10, 20]], 'gecit');
+    expect(red(10, 20)).toBe('gecit');
+    w.placeOtobus(13, 20);
+    expect(red(13, 20)).toBe('durak');
+    expect(w.placeYayaUst(16, 20)).toBe(1);
+    expect([red(16, 20), red(17, 20), red(18, 20)]).toEqual(['var', 'yakin', null]);
+    // Karenin üstüne geçit, lamba, durak konmaz
+    expect(w.canDecor(16, 20, 'gecit') || w.canDecor(16, 20, 'yolLambasi')).toBe(false);
+    expect(w.placeOtobus(16, 20)).toBe(0);
+    const o = sehir(8);
+    o.placeRoads(yat(21, 8, 9), 1);
+    expect(yayaUstRed(o, 30, 20)).toBeNull();
+    o.buildings.set(o.idx(30, 21), { id: 5, i: 30, j: 21, zone: 1, level: 1, facing: 0, variant: 0, bornTick: 0 }); o.version.buildings++;
+    expect(yayaUstRed(o, 30, 20)).toBe('yan');
+  });
+
+  it('yol ya da patika değişince kalkar, para geri gelir, üstündeki yaya otoyolda kalmaz', () => {
+    const boz: ((w: World) => void)[] = [
+      (w) => { w.bulldoze([[15, 21]]); }, (w) => { w.placeRails(dik(15, 14, 26), 1); w.rails[w.idx(15, 20)] = 1; w.version.rails++; }, (w) => { w.placeRoads(yat(20, 2, 37), 1); }, (w) => { w.bulldoze([[15, 20]]); }, (w) => { w.bulldozeTop([[15, 20]]); },
+    ];
+    for (const f of boz) {
+      const w = sehir(8);
+      w.placeYayaUst(15, 20);
+      const k = w.idx(15, 20);
+      w.traffic.walkers = [{ id: 1, nodes: [k * 4 + 1, k * 4 + 3], k: 0, t: 0.5, cur: k, color: 0, wait: 0, crossing: -1 }];
+      f(w); w.step();
+      expect(w.yayaUst[k]).toBe(0);
+      expect(w.traffic.walkers.some((p) => p.id === 1)).toBe(false);
+    }
+    // Bulvarda yanına kavşak gelince
+    const v = sehir(3);
+    v.placeYayaUst(15, 20); v.placeRoads(dik(15, 21, 25), 1); v.step();
+    expect(v.yayaUstleri()).toEqual([]);
+    expect(v.events.news.some((n) => n.text === YAYA_UST_METIN.haberKalkti)).toBe(true);
+    // Bulvar otoyola çevrilince iki yanda patika yoksa kalkar
+    const u = sehir(3);
+    u.placeYayaUst(15, 20); u.placeRoads(yat(20, 2, 37), 8); u.step();
+    expect(u.yayaUstleri()).toEqual([]);
+    const w = sehir(8);
+    w.mode = 'butce' as World['mode']; w.rekor = 5000; w.money = 1000;
+    w.placeYayaUst(15, 20);
+    expect(w.money).toBe(1000 - EKONOMI.yol[YAYA_UST.tur]);
+    w.bulldozeTop([[15, 20]]);
+    expect(w.money).toBe(1000 - EKONOMI.yikim);
+  });
+
+  it('Yık önce geçidi kaldırır, altındaki yol kalır', () => {
+    const w = sehir(3);
+    w.placeYayaUst(15, 20);
+    expect(w.bulldozePlan([[15, 20]])!.kat).toBe('yayaUst');
+    w.bulldozeTop([[15, 20]]);
+    expect(w.roads[w.idx(15, 20)]).toBe(3);
+  });
+
+  it('kayıt ve geri al', () => {
+    const w = sehir(8), g = new GeriAl();
+    g.before(w); w.placeYayaUst(15, 20); g.commit(w);
+    const y = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
+    y.step();
+    expect(y.yayaUstleri()).toEqual([w.idx(15, 20)]);
+    const z = g.undo(w)!;
+    expect(z.yayaUstleri()).toEqual([]);
+    expect(z.isPath(15, 19)).toBe(false);
+  });
+
+  it('1900’de yok; kapatılınca eski davranış döner', () => {
+    const w = sehir(3), from = w.idx(12, 20);
+    w.cag = '1900';
+    expect(w.placeYayaUst(15, 20)).toBe(0);
+    w.cag = 'gunumuz';
+    const eski = yol(w, bld(12, 19), bld(12, 21), from, from);
+    w.placeYayaUst(15, 20);
+    const d = JSON.parse(JSON.stringify(w.toSave()));
+    YAYA_UST.acik = false;
+    const y = World.fromSave(d);
+    y.step();
+    expect(y.yayaUstleri()).toEqual([]);
+    expect(yol(y, bld(12, 19), bld(12, 21), from, from)).toEqual(eski);
+    expect(y.placeYayaUst(15, 20)).toBe(0);
+    expect(OTOBUS.tur).not.toBe(YAYA_UST.tur);
+  });
+});

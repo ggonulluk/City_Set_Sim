@@ -6,6 +6,8 @@ import type { Rng } from './rng';
 import { findGraphPath, findPath } from './pathfind';
 import { clamp } from './math';
 import { GISE } from '../data/gise';
+import { YAYA_UST } from '../data/yayaUst';
+import { ustBoy, ustNokta } from './yayaUst';
 import { OTEL } from '../data/pazarOtel';
 import { OTOBUS } from '../data/otobus';
 import { BANKET, OTOYOL, GECIS, KATLI, KAVSAK, RoadType, speedFactor, TRAFIK, YOLLAR, YURUME, BISIKLET, type YolTanimi } from '../data/yollar';
@@ -81,6 +83,8 @@ export interface TrafficWorld {
   readonly bikes: Uint8Array;
   /** Yaya geçitleri: yürümeyi patika gibi kolaylaştırır. */
   readonly crossings: Uint8Array;
+  /** Yaya üst geçitleri (SORULAR 230): yaya yolun üstünden geçer, araç durmaz. */
+  readonly yayaUst: Uint8Array;
   /** Süsler (otoparklar için) ve tüneller (otopark girişi yüzeydeki yoldan). */
   readonly decor: Uint8Array;
   readonly tunnels: Uint8Array;
@@ -219,7 +223,8 @@ export interface Walker {
   cocuk?: boolean;
 }
 
-export interface Pose { x: number; z: number; dx: number; dz: number }
+/** ust: üst geçitte köprü yüksekliğinin payı (0-1), kare: o geçit (yalnızca yayada). */
+export interface Pose { x: number; z: number; dx: number; dz: number; ust?: number; kare?: number }
 
 const DIR_OF = (size: number, a: number, b: number): number => {
   const d = b - a;
@@ -290,7 +295,7 @@ function gobekPose(cx: number, cz: number, din: number[], dout: number[], a: [nu
 }
 
 /** Yaya konumu için gereken harita katmanları. */
-export interface WalkMap { size: number; paths: Uint8Array; roads: Uint8Array; crossings: Uint8Array }
+export interface WalkMap { size: number; paths: Uint8Array; roads: Uint8Array; crossings: Uint8Array; yayaUst: Uint8Array }
 
 /**
  * Köşe düğümünün konumu: kare merkezine göre kaldırım ya da patika ofseti.
@@ -300,6 +305,10 @@ export function nodePos(m: WalkMap, n: number): [number, number] {
   const k = n >> 2, q = n & 3, N = m.size, i = k % N;
   const o = m.roads[k] ? TRAFIK.yayaOfset : m.paths[k] ? 0.12 : 0.3;
   let ox = o, oz = o;
+  if (m.yayaUst[k] && m.roads[k]) { // merdivenin dibi: bulvarda kaldırımın iç yanı, otoyolda patikanın ortası
+    const oto = m.roads[k] === OTOYOL.tur, along = oto ? YAYA_UST.serit : o, across = oto ? YAYA_UST.otoyol.alt : YAYA_UST.bulvar.kaldirim;
+    if (yolDogu(m, k)) { ox = along; oz = across; } else { ox = across; oz = along; }
+  }
   if (m.crossings[k] && m.roads[k]) {
     const ew = (i + 1 < N && !!m.roads[k + 1]) || (i > 0 && !!m.roads[k - 1]);
     if (ew) ox = 0.1; else oz = 0.1;
@@ -307,15 +316,36 @@ export function nodePos(m: WalkMap, n: number): [number, number] {
   return [i + 0.5 + (q & 1 ? ox : -ox), Math.floor(k / N) + 0.5 + (q >> 1 ? oz : -oz)];
 }
 
+const yolDogu = (m: WalkMap, k: number) => { const i = k % m.size; return (i + 1 < m.size && !!m.roads[k + 1]) || (i > 0 && !!m.roads[k - 1]); };
+
+/** a → b üst geçitten mi geçiyor: gidilen yaka (1 ya da -1), değilse 0. */
+export function ustGecis(m: WalkMap, a: number, b: number): number {
+  const k = a >> 2;
+  if (k !== b >> 2 || !m.yayaUst[k] || !m.roads[k]) return 0;
+  const bit = yolDogu(m, k) ? 2 : 1;
+  return (a ^ b) === bit ? (b & bit ? 1 : -1) : 0;
+}
+
 function segLen(m: WalkMap, a: number, b: number): number {
+  if (ustGecis(m, a, b)) return ustBoy(m.roads[a >> 2] === OTOYOL.tur);
   const [ax, az] = nodePos(m, a), [bx, bz] = nodePos(m, b);
   return Math.max(0.05, Math.hypot(bx - ax, bz - az));
 }
 
 /** Yayanın konumu: iki köşe arasında düz çizgi. extra: bölüm içinde ek ilerleme (görüntü yumuşatma). */
 export function walkerPose(m: WalkMap, p: Walker, extra: number, out: Pose): Pose {
+  out.ust = 0;
   if (p.yer) return yolcuPose(p, extra, out);
   const a = p.nodes[p.k], b = p.nodes[Math.min(p.k + 1, p.nodes.length - 1)];
+  const s = ustGecis(m, a, b);
+  if (s) {
+    const k = a >> 2, oto = m.roads[k] === OTOYOL.tur, u = ustNokta(oto, s, p.t + extra / ustBoy(oto));
+    const x = k % m.size + 0.5, z = Math.floor(k / m.size) + 0.5, ew = yolDogu(m, k);
+    out.x = x + u.p[ew ? 0 : 1]; out.z = z + u.p[ew ? 1 : 0];
+    out.dx = u.d[ew ? 0 : 1] || 0.001; out.dz = u.d[ew ? 1 : 0];
+    out.ust = u.p[2]; out.kare = k;
+    return out;
+  }
   const [ax, az] = nodePos(m, a), [bx, bz] = nodePos(m, b);
   const len = Math.max(0.05, Math.hypot(bx - ax, bz - az));
   const t = p.t === 0 && p.wait > 0 ? 0 : Math.min(1, p.t + extra / len);
@@ -625,6 +655,11 @@ export class Traffic {
       && !(q > 0 && q + 1 < p.length && this.w.katliDuzMu(k) && Math.abs(k - p[q - 1]) !== Math.abs(p[q + 1] - k))));
     const pa = this.w.paths;
     this.walkers = this.walkers.filter((p) => p.nodes.slice(p.k).every((n) => r[n >> 2] || pa[n >> 2]));
+  }
+
+  /** Kalkan üst geçitten geçen ya da geçecek yayalar kaybolur (otoyolun ortasında kalmasınlar). */
+  gecitKalkti(k: number): void {
+    this.walkers = this.walkers.filter((p) => p.yer || !p.nodes.slice(p.k).some((n) => n >> 2 === k));
   }
 
   /** Bir karenin rota maliyeti (saniye). */
@@ -1019,7 +1054,7 @@ export class Traffic {
     this.destSum = prefix(dest);
     // Yaya geçidi de patika gibi sayılır: güvenli geçiş yürümeyi özendirir
     const walkable = new Uint8Array(n * n);
-    for (let k = 0; k < walkable.length; k++) walkable[k] = this.w.paths[k] | this.w.crossings[k] | (this.w.ground[k] === MEYDAN ? 1 : 0);
+    for (let k = 0; k < walkable.length; k++) walkable[k] = this.w.paths[k] | this.w.crossings[k] | this.w.yayaUst[k] | (this.w.ground[k] === MEYDAN ? 1 : 0);
     this.pathSum = prefix(walkable);
     let total = 0, walk = 0;
     for (const b of this.w.buildings.values()) {
@@ -1614,6 +1649,7 @@ export class Traffic {
 
   /** Yaya şimdi karşıya geçebilir mi? Işıkta yaya yeşili, geçitte araçlar durur, başka yerde boşluk beklenir. */
   private mayCross(p: Walker, k: number, dt: number): boolean {
+    if (this.w.yayaUst[k]) return true; // yolun üstünden geçer
     p.wait += dt;
     if (isikliTur(this.w.junctions[k]) && this.isJunctionTile(k)) return this.pedGreen(k);
     if (this.w.crossings[k]) this.zebraWait.add(k); // geçitte bekleyen yayaya araçlar yol verir
@@ -1656,7 +1692,12 @@ export class Traffic {
   }
 
   /** Karşıya geçmenin rota maliyeti. */
-  private crossCost(k: number): number {
+  private crossCost(k: number, a: number, b: number): number {
+    if (this.w.yayaUst[k]) {
+      // Bulvarda merdiven karenin doğu (güney) yanında: öteki köşeler önce kaldırımdan oraya yürür
+      if (this.w.roads[k] === OTOYOL.tur) return YAYA_UST.maliyet;
+      return ((a & b) & (yolDogu(this.w, k) ? 1 : 2)) && ustGecis(this.w, a, b) ? YAYA_UST.maliyet : Infinity;
+    }
     if (this.w.crossings[k]) return GECIS.gecit;
     if (isikliTur(this.w.junctions[k]) && this.isJunctionTile(k)) return GECIS.isikli;
     // Not 103: banketli yolda (bulvar) yalnızca geçitten ve kavşaktan karşıya geçilir
@@ -1689,7 +1730,11 @@ export class Traffic {
     const N = this.w.size, r = this.w.roads, pa = this.w.paths, gr = this.w.ground;
     const tx = to % N, tz = Math.floor(to / N);
     // Otoyolda kaldırım yok: yaya hiç girmez. Not 122: meydan taşı patika gibi
+    const us = this.w.yayaUst, oto = (m: number) => r[m] === OTOYOL.tur;
+    // Otoyol üst geçidine yalnızca yanındaki patikadan girilir (otoyol boyunca yürünmez)
+    const karsi = (k: number, m: number) => !r[k] !== !r[m] && Math.abs(k - m) === (yolDogu(this.w, r[k] ? k : m) ? N : 1);
     const enter = (m: number) => ((pa[m] || gr[m] === MEYDAN) && !r[m] ? 0.8 : r[m] === OTOYOL.tur ? Infinity : r[m] ? 1 : Infinity);
+    const adim = (k: number, m: number) => (us[k] && oto(k) ? (karsi(k, m) ? enter(m) : Infinity) : us[m] && oto(m) ? (karsi(k, m) ? 1 : Infinity) : enter(m));
     return findGraphPath(
       starts,
       (n) => goals.has(n),
@@ -1699,13 +1744,13 @@ export class Traffic {
         // Kare içinde: komşu köşelere
         for (const m of [n ^ 1, n ^ 2]) {
           const c = this.crossTile(n, m);
-          add(m, c < 0 ? 0 : this.crossCost(c));
+          add(m, c < 0 ? 0 : this.crossCost(c, n, m));
         }
         // Komşu kareye: aynı kaldırım hizasında
-        if (qx === 1 && i + 1 < N) add((k + 1) * 4 + (q ^ 1), enter(k + 1));
-        if (qx === 0 && i > 0) add((k - 1) * 4 + (q ^ 1), enter(k - 1));
-        if (qz === 1 && j + 1 < N) add((k + N) * 4 + (q ^ 2), enter(k + N));
-        if (qz === 0 && j > 0) add((k - N) * 4 + (q ^ 2), enter(k - N));
+        if (qx === 1 && i + 1 < N) add((k + 1) * 4 + (q ^ 1), adim(k, k + 1));
+        if (qx === 0 && i > 0) add((k - 1) * 4 + (q ^ 1), adim(k, k - 1));
+        if (qz === 1 && j + 1 < N) add((k + N) * 4 + (q ^ 2), adim(k, k + N));
+        if (qz === 0 && j > 0) add((k - N) * 4 + (q ^ 2), adim(k, k - N));
       },
       (n) => (Math.abs((n >> 2) % N - tx) + Math.abs(Math.floor((n >> 2) / N) - tz)) * 0.8,
       3200,
@@ -1858,7 +1903,7 @@ export class Traffic {
           // Bölüm başı: karşıya geçecekse izin bekle
           const c = this.crossTile(a, b);
           if (c >= 0 && !this.mayCross(p, c, dt)) break;
-          p.crossing = c;
+          p.crossing = c >= 0 && this.w.yayaUst[c] ? -1 : c; // üst geçitte araçlar durmaz
           p.wait = 0;
         }
         const len = segLen(this.walkMap, a, b);

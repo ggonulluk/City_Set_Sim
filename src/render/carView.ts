@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { deckHeightAt } from '../sim/terrain';
 import type { World } from '../sim/world';
 import { aracOfset, pose, walkerPose, type Pose } from '../sim/traffic';
+import { yayaZemin } from '../sim/yayaUst';
 import { RAY } from '../data/raylar';
 import { durakTuru } from '../sim/yolcu';
 import { TRAFIK } from '../data/yollar';
@@ -185,9 +186,10 @@ export class CarView {
       if (!this.uzak) walk.setXY(m, p.id * 1.37, p.wait > 0 || walkDt === 0 || !gfx.walk ? 0 : 1);
       // Taraftar takım renginde; sahanın kenarında ara sıra zıplar
       const renk = p.taraftar ? TAKIM_RENKLERI[((w.takimlar.get(p.taraftar)?.ad || 1) - 1) % TAKIM_RENKLERI.length] : null;
+      const ust = this.pose.ust ? yayaZemin(w.terrain, this.pose) - deckHeightAt(w.terrain, this.pose.x, this.pose.z) : 0; // üst geçitte (SORULAR 230)
       const zip = p.hal === 'seyir' && p.wait > 0 && gfx.walk ? Math.max(0, Math.sin(walkClock.value * 7 + p.id * 1.9)) * 0.022 : 0;
-      if (renk && !this.uzak && ta < this.atki.instanceMatrix.count) this.place(this.atki, ta++, this.pose, 0.065 + zip, renk);
-      this.place(walkers, m++, this.pose, 0.065 + zip + (p.yer && p.durak !== undefined && durakTuru(p.durak) === 1 ? RAY.peronY : 0), renk ?? SHIRTS[p.color % SHIRTS.length], false, p.cocuk ? GEZI.cocukBoy : 1);
+      if (renk && !this.uzak && ta < this.atki.instanceMatrix.count) this.place(this.atki, ta++, this.pose, 0.065 + zip + ust, renk);
+      this.place(walkers, m++, this.pose, 0.065 + zip + ust + (p.yer && p.durak !== undefined && durakTuru(p.durak) === 1 ? RAY.peronY : 0), renk ?? SHIRTS[p.color % SHIRTS.length], false, p.cocuk ? GEZI.cocukBoy : 1);
     }
     walkers.count = m;
     this.atki.count = ta; this.atki.visible = ta > 0;

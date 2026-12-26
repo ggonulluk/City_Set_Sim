@@ -3,6 +3,7 @@ import type { Cag } from '../data/binalar';
 import { PARCA, pieceTiles } from './roadPieces';
 import { OTOBUS } from '../data/otobus';
 import { otobusRed } from './otobus';
+import { yayaUstRed } from './yayaUst';
 import { World, Zone, Junction, DIRS } from './world';
 import { KAVSAK_PARCA, kavsakPlan, type KavsakParca } from './kavsakParca';
 import { MapEditor } from './mapEdit';
@@ -294,6 +295,7 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   oneWays(w);
   // Otobüs durakları (SORULAR 169): ikisi evlerin, ikisi dükkânların yanında.
   otobusDuraklari(w);
+  yayaUstGecitleri(w);
   // Hazır kavşak (Not 107): Ulaşım Akademisi dersi bitmiş sayılır, kenarda bir yonca kavşak yola bağlanır.
   kavsakParcasi(w);
   // Coğrafi boya (Not 39): boş bir düzlükte çöl, bir başkasında kar yaması.
@@ -679,6 +681,20 @@ function otobusDuraklari(w: World): void {
       if (n > en) { en = n; yer = [i, j]; }
     }
     if (yer && w.placeOtobus(...yer)) konan.push(yer);
+  }
+}
+
+/** SORULAR 230: çevresinde en çok bina olan bulvar karesine ve otoyola birer yaya üst geçidi. */
+function yayaUstGecitleri(w: World): void {
+  for (const tur of [RoadType.Bulvar, RoadType.Otoyol]) {
+    let en = -1, yer: [number, number] | null = null;
+    for (let j = 4; j < w.size - 4; j++) for (let i = 4; i < w.size - 4; i++) {
+      if (w.roads[w.idx(i, j)] !== tur || yayaUstRed(w, i, j)) continue;
+      let n = 0;
+      for (let y = j - 4; y <= j + 4; y++) for (let x = i - 4; x <= i + 4; x++) if (w.buildingAt(x, y)) n++;
+      if (n > en) { en = n; yer = [i, j]; }
+    }
+    if (yer) w.placeYayaUst(...yer);
   }
 }
 

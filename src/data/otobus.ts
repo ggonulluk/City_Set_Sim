@@ -49,7 +49,7 @@ export const OTOBUS_METIN = {
     otoyol: 'Otoyolda otobüs durmaz. Durağı mahalledeki bir yola koy',
     kopru: 'Köprüye ve üst geçide durak konmaz. Karadaki bir yola koy',
     tunel: 'Tünelin içine durak konmaz. Açıktaki bir yola koy',
-    gecit: 'Burada yaya geçidi var. Durağı biraz yanına koy',
+    gecit: 'Burada yayalar karşıya geçiyor. Durağı biraz yanına koy',
     ray: 'Burada ray durağı var. Otobüs durağını biraz yanına koy',
     yakin: 'Yakında bir otobüs durağı var. Biraz uzağa koy',
   } as Record<DurakRed, string>,

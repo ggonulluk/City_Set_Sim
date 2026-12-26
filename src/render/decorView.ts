@@ -9,13 +9,14 @@ import { AGAC_RENK, CICEK_RENK, SUS_SIRASI, type SusId } from '../data/suslar';
 import { GeoBuilder, SurfaceQuads } from './geo';
 import { MAC } from '../data/araclar';
 import { yolLambalari } from '../sim/yolIsik';
+import { YAYA_UST } from '../data/yayaUst';
 import { OTOYOL } from '../data/yollar';
 import { asmaKareleri } from './kopru';
 import { MeydanVeri, meydanDoku, meydanUni } from './meydanDoku';
 import { gfx } from './quality';
 
 /** Bir süs çeşidinin modeli (kare merkezine göre, +z öne bakar). */
-type Model = 'gise' | 'otobusDurak' | 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
+type Model = 'gise' | 'yayaUst' | 'yayaUstOto' | 'otobusDurak' | 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
   | 'kafe' | 'kiyiKenar' | 'semsiye0' | 'semsiye1' | 'semsiye2' | 'havlu' | 'yatan' | 'yuzen';
 
 const SEMSIYE = ['#ff6b5a', '#3fa9f5', '#ffd23f'];
@@ -98,6 +99,9 @@ function model(m: Model, old = false): THREE.BufferGeometry {
       for (const x of [-0.44, 0.44]) for (const z of [-0.2, 0.2]) g.box(0.03, 0.42, 0.03, x, 0.06, z, '#9aa0a6');
       g.box(1.0, 0.04, 0.5, 0, 0.48, 0, '#f2f0ea').box(1.0, 0.06, 0.02, 0, 0.44, 0.25, '#d64532').box(1.0, 0.06, 0.02, 0, 0.44, -0.25, '#d64532');
       break;
+    case 'yayaUst': case 'yayaUstOto':
+      yayaUstModeli(g, m === 'yayaUstOto');
+      break;
     case 'lambaDirek':
       g.cylinder(0.018, 0.55, 0, 0, 0, '#3a4048', 6).box(0.14, 0.02, 0.03, 0.05, 0.55, 0, '#3a4048');
       break;
@@ -152,9 +156,40 @@ function model(m: Model, old = false): THREE.BufferGeometry {
   return g.build();
 }
 
+/** Yol z boyunca, köprü x boyunca. Bulvarda merdiven +z yönüne (kaldırımda), otoyolda dışarı (patikaya) iner. */
+function yayaUstModeli(g: GeoBuilder, oto: boolean): void {
+  const H = YAYA_UST.yukseklik, B = YAYA_UST.bulvar, O = YAYA_UST.otoyol, GOV = '#e9edf0', KOR = '#2f86c9', AYAK = '#b4bdc4';
+  const yarim = oto ? O.ust + 0.02 : 0.505, en = 0.17, basamak = 8;
+  g.box(yarim * 2, 0.03, en, 0, H - 0.03, 0, GOV);
+  const egik = (boy: number, x: number, z: number) => { // merdivenin korkuluğu: ortası (x, z)
+    const L = Math.hypot(boy, H), a = Math.atan2(H, boy);
+    const k = new THREE.BoxGeometry(L, 0.012, 0.012).rotateZ(-a).translate(0, H / 2 + 0.1, 0);
+    return { k, x, z };
+  };
+  for (const s of [1, -1]) {
+    // Köprünün korkuluğu; bulvarda merdivenin çıktığı uçta açık
+    const x1 = !oto && s > 0 ? 0.41 : yarim;
+    g.box(x1 * 2, 0.012, 0.012, 0, H + 0.1, s * en / 2, KOR);
+    for (let n = 0; n <= 6; n++) g.box(0.01, 0.11, 0.01, -x1 + x1 * 2 * n / 6, H, s * en / 2, KOR);
+    g.box(0.05, H, 0.05, s * 0.465, 0, oto ? 0 : -0.055, AYAK);
+    if (oto) {
+      const boy = O.alt - O.ust;
+      for (let n = 0; n < basamak; n++) { const h = H * (basamak - n) / (basamak + 1); g.box(boy / basamak + 0.012, 0.025, 0.14, s * (O.ust + boy * (n + 0.5) / basamak), h - 0.025, 0, GOV); }
+      for (const z of [-0.05, 0.05]) g.box(0.03, H / (basamak + 1) + 0.18, 0.02, s * (O.alt - 0.03), -0.2, z, AYAK); // eğimde yere değen ayak
+      for (const z of [-0.075, 0.075]) { const e = egik(boy, s * (O.ust + boy / 2), z); g.add((s < 0 ? e.k.rotateY(Math.PI) : e.k).translate(e.x, 0, e.z), KOR); }
+    } else {
+      const boy = B.alt - B.ust, x = s * B.merdiven;
+      for (let n = 0; n < basamak; n++) { const h = H * (basamak - n) / (basamak + 1); g.box(0.07, 0.025, boy / basamak + 0.012, x, h - 0.025, B.ust + boy * (n + 0.5) / basamak, GOV); }
+      g.box(0.05, H / (basamak + 1) + 0.18, 0.03, x, -0.2, B.alt - 0.03, AYAK);
+      for (const q of [-0.038, 0.038]) { const e = egik(boy, x + q, B.ust + boy / 2); g.add(e.k.rotateY(-Math.PI / 2).translate(e.x, 0, e.z), KOR); }
+      g.box(0.012, 0.012, en, s * yarim, H + 0.1, 0, KOR);
+    }
+  }
+}
+
 /** Bank insana göre büyüktü (Not 25): biraz küçültüldü. */
 const BANK_OLCEK = 0.75;
-const MODELS: Model[] = ['gise', 'otobusDurak', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen'];
+const MODELS: Model[] = ['gise', 'yayaUst', 'yayaUstOto', 'otobusDurak', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen'];
 /** Yalnızca sıcak aylarda duran plaj eşyası; insanlar ayrıca saate ve yağmura bakar (`plajSaati`). */
 const PLAJ_ESYA: Model[] = ['semsiye0', 'semsiye1', 'semsiye2', 'havlu'];
 const PLAJ_INSAN: Model[] = ['yatan', 'yuzen'];
@@ -314,7 +349,7 @@ export class DecorView {
     // Yol lambası (Not 24): kaldırımda, kolu yola uzanır. Düz yolda iki yana sırayla dizilir, kavşakta köşede.
     const asmaKare = asmaKareleri(w); // Not 123: asma köprüde direk yok (askılarda ışık var)
     const lambaKoy = (i: number, j: number) => {
-      if (asmaKare.has(w.idx(i, j)) || w.otobus[w.idx(i, j)]) return;
+      if (asmaKare.has(w.idx(i, j)) || w.otobus[w.idx(i, j)] || w.yayaUst[w.idx(i, j)]) return;
       const m = w.roadMask(i, j);
       // Bağlantısız kenarlar kaldırımdır (bit: 1 +z, 2 +x, 4 -z, 8 -x)
       const free = [1, 2, 4, 8].map((b, d) => (m & b ? -1 : d)).filter((d) => d >= 0);
@@ -344,6 +379,12 @@ export class DecorView {
         const x = i + 0.5 + (ew ? 0 : s * 0.41), z = j + 0.5 + (ew ? s * 0.41 : 0);
         put('otobusDurak', x, z, ew ? (s > 0 ? Math.PI : 0) : s > 0 ? -Math.PI / 2 : Math.PI / 2, 1, deckHeightAt(t, x, z) + 0.06);
       }
+    }
+    // Yaya üst geçidi (SORULAR 230)
+    for (const k of w.yayaUstleri()) {
+      const i = k % N, j = (k - i) / N;
+      if (!w.isRoad(i, j)) continue;
+      put(w.roads[k] === OTOYOL.tur ? 'yayaUstOto' : 'yayaUst', i + 0.5, j + 0.5, (w.roadMask(i, j) & 0b1010) !== 0 ? Math.PI / 2 : 0, 1, deckHeightAt(t, i + 0.5, j + 0.5) + 0.06);
     }
     // Ücret gişesi (Not 103): sundurma yolun karşısına uzanır
     for (let k = 0; k < w.gise.length; k++) {

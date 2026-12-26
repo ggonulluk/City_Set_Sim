@@ -873,3 +873,7 @@ Rozet eşiğini koymadan önce zayıf yatırımları 25 vardiyayla ölçtük ve 
 ## 374. Önce ölç, sonra vaat et
 
 Üst geçidin “trafiği çözeceğini” sanmak kolaydı. Oyuna eklemeden önce kaynağa geçici bir deneme kancası koyup aynı kaydı üç türlü yürüttük: hiçbir şey yok, yaya geçidi, üst geçit. Ortadaki araçlar yaya geçidinde yavaşladı, üst geçitte yavaşlamadı; ama şehrin biten yolculuk sayısı belirgin değişmedi. Asıl fark otoyolda çıktı: karşıya geçen yaya sıfırdan iki yüze yükseldi. Aynı başlangıçtan yalnızca tek şeyi değiştirerek denemek (kontrollü deney), bir özelliğin neye yaradığını ve neye yaramadığını yazmaya başlamadan gösterir.
+
+## 375. Geçici olan silinince ne olur?
+
+Üst geçidi kurmak işin yarısıydı. Öbür yarısı şu sorulardı: altındaki yol yıkılırsa, yanına kavşak gelirse, merdivenin indiği patika silinirse ne olacak? O sırada köprünün ortasında yürüyen biri varsa? Hesaba katmasaydık o yaya otoyolun ortasında kalırdı. Bir şeyi eklerken onun dayandığı şeyleri (yol, patika) yazıp her biri değişince ne olacağına karar vermek, hataların çoğunu daha doğmadan yakalar.

@@ -123,7 +123,7 @@ export class Events {
 
   private duzSokak(k: number): boolean {
     const w = this.w;
-    return !!w.roads[k] && w.roads[k] !== OTOYOL.tur && !w.traffic.isJunctionTile(k) && !w.tunnels[k] && !w.viaduct[k] && !w.rails[k] && !w.gise[k] && !w.otobus[k]
+    return !!w.roads[k] && w.roads[k] !== OTOYOL.tur && !w.traffic.isJunctionTile(k) && !w.tunnels[k] && !w.viaduct[k] && !w.rails[k] && !w.gise[k] && !w.otobus[k] && !w.yayaUst[k]
       && tileAt(w.terrain, k % w.size, Math.floor(k / w.size)) !== Tile.Water;
   }
 

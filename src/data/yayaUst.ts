@@ -1,0 +1,51 @@
+import type { Cag } from './binalar';
+
+/**
+ * Yaya üst geçidi (SORULAR 230, docs/plan-ustgecit.md): bulvarın ve otoyolun düz karesine konur.
+ * Yayalar merdivenden çıkıp yolun üstünden geçer, araçlar durmaz.
+ * Ölçüler karenin ortasına göre (kare): merdivenin gidişi, köprünün yarı boyu.
+ */
+export const YAYA_UST = {
+  /** false: düğme çıkmaz, kayıttaki geçitler yüklenmez, yayalar eskisi gibi yürür. */
+  acik: true,
+  /** Yol aracındaki tür numarası. */
+  tur: 12,
+  caglar: ['1950', 'gunumuz'] as readonly Cag[],
+  /** Köprünün yoldan yüksekliği. */
+  yukseklik: 0.4,
+  /** Yayanın gözünde merdivenin zahmeti (rota maliyeti); yaya geçidi 0,3. */
+  maliyet: 1.2,
+  /** Bulvar: merdiven kaldırımda, yol boyunca iner. Yürüyen iç yandan geçer. */
+  bulvar: { kaldirim: 0.395, merdiven: 0.462, ust: 0.09, alt: 0.49 },
+  /** Otoyol: merdiven yolun iki yanındaki patikaya iner. */
+  otoyol: { ust: 0.5, alt: 0.92 },
+  /** Karşılıklı yürüyenler arasındaki pay. */
+  serit: 0.03,
+  /** Merdivenin bastığı yer köprünün ortasından en çok bu kadar alçak ya da yüksek olabilir. */
+  egim: 0.16,
+};
+
+export type YayaUstRed = 'yol' | 'duz' | 'kopru' | 'gecit' | 'durak' | 'ray' | 'yan' | 'dik' | 'yakin' | 'var';
+
+/** Okunan cümleler: sayısız. */
+export const YAYA_UST_METIN = {
+  ad: 'Yaya üst geçidi',
+  red: {
+    yol: 'Yaya üst geçidi bulvara ve otoyola konur. Bir bulvara ya da otoyola dokun',
+    duz: 'Yaya üst geçidi düz yola konur. Kavşağın, dönemecin ve yan yana yolların uzağına dokun',
+    kopru: 'Köprüye, tünele ve arabaların üst geçidine yaya üst geçidi konmaz. Yerdeki düz bir yola dokun',
+    gecit: 'Burada yaya geçidi ya da gişe var. Biraz yanına dokun',
+    durak: 'Burada otobüs durağı var. Biraz yanına dokun',
+    ray: 'Raylı yola yaya üst geçidi konmaz. Raysız bir yola dokun',
+    yan: 'Merdivenler yolun iki yanına iner. İki yanı da boş olan bir yere dokun',
+    dik: 'Burası çok eğimli, merdiven yere değmez. Daha düz bir yere dokun',
+    yakin: 'Hemen yanında bir yaya üst geçidi var. Biraz uzağa dokun',
+    var: 'Burada zaten bir yaya üst geçidi var',
+  } as Record<YayaUstRed, string>,
+  /** Kurulunca söylenen. */
+  sonuc: {
+    hazir: 'Yaya üst geçidi hazır! Yayalar yukarıdan geçer, arabalar hiç durmaz',
+    patika: 'Yaya üst geçidi hazır! Şimdi merdivenlerin indiği yerden evlere ve dükkânlara patika çiz',
+  },
+  haberKalkti: 'Yol ya da patika değişti, buradaki yaya üst geçidi kalktı. Yeni bir yere koyabilirsin',
+};

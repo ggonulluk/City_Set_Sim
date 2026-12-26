@@ -15,7 +15,7 @@ export function otobusRed(w: World, i: number, j: number, mevcut = false): Durak
   const m = w.roadMask(i, j);
   // Düz yol: bağlantılar tek eksende (çıkmaz sokağın ucu da olur)
   if (!m || ((m & 0b1010) !== 0 && (m & 0b0101) !== 0) || w.levelCrossing(i, j)) return 'duz';
-  if (w.crossings[k]) return 'gecit';
+  if (w.crossings[k] || w.yayaUst[k]) return 'gecit';
   if (w.stops[k]) return 'ray';
   if (mevcut) return null;
   if (w.otobus[k]) return 'yakin';

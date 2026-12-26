@@ -32,6 +32,7 @@ export const ISLER = {
   patika: { konu: 'ulasim', ad: 'patika çizdi', kez: true },
   durak: { konu: 'ulasim', ad: 'otobüs durağı' },
   gecit: { konu: 'ulasim', ad: 'yaya geçidi' },
+  yayaUst: { konu: 'ulasim', ad: 'yaya üst geçidi' },
   konut: { konu: 'mahalle', ad: 'konut bölgesi boyadı', kez: true },
   ticaret: { konu: 'mahalle', ad: 'dükkân bölgesi boyadı', kez: true },
   sanayi: { konu: 'mahalle', ad: 'fabrika bölgesi boyadı', kez: true },
