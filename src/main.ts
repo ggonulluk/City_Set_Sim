@@ -107,6 +107,8 @@ import { TANITIM, type TanitimId } from './data/tanitim';
 import { cornerHeight, deckHeightAt } from './sim/terrain';
 import { DUGUN_METIN } from './data/dugun';
 import { TAKIP_AYAR, type TakipAmac } from './data/takip';
+import { GUN_AMAC, GUN_IKON, KISI_GUN, KISI_GUN_KART } from './data/kisiGun';
+import { KisiGun } from './sim/kisiGun';
 import type { AracTuru } from './data/araclar';
 import { aracKonum, enYakinAday, ilerlemeOf, takipKart, yayaKonum, type Takip } from './sim/takip';
 import type { Pose } from './sim/traffic';
@@ -762,6 +764,11 @@ const takipV = new THREE.Vector3();
 /** Son görülen tür ve amaç: araç kaybolunca varış kartı bunlarla yazılır. */
 let kartTur: AracTuru | null = null;
 let kartAmac: TakipAmac | undefined;
+/** Son görülen yaya: varış kartı dururken de günü izlenebilsin (SORULAR 231). */
+let kartYaya: import('./sim/traffic').Walker | undefined;
+/** Kişi binadayken oyuncu haritayı kaydırdı: kamera o çıkana kadar serbest. */
+let gunSerbest = false;
+const saatYazi = (h: number) => `${String(Math.floor(h % 24)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
 /** Dokunuşa en yakın araç ya da yaya (ekranda yaklaşık 28 piksel içinde). */
 function takipAday(ndc: THREE.Vector2): Takip | null {
   const tr = world.traffic, N = world.size, ad: { x: number; y: number; v: Takip }[] = [];
@@ -783,12 +790,44 @@ function takipBasla(t: Takip): void {
 function takipBitir(): void {
   if (!takip) return;
   takip = null;
+  kartYaya = undefined;
+  world.traffic.kisi = null;
   hud.showTakip(null);
   hud.takipIsaret(null);
+}
+const gunZinciri = (g: KisiGun) => ({ adimlar: [GUN_IKON.ev, ...g.plan.map((d) => GUN_IKON[d.yer])], simdi: g.bitti === 'gun' ? g.plan.length : g.simdi + 1 });
+/** İzlenen kişi binada (SORULAR 231): kamera binaya bakar, kart ne yaptığını ve çıkış saatini yazar. */
+function gunIceride(g: KisiGun, dt: number, time: number): void {
+  const b = g.bina, x = b.i + (b.w ?? 1) / 2, z = b.j + (b.d ?? b.w ?? 1) / 2, y = buildingView.tepe(b);
+  if (g.bitti) {
+    if (takip!.vardi === null) takip!.vardi = time;
+    if (time - takip!.vardi > KISI_GUN.sonBekle) { takipBitir(); return; }
+  }
+  if (!gunSerbest) {
+    const k = 1 - Math.exp(-dt * TAKIP_AYAR.yumusak);
+    rig.target.x += (x - rig.target.x) * k;
+    rig.target.z += (z - rig.target.z) * k;
+    rig.apply();
+  }
+  takipV.set(x, y + 0.1, z).project(rig.camera);
+  hud.takipIsaret((takipV.x + 1) / 2 * innerWidth, (1 - takipV.y) / 2 * innerHeight);
+  const kart = takipKart('yaya', null, g.amac, g.bekleyis, false);
+  kart.gunlu = true;
+  kart.metin = g.soz;
+  kart.zincir = gunZinciri(g);
+  kart.bitti = !!g.bitti;
+  kart.ikon = g.bitti ? '🌙' : GUN_IKON[GUN_AMAC[g.amac] ?? 'gezi'];
+  if (g.bitti !== 'yol') kart.not = g.bitti ? KISI_GUN_KART.ozet(g.yer) : KISI_GUN_KART.cikis(saatYazi(g.cikis));
+  else kart.ikon = '🚧';
+  hud.showTakip(kart);
 }
 /** Her karede: kamera izlenene kayar, kart güncellenir. Varınca kart biraz kalır, sonra kapanır. */
 function takipKare(dt: number, time: number): void {
   if (!takip) return;
+  const gun = takip.gun ? world.traffic.kisi : null;
+  if (takip.gun && !gun) { takipBitir(); return; } // geri alındı ya da şehir değişti
+  if (gun && gun.yaya < 0 && rig.panSay !== takipPan) { takipPan = rig.panSay; gunSerbest = true; } // binadayken gezinmek takibi bitirmez
+  if (gun && gun.yaya >= 0) { takip.id = gun.yaya; gunSerbest = false; }
   if (rig.panSay !== takipPan || tools.tool !== 'gez' || editTool !== null) { takipBitir(); return; } // oyuncu kamerayı kaydırdı ya da araç seçti
   const tr = world.traffic;
   // SORULAR 169: otobüse binen yolcu otobüsüyle birlikte izlenir
@@ -796,6 +835,8 @@ function takipKare(dt: number, time: number): void {
   const c = takip.tur === 'arac' ? tr.cars.find((x) => x.id === takip!.id) : binen ? tr.cars.find((x) => x.id === binen.arac) : undefined;
   const ray = binen && binen.arac < 0 ? world.railNet.trains.find((x) => x.id === -binen.arac) : undefined;
   const w = takip.tur === 'yaya' ? tr.walkers.find((x) => x.id === takip!.id) : undefined;
+  if (w) kartYaya = w;
+  if (gun && !w) { gunIceride(gun, dt, time); return; }
   if (!c && !w && !ray) {
     if (takip.vardi === null) takip.vardi = time;
     if (time - takip.vardi > TAKIP_AYAR.vardiBekle) { takipBitir(); return; }
@@ -819,6 +860,8 @@ function takipKare(dt: number, time: number): void {
     : takipKart(takip.tur, kartTur, kartAmac, 1, true);
   // Durakta insan varken dokunuş kişiyi seçer: durağın sayıları da bu kartta (SORULAR 169)
   if (w?.hal === 'bekle' && w.durak !== undefined) kart.ek = durakSayilari(w.durak);
+  if (gun) { kart.zincir = gunZinciri(gun); kart.gunlu = true; }
+  else if (takip.tur === 'yaya' && !c && !ray && KisiGun.olur(w ?? kartYaya)) kart.gunDugme = true;
   if ((c || ray) && binen) { kartTur = null; kartAmac = binen.p.amac; } else if (c) { kartTur = c.kind; kartAmac = c.amac; } else if (w) { kartTur = null; kartAmac = w.amac; }
   // Otobüs isteği: bir süre izlendi ya da izlenirken vardı
   if (kartTur !== null && OTOBUSLER.includes(kartTur) && (takipOtobus += dt) >= (c ? ISTEK.izle : 0)) world.missions.isaret('otobus');
@@ -2752,6 +2795,14 @@ function gunlukAc(): void {
 }
 hud.onGunluk = gunlukAc;
 hud.onTakipBirak = takipBitir;
+hud.onGunuIzle = () => {
+  if (!takip || !kartYaya) return;
+  const g = KisiGun.basla(world, world.traffic, kartYaya);
+  if (!g) return;
+  world.traffic.kisi = g;
+  takip = { ...takip, gun: true, vardi: null };
+  gunSerbest = false;
+};
 hud.onBoruKapat = () => { boruKapat(); sound.play('tik'); };
 function ogreticiDene(zorla = false): void {
   if (ogretici.aktif || world.map === 'ozel') return;

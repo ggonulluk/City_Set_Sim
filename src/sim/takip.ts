@@ -10,6 +10,8 @@ export interface Takip {
   id: number;
   /** Varış anı (gerçek saniye); null = hâlâ yolda */
   vardi: number | null;
+  /** Bütün günü izleniyor (SORULAR 231). */
+  gun?: boolean;
 }
 
 export interface TakipKart {
@@ -22,6 +24,11 @@ export interface TakipKart {
   bitti: boolean;
   /** Yalnızca ekranda duran ek satır (durakta bekleyen ve binen sayısı); varsa ilerleme çubuğu yerine çizilir. */
   ek?: string;
+  /** Ek satır (çubuk da durur) ve ☀️ Gününü izle düğmesi (SORULAR 231). */
+  not?: string;
+  gunDugme?: boolean;
+  /** Zincir günün durakları (telefonda da görünür). */
+  gunlu?: boolean;
 }
 
 /** Amacı bilinmeyen araçlar için türünden tahmin. */

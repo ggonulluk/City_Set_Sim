@@ -21,6 +21,7 @@ import { IHTIYAC_ACIKLAMA } from '../src/data/ihtiyac';
 import { BOS_METIN } from '../src/data/bosBolge';
 import { OYUN_TURLERI, turSozu } from '../src/data/oyunTuru';
 import { TAKIP } from '../src/data/takip';
+import { KISI_GUN_METIN } from '../src/data/kisiGun';
 import { ORGANIZE_METIN } from '../src/data/organize';
 import { CARSI_METIN } from '../src/data/carsi';
 import { BORU_METIN } from '../src/data/boru';
@@ -87,6 +88,7 @@ it('okunan sabit metinlerin hepsi seslendirme listesinde (bütün çağlar)', ()
   { const { renkSec: _, ...soz } = UZAY_METIN; agac('uzay', soz); } bak('uzay', REFAH_GURULTU_BUYUK); for (const s of [UZAY_METIN.rampada, UZAY_METIN.gokte]) bak('uzay', `${UZAY_METIN.bitti.deneme} ${s}`); bak('uzay', `${UZAY_METIN.bitti.deneme} ${UZAY_METIN.hazir}`); for (const r of UYDU_RENK) bak('uydu', `${r.ad}.`);
   for (const t of OYUN_TURLERI) bak(`tur ${t}`, turSozu(t));
   agac('ihtiyac', IHTIYAC_ACIKLAMA); agac('bos', BOS_METIN.neden); agac('ipucu', Object.fromEntries(Object.entries(T.ipucu).map(([k, x]) => [k, typeof x === 'string' ? ipucuSozu(x) : ''])));
+  for (const [k, t] of Object.entries({ ...KISI_GUN_METIN.kal, bitti: KISI_GUN_METIN.bitti, yol: KISI_GUN_METIN.yol })) bak(`kisiGun ${k}`, t);
   for (const [k, t] of Object.entries(TAKIP)) { bak(`takip ${k}`, t.yolda); bak(`takip ${k}`, t.vardi); }
   for (const h of PLAN_HAZIR) bak('plan', `${h.ad}.`); agac('planUyum', PLAN_UYUM); agac('organize', ORGANIZE_METIN); agac('carsi', CARSI_METIN); agac('okulYolu', OKUL_YOLU_METIN); agac('boru', BORU_METIN); agac('foto', FOTO_METIN); agac('surus', SURUS_METIN); agac('eglenceSemti', EGLENCE_SEMTI_METIN); agac('koruluk', KORULUK_METIN); bak('carsi haber', `${CARSI_METIN.oldu} ${CARSI_METIN.kazanc}`); agac('kaynak', KAYNAK_METIN); bak('kasaba', `${KOY_METIN.kasabaSor} ${KOY_METIN.kasabaTarim} ${KOY_METIN.kasabaKopuk}`); bak('organize haber', `${ORGANIZE_METIN.oldu} ${ORGANIZE_METIN.kazanc}`); for (const k of ['dolu', 'oldu', 'silindi', 'eksikSoz', 'tamamSoz', 'senin', 'olduKoy', 'olduSanayi']) bak(`plan ${k}`, (PLAN_METIN as never)[k]);
   for (const k of Object.values(VERGI_KALEM)) bak('vergiNereye', `${VERGI_METIN.ust} ${VERGI_METIN.paySoz} ${k.ad}.`); bak('vergiBos', VERGI_METIN.bos);

@@ -889,3 +889,7 @@ Gece dükkâna yürüyen yayalar bilerek yazılmamıştı. Kural “sabahsa işe
 ## 378. Öğüt verilen yerde öğüt uygulanabilmeli
 
 Danışman “bu geçidin yerine üst geçit koy” demeden önce, oyuncunun oraya dokununca geçeceği denetimin aynısını çalıştırıyor. Kare eğimliyse ya da köprü başındaysa eski öğüdü veriyor. Öneren kod ile izin veren kod ayrı kurallar kullansaydı, çocuk söyleneni yapar ve “buraya olmaz” yanıtını alırdı. Aynı soruyu iki yerde soruyorsan cevabı tek yerden al.
+
+## 379. Plan ile gerçekleşen ayrı şeylerdir
+
+İzlenen kişinin kartı sabahtan yazılmış planı gösteriyordu. Kişi dükkâna yetişemeyince kart yine de oraya gitmiş gibi sayıyordu. Artık gidilemeyen durak plandan çıkıyor ve sayaç yalnızca gerçekten varılan yerleri sayıyor. Ekranda ilerleme gösteriyorsan onu niyetten değil, olan bitenden hesapla.

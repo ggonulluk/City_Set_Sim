@@ -802,6 +802,7 @@ html, body {
 .tkcard .tkz span.gecti { color: #24506a; }
 .tkcard .tkz span.on { background: #ffd66b; color: #24506a; font-weight: 700; }
 .tkcard .tkz i { font-style: normal; color: #8aa3b3; }
+.tkcard .tkgun { border: 0; border-radius: 14px; min-height: 44px; padding: 0 14px; margin: 2px 0 8px; font: inherit; font-size: 15px; font-weight: 700; background: #ffd66b; color: #24506a; cursor: pointer; }
 .tkcard .tkbar { height: 8px; border-radius: 4px; background: #e3edf2; overflow: hidden; }
 .tkcard .tkbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #6cc0e8, #4caf7d); transition: width .3s linear; }
 .tkcard.bitti .tkbar i { background: #4caf7d; }
@@ -826,7 +827,9 @@ html, body {
 @media (max-width: 560px), (max-height: 460px) {
   .tkcard { left: 12px; right: 112px; width: auto; transform: none; bottom: max(10px, env(safe-area-inset-bottom)); padding: 6px 10px; }
   .tkcard p { font-size: 14px; margin: 3px 0; }
-  .tkcard .tkz { display: none; }
+  .tkcard:not(.gunlu) .tkz { display: none; }
+  .tkcard.gunlu .tkz { gap: 2px; flex-wrap: nowrap; }
+  .tkcard.gunlu .tkz span { padding: 3px 6px; }
 }
 
 /* Yaşayan şehir E: bütçe kartında kumbara (gelen/giden kavanozları) */

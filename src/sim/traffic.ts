@@ -30,9 +30,11 @@ import type { EglenceSemti } from './eglenceSemti';
 import { EGLENCE_SEMTI } from '../data/eglenceSemti';
 import type { Koruluk } from './koruluk';
 import { KORULUK } from '../data/koruluk';
+import type { GunYer } from '../data/kisiGun';
 import { geziYeri, varisAmaci, type TakipAmac } from '../data/takip';
 import { Dugun } from './dugun';
 import { Taraftarlar } from './taraftar';
+import type { KisiGun } from './kisiGun';
 import type { SporId } from '../data/takim';
 import { durakTuru, yolcuPose, Yolcular } from './yolcu';
 
@@ -219,6 +221,9 @@ export interface Walker {
   /** Metroda yer altında: çizilmez. */
   gizli?: boolean;
   ev?: Building;
+  /** Çıktığı ve gittiği bina (SORULAR 231: günü izlenebilsin). */
+  cikis?: Building;
+  varis?: Building;
   /** Okula yürüyen çocuk: küçük çizilir. */
   cocuk?: boolean;
 }
@@ -479,6 +484,8 @@ export class Traffic {
   /** Düğün konvoyu (SORULAR 208). */
   readonly dugun: Dugun;
   readonly taraftar: Taraftarlar;
+  /** Oyuncunun gününü izlediği kişi (SORULAR 231); kayda yazılmaz. */
+  kisi: KisiGun | null = null;
   yeniKimlik(): number { return this.nextId++; }
   /** Evlerin otobüs durağına yürüyen payı (belediye payına eklenir). */
   durakPayi = 0;
@@ -1814,19 +1821,23 @@ export class Traffic {
     if (from < 0 || to < 0 || from === to) return;
     const nodes = this.walkPath(a, from, b, to);
     if (!nodes || nodes.length < 2 || nodes.length > Traffic.WALK_RANGE * 6) return;
-    this.walkers.push({ id: this.nextId++, nodes, k: 0, t: 0, cur: from, color: this.rng.int(0, 7), wait: 0, crossing: -1, amac, ...(cocuk ? { cocuk } : {}) });
+    this.walkers.push({ id: this.nextId++, nodes, k: 0, t: 0, cur: from, color: this.rng.int(0, 7), wait: 0, crossing: -1, amac, cikis: a, varis: b, ...(cocuk ? { cocuk } : {}) });
   }
 
   /** Taraftarların kullandığı yardımcılar (sim/taraftar.ts). */
   evler(): Building[] { return this.homes.items; }
+  gunYerleri(y: GunYer): Building[] {
+    return y === 'ev' ? this.homes.items : y === 'is' ? this.jobs.items : y === 'okul' ? this.schools : y === 'dukkan' ? this.shops.items : this.gezi.items;
+  }
   yayaYolu(a: Building, b: Building, enCok: number): number[] | null {
     const from = this.w.walkAccess(a), to = this.w.walkAccess(b);
     if (from < 0 || to < 0 || from === to) return null;
     const n = this.walkPath(a, from, b, to);
     return n && n.length >= 2 && n.length <= enCok ? n : null;
   }
-  yayaEkle(nodes: number[], ek: Partial<Walker>): void {
+  yayaEkle(nodes: number[], ek: Partial<Walker>): number {
     this.walkers.push({ id: this.nextId++, nodes, k: 0, t: 0, cur: nodes[0] >> 2, color: 0, wait: 0, crossing: -1, ...ek });
+    return this.nextId - 1;
   }
   /** Yürüyüş kaç oyun saati sürer (karşıya geçerken beklemeler hariç). */
   yayaSaat(nodes: number[]): number {
@@ -1885,7 +1896,8 @@ export class Traffic {
   }
 
   private moveWalkers(dt: number, roadCount: number): void {
-    if (!this.homes.length) { this.walkers.length = 0; this.yolcular.icinde.length = 0; this.taraftar.icerde.length = 0; return; }
+    if (!this.homes.length) { this.walkers.length = 0; this.yolcular.icinde.length = 0; this.taraftar.icerde.length = 0; this.kisi = null; return; }
+    this.kisi?.adim();
     this.taraftar.cik(dt);
     this.yolcular.trenler();
     this.yolcular.temizle();
@@ -1921,7 +1933,7 @@ export class Traffic {
         p.t = 0;
         p.k++;
         p.crossing = -1;
-        if (p.k >= p.nodes.length - 1) { if (p.durak !== undefined) this.yolcular.vardi(p); else if (p.mac && this.taraftar.vardi(p)) break; else done.push(p); break; }
+        if (p.k >= p.nodes.length - 1) { if (p.durak !== undefined) this.yolcular.vardi(p); else if (p.mac && this.taraftar.vardi(p)) break; else { this.kisi?.vardi(p); done.push(p); } break; }
         p.cur = p.nodes[p.k] >> 2;
       }
       if (p.crossing >= 0) this.pedCross.add(p.crossing);

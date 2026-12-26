@@ -1,3 +1,4 @@
+import { KISI_GUN_KART } from '../data/kisiGun';
 import { GUC_SIRASI, SPORLAR, TAKIM_ADLARI, TAKIM_DESTEK, TAKIM_KART, TAKIM_METIN } from '../data/takim';
 import { rampaHtml, uzayHtml } from './uzayKart';
 import type { RampaBilgi, UzayBilgi } from '../sim/uzay';
@@ -586,6 +587,7 @@ export class Hud {
     this.tkcard = root.querySelector('.tkcard')!;
     this.tkcard.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('[data-tkbirak]')) this.onTakipBirak();
+      else if ((e.target as HTMLElement).closest('[data-tkgun]')) this.onGunuIzle();
       else if (this.takipMetin) this.onSpeak(this.takipMetin, true);
     });
     this.gcard.addEventListener('click', (e) => {
@@ -1950,6 +1952,8 @@ export class Hud {
   private takipMetin = '';
   /** Takip kartında ✖ Bırak */
   onTakipBirak: () => void = () => {};
+  /** Takip kartında ☀️ Gününü izle (SORULAR 231). */
+  onGunuIzle: () => void = () => {};
 
   /** İzlenen aracın üstündeki işaret (ekran pikseli; null = gizle). */
   takipIsaret(x: number | null, y = 0): void {
@@ -2022,7 +2026,7 @@ export class Hud {
   showTakip(k: TakipKart | null): void {
     this.root.classList.toggle('takipte', !!k);
     if (!k) { this.tkcard.hidden = true; this.takipAnahtar = this.takipMetin = ''; return; }
-    const anahtar = `${k.ad}|${k.metin}|${k.zincir?.simdi ?? ''}|${k.ek ?? ''}`;
+    const anahtar = `${k.ad}|${k.metin}|${k.zincir?.simdi ?? ''}|${k.ek ?? ''}|${k.not ?? ''}|${!!k.gunDugme}`;
     if (anahtar !== this.takipAnahtar) {
       const yeniMetin = k.metin !== this.takipMetin;
       this.takipAnahtar = anahtar;
@@ -2030,8 +2034,9 @@ export class Hud {
       const z = k.zincir ? `<div class="tkz">${k.zincir.adimlar.map((a, n) => `<span class="${n === k.zincir!.simdi ? 'on' : n < k.zincir!.simdi ? 'gecti' : ''}">${a}</span>`).join('<i>›</i>')}</div>` : '';
       this.tkcard.innerHTML = `<div class="tkh"><span class="tki">${k.ikon}</span><b>${k.ad}</b><small>${TAKIP_METIN.izliyor}</small>`
         + `<button data-tkbirak class="x" aria-label="${TAKIP_METIN.birak}">${TAKIP_METIN.birak}</button></div>`
-        + `<p>${esc(k.metin)}</p>${z}${k.ek ? `<p class="tkek">${esc(k.ek)}</p>` : ''}<div class="tkbar"${k.ek ? ' hidden' : ''}><i></i></div>`;
+        + `<p>${esc(k.metin)}</p>${z}${k.ek ?? k.not ? `<p class="tkek">${esc((k.ek ?? k.not)!)}</p>` : ''}${k.gunDugme ? `<button data-tkgun class="tkgun">${KISI_GUN_KART.dugme}</button>` : ''}<div class="tkbar"${k.ek ? ' hidden' : ''}><i></i></div>`;
       this.tkcard.classList.toggle('bitti', k.bitti);
+      this.tkcard.classList.toggle('gunlu', !!k.gunlu);
       this.tkcard.hidden = false;
       if (yeniMetin) this.onSpeak(k.metin, false);
     }
