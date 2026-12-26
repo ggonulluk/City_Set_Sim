@@ -1,6 +1,6 @@
 # Yaya üst geçidi planı (SORULAR 230)
 
-Durum: **A-E önerildiği gibi onaylandı (2026-12-26). 1. adım yapıldı** (`docs/gorsel-ustgecit.png`; main’e alınması onay bekliyor), 2 ve 3 sırada. Taslak: `docs/gorsel-ustgecit-taslak.png` (şehir oyunun kendi çizimi, geçit taslak model).
+Durum: **A-E önerildiği gibi onaylandı (2026-12-26). 1. adım yapıldı** (`docs/gorsel-ustgecit.png`; 2026-12-26 main’e alındı, f42f6e4), 2 ve 3 sırada. Taslak: `docs/gorsel-ustgecit-taslak.png` (şehir oyunun kendi çizimi, geçit taslak model).
 Betikler scratchpad’de: `ug-taslak.cjs`, `ug-kart.cjs`, `olcum-ustgecit.test.ts.txt` + `ustgecit-kanca.patch` (ölçüm için geçici kanca, repoda yok).
 
 ## Bugün

@@ -1757,7 +1757,7 @@ export class Traffic {
     );
   }
 
-  /** Saate uygun kısa bir yürüyüş: sabah işe/dükkâna, akşam eve, öğlen alışverişe. */
+  /** Saate uygun kısa bir yürüyüş: sabah işe, öğlen alışverişe ve gezmeye (sonra eve), akşam ve gece eve. */
   private spawnWalker(): void {
     const d = dilim(this.w.hour);
     const near = (a: Building, list: Weighted<Building>, dene = 6): Building | null => {
@@ -1777,6 +1777,7 @@ export class Traffic {
     if (this.w.koruluk.yollar.length && h >= GEZI.saat[0] && h < GEZI.saat[1] && hash2(this.nextId, 131) < KORULUK.yaya && this.yuruyus()) return;
     // SORULAR 128: okula yürüyen çocuklar (yakında evi olan okul), öğleden sonra gezmeye çıkanlar
     const semt = this.w.eglenceSemti.yerler, yuru = this.w.okulYolu.okullar, zar = hash2(this.nextId, 128);
+    const eve = hash2(this.nextId, 231) < GEZI.donus[0] + (GEZI.donus[1] - GEZI.donus[0]) * Math.max(0, Math.min(1, (h - GEZI.saat[0]) / (GEZI.saat[1] - GEZI.saat[0])));
     let cocuk = false, okul: Building | null = null, ev: Building | null = null, yer: Building | null = null;
     if ((gidis || donus) && this.schools.length && !OKUL_TATIL.includes(this.w.ay) && zar < (yuru.size ? OKUL_YOLU.yaya : GEZI.okul)) {
       // Yürünen okul varsa eklenen pay onun çocukları; evleri de kendi mahallesinden
@@ -1792,8 +1793,14 @@ export class Traffic {
       ev = near(yer, this.homes, 24);
     }
     if (okul && ev) { cocuk = true; [a, b, amac] = gidis ? [ev, okul, 'yayaOkul'] : [okul, ev, 'yayaOkulEv']; }
-    else if (yer && ev) [a, b, amac] = [ev, yer, varisAmaci(yer.service, true)];
-    else if (d === 'aksam' && this.jobs.length) { a = this.pick(this.jobs); b = near(a, this.homes); amac = 'yayaEv'; }
+    else if (yer && ev) [a, b, amac] = eve ? [yer, ev, 'yayaEv'] : [ev, yer, varisAmaci(yer.service, true)];
+    else if (d === 'gece' || (d === 'aksam' && this.jobs.length) || (d === 'oglen' && this.shops.length && eve)) {
+      // Gece herkes eve döner; akşam işten, bir kısmı dükkândan; öğleden sonra dükkândan (SORULAR 231)
+      const dukkan = this.shops.length && (d === 'oglen' || hash2(this.nextId, 232) < GEZI.aksamDukkan);
+      a = this.pick(dukkan ? this.shops : this.jobs.length ? this.jobs : this.homes);
+      b = near(a, this.homes);
+      amac = 'yayaEv';
+    }
     else {
       a = this.pick(this.homes);
       const hedef = d === 'sabah' ? this.jobs : this.shops.length ? this.shops : this.homes;

@@ -877,3 +877,7 @@ Rozet eşiğini koymadan önce zayıf yatırımları 25 vardiyayla ölçtük ve 
 ## 375. Geçici olan silinince ne olur?
 
 Üst geçidi kurmak işin yarısıydı. Öbür yarısı şu sorulardı: altındaki yol yıkılırsa, yanına kavşak gelirse, merdivenin indiği patika silinirse ne olacak? O sırada köprünün ortasında yürüyen biri varsa? Hesaba katmasaydık o yaya otoyolun ortasında kalırdı. Bir şeyi eklerken onun dayandığı şeyleri (yol, patika) yazıp her biri değişince ne olacağına karar vermek, hataların çoğunu daha doğmadan yakalar.
+
+## 376. “Yoksa” dalına dikkat
+
+Gece dükkâna yürüyen yayalar bilerek yazılmamıştı. Kural “sabahsa işe, akşamsa eve, yoksa dükkâna” diyordu. Gece, kimse düşünmediği için “yoksa”nın içine düşmüştü. Bir kuralın “geri kalan her şey” bölümünde neler olduğunu sayıp görmek, sessiz hataları bulmanın en kolay yollarından biridir.

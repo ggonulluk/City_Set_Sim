@@ -62,13 +62,22 @@ describe('eğlence semti (Eğlence planı)', () => {
   });
 
   it('öğleden sonra semte yürüyen çoğalır', () => {
-    const say = (plan: boolean) => {
+    // Semtin dışında başka dükkânlar da var; semte gidenler ve oradan eve dönenler sayılır (SORULAR 231)
+    const say = (plan: boolean, kay: number) => {
       const { w } = sehir(UC, { plan }), g = new Set<number>(), kapi = new Set(UC.map((_, k) => 6 + k * 3));
-      w.tick = 6 * 150;
-      for (let t = 0; t < 600; t++) { w.step(); for (const p of w.traffic.walkers) { const s = p.nodes[p.nodes.length - 1] >> 2; if (kapi.has(s % 64)) g.add(p.id); } }
+      for (let i = 16; i < 26; i++) w.buildings.set(w.idx(i, 31), { id: 2000 + i, i, j: 31, zone: 2, level: 2, facing: w.roadFacing(i, 31), variant: 0, bornTick: 0 });
+      w.version.buildings++;
+      (w.traffic as unknown as { nextId: number }).nextId += kay;
+      w.tick = 5 * 150;
+      const semtte = (n: number) => kapi.has((n >> 2) % 64);
+      while (w.hour < 15.4) {
+        w.step();
+        for (const p of w.traffic.walkers) if (p.amac === 'yayaEv' ? semtte(p.nodes[0]) : p.amac !== 'yayaIs' && p.amac !== 'yayaZiyaret' && semtte(p.nodes[p.nodes.length - 1])) g.add(p.id);
+      }
       return g.size;
     };
-    expect(say(true)).toBeGreaterThan(say(false));
+    const top = (plan: boolean) => [0, 1000, 5000, 9000].reduce((s, k) => s + say(plan, k), 0);
+    expect(top(true)).toBeGreaterThan(top(false) * 1.15);
   }, 20000);
 
   it('ad değişse, kayıttan açılsa da sürer; bir kez haber verilir', () => {

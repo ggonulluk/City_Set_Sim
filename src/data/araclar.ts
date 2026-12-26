@@ -53,6 +53,10 @@ export const GEZI = {
   /** Öğleden sonra gezmeye çıkılan saatler; yayaların ve otomobillerin bu payı parka, müzeye, saraya gider ya da oradan döner. */
   saat: [11, 20] as [number, number],
   yaya: 0.3,
+  /** Gezmeye ve dükkâna yürüyenlerin dönüş payı (SORULAR 231): ilk saatte az, son saatte çok. */
+  donus: [0.1, 0.9] as [number, number],
+  /** Akşam eve yürüyenlerin bu payı işten değil dükkândan döner. */
+  aksamDukkan: 0.25,
   araba: 0.2,
   /** Okul saatlerinde (GUNDELIK.servis) yola çıkan yayaların bu payı okula yürüyen ya da okuldan dönen çocuk. */
   okul: 0.35,
