@@ -29,6 +29,8 @@ export const YAYA_UST = {
    * Kule merdivenin öbür yanında: yol boyunca `boyuna`, karşıya `bulvar`/`otoyol` kadar uzakta.
    */
   asansor: { acik: true, caglar: ['gunumuz'] as readonly Cag[], maliyet: 0.8, her: 3, boyuna: -0.155, bulvar: 0.475, otoyol: 0.575 },
+  /** Öğretme (3. adım): danışman öğüdü, istek görevi, yaya geçidinin yerine koyma. false: üçü de kapalı. */
+  ogret: true,
 };
 
 export type YayaUstRed = 'yol' | 'duz' | 'kopru' | 'gecit' | 'durak' | 'ray' | 'yan' | 'dik' | 'yakin' | 'var' | 'cag';
@@ -57,5 +59,7 @@ export const YAYA_UST_METIN = {
   },
   /** Merdivenli geçit kurulunca, asansör eklenebiliyorsa. */
   asansorOner: 'Merdiven herkese uymaz. Asansör eklemek için geçide bir daha dokun',
+  /** Yaya geçidinin yerine konunca, sonuçtan önce söylenen. */
+  yerine: 'Yaya geçidinin yerine kondu',
   haberKalkti: 'Yol ya da patika değişti, buradaki yaya üst geçidi kalktı. Yeni bir yere koyabilirsin',
 };

@@ -689,7 +689,7 @@ function yayaUstGecitleri(w: World): void {
   for (const tur of [RoadType.Bulvar, RoadType.Otoyol]) {
     let en = -1, yer: [number, number] | null = null;
     for (let j = 4; j < w.size - 4; j++) for (let i = 4; i < w.size - 4; i++) {
-      if (w.roads[w.idx(i, j)] !== tur || yayaUstRed(w, i, j)) continue;
+      if (w.roads[w.idx(i, j)] !== tur || w.crossings[w.idx(i, j)] || yayaUstRed(w, i, j)) continue;
       let n = 0;
       for (let y = j - 4; y <= j + 4; y++) for (let x = i - 4; x <= i + 4; x++) if (w.buildingAt(x, y)) n++;
       if (n > en) { en = n; yer = [i, j]; }

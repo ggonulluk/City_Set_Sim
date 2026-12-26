@@ -5,12 +5,12 @@ import type { MahalleOlcut } from './mahalle';
  * Hikâye bitince sorun görevleriyle dönüşümlü gelir, hepsi geçilebilir. Kurallar: sim/istek.ts.
  * Metinlerde sayı yok (kayıtlı ses): kaç tane gerektiğini karttaki çubuk gösterir.
  */
-export type IstekId = 'agac' | 'park' | 'otobus' | 'ornek' | 'plan' | 'bisiklet' | 'komsu' | 'kopru' | 'orman'
+export type IstekId = 'agac' | 'park' | 'otobus' | 'ornek' | 'plan' | 'bisiklet' | 'komsu' | 'kopru' | 'orman' | 'ustGecit'
   // SORULAR 164, 3. adım: 12+ yönetici görevleri
   | 'yonButce' | 'yonTrafik' | 'yonDurak';
 
 /** Geliş sırası: en uzun süredir gelmeyen, şehre uyan ilk istek seçilir. */
-export const ISTEK_SIRASI: readonly IstekId[] = ['yonButce', 'agac', 'otobus', 'yonDurak', 'park', 'orman', 'komsu', 'yonTrafik', 'plan', 'bisiklet', 'ornek', 'kopru'];
+export const ISTEK_SIRASI: readonly IstekId[] = ['yonButce', 'agac', 'otobus', 'yonDurak', 'park', 'orman', 'komsu', 'yonTrafik', 'ustGecit', 'plan', 'bisiklet', 'ornek', 'kopru'];
 
 /**
  * Yönetici görevleri (SORULAR 164): yalnızca 12+. Bir şey yapmak değil, bir şeyi bir süre iyi tutmak;
@@ -47,6 +47,8 @@ export const ISTEK = {
   /** Park ile okul arasındaki yol en az / en çok bu kadar kare (çok kısa ya da çok uzun olmasın). */
   bisikletEnAz: 3,
   bisikletEnCok: 24,
+  /** Yaya üst geçidi: otoyolun iki yanında bu kadar kare içinde ev ve dükkân aranır; geçit de 📍 yerine bu kadar yakın olur. */
+  ustYan: 6,
 };
 
 /** Otobüs sayılan araç türleri: şehirlerarası, okul servisi, belediye. */
@@ -62,10 +64,14 @@ export const ISTEK_METIN: Record<IstekId, { ikon: string; metin: string; neden: 
   komsu: { ikon: '💛', metin: 'Bir komşuya yardım et', neden: 'Bir komşu senden yardım bekliyor' },
   kopru: { ikon: '🌉', metin: 'Bir köprünün türünü değiştir', neden: 'Her köprünün ayrı bir güzelliği var' },
   orman: { ikon: '🌲', metin: 'Şehrinin dışına orman dik', neden: 'Orman havayı temizler, yağmuru toprakta tutar, hayvanlara yuva olur' },
+  ustGecit: { ikon: '🚶', metin: 'Otoyolun üstüne yaya üst geçidi yap', neden: 'Evler otoyolun bir yanında, dükkânlar öbür yanında kaldı' },
   yonButce: { ikon: '📊', metin: 'Bütçen birkaç ay üst üste artıda kapansın', neden: 'Yeni yapılar, kredi ve destek sayılmaz' },
   yonTrafik: { ikon: '🚦', metin: 'Trafik bir gün boyunca akıcı kalsın', neden: 'Herkes işine zamanında varmak istiyor' },
   yonDurak: { ikon: '🚏', metin: 'Evlerin yarısı bir durağa yakın olsun', neden: 'Durağı yakın olan arabasını evde bırakır' },
 };
+
+/** Üst geçit kuruldu ama merdivenlerden biri patikaya bağlı değil (kartta neden olarak yazar). */
+export const ISTEK_UST_PATIKA = 'Merdivenlerin indiği yerden evlere ve dükkânlara patika çiz';
 
 /** Örnek mahalle isteğinde eksik ölçüt (kartta neden olarak yazar). */
 export const ISTEK_ORNEK: Record<MahalleOlcut, string> = {

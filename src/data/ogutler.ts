@@ -2,13 +2,20 @@
  * Trafik danışmanı metinleri. Her sorun için birden çok çözüm önerilir:
  * çocuk tek doğru yol olmadığını, aynı sorunun farklı yollarla çözülebildiğini görür.
  */
-export type OgutTuru = 'kavsak' | 'dar' | 'bulvar' | 'otobus' | 'otobusDurak' | 'otobusKilit' | 'yurume' | 'patika' | 'mac' | 'gecit' | 'ray' | 'yokus' | 'iyi';
+export type OgutTuru = 'kavsak' | 'dar' | 'bulvar' | 'otobus' | 'otobusDurak' | 'otobusKilit' | 'yurume' | 'patika' | 'mac' | 'gecit' | 'ustGecit' | 'ustGecitAsansor' | 'ray' | 'yokus' | 'iyi';
 
 export interface OgutMetni {
   ikon: string;
   sorun: string;
   cozumler: string[];
 }
+
+/** SORULAR 230, 3. adım: bulvarda tıkanan yaya geçidi. Son çözüm yalnızca asansör eklenebilen şehirde. */
+const UST_GECIT: OgutMetni = {
+  ikon: '🚶',
+  sorun: 'Bulvardaki bu yaya geçidinde araçlar durup yayaları bekliyor, kuyruk uzuyor.',
+  cozumler: ['🚶 Bu geçidin yerine yaya üst geçidi koy: yayalar yukarıdan geçer, araçlar durmaz.', '🛣️ Araçlar için yakına ikinci bir yol aç.'],
+};
 
 export const OGUT: Record<OgutTuru, OgutMetni> = {
   kavsak: {
@@ -19,8 +26,10 @@ export const OGUT: Record<OgutTuru, OgutMetni> = {
   gecit: {
     ikon: '🚸',
     sorun: 'Burada yayalar karşıya geçiyor, araçlar onlara yol verirken kuyruk oluşuyor.',
-    cozumler: ['🚸 Geçidi kavşaktan biraz uzağa taşı: araçlar kavşakta beklemesin.', '🚶 Yayalar için yolun bu yanında da patika yap: karşıya geçmeleri gerekmesin.', '🛣️ Araçlar için yakına ikinci bir yol aç.', '🌉 İleride üst geçit yapabileceğiz: yayalar yolun üstünden geçer.'],
+    cozumler: ['🚸 Geçidi kavşaktan biraz uzağa taşı: araçlar kavşakta beklemesin.', '🚶 Yayalar için yolun bu yanında da patika yap: karşıya geçmeleri gerekmesin.', '🛣️ Araçlar için yakına ikinci bir yol aç.'],
   },
+  ustGecit: UST_GECIT,
+  ustGecitAsansor: { ...UST_GECIT, cozumler: [...UST_GECIT.cozumler, '♿ Üst geçide asansör de ekle: merdiven çıkamayanlar da karşıya geçsin.'] },
   dar: {
     ikon: '🚗',
     sorun: 'Bu yol araçlara dar geliyor, kuyruk oluşuyor.',

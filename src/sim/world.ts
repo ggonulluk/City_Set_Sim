@@ -3771,6 +3771,10 @@ export class World {
     if (this.roads[this.idx(i, j)] === OTOYOL.tur) for (const y of yanlar(this, i, j)) {
       if (y && !this.traffic.yurunur(this.idx(...y))) this.patikaYap(this.idx(...y));
     }
+    if (this.crossings[this.idx(i, j)]) { // yaya geçidinin yerine: üstünde yürüyen havaya sıçramasın
+      this.traffic.gecitKalkti(this.idx(i, j));
+      this.crossings[this.idx(i, j)] = 0;
+    }
     this.yayaUst[this.idx(i, j)] = 1;
     this.version.decor++;
     return 1;

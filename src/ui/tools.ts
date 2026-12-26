@@ -87,6 +87,8 @@ export class ToolController {
   giseRed: GiseRed | null = null;
   /** SORULAR 230: yaya üst geçidi neden konamadı; konduysa karesi `sonDurak`ta. */
   ustRed: YayaUstRed | null = null;
+  /** Son yaya üst geçidi bir yaya geçidinin yerine mi kondu. */
+  ustYerine = false;
   /** Not 112: son boyanan bölge kareleri (uyum ipucu). */
   lastZoneTiles: [number, number][] = [];
   /** Parlayacak nesnelerin kareleri (Yık: silinecek bina ya da süs kırmızı yanıp söner). */
@@ -136,6 +138,7 @@ export class ToolController {
         this.sonDurak = n ? w.idx(this.current.i, this.current.j) : -1;
       }
       else if (this.tool === 'yol' && this.roadType === YAYA_UST.tur) {
+        this.ustYerine = w.crossings[w.idx(this.current.i, this.current.j)] !== 0;
         this.ustRed = yayaUstRed(w, this.current.i, this.current.j);
         n = w.placeYayaUst(this.current.i, this.current.j);
         this.sonDurak = n ? w.idx(this.current.i, this.current.j) : -1;

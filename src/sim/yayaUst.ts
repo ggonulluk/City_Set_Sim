@@ -23,7 +23,8 @@ export function yayaUstRed(w: World, i: number, j: number, mevcut = false): Yaya
   // İki ucu da yola bağlı düz yol (yolun ucunda yaya zaten dolaşır)
   if (m !== 0b1010 && m !== 0b0101) return 'duz';
   if (w.rails[k]) return 'ray';
-  if (w.crossings[k] || w.gise[k]) return 'gecit';
+  // Yaya geçidinin yerine konabilir (geçit kalkar); gişenin yerine konmaz
+  if (w.gise[k] || (w.crossings[k] && !(YAYA_UST.ogret && !mevcut))) return 'gecit';
   if (w.otobus[k]) return 'durak';
   if (oto) for (const y of yanlar(w, i, j)) if (!y || !(w.traffic.yurunur(w.idx(...y)) && !w.isRoad(...y)) && (mevcut || !w.canPath(...y) || tileAt(w.terrain, ...y) === Tile.Water)) return 'yan';
   if (mevcut) return null;
@@ -45,6 +46,20 @@ export function yayaUstBagsiz(w: World, i: number, j: number): boolean {
     const x = y[0] + a, z = y[1] + b;
     return w.inBounds(x, z) && !(x === i && z === j) && w.traffic.yurunur(w.idx(x, z));
   }));
+}
+
+/** Bu şehirde yaya üst geçidi kurulabilir mi (çağ, kilit, anahtar): danışman ve istek yalnızca o zaman önerir. */
+export const yayaUstOnerilir = (w: World): boolean => YAYA_UST.acik && YAYA_UST.ogret && YAYA_UST.caglar.includes(w.cag) && w.isUnlocked('yol', YAYA_UST.tur);
+
+/** Yolun bir yanındaki evler ile öbür yanındaki dükkânlar birbirinden kopuk mu: ikisinin azı (0: değil). */
+export function karsiYaka(w: World, i: number, j: number, r: number): number {
+  const ew = (w.roadMask(i, j) & 0b1010) !== 0, ev = [0, 0], dukkan = [0, 0];
+  for (let c = -r; c <= r; c++) for (let a = -r; a <= r; a++) {
+    const b = c ? w.buildingAt(ew ? i + a : i + c, ew ? j + c : j + a) : undefined;
+    if (b?.zone === 1) ev[c < 0 ? 0 : 1]++;
+    else if (b?.zone === 2) dukkan[c < 0 ? 0 : 1]++;
+  }
+  return Math.max(Math.min(ev[0], dukkan[1]), Math.min(ev[1], dukkan[0]));
 }
 
 /** Geçit üstündeki yol: yol boyunca ve yolun karşısına konum, köprü yüksekliğinin payı (0-1). */

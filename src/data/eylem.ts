@@ -85,6 +85,8 @@ export const OGUT_EYLEM: Partial<Record<OgutTuru, Eylem>> = {
   patika: { arac: 'patika' },
   mac: { arac: 'sus', sus: 'katliOtopark' },
   gecit: { arac: 'yol', yol: 4 },
+  ustGecit: { arac: 'yol', yol: 12 },
+  ustGecitAsansor: { arac: 'yol', yol: 12 },
   ray: { arac: 'ray', ray: 2 },
   otobus: { arac: 'hizmet', hizmet: 'belediye' },
   otobusDurak: { arac: 'yol', yol: 11 },

@@ -885,3 +885,7 @@ Gece dükkâna yürüyen yayalar bilerek yazılmamıştı. Kural “sabahsa işe
 ## 377. “Var mı?” ile “kaç?” farklı sorudur
 
 Üst geçidi haritada 1 sayısıyla tutuyorduk. Asansörlü olana 2 dedik. Kodda “1 mi?” diye soran her yer asansörlü geçidi bir anda görmez olurdu; “0 değil mi?” diye soranlar ise hiç etkilenmedi. Bir şeyin yalnızca var olup olmadığını öğrenmek istiyorsan tam sayısını sorma: ileride yeni bir çeşit gelince kod kendiliğinden doğru kalır.
+
+## 378. Öğüt verilen yerde öğüt uygulanabilmeli
+
+Danışman “bu geçidin yerine üst geçit koy” demeden önce, oyuncunun oraya dokununca geçeceği denetimin aynısını çalıştırıyor. Kare eğimliyse ya da köprü başındaysa eski öğüdü veriyor. Öneren kod ile izin veren kod ayrı kurallar kullansaydı, çocuk söyleneni yapar ve “buraya olmaz” yanıtını alırdı. Aynı soruyu iki yerde soruyorsan cevabı tek yerden al.

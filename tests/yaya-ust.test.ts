@@ -8,6 +8,10 @@ import { ustGecis, walkerPose, type Pose, type Walker } from '../src/sim/traffic
 import { yayaUstBagsiz, yayaUstRed } from '../src/sim/yayaUst';
 import { evEksik, erisimDetay } from '../src/sim/refah';
 import { trafikKurallari } from '../src/sim/rozetler';
+import { trafficAdvice } from '../src/sim/advisor';
+import { OGUT } from '../src/data/ogutler';
+import { findIstek } from '../src/sim/istek';
+import { ISTEK_SIRASI, ISTEK_UST_PATIKA } from '../src/data/istekler';
 import { GeriAl } from '../src/sim/undo';
 
 const yat = (j: number, a: number, b: number) => Array.from({ length: b - a + 1 }, (_, n) => [a + n, j] as [number, number]);
@@ -31,7 +35,7 @@ const yuru = (w: World, nodes: number[], her?: (p: Walker) => void) => {
   return !w.traffic.walkers.includes(p);
 };
 
-afterEach(() => { YAYA_UST.acik = true; YAYA_UST.asansor.acik = true; });
+afterEach(() => { YAYA_UST.acik = true; YAYA_UST.asansor.acik = true; YAYA_UST.ogret = true; });
 
 describe('yaya üst geçidi (SORULAR 230)', () => {
   it.each([false, true])('bulvarda karşıya üstten geçilir, araçlar durmaz (dikey %s)', (dikey) => {
@@ -91,7 +95,10 @@ describe('yaya üst geçidi (SORULAR 230)', () => {
     const red = (i: number, j: number) => yayaUstRed(w, i, j);
     expect([red(8, 10), red(8, 30), red(25, 20), red(2, 20)]).toEqual(['yol', 'yol', 'duz', 'duz']);
     w.placeDecor([[10, 20]], 'gecit');
+    expect(red(10, 20)).toBeNull(); // yaya geçidinin yerine konur
+    YAYA_UST.ogret = false;
     expect(red(10, 20)).toBe('gecit');
+    YAYA_UST.ogret = true;
     w.placeOtobus(13, 20);
     expect(red(13, 20)).toBe('durak');
     expect(w.placeYayaUst(16, 20)).toBe(1);
@@ -243,5 +250,66 @@ describe('üst geçide asansör (SORULAR 230, 2. adım)', () => {
     YAYA_UST.asansor.acik = true;
     y.cag = '1950';
     expect([y.placeYayaUst(15, 20), yayaUstRed(y, 15, 20)]).toEqual([0, 'cag']);
+  });
+});
+
+describe('üst geçidi öğretme (SORULAR 230, 3. adım)', () => {
+  const ogut = (w: World) => trafficAdvice(w).map((o) => o.tur);
+  const tikali = (tur: number) => { // geçidin yanında kuyruk
+    const w = sehir(tur);
+    w.placeDecor([[15, 20]], 'gecit');
+    expect(w.crossings[w.idx(15, 20)]).toBe(1);
+    w.traffic.load[w.idx(16, 20)] = 1;
+    return w;
+  };
+
+  it('danışman tıkanan geçit bulvardaysa üst geçit önerir, geçidin yerini gösterir', () => {
+    const w = tikali(3), o = trafficAdvice(w).find((x) => x.tur === 'ustGecitAsansor')!;
+    expect([o.i, o.j]).toEqual([15, 20]);
+    w.cag = '1950';
+    expect(ogut(w)).toContain('ustGecit');
+    expect(OGUT.ustGecit.cozumler.join()).not.toContain('asansör');
+    w.cag = '1900';
+    expect(ogut(w)).toContain('gecit');
+    expect(ogut(tikali(2))).toContain('gecit'); // caddeye üst geçit konmaz
+    YAYA_UST.ogret = false;
+    expect(ogut(tikali(3))).toContain('gecit');
+  });
+
+  it('üst geçit yaya geçidinin yerine konur, öğüt kalkar, geri al geçidi getirir', () => {
+    const w = tikali(3), k = w.idx(15, 20), g = new GeriAl();
+    g.before(w); expect(w.placeYayaUst(15, 20)).toBe(1); g.commit(w);
+    expect([w.yayaUst[k], w.crossings[k]]).toEqual([1, 0]);
+    expect(ogut(w).some((t) => t.startsWith('ustGecit') || t === 'gecit')).toBe(false);
+    w.step();
+    expect(w.yayaUst[k]).toBe(1);
+    const e = g.undo(w)!;
+    expect([e.yayaUst[k], e.crossings[k]]).toEqual([0, 1]);
+  });
+
+  const iste = (w: World) => { const g = findIstek(w, ISTEK_SIRASI.filter((x) => x !== 'ustGecit')); return g?.durum?.id === 'ustGecit' ? g : null; };
+  const kopuk = (evJ: number, dukkanJ: number, tur = 8) => {
+    const w = sehir(tur);
+    for (let i = 14; i < 18; i++) for (const [j, zone] of [[evJ, 1], [dukkanJ, 2]] as const) w.buildings.set(w.idx(i, j), { id: 8000 + w.idx(i, j), i, j, zone, level: 1, facing: 0, variant: 0, bornTick: 0 });
+    w.version.buildings++;
+    return w;
+  };
+
+  it('istek yalnızca iki yakası kopuk otoyolda gelir, iki uç bağlanınca biter', () => {
+    expect(iste(kopuk(17, 17))).toBeNull(); // hepsi aynı yanda
+    expect(iste(kopuk(17, 23, 3))).toBeNull(); // bulvar
+    const w = kopuk(17, 23), g = iste(w)!, [i, j] = g.yer!;
+    expect(j).toBe(20);
+    expect(yayaUstRed(w, i, j)).toBeNull();
+    expect([g.olc(w), g.eylem]).toEqual([0, { arac: 'yol', yol: YAYA_UST.tur }]);
+    w.placeYayaUst(i, j); w.tick += 10;
+    expect([g.olc(w), g.eylem, g.neden]).toEqual([0, { arac: 'patika' }, ISTEK_UST_PATIKA]);
+    w.placePaths([[i, 18], [i, 22]]); w.tick += 10;
+    expect(g.olc(w)).toBe(1);
+    expect(iste(w)).toBeNull();
+    const y = kopuk(23, 17);
+    expect(iste(y)).not.toBeNull();
+    YAYA_UST.ogret = false; expect(iste(y)).toBeNull(); YAYA_UST.ogret = true;
+    y.cag = '1900'; expect(iste(y)).toBeNull();
   });
 });

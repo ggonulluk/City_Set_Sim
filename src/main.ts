@@ -354,7 +354,7 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
     if (n && world.yayaUst[tools.sonDurak] === 2) { hud.say(M.sonuc.asansor, -1, -1, 'yapim'); sound.play('sevinc'); }
     else if (n) {
       const s = yayaUstBagsiz(world, tools.sonDurak % world.size, Math.floor(tools.sonDurak / world.size)) ? 'patika' : 'hazir';
-      hud.say(s === 'hazir' && asansorOlur(world) ? `${M.sonuc.hazir}. ${M.asansorOner}.` : M.sonuc[s], -1, -1, 'yapim');
+      hud.say(`${tools.ustYerine ? `${M.yerine}. ` : ''}${s === 'hazir' && asansorOlur(world) ? `${M.sonuc.hazir}. ${M.asansorOner}.` : M.sonuc[s]}`, -1, -1, 'yapim');
     }
     else if (!world.refused && tools.ustRed) { hud.say(YAYA_UST_METIN.red[tools.ustRed], -1, -1, 'yapim'); sound.play('olmaz'); }
   }

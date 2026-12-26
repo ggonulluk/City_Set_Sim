@@ -1,8 +1,9 @@
 import type { OgutTuru } from '../data/ogutler';
 import { GUNDELIK } from '../data/araclar';
 import { OTOBUS } from '../data/otobus';
-import { YOKUS, YURUME } from '../data/yollar';
+import { RoadType, YOKUS, YURUME } from '../data/yollar';
 import { kareEgimi } from './yokus';
+import { asansorOlur, yayaUstOnerilir, yayaUstRed } from './yayaUst';
 import { DIRS, type World } from './world';
 
 export interface Ogut {
@@ -51,12 +52,17 @@ export function trafficAdvice(w: World, max = 4): Ogut[] {
     }
     const onem = 3 + t.load[k];
     // Yakında yaya geçidi ya da yaya yeşili isteyen ışık varsa sorun yayalara yol vermek
-    let zebra = -1;
-    for (let dj = -2; dj <= 2 && zebra < 0; dj++) for (let di = -2; di <= 2; di++) {
+    let zebra = -1, ust = -1;
+    for (let dj = -2; dj <= 2 && ust < 0; dj++) for (let di = -2; di <= 2; di++) {
       const ii = i + di, jj = j + dj;
-      if (w.inBounds(ii, jj) && (w.crossings[jj * n + ii] || t.pedCalls(jj * n + ii))) { zebra = jj * n + ii; break; }
+      if (!w.inBounds(ii, jj)) continue;
+      const q = jj * n + ii;
+      if (zebra < 0 && (w.crossings[q] || t.pedCalls(q))) zebra = q;
+      // Bulvardaki geçidin yerine yaya üst geçidi konabiliyorsa öğüt o (SORULAR 230)
+      if (w.crossings[q] && w.roads[q] === RoadType.Bulvar && yayaUstOnerilir(w) && !yayaUstRed(w, ii, jj)) { ust = q; break; }
     }
-    if (zebra >= 0) out.push({ tur: 'gecit', i: zebra % n, j: Math.floor(zebra / n), onem });
+    if (ust >= 0) out.push({ tur: asansorOlur(w) ? 'ustGecitAsansor' : 'ustGecit', i: ust % n, j: Math.floor(ust / n), onem });
+    else if (zebra >= 0) out.push({ tur: 'gecit', i: zebra % n, j: Math.floor(zebra / n), onem });
     else if (junction >= 0) out.push({ tur: 'kavsak', i: junction % n, j: Math.floor(junction / n), onem });
     else out.push({ tur: w.roads[k] < 3 ? 'dar' : 'bulvar', i, j, onem });
   }

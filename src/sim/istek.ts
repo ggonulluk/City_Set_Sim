@@ -1,5 +1,5 @@
 import { durakEylem } from './durak';
-import { ISTEK, ISTEK_METIN, ISTEK_ORNEK, ISTEK_SIRASI, OTOBUSLER, YON, YONETICI, type IstekId } from '../data/istekler';
+import { ISTEK, ISTEK_METIN, ISTEK_ORNEK, ISTEK_SIRASI, ISTEK_UST_PATIKA, OTOBUSLER, YON, YONETICI, type IstekId } from '../data/istekler';
 import { KOPRU_SIRA, KOPRU_YOL, KopruTur, kopruUyar } from '../data/kopruler';
 import type { Eylem } from '../data/eylem';
 import { MAHALLE, type MahalleOlcut } from '../data/mahalle';
@@ -7,6 +7,9 @@ import { OLAYLAR } from '../data/olaylar';
 import { PLAN } from '../data/plan';
 import { SU } from '../data/su';
 import { agacliKare, ormanYeri } from './orman';
+import { YAYA_UST } from '../data/yayaUst';
+import { OTOYOL } from '../data/yollar';
+import { karsiYaka, yayaUstBagsiz, yayaUstOnerilir, yayaUstRed } from './yayaUst';
 import { SUSLAR, obekSiniri } from '../data/suslar';
 import { raporOzet, type AyRapor } from './butceRapor';
 import { mahalleler, type Mahalle } from './mahalle';
@@ -127,6 +130,13 @@ function kopruBul(w: World): { yer: [number, number]; yol: number; tur: number }
   return best;
 }
 
+/** Yerin yakınındaki otoyol üst geçidi: iki ucu da bağlı olan önce. */
+function otoGecit(w: World, yer: [number, number], r = ISTEK.ustYan): { bagli: boolean } | null {
+  const N = w.size;
+  const g = w.yayaUstleri().filter((k) => w.roads[k] === OTOYOL.tur && Math.hypot(k % N - yer[0], Math.floor(k / N) - yer[1]) <= r);
+  return g.length ? { bagli: g.some((k) => !yayaUstBagsiz(w, k % N, Math.floor(k / N))) } : null;
+}
+
 /** Ay artıda mı kapandı: yatırım, kredi ve destek dışında gelir gideri karşılıyor mu. */
 export function ayArtida(r: AyRapor): boolean {
   const { yapim: _y, kredi: _k, destek: _d, ...k } = r.k;
@@ -199,6 +209,24 @@ const KURAL: Record<IstekId, Kural> = {
     basla(w) { const k = kopruBul(w); return k ? { yer: k.yer, taban: 0 } : null; },
     olc: (_w, d) => d.n ?? 0, hedef: 1,
     eylem(w) { const k = kopruBul(w); return k ? { arac: 'yol', yol: k.yol, kopru: k.tur } : { arac: 'yol', yol: 1 }; },
+  },
+  // SORULAR 230: iki yakası kopuk otoyol. Geçit kurulup iki ucu da patikaya ya da yola bağlanınca biter
+  ustGecit: {
+    basla(w) {
+      if (!yayaUstOnerilir(w)) return null;
+      let yer: [number, number] | null = null, en = 0;
+      for (let k = 0; k < w.roads.length; k++) {
+        if (w.roads[k] !== OTOYOL.tur) continue;
+        const i = k % w.size, j = Math.floor(k / w.size);
+        if (yayaUstRed(w, i, j)) continue;
+        const n = karsiYaka(w, i, j, ISTEK.ustYan);
+        if (n > en && !otoGecit(w, [i, j], ISTEK.ustYan * 2)) { en = n; yer = [i, j]; }
+      }
+      return yer && { yer, taban: 0 };
+    },
+    olc: (w, d) => (otoGecit(w, d.yer!)?.bagli ? 1 : 0), hedef: 1,
+    neden: (w, d) => (otoGecit(w, d.yer!) ? ISTEK_UST_PATIKA : ISTEK_METIN.ustGecit.neden),
+    eylem: (w, d) => (otoGecit(w, d.yer!) ? { arac: 'patika' } : { arac: 'yol', yol: YAYA_UST.tur }),
   },
   // Not 117: orman payı faydaların başladığı eşiğin altındaysa. Her yere dikilen ağaç sayılır, 📍 uygun yeri gösterir
   orman: {
