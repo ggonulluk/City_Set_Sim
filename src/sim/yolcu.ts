@@ -55,7 +55,7 @@ export class Yolcular {
   constructor(private t: Traffic, private w: TrafficWorld) {}
 
   /** Binalar ya da duraklar değişti. */
-  yenile(): void { this.yakinlar.clear(); this.rotalar.clear(); }
+  yenile(): void { this.yakinlar.clear(); this.uzaktan.clear(); this.erisim.clear(); this.rotalar.clear(); }
 
   /** Aktarma yürüyüşleri (iki durak arası rota; yol ya da ray değişince silinir) ve durak başına aktarmalı yolculuklar. */
   private gecisler = new Map<string, boolean>();
@@ -184,8 +184,66 @@ export class Yolcular {
   /** Bugün bu duraktan binen kişi. */
   bugunBinen(d: number): number { return this.gun === this.w.day ? this.binis.get(d) ?? 0 : 0; }
 
-  /** Durağın yürüme uzaklığındaki evler ve iş yerleri. */
+  /** İskele → uzaktaki bina → yürüyüş (kare); iskele → her kareye yürüyüş uzunluğu (−1 yok). */
+  private uzaktan = new Map<number, Map<Building, number>>();
+  private yuruyus = new Map<number, Int16Array>();
+  private erisim = new Map<Building, number>();
+  private yuruIzi = '';
+
+  /** İskeleden yürünerek ulaşılan kareler (SORULAR 258). */
+  private yuruUz(k: number): Int16Array {
+    let u = this.yuruyus.get(k);
+    if (u) return u;
+    const N = this.w.size, git = (m: number) => this.t.yurunur(m) || !!this.w.yayaUst[m];
+    this.yuruyus.set(k, u = new Int16Array(N * N).fill(-1));
+    const q: number[] = [];
+    for (const n of this.koseler(durakAnahtar(k, ISKELE))) if (u[n >> 2] < 0) { u[n >> 2] = 1; q.push(n >> 2); }
+    for (let h = 0; h < q.length; h++) {
+      const m = q[h], i = m % N;
+      if (u[m] >= VAPUR.kara.yol) break;
+      for (const x of [i > 0 ? m - 1 : -1, i + 1 < N ? m + 1 : -1, m - N, m + N]) if (x >= 0 && x < N * N && u[x] < 0 && git(x)) { u[x] = u[m] + 1; q.push(x); }
+    }
+    return u;
+  }
+
+  /** Karanın geri kalanı: iskeleye yürünen, öbür yakanın iskelesine daha yakın olmayan binalar. */
+  private karadan(d: number, y: { ev: Building[]; is: Building[] }): void {
+    const k = durakKare(d), u = this.yuruUz(k), karsi = this.w.vapurSefer.karsi(k).map((o) => this.yuruUz(o)), var_ = new Set([...y.ev, ...y.is]), uz = new Map<Building, number>();
+    for (const b of this.w.buildings.values()) {
+      if (var_.has(b) || b.service === 'trenGari') continue;
+      let a = this.erisim.get(b);
+      if (a === undefined) this.erisim.set(b, a = this.w.walkAccess(b));
+      const m = a < 0 ? -1 : u[a];
+      if (m < 0 || karsi.some((o) => o[a!] >= 0 && o[a!] < m)) continue; // köprüyle bağlıysa kendi yakasından biner
+      uz.set(b, m);
+      if (b.service || b.zone !== 1) y.is.push(b); else y.ev.push(b);
+    }
+    if (uz.size) this.uzaktan.set(d, uz);
+  }
+
+  /** Binanın bu duraktaki ağırlığı: yakındaysa 1, uzaktaysa uzaklığın karesiyle azalır. */
+  agirlik(d: number, b: Building): number {
+    this.yakin(d);
+    const m = this.uzaktan.get(d)?.get(b);
+    return m === undefined ? 1 : Math.min(1, (VAPUR.yolcu.yakin / m) ** 2);
+  }
+
+  /** Listeden bir bina sırası; uzaktan gelen varsa yakındakiler öne geçer. */
+  private binaSec(d: number, l: Building[]): number {
+    if (!this.uzaktan.has(d)) return this.t.rng.int(0, l.length - 1);
+    const ag = l.map((b) => this.agirlik(d, b));
+    let z = this.t.rng.next() * ag.reduce((a, b) => a + b, 0), n = 0;
+    while (n < l.length - 1 && (z -= ag[n]) >= 0) n++;
+    return n;
+  }
+
+  /** Durağa yolcu gelen evler ve iş yerleri: yürüme uzaklığındakiler, iskelede bağlı bütün kara. */
   yakin(d: number): { ev: Building[]; is: Building[] } {
+    const kara = VAPUR.kara.acik && durakTuru(d) === ISKELE;
+    if (kara) {
+      const v = this.w.version, iz = `${v.roads}.${v.paths}.${v.decor}`;
+      if (iz !== this.yuruIzi) { this.yuruIzi = iz; this.yuruyus.clear(); this.erisim.clear(); for (const x of [...this.yakinlar.keys()]) if (durakTuru(x) === ISKELE) { this.yakinlar.delete(x); this.uzaktan.delete(x); } }
+    }
     let y = this.yakinlar.get(d);
     if (!y) {
       const N = this.w.size, k = durakKare(d), i = k % N, j = Math.floor(k / N), tur = durakTuru(d);
@@ -197,6 +255,7 @@ export class Yolcular {
         if (b.service || b.zone !== 1) y.is.push(b); else y.ev.push(b);
       }
       this.yakinlar.set(d, y);
+      if (kara) this.karadan(d, y);
     }
     return y;
   }
@@ -317,7 +376,16 @@ export class Yolcular {
     if (!duraklar.length) return false;
     const d = this.durakSec(duraklar);
     const cikis = this.yakin(d)[this.hedefTur === 'is' ? 'ev' : 'is'];
-    return cikis.length > 0 && this.yolaCik(cikis[this.t.rng.int(0, cikis.length - 1)], d);
+    return cikis.length > 0 && this.yolaCik(cikis[this.binaSec(d, cikis)], d);
+  }
+
+  /** Gündüz her iskeleye ara ara bir yolcu (SORULAR 258): birkaç evlik yerde nüfustan gelen yaya sayısı hep sıfır çıkardı. */
+  iskeleYolcu(): void {
+    if (!VAPUR.kara.acik || !VAPUR.yolcu.acik || this.w.tick % VAPUR.kara.ara || dilim(this.w.hour) === 'gece' || this.t.walkers.length >= this.t.maxWalkers) return;
+    for (const k of this.w.vapurSefer.iskeleler()) {
+      const d = durakAnahtar(k, ISKELE), l = this.yakin(d)[this.hedefTur === 'is' ? 'ev' : 'is'];
+      if (l.length) this.yolaCik(l[this.binaSec(d, l)], d);
+    }
   }
 
   /** Bu binadan bu durağa yolcu. */
@@ -330,8 +398,8 @@ export class Yolcular {
     if (disari) rota = undefined;
     const from = this.w.walkAccess(a), goals = this.koseler(d, this.yan.get(d));
     if (from < 0 || !goals.length) return false;
-    const nodes = this.t.walkGraph(this.t.doorNodes(a, from), new Set(goals), durakKare(d));
-    if (!nodes || nodes.length < 2 || nodes.length > OTOBUS.yolcuYol) return false;
+    const nodes = this.t.walkGraph(this.t.doorNodes(a, from), new Set(goals), durakKare(d), this.uzaktan.has(d) ? 20000 : undefined);
+    if (!nodes || nodes.length < 2 || nodes.length > (this.uzaktan.has(d) ? VAPUR.kara.yol * 1.5 : OTOBUS.yolcuYol)) return false;
     this.t.walkers.push({ id: this.t.yeniKimlik(), nodes, k: 0, t: 0, cur: from, color: this.t.rng.int(0, 7), wait: 0, crossing: -1, amac: amacOf('yuru', d), durak: d, ev: !a.service && a.zone === 1 ? a : undefined, ...(rota ? { rota, bacak: 0 } : {}), ...(disari ? { disari } : {}) });
     return true;
   }
@@ -439,7 +507,7 @@ export class Yolcular {
     if (!bas.length) return false;
     for (const b of aday) {
       const to = this.w.walkAccess(b);
-      const nodes = to < 0 ? null : this.t.walkGraph(bas, new Set(this.t.doorNodes(b, to)), to);
+      const nodes = to < 0 ? null : this.t.walkGraph(bas, new Set(this.t.doorNodes(b, to)), to, this.uzaktan.has(d) ? 20000 : undefined);
       if (!nodes || nodes.length < 2) continue;
       Object.assign(p, { nodes, k: 0, t: 0, cur: nodes[0] >> 2, wait: 0, crossing: -1, amac, hal: 'yuru', hedef: nodePos(this.w, nodes[0]), durak: undefined, iskele: undefined, ara: undefined, sira: undefined, arac: undefined, yan: undefined, gizli: undefined });
       this.gardanCik(p, d);
@@ -483,7 +551,10 @@ export class Yolcular {
   /** Bu vapurun karşı iskelesi; orada gidilecek yer yoksa −1. */
   private karsida(arac: number, d: number): number {
     const o = this.karsi(arac, d);
-    return o >= 0 && this.yakin(o)[this.hedefTur].length ? o : -1;
+    if (o < 0) return -1;
+    // Uzun yürüyen akşama kalabilir: karşıda ev yoksa da biner, var olan binaya gider
+    const y = this.yakin(o);
+    return y[this.hedefTur].length || (VAPUR.kara.acik && y.ev.length + y.is.length) ? o : -1;
   }
 
   private trenYanasti(t: Train, d: number): void {
@@ -563,7 +634,7 @@ export class Yolcular {
     const y = this.yakin(d);
     inen.forEach(({ p }, sira) => {
       if (p.rota) { if (p.rota[p.bacak!]?.in === d) p.bacak!++; else p.rota = p.bacak = undefined; }
-      const h = y[this.hedefTur].length ? y[this.hedefTur] : [...y.ev, ...y.is], n = h.length ? this.t.rng.int(0, h.length - 1) : 0;
+      const h = y[this.hedefTur].length ? y[this.hedefTur] : [...y.ev, ...y.is], n = h.length ? this.binaSec(d, h) : 0;
       if (!this.aktar(p, d, s)) {
         if (p.rota && p.bacak! < p.rota.length) p.rota = p.bacak = undefined; // öbür hat kapandı: yakında bir yere
         if (!this.yuru(p, d, s ?? 1, [0, 1, 2].filter((m) => m < h.length).map((m) => h[(n + m) % h.length]), amacOf('indi', d))) return;

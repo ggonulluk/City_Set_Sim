@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { Ray } from '../src/data/raylar';
+import { Ray, VAPUR } from '../src/data/raylar';
 import { AKTARMA } from '../src/data/topluTasima';
 import { aktarmaYollari } from '../src/sim/aktarma';
 import { MapEditor } from '../src/sim/mapEdit';
@@ -10,7 +10,7 @@ import { World, Zone } from '../src/sim/world';
 import { durakAnahtar, ISKELE } from '../src/sim/yolcu';
 
 const row = (i0: number, i1: number, j: number): [number, number][] => Array.from({ length: i1 - i0 + 1 }, (_, k) => [i0 + k, j]);
-afterEach(() => { AKTARMA.acik = true; });
+afterEach(() => { AKTARMA.acik = VAPUR.kara.acik = true; });
 
 /** Batıda evler, 16 kare ötede evsiz iskele; arada otobüs. Karşıda dükkânlar; köprü yok. */
 function ikiYaka() {
@@ -74,7 +74,7 @@ describe('aktarma (SORULAR 236)', () => {
   it('işe yalnızca aktarmayla ulaşan durak da arabadan yolcu alır; kapalıyken almaz ve kimse aktarmaz', () => {
     const acik = ikiYaka().w; acik.step();
     expect(acik.traffic.durakPayi).toBeGreaterThan(0);
-    AKTARMA.acik = false;
+    AKTARMA.acik = VAPUR.kara.acik = false; // uzaktan iskeleye yürüyenler ayrı: tests/iskele-kara.test.ts
     const { w, a } = ikiYaka(), r = izle(w, 1500);
     expect(w.traffic.durakPayi).toBe(0);
     expect(r.iz.some((s) => s.includes('aktarma'))).toBe(false);

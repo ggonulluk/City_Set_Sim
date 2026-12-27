@@ -33,7 +33,7 @@ export const DURAK_KART_METIN: Record<DurakHal, string> = {
 export const DURAK_KART = {
   bekleyen: 'Şimdi bekleyen',
   binen: 'Bugün binen',
-  evler: 'Yakındaki evler',
+  evler: 'Yolcu gelen evler',
   kisi: (n: number) => `${n.toLocaleString('tr-TR')} kişi`,
   yuz: { yolcuYok: '🏠', gece: '🌙', sakin: '🙂', kalabalik: '😣' } as Record<DurakHal, string>,
 };

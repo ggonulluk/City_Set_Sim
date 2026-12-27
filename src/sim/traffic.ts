@@ -975,15 +975,18 @@ export class Traffic {
     this.durakAgi = this.durakAgiHesapla(useful);
     if (!useful.length) return 0;
     const kat = this.w.arabasizGun ? TOPLU.gun.payCarpan : 1; // SORULAR 148: yalnızca durağa yakın evler
+    const evler = new Map<number, Set<Building>>(), iskeleEv = (k: number) => evler.get(k) ?? evler.set(k, new Set(this.yolcular.yakin(durakAnahtar(k, ISKELE)).ev)).get(k)!;
     let total = 0, ride = 0, vapurRide = 0, otobusRide = 0;
     for (const b of this.w.buildings.values()) {
       if (b.zone !== 1 || b.service) continue;
       const cap = BINALAR[1][b.level - 1].kapasite;
       total += cap;
-      let best: Durak | null = null;
-      for (const u of useful) if (Math.abs(u.i - b.i) <= u.r && Math.abs(u.j - b.j) <= u.r && (!best || u.pay > best.pay)) best = u;
+      let best: Durak | null = null, pay = 0;
+      for (const u of useful) if (Math.abs(u.i - b.i) <= u.r && Math.abs(u.j - b.j) <= u.r && (!best || u.pay > pay)) { best = u; pay = u.pay; }
+      // SORULAR 258: iskelenin uzağındaki ev de vapura gelir, ama az
+      if (!best && VAPUR.kara.acik) for (const u of useful) if (u.vapur && iskeleEv(u.k).has(b)) { const p = u.pay * VAPUR.kara.pay * this.yolcular.agirlik(durakAnahtar(u.k, ISKELE), b); if (p > pay) { best = u; pay = p; } }
       if (!best) continue;
-      const binen = cap * best.pay * kat;
+      const binen = cap * pay * kat;
       if (best.otobus) { otobusRide += binen; continue; }
       ride += binen;
       if (best.vapur) vapurRide += binen;
@@ -1022,7 +1025,7 @@ export class Traffic {
     // Not 64: vapur iskelesi, karşı iskelenin yakınında iş varsa kullanışlı
     for (const [a, b] of this.w.vapurlar) for (const [k, o] of [[a, b], [b, a]]) {
       const u: Durak = { k, i: k % n, j: Math.floor(k / n), r: VAPUR.yakin, pay: VAPUR.pay, vapur: true };
-      if (box(o % n, Math.floor(o / n), VAPUR.yakin) > 0) useful.push(u); else aktarmali(durakAnahtar(k, ISKELE), u);
+      if (box(o % n, Math.floor(o / n), VAPUR.yakin) > 0 || (VAPUR.kara.acik && VAPUR.yolcu.acik && this.yolcular.yakin(durakAnahtar(o, ISKELE)).is.length)) useful.push(u); else aktarmali(durakAnahtar(k, ISKELE), u);
     }
     // SORULAR 169: otobüs durağı, turdaki başka bir durak iş ya da dükkân yakınındaysa kullanışlı
     for (const tur of this.otobusTurlari) {
@@ -1833,7 +1836,8 @@ export class Traffic {
     return r ? r !== OTOYOL.tur : !!this.w.paths[m] || this.w.ground[m] === MEYDAN;
   }
 
-  walkGraph(starts: number[], goals: Set<number>, to: number): number[] | null {
+  /** enCok: aranan en çok köşe (uzun yürüyüşte büyük). */
+  walkGraph(starts: number[], goals: Set<number>, to: number, enCok = 3200): number[] | null {
     this.refreshZebra();
     const N = this.w.size, r = this.w.roads, pa = this.w.paths, gr = this.w.ground;
     const tx = to % N, tz = Math.floor(to / N);
@@ -1861,7 +1865,7 @@ export class Traffic {
         if (qz === 0 && j > 0) add((k - N) * 4 + (q ^ 2), adim(k, k - N));
       },
       (n) => (Math.abs((n >> 2) % N - tx) + Math.abs(Math.floor((n >> 2) / N) - tz)) * 0.8,
-      3200,
+      enCok,
     );
   }
 
@@ -2005,6 +2009,7 @@ export class Traffic {
     this.taraftar.cik(dt);
     this.yolcular.trenler();
     this.yolcular.vapurlar();
+    this.yolcular.iskeleYolcu();
     this.yolcular.temizle();
     this.durakTalep.step(dt);
     const yolda = this.walkers.length + this.yolcular.icinde.length;

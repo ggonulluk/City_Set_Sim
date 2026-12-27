@@ -1001,3 +1001,6 @@ Bisikletlinin karedeki yerini yüzdeyle tutuyoruz: 0 giriş, 1 çıkış. Ama vi
 
 ## 407. Torbadan çekme ve gizli yan etki
 Olaylar bir torbadan çekilir gibi seçilir: torba bitmeden aynısı gelmez. Olaylara saat koyunca sinsi bir sorun doğdu: gece torbada az olay olduğu için torba çabucak boşalır ve yeniden dolar. Eski kod dolarken herkesi geri koyuyordu; yani gece geçince dün öğlenki sergi hemen yine gelebilirdi. Çözüm, yalnızca o saatte çıkabilenleri geri koymak. Yeni bir kural eklerken sor: eski kural hangi varsayıma dayanıyordu?
+
+## 408. Küçük sayıların yuvarlanması
+Sokaktaki yaya sayısı nüfusun yüzde 5'i olarak hesaplanıp aşağı yuvarlanıyordu. Bin kişilik şehirde sorun yok; on kişilik köyde 0,5 kişi, yani hep sıfır. Oranla çalışan her kuralı en küçük durumda da dene: büyükte görünmeyen kusur küçükte tam bir sessizliğe döner.

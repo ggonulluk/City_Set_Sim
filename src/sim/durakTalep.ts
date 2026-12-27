@@ -45,16 +45,16 @@ export class DurakTalep {
 
   private kur(): void {
     const y = this.t.yolcular, is: Akis = new Map(), ev: Akis = new Map(), duraklar = y.durakListe(), kisi = new Map<number, number>(), agir = new Map<number, number>();
-    const W = (d: number) => agir.get(d) ?? agir.set(d, y.yakin(d).is.reduce((n, b) => n + kisiOf(b), 0)).get(d)!;
+    const W = (d: number) => agir.get(d) ?? agir.set(d, y.yakin(d).is.reduce((n, b) => n + kisiOf(b) * y.agirlik(d, b), 0)).get(d)!;
     const evDurak = new Map<Building, { d: number; pay: number; uz: number }>(), N = this.w.size;
     const yollar = new Map<number, { dogru: number[]; aktarma: ReturnType<typeof y.aktarmalar> }>();
     for (const d of duraklar) {
       const dogru = (y.hat(d) ?? []).filter((x) => x !== d && W(x) > 0), aktarma = y.aktarmalar(d, 'is');
       if (!dogru.length && !aktarma.length) continue;
       yollar.set(d, { dogru, aktarma });
-      const pay = this.pay(d) * (dogru.length ? 1 : AKTARMA.durakPay), k = d % 0x100000;
+      const tam = this.pay(d) * (dogru.length ? 1 : AKTARMA.durakPay), k = d % 0x100000;
       for (const b of y.yakin(d).ev) {
-        const o = evDurak.get(b), uz = Math.abs(b.i - (k % N)) + Math.abs(b.j - Math.floor(k / N));
+        const pay = tam * y.agirlik(d, b), o = evDurak.get(b), uz = Math.abs(b.i - (k % N)) + Math.abs(b.j - Math.floor(k / N));
         if (!o || pay > o.pay || (pay === o.pay && uz < o.uz)) evDurak.set(b, { d, pay, uz });
       }
     }
@@ -123,6 +123,6 @@ export class DurakTalep {
     const y = this.t.yolcular, bekleyen = Math.max(Math.round(this.bekleyen(d)), y.bekleyen(d));
     const binen = Math.max(this.gun === this.w.day ? Math.round(this.binis.get(d) ?? 0) : 0, y.bugunBinen(d));
     const hal: DurakHal = !y.acik(d) ? 'gece' : !this.gunluk(d) && !(durakTuru(d) === 1 && this.w.railNet.disDurak(d % 0x100000) && y.yakin(d).ev.length) ? 'yolcuYok' : bekleyen >= A.sigan[durakTuru(d)] * A.kalabalik ? 'kalabalik' : 'sakin';
-    return { bekleyen, binen, evler: y.yakin(d).ev.reduce((n, b) => n + kisiOf(b), 0), hal };
+    return { bekleyen, binen, evler: Math.ceil(y.yakin(d).ev.reduce((n, b) => n + kisiOf(b) * y.agirlik(d, b), 0)), hal };
   }
 }

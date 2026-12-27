@@ -145,6 +145,12 @@ export const VAPUR = {
    */
   yolcu: { acik: true, bekleyen: 6, sigan: 60, yakin: 7, siraBas: 0.55, siraAra: 0.11, uc: 1.12, en: 0.14 },
   /**
+   * İskeleye yalnızca yakından değil, yürüyerek ulaşılan bütün karadan yolcu gelir (SORULAR 258): en çok `yol` kare yürüyüş.
+   * Uzaktaki bina uzaklığının karesiyle seyrekleşir. `pay`: 4 karenin dışındaki evin vapur payı (yakındakine göre).
+   * `ara`: gündüz bu kadar tikte bir her iskeleye bir yolcu çıkar (birkaç evlik yerde de vapur boş kalmasın). `acik: false` kapatır.
+   */
+  kara: { acik: true, yol: 100, pay: 0.5, ara: 150 },
+  /**
    * Klasik İstanbul vapuru (SORULAR 245): bu haritalarda, 1950 ve günümüzde. İskeleden geri çıkar (`geri` kare) ve `donus`
    * kareye kadar burnunu yola çevirir; açıkta `yan` kare sağdan gider
    * (karşılaşan vapurlar çakışmasın); yalnızca görüntü, tarife değişmez. `acik: false` kapatır: her yerde sade iki başlı vapur.

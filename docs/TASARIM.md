@@ -874,6 +874,7 @@ Kullanıcı kararı: hepsi yapılacak, performansı bozmadan, planlı ve aşamal
 | 2026-12-26 | Danışman dar yolu kavşaktan kavşağa bütün gösterir, en çok 40 kare, kuyruk sürüyorsa kavşağın ötesine geçer | Tek kare göstermek: kuyruk yan kareye kayıyordu. Yolu kendiliğinden genişletmek: işi çocuk yapsın |
 | 2026-12-26 | Deneme şehrinin kuzey-güney bağlantısı cadde | Araç tavanını yükseltmek: gecikme 3,8’e çıkıyordu. Bulvar: biraz daha iyi (1.480 yolculuk) ama şehirde hiç dar yer kalmıyordu |
 | 2026-12-26 | Vapurun yeri simülasyonda, oyun saatinden hesaplanır (`sim/vapur.ts`); görüntü ve yolcular aynı tarifeyi okur. Vapur yolcusu trafik payını değiştirmez. | Yolcu vapurla aynı anda aynı yerde olmalı; ⏸ ve ⏩ kendiliğinden doğru çalışır, kayda alan eklenmez |
+| 2026-12-27 | Vapura yürünerek ulaşılan bütün karadan yolcu gelir; uzak bina uzaklığın karesiyle seyrekleşir | Tek bina bile yolcu göndersin istendi; bütün uzak evler tam sayılsaydı trafik olduğundan rahat görünürdü (SORULAR 258) |
 | 2026-12-27 | Olayların saati var: sergi gündüz, elektrik kesintisi akşam ve gece; aciller her saat | Gece 2.30’da okul sergisi inandırıcı değildi; gece yalnızca iki özel olay olduğu için olay da seyrekleşir (SORULAR 259) |
 | 2026-12-27 | Bisikletli virajda çeyrek daire izler, yeşil şerit de aynı yayda | İkisi aynı geometriden gelince bisikletli şeritten çıkmaz ve sıçramaz (SORULAR 257) |
 | 2026-12-27 | Araç yatarken döndürülmez, gövdenin üstü kaydırılır | Döndürülseydi tekerlekler bir yanda yola gömülür, öteki yanda havada kalırdı (SORULAR 250) |
