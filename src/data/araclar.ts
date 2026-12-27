@@ -122,3 +122,18 @@ export const GUNDELIK = {
   /** Yeni bina ya da seviye atlayan bina için beton mikseri gelme olasılığı. */
   mikser: 0.25,
 };
+
+/** Araçların akıcı çizimi (SORULAR 250, render/aracAkisi.ts; yalnızca görüntü). acik: false eski çizimi getirir. */
+export const ARAC_AKIS = {
+  acik: true,
+  /** Gerçek yeri izleme sıkılığı (1/saniye): büyükse gecikme kısalır, kalkış ve duruş sertleşir. */
+  hiz: 14,
+  /** Toplam gecikme (saniye): bir adım + 2 / hiz. Varışta bununla kapatılır. */
+  gecikme: 0.24,
+  /** Şerit yeri bir kare boyunca ne kadar hızlı oturur. */
+  serit: 4,
+  /** Rota değişince (otobüs duraktan çıkarken) eski yerinden süzülme hızı (1/saniye) ve en uzak pay (kare). */
+  suzul: 2.5, enUzak: 1.2,
+  /** Bu kadar oyun saniyesi atlanırsa (saat değişti, araç uzun süre çizilmedi) araç doğrudan yerine geçer. */
+  kopuk: 1,
+};

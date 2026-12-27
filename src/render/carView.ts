@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import { deckHeightAt } from '../sim/terrain';
 import type { World } from '../sim/world';
-import { aracOfset, pose, walkerPose, type Pose } from '../sim/traffic';
+import { aracOfset, pose, walkerPose, type Car, type Pose } from '../sim/traffic';
 import { yayaZemin } from '../sim/yayaUst';
 import { RAY } from '../data/raylar';
 import { durakTuru } from '../sim/yolcu';
 import { TRAFIK } from '../data/yollar';
 import { yanindanGec, type ParkEden } from './sahneView';
 import { HUMAN_GAIT, addWalkAttr, keepColorMaterial, ortaAyrinti, roundMissionVehicles, roundVehicles, taraftarSusu, walkClock, walkMaterial, walkerModel } from './figures';
-import { AracTuru, GEZI } from '../data/araclar';
+import { ARAC_AKIS, AracTuru, GEZI } from '../data/araclar';
+import { AracAkisi } from './aracAkisi';
 import { gfx } from './quality';
 import { GeoBuilder } from './geo';
 import { gorunur } from './gorus';
@@ -112,6 +113,11 @@ export class CarView {
   park: readonly ParkEden[] = [];
   model(arac: number): THREE.BufferGeometry { return this.kinds[arac].geometry; }
 
+  /** Araçların akıcı yeri (SORULAR 250). */
+  private akis = new AracAkisi();
+  /** Araç ekranda nerede görünüyor (kapalıysa ya da hiç çizilmediyse false: simülasyondaki yeri kullanılır). */
+  aracYeri(c: Car, out: Pose): boolean { return ARAC_AKIS.acik && this.akis.gorunen(c, out); }
+
   /** 1900 araçları (Not 2, 40). */
   private old = false;
   private fifties = false;
@@ -155,15 +161,15 @@ export class CarView {
     for (const m of [...this.kinds, this.walkers, ...this.midKinds, this.midWalkers, ...this.lowKinds, this.lowWalkers]) if (m !== walkers && !kinds.includes(m)) m.count = 0;
     if (w.version.junctions !== this.seenJ) { this.seenJ = w.version.junctions; this.katli = w.katliCount() > 0; }
     const counts = this.kinds.map(() => 0), susSay = [0, 0];
+    const ara = Math.min(1, alpha), an = (w.tick + ara) * tickDt;
     for (const c of tr.cars) {
       const slot = c.dugun !== undefined ? 0 : c.kind === AracTuru.Otomobil ? GOVDE[c.id % GOVDE.length] : c.kind;
       const mesh = kinds[slot];
       const n = counts[slot];
       if (n >= mesh.instanceMatrix.count) continue;
-      const tile = c.path[c.k];
+      const tile = ARAC_AKIS.acik ? this.akis.yer(w, c, an, (1 - ara) * tickDt, this.pose) : c.path[c.k];
       if (w.tunnels[tile]) continue; // tünelde görünmez
-      const tt = Math.min(0.999, c.t + c.v * tickDt * alpha);
-      pose(N, c.path[c.k - 1] ?? -1, tile, c.path[c.k + 1] ?? -1, tt, aracOfset(w.roads[tile], !!w.tekYon[tile], c), this.pose, w.gobekMi(tile));
+      if (!ARAC_AKIS.acik) pose(N, c.path[c.k - 1] ?? -1, tile, c.path[c.k + 1] ?? -1, Math.min(0.999, c.t + c.v * tickDt * alpha), aracOfset(w.roads[tile], !!w.tekYon[tile], c), this.pose, w.gobekMi(tile));
       if (!gorunur(this.pose.x, this.pose.z)) continue; // ekran dışı: çizilmez
       if (this.park.length) yanindanGec(this.park, this.pose);
       if (c.dugun !== undefined) { const q = c.dugun ? 1 : 0; if (susSay[q] < DUGUN.araba) this.place(this.sus[q], susSay[q]++, this.pose, 0.04, WHITE, !this.uzak); }

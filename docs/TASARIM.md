@@ -874,6 +874,7 @@ Kullanıcı kararı: hepsi yapılacak, performansı bozmadan, planlı ve aşamal
 | 2026-12-26 | Danışman dar yolu kavşaktan kavşağa bütün gösterir, en çok 40 kare, kuyruk sürüyorsa kavşağın ötesine geçer | Tek kare göstermek: kuyruk yan kareye kayıyordu. Yolu kendiliğinden genişletmek: işi çocuk yapsın |
 | 2026-12-26 | Deneme şehrinin kuzey-güney bağlantısı cadde | Araç tavanını yükseltmek: gecikme 3,8’e çıkıyordu. Bulvar: biraz daha iyi (1.480 yolculuk) ama şehirde hiç dar yer kalmıyordu |
 | 2026-12-26 | Vapurun yeri simülasyonda, oyun saatinden hesaplanır (`sim/vapur.ts`); görüntü ve yolcular aynı tarifeyi okur. Vapur yolcusu trafik payını değiştirmez. | Yolcu vapurla aynı anda aynı yerde olmalı; ⏸ ve ⏩ kendiliğinden doğru çalışır, kayda alan eklenmez |
+| 2026-12-27 | Araçlar gerçek yerini 0,24 sn gecikmeyle izler, ileriyi tahmin etmez | Tahmin, araç durunca geri zıplatıyordu; gecikme her araçta aynı olduğu için kuyruk bozulmaz (SORULAR 250) |
 | 2026-12-27 | Yavruyu bulan komşu açıkta bekler, yavru giderken el sallar | Eski yeri yandaki evin duvarına gömülüydü, hareketi görünmüyordu (SORULAR 249) |
 | 2026-12-27 | Kedi sahibi beklerken seslenir, kedi gelince eğilip sever | Kavuşma sahnenin asıl anı; çocuk işin neden yapıldığını görsün (SORULAR 249) |
 | 2026-12-27 | Sedyenin tutma kolları var; görevli sedyenin ucuna yaklaştıkça kolu tutar, uzaklaşınca bırakır | Ayrı zaman çizelgesi gerekmez, sahne değişse de el doğru yerde kalır (SORULAR 249) |

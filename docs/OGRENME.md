@@ -985,3 +985,7 @@ Kedi aramasında polislerin işi belliydi, ama sahneyi asıl anlatan kedisini be
 ## 402. Test geçer, göz yakalar
 
 Komşunun el salladığını test doğruladı: kol açısı doğruydu. Ama ekran görüntüsünde komşu yandaki evin duvarına gömülüydü, yani hareketi kimse göremezdi. Test "hesap doğru mu?" sorusunu yanıtlar, "oyuncu bunu görüyor mu?" sorusunu yanıtlamaz. Görsel işlerde ikisi de gerekir.
+
+## 403. Tahmin etmek mi, biraz geriden gelmek mi?
+
+Simülasyon saniyede 10 adım atar, ekran ise 60 kare çizer. Aradaki kareleri doldurmanın iki yolu var: aracın nereye gideceğini tahmin etmek ya da bilinen yerini biraz geriden izlemek. Tahmin gecikmesizdir ama araç durunca yanılır ve görüntü geri zıplar. Geriden izlemek saniyenin dörtte biri kadar gecikir ama hiç yanılmaz. Oyuncu bu küçük gecikmeyi fark etmez, zıplamayı hemen fark eder.

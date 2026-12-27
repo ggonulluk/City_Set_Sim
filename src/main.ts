@@ -113,7 +113,7 @@ import { GUN_AMAC, GUN_IKON, KISI_GUN, KISI_GUN_KART } from './data/kisiGun';
 import { KisiGun } from './sim/kisiGun';
 import type { AracTuru } from './data/araclar';
 import { aracKonum, enYakinAday, ilerlemeOf, takipKart, yayaKonum, type Takip } from './sim/takip';
-import type { Pose } from './sim/traffic';
+import type { Car, Pose } from './sim/traffic';
 import { AO_AYAR, PostFX } from './render/post';
 import { lockMask, smoothSteps } from './render/smoothTerrain';
 import { AutoQuality, detectQuality, gfx, gfxFor, GRAFIK_DUZEY, startLevel, type Grafik } from './render/quality';
@@ -813,12 +813,12 @@ let gunSerbest = false;
 const saatYazi = (h: number) => `${String(Math.floor(h % 24)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
 /** Dokunuşa en yakın araç ya da yaya (ekranda en çok `px` piksel uzakta). */
 function takipAday(ndc: THREE.Vector2, px = 28): Takip | null {
-  const tr = world.traffic, N = world.size, ad: { x: number; y: number; v: Takip }[] = [];
+  const tr = world.traffic, ad: { x: number; y: number; v: Takip }[] = [];
   const ekle = (p: Pose, v: Takip) => {
     takipV.set(p.x, yayaZemin(world.terrain, p), p.z).project(rig.camera);
     if (Math.abs(takipV.x) <= 1 && Math.abs(takipV.y) <= 1) ad.push({ x: takipV.x, y: takipV.y, v });
   };
-  for (const c of tr.cars) if (!world.tunnels[c.path[c.k]]) ekle(aracKonum(N, world.roads, c, takipPose, world.tekYon, world.gobekMi(c.path[c.k])), { tur: 'arac', id: c.id, vardi: null });
+  for (const c of tr.cars) if (!world.tunnels[c.path[c.k]]) ekle(aracYer(c), { tur: 'arac', id: c.id, vardi: null });
   for (const w of tr.walkers) if (!w.gizli && w.hal !== 'seyir') ekle(yayaKonum(world, w, takipPose), { tur: 'yaya', id: w.id, vardi: null });
   return enYakinAday(ad, ndc.x, ndc.y, innerWidth / innerHeight, px / (innerHeight / 2));
 }
@@ -863,6 +863,10 @@ function gunIceride(g: KisiGun, dt: number, time: number): void {
   else kart.ikon = '🚧';
   hud.showTakip(kart);
 }
+/** Aracın ekranda göründüğü yer (SORULAR 250): kamera, dokunuş ve işaret araçla birlikte gider. */
+function aracYer(c: Car): Pose {
+  return carView.aracYeri(c, takipPose) ? takipPose : aracKonum(world.size, world.roads, c, takipPose, world.tekYon, world.gobekMi(c.path[c.k]));
+}
 /** Her karede: kamera izlenene kayar, kart güncellenir. Varınca kart biraz kalır, sonra kapanır. */
 function takipKare(dt: number, time: number): void {
   if (!takip) return;
@@ -884,7 +888,7 @@ function takipKare(dt: number, time: number): void {
     if (takip.vardi === null) takip.vardi = time;
     if (time - takip.vardi > TAKIP_AYAR.vardiBekle) { takipBitir(); return; }
   }
-  if (c) aracKonum(world.size, world.roads, c, takipPose, world.tekYon, world.gobekMi(c.path[c.k]));
+  if (c) aracYer(c);
   else if (w) yayaKonum(world, w, takipPose);
   else if (ray) [takipPose.x, takipPose.z] = world.railNet.pose(ray, RAY.vagonBoy, 1);
   else if (gemi) [takipPose.x, takipPose.z] = hatNokta(gemi.h, gemi.d);
@@ -2097,7 +2101,7 @@ function pencereCiz(dt: number, time: number): void {
   pencereCizildi = false;
   const m = world.merkez;
   if (!m || oda.pencere.hidden || cekim) return;
-  const c = pencereCagri(m), N = world.size;
+  const c = pencereCagri(m);
   oda.goster(c ? `${OLAYLAR[c.olay.tur].ikon} ${OLAYLAR[c.olay.tur].ad}` : '', c?.evre === 'is');
   if (!c) { pencereBakis = ''; return; }
   pencereCizildi = true;
@@ -2119,7 +2123,7 @@ function pencereCiz(dt: number, time: number): void {
   } else {
     const a = world.traffic.cars.find((x) => x.task === c.olay.id);
     if (!a) return;
-    const p = aracKonum(N, world.roads, a, takipPose, world.tekYon, world.gobekMi(a.path[a.k]));
+    const p = aracYer(a);
     pencereBakis = '';
     pRig.yaw = pRig.yawTarget = Math.PI / 4; pRig.egim = 0.95; pRig.target.set(p.x, deckHeightAt(world.terrain, p.x, p.z), p.z); pRig.setViewH(5); pRig.apply();
   }
@@ -2253,14 +2257,14 @@ function merkezIsaret(c: Cagri | null): void {
   if (kamera) { merkezKart.isaretle([]); return; } // yakın görünümde simgeler sahneyi örtmesin
   const m = gm()!, h = m.hazir, a = h && h.kalan > 0 ? world.traffic.cars.find((x) => x.id === h.arac) : null;
   if (h && !(c && c.evre !== 'ekip' && c.hizmet === h.hizmet)) {
-    const p = a ? aracKonum(N, world.roads, a, takipPose, world.tekYon, world.gobekMi(a.path[a.k])) : { x: (h.kare % N) + 0.5, z: Math.floor(h.kare / N) + 0.5 };
+    const p = a ? aracYer(a) : { x: (h.kare % N) + 0.5, z: Math.floor(h.kare / N) + 0.5 };
     ekle(EKIPLER.find((e) => e.hizmet === h.hizmet)!.ikon, a ? 'arac' : 'hazir', p.x, deckHeightAt(world.terrain, p.x, p.z) + 0.3, p.z);
   }
   if (!c) { merkezKart.isaretle(list); return; }
   for (const x of m.cagrilar) {
     const b = world.buildings.get(x.olay.key), def = OLAYLAR[x.olay.tur];
     if (b && x.evre !== 'bitti') ekle(def.ikon, x === c ? 'olay' : x.evre === 'ekip' || x.evre === 'yol' ? 'oteki bekler' : 'oteki', b.i + (b.w ?? 1) / 2, olayUst(b, x), b.j + (b.d ?? b.w ?? 1) / 2);
-    for (const a of world.traffic.cars) if (a.task === x.olay.id) { const p = aracKonum(N, world.roads, a, takipPose, world.tekYon, world.gobekMi(a.path[a.k])); ekle(def.aracIkon, 'arac', p.x, deckHeightAt(world.terrain, p.x, p.z) + 0.3, p.z); }
+    for (const a of world.traffic.cars) if (a.task === x.olay.id) { const p = aracYer(a); ekle(def.aracIkon, 'arac', p.x, deckHeightAt(world.terrain, p.x, p.z) + 0.3, p.z); }
   }
   if (c.evre === 'yol') { const x = (c.bas % N) + 0.5, z = Math.floor(c.bas / N) + 0.5; ekle(OLAYLAR[c.olay.tur].aracIkon, 'merkez', x, deckHeightAt(world.terrain, x, z), z); }
   merkezKart.isaretle(list);
