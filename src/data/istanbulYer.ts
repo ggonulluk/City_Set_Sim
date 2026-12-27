@@ -19,6 +19,7 @@ export const ISTANBUL_YER = {
   topkapi: [28.9834, 41.0115],
   dolmabahce: [29.0005, 41.0392],
   beylerbeyi: [29.0398, 41.0424],
+  haydarpasa: [29.0187, 40.9962],
   bogazKuzey: [29.11, 41.20],
   karadeniz: [29.20, 41.25],
   marmara: [28.90, 40.92],

@@ -9,6 +9,7 @@ import { hash2 } from '../sim/rng';
 import { gfx } from './quality';
 import { CATI_DEGIL, DUKKAN, dukkanYap } from './dukkan';
 import { stadyumModel } from './stadyum';
+import { haydarpasaModel } from './gar';
 import { GeoBuilder } from './geo';
 import { kanat } from './tekne';
 import { CEVRE_PENCERE, cevrePencere } from './cevrePencere';
@@ -1932,6 +1933,7 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     tree(g, -1.3, 0.3, 0.65); tree(g, -0.6, 0.3, 0.55); tree(g, 0.6, 0.3, 0.55);
     return g.build();
   },
+  'hizmet-haydarpasa': haydarpasaModel,
   // Not 124: Beylerbeyi Sarayı (2 × 1, kıyı). Arkada (−z) rıhtım ve iki deniz köşkü, ortada beyaz iki katlı saray, önde teraslı bahçe
   'hizmet-beylerbeyi': () => {
     const g = new GeoBuilder().box(1.94, 0.6, 0.94, 0, -0.58, 0, BASE).box(1.92, 0.02, 0.92, 0, 0, 0, '#a9c98e');

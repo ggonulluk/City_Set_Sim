@@ -55,7 +55,7 @@ grup('bOkul', ['okul', 'lise', 'universite', 'hastane', 'teknoloji', 'firlatma']
 grup('bGuvenlik', ['polis', 'itfaiye', 'belediye', 'banka', 'postane', 'kargo', 'otogar', 'liman', 'havalimani']);
 grup('bGida', ['tarla', 'ambar', 'firin', 'market', 'ciftlik', 'bahce', 'balikci', 'tasocagi', 'maden', 'benzinci', 'tamirci']);
 grup('bEglence', ['sinema', 'avm', 'konser', 'lunapark', 'heykel', 'anit', 'saat', 'muze', 'buyukAnit', 'kayak', 'restoran', 'otel',
-  'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'topkapi', 'dolmabahce', 'beylerbeyi']);
+  'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'topkapi', 'dolmabahce', 'beylerbeyi', 'haydarpasa']);
 export const bakimKalemi = (id: HizmetId): KalemId => BAKIM_KALEMI[id] ?? 'bMahalle';
 
 export const RAPOR_METIN = {

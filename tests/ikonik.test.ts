@@ -18,8 +18,8 @@ function dunya(map: 'istanbul' | 'vadi') {
 }
 
 describe('ikonik yapılar', () => {
-  it('sekiz yapı var, yalnızca İstanbul haritasında kurulur', () => {
-    expect(IKONLAR.sort()).toEqual(['ayasofya', 'beylerbeyi', 'dolmabahce', 'galata', 'kizkulesi', 'suleymaniye', 'sultanahmet', 'topkapi']);
+  it('dokuz yapı var, yalnızca İstanbul haritasında kurulur', () => {
+    expect(IKONLAR.sort()).toEqual(['ayasofya', 'beylerbeyi', 'dolmabahce', 'galata', 'haydarpasa', 'kizkulesi', 'suleymaniye', 'sultanahmet', 'topkapi']);
     for (const id of IKONLAR) {
       expect(hizmetVar(id, 'gunumuz', 'istanbul')).toBe(true);
       expect(hizmetVar(id, 'gunumuz', 'vadi')).toBe(false);
@@ -154,5 +154,53 @@ describe('saraylar (Not 124)', () => {
     expect(w.serviceConnected(b)).toBe(false);
     w.placePaths(Array.from({ length: 5 }, (_, k) => [19 + k, 22] as [number, number]));
     expect(w.serviceConnected(b)).toBe(true);
+  });
+});
+
+describe('Haydarpaşa Garı (SORULAR 239)', () => {
+  it('denize döner: yön kıyıya göre seçilir, sonradan yapılan yol yüzünü çevirmez', () => {
+    const w = denizli(); // deniz doğuda, x 29'dan sonra
+    expect(w.serviceWhy(10, 20, 'haydarpasa')).toBe('kiyi');
+    const y = w.hizmetYeri(27, 20, 'haydarpasa');
+    expect([y.why, y.yon, y.w, y.d]).toEqual([null, 1, 2, 3]); // uzun kenar kıyı boyunca
+    expect(w.placeService(y.i, y.j, 'haydarpasa', y.yon)).toBe(true);
+    const b = w.buildingAt(y.i, y.j)!;
+    expect(b.facing).toBe(3); // modelin arkası (deniz cephesi) doğuya bakar
+    w.placeRoads(Array.from({ length: 20 }, (_, k) => [y.i - 1, k + 10] as [number, number]));
+    for (let k = 0; k < 20; k++) w.step();
+    expect(b.facing).toBe(3);
+    expect(w.serviceConnected(b)).toBe(true);
+  });
+
+  it('patika da yeter; raysız turist getirir', () => {
+    const w = denizli();
+    expect(w.placeService(27, 18, 'haydarpasa', 1)).toBe(true);
+    const b = w.buildingAt(27, 18)!;
+    w.placePaths(Array.from({ length: 5 }, (_, k) => [26, 17 + k] as [number, number]));
+    expect(w.serviceConnected(b)).toBe(true);
+    w.placeRoads(Array.from({ length: 64 }, (_, k) => [k, 40] as [number, number]).filter(([i]) => i < 29));
+    expect(turizm(w).gelir).toBeGreaterThan(0);
+  });
+
+  it('gerçek İstanbul haritasında gerçek yerine kurulur ve denize bakar', () => {
+    for (const boy of [64, 128]) {
+      const w = new World(5, boy, { map: 'istanbul' });
+      w.mode = 'serbest';
+      const [x, z] = istanbulKare(...HIZMETLER.haydarpasa.gercekYer!, boy);
+      const y = w.hizmetYeri(Math.floor(x), Math.floor(z), 'haydarpasa');
+      expect(y.why).toBeNull();
+      expect(w.placeService(y.i, y.j, 'haydarpasa', y.yon)).toBe(true);
+      expect(w.buildingAt(y.i, y.j)!.facing).toBe(1); // batıya, Boğaz'a
+      expect(gercekYerde('haydarpasa', y.i, y.j, boy)).toBe(true);
+    }
+  });
+
+  it('kare olmayan yapı yarım tur döner (yandaki kareye taşmaz), kare yapı çeyrek tur', () => {
+    const w = dunya('istanbul');
+    w.placeService(20, 20, 'topkapi'); w.placeService(30, 30, 'galata');
+    const t = w.buildingAt(20, 20)!, g = w.buildingAt(30, 30)!, a = t.facing, c = g.facing;
+    w.rotateAt(20, 20); w.rotateAt(30, 30);
+    expect(t.facing).toBe((a + 2) % 4);
+    expect(g.facing).toBe((c + 1) % 4);
   });
 });

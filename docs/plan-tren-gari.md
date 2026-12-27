@@ -1,6 +1,6 @@
 # Tren garı ve Haydarpaşa Garı (SORULAR 236, 239)
 
-Durum: taslak, onay bekliyor. Görsel: `gorsel-gar-taslak.png`. Modellerin taslak kodu: `taslak/gar-model.ts` (oyuna bağlı değil).
+Durum: A-E onaylandı (2026-12-27). 1. adım Haydarpaşa ✅ (`gorsel-haydarpasa.png`, model `src/render/gar.ts`), sırada 2. adım tren garı. Görsel: `gorsel-gar-taslak.png`. Modellerin taslak kodu: `taslak/gar-model.ts` (oyuna bağlı değil).
 
 ## Haydarpaşa Garı modeli
 - 3 × 2 kare, 4.924 üçgen (ikonik yapı sınırı 5.000), penceresi 200'ün üstünde, gece ışıklı.
@@ -24,4 +24,5 @@ Durum: taslak, onay bekliyor. Görsel: `gorsel-gar-taslak.png`. Modellerin tasla
 ## Çelişki denetimi (taslakta görülen)
 - Hazır istasyonun turuncu sundurması garın peronuyla üst üste biniyor: gar varken o taraftaki sundurma çizilmeyecek.
 - Gar da "yol bağla" simgesi gösteriyor: otogar gibi yola ihtiyacı var, simge doğru. Haydarpaşa'ya patika yeter.
-- Menüde 🚉 simgesi istasyonla karışmasın: gara 🏫 değil, saatli gar simgesi seçilecek.
+- 🚉 tren istasyonunun simgesi; karışmasın diye Haydarpaşa'nın simgesi 🚂.
+- Uzun yapı döndürülünce çeyrek tur dönüp yandaki kareye taşıyordu (havalimanı ve saraylar da): kare olmayan yapı artık yarım tur döner.

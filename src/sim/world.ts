@@ -114,7 +114,7 @@ export const ROAD_REACH = 3;
 /** Yalnızca patikayla bağlanması yeten hizmetler (araç gerekmez). */
 // Not 42: anıt ve heykele patika da yeter; Not 8: tarlaya da (traktör yolu sayılır)
 // Yayayla gidilen yapılar: patika da yeter. Tarihî yarımadanın camileri ve Ayasofya da (Not 69: dar sokaklı, yaya bölgesi)
-const YAYA_YETER = new Set<HizmetId>(['park', 'cami', 'kilise', 'heykel', 'anit', 'buyukAnit', 'saat', 'tarla', 'ayasofya', 'sultanahmet', 'suleymaniye', 'topkapi', 'basketbol', 'tenis', 'havuz', 'pazar']);
+const YAYA_YETER = new Set<HizmetId>(['park', 'cami', 'kilise', 'heykel', 'anit', 'buyukAnit', 'saat', 'tarla', 'ayasofya', 'sultanahmet', 'suleymaniye', 'topkapi', 'haydarpasa', 'basketbol', 'tenis', 'havuz', 'pazar']);
 /**
  * Not 72: araç çıkaran hizmetler (ekip aracı, kamyon, otobüs, otopark). Bunlar yol ister; geri kalanlara
  * ana yola bağlanan patika ağı da yeter (patika binalar arasında dolanıp sonunda ana yola çıkıyorsa).
@@ -2129,16 +2129,18 @@ export class World {
    */
   hizmetYeri(ci: number, cj: number, id: HizmetId): { i: number; j: number; yon: number; w: number; d: number; why: HizmetRed | null } {
     const yonler = HIZMETLER[id].uzun ? [0, 1] : [0];
-    let ilk: { i: number; j: number; yon: number; w: number; d: number; why: HizmetRed | null } | null = null;
+    type Yer = { i: number; j: number; yon: number; w: number; d: number; why: HizmetRed | null };
+    let ilk: Yer | null = null, deniz: Yer | null = null, denizPuan = -1;
     for (const yon of yonler) {
       const [w, d] = this.hizmetEbat(id, yon);
       const i = ci - Math.floor((w - 1) / 2), j = cj - Math.floor((d - 1) / 2);
       const why = this.serviceWhy(i, j, id, yon);
       const r = { i, j, yon, w, d, why };
-      if (!why) return r;
+      if (!why && !HIZMETLER[id].denizeBak) return r;
+      if (!why) { const p = this.denizYonu(i, j, w, d, yon).puan; if (p > denizPuan) { denizPuan = p; deniz = r; } }
       ilk ??= r;
     }
-    return ilk!;
+    return deniz ?? ilk!;
   }
 
   /** Hizmet binası neden kurulamaz (önizleme etiketi); kurulabilirse null. */
@@ -2371,6 +2373,7 @@ export class World {
     // Not 77: uzun yapı uzun kenarındaki yola bakar (model uzun kenarı önde çizilir)
     if (def.uzun) {
       const [w, d] = this.hizmetEbat(id, yon);
+      if (def.denizeBak) return this.denizYonu(i, j, w, d, yon).yon;
       const r = this.edgeScan(i, j, w, yon ? 1 : 0, ROAD_REACH, (x, y) => this.binaYolu(x, y), d)?.d;
       return yon ? (r === 3 ? 3 : 1) : (r === 2 ? 2 : 0);
     }
@@ -2380,6 +2383,17 @@ export class World {
       ?? adaY
       ?? this.edgeScan(i, j, n, 0, TELEFERIK.yakin, (x, y) => this.cableEnds.has(this.idx(x, y)))?.d
       ?? (YAYA_YETER.has(id) || !ARAC_ISTER.has(id) ? this.edgeScan(i, j, n, 0, 1, (x, y) => this.isPath(x, y))?.d : undefined) ?? 0;
+  }
+
+  /** SORULAR 239: arka uzun kenarı denizi en çok gören yön ve o kenarın önündeki (4 kare) su karesi sayısı. */
+  private denizYonu(i: number, j: number, w: number, d: number, yon: number): { yon: number; puan: number } {
+    const su = (x: number, y: number) => (this.inBounds(x, y) && tileAt(this.terrain, x, y) === Tile.Water ? 1 : 0);
+    let bir = 0, iki = 0; // bir: sol/üst kenarın önü, iki: sağ/alt kenarın önü
+    for (let r = 1; r <= 4; r++) for (let k = 0; k < (yon ? d : w); k++) {
+      bir += yon ? su(i - r, j + k) : su(i + k, j - r);
+      iki += yon ? su(i + w - 1 + r, j + k) : su(i + k, j + d - 1 + r);
+    }
+    return { yon: iki > bir ? (yon ? 3 : 2) : (yon ? 1 : 0), puan: Math.max(bir, iki) };
   }
 
   /** Not 75: kıyı yapısının karesi: kara (kum, kaya, eğim serbest), dere değil. Kurulurken düzlenir. */
@@ -2816,7 +2830,7 @@ export class World {
     return b?.service ? { kind: 'hizmet', b } : null;
   }
 
-  /** Çeyrek tur döndür. Hizmet binası artık kendiliğinden yola dönmez (oyuncunun seçimi). */
+  /** Çeyrek tur döndür (kare olmayan yapı yarım tur: çeyrek dönse yandaki kareye taşar). Hizmet binası artık kendiliğinden yola dönmez (oyuncunun seçimi). */
   rotateAt(i: number, j: number): boolean {
     const r = this.rotatable(i, j);
     if (!r || this.kalkisKilit(i, j)) return false;
@@ -2825,7 +2839,7 @@ export class World {
       this.decorRot[k] = (this.decorRot[k] + 1) % 4;
       this.version.decor++;
     } else {
-      r.b.facing = (r.b.facing + 1) % 4;
+      r.b.facing = (r.b.facing + ((r.b.w ?? 1) === (r.b.d ?? 1) ? 1 : 2)) % 4;
       r.b.turned = true;
       this.version.buildings++;
     }
@@ -3134,7 +3148,7 @@ export class World {
   /** Yol sonradan yapılınca hizmet binası yeni yola dönsün (görünüm ve araç çıkışı). */
   private refreshServiceFacing(): void {
     for (const b of this.buildings.values()) {
-      if (!b.service || b.turned) continue; // oyuncu kendisi döndürdüyse dokunma
+      if (!b.service || b.turned || HIZMETLER[b.service].denizeBak) continue; // oyuncu kendisi döndürdüyse dokunma
       // Baktığı yanda bitişik yol yok ama başka yanda var: o yana dön
       const adj = this.binaKenar(b, b.facing, 1, (x, y) => this.binaYolu(x, y));
       // Uzun yapı (havalimanı) yalnızca uzun kenarlarından birine bakar

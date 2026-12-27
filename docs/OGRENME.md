@@ -929,3 +929,7 @@ Durakta 49 kişi bekliyor ama ekranda 8 kişi duruyor. Oyunlar kalabalığı ço
 ## 388. Üçgen bütçesi
 
 Ekran kartı her şekli üçgenlerden çizer, bu yüzden her modele bir sınır koyarız. Haydarpaşa ilk hâlinde 6.602 üçgendi, sınır 5.000'di. Sundurmaların gizlediği avlu kemerlerini, traverslerin görünmeyen yüzlerini ve kulelerin kapalı kapaklarını çıkarınca 4.924'e indi ve görüntü neredeyse hiç değişmedi. İyi sadeleştirme, kimsenin görmediği yerden kısmaktır.
+
+## 389. Genel kural ve istisna
+
+Oyunda uzun yapılar yüzünü yola döner; bu çoğu bina için doğrudur. Haydarpaşa'da ise tanınan yüz denize bakandır. Koda "Haydarpaşa ise şöyle yap" yazmak yerine `denizeBak` diye bir özellik ekledik. Yarın denize bakması gereken başka bir yapı gelirse aynı özelliği işaretlemek yeter.

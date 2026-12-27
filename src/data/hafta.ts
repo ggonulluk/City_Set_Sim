@@ -57,7 +57,7 @@ const konuOf = new Map(Object.entries(KONU_HIZMET).flatMap(([k, l]) => l!.map((i
 export const hizmetKonusu = (id: HizmetId): KonuId => konuOf.get(id) ?? 'gezme';
 
 /** Özel adlar cümle içinde de büyük harfle yazılır. */
-const OZEL_AD = new Set<HizmetId>(['ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'topkapi', 'dolmabahce', 'beylerbeyi']);
+const OZEL_AD = new Set<HizmetId>(['ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'topkapi', 'dolmabahce', 'beylerbeyi', 'haydarpasa']);
 export const hizmetAdi = (id: HizmetId): string => (OZEL_AD.has(id) ? HIZMETLER[id].ad : HIZMETLER[id].ad.toLocaleLowerCase('tr-TR'));
 
 export const HAFTA_METIN = {
