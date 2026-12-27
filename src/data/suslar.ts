@@ -1,14 +1,26 @@
+import type { MapType } from './haritalar';
 import type { Kapsam } from './hizmetler';
 
 /**
  * Süs öğeleri (Peyzaj 5b): tek kareye konan küçük güzellikler.
  * Çevresine az ama toplanan bir katkı verir; parkın yerini tutmaz, onu tamamlar (sınır: SUS_SINIR).
  */
-export type SusId = 'lamba' | 'bank' | 'cicek' | 'cali' | 'susAgaci' | 'cesme' | 'oyun' | 'kafe' | 'meydan' | 'kiyi' | 'plaj' | 'gecit' | 'otopark' | 'katliOtopark' | 'yolLambasi';
+export type SusId = 'lamba' | 'bank' | 'cicek' | 'cali' | 'susAgaci' | 'cesme' | 'oyun' | 'kafe' | 'meydan' | 'kiyi' | 'plaj' | 'gecit' | 'otopark' | 'katliOtopark' | 'yolLambasi' | 'simit';
 /** Sıra kayıtta saklanır: yeni öğe hep sona eklenir (düğme sırası SUS_DUGME). */
-export const SUS_SIRASI: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'lamba', 'cesme', 'oyun', 'kafe', 'meydan', 'kiyi', 'plaj', 'gecit', 'otopark', 'katliOtopark', 'yolLambasi'];
+export const SUS_SIRASI: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'lamba', 'cesme', 'oyun', 'kafe', 'meydan', 'kiyi', 'plaj', 'gecit', 'otopark', 'katliOtopark', 'yolLambasi', 'simit'];
 /** Süs çubuğundaki sıra. Yaya geçidi Yol aracında (Not 20). */
 export const SUS_DUGME: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'yolLambasi', 'lamba', 'meydan', 'cesme', 'oyun', 'kiyi', 'plaj', 'kafe', 'otopark', 'katliOtopark'];
+/** Süs çubuğundaki gruplar: ikincisi yalnızca kendi haritasında görünür (telefonda sekme, bilgisayarda başlık). */
+export const SUS_GRUPLARI: { ad: string; kisa: string; idler: SusId[] }[] = [
+  { ad: '🌷 Süsler', kisa: 'Süsler', idler: SUS_DUGME },
+  { ad: '🌉 İstanbul', kisa: 'İstanbul', idler: ['simit'] },
+];
+/** İstanbul sokak nesneleri (SORULAR 245). `acik: false` düğmeleri gizler; kurulmuş olanlar şehirde kalır. */
+export const ISTANBUL_SUS = { acik: true };
+/** Simitçi ve müşterileri bu saatler arasında tezgâhın başında (yağmurda ve gece yok; yalnızca görüntü). */
+export const SIMIT = { bas: 7, son: 20 };
+/** Bu haritada süs düğmesi görünür mü. */
+export const susVar = (id: SusId, map?: MapType): boolean => !SUSLAR[id].harita || (ISTANBUL_SUS.acik && !!map && SUSLAR[id].harita!.includes(map));
 
 /** Bir karedeki en çok çiçek ya da ağaç öbeği. */
 export const OBEK_EN_COK = 4;
@@ -41,6 +53,8 @@ export interface Sus {
   obek?: boolean;
   /** Öbekli süste bir karedeki en çok sayı (yoksa OBEK_EN_COK). Bank: 2 (karşılıklı). */
   enCok?: number;
+  /** Yalnızca bu haritalarda (yoksa hepsinde). */
+  harita?: MapType[];
   ipucu: string;
 }
 
@@ -59,6 +73,7 @@ export const SUSLAR: Record<SusId, Sus> = {
   gecit: { ad: 'Yaya geçidi', ikon: '🚸', fiyat: 12, kapsam: {}, katman: 'yol', ipucu: 'Yaya geçidi: düz yolun üstüne. Rampası var: tekerlekli sandalye ve bebek arabası da güvenle geçer. Yakındaki evlerde daha çok kişi yürür' },
   otopark: { ad: 'Açık otopark', ikon: '🅿️', fiyat: 30, kapsam: { ekonomi: [3, 0.04] }, ipucu: 'Açık otopark: çizgili park yeri, arabalar park eder. Dükkânların yanına koy' },
   katliOtopark: { ad: 'Katlı otopark', ikon: '🏢', fiyat: 90, kapsam: { ekonomi: [4, 0.08] }, ipucu: 'Katlı otopark: üst üste park katları, az yerde çok araba' },
+  simit: { ad: 'Simit tezgâhı', ikon: '🥯', fiyat: 40, kapsam: { mutluluk: [4, 0.08], ekonomi: [2, 0.03] }, yolda: true, harita: ['istanbul'], ipucu: 'Simit tezgâhı: mis gibi taze simit. Meydana, iskelenin yanına ya da patikanın kenarına koy' },
   oyun: { ad: 'Oyun alanı', ikon: '🛝', fiyat: 50, kapsam: { mutluluk: [4, 0.1] }, ipucu: 'Kaydırak ve salıncak: çocuklar oynar' },
 };
 

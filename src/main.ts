@@ -103,7 +103,7 @@ import { SURUS, SURUS_KART, SURUS_METIN } from './data/surus';
 import { okTusu, Surus, surulur, surusSart, turKur } from './sim/surus';
 import { SurusView } from './render/surusView';
 import { SurusKart, type SurusOk } from './ui/surusKart';
-import { SUSLAR } from './data/suslar';
+import { SUSLAR, susVar } from './data/suslar';
 import { TANITIM, type TanitimId } from './data/tanitim';
 import { cornerHeight, deckHeightAt } from './sim/terrain';
 import { DUGUN_METIN } from './data/dugun';
@@ -1393,7 +1393,7 @@ function showWorld(w: World, keepCam = false): void {
   seenNeeds = -1;
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
-  if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } hud.setEconomy(world.mode === 'simulasyon'); hud.akademiKilit = (id) => !world.akademi.has(id); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
+  if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } if (!susVar(tools.decor, world.map)) { tools.decor = 'cicek'; hud.setDecor('cicek'); } hud.setEconomy(world.mode === 'simulasyon'); hud.akademiKilit = (id) => !world.akademi.has(id); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
   stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group, ucakView.group, tarimView.group, acilirView.group, olayView.group, sahneView.group, mevsimIzView.group, kediIzView.group, asmaIsikView.group, macIsikView.group, takvimView.group, gocView.group, firlatmaView.group, uyduView.group, planView.group, boruView.group, surusView.group);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);

@@ -953,3 +953,7 @@ Eski vapurda da baca ve pencere vardı ama "bir tekne" gibi duruyordu. Tanınmas
 ## 394. Simetri hatayı saklar
 
 Eski vapurun başı ve kıçı aynıydı. Bu yüzden iskeleden çıkarken önce geri geri iskelenin içine girdiğini kimse fark etmedi. Başı belli olan vapuru koyunca hata hemen göründü. Yazılımda da böyledir: deneme verisi fazla düzgünse (hep aynı sayı, hep simetrik biçim) hatalar görünmez. İyi bir deneme, sağı solu birbirinden farklı olan örnekle yapılır.
+
+## 395. Kayıtta sıra numarası varsa yeni öğe sona eklenir
+
+Kayıt dosyası "simit tezgâhı" diye yazmaz, süsün listedeki sıra numarasını yazar; böylece kayıt küçük kalır. Bunun bir bedeli var: listenin ortasına yeni bir süs eklersek ondan sonrakilerin numarası kayar ve eski şehirlerdeki banklar fenere dönüşür. Bu yüzden yeni öğe kayıt listesinin sonuna yazılır, ekrandaki yeri ise ayrı bir listeden gelir.

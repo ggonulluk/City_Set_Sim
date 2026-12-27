@@ -25,7 +25,7 @@ Bir nesne hem 1 hem 2 olmaz: aynı şey iki menüde aranmasın.
 - D. Yukarıdaki üç kategori.
 
 ## Sıra (her biri ayrı commit ve ayrı birleştirme)
-1. ✅ Klasik vapur (tek satırla kapanır, kapalıyken şimdiki vapur döner). 2. “İstanbul” süs sekmesi ve ilk nesne: simit tezgâhı. 3. Beğenilirse sıradaki nesneler.
+1. ✅ Klasik vapur (tek satırla kapanır, kapalıyken şimdiki vapur döner). 2. ✅ “İstanbul” süs sekmesi ve ilk nesne: simit tezgâhı. 3. Beğenilirse sıradaki nesneler.
 
 ## Denetlenecek
 Dönerken iskeleye ve kıyıya çarpma, inip binen yolcunun yeri, takip kamerası, düşük grafik ayarı, üçgen bütçesi testi.

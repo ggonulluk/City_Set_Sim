@@ -63,7 +63,7 @@ it('hazır şehirde her hizmet binasından bir tane var', async () => {
 });
 
 it('hazır şehirde her süsten var', async () => {
-  const { SUS_SIRASI } = await import('../src/data/suslar');
+  const { SUS_SIRASI, SUSLAR } = await import('../src/data/suslar');
   const w = buildDemoCity();
   const have = new Set<string>();
   for (let j = 0; j < w.size; j++) for (let i = 0; i < w.size; i++) {
@@ -71,7 +71,7 @@ it('hazır şehirde her süsten var', async () => {
     if (w.hasCrossing(i, j)) have.add('gecit');
     if (w.lamps[w.idx(i, j)]) have.add('yolLambasi');
   }
-  expect([...have].sort()).toEqual([...SUS_SIRASI].sort());
+  expect([...have].sort()).toEqual(SUS_SIRASI.filter((id) => !SUSLAR[id].harita).sort()) /* İstanbul nesneleri kendi haritasında */;
 });
 
 import { buildDemoCity as build2 } from '../src/sim/demo';

@@ -5,7 +5,7 @@ import type { Highlight } from './highlight';
 import { deckHeightAt, heightAt } from '../sim/terrain';
 import type { World } from '../sim/world';
 import { hash2 } from '../sim/rng';
-import { AGAC_RENK, CICEK_RENK, SUS_SIRASI, type SusId } from '../data/suslar';
+import { AGAC_RENK, CICEK_RENK, SIMIT, SUS_SIRASI, type SusId } from '../data/suslar';
 import { GeoBuilder, SurfaceQuads } from './geo';
 import { MAC } from '../data/araclar';
 import { yolLambalari } from '../sim/yolIsik';
@@ -14,10 +14,12 @@ import { OTOYOL } from '../data/yollar';
 import { asmaKareleri } from './kopru';
 import { MeydanVeri, meydanDoku, meydanUni } from './meydanDoku';
 import { gfx } from './quality';
+import { simitci, simitMusteri, simitTezgahi } from './simit';
 
 /** Bir süs çeşidinin modeli (kare merkezine göre, +z öne bakar). */
 type Model = 'gise' | 'yayaUst' | 'yayaUstOto' | 'yayaUst2' | 'yayaUstOto2' | 'otobusDurak' | 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
-  | 'kafe' | 'kiyiKenar' | 'semsiye0' | 'semsiye1' | 'semsiye2' | 'havlu' | 'yatan' | 'yuzen';
+  | 'kafe' | 'kiyiKenar' | 'semsiye0' | 'semsiye1' | 'semsiye2' | 'havlu' | 'yatan' | 'yuzen'
+  | 'simitTezgah' | 'simitci' | 'simitMusteri';
 
 const SEMSIYE = ['#ff6b5a', '#3fa9f5', '#ffd23f'];
 
@@ -35,6 +37,9 @@ function model(m: Model, old = false): THREE.BufferGeometry {
   if (old && m === 'lambaBas') return g.box(0.07, 0.09, 0.07, 0, 0.51, 0, '#ffffff').build();
   if (old && m === 'isik') return new THREE.CircleGeometry(0.34, 16).rotateX(-Math.PI / 2).translate(0, 0.02, 0);
   switch (m) {
+    case 'simitTezgah': return simitTezgahi();
+    case 'simitci': return simitci();
+    case 'simitMusteri': return simitMusteri();
     // Çiçek öbeği: yeşil saplar ve yapraklar (renksiz) + taçlar (örnek rengiyle boyanır)
     case 'cicekSap':
       g.add(new THREE.IcosahedronGeometry(0.06, 0).scale(1, 0.45, 1).translate(0, 0.02, 0), '#4f8a34');
@@ -209,7 +214,7 @@ function yayaUstModeli(g: GeoBuilder, oto: boolean, asansor: boolean): void {
 
 /** Bank insana göre büyüktü (Not 25): biraz küçültüldü. */
 const BANK_OLCEK = 0.75;
-const MODELS: Model[] = ['gise', 'yayaUst', 'yayaUstOto', 'yayaUst2', 'yayaUstOto2', 'otobusDurak', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen'];
+const MODELS: Model[] = ['gise', 'yayaUst', 'yayaUstOto', 'yayaUst2', 'yayaUstOto2', 'otobusDurak', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen', 'simitTezgah', 'simitci', 'simitMusteri'];
 /** Yalnızca sıcak aylarda duran plaj eşyası; insanlar ayrıca saate ve yağmura bakar (`plajSaati`). */
 const PLAJ_ESYA: Model[] = ['semsiye0', 'semsiye1', 'semsiye2', 'havlu'];
 const PLAJ_INSAN: Model[] = ['yatan', 'yuzen'];
@@ -275,6 +280,8 @@ export class DecorView {
     const beach = near && night < 0.3 && plajSaati(this.world.ay, hour, yagmur);
     for (const m of PLAJ_ESYA) { const x = this.meshes.get(m); if (x) x.visible = near && this.world.yazAcik; }
     for (const m of PLAJ_INSAN) { const x = this.meshes.get(m); if (x) x.visible = beach; }
+    const simit = near && hour >= SIMIT.bas && hour < SIMIT.son && yagmur < 0.05;
+    for (const m of ['simitci', 'simitMusteri'] as const) { const x = this.meshes.get(m); if (x) x.visible = simit; }
     const sw = this.meshes.get('yuzen');
     if (beach && sw) {
       const mat = new THREE.Matrix4();
@@ -508,6 +515,18 @@ export class DecorView {
           } else {
             const arm = face - Math.PI / 2;
             put('lambaDirek', x, z, arm); put('lambaBas', x, z, arm); put('isik', x, z, arm);
+          }
+          break;
+        }
+        case 'simit': {
+          // Patikada kenarda durur, patikaya bakar; başka yerde yola, patikaya ya da meydana döner. Döndürünce yön değişir.
+          const d = (Math.max(onPath ? 3 : faceTo(i, j), 0) + rot) % 4, [di, dj] = DIRS[d], off = onPath ? 0.33 : 0.08;
+          const x = cx + di * off, z = cz + dj * off, yon = onPath ? Math.atan2(-di, -dj) : Math.atan2(di, dj), y = heightAt(t, x, z);
+          put('simitTezgah', x, z, yon, 1, y); put('simitci', x, z, yon, 1, y);
+          // Bir ya da iki müşteri; patikada yol açık kalsın diye tek ve kenarda
+          for (let c = 0; c < (onPath || h < 0.4 ? 1 : 2); c++) {
+            const [mx, mz] = local(x, z, yon, onPath ? -0.2 : -0.07 + c * 0.13, onPath ? 0.03 : 0.17 + c * 0.03);
+            put('simitMusteri', mx, mz, yon + (onPath ? Math.PI / 2 : Math.PI + (c ? -0.3 : 0.25)));
           }
           break;
         }

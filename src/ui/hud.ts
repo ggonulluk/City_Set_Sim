@@ -31,7 +31,7 @@ import { cagaGore, hizmetAd, hizmetIkon, hizmetIpucu, hizmetVar, type HizmetId }
 import { CAG_BILGI, type Cag } from '../data/binalar';
 import { BRUSHES, type Brush } from '../sim/mapEdit';
 import { EKONOMI, HIZMET_FIYAT } from '../data/ekonomi';
-import { SUSLAR, SUS_DUGME, type SusId } from '../data/suslar';
+import { SUSLAR, SUS_GRUPLARI, susVar, type SusId } from '../data/suslar';
 import { PIST, RAYLAR, TELEFERIK, VAPUR } from '../data/raylar';
 import { BINA_AD, YIK_MODLARI } from '../data/katmanlar';
 import { CETELE_BOLGE, CETELE_METIN, type CeteleTur } from '../data/cetele';
@@ -366,8 +366,9 @@ export class Hud {
         <div class="gogeler">${HIZMET_GRUPLARI.map((g, k) => `<h5 data-hg="${k}">${g.ad}</h5>` + g.idler.map((id) => `<button data-service="${id}" data-hg="${k}"><span>${hizmetIkon(id, 'gunumuz')}</span><small class="sad">${hizmetAd(id, 'gunumuz')}</small><small class="price" hidden>🪙${HIZMET_FIYAT[id].fiyat.toLocaleString('tr-TR')}</small></button>`).join('') + (['tarla', 'sukulesi'] as const).filter((x) => g.idler.includes(x)).map((x) => `<button data-akademi="${x === 'tarla' ? 'tarim' : 'su'}" data-hg="${k}"><span>🎓</span><small>${AKADEMI_METIN.dugme}</small></button>`).join('')).join('')}</div>
       </div>
       <div class="roadbar decorbar" hidden>
-        <div class="sizes dsizes">${[0, 1, 2].map((k) => `<button data-dsize="${k}" aria-label="${T.susFirca[k]}" title="${T.susFirca[k]}"><i style="width:${8 + k * 7}px;height:${8 + k * 7}px"></i></button>`).join('')}</div>
-        ${SUS_DUGME.map((id) => `<button data-decor="${id}"><span>${SUSLAR[id].ikon}</span><small>${SUSLAR[id].ad}</small><small class="price" hidden>🪙${SUSLAR[id].fiyat}</small></button>`).join('')}
+        <div class="gsekme">${SUS_GRUPLARI.map((g, k) => `<button data-dgrup="${k}"><span>${g.ad.split(' ')[0]}</span><small>${g.kisa}</small><i></i></button>`).join('')}</div>
+        <div class="gogeler"><div class="sizes dsizes" data-hg="0">${[0, 1, 2].map((k) => `<button data-dsize="${k}" aria-label="${T.susFirca[k]}" title="${T.susFirca[k]}"><i style="width:${8 + k * 7}px;height:${8 + k * 7}px"></i></button>`).join('')}</div>
+        ${SUS_GRUPLARI.map((g, k) => (k ? `<h5 data-hg="${k}">${g.ad}</h5>` : '') + g.idler.map((id) => `<button data-decor="${id}" data-hg="${k}"><span>${SUSLAR[id].ikon}</span><small>${SUSLAR[id].ad}</small><small class="price" hidden>🪙${SUSLAR[id].fiyat}</small></button>`).join('')).join('')}</div>
       </div>
       <div class="roadbar zonebar" hidden>
         ${YOGUNLUK.map((y, k) => `<button data-yog="${k}" class="${k === 0 ? 'active' : ''}"><span>${y.ikon}</span><small>${y.ad}</small></button>`).join('')}
@@ -536,6 +537,8 @@ export class Hud {
     this.serviceBtns.forEach((b) => b.addEventListener('click', () => a.selectService(b.dataset.service as HizmetId)));
     this.serviceBar.querySelectorAll<HTMLButtonElement>('[data-hgrup]').forEach((b) => b.addEventListener('click', () => this.hizmetSekme(Number(b.dataset.hgrup))));
     this.hizmetSekme(0);
+    root.querySelectorAll<HTMLButtonElement>('[data-dgrup]').forEach((b) => b.addEventListener('click', () => this.susSekme(Number(b.dataset.dgrup))));
+    this.susSekme(0);
     this.junctionBar = root.querySelector('.junctionbar')!;
     this.junctionBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-junction]')];
     this.junctionBtns.forEach((b) => b.addEventListener('click', () => a.selectJunction(Number(b.dataset.junction))));
@@ -866,7 +869,18 @@ export class Hud {
     if (k.dataset.h !== html) { k.dataset.h = html; k.innerHTML = html; }
   }
 
+  /** Süs çubuğunun grubu: telefonda sekme, bilgisayarda hepsi başlıkla görünür. */
+  private susSekme(k: number): void {
+    const bar = this.root.querySelector<HTMLElement>('.decorbar')!;
+    bar.querySelectorAll<HTMLElement>('[data-dgrup]').forEach((t) => t.classList.toggle('active', Number(t.dataset.dgrup) === k));
+    bar.querySelectorAll<HTMLElement>('.gogeler [data-hg]').forEach((b) => b.classList.toggle('gdisi', Number(b.dataset.hg) !== k));
+    bar.querySelector<HTMLElement>('.gogeler')!.scrollLeft = 0;
+  }
+
   setDecor(id: SusId): void {
+    const g = hizmetGrubu(SUS_GRUPLARI, id);
+    if (g >= 0 && (id !== this.decor || this.decorIlk)) this.susSekme(g);
+    this.decorIlk = false;
     this.decor = id;
     this.root.querySelectorAll<HTMLButtonElement>('button[data-decor]').forEach((b) => b.classList.toggle('active', b.dataset.decor === id));
     // Boyut seçici yalnızca çiçek ve süs ağacında
@@ -874,6 +888,7 @@ export class Hud {
     this.setTool(this.tool);
   }
 
+  private decorIlk = true;
   private decorSize = 0;
   setDecorSize(k: number): void {
     this.decorSize = k;
@@ -901,6 +916,18 @@ export class Hud {
     // Akıllı ışık ve dersi yalnızca günümüzde
     this.root.querySelectorAll<HTMLButtonElement>('button[data-junction="5"], button[data-akademi="sinyal"]').forEach((b) => { b.hidden = cag === '1900' || cag === '1950'; });
     this.cag = cag;
+    // Süs grupları: İstanbul nesneleri yalnızca İstanbul haritasında; tek grup kalınca sekme de başlık da yok (eski düzen)
+    const bar = this.root.querySelector<HTMLElement>('.decorbar')!;
+    bar.querySelectorAll<HTMLButtonElement>('[data-decor]').forEach((b) => { b.hidden = !susVar(b.dataset.decor as SusId, map); });
+    const say = SUS_GRUPLARI.map((x) => x.idler.filter((id) => susVar(id, map)).length), cok = say.filter(Boolean).length > 1;
+    say.forEach((n, k) => {
+      const t = bar.querySelector<HTMLElement>(`[data-dgrup="${k}"]`)!;
+      t.hidden = !n; t.querySelector('i')!.textContent = String(n);
+      const h = bar.querySelector<HTMLElement>(`h5[data-hg="${k}"]`);
+      if (h) h.hidden = !n;
+    });
+    bar.classList.toggle('sekmeli', cok);
+    if (!cok) this.susSekme(0);
     this.serviceBtns.forEach((b) => {
       const id = b.dataset.service as HizmetId;
       b.hidden = !hizmetVar(id, cag, map);

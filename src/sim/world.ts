@@ -2845,6 +2845,7 @@ export class World {
   canDecor(i: number, j: number, id: SusId): boolean {
     if (!this.inBounds(i, j)) return false;
     const k = this.idx(i, j), def = SUSLAR[id];
+    if (def.harita && !def.harita.includes(this.map)) return false;
     const g = tileAt(this.terrain, i, j);
     if (def.katman === 'kaldirim') return this.surfaceRoad(i, j) && !this.lamps[k] && !this.otobus[k] && !this.yayaUst[k] && this.junctions[k] !== 3;
     if (def.katman === 'yol') {
