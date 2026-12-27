@@ -1,6 +1,6 @@
 # Takvimde gün, 10 Kasım, mahya, kent meydanı ve bando (SORULAR 251 + 252)
 
-**Durum (2026-12-27): plan. A-F onaylanmadan kod yazılmaz.** Taslak: `docs/gorsel-takvim-meydan-taslak.png` (oyunun içinde, gerçek modellerle; bando, direk ve mahya deneme çizimi).
+**Durum (2026-12-27): A-F önerildiği gibi onaylandı; 1. adım bitti.** Taslak: `docs/gorsel-takvim-meydan-taslak.png` (oyunun içinde, gerçek modellerle; bando, direk ve mahya deneme çizimi).
 
 ## Temel zorluk
 Bir oyun günü bir ay sürer (6 dakika), yıl 72 dakikadır. Günü gerçek yapmak bütçeyi, tarımı, mevsimi ve maçları bozardı. Bu yüzden gün **yalnızca görünen tarihtir**: saatten hesaplanır, kayda yazılmaz, hiçbir kuralı değiştirmez.
@@ -32,7 +32,7 @@ Bir oyun günü bir ay sürer (6 dakika), yıl 72 dakikadır. Günü gerçek yap
 - Müzik kodla üretilen özgün marş; telif derdi yok. Kamera meydana yaklaşınca duyulur, seslendirmede kısılır, ayrı kapatılabilir.
 - Meydan yoksa bayram bugünkü gibi sürer. Birden çok meydan varsa en büyüğü.
 
-## Kararlar (onay bekliyor)
+## Kararlar (onaylı)
 - A. Gün yalnızca görünen tarih; özel günde bekler.
 - B. 10 Kasım’da bütün oyun 10 saniye durur (yalnızca araçlar değil).
 - C. Mahya yazıları: SEVGİ, BARIŞ, PAYLAŞ, ELVEDA. Yaş ayrımı yok.
@@ -41,7 +41,7 @@ Bir oyun günü bir ay sürer (6 dakika), yıl 72 dakikadır. Günü gerçek yap
 - F. Bando müziği özgün; İstiklal Marşı ve bilinen marşlar kullanılmaz (İstiklal Marşı’nda herkesin ayakta durması gerekir, oyun içinde fon müziği olması uygun düşmez).
 
 ## Sıra (her biri ayrı commit, ayrı birleştirme, tek satırlık kapatma)
-1. Takvimde gün. 2. 10 Kasım. 3. Mahya. 4. Kent meydanı ve görevi. 5. Bando, müzik ve iki yeni bayram.
+1. ✅ Takvimde gün (`TARIH.acik`). 2. 10 Kasım. 3. Mahya. 4. Kent meydanı ve görevi. 5. Bando, müzik ve iki yeni bayram.
 
 ## Denetlenecek
 Telefonda saat kutusunun genişliği (tarih uzuyor); 1881 – ∞ yazısının sağ şerit ve görev rozetiyle çakışması; 09:05’te açık kart, ders, tur, bisiklet turu, takip ve kendi şehrindeki ekip çağrısı; saat atlayan ⏩; kayıttan 09:05 sonrasında açılış (tören tekrar etmesin); çağ geçişinde yıl; karlı ve kapsam görünümü; üçgen bütçesi (bando ve izleyici tek çizim çağrısı). Tarih bilgileri (1939, 19 Mayıs ve 30 Ağustos’un resmî bayram oluş yılı) kodlamadan önce kaynaktan doğrulanır.

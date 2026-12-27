@@ -1010,3 +1010,6 @@ Olaylar torbadan çekiliyor: her tür turda bir kez gelir. Ağırlık yalnızca 
 
 ## 410. Görünen zaman ile işleyen zaman
 Takvime gün eklemek için oyunun zamanını değiştirmek gerekmiyor. İşleyen zaman (tik) aynı kalır; ekrandaki tarih ondan hesaplanan bir yazıdır. Bütçe, tarım ve mevsim işleyen zamana bağlı olduğu için hiçbiri etkilenmez. Yeni bir bilgi gösterirken önce sor: bu bir kural mı, yoksa var olan durumun başka bir anlatımı mı?
+
+## 411. Ondalık sayılarda sınır tuzağı
+Bilgisayar 20,9999999 + 24 işlemini 45 diye yuvarlayabilir; tam sınıra düşen bir denetim bu yüzden bir yerde “bayram”, öbür yerde “bayram değil” der. Test bunu yakaladı, hata oyunda değil testin seçtiği sayılardaydı. Çözüm: sınırın tam üstünü değil, aralıkların ortasını denemek.

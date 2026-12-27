@@ -125,6 +125,7 @@ import { islaklikAdim } from './sim/hava';
 import { mevsimGorunum } from './data/mevsim';
 import type { Hava } from './sim/hava';
 import { AYLAR, GUN } from './data/zaman';
+import { TARIH, ayinGunu } from './data/takvim';
 import { kalanAna } from './sim/kredi';
 import { Hud, toolCursor, type GunlukGorunum, type RaporGorunum } from './ui/hud';
 import { KALEMLER, RAPOR, RAPOR_METIN } from './data/butceRapor';
@@ -3339,7 +3340,7 @@ function kare(now: number): void {
   if (statsTime > 0.5) {
     statsTime = 0;
     sonYil = world.year; ciftBak = true;
-    hud.setClock(world.hour, world.day, weatherIcon(hv, world.hour), world.year, world.ay);
+    hud.setClock(world.hour, world.day, weatherIcon(hv, world.hour), world.year, world.ay, TARIH.acik ? ayinGunu(world.ay, world.hour, world.year) : undefined);
     document.body.style.background = `radial-gradient(ellipse at 50% 35%, #${day.skyTop.getHexString()} 0%, #${day.skyBottom.getHexString()} 100%)`;
     hud.setStats(world.population, world.demand, world.traffic.score, world.traffic.cars.length, waitingNeeds());
     hud.setRefah(world.refah);
