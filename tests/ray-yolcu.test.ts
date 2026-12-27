@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { RAY, Ray, type RayTuru } from '../src/data/raylar';
+import { Ray, type RayTuru } from '../src/data/raylar';
+import { DURAK_TALEP } from '../src/data/durakTalep';
 import type { Walker } from '../src/sim/traffic';
 import { walkerPose } from '../src/sim/traffic';
 import { World, Zone } from '../src/sim/world';
@@ -43,7 +44,7 @@ describe('raylı durak yolcuları (SORULAR 169, 3. adım)', () => {
       expect(tek).toBe(true);
       expect([...izler.values()].some((s) => s.join() === 'rayYuru,rayBekler,rayBindi,rayIndi')).toBe(true);
       expect(enCok).toBeGreaterThan(0);
-      expect(enCok).toBeLessThanOrEqual(RAY.bekleyen[tur]);
+      expect(enCok).toBeLessThanOrEqual(DURAK_TALEP.figur);
       expect(sicrama).toBeLessThan(0.2);
       expect(rayda).toBe(0);
       if (tur === Ray.Metro) expect(gorunen).toBe(0); else expect(gorunen).toBeGreaterThan(0);

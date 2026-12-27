@@ -165,6 +165,8 @@ import { ortamOlc, ORTAM_YOK, type Ortam } from './audio/ortam';
 import { MenuTanit } from './ui/menuTanit';
 import { Tur, bitenTurlar } from './ui/tur';
 import { OgrenKart } from './ui/ogrenKart';
+import { DurakKart } from './ui/durakKart';
+import { DURAK_KART_METIN, DURAK_TALEP } from './data/durakTalep';
 import { FOTO, FOTO_METIN } from './data/foto';
 import { uyduKamera, FotoAlbum, ciftYeri, fotoKesim, type FotoKamera, type YeniFoto } from './ui/foto';
 import { FotoKart } from './ui/fotoKart';
@@ -696,6 +698,7 @@ input.onTap = (ndc) => {
     return;
   }
   hud.showTeams(null);
+  durakKart.kapat();
   const msg = t ? world.events.help(t.i, t.j) : null;
   if (msg) {
     // Not 56: komşuya yardım etti
@@ -710,7 +713,9 @@ input.onTap = (ndc) => {
   // Simgeye ya da derdi olan binaya dokunuş takipten önce gelir (yanından geçen yaya yakalanmasın)
   const simge = yakinSimge(ihtiyacSpots, ndc);
   const dertli = !!simge || (!!t && ihtiyacAt(world, t.i, t.j)?.tur === 'ihtiyac');
-  const izle = dertli ? null : takipAday(ndc);
+  // SORULAR 233: durağa dokununca kart açılsın; yanından geçen araç yalnızca tam üstüne dokununca izlenir
+  const durakta = !!t && DURAK_TALEP.acik && world.traffic.yolcular.durakAt(world.idx(t.i, t.j)) >= 0;
+  const izle = dertli ? null : takipAday(ndc, durakta ? 10 : 28);
   if (izle) { takipBasla(izle); select(null); return; }
   takipBitir();
   // Olay yoksa: süs ya da hizmet binası seçilir (↻ döndürmek için)
@@ -721,7 +726,11 @@ input.onTap = (ndc) => {
   if (tan) {
     const d = TANITIM[tan], durak = t ? world.traffic.yolcular.durakAt(world.idx(t.i, t.j)) : -1;
     if (t && world.traffic.yolcular.yolsuz(world.idx(t.i, t.j))) hud.say(TOPLU_METIN.yolsuz, -1, -1, null);
-    else if (durak >= 0) hud.say(`${d.ikon} ${d.ad}: ${durakSayilari(durak)}`, -1, -1, null, undefined, `${d.ad}: ${d.metin}`);
+    else if (durak >= 0 && DURAK_TALEP.acik) {
+      durakAc(durak, tan);
+      speech.say(`${d.ad}: ${d.metin}`, true); // dokunuldu: hep okunur
+      speech.say(DURAK_KART_METIN[world.traffic.durakTalep.bilgi(durak).hal], false);
+    } else if (durak >= 0) hud.say(`${d.ikon} ${d.ad}: ${durakSayilari(durak)}`, -1, -1, null, undefined, `${d.ad}: ${d.metin}`);
     else hud.say(`${d.ikon} ${d.ad}: ${d.metin}`, -1, -1, null);
   }
   // Not 71: ihtiyaç simgesine ya da binasına dokununca ne istediği (seçim kartının sesinden sonra söylenir)
@@ -751,9 +760,20 @@ let takipPan = 0;
 /** İzlenen otobüsün ekranda geçen süresi (istek görevi). */
 let takipOtobus = 0;
 const durakIkon = (tur: number): string => (tur === ISKELE ? '⛴️' : tur ? RAYLAR[tur as RayTuru].ikon : '🚌');
+/** Kartı açık durak (SORULAR 233). */
+let durakSec: { d: number; tan: TanitimId } | null = null;
+function durakAc(d: number, tan: TanitimId): void { durakSec = { d, tan }; durakCiz(); }
+function durakCiz(): void {
+  const s = durakSec;
+  if (!s) return;
+  // Durak yıkıldı ya da hattı kapandı
+  if (world.traffic.yolcular.durakAt(durakKare(s.d)) !== s.d) { durakSec = null; durakKart.kapat(); return; }
+  durakKart.goster({ ...world.traffic.durakTalep.bilgi(s.d), ikon: TANITIM[s.tan].ikon, ad: TANITIM[s.tan].ad, arac: durakIkon(durakTuru(s.d)) });
+}
 /** Durakta bekleyen ve bugün binen (SORULAR 169), yalnızca ekranda. */
 function durakSayilari(d: number): string {
   const y = world.traffic.yolcular, tur = durakTuru(d);
+  if (DURAK_TALEP.acik) { const b = world.traffic.durakTalep.bilgi(d); return OTOBUS_METIN.dokun(b.bekleyen, b.binen, durakIkon(tur)); }
   return OTOBUS_METIN.dokun(y.bekleyen(d), y.bugunBinen(d), durakIkon(tur));
 }
 /** Trendeki yolcunun ineceği durağa yakınlığı (0..1). */
@@ -771,8 +791,8 @@ let kartYaya: import('./sim/traffic').Walker | undefined;
 /** Kişi binadayken oyuncu haritayı kaydırdı: kamera o çıkana kadar serbest. */
 let gunSerbest = false;
 const saatYazi = (h: number) => `${String(Math.floor(h % 24)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
-/** Dokunuşa en yakın araç ya da yaya (ekranda yaklaşık 28 piksel içinde). */
-function takipAday(ndc: THREE.Vector2): Takip | null {
+/** Dokunuşa en yakın araç ya da yaya (ekranda en çok `px` piksel uzakta). */
+function takipAday(ndc: THREE.Vector2, px = 28): Takip | null {
   const tr = world.traffic, N = world.size, ad: { x: number; y: number; v: Takip }[] = [];
   const ekle = (p: Pose, v: Takip) => {
     takipV.set(p.x, yayaZemin(world.terrain, p), p.z).project(rig.camera);
@@ -780,7 +800,7 @@ function takipAday(ndc: THREE.Vector2): Takip | null {
   };
   for (const c of tr.cars) if (!world.tunnels[c.path[c.k]]) ekle(aracKonum(N, world.roads, c, takipPose, world.tekYon, world.gobekMi(c.path[c.k])), { tur: 'arac', id: c.id, vardi: null });
   for (const w of tr.walkers) if (!w.gizli && w.hal !== 'seyir') ekle(yayaKonum(world, w, takipPose), { tur: 'yaya', id: w.id, vardi: null });
-  return enYakinAday(ad, ndc.x, ndc.y, innerWidth / innerHeight, 28 / (innerHeight / 2));
+  return enYakinAday(ad, ndc.x, ndc.y, innerWidth / innerHeight, px / (innerHeight / 2));
 }
 function takipBasla(t: Takip): void {
   takip = t;
@@ -2393,6 +2413,7 @@ const tur = new Tur(hudRoot);
 tur.onSpeak = (t) => oku('yapim', t, true);
 tur.onStep = () => sound.play('tik');
 tur.onDurak = (d) => { hud.turHazirla(d?.hazir ?? null); if (d?.menu) menuTanit.anlatildi(d.menu); };
+const durakKart = new DurakKart(hudRoot);
 const ogrenKart = new OgrenKart(hudRoot, {
   durum: () => ({ turlar: bitenTurlar(), dersler: world.akademi, akilliVar: world.akilliVar, menuSoz: menuTanit.soz }),
   tur: (id) => { sound.play('tik'); if (ogretici.aktif) ogretici.bitir(); ders.kapat(); menuTanit.kapat(); hud.goGez(); tur.baslat(id); },
@@ -2575,7 +2596,7 @@ function surusKare(dt: number, time: number): void {
   const m = s.bekle ? SURUS_METIN[s.bekle === 'kapi' ? 'bekle' : s.bekle] : surusMetin;
   surusKart.goster({ yerler: s.hedefler.map((h) => ({ ikon: hizmetIkon(h.hizmet, world.cag), ad: hizmetAd(h.hizmet, world.cag), gezildi: h.gezildi })), metin: s.bitti ? SURUS_METIN.bitti : m, bitti: s.bitti, serbest: surusSerbest });
 }
-const tekKart = new TekKart([ogrenKart.el, fotoKart.el, ...hud.bilgiKartlari(), ...hudRoot.querySelectorAll<HTMLElement>('.advisor, .soundpanel')]);
+const tekKart = new TekKart([durakKart.el, ogrenKart.el, fotoKart.el, ...hud.bilgiKartlari(), ...hudRoot.querySelectorAll<HTMLElement>('.advisor, .soundpanel')]);
 /** Telefonda kart gösterilen yeri örter: 📍 basılınca kapanır. */
 function danismanCekil(): void {
   if (advisor.isOpen && hudRoot.classList.contains('alt-cubuk')) advisor.toggle();
@@ -3308,6 +3329,7 @@ function kare(now: number): void {
     if (world.rekor !== seenRekor) { seenRekor = world.rekor; hud.refreshLocks(); }
     cityView.updateTraffic();
     if (advisor.isOpen) updateAdvisor();
+    if (durakKart.acik) durakCiz();
     const t = world.traffic;
     jamTime = t.cars.length >= 20 && t.score < 0.45 ? jamTime + 0.5 : 0;
     if (jamTime > 20 && world.tick - jamWarnTick > TICKS_PER_SECOND * 45 && !advisor.isOpen) { jamWarnTick = world.tick; hud.say(DANISMAN.sikisti); }

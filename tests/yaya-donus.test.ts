@@ -25,7 +25,7 @@ describe('yayalar eve döner (SORULAR 231)', () => {
 
   it('gece dükkâna, işe ya da gezmeye giden yok; herkes bir eve varır', () => {
     for (const s of [21.5, 0, 3]) {
-      const l = kendi(cikar(w, s, 150));
+      const l = kendi(cikar(w, s, 200));
       expect(l.length).toBeGreaterThan(20);
       expect(new Set(l.map((p) => p.amac))).toEqual(new Set(['yayaEv']));
       expect(l.every((p) => evUcu(p, true))).toBe(true);

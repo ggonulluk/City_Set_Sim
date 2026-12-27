@@ -35,6 +35,7 @@ import { VERGI_KALEM, VERGI_METIN } from '../src/data/vatandas';
 import { KREDI_METIN } from '../src/data/kredi';
 import { BUTCE_NEDEN, RAPOR_METIN } from '../src/data/butceRapor';
 import { KOPRU_METIN, KOPRU_TUR } from '../src/data/kopruler';
+import { DURAK_KART_METIN } from '../src/data/durakTalep';
 import { TOPLU_METIN } from '../src/data/topluTasima';
 import { TAKIM_ADLARI, TAKIM_METIN } from '../src/data/takim';
 import { GISE_METIN } from '../src/data/gise';
@@ -70,6 +71,7 @@ it('okunan sabit metinlerin hepsi seslendirme listesinde (bütün çağlar)', ()
     for (const id of Object.keys(HIZMETLER) as HizmetId[]) { bak(`hizmetAd ${cag} ${id}`, `${hizmetAd(id, cag)}.`); bak(`hizmetIpucu ${cag} ${id}`, ipucuSozu(hizmetIpucu(id, cag))); }
   }
   for (const [k, s] of Object.entries(SUSLAR)) { bak(`sus ${k}`, `${s.ad}. ${T.secim.ipucu}`); bak(`susIpucu ${k}`, ipucuSozu(s.ipucu)); }
+  agac('durakKart', DURAK_KART_METIN);
   for (const [k, t] of Object.entries(TANITIM)) bak(`tanitim ${k}`, `${t.ikon} ${t.ad}: ${t.metin}`);
   for (const [k, o] of Object.entries({ ...OLAYLAR, yaprak: YAPRAK_OLAY, kediIz: KEDI_OLAY, kediBulan: KEDI_BULAN })) {
     for (const x of [o.yolda, EKIP_METIN.dokun, o.yardimYok, EKIP_METIN.soru]) bak(`olay ${k}`, `${o.basladi} ${x}`);

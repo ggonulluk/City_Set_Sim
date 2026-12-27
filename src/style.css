@@ -1576,3 +1576,10 @@ html, body {
   #hud > .moda { --cer: 5px; --ser: 0px; } .moust { display: none; } .moda::before { top: 0; border-top-width: 5px; }
   .oda .mkart { top: 10px; left: max(10px, env(safe-area-inset-left)); max-height: calc(100% - 20px); } .oda .mkamera b { top: 14px; right: max(14px, env(safe-area-inset-right)); }
 }
+
+/* SORULAR 233: durak kartı */
+.dkart { width: 300px; }
+#hud:not(.alt-cubuk) .dkart { left: auto; right: 84px; } /* solda görev kartı var */
+.dkart .dsat { clear: right; display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 15px; }
+.dkart .dsat b { white-space: nowrap; }
+.dkart .knot { margin-top: 8px; }

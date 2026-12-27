@@ -39,6 +39,7 @@ import { Taraftarlar } from './taraftar';
 import type { KisiGun } from './kisiGun';
 import type { SporId } from '../data/takim';
 import { durakTuru, yolcuPose, Yolcular, durakAnahtar, ISKELE } from './yolcu';
+import { DurakTalep } from './durakTalep';
 
 /** Not 122: meydan taşı zemin değeri; yaya için patika gibi yürünür. */
 const MEYDAN = SUS_SIRASI.indexOf('meydan') + 1;
@@ -70,6 +71,7 @@ class Weighted<T> {
 /** Not 116: köy patikası araç için tek şeritli, yavaş bir sokaktır. */
 const KOY_YOL: YolTanimi = { ...YOLLAR[1], ad: 'Köy patikası', hiz: YOLLAR[1].hiz * KOY.patikaHiz, kapasite: 1 };
 export interface TrafficWorld {
+  readonly tick: number;
   /** Organize sanayi (SORULAR 176). */
   readonly organize: Organize;
   /** Yürünen okullar: çocukları yürür, servis çıkmaz. */
@@ -490,6 +492,8 @@ export class Traffic {
   otobusTurlari: number[][] = [];
   /** Durağa yürüyen, bekleyen ve otobüsteki yolcular. */
   readonly yolcular: Yolcular;
+  /** Durakların gerçek yolcu sayısı (SORULAR 233). */
+  readonly durakTalep: DurakTalep;
   /** Düğün konvoyu (SORULAR 208). */
   readonly dugun: Dugun;
   readonly taraftar: Taraftarlar;
@@ -513,6 +517,7 @@ export class Traffic {
 
   constructor(private w: TrafficWorld, readonly rng: Rng) {
     this.yolcular = new Yolcular(this, w);
+    this.durakTalep = new DurakTalep(this, w);
     this.dugun = new Dugun(this);
     this.taraftar = new Taraftarlar(this.w as unknown as World, this);
     this.load = new Float32Array(w.size * w.size);
@@ -889,6 +894,7 @@ export class Traffic {
     this.seenBuildings = this.w.version.buildings;
     this.seenPaths = pk;
     this.yolcular.yenile();
+    this.durakTalep.yenile();
     this.homes = new Weighted();
     this.jobs = new Weighted();
     this.shops = new Weighted();
@@ -1932,6 +1938,7 @@ export class Traffic {
     this.yolcular.trenler();
     this.yolcular.vapurlar();
     this.yolcular.temizle();
+    this.durakTalep.step(dt);
     const yolda = this.walkers.length + this.yolcular.icinde.length;
     const target = Math.min(this.maxWalkers, Math.floor(this.w.population * (0.05 + this.walkShare * 0.3) * etkinlik(this.w.hour)), roadCount);
     // Yeni yayalar kademeli çıkar: eksik ne kadar çoksa o kadar hızlı

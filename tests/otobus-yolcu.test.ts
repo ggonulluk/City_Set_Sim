@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OTOBUS } from '../src/data/otobus';
+import { DURAK_TALEP } from '../src/data/durakTalep';
 import type { Walker } from '../src/sim/traffic';
 import { walkerPose } from '../src/sim/traffic';
 import { World, Zone } from '../src/sim/world';
@@ -36,7 +36,7 @@ describe('otobüs yolcuları (SORULAR 169, 2. adım)', () => {
     expect(tek).toBe(true);
     expect([...izler.values()].some((s) => s.join() === 'yayaOtobus,yayaBekler,yayaBindi,yayaIndi')).toBe(true);
     expect(enCok).toBeGreaterThan(0);
-    expect(enCok).toBeLessThanOrEqual(OTOBUS.bekleyenAzami);
+    expect(enCok).toBeLessThanOrEqual(DURAK_TALEP.figur);
     expect(w.traffic.otobusTurlari.flat().reduce((n, k) => n + y.bugunBinen(k), 0)).toBeGreaterThan(0);
   });
 
