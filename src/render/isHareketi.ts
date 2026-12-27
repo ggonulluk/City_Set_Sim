@@ -67,6 +67,22 @@ export const SOKUL = { bas: 9.7, son: 10.3 };
 export function sahipPoz(t: number, saat: number): Poz {
   return t > SOKUL.bas ? karPoz(DUR, sev(saat), yum((t - SOKUL.bas) / 0.8)) : karPoz(DUR, SESLEN, pencere(((saat % 3.6) + 3.6) % 3.6, 0.6, 2.4) * (t > 8.6 ? yum((SOKUL.bas - t) / 0.6) : 1));
 }
+const OKSA = (t: number): Poz => ({ sol: 0.6, sag: 1.9 + Math.sin(t * 5) * 0.15, egim: 1, kapa: 0.4 });
+const SAR = (t: number): Poz => { const s = Math.sin(t * 7) * 0.22; return { sol: 1.85 + s, sag: 1.85 - s, egim: 1.05, kapa: 0.35 }; };
+/** Yavru kucakta: kollar battaniyenin altında. */
+export const KUCAK: Poz = { sol: 1.05, sag: 1.05, egim: 0.05, kapa: 0.35 };
+const UZAT: Poz = { sol: 1.4, sag: 1.4, egim: 0.35, kapa: 0.35 };
+/** Veteriner (zamanlar olayYeri.ts `yavruPoz`): başını okşar, battaniyeye sarar, kucağına alır, aracın içine uzatır. */
+export function vetPoz(t: number): Poz {
+  if (t < 6.8) return karPoz(DUR, karPoz(OKSA(t), SAR(t), yum((t - 4.8) / 0.5)), yum((t - 4) / 0.5));
+  if (t < 10) return karPoz(SAR(6.8), KUCAK, yum((t - 6.8) / 0.7));
+  return t < 10.8 ? karPoz(KUCAK, UZAT, yum((t - 10) / 0.5)) : karPoz(UZAT, DUR, yum((t - 10.8) / 0.3));
+}
+/** Yavruyu bulan komşu: ellerini göğsünde kavuşturup bekler, yavru götürülürken el sallar. t: ilk ekibin saniyesi (yoksa −1). */
+export function komsuPoz(t: number, saat: number): Poz {
+  const kaygi: Poz = { sol: 1.25, sag: 1.25, egim: 0.12, kapa: 1 }, salla: Poz = { sol: 0, sag: 2.65 + Math.sin(saat * 8) * 0.35, egim: 0, kapa: 0 };
+  return t < 7.4 ? kaygi : karPoz(karPoz(kaygi, DUR, yum((t - 7.4) / 0.4)), salla, pencere(t, 7.8, 11));
+}
 /** Tamirde görevlinin elindeki iş: önce ve en son kürek, arada anahtar; ikinci görevli hep anahtarda. */
 export const isAleti = (oran: number, k: number): 'kurek' | 'anahtar' => (k === 0 && (oran < 0.42 || oran > 0.8) ? 'kurek' : 'anahtar');
 

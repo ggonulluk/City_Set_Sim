@@ -981,3 +981,7 @@ Görevlinin sedyeyi ne zaman tutacağını saniye saniye yazabilirdik: "2,8'de t
 ## 401. Hikâyeyi bekleyen kişi anlatır
 
 Kedi aramasında polislerin işi belliydi, ama sahneyi asıl anlatan kedisini bekleyen kişi oldu: önce sesleniyor, sonra eğilip seviyor. İzleyen, olayın önemini işi yapandan çok etkilenen kişinin tepkisinden anlar. Bir sahne sönük kalıyorsa yeni hareket eklemeden önce "bundan kim etkileniyor, ne yapardı?" diye sormak işe yarar.
+
+## 402. Test geçer, göz yakalar
+
+Komşunun el salladığını test doğruladı: kol açısı doğruydu. Ama ekran görüntüsünde komşu yandaki evin duvarına gömülüydü, yani hareketi kimse göremezdi. Test "hesap doğru mu?" sorusunu yanıtlar, "oyuncu bunu görüyor mu?" sorusunu yanıtlamaz. Görsel işlerde ikisi de gerekir.

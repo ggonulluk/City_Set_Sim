@@ -5,7 +5,7 @@ import type { SahneIsi } from '../sim/sehirSahne';
 import { HASTA_YER, KEDI_YER, YAVRU_YER, hastaPoz, kediPoz, olayYeri, ortakPoz, yavruPoz, type OlayYeri } from '../sim/olayYeri';
 import { deckHeightAt } from '../sim/terrain';
 import type { Building, World } from '../sim/world';
-import { DUR, HASTA, LANS, OMUZDA, SOKUL, anahtarModeli, anahtarPoz, anahtarYeri, bakis, basYeri, elOrtasi, hortumPoz, isAleti, karPoz, kazPoz, kurekModeli, kurekYeri, lansModeli, lansYeri, polisPoz, sahipPoz, sedyePoz, type Poz } from './isHareketi';
+import { DUR, HASTA, LANS, OMUZDA, SOKUL, anahtarModeli, anahtarPoz, anahtarYeri, bakis, basYeri, elOrtasi, hortumPoz, isAleti, karPoz, kazPoz, komsuPoz, kurekModeli, kurekYeri, lansModeli, lansYeri, polisPoz, sahipPoz, sedyePoz, vetPoz, type Poz } from './isHareketi';
 import { ANIMAL_GAIT, HUMAN_GAIT, addWalkAttr, animalModel, walkMaterial, walkerModel } from './figures';
 import { GeoBuilder } from './geo';
 import { gorunur } from './gorus';
@@ -366,7 +366,9 @@ export class SahneView {
     const y = this.yer(c), Y = YAVRU_YER;
     if (!y) return;
     // Yavruyu gören komşu yanında bekliyor
-    this.kisi(y, this.durak(0, y) + Y.u - 0.22, 0.64, 1, -0.3, false, TISORT[c.olay.id % 6]);
+    const ilk = c.isler[0], it = ilk && ilk.ekip >= 0 ? ilk.t + (ilk.t < MERKEZ.isBirim && c.evre !== 'bitti' ? ek : 0) : -1;
+    const a = HAREKET.acik; // yandaki evin duvarına gömülmesin diye yavruya ve kaldırıma yakın durur
+    this.kisi(y, this.durak(0, y) + Y.u - (a ? 0.14 : 0.22), a ? 0.5 : 0.64, 1, a ? 0.4 : -0.3, false, TISORT[c.olay.id % 6], undefined, 0, a ? komsuPoz(it, c.gecen + ek) : DUR);
     c.isler.forEach((is, h) => {
       const suruyor = is.ekip >= 0 && is.t < MERKEZ.isBirim && c.evre !== 'bitti', t = is.t + (suruyor ? ek : 0), ev = this.durak(h, y), renk = YAVRU_RENK[(c.olay.id + h) % 3];
       if (is.t >= MERKEZ.isBirim || c.evre === 'bitti') return; // araçta
@@ -374,7 +376,7 @@ export class SahneView {
       if (is.ekip < 0) { this.hayvan(1, y, ev + Y.u + titre, Y.v, 0.055, 1, -0.6, false, renk, 0.55); return; }
       const d = this.durak(is.ekip, y), kay = (ev - d) * Math.max(0, 1 - t / 4), P = yavruPoz(t, y.kenar), v = P.vet;
       // İkinci yavru başka evin önündeyse veteriner yaklaşırken o da gelir
-      if (v.var) this.kisi(y, d + v.u, v.v, v.yu, v.yv, v.yuru, FORMA.yavru, undefined, t > 4.3 && t < 6.9 ? 0.32 : 0);
+      if (v.var) this.kisi(y, d + v.u, v.v, v.yu, v.yv, v.yuru, FORMA.yavru, undefined, !HAREKET.acik && t > 4.3 && t < 6.9 ? 0.32 : 0, HAREKET.acik ? vetPoz(t) : DUR);
       if (P.kapi) this.kapilar(y, d);
       if (!P.yavru.var) return;
       const u = d + P.yavru.u + kay + titre * (1 - P.yavru.ortu);

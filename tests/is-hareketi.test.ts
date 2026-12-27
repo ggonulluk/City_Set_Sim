@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import { HAREKET } from '../src/data/merkez';
 import { HUMAN_GAIT, walkMaterial } from '../src/render/figures';
-import { DUR, HASTA, LANS, SEDYE, SOKUL, anahtarPoz, elYeri, isAleti, kazPoz, kurekYeri, polisPoz, sahipPoz, sedyePoz } from '../src/render/isHareketi';
+import { DUR, HASTA, KUCAK, LANS, SEDYE, SOKUL, anahtarPoz, elYeri, isAleti, kazPoz, kurekYeri, polisPoz, sahipPoz, sedyePoz, vetPoz } from '../src/render/isHareketi';
 import { SahneView } from '../src/render/sahneView';
-import { KEDI_YER, kediPoz } from '../src/sim/olayYeri';
+import { KEDI_YER, kediPoz, yavruPoz } from '../src/sim/olayYeri';
 import { buildDemoCity } from '../src/sim/demo';
 
 type Ic = { kisiler: THREE.InstancedMesh; baslik: THREE.InstancedMesh; poz: THREE.InstancedBufferAttribute; alet: Record<'kurek' | 'anahtar' | 'lans', THREE.InstancedMesh>; hortum: THREE.InstancedMesh; damla: THREE.InstancedMesh; hepsi: THREE.InstancedMesh[] };
 /** Demo şehirde olay; ekip vardıktan `sn` saniye sonra çizim. */
-function sahne(tur: 'sizinti' | 'yangin' | 'hastalik' | 'kedi' = 'sizinti') {
+function sahne(tur: 'sizinti' | 'yangin' | 'hastalik' | 'kedi' | 'yavru' = 'sizinti') {
   const w = buildDemoCity(); w.events.sakin = 1e9;
   for (const e of [...w.events.list]) w.events.cikar(e);
   for (const b of [...w.buildings.values()].filter((x) => x.zone === 1)) {
@@ -95,6 +95,19 @@ describe('olay yerinde el kol hareketi (SORULAR 249)', () => {
     HAREKET.acik = false; ilerle(0);
     expect(yer(kedi, 0).distanceTo(yer(ic.kisiler, sahip))).toBeCloseTo(Math.hypot(0.07, KEDI_YER.sahip.v - 0.48), 1);
     expect(pozlar(ic).flat().every((x) => x === 0)).toBe(true);
+  });
+
+  it('üşüyen yavru: veteriner eğilip sarar, kucağında taşır; duruşlar arasında sıçrama yok', () => {
+    let once = vetPoz(0);
+    for (let t = 0; t < 14; t += 1 / 60) { const p = vetPoz(t); for (const k of ['sol', 'sag', 'egim', 'kapa'] as const) expect(Math.abs(p[k] - once[k])).toBeLessThan(0.12); once = p; }
+    expect(vetPoz(5.5).egim).toBeGreaterThan(0.9); for (const k of ['sol', 'sag', 'egim', 'kapa'] as const) { expect(vetPoz(8.5)[k]).toBeCloseTo(KUCAK[k]); expect(vetPoz(12)[k]).toBeCloseTo(DUR[k]); }
+    // Taşırken eller yavrunun altında, ona değecek uzaklıkta
+    const P = yavruPoz(9), el = elYeri(vetPoz(9), 1, new THREE.Vector3());
+    expect(Math.abs(el.y - P.yavru.y)).toBeLessThan(0.012); expect(Math.abs(el.z - Math.hypot(P.yavru.u - P.vet.u, P.yavru.v - P.vet.v))).toBeLessThan(0.012);
+    const { ic, ilerle } = sahne('yavru');
+    ilerle(55); expect(pozlar(ic).filter((p) => p[2] > 0.9)).toHaveLength(1);
+    ilerle(35); expect(pozlar(ic).some((p) => p[1] > 2)).toBe(true); // komşu el sallıyor
+    HAREKET.acik = false; ilerle(0); expect(pozlar(ic).flat().every((x) => x === 0)).toBe(true);
   });
 
   it('sedyenin kolu görevlinin elinde; uzaklaşınca bırakır', () => {
