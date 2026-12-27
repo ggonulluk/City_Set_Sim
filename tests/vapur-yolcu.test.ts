@@ -4,6 +4,7 @@ import { MapEditor } from '../src/sim/mapEdit';
 import type { Walker } from '../src/sim/traffic';
 import { walkerPose } from '../src/sim/traffic';
 import { Tile, tileAt } from '../src/sim/terrain';
+import { hatNokta } from '../src/sim/vapur';
 import { World, Zone } from '../src/sim/world';
 import { durakAnahtar, ISKELE } from '../src/sim/yolcu';
 
@@ -30,6 +31,16 @@ const hepsi = (w: World): Walker[] => [...w.traffic.walkers, ...w.traffic.yolcul
 afterEach(() => { VAPUR.yolcu.acik = true; });
 
 describe('vapur yolcusu (SORULAR 233)', () => {
+  it('iskeleden çıkan vapur önce kıyıya geri gitmez (SORULAR 246)', () => {
+    const { w } = boguz(), h = w.vapurSefer.hatlar[0], ax = (h.a % w.size) + 0.5, az = Math.floor(h.a / w.size) + 0.5;
+    let once = 0;
+    for (let d = 0; d <= h.len; d += 0.1) {
+      const [x, z] = hatNokta(h, d), uz = Math.hypot(x - ax, z - az);
+      expect(uz).toBeGreaterThan(Math.max(1.5, once)); // her adımda iskeleden uzaklaşır
+      once = uz;
+    }
+  });
+
   it('aynı kişi iskeleye yürür, bekler, biner, karşıda iner; sıçramaz, sudan yürümez', () => {
     const { w, a } = boguz(), d = durakAnahtar(a, ISKELE), izler = new Map<number, string[]>(), son = new Map<number, [number, number]>(), P = { x: 0, z: 0, dx: 0, dz: 0 };
     let sicrama = 0, enCok = 0, tek = true, suda = 0;

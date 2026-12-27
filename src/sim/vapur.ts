@@ -27,7 +27,9 @@ export function hatCiz(yol: number[], N: number): HatCizgi {
     const L = Math.hypot(su[0] - x, su[1] - z) || 1;
     return [x + ((su[0] - x) / L) * 1.55, z + ((su[1] - z) / L) * 1.55];
   };
-  let p: [number, number][] = [uc(yol[0], ic[0]), ...ic, uc(yol[yol.length - 1], ic[ic.length - 1])];
+  // İskeleye bitişik su karesinin ortası (1 kare) vapurun durduğu yerden (1,55) kıyıya yakın: çizgiye girerse vapur önce iskeleye geri gider
+  const orta = ic.length >= 3 ? ic.slice(1, -1) : ic;
+  let p: [number, number][] = [uc(yol[0], ic[0]), ...orta, uc(yol[yol.length - 1], ic[ic.length - 1])];
   for (let r = 0; r < 2 && p.length > 2; r++) {
     const q: [number, number][] = [p[0]];
     for (let k = 0; k < p.length - 1; k++) {
