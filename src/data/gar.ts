@@ -21,5 +21,5 @@ export const GAR_METIN = {
   yolsuz: 'Gara yol ya da patika bağla ki yolcular gelebilsin.',
   raysiz: 'Buraya henüz tren gelmiyor. Rayı garın önüne kadar uzat, istasyon kendiliğinden açılır.',
   donmez: 'Garın arkası raya bakmalı. Yolcular trene oradan biner.',
-  tekDurak: 'Gar hazır ama tren tek başına duramaz. Rayın öbür ucuna da bir istasyon kur.',
+  tekDurak: 'Gar hazır ama tren tek başına duramaz. Rayın öbür ucuna bir istasyon kur ya da rayı haritanın kenarına uzat.',
 };

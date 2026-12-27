@@ -937,3 +937,7 @@ Oyunda uzun yapılar yüzünü yola döner; bu çoğu bina için doğrudur. Hayd
 ## 390. Bir özelliği eklemek, onun yolunu da açmaktır
 
 Garın yolcu alanını 4 kareden 7 kareye çıkarmak tek satırlık bir işti. Ama gar, yol ile rayın arasına girince yolcunun istasyona giden yolunu kapatıyordu: sayı büyüyor, kimse trene binemiyordu. Bu yüzden yolcuyu garın ön kapısından geçirip perona çıkardık ve bir test yazdık: kişi yürür, bekler, biner, hiçbir yerde sıçramaz. Yeni bir şey eklerken yalnızca "ne kazandırıyor" diye değil, "eskiden çalışan neyin önüne geçiyor" diye de sormak gerekir.
+
+## 391. Çalışıyor görünmek yetmez, ölçmek gerekir
+
+Yeni seferler testlerden geçti, ekranda da düzgün görünüyordu. Yine de ölçünce durakta bekleyenler iki katına çıkmıştı. Trenlerin yerini yazdırınca neden ortaya çıktı: üçü aynı noktadaydı. Biri hemzemin geçitte takılınca arkadaki ona yetişiyor, sonra hep birlikte gidiyorlardı; durak önce üç treni birden, sonra uzun süre hiçbirini görmüyordu. Gerçek hayatta otobüslerin art arda gelmesi de böyle olur. Çözümü de aynıdır: ilk durakta (bizde gar) aralığı yeniden açmak, yani önceki yeni kalktıysa sıradakini biraz bekletmek.

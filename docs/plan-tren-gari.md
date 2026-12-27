@@ -44,8 +44,16 @@ Kullanıcının kuralı: gar ilk çıkış ve son varış yeridir, duraklar uğr
 | İki ya da daha çok gar | gardan gara |
 | Gar + harita dışına ray | gardan çıkar, şehir dışına gider; dışarıdan gelen garda biter |
 | Gar yok, harita dışına ray | dışarıdan gelir, duraklara uğrar, ray iki uçtan da dışarı çıkıyorsa öbür uçtan gider, çıkmıyorsa son duraktan geri döner |
-| Gar yok, dışarıya ray da yok | **öneri, onay bekliyor:** bugünkü gibi en uzak iki istasyon arasında; eski şehirlerin hattı durmasın |
+| Gar yok, dışarıya ray da yok | bugünkü gibi (onaylandı) en uzak iki istasyon arasında; eski şehirlerin hattı durmasın |
 
 - Bugünkü davranış: trenler hep en uzak iki istasyon arasında gidip gelir; gar ortadaysa uğrak yeri gibi kalır.
 - Dikkat: tek duraklı hat bugün çalışmaz; dışarıya bağlanınca çalışmalı. Çatallı rayda uç seçimi, kayıt, geçit bariyeri ve yolcunun ineceği durak da denetlenecek.
 - Yalnızca tren; tramvay ve metro değişmez. Tek satırla kapanır, kapalıyken bugünkü davranış döner.
+
+### Sonuç (yapıldı)
+- Gar hattın ortasındaysa tren iki yana da gider ve her seferinde gardan geçer: garın bir yanındaki duraklar trensiz kalmaz.
+- Şehir dışından gelen trenden birkaç konuk iner ve yürüyerek gezer; bazı yolcular da trenle şehir dışına gider. Demiryolu bağlantısı turizmde dış bağlantı sayılır, turist ×1,1.
+- Kenar boyunca giden ray dışarı açılmaz; rayın ucu haritadan dışarı bakmalıdır. Kenarda yeşil tabela durur.
+- Kapatma: `SEFER.acik: false` (test denetler).
+- **Üst üste binen trenler:** eski düzende hemzemin geçitte takılan trene arkadaki yetişiyor ve bir daha ayrılmıyordu (deneme şehrinde ölçümün tamamında). Artık gar ve kenar aralık tutar (`aralikPay`): 1400 ölçümün 4'ünde. Garı ve dış bağlantısı olmayan hat ile tramvay ve metroda eski davranış sürer.
+- Ölçüm (deneme şehri, tek koşu, kapalı → açık): araba 143 → 141, raylı payı %14,6 aynı, bekleyen 15 → 19, bugün binen 641 → 597. Yani bu adım trafiği değiştirmez; garda uzun bekleme seferi biraz seyrekleştirir.

@@ -1,4 +1,5 @@
 import { GAR, GAR_METIN, GAR_TUR } from '../data/gar';
+import { SEFER_METIN } from '../data/sefer';
 import { OTOBUSLERIM } from '../data/otobuslerim';
 import { otobusGider } from './otobuslerim';
 import type { GorevMerkezi } from './merkez';
@@ -1344,8 +1345,13 @@ export class World {
     return c;
   }
 
+  /** SORULAR 241: demiryolu şehir dışına yeni bağlandıysa haberi. */
+  private disHaber(once: boolean, i: number, j: number): void {
+    if (!once && this.railNet.disBagli) this.events.news.push({ text: SEFER_METIN.baglandi, i, j });
+  }
+
   placeRails(tiles: [number, number][], kind: RayTuru): number {
-    const plan = this.railPlan(tiles, kind);
+    const plan = this.railPlan(tiles, kind), disVar = this.railNet.disBagli;
     if (!plan.length || !this.unlocked('ray', kind) || !this.pay(this.railCost(tiles, kind))) return 0;
     for (const [i, j] of plan) {
       const k = this.idx(i, j);
@@ -1359,6 +1365,7 @@ export class World {
     this.version.rails++;
     if (kind === Ray.Tren) this.garDurakAc();
     if (kind === Ray.Tren) this.levelRoads(plan, (i, j) => this.railNet.mask(this.idx(i, j)), (i, j) => this.railAt(i, j) === Ray.Tren);
+    this.disHaber(disVar, plan[plan.length - 1][0], plan[plan.length - 1][1]);
     return plan.length;
   }
 
@@ -1383,7 +1390,7 @@ export class World {
   placeStop(i: number, j: number): boolean {
     const kind = this.stopKind(i, j);
     if (!kind) return false;
-    const k = this.idx(i, j);
+    const k = this.idx(i, j), disVar = this.railNet.disBagli;
     if (!this.unlocked('ray', kind) || !this.pay(RAYLAR[kind].istasyon)) return false;
     if (kind === Ray.Metro) this.metroStops[k] = 1; else this.stops[k] = 1;
     if (kind === Ray.Metro) {
@@ -1392,6 +1399,7 @@ export class World {
       if (clearTrees(this.terrain, i, j)) this.version.trees++;
     }
     this.version.rails++;
+    this.disHaber(disVar, i, j);
     return true;
   }
 
@@ -2432,6 +2440,20 @@ export class World {
       this.stops[y[0]] = 1;
       this.version.rails++;
     }
+  }
+
+  private garKareIz = '';
+  private garKare: readonly number[] = [];
+  /** Garların istasyon kareleri (trenlerin çıkış yeri); içerik değişmedikçe aynı dizi. */
+  get garKareler(): readonly number[] {
+    const iz = `${GAR.acik}.${this.version.rails}.${this.version.buildings}`;
+    if (iz !== this.garKareIz) {
+      this.garKareIz = iz;
+      const y: number[] = [];
+      if (GAR.acik) for (const b of this.buildings.values()) if (b.service && GAR_TUR[b.service]) { const k = this.garDurak(b); if (k >= 0) y.push(k); }
+      if (y.join() !== this.garKare.join()) this.garKare = y;
+    }
+    return this.garKare;
   }
 
   private garIz = '';

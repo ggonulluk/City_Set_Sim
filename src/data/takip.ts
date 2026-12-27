@@ -12,7 +12,7 @@ export type TakipAmac =
   | 'yayaIs' | 'yayaEv' | 'yayaDukkan' | 'yayaZiyaret' | 'yayaDurak'
   | 'yayaOtobus' | 'yayaBekler' | 'yayaBindi' | 'yayaIndi'
   | 'yayaMac' | 'yayaSeyir' | 'yayaMacSevinc' | 'yayaMacEv'
-  | 'rayYuru' | 'rayBekler' | 'rayBindi' | 'rayIndi'
+  | 'rayYuru' | 'rayBekler' | 'rayBindi' | 'rayIndi' | 'rayDisari' | 'rayKonuk'
   | 'vapurYuru' | 'vapurBekler' | 'vapurBindi' | 'vapurIndi' | 'aktarma';
 
 /** Gidilen hizmet binası dükkân değilse ne denir: gezi yeri ya da başka bir yer; listede olmayan (market, lokanta, AVM) alışveriştir. */
@@ -127,6 +127,8 @@ export const TAKIP: Record<TakipAmac, TakipAnlatim> = {
   rayBekler: { ikon: '🚉', yolda: 'Durakta bekliyor, birazdan binecek.', vardi: 'Yolculuğu bitti.', zincir: { adimlar: RAY_ZINCIR, simdi: 1 } },
   rayBindi: { ikon: '🚆', yolda: 'Bindi, yolculuk başladı!', vardi: 'Yolculuğu bitti.', zincir: { adimlar: RAY_ZINCIR, simdi: 2 } },
   rayIndi: { ikon: '🚶', yolda: 'Durakta indi, gideceği yere yürüyor.', vardi: 'Gideceği yere vardı. Arabasız geldi, yollar rahatladı!', zincir: { adimlar: RAY_ZINCIR, simdi: 3 } },
+  rayDisari: { ikon: '🧳', yolda: 'Trene biniyor, başka bir şehre gidecek.', vardi: 'Trenle şehirden ayrıldı. İyi yolculuklar!' },
+  rayKonuk: { ikon: '🧳', yolda: 'Başka bir şehirden trenle geldi, gideceği yere yürüyor.', vardi: 'Gideceği yere vardı. Şehrine hoş geldi!' },
   vapurYuru: { ikon: '⚓', yolda: 'İskeleye yürüyor, vapurla karşıya geçecek.', vardi: 'Yolculuğu bitti.', zincir: { adimlar: VAPUR_ZINCIR, simdi: 0 } },
   vapurBekler: { ikon: '⚓', yolda: 'İskelede vapuru bekliyor.', vardi: 'Yolculuğu bitti.', zincir: { adimlar: VAPUR_ZINCIR, simdi: 1 } },
   vapurBindi: { ikon: '⛴️', yolda: 'Vapura bindi, karşı kıyıya geçiyor!', vardi: 'Yolculuğu bitti.', zincir: { adimlar: VAPUR_ZINCIR, simdi: 2 } },

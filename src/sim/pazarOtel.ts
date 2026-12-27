@@ -17,7 +17,7 @@ export function oteller(w: World): Map<Building, OtelDurum> {
     if (!b.service || (b.service !== 'otel' && !gezilecek(b.service)) || !w.serviceConnected(b)) continue;
     if (b.service === 'otel') otel.push(b); else yer.add(b.service);
   }
-  const bagli = w.traffic.connected || w.havalimanlari().length > 0;
+  const bagli = w.traffic.connected || w.havalimanlari().length > 0 || w.railNet.disBagli;
   return new Map(otel.sort((a, b) => a.id - b.id).map((b, k) =>
     [b, !bagli ? 'yolYok' : k >= OTEL.enCok ? 'cok' : k >= yer.size ? 'yerYok' : 'dolu'] as const));
 }

@@ -1,3 +1,4 @@
+import { SEFER } from '../data/sefer';
 import { GAR, GAR_TUR } from '../data/gar';
 import * as THREE from 'three';
 import { deckHeightAt, heightAt, Tile, tileAt } from '../sim/terrain';
@@ -174,6 +175,14 @@ export class RailView {
       if (!r) continue;
       const m = net.mask(k), road = w.roads[k] !== 0;
       const arms = DIRS.map(([di, dj], d) => [di, dj, d] as const).filter(([, , d]) => m & (1 << d));
+      const cikis = SEFER.acik && r === Ray.Tren && net.disUc(k);
+      if (cikis) { // şehir dışına açılan uç: ray kenara kadar sürer, yanında yeşil tabela
+        const d = (arms[0][2] + 2) % 4, [ox, oz] = DIRS[d], sx = i + 0.5 - oz * 0.4 + ox * 0.3, sz = j + 0.5 + ox * 0.4 + oz * 0.3, y = deckHeightAt(t, sx, sz);
+        arms.push([ox, oz, d]);
+        g.cylinder(0.015, 0.36, sx, y, sz, '#6b7178', 5);
+        g.add(new THREE.BoxGeometry(0.26, 0.13, 0.02).rotateY(Math.atan2(ox, oz)).translate(sx, y + 0.4, sz), '#1f8a4c');
+        parts++;
+      }
       const lone = !arms.length;
       // Dönen tren rayı (Not 36): çeyrek yay, yer varsa komşu düz karelere de yayılır. İstasyon karesi düz kalır.
       const R = r === Ray.Tren && !road ? net.donus(k) : 0;
@@ -314,6 +323,7 @@ export class RailView {
         const key = tr.kind === Ray.Tren ? (v === 0 || v === def.vagon - 1 ? 'loco' : 'wagon') : tr.kind === Ray.Tramvay ? 'tram' : 'metro';
         const mesh = this.cars[key];
         if (counts[key] >= mesh.instanceMatrix.count) continue;
+        if (net.gizliMi(tr, v * RAY.vagonBoy, alpha)) continue;
         const [x, z, dx, dz] = net.pose(tr, v * RAY.vagonBoy, alpha);
         const lift = tr.kind === Ray.Tren ? 0.05 : tr.kind === Ray.Tramvay ? 0.05 : 0.1;
         // İki başlı tren: arka lokomotif geriye bakar

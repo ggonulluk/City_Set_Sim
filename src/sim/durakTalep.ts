@@ -97,14 +97,14 @@ export class DurakTalep {
     if (this.icerde.size) { const var_ = this.t.yolcular.araclar(); for (const a of this.icerde.keys()) if (!var_.has(a)) this.icerde.delete(a); }
   }
 
-  /** Araç durakta: inenler iner, sığanlar biner. `iner` verilirse (vapur) yalnızca oraya gidenler. */
-  yanasti(arac: number, d: number, binilir: boolean, iner?: number): void {
+  /** Araç durakta: inenler iner, sığanlar biner. `uyar` verilirse (vapur, şehir dışına giden tren) yalnızca oralara gidenler. */
+  yanasti(arac: number, d: number, binilir: boolean, uyar?: (iner: number) => boolean): void {
     if (!A.acik) return;
     const hat = this.t.yolcular.hat(d), ic = this.icerde.get(arac) ?? new Map<number, number>();
     for (const x of ic.keys()) if (x === d || !hat?.includes(x) || !this.t.yolcular.acik(d)) ic.delete(x);
     const n = this.bekler.get(d) ?? 0, yon = yonu(this.w.hour), a = this.akis[yon].get(d) ?? this.akis[yon === 'is' ? 'ev' : 'is'].get(d);
     if (binilir && n > 0 && a) {
-      const tum = topla(a), hedef = [...a].filter(([x]) => iner === undefined || x === iner), pay = topla(new Map(hedef));
+      const tum = topla(a), hedef = [...a].filter(([x]) => !uyar || uyar(x)), pay = topla(new Map(hedef));
       const binen = Math.min(n * pay / tum, A.sigan[durakTuru(d)] - topla(ic));
       if (pay > 0 && binen > 0) {
         for (const [x, m] of hedef) ic.set(x, (ic.get(x) ?? 0) + binen * m / pay);
@@ -122,7 +122,7 @@ export class DurakTalep {
     this.tazele(); // duraklatılmışken de doğru
     const y = this.t.yolcular, bekleyen = Math.max(Math.round(this.bekleyen(d)), y.bekleyen(d));
     const binen = Math.max(this.gun === this.w.day ? Math.round(this.binis.get(d) ?? 0) : 0, y.bugunBinen(d));
-    const hal: DurakHal = !y.acik(d) ? 'gece' : !this.gunluk(d) ? 'yolcuYok' : bekleyen >= A.sigan[durakTuru(d)] * A.kalabalik ? 'kalabalik' : 'sakin';
+    const hal: DurakHal = !y.acik(d) ? 'gece' : !this.gunluk(d) && !(durakTuru(d) === 1 && this.w.railNet.disDurak(d % 0x100000) && y.yakin(d).ev.length) ? 'yolcuYok' : bekleyen >= A.sigan[durakTuru(d)] * A.kalabalik ? 'kalabalik' : 'sakin';
     return { bekleyen, binen, evler: y.yakin(d).ev.reduce((n, b) => n + kisiOf(b), 0), hal };
   }
 }

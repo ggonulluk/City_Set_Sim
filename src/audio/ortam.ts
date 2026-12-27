@@ -83,7 +83,7 @@ export function ortamOlc(w: World, cx: number, cz: number, r: number, uzak: numb
   // Tren ve tramvay (metro yer altında, duyulmaz): en yakın baş
   let ray = 0;
   for (const tr of w.railNet.trains) {
-    if (tr.kind === Ray.Metro) continue;
+    if (tr.kind === Ray.Metro || tr.gizli) continue;
     const [x, z] = w.railNet.pose(tr, 0, 1);
     ray = Math.max(ray, 1 - Math.hypot(x - cx, z - cz) / r);
   }

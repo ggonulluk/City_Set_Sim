@@ -1,3 +1,4 @@
+import { SEFER } from '../data/sefer';
 import { TAKIM_KART, TAKIM_NESE } from '../data/takim';
 import type { Building, World } from './world';
 import { HIZMETLER, gercekYerde, IKONIK, type HizmetId } from '../data/hizmetler';
@@ -17,7 +18,7 @@ import { EGLENCE_SEMTI } from '../data/eglenceSemti';
 export function turizm(w: World): { gelir: number; turist: number; turler: number; bagli: boolean; tavan: boolean } {
   // Not 77: havalimanı da dış bağlantıdır (turist uçakla gelir) ve turizmi artırır
   const ucak = w.havalimanlari().length > 0;
-  const bagli = w.traffic.connected || ucak;
+  const bagli = w.traffic.connected || ucak || w.railNet.disBagli; // SORULAR 241: tren de turist getirir
   const sayi = new Map<HizmetId, number>();
   let gelir = 0;
   for (const b of w.buildings.values()) {
@@ -35,6 +36,7 @@ export function turizm(w: World): { gelir: number; turist: number; turler: numbe
   if (!bagli) return { gelir: 0, turist: 0, turler: sayi.size, bagli, tavan };
   gelir *= 1 + Math.min(TURIZM.enCokBonus, cesit + (w.eglenceSemti.yerler.length ? EGLENCE_SEMTI.cesit * TURIZM.cesitBonus : 0));
   if (ucak) gelir *= HAVALIMANI.turizm;
+  if (w.railNet.disBagli) gelir *= SEFER.turizm;
   // SORULAR 193: dolu oteller gezilecek yerlerin etkisini büyütür, tek başına turist getirmez
   if (gelir) gelir += Math.min(gelir * OTEL.artis, OTEL.oda * TURIZM.turistBasi) * [...oteller(w).values()].filter((d) => d === 'dolu').length;
   return { gelir: Math.round(gelir * TURIZM.gelirCarpan), turist: Math.round(gelir / TURIZM.turistBasi), turler: sayi.size, bagli, tavan };

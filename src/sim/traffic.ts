@@ -239,6 +239,8 @@ export interface Walker {
   /** Yürüdüğü araç (otobüs kimliği, raylıda −tren kimliği) ve beklediği yan. */
   arac?: number;
   yan?: 1 | -1;
+  /** Trenle başka şehre gidiyor (SORULAR 241). */
+  disari?: boolean;
   /** Metroda yer altında: çizilmez. */
   gizli?: boolean;
   ev?: Building;
