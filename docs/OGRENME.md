@@ -957,3 +957,7 @@ Eski vapurun başı ve kıçı aynıydı. Bu yüzden iskeleden çıkarken önce 
 ## 395. Kayıtta sıra numarası varsa yeni öğe sona eklenir
 
 Kayıt dosyası "simit tezgâhı" diye yazmaz, süsün listedeki sıra numarasını yazar; böylece kayıt küçük kalır. Bunun bir bedeli var: listenin ortasına yeni bir süs eklersek ondan sonrakilerin numarası kayar ve eski şehirlerdeki banklar fenere dönüşür. Bu yüzden yeni öğe kayıt listesinin sonuna yazılır, ekrandaki yeri ise ayrı bir listeden gelir.
+
+## 396. Aynı adı taşıyan iki liste
+
+Programda "yönler" listesi iki yerde vardı ve sıraları farklıydı: birinde 0 numara doğu, ötekinde güney demek. Bir parçayı taşırken yanlış listeyi kullanınca bütün banklar çeyrek tur döndü. Testler geçiyordu, hatayı ekran görüntüsü gösterdi. Bir sayının anlamı hangi listeye ait olduğuna bağlıysa, listeye kendi adını vermek ve sırasını testle sabitlemek gerekir.

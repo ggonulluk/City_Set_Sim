@@ -14,12 +14,13 @@ import { OTOYOL } from '../data/yollar';
 import { asmaKareleri } from './kopru';
 import { MeydanVeri, meydanDoku, meydanUni } from './meydanDoku';
 import { gfx } from './quality';
+import { kediEvi, kediEviYeri, patikaKenari, SUS_YON, yolYonu } from './kediEvi';
 import { simitci, simitMusteri, simitTezgahi } from './simit';
 
 /** Bir süs çeşidinin modeli (kare merkezine göre, +z öne bakar). */
 type Model = 'gise' | 'yayaUst' | 'yayaUstOto' | 'yayaUst2' | 'yayaUstOto2' | 'otobusDurak' | 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
   | 'kafe' | 'kiyiKenar' | 'semsiye0' | 'semsiye1' | 'semsiye2' | 'havlu' | 'yatan' | 'yuzen'
-  | 'simitTezgah' | 'simitci' | 'simitMusteri';
+  | 'simitTezgah' | 'simitci' | 'simitMusteri' | 'kediEvi';
 
 const SEMSIYE = ['#ff6b5a', '#3fa9f5', '#ffd23f'];
 
@@ -37,6 +38,7 @@ function model(m: Model, old = false): THREE.BufferGeometry {
   if (old && m === 'lambaBas') return g.box(0.07, 0.09, 0.07, 0, 0.51, 0, '#ffffff').build();
   if (old && m === 'isik') return new THREE.CircleGeometry(0.34, 16).rotateX(-Math.PI / 2).translate(0, 0.02, 0);
   switch (m) {
+    case 'kediEvi': return kediEvi();
     case 'simitTezgah': return simitTezgahi();
     case 'simitci': return simitci();
     case 'simitMusteri': return simitMusteri();
@@ -214,7 +216,7 @@ function yayaUstModeli(g: GeoBuilder, oto: boolean, asansor: boolean): void {
 
 /** Bank insana göre büyüktü (Not 25): biraz küçültüldü. */
 const BANK_OLCEK = 0.75;
-const MODELS: Model[] = ['gise', 'yayaUst', 'yayaUstOto', 'yayaUst2', 'yayaUstOto2', 'otobusDurak', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen', 'simitTezgah', 'simitci', 'simitMusteri'];
+const MODELS: Model[] = ['gise', 'yayaUst', 'yayaUstOto', 'yayaUst2', 'yayaUstOto2', 'otobusDurak', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen', 'simitTezgah', 'simitci', 'simitMusteri', 'kediEvi'];
 /** Yalnızca sıcak aylarda duran plaj eşyası; insanlar ayrıca saate ve yağmura bakar (`plajSaati`). */
 const PLAJ_ESYA: Model[] = ['semsiye0', 'semsiye1', 'semsiye2', 'havlu'];
 const PLAJ_INSAN: Model[] = ['yatan', 'yuzen'];
@@ -222,7 +224,7 @@ const PAVE = [new THREE.Color('#d6ccba'), new THREE.Color('#c7bba6')];
 const QUAY = [new THREE.Color('#b7b1a4'), new THREE.Color('#a59f92')];
 const SAND = [new THREE.Color('#f3e0a8'), new THREE.Color('#efd89a')];
 const ZEBRA = new THREE.Color('#f7f7f2');
-const DIRS: [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const DIRS = SUS_YON;
 const DARK = new THREE.Color('#d8d4c8');
 const WHITE = new THREE.Color('#ffffff');
 const WARM = new THREE.Color('#ffd58a');
@@ -317,10 +319,7 @@ export class DecorView {
     };
     const id = (i: number, j: number): SusId | null => w.decorAt(i, j);
     // Bank ve lamba yola, patikaya dönsün: o yöndeki kenara yaslanır
-    const faceTo = (i: number, j: number): number => {
-      for (let d = 0; d < 4; d++) { const [di, dj] = DIRS[d]; if (w.isRoad(i + di, j + dj) || w.isPath(i + di, j + dj)) return d; }
-      return -1;
-    };
+    const faceTo = (i: number, j: number): number => yolYonu(w, i, j);
     // Zemin kaplaması: kareyi 2×2 desenle döşe
     const gq = new SurfaceQuads((x, z) => heightAt(t, x, z));
     const zq = new SurfaceQuads((x, z) => deckHeightAt(t, x, z));
@@ -520,7 +519,7 @@ export class DecorView {
         }
         case 'simit': {
           // Patikada kenarda durur, patikaya bakar; başka yerde yola, patikaya ya da meydana döner. Döndürünce yön değişir.
-          const d = (Math.max(onPath ? 3 : faceTo(i, j), 0) + rot) % 4, [di, dj] = DIRS[d], off = onPath ? 0.33 : 0.08;
+          const d = onPath ? patikaKenari(w, i, j) : (Math.max(faceTo(i, j), 0) + rot) % 4, [di, dj] = DIRS[d], off = onPath ? 0.33 : 0.08;
           const x = cx + di * off, z = cz + dj * off, yon = onPath ? Math.atan2(-di, -dj) : Math.atan2(di, dj), y = heightAt(t, x, z);
           put('simitTezgah', x, z, yon, 1, y); put('simitci', x, z, yon, 1, y);
           // Bir ya da iki müşteri; patikada yol açık kalsın diye tek ve kenarda
@@ -530,6 +529,7 @@ export class DecorView {
           }
           break;
         }
+        case 'kediEvi': { const e = kediEviYeri(w, i, j); put('kediEvi', e.x, e.z, e.yon); break; }
         case 'cesme': put('cesme', cx, cz, extra); break;
         case 'oyun': put('oyun', cx, cz, Math.floor(h * 4) * Math.PI / 2 + extra); break;
         case 'kafe': {

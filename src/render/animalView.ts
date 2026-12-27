@@ -8,6 +8,8 @@ import { gfx } from './quality';
 import { agacIzgara, pencere } from '../sim/orman';
 import { yakinlik } from '../sim/refah';
 import { GeoBuilder } from './geo';
+import { KEDI_SERIT, kediEviYeri } from './kediEvi';
+import { SUS_SIRASI } from '../data/suslar';
 
 /**
  * Sokak hayvanları (Not 13): yalnızca görüntü, simülasyona yük yok.
@@ -16,7 +18,9 @@ import { GeoBuilder } from './geo';
  */
 type Tur = 'kedi' | 'kopek' | 'tavuk' | 'inek' | 'kus' | 'sincap';
 const TURLER: Tur[] = ['kedi', 'kopek', 'tavuk', 'inek', 'kus', 'sincap'];
-const SINIR: Record<Tur, number> = { kedi: 24, kopek: 18, tavuk: 32, inek: 18, kus: 45, sincap: 14 };
+const SINIR: Record<Tur, number> = { kedi: 48, kopek: 18, tavuk: 32, inek: 18, kus: 45, sincap: 14 };
+/** Sınırın bu kadarı kedi evlerinin kedilerine ayrılı (SORULAR 245); ev başına en çok üç. */
+const EV_KEDISI = 24;
 /** Orman hayvanları (Not 117): kuş kümesi sayısı, ormanın sıklığı (5×5'te ağaçlı kare), şehre uzaklık. */
 const ORMAN = { kus: 3, sik: 18, kenar: 8, yakin: 12 };
 /** Hız (kare/sn) ve dolaşma yarıçapı. */
@@ -59,6 +63,8 @@ interface Hayvan {
   ux: number; uz: number; yayil: number; derin: number;
   x: number; z: number; tx: number; tz: number;
   bekle: number; yon: number; renk: number; faz: number;
+  /** Zemin kaplamasının kalınlığı (kedi evi meydandaysa patileri taşa gömülmesin). */
+  yuk: number;
 }
 
 export class AnimalView {
@@ -105,12 +111,12 @@ export class AnimalView {
   /** Hayvanların yerlerini seç; yeri hâlâ uygun olanlar olduğu gibi kalır. */
   private rebuild(): void {
     const w = this.world, t = w.terrain, N = w.size, seed = w.seed;
-    const want: { tur: Tur; key: number; ax: number; az: number; ux: number; uz: number; yayil: number; derin: number; n: number }[] = [];
+    const want: { tur: Tur; key: number; ax: number; az: number; ux: number; uz: number; yayil: number; derin: number; n: number; renk?: number; yuk?: number }[] = [];
     const count: Record<Tur, number> = { kedi: 0, kopek: 0, tavuk: 0, inek: 0, kus: 0, sincap: 0 };
-    const add = (tur: Tur, key: number, ax: number, az: number, n: number, ux = 0, uz = 0, yayil = 0.6, derin = 0.6) => {
-      if (count[tur] + n > SINIR[tur]) return;
+    const add = (tur: Tur, key: number, ax: number, az: number, n: number, ux = 0, uz = 0, yayil = 0.6, derin = 0.6, renk?: number, yuk = 0) => {
+      if (count[tur] + n > (tur === 'kedi' && renk === undefined ? SINIR.kedi - EV_KEDISI : SINIR[tur])) return;
       count[tur] += n;
-      want.push({ tur, key, ax, az, ux, uz, yayil, derin, n });
+      want.push({ tur, key, ax, az, ux, uz, yayil, derin, n, renk, yuk });
     };
     // Evlerin önü: kedi ve köpek (her evde değil)
     for (const b of w.buildings.values()) {
@@ -121,6 +127,15 @@ export class AnimalView {
       const key = w.idx(b.i, b.j);
       // Ön kenar: evle yol arasındaki şerit, yola paralel
       add(h < 0.04 ? 'kedi' : 'kopek', key, b.i + 0.5 + di * 0.42, b.j + 0.5 + dj * 0.42, 1, dj, di, 0.4, 0.03);
+    }
+    // Kedi evi: önünde her biri kendi şeridinde, ayrı renkte kediler (sokak kedilerinin payından yemez)
+    const evler: number[] = [], evNo = SUS_SIRASI.indexOf('kediEvi') + 1;
+    for (let k = 0; k < w.decor.length; k++) if (w.decor[k] === evNo) evler.push(k);
+    const basina = Math.max(1, Math.min(3, Math.floor(EV_KEDISI / Math.max(1, evler.length))));
+    for (const k of evler.slice(0, EV_KEDISI)) for (let c = 0; c < basina; c++) {
+      const i = k % N, j = Math.floor(k / N), e = kediEviYeri(w, i, j), on = (w.isPath(i, j) ? KEDI_SERIT.onPatika : KEDI_SERIT.on)[c];
+      // Anahtar yönü de taşır: ev döndürülünce kediler yeni önüne geçer
+      add('kedi', k + N * N * (1 + c + 3 * w.decorRot[k]), e.x + Math.sin(e.yon) * on, e.z + Math.cos(e.yon) * on, 1, Math.cos(e.yon), -Math.sin(e.yon), KEDI_SERIT.yari, 0, (Math.floor(hash2(i, j, seed + 13) * 4) + c) % 4, w.ground[k] ? 0.032 : 0);
     }
     // Kırsal: boş çayır, yakında küçük ev var ama şehir seyrek
     const rural = (i: number, j: number) => {
@@ -168,7 +183,7 @@ export class AnimalView {
         if (kept && kept[n]) { next.push(kept[n]); continue; }
         const r = this.rng;
         const x = s.ax + (s.ux ? s.ux * r.range(-s.yayil, s.yayil) : r.range(-0.3, 0.3)), z = s.az + (s.uz ? s.uz * r.range(-s.yayil, s.yayil) : r.range(-0.3, 0.3));
-        next.push({ tur: s.tur, key: s.key, ax: s.ax, az: s.az, ux: s.ux, uz: s.uz, yayil: s.yayil, derin: s.derin, x, z, tx: x, tz: z, bekle: r.range(0, 3), yon: r.range(0, 6.28), renk: r.int(0, 3), faz: r.range(0, 6.28) });
+        next.push({ tur: s.tur, key: s.key, ax: s.ax, az: s.az, ux: s.ux, uz: s.uz, yayil: s.yayil, derin: s.derin, x, z, tx: x, tz: z, bekle: r.range(0, 3), yon: r.range(0, 6.28), renk: s.renk ?? r.int(0, 3), yuk: s.yuk ?? 0, faz: r.range(0, 6.28) });
       }
     }
     this.list = next;
@@ -218,7 +233,7 @@ export class AnimalView {
           a.yon = Math.atan2(dz, dx);
         }
       }
-      y = surfaceY(t, a.x, a.z);
+      y = surfaceY(t, a.x, a.z) + a.yuk;
       // Tavuk yem arar: durunca başını eğer
       if (a.tur === 'tavuk' && a.bekle > 0) tilt = Math.max(0, Math.sin(time * 6 + a.faz)) * 0.5;
       m.compose(a.x, y, a.z, -a.yon, OLCEK[a.tur], 1, tilt);
