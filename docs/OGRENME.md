@@ -945,3 +945,7 @@ Yeni seferler testlerden geçti, ekranda da düzgün görünüyordu. Yine de öl
 ## 392. Bilgisayar 0,1'i tam yazamaz
 
 Tramvay her adımda 0,16 kare ilerler. Bunları toplayınca 45. karedeki durağa tam 45'te değil, 44,9999999'da varıyordu. Program "45'e geldi mi?" diye sorunca cevap hayırdı; bir sonraki adımda ise durak "çok yakın, demek ki buradan kalktım" diye atlanıyordu. Sonuç: o durağa hiç tramvay uğramıyordu. Bilgisayar küsuratlı sayıları yaklaşık tutar. Bu yüzden "eşit mi?" yerine "yeterince yakın mı?" diye sorulur.
+
+## 393. Tanınmayı ayrıntı sayısı değil, doğru ayrıntı sağlar
+
+Eski vapurda da baca ve pencere vardı ama "bir tekne" gibi duruyordu. Tanınmasını sağlayan birkaç işaret oldu: siyah borda, sarı baca, açık güverte, sıra sıra pencere. Oyunda nesneler küçük görünür; o yüzden önce uzaktan seçilen büyük renkler ve biçim kurulur, can simidi gibi küçükler sonra gelir. İyi sınama: modeli değil, oyundaki uzak görüntüyü yan yana koymak.
