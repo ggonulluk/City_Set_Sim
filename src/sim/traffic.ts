@@ -12,13 +12,15 @@ import { YAYA_UST } from '../data/yayaUst';
 import { ustBoy, ustNokta } from './yayaUst';
 import { OTEL } from '../data/pazarOtel';
 import { OTOBUS } from '../data/otobus';
+import { OTOBUSLERIM } from '../data/otobuslerim';
+import { karsilanan, onerilen, type TurOlcu } from './otobuslerim';
 import { BANKET, OTOYOL, GECIS, KATLI, KAVSAK, RoadType, speedFactor, TRAFIK, YOLLAR, YURUME, BISIKLET, type YolTanimi } from '../data/yollar';
 import { KOY } from '../data/koy';
 import { hash2 } from './rng';
 import { agirArac, yokusCarpani } from './yokus';
 import { rampaAna } from './rampa';
 import type { Building, World } from './world';
-import { GUN, dilim, etkinlik, OKUL_TATIL } from '../data/zaman';
+import { GUN, dilim, ETKINLIK, etkinlik, OKUL_TATIL } from '../data/zaman';
 import { ARACLAR, AracTuru, DIS, GEZI, GOREV_ARACI, GUNDELIK, MAC, OTOGAR, YUK, YUK_ARACI } from '../data/araclar';
 import { BINALAR } from '../data/binalar';
 import { RAY, RAYLAR, VAPUR } from '../data/raylar';
@@ -70,8 +72,13 @@ class Weighted<T> {
 
 /** Not 116: köy patikası araç için tek şeritli, yavaş bir sokaktır. */
 const KOY_YOL: YolTanimi = { ...YOLLAR[1], ad: 'Köy patikası', hiz: YOLLAR[1].hiz * KOY.patikaHiz, kapasite: 1 };
+/** Bir oyun saati kaç saniye (150 tik, saniyede 10). */
+const SAAT_SN = 15;
+
 export interface TrafficWorld {
   readonly tick: number;
+  /** Oyuncunun seçtiği otobüs sayısı (SORULAR 233); yoksa kendiliğinden. */
+  readonly otobusSayi?: number | null;
   /** Organize sanayi (SORULAR 176). */
   readonly organize: Organize;
   /** Yürünen okullar: çocukları yürür, servis çıkmaz. */
@@ -502,7 +509,11 @@ export class Traffic {
   get sonrakiKimlik(): number { return this.nextId; }
   yeniKimlik(): number { return this.nextId++; }
   /** Evlerin otobüs durağına yürüyen payı (belediye payına eklenir). */
-  durakPayi = 0;
+  /** Otobüs durağının payı: evlere yakınlıktan gelen pay × karşılanan istek (kendiliğindense hep 1). */
+  get durakPayi(): number { return this.durakHam * this.otobusKat; }
+  private durakHam = 0;
+  private otobusKat = 1;
+  private otobusKatN: number | null = null;
   /** 0..1: yolculukların ne kadarı yürüyerek yapılıyor (araba çıkmaz). Bina ya da patika değişince hesaplanır. */
   walkShare = 0;
   /** Bisikletle yapılan yolculuk payı (Not 41). */
@@ -954,7 +965,7 @@ export class Traffic {
   rayPayiYenile(): void { this.railShare = this.computeRailShare(); }
   private computeRailShare(): number {
     this.stationRiders.clear();
-    this.vapurShare = this.durakPayi = 0;
+    this.vapurShare = this.durakHam = 0;
     const useful = this.yararliDuraklar();
     this.durakAgi = this.durakAgiHesapla(useful);
     if (!useful.length) return 0;
@@ -974,7 +985,7 @@ export class Traffic {
       this.stationRiders.set(best.k, (this.stationRiders.get(best.k) ?? 0) + Math.round(binen));
     }
     if (!total) return 0;
-    this.durakPayi = Math.min(OTOBUS.azamiPay, otobusRide / total);
+    this.durakHam = Math.min(OTOBUS.azamiPay, otobusRide / total);
     const pay = Math.min(RAY.azamiPay, ride / total);
     this.vapurShare = ride ? pay * (vapurRide / ride) : 0;
     return pay;
@@ -1285,18 +1296,65 @@ export class Traffic {
     }
   }
 
+  /** Belediyelerin çalıştırabildiği otobüs. */
+  get otobusEnCok(): number { return this.cityHalls.length * OTOBUS.belediyeBasina; }
+  /** Kendiliğinden çalışan otobüs: durak başına bir, belediyelerin sınırına kadar. */
+  get otobusKendi(): number { return Math.min(this.otobusEnCok, this.otobusTurlari.reduce((n, t) => n + Math.ceil(t.length / OTOBUS.durakBasina), 0)); }
+  /** "Ben yöneteyim" sayısı (sınırın içinde); kendiliğindense null. */
+  get otobusSecilen(): number | null {
+    const n = OTOBUSLERIM.acik ? this.w.otobusSayi ?? null : null;
+    return n === null || !this.otobusTurlari.length ? null : Math.max(OTOBUSLERIM.enAz, Math.min(this.otobusEnCok, n));
+  }
+  private turSure: { turlar: number[][]; surum: string; sure: number[] } | null = null;
+  /** Turların ölçüsü; yol süresi yalnızca yol ya da durak değişince aranır, o anki trafikle uzar. */
+  private otobusOlcu(): TurOlcu[] {
+    const turlar = this.otobusTurlari, v = this.w.version, surum = `${v.roads}.${v.junctions}`;
+    if (this.turSure?.turlar !== turlar || this.turSure.surum !== surum) {
+      this.turSure = { turlar, surum, sure: turlar.map((t) => t.reduce((s, d, x) => {
+        const yol = findPath(this.w.size, d, t[(x + 1) % t.length], this.costOf, 1 / OTOYOL.enHizli, 20000, this.stepFn, this.yokusEk, this.duzFn, this.altFn);
+        return s + (yol ? this.idealSure(yol, AracTuru.Belediye) : 0);
+      }, 0)) };
+    }
+    const kat = this.w.arabasizGun ? TOPLU.gun.payCarpan : 1;
+    return turlar.map((t, n) => ({ istek: kat * t.reduce((s, d) => s + this.durakTalep.gunluk(d), 0), durak: t.length, sure: this.turSure!.sure[n] * Math.max(1, this.delayRatio) + t.length * OTOBUS.bekle }));
+  }
+  private get otobusGun(): number { const S = GUNDELIK.belediyeOtobusu.saat; return (S[1] - S[0]) * SAAT_SN; }
+  /** `n` otobüs yolcu isteğinin ne kadarını karşılar (0..1). */
+  otobusKarsilanan(n: number): number { return karsilanan(this.otobusOlcu(), n, this.otobusGun); }
+  otobusOneri(): number { return onerilen(this.otobusOlcu(), this.otobusEnCok, this.otobusGun); }
+  /** Seçilen sayının payı, kendiliğinden sayının payına göre: fazlası trafiği bugünkünden iyi yapmaz. */
+  private katOf(n: number | null): number { return n === null ? 1 : Math.min(1, this.otobusKarsilanan(n) / Math.max(0.01, this.otobusKarsilanan(this.otobusKendi))); }
+  /** Son bir günde istenen ve gerçekten yola çıkan yolculuk: araç tavanı dolunca kalanlar zaten çıkmaz. */
+  private istenenSefer = 0;
+  private cikanSefer = 0;
+  /** `n` otobüsle günde yola çıkmayan araba. */
+  otobusAraba(n: number): number {
+    return Math.round(this.homes.total * TRAFIK.yolculukOrani * SAAT_SN * ETKINLIK.reduce((a, b) => a + b, 0) * this.durakHam * this.katOf(n)
+      * (this.istenenSefer > 0 ? Math.min(1, this.cikanSefer / this.istenenSefer) : 1));
+  }
+  /** Seçim değişince hemen, yoksa yarım oyun saatinde bir. */
+  private otobusKatYenile(): void {
+    const n = this.otobusSecilen;
+    if (n === this.otobusKatN && (n === null || this.w.tick % OTOBUSLERIM.yenile)) return;
+    this.otobusKatN = n;
+    this.otobusKat = this.katOf(n);
+  }
+
+  /** Şu an yolda olan belediye otobüsü. */
+  get otobusYolda(): number { return this.cars.reduce((n, c) => n + (c.durak !== undefined ? 1 : 0), 0); }
+
   /** Eksik otobüsü en az otobüslü turdan yola çıkarır (durak başına bir; belediye başına sınırlı). */
   private otobusCikar(dt: number): void {
     const acc = this.routineAcc;
     acc.otobus += dt / OTOBUS.cikis;
     if (acc.otobus < 1) return;
     acc.otobus = 0;
-    const say = this.otobusTurlari.map((t) => this.cars.reduce((n, c) => n + (c.durak !== undefined && t.includes(c.durak) ? 1 : 0), 0));
-    if (say.reduce((a, b) => a + b, 0) >= this.cityHalls.length * OTOBUS.belediyeBasina) return;
+    const say = this.otobusTurlari.map((t) => this.cars.reduce((n, c) => n + (c.durak !== undefined && t.includes(c.durak) ? 1 : 0), 0)), secilen = this.otobusSecilen;
+    if (say.reduce((a, b) => a + b, 0) >= (secilen ?? this.otobusEnCok)) return;
     let g = -1, az = Infinity;
     this.otobusTurlari.forEach((t, n) => {
       const oran = say[n] / t.length;
-      if (say[n] < Math.ceil(t.length / OTOBUS.durakBasina) && oran < az) { az = oran; g = n; }
+      if ((secilen !== null || say[n] < Math.ceil(t.length / OTOBUS.durakBasina)) && oran < az) { az = oran; g = n; }
     });
     if (g < 0) return;
     const t = this.otobusTurlari[g], x = Math.floor(this.rng.next() * t.length), hedef = t[(x + 1) % t.length];
@@ -1308,7 +1366,7 @@ export class Traffic {
     const h = this.w.hour, S = GUNDELIK.belediyeOtobusu.saat, tur = this.otobusTurlari.find((t) => t.includes(c.durak!));
     const kare = c.path[c.k], onceki = c.k ? c.path[c.k - 1] : -1;
     c.dur = undefined;
-    if (tur && h >= S[0] && h < S[1]) {
+    if (tur && h >= S[0] && h < S[1] && !(this.otobusSecilen !== null && this.otobusYolda > this.otobusSecilen)) { // azaltılan otobüs ilk durakta seferi bitirir
       const x = tur.indexOf(c.durak!);
       // Geri dönüş pahalı: yakındaki blok dolaşılır, uzaksa durakta dönülür
       const ek = (a: number, b: number, m: number) => this.yokusEk(a, b, m) + (a === kare && b === onceki ? OTOBUS.geriDonus : 0);
@@ -1396,8 +1454,12 @@ export class Traffic {
     this.spawnTourists(dt);
     this.spawnBuses(dt);
     this.spawnRoutine(dt);
+    this.otobusKatYenile();
     if (!this.homes.length) return;
-    this.spawnAcc += this.homes.total * TRAFIK.yolculukOrani * etkinlik(this.w.hour) * Math.max(0.15, 1 - this.transitShare - this.walkShare - this.bikeShare - this.railShare) * dt;
+    const istenen = this.homes.total * TRAFIK.yolculukOrani * etkinlik(this.w.hour) * Math.max(0.15, 1 - this.transitShare - this.walkShare - this.bikeShare - this.railShare) * dt;
+    this.spawnAcc += istenen;
+    const unut = 1 - dt / (24 * SAAT_SN); // yaklaşık son bir gün
+    this.istenenSefer = this.istenenSefer * unut + istenen; this.cikanSefer *= unut;
     let guard = 0;
     while (this.spawnAcc >= 1 && guard++ < 10) {
       this.spawnAcc -= 1;
@@ -1405,7 +1467,7 @@ export class Traffic {
       const trip = this.tripFor(this.w.hour);
       if (!trip) continue;
       const [from, to, extra] = trip;
-      if (this.launch(from, to, extra?.kind ?? AracTuru.Otomobil, extra)) continue;
+      if (this.launch(from, to, extra?.kind ?? AracTuru.Otomobil, extra)) { this.cikanSefer++; continue; }
       if (extra?.kind === AracTuru.Isci) this.isciAcc = 1; // çıkış doluydu: servis sıradaki yolcuda yeniden dener
       if (extra?.park !== undefined) {
         const p = this.parks.get(extra.park);

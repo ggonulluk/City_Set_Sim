@@ -13,7 +13,7 @@ export const RAPOR = {
 
 export type KalemId =
   | 'vergi' | 'calisan' | 'isyeri' | 'alisveris' | 'indirim' | 'turizm' | 'kargo' | 'gemi' | 'ucus' | 'gise' | 'pazar' | 'takim' | 'bagis' | 'destek' | 'kredi'
-  | 'bSu' | 'bOkul' | 'bGuvenlik' | 'bGida' | 'bMahalle' | 'bEglence' | 'yol' | 'yapim' | 'takimDestek' | 'uydu' | 'taksit';
+  | 'bSu' | 'bOkul' | 'bGuvenlik' | 'bGida' | 'bMahalle' | 'bEglence' | 'yol' | 'otobus' | 'yapim' | 'takimDestek' | 'uydu' | 'taksit';
 
 export interface Kalem { ikon: string; ad: string; gider?: true }
 
@@ -40,6 +40,7 @@ export const KALEMLER: Record<KalemId, Kalem> = {
   bMahalle: { ikon: '🌳', ad: 'Mahalle ve spor', gider: true },
   bEglence: { ikon: '🎡', ad: 'Eğlence ve gezi', gider: true },
   yol: { ikon: '🛣️', ad: 'Yol bakımı', gider: true },
+  otobus: { ikon: '🚌', ad: 'Otobüsler', gider: true },
   yapim: { ikon: '🏗️', ad: 'Yeni yapılar', gider: true },
   takimDestek: { ikon: '📣', ad: 'Takıma destek', gider: true },
   uydu: { ikon: '🛰️', ad: 'Uydu yapımı', gider: true },
@@ -94,6 +95,7 @@ export const RAPOR_METIN = {
     bMahalle: 'En büyük giderin parklar ve mahalle yapıları.',
     bEglence: 'En büyük giderin eğlence ve gezi yerleri.',
     yol: 'En büyük giderin yol bakımı.',
+    otobus: 'En büyük giderin otobüsler.',
     yapim: 'En büyük giderin yeni yapılar: şehrin büyüyor!',
     takimDestek: 'En büyük giderin takıma verdiğin destek.',
     uydu: 'En büyük giderin uydu yapımı.',

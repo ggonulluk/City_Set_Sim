@@ -987,6 +987,7 @@ export class Hud {
       <tr><td>➖ ${B.bakim}</td><td>${f(b.bakim)}</td></tr>
       ${b.indirim >= 1 ? `<tr class="indirim"><td>${KALEMLER.indirim.ikon} ${KALEMLER.indirim.ad}</td><td>−${f(b.indirim)}</td></tr>` : ''}
       <tr><td>➖ ${B.yol}</td><td>${f(b.yol)}</td></tr>
+      ${b.otobus ? `<tr><td>➖ ${KALEMLER.otobus.ad}</td><td>${f(b.otobus)}</td></tr>` : ''}
       ${taksit ? `<tr><td>🏦 ${KREDI_METIN.taksitSatir}</td><td>${f(taksit)}</td></tr>` : ''}
       <tr class="sum"><td>${B.net}</td><td style="color:${net >= 0 ? '#2f9e5a' : '#d64532'}">${net >= 0 ? '+' : '−'}${f(Math.abs(net))}</td></tr></table>
       ${b.neden ? `<p class="bneden"><b>${BUTCE_NEDEN.baslik}</b> ${BUTCE_NEDEN.soz[b.neden]}</p>` : b.indirim >= 1 ? `<p class="bneden iyi">${KALEMLER.indirim.ikon} ${BUTCE_NEDEN.indirimSoz}</p>` : ''}

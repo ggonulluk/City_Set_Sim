@@ -96,6 +96,8 @@ export interface SaveData {
   dugun?: number;
   /** Not 37: [depo karesi, kamyonet sayısı] (yalnızca başlangıçtan farklılar). */
   kamyonet?: [number, number][];
+  /** SORULAR 233: oyuncunun seçtiği otobüs sayısı (yoksa kendiliğinden). */
+  otobusSayi?: number;
   oylama?: { o: import('./vatandas').Oylama | null; sonraki: number; yapildi: number };
   /** Not 57: baraj doluluğu 0..1. */
   baraj?: number;

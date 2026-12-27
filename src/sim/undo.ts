@@ -72,6 +72,7 @@ export class GeriAl {
     if (d0 && d1 && d0.id === d1.id && YONETICI.includes(d0.id)) { d1.n = d0.n; d1.taban = d0.taban; }
     // Takımların emeği de saat gibi korunur (SORULAR 203)
     w.takimlar = cur.takimlar; w.takimNese = cur.takimNese; w.takimKutlama = cur.takimKutlama;
+    w.otobusSayi = cur.otobusSayi; // otobüs sayısı bir kurma adımı değildir (SORULAR 233)
     w.uzay = cur.uzay; // uydunun emeği ve ödenen aşama da korunur (SORULAR 207)
     w.dugunGun = cur.dugunGun;
     // Toplanan yapraklar geri gelmesin (SORULAR 208)

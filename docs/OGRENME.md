@@ -921,3 +921,7 @@ Tek başına duran iskeleye kimse gelmiyordu, çünkü yanında ev yoktu. Yanın
 ## 386. Gösterilen ile hesaplanan ayrı olabilir
 
 Durakta 49 kişi bekliyor ama ekranda 8 kişi duruyor. Oyunlar kalabalığı çoğu zaman böyle anlatır: hesap gerçek sayıyla yapılır, sahneye onu hissettirecek kadar figür konur. Böylece telefon yorulmaz, bilgi de doğru kalır.
+
+## 387. Azalan verim
+
+İlk otobüs isteğin %36'sını taşıdı, ikincisi 30, üçüncüsü 21, dördüncüsü 11 puan ekledi. Her yeni otobüs öncekinden az işe yarar, çünkü yolcuların çoğu zaten taşınmıştır. Bu yüzden “ne kadar çok, o kadar iyi” yerine “nerede yeter” diye sormak gerekir; kart da bunu “Önerilen” sayısıyla söyler.
