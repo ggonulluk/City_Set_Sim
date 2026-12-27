@@ -949,3 +949,7 @@ Tramvay her adımda 0,16 kare ilerler. Bunları toplayınca 45. karedeki durağa
 ## 393. Tanınmayı ayrıntı sayısı değil, doğru ayrıntı sağlar
 
 Eski vapurda da baca ve pencere vardı ama "bir tekne" gibi duruyordu. Tanınmasını sağlayan birkaç işaret oldu: siyah borda, sarı baca, açık güverte, sıra sıra pencere. Oyunda nesneler küçük görünür; o yüzden önce uzaktan seçilen büyük renkler ve biçim kurulur, can simidi gibi küçükler sonra gelir. İyi sınama: modeli değil, oyundaki uzak görüntüyü yan yana koymak.
+
+## 394. Simetri hatayı saklar
+
+Eski vapurun başı ve kıçı aynıydı. Bu yüzden iskeleden çıkarken önce geri geri iskelenin içine girdiğini kimse fark etmedi. Başı belli olan vapuru koyunca hata hemen göründü. Yazılımda da böyledir: deneme verisi fazla düzgünse (hep aynı sayı, hep simetrik biçim) hatalar görünmez. İyi bir deneme, sağı solu birbirinden farklı olan örnekle yapılır.

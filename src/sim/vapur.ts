@@ -6,8 +6,8 @@ import type { World } from './world';
 export interface HatCizgi { pts: [number, number][]; acc: number[]; len: number; sayi: number }
 /** Çalışan hat: iki iskele karesi ve iskelelerin suya bakan yönleri. */
 export interface VapurHat extends HatCizgi { a: number; b: number; yonA: [number, number]; yonB: [number, number] }
-/** Bir vapurun o anki yeri: hat üzerindeki uzaklığı ve yanaştığı iskele (yoldaysa −1). */
-export interface VapurYer { h: VapurHat; no: number; d: number; iskele: number }
+/** Bir vapurun o anki yeri: hat üzerindeki uzaklığı ve yanaştığı iskele (yoldaysa −1); `geri`: b'den a'ya. */
+export interface VapurYer { h: VapurHat; no: number; d: number; iskele: number; geri: boolean }
 
 /** Vapur kimliği araç olarak: otobüs +, tren −kimlik, vapur bundan küçük. Uçlardan kurulur, hat listesi değişince de aynı kalır. */
 const VAPUR_NO = -(2 ** 30);
@@ -55,6 +55,22 @@ export function hatNokta(h: HatCizgi, d: number): [number, number] {
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
 }
 
+/**
+ * Tek başlı vapurun a → b yönüne göre dönüklüğü (radyan, 0..2π). İskelede burnu karaya bakar; geri çıkar, sonra burnunu
+ * yola çevirir. Turun başı ve sonu aynı yöne bakar, hiçbir yerde sıçramaz. Kısa hatta dönüş varmadan biter.
+ */
+export function vapurDonus({ h, d, geri }: Pick<VapurYer, 'h' | 'd' | 'geri'>): number {
+  const K = VAPUR.klasik, son = Math.min(K.donus, h.len * 0.8), bas = Math.min(K.geri, son * 0.2);
+  const f = Math.max(0, Math.min(1, ((geri ? h.len - d : d) - bas) / (son - bas || 1)));
+  return (geri ? Math.PI : 0) + Math.PI * (1 - f * f * (3 - 2 * f));
+}
+
+/** Karşılaşan klasik vapurlar birbirinin içinden geçmesin: açıkta herkes kendi sağından gider (kare); iskelelerin önünde 0. */
+export function vapurYan({ h, d }: Pick<VapurYer, 'h' | 'd'>): number {
+  const K = VAPUR.klasik, f = Math.max(0, Math.min(1, (Math.min(d, h.len - d) - K.donus) / 1.5));
+  return K.yan * f * f * (3 - 2 * f);
+}
+
 /** Rıhtımdan (0,45) iskele tahtasına inen basamakların boyu: kıyı ne kadar yüksekse o kadar uzun. */
 export const basamakBoy = (fark: number): number => Math.max(0.05, Math.min(0.32, fark * 0.8));
 
@@ -90,7 +106,7 @@ export class VapurSefer {
     // Gidiş: bekle, yol; dönüş: bekle, yol (geri)
     const u = (((sn + (g * T) / h.sayi) % T) + T) % T, geri = u >= yarim, v = geri ? u - yarim : u;
     const f = v < VAPUR.bekle ? 0 : Math.min(1, (v - VAPUR.bekle) / yol);
-    return { h, no: VAPUR_NO - ((h.a * 16384 + h.b) * 4 + g), d: (geri ? 1 - f : f) * h.len, iskele: v < VAPUR.bekle ? (geri ? h.b : h.a) : -1 };
+    return { h, no: VAPUR_NO - ((h.a * 16384 + h.b) * 4 + g), d: (geri ? 1 - f : f) * h.len, iskele: v < VAPUR.bekle ? (geri ? h.b : h.a) : -1, geri };
   }
 
   yerler(sn: number): VapurYer[] {

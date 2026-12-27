@@ -1,16 +1,18 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { basamakBoy, hatNokta, iskeleYonu } from '../sim/vapur';
+import { basamakBoy, hatNokta, iskeleYonu, vapurDonus, vapurYan } from '../sim/vapur';
 import { surfaceY } from './smoothTerrain';
 import { GeoBuilder } from './geo';
 import { tekneGovde, yuvarlakKutu } from './tekne';
+import { klasikVapur } from './klasikVapur';
 import { VAPUR } from '../data/raylar';
 import { gorunur } from './gorus';
 import type { World } from '../sim/world';
 
 /**
  * Vapur (Not 64): iskeleler, hat boyunca şamandıralar ve gidip gelen vapurlar (yalnızca görüntü;
- * yolcu payı simülasyonda `Traffic.computeRailShare`). Günümüz ve 1950 İstanbul vapuru, 1900 yandan çarklı.
+ * yolcu payı simülasyonda `Traffic.computeRailShare`). Günümüz ve 1950'de sade iki başlı vapur, İstanbul
+ * haritasında klasik tek başlı vapur (SORULAR 245); 1900 yandan çarklı.
  */
 export class VapurView {
   readonly group = new THREE.Group();
@@ -19,6 +21,9 @@ export class VapurView {
   private gemiler: Record<'yeni' | 'eski', THREE.InstancedMesh>;
   private seen = { r: -1, t: -1, c: '' };
   private time = 0;
+  /** Klasik tek başlı vapur: iskeleden çıkınca döner, camları gece yanar. */
+  readonly klasik: boolean;
+  private gece = { value: 0 };
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
   private p = new THREE.Vector3();
@@ -29,13 +34,15 @@ export class VapurView {
     this.statics = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true }));
     this.statics.castShadow = this.statics.receiveShadow = true;
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true });
-    const yap = (g: THREE.BufferGeometry) => { const x = new THREE.InstancedMesh(g, mat, 48); x.count = 0; x.castShadow = true; x.frustumCulled = false; return x; };
-    this.gemiler = { yeni: yap(istanbulVapuru()), eski: yap(carkliVapur()) };
+    this.klasik = VAPUR.klasik.acik && VAPUR.klasik.haritalar.includes(world.map);
+    const yap = (g: THREE.BufferGeometry, m = mat) => { const x = new THREE.InstancedMesh(g, m, 48); x.count = 0; x.castShadow = true; x.frustumCulled = false; return x; };
+    this.gemiler = { yeni: this.klasik ? yap(klasikVapur(), camliMalzeme(this.gece)) : yap(istanbulVapuru()), eski: yap(carkliVapur()) };
     this.group.add(this.statics, this.gemiler.yeni, this.gemiler.eski);
   }
 
   /** sn: oyun saniyesi (tik + kare payı); vapurun yeri simülasyondaki tarifeden (sim/vapur.ts). */
-  update(sn = 0): void {
+  update(sn = 0, gece = 0): void {
+    this.gece.value = gece;
     const v = this.world.version;
     if (v.rails !== this.seen.r || v.terrain !== this.seen.t || this.world.cag !== this.seen.c) {
       if (v.terrain !== this.seen.t) this.world.vapurYenile(); // arazi değişince su yolu yeniden
@@ -51,14 +58,16 @@ export class VapurView {
     this.gemiler[eski ? 'yeni' : 'eski'].count = 0;
     const W = this.world.terrain.waterLevel;
     let n = 0;
-    for (const { h, d } of this.world.vapurSefer.yerler(this.time)) {
+    for (const y of this.world.vapurSefer.yerler(this.time)) {
+      const { h, d } = y;
       if (n >= 48) break;
       const [x, z] = hatNokta(h, d);
       if (!gorunur(x, z, 1)) continue;
-      // Yön: yolun teğeti (iki uçlu vapur: geri giderken de aynı yöne bakar, model simetrik)
+      // Yön: yolun teğeti (iki başlı vapur geri giderken de aynı yöne bakar, model simetrik; klasik vapur döner)
       const [ax, az] = hatNokta(h, Math.min(h.len, d + 0.05)), [bx, bz] = hatNokta(h, Math.max(0, d - 0.05));
-      this.p.set(x, W + 0.015 * Math.sin(this.time * 1.7 + n * 2.1 + h.len), z); // hafif dalga
-      this.q.setFromAxisAngle(this.up, Math.atan2(ax - bx, az - bz));
+      const kl = this.klasik && !eski, L = Math.hypot(ax - bx, az - bz) || 1, yan = kl ? (vapurYan(y) * (y.geri ? -1 : 1)) / L : 0;
+      this.p.set(x - (az - bz) * yan, W + 0.015 * Math.sin(this.time * 1.7 + n * 2.1 + h.len), z + (ax - bx) * yan); // hafif dalga
+      this.q.setFromAxisAngle(this.up, Math.atan2(ax - bx, az - bz) + (kl ? vapurDonus(y) : 0));
       mesh.setMatrixAt(n++, this.m.compose(this.p, this.q, this.s));
     }
     mesh.count = n;
@@ -78,7 +87,8 @@ export class VapurView {
         parts.push(iskele(i + 0.5, surfaceY(t, i + 0.5, j + 0.5), j + 0.5, Math.atan2(di, dj), W, eski));
       }
       // Şamandıralar: su karelerinde, aralıklı (iskelelerin hemen önü hariç)
-      for (let k = 2; k < yol.length - 2; k += VAPUR.samandira) {
+      const bos = this.klasik && !eski ? 5 : 2; // klasik vapurun döndüğü yerde şamandıra yok
+      for (let k = bos; k < yol.length - bos; k += VAPUR.samandira) {
         const x = (yol[k] % N) + 0.5, z = Math.floor(yol[k] / N) + 0.5;
         buoys.cylinder(0.05, 0.08, x, W - 0.02, z, '#e8412c', 8).cylinder(0.035, 0.05, x, W + 0.06, z, '#f4f1ea', 8);
       }
@@ -93,8 +103,21 @@ export class VapurView {
     this.statics.geometry.dispose();
     (this.statics.material as THREE.Material).dispose();
     for (const g of Object.values(this.gemiler)) g.geometry.dispose();
-    (this.gemiler.yeni.material as THREE.Material).dispose();
+    for (const g of Object.values(this.gemiler)) (g.material as THREE.Material).dispose();
   }
+}
+
+/** Vapur malzemesi: `glow` 1 olan camlar gece sıcak ışık verir. */
+function camliMalzeme(gece: { value: number }): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uGece = gece;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vCam;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCam = step(0.5, glow);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uGece;\nvarying float vCam;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.78, 0.42) * vCam * uGece * 0.9;');
+  };
+  m.customProgramCacheKey = () => 'vapur-cam';
+  return m;
 }
 
 /**
@@ -129,7 +152,7 @@ export function iskele(x: number, y: number, z: number, yaw: number, W: number, 
 }
 
 /**
- * İstanbul vapuru (günümüz ve 1950): koyu su hattı, beyaz gövde, iki katlı salon (pencere şeritli),
+ * Sade vapur (İstanbul dışındaki haritalar, günümüz ve 1950): koyu su hattı, beyaz gövde, iki katlı salon (pencere şeritli),
  * sarı baca siyah başlıklı, iki uçlu (baş ve kıç aynı). Boy +z, yaklaşık 0.72 kare.
  */
 export function istanbulVapuru(): THREE.BufferGeometry {

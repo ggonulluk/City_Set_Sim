@@ -144,6 +144,12 @@ export const VAPUR = {
    * `acik: false` kapatır: yaya iskeleye yürür ve orada kaybolur (eski davranış).
    */
   yolcu: { acik: true, bekleyen: 6, sigan: 60, yakin: 7, siraBas: 0.55, siraAra: 0.11, uc: 1.12, en: 0.14 },
+  /**
+   * Klasik İstanbul vapuru (SORULAR 245): bu haritalarda, 1950 ve günümüzde. İskeleden geri çıkar (`geri` kare) ve `donus`
+   * kareye kadar burnunu yola çevirir; açıkta `yan` kare sağdan gider
+   * (karşılaşan vapurlar çakışmasın); yalnızca görüntü, tarife değişmez. `acik: false` kapatır: her yerde sade iki başlı vapur.
+   */
+  klasik: { acik: true, haritalar: ['istanbul'] as string[], geri: 0.3, donus: 2.2, yan: 0.22 },
 };
 
 /** Vapur aracının önizleme etiketi (Not 75; okunur, sayısız). */

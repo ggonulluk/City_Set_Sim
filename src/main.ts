@@ -3131,7 +3131,7 @@ function kare(now: number): void {
   carView.update(acc / TICK, TICK, dt * speed, rig.viewH);
   railView.update(acc / TICK);
   cableView.update(dt * speed);
-  vapurView.update((world.tick + acc / TICK) * TICK);
+  vapurView.update((world.tick + acc / TICK) * TICK, day.night);
   gemiView.update(dt * speed);
   ucakView.update(dt * speed);
   tarimView.update(dt * speed);
