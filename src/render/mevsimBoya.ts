@@ -5,10 +5,13 @@ import { MEVSIM_GORUNUM } from '../data/mevsim';
  * Mevsim boyası (Not 54): kar ve sonbahar, var olan malzemelerin parça gölgelendiricisinde renk olarak eklenir.
  * Yeni model, üçgen ya da çizim çağrısı yok; değerler tek yerden (`mevsimUni`, main.ts saatten ayarlar).
  */
-export const mevsimUni = { uKar: { value: 0 }, uGuz: { value: 0 } };
+/** uBinaKar: yapıların karı. Kapsam görünümünde 0 olur, yer ve ağaç karlı kalır (SORULAR 261). */
+export const mevsimUni = { uKar: { value: 0 }, uBinaKar: { value: 0 }, uGuz: { value: 0 } };
+/** `false`: kapsam görünümünde yerin ve ağacın karı da kalkar (eski görünüm). */
+export const KAPSAM_KAR = { acik: true };
 
 const ORTAK = `
-uniform float uKar; uniform float uGuz;
+uniform float uKar; uniform float uBinaKar; uniform float uGuz;
 // Rengin yeşilliği: çim ve yaprak 1; kum, kaya, asfalt, duvar 0
 float mvYesil(vec3 c) { return smoothstep(1.05, 1.3, c.g / max(0.001, max(c.r, c.b))); }
 const vec3 mvKar = vec3(0.95, 1.0, 1.06);
@@ -22,13 +25,15 @@ export const ARAZI_MEVSIM = `
 
 /** Bina: çatı ve bahçe (vObjN, vHs, VARIETY giydirmeden gelir). */
 export const BINA_MEVSIM = `
-  if (uKar > 0.0) {
+  // Bahçe (zemin seviyesi) yerle birlikte karlanır, üstü yapının karıdır
+  float bkar = vObjP.y < 0.07 ? uKar : uBinaKar;
+  if (bkar > 0.0) {
     float dik = step(0.035, vRawGlow) * step(vRawGlow, 0.045); // DIK_CATI (gar.ts)
     float ny = normalize(vObjN).y;
     float ust = mix(smoothstep(0.4, 0.75, ny), smoothstep(0.08, 0.35, ny), dik);
     float yz = mvYesil(diffuseColor.rgb);
     float pay = VARIETY == 1 ? ${MEVSIM_GORUNUM.evCati} : mix(${MEVSIM_GORUNUM.hizmetCati}, ${MEVSIM_GORUNUM.dikCati}, dik);
-    diffuseColor.rgb = mix(diffuseColor.rgb, mvKar, ust * uKar * max(pay, yz * 0.85));
+    diffuseColor.rgb = mix(diffuseColor.rgb, mvKar, ust * bkar * max(pay, yz * 0.85));
   }`;
 
 export function mevsimEkle(sh: THREE.WebGLProgramParametersWithUniforms): void {

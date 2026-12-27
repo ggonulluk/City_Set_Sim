@@ -1004,3 +1004,6 @@ Olaylar bir torbadan çekilir gibi seçilir: torba bitmeden aynısı gelmez. Ola
 
 ## 408. Küçük sayıların yuvarlanması
 Sokaktaki yaya sayısı nüfusun yüzde 5'i olarak hesaplanıp aşağı yuvarlanıyordu. Bin kişilik şehirde sorun yok; on kişilik köyde 0,5 kişi, yani hep sıfır. Oranla çalışan her kuralı en küçük durumda da dene: büyükte görünmeyen kusur küçükte tam bir sessizliğe döner.
+
+## 409. Ağırlık her zaman sıklık demek değildir
+Olaylar torbadan çekiliyor: her tür turda bir kez gelir. Ağırlık yalnızca sırayı etkiler, sayıyı değil; ağırlığı yarıya indirmek olayı seyrekleştirmezdi. Bir ayarı değiştirmeden önce onun gerçekte neyi değiştirdiğini ölç. Çözüm, türün bazı turlarda sırasını savması oldu.

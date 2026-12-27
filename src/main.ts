@@ -119,7 +119,7 @@ import { lockMask, smoothSteps } from './render/smoothTerrain';
 import { AutoQuality, detectQuality, gfx, gfxFor, GRAFIK_DUZEY, startLevel, type Grafik } from './render/quality';
 import { daylight, weatherIcon, withWeather } from './render/daylight';
 import { WeatherView } from './render/weatherView';
-import { mevsimUni } from './render/mevsimBoya';
+import { KAPSAM_KAR, mevsimUni } from './render/mevsimBoya';
 import { islakUni } from './render/islakYol';
 import { islaklikAdim } from './sim/hava';
 import { mevsimGorunum } from './data/mevsim';
@@ -3096,8 +3096,8 @@ function kare(now: number): void {
   gorusAyarla(rig.target.x, rig.target.z, rig.groundRadius());
   hud.setCagHazir(!world.zincirZor && world.cagHazir(false) ? sonrakiCag(world.cag) : null);
   terrainView.update(time, gfx.level >= 1 ? 1 : 0, (1 - day.night) * (1 - hv.bulut), hv.bulut * (1 - day.night * 0.7));
-  // Not 54: kar örtüsü ve sonbahar; kapsam görünümünde binanın rengi bilgi taşır, kar çekilir
-  { const mv = mevsimGorunum(world.ay, world.hour); mevsimUni.uGuz.value = mv.guz; mevsimUni.uKar.value = buildingView.kapsamAcik ? 0 : mv.kar; }
+  // Not 54: kar örtüsü ve sonbahar; kapsam görünümünde binanın rengi bilgi taşır, yalnızca çatının karı çekilir
+  { const mv = mevsimGorunum(world.ay, world.hour); mevsimUni.uGuz.value = mv.guz; const kapsam = buildingView.kapsamAcik; mevsimUni.uBinaKar.value = kapsam ? 0 : mv.kar; mevsimUni.uKar.value = kapsam && !KAPSAM_KAR.acik ? 0 : mv.kar; }
   {
     const saat = world.day * 24 + world.hour, gecen = saat - islakSaat;
     islakUni.uIslak.value = islakSaat < 0 || gecen < 0 || gecen > 6 ? hv.yagmur : havaAyar === 'kapali' ? 0 : islaklikAdim(islakUni.uIslak.value, hv.yagmur, gecen);
