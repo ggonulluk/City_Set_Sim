@@ -48,6 +48,25 @@ export function sedyePoz(du: number, dv: number, yat: number, kapi: number): Poz
   const p = karPoz(karPoz(DUR, KAPIDA, yum(kapi)), SEDYE.tut, tut);
   return yat > 0 && yat < 1 ? karPoz(p, YATIR, Math.sin(yat * Math.PI) * tut) : p;
 }
+/** a..b arasında 1, uçlarda `r` saniyede yumuşak geçiş. */
+export const pencere = (t: number, a: number, b: number, r = 0.4) => yum(Math.min((t - a) / r, (b - t) / r));
+/** Çalıyı iki eliyle aralar; elini gözüne siper edip bakınır; iki eli ağzında kedisine seslenir; eğilip kedisini sever. */
+const calida = (t: number): Poz => { const s = Math.sin(t * 6); return { sol: 1.45 + s * 0.3, sag: 1.45 - s * 0.3, egim: 0.7, kapa: 0.15 }; };
+const SIPER: Poz = { sol: -0.5, sag: 2.45, egim: 0, kapa: 0.8 }, SESLEN: Poz = { sol: 2.1, sag: 2.1, egim: 0.08, kapa: 1 }, BURADA: Poz = { sol: -0.4, sag: 1.25, egim: 0.15, kapa: 0.2 };
+const sev = (t: number): Poz => ({ sol: 0.5, sag: 1.45 + Math.sin(t * 5) * 0.2, egim: 0.8, kapa: 0.4 });
+/** Kedi arayan polisler (zamanlar olayYeri.ts `kediPoz`): 0 çalıya bakar, kediyi getirince sahibine gösterir; 1 köşede bakınır. */
+export function polisPoz(t: number, k: number, bul: boolean): Poz {
+  if (k) return karPoz(DUR, SIPER, pencere(t, 3.8, 11));
+  return t < 8 ? karPoz(DUR, calida(t), pencere(t, 5.1, 7)) : bul ? karPoz(DUR, BURADA, pencere(t, 9.6, 11)) : DUR;
+}
+/** Köşedeki polisin baktığı yön (u): sokağı bir o yana bir bu yana tarar. */
+export const bakis = (t: number): number => Math.sin((t - 3.8) * 1.5) * 1.6 * pencere(t, 3.8, 11);
+/** Kedi sahibinin eline sokulur: 0 yolda, 1 elinin altında. */
+export const SOKUL = { bas: 9.7, son: 10.3 };
+/** Kedinin sahibi: arada bir seslenir, kedi gelince eğilip sever. t: kediyi bulan ekibin saniyesi (yoksa −1), saat: sahne saati. */
+export function sahipPoz(t: number, saat: number): Poz {
+  return t > SOKUL.bas ? karPoz(DUR, sev(saat), yum((t - SOKUL.bas) / 0.8)) : karPoz(DUR, SESLEN, pencere(((saat % 3.6) + 3.6) % 3.6, 0.6, 2.4) * (t > 8.6 ? yum((SOKUL.bas - t) / 0.6) : 1));
+}
 /** Tamirde görevlinin elindeki iş: önce ve en son kürek, arada anahtar; ikinci görevli hep anahtarda. */
 export const isAleti = (oran: number, k: number): 'kurek' | 'anahtar' => (k === 0 && (oran < 0.42 || oran > 0.8) ? 'kurek' : 'anahtar');
 

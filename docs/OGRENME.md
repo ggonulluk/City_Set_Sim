@@ -977,3 +977,7 @@ Bir figürü oynatmak için her karesini ayrı çizmek gerekmez. Görevlinin dur
 ## 400. Saate değil, duruma bak
 
 Görevlinin sedyeyi ne zaman tutacağını saniye saniye yazabilirdik: "2,8'de tut, 11,2'de bırak". Bunun yerine uzaklığa bakıyoruz: sedyenin ucuna gelince tutar, uzaklaşınca bırakır. Yürüyüş süresi yarın değişse bile el yine doğru anda uzanır. Davranışı saate bağlarsan her değişiklikte yeniden ayar gerekir; duruma bağlarsan kendini ayarlar.
+
+## 401. Hikâyeyi bekleyen kişi anlatır
+
+Kedi aramasında polislerin işi belliydi, ama sahneyi asıl anlatan kedisini bekleyen kişi oldu: önce sesleniyor, sonra eğilip seviyor. İzleyen, olayın önemini işi yapandan çok etkilenen kişinin tepkisinden anlar. Bir sahne sönük kalıyorsa yeni hareket eklemeden önce "bundan kim etkileniyor, ne yapardı?" diye sormak işe yarar.

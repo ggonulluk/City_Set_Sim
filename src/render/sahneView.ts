@@ -5,7 +5,7 @@ import type { SahneIsi } from '../sim/sehirSahne';
 import { HASTA_YER, KEDI_YER, YAVRU_YER, hastaPoz, kediPoz, olayYeri, ortakPoz, yavruPoz, type OlayYeri } from '../sim/olayYeri';
 import { deckHeightAt } from '../sim/terrain';
 import type { Building, World } from '../sim/world';
-import { DUR, HASTA, LANS, OMUZDA, anahtarModeli, anahtarPoz, anahtarYeri, basYeri, elOrtasi, hortumPoz, isAleti, karPoz, kazPoz, kurekModeli, kurekYeri, lansModeli, lansYeri, sedyePoz, type Poz } from './isHareketi';
+import { DUR, HASTA, LANS, OMUZDA, SOKUL, anahtarModeli, anahtarPoz, anahtarYeri, bakis, basYeri, elOrtasi, hortumPoz, isAleti, karPoz, kazPoz, kurekModeli, kurekYeri, lansModeli, lansYeri, polisPoz, sahipPoz, sedyePoz, type Poz } from './isHareketi';
 import { ANIMAL_GAIT, HUMAN_GAIT, addWalkAttr, animalModel, walkMaterial, walkerModel } from './figures';
 import { GeoBuilder } from './geo';
 import { gorunur } from './gorus';
@@ -330,17 +330,26 @@ export class SahneView {
     const y = this.yer(c);
     if (!y) return;
     const S = KEDI_YER.sahip, C = KEDI_YER.cali, sonuncu = c.siddet - 1;
-    let sahip = this.durak(sonuncu, y);
+    let sahip = this.durak(sonuncu, y), sahipT = -1;
     c.isler.forEach((is, h) => {
       const suruyor = is.ekip >= 0 && is.t < MERKEZ.isBirim && c.evre !== 'bitti', t = is.t + (suruyor ? ek : 0), d = this.durak(is.ekip < 0 ? h : is.ekip, y);
       if (h === sonuncu) sahip = d;
       this.koy(this.cali, y, this.durak(h, y) + C.u - 0.02, C.v + 0.03, 0.05, this.yon(y, 1, 0));
       if (is.ekip < 0) return;
       const P = kediPoz(t, h === sonuncu, y.kenar);
-      if (suruyor) P.ekip.forEach((e, k) => { if (e.var) this.kisi(y, d + e.u, e.v, e.yu, e.yv, e.yuru, FORMA.kedi, BASLIK.kedi, !k && t > 5.3 && t < 6.8 ? 0.28 : 0); });
-      if (P.kedi.var) this.hayvan(0, y, d + P.kedi.u, P.kedi.v, 0.055, P.kedi.yu, 0, P.kedi.yuru, KEDI_RENK, 0.62);
+      let yv = 0;
+      if (h === sonuncu) sahipT = t;
+      if (HAREKET.acik) {
+        if (!P.ekip[1].yuru) P.ekip[1].yu = bakis(t);
+        if (h === sonuncu && t > 9.6 && t < 11) { P.ekip[0].yu = 1; P.ekip[0].yv = 0.4; } // kediye ve sahibine döner
+        // Kedi son adımda sahibinin eline sokulur
+        const x = Math.min(1, Math.max(0, (t - SOKUL.bas) / (SOKUL.son - SOKUL.bas)));
+        if (P.kedi.var && x > 0) { P.kedi.v += (S.v - 0.034 - P.kedi.v) * x; yv = 0.9; P.kedi.yuru ||= x < 1; }
+      }
+      if (suruyor) P.ekip.forEach((e, k) => { if (e.var) this.kisi(y, d + e.u, e.v, e.yu, e.yv, e.yuru, FORMA.kedi, BASLIK.kedi, !HAREKET.acik && !k && t > 5.3 && t < 6.8 ? 0.28 : 0, HAREKET.acik ? polisPoz(t, k, h === sonuncu) : DUR); });
+      if (P.kedi.var) this.hayvan(0, y, d + P.kedi.u, P.kedi.v, 0.055, P.kedi.yu, yv, P.kedi.yuru, KEDI_RENK, 0.62);
     });
-    this.kisi(y, sahip + S.u, S.v, -1, -0.5, false, TISORT[c.olay.id % 6]);
+    this.kisi(y, sahip + S.u, S.v, -1, -0.5, false, TISORT[c.olay.id % 6], undefined, 0, HAREKET.acik ? sahipPoz(sahipT, c.gecen + ek) : DUR);
   }
 
   /** Hayvan modeli +x'e bakar. */
