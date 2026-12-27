@@ -5,7 +5,7 @@ import type { SahneIsi } from '../sim/sehirSahne';
 import { HASTA_YER, KEDI_YER, YAVRU_YER, hastaPoz, kediPoz, olayYeri, ortakPoz, yavruPoz, type OlayYeri } from '../sim/olayYeri';
 import { deckHeightAt } from '../sim/terrain';
 import type { Building, World } from '../sim/world';
-import { DUR, LANS, OMUZDA, anahtarModeli, anahtarPoz, anahtarYeri, basYeri, elOrtasi, hortumPoz, isAleti, karPoz, kazPoz, kurekModeli, kurekYeri, lansModeli, lansYeri, type Poz } from './isHareketi';
+import { DUR, HASTA, LANS, OMUZDA, anahtarModeli, anahtarPoz, anahtarYeri, basYeri, elOrtasi, hortumPoz, isAleti, karPoz, kazPoz, kurekModeli, kurekYeri, lansModeli, lansYeri, sedyePoz, type Poz } from './isHareketi';
 import { ANIMAL_GAIT, HUMAN_GAIT, addWalkAttr, animalModel, walkMaterial, walkerModel } from './figures';
 import { GeoBuilder } from './geo';
 import { gorunur } from './gorus';
@@ -19,10 +19,12 @@ const BORU = ['#8a6f5c', '#3f8fd0'].map((c) => new THREE.Color(c)), KEDI_RENK = 
 const TISORT = ['#6a8fd8', '#4aa37a', '#c9a13a', '#c25a9a', '#7a6ad0', '#4f9fb5'].map((c) => new THREE.Color(c));
 const KISI = 40, ARAC = 9, UZAK = 16, DAMLA = 380, HORTUM = 90;
 
-function sedyeModeli(): THREE.BufferGeometry {
+/** kol: iki uçta görevlilerin tuttuğu kollar (SORULAR 249). */
+function sedyeModeli(kol: boolean): THREE.BufferGeometry {
   const g = new GeoBuilder();
   g.box(0.066, 0.008, 0.21, 0, 0.05, 0, '#f0a020').box(0.058, 0.012, 0.19, 0, 0.058, 0, '#f2f3f7').box(0.05, 0.01, 0.04, 0, 0.069, -0.07, '#ffffff');
   for (const x of [-0.024, 0.024]) for (const z of [-0.075, 0.075]) g.box(0.006, 0.05, 0.006, x, 0.004, z, '#8a9098').box(0.008, 0.014, 0.014, x, 0, z, '#2d3238');
+  if (kol) for (const s of [-1, 1]) for (const x of [-0.028, 0.028]) g.box(0.005, 0.018, 0.005, x, 0.055, s * 0.1, '#8a9098').box(0.006, 0.006, 0.038, x, 0.068, s * 0.118, '#2d3238');
   return g.build();
 }
 
@@ -74,7 +76,7 @@ export class SahneView {
     this.yuru = addWalkAttr(this.kisiler);
     this.poz = new THREE.InstancedBufferAttribute(new Float32Array(KISI * 4), 4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
     this.kisiler.geometry.setAttribute('aPoz', this.poz);
-    this.sedye = this.ekle(new THREE.InstancedMesh(sedyeModeli(), this.mat, ARAC));
+    this.sedye = this.ekle(new THREE.InstancedMesh(sedyeModeli(HAREKET.acik), this.mat, ARAC));
     this.ortu = this.ekle(new THREE.InstancedMesh(new GeoBuilder().box(0.06, 0.03, 0.1, 0, 0, 0, '#8fc7e8').build(), this.mat, ARAC));
     this.kapi = this.ekle(new THREE.InstancedMesh(new GeoBuilder().box(0.005, 0.1, 0.06, 0, 0, 0, '#f2f3f4').build(), this.mat, ARAC * 2));
     const tek = (g: THREE.BufferGeometry, n: number, m: THREE.Material = this.mat) => this.ekle(new THREE.InstancedMesh(g, m, n)), G = () => new GeoBuilder();
@@ -193,6 +195,7 @@ export class SahneView {
   private hasta(c: SahneIsi, ek: number): void {
     const y = this.yer(c);
     if (!y) return;
+    const agri = HAREKET.acik ? HASTA : DUR; // eli karnında
     const renk = (n: number) => TISORT[(c.olay.id * 5 + n) % TISORT.length], yer = (k: number) => y.dur[Math.min(k, y.dur.length - 1)];
     c.isler.forEach((is, h) => {
       const suruyor = is.ekip >= 0 && is.t < MERKEZ.isBirim && c.evre !== 'bitti', t = is.t + (suruyor ? ek : 0), ev = yer(h) + HASTA_YER.u;
@@ -200,20 +203,24 @@ export class SahneView {
       this.kisi(y, ev + 0.15, 0.63, -0.6, -1, false, renk(h + 3));
       if (!h) this.kisi(y, ev + 0.62, 0.52, -1, -0.4, false, renk(1));
       if (is.t >= MERKEZ.isBirim || c.evre === 'bitti') return; // ambulansta
-      if (is.ekip < 0) { this.kisi(y, ev, HASTA_YER.v, 0, -1, false, renk(h)); return; }
+      if (is.ekip < 0) { this.kisi(y, ev, HASTA_YER.v, 0, -1, false, renk(h), undefined, 0, agri); return; }
       const d = yer(is.ekip), P = hastaPoz(t, y.kenar), S = P.sedye, hu = d + HASTA_YER.u;
-      for (const e of P.ekip) if (e.var) this.kisi(y, d + e.u, e.v, e.yu, e.yv, e.yuru, FORMA.hastalik);
+      // Kapının yanındaki görevli sedye girip çıkarken ona uzanır
+      const kapi = (a: number, b: number) => Math.min(1, Math.max(0, Math.min((t - a) / 0.4, (b - t) / 0.4))), K = SAHNE, uzan = Math.max(kapi(K.ekip, K.sedye), kapi(K.don, K.al));
+      P.ekip.forEach((e, k) => { if (e.var) this.kisi(y, d + e.u, e.v, e.yu, e.yv, e.yuru, FORMA.hastalik, undefined, 0, HAREKET.acik && S.var ? sedyePoz(e.u - S.u, e.v - S.v, P.yat, k ? uzan : 0) : DUR); });
       if (S.var) this.koy(this.sedye, y, d + S.u, S.v, 0.045, this.yon(y, 1, 0));
       if (P.kapi) this.kapilar(y, d);
       if (P.yat <= 0) { // başka evdeyse ambulansın yanına yürür
         const x = Math.min(1, t / SAHNE.git), u = ev + (hu - ev) * x, yol = Math.abs(hu - ev) > 0.01 && x < 1;
-        this.kisi(y, u, HASTA_YER.v, yol ? Math.sign(hu - ev) : 0, yol ? 0 : -1, yol, renk(h));
+        this.kisi(y, u, HASTA_YER.v, yol ? Math.sign(hu - ev) : 0, yol ? 0 : -1, yol, renk(h), undefined, 0, agri);
       } else if (S.var && this.kisiler.count < KISI) {
         // Ayakta → sırtüstü: başı aracın gerisinde
         const a = P.yat, n = this.kisiler.count, u = hu + (d + S.u + 0.07 - hu) * a, v = HASTA_YER.v + (S.v - HASTA_YER.v) * a;
         this.yon(y, a, a - 1).multiply(this.yatik.setFromAxisAngle(this.yanal, -Math.PI / 2 * a));
         this.koy(this.kisiler, y, u, v, 0.055 + 0.075 * a, this.q);
         this.kisiler.setColorAt(n, renk(h)); this.yuru.setXY(n, 0, 0);
+        const p = karPoz(agri, DUR, a);
+        this.poz.setXYZW(n, p.sol, p.sag, p.egim, p.kapa);
         if (a >= 1) this.koy(this.ortu, y, d + S.u + 0.035, S.v, 0.116, this.yon(y, 1, 0));
       }
     });

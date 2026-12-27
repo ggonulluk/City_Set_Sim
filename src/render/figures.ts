@@ -240,7 +240,7 @@ export function keepColorMaterial(mat: THREE.MeshStandardMaterial): THREE.MeshSt
 /**
  * Malzemeye yürüyüşü ekle. Geometride 'limb' (modelden) ve 'aWalk' (örnek başına) öznitelikleri olmalı.
  * 'aWalk' = (faz, yürüyor 0..1): duran figürün uzuvları düz durur.
- * `poz`: çalışan görevliler (isHareketi.ts) için örnek başına 'aPoz' = (sol kol, sağ kol, öne eğim, ellerin yaklaşması).
+ * `poz`: çalışan görevliler (isHareketi.ts) için örnek başına 'aPoz' = (sol kol, sağ kol, öne eğim, ellerin yaklaşması); işi olan kol yürürken sallanmaz.
  */
 export function walkMaterial(mat: THREE.MeshStandardMaterial, gait: Gait, poz = false): THREE.MeshStandardMaterial {
   const f = (n: number) => n.toFixed(4);
@@ -255,7 +255,7 @@ export function walkMaterial(mat: THREE.MeshStandardMaterial, gait: Gait, poz = 
     if (limb.x != 0.0) {
       bool arm = abs(limb.x) > 1.5;
       float pv = arm ? ${f(gait.shoulder)} : ${f(gait.hip)};
-      float a = sw * ${f(gait.swing)} * sign(limb.x) * (arm ? -0.8 : 1.0)${poz ? ' * (arm ? 1.0 - aPoz.w : 1.0) - (arm ? (limb.x < 0.0 ? aPoz.x : aPoz.y) : 0.0)' : ''};
+      float a = sw * ${f(gait.swing)} * sign(limb.x) * (arm ? -0.8 : 1.0)${poz ? ' * (arm ? 1.0 - clamp(max(aPoz.w, abs(aPoz.x) * 3.0), 0.0, 1.0) : 1.0) - (arm ? (limb.x < 0.0 ? aPoz.x : aPoz.y) : 0.0)' : ''};
       float c = cos(a), s = sin(a);
       float h0 = sign(transformed.${gait.axis}) * ${f(gait.reach ?? 0)};
       float y = transformed.y - pv, h = transformed.${gait.axis} - h0;

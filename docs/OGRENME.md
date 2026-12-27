@@ -973,3 +973,7 @@ Bir figürü oynatmak için her karesini ayrı çizmek gerekmez. Görevlinin dur
 ## 399. Kim kimi izliyor?
 
 Önceden hortumun ucu bir yere, görevli başka bir yere ayrı ayrı çiziliyordu; kol oynayınca ikisi ayrılırdı. Şimdi sıra belli: önce duruş, duruştan elin yeri, elden lansın yeri, lanstan suyun başladığı nokta. Bir şey değişince arkasındakiler kendiliğinden doğru yere gelir. Birbirine bağlı şeylerde tek bir kaynak seçip ötekileri ondan hesaplamak, her birini ayrı ayarlamaktan sağlamdır.
+
+## 400. Saate değil, duruma bak
+
+Görevlinin sedyeyi ne zaman tutacağını saniye saniye yazabilirdik: "2,8'de tut, 11,2'de bırak". Bunun yerine uzaklığa bakıyoruz: sedyenin ucuna gelince tutar, uzaklaşınca bırakır. Yürüyüş süresi yarın değişse bile el yine doğru anda uzanır. Davranışı saate bağlarsan her değişiklikte yeniden ayar gerekir; duruma bağlarsan kendini ayarlar.

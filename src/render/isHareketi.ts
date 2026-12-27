@@ -34,6 +34,20 @@ export function hortumPoz(t: number, k: number, su: boolean): Poz {
   const s = su ? Math.sin(t * 9 + k) * 0.05 + Math.sin(t * 2.3 + k) * 0.06 : 0;
   return k === 0 ? { sol: 1.15 + s, sag: 1.0 + s, egim: 0.16 - s * 0.5, kapa: 1 } : { sol: 0.75 + s, sag: 0.6 + s, egim: 0.24 - s * 0.4, kapa: 1 };
 }
+/** Sedyenin kolu: görevli sedyenin ucundan `SEDYE.ara` geride, elleri kolda. */
+export const SEDYE = { ara: 0.15, tut: { sol: 0.5, sag: 0.5, egim: 0.1, kapa: 0 } as Poz };
+const YATIR: Poz = { sol: 1.15, sag: 1.15, egim: 0.45, kapa: 0.3 }, KAPIDA: Poz = { sol: 0.8, sag: 1.2, egim: 0.18, kapa: 0.2 };
+/** Karnı ağrıyan hasta: iki eli karnında, hafif eğik. */
+export const HASTA: Poz = { sol: 0.8, sag: 0.8, egim: 0.2, kapa: 1 };
+/**
+ * Ambulans ekibi: ucuna gelince sedyeyi tutar (uzaklaştıkça bırakır), hasta yatarken (yat 0..1) öne uzanıp yardım eder,
+ * kapının yanında duran sedyeyi içeri ve dışarı alır (kapi 0..1). du, dv: görevlinin sedyenin ortasına uzaklığı.
+ */
+export function sedyePoz(du: number, dv: number, yat: number, kapi: number): Poz {
+  const tut = 1 - yum(Math.max(Math.abs(Math.abs(du) - SEDYE.ara), Math.abs(dv)) / 0.07);
+  const p = karPoz(karPoz(DUR, KAPIDA, yum(kapi)), SEDYE.tut, tut);
+  return yat > 0 && yat < 1 ? karPoz(p, YATIR, Math.sin(yat * Math.PI) * tut) : p;
+}
 /** Tamirde görevlinin elindeki iş: önce ve en son kürek, arada anahtar; ikinci görevli hep anahtarda. */
 export const isAleti = (oran: number, k: number): 'kurek' | 'anahtar' => (k === 0 && (oran < 0.42 || oran > 0.8) ? 'kurek' : 'anahtar');
 

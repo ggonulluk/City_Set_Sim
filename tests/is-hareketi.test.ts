@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import { HAREKET } from '../src/data/merkez';
 import { HUMAN_GAIT, walkMaterial } from '../src/render/figures';
-import { DUR, LANS, anahtarPoz, elYeri, isAleti, kazPoz, kurekYeri } from '../src/render/isHareketi';
+import { DUR, HASTA, LANS, SEDYE, anahtarPoz, elYeri, isAleti, kazPoz, kurekYeri, sedyePoz } from '../src/render/isHareketi';
 import { SahneView } from '../src/render/sahneView';
 import { buildDemoCity } from '../src/sim/demo';
 
 type Ic = { kisiler: THREE.InstancedMesh; baslik: THREE.InstancedMesh; poz: THREE.InstancedBufferAttribute; alet: Record<'kurek' | 'anahtar' | 'lans', THREE.InstancedMesh>; hortum: THREE.InstancedMesh; damla: THREE.InstancedMesh; hepsi: THREE.InstancedMesh[] };
 /** Demo şehirde olay; ekip vardıktan `sn` saniye sonra çizim. */
-function sahne(tur: 'sizinti' | 'yangin' = 'sizinti') {
+function sahne(tur: 'sizinti' | 'yangin' | 'hastalik' = 'sizinti') {
   const w = buildDemoCity(); w.events.sakin = 1e9;
   for (const e of [...w.events.list]) w.events.cikar(e);
   for (const b of [...w.buildings.values()].filter((x) => x.zone === 1)) {
@@ -65,6 +65,25 @@ describe('olay yerinde el kol hareketi (SORULAR 249)', () => {
     expect(Math.min(...Array.from({ length: ic.damla.count }, (_, n) => new THREE.Vector3().setFromMatrixPosition(yer(ic.damla, n)).distanceTo(uc)))).toBeLessThan(0.06);
     HAREKET.acik = false; ilerle(0);
     expect(ic.alet.lans.count).toBe(0); expect(ic.hortum.count).toBe(10);
+  });
+
+  it('ambulans: hasta eli karnında bekler, iki görevli sedyenin kolundan tutar; yatan hastada önceki sahnenin duruşu kalmaz', () => {
+    const { ic, ilerle } = sahne('hastalik'), es = (p: number[], q: object) => p.every((x, n) => Math.abs(x - Object.values(q)[n]) < 1e-3);
+    ilerle(10); expect(pozlar(ic).filter((p) => es(p, HASTA))).toHaveLength(1);
+    ilerle(45); expect(pozlar(ic).filter((p) => es(p, SEDYE.tut))).toHaveLength(2);
+    ic.poz.array.fill(9); ilerle(30); // hasta sedyede
+    expect(pozlar(ic).flat().every((x) => x < 2)).toBe(true);
+    expect(pozlar(ic).filter((p) => es(p, HASTA))).toHaveLength(0);
+    HAREKET.acik = false; ilerle(0); expect(pozlar(ic).flat().every((x) => x === 0)).toBe(true);
+  });
+
+  it('sedyenin kolu görevlinin elinde; uzaklaşınca bırakır', () => {
+    const el = elYeri(SEDYE.tut, 1, new THREE.Vector3());
+    expect(Math.abs(el.x)).toBeCloseTo(0.028, 3);
+    expect(el.y + 0.055).toBeCloseTo(0.045 + 0.071, 2); // figür ve sedye farklı yükseklikte durur
+    expect(SEDYE.ara - el.z).toBeLessThan(0.137);
+    expect(sedyePoz(0.15, 0, 0, 0)).toEqual(SEDYE.tut); expect(sedyePoz(-0.3, 0, 0, 0)).toEqual(DUR);
+    expect(sedyePoz(0.15, 0, 0.5, 0).egim).toBeGreaterThan(0.4);
   });
 
   it('kürek saplanınca ucu yere iner, kaldırınca yükselir; eller gövdenin önünde ve yerin üstünde', () => {
