@@ -13,7 +13,7 @@ export type TakipAmac =
   | 'yayaOtobus' | 'yayaBekler' | 'yayaBindi' | 'yayaIndi'
   | 'yayaMac' | 'yayaSeyir' | 'yayaMacSevinc' | 'yayaMacEv'
   | 'rayYuru' | 'rayBekler' | 'rayBindi' | 'rayIndi'
-  | 'vapurYuru' | 'vapurBekler' | 'vapurBindi' | 'vapurIndi';
+  | 'vapurYuru' | 'vapurBekler' | 'vapurBindi' | 'vapurIndi' | 'aktarma';
 
 /** Gidilen hizmet binası dükkân değilse ne denir: gezi yeri ya da başka bir yer; listede olmayan (market, lokanta, AVM) alışveriştir. */
 const BASKA: HizmetId[] = ['cami', 'kilise', 'otogar'];
@@ -131,6 +131,7 @@ export const TAKIP: Record<TakipAmac, TakipAnlatim> = {
   vapurBekler: { ikon: '⚓', yolda: 'İskelede vapuru bekliyor.', vardi: 'Yolculuğu bitti.', zincir: { adimlar: VAPUR_ZINCIR, simdi: 1 } },
   vapurBindi: { ikon: '⛴️', yolda: 'Vapura bindi, karşı kıyıya geçiyor!', vardi: 'Yolculuğu bitti.', zincir: { adimlar: VAPUR_ZINCIR, simdi: 2 } },
   vapurIndi: { ikon: '🚶', yolda: 'Vapurdan indi, gideceği yere yürüyor.', vardi: 'Gideceği yere vardı. Denizden geldi, köprü rahatladı!', zincir: { adimlar: VAPUR_ZINCIR, simdi: 3 } },
+  aktarma: { ikon: '🔁', yolda: 'İndi, öbür durağa yürüyor. Yolculuk sürüyor!', vardi: 'Yolculuğu bitti.' },
 };
 
 export const TAKIP_AYAR = {

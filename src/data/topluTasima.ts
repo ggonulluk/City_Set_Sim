@@ -37,3 +37,23 @@ export const TOPLU_METIN = {
   yolsuz: '🚶 İnsanlar bu durağa yürüyemiyor. Durağı patika ya da yolla sokağa bağla.',
   gosterildi: '🚏 Buradaki evler durağa uzak. Yakınlarına bir durak kur.',
 };
+
+/**
+ * Aktarma (SORULAR 236): yolcu inince yakındaki başka hattın durağına yürür ve yeniden biner.
+ * `acik: false` kapatır: herkes tek araçla gider (eski davranış).
+ */
+export const AKTARMA = {
+  acik: true,
+  /** Bir yolculukta en çok biniş. */
+  enCok: 3,
+  /** İki durak arası en çok (kare) ve yürüyüşün en çok köşesi. */
+  yuru: 6,
+  yol: 40,
+  /** Kendi hattıyla da gidebilen yolcuların bu kadarı aktarmalı bir yere gider; hedef en az bu kadar uzakta (kare). */
+  pay: 0.35,
+  enAz: 10,
+  /** İşe yalnızca aktarmayla ulaşan durak, doğrudan gidenin bu kadarı yolcu toplar. */
+  durakPay: 0.5,
+  /** Aktarmada bekleme sabrı (saniye): evinden uzakta, sıradan yolcudan uzun bekler. */
+  sabir: 240,
+};

@@ -750,10 +750,11 @@ let takip: Takip | null = null;
 let takipPan = 0;
 /** İzlenen otobüsün ekranda geçen süresi (istek görevi). */
 let takipOtobus = 0;
+const durakIkon = (tur: number): string => (tur === ISKELE ? '⛴️' : tur ? RAYLAR[tur as RayTuru].ikon : '🚌');
 /** Durakta bekleyen ve bugün binen (SORULAR 169), yalnızca ekranda. */
 function durakSayilari(d: number): string {
   const y = world.traffic.yolcular, tur = durakTuru(d);
-  return OTOBUS_METIN.dokun(y.bekleyen(d), y.bugunBinen(d), tur === ISKELE ? '⛴️' : tur ? RAYLAR[tur as RayTuru].ikon : '🚌');
+  return OTOBUS_METIN.dokun(y.bekleyen(d), y.bugunBinen(d), durakIkon(tur));
 }
 /** Trendeki yolcunun ineceği durağa yakınlığı (0..1). */
 function rayIlerleme(t: Train, k: number): number {
@@ -864,6 +865,9 @@ function takipKare(dt: number, time: number): void {
     : takipKart(takip.tur, kartTur, kartAmac, 1, true);
   // Durakta insan varken dokunuş kişiyi seçer: durağın sayıları da bu kartta (SORULAR 169)
   if (w?.hal === 'bekle' && w.durak !== undefined) kart.ek = durakSayilari(w.durak);
+  // Aktarmalı yolcu: bütün yolculuğu gösterilir (SORULAR 236)
+  const rota = (w ?? binen?.p)?.rota, adim = (w ?? binen?.p)?.bacak ?? 0;
+  if (rota) kart.zincir = { adimlar: [...rota.map((b) => durakIkon(durakTuru(b.bin))), '👋 İn'], simdi: adim };
   if (gun) { kart.zincir = gunZinciri(gun); kart.gunlu = true; }
   else if (takip.tur === 'yaya' && !c && !ray && !gemi && KisiGun.olur(w ?? kartYaya)) kart.gunDugme = true;
   if ((c || ray || gemi) && binen) { kartTur = null; kartAmac = binen.p.amac; } else if (c) { kartTur = c.kind; kartAmac = c.amac; } else if (w) { kartTur = null; kartAmac = w.amac; }

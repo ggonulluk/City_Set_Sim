@@ -27,9 +27,9 @@ Bulgular:
 4. **Yer var:** yaya sayısı ortalama 115, en çok 179 (tavan 200). Yolcular bu tavanın içinde kalır, çizilecek yeni figür eklenmez.
 
 ## Sıra (SORULAR 236 ile genişledi)
-1 vapur yolcusu ✅, 2 aktarma, 3 gerçek durak talebi, 4 Otobüslerim, 5 tren garı ve Haydarpaşa Garı.
+1 vapur yolcusu ✅, 2 aktarma ✅, 3 gerçek durak talebi, 4 Otobüslerim, 5 tren garı ve Haydarpaşa Garı.
 
-**Aktarma:** yolcu bir araçtan inince yakındaki başka hattın durağına yürür ve ikinci araca biner (en çok 2 biniş ile başlanır). Böylece yanında ev olmayan iskele de otobüsle beslenir.
+**Aktarma:** yolcu bir araçtan inince yakındaki başka hattın durağına yürür ve ikinci araca biner (yapıldı; en çok 3 biniş, çünkü otobüs + vapur + otobüs 3 biniştir). Böylece yanında ev olmayan iskele de otobüsle beslenir.
 
 **Tren garı ve Haydarpaşa:** önce taslak görsel, sonra kod. Tren garı her haritada kurulan istasyon binası, Haydarpaşa yalnızca İstanbul haritasında ikonik yapı.
 
@@ -72,3 +72,5 @@ Bulgular:
 - C. "Kendiliğinden" açık mı gelsin? **Öneri: evet,** Arcade'da da Simülasyon'da da.
 - D. Otobüs başına günlük 🪙40 (kargo kamyonetiyle aynı), yalnızca "Ben yöneteyim"de mi? **Öneri: evet.** Her belediyenin ilk 2 otobüsü bedava.
 - E. Hat çizmek olsun mu? **Öneri: şimdilik hayır.** Sıra kendiliğinden kurulur; beğenilirse sonra.
+
+**2. adımda ölçülen (4. adıma girdi):** bir belediyenin bütün durakları tek turdur. Deneme şehrinde 4 durakta ortanca bekleme 19 sn, 5 durakta 32 sn, 6 durakta 88 sn (tek koşu). Durak eklemek otobüsü seyrekleştirir; Otobüslerim adımında durak sayısına göre otobüs önerisi gösterilmeli.

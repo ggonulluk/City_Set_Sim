@@ -1,7 +1,8 @@
 import type { VapurSefer } from './vapur';
+import type { Bacak } from './aktarma';
 import { ETKI } from '../data/olaylar';
 import { ORGANIZE } from '../data/organize';
-import { TOPLU } from '../data/topluTasima';
+import { AKTARMA, TOPLU } from '../data/topluTasima';
 import { KARGO } from '../data/kargo';
 import type { Rng } from './rng';
 import { findGraphPath, findPath } from './pathfind';
@@ -37,7 +38,7 @@ import { Dugun } from './dugun';
 import { Taraftarlar } from './taraftar';
 import type { KisiGun } from './kisiGun';
 import type { SporId } from '../data/takim';
-import { durakTuru, yolcuPose, Yolcular } from './yolcu';
+import { durakTuru, yolcuPose, Yolcular, durakAnahtar, ISKELE } from './yolcu';
 
 /** Not 122: meydan taşı zemin değeri; yaya için patika gibi yürünür. */
 const MEYDAN = SUS_SIRASI.indexOf('meydan') + 1;
@@ -216,6 +217,9 @@ export interface Walker {
   yer?: Pose;
   /** İskelede (kare): yükseklik oradan; `ara` = hedeften sonra yürünecek noktalar (salonun çevresinden). */
   iskele?: number;
+  /** Aktarmalı yolculuk (SORULAR 236): bütün binişler ve kaçıncıda olduğu (bitince uzunluk kadar). */
+  rota?: Bacak[];
+  bacak?: number;
   ara?: [number, number][];
   hedef?: [number, number];
   sira?: number;
@@ -491,6 +495,7 @@ export class Traffic {
   readonly taraftar: Taraftarlar;
   /** Oyuncunun gününü izlediği kişi (SORULAR 231); kayda yazılmaz. */
   kisi: KisiGun | null = null;
+  get sonrakiKimlik(): number { return this.nextId; }
   yeniKimlik(): number { return this.nextId++; }
   /** Evlerin otobüs durağına yürüyen payı (belediye payına eklenir). */
   durakPayi = 0;
@@ -980,23 +985,30 @@ export class Traffic {
     };
     // Kullanışlı istasyonlar: hattında başka bir istasyon iş/dükkân yakınında olanlar
     const useful: Durak[] = [];
+    // SORULAR 236: kendi hattında iş olmayan durak, aktarmayla işe ulaşıyorsa daha az yolcuyla kullanışlı
+    const aktarmali = (d: number, u: Durak) => { if (this.yolcular.aktarmalar(d, 'is').length) useful.push({ ...u, pay: u.pay * AKTARMA.durakPay }); };
     for (const l of lines) {
       const def = RAYLAR[l.kind];
       const st = l.stopIdx.map((x) => l.route[x]);
       const hasDest = st.map((k) => box(k % n, Math.floor(k / n), def.yakin) > 0);
       const destCount = hasDest.filter(Boolean).length;
       st.forEach((k, x) => {
-        if (destCount - (hasDest[x] ? 1 : 0) > 0) useful.push({ k, i: k % n, j: Math.floor(k / n), r: def.yakin, pay: def.pay });
+        const u: Durak = { k, i: k % n, j: Math.floor(k / n), r: def.yakin, pay: def.pay };
+        if (destCount - (hasDest[x] ? 1 : 0) > 0) useful.push(u); else aktarmali(durakAnahtar(k, l.kind), u);
       });
     }
     // Not 64: vapur iskelesi, karşı iskelenin yakınında iş varsa kullanışlı
     for (const [a, b] of this.w.vapurlar) for (const [k, o] of [[a, b], [b, a]]) {
-      if (box(o % n, Math.floor(o / n), VAPUR.yakin) > 0) useful.push({ k, i: k % n, j: Math.floor(k / n), r: VAPUR.yakin, pay: VAPUR.pay, vapur: true });
+      const u: Durak = { k, i: k % n, j: Math.floor(k / n), r: VAPUR.yakin, pay: VAPUR.pay, vapur: true };
+      if (box(o % n, Math.floor(o / n), VAPUR.yakin) > 0) useful.push(u); else aktarmali(durakAnahtar(k, ISKELE), u);
     }
     // SORULAR 169: otobüs durağı, turdaki başka bir durak iş ya da dükkân yakınındaysa kullanışlı
     for (const tur of this.otobusTurlari) {
       const is = tur.map((k) => box(k % n, Math.floor(k / n), OTOBUS.yakin) > 0), top = is.filter(Boolean).length;
-      tur.forEach((k, x) => { if (top - (is[x] ? 1 : 0) > 0) useful.push({ k, i: k % n, j: Math.floor(k / n), r: OTOBUS.yakin, pay: OTOBUS.pay, otobus: true }); });
+      tur.forEach((k, x) => {
+        const u: Durak = { k, i: k % n, j: Math.floor(k / n), r: OTOBUS.yakin, pay: OTOBUS.pay, otobus: true };
+        if (top - (is[x] ? 1 : 0) > 0) useful.push(u); else aktarmali(k, u);
+      });
     }
     return useful;
   }

@@ -10,7 +10,8 @@ import { MapEditor } from './mapEdit';
 import { cornerHeight, isBuildable, Tile, tileAt } from './terrain';
 import { RoadType } from '../data/yollar';
 import { KOY } from '../data/koy';
-import { Ray } from '../data/raylar';
+import { Ray, VAPUR } from '../data/raylar';
+import { AKTARMA } from '../data/topluTasima';
 import { hash2 } from './rng';
 import { pazarMusteri } from './pazarOtel';
 import { HIZMETLER, HIZMET_SIRASI, hizmetVar } from '../data/hizmetler';
@@ -689,6 +690,15 @@ function otobusDuraklari(w: World): void {
     }
     if (yer && w.placeOtobus(...yer)) konan.push(yer);
   }
+  // SORULAR 236: evi olmayan iskelenin yanına da bir durak: otobüsten vapura aktarılır.
+  // Bütün duraklar tek tur olduğu için daha fazlası otobüsü seyrekleştirir (6 durakta ortanca bekleme 19 yerine 88 sn).
+  const evsiz = (k: number) => ![...w.buildings.values()].some((b) => b.zone === Zone.Residential && Math.abs(b.i - (k % N)) <= VAPUR.yolcu.yakin && Math.abs(b.j - Math.floor(k / N)) <= VAPUR.yolcu.yakin);
+  let en: number = AKTARMA.yuru + 1, yer: [number, number] | null = null;
+  for (const h of w.vapurlar.flat().filter(evsiz)) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const d = Math.abs(i - (h % N)) + Math.abs(j - Math.floor(h / N));
+    if (d < en && !otobusRed(w, i, j) && !w.tekYon[w.idx(i, j)]) { en = d; yer = [i, j]; }
+  }
+  if (yer) w.placeOtobus(...yer);
 }
 
 /** SORULAR 230: çevresinde en çok bina olan bulvar karesine ve otoyola birer yaya üst geçidi. */

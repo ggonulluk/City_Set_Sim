@@ -913,3 +913,7 @@ Danışman eskiden tıkanan tek kareyi gösteriyordu. O kareyi genişleten çocu
 ## 384. İki yer aynı saate bakmalı
 
 Vapur eskiden yalnızca ekranda yüzüyordu; oyunun hesabı onun nerede olduğunu bilmiyordu. Yolcu binebilsin diye vapurun yerini tek bir tarifeden (oyun saatinden) hesapladık: hem ekran hem yolcu oraya bakıyor. Aynı bilgi iki yerde ayrı ayrı tutulursa er geç ayrışır, yolcu boş suya biner. Tek kaynak, iki okuyan.
+
+## 385. Ağ, parçalarının toplamından büyüktür
+
+Tek başına duran iskeleye kimse gelmiyordu, çünkü yanında ev yoktu. Yanına bir otobüs durağı koyunca durağın ulaştığı bütün evler iskelenin de müşterisi oldu. Ama ölçünce bedeli de çıktı: bütün durakları tek otobüs turu gezdiği için her yeni durak turu uzatıyor ve otobüsü seyrekleştiriyor. Gerçek şehirlerde de durak eklemek yetmez, yanına otobüs eklemek gerekir.

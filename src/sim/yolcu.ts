@@ -7,6 +7,9 @@ import type { Building } from './world';
 import type { RailLine, Train } from './rail';
 import type { Car, Pose, Traffic, TrafficWorld, Walker } from './traffic';
 import { nodePos } from './traffic';
+import { AKTARMA } from '../data/topluTasima';
+import { hash2 } from './rng';
+import { aktarmaYollari, type Bacak } from './aktarma';
 import { vapurMu, type VapurYer } from './vapur';
 
 /**
@@ -46,7 +49,89 @@ export class Yolcular {
   constructor(private t: Traffic, private w: TrafficWorld) {}
 
   /** Binalar ya da duraklar değişti. */
-  yenile(): void { this.yakinlar.clear(); }
+  yenile(): void { this.yakinlar.clear(); this.rotalar.clear(); }
+
+  /** Aktarma yürüyüşleri (iki durak arası rota; yol ya da ray değişince silinir) ve durak başına aktarmalı yolculuklar. */
+  private gecisler = new Map<string, boolean>();
+  private rotalar = new Map<string, Bacak[][]>();
+  private agIzi = '';
+
+  /** Durakların tümü (anahtar), hattı çalışanlar. */
+  private durakListe(): number[] {
+    return [...this.t.otobusTurlari.flat(), ...this.raylar.keys(), ...this.w.vapurSefer.iskeleler().map((k) => durakAnahtar(k, ISKELE))];
+  }
+
+  private uzaklik(a: number, b: number): number {
+    const N = this.w.size, x = durakKare(a), y = durakKare(b);
+    return Math.abs((x % N) - (y % N)) + Math.abs(Math.floor(x / N) - Math.floor(y / N));
+  }
+
+  /** a durağından b durağına yürünür mü (kaldırımdan). */
+  private yurunurMu(a: number, b: number): boolean {
+    const iz = `${a}.${b}`;
+    let v = this.gecisler.get(iz);
+    if (v === undefined) this.gecisler.set(iz, v = this.durakYolu(a, b) !== null);
+    return v;
+  }
+
+  private durakYolu(a: number, b: number, bas = this.koseler(a, this.yan.get(a))): number[] | null {
+    const son = this.koseler(b, this.yan.get(b));
+    if (!bas.length || !son.length) return null;
+    const yol = this.t.walkGraph(bas, new Set(son), durakKare(b));
+    return yol && yol.length <= AKTARMA.yol ? yol : null;
+  }
+
+  /** Bu duraktan aktarmayla gidilen yerler: ev ya da iş yakınında biten yolculuklar. */
+  aktarmalar(s: number, tur: 'ev' | 'is' = this.hedefTur): Bacak[][] {
+    if (!AKTARMA.acik) return [];
+    const v = this.w.version, liste = this.durakListe(), ag = `${v.roads}.${v.paths}.${v.rails}.${v.junctions}.${liste.join()}`;
+    if (ag !== this.agIzi) { this.agIzi = ag; this.gecisler.clear(); this.rotalar.clear(); }
+    const iz = `${s}.${tur}`;
+    let r = this.rotalar.get(iz);
+    if (!r) {
+      const yakin = (d: number) => liste.filter((x) => x !== d && !this.hat(d)?.includes(x)).map((x) => ({ d: x, uz: this.uzaklik(d, x) })).filter((x) => x.uz <= AKTARMA.yuru && this.yurunurMu(d, x.d));
+      r = aktarmaYollari(s, (d) => this.hat(d), yakin, (d) => this.uzaklik(s, d) >= AKTARMA.enAz && this.yakin(d)[tur].length > 0);
+      this.rotalar.set(iz, r);
+    }
+    return r;
+  }
+
+  /** Durağa bağlı yolcu: bekleyen, yürüyen ve aktarmayla gelecek olan (sıra taşmasın). */
+  private bagli(d: number): number {
+    const say = (p: Walker) => p.durak === d || !!p.rota?.some((b, n) => n > p.bacak! && b.bin === d);
+    return this.t.walkers.reduce((n, p) => n + (say(p) ? 1 : 0), 0) + this.icinde.reduce((n, b) => n + (say(b.p) ? 1 : 0), 0);
+  }
+
+  private azami(d: number): number {
+    const tur = durakTuru(d);
+    return tur === ISKELE ? VAPUR.yolcu.bekleyen : tur ? RAY.bekleyen[tur as RayTuru] : OTOBUS.bekleyenAzami;
+  }
+
+  /** Yola çıkan yolcunun aktarmalı yolculuğu; doğrudan gidecekse yok. */
+  private rotaSec(d: number, dogrudan: boolean): Bacak[] | undefined {
+    const r = this.aktarmalar(d);
+    if (!r.length || (dogrudan && hash2(this.t.sonrakiKimlik, 236) >= AKTARMA.pay)) return undefined;
+    const s = r[this.t.rng.int(0, r.length - 1)];
+    return s.every((b, n) => this.acik(b.bin) && (!n || this.bagli(b.bin) < this.azami(b.bin))) ? s : undefined;
+  }
+
+  /** Aktarmalı yolcunun bu durakta bineceği araçtan ineceği durak; hat değiştiyse yok (sıradan yolcu olur). */
+  private rotaIner(p: Walker, d: number): number | undefined {
+    const b = p.rota?.[p.bacak!];
+    if (b && b.bin === d && this.hat(d)?.includes(b.in)) return b.in;
+    p.rota = p.bacak = undefined;
+    return undefined;
+  }
+
+  /** Aktarma: indiği duraktan sıradaki binişin durağına yürür. */
+  private aktar(p: Walker, d: number, s?: number): boolean {
+    const b = p.rota?.[p.bacak!];
+    if (!b || !this.acik(b.bin) || !this.hat(b.bin)?.includes(b.in)) return false;
+    const nodes = this.durakYolu(d, b.bin, this.koseler(d, s));
+    if (!nodes) return false;
+    Object.assign(p, { nodes, k: 0, t: 0, cur: nodes[0] >> 2, wait: 0, crossing: -1, amac: 'aktarma', hal: 'yuru', hedef: nodePos(this.w, nodes[0]), durak: b.bin });
+    return true;
+  }
 
   /** Otobüsler gece çalışmaz; trenler ve vapurlar hep çalışır. */
   private acik(d: number): boolean {
@@ -189,13 +274,14 @@ export class Yolcular {
 
   /** Bu binadan bu durağa yolcu. */
   yolaCik(a: Building, d: number): boolean {
-    const tur = durakTuru(d), azami = tur === ISKELE ? VAPUR.yolcu.bekleyen : tur ? RAY.bekleyen[tur as RayTuru] : OTOBUS.bekleyenAzami;
-    if (!this.acik(d) || this.t.walkers.reduce((n, p) => n + (p.durak === d ? 1 : 0), 0) >= azami || this.inecek(d) < 0) return false;
+    if (!this.acik(d) || this.bagli(d) >= this.azami(d)) return false;
+    const dogrudan = this.inecek(d) >= 0, rota = this.rotaSec(d, dogrudan);
+    if (!dogrudan && !rota) return false;
     const from = this.w.walkAccess(a), goals = this.koseler(d, this.yan.get(d));
     if (from < 0 || !goals.length) return false;
     const nodes = this.t.walkGraph(this.t.doorNodes(a, from), new Set(goals), durakKare(d));
     if (!nodes || nodes.length < 2 || nodes.length > OTOBUS.yolcuYol) return false;
-    this.t.walkers.push({ id: this.t.yeniKimlik(), nodes, k: 0, t: 0, cur: from, color: this.t.rng.int(0, 7), wait: 0, crossing: -1, amac: amacOf('yuru', d), durak: d, ev: !a.service && a.zone === 1 ? a : undefined });
+    this.t.walkers.push({ id: this.t.yeniKimlik(), nodes, k: 0, t: 0, cur: from, color: this.t.rng.int(0, 7), wait: 0, crossing: -1, amac: amacOf('yuru', d), durak: d, ev: !a.service && a.zone === 1 ? a : undefined, ...(rota ? { rota, bacak: 0 } : {}) });
     return true;
   }
 
@@ -236,7 +322,7 @@ export class Yolcular {
   adim(p: Walker, dt: number, hiz: number): boolean {
     if (p.hal === 'bekle') {
       p.sure = (p.sure ?? 0) + dt;
-      if (this.acik(p.durak!) && p.sure < OTOBUS.sabir && this.hat(p.durak!)) return true;
+      if (this.acik(p.durak!) && p.sure < (p.bacak ? AKTARMA.sabir : OTOBUS.sabir) && this.hat(p.durak!)) return true;
       return this.eveDon(p);
     }
     if (p.hal === 'bin' && !this.aracDurakta(p)) this.sirayaGit(p);
@@ -246,7 +332,7 @@ export class Yolcular {
     y.x = hx; y.z = hz;
     if (p.ara?.length) { p.hedef = p.ara.shift(); return true; }
     if (p.hal === 'bin') {
-      const d = p.durak!, iner = vapurMu(p.arac!) ? this.karsida(p.arac!, d) : this.inecek(d);
+      const d = p.durak!, iner = this.rotaIner(p, d) ?? (vapurMu(p.arac!) ? this.karsida(p.arac!, d) : this.inecek(d));
       if (iner < 0) { this.sirayaGit(p); return true; }
       if (this.gun !== this.w.day) { this.gun = this.w.day; this.binis.clear(); }
       this.binis.set(d, (this.binis.get(d) ?? 0) + 1);
@@ -264,6 +350,7 @@ export class Yolcular {
       return true;
     }
     p.hal = p.yer = p.hedef = p.iskele = p.ara = undefined; // yürüyüşe geçer
+    if (p.nodes.length < 2) this.vardi(p); // öbür durak aynı köşede
     return true;
   }
 
@@ -271,6 +358,7 @@ export class Yolcular {
   private eveDon(p: Walker): boolean {
     const d = p.durak!, yakin = this.yakin(d).ev, ev = p.ev && this.w.buildings.has(this.w.idx(p.ev.i, p.ev.j)) ? p.ev : yakin[p.id % Math.max(1, yakin.length)];
     const k = p.iskele;
+    p.rota = p.bacak = undefined;
     if (!ev || !this.yuru(p, d, p.yan ?? 1, [ev], 'yayaEv')) return false;
     if (k !== undefined) this.iskeledenCik(p, k);
     return true;
@@ -315,16 +403,19 @@ export class Yolcular {
     for (const v of this.w.vapurSefer.yanasan()) {
       const d = durakAnahtar(v.iskele, ISKELE);
       this.cikar(this.icinde.filter((b) => b.arac === v.no), d);
-      if (this.karsida(v.no, d) >= 0) this.bindir(v.no, d, VAPUR.yolcu.sigan, v);
+      this.bindir(v.no, d, VAPUR.yolcu.sigan, v);
     }
+  }
+
+  private karsi(arac: number, d: number): number {
+    const h = this.w.vapurSefer.bul(arac)?.h;
+    return h ? durakAnahtar(h.a === durakKare(d) ? h.b : h.a, ISKELE) : -1;
   }
 
   /** Bu vapurun karşı iskelesi; orada gidilecek yer yoksa −1. */
   private karsida(arac: number, d: number): number {
-    const h = this.w.vapurSefer.bul(arac)?.h;
-    if (!h) return -1;
-    const o = durakAnahtar(h.a === durakKare(d) ? h.b : h.a, ISKELE);
-    return this.yakin(o)[this.hedefTur].length ? o : -1;
+    const o = this.karsi(arac, d);
+    return o >= 0 && this.yakin(o)[this.hedefTur].length ? o : -1;
   }
 
   private trenYanasti(t: Train, d: number): void {
@@ -334,10 +425,13 @@ export class Yolcular {
   }
 
   private bindir(arac: number, d: number, kapasite: number, v?: VapurYer): void {
+    const karsi = v ? this.karsi(arac, d) : -1, karsida = v ? this.karsida(arac, d) : -1;
+    if (v && karsi < 0) return;
     let bos = kapasite - this.icinde.reduce((n, b) => n + (b.arac === arac ? 1 : 0), 0);
     for (const p of this.t.walkers) {
       if (bos <= 0) break;
       if (p.durak !== d || (p.hal !== 'bekle' && p.hal !== 'sira') || p.ara?.length) continue;
+      if (v && (this.rotaIner(p, d) ?? karsida) !== karsi) continue; // bu vapur gideceği yere gitmiyor
       p.hal = 'bin'; p.arac = arac;
       if (v) {
         // Aynı iskelenin başka yöne bakan tahtasındaki vapura karadan dolaşarak
@@ -369,8 +463,12 @@ export class Yolcular {
     this.icinde = this.icinde.filter((b) => !inen.includes(b));
     const y = this.yakin(d);
     inen.forEach(({ p }, sira) => {
+      if (p.rota) { if (p.rota[p.bacak!]?.in === d) p.bacak!++; else p.rota = p.bacak = undefined; }
       const h = y[this.hedefTur].length ? y[this.hedefTur] : [...y.ev, ...y.is], n = h.length ? this.t.rng.int(0, h.length - 1) : 0;
-      if (!this.yuru(p, d, s ?? 1, [0, 1, 2].filter((m) => m < h.length).map((m) => h[(n + m) % h.length]), amacOf('indi', d))) return;
+      if (!this.aktar(p, d, s)) {
+        if (p.rota && p.bacak! < p.rota.length) p.rota = p.bacak = undefined; // öbür hat kapandı: yakında bir yere
+        if (!this.yuru(p, d, s ?? 1, [0, 1, 2].filter((m) => m < h.length).map((m) => h[(n + m) % h.length]), amacOf('indi', d))) return;
+      }
       if (durakTuru(d) === ISKELE) {
         const [x, z] = this.w.vapurSefer.nokta(durakKare(d), VAPUR.yolcu.uc - (sira % 4) * VAPUR.yolcu.siraAra, VAPUR.yolcu.en);
         p.yer = { x, z, dx: 0, dz: 1 };
