@@ -134,6 +134,8 @@ export const ARAC_AKIS = {
   serit: 4,
   /** Rota değişince (otobüs duraktan çıkarken) eski yerinden süzülme hızı (1/saniye) ve en uzak pay (kare). */
   suzul: 2.5, enUzak: 1.2,
+  /** Arka tekerlek şeritteki gövdenin peşinden gelir (2. adım; false: yön doğrudan yolun eğrisinden). Dingil arası = dingil × araç uzunluğu, en çok dingilEn (kare). */
+  arka: true, dingil: 0.15, dingilEn: 0.24,
   /** Bu kadar oyun saniyesi atlanırsa (saat değişti, araç uzun süre çizilmedi) araç doğrudan yerine geçer. */
   kopuk: 1,
 };

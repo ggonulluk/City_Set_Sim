@@ -989,3 +989,6 @@ Komşunun el salladığını test doğruladı: kol açısı doğruydu. Ama ekran
 ## 403. Tahmin etmek mi, biraz geriden gelmek mi?
 
 Simülasyon saniyede 10 adım atar, ekran ise 60 kare çizer. Aradaki kareleri doldurmanın iki yolu var: aracın nereye gideceğini tahmin etmek ya da bilinen yerini biraz geriden izlemek. Tahmin gecikmesizdir ama araç durunca yanılır ve görüntü geri zıplar. Geriden izlemek saniyenin dörtte biri kadar gecikir ama hiç yanılmaz. Oyuncu bu küçük gecikmeyi fark etmez, zıplamayı hemen fark eder.
+
+## 404. Test de yanılabilir
+Arka tekerlek testi önce “arka, önün içinden geçmiyor” diye kaldı. Kolay yol beklentiyi gevşetmekti; onun yerine tekerleklerin izini sayı sayı yazdırdık. Hata testteydi: her karede yeni bir araç nesnesi yaratıyor, program da onu ilk kez gördüğü araç sanıp geçmişini unutuyordu. Test düzelince bu kez gerçek bir kusur çıktı: uzun aracın arkası kaldırım köşesine fazla yaklaşıyordu. Yanlış kurulmuş bir test, hem olmayan hatayı gösterir hem de olanı saklar.

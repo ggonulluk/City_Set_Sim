@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { ARAC_AKIS } from '../src/data/araclar';
+import { ARAC_AKIS, ARACLAR, type AracTuru } from '../src/data/araclar';
 import { AracAkisi } from '../src/render/aracAkisi';
 import { CarView } from '../src/render/carView';
 import { buildDemoCity } from '../src/sim/demo';
@@ -8,7 +8,7 @@ import { aracOfset, pose, type Car, type Pose } from '../src/sim/traffic';
 const bos = (): Pose => ({ x: 0, z: 0, dx: 0, dz: 0 });
 
 describe('araçların akıcı çizimi (SORULAR 250)', () => {
-  afterEach(() => { ARAC_AKIS.acik = true; });
+  afterEach(() => { ARAC_AKIS.acik = ARAC_AKIS.arka = true; });
 
   it('şehirde sıçrama ve geri gitme yok; eski çizimde vardı', () => {
     const w = buildDemoCity(), akis = new AracAkisi(), p = bos(), e = bos();
@@ -27,7 +27,7 @@ describe('araçların akıcı çizimi (SORULAR 250)', () => {
           enCok = Math.max(enCok, h);
           if (h > 0.12) yeni++;
           if (Math.hypot(e.x - o.ex, e.z - o.ez) > 0.12) eski++;
-          if (o.yol === c.path && h > 0.004 && (p.x - o.x) * o.dx + (p.z - o.z) * o.dz < -1e-3) geri++;
+          if (c.kind !== 10 /* otobüs durakta U dönüşü yapabilir */ && o.yol === c.path && h > 0.004 && (p.x - o.x) * o.dx + (p.z - o.z) * o.dz < -1e-3) geri++;
         }
         son.set(c, { x: p.x, z: p.z, ex: e.x, ez: e.z, dx: p.dx, dz: p.dz, yol: c.path });
       }
@@ -39,7 +39,7 @@ describe('araçların akıcı çizimi (SORULAR 250)', () => {
 
   it('kuyrukta araçlar iç içe girmez, araç gerçek yerini aşmaz ve sonunda ona oturur', () => {
     const w = { size: 20, roads: new Uint8Array(400).fill(1), tekYon: new Uint8Array(400), gobekMi: () => false }, akis = new AracAkisi();
-    const path = Array.from({ length: 12 }, (_, k) => 100 + k), arac = (id: number, x: number) => ({ id, path, k: 0, t: 0, v: 0, lane: 0, x }) as unknown as Car & { x: number };
+    const path = Array.from({ length: 12 }, (_, k) => 100 + k), arac = (id: number, x: number) => ({ id, path, k: 0, t: 0, v: 0, lane: 0, kind: 0, x }) as unknown as Car & { x: number };
     const on = arac(1, 3), arka = arac(2, 2.66), a = bos(), b = bos();
     const yaz = (c: Car & { x: number }, yeni: number) => { c.v = (yeni - c.x) / 0.1; c.x = yeni; c.k = Math.floor(yeni); c.t = yeni - c.k; };
     for (let n = 1; n < 80; n++) {
@@ -50,6 +50,37 @@ describe('araçların akıcı çizimi (SORULAR 250)', () => {
       }
     }
     expect(a.x).toBeCloseTo(6.4, 2); expect(b.x).toBeCloseTo(6.06, 2);
+  });
+
+  it('virajda arka tekerlek önün peşinden gelir: arkası içeriden geçer, köşeye çıkmaz', () => {
+    const w = { size: 20, roads: new Uint8Array(400).fill(3), tekYon: new Uint8Array(400), gobekMi: () => false }, path = [203, 204, 205, 225, 245, 265];
+    const gez = (arka: boolean, kind: number) => {
+      ARAC_AKIS.arka = arka;
+      const akis = new AracAkisi(), p = bos(), c = { id: 1, path, k: 0, t: 0, v: 1.2, lane: 1, kind } as unknown as Car, L = Math.min(ARAC_AKIS.dingilEn, ARAC_AKIS.dingil * ARACLAR[kind as AracTuru].uzunluk);
+      const en = [9, 9], iz: number[] = [];
+      let on = 0, ark = 0, kose = 9, onceki = 0;
+      for (let s = 1; s < 5; s += 0.01) {
+        const k = Math.floor(s);
+        c.k = k; c.t = s - k; akis.yer(w, c, s / 1.2, 0, p);
+        const n = Math.hypot(p.dx, p.dz), yon = Math.atan2(p.dz, p.dx);
+        if (arka) expect(Math.abs(yon - onceki)).toBeLessThan(0.15);
+        onceki = yon; iz.push(yon);
+        // Virajın ortası: köşeden (5, 11) çıkan çapraz; ön ve arka dingil onu hangi uzaklıkta geçiyor
+        [1, -1].forEach((yan, q) => {
+          const x = p.x + yan * p.dx / n * L / 2 - 5, z = 11 - p.z - yan * p.dz / n * L / 2, u = Math.hypot(x, z);
+          if (q) kose = Math.min(kose, u);
+          if (Math.abs(x - z) < en[q]) { en[q] = Math.abs(x - z); if (q) ark = u; else on = u; }
+        });
+      }
+      expect(Math.atan2(p.dz, p.dx)).toBeCloseTo(Math.PI / 2, 2); // viraj bitince doğrulur
+      return { on, ark, kose, iz };
+    };
+    expect(gez(false, 3).iz).toEqual(gez(false, 0).iz); // kapalıyken yön yoldan gelir, aracın boyu önemsiz
+    const oto = gez(true, 0), tir = gez(true, 3);
+    expect(tir.iz).not.toEqual(oto.iz);
+    for (const a of [oto, tir]) expect(a.ark).toBeLessThan(a.on - 0.005); // arka, öndekinden içeriden geçer
+    // Şerit çizgisi köşeden en az 0,18 uzakta; arka tekerlek ona yakın kalır
+    expect(Math.min(oto.kose, tir.kose)).toBeGreaterThan(0.12);
   });
 
   it('takip ve dokunuş aracın göründüğü yeri kullanır; kapatılınca eski çizim döner', () => {
