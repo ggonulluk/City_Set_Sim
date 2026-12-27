@@ -10,6 +10,8 @@ export const MEVSIM_GORUNUM = {
   /** Hizmet binalarının çatısında kar payı: renginden tanınsınlar diye evlerden az. */
   hizmetCati: 0.4,
   evCati: 0.8,
+  /** Dik çatı (Haydarpaşa): kar eğik yüzde de görünsün. */
+  dikCati: 0.75,
 } as const;
 
 function egri(n: readonly (readonly [number, number])[], x: number): number {

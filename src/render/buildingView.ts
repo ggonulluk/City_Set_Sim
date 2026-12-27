@@ -2883,7 +2883,7 @@ export class BuildingView {
           vec2 ip = instanceMatrix[3].xz;
           float hs = fract(sin(dot(ip, vec2(12.9898, 78.233))) * 43758.5453);
           float row = fract(sin(dot(ip + (position.xy + vec2(position.z, 0.0)) * 7.0, vec2(39.3468, 11.135))) * 24634.6345);
-          vGlow = glow * step(0.25, hs) * step(0.3, row);
+          vGlow = glow * step(0.05, glow) * step(0.25, hs) * step(0.3, row);
           for (int kk = 0; kk < ${KARANLIK_EN_COK}; kk++) vGlow *= step(uKaranlik[kk].z, distance(ip, uKaranlik[kk].xy));
           vObjP = position; vObjN = normal; vHs = hs; vRawGlow = glow;
           // Bölgedeki binaları gizle: dairenin içindeki binalar yere yassılaşır, yalnızca taban izi kalır.

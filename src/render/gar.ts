@@ -2,12 +2,14 @@ import * as THREE from 'three';
 import { GeoBuilder } from './geo';
 
 /** Gar modelleri (SORULAR 239). */
+/** `glow` işareti: dik çatı; kar dik yüzde de tutar (mevsimBoya.ts). Işık vermez. */
+export const DIK_CATI = 0.04;
 const BASE = '#8a8578';
 /** Yukarı doğru daralan kutu: dik çatı. */
 const dik = (g: GeoBuilder, w: number, h: number, d: number, tx: number, tz: number, x: number, y: number, z: number, c: string) => {
   const b = new THREE.BoxGeometry(w, h, d), p = b.getAttribute('position');
   for (let k = 0; k < p.count; k++) if (p.getY(k) > 0) { p.setX(k, p.getX(k) * tx / w); p.setZ(k, p.getZ(k) * tz / d); }
-  b.computeVertexNormals(); g.add(b.translate(x, y + h / 2, z), c);
+  b.computeVertexNormals(); g.add(b.translate(x, y + h / 2, z), c, h > d / 2 || h > w / 2 ? DIK_CATI : 0);
 };
 const yon = (rot: number): [number, number] => [Math.round(Math.sin(rot)), Math.round(Math.cos(rot))];
 /** Söveli pencere; kemerli olursa üstünde yarım daire. (x, z) duvar yüzünde, rot dışa bakan yön. */
@@ -90,7 +92,7 @@ export const haydarpasaModel = () => {
   }
   // Deniz köşelerinde yukarı doğru incelen yuvarlak kuleler: bilezikler, pencereler, bakır fener, sivri külah
   for (const s of [-1, 1]) {
-    const x = s * 1.08, z = -0.62, kat = (r0: number, r1: number, h: number, y: number, c: string, n = 14) => g.add(new THREE.CylinderGeometry(r1, r0, h, n, 1, r0 === r1 || r1 < r0 && h > 0.03).translate(x, y + h / 2, z), c);
+    const x = s * 1.08, z = -0.62, kat = (r0: number, r1: number, h: number, y: number, c: string, n = 14) => g.add(new THREE.CylinderGeometry(r1, r0, h, n, 1, r0 === r1 || r1 < r0 && h > 0.03).translate(x, y + h / 2, z), c, c === CATI ? DIK_CATI : 0);
     kat(0.2, 0.185, H1, T, ALT); kat(0.195, 0.195, 0.024, T + H1, SILME); kat(0.175, 0.155, 0.6, T + H1 + 0.02, TAS);
     kat(0.178, 0.178, 0.014, T + 0.49, SILME); kat(0.17, 0.185, 0.03, T + H1 + 0.62, BEYAZ); kat(0.14, 0.135, 0.1, T + H1 + 0.65, TAS); kat(0.15, 0.17, 0.022, T + H1 + 0.75, BEYAZ);
     kat(0.175, 0.095, 0.12, T + H1 + 0.77, CATI); kat(0.095, 0.012, 0.3, T + H1 + 0.89, CATI); kat(0.1, 0.1, 0.012, T + H1 + 0.885, BAKIR);
@@ -105,7 +107,7 @@ export const haydarpasaModel = () => {
   const catiPen = (x: number, z: number, rot: number) => {
     const [nx, nz] = yon(rot);
     g.add(new THREE.BoxGeometry(0.07, 0.09, 0.1).rotateY(rot).translate(x, CY + 0.085, z), BEYAZ); g.add(new THREE.PlaneGeometry(0.042, 0.055).rotateY(rot).translate(x + nx * 0.052, CY + 0.09, z + nz * 0.052), CAM, 1);
-    g.add(new THREE.ConeGeometry(0.062, 0.05, 4).rotateY(Math.PI / 4).scale(1, 1, 1.25).rotateY(rot).translate(x, CY + 0.153, z), KOYU);
+    g.add(new THREE.ConeGeometry(0.062, 0.05, 4).rotateY(Math.PI / 4).scale(1, 1, 1.25).rotateY(rot).translate(x, CY + 0.153, z), KOYU, DIK_CATI);
   };
   for (const x of [-0.82, -0.6, -0.4, 0.4, 0.6, 0.82]) catiPen(x, -0.585, Math.PI);
   for (const x of [-0.5, -0.17, 0.17, 0.5]) catiPen(x, -0.255, 0);

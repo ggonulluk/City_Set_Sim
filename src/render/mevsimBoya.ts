@@ -23,9 +23,11 @@ export const ARAZI_MEVSIM = `
 /** Bina: çatı ve bahçe (vObjN, vHs, VARIETY giydirmeden gelir). */
 export const BINA_MEVSIM = `
   if (uKar > 0.0) {
-    float ust = smoothstep(0.4, 0.75, normalize(vObjN).y);
+    float dik = step(0.035, vRawGlow) * step(vRawGlow, 0.045); // DIK_CATI (gar.ts)
+    float ny = normalize(vObjN).y;
+    float ust = mix(smoothstep(0.4, 0.75, ny), smoothstep(0.08, 0.35, ny), dik);
     float yz = mvYesil(diffuseColor.rgb);
-    float pay = VARIETY == 1 ? ${MEVSIM_GORUNUM.evCati} : ${MEVSIM_GORUNUM.hizmetCati};
+    float pay = VARIETY == 1 ? ${MEVSIM_GORUNUM.evCati} : mix(${MEVSIM_GORUNUM.hizmetCati}, ${MEVSIM_GORUNUM.dikCati}, dik);
     diffuseColor.rgb = mix(diffuseColor.rgb, mvKar, ust * uKar * max(pay, yz * 0.85));
   }`;
 
