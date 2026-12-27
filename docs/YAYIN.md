@@ -67,6 +67,30 @@ Oyunu telefon ve tablette, Google Play, App Store ve Steam'de yayımlamak için 
 **Cihaz denemesi**
 - [ ] En az: eski ve yeni iPhone, iPad, ucuz bir Android telefon, Android tablet. 30 dakika oyun, arka plana alıp dönme, internet kapalı açılış, düşük pil.
 
+## 3b. Güvenlik (kullanıcı notu, 2026-12-27; SORULAR 263)
+
+Bugünkü durum: hesap, şifre, sohbet, ödeme ve oyuncu verisi tutan sunucu yok; kayıtlar cihazda; oyun kodu dışarıya veri göndermiyor. Yayına giren tek kütüphane three.js. **Claude her maddeyi zamanı gelince kullanıcıya hatırlatır.**
+
+**Şimdi (kullanıcı yapar)**
+- [ ] GitHub hesabında iki adımlı doğrulama, benzersiz şifre, kurtarma kodlarının güvenli yerde saklanması.
+- [ ] `main` dalına koruma: zorla gönderme ve silme kapalı.
+
+**Her ay ya da kütüphane eklenince (Claude yapar)**
+- [ ] `npm audit`; yeni kütüphane gerçekten gerekli mi; sürümler kilit dosyasında sabit. Son bakış 2026-12-27: yayın bağımlılıklarında 0 açık.
+
+**Mağaza ya da herkese açık duyurudan önce (hatırlat)**
+- [ ] Sayfaya içerik güvenliği kuralı (CSP): yalnızca kendi dosyalarımız çalışsın.
+- [ ] Şehir dosyası denetimi sıkılaşsın: dosya boyu sınırı, harita boyu sınırı, sayı olması gereken alanların sayı olduğu, bozuk dosyada anlaşılır mesaj. Şehir ve bölge adı bugün zararsız yazıya çevriliyor.
+- [ ] GitHub Actions adımları sürüm etiketi yerine sabit kimlikle çağrılsın; izinler en az.
+- [ ] Tek resmî adres oyunda ve mağaza sayfasında yazsın (sahte kopyaya karşı).
+- [ ] Depoda gizli anahtar taraması.
+
+**Electron sürümünde (hatırlat)**
+- [ ] `contextIsolation` ve `sandbox` açık, `nodeIntegration` kapalı, dış sayfa açılmaz, güncelleme imzalı, Electron sürümü güncel.
+
+**Hesap, çevrimiçi oyun, reklam, ölçüm ya da ödeme düşünülürse (önce konuş)**
+- [ ] Risk belirgin artar; oyuncular çocuk olduğu için KVKK, GDPR ve COPPA incelenmeden başlanmaz. Tercih: hiç veri toplamamak.
+
 ## 4. Hangi teknoloji
 
 | Hedef | Öneri | Neden | Ötekiler |

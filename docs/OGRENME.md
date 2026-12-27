@@ -1007,3 +1007,6 @@ Sokaktaki yaya sayısı nüfusun yüzde 5'i olarak hesaplanıp aşağı yuvarlan
 
 ## 409. Ağırlık her zaman sıklık demek değildir
 Olaylar torbadan çekiliyor: her tür turda bir kez gelir. Ağırlık yalnızca sırayı etkiler, sayıyı değil; ağırlığı yarıya indirmek olayı seyrekleştirmezdi. Bir ayarı değiştirmeden önce onun gerçekte neyi değiştirdiğini ölç. Çözüm, türün bazı turlarda sırasını savması oldu.
+
+## 410. Görünen zaman ile işleyen zaman
+Takvime gün eklemek için oyunun zamanını değiştirmek gerekmiyor. İşleyen zaman (tik) aynı kalır; ekrandaki tarih ondan hesaplanan bir yazıdır. Bütçe, tarım ve mevsim işleyen zamana bağlı olduğu için hiçbiri etkilenmez. Yeni bir bilgi gösterirken önce sor: bu bir kural mı, yoksa var olan durumun başka bir anlatımı mı?
