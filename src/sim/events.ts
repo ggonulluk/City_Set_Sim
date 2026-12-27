@@ -3,7 +3,7 @@ import { izSaglam, kediIzi, type KediIz } from './kediIz';
 import { Rng } from './rng';
 import type { Building, World } from './world';
 import { HIZMETLER } from '../data/hizmetler';
-import { DEPREM, EKIPLER, EKIP_METIN, ETKI, KOMSU, KOMSU_METIN, MAC_HABER, KEDI, KEDI_METIN, OLAY, OLAYLAR, OLAY_TEKRAR, OLAY_TURLERI, olayTanimi, type OlayTuru, OLAY_SAAT, olaySaati, saatte } from '../data/olaylar';
+import { DEPREM, EKIPLER, EKIP_METIN, ETKI, KOMSU, KOMSU_METIN, MAC_HABER, KEDI, KEDI_METIN, OLAY, OLAYLAR, OLAY_TEKRAR, OLAY_TURLERI, olayTanimi, type OlayTuru, OLAY_SAAT, YAS_SEYREK, olaySaati, saatte } from '../data/olaylar';
 import type { HizmetId } from '../data/hizmetler';
 import { GUN } from '../data/zaman';
 import { OTOYOL } from '../data/yollar';
@@ -331,7 +331,14 @@ export class Events {
     }
     const kinds = taze.length ? taze : hepsi;
     let r = this.rng.next() * kinds.reduce((s, t) => s + OLAYLAR[t].agirlik, 0);
-    const tur = kinds.find((t) => (r -= OLAYLAR[t].agirlik) <= 0) ?? kinds[0];
+    let tur = kinds.find((t) => (r -= OLAYLAR[t].agirlik) <= 0) ?? kinds[0];
+    // SORULAR 260: bu yaşta seyrek tür sırasını savabilir; yerine torbadan başkası gelir (olay sayısı azalmaz)
+    if (YAS_SEYREK.acik && OLAYLAR[tur].seyrek?.includes(this.yas) && !this.rng.chance(YAS_SEYREK.pay)) {
+      this.sonTurler = [...this.sonTurler.filter((t) => t !== tur), tur];
+      const yerine = kinds.filter((t) => !OLAYLAR[t].seyrek?.includes(this.yas));
+      if (!yerine.length) return;
+      tur = yerine[this.rng.int(0, yerine.length - 1)];
+    }
     const def = OLAYLAR[tur];
     // Bina doğrudan uygun olanlardan: nadir türler (gönüllü günü, arıza) yer bulamayıp torbayı tıkamasın
     const dolu = new Set(this.list.map((e) => e.key));

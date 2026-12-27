@@ -46,6 +46,8 @@ export interface OlayTanimi {
   gonullu?: HizmetId[];
   /** SORULAR 164: yalnızca bu yaş kümelerinde çıkar (yoksa hepsinde). */
   yaslar?: readonly Yas[];
+  /** SORULAR 260: bu yaş kümesinde turların `YAS_SEYREK.pay` kadarında çıkar. */
+  seyrek?: readonly Yas[];
   /** Bu çağlarda çıkmaz (telefon mesajı 1900'de olmaz). */
   cagYok?: readonly Cag[];
   /**
@@ -59,6 +61,8 @@ export interface OlayTanimi {
 
 /** 12+ için fazla küçük kalan olaylar. */
 const COCUK: readonly Yas[] = ['kucuk', 'orta'];
+/** 12 yaş ve üstünde hayvan olayları her turda değil, turların bu kadarında çıkar. `acik: false` kapatır. */
+export const YAS_SEYREK = { acik: true, pay: 0.5 };
 const DOKUZ: readonly Yas[] = ['orta', 'buyuk'];
 const ONIKI: readonly Yas[] = ['buyuk'];
 
@@ -74,7 +78,7 @@ export const OLAYLAR: Record<OlayTuru, OlayTanimi> = {
     basladi: 'Bir komşumuz hastalandı 🤒', yolda: 'Ambulans yolda 🚑', aracIkon: '🚑',
   },
   kedi: {
-    ad: 'Kayıp kedi', ikon: '🐱', kapsam: 'guvenlik', hizmet: 'polis', arac: AracTuru.Polis, sure: 8, kendiliginden: 60, agirlik: 0.8,
+    ad: 'Kayıp kedi', seyrek: ['buyuk'], ikon: '🐱', kapsam: 'guvenlik', hizmet: 'polis', arac: AracTuru.Polis, sure: 8, kendiliginden: 60, agirlik: 0.8,
     cozuldu: 'Polis kayıp kediyi buldu, sahibine kavuştu 🐈', yardimYok: 'Karakol yok. Karakol kurarsan polis kediyi arar 👮',
     basladi: 'Bir kedi kayboldu! 🐱', yolda: 'Polis kediyi arıyor 🚓', aracIkon: '🚓',
   },
@@ -106,7 +110,7 @@ export const OLAYLAR: Record<OlayTuru, OlayTanimi> = {
   },
   // Not 56: hayvan sevgisi
   yavru: {
-    ad: 'Üşüyen yavru köpek', ikon: '🐶', hizmet: 'barinak', arac: AracTuru.Ambulans, sure: 8, kendiliginden: 60, agirlik: 0.4, bolgeler: [1],
+    ad: 'Üşüyen yavru köpek', seyrek: ['buyuk'], ikon: '🐶', hizmet: 'barinak', arac: AracTuru.Ambulans, sure: 8, kendiliginden: 60, agirlik: 0.4, bolgeler: [1],
     cozuldu: 'Veteriner yavruyu ısıttı, barınakta ona sıcak bir yuva bulundu 🐶', yardimYok: 'Hayvan barınağı yok. Barınak kurarsan veteriner yavruya bakar 🐾',
     basladi: 'Bir yavru köpek sokakta üşüyor 🐶', yolda: 'Hayvan ambulansı yolda 🐾', aracIkon: '🐾',
   },
@@ -128,7 +132,7 @@ export const OLAYLAR: Record<OlayTuru, OlayTanimi> = {
     basladi: 'Mahalleye yeni bir aile taşındı, kimseyi tanımıyorlar 📦', yolda: 'Hoş geldin keki yolda! 🍰', aracIkon: '👆',
   },
   cicekSula: {
-    ad: 'Susamış çiçekler', ikon: '🥀', komsu: true, hizmet: 'belediye', arac: AracTuru.Otomobil, sure: 2, kendiliginden: 45, agirlik: 0.3, bolgeler: [1],
+    ad: 'Susamış çiçekler', yaslar: COCUK, ikon: '🥀', komsu: true, hizmet: 'belediye', arac: AracTuru.Otomobil, sure: 2, kendiliginden: 45, agirlik: 0.3, bolgeler: [1],
     cozuldu: 'Çiçekleri suladık. Komşumuz tatilden dönünce çok sevinecek 🌸', yardimYok: 'Dokun, komşunun çiçeklerini sula! 👆',
     basladi: 'Komşumuz tatilde, balkondaki çiçekler susadı 🥀', yolda: 'Sulama kabı geldi! 💧', aracIkon: '👆',
   },
@@ -150,7 +154,7 @@ export const OLAYLAR: Record<OlayTuru, OlayTanimi> = {
     basladi: 'Bir uçurtma elektrik teline takıldı 🪁', yolda: 'İtfaiye merdiveniyle geliyor 🚒', aracIkon: '🚒',
   },
   kayipKopek: {
-    ad: 'Kaybolan köpek', ikon: '🐕', hizmet: 'barinak', arac: AracTuru.Ambulans, sure: 8, kendiliginden: 60, agirlik: 0.35, bolgeler: [1, 2],
+    ad: 'Kaybolan köpek', seyrek: ['buyuk'], ikon: '🐕', hizmet: 'barinak', arac: AracTuru.Ambulans, sure: 8, kendiliginden: 60, agirlik: 0.35, bolgeler: [1, 2],
     cozuldu: 'Veteriner köpeğin tasmasındaki adresi okudu, köpek evine döndü 🐕', yardimYok: 'Hayvan barınağı yok. Barınak kurarsan veteriner köpeğin evini bulur 🐾',
     basladi: 'Tasmalı bir köpek yolunu kaybetti 🐕', yolda: 'Hayvan ambulansı yolda 🐾', aracIkon: '🐾',
   },
@@ -160,7 +164,7 @@ export const OLAYLAR: Record<OlayTuru, OlayTanimi> = {
     basladi: 'Bir bisikletin lastiği patladı 🚲', yolda: 'Tamirci pompasıyla geliyor 🛠️', aracIkon: '🛠️',
   },
   kusYuvasi: {
-    ad: 'Düşen kuş yuvası', ikon: '🪺', komsu: true, hizmet: 'belediye', arac: AracTuru.Otomobil, sure: 2, kendiliginden: 45, agirlik: 0.3, bolgeler: [1],
+    ad: 'Düşen kuş yuvası', yaslar: COCUK, ikon: '🪺', komsu: true, hizmet: 'belediye', arac: AracTuru.Otomobil, sure: 2, kendiliginden: 45, agirlik: 0.3, bolgeler: [1],
     cozuldu: 'Yuvayı ağaca geri koyduk. Anne kuş hemen geldi 🐦', yardimYok: 'Dokun, yuvayı ağaca geri koy! 👆',
     basladi: 'Rüzgârda bir kuş yuvası ağaçtan düştü 🪺', yolda: 'Yuvayı dikkatle kaldırıyorsun 🐦', aracIkon: '👆',
   },
