@@ -925,3 +925,7 @@ Durakta 49 kişi bekliyor ama ekranda 8 kişi duruyor. Oyunlar kalabalığı ço
 ## 387. Azalan verim
 
 İlk otobüs isteğin %36'sını taşıdı, ikincisi 30, üçüncüsü 21, dördüncüsü 11 puan ekledi. Her yeni otobüs öncekinden az işe yarar, çünkü yolcuların çoğu zaten taşınmıştır. Bu yüzden “ne kadar çok, o kadar iyi” yerine “nerede yeter” diye sormak gerekir; kart da bunu “Önerilen” sayısıyla söyler.
+
+## 388. Üçgen bütçesi
+
+Ekran kartı her şekli üçgenlerden çizer, bu yüzden her modele bir sınır koyarız. Haydarpaşa ilk hâlinde 6.602 üçgendi, sınır 5.000'di. Sundurmaların gizlediği avlu kemerlerini, traverslerin görünmeyen yüzlerini ve kulelerin kapalı kapaklarını çıkarınca 4.924'e indi ve görüntü neredeyse hiç değişmedi. İyi sadeleştirme, kimsenin görmediği yerden kısmaktır.

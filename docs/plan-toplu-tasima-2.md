@@ -31,7 +31,7 @@ Bulgular:
 
 **Aktarma:** yolcu bir araçtan inince yakındaki başka hattın durağına yürür ve ikinci araca biner (yapıldı; en çok 3 biniş, çünkü otobüs + vapur + otobüs 3 biniştir). Böylece yanında ev olmayan iskele de otobüsle beslenir.
 
-**Tren garı ve Haydarpaşa:** önce taslak görsel, sonra kod. Tren garı her haritada kurulan istasyon binası, Haydarpaşa yalnızca İstanbul haritasında ikonik yapı.
+**Tren garı ve Haydarpaşa:** önce taslak görsel, sonra kod. Tren garı her haritada kurulan istasyon binası, Haydarpaşa yalnızca İstanbul haritasında ikonik yapı. Taslak ve kararlar: `plan-tren-gari.md`.
 
 ## İlk öneri: üç adım, her biri ayrı commit, ayrı kapatma anahtarı, ayrı main
 
