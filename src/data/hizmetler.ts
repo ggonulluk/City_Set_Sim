@@ -1,3 +1,4 @@
+import { GAR } from './gar';
 import { GEMI_METIN } from './gemi';
 import { KOY_METIN } from './koy';
 import { HAVALIMANI } from './havalimani';
@@ -64,7 +65,7 @@ export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: st
 export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum' | 'kayak' | 'restoran'
   | 'postane' | 'kargo' | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat' | 'santral' | 'ciftlik' | 'bahce' | 'balikci' | 'benzinci' | 'tamirci' | 'liman'
   | 'tarla' | 'ambar' | 'firin' | 'market' | 'tasocagi' | 'maden' | 'geridonusum' | 'barinak' | 'baraj' | 'yagmurdeposu' | 'kutuphane' | 'basketbol' | 'tenis' | 'havuz'
-  | 'ayasofya' | 'sultanahmet' | 'suleymaniye' | 'galata' | 'kizkulesi' | 'havalimani' | 'topkapi' | 'dolmabahce' | 'beylerbeyi' | 'pazar' | 'otel' | 'teknoloji' | 'firlatma' | 'haydarpasa';
+  | 'ayasofya' | 'sultanahmet' | 'suleymaniye' | 'galata' | 'kizkulesi' | 'havalimani' | 'topkapi' | 'dolmabahce' | 'beylerbeyi' | 'pazar' | 'otel' | 'teknoloji' | 'firlatma' | 'haydarpasa' | 'trenGari';
 
 export interface HizmetTanimi {
   ad: string;
@@ -111,6 +112,8 @@ export interface HizmetTanimi {
   yaz?: boolean;
   /** Yüzü (modelin arka uzun kenarı) yola değil denize döner; sığan iki yönden denizi en çok gören seçilir (Haydarpaşa, SORULAR 239). */
   denizeBak?: boolean;
+  /** Tren rayının yanına kurulur, arkası raya döner (tren garı). */
+  rayYani?: boolean;
   /** Düz yer ister: eğimli ya da kumlu yerde altı düzlenir (Not 75 düzlemesi, Not 77). */
   duzle?: boolean;
   ipucu: string;
@@ -204,8 +207,10 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   topkapi: { ad: 'Topkapı Sarayı', ikon: '🏰', boyut: 2, uzun: 3, kapsam: { mutluluk: [14, 1] }, ziyaret: 30, calisan: 12, meslek: 'Rehber', turistik: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.topkapi, ipucu: 'Topkapı Sarayı: padişahlar yüzyıllarca burada yaşadı. Avlular, sivri kuleli kapı, Adalet Kulesi ve mutfak bacaları. Gerçek yeri Sarayburnu, Ayasofya\'nın hemen arkası. Patika da yeter' },
   dolmabahce: { ad: 'Dolmabahçe Sarayı', ikon: '🏛️', boyut: 1, uzun: 3, kapsam: { mutluluk: [12, 1] }, ziyaret: 24, calisan: 10, meslek: 'Rehber', turistik: true, kiyi: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.dolmabahce, ipucu: 'Dolmabahçe Sarayı: deniz kıyısında upuzun beyaz saray, ortasındaki büyük salonda dev bir avize var. Kıyıya kurulur; gerçek yeri Beşiktaş, Boğaz\'ın Avrupa yakası' },
   beylerbeyi: { ad: 'Beylerbeyi Sarayı', ikon: '🏛️', boyut: 1, uzun: 2, kapsam: { mutluluk: [10, 0.8] }, ziyaret: 18, calisan: 8, meslek: 'Rehber', turistik: true, kiyi: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.beylerbeyi, ipucu: 'Beylerbeyi Sarayı: Boğaz kıyısında beyaz yazlık saray, iki küçük deniz köşkü var. Kıyıya kurulur; gerçek yeri Asya yakası, Boğaz Köprüsü\'nün dibi' },
+  // SORULAR 236: sırtı raya döner (`data/gar.ts`)
+  trenGari: { ad: 'Tren garı', ikon: '🚂', boyut: 1, uzun: 3, kapsam: {}, rayYani: true, calisan: 10, meslek: 'Makinist', ipucu: 'Tren garı: tren rayının yanına kurulur, istasyonu da içindedir. Uzaktaki evlerden bile yolcu gelir' },
   // SORULAR 239: gar. Raysız da kurulur; model `render/gar.ts`
-  haydarpasa: { ad: 'Haydarpaşa Garı', ikon: '🚂', boyut: 2, uzun: 3, kapsam: { mutluluk: [12, 1] }, ziyaret: 24, calisan: 12, meslek: 'Rehber', turistik: true, kiyi: true, denizeBak: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.haydarpasa, ipucu: 'Haydarpaşa Garı: denize bakan, iki kuleli büyük tren garı. Trenler Anadolu\'ya buradan yola çıkardı. Kıyıya kurulur; gerçek yeri Kadıköy, Asya yakası. Patika da yeter' },
+  haydarpasa: { ad: 'Haydarpaşa Garı', ikon: '🚂', boyut: 2, uzun: 3, kapsam: { mutluluk: [12, 1] }, ziyaret: 24, calisan: 12, meslek: 'Rehber', turistik: true, kiyi: true, denizeBak: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.haydarpasa, ipucu: 'Haydarpaşa Garı: denize bakan, iki kuleli büyük tren garı. Trenler Anadolu\'ya buradan yola çıkardı. Kıyıya kurulur; gerçek yeri Kadıköy, Asya yakası. Önüne ray gelirse trenler burada durur. Patika da yeter' },
   kilise: { ad: 'Kilise', ikon: '⛪', boyut: 2, kapsam: { mutluluk: [9, 0.8] }, ziyaret: 6, calisan: 3, meslek: 'Din görevlisi', ipucu: 'Kilise: mahalleye huzur verir' },
   // SORULAR 193: kurallar `data/pazarOtel.ts` ve `sim/pazarOtel.ts`
   pazar: { ad: 'Semt pazarı', ikon: '🍅', boyut: 1, uzun: 2, kapsam: { mutluluk: [7, 0.5], ekonomi: [6, 0.5] }, ziyaret: 14, calisan: 8, meslek: 'Pazarcı', ipucu: 'Semt pazarı: sabah kurulur, akşam toplanır. Çevresindeki evleri sevindirir, şehre para kazandırır' },
@@ -241,6 +246,7 @@ export const HIZMET_RED = {
   ada: (ad: string) => `${ad} kıyıya ya da kıyıya yakın denize kurulur`,
   kar: (ad: string) => `${ad} karlı dağın yanına kurulur`,
   kaya: (ad: string) => `${ad} kayalık yerin yanına kurulur`,
+  ray: (ad: string) => `${ad} düz tren rayının yanına kurulur`,
   yer: 'Burası dolu ya da çok eğimli',
   dolu: 'Burası dolu. Boş bir yer seç',
   dik: 'Burası çok dik. Biraz daha düz bir kıyı seç',
@@ -259,10 +265,11 @@ export const HIZMET_RED_SOZ: Partial<Record<HizmetRed, string>> = {
   ada: 'Bu yapı kıyıya ya da kıyıya yakın denize kurulur',
   kar: 'Bu yapı karlı dağın yanına kurulur',
   kaya: 'Bu yapı kayalık yerin yanına kurulur',
+  ray: 'Bu yapı düz tren rayının yanına kurulur',
 };
 
 export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'postane', 'kargo', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak',
-  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'ambar', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'liman', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'basketbol', 'tenis', 'havuz', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'havalimani', 'topkapi', 'dolmabahce', 'beylerbeyi', 'pazar', 'otel', 'teknoloji', 'firlatma', 'haydarpasa'];
+  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'ambar', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'liman', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'basketbol', 'tenis', 'havuz', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'havalimani', 'topkapi', 'dolmabahce', 'beylerbeyi', 'pazar', 'otel', 'teknoloji', 'firlatma', 'haydarpasa', 'trenGari'];
 
 /** Çağa göre ad, simge ve ipucu (Not 2, 40). Yazılmayan alan günümüzdekiyle aynı kalır. */
 export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: string; ikon?: string; ipucu?: string }>>>> = {
@@ -293,6 +300,7 @@ export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: str
 /** Bu çağda (ve haritada) kurulur mu. Harita verilmezse haritaya özel yapılar yok sayılır. */
 export function hizmetVar(id: HizmetId, cag: Cag, map?: MapType): boolean {
   const d = HIZMETLER[id];
+  if (d.rayYani && !GAR.acik) return false;
   return (!d.caglar || d.caglar.includes(cag)) && (!d.harita || (!!map && d.harita.includes(map)));
 }
 

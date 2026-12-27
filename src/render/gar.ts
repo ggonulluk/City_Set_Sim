@@ -132,3 +132,31 @@ export const haydarpasaModel = () => {
   for (const x of [-0.75, 0.75]) { g.cylinder(0.006, 0.17, x, 0.04, -0.87, '#3a4147', 5); g.add(new THREE.SphereGeometry(0.018, 6, 4).translate(x, 0.225, -0.87), '#fff3c4', 1); }
   return g.build();
 };
+
+/** Tren garı (3 × 1), her haritada: ön yüz +z, peron −z tarafında (ray oradan geçer). */
+export const trenGariModel = () => {
+  const g = new GeoBuilder().box(2.94, 0.6, 0.94, 0, -0.58, 0, BASE).box(2.92, 0.02, 0.92, 0, 0, 0, '#cdc7ba');
+  const DUVAR = '#f0dfc0', KUSAK = '#b8573f', CATI = '#a8483a', SOVE = '#fff8ea', CAM = '#5a7a96', KOYU = '#454d56';
+  for (const s of [-1, 1]) {
+    const x = s * 0.72;
+    g.box(0.86, 0.32, 0.4, x, 0.02, 0.08, DUVAR).box(0.88, 0.05, 0.42, x, 0.02, 0.08, KUSAK).box(0.9, 0.022, 0.44, x, 0.33, 0.08, SOVE);
+    dik(g, 0.94, 0.17, 0.48, 0.68, 0.04, x, 0.35, 0.08, CATI);
+    for (let k = 0; k < 4; k++) for (const [z, r] of [[0.28, 0], [-0.12, Math.PI]] as const) pencere(g, x - 0.315 + k * 0.21, 0.11, z, r, 0.09, 0.11, SOVE, CAM, true);
+    g.box(0.05, 0.13, 0.05, x + s * 0.18, 0.44, 0.08, KUSAK);
+  }
+  g.box(0.6, 0.52, 0.5, 0, 0.02, 0.09, DUVAR).box(0.62, 0.05, 0.52, 0, 0.02, 0.09, KUSAK).box(0.64, 0.026, 0.54, 0, 0.53, 0.09, SOVE);
+  dik(g, 0.66, 0.2, 0.56, 0.3, 0.2, 0, 0.555, 0.09, CATI);
+  for (const [z, r] of [[0.34, 0], [-0.16, Math.PI]] as const) { for (const x of [-0.19, 0, 0.19]) { pencere(g, x, 0.03, z, r, 0.11, 0.14, SOVE, '#6b5440', true); pencere(g, x, 0.31, z, r, 0.1, 0.11, SOVE, CAM, true); } }
+  // Saat kulesi
+  g.box(0.2, 0.36, 0.2, 0, 0.6, 0.09, DUVAR).box(0.24, 0.024, 0.24, 0, 0.95, 0.09, SOVE); dik(g, 0.25, 0.22, 0.25, 0.01, 0.01, 0, 0.974, 0.09, CATI);
+  for (let k = 0; k < 4; k++) { const r = k * Math.PI / 2, [nx, nz] = yon(r), d = (o: number, q: THREE.BufferGeometry, c: string, gl = 0) => g.add(q.rotateY(r).translate(nx * o, 0.85, 0.09 + nz * o), c, gl);
+    d(0.101, new THREE.CircleGeometry(0.078, 18), '#d8b04a'); d(0.103, new THREE.CircleGeometry(0.066, 18), '#fffbea', 1);
+    d(0.105, new THREE.PlaneGeometry(0.01, 0.04).translate(0, 0.02, 0).rotateZ(0.9), KOYU); d(0.105, new THREE.PlaneGeometry(0.008, 0.054).translate(0, 0.027, 0).rotateZ(-0.9), KOYU); }
+  // Peron: sundurma, banklar, sarı çizgi
+  g.box(2.8, 0.05, 0.28, 0, 0.02, -0.3, '#ddd6c6').box(2.8, 0.006, 0.025, 0, 0.07, -0.42, '#f2c230');
+  for (let k = 0; k < 8; k++) g.cylinder(0.012, 0.24, -1.26 + k * 0.36, 0.07, -0.36, '#3f5a4c', 6);
+  dik(g, 2.76, 0.05, 0.32, 2.7, 0.04, 0, 0.31, -0.31, '#6d8f7f');
+  for (const x of [-0.9, -0.4, 0.4, 0.9]) g.box(0.16, 0.012, 0.05, x, 0.11, -0.22, '#9a6a3c').box(0.16, 0.05, 0.01, x, 0.122, -0.197, '#9a6a3c');
+  for (const x of [-1.3, -0.45, 0.45, 1.3]) { g.cylinder(0.022, 0.1, x, 0.02, 0.38, '#7a5534', 5); g.add(new THREE.IcosahedronGeometry(0.085, 0).translate(x, 0.17, 0.38), '#5a9a48'); }
+  return g.build();
+};

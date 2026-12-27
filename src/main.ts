@@ -1,3 +1,4 @@
+import { GAR_METIN } from './data/gar';
 import { TAKIM_ADLARI, TAKIM_METIN, TAKIM_NESE } from './data/takim';
 import { merkezOf, rampaBilgi, rampaOlan, uzayBasla, uzayBilgi, uzayFirlat, uzayRenk, type RampaBilgi, type UzayBilgi } from './sim/uzay';
 import { FIRLATMA, UYDU_RENK, UZAY_KART, UZAY_METIN } from './data/uzay';
@@ -718,7 +719,8 @@ input.onTap = (ndc) => {
   const simge = yakinSimge(ihtiyacSpots, ndc);
   const dertli = !!simge || (!!t && ihtiyacAt(world, t.i, t.j)?.tur === 'ihtiyac');
   // SORULAR 233: durağa dokununca kart açılsın; yanından geçen araç yalnızca tam üstüne dokununca izlenir
-  const durakta = !!t && DURAK_TALEP.acik && world.traffic.yolcular.durakAt(world.idx(t.i, t.j)) >= 0;
+  const garda = t && world.buildingAt(t.i, t.j);
+  const durakta = !!t && DURAK_TALEP.acik && (world.traffic.yolcular.durakAt(world.idx(t.i, t.j)) >= 0 || !!(garda && world.garHal(garda)));
   const izle = dertli ? null : takipAday(ndc, durakta ? 10 : 28);
   if (izle) { takipBasla(izle); select(null); return; }
   takipBitir();
@@ -745,6 +747,9 @@ input.onTap = (ndc) => {
   const tb = t ? world.buildingAt(t.i, t.j) : undefined;
   if (tb && !world.koyde(tb)) hud.say(KOY_METIN.disarida, -1, -1, null);
   if (tb && !ih) { const s = pazarOtelSoz(tb); if (s) hud.say(s, -1, -1, null); }
+  // SORULAR 236: gara dokununca çalışıp çalışmadığı, çalışmıyorsa ne gerektiği
+  const gh = tb && !ih ? world.garHal(tb) : null;
+  if (gh) hud.say(GAR_METIN[gh], -1, -1, null);
   // Not 114, 3. aşama: ambara dokununca doluluğu söylenir
   if (tb?.service === 'ambar') hud.say([KOY_METIN.ambarBos, KOY_METIN.ambarYarim, KOY_METIN.ambarDolu][world.ambarDurum()], -1, -1, null);
   // Yaşayan şehir E: derdin nedeni okla (en yakın yapı) ve halkayla (buraya kurarsan yetişir) gösterilir
@@ -769,7 +774,8 @@ let durakSec: { d: number; tan: TanitimId } | null = null;
 function durakAc(d: number, tan: TanitimId): void { durakSec = { d, tan }; durakCiz(); }
 function durakVeri(d: number, tan: TanitimId): DurakKartVeri {
   const t = world.traffic, otobus = OTOBUSLERIM.acik && durakTuru(d) === 0 && t.otobusTurlari.length > 0;
-  return { ...t.durakTalep.bilgi(d), ikon: TANITIM[tan].ikon, ad: TANITIM[tan].ad, arac: durakIkon(durakTuru(d)), ...(otobus ? { otobus: { ekle: (t.otobusSecilen ?? t.otobusKendi) < t.otobusEnCok } } : {}) };
+  const gar = durakTuru(d) === 1 ? world.garDuraklar.get(durakKare(d))?.service : undefined; // garlı istasyon garın adını taşır
+  return { ...t.durakTalep.bilgi(d), ikon: gar ? HIZMETLER[gar].ikon : TANITIM[tan].ikon, ad: gar ? HIZMETLER[gar].ad : TANITIM[tan].ad, arac: durakIkon(durakTuru(d)), ...(otobus ? { otobus: { ekle: (t.otobusSecilen ?? t.otobusKendi) < t.otobusEnCok } } : {}) };
 }
 function durakCiz(): void {
   const s = durakSec;
@@ -1634,7 +1640,7 @@ const hud = new Hud(document.getElementById('hud')!, {
   sessiz: (f: () => void) => { const once = ipucuSus; ipucuSus = true; try { f(); } finally { ipucuSus = once; } },
   selectTool: (t: ToolId) => { select(null); tools.tool = t; hud.setTool(t); stage.renderer.domElement.style.cursor = toolCursor(t); railView.setUnderground(t === 'ray'); syncCoverage(); speakHint(); if (!editTool) input.tool = t === 'arazi' ? terraTool : tools; },
   selectService: (id) => { tools.service = id; hud.setService(id); bulGuncelle(); syncCoverage(); speakHint(); },
-  rotateSel: () => { if (selected && world.rotatable(selected.i, selected.j)) { geriAl.before(world); world.rotateAt(selected.i, selected.j); geriAl.commit(world); hud.setCityUndo(true); dirty = true; } else select(null); },
+  rotateSel: () => { if (selected && world.rotatable(selected.i, selected.j)) { geriAl.before(world); if (!world.rotateAt(selected.i, selected.j)) { geriAl.cancel(); if (world.buildingAt(selected.i, selected.j)?.service === 'trenGari') hud.say(GAR_METIN.donmez, -1, -1, null); return; } geriAl.commit(world); hud.setCityUndo(true); dirty = true; } else select(null); },
   undoCity: () => undoStep(),
   renameCity: (ad: string) => { world.setAd(ad); hud.setCityName(world.ad); dirty = true; },
   closeSel: () => select(null),

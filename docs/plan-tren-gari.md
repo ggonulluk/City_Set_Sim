@@ -1,6 +1,6 @@
 # Tren garı ve Haydarpaşa Garı (SORULAR 236, 239)
 
-Durum: A-E onaylandı (2026-12-27). 1. adım Haydarpaşa ✅ (`gorsel-haydarpasa.png`, model `src/render/gar.ts`), sırada 2. adım tren garı. Görsel: `gorsel-gar-taslak.png`. Modellerin taslak kodu: `taslak/gar-model.ts` (oyuna bağlı değil).
+Durum: A-E onaylandı (2026-12-27). 1. adım Haydarpaşa ✅ (`gorsel-haydarpasa.png`), 2. adım tren garı ve yolcu etkisi ✅ (`gorsel-tren-gari.png`), sırada 3. adım şehir dışı treni. Modeller: `src/render/gar.ts`, sayılar: `src/data/gar.ts`.
 
 ## Haydarpaşa Garı modeli
 - 3 × 2 kare, 4.924 üçgen (ikonik yapı sınırı 5.000), penceresi 200'ün üstünde, gece ışıklı.
@@ -26,3 +26,26 @@ Durum: A-E onaylandı (2026-12-27). 1. adım Haydarpaşa ✅ (`gorsel-haydarpasa
 - Gar da "yol bağla" simgesi gösteriyor: otogar gibi yola ihtiyacı var, simge doğru. Haydarpaşa'ya patika yeter.
 - 🚉 tren istasyonunun simgesi; karışmasın diye Haydarpaşa'nın simgesi 🚂.
 - Uzun yapı döndürülünce çeyrek tur dönüp yandaki kareye taşıyordu (havalimanı ve saraylar da): kare olmayan yapı artık yarım tur döner.
+
+## 2. adım: ölçüm ve bulunanlar
+- Ölçüm (deneme şehri, 3.422 nüfus, 3 gar, iki gün, aynı binalarla `GAR.acik` kapalı ve açık; tek koşu): raylı payı %9,7 → %14,6, ortalama araba 155 → 142, bugün binen 292 → 606, dört istasyonda bekleyen 7 → 21. Uzak evi olmayan yerde gar bir şey değiştirmez.
+- Gar yol ile rayın arasına girince yolcu istasyona yürüyemiyordu: artık garın içinden geçer (`Yolcular.garGecis`).
+- Garın kendisi iş yeri sayılmaz: sayılsaydı boş bir istasyonu "kullanışlı" gösterirdi.
+- Döndürme garın sırtını raydan çevirebiliyordu: öbür yanda ray yoksa dönmez, nedeni söylenir.
+- Gara dokununca perondaki yolcu izleniyordu: duraklardaki gibi yalnızca tam üstüne dokununca izlenir.
+- Gar yıkılınca istasyon kalır; ray yıkılınca gar "ray gelmiyor" der.
+
+## 3. adım: trenler nereden çıkar, nereye varır (SORULAR 241, E kararının yerine geçer)
+Kullanıcının kuralı: gar ilk çıkış ve son varış yeridir, duraklar uğrak yeridir. Gar yoksa ve ray harita dışına uzanıyorsa tren şehir dışından gelir, duraklarda yolcu alıp bırakır, yoluna devam eder.
+
+| Hat | Tren |
+|---|---|
+| Bir gar, harita dışına ray yok | gardan çıkar, duraklara uğrar, son durakta döner, garda biter |
+| İki ya da daha çok gar | gardan gara |
+| Gar + harita dışına ray | gardan çıkar, şehir dışına gider; dışarıdan gelen garda biter |
+| Gar yok, harita dışına ray | dışarıdan gelir, duraklara uğrar, ray iki uçtan da dışarı çıkıyorsa öbür uçtan gider, çıkmıyorsa son duraktan geri döner |
+| Gar yok, dışarıya ray da yok | **öneri, onay bekliyor:** bugünkü gibi en uzak iki istasyon arasında; eski şehirlerin hattı durmasın |
+
+- Bugünkü davranış: trenler hep en uzak iki istasyon arasında gidip gelir; gar ortadaysa uğrak yeri gibi kalır.
+- Dikkat: tek duraklı hat bugün çalışmaz; dışarıya bağlanınca çalışmalı. Çatallı rayda uç seçimi, kayıt, geçit bariyeri ve yolcunun ineceği durak da denetlenecek.
+- Yalnızca tren; tramvay ve metro değişmez. Tek satırla kapanır, kapalıyken bugünkü davranış döner.

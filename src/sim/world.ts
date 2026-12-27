@@ -1,3 +1,4 @@
+import { GAR, GAR_METIN, GAR_TUR } from '../data/gar';
 import { OTOBUSLERIM } from '../data/otobuslerim';
 import { otobusGider } from './otobuslerim';
 import type { GorevMerkezi } from './merkez';
@@ -1356,6 +1357,7 @@ export class World {
       if (clearTrees(this.terrain, i, j)) this.version.trees++;
     }
     this.version.rails++;
+    if (kind === Ray.Tren) this.garDurakAc();
     if (kind === Ray.Tren) this.levelRoads(plan, (i, j) => this.railNet.mask(this.idx(i, j)), (i, j) => this.railAt(i, j) === Ray.Tren);
     return plan.length;
   }
@@ -2158,6 +2160,7 @@ export class World {
       if (this.isRoad(x, y) || this.isPath(x, y) || this.buildingAt(x, y) || this.railBlocks(x, y) || this.isIskele(this.idx(x, y))) return 'dolu';
     }
     if (duzle && this.kiyiDuzlem(i, j, ew, ed, !!def.duzle) === undefined) return 'dik';
+    if (def.rayYani && !this.garYonu(i, j, ew, ed, yon).puan) return 'ray';
     if (def.kar && !this.nearSnow(i, j, n, 2)) return 'kar';
     if (def.kaya && !this.nearRock(i, j, n, 2)) return 'kaya';
     if (def.kiyi && !this.nearWaterArea(i, j, ew, 1, ed)) return def.ada ? 'ada' : 'kiyi';
@@ -2374,6 +2377,7 @@ export class World {
     if (def.uzun) {
       const [w, d] = this.hizmetEbat(id, yon);
       if (def.denizeBak) return this.denizYonu(i, j, w, d, yon).yon;
+      if (def.rayYani) return this.garYonu(i, j, w, d, yon).yon;
       const r = this.edgeScan(i, j, w, yon ? 1 : 0, ROAD_REACH, (x, y) => this.binaYolu(x, y), d)?.d;
       return yon ? (r === 3 ? 3 : 1) : (r === 2 ? 2 : 0);
     }
@@ -2383,6 +2387,77 @@ export class World {
       ?? adaY
       ?? this.edgeScan(i, j, n, 0, TELEFERIK.yakin, (x, y) => this.cableEnds.has(this.idx(x, y)))?.d
       ?? (YAYA_YETER.has(id) || !ARAC_ISTER.has(id) ? this.edgeScan(i, j, n, 0, 1, (x, y) => this.isPath(x, y))?.d : undefined) ?? 0;
+  }
+
+  // ---------- Gar (SORULAR 236, `data/gar.ts`) ----------
+
+  /** Garın istasyonu olabilecek ray kareleri: önce ortadaki. Tren garında sırtındaki sıra, Haydarpaşa'da önündeki iki sıra. */
+  private garKareleri(i: number, j: number, w: number, d: number, tur: 'sirt' | 'on', facing: number): number[] {
+    const y = tur === 'sirt' ? (facing + 2) % 4 : facing; // rayın olduğu yan: 0 +z, 1 +x, 2 −z, 3 −x
+    const uz = y % 2 ? d : w, sira = Array.from({ length: uz }, (_, k) => k).sort((a, b) => Math.abs(a - (uz - 1) / 2) - Math.abs(b - (uz - 1) / 2));
+    const dogu = (y % 2 === 1) === (tur === 'on'), out: number[] = []; // rayın ekseni
+    for (let r = 0; r < (tur === 'on' ? 2 : 1); r++) for (const s of sira) {
+      const x = y === 1 ? i + w + r : y === 3 ? i - 1 - r : i + s, z = y === 0 ? j + d + r : y === 2 ? j - 1 - r : j + s;
+      if (!this.inBounds(x, z)) continue;
+      const k = this.idx(x, z);
+      if (this.rails[k] !== Ray.Tren || (this.railNet.mask(k) & (dogu ? 0b0101 : 0b1010))) continue;
+      if (this.stops[k] || this.stopKind(x, z) === Ray.Tren) out.push(k);
+    }
+    return out;
+  }
+
+  /** Tren garının sırtını döneceği yan: istasyonu olan, yoksa düz rayı çok olan. puan 0: yanında uygun ray yok. */
+  private garYonu(i: number, j: number, w: number, d: number, yon: number): { yon: number; puan: number } {
+    const puan = (f: number) => { const k = this.garKareleri(i, j, w, d, 'sirt', f); return k.length + (k.some((x) => this.stops[x]) ? 10 : 0); };
+    const a = yon ? 1 : 0, b = a + 2, pa = puan(a), pb = puan(b);
+    return pb > pa ? { yon: b, puan: pb } : { yon: a, puan: pa };
+  }
+
+  private garYerleri(b: Building): number[] {
+    return this.garKareleri(b.i, b.j, b.w ?? 1, b.d ?? 1, GAR_TUR[b.service!]!, b.facing);
+  }
+
+  /** Garın istasyonu (kare), yoksa -1. */
+  garDurak(b: Building): number {
+    return this.garYerleri(b).find((k) => this.stops[k]) ?? -1;
+  }
+
+  /** İstasyonu olmayan garların yanında ray varsa istasyon kendiliğinden açılır (bedeli garın içinde). */
+  private garDurakAc(): void {
+    if (!GAR.acik) return;
+    for (const b of this.buildings.values()) {
+      if (!b.service || !GAR_TUR[b.service]) continue;
+      const y = this.garYerleri(b);
+      if (!y.length || y.some((k) => this.stops[k])) continue;
+      this.stops[y[0]] = 1;
+      this.version.rails++;
+    }
+  }
+
+  private garIz = '';
+  private garMap = new Map<number, Building>();
+  /** Garlı istasyonlar: istasyon karesi → gar (yola ya da patikaya bağlı olanlar). */
+  get garDuraklar(): ReadonlyMap<number, Building> {
+    const v = this.version, iz = GAR.acik ? `${v.rails}.${v.buildings}.${v.roads}.${v.paths}` : '';
+    if (iz !== this.garIz) {
+      this.garIz = iz;
+      this.garMap.clear();
+      if (GAR.acik) for (const b of this.buildings.values()) {
+        if (!b.service || !GAR_TUR[b.service] || !this.serviceConnected(b)) continue;
+        const k = this.garDurak(b);
+        if (k >= 0) this.garMap.set(k, b);
+      }
+    }
+    return this.garMap;
+  }
+
+  /** Gara dokununca söylenecek hâl. */
+  garHal(b: Building): keyof typeof GAR_METIN | null {
+    if (!GAR.acik || !b.service || !GAR_TUR[b.service]) return null;
+    const k = this.garDurak(b);
+    if (k < 0) return 'raysiz';
+    if (!this.serviceConnected(b)) return 'yolsuz';
+    return this.traffic.yolcular.durakAt(k) < 0 ? 'tekDurak' : 'calisiyor';
   }
 
   /** SORULAR 239: arka uzun kenarı denizi en çok gören yön ve o kenarın önündeki (4 kare) su karesi sayısı. */
@@ -2503,6 +2578,7 @@ export class World {
     if (n > 1 || m > 1) { b.w = n; b.d = m; }
     this.buildings.set(this.idx(i, j), b);
     this.version.buildings++;
+    if (GAR_TUR[id]) this.garDurakAc();
     if (armagan) { this.armaganGun = this.day; this.events.news.push({ text: ARMAGAN.kullanildi, i, j }); }
     // Köy 5. aşama: ilk tarla kurulunca Tarladan Sofraya dersi önerilir (bir kez)
     if (id === 'tarla' && !this.akademi.has(KOY.bicerdoverDers) && this.serviceCount('tarla') === 1) this.events.news.push({ text: AKADEMI_METIN.tarimOner, i, j });
@@ -2839,6 +2915,8 @@ export class World {
       this.decorRot[k] = (this.decorRot[k] + 1) % 4;
       this.version.decor++;
     } else {
+      // Tren garının sırtı rayda kalır: öbür yanda da uygun ray yoksa dönmez
+      if (HIZMETLER[r.b.service!].rayYani && !this.garKareleri(r.b.i, r.b.j, r.b.w ?? 1, r.b.d ?? 1, 'sirt', (r.b.facing + 2) % 4).length) return false;
       r.b.facing = (r.b.facing + ((r.b.w ?? 1) === (r.b.d ?? 1) ? 1 : 2)) % 4;
       r.b.turned = true;
       this.version.buildings++;
@@ -3148,7 +3226,7 @@ export class World {
   /** Yol sonradan yapılınca hizmet binası yeni yola dönsün (görünüm ve araç çıkışı). */
   private refreshServiceFacing(): void {
     for (const b of this.buildings.values()) {
-      if (!b.service || b.turned || HIZMETLER[b.service].denizeBak) continue; // oyuncu kendisi döndürdüyse dokunma
+      if (!b.service || b.turned || HIZMETLER[b.service].denizeBak || HIZMETLER[b.service].rayYani) continue; // oyuncu kendisi döndürdüyse dokunma
       // Baktığı yanda bitişik yol yok ama başka yanda var: o yana dön
       const adj = this.binaKenar(b, b.facing, 1, (x, y) => this.binaYolu(x, y));
       // Uzun yapı (havalimanı) yalnızca uzun kenarlarından birine bakar
@@ -3367,6 +3445,7 @@ export class World {
     if (!b.turned) b.facing = facing;
     this.buildings.set(this.idx(ni, nj), b);
     this.version.buildings++;
+    if (GAR_TUR[id]) this.garDurakAc();
     this.updateStats();
     return true;
   }

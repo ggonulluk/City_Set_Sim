@@ -47,7 +47,7 @@ export const ISLER = {
 export type IsId = keyof typeof ISLER;
 
 const KONU_HIZMET: Partial<Record<KonuId, HizmetId[]>> = {
-  ulasim: ['otogar', 'havalimani', 'liman', 'benzinci', 'tamirci'],
+  ulasim: ['otogar', 'trenGari', 'havalimani', 'liman', 'benzinci', 'tamirci'],
   doga: ['park', 'geridonusum', 'barinak'],
   uretim: ['tarla', 'ambar', 'firin', 'market', 'ciftlik', 'bahce', 'balikci', 'tasocagi', 'maden', 'pazar', 'kargo'],
   enerji: ['sukulesi', 'aritma', 'ruzgar', 'gunes', 'santral', 'baraj', 'yagmurdeposu'],

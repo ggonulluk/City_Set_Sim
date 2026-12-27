@@ -6,7 +6,7 @@ import type { World } from './world';
 /** Not 131: yeri seçici yapı mı (kıyı, kar, kaya ya da havalimanı gibi büyük düz alan isteyen). Restoran, tenis kortu hemen her yere kurulur. */
 export function yeriSecici(id: HizmetId): boolean {
   const d = HIZMETLER[id];
-  return !!(d.kiyi || d.kar || d.kaya || (d.duzle && d.boyut * (d.uzun ?? d.boyut) >= 8));
+  return !!(d.kiyi || d.kar || d.kaya || d.rayYani || (d.duzle && d.boyut * (d.uzun ?? d.boyut) >= 8));
 }
 
 /** Haritanın bu payından çoğuna kurulabiliyorsa ipucu gösterilmez (her yer parlarsa bir şey anlatmaz). */

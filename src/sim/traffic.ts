@@ -1,3 +1,4 @@
+import { GAR } from '../data/gar';
 import type { VapurSefer } from './vapur';
 import type { Bacak } from './aktarma';
 import { ETKI } from '../data/olaylar';
@@ -79,6 +80,8 @@ export interface TrafficWorld {
   readonly tick: number;
   /** Oyuncunun seçtiği otobüs sayısı (SORULAR 233); yoksa kendiliğinden. */
   readonly otobusSayi?: number | null;
+  /** Garlı istasyonlar (SORULAR 236): yolcu alanı `GAR.yakin`. */
+  readonly garDuraklar?: ReadonlyMap<number, Building>;
   /** Organize sanayi (SORULAR 176). */
   readonly organize: Organize;
   /** Yürünen okullar: çocukları yürür, servis çıkmaz. */
@@ -900,7 +903,7 @@ export class Traffic {
   }
 
   private refreshBuildings(): void {
-    const v = this.w.version, pk = `${v.paths}.${v.decor}.${v.rails}` + (this.w.otobus.includes(1) ? `.${v.roads}.${v.junctions}` : '');
+    const v = this.w.version, pk = `${v.paths}.${v.decor}.${v.rails}` + (this.w.garDuraklar?.size ? [...this.w.garDuraklar.keys()].join() : '') + (this.w.otobus.includes(1) ? `.${v.roads}.${v.junctions}` : '');
     if (this.seenBuildings === this.w.version.buildings && this.seenPaths === pk) return;
     this.seenBuildings = this.w.version.buildings;
     this.seenPaths = pk;
@@ -1005,12 +1008,12 @@ export class Traffic {
     // SORULAR 236: kendi hattında iş olmayan durak, aktarmayla işe ulaşıyorsa daha az yolcuyla kullanışlı
     const aktarmali = (d: number, u: Durak) => { if (this.yolcular.aktarmalar(d, 'is').length) useful.push({ ...u, pay: u.pay * AKTARMA.durakPay }); };
     for (const l of lines) {
-      const def = RAYLAR[l.kind];
+      const def = RAYLAR[l.kind], yakin = (k: number) => (l.kind === 1 && this.w.garDuraklar?.has(k) ? GAR.yakin : def.yakin);
       const st = l.stopIdx.map((x) => l.route[x]);
-      const hasDest = st.map((k) => box(k % n, Math.floor(k / n), def.yakin) > 0);
+      const hasDest = st.map((k) => box(k % n, Math.floor(k / n), yakin(k)) > 0);
       const destCount = hasDest.filter(Boolean).length;
       st.forEach((k, x) => {
-        const u: Durak = { k, i: k % n, j: Math.floor(k / n), r: def.yakin, pay: def.pay };
+        const u: Durak = { k, i: k % n, j: Math.floor(k / n), r: yakin(k), pay: def.pay };
         if (destCount - (hasDest[x] ? 1 : 0) > 0) useful.push(u); else aktarmali(durakAnahtar(k, l.kind), u);
       });
     }
@@ -1083,6 +1086,7 @@ export class Traffic {
     const n = this.w.size, W = n + 1;
     const dest = new Int32Array(n * n);
     for (const b of this.w.buildings.values()) {
+      if (b.service === 'trenGari') continue; // gar varılacak yer değil, geçilen yer: boş istasyonu kullanışlı yapmasın
       const isDest = b.service ? !!HIZMETLER[b.service].ziyaret || HIZMETLER[b.service].calisan > 0 : b.zone === 2 || b.zone === 3;
       if (isDest) dest[b.j * n + b.i] = 1;
     }

@@ -933,3 +933,7 @@ Ekran kartı her şekli üçgenlerden çizer, bu yüzden her modele bir sınır 
 ## 389. Genel kural ve istisna
 
 Oyunda uzun yapılar yüzünü yola döner; bu çoğu bina için doğrudur. Haydarpaşa'da ise tanınan yüz denize bakandır. Koda "Haydarpaşa ise şöyle yap" yazmak yerine `denizeBak` diye bir özellik ekledik. Yarın denize bakması gereken başka bir yapı gelirse aynı özelliği işaretlemek yeter.
+
+## 390. Bir özelliği eklemek, onun yolunu da açmaktır
+
+Garın yolcu alanını 4 kareden 7 kareye çıkarmak tek satırlık bir işti. Ama gar, yol ile rayın arasına girince yolcunun istasyona giden yolunu kapatıyordu: sayı büyüyor, kimse trene binemiyordu. Bu yüzden yolcuyu garın ön kapısından geçirip perona çıkardık ve bir test yazdık: kişi yürür, bekler, biner, hiçbir yerde sıçramaz. Yeni bir şey eklerken yalnızca "ne kazandırıyor" diye değil, "eskiden çalışan neyin önüne geçiyor" diye de sormak gerekir.

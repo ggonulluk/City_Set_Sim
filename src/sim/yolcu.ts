@@ -1,3 +1,4 @@
+import { GAR, GAR_TUR } from '../data/gar';
 import { GUNDELIK } from '../data/araclar';
 import { OTOBUS } from '../data/otobus';
 import { RAY, RAYLAR, VAPUR, type RayTuru } from '../data/raylar';
@@ -108,7 +109,7 @@ export class Yolcular {
 
   private azami(d: number): number {
     const tur = durakTuru(d);
-    const az = tur === ISKELE ? VAPUR.yolcu.bekleyen : tur ? RAY.bekleyen[tur as RayTuru] : OTOBUS.bekleyenAzami;
+    const az = tur === ISKELE ? VAPUR.yolcu.bekleyen : tur ? (tur === 1 && this.w.garDuraklar?.has(durakKare(d)) ? GAR.bekleyen : RAY.bekleyen[tur as RayTuru]) : OTOBUS.bekleyenAzami;
     // SORULAR 233: kalabalık durakta daha çok kişi görünür
     return DURAK_TALEP.acik ? Math.max(az, Math.min(DURAK_TALEP.figur, Math.ceil(this.t.durakTalep.bekleyen(d)))) : az;
   }
@@ -136,6 +137,7 @@ export class Yolcular {
     const nodes = this.durakYolu(d, b.bin, this.koseler(d, s));
     if (!nodes) return false;
     Object.assign(p, { nodes, k: 0, t: 0, cur: nodes[0] >> 2, wait: 0, crossing: -1, amac: 'aktarma', hal: 'yuru', hedef: nodePos(this.w, nodes[0]), durak: b.bin });
+    this.gardanCik(p, d);
     return true;
   }
 
@@ -186,10 +188,11 @@ export class Yolcular {
     let y = this.yakinlar.get(d);
     if (!y) {
       const N = this.w.size, k = durakKare(d), i = k % N, j = Math.floor(k / N), tur = durakTuru(d);
-      const r = tur === ISKELE ? VAPUR.yolcu.yakin : tur ? RAYLAR[tur as RayTuru].yakin : OTOBUS.yolcuYakin;
+      const r = tur === ISKELE ? VAPUR.yolcu.yakin : tur ? (tur === 1 && this.w.garDuraklar?.has(k) ? GAR.yakin : RAYLAR[tur as RayTuru].yakin) : OTOBUS.yolcuYakin;
       y = { ev: [], is: [] };
       for (const b of this.w.buildings.values()) {
         if (Math.abs(b.i - i) > r || Math.abs(b.j - j) > r) continue;
+        if (b.service === 'trenGari') continue;
         if (b.service || b.zone !== 1) y.is.push(b); else y.ev.push(b);
       }
       this.yakinlar.set(d, y);
@@ -237,7 +240,28 @@ export class Yolcular {
       return y.length ? y : this.w.vapurSefer.uzakKose(k, (m) => this.t.yurunur(m));
     }
     if (!durakTuru(d)) return (this.dogu(d) ? (s! > 0 ? [2, 3] : [0, 1]) : s! > 0 ? [1, 3] : [0, 2]).map((q) => k * 4 + q);
-    return this.t.yurunur(k) ? [0, 1, 2, 3].map((q) => k * 4 + q) : this.komsuKoseler(k);
+    if (this.t.yurunur(k)) return [0, 1, 2, 3].map((q) => k * 4 + q);
+    const gar = this.garOf(d), a = gar ? this.w.walkAccess(gar) : -1;
+    return a < 0 ? this.komsuKoseler(k) : [...new Set([...this.komsuKoseler(k), ...this.t.doorNodes(gar!, a)])];
+  }
+
+  /** İstasyonun garı (yalnızca tren). */
+  private garOf(d: number): Building | undefined {
+    return durakTuru(d) === 1 ? this.w.garDuraklar?.get(durakKare(d)) : undefined;
+  }
+
+  /**
+   * Kaldırımdaki noktadan perona garın içinden geçiş (SORULAR 236): ön kapı, sonra peron. Haydarpaşa'da deniz
+   * kapısından avluya ya da kolun köşesinden dolanarak. Garın arkasından değil, istasyonun yanından gelen düz yürür.
+   */
+  private garGecis(d: number, [x, z]: [number, number]): [number, number][] {
+    const g = this.garOf(d);
+    if (!g) return [];
+    const w = g.w ?? 1, h = g.d ?? 1, cx = g.i + w / 2, cz = g.j + h / 2, [fx, fz] = ([[0, 1], [1, 0], [0, -1], [-1, 0]] as const)[g.facing];
+    const on = (x - cx) * fx + (z - cz) * fz, yan = (x - cx) * fz - (z - cz) * fx, uz = Math.max(w, h) / 2, der = Math.min(w, h) / 2;
+    const P = (a: number, s: number): [number, number] => [cx + fx * a + fz * s, cz + fz * a - fx * s];
+    if (GAR_TUR[g.service!] === 'sirt') return on < -der ? [] : on > der ? [P(der, 0), P(-der + 0.1, 0)] : [P(-der + 0.1, Math.sign(yan) * (uz - 0.1))];
+    return on > der ? [] : on < -der ? [P(-der, 0), P(der, 0)] : [P(der + 0.1, Math.sign(yan) * (uz + 0.05))];
   }
 
   private komsuKoseler(k: number): number[] {
@@ -316,6 +340,8 @@ export class Yolcular {
     p.yan = durakTuru(d) === ISKELE ? 1 : durakTuru(d) ? this.yanaGore(d, [x, z]) : this.yan.get(d) ?? 1;
     p.yer = { x, z, dx: 0, dz: 1 };
     this.sirayaGit(p);
+    const kapi = this.garGecis(d, [x, z]);
+    if (kapi.length) { p.ara = [...kapi.slice(1), p.hedef!]; p.hedef = kapi[0]; }
     if (durakTuru(d) !== ISKELE) return;
     p.iskele = durakKare(d);
     const g = this.w.vapurSefer.giris(p.iskele, [x, z]);
@@ -373,6 +399,12 @@ export class Yolcular {
     return true;
   }
 
+  /** Perondan garın içinden geçip kaldırıma çıkar. */
+  private gardanCik(p: Walker, d: number): void {
+    const son = p.hedef!, kapi = this.garGecis(d, son).reverse();
+    if (kapi.length) { p.hedef = kapi[0]; p.ara = [...kapi.slice(1), son]; }
+  }
+
   /** Beklemekten vazgeçti (gece, durak kalktı, araç gelmedi): evine yürür. */
   private eveDon(p: Walker): boolean {
     const d = p.durak!, yakin = this.yakin(d).ev, ev = p.ev && this.w.buildings.has(this.w.idx(p.ev.i, p.ev.j)) ? p.ev : yakin[p.id % Math.max(1, yakin.length)];
@@ -396,6 +428,7 @@ export class Yolcular {
       const nodes = to < 0 ? null : this.t.walkGraph(bas, new Set(this.t.doorNodes(b, to)), to);
       if (!nodes || nodes.length < 2) continue;
       Object.assign(p, { nodes, k: 0, t: 0, cur: nodes[0] >> 2, wait: 0, crossing: -1, amac, hal: 'yuru', hedef: nodePos(this.w, nodes[0]), durak: undefined, iskele: undefined, ara: undefined, sira: undefined, arac: undefined, yan: undefined, gizli: undefined });
+      this.gardanCik(p, d);
       return true;
     }
     return false;

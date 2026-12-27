@@ -33,7 +33,7 @@ export const HIZMET_GRUPLARI: { ad: string; kisa: string; idler: HizmetId[] }[] 
   { ad: '💧 Su ve elektrik', kisa: 'Su ve elektrik', idler: ['sukulesi', 'aritma', 'yagmurdeposu', 'baraj', 'ruzgar', 'gunes', 'santral'] },
   { ad: '🎒 Eğitim ve sağlık', kisa: 'Okul ve sağlık', idler: ['okul', 'lise', 'universite', 'hastane'] },
   { ad: '🔬 Bilim', kisa: 'Bilim', idler: ['teknoloji', 'firlatma'] },
-  { ad: '👮 Güvenlik ve yönetim', kisa: 'Güvenlik', idler: ['polis', 'itfaiye', 'belediye', 'banka', 'postane', 'kargo', 'otogar', 'liman', 'havalimani'] },
+  { ad: '👮 Güvenlik ve yönetim', kisa: 'Güvenlik', idler: ['polis', 'itfaiye', 'belediye', 'banka', 'postane', 'kargo', 'otogar', 'trenGari', 'liman', 'havalimani'] },
   { ad: '🍞 Gıda', kisa: 'Gıda', idler: ['tarla', 'ambar', 'firin', 'market', 'ciftlik', 'bahce', 'balikci'] },
   { ad: '🏭 Ham madde ve servis', kisa: 'Ham madde', idler: ['tasocagi', 'maden', 'benzinci', 'tamirci'] },
   { ad: '🌳 Mahalle', kisa: 'Mahalle', idler: ['park', 'cami', 'kilise', 'dondurma', 'lokanta', 'geridonusum', 'barinak', 'kutuphane', 'pazar'] },

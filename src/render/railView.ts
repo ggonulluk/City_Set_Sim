@@ -1,3 +1,4 @@
+import { GAR, GAR_TUR } from '../data/gar';
 import * as THREE from 'three';
 import { deckHeightAt, heightAt, Tile, tileAt } from '../sim/terrain';
 import { DIRS, type World } from '../sim/world';
@@ -50,7 +51,7 @@ export class RailView {
   private cars: Record<'loco' | 'wagon' | 'tram' | 'metro', THREE.InstancedMesh>;
   /** Bariyer: [yol karesi, direk x, z, kolun yönü (rad)]; açı yumuşatılır. */
   private barriers: { k: number; x: number; z: number; yaw: number; a: number }[] = [];
-  private seen = { r: -1, roads: -1, t: -1 };
+  private seen = { r: -1, roads: -1, t: -1, gar: '' };
   private m = new THREE.Matrix4();
   private m2 = new THREE.Matrix4();
   private q = new THREE.Quaternion();
@@ -126,12 +127,24 @@ export class RailView {
 
   update(alpha: number): void {
     const v = this.world.version;
-    if (v.rails !== this.seen.r || v.roads !== this.seen.roads || v.terrain !== this.seen.t) {
-      this.seen = { r: v.rails, roads: v.roads, t: v.terrain };
+    if (v.rails !== this.seen.r || v.roads !== this.seen.roads || v.terrain !== this.seen.t || this.garIz() !== this.seen.gar) {
+      this.seen = { r: v.rails, roads: v.roads, t: v.terrain, gar: this.garIz() };
       this.rebuild();
     }
     this.updateBarriers();
     this.updateTrains(alpha);
+  }
+
+  private garB = -1;
+  private garS = '';
+  /** Garların yeri: değişince istasyonun sundurması yeniden çizilir. */
+  private garIz(): string {
+    const w = this.world;
+    if (GAR.acik && this.garB !== w.version.buildings) {
+      this.garB = w.version.buildings;
+      this.garS = [...w.buildings.values()].filter((b) => b.service && GAR_TUR[b.service]).map((b) => `${b.i}.${b.j}.${b.facing}`).join();
+    }
+    return this.garS;
   }
 
   private rebuild(): void {
@@ -141,6 +154,7 @@ export class RailView {
     const g = new GeoBuilder();
     let parts = 0;
     this.barriers = [];
+    this.garli = new Set(GAR.acik ? [...w.buildings.values()].filter((b) => b.service && GAR_TUR[b.service]).map((b) => w.garDurak(b)) : []);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const k = w.idx(i, j), r = w.rails[k];
       if (w.metro[k]) {
@@ -229,6 +243,9 @@ export class RailView {
     }
   }
 
+  /** Garı olan istasyonlar. */
+  private garli = new Set<number>();
+
   private trainStation(g: GeoBuilder, i: number, j: number, ew: boolean): void {
     const t = this.world.terrain, cx = i + 0.5, cz = j + 0.5, y = heightAt(t, cx, cz);
     // Perondan perona: rayın iki yanında beton peron, birinin üstünde saçak
@@ -237,6 +254,7 @@ export class RailView {
     const o = this.old; // 1900: taş peron, yeşil dökme demir direk, kiremit saçak, krem tabela
     along(0.96, 0.18, 0.07, 0.36, y, o ? '#c9bda6' : '#d8d3c8');
     along(0.96, 0.18, 0.07, -0.36, y, o ? '#c9bda6' : '#d8d3c8');
+    if (this.garli.has(this.world.idx(i, j))) return; // garın kendi sundurması var
     for (const s of [-0.38, 0.38]) {
       const px = ew ? cx + s : cx + 0.4, pz = ew ? cz + 0.4 : cz + s;
       g.box(0.03, 0.26, 0.03, px, y + 0.07, pz, o ? '#2f4a3a' : '#7a7f86');
