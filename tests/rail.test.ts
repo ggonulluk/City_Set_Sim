@@ -157,3 +157,20 @@ describe('raylı sistemler', () => {
     expect(w2.railAt(8, 10)).toBe(0);
   });
 });
+
+describe('istasyonda duruş (SORULAR 244)', () => {
+  it('duraklar hangi aralıkta olursa olsun hiçbiri atlanmaz', () => {
+    for (const tur of [Ray.Tren, Ray.Tramvay, Ray.Metro]) for (const son of [35, 40, 45, 50]) for (const orta of [10, 18]) {
+      const w = new World(5, 64, { flat: true }), r = Array.from({ length: 48 }, (_, k) => [4 + k, 20] as [number, number]);
+      w.mode = 'serbest';
+      if (tur === Ray.Tramvay) w.placeRoads(r, 2);
+      w.placeRails(r, tur);
+      for (const i of [5, orta, son]) w.placeStop(i, 20);
+      const net = w.railNet, d = new Map<number, number[]>();
+      net.refresh();
+      for (let k = 0; k < 1500; k++) { net.step(0.1, () => false); for (const { t, k: kare } of net.yanasan) d.set(t.id, [...(d.get(t.id) ?? []), kare % 64]); }
+      // Her tren sırayla uğrar: uç, orta, öbür uç, orta, uç
+      for (const l of d.values()) l.forEach((x, n) => { if (n > 1) expect([tur, son, l[n - 2], l[n - 1], x]).toEqual([tur, son, l[n - 2], l[n - 1], l[n - 1] === orta ? (l[n - 2] === 5 ? son : 5) : orta]); });
+    }
+  });
+});

@@ -306,8 +306,9 @@ export class RailNet {
       }
       let s = t.s + t.dir * ds;
       // Önündeki ilk istasyonda dur
+      // Pay: adımlar toplanınca durağa 1e-7 kala gelinir; payı yoksa durmadan geçer (SORULAR 244)
       for (const n of t.dir > 0 ? l.stopIdx : [...l.stopIdx].reverse()) {
-        if ((n - t.s) * t.dir > 1e-6 && (s - n) * t.dir >= 0) { s = n; t.wait = l.garIdx.includes(n) ? SEFER.garBekle : def.durak; t.durak = l.route[n]; t.gar = l.garIdx.includes(n) ? n : undefined; this.yanasan.push({ t, k: t.durak }); break; }
+        if ((n - t.s) * t.dir > 1e-6 && (s - n) * t.dir >= -1e-6) { s = n; t.wait = l.garIdx.includes(n) ? SEFER.garBekle : def.durak; t.durak = l.route[n]; t.gar = l.garIdx.includes(n) ? n : undefined; this.yanasan.push({ t, k: t.durak }); break; }
       }
       // Uçta geri döner: gövde yerinde kalır, baş öbür uca geçer (iki başlı tren)
       const boy = (def.vagon - 1) * RAY.vagonBoy;
