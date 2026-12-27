@@ -995,3 +995,6 @@ Arka tekerlek testi önce “arka, önün içinden geçmiyor” diye kaldı. Kol
 
 ## 405. Eğmek yerine kaydırmak
 Bir kutuyu döndürerek eğersen bir kenarı yere gömülür, öteki havaya kalkar. Araçları yatırırken bunun yerine kaydırma (İngilizcesi shear) kullandık: yerdeki nokta hiç oynamaz, yükseldikçe yana kayma artar. Üst üste duran bir deste kâğıdı yandan itmek gibi: alttaki kâğıt yerinde durur, en üstteki en çok kayar. Gerçek araçta da tekerlek yolda kalır, yaylanan gövdedir.
+
+## 406. Hız, ilerleme yüzdesi değildir
+Bisikletlinin karedeki yerini yüzdeyle tutuyoruz: 0 giriş, 1 çıkış. Ama virajın iç yanından geçen yol kısa, dış yanından geçen uzun. Yüzdeyi her karede aynı hızla artırırsan bisikletli içeride yavaşlar, dışarıda koşar. Doğrusu her karede “kaç adım yol gittim” diye sormak, sonra onu o yolun uzunluğuna bölmek. Kare değişirken artan pay da yeni yolun boyuna çevrilmeli; test bizi tam o noktada yakaladı.

@@ -4,6 +4,7 @@ import { Rng } from '../sim/rng';
 import { BISIKLET } from '../data/yollar';
 import { GeoBuilder } from './geo';
 import { deckHeightAt } from '../sim/terrain';
+import { pose, type Pose } from '../sim/traffic';
 
 /**
  * Bisikletliler (Not 41): yalnızca görüntü. Bisiklet yolu ağında dolaşırlar; yolda kaldırım yanındaki şeritte
@@ -13,7 +14,24 @@ import { deckHeightAt } from '../sim/terrain';
 const SHIRTS = ['#e8412c', '#2f6fe0', '#f2b134', '#2fae5d', '#9b59b6', '#f07c2e', '#1fb5b0'].map((c) => new THREE.Color(c));
 const SPEED = 0.85; // kare/sn
 
-interface Rider { a: number; b: number; t: number; speed: number }
+/** o: önceki, a: üstünde olduğu, b: sonraki kare; t: a karesinin girişinden çıkışına ilerleme (0..1). */
+interface Rider { o: number; a: number; b: number; t: number; speed: number }
+
+/**
+ * Karedeki yer ve yön (SORULAR 257): virajda karenin köşesi çevresinde çeyrek daire; yeşil şerit de öyle çizilir.
+ * Eskiden kare ortasından ortasına düz gidilirdi; yön bir anda dönünce yan pay da dönüyor, bisikletli yarım kare sıçrıyordu.
+ * yan: yol ortasından sağa uzaklık. Dönen değer: karedeki yolun uzunluğu (hız virajda da aynı kalsın).
+ */
+export function bisikletYeri(size: number, o: number, a: number, b: number, t: number, yan: number, out: Pose): number {
+  const gx = (a % size) - (o % size), gz = Math.floor(a / size) - Math.floor(o / size);
+  const cx = (b % size) - (a % size), cz = Math.floor(b / size) - Math.floor(a / size);
+  if (gx * cx + gz * cz) { pose(size, o, a, b, t, yan, out); return 1; } // düz ya da çıkmazda geri dönüş
+  const r = 0.5 + (gx * cz - gz * cx > 0 ? -yan : yan), f = (t * Math.PI) / 2, s = Math.sin(f), c = Math.cos(f);
+  out.x = (a % size) + 0.5 + (cx - gx) / 2 + (gx * s - cx * c) * r;
+  out.z = Math.floor(a / size) + 0.5 + (cz - gz) / 2 + (gz * s - cz * c) * r;
+  out.dx = gx * c + cx * s; out.dz = gz * c + cz * s;
+  return (r * Math.PI) / 2;
+}
 
 export function bikeModel(): THREE.BufferGeometry {
   // +x yönüne bakar; insan ~0,145 kare boyunda
@@ -49,6 +67,7 @@ export class BikeView {
   private p = new THREE.Vector3();
   private one = new THREE.Vector3(1, 1, 1);
   private up = new THREE.Vector3(0, 1, 0);
+  private yer: Pose = { x: 0, z: 0, dx: 1, dz: 0 };
 
   constructor(private world: World) {
     this.rng = new Rng(world.seed ^ 0xb1c7);
@@ -77,12 +96,12 @@ export class BikeView {
     const want = Math.min(BISIKLET.enCok, Math.floor(this.net.length * 0.4),
       2 + Math.floor(w.population * w.traffic.bikeShare * 0.04));
     // Ağ değişince bisikletliler kalabildiği yerde kalır, fazlası iner, eksik binebilir
-    this.riders = this.riders.filter((r) => on(r.a) && on(r.b)).slice(0, Math.max(0, want));
+    this.riders = this.riders.filter((r) => on(r.o) && on(r.a) && on(r.b)).slice(0, Math.max(0, want));
     while (this.riders.length < want) {
       const a = this.net[this.rng.int(0, this.net.length - 1)];
       const b = this.next(a, -1);
       if (b < 0) break;
-      this.riders.push({ a, b, t: this.rng.next(), speed: SPEED * (0.8 + this.rng.next() * 0.4) });
+      this.riders.push({ o: this.next(a, b), a, b, t: this.rng.next(), speed: SPEED * (0.8 + this.rng.next() * 0.4) });
     }
   }
 
@@ -104,14 +123,18 @@ export class BikeView {
     const N = w.size, t = w.terrain;
     let n = 0;
     for (const r of this.riders) {
-      r.t += dt * r.speed;
-      while (r.t >= 1) { r.t -= 1; const nx = this.next(r.b, r.a); r.a = r.b; r.b = nx < 0 ? r.a : nx; }
-      const ai = r.a % N, aj = (r.a - ai) / N, bi = r.b % N, bj = (r.b - bi) / N;
-      const dx = bi - ai, dz = bj - aj;
-      // Sağ şerit: yolda kaldırım yanı, patikada ortaya yakın
-      const off = (k: number) => (w.roads[k] ? 0.33 : 0.06);
-      const o = off(r.a) + (off(r.b) - off(r.a)) * r.t;
-      const x = ai + 0.5 + dx * r.t - dz * o, z = aj + 0.5 + dz * r.t + dx * o;
+      // Yolda kaldırım yanı, patikada ortaya yakın; ikisi arasında kare boyunca kayar
+      const off = (k: number) => (w.roads[k] ? 0.33 : 0.06), ps = this.yer;
+      const yan = () => { const e = off(r.a), k = r.t < 0.5 ? off(r.o) : off(r.b); return e + ((k - e) / 2) * Math.abs(2 * r.t - 1); };
+      let boy = bisikletYeri(N, r.o, r.a, r.b, r.t, yan(), ps);
+      r.t += (dt * r.speed) / boy;
+      while (r.t >= 1) { // artan yol yeni karenin boyuna çevrilir: kısa virajdan çıkınca atlamasın
+        const kalan = (r.t - 1) * boy, nx = this.next(r.b, r.a);
+        r.o = r.a; r.a = r.b; r.b = nx;
+        boy = bisikletYeri(N, r.o, r.a, r.b, 0, off(r.a), ps); r.t = kalan / boy;
+      }
+      bisikletYeri(N, r.o, r.a, r.b, r.t, yan(), ps);
+      const { x, z, dx, dz } = ps;
       this.p.set(x, deckHeightAt(t, x, z) + 0.035, z);
       this.q.setFromAxisAngle(this.up, Math.atan2(-dz, dx));
       this.m.compose(this.p, this.q, this.one);

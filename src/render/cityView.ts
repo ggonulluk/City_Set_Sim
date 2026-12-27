@@ -271,7 +271,10 @@ export class CityView {
     if (bike) q.ring(cx, cz, 1 - s - 0.1, 1 - s - 0.012, a0, sweep, 0.045, COL.bike);
     const [di1, dj1] = DIRS[c[0]], [di2, dj2] = DIRS[c[1]];
     const ix = i + (di1 + di2 > 0 ? 1 - s : 0), iz = j + (dj1 + dj2 > 0 ? 1 - s : 0);
-    q.quad(ix, iz, ix + s, iz + s, 0.06, COL.sidewalk); // iç köşe
+    if (bike) { // SORULAR 257: iç şerit de kesilmeden döner; kaldırımın iç köşesi ona uysun diye yuvarlak
+      q.ring(cx, cz, 0, s, a0, sweep, 0.06, COL.sidewalk);
+      q.ring(cx, cz, s + 0.012, s + 0.1, a0, sweep, 0.045, COL.bike);
+    } else q.quad(ix, iz, ix + s, iz + s, 0.06, COL.sidewalk); // iç köşe
     const arc = (r: number, hw: number, f0: number, f1: number, col: THREE.Color, lift = 0.045) =>
       q.ring(cx, cz, r - hw, r + hw, a0 + sweep * f0, sweep * (f1 - f0), lift, col, Math.max(2, Math.round((f1 - f0) * 8)));
     const dashes: [number, number][] = [[0.04, 0.24], [0.4, 0.6], [0.76, 0.96]];
