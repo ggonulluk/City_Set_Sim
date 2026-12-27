@@ -255,7 +255,7 @@ export function walkMaterial(mat: THREE.MeshStandardMaterial, gait: Gait, poz = 
     if (limb.x != 0.0) {
       bool arm = abs(limb.x) > 1.5;
       float pv = arm ? ${f(gait.shoulder)} : ${f(gait.hip)};
-      float a = sw * ${f(gait.swing)} * sign(limb.x) * (arm ? -0.8 : 1.0)${poz ? ' - (arm ? (limb.x < 0.0 ? aPoz.x : aPoz.y) : 0.0)' : ''};
+      float a = sw * ${f(gait.swing)} * sign(limb.x) * (arm ? -0.8 : 1.0)${poz ? ' * (arm ? 1.0 - aPoz.w : 1.0) - (arm ? (limb.x < 0.0 ? aPoz.x : aPoz.y) : 0.0)' : ''};
       float c = cos(a), s = sin(a);
       float h0 = sign(transformed.${gait.axis}) * ${f(gait.reach ?? 0)};
       float y = transformed.y - pv, h = transformed.${gait.axis} - h0;

@@ -29,6 +29,11 @@ export function anahtarPoz(t: number): Poz {
   const s = Math.sin(t * 4.5);
   return { sol: 1.05 - s * 0.12, sag: 1.2 + s * 0.3, egim: 1.05 + s * 0.05, kapa: 0.55 };
 }
+/** Hortum: öndeki lansı iki eliyle tutar, suyun gücüyle hafif sarsılır; arkadaki hortumu belinde taşır. `kapa` 1: yürürken de elinden bırakmaz. */
+export function hortumPoz(t: number, k: number, su: boolean): Poz {
+  const s = su ? Math.sin(t * 9 + k) * 0.05 + Math.sin(t * 2.3 + k) * 0.06 : 0;
+  return k === 0 ? { sol: 1.15 + s, sag: 1.0 + s, egim: 0.16 - s * 0.5, kapa: 1 } : { sol: 0.75 + s, sag: 0.6 + s, egim: 0.24 - s * 0.4, kapa: 1 };
+}
 /** Tamirde görevlinin elindeki iş: önce ve en son kürek, arada anahtar; ikinci görevli hep anahtarda. */
 export const isAleti = (oran: number, k: number): 'kurek' | 'anahtar' => (k === 0 && (oran < 0.42 || oran > 0.8) ? 'kurek' : 'anahtar');
 
@@ -49,6 +54,11 @@ export function anahtarYeri(p: Poz, m: THREE.Matrix4): THREE.Matrix4 {
   elYeri(p, 1, A);
   return m.compose(A, Q.setFromEuler(E.set(0.75, (p.sag - 1.2) * 1.8, 0, 'YXZ')), BIR);
 }
+/** İki elin ortası. */
+export function elOrtasi(p: Poz, out: THREE.Vector3): THREE.Vector3 { return elYeri(p, -1, out).add(elYeri(p, 1, A)).multiplyScalar(0.5); }
+/** Lans: ellerde, ucu yukarı. */
+export const LANS = { egim: 0.6, boy: 0.055 };
+export function lansYeri(p: Poz, m: THREE.Matrix4): THREE.Matrix4 { return m.makeRotationX(-LANS.egim).setPosition(elOrtasi(p, B)); }
 /** Gövde eğilince baretin yeri. */
 export function basYeri(p: Poz, m: THREE.Matrix4): THREE.Matrix4 {
   const c = Math.cos(p.egim), s = Math.sin(p.egim);
@@ -67,4 +77,9 @@ export function anahtarModeli(): THREE.BufferGeometry {
   const g = new GeoBuilder().box(0.008, 0.006, 0.05, 0, -0.003, 0.018, '#c8473a');
   for (const s of [-1, 1]) g.box(0.006, 0.008, 0.018, s * 0.008, -0.004, 0.05, '#aab4c0');
   return g.box(0.022, 0.008, 0.008, 0, -0.004, 0.042, '#aab4c0').build();
+}
+export function lansModeli(): THREE.BufferGeometry {
+  const g = new GeoBuilder(), c = (r1: number, r2: number, b: number, z: number, renk: string) => g.add(new THREE.CylinderGeometry(r1, r2, b, 8).rotateX(Math.PI / 2).translate(0, 0, z), renk);
+  c(0.007, 0.0085, 0.05, 0.012, '#d9a93a'); c(0.0095, 0.0095, 0.008, -0.01, '#5a6068');
+  return c(0.0095, 0.007, 0.016, LANS.boy - 0.012, '#5a6068').build();
 }

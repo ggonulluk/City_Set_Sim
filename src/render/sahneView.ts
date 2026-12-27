@@ -5,7 +5,7 @@ import type { SahneIsi } from '../sim/sehirSahne';
 import { HASTA_YER, KEDI_YER, YAVRU_YER, hastaPoz, kediPoz, olayYeri, ortakPoz, yavruPoz, type OlayYeri } from '../sim/olayYeri';
 import { deckHeightAt } from '../sim/terrain';
 import type { Building, World } from '../sim/world';
-import { DUR, OMUZDA, anahtarModeli, anahtarPoz, anahtarYeri, basYeri, isAleti, karPoz, kazPoz, kurekModeli, kurekYeri, type Poz } from './isHareketi';
+import { DUR, LANS, OMUZDA, anahtarModeli, anahtarPoz, anahtarYeri, basYeri, elOrtasi, hortumPoz, isAleti, karPoz, kazPoz, kurekModeli, kurekYeri, lansModeli, lansYeri, type Poz } from './isHareketi';
 import { ANIMAL_GAIT, HUMAN_GAIT, addWalkAttr, animalModel, walkMaterial, walkerModel } from './figures';
 import { GeoBuilder } from './geo';
 import { gorunur } from './gorus';
@@ -17,7 +17,6 @@ const FORMA: Record<string, THREE.Color> = Object.fromEntries(Object.entries({ h
 const BASLIK: Record<string, THREE.Color> = { yangin: new THREE.Color('#d8342b'), sizinti: new THREE.Color('#f7cf2e'), kedi: new THREE.Color('#1f3768') };
 const BORU = ['#8a6f5c', '#3f8fd0'].map((c) => new THREE.Color(c)), KEDI_RENK = new THREE.Color('#e8a24a'), YAVRU_RENK = ['#a9764a', '#e9dfce', '#6e5a4a'].map((c) => new THREE.Color(c));
 const TISORT = ['#6a8fd8', '#4aa37a', '#c9a13a', '#c25a9a', '#7a6ad0', '#4f9fb5'].map((c) => new THREE.Color(c));
-const BOS = new THREE.Matrix4(), /** Yürürken baş hafifçe yükselir; baret saçın altında kalmasın. */ ADIMDA = new THREE.Matrix4().makeTranslation(0, 0.004, 0);
 const KISI = 40, ARAC = 9, UZAK = 16, DAMLA = 380, HORTUM = 90;
 
 function sedyeModeli(): THREE.BufferGeometry {
@@ -37,7 +36,7 @@ export class SahneView {
   private yuru: THREE.InstancedBufferAttribute;
   /** Çalışma duruşu (isHareketi.ts) ve eldeki aletler. */
   private poz: THREE.InstancedBufferAttribute;
-  private alet: Record<'kurek' | 'anahtar', THREE.InstancedMesh>;
+  private alet: Record<'kurek' | 'anahtar' | 'lans', THREE.InstancedMesh>;
   private kisiM = new THREE.Matrix4();
   private yerel = new THREE.Matrix4();
   private sedye: THREE.InstancedMesh;
@@ -90,9 +89,9 @@ export class SahneView {
     this.cali = tek(G().add(new THREE.IcosahedronGeometry(0.075, 1).translate(0, 0.05, 0), '#4b9a44').add(new THREE.IcosahedronGeometry(0.055, 1).translate(0.08, 0.035, 0.01), '#5aad4e').add(new THREE.IcosahedronGeometry(0.05, 1).translate(-0.07, 0.03, -0.01), '#418a3c').build(), ARAC);
     this.boru = tek(G().add(new THREE.CylinderGeometry(0.02, 0.02, 0.2, 10).rotateX(Math.PI / 2), '#ffffff').add(new THREE.CylinderGeometry(0.027, 0.027, 0.02, 10).rotateX(Math.PI / 2).translate(0, 0, 0.09), '#ffffff').add(new THREE.CylinderGeometry(0.027, 0.027, 0.02, 10).rotateX(Math.PI / 2).translate(0, 0, -0.09), '#ffffff').build(), 6);
     this.cukur = tek(G().box(0.15, 0.004, 0.3, 0, 0, 0, '#5a4636').box(0.07, 0.035, 0.2, 0.12, 0, 0, '#7a6048').build(), 3);
-    this.alet = { kurek: tek(kurekModeli(), 12), anahtar: tek(anahtarModeli(), 12) };
+    this.alet = { kurek: tek(kurekModeli(), 12), anahtar: tek(anahtarModeli(), 12), lans: tek(lansModeli(), ARAC) };
     this.su = tek(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), 12, this.suMat);
-    this.hepsi = [this.kisiler, this.sedye, this.ortu, this.kapi, this.baslik, this.kedi, this.kopek, this.battaniye, this.damla, this.hortum, this.duba, this.cali, this.boru, this.cukur, this.su, this.alet.kurek, this.alet.anahtar];
+    this.hepsi = [this.kisiler, this.sedye, this.ortu, this.kapi, this.baslik, this.kedi, this.kopek, this.battaniye, this.damla, this.hortum, this.duba, this.cali, this.boru, this.cukur, this.su, this.alet.kurek, this.alet.anahtar, this.alet.lans];
   }
 
   private ekle(m: THREE.InstancedMesh): THREE.InstancedMesh {
@@ -130,7 +129,8 @@ export class SahneView {
     if (egik) q.multiply(this.yatik.setFromAxisAngle(this.yanal, egik)); // öne eğilir
     const n = this.koy(this.kisiler, y, u, v, 0.055, q);
     this.kisiM.copy(this.m);
-    if (baslik) { this.baslik.setColorAt(this.baslik.count, baslik); this.tak(this.baslik, p.egim ? basYeri(p, this.yerel) : yuru ? ADIMDA : BOS); }
+    // Yürürken baş hafifçe yükselir; baret saçın altında kalmasın
+    if (baslik) { this.baslik.setColorAt(this.baslik.count, baslik); const bas = p.egim ? basYeri(p, this.yerel) : this.yerel.identity(); if (yuru) bas.elements[13] += 0.004; this.tak(this.baslik, bas); }
     this.kisiler.setColorAt(n, renk);
     this.yuru.setXY(n, n * 1.37, yuru ? 1 : 0);
     this.poz.setXYZW(n, p.sol, p.sag, p.egim, p.kapa);
@@ -252,14 +252,20 @@ export class SahneView {
       const d = this.durak(e, y), P = ortakPoz(t - c.geldi[e], son);
       if (!P.var) continue;
       const kap = { u: d + 0.1, v: y.kenar + 0.12 }, is = { u: d + (d > y.bina[0] ? -0.26 : 0.26), v: 0.47 }, yon = Math.sign(is.u - kap.u) || 1;
+      const el: THREE.Vector3[] = []; let lans: THREE.Vector3 | null = null;
       for (const k of [0, 1]) {
         const x = P.yer, u = kap.u + (is.u - yon * 0.13 * k - kap.u) * x, v = kap.v + (is.v - kap.v) * Math.min(1, x * 3);
         const geri = !P.calis && son < ORTAK.topla ? -1 : 1;
-        this.kisi(y, u, v, P.calis ? y.bina[0] - u : yon * geri, P.calis ? y.bina[1] - v : 0, P.yuru, FORMA.yangin, BASLIK.yangin);
+        this.kisi(y, u, v, P.calis ? y.bina[0] - u : yon * geri, P.calis ? y.bina[1] - v : 0, P.yuru, FORMA.yangin, BASLIK.yangin, 0, HAREKET.acik ? hortumPoz(t + e, k, P.calis) : DUR);
+        if (!HAREKET.acik) continue;
+        const poz = hortumPoz(t + e, k, P.calis);
+        el.push(elOrtasi(poz, new THREE.Vector3()).applyMatrix4(this.kisiM));
+        if (k === 0) { this.tak(this.alet.lans, lansYeri(poz, this.yerel)); lans = new THREE.Vector3(0, 0, LANS.boy).applyMatrix4(this.yerel).applyMatrix4(this.kisiM); }
       }
       // Hortum: aracın yanından öndeki görevlinin eline, yerde kıvrılarak
       const A = this.nokta(y, d - 0.05, y.kenar + 0.07, 0.1, new THREE.Vector3()), U = this.nokta(y, kap.u + (is.u - kap.u) * P.yer, kap.v + (is.v - kap.v) * Math.min(1, P.yer * 3) + 0.03, 0.125, new THREE.Vector3());
-      const nok = (s: number, out: THREE.Vector3) => { out.lerpVectors(A, U, s); out.y -= Math.sin(s * Math.PI) * 0.045; out.x += y.vx * Math.sin(s * Math.PI * 2) * 0.02; out.z += y.vz * Math.sin(s * Math.PI * 2) * 0.02; return out; };
+      // El kol hareketi açıkken hortum arkadakinin ellerinden geçip öndekinin lansına varır
+      const nok = (s: number, out: THREE.Vector3) => { if (el.length > 1) { const w = s < 0.6 ? s / 0.6 : (s - 0.6) / 0.4; out.lerpVectors(s < 0.6 ? A : el[1], s < 0.6 ? el[1] : el[0], w); out.y -= Math.sin(w * Math.PI) * (s < 0.6 ? 0.05 : 0.014); return out; } out.lerpVectors(A, U, s); out.y -= Math.sin(s * Math.PI) * 0.045; out.x += y.vx * Math.sin(s * Math.PI * 2) * 0.02; out.z += y.vz * Math.sin(s * Math.PI * 2) * 0.02; return out; };
       for (let k = 0; k < 10 && this.hortum.count < HORTUM; k++) {
         nok(k / 10, this.p); nok((k + 1) / 10, this.hedef).sub(this.p);
         const boy = this.hedef.length(); this.p.addScaledVector(this.hedef, 0.5);
@@ -269,7 +275,7 @@ export class SahneView {
       if (!P.calis) continue;
       const cati = this.tepe(b), T = this.nokta(y, y.bina[0], y.bina[1], 0, this.hedef.clone()); T.y = cati + 0.05;
       T.x += y.ux * (e - 1) * 0.08; T.z += y.uz * (e - 1) * 0.08;
-      this.fiskiye(U, T, 0.25 + (cati - U.y) * 0.3, t, 110, 0.015);
+      this.fiskiye(lans ?? U, T, 0.25 + (cati - U.y) * 0.3, t, 110, 0.015);
     }
   }
 

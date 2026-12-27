@@ -969,3 +969,7 @@ Programda "yönler" listesi iki yerde vardı ve sıraları farklıydı: birinde 
 ## 398. Hareketi çizme, tarif et
 
 Bir figürü oynatmak için her karesini ayrı çizmek gerekmez. Görevlinin duruşu yalnızca dört sayıdır: sol kol, sağ kol, gövde eğimi, ellerin yaklaşması. "Saplama" ve "kaldırma" diye iki duruş yazılır, aradaki kareler bu sayıların karışımıyla kendiliğinden çıkar. Animasyonda bunlara ana kare denir. Kürek de aynı sayılardan hesaplanan iki elin arasına yerleştiği için elden kaymaz.
+
+## 399. Kim kimi izliyor?
+
+Önceden hortumun ucu bir yere, görevli başka bir yere ayrı ayrı çiziliyordu; kol oynayınca ikisi ayrılırdı. Şimdi sıra belli: önce duruş, duruştan elin yeri, elden lansın yeri, lanstan suyun başladığı nokta. Bir şey değişince arkasındakiler kendiliğinden doğru yere gelir. Birbirine bağlı şeylerde tek bir kaynak seçip ötekileri ondan hesaplamak, her birini ayrı ayarlamaktan sağlamdır.

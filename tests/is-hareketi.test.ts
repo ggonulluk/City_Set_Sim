@@ -2,17 +2,17 @@ import * as THREE from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import { HAREKET } from '../src/data/merkez';
 import { HUMAN_GAIT, walkMaterial } from '../src/render/figures';
-import { DUR, anahtarPoz, elYeri, isAleti, kazPoz, kurekYeri } from '../src/render/isHareketi';
+import { DUR, LANS, anahtarPoz, elYeri, isAleti, kazPoz, kurekYeri } from '../src/render/isHareketi';
 import { SahneView } from '../src/render/sahneView';
 import { buildDemoCity } from '../src/sim/demo';
 
-type Ic = { kisiler: THREE.InstancedMesh; baslik: THREE.InstancedMesh; poz: THREE.InstancedBufferAttribute; alet: Record<'kurek' | 'anahtar', THREE.InstancedMesh>; hepsi: THREE.InstancedMesh[] };
-/** Demo şehirde su sızıntısı; ekip vardıktan `sn` saniye sonra çizim. */
-function sahne() {
+type Ic = { kisiler: THREE.InstancedMesh; baslik: THREE.InstancedMesh; poz: THREE.InstancedBufferAttribute; alet: Record<'kurek' | 'anahtar' | 'lans', THREE.InstancedMesh>; hortum: THREE.InstancedMesh; damla: THREE.InstancedMesh; hepsi: THREE.InstancedMesh[] };
+/** Demo şehirde olay; ekip vardıktan `sn` saniye sonra çizim. */
+function sahne(tur: 'sizinti' | 'yangin' = 'sizinti') {
   const w = buildDemoCity(); w.events.sakin = 1e9;
   for (const e of [...w.events.list]) w.events.cikar(e);
   for (const b of [...w.buildings.values()].filter((x) => x.zone === 1)) {
-    const ev = w.events.start(b, 'sizinti');
+    const ev = w.events.start(b, tur);
     if (ev.durum === 'yolda' && w.events.sahne.bul(ev.id)) {
       for (let n = 0; (ev.durum as string) !== 'mudahale' && n < 3000; n++) w.step();
       const v = new SahneView(w, () => new THREE.BoxGeometry(), () => 1);
@@ -50,6 +50,21 @@ describe('olay yerinde el kol hareketi (SORULAR 249)', () => {
     expect(ic.alet.kurek.count + ic.alet.anahtar.count).toBe(0);
     expect(pozlar(ic).flat().every((x) => x === 0)).toBe(true);
     expect(ic.baslik.count).toBe(baret);
+  });
+
+  it('itfaiye: lans öndekinin elinde, hortum ellerden geçip lansa varır, su lansın ucundan çıkar', () => {
+    const { ic, ilerle } = sahne('yangin'), yer = (m: THREE.InstancedMesh, n: number) => { const a = new THREE.Matrix4(); m.getMatrixAt(n, a); return a; };
+    for (const n of [28, 25]) { // yürürken ve su sıkarken
+      ilerle(n);
+      expect(ic.alet.lans.count).toBe(1); expect(ic.hortum.count).toBe(10);
+      const el = new THREE.Vector3().setFromMatrixPosition(yer(ic.alet.lans, 0)), son = yer(ic.hortum, 9), boy = new THREE.Vector3().setFromMatrixScale(son).z;
+      expect(new THREE.Vector3().setFromMatrixPosition(son).distanceTo(el)).toBeLessThan(boy * 0.6);
+      expect(pozlar(ic).filter((p) => p[3] === 1)).toHaveLength(2);
+    }
+    const uc = new THREE.Vector3(0, 0, LANS.boy).applyMatrix4(yer(ic.alet.lans, 0));
+    expect(Math.min(...Array.from({ length: ic.damla.count }, (_, n) => new THREE.Vector3().setFromMatrixPosition(yer(ic.damla, n)).distanceTo(uc)))).toBeLessThan(0.06);
+    HAREKET.acik = false; ilerle(0);
+    expect(ic.alet.lans.count).toBe(0); expect(ic.hortum.count).toBe(10);
   });
 
   it('kürek saplanınca ucu yere iner, kaldırınca yükselir; eller gövdenin önünde ve yerin üstünde', () => {
