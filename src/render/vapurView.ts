@@ -79,6 +79,7 @@ export class VapurView {
     const parts: THREE.BufferGeometry[] = [];
     const eski = w.cag === '1900';
     const buoys = new GeoBuilder();
+    let samandira = 0;
     w.vapurlar.forEach(([a, b], n) => {
       const yol = w.vapurYollari[n] ?? [a, b];
       for (const [uc, komsu] of [[a, yol[1]], [b, yol[yol.length - 2]]]) {
@@ -91,9 +92,10 @@ export class VapurView {
       for (let k = bos; k < yol.length - bos; k += VAPUR.samandira) {
         const x = (yol[k] % N) + 0.5, z = Math.floor(yol[k] / N) + 0.5;
         buoys.cylinder(0.05, 0.08, x, W - 0.02, z, '#e8412c', 8).cylinder(0.035, 0.05, x, W + 0.06, z, '#f4f1ea', 8);
+        samandira++;
       }
     });
-    if (w.vapurlar.length) parts.push(buoys.build());
+    if (samandira) parts.push(buoys.build()); // kısa hatta hiç şamandıra olmaz: boş çizim kurulmaz (SORULAR 248)
     this.statics.geometry.dispose();
     this.statics.geometry = parts.length ? mergeGeometries(parts) ?? new THREE.BufferGeometry() : new THREE.BufferGeometry();
     parts.forEach((p) => p.dispose());

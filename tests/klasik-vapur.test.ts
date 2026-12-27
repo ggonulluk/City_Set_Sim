@@ -20,6 +20,17 @@ function istanbul(enAz: number): World {
 }
 
 describe('klasik İstanbul vapuru (SORULAR 245)', () => {
+  it('şamandırası olmayan kısa hatta da iskeleler çizilir (SORULAR 248)', () => {
+    for (const harita of ['istanbul', 'ada'] as const) {
+      const w = new World(42, 64, { map: harita }), v = new VapurView(w), l: [number, number][] = [];
+      for (let j = 2; j < 62; j++) for (let i = 2; i < 62; i++) if (w.canIskele(i, j)) l.push([i, j]);
+      const cift = l.flatMap((a) => l.filter((b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 6).map((b) => [a, b] as const)).find(([a, b]) => (w.vapurYolu(a, b)?.length ?? 99) <= 5)!;
+      expect(w.placeVapur(...cift)).toBe(true);
+      v.update(1);
+      expect(ucgen((v as unknown as { statics: THREE.Mesh }).statics.geometry)).toBeGreaterThan(100);
+    }
+  });
+
   it('yalnızca İstanbul haritasında; kapalıyken ve öteki haritalarda sade vapur', () => {
     const boy = (w: World) => ucgen(gemi(new VapurView(w)).yeni.geometry), sade = ucgen(istanbulVapuru());
     const ist = new World(42, 64, { map: 'istanbul' });
