@@ -1,3 +1,5 @@
+import { ANMA } from './anma';
+
 /**
  * Takvim olayları (Yaşayan şehir paketi A, Not 85). Oyun takvimine bağlıdır: bir oyun günü bir ay (AYLAR sırası:
  * 0 Mart .. 9 Aralık, 10 Ocak, 11 Şubat). Saat ay × 24 + saat biçiminde "takvim saati"dir; olay iki aya yayılabilir.
@@ -12,7 +14,7 @@ export interface TakvimAn {
 }
 
 export interface TakvimOlay {
-  id: 'yilbasi' | 'cocukBayrami' | 'cumhuriyet';
+  id: 'yilbasi' | 'cocukBayrami' | 'cumhuriyet' | 'anma';
   /** Kısa ad (yalnızca ekran; okunmaz). */
   kisa: string;
   ikon: string;
@@ -21,8 +23,8 @@ export interface TakvimOlay {
   bit: number;
   /** Görünen tarih (SORULAR 251): o oyun günü boyunca saatte bu gün yazar. Olayın değdiği her ay için bir gün. */
   tarih: [ay: number, gun: number][];
-  /** Şehre takılan süs (yalnızca görüntü). */
-  sus: SusTuru;
+  /** Şehre takılan süs (yalnızca görüntü); anma gününde yok. */
+  sus?: SusTuru;
   /** Havai fişek aralığı (takvim saati), varsa. */
   fisek?: [number, number];
   /** Havai fişek renkleri (yoksa yılbaşınınki). */
@@ -39,7 +41,7 @@ export interface TakvimOlay {
 /** Takvim saati: ay sırası × 24 + saat. */
 export const takvimSaati = (ay: number, saat: number): number => ay * 24 + saat;
 
-const ARALIK = 9, OCAK_AY = 10, NISAN = 1, EKIM = 7;
+const ARALIK = 9, OCAK_AY = 10, NISAN = 1, EKIM = 7, KASIM = 8;
 
 export const TAKVIM: TakvimOlay[] = [
   {
@@ -73,7 +75,17 @@ export const TAKVIM: TakvimOlay[] = [
     ],
     haberBit: '🎉 Bayram bitti. Ne güzel bir gündü!',
   },
+  {
+    // SORULAR 251: Atatürk 10 Kasım 1938'de öldü, ilk yıldönümü 1939. Ayrıntılar data/anma.ts
+    id: 'anma', kisa: '10 Kasım', ikon: '🖤', yildan: 1939,
+    tarih: [[KASIM, 10]],
+    bas: takvimSaati(KASIM, 7), bit: takvimSaati(KASIM, 24),
+    haberBas: '🖤 Bugün 10 Kasım. Atatürk’ü saygı ve özlemle anıyoruz. Saat dokuzu beş geçe siren çalacak, bütün şehir kısa bir an duracak. Korkma, bu siren onu anmak için çalar.',
+  },
 ];
+
+/** Bu yıl kutlanıyor ya da anılıyor mu. */
+const gecerli = (o: TakvimOlay, yil: number): boolean => (!o.yildan || yil >= o.yildan) && (o.id !== 'anma' || ANMA.acik);
 
 /** 23 Nisan armağanı: bayramda kurulan ilk park ya da eğlence yeri bedava (bütçeli modda). */
 export const ARMAGAN = {
@@ -96,7 +108,7 @@ export const TAKVIM_SUS = {
 /** O anki takvim olayı (yoksa null). */
 export function takvimAt(ay: number, saat: number, yil: number): TakvimOlay | null {
   const t = takvimSaati(ay, saat);
-  return TAKVIM.find((o) => t >= o.bas && t < o.bit && (!o.yildan || yil >= o.yildan)) ?? null;
+  return TAKVIM.find((o) => t >= o.bas && t < o.bit && gecerli(o, yil)) ?? null;
 }
 
 /** Havai fişek zamanı mı. */
@@ -119,6 +131,11 @@ export const TARIH = { acik: true };
  */
 export function onemliGun(ay: number, yil: number): number | undefined {
   if (!TARIH.acik) return undefined;
-  for (const o of TAKVIM) if (!o.yildan || yil >= o.yildan) for (const [a, gun] of o.tarih) if (a === ay) return gun;
+  for (const o of TAKVIM) if (gecerli(o, yil)) for (const [a, gun] of o.tarih) if (a === ay) return gun;
   return undefined;
+}
+
+/** Bu tik 10 Kasım 09.05 mi (yılda tek tik; kayıttan sonra açılınca yinelenmez). `tikSaat`: bir oyun saatindeki tik. */
+export function anmaAni(ay: number, saat: number, yil: number, tikSaat: number): boolean {
+  return takvimAt(ay, saat, yil)?.id === 'anma' && Math.round(saat * tikSaat) === Math.ceil(ANMA.saat * tikSaat - 1e-6);
 }

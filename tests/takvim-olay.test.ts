@@ -29,7 +29,7 @@ describe('takvim olayları (Yaşayan şehir A)', () => {
   it('okunan metinler sayısız değişken içermez (kayda uygun)', () => {
     for (const o of TAKVIM) for (const m of [o.haberBas, o.haberBit, ...(o.anlar ?? []).map((a) => a.metin)]) {
       if (!m) continue;
-      expect(m.replace(/23 Nisan|29 Ekim/, '')).not.toMatch(/\d/);
+      expect(m.replace(/23 Nisan|29 Ekim|10 Kasım/, '')).not.toMatch(/\d/);
     }
   });
 

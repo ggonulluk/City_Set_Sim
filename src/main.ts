@@ -1,3 +1,5 @@
+import { ANMA } from './data/anma';
+import { walkPay } from './render/figures';
 import { GAR_METIN } from './data/gar';
 import { TAKIM_ADLARI, TAKIM_METIN, TAKIM_NESE } from './data/takim';
 import { merkezOf, rampaBilgi, rampaOlan, uzayBasla, uzayBilgi, uzayFirlat, uzayRenk, type RampaBilgi, type UzayBilgi } from './sim/uzay';
@@ -125,7 +127,7 @@ import { islaklikAdim } from './sim/hava';
 import { mevsimGorunum } from './data/mevsim';
 import type { Hava } from './sim/hava';
 import { AYLAR, GUN } from './data/zaman';
-import { onemliGun } from './data/takvim';
+import { anmaAni, onemliGun } from './data/takvim';
 import { kalanAna } from './sim/kredi';
 import { Hud, toolCursor, type GunlukGorunum, type RaporGorunum } from './ui/hud';
 import { KALEMLER, RAPOR, RAPOR_METIN } from './data/butceRapor';
@@ -1325,6 +1327,26 @@ function waitingNeeds(): { ikon: string; ad: string; n: number }[] {
   const c = new Map<Ihtiyac, number>();
   for (const need of world.blocked.values()) c.set(need, (c.get(need) ?? 0) + 1);
   return [...c.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, n]) => ({ ikon: IHTIYAC_BILGI[k].ikon, ad: IHTIYAC_BILGI[k].ad, n }));
+}
+
+// ---------- 10 Kasım (SORULAR 251, 2. adım) ----------
+/** Törenin tiki ve kalan gerçek saniyesi. Tike bağlı: başka şehir ya da kayıt açılınca kendiliğinden biter. */
+let anmaTik = -1, anmaKalan = 0;
+function anmaGunu(): boolean { return !world.merkez && world.takvimOlay?.id === 'anma'; }
+function anmaSurer(): boolean { return anmaKalan > 0 && world.tick === anmaTik; }
+/** Her adımdan sonra: 09.05'e şimdi mi gelindi. Görev Modu'nda ve açılış ekranının arkasında tören yok. */
+function anmaBasla(): boolean {
+  if (world.merkez || baslangic.isOpen || !anmaAni(world.ay, world.hour, world.year, TICKS_PER_HOUR)) return false;
+  anmaTik = world.tick; anmaKalan = ANMA.sure;
+  sound.play('anma');
+  return true;
+}
+function anmaKare(dt: number, gercek: number): void {
+  const dur = anmaSurer(), gun = anmaGunu();
+  if (dur) anmaKalan -= gercek; // yavaş cihazda da sirenle birlikte biter
+  walkPay.value += ((dur ? 0 : 1) - walkPay.value) * Math.min(1, dt * 5);
+  buildingView.yarim.value += ((gun ? 1 : 0) - buildingView.yarim.value) * Math.min(1, dt * 1.2);
+  hud.anma(gun && world.hour >= ANMA.saat && world.hour < ANMA.yaziBit ? dur : null);
 }
 
 /** Gölge anahtarı: showWorld ilk açılışta da yazar, o yüzden ondan önce tanımlı. */
@@ -2605,7 +2627,7 @@ function surusKare(dt: number, time: number): void {
     return;
   }
   if (tools.tool !== 'gez' || editTool !== null || gm() || ogretiyor() || ders.aktif) { surusBitir(); return; }
-  const s = surus, durdu = !speed || menu.isOpen || baslangic.isOpen;
+  const s = surus, durdu = !speed || anmaSurer() || menu.isOpen || baslangic.isOpen;
   for (const o of durdu ? [] : s.adim(dt)) {
     if (o === 'yolBitti') { surusBitir(); hud.say(SURUS_METIN.yolBitti, -1, -1, null); return; }
     if (o === 'vardi') { sound.play('sevinc'); surusHedef = null; surusSoz(s.hedefler.filter((h) => !h.gezildi).length === 2 ? SURUS_METIN.vardinIki : SURUS_METIN.vardinBir); }
@@ -3053,14 +3075,17 @@ function kare(now: number): void {
   else if (input.tool === terraTool) { terraTool.update(dt); }
   else {
     if (gunlukBekle > 0) gunlukBekle = hud.gunlukAcik ? gunlukBekle - dt : 0;
-    if (gunlukBekle <= 0) acc += dt * speed;
+    if (gunlukBekle <= 0 && !anmaSurer()) acc += dt * speed;
   }
   world.hiz = speed; // Not 82: komşu olayları gerçek saniyeyle
+  anmaKare(dt, Math.min(1, gecen));
+  const akis = anmaSurer() ? 0 : speed; // saygı duruşunda şehir görüntüde de durur
   world.mesgul = ogretiyor() || ders.aktif || world.kalkis || !!surus; // düğün konvoyu ilk adımları ve dersi bölmesin
   if (world.yonetim) world.yonetim.mesgul = world.mesgul || baslangic.isOpen || menu.isOpen;
   for (let n = 0; !cekim && acc >= TICK && n < 40; n++) {
     world.step();
     acc -= TICK;
+    if (anmaBasla()) { acc = 0; break; }
   }
   if (acc > TICK * 2) acc = 0; // yavaş cihazda hızlı modda geride kalırsa yetişmeye çalışma
 
@@ -3126,11 +3151,11 @@ function kare(now: number): void {
   terrainView.setTreeView(agacUzak);
   junctionView.update();
   decorView.update(day.night, rig.viewH, gorunenSaat(), time, hv.yagmur);
-  animalView.update(dt * (speed ? 1 : 0), time, day.night, rig.viewH);
+  animalView.update(dt * (akis ? 1 : 0), time, day.night, rig.viewH);
   gocView.update(world.hour + (acc * TICKS_PER_SECOND) / TICKS_PER_HOUR, time, rig.viewH);
   uyduView.update(world.hour + (acc * TICKS_PER_SECOND) / TICKS_PER_HOUR, time, rig.viewH, !!cekim || hv.yagmur > 0.05 || hv.kar > 0.05);
-  if (!cekim) kalkisKare(dt);
-  bikeView.update(dt * (speed ? 1 : 0), rig.viewH);
+  if (!cekim) kalkisKare(anmaSurer() ? 0 : dt);
+  bikeView.update(dt * (akis ? 1 : 0), rig.viewH);
   cityView.update();
   // Bina gizleme dairesi ekranın ortasını izler; yakınlaştıkça küçülür.
   const gizle = xray || (!!surus && !surusSerbest);
@@ -3139,22 +3164,22 @@ function kare(now: number): void {
   buildingView.cut.radius.value = Math.min(80, Math.max(4, rig.viewH * 0.3));
   buildingView.update(time);
   sahneView.update(Math.min(acc, TICK), rig.viewH);
-  carView.update(acc / TICK, TICK, dt * speed, rig.viewH);
+  carView.update(acc / TICK, TICK, dt * akis, rig.viewH);
   railView.update(acc / TICK);
-  cableView.update(dt * speed);
+  cableView.update(dt * akis);
   vapurView.update((world.tick + acc / TICK) * TICK, day.night);
-  gemiView.update(dt * speed);
-  ucakView.update(dt * speed);
-  tarimView.update(dt * speed);
+  gemiView.update(dt * akis);
+  ucakView.update(dt * akis);
+  tarimView.update(dt * akis);
   acilirView.update();
   olayView.update(time, world.merkez?.cagrilar ?? (world.yonetim?.cagri ? [...world.events.sahne.list, world.yonetim.cagri] : world.events.sahne.list));
   mevsimIzView.update(time, rig.viewH, !buildingView.kapsamAcik);
-  kediIzView.update(time, dt * speed);
+  kediIzView.update(time, dt * akis);
   planKare();
   yildizKare(time);
   asmaIsikView.update(day.night, time);
   macIsikView.update(gfx.level, !buildingView.kapsamAcik && !buildingView.cut.on.value);
-  if (world.koyKutlama) {
+  if (world.koyKutlama && world.takvimOlay?.id !== 'anma') { // 10 Kasım'da kutlama ertesi güne kalır
     const [ki, kj] = world.koyKutlama;
     world.koyKutlama = null;
     // Yılbaşı fişeği yüksekte patlar; köyünki muhtarlığın hemen üstünde olsun
@@ -3279,10 +3304,11 @@ function kare(now: number): void {
     // Ortam sesi (Not 67): görülen alanda su, yeşil, ray, vapur
     ortamHere = ortamOlc(world, rig.target.x, rig.target.z, Math.max(4, rig.viewH * 0.45), 1 - yakinlikOf());
   }
-  sound.update({ yagmur: hv.yagmur, hour: gorunenSaat(), ay: world.ay, cars: world.traffic.cars.length, sirens, sikisiklik: jamHere, yakinlik: yakinlikOf(), ortam: ortamHere });
+  { const dur = anmaSurer(); // saygı duruşunda yalnızca tören sireni duyulur
+    sound.update({ yagmur: hv.yagmur, hour: gorunenSaat(), ay: world.ay, cars: dur ? 0 : world.traffic.cars.length, sirens: dur ? 0 : sirens, sikisiklik: dur ? 0 : jamHere, yakinlik: yakinlikOf(), ortam: dur ? undefined : ortamHere, anma: anmaGunu() }); }
   if (world.merkez) world.events.news.length = 0;
   if (gm()) merkezKare();
-  if (world.events.news.length && !world.kalkis && !yonetAcik) { const n = world.events.news.splice(0).pop()!; dugunHaber = n.text === DUGUN_METIN.haber ? [n.i, n.j] : null; hud.say(n.text, n.i, n.j, n.kim ? 'komsu' : 'olay', n.kim, n.soz); }
+  if (world.events.news.length && !world.kalkis && !anmaSurer() && !yonetAcik) { const n = world.events.news.splice(0).pop()!; dugunHaber = n.text === DUGUN_METIN.haber ? [n.i, n.j] : null; hud.say(n.text, n.i, n.j, n.kim ? 'komsu' : 'olay', n.kim, n.soz); }
 
   // Fare altındaki kare
   let tileInfo = '';
@@ -3341,6 +3367,7 @@ function kare(now: number): void {
     statsTime = 0;
     sonYil = world.year; ciftBak = true;
     hud.setClock(world.hour, world.day, weatherIcon(hv, world.hour), world.year, world.ay, onemliGun(world.ay, world.year));
+    if (anmaSurer()) hud.anmaSaat();
     document.body.style.background = `radial-gradient(ellipse at 50% 35%, #${day.skyTop.getHexString()} 0%, #${day.skyBottom.getHexString()} 100%)`;
     hud.setStats(world.population, world.demand, world.traffic.score, world.traffic.cars.length, waitingNeeds());
     hud.setRefah(world.refah);

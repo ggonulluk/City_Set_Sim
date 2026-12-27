@@ -36,7 +36,7 @@ export class TakvimView {
   update(time: number, merkez: THREE.Vector3, yaricap: number, pikselBirim = 40): void {
     const w = this.world, o = w.takvimOlay;
     const v = w.version;
-    const key = o ? `${o.sus}|${v.roads}|${v.terrain}|${w.cag}|${gfx.level}` : '';
+    const key = o?.sus ? `${o.sus}|${v.roads}|${v.terrain}|${w.cag}|${gfx.level}` : '';
     if (key !== this.key) { this.key = key; this.kur(o?.sus ?? null); }
     this.zaman.value = time;
     if (this.kut && !this.kut.bitis) this.kut.bitis = time + this.kut.sure;

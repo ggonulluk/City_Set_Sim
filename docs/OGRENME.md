@@ -1016,3 +1016,6 @@ Bilgisayar 20,9999999 + 24 işlemini 45 diye yuvarlayabilir; tam sınıra düşe
 
 ## 412. İki saat aynı anda değişmeli
 Ekranda iki zaman göstergesi varsa (gökyüzü ve tarih), oyuncu ikisinin birlikte değişmesini bekler. Hesap doğru olsa da biri dönerken öteki 30 kez değişirse “bozuk” görünür. Gösterilecek bilgiyi azaltmak bazen onu doğru göstermenin en iyi yoludur.
+
+## 413. Bir parçayı değil, zamanı durdur
+Trafiği dondurmanın iki yolu var: her aracın hızını sıfırlamak ya da oyunun saatini ilerletmemek. İlkinde yeni araçlar çıkmaya, ışıklar dönmeye, olayların süresi akmaya devam eder ve sistem bozulur. İkincisinde her şey aynı anda durur ve kaldığı yerden sürer. Ortak bir saat kullanan sistemlerde duraklatma tek satırlık, güvenli bir iştir.

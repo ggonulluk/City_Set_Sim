@@ -1196,6 +1196,11 @@ const tree = (g: GeoBuilder, x: number, z: number, s = 1) => {
   g.add(new THREE.IcosahedronGeometry(0.11 * s, 0).translate(x, 0.2 * s, z), '#4f9a3c');
 };
 /** Duvara yapışık pencere levhası; rotY: yüzün baktığı yön (0 = +z). */
+/** Bayrak bezi (SORULAR 251): `glow` ara değeri direğin boyunu taşır, 10 Kasım'da gölgelendirici bezi yarıya indirir. */
+export const BAYRAK = { isaret: 0.03, boy: 0.004, in: 0.4 };
+function bez(g: GeoBuilder, w: number, h: number, x: number, y: number, z: number, direk: number, renk: string): GeoBuilder {
+  return g.add(new THREE.BoxGeometry(w, h, 0.01).translate(x, y + h / 2, z), renk, BAYRAK.isaret + direk * BAYRAK.boy);
+}
 const yuzPencere = (g: GeoBuilder, x: number, y: number, z: number, rotY: number, w: number, h: number, color: string, glow = 0) =>
   g.add(new THREE.PlaneGeometry(w, h).rotateY(rotY).translate(x, y + h / 2, z), color, glow);
 /** Yarım kubbe (çeyrek küre); rotY: açık değil, dışa bakan yüzün yönü (0 = +z). */
@@ -1342,7 +1347,7 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     floors(g, 1.3, 0.55, 0.12, 0.27, 2, 6, GLASS, -0.45);
     g.panel(0.22, 0.26, -0.2, 0.02, -0.165, DARK);
     g.box(0.9, 0.015, 0.55, -0.35, 0.02, 0.45, '#e07a3f'); // oyun alanı
-    g.cylinder(0.012, 0.9, -0.85, 0.02, 0.75, '#dcdcdc', 5).box(0.22, 0.13, 0.01, -0.74, 0.76, 0.75, '#e8412c'); // bayrak
+    g.cylinder(0.012, 0.9, -0.85, 0.02, 0.75, '#dcdcdc', 5); bez(g, 0.22, 0.13, -0.74, 0.76, 0.75, 0.9, '#e8412c');
     tree(g, 0.6, 0.65); tree(g, 0.25, 0.75, 0.9);
     return g.build();
   },
@@ -1443,7 +1448,7 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     g.box(1.3, 0.1, 0.2, 0, 0.72, 0.25, '#faf6ec').roof(1.3, 0.2, 0.25, 0, 0.82, 0.25, '#b9ad94');
     g.box(0.36, 0.5, 0.36, 0, 0.93, -0.35, '#efe6d2').cylinder(0.1, 0.02, 0, 1.15, -0.165, '#ffffff', 12); // saat kulesi
     dome(g, 0.2, 0, 1.43, -0.35, '#7d9a8a');
-    g.cylinder(0.012, 0.7, 0.8, 0.02, 0.75, '#dcdcdc', 5).box(0.2, 0.12, 0.01, 0.9, 0.58, 0.75, '#e8412c');
+    g.cylinder(0.012, 0.7, 0.8, 0.02, 0.75, '#dcdcdc', 5); bez(g, 0.2, 0.12, 0.9, 0.58, 0.75, 0.7, '#e8412c');
     return g.build();
   },
   'hizmet-banka': () => {
@@ -2249,7 +2254,7 @@ function oldRow(g: GeoBuilder, x0: number, y: number, w: number, z: number, n: n
   for (let k = 0; k < n; k++) oldWindow(g, x0 - w / 2 + gap * (k + 0.5), y, z, ww, hh, sh);
 }
 const flag = (g: GeoBuilder, x: number, y: number, z: number, h = 0.6) =>
-  g.cylinder(0.012, h, x, y, z, '#dcdcdc', 5).box(0.2, 0.12, 0.01, x + 0.1, y + h - 0.13, z, '#d0302a');
+  bez(g.cylinder(0.012, h, x, y, z, '#dcdcdc', 5), 0.2, 0.12, x + 0.1, y + h - 0.13, z, h, '#d0302a');
 /** Atlı araba: tahta kasa, iki tekerlek, at. */
 function carriage(g: GeoBuilder, x: number, z: number, c = '#6d4a2e') {
   g.box(0.16, 0.1, 0.3, x, 0.08, z, c).box(0.17, 0.02, 0.31, x, 0.18, z, '#3d3a36');
@@ -2800,6 +2805,8 @@ export class BuildingView {
   private meshes = new Map<string, THREE.InstancedMesh>();
   private material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true });
   /** Hizmet binaları: aynı giydirme ama örnek çeşitliliği yok (her biri tek, tanınır kalsın). */
+  /** 10 Kasım: bayrakların inişi, 0 tepede, 1 yarıda (main yazar). */
+  readonly yarim = { value: 0 };
   private serviceMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true });
   /** Bina giydirme (görsel paket): 0 = yalnızca çeşitlilik (düşük grafik), 1 = gölgelenme ve desen de. */
   readonly dress = { value: 1 };
@@ -2875,15 +2882,17 @@ export class BuildingView {
       sh.uniforms.uNight = this.night;
       sh.uniforms.uKaranlik = this.karanlik;
       sh.uniforms.uDress = this.dress;
+      sh.uniforms.uYarim = this.yarim;
       this.addCut(sh);
       this.highlight?.inject(sh);
       sh.vertexShader = sh.vertexShader
         .replace('#include <color_vertex>', `#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nif (glow > 0.015 && glow < 0.03) vColor.rgb = color.rgb; // BOYASIZ (fabrika ürünü)\n#endif`)
-        .replace('#include <common>', `#include <common>\nuniform vec3 uKaranlik[${KARANLIK_EN_COK}];\n` + 'attribute float glow;\nvarying float vGlow;\n' + DRESS_VARY)
+        .replace('#include <common>', `#include <common>\nuniform float uYarim;\nuniform vec3 uKaranlik[${KARANLIK_EN_COK}];\n` + 'attribute float glow;\nvarying float vGlow;\n' + DRESS_VARY)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           vec2 ip = instanceMatrix[3].xz;
           float hs = fract(sin(dot(ip, vec2(12.9898, 78.233))) * 43758.5453);
           float row = fract(sin(dot(ip + (position.xy + vec2(position.z, 0.0)) * 7.0, vec2(39.3468, 11.135))) * 24634.6345);
+          if (glow > 0.0305 && glow < 0.0345) transformed.y -= (glow - ${BAYRAK.isaret}) * ${(BAYRAK.in / BAYRAK.boy).toFixed(1)} * uYarim; // 10 Kasım: bayrak yarıda
           vGlow = glow * step(0.05, glow) * step(0.25, hs) * step(0.3, row);
           for (int kk = 0; kk < ${KARANLIK_EN_COK}; kk++) vGlow *= step(uKaranlik[kk].z, distance(ip, uKaranlik[kk].xy));
           vObjP = position; vObjN = normal; vHs = hs; vRawGlow = glow;

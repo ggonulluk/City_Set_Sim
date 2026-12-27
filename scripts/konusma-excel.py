@@ -39,6 +39,7 @@ SES_OZEL = [
     (r'^komsular\.KOMSULAR\.4\.', 'Kadın, yaşlı (Fatma Nine)'),
 ]
 TON_OZEL = [
+    (r'^takvim\.TAKVIM\.3\.', '10 Kasım: ağırbaşlı, sakin, sıcak; neşeli değil'),
     (r'^komsular\.KOMSULAR\.0\.', 'Fırıncı Hasan Usta: güler yüzlü, tok sesli usta'),
     (r'^komsular\.KOMSULAR\.1\.', 'Elif Öğretmen: tatlı, sabırlı öğretmen'),
     (r'^komsular\.KOMSULAR\.2\.', 'Çiftçi Ali Amca: yavaş, babacan köylü amca'),

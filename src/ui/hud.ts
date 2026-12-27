@@ -1,3 +1,4 @@
+import { ANMA_EKRAN } from '../data/anma';
 import { KISI_GUN_KART } from '../data/kisiGun';
 import { GUC_SIRASI, SPORLAR, TAKIM_ADLARI, TAKIM_DESTEK, TAKIM_KART, TAKIM_METIN } from '../data/takim';
 import { rampaHtml, uzayHtml } from './uzayKart';
@@ -326,7 +327,7 @@ export class Hud {
       <div class="evcard" hidden><span class="ei"></span><b>${EKIP_METIN.soru}</b>
         <div class="ek">${EKIPLER.map((e) => `<button data-ekip="${e.hizmet}"><span>${e.ikon}</span><small>${e.ad}</small></button>`).join('')}</div>
         <button class="x" data-evx aria-label="${T.secim.kapat}">✖</button></div>
-      <div class="tkcard" hidden></div><div class="tkisaret" hidden>▼</div><div class="tkcard brcard" hidden></div><div class="damla" hidden>💧</div><div class="yetiket" hidden></div><div class="gsayim" hidden></div><div class="planetiketler"></div><div class="dcard pcard" hidden></div><div class="dcard bcard" hidden></div><div class="gozisaret" hidden></div><div class="molakart" hidden></div>
+      <div class="tkcard" hidden></div><div class="tkisaret" hidden>▼</div><div class="tkcard brcard" hidden></div><div class="damla" hidden>💧</div><div class="yetiket" hidden></div><div class="gsayim" hidden></div><div class="anma" role="img" hidden></div><div class="planetiketler"></div><div class="dcard pcard" hidden></div><div class="dcard bcard" hidden></div><div class="gozisaret" hidden></div><div class="molakart" hidden></div>
       <div class="selcard" hidden><span class="si"></span><b></b><span class="sc" hidden></span>
         <div class="kgo" hidden><div class="kr"><button data-kamyonet="-1" aria-label="${KARGO_METIN.azalt}">➖</button><span class="kn"></span><button data-kamyonet="1" aria-label="${KARGO_METIN.artir}">➕</button></div><small class="kd"></small></div>
         <div class="koyk" hidden></div><div class="koyk takimk" hidden></div><div class="koyk takimk uzayk" hidden></div>
@@ -799,6 +800,21 @@ export class Hud {
     k.querySelector('.kd')!.textContent = sel.kargo.durum;
     k.querySelector<HTMLButtonElement>('[data-kamyonet="-1"]')!.disabled = sel.kargo.n <= KARGO.enAz;
     k.querySelector<HTMLButtonElement>('[data-kamyonet="1"]')!.disabled = sel.kargo.n >= KARGO.enCok;
+  }
+
+  /** Tören sürerken saat tam 09:05 gösterir (saat normalde çeyrek adımlıdır). */
+  anmaSaat(): void { this.clockTime.textContent = ANMA_EKRAN.saat; }
+  /** 10 Kasım yazısı (null: gizle). Üst şeridin sağında yer yoksa altına, sağ düğmelerin soluna iner. */
+  anma(durus: boolean | null): void {
+    const el = this.root.querySelector<HTMLElement>('.anma')!;
+    el.hidden = durus === null;
+    if (durus === null) return;
+    const h = `<b>${ANMA_EKRAN.yil}</b>${durus ? `<small>${ANMA_EKRAN.durus}</small>` : ''}`;
+    if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; el.setAttribute('aria-label', ANMA_EKRAN.etiket); }
+    const s = this.root.querySelector('.stats')!.getBoundingClientRect(), c = this.root.querySelector('.controls')!.getBoundingClientRect(), W = innerWidth;
+    const yanda = W - s.right > el.offsetWidth + 28;
+    el.style.top = `${Math.round(yanda ? s.top : s.bottom + 8)}px`;
+    el.style.right = `${Math.round(c.top > (yanda ? s.top : s.bottom + 8) + el.offsetHeight ? 12 : W - c.left + 10)}px`;
   }
 
   /** Kalkışın geri sayımı (null: gizle). */

@@ -1,6 +1,6 @@
 # Takvimde gün, 10 Kasım, mahya, kent meydanı ve bando (SORULAR 251 + 252)
 
-**Durum (2026-12-27): A-F önerildiği gibi onaylandı; 1. adım bitti.** Taslak: `docs/gorsel-takvim-meydan-taslak.png` (oyunun içinde, gerçek modellerle; bando, direk ve mahya deneme çizimi).
+**Durum (2026-12-27): A-F önerildiği gibi onaylandı; 1. ve 2. adım bitti.** Taslak: `docs/gorsel-takvim-meydan-taslak.png` (oyunun içinde, gerçek modellerle; bando, direk ve mahya deneme çizimi).
 
 ## Temel zorluk
 Bir oyun günü bir ay sürer (6 dakika), yıl 72 dakikadır. Günü gerçek yapmak bütçeyi, tarımı, mevsimi ve maçları bozardı. Bu yüzden gün **yalnızca görünen tarihtir**: saatten hesaplanır, kayda yazılmaz, hiçbir kuralı değiştirmez.
@@ -14,7 +14,7 @@ Bir oyun günü bir ay sürer (6 dakika), yıl 72 dakikadır. Günü gerçek yap
 - 07:00 kısa haber: neden durulduğu bir cümleyle anlatılır (çocuk sirenden korkmasın). Bayraklar yarıya iner.
 - 09:05: yumuşak siren, sağ üstte **1881 – ∞**. Oyun 10 gerçek saniye durur: araç, yaya, tren, vapur ve olay süreleri birlikte bekler. ⏩ süreyi kısaltmaz, kamera serbesttir.
 - **Trafik:** bütün simülasyon durduğu için kuyruk birikmez, kaldığı yerden sürer. Yalnızca araçlar durdurulsaydı yeni araçlar çıkıp tıkanma yapardı.
-- O gün müzik, havai fişek, bando, düğün konvoyu ve kutlama yok. Meydan varsa çevresinde sessizce duran insanlar olur.
+- O gün müzik, havai fişek, bando, düğün konvoyu ve kutlama yok. Meydanın çevresinde sessizce duran insanlar kent meydanı adımına (4) kaldı.
 - 1939’dan itibaren (1900 çağında yok). Siren, ses panelindeki Olaylar ayarına uyar.
 
 ## Ramazan ve mahya
@@ -42,7 +42,7 @@ Bir oyun günü bir ay sürer (6 dakika), yıl 72 dakikadır. Günü gerçek yap
 - F. Bando müziği özgün; İstiklal Marşı ve bilinen marşlar kullanılmaz (İstiklal Marşı’nda herkesin ayakta durması gerekir, oyun içinde fon müziği olması uygun düşmez).
 
 ## Sıra (her biri ayrı commit, ayrı birleştirme, tek satırlık kapatma)
-1. ✅ Önemli günde tarih (`TARIH.acik`). 2. 10 Kasım. 3. Mahya. 4. Kent meydanı ve görevi. 5. Bando, müzik ve iki yeni bayram.
+1. ✅ Önemli günde tarih (`TARIH.acik`). 2. ✅ 10 Kasım (`ANMA.acik`; `docs/gorsel-10-kasim.png`). 3. Mahya. 4. Kent meydanı ve görevi. 5. Bando, müzik ve iki yeni bayram.
 
 ## Denetlenecek
-Telefonda saat kutusunun genişliği (tarih uzuyor); 1881 – ∞ yazısının sağ şerit ve görev rozetiyle çakışması; 09:05’te açık kart, ders, tur, bisiklet turu, takip ve kendi şehrindeki ekip çağrısı; saat atlayan ⏩; kayıttan 09:05 sonrasında açılış (tören tekrar etmesin); çağ geçişinde yıl; karlı ve kapsam görünümü; üçgen bütçesi (bando ve izleyici tek çizim çağrısı). Tarih bilgileri (1939, 19 Mayıs ve 30 Ağustos’un resmî bayram oluş yılı) kodlamadan önce kaynaktan doğrulanır.
+Telefonda saat kutusunun genişliği (tarih uzuyor); 1881 – ∞ yazısının sağ şerit ve görev rozetiyle çakışması; 09:05’te açık kart, ders, tur, bisiklet turu, takip ve kendi şehrindeki ekip çağrısı; saat atlayan ⏩; kayıttan 09:05 sonrasında açılış (tören tekrar etmesin); çağ geçişinde yıl; karlı ve kapsam görünümü; üçgen bütçesi (bando ve izleyici tek çizim çağrısı). Tarihler (arandı, 2026-12-27): 19 Mayıs 3466 sayılı kanunla 20 Haziran 1938’de bayram oldu, yani ilk resmî kutlama 1939; 30 Ağustos 1926 tarihli kanunla (ataturkansiklopedisi.gov.tr). 10 Kasım’ın 1939 başlangıcı ilk ölüm yıldönümü olduğu içindir; o yılki sirenin kaynağı bulunamadı.

@@ -1,3 +1,4 @@
+import { ANMA } from '../data/anma';
 import { KANALLAR, type Kanal, type SesAyar } from '../data/ses';
 import { ORTAM, ORTAM_YOK, kornaAyar, kusOtus, ortamKarisim, type Ortam } from './ortam';
 
@@ -8,10 +9,12 @@ const SEVINC_DOSYALARI = ['ses/cocuk-sevinc-1.mp3', 'ses/cocuk-sevinc-2.mp3'];
 const BAHCE_DOSYA = 'ses/cocuk-bahce.mp3';
 const ZIL_DOSYA = 'ses/okul-zili.mp3';
 
-export type Efekt = 'tik' | 'yol' | 'bolge' | 'hizmet' | 'yik' | 'olmaz' | 'olay' | 'cozuldu' | 'gorev' | 'kilit' | 'deprem' | 'alkis' | 'sevinc' | 'sayim' | 'roket';
+export type Efekt = 'tik' | 'yol' | 'bolge' | 'hizmet' | 'yik' | 'olmaz' | 'olay' | 'cozuldu' | 'gorev' | 'kilit' | 'deprem' | 'alkis' | 'sevinc' | 'sayim' | 'roket' | 'anma';
 
 /** Her karede verilen şehir durumu. */
 export interface SesDurumu {
+  /** 10 Kasım (SORULAR 251): müzik ve neşeli sesler o gün susar. */
+  anma?: boolean;
   hour: number;
   /** Yılın ayı (Mart = 0): ağustos böceği yalnızca sıcak aylarda. */
   ay?: number;
@@ -325,7 +328,31 @@ export class SoundEngine {
     }
   }
 
+  private anma = false;
+
+  /** 10 Kasım sireni: tek tonlu, yumuşak; yavaşça yükselir, durur, yavaşça iner (görev araçlarının iki tonlu sesinden ayrılır). */
+  private anmaSireni(out: AudioNode, t: number, sure: number): void {
+    const ctx = this.ctx!, g = ctx.createGain(), lp = ctx.createBiquadFilter();
+    lp.frequency.value = 1100;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.1, t + 2);
+    g.gain.setValueAtTime(0.1, t + sure - 3);
+    g.gain.linearRampToValueAtTime(0, t + sure);
+    lp.connect(g).connect(out);
+    for (const kat of [1, 1.006]) {
+      const o = ctx.createOscillator();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(190 * kat, t);
+      o.frequency.linearRampToValueAtTime(410 * kat, t + 2.4);
+      o.frequency.setValueAtTime(410 * kat, t + sure - 3);
+      o.frequency.linearRampToValueAtTime(210 * kat, t + sure);
+      o.connect(lp);
+      o.start(t); o.stop(t + sure + 0.05);
+    }
+  }
+
   play(e: Efekt): void {
+    if (this.anma && (e === 'alkis' || e === 'sevinc')) return;
     const kanal: Kanal = e === 'tik' || e === 'yol' || e === 'bolge' || e === 'hizmet' || e === 'yik' || e === 'olmaz' ? 'arayuz' : 'olay';
     if (!this.heard(kanal)) return;
     const out = this.bus[kanal], t = this.ctx!.currentTime + 0.01;
@@ -346,6 +373,7 @@ export class SoundEngine {
       case 'gorev': arp([72, 76, 79, 84], 0.11, 0.7, 0.17); arp([88, 91], 0.07, 0.4, 0.06); break;
       case 'kilit': arp([67, 71, 74, 79], 0.08, 0.6, 0.15, 'triangle'); break;
       case 'sayim': this.tone(out, NOTA(76), t, 0.16, { type: 'triangle', gain: 0.16 }); break;
+      case 'anma': this.anmaSireni(out, t, ANMA.sure); break;
       // Alçaktan gelen gürleme; roket uzaklaşırken söner
       case 'roket': this.burst(out, t, 9, { freq: 130, type: 'lowpass', gain: 0.6, attack: 1.6 }); this.burst(out, t + 1.4, 5.5, { freq: 700, type: 'lowpass', gain: 0.14, attack: 0.8 }); break;
       case 'deprem': this.burst(out, t, 2.6, { freq: 90, type: 'lowpass', gain: 0.7, attack: 0.4 }); break;
@@ -359,6 +387,7 @@ export class SoundEngine {
 
   update(s: SesDurumu): void {
     const ctx = this.ctx;
+    this.anma = !!s.anma;
     if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
     const night = s.hour < 6 || s.hour >= 20.5;
@@ -412,7 +441,7 @@ export class SoundEngine {
     }
 
     // Müzik: akor dizisi C-Am-F-G, her akor 8 vuruş; gece yavaş, seyrek ve pes
-    if (!this.heard('muzik')) { this.nextBeat = now + 0.2; return; }
+    if (!this.heard('muzik') || this.anma) { this.nextBeat = now + 0.2; return; }
     const step = night ? 0.62 : 0.42;
     while (this.nextBeat < now + 0.25) {
       const at = Math.max(this.nextBeat, now + 0.01);

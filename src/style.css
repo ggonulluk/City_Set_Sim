@@ -1606,3 +1606,11 @@ html, body {
 .okart .osay button:disabled { opacity: .35; cursor: default; }
 .okart .obar { height: 10px; border-radius: 5px; background: #e4edf2; overflow: hidden; }
 .okart .obar i { display: block; height: 100%; background: #4caf50; }
+
+/* 10 Kasım (SORULAR 251): sağ üstte sade yazı, dokunuşu geçirir */
+.anma { position: absolute; z-index: 7; pointer-events: none; padding: 7px 16px; border-radius: 14px; background: #1d2733e0; color: #fff; text-align: center; font-family: Georgia, 'Times New Roman', serif; animation: anmaGel 1.2s ease-out; }
+.anma[hidden] { display: none; }
+.anma b { display: block; font-size: 24px; font-weight: 600; letter-spacing: 1px; line-height: 1.2; white-space: nowrap; }
+.anma small { display: block; font-size: 13px; opacity: .85; }
+@keyframes anmaGel { from { opacity: 0; } }
+@media (max-width: 480px), (max-height: 480px) { .anma { padding: 5px 12px; } .anma b { font-size: 19px; } }

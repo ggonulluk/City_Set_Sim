@@ -10,6 +10,8 @@ import { GeoBuilder } from './geo';
 
 /** Yürüyüş saati: oyun hızıyla ilerler (duraklatınca adımlar da durur). */
 export const walkClock = { value: 0 };
+/** Uzuvların salınım payı: 10 Kasım saygı duruşunda 0 (herkes ayakları bitişik durur), öteki zamanlarda 1. */
+export const walkPay = { value: 1 };
 
 /** Orta mesafe ayrıntısı (performans 2. adım): aynı biçim, daha az kenar. `ortaAyrinti(fn)` içinde 1. */
 let orta = 0;
@@ -246,11 +248,12 @@ export function walkMaterial(mat: THREE.MeshStandardMaterial, gait: Gait, poz = 
   const f = (n: number) => n.toFixed(4);
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uWalkT = walkClock;
-    sh.vertexShader = 'uniform float uWalkT;\nattribute vec2 limb;\nattribute vec2 aWalk;\n' + (poz ? 'attribute vec4 aPoz;\n' : '') + sh.vertexShader
+    sh.uniforms.uWalkPay = walkPay;
+    sh.vertexShader = 'uniform float uWalkT;\nuniform float uWalkPay;\nattribute vec2 limb;\nattribute vec2 aWalk;\n' + (poz ? 'attribute vec4 aPoz;\n' : '') + sh.vertexShader
       .replace('#include <color_vertex>', KEEP_COLOR)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
   {
-    float sw = sin(uWalkT * ${f(gait.speed)} + aWalk.x) * aWalk.y;
+    float sw = sin(uWalkT * ${f(gait.speed)} + aWalk.x) * aWalk.y * uWalkPay;
     transformed.y += abs(sw) * 0.004;
     if (limb.x != 0.0) {
       bool arm = abs(limb.x) > 1.5;

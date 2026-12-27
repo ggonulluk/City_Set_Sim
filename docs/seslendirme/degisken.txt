@@ -67,6 +67,8 @@ rozetler.ROZET_METIN.rozetKat
 olaylar.EKIP_METIN.dogru
 olaylar.EKIP_METIN.yanlis
 olaylar.olayTanimi
+olaylar.saatte
+olaylar.olaySaati
 olaylar.MAC_HABER.bitPark
 olaylar.MAC_HABER.bitDolasti
 merkez.MERKEZ_KART.cagri
@@ -137,6 +139,8 @@ takvim.takvimSaati
 takvim.takvimAt
 takvim.fisekAt
 takvim.takvimOlayi
+takvim.onemliGun
+takvim.anmaAni
 gunluk.GUNLUK_METIN.gecenAy
 gunluk.GUNLUK_METIN.nufus
 gunluk.GUNLUK_METIN.yilOzeti
