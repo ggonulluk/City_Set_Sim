@@ -63,6 +63,9 @@ export const SAHNE = { park: 1.4, ekip: 2.8, sedye: 4.2, git: 6, yat: 7.4, don: 
 /** Birlikte çalışılan sahneler (yangın, sızıntı): ekip iner, işin başına yürür, iş biterken toplanır (sn). */
 export const ORTAK = { in: 1.4, bas: 3.8, topla: 2.4 };
 
+/** Olay yerinde el kol hareketi ve alet (SORULAR 249). `acik: false` eski sallanmaya döner. */
+export const HAREKET = { acik: true };
+
 /** Okunan cümleler. */
 export const MERKEZ_METIN = {
   ekipSor: 'Hangi ekip gitsin?',

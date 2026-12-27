@@ -965,3 +965,7 @@ Programda "yönler" listesi iki yerde vardı ve sıraları farklıydı: birinde 
 ## 397. Boş liste de bir durumdur
 
 İskeleler, uzun hatta denizdeki şamandıralarla birlikte tek parça çiziliyordu. Kısa hatta şamandıra sayısı sıfıra inince "hepsini birleştir" işlemi boş listeyle karşılaştı ve durdu; şamandırayla birlikte iskeleler de çizilmedi. Testlerde hep uzun hat kullanıldığı için görülmedi. Bir şeyi sayarken üç durumu denemek gerekir: çok, bir ve hiç.
+
+## 398. Hareketi çizme, tarif et
+
+Bir figürü oynatmak için her karesini ayrı çizmek gerekmez. Görevlinin duruşu yalnızca dört sayıdır: sol kol, sağ kol, gövde eğimi, ellerin yaklaşması. "Saplama" ve "kaldırma" diye iki duruş yazılır, aradaki kareler bu sayıların karışımıyla kendiliğinden çıkar. Animasyonda bunlara ana kare denir. Kürek de aynı sayılardan hesaplanan iki elin arasına yerleştiği için elden kaymaz.

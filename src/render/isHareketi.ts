@@ -1,0 +1,70 @@
+import * as THREE from 'three';
+import { GeoBuilder } from './geo';
+import { HUMAN_GAIT } from './figures';
+
+/**
+ * Olay yerinde çalışan görevlinin el kol hareketi (SORULAR 249). Duruş kişi başına dört sayıdır (`aPoz`),
+ * uzuvları köşe gölgelendiricisi döndürür (`walkMaterial(…, true)`); `elYeri` aynı hesabı alet için işlemcide yapar.
+ */
+export interface Poz {
+  /** Kolun omuzdan açısı: + öne ve yukarı. */
+  sol: number; sag: number;
+  /** Gövdenin kalçadan öne eğimi. */
+  egim: number;
+  /** Ellerin ortaya yaklaşması (0..1). */
+  kapa: number;
+}
+export const DUR: Poz = { sol: 0, sag: 0, egim: 0, kapa: 0 };
+const kar = (a: number, b: number, x: number) => a + (b - a) * x, yum = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
+export const karPoz = (a: Poz, b: Poz, x: number): Poz => ({ sol: kar(a.sol, b.sol, x), sag: kar(a.sag, b.sag, x), egim: kar(a.egim, b.egim, x), kapa: kar(a.kapa, b.kapa, x) });
+
+const SAPLA: Poz = { sol: 0.75, sag: -0.35, egim: 0.95, kapa: 0.6 }, KALDIR: Poz = { sol: 1.25, sag: 0.1, egim: 0.3, kapa: 0.6 };
+/** Kürek: saplar, biraz bekler, kaldırır (1,6 sn). */
+export function kazPoz(t: number): Poz {
+  const f = (((t / 1.6) % 1) + 1) % 1;
+  return karPoz(KALDIR, SAPLA, f < 0.35 ? yum(f / 0.35) : f < 0.5 ? 1 : 1 - yum((f - 0.5) / 0.5));
+}
+/** Anahtar: boruya eğilir, eliyle çevirir. */
+export function anahtarPoz(t: number): Poz {
+  const s = Math.sin(t * 4.5);
+  return { sol: 1.05 - s * 0.12, sag: 1.2 + s * 0.3, egim: 1.05 + s * 0.05, kapa: 0.55 };
+}
+/** Tamirde görevlinin elindeki iş: önce ve en son kürek, arada anahtar; ikinci görevli hep anahtarda. */
+export const isAleti = (oran: number, k: number): 'kurek' | 'anahtar' => (k === 0 && (oran < 0.42 || oran > 0.8) ? 'kurek' : 'anahtar');
+
+const KALCA = HUMAN_GAIT.hip, OMUZ = HUMAN_GAIT.shoulder, KOL = 0.042, EL_X = 0.028;
+/** Elin figür içindeki yeri (yan: −1 sol, 1 sağ); gölgelendiriciyle aynı hesap. */
+export function elYeri(p: Poz, yan: -1 | 1, out: THREE.Vector3): THREE.Vector3 {
+  const a = yan < 0 ? p.sol : p.sag, y = OMUZ - KOL * Math.cos(a) - KALCA, z = KOL * Math.sin(a), c = Math.cos(p.egim), s = Math.sin(p.egim);
+  return out.set(yan * (EL_X - p.kapa * KOL * 0.55), KALCA + y * c - z * s, z * c + y * s);
+}
+/** Kürek ellerin arasından geçer: `m` figürün içindeki yeri. */
+const A = new THREE.Vector3(), B = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), ILERI = new THREE.Vector3(0, 0, 1), BIR = new THREE.Vector3(1, 1, 1);
+export function kurekYeri(p: Poz, m: THREE.Matrix4): THREE.Matrix4 {
+  elYeri(p, -1, A); elYeri(p, 1, B);
+  return m.compose(A, Q.setFromUnitVectors(ILERI, B.subVectors(A, B).normalize()), BIR);
+}
+/** Anahtarın ağzı aşağı, boruya bakar; kolla birlikte döner. */
+export function anahtarYeri(p: Poz, m: THREE.Matrix4): THREE.Matrix4 {
+  elYeri(p, 1, A);
+  return m.compose(A, Q.setFromEuler(E.set(0.75, (p.sag - 1.2) * 1.8, 0, 'YXZ')), BIR);
+}
+/** Gövde eğilince baretin yeri. */
+export function basYeri(p: Poz, m: THREE.Matrix4): THREE.Matrix4 {
+  const c = Math.cos(p.egim), s = Math.sin(p.egim);
+  return m.makeRotationX(p.egim).setPosition(0, KALCA - KALCA * c, -KALCA * s);
+}
+/** İşe yürürken kürek omuzda. */
+export const OMUZDA = new THREE.Matrix4().makeRotationX(Math.PI - 0.5).setPosition(0.03, 0.108, 0.012);
+
+/** Ucu +z'de; orta nokta öndeki elde. */
+export function kurekModeli(): THREE.BufferGeometry {
+  return new GeoBuilder().add(new THREE.CylinderGeometry(0.0035, 0.0035, 0.115, 6).rotateX(Math.PI / 2).translate(0, 0, -0.012), '#a87a48')
+    .box(0.022, 0.005, 0.005, 0, -0.0025, -0.07, '#3a3f46')
+    .add(new THREE.BoxGeometry(0.03, 0.005, 0.036).translate(0, 0, 0.06), '#8d98a5').add(new THREE.CylinderGeometry(0.015, 0.015, 0.005, 10).translate(0, 0, 0.078), '#8d98a5').build();
+}
+export function anahtarModeli(): THREE.BufferGeometry {
+  const g = new GeoBuilder().box(0.008, 0.006, 0.05, 0, -0.003, 0.018, '#c8473a');
+  for (const s of [-1, 1]) g.box(0.006, 0.008, 0.018, s * 0.008, -0.004, 0.05, '#aab4c0');
+  return g.box(0.022, 0.008, 0.008, 0, -0.004, 0.042, '#aab4c0').build();
+}

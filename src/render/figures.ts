@@ -240,12 +240,13 @@ export function keepColorMaterial(mat: THREE.MeshStandardMaterial): THREE.MeshSt
 /**
  * Malzemeye yürüyüşü ekle. Geometride 'limb' (modelden) ve 'aWalk' (örnek başına) öznitelikleri olmalı.
  * 'aWalk' = (faz, yürüyor 0..1): duran figürün uzuvları düz durur.
+ * `poz`: çalışan görevliler (isHareketi.ts) için örnek başına 'aPoz' = (sol kol, sağ kol, öne eğim, ellerin yaklaşması).
  */
-export function walkMaterial(mat: THREE.MeshStandardMaterial, gait: Gait): THREE.MeshStandardMaterial {
+export function walkMaterial(mat: THREE.MeshStandardMaterial, gait: Gait, poz = false): THREE.MeshStandardMaterial {
   const f = (n: number) => n.toFixed(4);
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uWalkT = walkClock;
-    sh.vertexShader = 'uniform float uWalkT;\nattribute vec2 limb;\nattribute vec2 aWalk;\n' + sh.vertexShader
+    sh.vertexShader = 'uniform float uWalkT;\nattribute vec2 limb;\nattribute vec2 aWalk;\n' + (poz ? 'attribute vec4 aPoz;\n' : '') + sh.vertexShader
       .replace('#include <color_vertex>', KEEP_COLOR)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
   {
@@ -254,16 +255,21 @@ export function walkMaterial(mat: THREE.MeshStandardMaterial, gait: Gait): THREE
     if (limb.x != 0.0) {
       bool arm = abs(limb.x) > 1.5;
       float pv = arm ? ${f(gait.shoulder)} : ${f(gait.hip)};
-      float a = sw * ${f(gait.swing)} * sign(limb.x) * (arm ? -0.8 : 1.0);
+      float a = sw * ${f(gait.swing)} * sign(limb.x) * (arm ? -0.8 : 1.0)${poz ? ' - (arm ? (limb.x < 0.0 ? aPoz.x : aPoz.y) : 0.0)' : ''};
       float c = cos(a), s = sin(a);
       float h0 = sign(transformed.${gait.axis}) * ${f(gait.reach ?? 0)};
       float y = transformed.y - pv, h = transformed.${gait.axis} - h0;
-      transformed.y = pv + y * c - h * s;
+${poz ? '      if (arm) transformed.x += sign(limb.x) * y * aPoz.w * 0.55;\n' : ''}      transformed.y = pv + y * c - h * s;
       transformed.${gait.axis} = h0 + h * c + y * s;
-    }
+    }${poz ? `
+    if (abs(limb.x) != 1.0) {
+      float pc = cos(aPoz.z), ps = sin(aPoz.z), py = transformed.y - ${f(gait.hip)}, pz = transformed.z;
+      transformed.y = ${f(gait.hip)} + py * pc - pz * ps;
+      transformed.z = pz * pc + py * ps;
+    }` : ''}
   }`);
   };
-  mat.customProgramCacheKey = () => `walk-${gait.axis}-${gait.hip}-${gait.shoulder}-${gait.speed}-${gait.swing}-${gait.reach ?? 0}`;
+  mat.customProgramCacheKey = () => `walk-${gait.axis}-${gait.hip}-${gait.shoulder}-${gait.speed}-${gait.swing}-${gait.reach ?? 0}${poz ? '-poz' : ''}`;
   return mat;
 }
 
