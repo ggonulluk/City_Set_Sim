@@ -13,7 +13,7 @@ export interface RailWorld {
   readonly roads: Uint8Array;
   /** Kavşak düzeni; 3 (katlı) hemzemin geçitte yol rayın üstünden geçer. */
   readonly junctions: Uint8Array;
-  readonly version: { rails: number };
+  readonly version: { rails: number; roads: number };
 }
 
 /** Hat: aynı türden bitişik raylar. Tren iki uçtaki istasyon arasında gidip gelir. */
@@ -62,6 +62,7 @@ export class RailNet {
   /** Bariyeri inmiş hemzemin geçitler. */
   private closed = new Set<number>();
   private seen = -1;
+  private seenYol = -1;
   private nextId = 1;
 
   constructor(private w: RailWorld) {}
@@ -99,10 +100,24 @@ export class RailNet {
   }
 
   refresh(): void {
-    if (this.seen === this.w.version.rails) return;
+    if (this.seen === this.w.version.rails) { this.gecitTazele(); return; }
     this.seen = this.w.version.rails;
+    this.seenYol = this.w.version.roads;
     this.buildLines();
     this.placeTrains();
+  }
+
+  /** Hattın hemzemin geçitleri; üst geçitte bariyer yok. */
+  private gecitBul(l: RailLine): void {
+    l.crossIdx = [];
+    if (l.kind === 1) l.route.forEach((k, n) => { if (this.w.roads[k] && this.w.junctions[k] !== 3) l.crossIdx.push(n); });
+  }
+
+  /** Raydan sonra yapılan (ya da kaldırılan) yol geçidi değiştirir; trenler yerinde kalır (SORULAR 242). */
+  private gecitTazele(): void {
+    if (this.seenYol === this.w.version.roads) return;
+    this.seenYol = this.w.version.roads;
+    for (const l of this.lines) this.gecitBul(l);
   }
 
   private buildLines(): void {
@@ -137,9 +152,9 @@ export class RailNet {
         line.route = route;
         route.forEach((k, n) => {
           if (this.isStop(k, kind)) line.stopIdx.push(n);
-          if (kind === 1 && this.w.roads[k] && this.w.junctions[k] !== 3) line.crossIdx.push(n); // üst geçitte bariyer yok
         });
       }
+      this.gecitBul(line);
       this.lines.push(line);
     }
     }

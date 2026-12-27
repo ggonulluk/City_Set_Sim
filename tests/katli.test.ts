@@ -40,6 +40,22 @@ describe('katlı kavşak', () => {
   });
 });
 
+it('raydan sonra yapılan yolda da bariyer iner, yol kalkınca geçit de kalkar; trenler yerinden oynamaz (SORULAR 242)', () => {
+  const w = new World(5, 40, { flat: true });
+  w.placeRails(row(5, 10, 20), Ray.Tren);
+  w.placeStop(6, 10); w.placeStop(23, 10);
+  for (let n = 0; n < 60; n++) w.step();
+  const once = w.railNet.trains.map((t) => t.s);
+  w.placeRoads(col(15, 2, 20), RoadType.Cadde);
+  expect(w.railNet.activeLines[0].crossIdx.length).toBe(1);
+  expect(w.railNet.trains.map((t) => t.s)).toEqual(once);
+  let closed = false;
+  for (let n = 0; n < 900 && !closed; n++) { w.step(); closed = w.railNet.closedCrossing(w.idx(15, 10)); }
+  expect(closed).toBe(true);
+  w.bulldoze([[15, 10]]);
+  expect(w.railNet.activeLines.every((l) => l.crossIdx.length === 0)).toBe(true);
+});
+
 describe('tünel', () => {
   /** Ortada kayalık bir sırt; iki yanında yol. */
   function ridge() {
