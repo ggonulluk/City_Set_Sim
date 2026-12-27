@@ -39,7 +39,7 @@ import { SEFER_METIN } from '../src/data/sefer';
 import { GAR_METIN } from '../src/data/gar';
 import { OTOBUSLERIM_METIN } from '../src/data/otobuslerim';
 import { DURAK_KART_METIN } from '../src/data/durakTalep';
-import { TOPLU_METIN } from '../src/data/topluTasima';
+import { ISKELE_METIN, TOPLU_METIN } from '../src/data/topluTasima';
 import { TAKIM_ADLARI, TAKIM_METIN } from '../src/data/takim';
 import { GISE_METIN } from '../src/data/gise';
 import { YAYA_UST_METIN } from '../src/data/yayaUst';
@@ -103,7 +103,7 @@ it('okunan sabit metinlerin hepsi seslendirme listesinde (bütün çağlar)', ()
   for (const x of Object.values(KREDI_METIN.red)) for (const n of ['', ...Object.values(BUTCE_NEDEN.soz)]) bak('krediRed', `${x} ${n}`);
   for (const [k, x] of Object.entries(KREDI_METIN)) if (/haber|destek|surer|aciklama|yetmez/.test(k)) bak(`kredi ${k}`, x);
   agac('raporGelir', RAPOR_METIN.gelirSoz); agac('raporGider', RAPOR_METIN.giderSoz);
-  for (const [k, t] of Object.entries(KOPRU_TUR)) bak(`kopru ${k}`, ipucuSozu(`${t.ad} · ${t.ipucu}`)); agac('kopruM', KOPRU_METIN); for (const [k, x] of Object.entries(TOPLU_METIN)) if (!/^(baslik|yeter|goster|gunDugme|gunOnce|gunSuruyor|gunBekle)$/.test(k)) bak(`toplu ${k}`, x);
+  for (const [k, t] of Object.entries(KOPRU_TUR)) bak(`kopru ${k}`, ipucuSozu(`${t.ad} · ${t.ipucu}`)); agac('kopruM', KOPRU_METIN); agac('iskele', ISKELE_METIN); for (const [k, x] of Object.entries(TOPLU_METIN)) if (!/^(baslik|yeter|goster|gunDugme|gunOnce|gunSuruyor|gunBekle)$/.test(k)) bak(`toplu ${k}`, x);
   agac('akademi', Object.fromEntries(Object.values(AKADEMI).map((a) => [a.ad, [a.bitti, ...a.adimlar.map((x) => x.metin)]]))); agac('akM', AKADEMI_METIN); agac('koy', KOY_METIN); agac('koyAd', KOY_HIZMET_AD);
   for (const x of [...Object.values(BINA_KART.ad).flat(), ...Object.values(BINA_KART.koyAd)]) bak('binaAd', `${x}.`); agac('binaSoz', BINA_KART.soz); agac('kazancSoz', BINA_KART.kazancSoz); for (const r of BINA_RENK) bak('renk', `${r.ad}.`); bak('renk', BINA_RENK_METIN.sor); bak('renk', `${BINA_RENK_METIN.kendi}.`);
   agac('takim', TAKIM_METIN.engel); agac('takim', TAKIM_METIN.guc); agac('takim', TAKIM_METIN.destek); for (const x of [TAKIM_METIN.tamGuc, TAKIM_METIN.berabere, TAKIM_METIN.kaybetti]) bak('takim', x); for (const x of [TAKIM_METIN.calisiyor, TAKIM_METIN.adSec]) bak('takim', x); for (const ad of TAKIM_ADLARI) for (const x of ['', TAKIM_METIN.var, ...Object.values(TAKIM_METIN.kuruldu), ...Object.values(TAKIM_METIN.kazandi), TAKIM_METIN.kupa, TAKIM_METIN.kupalar]) bak('takimAd', `${x} ${ad}.`.trim());

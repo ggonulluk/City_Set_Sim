@@ -961,3 +961,7 @@ Kayıt dosyası "simit tezgâhı" diye yazmaz, süsün listedeki sıra numarası
 ## 396. Aynı adı taşıyan iki liste
 
 Programda "yönler" listesi iki yerde vardı ve sıraları farklıydı: birinde 0 numara doğu, ötekinde güney demek. Bir parçayı taşırken yanlış listeyi kullanınca bütün banklar çeyrek tur döndü. Testler geçiyordu, hatayı ekran görüntüsü gösterdi. Bir sayının anlamı hangi listeye ait olduğuna bağlıysa, listeye kendi adını vermek ve sırasını testle sabitlemek gerekir.
+
+## 397. Boş liste de bir durumdur
+
+İskeleler, uzun hatta denizdeki şamandıralarla birlikte tek parça çiziliyordu. Kısa hatta şamandıra sayısı sıfıra inince "hepsini birleştir" işlemi boş listeyle karşılaştı ve durdu; şamandırayla birlikte iskeleler de çizilmedi. Testlerde hep uzun hat kullanıldığı için görülmedi. Bir şeyi sayarken üç durumu denemek gerekir: çok, bir ve hiç.

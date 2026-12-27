@@ -21,7 +21,8 @@ import { GOREV_GEC } from './data/gorevler';
 import { durakEylem } from './sim/durak';
 import { durakSonuc } from './sim/otobus';
 import { OTOBUS, OTOBUS_METIN } from './data/otobus';
-import { TOPLU, TOPLU_METIN } from './data/topluTasima';
+import { iskeleNeden } from './sim/iskeleNeden';
+import { ISKELE_METIN, TOPLU, TOPLU_METIN } from './data/topluTasima';
 import { TekKart } from './ui/tekKart';
 import { BOLGE_TAHMIN, CAG_SECIM, sonrakiCag, type Cag } from './data/binalar';
 import { ustGecitIsabet } from './sim/ustGecitSec';
@@ -156,7 +157,7 @@ import { Baslangic, type DevamBilgi } from './ui/baslangic';
 import { EkranKaybi } from './ui/ekranKaybi';
 import { dosyaAdi, dosyaIndir, dosyaOku, dosyaSec, dosyaYap, korumaIste } from './ui/dosya';
 import { GIDA, TAZE, HIZMETLER, KAPSAM_BILGI, hizmetAd, hizmetIkon, hizmetVar, gercekYerde, IKONIK_METIN, type HizmetId as HizmetIdT, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
-import { RAY, RAYLAR, TELEFERIK, type RayTuru } from './data/raylar';
+import { RAY, RAYLAR, TELEFERIK, VAPUR, type RayTuru } from './data/raylar';
 import type { Train } from './sim/rail';
 import { durakKare, durakTuru, ISKELE } from './sim/yolcu';
 import { hatNokta, vapurMu } from './sim/vapur';
@@ -369,6 +370,9 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
   }
   // SORULAR 169: ray durağına yürüyecek yol yoksa söyle
   if (t === 'ray' && n && tools.railMode === 4 && world.traffic.yolcular.yolsuz(tools.sonDurak)) hud.say(TOPLU_METIN.yolsuz, -1, -1, 'yapim');
+  // SORULAR 247: yeni vapur hattına yolcu gelemiyorsa nedeni (📍 eksik olan iskele)
+  const nd = t === 'ray' && n && tools.railMode === VAPUR.mod ? iskeleNeden(world, tools.sonDurak) : null;
+  if (nd) hud.say(ISKELE_METIN[nd.ne], nd.k % world.size, Math.floor(nd.k / world.size), 'yapim');
   // Not 111: yeni katlı kavşakta dönüş yolu yoksa söyle (📍 kavşak)
   if (t === 'kavsak' && n && world.katliUyari) { hud.say(KATLI_METIN.uyari, world.katliUyari.i, world.katliUyari.j, null); sound.play('olmaz'); }
   world.katliUyari = null;
@@ -731,7 +735,9 @@ input.onTap = (ndc) => {
   const tan = t && !world.rotatable(t.i, t.j) && !dertli ? tanitimAt(t.i, t.j) : null;
   if (tan) {
     const d = TANITIM[tan], durak = t ? world.traffic.yolcular.durakAt(world.idx(t.i, t.j)) : -1;
+    const nd = t ? iskeleNeden(world, world.idx(t.i, t.j)) : null;
     if (t && world.traffic.yolcular.yolsuz(world.idx(t.i, t.j))) hud.say(TOPLU_METIN.yolsuz, -1, -1, null);
+    else if (nd?.ne === 'yol') hud.say(ISKELE_METIN.karsiYol, nd.k % world.size, Math.floor(nd.k / world.size), null); // SORULAR 247
     else if (durak >= 0 && DURAK_TALEP.acik) {
       durakAc(durak, tan);
       speech.say(`${d.ad}: ${d.metin}`, true); // dokunuldu: hep okunur

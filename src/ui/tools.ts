@@ -165,7 +165,10 @@ export class ToolController {
       }
       else if (this.tool === 'kavsak') n = w.setJunctions(tiles, this.junctionType);
       else if (this.tool === 'ray' && this.railMode === PIST.mod) n = w.placePiste(tiles) ? tiles.length : 0;
-      else if (this.tool === 'ray' && this.railMode === VAPUR.mod) n = w.placeVapur([this.start.i, this.start.j], [this.current.i, this.current.j]) ? 1 : 0;
+      else if (this.tool === 'ray' && this.railMode === VAPUR.mod) {
+        n = w.placeVapur([this.start.i, this.start.j], [this.current.i, this.current.j]) ? 1 : 0;
+        this.sonDurak = n ? w.vapurlar[w.vapurlar.length - 1][0] : -1;
+      }
       else if (this.tool === 'ray' && this.railMode === TELEFERIK.mod) n = w.placeCable([this.start.i, this.start.j], [this.current.i, this.current.j]) ? 1 : 0;
       else if (this.tool === 'ray' && this.railMode === 4) {
         n = w.placeStop(this.current.i, this.current.j) ? 1 : 0;

@@ -38,6 +38,15 @@ export const TOPLU_METIN = {
   gosterildi: '🚏 Buradaki evler durağa uzak. Yakınlarına bir durak kur.',
 };
 
+/** Vapur hattına neden yolcu gelmediği hat kurulunca söylenir (SORULAR 247). `acik: false` kapatır. */
+export const ISKELE_NEDEN = { acik: true };
+export const ISKELE_METIN = {
+  yol: '⛴️ Bu iskeleye yol yok. Yanına yol ya da patika getir ki yolcular gelebilsin.',
+  karsiYol: '⛴️ Karşı iskeleye yol yok. Oraya da yol ya da patika getir ki yolcular gelebilsin.',
+  ev: '⛴️ Vapur yolcu bekliyor. İskelenin yakınına ev kur.',
+  karsi: '⛴️ Yolcuların gideceği yer yok. Karşı iskelenin yakınına dükkân ya da fabrika kur.',
+};
+
 /**
  * Aktarma (SORULAR 236): yolcu inince yakındaki başka hattın durağına yürür ve yeniden biner.
  * `acik: false` kapatır: herkes tek araçla gider (eski davranış).
