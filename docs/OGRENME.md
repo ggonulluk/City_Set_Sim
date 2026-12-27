@@ -992,3 +992,6 @@ Simülasyon saniyede 10 adım atar, ekran ise 60 kare çizer. Aradaki kareleri d
 
 ## 404. Test de yanılabilir
 Arka tekerlek testi önce “arka, önün içinden geçmiyor” diye kaldı. Kolay yol beklentiyi gevşetmekti; onun yerine tekerleklerin izini sayı sayı yazdırdık. Hata testteydi: her karede yeni bir araç nesnesi yaratıyor, program da onu ilk kez gördüğü araç sanıp geçmişini unutuyordu. Test düzelince bu kez gerçek bir kusur çıktı: uzun aracın arkası kaldırım köşesine fazla yaklaşıyordu. Yanlış kurulmuş bir test, hem olmayan hatayı gösterir hem de olanı saklar.
+
+## 405. Eğmek yerine kaydırmak
+Bir kutuyu döndürerek eğersen bir kenarı yere gömülür, öteki havaya kalkar. Araçları yatırırken bunun yerine kaydırma (İngilizcesi shear) kullandık: yerdeki nokta hiç oynamaz, yükseldikçe yana kayma artar. Üst üste duran bir deste kâğıdı yandan itmek gibi: alttaki kâğıt yerinde durur, en üstteki en çok kayar. Gerçek araçta da tekerlek yolda kalır, yaylanan gövdedir.

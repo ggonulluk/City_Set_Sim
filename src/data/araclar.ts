@@ -136,6 +136,11 @@ export const ARAC_AKIS = {
   suzul: 2.5, enUzak: 1.2,
   /** Arka tekerlek şeritteki gövdenin peşinden gelir (2. adım; false: yön doğrudan yolun eğrisinden). Dingil arası = dingil × araç uzunluğu, en çok dingilEn (kare). */
   arka: true, dingil: 0.15, dingilEn: 0.24,
+  /**
+   * Gövde frende öne, kalkışta arkaya, virajda dışa hafif yatar (3. adım; yatma: false kapatır; uzak görünümde çizilmez).
+   * Tekerlekler yerinde kalır, gövdenin üstü kayar: kayma = ivme × pay, en çok yatEn (yüksekliğin oranı). yatHiz: yaylanma (1/saniye).
+   */
+  yatma: true, yatFren: 0.04, yatViraj: 0.04, yatEn: 0.12, yatHiz: 7,
   /** Bu kadar oyun saniyesi atlanırsa (saat değişti, araç uzun süre çizilmedi) araç doğrudan yerine geçer. */
   kopuk: 1,
 };

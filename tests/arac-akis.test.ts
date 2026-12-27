@@ -8,7 +8,7 @@ import { aracOfset, pose, type Car, type Pose } from '../src/sim/traffic';
 const bos = (): Pose => ({ x: 0, z: 0, dx: 0, dz: 0 });
 
 describe('araçların akıcı çizimi (SORULAR 250)', () => {
-  afterEach(() => { ARAC_AKIS.acik = ARAC_AKIS.arka = true; });
+  afterEach(() => { ARAC_AKIS.acik = ARAC_AKIS.arka = true; ARAC_AKIS.yatma = true; });
 
   it('şehirde sıçrama ve geri gitme yok; eski çizimde vardı', () => {
     const w = buildDemoCity(), akis = new AracAkisi(), p = bos(), e = bos();
@@ -81,6 +81,31 @@ describe('araçların akıcı çizimi (SORULAR 250)', () => {
     for (const a of [oto, tir]) expect(a.ark).toBeLessThan(a.on - 0.005); // arka, öndekinden içeriden geçer
     // Şerit çizgisi köşeden en az 0,18 uzakta; arka tekerlek ona yakın kalır
     expect(Math.min(oto.kose, tir.kose)).toBeGreaterThan(0.12);
+  });
+
+  it('gövde frende öne, kalkışta arkaya, virajda dışa yatar; düz giderken dik durur, tekerlek yerinde kalır', () => {
+    const w = { size: 20, roads: new Uint8Array(400).fill(3), tekYon: new Uint8Array(400), gobekMi: () => false };
+    const yol = (path: number[], hiz: (s: number) => number) => {
+      const akis = new AracAkisi(), p = bos(), c = { id: 1, path, k: 1, t: 0, v: 0, lane: 1, kind: 0 } as unknown as Car, iz: { s: number; on: number; yan: number }[] = [];
+      let s = 1;
+      for (let n = 0; n < 400; n++) {
+        c.v = hiz(s); s = Math.min(path.length - 1.01, s + c.v / 60); c.k = Math.floor(s); c.t = s - c.k;
+        akis.yer(w, c, n / 60, 0, p); iz.push({ s, on: akis.on, yan: akis.yan });
+        expect(Math.max(Math.abs(akis.on), Math.abs(akis.yan))).toBeLessThanOrEqual(ARAC_AKIS.yatEn);
+      }
+      return iz;
+    };
+    const duz = yol([200, 201, 202, 203, 204, 205, 206, 207], (s) => (s < 4 ? 1.2 : 0));
+    expect(Math.min(...duz.map((d) => d.on))).toBeLessThan(-0.03); // kalkış: arkaya
+    expect(Math.max(...duz.map((d) => d.on))).toBeGreaterThan(0.03); // fren: öne
+    expect(Math.max(...duz.map((d) => Math.abs(d.yan)))).toBeLessThan(1e-6);
+    expect(Math.abs(duz[399].on)).toBeLessThan(1e-3); // durunca doğrulur
+    // Doğuya giderken güneye (sağa) döner: dışı kuzey, aracın yerel +x'i (dz, -dx) kuzeye bakar
+    const sag = yol([203, 204, 205, 225, 245, 265], () => 1.2), sol = yol([203, 204, 205, 185, 165, 145], () => 1.2);
+    expect(Math.max(...sag.map((d) => d.yan))).toBeGreaterThan(0.03);
+    expect(Math.min(...sol.map((d) => d.yan))).toBeLessThan(-0.03);
+    ARAC_AKIS.yatma = false;
+    expect(yol([203, 204, 205, 225, 245, 265], () => 1.2).every((d) => d.on === 0 && d.yan === 0)).toBe(true);
   });
 
   it('takip ve dokunuş aracın göründüğü yeri kullanır; kapatılınca eski çizim döner', () => {

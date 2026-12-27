@@ -130,8 +130,8 @@ export class CarView {
   }
   private e = new THREE.Euler(0, 0, 0, 'YXZ');
 
-  /** yatik: araç yolun eğimine göre burnunu kaldırır ya da indirir (SORULAR 161). */
-  private place(mesh: THREE.InstancedMesh, k: number, ps: Pose, lift: number, color: THREE.Color, yatik = false, boy = 1): void {
+  /** yatik: araç yolun eğimine göre burnunu kaldırır ya da indirir (SORULAR 161). on, yan: gövdenin yatması (SORULAR 250). */
+  private place(mesh: THREE.InstancedMesh, k: number, ps: Pose, lift: number, color: THREE.Color, yatik = false, boy = 1, on = 0, yan = 0): void {
     // Katlı kavşak: üst eksende giden araç köprüye çıkar
     const axis = Math.abs(ps.dz) > Math.abs(ps.dx) ? 0 : 1, yaw = Math.atan2(ps.dx, ps.dz);
     let y = this.yolY(ps.x, ps.z, axis);
@@ -142,7 +142,10 @@ export class CarView {
       this.q.setFromEuler(this.e.set(-Math.atan2(on - arka, 2 * d), yaw, 0));
     } else this.q.setFromAxisAngle(this.up, yaw);
     this.p.set(ps.x, y + lift, ps.z);
-    mesh.setMatrixAt(k, this.m.compose(this.p, this.q, this.s.setScalar(boy)));
+    this.m.compose(this.p, this.q, this.s.setScalar(boy));
+    // Yatma: yükseldikçe kayar, yerdeki tekerlek oynamaz (dikey eksene ön ve yan eksenden pay)
+    if (on || yan) { const e = this.m.elements; for (let q = 0; q < 3; q++) e[4 + q] += yan * e[q] + on * e[8 + q]; }
+    mesh.setMatrixAt(k, this.m);
     mesh.setColorAt(k, color);
   }
 
@@ -172,8 +175,10 @@ export class CarView {
       if (!ARAC_AKIS.acik) pose(N, c.path[c.k - 1] ?? -1, tile, c.path[c.k + 1] ?? -1, Math.min(0.999, c.t + c.v * tickDt * alpha), aracOfset(w.roads[tile], !!w.tekYon[tile], c), this.pose, w.gobekMi(tile));
       if (!gorunur(this.pose.x, this.pose.z)) continue; // ekran dışı: çizilmez
       if (this.park.length) yanindanGec(this.park, this.pose);
-      if (c.dugun !== undefined) { const q = c.dugun ? 1 : 0; if (susSay[q] < DUGUN.araba) this.place(this.sus[q], susSay[q]++, this.pose, 0.04, WHITE, !this.uzak); }
-      this.place(mesh, n, this.pose, 0.04, c.dugun === 0 ? WHITE : c.kind === AracTuru.Kargo && !this.old ? CARGO_COLORS[c.color % 8] : c.kind >= 4 ? WHITE : !this.old && !this.fifties && c.kind === 0 ? CAR_COLORS[(c.color + (c.id & 1) * 8) % 16] : (this.old ? (c.kind === 0 ? CAR_COLORS_1900 : CART_COLORS_1900) : c.kind === 0 ? CAR_COLORS_1950 : TRUCK_COLORS)[c.color % 8], !this.uzak);
+      // Atlı arabalar yatmaz
+      const yat = !this.uzak && ARAC_AKIS.acik && !(this.old && slot), on = yat ? this.akis.on : 0, yan = yat ? this.akis.yan : 0;
+      if (c.dugun !== undefined) { const q = c.dugun ? 1 : 0; if (susSay[q] < DUGUN.araba) this.place(this.sus[q], susSay[q]++, this.pose, 0.04, WHITE, !this.uzak, 1, on, yan); }
+      this.place(mesh, n, this.pose, 0.04, c.dugun === 0 ? WHITE : c.kind === AracTuru.Kargo && !this.old ? CARGO_COLORS[c.color % 8] : c.kind >= 4 ? WHITE : !this.old && !this.fifties && c.kind === 0 ? CAR_COLORS[(c.color + (c.id & 1) * 8) % 16] : (this.old ? (c.kind === 0 ? CAR_COLORS_1900 : CART_COLORS_1900) : c.kind === 0 ? CAR_COLORS_1950 : TRUCK_COLORS)[c.color % 8], !this.uzak, 1, on, yan);
       counts[slot]++;
     }
     kinds.forEach((m, k) => { m.count = counts[k]; });

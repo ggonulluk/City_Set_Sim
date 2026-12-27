@@ -9,11 +9,13 @@ import { aracOfset, pose, type Car, type Pose } from '../sim/traffic';
 
 export interface AkisDunyasi { size: number; roads: ArrayLike<number>; tekYon: ArrayLike<number>; gobekMi(k: number): boolean }
 
-/** x: rotada görünen yer (kare sırası + ilerleme), v: hızı, o: yol ortasından uzaklık; ex, ez: rota değişince eski yerinden kalan pay; f: gövdenin ortası, r: arka dingil. */
-interface Durum { yol: number[]; x: number; v: number; o: number; ex: number; ez: number; an: number; px: number; pz: number; dx: number; dz: number; fx: number; fz: number; rx: number; rz: number }
+/** x: rotada görünen yer (kare sırası + ilerleme), v: hızı, o: yol ortasından uzaklık; ex, ez: rota değişince eski yerinden kalan pay; f: gövdenin ortası, r: arka dingil; on, yan: gövdenin yatması. */
+interface Durum { yol: number[]; x: number; v: number; o: number; ex: number; ez: number; an: number; px: number; pz: number; dx: number; dz: number; fx: number; fz: number; rx: number; rz: number; on: number; yan: number }
 
 export class AracAkisi {
   private durum = new WeakMap<Car, Durum>();
+  /** Son `yer` çağrısındaki aracın yatması: gövdenin üstü ne kadar öne (+) ve yana (+: aracın yerel +x'i) kayar, yüksekliğin oranı. */
+  on = 0; yan = 0;
 
   /** Aracın bu karede çizileceği yer; dönen değer üstünde göründüğü kare. an: oyun saniyesi, geri: son adımdan bu adıma kalan süre. */
   yer(w: AkisDunyasi, c: Car, an: number, geri: number, out: Pose): number {
@@ -22,8 +24,8 @@ export class AracAkisi {
     const one = c.k === son && c.durak === undefined ? c.v * A.gecikme * Math.min(1, c.t) : 0;
     const hedef = Math.max(0, Math.min(son + 0.999, c.k + c.t - c.v * geri + one));
     let d = this.durum.get(c), taze = false;
-    if (!d) { this.durum.set(c, (d = { yol: c.path, x: hedef, v: c.v, o: NaN, ex: 0, ez: 0, an, px: NaN, pz: NaN, dx: 0, dz: 1, fx: NaN, fz: NaN, rx: NaN, rz: NaN })); taze = true; }
-    const dt = Math.max(0, an - d.an), once = d.x;
+    if (!d) { this.durum.set(c, (d = { yol: c.path, x: hedef, v: c.v, o: NaN, ex: 0, ez: 0, an, px: NaN, pz: NaN, dx: 0, dz: 1, fx: NaN, fz: NaN, rx: NaN, rz: NaN, on: 0, yan: 0 })); taze = true; }
+    const dt = Math.max(0, an - d.an), once = d.x, hizOnce = d.v;
     d.an = an;
     const yeniYol = d.yol !== c.path, atla = taze || (!yeniYol && dt > A.kopuk);
     if (yeniYol || dt > A.kopuk) { d.yol = c.path; d.x = hedef; d.v = c.v; if (!yeniYol) { d.ex = d.ez = 0; d.o = NaN; } }
@@ -52,8 +54,23 @@ export class AracAkisi {
       else { const n = Math.hypot(out.dx, out.dz) || 1; out.dx /= n; out.dz /= n; }
       d.rx = d.fx - out.dx * L; d.rz = d.fz - out.dz * L;
     }
+    this.yatir(d, atla || yeniYol, dt, hizOnce, out);
     d.px = out.x; d.pz = out.z; d.dx = out.dx; d.dz = out.dz;
     return kare;
+  }
+
+  /** Frende öne, kalkışta arkaya, virajda dışa (3. adım). d.dx, d.dz hâlâ önceki karenin yönüdür. */
+  private yatir(d: Durum, atla: boolean, dt: number, hizOnce: number, out: Pose): void {
+    const A = ARAC_AKIS;
+    if (!A.yatma || atla) d.on = d.yan = 0;
+    else if (dt > 0) {
+      const n = Math.hypot(out.dx, out.dz) || 1, m = Math.hypot(d.dx, d.dz) || 1;
+      const donus = (d.dx * out.dz - d.dz * out.dx) / (n * m * dt); // saniyede kaç radyan; + ise yerel -x'e döner
+      const sinir = (x: number) => Math.max(-A.yatEn, Math.min(A.yatEn, x)), pay = 1 - Math.exp(-A.yatHiz * dt);
+      d.on += (sinir(((hizOnce - d.v) / dt) * A.yatFren) - d.on) * pay;
+      d.yan += (sinir(d.v * donus * A.yatViraj) - d.yan) * pay;
+    }
+    this.on = d.on; this.yan = d.yan;
   }
 
   /** Rotada s kadar ilerideki nokta. */
