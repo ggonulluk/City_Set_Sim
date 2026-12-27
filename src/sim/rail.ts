@@ -36,7 +36,9 @@ export interface RailLine {
   garIdx: number[];
   /** route'un başı ve sonu harita dışına açılıyor mu. */
   dis: [boolean, boolean];
-  /** Gardan ya da kenardan iki kalkış arası (sn); 0: aralık tutulmaz. */
+  /** route içinde kalkış aralığını tutan duraklar: gar, yoksa iki uç. */
+  tutIdx: number[];
+  /** Gardan, uçtan ya da kenardan iki kalkış arası (sn); 0: aralık tutulmaz. */
   aralik: number;
   /** Yer ve yöne göre son kalkış anı. */
   kalkis: Map<string, number>;
@@ -58,8 +60,8 @@ export interface Train {
   gizli?: boolean;
   /** Dışarıdan gelen, henüz inmemiş konuklar. */
   konuk?: number;
-  /** Durduğu garın sırası; kalkarken aralık tutar. */
-  gar?: number;
+  /** Aralığı tutan durağın sırası (gar ya da son durak); kalkarken önceki trene bakar. */
+  tut?: number;
 }
 
 /** DIRS ile aynı sıra: 0 güney (j+1), 1 doğu (i+1), 2 kuzey, 3 batı. */
@@ -163,7 +165,7 @@ export class RailNet {
       }
       tiles.sort((a, b) => a - b);
       const stations = tiles.filter((k) => this.isStop(k, kind));
-      const line: RailLine = { kind, tiles, stations, route: [], stopIdx: [], crossIdx: [], garIdx: [], dis: [false, false], aralik: 0, kalkis: new Map() };
+      const line: RailLine = { kind, tiles, stations, route: [], stopIdx: [], crossIdx: [], garIdx: [], dis: [false, false], tutIdx: [], aralik: 0, kalkis: new Map() };
       const uclar = kind === 1 && SEFER.acik && stations.length ? tiles.filter((k) => this.disUc(k)) : [];
       const route = this.enIyiYol(kind, stations, uclar);
       if (route) {
@@ -247,7 +249,18 @@ export class RailNet {
         // Hepsi aynı yerden, eşit aralıkla: farklı yerlerden çıksalar yolda üst üste binerler
         const s = cikis[0], dir = s === L ? -1 : 1;
         l.aralik = this.turSuresi(l) / n;
+        l.tutIdx = l.garIdx;
         for (let m = 0; m < n; m++) this.trains.push({ id: this.nextId++, line: li, kind: l.kind, s, ps: s, dir, wait: 0.5 + m * l.aralik, gizli: true });
+        return;
+      }
+      if (SEFER.acik && SEFER.aralikHep) {
+        // SORULAR 243: gidiş dönüş turuna eşit yayılır, aralığı iki uçtaki durak tutar
+        l.aralik = this.turSuresi(l) / n;
+        l.tutIdx = [0, L];
+        for (let m = 0; m < n; m++) {
+          const x = (2 * L * m) / n, s = x < L ? x : 2 * L - x;
+          this.trains.push({ id: this.nextId++, line: li, kind: l.kind, s, ps: s, dir: x < L ? 1 : -1, wait: def.durak * 0.5 });
+        }
         return;
       }
       for (let m = 0; m < n; m++) {
@@ -269,12 +282,12 @@ export class RailNet {
   }
 
   /**
-   * Gardan (ya da harita kenarından) bu yöne kalkabilir mi: önceki tren yeni kalktıysa bekler.
+   * Gardan (son duraktan, harita kenarından) bu yöne kalkabilir mi: önceki tren yeni kalktıysa bekler.
    * Hemzemin geçitte takılan trenlere arkadakiler yetişir; aralık burada yeniden açılır.
    */
-  private kalkabilir(t: Train, l: RailLine): boolean {
+  private kalkabilir(l: RailLine, s: number, dir: number): boolean {
     if (!l.aralik) return true;
-    const a = `${t.s}:${t.dir}`, son = l.kalkis.get(a);
+    const a = `${s}:${dir}`, son = l.kalkis.get(a);
     if (son !== undefined && this.saat - son < l.aralik * SEFER.aralikPay) return false;
     l.kalkis.set(a, this.saat);
     return true;
@@ -293,9 +306,9 @@ export class RailNet {
       if (L <= 0) continue;
       if (t.wait > 0) { t.wait -= dt; continue; }
       if (t.gizli) { this.sefereBasla(t, l); continue; }
-      if (t.durak !== undefined && l.garIdx.includes(t.gar ?? -1)) {
-        if (!this.kalkabilir({ ...t, s: t.gar! }, l)) continue;
-        t.gar = undefined;
+      if (t.tut !== undefined) {
+        if (!this.kalkabilir(l, t.tut, t.dir)) continue;
+        t.tut = undefined;
       }
       t.durak = undefined;
       let ds = def.hiz * dt;
@@ -308,7 +321,7 @@ export class RailNet {
       // Önündeki ilk istasyonda dur
       // Pay: adımlar toplanınca durağa 1e-7 kala gelinir; payı yoksa durmadan geçer (SORULAR 244)
       for (const n of t.dir > 0 ? l.stopIdx : [...l.stopIdx].reverse()) {
-        if ((n - t.s) * t.dir > 1e-6 && (s - n) * t.dir >= -1e-6) { s = n; t.wait = l.garIdx.includes(n) ? SEFER.garBekle : def.durak; t.durak = l.route[n]; t.gar = l.garIdx.includes(n) ? n : undefined; this.yanasan.push({ t, k: t.durak }); break; }
+        if ((n - t.s) * t.dir > 1e-6 && (s - n) * t.dir >= -1e-6) { s = n; t.wait = l.garIdx.includes(n) ? SEFER.garBekle : def.durak; t.durak = l.route[n]; t.tut = l.tutIdx.includes(n) ? n : undefined; this.yanasan.push({ t, k: t.durak }); break; }
       }
       // Uçta geri döner: gövde yerinde kalır, baş öbür uca geçer (iki başlı tren)
       const boy = (def.vagon - 1) * RAY.vagonBoy;
@@ -326,10 +339,10 @@ export class RailNet {
   /** Gardan kalkış ya da şehir dışından giriş. */
   private sefereBasla(t: Train, l: RailLine): void {
     const gardan = l.garIdx.includes(t.s) && !t.konuk && t.konuk !== 0;
-    if (!gardan && !this.kalkabilir(t, l)) return;
+    if (!gardan && !this.kalkabilir(l, t.s, t.dir)) return;
     t.gizli = false;
     if (gardan) {
-      t.wait = SEFER.garBekle / 2; t.durak = l.route[t.s]; t.gar = t.s;
+      t.wait = SEFER.garBekle / 2; t.durak = l.route[t.s]; t.tut = t.s;
       this.yanasan.push({ t, k: t.durak });
       return;
     }

@@ -9,6 +9,8 @@ export const SEFER = {
   garBekle: 6,
   /** Aynı yöne iki kalkış arası, eşit aralığın en az bu kadarıdır. */
   aralikPay: 0.8,
+  /** Garı ve dış bağlantısı olmayan hat, tramvay ve metro da aralık tutar (SORULAR 243); false eski düzeni getirir. */
+  aralikHep: true,
   /** Harita dışına çıkan tren bu kadar saniye sonra döner. */
   disarida: 12,
   /** Dışarıdan gelen trendeki konuk (figür) sayısı. */

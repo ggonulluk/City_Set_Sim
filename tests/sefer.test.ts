@@ -30,7 +30,7 @@ const kenarli = (durak: number[]) => {
   return w;
 };
 
-afterEach(() => { SEFER.acik = true; });
+afterEach(() => { SEFER.acik = true; SEFER.aralikHep = true; });
 
 describe('tren seferleri (SORULAR 241)', () => {
   it('tren gardan çıkar, duraklara uğrar, garda biter', () => {
@@ -147,6 +147,31 @@ describe('tren seferleri (SORULAR 241)', () => {
     expect(turizm(w).bagli).toBe(false);
     w.placeRails(sira(0, 20, 20), Ray.Tren); w.placeStop(12, 20);
     expect(turizm(w).turist).toBeGreaterThan(0);
+  });
+
+  it('SORULAR 243: garsız hatta, tramvayda ve metroda da trenler üst üste binmez; kapalıyken eskisi gibi biner', () => {
+    const olc = (tur: 1 | 2 | 3, durak: number[], takil: boolean) => {
+      const w = duz();
+      if (tur === Ray.Tramvay) w.placeRoads(sira(4, 20, 48), 2);
+      w.placeRails(sira(4, 20, 48), tur);
+      for (const i of durak) expect(w.placeStop(i, 20)).toBe(true);
+      w.railNet.refresh();
+      const T = w.railNet.trains, L = hat(w).route.length - 1, gor = new Set<string>();
+      expect(T.length).toBeGreaterThan(1);
+      let ust = 0, say = 0;
+      if (takil) T[0].wait = 25; // hemzemin geçitte uzun süre takılmış gibi
+      kos(w, 400, () => {
+        for (const x of T) if (x.durak !== undefined) gor.add(`${x.id}:${x.durak}`);
+        if (takil && say++ < 1500) return; // aralığın yeniden açılmasına süre tanı
+        const a = T.filter((x) => x.durak === undefined && x.wait <= 0);
+        if (a.some((x) => a.some((y) => x.id < y.id && x.dir === y.dir && Math.abs(x.s - y.s) < Math.min(2, L / 4)))) ust++;
+      });
+      expect(gor.size).toBe(T.length * durak.length); // her tren her durağa uğrar
+      return ust;
+    };
+    for (const tur of [1, 2, 3] as const) for (const d of [[5, 50], [5, 18, 43, 48]]) for (const takil of [false, true]) expect([tur, d, takil, olc(tur, d, takil)]).toEqual([tur, d, takil, 0]);
+    SEFER.aralikHep = false;
+    expect(olc(2, [5, 50], false)).toBeGreaterThan(0);
   });
 
   it('kapalıyken eski davranış: en uzak iki istasyon arası, gar uğrak yeri, dışarısı yok', () => {

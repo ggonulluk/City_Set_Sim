@@ -941,3 +941,7 @@ Garın yolcu alanını 4 kareden 7 kareye çıkarmak tek satırlık bir işti. A
 ## 391. Çalışıyor görünmek yetmez, ölçmek gerekir
 
 Yeni seferler testlerden geçti, ekranda da düzgün görünüyordu. Yine de ölçünce durakta bekleyenler iki katına çıkmıştı. Trenlerin yerini yazdırınca neden ortaya çıktı: üçü aynı noktadaydı. Biri hemzemin geçitte takılınca arkadaki ona yetişiyor, sonra hep birlikte gidiyorlardı; durak önce üç treni birden, sonra uzun süre hiçbirini görmüyordu. Gerçek hayatta otobüslerin art arda gelmesi de böyle olur. Çözümü de aynıdır: ilk durakta (bizde gar) aralığı yeniden açmak, yani önceki yeni kalktıysa sıradakini biraz bekletmek.
+
+## 392. Bilgisayar 0,1'i tam yazamaz
+
+Tramvay her adımda 0,16 kare ilerler. Bunları toplayınca 45. karedeki durağa tam 45'te değil, 44,9999999'da varıyordu. Program "45'e geldi mi?" diye sorunca cevap hayırdı; bir sonraki adımda ise durak "çok yakın, demek ki buradan kalktım" diye atlanıyordu. Sonuç: o durağa hiç tramvay uğramıyordu. Bilgisayar küsuratlı sayıları yaklaşık tutar. Bu yüzden "eşit mi?" yerine "yeterince yakın mı?" diye sorulur.
