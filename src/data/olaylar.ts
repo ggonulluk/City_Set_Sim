@@ -281,6 +281,32 @@ export const olayTanimi = (e: { tur: OlayTuru; yaprak?: boolean; iz?: unknown; b
 
 export const OLAY_TURLERI = Object.keys(OLAYLAR) as OlayTuru[];
 
+/**
+ * Olayların saati (SORULAR 259): [ilk, son) saat; ilk > son ise gece yarısını aşar. Listede olmayan tür (yangın, hastalık,
+ * arıza, sızıntı, kaza gibi) her saat çıkar. `acik: false` eski düzen: hepsi her saat.
+ */
+export const OLAY_SAAT = {
+  acik: true,
+  tur: {
+    resimSergisi: [9, 15],
+    kitapGunu: [9, 17], parkTemizlik: [9, 17], limonata: [10, 17], kacanTop: [10, 18], ucurtma: [10, 18], balon: [10, 18],
+    alisveris: [9, 18], yeniKomsu: [9, 18], cicekSula: [8, 18], kusYuvasi: [8, 18], ordek: [7, 18],
+    cuzdan: [9, 20], valiz: [8, 20], lastik: [8, 19], mesaj: [9, 20], sokakKonseri: [14, 20],
+    kesinti: [17, 6], hirsizlik: [20, 6],
+  } as Partial<Record<OlayTuru, readonly [number, number]>>,
+  /** Bu saatler arasında şehir uyur: olay bu kadar seyrek çıkar. */
+  gece: [22, 6] as readonly [number, number],
+  gecePay: 0.5,
+  /** Çocuğu bekleyen gündüz olayı gece başlayınca sessizce kapanır; ama çocuğa en az bu kadar gerçek saniye tanınır. */
+  enAz: 60,
+  /** İsimli komşular bu saatlerde konuşur (tanışma, rica, teşekkür). */
+  komsular: [8, 21] as readonly [number, number],
+};
+/** Saat aralıkta mı (gece yarısını aşabilir). */
+export const saatte = ([ilk, son]: readonly [number, number], saat: number): boolean => (ilk <= son ? saat >= ilk && saat < son : saat >= ilk || saat < son);
+/** Bu tür olay bu saatte çıkar mı. */
+export const olaySaati = (t: OlayTuru, saat: number): boolean => !OLAY_SAAT.acik || !OLAY_SAAT.tur[t] || saatte(OLAY_SAAT.tur[t]!, saat);
+
 export const OLAY = {
   /** Saniyede bina başına olay olasılığı (kapsam yokken). */
   oran: 0.00004,

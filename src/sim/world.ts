@@ -8,7 +8,7 @@ import { MEVSIM_IZI, mevsimIzi } from '../data/mevsim';
 import { SEHIR_HABER } from '../data/sehirHaber';
 import { enSussuz } from './bul';
 import { TOPLU, TOPLU_METIN } from '../data/topluTasima';
-import { OLAY } from '../data/olaylar';
+import { OLAY, OLAY_SAAT, saatte } from '../data/olaylar';
 import { obekSiniri, SUSLAR, SUS_FIRCA, SUS_SIRASI, SUS_SINIR, type SusId } from '../data/suslar';
 import { classifyTile, MAX_BUILD_SLOPE, clearTrees, cornerHeight, generateFlatTerrain, generateTerrain, heightAt, isBuildable, Tile, tileAt, tileSlope, type Terrain } from './terrain';
 import { hash2, Rng } from './rng';
@@ -2958,6 +2958,7 @@ export class World {
   /** İsimli komşular: saatte en çok bir söz; o saat başka haber varsa bekler (balon tek haber gösterir). */
   private komsuSaatlik(): void {
     if (this.events.news.length || this.events.sakin > 0) return;
+    if (OLAY_SAAT.acik && !saatte(OLAY_SAAT.komsular, this.hour)) return; // gece konuşmazlar (SORULAR 259)
     const s = komsuSaat(this, this.komsular, TICKS_PER_HOUR);
     if (!s) return;
     const [i, j] = this.komsuYeri(s.komsu.id);

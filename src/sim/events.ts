@@ -3,7 +3,7 @@ import { izSaglam, kediIzi, type KediIz } from './kediIz';
 import { Rng } from './rng';
 import type { Building, World } from './world';
 import { HIZMETLER } from '../data/hizmetler';
-import { DEPREM, EKIPLER, EKIP_METIN, ETKI, KOMSU, KOMSU_METIN, MAC_HABER, KEDI, KEDI_METIN, OLAY, OLAYLAR, OLAY_TEKRAR, OLAY_TURLERI, olayTanimi, type OlayTuru } from '../data/olaylar';
+import { DEPREM, EKIPLER, EKIP_METIN, ETKI, KOMSU, KOMSU_METIN, MAC_HABER, KEDI, KEDI_METIN, OLAY, OLAYLAR, OLAY_TEKRAR, OLAY_TURLERI, olayTanimi, type OlayTuru, OLAY_SAAT, olaySaati, saatte } from '../data/olaylar';
 import type { HizmetId } from '../data/hizmetler';
 import { GUN } from '../data/zaman';
 import { OTOYOL } from '../data/yollar';
@@ -219,6 +219,8 @@ export class Events {
       // Not 82: çocuğu bekleyen komşu olayı gerçek saniyeyle geçer (⏩ kısaltmaz). Bekleyen iş 📍 düğmesinde görünür, ayrıca haber olmaz (SORULAR 157).
       if (def.komsu && ev.durum === 'bekliyor') {
         ev.kalan -= sec / Math.max(1, this.w.hiz);
+        // SORULAR 259: sergi, limonata tezgâhı gece açık kalmaz (ceza yok, süresi dolmuş gibi)
+        if (OLAY_SAAT.acik && OLAY_SAAT.tur[ev.tur] && !ev.yaprak && KOMSU.bekle - ev.kalan >= OLAY_SAAT.enAz && saatte(OLAY_SAAT.gece, this.w.hour)) ev.kalan = 0;
       } else if (this.sahne.bul(ev.id)?.evre !== 'is') ev.kalan -= sec; // sahnede kalan süreyi iş belirler
       if (ev.kalan <= 0) this.finish(ev);
     }
@@ -302,7 +304,7 @@ export class Events {
     this.maybeQuake(sec, n);
     const max = Math.min(OLAY.azamiTavan, OLAY.azamiTaban + Math.floor(n / OLAY.azamiBolen));
     if (this.list.length >= max) return;
-    if (this.rng.next() > n * OLAY.oran * sec) return;
+    if (this.rng.next() > n * OLAY.oran * sec * (OLAY_SAAT.acik && saatte(OLAY_SAAT.gece, this.w.hour) ? OLAY_SAAT.gecePay : 1)) return;
     // Önce tür (ağırlıkla), sonra ona uygun bina
     // Not 130: yalnız şehirde uygun binası olan türler seçilir (boşa deneme olmasın)
     const bolge = new Set<number>(), hizmet = new Set<HizmetId>();
@@ -313,7 +315,7 @@ export class Events {
     }
     const hepsi = OLAY_TURLERI.filter((t) => {
       const d = OLAYLAR[t];
-      if (!(d.agirlik > 0) || !olayUygun(t, this.yas) || d.cagYok?.includes(this.w.cag)) return false;
+      if (!(d.agirlik > 0) || !olayUygun(t, this.yas) || d.cagYok?.includes(this.w.cag) || !olaySaati(t, this.w.hour)) return false;
       if (d.gonullu) return d.gonullu.some((h) => hizmet.has(h));
       if (d.hedef === 'altyapi') return uretim;
       return d.bolgeler ? d.bolgeler.some((z) => bolge.has(z)) : bolge.size > 0;
@@ -322,7 +324,9 @@ export class Events {
     // SORULAR 157: torba boşaldıysa yeniden doldur; son birkaç tür yine dışarıda (Not 130)
     let taze = hepsi.filter((t) => !this.sonTurler.includes(t));
     if (!taze.length) {
-      this.sonTurler = this.sonTurler.slice(-OLAY_TEKRAR);
+      // Saati olmayan türler torbada nasılsa öyle kalır: gece torba dolunca gündüzün olayları baştan başlamasın
+      const son = this.sonTurler.slice(-OLAY_TEKRAR);
+      this.sonTurler = OLAY_SAAT.acik ? this.sonTurler.filter((t) => son.includes(t) || !olaySaati(t, this.w.hour)) : son;
       taze = hepsi.filter((t) => !this.sonTurler.includes(t));
     }
     const kinds = taze.length ? taze : hepsi;

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { World, Zone } from '../src/sim/world';
-import { KOMSU, KOMSU_METIN, OLAYLAR } from '../src/data/olaylar';
+import { KOMSU, KOMSU_METIN, OLAYLAR, OLAY_SAAT } from '../src/data/olaylar';
 
 const row = (i: number, j: number, n: number): [number, number][] => Array.from({ length: n }, (_, k) => [i + k, j]);
 const run = (w: World, sec: number) => { for (let k = 0; k < sec * 10; k++) w.step(); };
@@ -14,10 +14,12 @@ function town(mode: 'serbest' | 'simulasyon' = 'serbest') {
   for (let k = 0; k < 30; k++) w.placeBuilding(14 + k, 29, 1);
   return w;
 }
+afterEach(() => { OLAY_SAAT.acik = true; });
 const metinler = (w: World) => w.events.news.map((h) => h.text);
 
 describe('komşu olaylarında süre, hatırlatma ve ödül (Not 82)', () => {
   it('süre gerçek saniyedir: ⏩ kısaltmaz; bekleyen iş 📍 listesinde kalır, geçince haber olmaz', () => {
+    OLAY_SAAT.acik = false; // gece kapanışı ayrı: tests/olay-saat.test.ts
     const w = town();
     w.hiz = 3; // ⏩: oyun 3 kat hızlı akar, aynı gerçek süre için 3 kat oyun saniyesi
     const ev = w.events.start(w.buildingAt(30, 29)!, 'yeniKomsu');

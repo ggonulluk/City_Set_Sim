@@ -998,3 +998,6 @@ Bir kutuyu döndürerek eğersen bir kenarı yere gömülür, öteki havaya kalk
 
 ## 406. Hız, ilerleme yüzdesi değildir
 Bisikletlinin karedeki yerini yüzdeyle tutuyoruz: 0 giriş, 1 çıkış. Ama virajın iç yanından geçen yol kısa, dış yanından geçen uzun. Yüzdeyi her karede aynı hızla artırırsan bisikletli içeride yavaşlar, dışarıda koşar. Doğrusu her karede “kaç adım yol gittim” diye sormak, sonra onu o yolun uzunluğuna bölmek. Kare değişirken artan pay da yeni yolun boyuna çevrilmeli; test bizi tam o noktada yakaladı.
+
+## 407. Torbadan çekme ve gizli yan etki
+Olaylar bir torbadan çekilir gibi seçilir: torba bitmeden aynısı gelmez. Olaylara saat koyunca sinsi bir sorun doğdu: gece torbada az olay olduğu için torba çabucak boşalır ve yeniden dolar. Eski kod dolarken herkesi geri koyuyordu; yani gece geçince dün öğlenki sergi hemen yine gelebilirdi. Çözüm, yalnızca o saatte çıkabilenleri geri koymak. Yeni bir kural eklerken sor: eski kural hangi varsayıma dayanıyordu?
