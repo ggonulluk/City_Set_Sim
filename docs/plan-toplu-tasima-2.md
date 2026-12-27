@@ -27,7 +27,7 @@ Bulgular:
 4. **Yer var:** yaya sayısı ortalama 115, en çok 179 (tavan 200). Yolcular bu tavanın içinde kalır, çizilecek yeni figür eklenmez.
 
 ## Sıra (SORULAR 236 ile genişledi)
-1 vapur yolcusu ✅, 2 aktarma ✅, 3 gerçek durak talebi, 4 Otobüslerim, 5 tren garı ve Haydarpaşa Garı.
+1 vapur yolcusu ✅, 2 aktarma ✅, 3 gerçek durak talebi ✅, 4 Otobüslerim, 5 tren garı ve Haydarpaşa Garı.
 
 **Aktarma:** yolcu bir araçtan inince yakındaki başka hattın durağına yürür ve ikinci araca biner (yapıldı; en çok 3 biniş, çünkü otobüs + vapur + otobüs 3 biniştir). Böylece yanında ev olmayan iskele de otobüsle beslenir.
 
@@ -41,7 +41,7 @@ Bulgular:
 - Vapurun yeri bugün yalnızca görüntüde hesaplanıyor. Saf bir tarifeye (`sim`) taşınır, görüntü onu okur. Vapurların hareketi değişmez.
 - Deneme şehrinde iskelenin yakınına ev ya da iş yeri gerekir.
 
-### 2. Gerçek durak talebi
+### 2. Gerçek durak talebi ✅
 - Durağın isteği yakın evlerden, iş yerlerinden ve saatten hesaplanır.
 - Kartta gerçek sayı yazar (26 kişi), durakta en çok 8 figür görünür.
 - Durağa dokununca kart: bekleyen, bugün binen, yakındaki evler. Kalabalıksa iki çözüm söyler: otobüs ekle ya da yakına ikinci durak koy.
@@ -74,3 +74,5 @@ Bulgular:
 - E. Hat çizmek olsun mu? **Öneri: şimdilik hayır.** Sıra kendiliğinden kurulur; beğenilirse sonra.
 
 **2. adımda ölçülen (4. adıma girdi):** bir belediyenin bütün durakları tek turdur. Deneme şehrinde 4 durakta ortanca bekleme 19 sn, 5 durakta 32 sn, 6 durakta 88 sn (tek koşu). Durak eklemek otobüsü seyrekleştirir; Otobüslerim adımında durak sayısına göre otobüs önerisi gösterilmeli.
+
+**3. adımda ölçülen (deneme şehri, 2 gün, tek koşu):** en kalabalık an otobüs durağında 49, trende 47, vapurda 17 kişi; beş otobüs durağından dördü zamanın %11-19'unda kalabalık. Araba 156 (kapalıyken 154). "Otobüs ekle" önerisi karta 4. adımda girer: bugün ikinci durak otobüsü seyrekleştirir.

@@ -917,3 +917,7 @@ Vapur eskiden yalnızca ekranda yüzüyordu; oyunun hesabı onun nerede olduğun
 ## 385. Ağ, parçalarının toplamından büyüktür
 
 Tek başına duran iskeleye kimse gelmiyordu, çünkü yanında ev yoktu. Yanına bir otobüs durağı koyunca durağın ulaştığı bütün evler iskelenin de müşterisi oldu. Ama ölçünce bedeli de çıktı: bütün durakları tek otobüs turu gezdiği için her yeni durak turu uzatıyor ve otobüsü seyrekleştiriyor. Gerçek şehirlerde de durak eklemek yetmez, yanına otobüs eklemek gerekir.
+
+## 386. Gösterilen ile hesaplanan ayrı olabilir
+
+Durakta 49 kişi bekliyor ama ekranda 8 kişi duruyor. Oyunlar kalabalığı çoğu zaman böyle anlatır: hesap gerçek sayıyla yapılır, sahneye onu hissettirecek kadar figür konur. Böylece telefon yorulmaz, bilgi de doğru kalır.
