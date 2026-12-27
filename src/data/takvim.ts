@@ -19,7 +19,7 @@ export interface TakvimOlay {
   /** Takvim saati aralığı [bas, bit). */
   bas: number;
   bit: number;
-  /** Görünen tarih (SORULAR 251): olay sürerken tarih o ayda bu günde bekler. Olayın değdiği her ay için bir gün. */
+  /** Görünen tarih (SORULAR 251): o oyun günü boyunca saatte bu gün yazar. Olayın değdiği her ay için bir gün. */
   tarih: [ay: number, gun: number][];
   /** Şehre takılan süs (yalnızca görüntü). */
   sus: SusTuru;
@@ -110,30 +110,15 @@ export function takvimOlayi(id: string): TakvimOlay | null {
   return TAKVIM.find((o) => o.id === id) ?? null;
 }
 
-/** Takvimde gün (SORULAR 251). `acik: false`: yalnızca ay ve yıl yazar. */
+/** Önemli günün tarihi (SORULAR 251). `acik: false`: her zaman yalnızca ay ve yıl yazar. */
 export const TARIH = { acik: true };
 
-/** Ayın kaç gün sürdüğü (AYLAR sırası; Şubat artık yılda 29). */
-export function ayUzunlugu(ay: number, yil: number): number {
-  if (ay === 11) return (yil % 4 === 0 && yil % 100 !== 0) || yil % 400 === 0 ? 29 : 28;
-  return [31, 30, 31, 30, 31, 31, 30, 31, 30, 31, 31][ay];
-}
-
 /**
- * Ayın görünen günü (1..31). Yalnızca ekrandaki tarihtir: oyun günü yine bir aydır, hiçbir kural buna bakmaz.
- * Özel günde tarih bekler; öteki günler kalan saatlere eşit dağılır.
+ * O ayın önemli günü (23 Nisan, 29 Ekim, 31 Aralık, 1 Ocak ...), yoksa undefined: saatte yalnızca ay ve yıl yazar.
+ * Bir oyun günü bir ay olduğu için gün saymaz; tarih gece yarısından gece yarısına aynı kalır. Yalnızca görüntü.
  */
-export function ayinGunu(ay: number, saat: number, yil: number): number {
-  const son = ayUzunlugu(ay, yil);
-  const duraklar = TAKVIM.filter((o) => !o.yildan || yil >= o.yildan)
-    .flatMap((o) => o.tarih.filter(([a]) => a === ay).map(([, gun]) => ({ gun, bas: Math.max(0, o.bas - ay * 24), bit: Math.min(24, o.bit - ay * 24) })))
-    .sort((a, b) => a.bas - b.bas);
-  let ilk = 1, t = 0;
-  const yay = (n: number, bit: number) => ilk + Math.min(n - 1, Math.floor(((saat - t) / (bit - t)) * n));
-  for (const d of duraklar) {
-    if (saat < d.bas) return yay(d.gun - ilk, d.bas);
-    if (saat < d.bit) return d.gun;
-    ilk = d.gun + 1; t = d.bit;
-  }
-  return ilk > son ? son : yay(son - ilk + 1, 24);
+export function onemliGun(ay: number, yil: number): number | undefined {
+  if (!TARIH.acik) return undefined;
+  for (const o of TAKVIM) if (!o.yildan || yil >= o.yildan) for (const [a, gun] of o.tarih) if (a === ay) return gun;
+  return undefined;
 }

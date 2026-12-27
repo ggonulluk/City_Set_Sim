@@ -5,9 +5,10 @@
 ## Temel zorluk
 Bir oyun günü bir ay sürer (6 dakika), yıl 72 dakikadır. Günü gerçek yapmak bütçeyi, tarımı, mevsimi ve maçları bozardı. Bu yüzden gün **yalnızca görünen tarihtir**: saatten hesaplanır, kayda yazılmaz, hiçbir kuralı değiştirmez.
 
-- Sıradan ayda tarih 12 saniyede bir ilerler.
-- Özel günde tarih o günde bekler; kalan günler ayın geri kalanına dağılır.
-- Bilinen tuhaflık: saat 1 gün ilerlerken tarih 30 gün ilerler. Bayramdan önceki gece tarih yaklaşık 5 saniyede bir değişir.
+**Değişti (kullanıcı, 2026-12-27):** gün sayılmaz, çünkü güneş bir kez batarken tarih 30 gün ilerliyordu.
+- Sıradan ayda yalnızca ay ve yıl yazar (Ağustos 2026).
+- Önemli günde tarih yazar (23 Nisan 2026) ve o oyun günü boyunca, gece yarısından gece yarısına aynı kalır.
+- Taslaktaki sağ alt çizelge bu yüzden geçersizdir.
 
 ## 10 Kasım
 - 07:00 kısa haber: neden durulduğu bir cümleyle anlatılır (çocuk sirenden korkmasın). Bayraklar yarıya iner.
@@ -33,7 +34,7 @@ Bir oyun günü bir ay sürer (6 dakika), yıl 72 dakikadır. Günü gerçek yap
 - Meydan yoksa bayram bugünkü gibi sürer. Birden çok meydan varsa en büyüğü.
 
 ## Kararlar (onaylı)
-- A. Gün yalnızca görünen tarih; özel günde bekler.
+- A. Gün yalnızca önemli günlerde yazar, gece yarısı değişir (ilk karar olan ilerleyen gün kaldırıldı).
 - B. 10 Kasım’da bütün oyun 10 saniye durur (yalnızca araçlar değil).
 - C. Mahya yazıları: SEVGİ, BARIŞ, PAYLAŞ, ELVEDA. Yaş ayrımı yok.
 - D. Kent meydanı eşiği 9 kare + bir simge + yol.
@@ -41,7 +42,7 @@ Bir oyun günü bir ay sürer (6 dakika), yıl 72 dakikadır. Günü gerçek yap
 - F. Bando müziği özgün; İstiklal Marşı ve bilinen marşlar kullanılmaz (İstiklal Marşı’nda herkesin ayakta durması gerekir, oyun içinde fon müziği olması uygun düşmez).
 
 ## Sıra (her biri ayrı commit, ayrı birleştirme, tek satırlık kapatma)
-1. ✅ Takvimde gün (`TARIH.acik`). 2. 10 Kasım. 3. Mahya. 4. Kent meydanı ve görevi. 5. Bando, müzik ve iki yeni bayram.
+1. ✅ Önemli günde tarih (`TARIH.acik`). 2. 10 Kasım. 3. Mahya. 4. Kent meydanı ve görevi. 5. Bando, müzik ve iki yeni bayram.
 
 ## Denetlenecek
 Telefonda saat kutusunun genişliği (tarih uzuyor); 1881 – ∞ yazısının sağ şerit ve görev rozetiyle çakışması; 09:05’te açık kart, ders, tur, bisiklet turu, takip ve kendi şehrindeki ekip çağrısı; saat atlayan ⏩; kayıttan 09:05 sonrasında açılış (tören tekrar etmesin); çağ geçişinde yıl; karlı ve kapsam görünümü; üçgen bütçesi (bando ve izleyici tek çizim çağrısı). Tarih bilgileri (1939, 19 Mayıs ve 30 Ağustos’un resmî bayram oluş yılı) kodlamadan önce kaynaktan doğrulanır.

@@ -1013,3 +1013,6 @@ Takvime gün eklemek için oyunun zamanını değiştirmek gerekmiyor. İşleyen
 
 ## 411. Ondalık sayılarda sınır tuzağı
 Bilgisayar 20,9999999 + 24 işlemini 45 diye yuvarlayabilir; tam sınıra düşen bir denetim bu yüzden bir yerde “bayram”, öbür yerde “bayram değil” der. Test bunu yakaladı, hata oyunda değil testin seçtiği sayılardaydı. Çözüm: sınırın tam üstünü değil, aralıkların ortasını denemek.
+
+## 412. İki saat aynı anda değişmeli
+Ekranda iki zaman göstergesi varsa (gökyüzü ve tarih), oyuncu ikisinin birlikte değişmesini bekler. Hesap doğru olsa da biri dönerken öteki 30 kez değişirse “bozuk” görünür. Gösterilecek bilgiyi azaltmak bazen onu doğru göstermenin en iyi yoludur.

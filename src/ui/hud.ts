@@ -1554,7 +1554,7 @@ export class Hud {
     const h = Math.floor(hour), m = Math.floor((hour - h) * 4) * 15; // çeyrek saatlik adım: sayılar titremesin
     this.clockIcon.textContent = icon;
     this.clockTime.textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-    // Not 70: ay ve mevsim (bir gün bir ay); oyun günü sayısı üstüne gelince. SORULAR 251: ayın görünen günü
+    // Not 70: ay ve mevsim (bir gün bir ay); oyun günü sayısı üstüne gelince. SORULAR 251: önemli günde tarih
     const text = ay !== undefined && year ? `${MEVSIM[Math.floor(ay / 3)].ikon} ${gun ? `${gun} ` : ''}${AYLAR[ay]} ${year}` : year ? `${T.gun} ${day} · ${year}` : `${T.gun} ${day}`;
     if (this.clockDay.textContent !== text) { this.clockDay.textContent = text; this.clockDay.title = `${T.gun} ${day}`; }
     // Yaşayan şehir A: yeni yıla girince yıl büyüyüp küçülür
