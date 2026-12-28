@@ -14,7 +14,7 @@ export interface TakvimAn {
 }
 
 export interface TakvimOlay {
-  id: 'yilbasi' | 'cocukBayrami' | 'cumhuriyet' | 'anma';
+  id: 'yilbasi' | 'cocukBayrami' | 'cumhuriyet' | 'genclik' | 'zafer' | 'anma';
   /** Kısa ad (yalnızca ekran; okunmaz). */
   kisa: string;
   ikon: string;
@@ -31,7 +31,11 @@ export interface TakvimOlay {
   fisekRenk?: string[];
   /** Bu yıldan önce yok (ör. Çocuk Bayramı 1929'dan beri kutlanır). */
   yildan?: number;
+  /** Kent meydanı varsa belediye bandosu çalar (SORULAR 252, data/bando.ts). */
+  bando?: boolean;
   haberBas: string;
+  /** Bayramın adı sonradan değiştiyse: bu yıldan önce okunan haber. */
+  eskiAd?: { once: number; haberBas: string };
   haberBit?: string;
   anlar?: TakvimAn[];
   /** Olay sürerken bütçeli modda ilk uygun yapı bedava (bkz. ARMAGAN). */
@@ -41,7 +45,7 @@ export interface TakvimOlay {
 /** Takvim saati: ay sırası × 24 + saat. */
 export const takvimSaati = (ay: number, saat: number): number => ay * 24 + saat;
 
-const ARALIK = 9, OCAK_AY = 10, NISAN = 1, EKIM = 7, KASIM = 8;
+const ARALIK = 9, OCAK_AY = 10, NISAN = 1, MAYIS = 2, AGUSTOS = 5, EKIM = 7, KASIM = 8;
 
 export const TAKVIM: TakvimOlay[] = [
   {
@@ -56,7 +60,7 @@ export const TAKVIM: TakvimOlay[] = [
     ],
   },
   {
-    id: 'cocukBayrami', kisa: '23 Nisan', ikon: '🎈', sus: 'bayrak', yildan: 1929, armagan: true,
+    id: 'cocukBayrami', kisa: '23 Nisan', ikon: '🎈', sus: 'bayrak', yildan: 1929, armagan: true, bando: true,
     tarih: [[NISAN, 23]],
     bas: takvimSaati(NISAN, 7), bit: takvimSaati(NISAN, 21),
     haberBas: '🎈 Bugün 23 Nisan Ulusal Egemenlik ve Çocuk Bayramı! Şehir bayraklarla süslendi.',
@@ -64,7 +68,7 @@ export const TAKVIM: TakvimOlay[] = [
   },
   {
     // SORULAR 198. Cumhuriyet 1923'te ilan edildi, 1925'ten beri resmî bayram
-    id: 'cumhuriyet', kisa: '29 Ekim', ikon: '🎉', sus: 'ayYildiz', yildan: 1925,
+    id: 'cumhuriyet', kisa: '29 Ekim', ikon: '🎉', sus: 'ayYildiz', yildan: 1925, bando: true,
     tarih: [[EKIM, 29]],
     bas: takvimSaati(EKIM, 7), bit: takvimSaati(EKIM, 23),
     fisek: [takvimSaati(EKIM, 20), takvimSaati(EKIM, 22)], fisekRenk: ['#ff2f3a', '#ffffff', '#ff7a7a'],
@@ -74,6 +78,23 @@ export const TAKVIM: TakvimOlay[] = [
       { t: takvimSaati(EKIM, 20), metin: '🎆 Havai fişekler başladı! Cumhuriyet Bayramı kutlu olsun!' },
     ],
     haberBit: '🎉 Bayram bitti. Ne güzel bir gündü!',
+  },
+  {
+    // SORULAR 252: 20 Haziran 1938 tarihli kanunla bayram, ilk kutlama 1939; bugünkü adı 1981'den beri
+    id: 'genclik', kisa: '19 Mayıs', ikon: '🏃', sus: 'ayYildiz', yildan: 1939, bando: true,
+    tarih: [[MAYIS, 19]],
+    bas: takvimSaati(MAYIS, 7), bit: takvimSaati(MAYIS, 21),
+    haberBas: '🏃 Bugün 19 Mayıs Atatürk’ü Anma, Gençlik ve Spor Bayramı! Sokaklar bayraklarla süslendi.',
+    eskiAd: { once: 1981, haberBas: '🏃 Bugün 19 Mayıs Gençlik ve Spor Bayramı! Sokaklar bayraklarla süslendi.' },
+    haberBit: '🏃 Bayram bitti. Gençler çok eğlendi!',
+  },
+  {
+    // SORULAR 252: 1926 tarihli kanunla bayram
+    id: 'zafer', kisa: '30 Ağustos', ikon: '🏅', sus: 'ayYildiz', yildan: 1926, bando: true,
+    tarih: [[AGUSTOS, 30]],
+    bas: takvimSaati(AGUSTOS, 7), bit: takvimSaati(AGUSTOS, 21),
+    haberBas: '🏅 Bugün 30 Ağustos Zafer Bayramı! Sokaklar bayraklarla süslendi.',
+    haberBit: '🏅 Bayram bitti. Ne güzel bir gündü!',
   },
   {
     // SORULAR 251: Atatürk 10 Kasım 1938'de öldü, ilk yıldönümü 1939. Ayrıntılar data/anma.ts

@@ -1,4 +1,6 @@
 import { ANMA } from '../data/anma';
+import { BANDO, MARS } from '../data/bando';
+import { marsAdimi } from './bando';
 import { KANALLAR, type Kanal, type SesAyar } from '../data/ses';
 import { ORTAM, ORTAM_YOK, kornaAyar, kusOtus, ortamKarisim, type Ortam } from './ortam';
 
@@ -15,6 +17,10 @@ export type Efekt = 'tik' | 'yol' | 'bolge' | 'hizmet' | 'yik' | 'olmaz' | 'olay
 export interface SesDurumu {
   /** 10 Kasım (SORULAR 251): müzik ve neşeli sesler o gün susar. */
   anma?: boolean;
+  /** Bandonun duyulma payı 0..1 (SORULAR 252): 0 ise çalmaz. */
+  bando?: number;
+  /** Seslendirme sürüyor: bando kısılır. */
+  konusma?: boolean;
   hour: number;
   /** Yılın ayı (Mart = 0): ağustos böceği yalnızca sıcak aylarda. */
   ay?: number;
@@ -382,6 +388,30 @@ export class SoundEngine {
     }
   }
 
+  private bandoIn: GainNode | null = null;
+  private bandoN = 0;
+  private bandoBas = -1;
+  /** Çalan marşın kaçıncı vuruşu (kesirli); duyulmuyorsa null. Çalgıcılar buna uyar. */
+  get bandoVurus(): number | null {
+    return this.bandoBas < 0 ? null : Math.max(0, (this.ctx!.currentTime - this.bandoBas) / (MARS.adim * 2));
+  }
+  /** Marş (SORULAR 252): adım adım zamanlanır. Çalarken true: arka plan müziği susar, iki ezgi üst üste binmez. */
+  private bandoCal(s: SesDurumu, now: number): boolean {
+    const guc = this.heard('bando') ? s.bando ?? 0 : 0;
+    if (guc < 0.01) {
+      this.bandoIn?.gain.setTargetAtTime(0, now, 0.25);
+      this.bandoBas = -1;
+      return false;
+    }
+    if (!this.bandoIn) { this.bandoIn = this.ctx!.createGain(); this.bandoIn.gain.value = 0; this.bandoIn.connect(this.bus.bando); }
+    this.bandoIn.gain.setTargetAtTime(guc * (s.konusma ? BANDO.kisik : 1), now, 0.25);
+    if (this.bandoBas < 0) { this.bandoBas = now + 0.1; this.bandoN = 0; }
+    // Sekme arkada kaldıysa kaçan adımlar toplu çalınmaz
+    if (this.bandoBas + this.bandoN * MARS.adim < now - 0.3) this.bandoN = Math.ceil((now - this.bandoBas) / MARS.adim);
+    for (; this.bandoBas + this.bandoN * MARS.adim < now + 0.25; this.bandoN++) marsAdimi(this.ctx!, this.bandoIn, this.noise, this.bandoN, Math.max(now + 0.005, this.bandoBas + this.bandoN * MARS.adim));
+    return true;
+  }
+
   /** Her karede: sürekli sesler ve zamanlanmış müzik, kuş, böcek. */
   private nextHorn = 0;
 
@@ -441,7 +471,7 @@ export class SoundEngine {
     }
 
     // Müzik: akor dizisi C-Am-F-G, her akor 8 vuruş; gece yavaş, seyrek ve pes
-    if (!this.heard('muzik') || this.anma) { this.nextBeat = now + 0.2; return; }
+    if (this.bandoCal(s, now) || !this.heard('muzik') || this.anma) { this.nextBeat = now + 0.2; return; }
     const step = night ? 0.62 : 0.42;
     while (this.nextBeat < now + 0.25) {
       const at = Math.max(this.nextBeat, now + 0.01);

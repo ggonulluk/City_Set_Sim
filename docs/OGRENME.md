@@ -1025,3 +1025,6 @@ Ramazan, Ay’a göre hesaplanan takvimdedir. Ay’ın bir turu yaklaşık 29,5 
 
 ## 415. Tek ana bakan sınama neden yanıltır?
 Kent meydanı için deneme şehrine tek bir patika karesi eklenince siren rotası sınaması kırıldı. Patika trafiği mi bozmuştu? Şehri beşer kez farklı rastgele başlangıçla çalıştırınca görüldü ki biten yolculuk aynı: ortalama 724 ve 717, koşuların kendi oynaması zaten bu kadar. Kırılan şey, kalabalığa yalnızca bir anda bakan sınamaydı. Doğru çözüm eşiği gevşetmek değil, kuralı birkaç anda denetlemekti. Bir sonuç değişince önce sor: bu gerçek bir etki mi, yoksa olağan dalgalanma mı? Bunu ancak ölçümü yineleyerek anlarsın.
+
+## 416. Bilgisayar bir marşı dosyasız nasıl çalar?
+Bandonun marşı bir ses dosyası değil, 64 sayılık bir liste: her sayı bir nota, 0 “önceki nota uzasın”, −1 “sus” demek. Kod her notayı çalınacağı anda üretir: iki testere dişi dalga ve açılıp kapanan bir süzgeç boruya, hızla sönen hışırtı trampete, kalından inen kısa bir ses davula benzer. Zamanlama ekran karesine bırakılmaz, çünkü kareler düzensiz gelir ve ritim aksar. Kod çeyrek saniye ilerisini ses kartının kendi saatine yazar, kart da tam vaktinde çalar. Çalgıcıların kolları da aynı saate bakar; bu yüzden müzikle birlikte hareket ederler.

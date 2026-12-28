@@ -12,6 +12,8 @@ import { YATIRIM_METIN } from '../src/data/yatirim';
 import { CAGRILAR, MERKEZ_METIN, YONET, YONET_METIN } from '../src/data/merkez';
 import { GOC_METIN } from '../src/data/goc';
 import { MAHYA_METIN } from '../src/data/mahya';
+import { BANDO_METIN } from '../src/data/bando';
+import { TAKVIM } from '../src/data/takvim';
 import { KENT_MEYDANI_METIN } from '../src/data/kentMeydani';
 import { REFAH_GURULTU_BUYUK } from '../src/data/refah';
 import { UYDU_RENK, UZAY_METIN } from '../src/data/uzay';
@@ -95,6 +97,8 @@ it('okunan sabit metinlerin hepsi seslendirme listesinde (bütün çağlar)', ()
   agac('otel', OTEL_METIN); for (const x of [PAZAR_METIN.acik, PAZAR_METIN.kapali]) bak('pazar', `${x} ${PAZAR_METIN.urun}`); bak('pazar', PAZAR_METIN.musteriYok);
   for (const x of [GOC_METIN.haberGit, GOC_METIN.haberDon, GOC_METIN.dokun]) bak('goc', x);
   bak('mahya', MAHYA_METIN.haber);
+  bak('bando', BANDO_METIN.haber); bak('bando dokun', BANDO_METIN.tanitim);
+  for (const o of TAKVIM) for (const x of [o.haberBas, o.eskiAd?.haberBas, o.haberBit]) if (x) bak(`takvim ${o.id}`, x);
   for (const [k, x] of Object.entries(KENT_MEYDANI_METIN)) bak(`meydan ${k}`, x);
   bak('dugun', DUGUN_METIN.haber);
   { const { renkSec: _, ...soz } = UZAY_METIN; agac('uzay', soz); } bak('uzay', REFAH_GURULTU_BUYUK); for (const s of [UZAY_METIN.rampada, UZAY_METIN.gokte]) bak('uzay', `${UZAY_METIN.bitti.deneme} ${s}`); bak('uzay', `${UZAY_METIN.bitti.deneme} ${UZAY_METIN.hazir}`); for (const r of UYDU_RENK) bak('uydu', `${r.ad}.`);

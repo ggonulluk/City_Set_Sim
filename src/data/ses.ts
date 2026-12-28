@@ -1,10 +1,11 @@
 /** Ses kanalları: oyuncu her birinin düzeyini ayrı ayarlar ya da kapatır. */
-export type Kanal = 'konusma' | 'arayuz' | 'olay' | 'sehir' | 'muzik';
-export const KANALLAR: Kanal[] = ['konusma', 'muzik', 'sehir', 'olay', 'arayuz'];
+export type Kanal = 'konusma' | 'arayuz' | 'olay' | 'sehir' | 'muzik' | 'bando';
+export const KANALLAR: Kanal[] = ['konusma', 'muzik', 'bando', 'sehir', 'olay', 'arayuz'];
 
 export const KANAL_BILGI: Record<Kanal, { ikon: string; ad: string; aciklama: string }> = {
   konusma: { ikon: '🗣️', ad: 'Seslendirme', aciklama: 'Mesajları, görevleri ve öğütleri okur' },
   muzik: { ikon: '🎵', ad: 'Müzik', aciklama: 'Gündüz neşeli, gece sakin' },
+  bando: { ikon: '🎺', ad: 'Bando', aciklama: 'Bayramlarda kent meydanında çalan marş' },
   sehir: { ikon: '🐦', ad: 'Şehir sesleri', aciklama: 'Baktığın yere göre: trafik, deniz, rüzgâr, kuşlar, tren, vapur' },
   olay: { ikon: '🚒', ad: 'Olaylar ve görevler', aciklama: 'Siren, uyarı, görev ve kutlama' },
   arayuz: { ikon: '🖱️', ad: 'Düğmeler ve kurma', aciklama: 'Tıklama, yol, bina, yıkım' },
@@ -48,6 +49,7 @@ export const VARSAYILAN_SES: SesAyar = {
   kanal: {
     konusma: { ses: 0.9, acik: true },
     muzik: { ses: 0.35, acik: true },
+    bando: { ses: 0.6, acik: true },
     sehir: { ses: 0.5, acik: true },
     olay: { ses: 0.7, acik: true },
     arayuz: { ses: 0.6, acik: true },

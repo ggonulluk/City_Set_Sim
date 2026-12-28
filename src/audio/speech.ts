@@ -105,6 +105,9 @@ export class Speech {
   /** SORULAR 173: son çalan sesin kaynağı (hata ayıklama panelinde): kayıt dosyasının adı ya da tarayıcı sesi. */
   kaynak = '';
 
+  /** Şu an bir şey okunuyor mu (müzik kısılsın). */
+  get okuyor(): boolean { return this.mesgul; }
+
   private get mesgul(): boolean {
     return !!this.audio || this.parcalar.length > 0 || this.synthBusy;
   }

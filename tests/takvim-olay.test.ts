@@ -27,9 +27,9 @@ describe('takvim olayları (Yaşayan şehir A)', () => {
   });
 
   it('okunan metinler sayısız değişken içermez (kayda uygun)', () => {
-    for (const o of TAKVIM) for (const m of [o.haberBas, o.haberBit, ...(o.anlar ?? []).map((a) => a.metin)]) {
+    for (const o of TAKVIM) for (const m of [o.haberBas, o.eskiAd?.haberBas, o.haberBit, ...(o.anlar ?? []).map((a) => a.metin)]) {
       if (!m) continue;
-      expect(m.replace(/23 Nisan|29 Ekim|10 Kasım/, '')).not.toMatch(/\d/);
+      expect(m.replace(/23 Nisan|19 Mayıs|30 Ağustos|29 Ekim|10 Kasım/, '')).not.toMatch(/\d/);
     }
   });
 

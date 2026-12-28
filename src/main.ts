@@ -63,6 +63,9 @@ import { AcilirView } from './render/acilirView';
 import { MacIsikView } from './render/macIsikView';
 import { MahyaView } from './render/mahyaView';
 import { MeydanView } from './render/meydanView';
+import { BandoView } from './render/bandoView';
+import { BANDO_METIN } from './data/bando';
+import { bandoCalar, bandoGucu, bandoMeydani } from './sim/bando';
 import { KENT_MEYDANI_METIN } from './data/kentMeydani';
 import { kentMeydani } from './sim/kentMeydani';
 import { AsmaIsikView } from './render/asmaIsikView';
@@ -289,6 +292,7 @@ let asmaIsikView: AsmaIsikView;
 let macIsikView: MacIsikView;
 let mahyaView: MahyaView;
 let meydanView: MeydanView;
+let bandoView: BandoView;
 let planView: PlanView;
 let boruView: BoruView;
 const planV = new THREE.Vector3();
@@ -755,7 +759,7 @@ input.onTap = (ndc) => {
     else hud.say(`${d.ikon} ${d.ad}: ${d.metin}`, -1, -1, null);
   }
   // SORULAR 252: tamamlanmış kent meydanının taşına dokununca kısa tanıtım
-  if (!tan && t && !dertli && !world.rotatable(t.i, t.j) && kentMeydani(world)?.kareler.includes(world.idx(t.i, t.j))) hud.say(KENT_MEYDANI_METIN.tanitim, -1, -1, null);
+  if (!tan && t && !dertli && !world.rotatable(t.i, t.j) && kentMeydani(world)?.kareler.includes(world.idx(t.i, t.j))) hud.say(bandoView.sayi.bando ? BANDO_METIN.tanitim : KENT_MEYDANI_METIN.tanitim, -1, -1, null);
   // Not 71: ihtiyaç simgesine ya da binasına dokununca ne istediği (seçim kartının sesinden sonra söylenir)
   const yer = simge ?? t;
   const ih = yer ? ihtiyacAt(world, yer.i, yer.j) : null;
@@ -1340,6 +1344,8 @@ function waitingNeeds(): { ikon: string; ad: string; n: number }[] {
 // ---------- 10 Kasım (SORULAR 251, 2. adım) ----------
 /** Törenin tiki ve kalan gerçek saniyesi. Tike bağlı: başka şehir ya da kayıt açılınca kendiliğinden biter. */
 let anmaTik = -1, anmaKalan = 0;
+/** Önceki karede bandonun duyulma payı (konser bitince alkış). */
+let bandoOnce = 0;
 function anmaGunu(): boolean { return !world.merkez && world.takvimOlay?.id === 'anma'; }
 function anmaSurer(): boolean { return anmaKalan > 0 && world.tick === anmaTik; }
 /** Her adımdan sonra: 09.05'e şimdi mi gelindi. Görev Modu'nda ve açılış ekranının arkasında tören yok. */
@@ -1368,7 +1374,7 @@ function showWorld(w: World, keepCam = false): void {
   w.kalkis = false; // görünüm yenilenince kalkış da biter (uydu zaten gökte sayılır)
   if (typeof hud !== 'undefined') hud.geriSayim(null);
   if (terrainView) {
-    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, gemiView, ucakView, tarimView, acilirView, olayView, sahneView, mevsimIzView, kediIzView, asmaIsikView, macIsikView, mahyaView, meydanView, takvimView, gocView, firlatmaView, uyduView, planView, boruView, surusView]) { stage.scene.remove(v.group); v.dispose(); }
+    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, gemiView, ucakView, tarimView, acilirView, olayView, sahneView, mevsimIzView, kediIzView, asmaIsikView, macIsikView, mahyaView, meydanView, bandoView, takvimView, gocView, firlatmaView, uyduView, planView, boruView, surusView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
     koyGosterBitir();
@@ -1422,6 +1428,7 @@ function showWorld(w: World, keepCam = false): void {
   macIsikView = new MacIsikView(world);
   mahyaView = new MahyaView(world);
   meydanView = new MeydanView(world);
+  bandoView = new BandoView(world);
   planView = new PlanView(world);
   boruView = new BoruView(world);
   planSeen = '';
@@ -1437,7 +1444,7 @@ function showWorld(w: World, keepCam = false): void {
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
   if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } if (!susVar(tools.decor, world.map)) { tools.decor = 'cicek'; hud.setDecor('cicek'); } hud.setEconomy(world.mode === 'simulasyon'); hud.akademiKilit = (id) => !world.akademi.has(id); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
-  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group, ucakView.group, tarimView.group, acilirView.group, olayView.group, sahneView.group, mevsimIzView.group, kediIzView.group, asmaIsikView.group, macIsikView.group, mahyaView.group, meydanView.group, takvimView.group, gocView.group, firlatmaView.group, uyduView.group, planView.group, boruView.group, surusView.group);
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group, ucakView.group, tarimView.group, acilirView.group, olayView.group, sahneView.group, mevsimIzView.group, kediIzView.group, asmaIsikView.group, macIsikView.group, mahyaView.group, meydanView.group, bandoView.group, takvimView.group, gocView.group, firlatmaView.group, uyduView.group, planView.group, boruView.group, surusView.group);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
   hud.setMap(HARITALAR[world.map].ad, world.seed);
@@ -3190,6 +3197,7 @@ function kare(now: number): void {
   asmaIsikView.update(day.night, time);
   macIsikView.update(gfx.level, !buildingView.kapsamAcik && !buildingView.cut.on.value);
   meydanView.update(rig.viewH);
+  bandoView.update(akis ? dt : 0, rig.viewH, sound.bandoVurus);
   mahyaView.update(rig.yaw, !buildingView.kapsamAcik && !buildingView.cut.on.value);
   if (world.koyKutlama && world.takvimOlay?.id !== 'anma') { // 10 Kasım'da kutlama ertesi güne kalır
     const [ki, kj] = world.koyKutlama;
@@ -3316,9 +3324,14 @@ function kare(now: number): void {
     // Ortam sesi (Not 67): görülen alanda su, yeşil, ray, vapur
     ortamHere = ortamOlc(world, rig.target.x, rig.target.z, Math.max(4, rig.viewH * 0.45), 1 - yakinlikOf());
   }
+  const bandoM = akis && bandoCalar(world.hour) ? bandoMeydani(world) : null; // SORULAR 252
+  const bandoPayi = bandoM ? bandoGucu(Math.hypot(rig.target.x - bandoM.orta[0], rig.target.z - bandoM.orta[1]), yakinlikOf()) : 0;
   { const dur = anmaSurer(); // saygı duruşunda yalnızca tören sireni duyulur
-    sound.update({ yagmur: hv.yagmur, hour: gorunenSaat(), ay: world.ay, cars: dur ? 0 : world.traffic.cars.length, sirens: dur ? 0 : sirens, sikisiklik: dur ? 0 : jamHere, yakinlik: yakinlikOf(), ortam: dur ? undefined : ortamHere, anma: anmaGunu() }); }
+    sound.update({ bando: bandoPayi, konusma: speech.okuyor, yagmur: hv.yagmur, hour: gorunenSaat(), ay: world.ay, cars: dur ? 0 : world.traffic.cars.length, sirens: dur ? 0 : sirens, sikisiklik: dur ? 0 : jamHere, yakinlik: yakinlikOf(), ortam: dur ? undefined : ortamHere, anma: anmaGunu() }); }
   if (world.merkez) world.events.news.length = 0;
+  // Konser biterken meydan yakındaysa alkış
+  if (bandoOnce > 0.15 && !bandoPayi && akis && bandoMeydani(world)) sound.play('alkis');
+  bandoOnce = bandoPayi;
   if (gm()) merkezKare();
   if (world.events.news.length && !world.kalkis && !anmaSurer() && !yonetAcik) { const n = world.events.news.splice(0).pop()!; dugunHaber = n.text === DUGUN_METIN.haber ? [n.i, n.j] : null; hud.say(n.text, n.i, n.j, n.kim ? 'komsu' : 'olay', n.kim, n.soz); }
 
@@ -3460,6 +3473,7 @@ stage.renderer.setAnimationLoop(kare);
   get macIsikView() { return macIsikView; },
   get mahyaView() { return mahyaView; },
   get meydanView() { return meydanView; },
+  get bandoView() { return bandoView; },
   get asmaIsikView() { return asmaIsikView; },
   get planView() { return planView; },
   get boruView() { return boruView; },
