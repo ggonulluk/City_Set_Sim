@@ -332,10 +332,12 @@ html, body {
 .editing .oybtn { display: none !important; }
 .ocard p { margin: 6px 0 0; font-size: 13px; }
 .ocard .ders { color: #6a8494; font-size: 12px; }
-.osatir { display: grid; grid-template-columns: 24px 1fr 80px 44px auto; align-items: center; gap: 6px; margin-top: 8px; font-size: 14px; }
+.osatir { display: grid; grid-template-columns: 24px minmax(0, 1fr) 44px 40px auto; align-items: center; gap: 6px; margin-top: 8px; font-size: 14px; }
 .osatir i u { background: #f2a03a; }
 .osatir.kazanan { background: #fff4d6; border-radius: 10px; }
-.osatir .go { padding: 4px 8px; font-size: 13px; }
+.ocard .go { border: 0; border-radius: 10px; padding: 8px 14px; background: #ff9f1c; color: #1f3b4d; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+.ocard .oykim { color: #6a8494; }
+.osatir .go { padding: 6px 10px; font-size: 13px; white-space: nowrap; }
 .osatir .oyum { color: #2f9e5a; font-size: 12px; }
 .servicebar button .price { font-size: 10px; color: #9a7a20; }
 

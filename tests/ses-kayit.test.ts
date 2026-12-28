@@ -51,7 +51,7 @@ describe('okunan panel metinleri kayda uygun', () => {
     for (const t of [
       `${M.soru} ${ad}. ${ad2}. ${M.sureSoz.uzun}`, `${M.soru} ${ad}. ${M.sureSoz.az}`,
       `${M.parca.kazanan}: ${ad}. ${M.kurSoz.var}`, `${M.parca.kazanan}: ${ad}. ${M.kurSoz.az}`,
-      M.sonuc('🌳', ad), M.yapildi('🌳', ad), M.basladi, M.cocukOy, M.gecti,
+      `${M.soru} ${ad}. ${M.sureSoz.az}. ${M.yerSoz}`, `${M.parca.kazanan}: ${ad}. ${M.kurSoz.var}. ${M.cerceve}`, `${M.sonuc('🌳', ad)}. ${M.cerceve}`, M.uzak, M.sonuc('🌳', ad), M.yapildi('🌳', ad), M.basladi, M.cocukOy, M.gecti,
     ]) expect(uygun(t), t).toEqual([]);
   });
   it('olaya dokununca ve kargo deposu seçilince (Not 133)', () => {

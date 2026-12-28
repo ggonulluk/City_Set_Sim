@@ -1106,3 +1106,6 @@ Oyun parmakları “dokundu” ve “kalktı” haberleriyle sayıyordu. Bir “
 
 ## 442. Ortalama yer, hiç kimsenin yeri olabilir
 Oylamada kazananın yeri, oy veren evlerin ortası alınarak bulunuyordu. Küçük şehirde bu işe yarar. Büyük haritada ise iki ayrı semt oy verdiyse orta nokta aralarındaki göle düşebilir: iki semtin de istemediği bir yer. Ortalama, veriler bir aradayken iyi bir özettir; veriler iki kümeye ayrılınca önce kümeyi seçmek gerekir. “Hangi mahalle?” sorusu tam olarak bunu düzeltiyor.
+
+## 443. Söz verdirmeden önce tutulabilir mi diye bak
+Oylama artık bir yapıyı seçenek yapmadan önce “bu mahallede bunun kurulacağı boş bir yer var mı?” diye soruyor. Yoksa çocuk kazananı kurmak ister ama hiçbir yer kabul etmez; hata kuralda olduğu hâlde suçu kendinde arar. Oyun tasarımında da programda da iyi bir kural şudur: bir iş istemeden önce onun yapılabilir olduğunu denetle.

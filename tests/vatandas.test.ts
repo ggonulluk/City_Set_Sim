@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { World, Zone, TICKS_PER_HOUR } from '../src/sim/world';
 import { GUN } from '../src/data/zaman';
 import { OLAYLAR } from '../src/data/olaylar';
@@ -56,7 +56,9 @@ describe('kütüphane ve gönüllü günü (Not 56)', () => {
   });
 });
 
-describe('mahalle oylaması (Not 56)', () => {
+describe('bütün şehir oylaması (Not 56; mahalle kuralı kapalı)', () => {
+  beforeEach(() => { OYLAMA.mahalle.acik = false; });
+  afterEach(() => { OYLAMA.mahalle.acik = true; });
   it('her ev bir oy verir; oylar yavaş gelir, çocuğun bir oyu var', () => {
     const w = town();
     const o = oylamaBaslat(w)!;

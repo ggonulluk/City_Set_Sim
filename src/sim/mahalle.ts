@@ -1,6 +1,6 @@
 import type { Building, World } from './world';
 import { YETERLI } from '../data/hizmetler';
-import { MAHALLE as M, MAHALLE_SIRASI, type MahalleOlcut } from '../data/mahalle';
+import { MAHALLE as M, MAHALLE_METIN, MAHALLE_SIRASI, type MahalleOlcut } from '../data/mahalle';
 import { DOGA } from '../data/refah';
 import { evlerOf, yakinlik, yesilIzgara } from './refah';
 
@@ -74,6 +74,23 @@ export function etiketSec<T extends { x: number; y: number; ev: number }>(l: T[]
   const list: T[] = [];
   for (const a of [...l].sort((p, q) => q.ev - p.ev)) if (!list.some((b) => bin(a, b, ETIKET.kisa))) list.push(a);
   return { kisa: true, list };
+}
+
+/** Mahallenin kareleri: plan bölgesi ya da 8×8 parçanın, başka bir plan mahallesine ait olmayan kareleri. */
+export function mahalleKareleri(w: World, m: Mahalle, hepsi: Mahalle[]): number[] {
+  if (m.plan) return w.plan.kareleri(m.plan);
+  const N = w.size, planli = new Set(hepsi.map((x) => x.plan)), out: number[] = [];
+  for (let j = m.mj * M.kenar; j < Math.min(N, (m.mj + 1) * M.kenar); j++) for (let i = m.mi * M.kenar; i < Math.min(N, (m.mi + 1) * M.kenar); i++) {
+    const no = w.plan.kare[j * N + i];
+    if (!no || !planli.has(no)) out.push(j * N + i);
+  }
+  return out;
+}
+
+/** Mahallenin adı: plan bölgesinin adı ya da albümdeki sırası. */
+export function mahalleAdi(w: World, m: Mahalle, hepsi: Mahalle[]): string {
+  const b = m.plan ? w.plan.bolge(m.plan) : null;
+  return b ? b.ad : MAHALLE_METIN.ad(hepsi.filter((x) => !x.plan).indexOf(m) + 1);
 }
 
 /** Üç yıldızlı (örnek) mahalle sayısı. */

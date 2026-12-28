@@ -1,7 +1,8 @@
 import { HIZMETLER, hizmetAd, hizmetIkon, hizmetVar, type HizmetId, type Kapsam } from '../data/hizmetler';
 import { HIZMET_FIYAT } from '../data/ekonomi';
 import { KARGO } from '../data/kargo';
-import { OYLAMA, OYLAMA_METIN, VERGI_OZEL, VERGI_SIRASI, type VergiKalem } from '../data/vatandas';
+import { OYLAMA, OYLAMA_KART, OYLAMA_METIN, VERGI_OZEL, VERGI_SIRASI, type VergiKalem } from '../data/vatandas';
+import { mahalleAdi, mahalleKareleri, mahalleler } from './mahalle';
 import { hash2 } from './rng';
 import { TICKS_PER_HOUR, Zone, type World } from './world';
 
@@ -26,6 +27,49 @@ export interface Oylama {
   yer?: [number, number];
   /** Seçenek başına oy veren evlerin koordinat toplamı [Σi, Σj, n] (sonuçta `yer` olur). */
   yerler?: number[][];
+  /** SORULAR 277: oy veren mahalle (yoksa bütün şehir: eski kayıt ya da kural kapalı). `no`: bir sonraki oylama başka mahallede olsun diye. */
+  mahalle?: { ad: string; no: number; ev: number; kare: number[] };
+  /** Şehirdeki kazanan türden bina sayısı: başka yere kurulunca bir kez hatırlatılır. */
+  toplam?: number;
+}
+
+/** Kazananın kurulabileceği kareler: mahalle ve çevresindeki birkaç kare (haritadaki çerçeve). */
+export function oylamaAlani(w: World, kare: number[]): Set<number> {
+  const N = w.size, r = OYLAMA.mahalle.pay, out = new Set<number>();
+  for (const k of kare) {
+    const i = k % N, j = Math.floor(k / N);
+    for (let y = Math.max(0, j - r); y <= Math.min(N - 1, j + r); y++) for (let x = Math.max(0, i - r); x <= Math.min(N - 1, i + r); x++) out.add(y * N + x);
+  }
+  return out;
+}
+
+/** Bu mahalle için sayılan (çerçevenin içindeki) bina sayısı. */
+function alandaki(w: World, id: HizmetId, kare: number[]): number {
+  const alan = oylamaAlani(w, kare);
+  let n = 0;
+  for (const b of w.buildings.values()) {
+    if (b.service !== id) continue;
+    const [en, boy] = [b.w ?? 1, b.d ?? 1];
+    let var_ = false;
+    for (let y = 0; y < boy && !var_; y++) for (let x = 0; x < en && !var_; x++) var_ = alan.has((b.j + y) * w.size + b.i + x);
+    if (var_) n++;
+  }
+  return n;
+}
+
+/** Çerçevenin içinde bu yapı için dokunulacak en iyi kare: mahallenin ortasına yakın, bölge boyanmamış yer önce. */
+export function oylamaYeri(w: World, kare: number[], id: HizmetId): [number, number] | null {
+  const N = w.size;
+  let x = 0, y = 0, ev = 0;
+  for (const k of kare) if (w.zones[k] === Zone.Residential) { x += k % N; y += Math.floor(k / N); ev++; }
+  if (!ev) for (const k of kare) { x += k % N; y += Math.floor(k / N); ev++; }
+  x /= ev; y /= ev;
+  const puan = (k: number) => Math.hypot((k % N) - x, Math.floor(k / N) - y) + (w.zones[k] ? 4 : 0);
+  for (const k of [...oylamaAlani(w, kare)].map((k) => [k, puan(k)] as const).sort((a, b) => a[1] - b[1])) {
+    const i = k[0] % N, j = Math.floor(k[0] / N);
+    if (!w.hizmetYeri(i, j, id).why) return [i, j];
+  }
+  return null;
 }
 
 /** Bir ev bu yapıyı ne kadar istiyor (0..1): yakınında yoksa çok. */
@@ -38,24 +82,39 @@ function istek(w: World, i: number, j: number, id: HizmetId): number {
 }
 
 /** Oylanabilecekler: çağda var ve açık. Tohum ve günle 3 tane. */
-export function oylamaSecenekleri(w: World): HizmetId[] {
+export function oylamaSecenekleri(w: World, kare?: number[]): HizmetId[] {
   const aday = OYLAMA.havuz.filter((id) => hizmetVar(id, w.cag) && w.isUnlocked('hizmet', id));
   const gun = Math.floor(w.tick / gunTik());
   return aday
     .map((id, k) => ({ id, r: hash2(w.seed, gun * 31 + k, 0x0a) }))
     .sort((a, b) => a.r - b.r)
-    .slice(0, OYLAMA.secenek)
-    .map((x) => x.id);
+    .map((x) => x.id)
+    // Mahallede kurulacak yeri olmayan yapı oylanmaz: söz tutulabilsin
+    .reduce<HizmetId[]>((l, id) => (l.length < OYLAMA.secenek && (!kare || oylamaYeri(w, kare, id)) ? [...l, id] : l), []);
+}
+
+/** Oylamanın mahallesi (SORULAR 277): tohum ve günle seçilir, son oy veren mahalle sona kalır. */
+function mahalleSec(w: World): { m: NonNullable<Oylama['mahalle']>; yer: [number, number]; secenek: HizmetId[] } | null {
+  const hepsi = mahalleler(w), gun = Math.floor(w.tick / gunTik());
+  const no = (m: (typeof hepsi)[number]) => (m.plan ? -m.plan : m.mj * w.size + m.mi + 1);
+  const sira = hepsi.map((m) => ({ m, r: hash2(w.seed + gun, no(m), 0x277) + (no(m) === w.sonOyMahalle ? 2 : 0) })).sort((a, b) => a.r - b.r);
+  for (const { m } of sira) {
+    const kare = mahalleKareleri(w, m, hepsi), secenek = oylamaSecenekleri(w, kare);
+    if (secenek.length >= 2) return { m: { ad: mahalleAdi(w, m, hepsi), no: no(m), ev: m.ev, kare }, yer: [m.i, m.j], secenek };
+  }
+  return null;
 }
 
 /** Oylamayı başlat: her ev ihtiyacına ve biraz da zevkine göre oy verir. */
 export function oylamaBaslat(w: World): Oylama | null {
-  const secenek = oylamaSecenekleri(w);
+  const sec = OYLAMA.mahalle.acik ? mahalleSec(w) : null;
+  if (OYLAMA.mahalle.acik && !sec) return null; // evleri kümelenmemiş ya da hiç boş yer yok: yarın yeniden bakılır
+  const secenek = sec?.secenek ?? oylamaSecenekleri(w), icinde = sec && new Set(sec.m.kare);
   if (secenek.length < 2) return null;
   const oy = secenek.map(() => 0);
   const yer = secenek.map(() => [0, 0, 0]);
   for (const b of w.buildings.values()) {
-    if (b.zone !== Zone.Residential) continue;
+    if (b.zone !== Zone.Residential || (icinde && !icinde.has(w.idx(b.i, b.j)))) continue;
     let best = 0, bv = -1;
     secenek.forEach((id, k) => {
       const v = istek(w, b.i, b.j, id) * (1 - OYLAMA.zevk) + hash2(b.i * 7 + k, b.j, w.seed + b.id) * OYLAMA.zevk;
@@ -65,7 +124,7 @@ export function oylamaBaslat(w: World): Oylama | null {
     yer[best][0] += b.i; yer[best][1] += b.j; yer[best][2]++;
   }
   if (!oy.some((x) => x)) return null;
-  return { secenek, oy, bas: w.tick, bit: w.tick + OYLAMA.sureSaat * TICKS_PER_HOUR, yerler: yer };
+  return { secenek, oy, bas: w.tick, bit: w.tick + OYLAMA.sureSaat * TICKS_PER_HOUR, ...(sec ? { mahalle: sec.m, yer: sec.yer } : { yerler: yer }) };
 }
 
 /** Şu an görünen oylar: süre ilerledikçe ev oyları gelir; çocuğun oyu hemen. */
@@ -91,7 +150,8 @@ export function oylamaSaat(w: World): void {
     const yeni = oylamaBaslat(w);
     if (!yeni) return;
     w.oylama = yeni;
-    w.events.news.push({ text: OYLAMA_METIN.basladi, i: -1, j: -1 });
+    if (yeni.mahalle) { w.sonOyMahalle = yeni.mahalle.no; w.events.news.push({ text: OYLAMA_KART.basladi(yeni.mahalle.ad), soz: OYLAMA_METIN.basladi, i: yeni.yer![0], j: yeni.yer![1] }); }
+    else w.events.news.push({ text: OYLAMA_METIN.basladi, i: -1, j: -1 });
     return;
   }
   if (o.kazanan === undefined) {
@@ -101,15 +161,17 @@ export function oylamaSaat(w: World): void {
     const yer = o.yerler?.[k];
     o.kazanan = k;
     o.sonTik = w.tick + OYLAMA.kurGun * gunTik();
-    o.onceki = w.serviceCount(o.secenek[k]);
+    o.onceki = o.mahalle ? alandaki(w, o.secenek[k], o.mahalle.kare) : w.serviceCount(o.secenek[k]);
+    if (o.mahalle) { o.toplam = w.serviceCount(o.secenek[k]); o.yer = oylamaYeri(w, o.mahalle.kare, o.secenek[k]) ?? o.yer; }
     if (yer && yer[2]) o.yer = [Math.round(yer[0] / yer[2]), Math.round(yer[1] / yer[2])];
     delete o.yerler;
     const [ikon, a] = ad(o.secenek[k]);
-    w.events.news.push({ text: OYLAMA_METIN.sonuc(ikon, a), i: o.yer?.[0] ?? -1, j: o.yer?.[1] ?? -1 });
+    const cerceve = o.mahalle ? ` ${OYLAMA_METIN.cerceve}` : '';
+    w.events.news.push({ text: `${o.mahalle ? `${o.mahalle.ad}: ` : ''}${OYLAMA_METIN.sonuc(ikon, a)}${cerceve && `.${cerceve}`}`, ...(o.mahalle ? { soz: `${OYLAMA_METIN.sonuc(ikon, a)}.${cerceve}` } : {}), i: o.yer?.[0] ?? -1, j: o.yer?.[1] ?? -1 });
     return;
   }
   const id = o.secenek[o.kazanan];
-  if (w.serviceCount(id) > (o.onceki ?? 0)) {
+  if ((o.mahalle ? alandaki(w, id, o.mahalle.kare) : w.serviceCount(id)) > (o.onceki ?? 0)) {
     const [ikon, a] = ad(id);
     w.oylamaYapildi++;
     w.events.news.push({ text: OYLAMA_METIN.yapildi(ikon, a), i: -1, j: -1 });
@@ -119,6 +181,9 @@ export function oylamaSaat(w: World): void {
     w.events.news.push({ text: OYLAMA_METIN.gecti, i: -1, j: -1 });
     w.oylama = null;
     w.sonrakiOylama = w.tick + OYLAMA.araGun * gunTik();
+  } else if (o.mahalle && w.serviceCount(id) > (o.toplam ?? 0)) {
+    o.toplam = w.serviceCount(id);
+    w.events.news.push({ text: OYLAMA_METIN.uzak, i: o.yer?.[0] ?? -1, j: o.yer?.[1] ?? -1 });
   }
 }
 

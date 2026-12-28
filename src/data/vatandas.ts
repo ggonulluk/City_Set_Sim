@@ -24,6 +24,17 @@ export const OYLAMA = {
   yakin: 8,
   /** Oy kararındaki tohumlu kişisel zevk payı (0..1). */
   zevk: 0.45,
+  /** SORULAR 277: oylama tek mahallede olur. `acik: false`: bütün şehir oy verir, kazanan her yere kurulabilir (eski kural). */
+  mahalle: { acik: true, /** Kazanan mahallenin en çok bu kadar kare dışına kurulabilir. */ pay: 3, /** 📍 sonrası çerçeve bu kadar saniye görünür. */ sure: 14 },
+};
+
+/** Oylamanın yeri (SORULAR 277): yalnızca ekranda. */
+export const OYLAMA_KART = {
+  soru: (ad: string) => `${ad}: buraya ne yapalım?`,
+  kim: (n: number) => `Bu mahalledeki ${n} ev oy veriyor`,
+  basladi: (ad: string) => `🗳️ ${ad} için oylama başladı! Komşular oy veriyor. Sen de oyunu ver: 🗳️ düğmesine dokun`,
+  goster: '📍 Mahalleyi göster',
+  kur: '📍 Nereye?',
 };
 
 export const OYLAMA_METIN = {
@@ -51,6 +62,10 @@ export const OYLAMA_METIN = {
   /** Kartı açınca okunan süre (sayısız). */
   sureSoz: { uzun: 'Oylama daha sürüyor', az: 'Oylama birazdan bitiyor' },
   kurSoz: { var: 'Kurmak için birkaç gün var', az: 'Acele et, kurmak için az zaman kaldı' },
+  /** SORULAR 277: oylama tek mahallede; çerçeve haritada parlar. */
+  yerSoz: 'Bu oylama tek bir mahalle için. Mahallenin yeri haritada parlıyor',
+  cerceve: 'Onu parlayan çerçevenin içine kur',
+  uzak: 'Güzel oldu! Ama oy veren mahalle hâlâ bekliyor. Onu parlayan çerçevenin içine kur 📍',
   gecti: 'Oylamanın kazananı kurulmadı. Olsun, yakında yeni bir oylama olacak 🗳️',
   ders: 'Oylamada en çok oyu alan kazanır. Herkes aynı şeyi istemez; çoğunluğun seçtiğini yapmak adildir.',
 };

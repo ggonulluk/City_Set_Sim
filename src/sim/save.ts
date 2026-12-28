@@ -104,7 +104,7 @@ export interface SaveData {
   kamyonet?: [number, number][];
   /** SORULAR 233: oyuncunun seçtiği otobüs sayısı (yoksa kendiliğinden). */
   otobusSayi?: number;
-  oylama?: { o: import('./vatandas').Oylama | null; sonraki: number; yapildi: number };
+  oylama?: { o: import('./vatandas').Oylama | null; sonraki: number; yapildi: number; son?: number };
   /** SORULAR 269: baraj gölleri [bina no, göl]. */
   goller?: [number, BarajGol][];
   /** Not 57: baraj doluluğu 0..1. */

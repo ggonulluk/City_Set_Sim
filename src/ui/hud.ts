@@ -59,7 +59,7 @@ import { ERISIM_SUS } from '../sim/refah';
 import { YOGUNLUK } from '../data/binalar';
 import { ALT_CUBUK, ETIKET_METIN, ETIKET_IPUCU_SURE, GOREV_KAPAN, GRUPLAR, HIZMET_GRUPLARI, grupOf, type GrupId } from '../data/menu';
 import { EKIPLER, EKIP_METIN, KOMSU_METIN } from '../data/olaylar';
-import { OYLAMA_METIN, VERGI_METIN } from '../data/vatandas';
+import { OYLAMA_KART, OYLAMA_METIN, VERGI_METIN } from '../data/vatandas';
 import { REFAH_EYLEM, YARDIM_METIN, type Eylem, type Yardim } from '../data/eylem';
 import { KARGO, KARGO_METIN } from '../data/kargo';
 import { TAKIP_METIN } from '../data/takip';
@@ -118,7 +118,7 @@ export interface GunlukGorunum {
   komsu: { ikon: string; ad: string; rica: string; sesi: 'rehber' | 'haber' } | null;
   yil: { yil: number; nufus: number; nufusSon: number; rozetYeni: number; gorevYeni: number; hatiraYeni: number } | null;
 }
-export interface OyDurum { secenek: { ikon: string; ad: string }[]; oy: number[]; cocuk?: number; kazanan?: number; saat: number; gun: number }
+export interface OyDurum { secenek: { ikon: string; ad: string }[]; oy: number[]; cocuk?: number; kazanan?: number; saat: number; gun: number; /** Oy veren mahalle (SORULAR 277). */ mahalle?: { ad: string; ev: number } }
 /** Vergi kalemi (Not 56): bakım giderinin payı. */
 export interface VergiSatir { ikon: string; ad: string; renk: string; pay: number }
 
@@ -142,6 +142,8 @@ export interface HudActions {
   bolgeGoster(): void;
   /** Not 82: 📍 düğmesi, sıradaki yardım bekleyen olaya git. */
   olayaGit(): void;
+  /** SORULAR 277: oy veren mahalleyi ya da kazananın kurulacağı yeri göster. */
+  oyYer: () => void;
   /** Mahalle oylamasında çocuğun oyu (Not 56). */
   oyVer(k: number): void;
   /** Vergim nereye gidiyor (Not 56): yalnızca kart açıkken sorulur. */
@@ -622,6 +624,7 @@ export class Hud {
       const t = e.target as HTMLElement;
       const b = t.closest<HTMLElement>('[data-oy]');
       if (t.closest('.x')) this.ocard.hidden = true;
+      else if (t.closest('[data-oyyer]')) { this.ocard.hidden = true; a.oyYer(); }
       else if (b) { a.oyVer(Number(b.dataset.oy)); this.say(OYLAMA_METIN.cocukOy, -1, -1, null); }
     });
     this.acard = root.querySelector('.acard')!;
@@ -1181,7 +1184,7 @@ export class Hud {
   private renderOy(): void {
     const d = this.oy, M = OYLAMA_METIN;
     if (!d) return;
-    const key = JSON.stringify([d.secenek, d.cocuk, d.kazanan, d.gun]);
+    const key = JSON.stringify([d.secenek, d.cocuk, d.kazanan, d.gun, d.mahalle]);
     const top = Math.max(1, ...d.oy);
     if (key === this.oyKey && this.ocard.firstChild) {
       this.ocard.querySelectorAll<HTMLElement>('.osatir').forEach((el, k) => {
@@ -1200,15 +1203,18 @@ export class Hud {
       return `<div class="osatir ${kaz ? 'kazanan' : ''}"><span>${s.ikon}</span><b>${s.ad}</b><i><u style="width:${Math.round((d.oy[k] / top) * 100)}%"></u></i><em>${M.oySayi(d.oy[k])}</em>${btn}</div>`;
     }).join('');
     const alt = bitti ? `<p class="tip">${M.bekliyor(d.secenek[d.kazanan!].ikon, d.secenek[d.kazanan!].ad, d.gun)}</p>` : `<p class="wait">${M.sure(d.saat)}</p>`;
-    this.ocard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.baslik}</h4><p>${M.soru}</p>${satir}${alt}<p class="ders">${M.ders}</p>`;
+    this.ocard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.baslik}</h4>${d.mahalle ? `<p><b>${esc(OYLAMA_KART.soru(d.mahalle.ad))}</b></p><p class="oykim">${OYLAMA_KART.kim(d.mahalle.ev)}</p>` : `<p>${M.soru}</p>`}${satir}${alt}${d.mahalle ? `<p><button class="go" data-oyyer>${bitti ? OYLAMA_KART.kur : OYLAMA_KART.goster}</button></p>` : ''}<p class="ders">${M.ders}</p>`;
   }
+
+  /** Oylama kartı açık mı (main haritada mahallenin çerçevesini yakar). */
+  get oyKartAcik(): boolean { return !this.ocard.hidden; }
 
   private oySpeech(): string {
     const d = this.oy, M = OYLAMA_METIN;
     if (!d) return '';
     // Okunan hali sayısız (Not 83): her seçenek ayrı cümle, kendi ad kaydıyla
-    if (d.kazanan !== undefined) return `${M.parca.kazanan}: ${d.secenek[d.kazanan].ad}. ${d.gun > 1 ? M.kurSoz.var : M.kurSoz.az}`;
-    return `${M.soru} ${d.secenek.map((s) => `${s.ad}.`).join(' ')} ${d.saat > 3 ? M.sureSoz.uzun : M.sureSoz.az}`;
+    if (d.kazanan !== undefined) return `${M.parca.kazanan}: ${d.secenek[d.kazanan].ad}. ${d.gun > 1 ? M.kurSoz.var : M.kurSoz.az}${d.mahalle ? `. ${M.cerceve}` : ''}`;
+    return `${M.soru} ${d.secenek.map((s) => `${s.ad}.`).join(' ')} ${d.saat > 3 ? M.sureSoz.uzun : M.sureSoz.az}${d.mahalle ? `. ${M.yerSoz}` : ''}`;
   }
 
   private brushBtns: HTMLButtonElement[];
