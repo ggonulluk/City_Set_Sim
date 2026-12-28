@@ -1109,3 +1109,6 @@ Oylamada kazananın yeri, oy veren evlerin ortası alınarak bulunuyordu. Küç�
 
 ## 443. Söz verdirmeden önce tutulabilir mi diye bak
 Oylama artık bir yapıyı seçenek yapmadan önce “bu mahallede bunun kurulacağı boş bir yer var mı?” diye soruyor. Yoksa çocuk kazananı kurmak ister ama hiçbir yer kabul etmez; hata kuralda olduğu hâlde suçu kendinde arar. Oyun tasarımında da programda da iyi bir kural şudur: bir iş istemeden önce onun yapılabilir olduğunu denetle.
+
+## 444. Puan ver, sonra topla
+“Ev nereye?” sorusunun tek doğru cevabı yok. Oyun her boş kareye küçük puanlar veriyor: iş yakınsa artı, okul yakınsa artı, fabrika yakınsa eksi, ağaç kesilecekse düşük. Ama en yüksek puanlı tek kareyi seçmek yanlış olurdu, çünkü oraya bir tek ev sığar. Bu yüzden yan yana karelerin puanları toplanıyor ve en iyi *yer* bulunuyor. Karar verirken de böyledir: önce ölçütleri yaz, sonra tek bir parlak özelliğe değil toplama bak.

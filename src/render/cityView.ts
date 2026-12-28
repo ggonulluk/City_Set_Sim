@@ -21,6 +21,8 @@ export const COL = {
   bikePath: new THREE.Color('#78b98a'),
   cableReach: new THREE.Color('#5fb7ff'),
   koy: new THREE.Color('#f2ff5c'),
+  /** İstek kartının gösterdiği yer (SORULAR 277). */
+  istek: new THREE.Color('#ff8a00'),
   /** Danışmanın gösterdiği dar yol: trafik haritasının ve bölgelerin renklerinden ayrı. */
   darYol: new THREE.Color('#c81dff'),
   gercek: new THREE.Color('#ff9a1f'),

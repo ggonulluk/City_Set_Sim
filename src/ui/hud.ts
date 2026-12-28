@@ -59,6 +59,7 @@ import { ERISIM_SUS } from '../sim/refah';
 import { YOGUNLUK } from '../data/binalar';
 import { ALT_CUBUK, ETIKET_METIN, ETIKET_IPUCU_SURE, GOREV_KAPAN, GRUPLAR, HIZMET_GRUPLARI, grupOf, type GrupId } from '../data/menu';
 import { EKIPLER, EKIP_METIN, KOMSU_METIN } from '../data/olaylar';
+import { ISTEK_YERI, ISTEK_YERI_KART, type IstekBolge } from '../data/istekYeri';
 import { OYLAMA_KART, OYLAMA_METIN, VERGI_METIN } from '../data/vatandas';
 import { REFAH_EYLEM, YARDIM_METIN, type Eylem, type Yardim } from '../data/eylem';
 import { KARGO, KARGO_METIN } from '../data/kargo';
@@ -144,6 +145,8 @@ export interface HudActions {
   olayaGit(): void;
   /** SORULAR 277: oy veren mahalleyi ya da kazananın kurulacağı yeri göster. */
   oyYer: () => void;
+  /** İstek kartında 📍 Nereye? */
+  nereye: (b: IstekBolge) => void;
   /** Mahalle oylamasında çocuğun oyu (Not 56). */
   oyVer(k: number): void;
   /** Vergim nereye gidiyor (Not 56): yalnızca kart açıkken sorulur. */
@@ -692,7 +695,9 @@ export class Hud {
     });
     this.dcard.addEventListener('click', (e) => {
       const z = (e.target as HTMLElement).closest<HTMLElement>('[data-paint]')?.dataset.paint as ToolId | undefined;
-      if (z) { this.dcard.hidden = true; a.selectTool(z); }
+      const nereye = (e.target as HTMLElement).closest<HTMLElement>('[data-nereye]')?.dataset.nereye as IstekBolge | undefined;
+      if (nereye) { this.dcard.hidden = true; a.nereye(nereye); }
+      else if (z) { this.dcard.hidden = true; a.selectTool(z); }
       else if ((e.target as HTMLElement).closest('.x')) this.dcard.hidden = true;
     });
     this.moneyEl.addEventListener('click', () => {
@@ -1871,7 +1876,7 @@ export class Hud {
     const rows = (['r', 'c', 'i'] as const).map((z) => {
       const v = d[z], b = K.bolge[z], why = (d.why?.[z] ?? []).slice(0, 2).map((n) => `<p>${K.neden[n]}</p>`).join('');
       return `<div class="drow ${v > 0.15 ? 'want' : ''}"><span class="di">${b.ikon}</span><div><b>${b.ad}: ${K.duzey(v)}</b>${why}</div>`
-        + (v > 0.15 ? `<button data-paint="${tool[z]}">${b.boya}</button>` : '') + '</div>';
+        + (v > 0.15 ? `<div class="dbtn">${ISTEK_YERI.acik ? `<button data-nereye="${z}">${ISTEK_YERI_KART.dugme}</button>` : ''}<button data-paint="${tool[z]}">${b.boya}</button></div>` : '') + '</div>';
     }).join('');
     const wait = this.waiting.map((x) => `<p class="wait">${K.bekleyen(x.n, x.ikon, x.ad)}</p>`).join('');
     this.dcard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${T.talep}</h4>${rows}${wait}`;

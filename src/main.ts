@@ -163,6 +163,8 @@ import { oteller, pazarMusteri, pazarUrun } from './sim/pazarOtel';
 import { IHTIYAC_ACIKLAMA } from './data/ihtiyac';
 import { gorunenOy, oylamaAlani, oylamaYeri, oyVer, vergiNereye } from './sim/vatandas';
 import { OYLAMA } from './data/vatandas';
+import { ISTEK_YERI, ISTEK_YERI_METIN, type IstekBolge } from './data/istekYeri';
+import { istekYeri, yerOrtasi } from './sim/istekYeri';
 import { OylamaView } from './render/oylamaView';
 import { VERGI_KALEM } from './data/vatandas';
 import { HARITA_BOYU, HARITALAR, HARITA_TURLERI, type MapType } from './data/haritalar';
@@ -1301,7 +1303,11 @@ function kasaba(ne: 'sor' | 'yap' | 'kalsin'): void {
 let koyGoster: { m: { i: number; j: number }; id: KoyIhtiyacId | null; adet: number; surum: string; bitis: number } | null = null;
 /** Danışmanın gösterdiği dar yol (SORULAR 234); aynı örtüyü kullanır, ikisi birlikte yanmaz. */
 let darGoster: { kareler: number[]; tur: number; surum: number; bitis: number } | null = null;
-function koyGosterBitir(): void { if (koyGoster || darGoster) { koyGoster = darGoster = null; cityView.setKoyYer(null); } }
+/** İstek kartının gösterdiği yerler (SORULAR 277); aynı örtü. `son`: düğmeye yeniden basınca sıradaki yer. */
+let istekGoster: { bolge: IstekBolge; kareler: number[]; surum: string; bitis: number } | null = null;
+let istekSon = { bolge: '', imza: '', sira: 0 };
+const ISTEK_ARAC = { r: 'konut', c: 'ticaret', i: 'sanayi' } as const;
+function koyGosterBitir(): void { if (koyGoster || darGoster || istekGoster) { koyGoster = darGoster = istekGoster = null; cityView.setKoyYer(null); } }
 function darGosterKare(time: number): void {
   const g = darGoster;
   if (!g) return;
@@ -1315,6 +1321,22 @@ function darGosterKare(time: number): void {
   }
   cityView.koyNabiz(time, g.bitis - time);
 }
+function istekKare(time: number): void {
+  const g = istekGoster;
+  if (!g) return;
+  if (tools.tool === ISTEK_ARAC[g.bolge] && !editTool) g.bitis = Math.max(g.bitis, time + 4); // bölge aracı eldeyken sönmesin
+  if (time > g.bitis || editTool || boru) { koyGosterBitir(); return; }
+  const surum = `${world.version.zones}.${world.version.buildings}.${world.version.roads}`;
+  if (surum !== g.surum) {
+    g.surum = surum;
+    const kalan = g.kareler.filter((k) => !world.buildings.has(k) && !world.roads[k] && world.zones[k] === istekBoya); // boyanan ya da dolan kare söner
+    if (!kalan.length) { koyGosterBitir(); return; }
+    cityView.setKoyYer(kalan, CITY_COL.istek);
+  }
+  cityView.koyNabiz(time, g.bitis - time);
+}
+/** Gösterilen karelerin bugünkü bölgesi: 0 boş; dolmayı bekleyenlerde bölgenin kendisi. */
+let istekBoya = 0;
 function koyGosterKare(time: number): void {
   const g = koyGoster;
   if (!g) return;
@@ -1733,6 +1755,25 @@ const hud = new Hud(document.getElementById('hud')!, {
     const def = olayTanimi(ev);
     hud.onLocate(ev.i, ev.j);
     hud.say(ev.ara ? KEDI_METIN.ara : `${def.basladi} ${ev.yonet ? YONET_METIN.cagri : def.komsu || ev.iz ? def.yardimYok : EKIP_METIN.dokun}`, ev.i, ev.j, null);
+  },
+  nereye: (b) => {
+    const y = istekYeri(world, b), arcade = hud.yardim === 'arcade';
+    erisimBitir(); koyGosterBitir(); takipBitir();
+    if (y.durum === 'yok') {
+      if (arcade) hud.goTo({ arac: 'yol' });
+      hud.say(ISTEK_YERI_METIN.yok, -1, -1, null);
+      return;
+    }
+    const imza = y.yerler.map((l) => l[0]).join();
+    istekSon = { bolge: b, imza, sira: istekSon.bolge === b && istekSon.imza === imza ? (istekSon.sira + 1) % y.yerler.length : 0 };
+    const kareler = y.yerler.flat();
+    istekBoya = world.zones[kareler[0]];
+    const yer = yerOrtasi(world.size, y.yerler[istekSon.sira]);
+    // Dolmayı bekleyen yerde yapılacak iş yok: araç açılmaz. Usta Başkan'da aracı oyuncu bulur.
+    if (arcade && y.durum !== 'dolacak') hud.goTo({ arac: ISTEK_ARAC[b], yer });
+    else { hud.goGez(); hud.onLocate(...yer); }
+    istekGoster = { bolge: b, kareler, surum: '', bitis: performance.now() / 1000 + ISTEK_YERI.sure };
+    hud.say(ISTEK_YERI_METIN[b][y.durum], ...yer, null);
   },
   oyYer: () => {
     const o = world.oylama, m = o?.mahalle;
@@ -3239,6 +3280,7 @@ function kare(now: number): void {
   erisimKare(time);
   koyGosterKare(time);
   darGosterKare(time);
+  istekKare(performance.now() / 1000);
   oylamaKare(performance.now() / 1000);
   boruKare(performance.now() / 1000);
   binaKare();
