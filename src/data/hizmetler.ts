@@ -264,6 +264,8 @@ export const HIZMET_RED = {
   yer: 'Burası dolu ya da çok eğimli',
   dolu: 'Burası dolu. Boş bir yer seç',
   dik: 'Burası çok dik. Biraz daha düz bir kıyı seç',
+  golDolu: 'Barajın gölüne yer kalmadı. Arkası boş bir kıyı seç',
+  golYer: 'Burada göle yer yok. Arkası boş ve biraz yüksek bir kıyı seç',
   gemi: () => GEMI_METIN.limanYer,
   gemiYok: () => GEMI_METIN.gemiYok,
   koy: KOY_METIN.red,

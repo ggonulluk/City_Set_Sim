@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { cornerHeight, type Terrain } from '../sim/terrain';
 import type { SmoothSurface } from './smoothTerrain';
+import { GOL } from '../data/baraj';
 
 /** Derinlik dokusunda saklanan en büyük derinlik (daha derini aynı renkte). */
 export const MAX_DEPTH = 2;
@@ -13,9 +14,17 @@ export function waterDepthData(t: Terrain, sm: SmoothSurface | null): { data: Ui
   const steps = sm ? sm.S : 1;
   const w = t.size * steps + 1;
   const data = new Uint8Array(w * w);
+  // Baraj gölü (SORULAR 269) daha yüksekte: köşeye değen göl karesinin yüzüne göre
+  const yuz = (a: number, b: number): number => {
+    const N = t.size, x = a / steps, z = b / steps, i1 = Math.min(Math.floor(x), N - 1), j1 = Math.min(Math.floor(z), N - 1);
+    // Duvar sırası da göl suyudur: bir kare öteye kadar bakılır
+    let L = 0;
+    for (let j = Math.max(0, j1 - 1); j <= Math.min(N - 1, j1 + 1); j++) for (let i = Math.max(0, i1 - 1); i <= Math.min(N - 1, i1 + 1); i++) L = Math.max(L, t.gol![j * N + i]);
+    return L ? L - GOL.yuzPay : t.waterLevel;
+  };
   for (let b = 0; b < w; b++) for (let a = 0; a < w; a++) {
     const h = sm ? sm.H[b * w + a] : cornerHeight(t, a, b);
-    const d = Math.min(MAX_DEPTH, Math.max(0, t.waterLevel - h));
+    const d = Math.min(MAX_DEPTH, Math.max(0, (t.gol ? yuz(a, b) : t.waterLevel) - h));
     data[b * w + a] = Math.round((d / MAX_DEPTH) * 255);
   }
   return { data, w, steps };

@@ -1,3 +1,4 @@
+import { GOL } from '../data/baraj';
 import { gercekYerde, HIZMETLER, hizmetVar, type HizmetId } from '../data/hizmetler';
 import { istanbulKare } from '../data/istanbulYer';
 import { Tile, tileAt } from './terrain';
@@ -40,7 +41,7 @@ export class YerTarama {
   constructor(private w: World, readonly id: HizmetId) {
     const d = HIZMETLER[id];
     this.bitti = !yeriSecici(id) || !hizmetVar(id, w.cag, w.map) || tekVar(w, id);
-    if (!this.bitti && d.kiyi) this.serit = kiyiSeridi(w, (d.uzun ?? d.boyut) + (d.ada ? 2 : 1));
+    if (!this.bitti && d.kiyi) this.serit = kiyiSeridi(w, (d.uzun ?? d.boyut) + (d.ada || (id === 'baraj' && GOL.acik) ? 2 : 1));
   }
 
   /** En çok `adim` satır ilerle; tarama bitince true. */

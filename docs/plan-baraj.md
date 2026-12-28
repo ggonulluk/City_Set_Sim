@@ -1,6 +1,6 @@
 # Baraj gölü: duvar, arkasında gerçek göl (SORULAR 269)
 
-**Durum (2026-12-28): plan ve taslak hazır, onay bekliyor. Kod yok.** Taslak: `docs/gorsel-baraj-taslak.png` (oyunun içinde deneme çizimi; Nehir vadisi, harita 42). Bugünkü hâl: `docs/gorsel-baraj-bugun.png`.
+**Durum (2026-12-28): plan onaylandı (“Bu tasarımla başla”, A-F önerildiği gibi). 1. adım (göl ve duvar) yapıldı; 2. adım (canlı su) sırada.** Taslak: `docs/gorsel-baraj-taslak.png` (oyunun içinde deneme çizimi; Nehir vadisi, harita 42). Bugünkü hâl: `docs/gorsel-baraj-bugun.png`.
 
 ## Sorun
 Barajın suyu modelin içinde küçük bir kutu. Yanındaki nehirden yüksekte, yan duvarlı ve çevresinden kopuk. Doluluk (`world.baraj`) yalnızca kartta görünüyor; şehirde bir şey değişmiyor.
@@ -41,3 +41,11 @@ Seçilen üçüncü yöntem. Hazır deneme şehri dolu olduğu için orada 359 k
 ## Adımlar (her biri ayrı main’e, tek satırla kapanır; kapalıyken bugünkü baraj)
 1. **Göl ve duvar:** yer bulma, önizleme, kazı, kayıt, geri al, yıkma; göl sabit dolulukta.
 2. **Canlı su:** doluluğa göre yükselip çekilme, savak ve dere, yağmurda ve kurakta haber metni.
+
+## 1. adım: yapılan
+- Ayarlar `src/data/baraj.ts` (`GOL`, `acik: false` eski barajı kurar; var olan göller kalır). Yer bulma ve kazı `src/sim/baraj.ts`, görüntü `src/render/barajView.ts`.
+- Göl kareleri barajın kendi alanı sayılır (`World.buildingAt`): üstüne ev, yol, süs, ray konmaz; arazi fırçası bozamaz; göle dokununca barajın kartı açılır.
+- **Karar D ölçüldü:** önce 24, sonra 18, sonra 12 karelik göl denenir; ayrıca parmağın 2 kare çevresine bakılır. Ölçümde uygun yer: vadi %68-72, ova %80-82, ada %62-63, dağ %57-65, İstanbul %47. Küçük göllerin katkısı az (yerlerin %5-23'ü).
+- Göl kıyı sayılmaz (liman ve balıkçı gölü deniz sanmaz); yıkınca arazi ve dereler geri gelir, sonradan yapılan yolun zemini oynamaz.
+- Hazır deneme şehrinin barajı da göllü kuruldu (yola bağlı).
+- Göl şimdilik hep dolu görünür; doluluğa göre alçalma 2. adımda.

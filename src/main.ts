@@ -52,6 +52,7 @@ import { GeriAl } from './sim/undo';
 import { RailView } from './render/railView';
 import { CableView } from './render/cableView';
 import { VapurView } from './render/vapurView';
+import { BarajView } from './render/barajView';
 import { GemiView } from './render/gemiView';
 import { UcakView } from './render/ucakView';
 import { TarimView } from './render/tarimView';
@@ -287,6 +288,7 @@ let cableView: CableView;
 /** Çizim komutlarını göndermenin süresi (ms, yumuşatılmış; hata ayıklama satırı). GPU süresi değil. */
 let cizimMs = 0;
 let vapurView: VapurView;
+let barajView: BarajView;
 let gemiView: GemiView;
 let ucakView: UcakView;
 let tarimView: TarimView;
@@ -1079,14 +1081,14 @@ function select(t: { i: number; j: number } | null, sessiz = false): void {
   if (!r) { hud.showSelection(null); cityView.setPreview([]); return; }
   const b = r.kind === 'hizmet' ? r.b : null;
   const n = b ? b.w ?? 1 : 1, m = b ? b.d ?? n : 1, i0 = b ? b.i : t!.i, j0 = b ? b.j : t!.j;
-  const tiles = [];
+  const tiles: { i: number; j: number; ok: boolean; su?: boolean }[] = (b?.gol?.g ?? []).map((k) => ({ i: k % world.size, j: Math.floor(k / world.size), ok: true, su: true }));
   for (let dj = 0; dj < m; dj++) for (let di = 0; di < n; di++) tiles.push({ i: i0 + di, j: j0 + dj, ok: true });
   cityView.setPreview(tiles);
   const info = r.kind === 'sus' ? SUSLAR[r.id] : { ikon: hizmetIkon(r.b.service!, world.cag), ad: world.binaAdi(r.b) };
   const kargo = r.kind === 'hizmet' && r.b.service === 'kargo' ? kargoKart(world.idx(r.b.i, r.b.j)) : undefined;
   const ayni = b ? kurulanlar(world, b.service!) : [];
   const koy = muhtarBilgi(), takim = takimBilgi(world, b ?? undefined), uzay = uzayKartBilgi(b);
-  hud.showSelection({ ikon: info.ikon, ad: info.ad, koy, takim, uzay, kargo, calisan: b ? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
+  hud.showSelection({ sabit: !!b?.gol, ikon: info.ikon, ad: info.ad, koy, takim, uzay, kargo, calisan: b ? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
   if (sessiz) return; // 🔍 ile gezerken aynı ad her adımda yeniden okunmasın
   // Not 83: ad 🏗️ Yapım ile, ipucu 💡 İpuçları ile; ipucu ilk birkaç kez okunur, sonra kendiliğinden susar
   const s = secimOkunacak(soundSettings, info.ad, T.secim.ipucu, kargo?.soz || undefined);
@@ -1400,7 +1402,7 @@ function showWorld(w: World, keepCam = false): void {
   w.kalkis = false; // görünüm yenilenince kalkış da biter (uydu zaten gökte sayılır)
   if (typeof hud !== 'undefined') hud.geriSayim(null);
   if (terrainView) {
-    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, gemiView, ucakView, tarimView, acilirView, olayView, suView, sahneView, mevsimIzView, kediIzView, asmaIsikView, macIsikView, mahyaView, meydanView, bandoView, takvimView, gocView, firlatmaView, uyduView, planView, boruView, surusView]) { stage.scene.remove(v.group); v.dispose(); }
+    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, barajView, gemiView, ucakView, tarimView, acilirView, olayView, suView, sahneView, mevsimIzView, kediIzView, asmaIsikView, macIsikView, mahyaView, meydanView, bandoView, takvimView, gocView, firlatmaView, uyduView, planView, boruView, surusView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
     koyGosterBitir();
@@ -1441,6 +1443,7 @@ function showWorld(w: World, keepCam = false): void {
   railView = new RailView(world);
   cableView = new CableView(world);
   vapurView = new VapurView(world, buildingView.yarim);
+  barajView = new BarajView(world, terrainView.suMalzemesi);
   gemiView = new GemiView(world);
   ucakView = new UcakView(world);
   tarimView = new TarimView(world);
@@ -1471,7 +1474,7 @@ function showWorld(w: World, keepCam = false): void {
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
   if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map, world.events.yas); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } if (!susVar(tools.decor, world.map, world.events.yas)) { tools.decor = 'cicek'; hud.setDecor('cicek'); } hud.setEconomy(world.mode === 'simulasyon'); hud.akademiKilit = (id) => !world.akademi.has(id); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
-  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group, ucakView.group, tarimView.group, acilirView.group, olayView.group, suView.group, sahneView.group, mevsimIzView.group, kediIzView.group, asmaIsikView.group, macIsikView.group, mahyaView.group, meydanView.group, bandoView.group, takvimView.group, gocView.group, firlatmaView.group, uyduView.group, planView.group, boruView.group, surusView.group);
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, barajView.group, gemiView.group, ucakView.group, tarimView.group, acilirView.group, olayView.group, suView.group, sahneView.group, mevsimIzView.group, kediIzView.group, asmaIsikView.group, macIsikView.group, mahyaView.group, meydanView.group, bandoView.group, takvimView.group, gocView.group, firlatmaView.group, uyduView.group, planView.group, boruView.group, surusView.group);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
   hud.setMap(HARITALAR[world.map].ad, world.seed);
@@ -3224,6 +3227,7 @@ function kare(now: number): void {
     const v = world.version, key = `${v.roads}.${v.zones}.${v.buildings}.${v.rails}.${v.decor}.${v.paths}.${v.terrain}.${gfx.level}`;
     if (key !== smoothKey) { smoothKey = key; terrainView.syncDetail(smoothSteps(gfx.level, world.size), lockMask(world)); }
   }
+  barajView.update();
   terrainView.syncTrees(world.version.trees);
   agacUzak = lodUzak(rig.viewH, agacUzak, gfx.level === 0);
   terrainView.setTreeView(agacUzak);

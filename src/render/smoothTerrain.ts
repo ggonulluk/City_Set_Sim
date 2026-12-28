@@ -73,9 +73,9 @@ export function surfaceY(t: Terrain, x: number, z: number): number {
 export function lockMask(w: World): Uint8Array {
   const N = w.size, m = new Uint8Array(N * N);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const k = j * N + i;
+    const k = j * N + i, b = w.buildingAt(i, j);
     if (w.roads[k] || w.zones[k] || w.paths[k] || w.rails[k] || w.stops[k] || (w.decor[k] && w.decor[k] !== BALIK_NO) || w.ground[k] || w.crossings[k]
-      || w.bikes[k] || w.viaduct[k] || w.pisteAt[k] || w.cableEnd(k) >= 0 || w.isIskele(k) || w.buildingAt(i, j)) m[k] = 1;
+      || w.bikes[k] || w.viaduct[k] || w.pisteAt[k] || w.cableEnd(k) >= 0 || w.isIskele(k) || (b && !(b.gol && (i < b.i || j < b.j || i >= b.i + 3 || j >= b.j + 3)))) m[k] = 1; // baraj gölünün kıyısı yumuşak
   }
   return m;
 }

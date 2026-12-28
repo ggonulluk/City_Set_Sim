@@ -344,6 +344,8 @@
 "kayitli","hizmetler.HIZMET-RED-SOZ.tek_pl4lay.mp3","Bu yapıdan şehirde zaten var: bir tane olur","rehber","hizmetler.HIZMET_RED_SOZ.tek"
 "kayitli","hizmetler.HIZMET-RED.dik_6zwvc4.mp3","Burası çok dik. Biraz daha düz bir kıyı seç","rehber","hizmetler.HIZMET_RED.dik"
 "kayitli","hizmetler.HIZMET-RED.dolu_w755sx.mp3","Burası dolu. Boş bir yer seç","rehber","hizmetler.HIZMET_RED.dolu"
+"eksik","hizmetler.HIZMET-RED.golDolu_nk83h2.mp3","Barajın gölüne yer kalmadı. Arkası boş bir kıyı seç","rehber","hizmetler.HIZMET_RED.golDolu"
+"eksik","hizmetler.HIZMET-RED.golYer_7qbk9u.mp3","Burada göle yer yok. Arkası boş ve biraz yüksek bir kıyı seç","rehber","hizmetler.HIZMET_RED.golYer"
 "kayitli","hizmetler.HIZMET-RED.koy_3omxi8.mp3","Tarla, çiftlik ve meyve bahçesi köyde kurulur. Planla ile köy yeri çiz ya da yakına kırsal bölge boya.","rehber","hizmetler.HIZMET_RED.koy koy.KOY_METIN.red"
 "kayitli","hizmetler.HIZMET-RED.koyAmbar_2s6bv9.mp3","Ambar köyde kurulur. Planla ile köy yeri çiz ya da yakına kırsal bölge boya.","rehber","hizmetler.HIZMET_RED.koyAmbar koy.KOY_METIN.ambarRed"
 "kayitli","hizmetler.HIZMET-RED.merkez_0wuly5.mp3","Önce teknoloji merkezi kur. Uydu orada yapılır","rehber","hizmetler.HIZMET_RED.merkez"

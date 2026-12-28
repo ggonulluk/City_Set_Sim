@@ -56,6 +56,8 @@ import { HIZMETLER as HZ } from '../data/hizmetler';
 import { DIS, OTOGAR } from '../data/araclar';
 import { findIstek } from './istek';
 import { GOREV_TAMAM, MOLA } from '../data/gorevler';
+import { GOL } from '../data/baraj';
+import { golIsaretle, golKapat, golKaz, golKutu, golPlani, type BarajGol, type GolYeri } from './baraj';
 import { cagaGore, SAGLIK_OCAGI, ADA, YAZ, YAZ_METIN, KIYI_DUZLE, GIDA, HAM, HIZMETLER, TAZE, hizmetAd, hizmetVar, ihtiyaclar, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type HizmetRed, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
 import type { Yardim } from '../data/eylem';
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
@@ -166,6 +168,8 @@ export interface Building {
   /** Çağ atlamasından önce kurulmuş, henüz yenilenmemiş bina: kendi çağında görünür (yoksa şehrin çağı). */
   cag?: Cag;
   bornTick: number;
+  /** Baraj gölü (SORULAR 269): göl kareleri de binanındır (üstüne bir şey kurulmaz, dokununca barajın kartı açılır). */
+  gol?: BarajGol;
   /** Kapladığı alan (kare). Bölge binaları 1×1; hizmet binaları daha büyük olabilir. (i, j) sol-üst köşe. */
   w?: number;
   d?: number;
@@ -777,6 +781,7 @@ export class World {
       ...(this.vapurlar.length ? { vapur: this.vapurlar.map(([a, b]) => [a, b] as [number, number]) } : {}),
       ...(this.pistes.length ? { pistes: this.pistes.map((p) => [...p]) } : {}),
       ...(this.map === 'ozel' || this.treesEdited ? { treeList: t.trees.flatMap((tr) => [Math.round(tr.x * 100), Math.round(tr.z * 100), tr.kind, Math.round(tr.scale * 100), Math.round(tr.rot * 100)]) } : {}),
+      ...((l) => (l.length ? { goller: l.map((b) => [b.id, b.gol!] as [number, BarajGol]) } : {}))([...this.buildings.values()].filter((b) => b.gol)),
       buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick, b.w ?? 1, b.d ?? 1, b.service ?? '', b.turned ? 1 : 0, b.cag ?? '', ...(b.renk ? [b.kutlandi ?? 0, b.renk] : b.kutlandi ? [b.kutlandi] : [])]),
     };
   }
@@ -849,6 +854,8 @@ export class World {
       if (row[12]) b.cag = row[12] as Cag;
       if (row[13]) b.kutlandi = Number(row[13]) === 2 ? 2 : 1;
       if (row[14] && BINA_RENK[Number(row[14]) - 1]) b.renk = Number(row[14]);
+      const gol = d.goller?.find((x) => x[0] === id)?.[1];
+      if (gol) { b.gol = gol; golIsaretle(t, gol, gol.L); }
       w.buildings.set(w.idx(i, j), b);
     }
     w.tick = d.tick;
@@ -940,6 +947,7 @@ export class World {
       this.occupant.fill(-1);
       for (const [key, b] of this.buildings)
         for (let dj = 0; dj < (b.d ?? 1); dj++) for (let di = 0; di < (b.w ?? 1); di++) this.occupant[this.idx(b.i + di, b.j + dj)] = key;
+      for (const [key, b] of this.buildings) if (b.gol) { for (const k of b.gol.g) this.occupant[k] = key; for (const k of b.gol.uc) this.occupant[k] = key; }
     }
     const key = this.occupant[this.idx(i, j)];
     return key < 0 ? undefined : this.buildings.get(key);
@@ -951,6 +959,7 @@ export class World {
     if (!b) return false;
     this.buildings.delete(this.idx(b.i, b.j));
     this.version.buildings++;
+    if (b.gol) this.golSil(b.gol);
     return true;
   }
 
@@ -2165,6 +2174,14 @@ export class World {
    * Uzun yapıda önce yatay, sığmazsa dikey denenir. Dönüş: sol-üst köşe, yön, alan ve kurulamazsa nedeni.
    */
   hizmetYeri(ci: number, cj: number, id: HizmetId): { i: number; j: number; yon: number; w: number; d: number; why: HizmetRed | null } {
+    // Baraj: göl her yere sığmaz; parmağın yakınındaki ilk uygun yer seçilir
+    if (id === 'baraj' && GOL.acik) {
+      const i = ci - 1, j = cj - 1;
+      if (this.inBounds(i, j) && this.golPlani(i, j) && !this.serviceWhy(i, j, id)) return { i, j, yon: 0, w: 3, d: 3, why: null };
+      if (this.nearWaterArea(i, j, 3, GOL.dere + GOL.ara)) for (let r = 1; r <= GOL.ara; r++) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++)
+        if (Math.max(Math.abs(a), Math.abs(b)) === r && this.inBounds(i + a, j + b) && this.golPlani(i + a, j + b) && !this.serviceWhy(i + a, j + b, id)) return { i: i + a, j: j + b, yon: 0, w: 3, d: 3, why: null };
+      return { i, j, yon: 0, w: 3, d: 3, why: this.serviceWhy(i, j, id) ?? 'golYer' };
+    }
     const yonler = HIZMETLER[id].uzun ? [0, 1] : [0];
     type Yer = { i: number; j: number; yon: number; w: number; d: number; why: HizmetRed | null };
     let ilk: Yer | null = null, deniz: Yer | null = null, denizPuan = -1;
@@ -2180,6 +2197,78 @@ export class World {
     return deniz ?? ilk!;
   }
 
+  // ---------- Baraj gölü (SORULAR 269, `sim/baraj.ts`) ----------
+
+  /** Göl yeri arayan için: üstünde hiçbir şey olmayan kare. */
+  private golYeri(hersey = false): GolYeri {
+    const bos = (k: number) => {
+      const i = k % this.size, j = Math.floor(k / this.size);
+      return !this.roads[k] && !this.paths[k] && !this.rails[k] && !this.metro[k] && !this.metroStops[k] && !this.zones[k] && !this.decor[k] && !this.ground[k] && !this.tunnels[k]
+        && !this.pisteAt[k] && !this.ucDurak(k) && !this.isIskele(k) && !this.buildingAt(i, j);
+    };
+    if (hersey) return { terrain: this.terrain, bos: () => true, kilit: () => false, dereOk: () => true };
+    return {
+      terrain: this.terrain, bos,
+      // Bölge, süs ve meydan karesinin köşesi de tutulur: komşunun zemini eğilmesin
+      kilit: (x, y) => {
+        for (let j = y - 1; j <= y; j++) for (let i = x - 1; i <= x; i++) if (this.inBounds(i, j) && !bos(this.idx(i, j)) && !this.tasDisi(i, j)) return true;
+        return false;
+      },
+      dereOk: (k) => !!this.editGuard.streamOk!(k % this.size, Math.floor(k / this.size)),
+    };
+  }
+  /** Barajın kendi oturacağı karelerdeki bölge ve süs kalkar (öbür hizmetler gibi): köşesini tutmaz. */
+  private tasDisi(i: number, j: number): boolean {
+    const o = this.golOturan, k = this.idx(i, j);
+    return !!o && i >= o[0] && j >= o[1] && i < o[0] + 3 && j < o[1] + 3 && !this.roads[k] && !this.paths[k] && !this.rails[k] && !this.buildingAt(i, j);
+  }
+  private golOturan: [number, number] | null = null;
+  private golBellek = new Map<number, BarajGol | null>();
+  private golAnahtar = '';
+
+  /** (i, j) sol-üst köşeli barajın gölü; yer yoksa null. Şehir değişene kadar saklanır (önizleme ve yer ipucu çok sorar). */
+  golPlani(i: number, j: number): BarajGol | null {
+    const v = this.version, a = `${v.terrain}.${v.roads}.${v.paths}.${v.rails}.${v.zones}.${v.decor}.${v.buildings}`;
+    if (a !== this.golAnahtar) { this.golAnahtar = a; this.golBellek.clear(); }
+    const k = this.idx(i, j);
+    let p = this.golBellek.get(k);
+    if (p === undefined) {
+      this.golOturan = [i, j];
+      p = golPlani(this.golYeri(), i, j);
+      this.golOturan = null;
+      this.golBellek.set(k, p);
+    }
+    return p;
+  }
+
+  /** Şehir olmasa buraya göl sığar mıydı (nedeni doğru söylemek için; yalnızca araziye bağlı). */
+  private bosGolVar(i: number, j: number): boolean {
+    if (this.bosGolSurum !== this.version.terrain) { this.bosGolSurum = this.version.terrain; this.bosGol.clear(); }
+    const k = this.idx(i, j);
+    let v = this.bosGol.get(k);
+    if (v === undefined) this.bosGol.set(k, v = !!golPlani(this.golYeri(true), i, j));
+    return v;
+  }
+  private bosGol = new Map<number, boolean>();
+  private bosGolSurum = -1;
+
+  private golKur(b: Building, p: BarajGol): void {
+    b.gol = p;
+    golKaz(this.terrain, p);
+    let agac = false;
+    for (const k of [...p.g, ...p.uc, ...p.s.map((x) => x[0])]) agac = clearTrees(this.terrain, k % this.size, Math.floor(k / this.size)) || agac;
+    if (new MapEditor(this.terrain).retile(...golKutu(p, this.size)) || agac) this.version.trees++;
+    this.afterTerraform(false);
+  }
+
+  /** Baraj yıkıldı: arazi eski hâline döner (kesilen ağaçlar dönmez). */
+  private golSil(p: BarajGol): void {
+    const y = this.golYeri();
+    golKapat(this.terrain, p, (x, z) => y.kilit(x, z));
+    if (new MapEditor(this.terrain).retile(...golKutu(p, this.size))) this.version.trees++;
+    this.afterTerraform(false);
+  }
+
   /** Hizmet binası neden kurulamaz (önizleme etiketi); kurulabilirse null. */
   serviceWhy(i: number, j: number, id: HizmetId, yon = 0): HizmetRed | null {
     const def = HIZMETLER[id], n = def.boyut, [ew, ed] = this.hizmetEbat(id, yon);
@@ -2193,6 +2282,11 @@ export class World {
       const ground = def.dag ? this.mountainOk(x, y) : isBuildable(this.terrain, x, y) || (def.ada && this.adaOk(x, y)) || (duzle && this.kiyiZemin(x, y));
       if (!ground) return def.ada && this.inBounds(x, y) && tileAt(this.terrain, x, y) === Tile.Water ? 'ada' : 'yer';
       if (this.isRoad(x, y) || this.isPath(x, y) || this.buildingAt(x, y) || this.railBlocks(x, y) || this.isIskele(this.idx(x, y))) return 'dolu';
+    }
+    if (id === 'baraj' && GOL.acik) {
+      if (this.golPlani(i, j)) return null;
+      if (!this.nearWaterArea(i, j, ew, GOL.dere, ed)) return 'kiyi';
+      return this.bosGolVar(i, j) ? 'golDolu' : 'golYer';
     }
     if (duzle && this.kiyiDuzlem(i, j, ew, ed, !!def.duzle) === undefined) return 'dik';
     if (def.rayYani && !this.garYonu(i, j, ew, ed, yon).puan) return 'ray';
@@ -2408,6 +2502,7 @@ export class World {
   /** Kurulabilir hizmet binasının bakacağı yön (en yakın yol). */
   private serviceDir(i: number, j: number, id: HizmetId, yon = 0): number {
     const def = HIZMETLER[id], n = def.boyut;
+    if (id === 'baraj' && GOL.acik) return this.golPlani(i, j)?.y ?? 0; // suya bakar
     // Not 77: uzun yapı uzun kenarındaki yola bakar (model uzun kenarı önde çizilir)
     if (def.uzun) {
       const [w, d] = this.hizmetEbat(id, yon);
@@ -2576,7 +2671,7 @@ export class World {
   /** Alanın çevresinde (r kare içinde) su var mı (balıkçı). */
   nearWaterArea(i: number, j: number, n: number, r: number, m = n): boolean {
     for (let y = j - r; y < j + m + r; y++) for (let x = i - r; x < i + n + r; x++)
-      if (this.inBounds(x, y) && (tileAt(this.terrain, x, y) === Tile.Water || tileAt(this.terrain, x, y) === Tile.Sand)) return true; // kumsal da kıyı (Not 63)
+      if (this.inBounds(x, y) && !this.terrain.gol?.[this.idx(x, y)] && (tileAt(this.terrain, x, y) === Tile.Water || tileAt(this.terrain, x, y) === Tile.Sand)) return true; // kumsal da kıyı (Not 63)
     return false;
   }
 
@@ -2597,7 +2692,8 @@ export class World {
     if (facing < 0 || !this.unlocked('hizmet', id)) return false;
     const def = HIZMETLER[id], [n, m] = this.hizmetEbat(id, yon);
     // Not 75: kıyı yapısının altı düzlenir (köşe başına arazi bedeli); sonra yer yine uygun değilse geri alınır. Not 77: havalimanı da
-    const plan = def.kiyi || def.duzle ? this.kiyiDuzlem(i, j, n, m, !!def.duzle) : null;
+    const gol = id === 'baraj' && GOL.acik ? this.golPlani(i, j) : null;
+    const plan = !gol && (def.kiyi || def.duzle) ? this.kiyiDuzlem(i, j, n, m, !!def.duzle) : null;
     if (plan === undefined) return false;
     const eski = plan ? plan.koseler.map((k) => this.terrain.heights[k]) : [];
     const armagan = this.armaganVar(id);
@@ -2627,6 +2723,7 @@ export class World {
     if (n > 1 || m > 1) { b.w = n; b.d = m; }
     this.buildings.set(this.idx(i, j), b);
     this.version.buildings++;
+    if (gol) this.golKur(b, gol);
     if (GAR_TUR[id]) this.garDurakAc();
     if (armagan) { this.armaganGun = this.day; this.events.news.push({ text: ARMAGAN.kullanildi, i, j }); }
     // Köy 5. aşama: ilk tarla kurulunca Tarladan Sofraya dersi önerilir (bir kez)
@@ -3204,7 +3301,7 @@ export class World {
   /** Çeyrek tur döndür (kare olmayan yapı yarım tur: çeyrek dönse yandaki kareye taşar). Hizmet binası artık kendiliğinden yola dönmez (oyuncunun seçimi). */
   rotateAt(i: number, j: number): boolean {
     const r = this.rotatable(i, j);
-    if (!r || this.kalkisKilit(i, j)) return false;
+    if (!r || this.kalkisKilit(i, j) || this.golluMu(r)) return false;
     if (r.kind === 'sus') {
       const k = this.idx(i, j);
       this.decorRot[k] = (this.decorRot[k] + 1) % 4;
@@ -3522,7 +3619,7 @@ export class World {
   /** Yol sonradan yapılınca hizmet binası yeni yola dönsün (görünüm ve araç çıkışı). */
   private refreshServiceFacing(): void {
     for (const b of this.buildings.values()) {
-      if (!b.service || b.turned || HIZMETLER[b.service].denizeBak || HIZMETLER[b.service].rayYani) continue; // oyuncu kendisi döndürdüyse dokunma
+      if (!b.service || b.turned || b.gol || HIZMETLER[b.service].denizeBak || HIZMETLER[b.service].rayYani) continue; // oyuncu kendisi döndürdüyse dokunma
       // Baktığı yanda bitişik yol yok ama başka yanda var: o yana dön
       const adj = this.binaKenar(b, b.facing, 1, (x, y) => this.binaYolu(x, y));
       // Uzun yapı (havalimanı) yalnızca uzun kenarlarından birine bakar
@@ -3698,8 +3795,11 @@ export class World {
 
   /** Taşınabilir mi: süs ya da hizmet binası (seçim kartı ile aynı). */
   movable(i: number, j: number): boolean {
-    return this.rotatable(i, j) !== null;
+    const r = this.rotatable(i, j);
+    return !!r && !this.golluMu(r);
   }
+  /** Göllü baraj gölüyle birlikte durur: dönmez, taşınmaz (SORULAR 269). */
+  private golluMu(r: { kind: 'sus' } | { kind: 'hizmet'; b: Building }): boolean { return r.kind === 'hizmet' && !!r.b.gol; }
 
   /**
    * Süsü ya da hizmet binasını başka yere taşı (✋ Taşı, ücretsiz). (fi, fj): tutulan kare, (ti, tj): bırakılan kare.
@@ -3707,7 +3807,7 @@ export class World {
    */
   moveAt(fi: number, fj: number, ti: number, tj: number): boolean {
     const r = this.rotatable(fi, fj);
-    if (!r || (fi === ti && fj === tj) || this.kalkisKilit(fi, fj)) return false;
+    if (!r || (fi === ti && fj === tj) || this.kalkisKilit(fi, fj) || this.golluMu(r)) return false;
     if (r.kind === 'sus') {
       const from = this.idx(fi, fj);
       if (r.id === 'balikEkmek') { [ti, tj] = tekneYeri(this, ti, tj); if (fi === ti && fj === tj) return false; }
@@ -3752,7 +3852,7 @@ export class World {
   /** Taşıma önizlemesi: bırakılırsa uygun mu (görüntü değişmez). */
   canMove(fi: number, fj: number, ti: number, tj: number): boolean {
     const r = this.rotatable(fi, fj);
-    if (!r || !this.inBounds(ti, tj)) return false;
+    if (!r || !this.inBounds(ti, tj) || this.golluMu(r)) return false;
     if (fi === ti && fj === tj) return true;
     if (r.kind === 'sus') {
       const from = this.idx(fi, fj), v = this.decor[from];

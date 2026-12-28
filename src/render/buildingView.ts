@@ -1339,7 +1339,7 @@ function kalp(g: GeoBuilder, x: number, y: number, z: number, b: number): GeoBui
   return g.add(kalpGeo(b).translate(x, y, z), '#e2574c');
 }
 
-export const HAL_EKI = ['kirsal', 'tamam', 'kis', 'kapali'];
+export const HAL_EKI = ['gol', 'kirsal', 'tamam', 'kis', 'kapali'];
 
 export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
   'hizmet-park': () => {
@@ -2009,6 +2009,14 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     g.box(0.7, 0.36, 0.5, 0.95, 0.02, 0.75, '#e4e1d6').roof(0.76, 0.14, 0.56, 0.95, 0.38, 0.75, '#4f8fb8'); // türbin binası
     g.panel(0.2, 0.22, 0.85, 0.02, 1.001, '#7d8790').panel(0.18, 0.12, 1.1, 0.16, 1.001, '#86b7d6', 1);
     for (const x of [-1.3, -0.7, 0.7, 1.3]) g.box(0.04, 0.12, 0.04, x, 0.82, 0.16, '#8c949c'); // korkuluk
+    return g.build();
+  },
+  // SORULAR 269: göllü baraj; duvar ile su ayrı katmanda (render/barajView.ts), burada türbin binası ve savağın taş yatağı
+  'hizmet-baraj@gol': () => {
+    const g = new GeoBuilder().box(0.86, 0.5, 1.06, 0.98, -0.47, 0.42, BASE);
+    g.box(0.62, 0.4, 0.8, 0.98, 0.03, 0.42, '#e4e1d6').roof(0.7, 0.15, 0.88, 0.98, 0.43, 0.42, '#4f8fb8');
+    for (const x of [0.8, 1.0, 1.2]) g.panel(0.1, 0.14, x, 0.2, 0.821, '#86b7d6', 1);
+    for (const s of [-1, 1]) g.box(0.07, 0.42, 0.9, s * 0.5, -0.3, -0.35, '#b9b6ad'); // savak yanları
     return g.build();
   },
   // Not 57: yağmur suyu deposu (yeşil tank, oluk borusu, damla tabelası)
@@ -3019,7 +3027,7 @@ export class BuildingView {
       const koyK = b.service && this.world.koyHizmeti(b) ? `hizmet-${b.service}@${b.service === 'belediye' && tamam.has(this.world.idx(b.i, b.j)) ? 'tamam' : 'kirsal'}` : '';
       if (b.service === 'pazar') this.pazarVar = true;
       const kisK = b.service && HIZMETLER[b.service].yaz && !this.world.yazAcik ? `hizmet-${b.service}@kis` : b.service === 'pazar' && !this.world.pazarAcik ? 'hizmet-pazar@kapali' : '';
-      const base = kisK && this.meshes.has(kisK) ? kisK : koyK && this.meshes.has(koyK) ? koyK : b.service ? this.eraKey(`hizmet-${b.service}`, cag) : this.world.density[this.world.idx(b.i, b.j)] === 2 ? `kirsal-${b.zone}` : this.eraKey(BINALAR[b.zone as 1 | 2 | 3][b.level - 1].model, cag);
+      const base = b.gol ? 'hizmet-baraj@gol' : kisK && this.meshes.has(kisK) ? kisK : koyK && this.meshes.has(koyK) ? koyK : b.service ? this.eraKey(`hizmet-${b.service}`, cag) : this.world.density[this.world.idx(b.i, b.j)] === 2 ? `kirsal-${b.zone}` : this.eraKey(BINALAR[b.zone as 1 | 2 | 3][b.level - 1].model, cag);
       const key = b.service ? base : this.tipKey(base, b.i, b.j);
       if (!this.lists.has(key)) this.lists.set(key, []);
       this.lists.get(key)!.push(b);
@@ -3060,6 +3068,7 @@ export class BuildingView {
         const n = b.w ?? 1, m = b.d ?? n;
         let h = -Infinity, sum = 0;
         for (let dj = 0; dj <= m; dj++) for (let di = 0; di <= n; di++) { const c = cornerHeight(t, b.i + di, b.j + dj); h = Math.max(h, c); sum += c; }
+        if (b.gol) h = cornerHeight(t, b.i + 1 + (b.facing === 1 ? 1 : 0), b.j + 1 + (b.facing === 0 ? 1 : 0)); // göllü baraj: duvarın önündeki düzlük
         // Dağ binası dik yamaçta: en yüksek köşeye değil ortalamaya otur (yamaca gömülür, taş kaide aşağı uzanır)
         if (b.service && HIZMETLER[b.service].dag) h = Math.min(h, sum / ((n + 1) * (m + 1)) + 0.25);
         // Denizdeki yapı (Kız Kulesi): su yüzüne otur, kaya kaide suya iner

@@ -1,3 +1,4 @@
+import { GOL } from '../data/baraj';
 import { tekneRed, tekneYeri } from '../sim/tekne';
 import { KOPRU_YOL } from '../data/kopruler';
 import * as THREE from 'three';
@@ -257,6 +258,7 @@ export class ToolController {
       out.set(w.idx(i, j), [i, j]);
       const b = w.buildingAt(i, j);
       if (!b) continue;
+      for (const k of b.gol?.g ?? []) out.set(k, [k % w.size, Math.floor(k / w.size)]);
       const n = b.w ?? 1, m = b.d ?? n;
       for (let dj = 0; dj < m; dj++) for (let di = 0; di < n; di++) out.set(w.idx(b.i + di, b.j + dj), [b.i + di, b.j + dj]);
     }
@@ -421,11 +423,14 @@ export class ToolController {
     })).filter((t) => this.tool !== 'kavsak' || t.ok);
     // Not 59: yola uzak karelere boyanır ama bina çıkmaz: kırmızımsı göster, etikette söyle
     let uzak = 0;
-    const out = zone ? tiles.map((t) => {
+    const out: { i: number; j: number; ok: boolean; uzak?: boolean; su?: boolean }[] = zone ? tiles.map((t) => {
       const far = t.ok && w.roadFacing(t.i, t.j) < 0;
       if (far) uzak++;
       return far ? { ...t, uzak: true } : t;
     }) : tiles;
+    // Baraj: açılacak göl mavi görünür (SORULAR 269)
+    const gol = serviceOk && this.service === 'baraj' && GOL.acik ? w.golPlani(hy!.i, hy!.j) : null;
+    if (gol) out.push(...this.kareler(gol.g).map(([i, j]) => ({ i, j, ok: true, su: true })));
     this.getCity().setPreview(out, zone ? CityView.zoneColor(zone) : undefined);
     if (zone) {
       // Not 147: kaç kişilik ev (ya da kaç iş) olur; yola uzak kareler sayılmaz

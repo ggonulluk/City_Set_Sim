@@ -1088,3 +1088,6 @@ Oyunun kuralları kare kare düşünür: “bu su karesinin yanında kara var m�
 
 ## 436. Önce ölç, sonra karar ver
 Baraj için ilk akla gelen kural “gerçek bir vadiyi kapatsın” idi: doğru ve güzel. Ama kod yazmadan önce haritalarda sayınca, böyle yerlerin çoğu haritada yalnızca birkaç tane, Geniş ova’da ise neredeyse hiç olmadığı çıktı. O kuralla çocuk barajı kuracak yer bulamazdı. Üç yöntemi aynı haritalarda saydık ve yatağı oyan yöntem kıyıların kabaca yarısında çalıştı. Birkaç dakikalık ölçüm, günler süren yanlış bir geliştirmeyi önler: buna mühendislikte “fizibilite” (yapılabilirlik) denir.
+
+## 437. Yeni kural yazmak yerine var olan kurala katıl
+Baraj gölünün üstüne ev, yol, süs, ray ve ağaç konmamalıydı. Her araca ayrı ayrı “burada göl var mı?” diye sordurmak yerine göl karelerini barajın kendi alanı saydık. Oyunda her araç zaten “bu karede bina var mı?” diye soruyor; böylece hepsi kendiliğinden doğru davrandı, göle dokununca da barajın kartı açıldı. Yeni bir şeyi eski bir kavramın içine oturtabilirsen hem daha az kod yazarsın hem de unutulan yer kalmaz.

@@ -52,6 +52,8 @@ export interface Terrain {
   paint?: Uint8Array;
   /** Serbest boya (Not 43): her kare BOYA_INCE × BOYA_INCE alt hücre; karenin türü çoğunluktan (`paint`). */
   paintFine?: Uint8Array;
+  /** Baraj gölü (SORULAR 269): göl karesinde göl yüzünün yüksekliği, başka yerde 0. Deniz ve nehirden ayrıdır. */
+  gol?: Float32Array;
 }
 
 export const WATER_LEVEL = 0.5;
@@ -337,6 +339,7 @@ export const BOYA_TUR: TileType[] = [Tile.Snow, Tile.Rock, Tile.Grass, Tile.Sand
 
 /** Karenin türü. ignorePaint: boyasız doğal tür (serbest boya görüntüsünün zemini, Not 43). */
 export function classifyTile(t: Terrain, i: number, j: number, wasForest: boolean, ignorePaint = false): TileType {
+  if (t.gol?.[j * t.size + i]) return Tile.Sand; // baraj gölünün yatağı
   const W = t.waterLevel;
   const c = [cornerHeight(t, i, j), cornerHeight(t, i + 1, j), cornerHeight(t, i, j + 1), cornerHeight(t, i + 1, j + 1)];
   const avg = (c[0] + c[1] + c[2] + c[3]) / 4;

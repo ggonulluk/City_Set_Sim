@@ -1,6 +1,7 @@
 import { ARAZI_MEVSIM, agacMevsim, mevsimEkle } from './mevsimBoya';
 import type { Highlight } from './highlight';
 import * as THREE from 'three';
+import { smoothstep } from '../sim/math';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BOYA_INCE, BOYA_TUR, classifyTile, cornerHeight, DAG_ORMANI, fineView, heightAt, karBoyali, Tile, TreeKind, type Terrain } from '../sim/terrain';
 import { hash2 } from '../sim/rng';
@@ -130,7 +131,7 @@ function paintTexture(t: Terrain, tex: THREE.DataTexture | null): THREE.DataText
   if (fine) for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) {
     const v = fine[y * M + x];
     const i = Math.floor(x / F), j = Math.floor(y / F);
-    if (!v || t.tiles[j * N + i] === Tile.Water) continue;
+    if (!v || t.tiles[j * N + i] === Tile.Water || t.gol?.[j * N + i]) continue;
     const type = BOYA_TUR[v - 1];
     if (type === Tile.Snow) c.copy(C.snow);
     else if (type === Tile.Rock) c.copy(C.rock).lerp(C.rockDark, hash2(x, y, 7) * 0.8);
@@ -247,14 +248,18 @@ function buildSmoothSurface(t: Terrain, sm: SmoothSurface): THREE.BufferGeometry
     // kare kenarında testere dişi yapmasın. Her tür bu köşenin kendi yüksekliği ve eğimiyle boyanır.
     const u = a / S - 0.5, w = b / S - 0.5;
     const i0 = Math.floor(u), j0 = Math.floor(w), fx = u - i0, fz = w - j0;
-    let r = 0, gg = 0, bb = 0;
+    let r = 0, gg = 0, bb = 0, gol = 0, yakin = 0;
     for (let k = 0; k < 4; k++) {
       const i = Math.min(Math.max(i0 + (k & 1), 0), N - 1), j = Math.min(Math.max(j0 + (k >> 1), 0), N - 1);
       const wt = ((k & 1) ? fx : 1 - fx) * ((k >> 1) ? fz : 1 - fz);
       if (wt <= 0) continue;
-      triColor(t, tileType(i, j), h, n.y, i, j, 0, c, !fine); // ton farkı kare başına (ince köşede kumlanma olmasın)
+      const L = t.gol?.[j * N + i] ?? 0;
+      gol = Math.max(gol, L); if (L) yakin += wt;
+      triColor(t, L ? Tile.Grass : tileType(i, j), h, L ? 1 : n.y, i, j, 0, c, !fine); // ton farkı kare başına (ince köşede kumlanma olmasın)
       r += c.r * wt; gg += c.g * wt; bb += c.b * wt;
     }
+    // Baraj gölü: kum kare kare değil yüksekliğe göre, suyun çevresinde kesintisiz bir şerit
+    if (gol) { const u = (1 - smoothstep(gol + 0.02, gol + 0.14, h)) * smoothstep(0.2, 0.5, yakin); r += (C.sand.r - r) * u; gg += (C.sand.g - gg) * u; bb += (C.sand.b - bb) * u; }
     col[o] = r; col[o + 1] = gg; col[o + 2] = bb;
   }
   const idx = new Uint32Array(M * M * 6);
@@ -441,6 +446,8 @@ export class TerrainView {
   readonly group = new THREE.Group();
   readonly surface: THREE.Mesh;
   private waterSurface: THREE.Mesh;
+  /** Su malzemesi (baraj gölü de bununla çizilir). */
+  get suMalzemesi(): THREE.Material { return this.waterSurface.material as THREE.Material; }
   private depthTex: THREE.DataTexture;
   private waterUni: WaterUniforms;
   private hover: THREE.Mesh;

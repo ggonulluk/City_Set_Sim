@@ -781,13 +781,14 @@ export class Hud {
     if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
   }
 
-  showSelection(sel: { ikon: string; ad: string; calisan?: number; kargo?: { n: number; durum: string }; tasiyor?: boolean; bul?: { sira: number; adet: number }; koy?: KoyBilgi | null; takim?: TakimBilgi | null; uzay?: UzayBilgi | RampaBilgi | null } | null): void {
+  showSelection(sel: { sabit?: boolean; ikon: string; ad: string; calisan?: number; kargo?: { n: number; durum: string }; tasiyor?: boolean; bul?: { sira: number; adet: number }; koy?: KoyBilgi | null; takim?: TakimBilgi | null; uzay?: UzayBilgi | RampaBilgi | null } | null): void {
     const el = this.root.querySelector<HTMLElement>('.selcard')!;
     el.hidden = !sel;
     if (!sel) return;
     el.querySelector('.si')!.textContent = sel.ikon;
     el.querySelector('b')!.textContent = sel.ad;
     el.classList.toggle('tasiyor', !!sel.tasiyor);
+    el.querySelectorAll<HTMLElement>('[data-a="rotateSel"], [data-a="moveSel"]').forEach((d) => { d.hidden = !!sel.sabit; }); // göllü baraj dönmez, taşınmaz
     const sc = el.querySelector<HTMLElement>('.sc')!;
     sc.hidden = !sel.calisan || !!sel.tasiyor;
     sc.textContent = `👷 ${sel.calisan ?? 0}`; // Not 119: kaç kişi çalışıyor

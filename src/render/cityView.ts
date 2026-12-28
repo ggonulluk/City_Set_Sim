@@ -16,6 +16,7 @@ const TEK_OK: Record<number, [number, number]> = { 1: [1, 0], 2: [-1, 0], 3: [0,
 import { kareEgimi } from '../sim/yokus';
 
 export const COL = {
+  gol: new THREE.Color('#3fa9e8'),
   bike: new THREE.Color('#3fae5a'),
   bikePath: new THREE.Color('#78b98a'),
   cableReach: new THREE.Color('#5fb7ff'),
@@ -187,7 +188,7 @@ export class CityView {
       this.yerSeen = key; this.yerSon = simdi;
       this.yerTarama = new YerTarama(w, this.yerId!);
     }
-    if (!this.yerTarama?.ilerle(4)) return;
+    if (!this.yerTarama?.ilerle(this.yerId === 'baraj' ? 1 : 4)) return;
     const uygun = this.yerTarama.kareler, gercek = new Set(this.yerGercek ? gercekKareler(w, this.yerId!) : []);
     this.yerTarama = null;
     const su = w.terrain.waterLevel, q = new SurfaceQuads((x, z) => Math.max(su, deckHeightAt(w.terrain, x, z)));
@@ -457,11 +458,11 @@ export class CityView {
 
   /** Kurma önizlemesi: geçerli kareler beyaz, geçersizler kırmızı. */
   /** `uzak`: konabilir ama işe yaramaz (Not 59: yola uzak bölge karesi), kırmızımsı ton. */
-  setPreview(tiles: { i: number; j: number; ok: boolean; uzak?: boolean }[], tint?: THREE.Color): void {
+  setPreview(tiles: { i: number; j: number; ok: boolean; uzak?: boolean; su?: boolean }[], tint?: THREE.Color): void {
     const t = this.world.terrain;
     const q = new SurfaceQuads((x, z) => deckHeightAt(t, x, z));
     const far = tint ? tint.clone().lerp(COL.bad, 0.85) : COL.bad;
-    for (const { i, j, ok, uzak } of tiles) q.quad(i + 0.03, j + 0.03, i + 0.97, j + 0.97, 0.09, !ok ? COL.bad : uzak ? far : tint ?? COL.ok, 2);
+    for (const { i, j, ok, uzak, su } of tiles) q.quad(i + 0.03, j + 0.03, i + 0.97, j + 0.97, 0.09, !ok ? COL.bad : su ? COL.gol : uzak ? far : tint ?? COL.ok, 2);
     this.preview.geometry.dispose();
     this.preview.geometry = q.toGeometry();
   }
