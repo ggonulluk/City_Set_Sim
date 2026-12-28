@@ -25,10 +25,10 @@ Bir nesne hem 1 hem 2 olmaz: aynı şey iki menüde aranmasın.
 - D. Yukarıdaki üç kategori.
 
 ## Sıra (her biri ayrı commit ve ayrı birleştirme)
-1. ✅ Klasik vapur (tek satırla kapanır, kapalıyken şimdiki vapur döner). 2. ✅ “İstanbul” süs sekmesi ve ilk nesne: simit tezgâhı. 3. Beğenilirse sıradaki nesneler: ✅ kedi evi, ✅ kestaneci. Kalan: çay bahçesi, balık ekmek teknesi.
+1. ✅ Klasik vapur (tek satırla kapanır, kapalıyken şimdiki vapur döner). 2. ✅ “İstanbul” süs sekmesi ve ilk nesne: simit tezgâhı. 3. Beğenilirse sıradaki nesneler: ✅ kedi evi, ✅ kestaneci. ✅ çay bahçesi. Kalan: balık ekmek teknesi.
 
 ## Denetlenecek
 Dönerken iskeleye ve kıyıya çarpma, inip binen yolcunun yeri, takip kamerası, düşük grafik ayarı, üçgen bütçesi testi.
 
 ## Değişen karar (2026-12-28, SORULAR 268)
-Simit tezgâhı, kestaneci, kedi evi ve çay bahçesi bütün haritalarda, genel “Sokak” grubunda (ilk üçü ✅ 2026-12-28; çay bahçesi sırada). İstanbul grubu yalnızca oraya özgü nesneler için.
+Simit tezgâhı, kestaneci, kedi evi ve çay bahçesi bütün haritalarda, genel “Sokak” grubunda (dördü de ✅ 2026-12-28). İstanbul grubu yalnızca oraya özgü nesneler için.

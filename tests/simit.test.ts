@@ -19,8 +19,8 @@ describe('simit tezgâhı (SORULAR 245)', () => {
     expect(w.rotateAt(i, j)).toBe(true);
     expect(w.moveAt(i, j, i + 1, j)).toBeTruthy();
     expect(World.fromSave(w.toSave()).decorAt(i + 1, j)).toBe('simit');
-    const v = new World(42, 64, { flat: true }), l = ['simit', 'kestane', 'kediEvi'] as const;
-    expect(l.map((id) => v.canDecor(20, 20, id))).toEqual([true, true, true]);
+    const v = new World(42, 64, { flat: true }), l = ['simit', 'kestane', 'kediEvi', 'cayBahcesi'] as const;
+    expect(l.map((id) => v.canDecor(20, 20, id))).toEqual([true, true, true, true]);
     // Kapatma anahtarı (SORULAR 268): eskisi gibi yalnızca İstanbul
     SOKAK_SUS.hepsi = false;
     expect(l.map((id) => [v.canDecor(20, 20, id), w.canDecor(i, j, id), susVar(id, 'vadi'), susVar(id, 'istanbul')])).toEqual(l.map(() => [false, true, false, true]));

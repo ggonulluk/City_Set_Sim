@@ -72,7 +72,7 @@ import { komsuKayit, komsuSaat, komsuYukle, type KomsuDurum } from './komsular';
 import { KOMSULAR, type KomsuId } from '../data/komsular';
 import { AKADEMI, AKADEMI_METIN, type AkademiId } from '../data/akademi';
 import { gocHaberSaati, gocYolu } from './goc';
-import { kordonEgri, kordonGezi, kordonPlani, KORDON_NO, type KordonDugum, type KordonEgri, type KordonGezi, type KordonPlani } from './kordon';
+import { CAY_NO, kordonEgri, kordonGezi, kordonPlani, KORDON_NO, type KordonDugum, type KordonEgri, type KordonGezi, type KordonPlani } from './kordon';
 import { dugunSaatleri, dugunTuru } from './dugun';
 import { kurakTahmini, rampaOlan, merkezOf, universiteVar, uzayHaberi, uzayKayit, uzaySaat, uzayYukle, yeniUzay } from './uzay';
 import { UZAY_KART, UZAY_METIN } from '../data/uzay';
@@ -3104,6 +3104,7 @@ export class World {
     if (this.roads[k] || this.zones[k] || this.buildingAt(i, j) || this.terrain.streams[k] || this.railBlocks(i, j)) return false;
     if (g === Tile.Water || g === Tile.Rock || g === Tile.Snow) return false;
     if (tileSlope(this.terrain, i, j) > MAX_ROAD_SLOPE) return false; // dik yamaca süs ve plaj olmaz
+    if (id === 'cayBahcesi' ? this.ground[k] === KORDON_NO : (id === 'kordon' || id === 'kordonSade') && this.decor[k] === CAY_NO) return false;
     if (def.katman === 'zemin') {
       if (this.paths[k] || this.ground[k] === SUS_SIRASI.indexOf(id) + 1) return false;
       return !def.kiyida || this.nearWater(i, j);

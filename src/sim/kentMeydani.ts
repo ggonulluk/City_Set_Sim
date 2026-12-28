@@ -4,7 +4,7 @@ import { OTOYOL } from '../data/yollar';
 import { hash2 } from './rng';
 import type { World } from './world';
 
-const TAS = SUS_SIRASI.indexOf('meydan') + 1, CESME = SUS_SIRASI.indexOf('cesme') + 1;
+const TAS = SUS_SIRASI.indexOf('meydan') + 1, CESME = SUS_SIRASI.indexOf('cesme') + 1, CAY = SUS_SIRASI.indexOf('cayBahcesi') + 1;
 const YON = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
 
 export interface Meydan {
@@ -90,7 +90,7 @@ export function duranlar(w: World, m: Meydan, enCok: number): DuranKisi[] {
   const N = w.size, l: DuranKisi[] = [], [ox, oz] = m.orta;
   for (const k of m.kareler) {
     if (w.paths[k] || w.buildingAt(k % N, Math.floor(k / N))) continue;
-    const yer = w.decor[k] ? [[0.1, 0.1], [0.9, 0.9]] : [[0.22, 0.25], [0.55, 0.3], [0.85, 0.22], [0.3, 0.7], [0.66, 0.75]];
+    const yer = w.decor[k] === CAY ? [[0.04, 0.04], [0.96, 0.96]] : w.decor[k] ? [[0.1, 0.1], [0.9, 0.9]] : [[0.22, 0.25], [0.55, 0.3], [0.85, 0.22], [0.3, 0.7], [0.66, 0.75]];
     yer.forEach(([a, b], n) => {
       const s = k * 8 + n, x = (k % N) + a + (hash2(s, 1, 252) - 0.5) * 0.08, z = Math.floor(k / N) + b + (hash2(s, 2, 252) - 0.5) * 0.08;
       if (Math.hypot(x - ox, z - oz) > 0.35 && Math.hypot(x - ox, z - oz) < 3) l.push({ x, z, yon: Math.atan2(ox - x, oz - z), no: s });

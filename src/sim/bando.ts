@@ -28,10 +28,10 @@ export function bandoGucu(uzaklik: number, yakinlik: number): number {
 }
 
 export interface BandoYeri { x: number; z: number; yon: number; kisi: { x: number; z: number }[] }
-const CESME = SUS_SIRASI.indexOf('cesme') + 1;
+const CESME = SUS_SIRASI.indexOf('cesme') + 1, CAY = SUS_SIRASI.indexOf('cayBahcesi') + 1;
 /** Meydanın ortasından ilk açılıştaki kameraya doğru (çeyrek kare): ortadaki çeşme bandoyu örtmesin. */
 const ON = 3;
-const BOYLU = new Set(SUS_SIRASI.map((s, k) => (s === 'susAgaci' || s === 'cesme' ? k + 1 : 0)).filter(Boolean));
+const BOYLU = new Set(SUS_SIRASI.map((s, k) => (s === 'susAgaci' || s === 'cesme' || s === 'cayBahcesi' ? k + 1 : 0)).filter(Boolean));
 
 /**
  * Bandonun yeri: taşların üstünde, süslerden uzak. Önce dizilişin en rahat sığdığı yer ve yön aranır; süslerle dolu
@@ -47,7 +47,7 @@ export function bandoYeri(w: World, m: Meydan): BandoYeri {
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
       if (!w.inBounds(i + a, j + b)) continue;
       const k = w.idx(i + a, j + b);
-      if (w.decor[k]) p = Math.min(p, Math.hypot(x - (i + a + 0.5), z - (j + b + 0.5)) - (w.decor[k] === CESME ? 0.38 : 0.22));
+      if (w.decor[k]) p = Math.min(p, Math.hypot(x - (i + a + 0.5), z - (j + b + 0.5)) - (w.decor[k] === CAY ? 0.58 : w.decor[k] === CESME ? 0.38 : 0.22));
     }
     return p;
   };

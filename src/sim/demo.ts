@@ -344,6 +344,9 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
     const p = patika.find((c) => !w.decorAt(...c) && w.canDecor(...c, id) && sokak.every((s) => dist(s, c) > 2.5));
     if (p && w.placeDecor([p], id)) sokak.push(p);
   }
+  // Çay bahçesi (SORULAR 272): patikaya bakan boş kare
+  const cay = patika.flatMap(([i, j]) => ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).map(([a, b]) => [i + a, j + b] as [number, number])).find((c) => w.canDecor(...c, 'cayBahcesi') && !w.isPath(...c) && !w.decorAt(...c) && !w.groundAt(...c) && sokak.every((s) => dist(s, c) > 1.5));
+  if (cay) w.placeDecor([cay], 'cayBahcesi');
   return w;
 }
 

@@ -6,7 +6,7 @@ import type { SusId } from './suslar';
 export type KomsuId = 'firinci' | 'ogretmen' | 'ciftci' | 'itfaiyeci' | 'nine';
 
 /** Ricanın koşulu: o türden en az `adet` hizmet binası, süs ya da nüfus. */
-export type KomsuKosul = { hizmet: HizmetId; adet: number } | { sus: SusId; adet: number } | { nufus: number };
+export type KomsuKosul = { hizmet: HizmetId; adet: number } | { sus: SusId; adet: number; /** Bu süs de olur. */ yaDa?: SusId } | { nufus: number };
 
 export interface KomsuIstek {
   kosul: KomsuKosul;
@@ -74,7 +74,7 @@ export const KOMSULAR: Komsu[] = [
     istekler: [
       { kosul: { sus: 'bank', adet: 2 }, rica: 'Yürürken dinlenmek için evlerin yanına bank koyar mısın?', tesekkur: 'Bankta oturup kuşları seyrediyorum. Sana bir atkı ördüm!', hatira: { ikon: '🧶', kisa: 'Örgü atkı' } },
       { kosul: { sus: 'cesme', adet: 1 }, yer: 'park', rica: 'Parkta su içmek için bir çeşme olsa ne iyi olur.', tesekkur: 'Çeşmenin suyu buz gibi! Sana nane şekeri getirdim.', hatira: { ikon: '🍬', kisa: 'Nane şekeri' } },
-      { kosul: { sus: 'kafe', adet: 1 }, rica: 'Arkadaşlarımla oturup çay içeceğimiz bir kafe istiyorum.', tesekkur: 'Kafede çok güzel sohbet ettik. Bu pasta senin için!', hatira: { ikon: '🍰', kisa: 'Ev yapımı pasta' } },
+      { kosul: { sus: 'kafe', adet: 1, yaDa: 'cayBahcesi' }, rica: 'Arkadaşlarımla oturup çay içeceğimiz bir kafe istiyorum.', tesekkur: 'Çayımızı içip çok güzel sohbet ettik. Bu pasta senin için!', hatira: { ikon: '🍰', kisa: 'Ev yapımı pasta' } },
     ],
   },
 ];

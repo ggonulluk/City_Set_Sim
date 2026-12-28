@@ -5,6 +5,8 @@ import { OTOYOL } from '../data/yollar';
 import type { World } from './world';
 
 export const KORDON_NO = SUS_SIRASI.indexOf('kordon') + 1;
+/** Çay bahçesi bütün kareyi kaplar: tek karelik kordonun yürüyüşünü keserdi, ikisi aynı karede olmaz (SORULAR 272). */
+export const CAY_NO = SUS_SIRASI.indexOf('cayBahcesi') + 1;
 const KIYI = SUS_SIRASI.indexOf('kiyi') + 1;
 const MEYDAN = SUS_SIRASI.indexOf('meydan') + 1;
 
@@ -22,6 +24,7 @@ const kiyi = (w: World, k: number): boolean => !su(w, k) && w.nearWater(k % w.si
 /** Karede kordon taşı olabilir mi (var olan kordon da sayılır). Bina, yol, bölge, plaj, meydan ve patikaya dokunulmaz. */
 export function kordonOlur(w: World, k: number): boolean {
   const g = w.ground[k];
+  if (w.decor[k] === CAY_NO) return false;
   return g === KORDON_NO || ((!g || g === KIYI) && !w.ucDurak(k) && w.canDecor(k % w.size, Math.floor(k / w.size), 'meydan'));
 }
 

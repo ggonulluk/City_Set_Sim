@@ -1079,3 +1079,6 @@ Bilgisayar yol ararken her adıma bir bedel yazar ve toplamı en ucuz olanı se�
 
 ## 433. Aynı yeri iki farklı cetvelle ölçmek
 İskelede yolcular havada duruyordu. Yolcu da iskele de “zemin nerede?” diye soruyordu ama farklı yerlere: yolcu gerçek arazi yüksekliğine, iskele ekranda yumuşatılmış yüzeye. Düz yerde iki cevap aynı olduğu için hata gizli kaldı, eğimli kıyıda ortaya çıktı. Çözüm, birine küçük bir düzeltme payı eklemek değil, ikisine aynı cetveli vermekti. Bir hata yalnızca bazı yerlerde görünüyorsa, önce “aynı şeyi iki ayrı yerden mi hesaplıyoruz?” diye bakmak iyi bir alışkanlıktır.
+
+## 434. Boş yer kimin için boş?
+Meydandaki süslerin hepsi küçüktü, bu yüzden yayalar, bando ve kalabalık “karenin ortası doludur, kenarı boştur” diye varsayıyordu. Çay bahçesi bütün kareyi kaplayınca bu varsayım sessizce bozuldu: hiçbir hata çıkmadı, ama insanlar masaların içinden geçecekti. Yeni bir şey eklerken yalnızca “yerine sığıyor mu?” diye değil, “bu yeri başka kim kullanıyor ve neyi varsayıyor?” diye de sormak gerekir. Yanıtı bulmanın yolu, o yeri okuyan bütün kodu aramaktır.

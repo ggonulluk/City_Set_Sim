@@ -70,10 +70,10 @@ export class MevsimIzView {
       this.yerler.push({ x: b.i + 0.5 + DIR_X[f] * PARK_ONU, y: y + 0.03, z: b.j + 0.5 + DIR_Z[f] * PARK_ONU, yon: Math.atan2(DIR_X[f], DIR_Z[f]), key: w.idx(b.i, b.j), olcek: 0.95, park: true });
     }
     // Çeşmeli meydan: süsler karelerin ortasında durur, dört meydan karesinin birleştiği köşe boştur. Çeşme başına bir tane.
-    const cesme = SUS_SIRASI.indexOf('cesme') + 1, meydan = SUS_SIRASI.indexOf('meydan') + 1;
+    const cesme = SUS_SIRASI.indexOf('cesme') + 1, meydan = SUS_SIRASI.indexOf('meydan') + 1, cay = SUS_SIRASI.indexOf('cayBahcesi') + 1;
     const bos = (x: number, z: number) => {
       const n = z * N + x;
-      return x >= 0 && z >= 0 && x < N && z < N && w.ground[n] === meydan && !w.roads[n] && !w.paths[n] && !w.buildingAt(x, z);
+      return x >= 0 && z >= 0 && x < N && z < N && w.ground[n] === meydan && w.decor[n] !== cay && !w.roads[n] && !w.paths[n] && !w.buildingAt(x, z);
     };
     for (let k = 0; k < N * N; k++) {
       if (w.decor[k] !== cesme) continue;

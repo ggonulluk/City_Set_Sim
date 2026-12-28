@@ -29,7 +29,7 @@ export interface KomsuSoz { komsu: Komsu; tur: 'tanisma' | 'rica' | 'tesekkur'; 
 export function kosulTamam(w: KomsuDunya, k: KomsuKosul): boolean {
   if ('nufus' in k) return w.population >= k.nufus;
   if ('hizmet' in k) return w.serviceCount(k.hizmet) >= k.adet;
-  return w.susSay(k.sus) >= k.adet;
+  return w.susSay(k.sus) + (k.yaDa ? w.susSay(k.yaDa) : 0) >= k.adet;
 }
 
 /** Bu çağda ya da haritada kurulamayan hizmeti isteyen rica atlanır. */

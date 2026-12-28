@@ -35,7 +35,7 @@ import { OKUL_YOLU } from '../data/okulYolu';
 import type { EglenceSemti } from './eglenceSemti';
 import { EGLENCE_SEMTI } from '../data/eglenceSemti';
 import type { Koruluk } from './koruluk';
-import { yurunurTas, type KordonDugum, type KordonGezi } from './kordon';
+import { CAY_NO, yurunurTas, type KordonDugum, type KordonGezi } from './kordon';
 import { KORDON } from '../data/kordon';
 import { KORULUK } from '../data/koruluk';
 import type { GunYer } from '../data/kisiGun';
@@ -333,8 +333,11 @@ function gobekPose(cx: number, cz: number, din: number[], dout: number[], a: [nu
   return out;
 }
 
+/** Çay bahçesinin çevresinden dolaşan yayanın kare ortasına uzaklığı (seki 0,4). */
+export const CAY_YAYA = 0.45;
+
 /** Yaya konumu için gereken harita katmanları. */
-export interface WalkMap { size: number; paths: Uint8Array; roads: Uint8Array; crossings: Uint8Array; yayaUst: Uint8Array; kordonYer?(k: number): KordonDugum | undefined }
+export interface WalkMap { size: number; paths: Uint8Array; roads: Uint8Array; crossings: Uint8Array; yayaUst: Uint8Array; kordonYer?(k: number): KordonDugum | undefined; decor?: Uint8Array }
 
 /**
  * Köşe düğümünün konumu: kare merkezine göre kaldırım ya da patika ofseti.
@@ -346,7 +349,8 @@ export function nodePos(m: WalkMap, n: number): [number, number] {
     const sig = (v: number, m: number) => Math.max(m + 0.08, Math.min(m + 0.92, v));
     return [sig(kd.x + (q & 1 ? 0.24 : -0.24), i), sig(kd.z + (q >> 1 ? 0.24 : -0.24), Math.floor(k / N))];
   }
-  const o = m.roads[k] ? TRAFIK.yayaOfset : m.paths[k] ? 0.12 : 0.3;
+  // Meydandaki çay bahçesinin (SORULAR 272) içinden geçilmez, çevresinden dolaşılır
+  const o = m.roads[k] ? TRAFIK.yayaOfset : m.paths[k] ? 0.12 : m.decor?.[k] === CAY_NO ? CAY_YAYA : 0.3;
   let ox = o, oz = o;
   if (m.yayaUst[k] && m.roads[k]) { // merdivenin dibi: bulvarda kaldırımın iç yanı, otoyolda patikanın ortası
     const oto = m.roads[k] === OTOYOL.tur, along = oto ? YAYA_UST.serit : o, across = oto ? YAYA_UST.otoyol.alt : YAYA_UST.bulvar.kaldirim;
