@@ -1112,3 +1112,6 @@ Oylama artık bir yapıyı seçenek yapmadan önce “bu mahallede bunun kurulac
 
 ## 444. Puan ver, sonra topla
 “Ev nereye?” sorusunun tek doğru cevabı yok. Oyun her boş kareye küçük puanlar veriyor: iş yakınsa artı, okul yakınsa artı, fabrika yakınsa eksi, ağaç kesilecekse düşük. Ama en yüksek puanlı tek kareyi seçmek yanlış olurdu, çünkü oraya bir tek ev sığar. Bu yüzden yan yana karelerin puanları toplanıyor ve en iyi *yer* bulunuyor. Karar verirken de böyledir: önce ölçütleri yaz, sonra tek bir parlak özelliğe değil toplama bak.
+
+## 445. Ortalamaya göre değil, kötü yıla göre plan yap
+Ortalama bir yılda yeten baraj, kurak yılda yetmeyebilir. Bu yüzden su kartı “kaç baraj gerekir” sorusunu ortalama yıla değil kurak yıla sorar, üstüne büyüme payı ekler. Mühendisler buna güvenlik payı der: köprü de her günkü yüke göre değil, en kalabalık güne göre yapılır. Payın bir bedeli vardır (daha çok para), ama yokluğunun bedeli daha büyüktür.

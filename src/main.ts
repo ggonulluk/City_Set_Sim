@@ -163,8 +163,9 @@ import { oteller, pazarMusteri, pazarUrun } from './sim/pazarOtel';
 import { IHTIYAC_ACIKLAMA } from './data/ihtiyac';
 import { gorunenOy, oylamaAlani, oylamaYeri, oyVer, vergiNereye } from './sim/vatandas';
 import { OYLAMA } from './data/vatandas';
-import { ISTEK_YERI, ISTEK_YERI_METIN, type IstekBolge } from './data/istekYeri';
+import { ISTEK_YERI, ISTEK_YERI_METIN } from './data/istekYeri';
 import { istekYeri, yerOrtasi } from './sim/istekYeri';
+import { barajAlani, barajYeri, suKarti, type SuKarti } from './sim/suTahmin';
 import { OylamaView } from './render/oylamaView';
 import { VERGI_KALEM } from './data/vatandas';
 import { HARITA_BOYU, HARITALAR, HARITA_TURLERI, type MapType } from './data/haritalar';
@@ -1304,7 +1305,14 @@ let koyGoster: { m: { i: number; j: number }; id: KoyIhtiyacId | null; adet: num
 /** Danışmanın gösterdiği dar yol (SORULAR 234); aynı örtüyü kullanır, ikisi birlikte yanmaz. */
 let darGoster: { kareler: number[]; tur: number; surum: number; bitis: number } | null = null;
 /** İstek kartının gösterdiği yerler (SORULAR 277); aynı örtü. `son`: düğmeye yeniden basınca sıradaki yer. */
-let istekGoster: { bolge: IstekBolge; kareler: number[]; surum: string; bitis: number } | null = null;
+let istekGoster: { arac: ToolId; kareler: number[]; surum: string; bitis: number } | null = null;
+/** Su kartının tahmini saatte bir ve şehir değişince yenilenir. */
+let suKartSon: { anahtar: string; kart: SuKarti } | null = null;
+function suKartiAl(): SuKarti {
+  const anahtar = [Math.floor(world.tick / TICKS_PER_HOUR), world.version.buildings, world.version.zones, world.version.roads, world.suKisinti, world.kampanya, world.sizintiSayisi, world.seed].join();
+  if (suKartSon?.anahtar !== anahtar) suKartSon = { anahtar, kart: suKarti(world) };
+  return suKartSon.kart;
+}
 let istekSon = { bolge: '', imza: '', sira: 0 };
 const ISTEK_ARAC = { r: 'konut', c: 'ticaret', i: 'sanayi' } as const;
 function koyGosterBitir(): void { if (koyGoster || darGoster || istekGoster) { koyGoster = darGoster = istekGoster = null; cityView.setKoyYer(null); } }
@@ -1324,12 +1332,12 @@ function darGosterKare(time: number): void {
 function istekKare(time: number): void {
   const g = istekGoster;
   if (!g) return;
-  if (tools.tool === ISTEK_ARAC[g.bolge] && !editTool) g.bitis = Math.max(g.bitis, time + 4); // bölge aracı eldeyken sönmesin
+  if (tools.tool === g.arac && !editTool) g.bitis = Math.max(g.bitis, time + 4); // bölge aracı eldeyken sönmesin
   if (time > g.bitis || editTool || boru) { koyGosterBitir(); return; }
   const surum = `${world.version.zones}.${world.version.buildings}.${world.version.roads}`;
   if (surum !== g.surum) {
     g.surum = surum;
-    const kalan = g.kareler.filter((k) => !world.buildings.has(k) && !world.roads[k] && world.zones[k] === istekBoya); // boyanan ya da dolan kare söner
+    const kalan = g.kareler.filter((k) => !world.buildingAt(k % world.size, Math.floor(k / world.size)) && !world.roads[k] && world.zones[k] === istekBoya); // boyanan ya da dolan kare söner
     if (!kalan.length) { koyGosterBitir(); return; }
     cityView.setKoyYer(kalan, CITY_COL.istek);
   }
@@ -1772,7 +1780,7 @@ const hud = new Hud(document.getElementById('hud')!, {
     // Dolmayı bekleyen yerde yapılacak iş yok: araç açılmaz. Usta Başkan'da aracı oyuncu bulur.
     if (arcade && y.durum !== 'dolacak') hud.goTo({ arac: ISTEK_ARAC[b], yer });
     else { hud.goGez(); hud.onLocate(...yer); }
-    istekGoster = { bolge: b, kareler, surum: '', bitis: performance.now() / 1000 + ISTEK_YERI.sure };
+    istekGoster = { arac: ISTEK_ARAC[b], kareler, surum: '', bitis: performance.now() / 1000 + ISTEK_YERI.sure };
     hud.say(ISTEK_YERI_METIN[b][y.durum], ...yer, null);
   },
   oyYer: () => {
@@ -1801,6 +1809,16 @@ const hud = new Hud(document.getElementById('hud')!, {
   krediKapat: () => krediSonra(world.krediKapat()),
   vergiNereye: () => vergiNereye(world).map((v) => ({ ...VERGI_KALEM[v.kalem], pay: v.pay })),
   borular: () => boruAc(),
+  suKisinti: (k) => { if (world.suKisintiSec(k)) { sound.play(k ? 'tik' : 'sevinc'); hud.onSpeak(SU_YONETIM_METIN.kisintiSoz[k], true); dirty = true; } },
+  suYer: () => {
+    const yer = barajYeri(world);
+    if (!yer) return;
+    erisimBitir(); koyGosterBitir(); hud.goGez(); hud.onLocate(yer[0] + 1, yer[1] + 1);
+    const kareler = barajAlani(world, ...yer);
+    istekBoya = 0;
+    istekGoster = { arac: 'hizmet', kareler, surum: '', bitis: performance.now() / 1000 + ISTEK_YERI.sure };
+    hud.say(SU_YONETIM_METIN.yer, yer[0] + 1, yer[1] + 1, null);
+  },
   suKampanya: () => { sound.play(world.suKampanya() === 'basladi' ? 'sevinc' : 'olmaz'); },
   cagIlerle: () => { if (world.cagHazir(false) && world.cagIlerle()) sound.play('sevinc'); },
   sessiz: (f: () => void) => { const once = ipucuSus; ipucuSus = true; try { f(); } finally { ipucuSus = once; } },
@@ -3578,7 +3596,7 @@ function kare(now: number): void {
     hud.kaynakYenile();
     const saatKalan = (t: number) => Math.max(0, Math.ceil((t - world.tick) / TICKS_PER_HOUR));
     hud.setSu({ ...world.supply.su, kurak: world.kurak, kampanyaSaat: world.kampanya ? saatKalan(world.kampanyaBitis) : 0, bekleSaat: world.kampanya ? 0 : saatKalan(world.kampanyaSonra), ...(world.birikintiVar ? { baraj: Math.round(world.baraj * 100) / 100, depo: world.depoSayisi.depo + world.depoSayisi.baraj, orman: Math.round(world.ormanPayi * 100) / 100, ormanVar: world.ormanPayi >= SU.orman.esik } : {}), sizinti: world.sizintiSayisi, ekip: world.suEkibi,
-      ...(world.suUstaMi && world.suGecis !== null ? { usta: { basladi: world.suUsta, kalanAy: Math.ceil(saatKalan(world.suGecis) / 24), kuyuDolu: world.serviceCount('sukulesi') > SU_YONETIM.kuyu, dereAz: world.serviceCount('aritma') > 0 && dereOrani(world.ay, world.kurak) < 0.7, oner: world.suOner() } } : {}) });
+      ...(world.suUstaMi && world.suGecis !== null ? { usta: { basladi: world.suUsta, kalanAy: Math.ceil(saatKalan(world.suGecis) / 24), kuyuDolu: world.serviceCount('sukulesi') > SU_YONETIM.kuyu, dereAz: world.serviceCount('aritma') > 0 && dereOrani(world.ay, world.kurak) < 0.7, oner: world.suOner(), ...(SU_YONETIM.tahmin.acik ? { kart: suKartiAl() } : {}) } } : {}) });
     const rozetToplam = world.rozetToplam;
     if (rozetToplam !== seenRozet) { if (rozetToplam > seenRozet && seenRozet >= 0) sound.play('sevinc'); seenRozet = rozetToplam; }
     hud.setRozetler([...world.rozetler], Object.fromEntries(world.rozetKat));

@@ -103,6 +103,32 @@ html, body {
 .util { cursor: pointer; }
 .util[data-k="su"].kurak span { filter: drop-shadow(0 0 3px #ffb030); }
 .scard p { margin: 6px 0 0; font-size: 13px; }
+.scard.susta { width: 372px; }
+.susta h4 small { font-weight: 600; color: #6a8494; font-size: 12px; }
+.susta h5 { margin: 12px 0 4px; font-size: 13px; }
+.susta h5 small { font-weight: 600; color: #6a8494; }
+.susta .sk { display: grid; grid-template-columns: 138px 1fr 52px; align-items: center; gap: 8px; font-size: 13px; margin-top: 3px; }
+.susta .sk i { height: 9px; border-radius: 5px; background: #e6ecf1; overflow: hidden; }
+.susta .sk u { display: block; height: 100%; background: #2a86cc; border-radius: 0 4px 4px 0; }
+.susta .sk b { text-align: right; }
+.susta .sk + p { margin-top: 2px; font-size: 12px; }
+.susta svg { display: block; width: 100%; height: auto; }
+.susta svg text { font-size: 10px; fill: #6a8494; }
+.susta .snot { color: #6a8494; font-size: 12px; }
+.susta .sgost { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: #24506a; }
+.susta .sgost i { display: inline-block; width: 16px; height: 0; border-top: 3px solid #2a86cc; vertical-align: middle; margin-right: 5px; }
+.susta .sgost .k i { border-top-style: dashed; border-color: #c8641a; }
+.susta .sgost .z i { height: 10px; border: 0; background: #f3c9c2; }
+.scard .sgerek { margin-top: 10px; padding: 9px 12px; border-radius: 12px; background: #fdf0d2; font-size: 13px; }
+.scard .sgerek.iyi { background: #e6f5ea; }
+.scard .sgerek p { margin: 4px 0 0; }
+.scard .sgerek button { min-height: 40px; margin-top: 8px; padding: 0 14px; border: 0; border-radius: 12px; background: #2a7ab0; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.susta .skis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.susta .skis button { min-height: 46px; border: 2px solid #cfdbe4; border-radius: 12px; background: #fff; color: #24506a; font: inherit; font-weight: 800; font-size: 13px; cursor: pointer; }
+.susta .skis small { display: block; font-weight: 600; font-size: 11px; }
+.susta .skis .on { border-color: #2a7ab0; background: #e6f1fa; }
+.susta .sualt { display: flex; gap: 6px; margin-top: 8px; }
+.susta .sualt button { flex: 1; min-height: 42px; border: 0; border-radius: 12px; background: #eef1f6; color: #24506a; font: inherit; font-size: 13px; cursor: pointer; }
 .scard .kampanya { margin-top: 8px; width: 100%; border: 2px solid #2a7ab0; background: #2a7ab0; color: #fff; border-radius: 12px; padding: 8px; font-size: 14px; cursor: pointer; }
 .util.short span { animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.25); } }

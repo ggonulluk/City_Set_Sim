@@ -111,6 +111,8 @@ export interface SaveData {
   baraj?: number;
   /** SORULAR 274: su yönetiminin başlayacağı tik. */
   suGecis?: number;
+  /** SORULAR 274, 3. adım: [su kısıntısı basamağı, son baraj haberinin tiki]. */
+  suYon?: [number, number];
   sorun?: number;
   /** SORULAR 157: son görevler (hemen tekrar gelmesin). */
   gorevSon?: string[];

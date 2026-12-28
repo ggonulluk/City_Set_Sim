@@ -1,3 +1,4 @@
+import { SU_YONETIM, SU_YONETIM_KART } from '../data/suYonetim';
 import { SEFER } from '../data/sefer';
 import { FIRTINA, FIRTINA_KART, FIRTINA_METIN } from '../data/firtina';
 import { TAKIM_KART, TAKIM_NESE } from '../data/takim';
@@ -43,7 +44,7 @@ export function turizm(w: World): { gelir: number; turist: number; turler: numbe
   return { gelir: Math.round(gelir * TURIZM.gelirCarpan), turist: Math.round(gelir / TURIZM.turistBasi), turler: sayi.size, bagli, tavan };
 }
 
-export interface RefahParca { id: RefahParcaId | 'gurultu' | 'mac' | 'takim' | 'vergi' | 'firtina'; ikon: string; ad: string; puan: number; enCok: number; ogut: string }
+export interface RefahParca { id: RefahParcaId | 'gurultu' | 'mac' | 'takim' | 'vergi' | 'firtina' | 'kisinti'; ikon: string; ad: string; puan: number; enCok: number; ogut: string }
 
 export interface Refah {
   /** 0-100 */
@@ -120,6 +121,8 @@ export function hesaplaRefah(w: World): Refah {
   if (w.takimNese > w.tick) parcalar.push({ id: 'takim', ikon: '🏆', ad: TAKIM_KART.nese.ad, puan: TAKIM_NESE.puan, enCok: TAKIM_NESE.puan, ogut: TAKIM_KART.nese.ogut });
   // SORULAR 262: vapurlar önceden durdurulmadı, iskeledekiler ıslandı
   if (w.islakBitis > w.tick) parcalar.push({ id: 'firtina', ikon: FIRTINA_KART.islakIkon, ad: FIRTINA_KART.islakAd, puan: -FIRTINA.vapur.islak, enCok: FIRTINA.vapur.islak, ogut: FIRTINA_METIN.vapur.islak });
+  // SORULAR 274: su kısıntısı (yalnızca Usta Başkan)
+  if (w.suKisinti) { const p = SU_YONETIM.kisinti[w.suKisinti].refah; parcalar.push({ id: 'kisinti', ikon: '🚱', ad: SU_YONETIM_KART.refahAd, puan: -p, enCok: p, ogut: SU_YONETIM_KART.refahOgut }); }
   // Not 149: vergi kademesi ailelerin refahını da etkiler (yalnızca bütçeli oyunda)
   const vr = w.mode === 'simulasyon' ? REFAH.vergi[w.tax] ?? 0 : 0;
   if (vr) {

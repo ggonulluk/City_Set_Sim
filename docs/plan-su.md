@@ -1,6 +1,6 @@
 # Su yönetimi: tüketim, baraj sayısı, depolar (SORULAR 274)
 
-**Durum (2026-12-28): A-F önerildiği gibi onaylandı; 1. ve 2. adım (depolar) yapıldı, sırada 3. adım (kart ve tahmin).** Taslak: `docs/gorsel-su-yonetimi-taslak.png` (kart, deneme şehri üstüne deneme çizimi; karttaki sayılar 15.000 birimlik örnek şehrindir).
+**Durum (2026-12-28): A-F önerildiği gibi onaylandı; 1., 2. ve 3. adım (kart ve tahmin) yapıldı, sırada 4. adım (kolay modlar).** Taslak: `docs/gorsel-su-yonetimi-taslak.png` (kart, deneme şehri üstüne deneme çizimi; karttaki sayılar 15.000 birimlik örnek şehrindir).
 
 ## Kime
 - **🧭 Usta Başkan:** suyun bütün hesabı (aşağıdaki kurallar). Oyunun zor kısmı burada.
@@ -93,5 +93,14 @@ Oyunun kendi havasıyla 100 tohum × 10 yıl. “Krizli yıl” = yılın bir sa
 - Çatısız depo su toplamaz; yalnızca deposunun hacmi kalır.
 - Kurarken (bilgisayarda gezdirince, telefonda parmak basılıyken) su veren çatılar yeşil parlar ve sayısı yazar; seçim kartında da görünür.
 - Oyunun içinde ölçüldü (15.000 birim, 3 kule, 1 arıtma, 2 baraj, 25 tohum × 4 yıl): krizli yıl deposuz %61, 10 iyi yerleştirilmiş depoyla %46, çatısız 10 depoyla %55. En iyi 10 yer birlikte yaklaşık 6 dolu depo kadar toplar, çünkü çatılar paylaşılır. Depo barajın yerini tutmaz, onu destekler.
+
+### 3. adım: yapıldı
+- Saf `src/sim/suTahmin.ts` (`suYurut`, `barajGerek`, `suKarti`, `barajYeri`), kart `src/ui/suKart.ts`, ayar `SU_YONETIM.tahmin` (`acik: false` eski kart; haber ve kısıntı da kapanır) ve `SU_YONETIM.kisinti`; `tests/su-tahmin.test.ts`, `docs/gorsel-su-kart.png`.
+- Tahmin zar atmaz, her ayın ortalama yağışını kullanır. “Kurak yıl”: yağışın %60'ı gelir, Temmuz yağmursuz. Gerçek hava bilinmez, kart bunu yazar.
+- Gereken baraj: olağan bir yıldan sonra gelen kurak yılda su yeten en küçük sayı, %20 büyüme payıyla. Oyunun havasıyla denendi (40 tohum, her birinde ilk yıldan sonraki 5 yıl, deposuz): önerilen sayıda krizli yıl 7.500 birimde %0 (1 baraj), 15.000'de %1 (4 baraj), 30.000'de %6 (6 baraj). Şehir %20 büyürse 15.000'de %11'e, 30.000'de %50'ye çıkar: sayı şehirle birlikte yenilenir.
+- Ucuz üç su kulesi eksikse kart barajdan önce onu söyler.
+- Baraj yeri bütün kıyıda aranır, yola bitişik olan öne geçer. Yalnızca yol kenarına bakmak yeni şehirde haksız yere “yer kalmadı” dedirtiyordu. Duvarla birlikte gölün ve küçük derenin yeri de parlar (`barajAlani`), çünkü baraj kendi gölünü açar.
+- Kısıntı bir seçimdir: kayıtta ve geri alda korunur, kolay modlarda işlemez, refah kartında görünür.
+- Haber saat 10'da bakılır, en çok yılda bir verilir; geçiş yılında da çalışır.
 
 Ölçüm betikleri: scratchpad `su/zz-olc3.test.ts.txt`, `su/zz-su2.test.ts.txt`, `su/zz-su3.test.ts.txt`; taslak betiği `su/t.cjs`.
