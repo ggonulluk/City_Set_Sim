@@ -11,7 +11,7 @@ function yer(w: World): [number, number] {
 }
 
 describe('kestaneci (SORULAR 245)', () => {
-  it('yalnızca İstanbul haritasında; patikada, taşırken, kayıtta ve Yık ile çalışır', () => {
+  it('her haritada; patikada, taşırken, kayıtta ve Yık ile çalışır', () => {
     const w = new World(42, 64, { map: 'istanbul' }), [i, j] = yer(w);
     w.placePaths([[i, j], [i + 1, j]]);
     expect(w.placeDecor([[i, j]], 'kestane')).toBe(1);
@@ -20,8 +20,8 @@ describe('kestaneci (SORULAR 245)', () => {
     w.bulldozeTop([[i + 1, j]]);
     expect(w.decorAt(i + 1, j)).toBeNull();
     expect(w.paths[w.idx(i + 1, j)]).toBeTruthy();
-    expect(new World(42, 64, { flat: true }).canDecor(20, 20, 'kestane')).toBe(false);
-    expect([susVar('kestane', 'istanbul'), susVar('kestane', 'vadi')]).toEqual([true, false]);
+    expect(new World(42, 64, { flat: true }).canDecor(20, 20, 'kestane')).toBe(true);
+    expect([susVar('kestane', 'istanbul'), susVar('kestane', 'vadi')]).toEqual([true, true]);
   });
 
   it('kışın kestane, yazın mısır; gece geç saatte ve yağmurda yalnızca tezgâh', () => {

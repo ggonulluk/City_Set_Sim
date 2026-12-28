@@ -1073,3 +1073,6 @@ Kordona yürüyüş eklenince trafik bozuldu mu? Şehri bir kez çalıştırıp 
 
 ## 431. Dönüşün de bir bedeli var
 Bilgisayar yol ararken her adıma bir bedel yazar ve toplamı en ucuz olanı seçer. Yalnızca uzunluğa bedel yazarsak sahil yolu kıyının her girintisine uyup iki karede bir döner, çünkü dönmek ona bedavadır. Biz bir dönüşe dört kare yol kadar bedel yazdık. Kural aynı kaldı, “en ucuzu bul”, ama sonuç düz ve sakin bir yola dönüştü. Çoğu zaman yöntemi değiştirmek gerekmez; neyi pahalı saydığını değiştirmek yeter.
+
+## 432. Kural bir yerde dursun
+“Simit tezgâhı yalnızca İstanbul'da” kuralı iki yerde soruluyordu: düğmeyi gösterirken ve şehre koyarken. Yalnızca birini değiştirseydik ya düğme görünür ama tezgâh konmazdı ya da konabilen şeyin düğmesi olmazdı. Bu yüzden iki yer de artık aynı küçük soruyu çağırıyor: “bu süs bu haritaya konur mu?” Kural değişince tek satır değişiyor ve iki yer birbiriyle çelişemiyor. Aynı bilgiyi iki yere yazmak, yazılımda en sık hata çıkaran alışkanlıklardan biridir.

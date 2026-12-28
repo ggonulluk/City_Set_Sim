@@ -337,6 +337,13 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   // Kordon (SORULAR 267): biri fabrikaların ucunda, biri evlerin yanında (insanlar yürüyüşe gelir)
   w.placeKordon([43, 54], [44, 62]);
   w.placeKordon([48, 29], [50, 35]);
+  // Sokak nesneleri (SORULAR 268): şehrin ortasına yakın patika kenarlarına, birbirinden biraz uzağa
+  const sokak: [number, number][] = [];
+  const patika = [...w.paths.keys()].filter((k) => w.paths[k]).map((k) => [k % w.size, Math.floor(k / w.size)] as [number, number]).sort((a, b) => dist(a, [mid, mid]) - dist(b, [mid, mid]));
+  for (const id of ['simit', 'kestane', 'kediEvi'] as const) {
+    const p = patika.find((c) => !w.decorAt(...c) && w.canDecor(...c, id) && sokak.every((s) => dist(s, c) > 2.5));
+    if (p && w.placeDecor([p], id)) sokak.push(p);
+  }
   return w;
 }
 

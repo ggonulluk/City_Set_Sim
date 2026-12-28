@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ISTANBUL_SUS, SUS_GRUPLARI, SUS_SIRASI, susVar } from '../src/data/suslar';
+import { SOKAK_SUS, SUS_GRUPLARI, SUS_SIRASI, susVar } from '../src/data/suslar';
 import { simitci, simitMusteri, simitTezgahi } from '../src/render/simit';
 import { DecorView } from '../src/render/decorView';
 import { ucgen } from '../src/render/lod';
@@ -12,16 +12,19 @@ function yer(w: World): [number, number] {
 }
 
 describe('simit tezgâhı (SORULAR 245)', () => {
-  it('yalnızca İstanbul haritasında kurulur; taşınır, döner, kayıttan döner', () => {
+  it('her haritada kurulur; taşınır, döner, kayıttan döner', () => {
     const w = new World(42, 64, { map: 'istanbul' }), [i, j] = yer(w);
     expect(w.placeDecor([[i, j]], 'simit')).toBe(1);
     expect(w.decorAt(i, j)).toBe('simit');
     expect(w.rotateAt(i, j)).toBe(true);
     expect(w.moveAt(i, j, i + 1, j)).toBeTruthy();
     expect(World.fromSave(w.toSave()).decorAt(i + 1, j)).toBe('simit');
-    const v = new World(42, 64, { flat: true });
-    expect(v.canDecor(20, 20, 'bank')).toBe(true);
-    expect(v.canDecor(20, 20, 'simit')).toBe(false);
+    const v = new World(42, 64, { flat: true }), l = ['simit', 'kestane', 'kediEvi'] as const;
+    expect(l.map((id) => v.canDecor(20, 20, id))).toEqual([true, true, true]);
+    // Kapatma anahtarı (SORULAR 268): eskisi gibi yalnızca İstanbul
+    SOKAK_SUS.hepsi = false;
+    expect(l.map((id) => [v.canDecor(20, 20, id), w.canDecor(i, j, id), susVar(id, 'vadi'), susVar(id, 'istanbul')])).toEqual(l.map(() => [false, true, false, true]));
+    SOKAK_SUS.hepsi = true;
   });
 
   it('patikanın kenarına konur', () => {
@@ -30,16 +33,16 @@ describe('simit tezgâhı (SORULAR 245)', () => {
     expect(w.placeDecor([[i, j]], 'simit')).toBe(1);
   });
 
-  it('düğme: her süs tek grupta; İstanbul grubu kendi haritasında, kapatılınca gizli', () => {
+  it('düğme: her süs tek grupta; Sokak grubu her haritada, kapatılınca gizli', () => {
     const l = SUS_GRUPLARI.flatMap((g) => g.idler);
     expect(new Set(l).size).toBe(l.length);
     expect([...l, 'gecit'].sort()).toEqual([...SUS_SIRASI].sort()); // yaya geçidi Yol aracında
     expect(susVar('simit', 'istanbul')).toBe(true);
-    expect(susVar('simit', 'vadi')).toBe(false);
+    expect(susVar('simit', 'vadi')).toBe(true);
     expect(susVar('bank', 'vadi')).toBe(true);
-    ISTANBUL_SUS.acik = false;
+    SOKAK_SUS.acik = false;
     expect(susVar('simit', 'istanbul')).toBe(false);
-    ISTANBUL_SUS.acik = true;
+    SOKAK_SUS.acik = true;
   });
 
   it('gündüz simitçi başında; gece ve yağmurda yalnızca tezgâh', () => {

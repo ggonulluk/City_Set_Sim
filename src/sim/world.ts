@@ -14,7 +14,7 @@ import { SEHIR_HABER } from '../data/sehirHaber';
 import { enSussuz } from './bul';
 import { TOPLU, TOPLU_METIN } from '../data/topluTasima';
 import { OLAY, OLAY_SAAT, saatte } from '../data/olaylar';
-import { obekSiniri, SUSLAR, SUS_FIRCA, SUS_SIRASI, SUS_SINIR, type SusId } from '../data/suslar';
+import { obekSiniri, susHaritada, SUSLAR, SUS_FIRCA, SUS_SIRASI, SUS_SINIR, type SusId } from '../data/suslar';
 import { classifyTile, MAX_BUILD_SLOPE, clearTrees, cornerHeight, generateFlatTerrain, generateTerrain, heightAt, isBuildable, Tile, tileAt, tileSlope, type Terrain } from './terrain';
 import { hash2, Rng } from './rng';
 import { clamp } from './math';
@@ -3092,7 +3092,7 @@ export class World {
   canDecor(i: number, j: number, id: SusId): boolean {
     if (!this.inBounds(i, j)) return false;
     const k = this.idx(i, j), def = SUSLAR[id];
-    if (def.harita && !def.harita.includes(this.map)) return false;
+    if (!susHaritada(id, this.map)) return false;
     const g = tileAt(this.terrain, i, j);
     if (def.katman === 'kaldirim') return this.surfaceRoad(i, j) && !this.lamps[k] && !this.otobus[k] && !this.yayaUst[k] && this.junctions[k] !== 3;
     if (def.katman === 'set') return !this.setler[k] && this.kiyiKaresi(k);

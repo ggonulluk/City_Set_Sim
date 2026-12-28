@@ -31,4 +31,4 @@ Bir nesne hem 1 hem 2 olmaz: aynı şey iki menüde aranmasın.
 Dönerken iskeleye ve kıyıya çarpma, inip binen yolcunun yeri, takip kamerası, düşük grafik ayarı, üçgen bütçesi testi.
 
 ## Değişen karar (2026-12-28, SORULAR 268)
-Simit tezgâhı, kestaneci, kedi evi ve çay bahçesi bütün haritalara açılacak, genel “Sokak” grubuna geçecek. İstanbul grubu yalnızca oraya özgü nesneler için.
+Simit tezgâhı, kestaneci, kedi evi ve çay bahçesi bütün haritalarda, genel “Sokak” grubunda (ilk üçü ✅ 2026-12-28; çay bahçesi sırada). İstanbul grubu yalnızca oraya özgü nesneler için.

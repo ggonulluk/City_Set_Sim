@@ -15,12 +15,12 @@ const kediler = (v: AnimalView) => v.list.filter((a) => a.tur === 'kedi');
 const sonra = (v: AnimalView) => { for (let k = 0; k < 60; k++) v.update(0.1, k / 10, 0, 10); };
 
 describe('kedi evi (SORULAR 245)', () => {
-  it('yalnızca İstanbul haritasında; kayıt sırası bozulmaz', () => {
+  it('her haritada; kayıt sırası bozulmaz', () => {
     const w = new World(42, 64, { map: 'istanbul' }), [[i, j]] = yerler(w, 1);
     expect(w.placeDecor([[i, j]], 'kediEvi')).toBe(1);
     expect(World.fromSave(w.toSave()).decorAt(i, j)).toBe('kediEvi');
-    expect(new World(42, 64, { flat: true }).canDecor(20, 20, 'kediEvi')).toBe(false);
-    expect(susVar('kediEvi', 'vadi')).toBe(false);
+    expect(new World(42, 64, { flat: true }).canDecor(20, 20, 'kediEvi')).toBe(true);
+    expect(susVar('kediEvi', 'vadi')).toBe(true);
     expect(SUS_YON).toEqual([[1, 0], [0, 1], [-1, 0], [0, -1]]); // kayıttaki ↻ bu sıraya göre: değişirse bütün süsler döner
     expect(SUS_SIRASI.slice(-6)).toEqual(['simit', 'kediEvi', 'kiyiSeti', 'kestane', 'kordon', 'kordonSade']);
   });

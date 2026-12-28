@@ -937,7 +937,7 @@ export class Hud {
     // Akıllı ışık ve dersi yalnızca günümüzde
     this.root.querySelectorAll<HTMLButtonElement>('button[data-junction="5"], button[data-akademi="sinyal"]').forEach((b) => { b.hidden = cag === '1900' || cag === '1950'; });
     this.cag = cag;
-    // Süs grupları: İstanbul nesneleri yalnızca İstanbul haritasında; tek grup kalınca sekme de başlık da yok (eski düzen)
+    // Süs grupları: öğesi görünmeyen grup gizlenir; tek grup kalınca sekme de başlık da yok (eski düzen)
     const bar = this.root.querySelector<HTMLElement>('.decorbar')!;
     bar.querySelectorAll<HTMLButtonElement>('[data-decor]').forEach((b) => { b.hidden = !susVar(b.dataset.decor as SusId, map, yas); });
     const say = SUS_GRUPLARI.map((x) => x.idler.filter((id) => susVar(id, map, yas)).length), cok = say.filter(Boolean).length > 1;
