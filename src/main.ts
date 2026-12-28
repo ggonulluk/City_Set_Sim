@@ -1443,7 +1443,7 @@ function showWorld(w: World, keepCam = false): void {
   railView = new RailView(world);
   cableView = new CableView(world);
   vapurView = new VapurView(world, buildingView.yarim);
-  barajView = new BarajView(world, terrainView.suMalzemesi);
+  barajView = new BarajView(world, (u) => terrainView.golMalzemesi(u));
   gemiView = new GemiView(world);
   ucakView = new UcakView(world);
   tarimView = new TarimView(world);
@@ -3227,7 +3227,8 @@ function kare(now: number): void {
     const v = world.version, key = `${v.roads}.${v.zones}.${v.buildings}.${v.rails}.${v.decor}.${v.paths}.${v.terrain}.${gfx.level}`;
     if (key !== smoothKey) { smoothKey = key; terrainView.syncDetail(smoothSteps(gfx.level, world.size), lockMask(world)); }
   }
-  barajView.update();
+  barajView.update(dt);
+  terrainView.setAkis(barajView.dere.size ? barajView.akis : 1, barajView.dere);
   terrainView.syncTrees(world.version.trees);
   agacUzak = lodUzak(rig.viewH, agacUzak, gfx.level === 0);
   terrainView.setTreeView(agacUzak);

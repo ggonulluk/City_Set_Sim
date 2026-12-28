@@ -623,11 +623,21 @@ export class World {
     return d;
   }
   private ormanOgutYil = -1;
+  /** Göl doldu haberi verildi; göl çekilince yeniden kurulur (kayda yazılmaz: yüklemede tekrar söylenmez). */
+  private golDolduDendi = true;
   private barajSaat(): void {
     const B = SU.baraj, onceki = this.baraj;
     const d = this.barajDegisim();
     this.baraj = Math.min(1, Math.max(B.en, this.baraj + d));
-    if (onceki >= B.uyari && this.baraj < B.uyari && this.birikintiVar) this.events.news.push({ text: SU_METIN.haberBaraj, i: -1, j: -1 });
+    const gol = GOL.canli.acik ? [...this.buildings.values()].find((b) => b.gol) : undefined, C = GOL.canli;
+    if (onceki >= B.uyari && this.baraj < B.uyari && this.birikintiVar) {
+      this.events.news.push(gol ? { text: SU_METIN.haberGolAz, i: gol.i + 1, j: gol.j + 1 } : { text: SU_METIN.haberBaraj, i: -1, j: -1 });
+    }
+    if (this.baraj < C.kur) this.golDolduDendi = false;
+    else if (!this.golDolduDendi && this.baraj >= C.dolu) {
+      this.golDolduDendi = true;
+      if (gol) this.events.news.push({ text: SU_METIN.haberGolDolu, i: gol.i + 1, j: gol.j + 1 });
+    }
   }
 
   /** Saatlik: kuraklık başlayınca ve bitince haber. */
@@ -2203,7 +2213,7 @@ export class World {
   private golYeri(hersey = false): GolYeri {
     const bos = (k: number) => {
       const i = k % this.size, j = Math.floor(k / this.size);
-      return !this.roads[k] && !this.paths[k] && !this.rails[k] && !this.metro[k] && !this.metroStops[k] && !this.zones[k] && !this.decor[k] && !this.ground[k] && !this.tunnels[k]
+      return !this.roads[k] && !this.paths[k] && !this.rails[k] && !this.metroStops[k] && !this.zones[k] && !this.decor[k] && !this.ground[k] && !this.tunnels[k]
         && !this.pisteAt[k] && !this.ucDurak(k) && !this.isIskele(k) && !this.buildingAt(i, j);
     };
     if (hersey) return { terrain: this.terrain, bos: () => true, kilit: () => false, dereOk: () => true };

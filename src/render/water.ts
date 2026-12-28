@@ -39,6 +39,8 @@ export type WaterUniforms = {
   uDepthS: { value: number };
   uFx: { value: number };
   uSun: { value: number };
+  /** Baraj gölü kendi yüzünden ne kadar alçaldı (SORULAR 269); denizde hep 0. */
+  uAlcal: { value: number };
 };
 
 export function depthTexture(t: Terrain, sm: SmoothSurface | null, old: THREE.DataTexture | null): THREE.DataTexture {
@@ -71,15 +73,16 @@ export function waterMaterial(base: THREE.Color, u: WaterUniforms): THREE.MeshSt
         vWXZ = wp0.xz;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform float uTime; uniform sampler2D uDepth; uniform float uDepthW; uniform float uDepthS; uniform float uFx; uniform float uSun; uniform float uFirtina;
+        uniform float uTime; uniform sampler2D uDepth; uniform float uDepthW; uniform float uDepthS; uniform float uFx; uniform float uSun; uniform float uFirtina; uniform float uAlcal;
         varying vec2 vWXZ;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float wd = texture2D(uDepth, (vWXZ * uDepthS + 0.5) / uDepthW).r * ${MAX_DEPTH.toFixed(1)};
+        float wd = max(0.0, texture2D(uDepth, (vWXZ * uDepthS + 0.5) / uDepthW).r * ${MAX_DEPTH.toFixed(1)} - uAlcal);
         vec3 shallowC = vec3(0.33, 0.80, 0.83);
         vec3 deepC = diffuseColor.rgb * vec3(0.7, 0.85, 0.95);
-        float dk = smoothstep(0.05, 0.75, wd);
+        float wr = wd + uAlcal * 0.55 * smoothstep(0.0, 0.1, wd); // çekilen göl solmasın
+        float dk = smoothstep(0.05, 0.75, wr);
         diffuseColor.rgb = mix(shallowC, deepC, dk);
-        diffuseColor.a *= mix(0.7, 1.0, smoothstep(0.0, 0.6, wd));
+        diffuseColor.a *= mix(0.7, 1.0, smoothstep(0.0, 0.6, wr));
         // Kıyı köpüğü: kıyıya yakın ince, dalgayla gidip gelen beyaz şerit
         float fw = uFirtina * 0.07 + 0.09 + 0.05 * sin(uTime * 1.6 + vWXZ.x * 2.7 + vWXZ.y * 2.1);
         float foam = (1.0 - smoothstep(fw * 0.5, fw, wd)) * uFx;
@@ -97,6 +100,6 @@ export function waterMaterial(base: THREE.Color, u: WaterUniforms): THREE.MeshSt
         sp *= 0.5 + 0.5 * sin(dot(vWXZ, vec2(0.37, 0.53)) * 2.0 + uTime * 0.6);
         totalEmissiveRadiance += vec3(1.0, 0.97, 0.88) * smoothstep(0.62, 0.9, sp) * 0.45 * uFx * uSun * smoothstep(0.15, 0.6, wd);`);
   };
-  mat.customProgramCacheKey = () => 'su-v2';
+  mat.customProgramCacheKey = () => 'su-v4';
   return mat;
 }

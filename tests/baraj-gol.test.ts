@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { GOL } from '../src/data/baraj';
+import { GOL, golAkis, golCekilme } from '../src/data/baraj';
+import { SU, SU_METIN } from '../src/data/su';
 import { Zone } from '../src/sim/world';
 import { heightAt, Tile } from '../src/sim/terrain';
 import { GeriAl } from '../src/sim/undo';
@@ -15,7 +16,7 @@ function kur(w: World): Building {
   return w.buildingAt(y.i, y.j)!;
 }
 const kare = (w: World, k: number): [number, number] => [k % w.size, Math.floor(k / w.size)];
-afterEach(() => { GOL.acik = true; });
+afterEach(() => { GOL.acik = true; GOL.canli.acik = true; });
 
 describe('baraj gölü (SORULAR 269)', () => {
   it('duvarın arkasında nehirden yüksek bir göl açılır, yatak suyun altında, kıyı üstündedir', () => {
@@ -141,5 +142,62 @@ describe('baraj gölü (SORULAR 269)', () => {
     expect(n!.gol).toBeUndefined();
     expect(e.movable(n!.i, n!.j)).toBe(true);
     expect(h.length).toBe(e.terrain.heights.length);
+  });
+});
+
+describe('canlı su (SORULAR 269, 2. adım)', () => {
+  /** Barajı verilen doluluktan başlatıp hedefe kadar saat saat yürütür; çıkan haberler. */
+  const yurut = (w: World, bas: number, saatlik: number, saat: number): { text: string; i: number }[] => {
+    w.baraj = bas; w.events.news.length = 0;
+    (w as unknown as { barajDegisim: () => number }).barajDegisim = () => saatlik;
+    for (let s = 0; s < saat; s++) (w as unknown as { barajSaat: () => void }).barajSaat();
+    return [...w.events.news];
+  };
+
+  it('göl doluluğa göre alçalır ama yatağından aşağı inmez; dere incelir ama kurumaz', () => {
+    expect(golCekilme(1)).toBe(0);
+    expect(golCekilme(0.3)).toBeGreaterThan(golCekilme(0.6));
+    expect(golCekilme(0)).toBeLessThan(GOL.derin - GOL.yuzPay);
+    expect(golAkis(1)).toBe(1);
+    expect(golAkis(SU.baraj.en)).toBe(GOL.canli.enAz);
+    const kat = new Set(Array.from({ length: 101 }, (_, k) => golAkis(k / 100)));
+    expect(kat.size).toBe(GOL.canli.basamak);
+  });
+
+  it('göl çekilince ve dolunca birer kez haber çıkar, haber barajı gösterir', () => {
+    const w = sehir(), b = kur(w);
+    const az = yurut(w, 0.5, -0.05, 12);
+    expect(az.map((n) => n.text)).toEqual([SU_METIN.haberGolAz]);
+    expect(w.buildingAt(az[0].i, b.j + 1)).toBe(b);
+    expect(yurut(w, 0.4, 0.06, 20).map((n) => n.text)).toEqual([SU_METIN.haberGolDolu]);
+    // Doluyken biraz inip çıkmak yeniden söyletmez
+    expect(yurut(w, 0.9, 0.06, 3)).toEqual([]);
+  });
+
+  it('gölsüz şehirde ve kapalıyken haber eskisi gibidir', () => {
+    const e = sehir();
+    GOL.acik = false;
+    for (let j = 1, n = 0; j < 60 && !n; j++) for (let i = 1; i < 60 && !n; i++) if (e.placeService(i, j, 'baraj')) n = 1;
+    expect(yurut(e, 0.5, -0.05, 12).map((n) => n.text)).toEqual([SU_METIN.haberBaraj]);
+    expect(yurut(e, 0.4, 0.06, 20)).toEqual([]);
+    GOL.acik = true;
+    const w = sehir(); kur(w);
+    GOL.canli.acik = false;
+    expect(yurut(w, 0.5, -0.05, 12).map((n) => n.text)).toEqual([SU_METIN.haberBaraj]);
+    expect(yurut(w, 0.4, 0.06, 20)).toEqual([]);
+    expect([golCekilme(0.1), golAkis(0.1)]).toEqual([0, 1]);
+  });
+
+  it('dolu göl haberi yüklemede tekrar söylenmez', () => {
+    const w = sehir(); kur(w); w.baraj = 0.97;
+    const y = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
+    expect(yurut(y, 0.97, 0.01, 3)).toEqual([]);
+  });
+
+  it('yer altındaki metro baraja engel olmaz', () => {
+    const w = sehir(), y = w.hizmetYeri(41, 49, 'baraj'), g = w.golPlani(y.i, y.j)!;
+    w.metro[g.g[5]] = 1; w.version.rails++;
+    expect(w.placeService(y.i, y.j, 'baraj')).toBe(true);
+    expect(w.buildingAt(y.i, y.j)!.gol!.g).toEqual(g.g);
   });
 });

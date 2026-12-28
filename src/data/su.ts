@@ -78,6 +78,9 @@ export const SU_METIN = {
   haberKampanya: '🚿 Su tasarrufu kampanyası başladı! Musluklar kapalı, duşlar kısa. Teşekkürler!',
   baraj: (yuzde: number) => `🏞️ Baraj ve depolar: %${yuzde} dolu`,
   barajBos: 'Barajda su azaldı: yağmur bekle ya da su tasarrufu yap',
+  /** Baraj gölü olan şehirde (SORULAR 269). */
+  haberGolAz: '🏞️ Baraj gölü çekildi, kumlu dibi göründü! Su tasarrufu kampanyası gölü korur',
+  haberGolDolu: '🏞️ Baraj gölü doldu! Su kıyıya kadar geldi',
   haberBaraj: '🏞️ Barajda su azaldı! Su tasarrufu kampanyası barajı korur',
   sizinti: (n: number) => `🔧 ${n} boru sızdırıyor: su boşa akıyor, tamir ekibi gönder`,
   ekip: '🎓 Su ekibin iş başında: sızan boru daha az su kaçırır',

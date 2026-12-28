@@ -1091,3 +1091,6 @@ Baraj için ilk akla gelen kural “gerçek bir vadiyi kapatsın” idi: doğru 
 
 ## 437. Yeni kural yazmak yerine var olan kurala katıl
 Baraj gölünün üstüne ev, yol, süs, ray ve ağaç konmamalıydı. Her araca ayrı ayrı “burada göl var mı?” diye sordurmak yerine göl karelerini barajın kendi alanı saydık. Oyunda her araç zaten “bu karede bina var mı?” diye soruyor; böylece hepsi kendiliğinden doğru davrandı, göle dokununca da barajın kartı açıldı. Yeni bir şeyi eski bir kavramın içine oturtabilirsen hem daha az kod yazarsın hem de unutulan yer kalmaz.
+
+## 438. Sayıyı göstermek yerine sonucunu göster
+Barajın doluluğu oyunda zaten hesaplanıyordu, ama yalnızca su kartında bir yüzde olarak duruyordu. Şimdi aynı sayı gölün yüzünü alçaltıyor, savağı ve dereyi inceltiyor. Kural da denge de değişmedi; yalnızca var olan bilgi görünür oldu. Küçük bir çocuk “%30” yazısını okumaz, ama kuruyan gölü görünce su tasarrufunun ne işe yaradığını anlar.

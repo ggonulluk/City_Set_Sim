@@ -37,7 +37,8 @@ const STREAM = { yari: 0.15, kenar: 0.05, kivrim: 0.14, adim: 6, agiz: 0.95 };
 const streamWater = new THREE.Color('#5ab4e6');
 const streamBank = new THREE.Color('#c9b98a');
 
-export function buildStreams(t: Terrain): THREE.BufferGeometry | null {
+/** kalinlik: karenin suyunun kalınlığı (baraj deresi kurakta incelir; yatağı aynı kalır). */
+export function buildStreams(t: Terrain, kalinlik?: (k: number) => number): THREE.BufferGeometry | null {
   const N = t.size, st = t.streams;
   const pos: number[] = [], col: number[] = [];
   const y = (x: number, z: number, lift: number) => surfaceY(t, x, z) + lift;
@@ -70,7 +71,8 @@ export function buildStreams(t: Terrain): THREE.BufferGeometry | null {
       if (t.tiles[kk] === Tile.Water) arms.push([di, dj, STREAM.agiz]);
       else if (st[kk]) arms.push([di, dj, 0.5]);
     }
-    for (const [layer, hw, lift, c] of [[0, STREAM.yari + STREAM.kenar, 0.018, streamBank], [1, STREAM.yari, 0.026, streamWater]] as const) {
+    const kal = kalinlik?.(j * N + i) ?? 1;
+    for (const [layer, hw, lift, c] of [[0, STREAM.yari + STREAM.kenar, 0.018, streamBank], [1, STREAM.yari * kal, 0.026, streamWater]] as const) {
       disc(cx, cz, arms.length ? hw : hw + 0.08, lift, c);
       for (const [di, dj, L] of arms) {
         // Kıvrım: iki ucu sıfır, ortası yana kayık; yön kenara göre tohumlu (komşu karede aynı kenar aynı kalır)
@@ -447,7 +449,16 @@ export class TerrainView {
   readonly surface: THREE.Mesh;
   private waterSurface: THREE.Mesh;
   /** Su malzemesi (baraj gölü de bununla çizilir). */
-  get suMalzemesi(): THREE.Material { return this.waterSurface.material as THREE.Material; }
+  /** Baraj gölünün suyu: denizle aynı dalga, renk ve köpük; yalnızca kendi alçalması var. */
+  golMalzemesi(uAlcal: { value: number }): THREE.Material { return waterMaterial(C.water, { ...this.waterUni, uAlcal }); }
+  private akis = 1;
+  /** Baraj derelerinin su kalınlığı değişince yalnızca dereler yeniden kurulur. */
+  setAkis(akis: number, kareler: Set<number>): void {
+    if (akis === this.akis && kareler.size === this.baraj.size && [...kareler].every((k) => this.baraj.has(k))) return;
+    this.akis = akis; this.baraj = kareler;
+    this.syncStreams();
+  }
+  private baraj = new Set<number>();
   private depthTex: THREE.DataTexture;
   private waterUni: WaterUniforms;
   private hover: THREE.Mesh;
@@ -493,7 +504,7 @@ export class TerrainView {
 
     // Su (Not 50): dalga, derinlik rengi, köpük ve parıltı gölgelendiricide (render/water.ts)
     this.depthTex = depthTexture(t, null, null);
-    this.waterUni = { uTime: { value: 0 }, uFirtina: { value: 0 }, uDepth: { value: this.depthTex }, uDepthW: { value: this.depthTex.image.width }, uDepthS: { value: 1 }, uFx: { value: 1 }, uSun: { value: 1 } };
+    this.waterUni = { uTime: { value: 0 }, uFirtina: { value: 0 }, uDepth: { value: this.depthTex }, uDepthW: { value: this.depthTex.image.width }, uDepthS: { value: 1 }, uFx: { value: 1 }, uSun: { value: 1 }, uAlcal: { value: 0 } };
     const waterMat = waterMaterial(C.water, this.waterUni);
     const wg = new THREE.PlaneGeometry(t.size, t.size, t.size, t.size).rotateX(-Math.PI / 2).translate(t.size / 2, t.waterLevel, t.size / 2);
     this.waterSurface = new THREE.Mesh(wg, waterMat);
@@ -572,7 +583,7 @@ export class TerrainView {
   }
 
   private syncStreams(): void {
-    const g = buildStreams(this.t);
+    const g = buildStreams(this.t, (k) => this.baraj.has(k) ? this.akis : 1);
     this.streams.geometry.dispose();
     this.streams.geometry = g ?? new THREE.BufferGeometry();
     this.streams.visible = !!g;

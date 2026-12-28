@@ -1584,6 +1584,8 @@
 "kayitli","su.SU-METIN.barajBos_03irp5.mp3","Barajda su azaldı: yağmur bekle ya da su tasarrufu yap","rehber","su.SU_METIN.barajBos"
 "kayitli","su.SU-METIN.ekip_84oeww.mp3","Su ekibin iş başında: sızan boru daha az su kaçırır","rehber","su.SU_METIN.ekip"
 "kayitli","su.SU-METIN.haberBaraj_rhye57.mp3","Barajda su azaldı! Su tasarrufu kampanyası barajı korur","haber","su.SU_METIN.haberBaraj"
+"eksik","su.SU-METIN.haberGolAz_fy77n0.mp3","Baraj gölü çekildi, kumlu dibi göründü! Su tasarrufu kampanyası gölü korur","haber","su.SU_METIN.haberGolAz"
+"eksik","su.SU-METIN.haberGolDolu_ls2vfl.mp3","Baraj gölü doldu! Su kıyıya kadar geldi","haber","su.SU_METIN.haberGolDolu"
 "kayitli","su.SU-METIN.haberKampanya_n4y821.mp3","Su tasarrufu kampanyası başladı! Musluklar kapalı, duşlar kısa. Teşekkürler!","haber","su.SU_METIN.haberKampanya"
 "kayitli","su.SU-METIN.haberKampanyaBitti_ja11ri.mp3","Su tasarrufu kampanyası bitti. Herkes çok güzel su biriktirdi","haber","su.SU_METIN.haberKampanyaBitti"
 "kayitli","su.SU-METIN.haberKurak_sp0nhi.mp3","Kurak yaz başladı! Su azaldı. Su göstergesine dokun, su tasarrufu kampanyası başlat","haber","su.SU_METIN.haberKurak"

@@ -1,6 +1,6 @@
 # Baraj gölü: duvar, arkasında gerçek göl (SORULAR 269)
 
-**Durum (2026-12-28): plan onaylandı (“Bu tasarımla başla”, A-F önerildiği gibi). 1. adım (göl ve duvar) yapıldı; 2. adım (canlı su) sırada.** Taslak: `docs/gorsel-baraj-taslak.png` (oyunun içinde deneme çizimi; Nehir vadisi, harita 42). Bugünkü hâl: `docs/gorsel-baraj-bugun.png`.
+**Durum (2026-12-28): plan onaylandı (“Bu tasarımla başla”, A-F önerildiği gibi). 1. adım (göl ve duvar) ve 2. adım (canlı su) yapıldı; plan bitti.** Taslak: `docs/gorsel-baraj-taslak.png` (oyunun içinde deneme çizimi; Nehir vadisi, harita 42). Bugünkü hâl: `docs/gorsel-baraj-bugun.png`.
 
 ## Sorun
 Barajın suyu modelin içinde küçük bir kutu. Yanındaki nehirden yüksekte, yan duvarlı ve çevresinden kopuk. Doluluk (`world.baraj`) yalnızca kartta görünüyor; şehirde bir şey değişmiyor.
@@ -32,7 +32,7 @@ Seçilen üçüncü yöntem. Hazır deneme şehri dolu olduğu için orada 359 k
 
 ## Dikkat edilecek çelişkiler
 - Oyunda bütün sular tek yükseklikte. Baraj gölü daha yüksekte olduğu için kendi su yüzeyi olmalı; vapur, gemi, plaj ve balıkçı onu deniz saymaz.
-- Göl karelerine bina, yol, süs konmaz; arazi fırçası gölü bozamaz; metro ve tünel altından geçemez.
+- Göl karelerine bina, yol, süs konmaz; arazi fırçası gölü bozamaz; tünel altından geçemez (metro geçer: yer altındadır, 2. adımda düzeltildi).
 - Göl ve kazılan arazi kayda girer; geri al ikisini birlikte alır.
 - Kıyı yolunu su basması (262) kuralının baraj gölünü sayıp saymayacağına ayrıca bakılır; öneri: saymaz.
 - ✋ Taşı ve ↻ döndür: yön suya göre seçildiği için döndürme kapalı; taşımak yeni göl kazmak demek, ilk sürümde kapalı.
@@ -48,4 +48,10 @@ Seçilen üçüncü yöntem. Hazır deneme şehri dolu olduğu için orada 359 k
 - **Karar D ölçüldü:** önce 24, sonra 18, sonra 12 karelik göl denenir; ayrıca parmağın 2 kare çevresine bakılır. Ölçümde uygun yer: vadi %68-72, ova %80-82, ada %62-63, dağ %57-65, İstanbul %47. Küçük göllerin katkısı az (yerlerin %5-23'ü).
 - Göl kıyı sayılmaz (liman ve balıkçı gölü deniz sanmaz); yıkınca arazi ve dereler geri gelir, sonradan yapılan yolun zemini oynamaz.
 - Hazır deneme şehrinin barajı da göllü kuruldu (yola bağlı).
-- Göl şimdilik hep dolu görünür; doluluğa göre alçalma 2. adımda.
+
+## 2. adım: yapılan
+- Ayarlar `GOL.canli` (`acik: false`: göl hep dolu görünür, eski haber kalır). Göl `world.baraj` doluluğuna göre en çok 0,44 birim alçalır (`golCekilme`), savak ve dere 5 basamakta incelir (`golAkis`). Su üretimi ve doluluk hesabı değişmedi.
+- Ölçüm (vadi, 4 tohum, 4'er yıl): doluluk %5 ile %95 arasında oynuyor; “çekildi” ve “doldu” haberleri yılda yaklaşık birer kez.
+- Haberler barajı gösterir (📍). “Çekildi” haberi eski baraj haberinin yerine geçer, ek haber değildir; “doldu” haberi göl önce %60'ın altına inmeden yinelenmez.
+- Yer altındaki metro artık baraj kurmaya engel değil.
+- Görsel: `docs/gorsel-baraj-canli.png`.
