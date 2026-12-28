@@ -1,9 +1,11 @@
 # 12+ hava olayları: fırtına, tahmin, su basan yollar (SORULAR 262)
 
-**Durum (2026-12-28): A-F önerildiği gibi onaylandı. 1. adım ✅ (tahmin, uyarı kartı, görüntü, ses; kural değişmedi; `docs/gorsel-firtina.png`). Sırada 2. adım: vapur seferini durdurma.**
+**Durum (2026-12-28): A-F önerildiği gibi onaylandı. 1. adım ✅ (tahmin, uyarı kartı, görüntü, ses; kural değişmedi; `docs/gorsel-firtina.png`). 2. adım ✅ (vapur seferini durdurma; `docs/gorsel-vapur-durdur.png`). Sırada 3. adım: su basan yerler ve yolu kapatma.**
 
 1. adımda bulunan: bir ay bir oyun günü sürdüğü için fırtınaların yarısına yakını bir bayramın ya da 10 Kasım’ın saatlerine değiyor. Seçimde önce değmeyenler alınıyor (değen pay %55’ten %46’ya indi), değende uyarı plandaki gibi sarı kalıyor. Şimşek çakmıyor: yanıp sönen ışık bazı oyunculara dokunur; yerine uzaktan yumuşak gök gürültüsü var.
  Taslak: `docs/gorsel-hava-taslak.png` (oyunun içinde deneme çizimi; kıyı setinin modeli taslakta kabadır).
+
+2. adımda bulunan: her vapurun bekleme süresini ayrıca saklamak gerekmedi. Vapur iskelede kalıyor, tarifedeki yeri yine o iskeleye gelince sefere katılıyor; bu yüzden sıçrama olmuyor, kayda da yalnızca oyuncunun kararı giriyor. Kayıt fırtına sürerken açılırsa vapurlar yerini tarifeden alır. Durdurulmazsa refah 24 oyun saati boyunca 2 puan düşer, para gitmez. Demo şehirde ölçüm (tek deneme): araç +%2, duran araç payı %34 → %37.
 
 ## Kime
 Yalnızca 12+ ve bütçeli oyun (🪙 Şehir Başkanı ve 🧭 Usta Başkan). Serbest Kur’da, 5-8 ve 9-11 yaşta, Görev Modu’nda ve hava olayları kapalıyken hiç çıkmaz. Kimse yaralanmaz, bina yıkılmaz.
@@ -83,7 +85,7 @@ Risk “az” ise o yolu su basmaz. Baraj önlem sayılmaz: depo ve ağaçla ayn
 
 ## Sıra (her biri ayrı commit, ayrı birleştirme, tek satırlık kapatma)
 1. Tahmin ve uyarı kartı, fırtına görüntüsü ve sesi. Hiçbir kural değişmez.
-2. Vapur seferini durdurma.
+2. ✅ Vapur seferini durdurma.
 3. Su basan yerler, yolu kapatma, sonuç kartı ve gider. Trafik yeniden ölçülür (deneme şehri, büyük İstanbul, tek köprülü şehir).
 4. Kıyı seti ve önlemler, sonra bir görev ya da rozet.
 

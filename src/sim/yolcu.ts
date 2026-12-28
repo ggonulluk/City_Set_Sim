@@ -142,10 +142,11 @@ export class Yolcular {
     return true;
   }
 
-  /** Otobüsler gece çalışmaz; trenler ve vapurlar hep çalışır. */
-  acik(d: number, saat = this.w.hour): boolean {
-    const [a, b] = GUNDELIK.belediyeOtobusu.saat;
-    return durakTuru(d) > 0 || (saat >= a && saat < b);
+  /** Otobüsler gece çalışmaz; trenler hep, vapurlar fırtına dışında çalışır. `saat` verilirse yalnızca tarife sorulur. */
+  acik(d: number, saat?: number): boolean {
+    if (durakTuru(d) === ISKELE && saat === undefined && this.w.vapurKapali) return false;
+    const [a, b] = GUNDELIK.belediyeOtobusu.saat, s = saat ?? this.w.hour;
+    return durakTuru(d) > 0 || (s >= a && s < b);
   }
 
   private get raylar(): Map<number, number[]> {
@@ -372,7 +373,7 @@ export class Yolcular {
 
   /** Yeni yolcu: bir durağın yakınındaki binadan durağa yürür. */
   gonder(rayli = false): boolean {
-    const duraklar = rayli ? [...this.raylar.keys(), ...this.w.vapurSefer.iskeleler().map((k) => durakAnahtar(k, ISKELE))] : this.t.otobusTurlari.flat().filter((k) => this.yan.has(k));
+    const duraklar = rayli ? [...this.raylar.keys(), ...(this.w.vapurKapali ? [] : this.w.vapurSefer.iskeleler().map((k) => durakAnahtar(k, ISKELE)))] : this.t.otobusTurlari.flat().filter((k) => this.yan.has(k));
     if (!duraklar.length) return false;
     const d = this.durakSec(duraklar);
     const cikis = this.yakin(d)[this.hedefTur === 'is' ? 'ev' : 'is'];
@@ -381,7 +382,7 @@ export class Yolcular {
 
   /** Gündüz her iskeleye ara ara bir yolcu (SORULAR 258): birkaç evlik yerde nüfustan gelen yaya sayısı hep sıfır çıkardı. */
   iskeleYolcu(): void {
-    if (!VAPUR.kara.acik || !VAPUR.yolcu.acik || this.w.tick % VAPUR.kara.ara || dilim(this.w.hour) === 'gece' || this.t.walkers.length >= this.t.maxWalkers) return;
+    if (!VAPUR.kara.acik || !VAPUR.yolcu.acik || this.w.vapurKapali || this.w.tick % VAPUR.kara.ara || dilim(this.w.hour) === 'gece' || this.t.walkers.length >= this.t.maxWalkers) return;
     for (const k of this.w.vapurSefer.iskeleler()) {
       const d = durakAnahtar(k, ISKELE), l = this.yakin(d)[this.hedefTur === 'is' ? 'ev' : 'is'];
       if (l.length) this.yolaCik(l[this.binaSec(d, l)], d);
@@ -446,7 +447,7 @@ export class Yolcular {
       if (this.acik(p.durak!) && p.sure < (p.bacak ? AKTARMA.sabir : OTOBUS.sabir) && this.hat(p.durak!)) return true;
       return this.eveDon(p);
     }
-    if (p.hal === 'bin' && !this.aracDurakta(p)) this.sirayaGit(p);
+    if (p.hal === 'bin' && (!this.aracDurakta(p) || (durakTuru(p.durak!) === ISKELE && !this.acik(p.durak!)))) this.sirayaGit(p);
     const y = p.yer!, [hx, hz] = p.hedef!, dx = hx - y.x, dz = hz - y.z, L = Math.hypot(dx, dz), s = hiz * dt;
     p.wait = 0;
     if (L > s) { y.dx = dx / L; y.dz = dz / L; y.x += y.dx * s; y.z += y.dz * s; return true; }
@@ -538,6 +539,7 @@ export class Yolcular {
     for (const v of this.w.vapurSefer.yanasan()) {
       const d = durakAnahtar(v.iskele, ISKELE);
       this.cikar(this.icinde.filter((b) => b.arac === v.no), d);
+      if (!this.acik(d)) { this.t.durakTalep.yanasti(v.no, d, false); continue; } // fırtınada kalacak: yalnızca inilir
       this.t.durakTalep.yanasti(v.no, d, true, ((o) => (x: number) => x === o)(this.karsi(v.no, d)));
       this.bindir(v.no, d, VAPUR.yolcu.sigan, v);
     }

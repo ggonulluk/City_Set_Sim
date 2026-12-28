@@ -13,6 +13,11 @@ export const FIRTINA = {
   onceden: { yok: 1, merkez: 2, uydu: 4 },
   /** Görüntü ve ses bu kadar oyun saatinde güçlenir, son bu kadar saatte diner. */
   baslar: 1.5, diner: 1,
+  /**
+   * Fırtınada vapurlar iskelede bekler (2. adım). Oyuncu önceden durdurmadıysa kaptan fırtına başlayınca durdurur, iskeledekiler
+   * ıslanır: şehrin refahı `saat` oyun saati boyunca `islak` puan düşer. `acik: false` kapatır: vapurlar fırtınada da işler.
+   */
+  vapur: { acik: true, islak: 2, saat: 24 },
 };
 
 export type FirtinaKaynak = keyof typeof FIRTINA.onceden;
@@ -32,6 +37,20 @@ export const FIRTINA_METIN = {
   basladi: 'Fırtına başladı. En güvenlisi fırtına geçene kadar içeride kalmak.',
   basladiKar: 'Kar fırtınası başladı. En güvenlisi fırtına geçene kadar içeride kalmak.',
   bitti: 'Fırtına geçti. Herkes iyi.',
+  /** Vapuru olan şehirde başlangıç haberi: bu cümle ve `vapur.onceden` ya da `vapur.kaptan`. */
+  oldu: 'Fırtına başladı.',
+  olduKar: 'Kar fırtınası başladı.',
+  vapur: {
+    onceden: 'Vapurları önceden durdurdun, iskelede kimse ıslanmadı.',
+    kaptan: 'Kaptanlar vapurları durdurdu, iskelede bekleyenler ıslandı.',
+    acildi: 'Vapur seferleri yeniden başladı.',
+    /** Kartta ve düğmede. */
+    sor: 'Vapurlar fırtınada denizde kalmasın. Seferleri önceden durdurursan iskelede kimse ıslanmaz.',
+    durdu: 'Seferleri durdurdun. Yoldaki vapur iskeleye yanaşacak, fırtına geçince seferler kendiliğinden başlayacak.',
+    vazgecti: 'Vapur seferleri sürüyor. Fırtına gelmeden durdurmayı unutma.',
+    bekliyor: 'Vapurlar iskelede bekliyor. Fırtına geçince seferler başlayacak.',
+    islak: 'İskelede bekleyenler fırtınada ıslandı. Bir dahakine vapurları önceden durduralım.',
+  },
   /** Kartta: bir dahakine nasıl daha erken haber alınır. */
   ogut: {
     yok: 'Teknoloji merkezi kurarsan fırtınayı daha erken öğreniriz.',
@@ -52,4 +71,7 @@ export const FIRTINA_KART = {
   dugme: 'Fırtına uyarısı',
   ad: 'fırtına',
   gunluk: 'Şehrimizden bir fırtına geçti',
+  durdur: '⛴️ Seferleri durdur',
+  baslat: '⛴️ Seferleri başlat',
+  islakAd: 'Fırtınada ıslananlar', islakIkon: '☔',
 };

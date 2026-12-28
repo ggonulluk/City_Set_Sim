@@ -84,6 +84,9 @@ export interface SaveData {
   destek?: number[];
   /** Galibiyet neşesinin bittiği tik. */
   takimNese?: number;
+  /** SORULAR 262: vapuru önceden durdurulan fırtına (dilim) ve ıslananların etkisinin bittiği tik. */
+  vapurDur?: number;
+  islak?: number;
   /** Uydu yapımı (SORULAR 207), bkz. `UzayKayit`. */
   uzay?: import('./uzay').UzayKayit;
   /** Şehrin takımları (SORULAR 203), bkz. `TakimKayit`. */

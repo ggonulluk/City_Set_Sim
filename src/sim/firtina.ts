@@ -8,7 +8,7 @@ import type { World } from './world';
 
 /** Günde kaç hava dilimi var. */
 const D = 24 / HAVA.dilim;
-const simdiki = (w: World): number => (w.day - 1) * D + Math.floor((w.hour + 1e-6) / HAVA.dilim);
+export const simdiki = (w: World): number => (w.day - 1) * D + Math.floor((w.hour + 1e-6) / HAVA.dilim);
 const gunOf = (dilim: number): number => Math.floor(dilim / D) + 1;
 
 /** Dilimin ayı ve havası; kural world.hava ile aynı (kurak yaz yağmuru siler). */

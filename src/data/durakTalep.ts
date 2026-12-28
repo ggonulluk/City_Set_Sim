@@ -1,3 +1,5 @@
+import { FIRTINA_METIN } from './firtina';
+
 /**
  * Gerçek durak talebi (SORULAR 233): durakta bekleyen sayısı yakın evlerden, iş yerlerinden ve saatten gelir.
  * Sahnede en çok `figur` kişi durur, kart gerçek sayıyı yazar. Trafik payını değiştirmez.
@@ -19,7 +21,7 @@ export const DURAK_TALEP = {
   yenile: 75,
 };
 
-export type DurakHal = 'yolcuYok' | 'gece' | 'sakin' | 'kalabalik';
+export type DurakHal = 'yolcuYok' | 'gece' | 'sakin' | 'kalabalik' | 'firtina';
 
 /** Durak kartında okunan cümleler. */
 export const DURAK_KART_METIN: Record<DurakHal, string> = {
@@ -27,6 +29,7 @@ export const DURAK_KART_METIN: Record<DurakHal, string> = {
   gece: 'Otobüsler gece dinleniyor. Sabah yine gelecek.',
   sakin: 'Bu durakta her şey yolunda. Bekleyenler araca sığıyor.',
   kalabalik: 'Bu durakta çok kişi bekliyor. Araç gelince sıra kısalacak.',
+  firtina: FIRTINA_METIN.vapur.bekliyor,
 };
 
 /** Yalnızca ekranda. */
@@ -35,5 +38,5 @@ export const DURAK_KART = {
   binen: 'Bugün binen',
   evler: 'Yolcu gelen evler',
   kisi: (n: number) => `${n.toLocaleString('tr-TR')} kişi`,
-  yuz: { yolcuYok: '🏠', gece: '🌙', sakin: '🙂', kalabalik: '😣' } as Record<DurakHal, string>,
+  yuz: { yolcuYok: '🏠', gece: '🌙', sakin: '🙂', kalabalik: '😣', firtina: '⛈️' } as Record<DurakHal, string>,
 };

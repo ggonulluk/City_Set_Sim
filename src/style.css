@@ -1631,3 +1631,5 @@ html, body {
 @media (min-width: 821px) and (max-width: 1220px) {
   #hud:not(.alt-cubuk) .firbtn { position: absolute; left: 70px; top: calc(100% + 8px); height: 40px; padding: 0 14px; box-shadow: 0 2px 8px rgba(36,80,106,.25); }
 }
+.firkart .fvapur { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #e6f3fc; font-size: 14px; }
+.firkart .fvapur .ogit { display: block; width: 100%; margin-top: 8px; min-height: 44px; }

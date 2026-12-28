@@ -123,6 +123,8 @@ export interface TrafficWorld {
   /** Not 64: vapur hatları (iki iskele karesi). */
   readonly vapurlar: [number, number][];
   readonly vapurSefer: VapurSefer;
+  /** Fırtına: vapurlar iskelede bekliyor (SORULAR 262). */
+  readonly vapurKapali?: boolean;
   /** Not 122: zemin kaplaması (meydan taşı yürünür) ve yayaların yürüdüğü duraklar. */
   readonly ground: Uint8Array;
   yayaDuraklari(): number[];
@@ -973,6 +975,8 @@ export class Traffic {
     this.vapurShare = this.durakHam = 0;
     const useful = this.yararliDuraklar();
     this.durakAgi = this.durakAgiHesapla(useful);
+    // Fırtınada iskelenin yolcusu başka yoldan gider; durak ağı ölçüsü değişmez (öğüt ve görev şaşırmasın)
+    if (this.w.vapurKapali) for (let n = useful.length - 1; n >= 0; n--) if (useful[n].vapur) useful.splice(n, 1);
     if (!useful.length) return 0;
     const kat = this.w.arabasizGun ? TOPLU.gun.payCarpan : 1; // SORULAR 148: yalnızca durağa yakın evler
     const evler = new Map<number, Set<Building>>(), iskeleEv = (k: number) => evler.get(k) ?? evler.set(k, new Set(this.yolcular.yakin(durakAnahtar(k, ISKELE)).ev)).get(k)!;

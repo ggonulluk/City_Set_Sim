@@ -183,6 +183,7 @@ import { OTOBUSLERIM, OTOBUSLERIM_METIN } from './data/otobuslerim';
 import { otobusBilgi } from './sim/otobuslerim';
 import { OtobusKart } from './ui/otobusKart';
 import { FirtinaKart, firtinaVeri } from './ui/firtinaKart';
+import { FIRTINA_METIN } from './data/firtina';
 import { FOTO, FOTO_METIN } from './data/foto';
 import { uyduKamera, FotoAlbum, ciftYeri, fotoKesim, type FotoKamera, type YeniFoto } from './ui/foto';
 import { FotoKart } from './ui/fotoKart';
@@ -2507,6 +2508,13 @@ durakKart.onOtobus = otobusAc;
 // ⛈️ Fırtına uyarısı (SORULAR 262)
 const firtinaKart = new FirtinaKart(hudRoot, hudRoot.querySelector<HTMLButtonElement>('.firbtn')!);
 firtinaKart.onAc = (c) => { sound.play('tik'); speech.say(c, true); };
+firtinaKart.onVapur = (dur) => {
+  if (!world.vapurDurdur(dur)) return;
+  dirty = true;
+  sound.play('tik');
+  speech.say(dur ? FIRTINA_METIN.vapur.durdu : FIRTINA_METIN.vapur.vazgecti, true);
+  firtinaKart.guncelle(firtinaVeri(world));
+};
 const ogrenKart = new OgrenKart(hudRoot, {
   durum: () => ({ turlar: bitenTurlar(), dersler: world.akademi, akilliVar: world.akilliVar, menuSoz: menuTanit.soz }),
   tur: (id) => { sound.play('tik'); if (ogretici.aktif) ogretici.bitir(); ders.kapat(); menuTanit.kapat(); hud.goGez(); tur.baslat(id); },

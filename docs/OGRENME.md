@@ -1046,3 +1046,6 @@ Planın başında “su basan yolu kapatırsan trafik rahatlar” diye düşünm
 
 ## 422. Rastgele görünen şey aslında hesap
 Oyunda hava rastgele değişiyor gibi durur, ama her saatin havası şehrin tohum sayısından hesaplanır. Aynı tohum hep aynı havayı verir. Bu yüzden fırtına tahmini için ayrı bir “gelecek” saklamadık: aynı hesabı birkaç saat sonrası için çalıştırdık, tahmin de hep tuttu. Uydu ile teknoloji merkezi arasındaki fark yalnızca hesabın kaç dilim ileriye baktığı. Gerçek meteoroloji de hesap yapar, ama havanın başlangıç hâlini tam ölçemediği için yanılabilir.
+
+## 423. Tarifeyi durdurma, tarifeye yeniden bin
+Vapurların yeri yalnızca saatten hesaplanıyor. Fırtınada onları durdurmak için her vapura bir gecikme saati eklemeyi planlamıştık; o zaman gecikmeyi saklamak, kayda yazmak ve hattaki öbür vapurlarla aralığı korumak gerekirdi. Bunun yerine tarife hiç durmadı: vapur iskelede kaldı, tarifedeki yeri yine o iskeleye gelince ona katıldı. Sonuçta hem sıçrama olmadı hem aralık bozulmadı. Metroyu kaçırınca da saati değiştirmezsin, sıradakini beklersin. Zor görünen bir işte bazen önce sormak gerekir: bunu gerçekten saklamam gerekiyor mu?

@@ -1,4 +1,5 @@
 import { SEFER } from '../data/sefer';
+import { FIRTINA, FIRTINA_KART, FIRTINA_METIN } from '../data/firtina';
 import { TAKIM_KART, TAKIM_NESE } from '../data/takim';
 import type { Building, World } from './world';
 import { HIZMETLER, gercekYerde, IKONIK, type HizmetId } from '../data/hizmetler';
@@ -42,7 +43,7 @@ export function turizm(w: World): { gelir: number; turist: number; turler: numbe
   return { gelir: Math.round(gelir * TURIZM.gelirCarpan), turist: Math.round(gelir / TURIZM.turistBasi), turler: sayi.size, bagli, tavan };
 }
 
-export interface RefahParca { id: RefahParcaId | 'gurultu' | 'mac' | 'takim' | 'vergi'; ikon: string; ad: string; puan: number; enCok: number; ogut: string }
+export interface RefahParca { id: RefahParcaId | 'gurultu' | 'mac' | 'takim' | 'vergi' | 'firtina'; ikon: string; ad: string; puan: number; enCok: number; ogut: string }
 
 export interface Refah {
   /** 0-100 */
@@ -117,6 +118,8 @@ export function hesaplaRefah(w: World): Refah {
   }
   // SORULAR 203: takım kazandı, bir ay sevinç
   if (w.takimNese > w.tick) parcalar.push({ id: 'takim', ikon: '🏆', ad: TAKIM_KART.nese.ad, puan: TAKIM_NESE.puan, enCok: TAKIM_NESE.puan, ogut: TAKIM_KART.nese.ogut });
+  // SORULAR 262: vapurlar önceden durdurulmadı, iskeledekiler ıslandı
+  if (w.islakBitis > w.tick) parcalar.push({ id: 'firtina', ikon: FIRTINA_KART.islakIkon, ad: FIRTINA_KART.islakAd, puan: -FIRTINA.vapur.islak, enCok: FIRTINA.vapur.islak, ogut: FIRTINA_METIN.vapur.islak });
   // Not 149: vergi kademesi ailelerin refahını da etkiler (yalnızca bütçeli oyunda)
   const vr = w.mode === 'simulasyon' ? REFAH.vergi[w.tax] ?? 0 : 0;
   if (vr) {

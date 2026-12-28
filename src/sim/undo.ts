@@ -75,6 +75,7 @@ export class GeriAl {
     w.otobusSayi = cur.otobusSayi; // otobüs sayısı bir kurma adımı değildir (SORULAR 233)
     w.uzay = cur.uzay; // uydunun emeği ve ödenen aşama da korunur (SORULAR 207)
     w.dugunGun = cur.dugunGun;
+    w.firtinaDevral(cur); // vapur kararı ve bekleyen vapurlar (SORULAR 262)
     // Toplanan yapraklar geri gelmesin (SORULAR 208)
     w.yaprakTemiz.clear(); for (const [k, g] of cur.yaprakTemiz) w.yaprakTemiz.set(k, g);
     // Yardım düzeyi bir kurma adımı değildir: geri alınca değişmez (SORULAR 200)

@@ -122,7 +122,7 @@ export class DurakTalep {
     this.tazele(); // duraklatılmışken de doğru
     const y = this.t.yolcular, bekleyen = Math.max(Math.round(this.bekleyen(d)), y.bekleyen(d));
     const binen = Math.max(this.gun === this.w.day ? Math.round(this.binis.get(d) ?? 0) : 0, y.bugunBinen(d));
-    const hal: DurakHal = !y.acik(d) ? 'gece' : !this.gunluk(d) && !(durakTuru(d) === 1 && this.w.railNet.disDurak(d % 0x100000) && y.yakin(d).ev.length) ? 'yolcuYok' : bekleyen >= A.sigan[durakTuru(d)] * A.kalabalik ? 'kalabalik' : 'sakin';
+    const hal: DurakHal = !y.acik(d) ? (durakTuru(d) === ISKELE ? 'firtina' : 'gece') : !this.gunluk(d) && !(durakTuru(d) === 1 && this.w.railNet.disDurak(d % 0x100000) && y.yakin(d).ev.length) ? 'yolcuYok' : bekleyen >= A.sigan[durakTuru(d)] * A.kalabalik ? 'kalabalik' : 'sakin';
     return { bekleyen, binen, evler: Math.ceil(y.yakin(d).ev.reduce((n, b) => n + kisiOf(b) * y.agirlik(d, b), 0)), hal };
   }
 }

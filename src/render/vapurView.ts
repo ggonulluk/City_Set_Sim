@@ -65,7 +65,7 @@ export class VapurView {
       if (!gorunur(x, z, 1)) continue;
       // Yön: yolun teğeti (iki başlı vapur geri giderken de aynı yöne bakar, model simetrik; klasik vapur döner)
       const [ax, az] = hatNokta(h, Math.min(h.len, d + 0.05)), [bx, bz] = hatNokta(h, Math.max(0, d - 0.05));
-      const kl = this.klasik && !eski, L = Math.hypot(ax - bx, az - bz) || 1, yan = kl ? (vapurYan(y) * (y.geri ? -1 : 1)) / L : 0;
+      const kl = this.klasik && !eski, L = Math.hypot(ax - bx, az - bz) || 1, yan = ((kl ? vapurYan(y) * (y.geri ? -1 : 1) : 0) + (y.yanas ?? 0) * VAPUR.aborda) / L;
       this.p.set(x - (az - bz) * yan, W + 0.015 * Math.sin(this.time * 1.7 + n * 2.1 + h.len), z + (ax - bx) * yan); // hafif dalga
       this.q.setFromAxisAngle(this.up, Math.atan2(ax - bx, az - bz) + (kl ? vapurDonus(y) : 0));
       mesh.setMatrixAt(n++, this.m.compose(this.p, this.q, this.s));

@@ -7,7 +7,9 @@ export interface HatCizgi { pts: [number, number][]; acc: number[]; len: number;
 /** Çalışan hat: iki iskele karesi ve iskelelerin suya bakan yönleri. */
 export interface VapurHat extends HatCizgi { a: number; b: number; yonA: [number, number]; yonB: [number, number] }
 /** Bir vapurun o anki yeri: hat üzerindeki uzaklığı ve yanaştığı iskele (yoldaysa −1); `geri`: b'den a'ya. */
-export interface VapurYer { h: VapurHat; no: number; d: number; iskele: number; geri: boolean }
+export interface VapurYer { h: VapurHat; no: number; d: number; iskele: number; geri: boolean;
+  /** İskelede bekleyen başka vapurun yanına yanaşır: kaçıncı sırada (yalnızca görüntü, yana kayma). */
+  yanas?: number }
 
 /** Vapur kimliği araç olarak: otobüs +, tren −kimlik, vapur bundan küçük. Uçlardan kurulur, hat listesi değişince de aynı kalır. */
 const VAPUR_NO = -(2 ** 30);
@@ -87,9 +89,14 @@ export function iskeleYonu(w: World, uc: number, komsu: number | undefined): [nu
 /**
  * Vapur seferleri (SORULAR 233): vapurlar hattın iki ucu arasında gidip gelir, uçta `VAPUR.bekle` saniye bekler; aynı
  * hattakiler eşit aralıklı. Yalnızca oyun saatinden hesaplanır (kayda yazılmaz); görüntü ve yolcular aynı tarifeyi okur.
+ * Fırtınada (SORULAR 262) tarife bozulmaz: yoldaki vapur iskelesine varır ve orada kalır; seferler açılınca tarifedeki yeri
+ * yine o iskeleye gelene kadar bekler. Bu yüzden hiçbir vapur sıçramaz ve bekleme süresini saklamak gerekmez.
  */
 export class VapurSefer {
   hatlar: VapurHat[] = [];
+  /** İskelede tutulan vapurlar: iskele, yön, yan yana sıra; `cikti`: seferi başladı, sırası uzaklaşınca silinir. */
+  private tutulan = new Map<number, { k: number; geri: boolean; sira: number; cikti?: boolean }>();
+  private yeniler: VapurYer[] = [];
 
   constructor(private w: World) {}
 
@@ -98,6 +105,9 @@ export class VapurSefer {
       const yol = this.w.vapurYollari[n] ?? [a, b];
       return { a, b, ...hatCiz(yol, this.w.size), yonA: iskeleYonu(this.w, a, yol[1]), yonB: iskeleYonu(this.w, b, yol[yol.length - 2]) };
     });
+    const var_ = new Set(this.tarife(0).map((x) => x.no));
+    for (const no of this.tutulan.keys()) if (!var_.has(no)) this.tutulan.delete(no);
+    this.yeniler = [];
   }
 
   /** Bu saniyede hattaki g. vapur. */
@@ -109,7 +119,55 @@ export class VapurSefer {
     return { h, no: VAPUR_NO - ((h.a * 16384 + h.b) * 4 + g), d: (geri ? 1 - f : f) * h.len, iskele: v < VAPUR.bekle ? (geri ? h.b : h.a) : -1, geri };
   }
 
+  /** Geri al yeni bir dünya kurar: bekleyen vapurlar yerinde kalsın. */
+  devral(o: VapurSefer): void { this.tutulan = new Map(o.tutulan); this.yenile(); }
+
+  private bosSira(k: number): number {
+    const dolu = new Set([...this.tutulan.values()].filter((t) => t.k === k && !t.cikti).map((t) => t.sira));
+    let n = 0;
+    while (dolu.has(n)) n++;
+    return n;
+  }
+
+  /** Her tikte: yanaşanlar; fırtınada iskeledekiler tutulur, sonra tarifesi gelen bırakılır. */
+  adim(): void {
+    this.yeniler = [];
+    if (!this.hatlar.length) return;
+    const once = this.tarife(this.simdi - 0.1), kapali = !!this.w.vapurKapali;
+    this.tarife(this.simdi).forEach((x, n) => {
+      const t = this.tutulan.get(x.no);
+      if (t && !t.cikti) {
+        if (!kapali && x.iskele === t.k) { t.cikti = true; this.yeniler.push(x); }
+      } else if (kapali && x.iskele >= 0) {
+        this.tutulan.set(x.no, { k: x.iskele, geri: x.geri, sira: t?.k === x.iskele ? t.sira : this.bosSira(x.iskele) });
+        this.yeniler.push(x);
+      } else {
+        if (t && this.yakinlik(x, t.k) <= 0) this.tutulan.delete(x.no);
+        if (x.iskele >= 0 && once[n].iskele !== x.iskele) this.yeniler.push(x);
+      }
+    });
+  }
+
+  /** İskeleye yakınlık 0..1: yanaşırken artar, uzaklaşırken azalır. */
+  private yakinlik({ h, d }: VapurYer, k: number): number {
+    const f = Math.max(0, Math.min(1, 1 - (k === h.a ? d : h.len - d) / Math.min(2, h.len / 2)));
+    return f * f * (3 - 2 * f);
+  }
+
   yerler(sn: number): VapurYer[] {
+    const l = this.tarife(sn);
+    if (!this.tutulan.size) return l;
+    return l.map((x) => {
+      const t = this.tutulan.get(x.no);
+      if (t && !t.cikti) return { ...x, d: t.geri ? x.h.len : 0, geri: t.geri, iskele: t.k, yanas: t.sira };
+      if (t) return { ...x, yanas: t.sira * this.yakinlik(x, t.k) };
+      // Yanaştığı iskelede bekleyen varsa yanına
+      const k = x.d < x.h.len / 2 ? x.h.a : x.h.b, y = this.yakinlik(x, k);
+      return y > 0 ? { ...x, yanas: this.bosSira(k) * y } : x;
+    });
+  }
+
+  private tarife(sn: number): VapurYer[] {
     return this.hatlar.flatMap((h) => Array.from({ length: h.sayi }, (_, g) => this.yer(h, g, sn)));
   }
 
@@ -118,11 +176,7 @@ export class VapurSefer {
   bul(no: number, sn = this.simdi): VapurYer | undefined { return this.yerler(sn).find((x) => x.no === no); }
 
   /** Bu tikte iskeleye yeni yanaşan vapurlar. */
-  yanasan(): VapurYer[] {
-    if (!this.hatlar.length) return [];
-    const once = this.yerler(this.simdi - 0.1);
-    return this.yerler(this.simdi).filter((x, n) => x.iskele >= 0 && once[n].iskele !== x.iskele);
-  }
+  yanasan(): VapurYer[] { return this.yeniler; }
 
   /** İskeleden gidilen öteki iskeleler (yolcular kapalıysa boş). */
   karsi(k: number): number[] {
