@@ -67,6 +67,8 @@ import { MeydanView } from './render/meydanView';
 import { BandoView } from './render/bandoView';
 import { BANDO_METIN } from './data/bando';
 import { bandoCalar, bandoGucu, bandoMeydani } from './sim/bando';
+import { KORDON, KORDON_METIN } from './data/kordon';
+import { kordonHal } from './sim/kordon';
 import { KENT_MEYDANI_METIN } from './data/kentMeydani';
 import { kentMeydani } from './sim/kentMeydani';
 import { AsmaIsikView } from './render/asmaIsikView';
@@ -392,6 +394,8 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
     }
     else if (!world.refused && tools.ustRed) { hud.say(YAYA_UST_METIN.red[tools.ustRed], -1, -1, 'yapim'); sound.play('olmaz'); }
   }
+  // SORULAR 267: yeni kordona yürünemiyorsa söyle
+  if (t === 'sus' && n && KORDON_SUS(tools.decor) && KORDON.yuru.acik && tools.sonKordon >= 0 && world.population > 0 && kordonHal(world, tools.sonKordon) === 'yolYok') hud.say(KORDON_METIN.yolYok, -1, -1, 'yapim');
   // SORULAR 169: ray durağına yürüyecek yol yoksa söyle
   if (t === 'ray' && n && tools.railMode === 4 && world.traffic.yolcular.yolsuz(tools.sonDurak)) hud.say(TOPLU_METIN.yolsuz, -1, -1, 'yapim');
   // SORULAR 247: yeni vapur hattına yolcu gelemiyorsa nedeni (📍 eksik olan iskele)
@@ -775,6 +779,8 @@ input.onTap = (ndc) => {
   }
   // SORULAR 252: tamamlanmış kent meydanının taşına dokununca kısa tanıtım
   if (!tan && t && !dertli && !world.rotatable(t.i, t.j) && kentMeydani(world)?.kareler.includes(world.idx(t.i, t.j))) hud.say(bandoView.sayi.bando ? BANDO_METIN.tanitim : KENT_MEYDANI_METIN.tanitim, -1, -1, null);
+  // SORULAR 267: kordonun ya da kıyı taşının boş yerine dokununca
+  if (!tan && t && !dertli && KORDON.yuru.acik && !world.rotatable(t.i, t.j) && ['kordon', 'kiyi'].includes(world.groundAt(t.i, t.j) ?? '')) hud.say(KORDON_METIN[kordonHal(world, world.idx(t.i, t.j))], -1, -1, null);
   // Not 71: ihtiyaç simgesine ya da binasına dokununca ne istediği (seçim kartının sesinden sonra söylenir)
   const yer = simge ?? t;
   const ih = yer ? ihtiyacAt(world, yer.i, yer.j) : null;
@@ -895,6 +901,7 @@ function gunIceride(g: KisiGun, dt: number, time: number): void {
 }
 /** Aracın ekranda göründüğü yer (SORULAR 250): kamera, dokunuş ve işaret araçla birlikte gider. */
 function aracYer(c: Car): Pose {
+  takipPose.kotPay = 0; // aynı nesne yayaya da kullanılır: kordonun yüksekliği araca geçmesin
   return carView.aracYeri(c, takipPose) ? takipPose : aracKonum(world.size, world.roads, c, takipPose, world.tekYon, world.gobekMi(c.path[c.k]));
 }
 /** Her karede: kamera izlenene kayar, kart güncellenir. Varınca kart biraz kalır, sonra kapanır. */
@@ -922,6 +929,7 @@ function takipKare(dt: number, time: number): void {
   else if (w) yayaKonum(world, w, takipPose);
   else if (ray) [takipPose.x, takipPose.z] = world.railNet.pose(ray, RAY.vagonBoy, 1);
   else if (gemi) [takipPose.x, takipPose.z] = hatNokta(gemi.h, gemi.d);
+  if (!w) takipPose.kotPay = 0; // kordondan trene ya da vapura binen kişi
   if (c || w || ray || gemi) {
     const k = 1 - Math.exp(-dt * TAKIP_AYAR.yumusak);
     rig.target.x += (takipPose.x - rig.target.x) * k;

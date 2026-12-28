@@ -1,10 +1,15 @@
 import { KORDON } from '../data/kordon';
 import { SUS_SIRASI, type SusId } from '../data/suslar';
 import { heightAt, Tile } from './terrain';
+import { OTOYOL } from '../data/yollar';
 import type { World } from './world';
 
 export const KORDON_NO = SUS_SIRASI.indexOf('kordon') + 1;
 const KIYI = SUS_SIRASI.indexOf('kiyi') + 1;
+const MEYDAN = SUS_SIRASI.indexOf('meydan') + 1;
+
+/** Zemin taşı yürünür mü: meydan taşı (Not 122), kordon ve kıyı taşı (SORULAR 267). */
+export const yurunurTas = (g: number): boolean => g === MEYDAN || (KORDON.yuru.acik && (g === KORDON_NO || g === KIYI));
 const YON = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 
 const kom = (N: number, k: number, d: readonly [number, number]): number => {
@@ -143,4 +148,22 @@ export function kordonEgri(w: World): KordonEgri {
   }
   for (const p of P.values()) { const u = Math.hypot(p.nx, p.nz) || 1; p.nx /= u; p.nz /= u; }
   return { dugum: P, kenar };
+}
+
+/** Bu taşa insanlar yürüyüşe geliyor mu; gelmiyorsa eksik olan. */
+export const kordonHal = (w: World, k: number): 'soz' | 'evYok' | 'yolYok' => (!w.kordonGezi.bagli[k] ? 'yolYok' : w.kordonGezi.yollar.includes(k) ? 'soz' : 'evYok');
+
+/** Kordon ve kıyı taşı yürüyüşü: şehre bağlı kareler (bitişiğinde yol, patika ya da meydan olan parçalar) ve bunlardan evlere yakın olanlar. */
+export interface KordonGezi { bagli: Uint8Array; yollar: number[] }
+export function kordonGezi(w: World): KordonGezi {
+  const N = w.size, bagli = new Uint8Array(N * N), yol: number[] = [], yollar: number[] = [];
+  if (!KORDON.yuru.acik) return { bagli, yollar };
+  const tas = (k: number) => (w.ground[k] === KORDON_NO || w.ground[k] === KIYI) && !w.roads[k];
+  for (let k = 0; k < N * N; k++) if (tas(k) && YON.slice(0, 4).some((d) => { const m = kom(N, k, d); return m >= 0 && (w.roads[m] ? w.roads[m] !== OTOYOL.tur : !!w.paths[m] || w.ground[m] === MEYDAN); })) { bagli[k] = 1; yol.push(k); }
+  for (let n = 0; n < yol.length; n++) for (let d = 0; d < 4; d++) { const m = kom(N, yol[n], YON[d]); if (m >= 0 && !bagli[m] && tas(m)) { bagli[m] = 1; yol.push(m); } }
+  if (yol.length) {
+    const evler = [...w.buildings.values()].filter((b) => b.zone === 1 && !b.service);
+    for (const k of yol) if (evler.some((b) => Math.abs(b.i - (k % N)) + Math.abs(b.j - Math.floor(k / N)) <= KORDON.yuru.uzak)) yollar.push(k);
+  }
+  return { bagli, yollar };
 }

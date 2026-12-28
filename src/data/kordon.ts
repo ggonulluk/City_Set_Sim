@@ -16,6 +16,19 @@ export const KORDON = {
   yari: 0.66, kenar: 0.1, yumusat: 9, kayma: 0.4,
   /** Su yüzeyinden en az yükseklik ve araziden pay. */
   sudan: 0.17, pay: 0.045,
+  /**
+   * 2. adım: insanlar kordonda ve kıyı taşında yürür (`acik: false`: eskisi gibi yürünmez).
+   * gezi: gezi saatlerinde (GEZI.saat) yayaların bu payı su kenarına yürür ya da oradan döner; uzak: en çok bu kadar kareden gelinir;
+   * tur: gelen kişi kordon boyunca bu kadar kez daha başka bir yere yürür (kıyı boş görünmesin, yola yeni geçiş eklenmesin).
+   */
+  yuru: { acik: true, gezi: 0.15, uzak: 16, tur: 5 },
+};
+
+/** Okunan cümleler (sayı yok). */
+export const KORDON_METIN = {
+  soz: 'İnsanlar burada suyun kenarında yürüyüşe çıkar.',
+  evYok: 'Yakında ev olunca insanlar buraya yürüyüşe gelir.',
+  yolYok: 'İnsanlar yürüyüşe gelsin diye yoldan buraya bir patika çiz.',
 };
 
 /** Kurma etiketi (yalnızca ekranda). */

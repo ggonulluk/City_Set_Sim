@@ -85,6 +85,8 @@ export class ToolController {
   /** SORULAR 169: son otobüs durağı denemesi (kare ya da neden konamadığı). */
   sonDurak = -1;
   durakRed: DurakRed | null = null;
+  /** SORULAR 267: son kurulan kordonun ilk karesi (-1: yok). */
+  sonKordon = -1;
   /** SORULAR 202: son gişe denemesi neden olmadı. */
   giseRed: GiseRed | null = null;
   /** SORULAR 230: yaya üst geçidi neden konamadı; konduysa karesi `sonDurak`ta. */
@@ -130,7 +132,10 @@ export class ToolController {
       const tiles = kordon ? [] : this.tiles().map((t) => [t.i, t.j] as [number, number]);
       const w = this.getWorld();
       let n = 0;
-      if (kordon) n = w.placeKordon([this.start.i, this.start.j], [this.current.i, this.current.j], this.decor === 'kordonSade');
+      if (kordon) {
+        this.sonKordon = kordonPlani(w, [this.start.i, this.start.j], [this.current.i, this.current.j], true).tas[0] ?? -1;
+        n = w.placeKordon([this.start.i, this.start.j], [this.current.i, this.current.j], this.decor === 'kordonSade');
+      }
       else if (this.tool === 'yol' && this.roadType === 4) n = w.placeDecor(tiles, 'gecit');
       else if (this.tool === 'yol' && this.roadType === 5) n = w.placeTunnel(tiles);
       else if (this.tool === 'yol' && this.roadType === 6) n = w.placeViaduct(tiles);

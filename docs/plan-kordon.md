@@ -50,7 +50,7 @@ Fiyat parçaların kendi fiyatlarının toplamıdır (gizli indirim yok). Taslak
 
 ## Sıra (her biri ayrı commit ve ayrı birleştirme)
 1. ✅ Kordon aracı: kıyıyı izleme, önizleme, fiyat, kıvrılan görüntü, iki çeşit.
-2. Yayalar kordonda ve kıyı taşında yürür; trafik önce ve sonra ölçülür.
+2. ✅ Yayalar kordonda ve kıyı taşında yürür. Trafik ölçüldü (deneme şehri, 15 koşu): biten yolculuk 1300 → 1272, gecikme 1,64 → 1,67.
 3. Sahil yolu.
 
 Sonra 267 dışında: çay bahçesi ve balık ekmek teknesi kordona yakışacak biçimde.

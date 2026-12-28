@@ -1067,3 +1067,6 @@ Kestanecinin mangalı gece yere turuncu ışık vuruyor. İlk denemede bu, düz 
 
 ## 429. Görünen yer ile seçilen yer
 Kordon ekranda kıvrılarak gidiyor ama oyunun hafızasında hâlâ kareler var. Bu yüzden bir fener, ait olduğu karenin dışında, hatta suyun üstündeki karede görünebiliyor. Eski kural “parmağın altındaki kareyi seç” dediği için fenere dokununca su seçilirdi. Çözüm, dokunulan noktadan eğriye bakıp en yakın kordon karesini bulmak. Kural şu: bir şeyi olduğu yerden farklı çiziyorsan, dokunmayı da aynı farkla geri çevirmelisin.
+
+## 430. Bir ölçüm yetmez
+Kordona yürüyüş eklenince trafik bozuldu mu? Şehri bir kez çalıştırıp bakmak yanıltır: zar her seferinde biraz farklı gelir, biten yolculuk sayısı zaten kendi kendine oynar. Bu yüzden şehri her iki durumda 15'er kez, farklı zarlarla çalıştırıp ortalamalara baktık: 1300 ve 1272. Her ortalamanın yanında bir de oynama payı var, burada yaklaşık 8. Aradaki 28 fark bu paydan birkaç kat büyük olduğu için rastlantı olması zor. Fark 5 çıksaydı “bir şey değişti” diyemezdik.

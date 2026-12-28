@@ -72,7 +72,7 @@ import { komsuKayit, komsuSaat, komsuYukle, type KomsuDurum } from './komsular';
 import { KOMSULAR, type KomsuId } from '../data/komsular';
 import { AKADEMI, AKADEMI_METIN, type AkademiId } from '../data/akademi';
 import { gocHaberSaati, gocYolu } from './goc';
-import { kordonPlani, KORDON_NO, type KordonPlani } from './kordon';
+import { kordonEgri, kordonGezi, kordonPlani, KORDON_NO, type KordonDugum, type KordonEgri, type KordonGezi, type KordonPlani } from './kordon';
 import { dugunSaatleri, dugunTuru } from './dugun';
 import { kurakTahmini, rampaOlan, merkezOf, universiteVar, uzayHaberi, uzayKayit, uzaySaat, uzayYukle, yeniUzay } from './uzay';
 import { UZAY_KART, UZAY_METIN } from '../data/uzay';
@@ -4354,6 +4354,23 @@ export class World {
     const yeni = eglenceSemtiHesap(this);
     this.eglenceBellek = { b: v.buildings, r: v.roads, y: v.paths, p: this.plan.surum, v: yeni };
     return yeni;
+  }
+
+  private kordonBellek: { d: number; t: number; v: KordonEgri } | null = null;
+  /** Yayanın kordon karesinde bastığı yer: eğrinin o karedeki noktası (SORULAR 267). Kordon değilse undefined. */
+  kordonYer(k: number): KordonDugum | undefined {
+    if (this.ground[k] !== KORDON_NO || this.paths[k] || this.roads[k]) return undefined;
+    const v = this.version;
+    if (this.kordonBellek?.d !== v.decor || this.kordonBellek.t !== v.terrain) this.kordonBellek = { d: v.decor, t: v.terrain, v: kordonEgri(this) };
+    return this.kordonBellek!.v.dugum.get(k);
+  }
+  private geziBellek: { b: number; r: number; y: number; d: number; v: KordonGezi } | null = null;
+  /** Kordon ve kıyı taşı yürüyüşü; bina, yol, patika ya da süs değişince yeniden hesaplanır. */
+  get kordonGezi(): KordonGezi {
+    const c = this.geziBellek, v = this.version;
+    if (c && c.b === v.buildings && c.r === v.roads && c.y === v.paths && c.d === v.decor) return c.v;
+    this.geziBellek = { b: v.buildings, r: v.roads, y: v.paths, d: v.decor, v: kordonGezi(this) };
+    return this.geziBellek.v;
   }
 
   private korulukBellek: { b: number; r: number; y: number; a: number; p: number; v: Koruluk } | null = null;

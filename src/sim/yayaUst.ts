@@ -1,7 +1,11 @@
+import { KORDON } from '../data/kordon';
 import { YAYA_UST, type YayaUstRed } from '../data/yayaUst';
 import { OTOYOL, RoadType } from '../data/yollar';
 import { deckHeightAt, Tile, tileAt, type Terrain } from './terrain';
 import type { World } from './world';
+
+/** Yaya zeminden biraz yukarıda çizilir (kaldırım boyu); kordonun yüksekliği üstünün ta kendisi olduğundan o pay düşülür. */
+const KORDON_TABAN = 0.06;
 
 /** Geçidin iki yanındaki kareler (yolun karşısı yönünde); harita dışı null. */
 export function yanlar(w: World, i: number, j: number): ([number, number] | null)[] {
@@ -100,8 +104,9 @@ export function ustNokta(oto: boolean, s: number, t: number, asansor = false): {
 }
 
 /** Yayanın bastığı yükseklik: yerde arazi, geçitte merdiven ve köprü. */
-export function yayaZemin(t: Terrain, p: { x: number; z: number; ust?: number; kare?: number }): number {
+export function yayaZemin(t: Terrain, p: { x: number; z: number; ust?: number; kare?: number; kot?: number; kotPay?: number }): number {
   const y = deckHeightAt(t, p.x, p.z);
+  if (p.kotPay) return Math.max(y, y + (Math.max(p.kot!, y + KORDON.pay) - KORDON_TABAN - y) * p.kotPay);
   if (!p.ust || p.kare === undefined) return y;
   const orta = deckHeightAt(t, p.kare % t.size + 0.5, Math.floor(p.kare / t.size) + 0.5);
   return y + (orta - y) * p.ust + p.ust * YAYA_UST.yukseklik;

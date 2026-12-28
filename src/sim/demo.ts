@@ -334,8 +334,9 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   const parkB = [...w.buildings.values()].find((b) => b.service === 'park');
   if (parkB) w.events.start(parkB, 'parkTemizlik');
   w.oylama = oylamaBaslat(w);
-  // Kordon (SORULAR 267): şehrin doğu kıyısında kısa bir parça
+  // Kordon (SORULAR 267): biri fabrikaların ucunda, biri evlerin yanında (insanlar yürüyüşe gelir)
   w.placeKordon([43, 54], [44, 62]);
+  w.placeKordon([48, 29], [50, 35]);
   return w;
 }
 

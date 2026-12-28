@@ -34,6 +34,7 @@ import { FOTO_METIN } from '../src/data/foto';
 import { SURUS_METIN } from '../src/data/surus';
 import { OKUL_YOLU_METIN } from '../src/data/okulYolu';
 import { EGLENCE_SEMTI_METIN } from '../src/data/eglenceSemti';
+import { KORDON_METIN } from '../src/data/kordon';
 import { KORULUK_METIN } from '../src/data/koruluk';
 import { PLAN_METIN, PLAN_HAZIR, PLAN_UYUM } from '../src/data/plan';
 import { VERGI_KALEM, VERGI_METIN } from '../src/data/vatandas';
@@ -110,7 +111,7 @@ it('okunan sabit metinlerin hepsi seslendirme listesinde (bütün çağlar)', ()
   agac('ihtiyac', IHTIYAC_ACIKLAMA); agac('bos', BOS_METIN.neden); agac('ipucu', Object.fromEntries(Object.entries(T.ipucu).map(([k, x]) => [k, typeof x === 'string' ? ipucuSozu(x) : ''])));
   for (const [k, t] of Object.entries({ ...KISI_GUN_METIN.kal, bitti: KISI_GUN_METIN.bitti, yol: KISI_GUN_METIN.yol })) bak(`kisiGun ${k}`, t);
   for (const [k, t] of Object.entries(TAKIP)) { bak(`takip ${k}`, t.yolda); bak(`takip ${k}`, t.vardi); }
-  for (const h of PLAN_HAZIR) bak('plan', `${h.ad}.`); agac('planUyum', PLAN_UYUM); agac('organize', ORGANIZE_METIN); agac('carsi', CARSI_METIN); agac('okulYolu', OKUL_YOLU_METIN); agac('boru', BORU_METIN); agac('foto', FOTO_METIN); agac('surus', SURUS_METIN); agac('eglenceSemti', EGLENCE_SEMTI_METIN); agac('koruluk', KORULUK_METIN); bak('carsi haber', `${CARSI_METIN.oldu} ${CARSI_METIN.kazanc}`); agac('kaynak', KAYNAK_METIN); bak('kasaba', `${KOY_METIN.kasabaSor} ${KOY_METIN.kasabaTarim} ${KOY_METIN.kasabaKopuk}`); bak('organize haber', `${ORGANIZE_METIN.oldu} ${ORGANIZE_METIN.kazanc}`); for (const k of ['dolu', 'oldu', 'silindi', 'eksikSoz', 'tamamSoz', 'senin', 'olduKoy', 'olduSanayi']) bak(`plan ${k}`, (PLAN_METIN as never)[k]);
+  for (const h of PLAN_HAZIR) bak('plan', `${h.ad}.`); agac('planUyum', PLAN_UYUM); agac('organize', ORGANIZE_METIN); agac('carsi', CARSI_METIN); agac('kordon', KORDON_METIN); agac('okulYolu', OKUL_YOLU_METIN); agac('boru', BORU_METIN); agac('foto', FOTO_METIN); agac('surus', SURUS_METIN); agac('eglenceSemti', EGLENCE_SEMTI_METIN); agac('koruluk', KORULUK_METIN); bak('carsi haber', `${CARSI_METIN.oldu} ${CARSI_METIN.kazanc}`); agac('kaynak', KAYNAK_METIN); bak('kasaba', `${KOY_METIN.kasabaSor} ${KOY_METIN.kasabaTarim} ${KOY_METIN.kasabaKopuk}`); bak('organize haber', `${ORGANIZE_METIN.oldu} ${ORGANIZE_METIN.kazanc}`); for (const k of ['dolu', 'oldu', 'silindi', 'eksikSoz', 'tamamSoz', 'senin', 'olduKoy', 'olduSanayi']) bak(`plan ${k}`, (PLAN_METIN as never)[k]);
   for (const k of Object.values(VERGI_KALEM)) bak('vergiNereye', `${VERGI_METIN.ust} ${VERGI_METIN.paySoz} ${k.ad}.`); bak('vergiBos', VERGI_METIN.bos);
   for (const x of Object.values(KREDI_METIN.red)) for (const n of ['', ...Object.values(BUTCE_NEDEN.soz)]) bak('krediRed', `${x} ${n}`);
   for (const [k, x] of Object.entries(KREDI_METIN)) if (/haber|destek|surer|aciklama|yetmez/.test(k)) bak(`kredi ${k}`, x);
