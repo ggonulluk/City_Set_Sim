@@ -36,7 +36,7 @@ export function simitTezgahi(): THREE.BufferGeometry {
 }
 
 /** Ayakta duran küçük kişi (~0,15 boy, +z'ye bakar): yayalarla aynı ölçüde, sade. */
-function kisi(g: GeoBuilder, x: number, z: number, don: number, gomlek: string, sac: string, boy = 1): void {
+export function kisi(g: GeoBuilder, x: number, z: number, don: number, gomlek: string, sac: string, boy = 1): void {
   const ekle = (o: THREE.BufferGeometry, c: string) => g.add(o.rotateY(don).scale(boy, boy, boy).translate(x, 0, z), c);
   for (const s of [-1, 1]) {
     ekle(new THREE.CylinderGeometry(0.009, 0.009, 0.052, 6).translate(s * 0.011, 0.026, 0), '#3b4a63');

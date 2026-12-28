@@ -1058,3 +1058,6 @@ Bir yolun kaç önlemi olduğunu kayda yazabilirdik. O zaman ağaç kesilince, s
 
 ## 426. Saat 19 neden 18,9999
 Düğün 19'dan önce çıkmalıydı ama test 19'da da çıktığını gösterdi. Bilgisayar ondalıklı sayıların çoğunu tam saklayamaz: üçte biri 0,3333 diye yazmak gibi, bir yerde keser. Saat adımlardan hesaplanınca 19 yerine 18,9999999 çıkıyor, "19'dan küçük mü" sorusuna da evet diyor. Çözüm, tam sayı beklediğimiz yerde önce yuvarlamak, sonra karşılaştırmak. Sınır değerleri (tam 16, tam 19) testte ayrıca denemeye değer; hatalar en çok orada saklanır.
+
+## 427. Işığın kenarı neden yumuşak olmalı
+Kestanecinin mangalı gece yere turuncu ışık vuruyor. İlk denemede bu, düz renkli bir daireydi ve yere yapıştırılmış kâğıt gibi durdu. Gerçekte ışık kaynaktan uzaklaştıkça azalır, belli bir kenarı yoktur. Çözüm yeni bir lamba eklemek değildi: aynı dairenin ortasına parlak, kenarına siyah renk verdik, aradaki geçişi ekran kartı kendisi doldurdu. Işığı zemine ekleyerek çizdiğimiz için siyah kenar hiçbir şey eklemiyor, yani görünmüyor. Gerçek lamba her karede yeniden hesap ister; bu yöntem neredeyse bedava.

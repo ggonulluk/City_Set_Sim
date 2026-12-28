@@ -5,7 +5,7 @@ import type { Highlight } from './highlight';
 import { deckHeightAt, heightAt } from '../sim/terrain';
 import type { World } from '../sim/world';
 import { hash2 } from '../sim/rng';
-import { AGAC_RENK, CICEK_RENK, SIMIT, SUS_SIRASI, type SusId } from '../data/suslar';
+import { AGAC_RENK, CICEK_RENK, KESTANE, SIMIT, SUS_SIRASI, type SusId } from '../data/suslar';
 import { GeoBuilder, SurfaceQuads } from './geo';
 import { MAC } from '../data/araclar';
 import { yolLambalari } from '../sim/yolIsik';
@@ -15,12 +15,14 @@ import { asmaKareleri } from './kopru';
 import { MeydanVeri, meydanDoku, meydanUni } from './meydanDoku';
 import { gfx } from './quality';
 import { kediEvi, kediEviYeri, patikaKenari, SUS_YON, yolYonu } from './kediEvi';
+import { DUMAN, dumanYeri, kestaneci, kestaneler, kestaneMusteri, kestaneTezgahi, koz, kozIsigi, MANGAL, misirlar } from './kestane';
 import { simitci, simitMusteri, simitTezgahi } from './simit';
 
 /** Bir süs çeşidinin modeli (kare merkezine göre, +z öne bakar). */
 type Model = 'gise' | 'yayaUst' | 'yayaUstOto' | 'yayaUst2' | 'yayaUstOto2' | 'otobusDurak' | 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
   | 'kafe' | 'kiyiKenar' | 'semsiye0' | 'semsiye1' | 'semsiye2' | 'havlu' | 'yatan' | 'yuzen'
-  | 'simitTezgah' | 'simitci' | 'simitMusteri' | 'kediEvi' | 'kiyiSeti';
+  | 'simitTezgah' | 'simitci' | 'simitMusteri' | 'kediEvi' | 'kiyiSeti'
+  | 'kestaneTezgah' | 'kestaneler' | 'misirlar' | 'koz' | 'kozIsik' | 'kestaneci' | 'kestaneMusteri' | 'duman';
 
 const SEMSIYE = ['#ff6b5a', '#3fa9f5', '#ffd23f'];
 
@@ -39,6 +41,14 @@ function model(m: Model, old = false): THREE.BufferGeometry {
   if (old && m === 'isik') return new THREE.CircleGeometry(0.34, 16).rotateX(-Math.PI / 2).translate(0, 0.02, 0);
   switch (m) {
     case 'kediEvi': return kediEvi();
+    case 'kestaneTezgah': return kestaneTezgahi();
+    case 'kestaneler': return kestaneler();
+    case 'misirlar': return misirlar();
+    case 'koz': return koz();
+    case 'kozIsik': return kozIsigi();
+    case 'kestaneci': return kestaneci();
+    case 'kestaneMusteri': return kestaneMusteri();
+    case 'duman': return new THREE.IcosahedronGeometry(0.03, 2);
     case 'simitTezgah': return simitTezgahi();
     case 'simitci': return simitci();
     case 'simitMusteri': return simitMusteri();
@@ -221,9 +231,10 @@ function yayaUstModeli(g: GeoBuilder, oto: boolean, asansor: boolean): void {
 
 /** Bank insana göre büyüktü (Not 25): biraz küçültüldü. */
 const BANK_OLCEK = 0.75;
-const MODELS: Model[] = ['gise', 'yayaUst', 'yayaUstOto', 'yayaUst2', 'yayaUstOto2', 'otobusDurak', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'kiyiSeti', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen', 'simitTezgah', 'simitci', 'simitMusteri', 'kediEvi'];
+const MODELS: Model[] = ['kestaneTezgah', 'kestaneler', 'misirlar', 'koz', 'kozIsik', 'kestaneci', 'kestaneMusteri', 'duman', 'gise', 'yayaUst', 'yayaUstOto', 'yayaUst2', 'yayaUstOto2', 'otobusDurak', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'kiyiSeti', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen', 'simitTezgah', 'simitci', 'simitMusteri', 'kediEvi'];
 /** Yalnızca sıcak aylarda duran plaj eşyası; insanlar ayrıca saate ve yağmura bakar (`plajSaati`). */
 const PLAJ_ESYA: Model[] = ['semsiye0', 'semsiye1', 'semsiye2', 'havlu'];
+const KOZ_GUNDUZ = new THREE.Color('#8a3a1c'), KOZ_GECE = new THREE.Color('#ff7a2a');
 const PLAJ_INSAN: Model[] = ['yatan', 'yuzen'];
 const PAVE = [new THREE.Color('#d6ccba'), new THREE.Color('#c7bba6')];
 const QUAY = [new THREE.Color('#b7b1a4'), new THREE.Color('#a59f92')];
@@ -251,6 +262,11 @@ export class DecorView {
   /** Süs ağacı ve çalı: mevsimle renk değiştirir (Not 54). */
   private yaprakMat = this.mat.clone();
   private headMat = new THREE.MeshBasicMaterial({ color: DARK.clone() });
+  /** Kestanecinin közü ve dumanı. */
+  private kozMat = new THREE.MeshBasicMaterial({ color: KOZ_GUNDUZ.clone() });
+  private kozIsikMat = new THREE.MeshBasicMaterial({ color: '#ff9a4a', vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  private dumanMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.22, depthWrite: false });
+  private dumanlar: { x: number; y: number; z: number; evre: number }[] = [];
   private glowMat = new THREE.MeshBasicMaterial({ color: '#ffe2a0', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
   /** Bu yükseklikten (kamera görüş yüksekliği) sonra süsler gizlenir. */
   static readonly HIDE_VIEW = 70;
@@ -289,6 +305,21 @@ export class DecorView {
     for (const m of PLAJ_INSAN) { const x = this.meshes.get(m); if (x) x.visible = beach; }
     const simit = near && hour >= SIMIT.bas && hour < SIMIT.son && yagmur < 0.05;
     for (const m of ['simitci', 'simitMusteri'] as const) { const x = this.meshes.get(m); if (x) x.visible = simit; }
+    // Kestaneci (SORULAR 245): saatinde ve yağmur yokken; kışın kestane, yazın mısır
+    if (this.dumanlar.length) {
+      const acik = near && hour >= KESTANE.bas && hour < KESTANE.son && yagmur < 0.05, kis = KESTANE.kis.includes(this.world.ay);
+      const goster: [Model, boolean][] = [['kestaneler', acik && kis], ['misirlar', acik && !kis], ['koz', acik], ['kozIsik', acik && night > 0.05], ['kestaneci', acik], ['kestaneMusteri', acik], ['duman', acik && gfx.level >= 1]];
+      for (const [m, v] of goster) { const x = this.meshes.get(m); if (x) x.visible = v; }
+      this.kozMat.color.copy(KOZ_GUNDUZ).lerp(KOZ_GECE, night);
+      this.kozIsikMat.opacity = night * (0.75 + 0.1 * Math.sin(time * 5));
+      this.dumanMat.color.setScalar(1 - 0.55 * night);
+      const du = this.meshes.get('duman');
+      if (du?.visible) {
+        const mat = new THREE.Matrix4();
+        this.dumanlar.forEach((d, n) => { const p = dumanYeri(time, n % DUMAN.adet, d.evre); du.setMatrixAt(n, mat.makeScale(p.s, p.s, p.s).setPosition(d.x + p.x, d.y + 0.02 + p.y, d.z)); });
+        du.instanceMatrix.needsUpdate = true;
+      }
+    }
     const sw = this.meshes.get('yuzen');
     if (beach && sw) {
       const mat = new THREE.Matrix4();
@@ -329,6 +360,7 @@ export class DecorView {
     const gq = new SurfaceQuads((x, z) => heightAt(t, x, z));
     const zq = new SurfaceQuads((x, z) => deckHeightAt(t, x, z));
     this.swimmers = [];
+    this.dumanlar = [];
     const meydan = new MeydanVeri();
     for (let k = 0; k < w.ground.length; k++) {
       if (!w.ground[k]) continue;
@@ -545,6 +577,19 @@ export class DecorView {
           }
           break;
         }
+        case 'kestane': {
+          // Simit tezgâhıyla aynı yerleşim; kestaneci solda, müşteri sağda durur
+          const d = onPath ? patikaKenari(w, i, j) : (Math.max(faceTo(i, j), 0) + rot) % 4, [di, dj] = DIRS[d], off = onPath ? 0.33 : 0.08;
+          const x = cx + di * off, z = cz + dj * off, yon = onPath ? Math.atan2(-di, -dj) : Math.atan2(di, dj), y = heightAt(t, x, z);
+          for (const m of ['kestaneTezgah', 'kestaneler', 'misirlar', 'koz', 'kozIsik', 'kestaneci'] as const) put(m, x, z, yon, 1, y);
+          const [ux, uz] = local(x, z, yon, MANGAL.x, 0);
+          for (let c = 0; c < DUMAN.adet; c++) { put('duman', ux, uz); this.dumanlar.push({ x: ux, y: y + MANGAL.y, z: uz, evre: h }); }
+          for (let c = 0; c < (onPath || h < 0.4 ? 1 : 2); c++) {
+            const [mx, mz] = local(x, z, yon, onPath ? 0.24 : 0.02 + c * 0.12, onPath ? 0.03 : 0.17 + c * 0.03);
+            put('kestaneMusteri', mx, mz, yon + (onPath ? -Math.PI / 2 : Math.PI + (c ? 0.3 : -0.2)));
+          }
+          break;
+        }
         case 'kediEvi': { const e = kediEviYeri(w, i, j); put('kediEvi', e.x, e.z, e.yon); break; }
         case 'cesme': put('cesme', cx, cz, extra); break;
         case 'oyun': put('oyun', cx, cz, Math.floor(h * 4) * Math.PI / 2 + extra); break;
@@ -563,9 +608,9 @@ export class DecorView {
       if (!mesh) {
         if (!mats.length) continue;
         const cap = Math.max(32, mats.length * 2);
-        const mat = m === 'lambaBas' ? this.headMat : m === 'isik' ? this.glowMat : m === 'agacTac' || m === 'caliOrta' || m === 'caliKol' ? this.yaprakMat : this.mat;
+        const mat = m === 'lambaBas' ? this.headMat : m === 'koz' ? this.kozMat : m === 'kozIsik' ? this.kozIsikMat : m === 'duman' ? this.dumanMat : m === 'isik' ? this.glowMat : m === 'agacTac' || m === 'caliOrta' || m === 'caliKol' ? this.yaprakMat : this.mat;
         mesh = new THREE.InstancedMesh(model(m, this.world.cag === '1900'), mat, cap);
-        mesh.castShadow = m !== 'isik' && m !== 'lambaBas';
+        mesh.castShadow = m !== 'isik' && m !== 'lambaBas' && m !== 'koz' && m !== 'kozIsik' && m !== 'duman';
         mesh.receiveShadow = m !== 'isik';
         mesh.frustumCulled = false;
         this.meshes.set(m, mesh);
