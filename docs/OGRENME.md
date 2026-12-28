@@ -1055,3 +1055,6 @@ Su basacak yolu önce "en uzun kıyı yolu" diye seçtik. Kod hatasızdı ama ö
 
 ## 425. Saklama, hesapla
 Bir yolun kaç önlemi olduğunu kayda yazabilirdik. O zaman ağaç kesilince, set yıkılınca, geri al'a basılınca ya da eski kayıt açılınca o sayıyı da düzeltmek gerekirdi; biri unutulsa kart yalan söylerdi. Bunun yerine önlemi hiç saklamadık: her sorulduğunda şehirdeki ağaca, sete ve depoya bakılıp hesaplanıyor. Pahalı olmasın diye sonuç, şehir değişene kadar akılda tutuluyor. Kayda giren tek yeni bilgi setin hangi karelerde olduğu. Buzdolabındaki yumurtayı deftere yazmak yerine kapağı açıp saymak gibi: defter eskir, dolap eskimez.
+
+## 426. Saat 19 neden 18,9999
+Düğün 19'dan önce çıkmalıydı ama test 19'da da çıktığını gösterdi. Bilgisayar ondalıklı sayıların çoğunu tam saklayamaz: üçte biri 0,3333 diye yazmak gibi, bir yerde keser. Saat adımlardan hesaplanınca 19 yerine 18,9999999 çıkıyor, "19'dan küçük mü" sorusuna da evet diyor. Çözüm, tam sayı beklediğimiz yerde önce yuvarlamak, sonra karşılaştırmak. Sınır değerleri (tam 16, tam 19) testte ayrıca denemeye değer; hatalar en çok orada saklanır.

@@ -72,7 +72,7 @@ import { komsuKayit, komsuSaat, komsuYukle, type KomsuDurum } from './komsular';
 import { KOMSULAR, type KomsuId } from '../data/komsular';
 import { AKADEMI, AKADEMI_METIN, type AkademiId } from '../data/akademi';
 import { gocHaberSaati, gocYolu } from './goc';
-import { dugunTuru } from './dugun';
+import { dugunSaatleri, dugunTuru } from './dugun';
 import { kurakTahmini, rampaOlan, merkezOf, universiteVar, uzayHaberi, uzayKayit, uzaySaat, uzayYukle, yeniUzay } from './uzay';
 import { UZAY_KART, UZAY_METIN } from '../data/uzay';
 import { DUGUN, DUGUN_METIN } from '../data/dugun';
@@ -2948,8 +2948,10 @@ export class World {
   /** SORULAR 208: ilkbahar ve yazın ayda en çok bir konvoy. Bayram, arabasız gün, sakin açılış ve başka haber varken çıkmaz. */
   private dugunSaat(): void {
     if (this.mesgul) return;
-    if (this.day <= 1 || this.dugunGun === this.day || !DUGUN.aylar.includes(this.ay) || this.hour < DUGUN.saat[0] || this.hour >= DUGUN.saat[1]) return;
-    if (hash2(this.day, 208, this.seed) >= DUGUN.sans || this.takvimOlay || this.arabasizGun || this.events.sakin > 0 || this.events.news.length || this.traffic.dugun.surer) return;
+    if (this.day <= 1 || this.dugunGun === this.day) return;
+    const saat = dugunSaatleri(this), h = Math.round(this.hour); // saat başında çağrılır; 19.00 ondalıkta 18,9999 çıkabiliyor
+    if (!saat || h < saat[0] || h >= saat[1]) return;
+    if (hash2(this.day, 208, this.seed) >= DUGUN.sans || this.arabasizGun || this.events.sakin > 0 || this.events.news.length || this.traffic.dugun.surer) return;
     this.dugunBaslat();
   }
   /** Konvoyu yola çıkar (tur bulunamazsa false; sonraki saatte yeniden denenir). */

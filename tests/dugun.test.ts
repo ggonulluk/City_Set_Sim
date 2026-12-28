@@ -2,6 +2,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { World } from '../src/sim/world';
 import { buildDemoCity } from '../src/sim/demo';
 import { DUGUN, DUGUN_METIN } from '../src/data/dugun';
+import { BANDO } from '../src/data/bando';
+import { bandoMeydani } from '../src/sim/bando';
+import { dugunSaatleri } from '../src/sim/dugun';
 import { OTOYOL } from '../src/data/yollar';
 
 const konvoy = (w: World) => w.traffic.cars.filter((c) => c.dugun !== undefined).sort((a, b) => a.dugun! - b.dugun!);
@@ -55,7 +58,7 @@ describe('düğün konvoyu (SORULAR 208, 3. adım)', () => {
 
   it('derste, sakin açılışta ve küçük köyde çıkmaz; kayıttan sonra aynı ay yinelenmez', () => {
     const w = World.fromSave(kayit);
-    // Sekiz yılın ilkbahar ve yazı, her ayda altı saat: bayram olan ay ve zarı tutmayan ay elenir, tek yıl yetmez
+    // Sekiz yılın ilkbahar ve yazı, her ayda altı saat: zarı tutmayan ve turu bulunamayan ay elenir, tek yıl yetmez
     const dene = (o: () => void) => {
       let n = 0;
       for (const g of Array.from({ length: 40 }, (_, k) => Math.floor(k / 5) * 12 + 2 + (k % 5))) {
@@ -74,5 +77,38 @@ describe('düğün konvoyu (SORULAR 208, 3. adım)', () => {
     w.dugunGun = 5;
     expect(World.fromSave(w.toSave()).dugunGun).toBe(5);
     expect(new World(5, 64, { flat: true }).dugunBaslat()).toBe(false);
+  });
+
+  it('bayramda da çıkar: bando varsa konserden sonra, yoksa her zamanki saatte; eski kural geri gelir (SORULAR 264)', () => {
+    const w = World.fromSave(kayit), NISAN = 1, eski = DUGUN.bayramSaat;
+    const saatte = (h: number) => { gun(w, 12 + NISAN + 1); w.tick += (h - DUGUN.saat[0]) * 150; };
+    saatte(12);
+    expect(w.ay).toBe(NISAN);
+    expect(w.takvimOlay?.id).toBe('cocukBayrami');
+    expect(bandoMeydani(w)).toBeTruthy();
+    const s = dugunSaatleri(w)!;
+    expect(s[0]).toBeGreaterThanOrEqual(BANDO.saat[1][1]);
+    /** O ay, verilen saatlerde çıkan konvoylar (yıllar boyu: zar her yıl başka). */
+    const cikan = () => {
+      const out: number[] = [];
+      for (let y = 1; y < 12; y++) for (let h = 11; h < 20; h++) {
+        w.tick = ((y * 12 + NISAN) * 24 + h - 7) * 150 - 1;
+        w.dugunGun = -1; w.events.news.length = 0; w.traffic.cars = []; w.events.sakin = 0;
+        w.step();
+        if (haber(w)) out.push(h);
+      }
+      return out;
+    };
+    try {
+      const l = cikan();
+      expect(l.length).toBeGreaterThan(0);
+      expect(l.filter((h) => h < 16 || h >= 19)).toEqual([]);
+      BANDO.acik = false;
+      expect(dugunSaatleri((saatte(12), w))).toEqual(DUGUN.saat);
+      BANDO.acik = true;
+      DUGUN.bayramSaat = null;
+      expect(dugunSaatleri(w)).toBeNull();
+      expect(cikan()).toEqual([]);
+    } finally { DUGUN.bayramSaat = eski; BANDO.acik = true; }
   });
 });

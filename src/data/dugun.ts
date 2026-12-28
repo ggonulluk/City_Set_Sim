@@ -6,6 +6,11 @@ export const DUGUN = {
   aylar: [0, 1, 2, 3, 4, 5],
   /** Çıkış saatleri [ilk, son). */
   saat: [11, 17],
+  /**
+   * Bayramda (SORULAR 264): kent meydanında bando çalacaksa düğün konserden sonraya kalır (konvoy 3-5 saat sürer),
+   * bando yoksa her zamanki saatte çıkar. `null`: bayram olan ayda düğün yok (eski kural).
+   */
+  bayramSaat: [16, 19] as [number, number] | null,
   /** Ayda en çok bir kez; ayların bu kadarında çıkar. */
   sans: 0.6,
   araba: 4,

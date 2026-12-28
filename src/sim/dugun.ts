@@ -1,9 +1,17 @@
 import { AracTuru } from '../data/araclar';
 import { DUGUN } from '../data/dugun';
 import { OTOYOL } from '../data/yollar';
+import { bandoMeydani } from './bando';
 import { hash2 } from './rng';
 import type { Car, Traffic } from './traffic';
 import type { World } from './world';
+
+/** Konvoyun bugün çıkabileceği saatler [ilk, son); yoksa null. Bando olmayan özel günlerde (yılbaşı, 10 Kasım) düğün yok. */
+export function dugunSaatleri(w: World): readonly number[] | null {
+  const o = w.takvimOlay;
+  if (!DUGUN.aylar.includes(w.ay) || (o && (!o.bando || !DUGUN.bayramSaat))) return null;
+  return o && bandoMeydani(w) ? DUGUN.bayramSaat : DUGUN.saat;
+}
 
 /**
  * Konvoyun turu: evden iki yere uğrayıp eve dönen yol (geri dönüş yok, otoyol ve tünel yok).
