@@ -25,6 +25,8 @@
       #acilis i::after { content: ''; display: block; width: 40%; height: 100%; border-radius: 6px; background: #2f9e5b; animation: acilis 1.4s ease-in-out infinite alternate; }
       @keyframes acilis { to { transform: translateX(150%); } }
       #acilis button { border: 0; border-radius: 16px; padding: 12px 22px; font: inherit; font-size: 18px; font-weight: 700; background: #2f9e5b; color: #fff; }
+      #acilis span, #acilis p { max-width: 460px; margin: 0; line-height: 1.4; }
+      #acilis p { padding: 12px 16px; border-radius: 14px; background: #fff; }
       #acilis [hidden] { display: none; }
     </style>
     <link rel="stylesheet" href="/src/style.css" />
@@ -34,9 +36,28 @@
       <img src="./simge/simge-192.png" alt="" /><b>Minik Şehir</b><i></i><span>Şehrin hazırlanıyor</span>
       <button hidden onclick="location.reload()">Yeniden dene</button>
     </div>
+    <script id="webgl-denetim">
+      // SORULAR 275: oyun WebGL 2 ile çizilir. Kapalıysa ya da tarayıcı eskiyse neden açılmadığını ve ne yapılacağını söyle.
+      // Eski tarayıcıda da çalışsın diye oyun kodundan ayrı ve eski yazımla durur. Site bu ayarı kendisi açamaz.
+      (function () {
+        var g = null, eski = !window.WebGL2RenderingContext;
+        try { g = document.createElement('canvas').getContext('webgl2'); } catch (e) { /* kapalı sayılır */ }
+        if (g) { var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); return; }
+        var u = navigator.userAgent, a = document.getElementById('acilis');
+        var ios = /iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1);
+        var yol = ios ? 'Ayarlar > Genel > Yazılım Güncelleme bölümünden cihazı güncelle.'
+          : eski || /Android/.test(u) ? 'Tarayıcını güncelle ya da oyunu güncel bir Chrome, Edge veya Firefox ile aç.'
+          : 'Tarayıcının ayarlarında “hızlandırma” sözcüğünü ara, grafik (donanım) hızlandırmayı aç. Sonra tarayıcıyı kapatıp yeniden aç. Düzelmezse tarayıcını güncelle.';
+        a.className = 'olmadi';
+        a.querySelector('i').hidden = true;
+        a.querySelector('span').textContent = 'Oyun bu tarayıcıda çizim yapamıyor (WebGL 2 kapalı ya da yok). Bir büyüğünden yardım iste.';
+        var p = document.createElement('p'); p.textContent = yol;
+        var d = a.querySelector('button'); d.hidden = false; a.insertBefore(p, d);
+      })();
+    </script>
     <script>
       // İnternet koptuysa sayfa burada takılı kalmasın
-      setTimeout(function () { var a = document.getElementById('acilis'); if (a) { a.querySelector('span').textContent = 'Biraz uzun sürdü. İnternet yavaş olabilir.'; a.querySelector('button').hidden = false; } }, 25000);
+      setTimeout(function () { var a = document.getElementById('acilis'); if (a && a.className !== 'olmadi') { a.querySelector('span').textContent = 'Biraz uzun sürdü. İnternet yavaş olabilir.'; a.querySelector('button').hidden = false; } }, 25000);
     </script>
     <div id="game"></div>
     <div id="hud"></div>

@@ -1097,3 +1097,6 @@ Barajın doluluğu oyunda zaten hesaplanıyordu, ama yalnızca su kartında bir 
 
 ## 439. Dengeyi önce kâğıtta dene
 Suyu zorlaştırmak için oyuna hemen yeni kural yazmadık. Önce kuralı küçük bir hesapta 100 harita ve 10 yıl boyunca koşturduk: kaç barajla kaç yıl susuz geçiyor? Sayılar uygun çıkınca oyuna yazdık ve oyunun içinde yeniden ölçtük. İki sonuç birbirini tuttu (iki barajla krizli yıl %65 ve %61). Böyle bir ön hesap, ayarı oyunu bozmadan değiştirmeyi sağlar; oyunun içinde ikinci kez ölçmek de hesabın unuttuğu bir şey olup olmadığını gösterir.
+
+## 440. Hata mesajı, hatadan sağlam olmalı
+WebGL kapalıysa oyunun kodu daha açılırken duruyor. Uyarıyı da o kodun içine yazsaydık, uyarı da onunla birlikte dururdu. Bu yüzden denetim sayfanın kendisinde, birkaç satırlık eski usul kodla duruyor ve oyundan önce çalışıyor. Bir de doğru nedeni söylemek önemli: eskiden aynı durumda 25 saniye sonra “internet yavaş” deniyordu; kullanıcı boş yere modemini yeniden başlatırdı.
