@@ -37,6 +37,7 @@ import { KOMSU } from '../data/olaylar';
 import { havaAt, type Hava } from './hava';
 import { SU, SU_METIN } from '../data/su';
 import { SU_YONETIM, SU_YONETIM_METIN, type SuOneri } from '../data/suYonetim';
+import { depoToplama } from './depoCati';
 import { suDegisim, suHesap, suKapasite, suOneri, type SuHesap, type SuTesis } from './suYonetim';
 import { BINA_RENK } from '../data/binaKart';
 import { temizHava } from './orman';
@@ -651,7 +652,7 @@ export class World {
   barajDegisim(): number {
     if (this.suUsta) {
       if (!this.suHesabi) this.updateStats();
-      return suDegisim(this.depoSayisi, this.suHesabi!, this.baraj, this.hava.tur, this.ormanPayi >= SU.orman.esik, this.ay);
+      return suDegisim({ baraj: this.depoSayisi.baraj, toplama: this.hava.tur === 'yagmur' ? depoToplama(this) : 0 }, this.suHesabi!, this.baraj, this.hava.tur, this.ormanPayi >= SU.orman.esik, this.ay);
     }
     const B = SU.baraj, h = this.hava, O = SU.orman, D = SU.depo;
     const orman = this.ormanPayi >= O.esik;
@@ -4837,7 +4838,7 @@ export class World {
     // Yeni baraj ya da depo yarı dolu katılır; ötekilerin suyu değişmez
     if (usta && this.suKap >= 0 && kap > this.suKap) this.baraj = (this.baraj * this.suKap + SU_YONETIM.yeni * (kap - this.suKap)) / kap;
     this.suKap = kap;
-    this.suHesabi = usta ? suHesap(this.suTesis(true), kap, this.baraj, this.supply.su.tuketim, this.ay, this.kurak) : null;
+    this.suHesabi = usta ? suHesap({ ...this.suTesis(true), depo: depoToplama(this, true) }, kap, this.baraj, this.supply.su.tuketim, this.ay, this.kurak) : null;
     if (this.suHesabi) this.supply.su.uretim = this.suHesabi.uretim;
   }
 

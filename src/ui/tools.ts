@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { Zone, type World } from '../sim/world';
 import { CityView } from '../render/cityView';
 import { PLAN } from '../data/plan';
+import { SU_YONETIM, SU_YONETIM_KART } from '../data/suYonetim';
+import { depoCatilari } from '../sim/depoCati';
 import { HIZMET_RED, HIZMET_RED_SOZ, hizmetAd, type HizmetId } from '../data/hizmetler';
 import { KORDON_SUS, SUSLAR, type SusId } from '../data/suslar';
 import { KORDON, KORDON_ETIKET } from '../data/kordon';
@@ -100,7 +102,7 @@ export class ToolController {
   /** Not 112: son boyanan bölge kareleri (uyum ipucu). */
   lastZoneTiles: [number, number][] = [];
   /** Parlayacak nesnelerin kareleri (Yık: silinecek bina ya da süs kırmızı yanıp söner). */
-  onHighlight: (tiles: [number, number][]) => void = () => {};
+  onHighlight: (tiles: [number, number][], renk?: 'yik' | 'bul') => void = () => {};
   private hoverKey = '';
   private start: Tile | null = null;
   private current: Tile | null = null;
@@ -228,12 +230,27 @@ export class ToolController {
   hoverAt(t: Tile | null): void {
     if (this.start) return;
     const w = this.getWorld(), v = w.version;
-    const key = this.tool === 'yik' && t ? `${t.i},${t.j},${this.yikMode},${v.buildings},${v.decor},${v.roads},${v.rails},${v.zones},${v.paths}` : '';
+    const depo = !!t && this.depoMu();
+    const key = depo ? `d${t!.i},${t!.j},${v.buildings},${v.roads},${v.terrain}` : this.tool === 'yik' && t ? `${t.i},${t.j},${this.yikMode},${v.buildings},${v.decor},${v.roads},${v.rails},${v.zones},${v.paths}` : '';
     if (key === this.hoverKey) return;
     const had = this.hoverKey !== '';
     this.hoverKey = key;
     if (!key) { if (had) { this.getCity().setPreview([]); this.onLabel(null); this.onHighlight([]); } return; }
+    if (depo) { this.showDepo(w, t!); return; }
     this.showYik(w, [[t!.i, t!.j]]);
+  }
+
+  /** SORULAR 274: çatılardan su toplayan yağmur suyu deposu mu kuruluyor. */
+  private depoMu(): boolean {
+    return this.tool === 'hizmet' && this.service === 'yagmurdeposu' && SU_YONETIM.depo.cati.acik && this.getWorld().suUstaMi;
+  }
+
+  /** Depo önizlemesi: su toplayacağı çatılar yeşil parlar, sayısı etikette. */
+  private showDepo(w: World, t: Tile): void {
+    const ok = w.canService(t.i, t.j, 'yagmurdeposu'), d = ok ? depoCatilari(w, w.idx(t.i, t.j)).get(w.idx(t.i, t.j))! : null;
+    this.getCity().setPreview(ok || this.start ? [{ i: t.i, j: t.j, ok }] : []); // üstünde gezerken yalnızca kurulabilen yer
+    this.onHighlight(d ? this.kareler(d.catilar) : [], 'bul');
+    this.onLabel(d ? SU_YONETIM_KART.cati(d.catilar.length, d.ortak) : this.start ? this.redText(t.i, t.j) : null);
   }
 
   /** Yık önizlemesi: silinecek kareler kırmızı, nesneler parlar, etikette adı. */
@@ -439,6 +456,7 @@ export class ToolController {
       this.onLabel(uzak ? (tahmin ? `${tahmin} · ${BOS_METIN.etiketUzak}` : BOS_METIN.etiketUzak) : tahmin);
     }
     // Hizmet binası kurulamıyorsa nedenini söyle (Kız Kulesi denize mi kıyıya mı?)
+    else if (this.depoMu()) this.showDepo(w, { i: hy!.i, j: hy!.j });
     else if (this.tool === 'hizmet') {
       this.onLabel(serviceOk ? null : this.redText(hy!.i, hy!.j, hy!.yon));
     }

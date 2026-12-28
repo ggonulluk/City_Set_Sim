@@ -15,7 +15,8 @@ import { KOPRU_METIN, KOPRU_YOL } from './data/kopruler';
 import { KOY, KOY_KART, KOY_METIN, type KoyIhtiyacId } from './data/koy';
 import type { Parca } from './sim/roadPieces';
 import { SU } from './data/su';
-import { SU_YONETIM, SU_YONETIM_METIN } from './data/suYonetim';
+import { SU_YONETIM, SU_YONETIM_KART, SU_YONETIM_METIN } from './data/suYonetim';
+import { depoCatilari, depoYeri, type DepoCati } from './sim/depoCati';
 import { dereOrani } from './sim/suYonetim';
 import { KATLI_METIN, KAVSAK_PARCA_METIN, TEK_YON, TEK_YON_METIN } from './data/yollar';
 import { etiketSec, mahalleler, type Mahalle } from './sim/mahalle';
@@ -430,6 +431,7 @@ function pazarOtelSoz(b: Building): string {
 function pazarOtelHaber(id: HizmetIdT): void {
   if (id === 'teknoloji' && !world.uzay.asama && world.uzay.pay === null) { hud.say(UZAY_METIN.haber, -1, -1, 'yapim'); return; }
   if (id === 'firlatma') { const g = rampaBilgi(world, rampaOlan(world), gokHava()); if (g && g.engel !== 'yol') hud.say(g.metin, -1, -1, 'yapim'); return; }
+  if (id === 'yagmurdeposu') { depoHaber(); return; }
   if (id !== 'otel' && id !== 'pazar') return;
   const b = [...world.buildings.values()].filter((x) => x.service === id).pop();
   if (!b || !world.serviceConnected(b)) return; // yol uyarısı zaten söylenir
@@ -575,12 +577,29 @@ function yildizDokun(x: number, y: number): boolean {
 /** Not 92: bulunan bina kısa süre yeşil parlar; Yık önizlemesi gelirse o öne geçer. */
 let bulBitis = 0;
 let bulSon: { id: HizmetIdT; i: number; j: number; sira: number } | null = null;
-tools.onHighlight = (t) => {
+tools.onHighlight = (t, r = 'yik') => {
   if (!t.length && bulBitis) return; // boş önizleme bulunan binayı söndürmesin
   bulBitis = 0;
   if (!t.length) { ceteleYak(); return; }
-  yikVurgu = true; highlight.renk('yik'); highlight.set(t);
+  yikVurgu = true; highlight.renk(r); highlight.set(t);
 };
+/** SORULAR 274: deponun su topladığı çatılar kısa süre yeşil parlar. */
+function depoCati(b: Building | null | undefined): DepoCati | null {
+  if (b?.service !== 'yagmurdeposu' || !SU_YONETIM.depo.cati.acik || !world.suUstaMi) return null;
+  return depoCatilari(world).get(world.idx(b.i, b.j)) ?? null;
+}
+function depoParlat(d: DepoCati): void {
+  if (!d.catilar.length) return;
+  highlight.renk('bul'); highlight.set(d.catilar.map((k) => [k % world.size, Math.floor(k / world.size)]));
+  bulBitis = performance.now() / 1000 + 6;
+}
+/** Yeni depo: yeri iyi mi, değilse neden. */
+function depoHaber(): void {
+  const b = [...world.buildings.values()].filter((x) => x.service === 'yagmurdeposu').pop(), d = depoCati(b), C = SU_YONETIM.depo.cati, M = SU_YONETIM_METIN.depo;
+  if (!b || !d) return;
+  depoParlat(d);
+  if (world.serviceConnected(b)) hud.say(!d.catilar.length ? M.yok : d.catilar.length < C.az ? M.az : d.pay < d.catilar.length * 0.6 ? M.ortak : d.oran >= 0.5 ? M.iyi : M.az, b.i, b.j, 'yapim');
+}
 function bulKare(time: number): void {
   if (bulBitis && time > bulBitis) { bulBitis = 0; ceteleYak(); }
   const v = world.version, durak = tools.tool === 'yol' && tools.roadType === OTOBUS.tur && sonGorev === 'tanit-otobus';
@@ -1091,8 +1110,10 @@ function select(t: { i: number; j: number } | null, sessiz = false): void {
   const info = r.kind === 'sus' ? SUSLAR[r.id] : { ikon: hizmetIkon(r.b.service!, world.cag), ad: world.binaAdi(r.b) };
   const kargo = r.kind === 'hizmet' && r.b.service === 'kargo' ? kargoKart(world.idx(r.b.i, r.b.j)) : undefined;
   const ayni = b ? kurulanlar(world, b.service!) : [];
+  const cati = depoCati(b);
   const koy = muhtarBilgi(), takim = takimBilgi(world, b ?? undefined), uzay = uzayKartBilgi(b);
-  hud.showSelection({ sabit: !!b?.gol, ikon: info.ikon, ad: info.ad, koy, takim, uzay, kargo, calisan: b ? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
+  hud.showSelection({ sabit: !!b?.gol, ikon: info.ikon, ad: info.ad, koy, takim, uzay, kargo, depo: cati ? SU_YONETIM_KART.cati(cati.catilar.length, cati.ortak) + (cati.catilar.length ? SU_YONETIM_KART.oran(Math.round(cati.oran * 100)) : '') : undefined, calisan: b ? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
+  if (cati && !sessiz) depoParlat(cati);
   if (sessiz) return; // 🔍 ile gezerken aynı ad her adımda yeniden okunmasın
   // Not 83: ad 🏗️ Yapım ile, ipucu 💡 İpuçları ile; ipucu ilk birkaç kez okunur, sonra kendiliğinden susar
   const s = secimOkunacak(soundSettings, info.ad, T.secim.ipucu, kargo?.soz || undefined);
@@ -2942,7 +2963,8 @@ const dersDurum = (): DersDurum => ({
 function dersYeri(h: DersHedef, dene: boolean): number {
   if (h === 'orman') { const y = dene ? ormanYeri(world) : enSikOrman(world); return y ? world.idx(y[0], y[1]) : -1; }
   if (h === 'sudepo') {
-    const N = world.size, y = world.bosHizmetYeri('yagmurdeposu', Math.min(N - 1, Math.max(0, Math.floor(rig.target.x))), Math.min(N - 1, Math.max(0, Math.floor(rig.target.z))));
+    const N = world.size, x = Math.min(N - 1, Math.max(0, Math.floor(rig.target.x))), z = Math.min(N - 1, Math.max(0, Math.floor(rig.target.z)));
+    const y = world.suUstaMi && SU_YONETIM.depo.cati.acik ? depoYeri(world, x, z) : world.bosHizmetYeri('yagmurdeposu', x, z); // usta: çatısı bol yer
     return y ? world.idx(y[0], y[1]) : -1;
   }
   if (h !== 'kavsak' && h !== 'parca' && h !== 'isik' && h !== 'isiksiz') {

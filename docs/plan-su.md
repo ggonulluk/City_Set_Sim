@@ -1,6 +1,6 @@
 # Su yönetimi: tüketim, baraj sayısı, depolar (SORULAR 274)
 
-**Durum (2026-12-28): A-F önerildiği gibi onaylandı; 1. adım yapıldı, sırada 2. adım (depolar).** Taslak: `docs/gorsel-su-yonetimi-taslak.png` (kart, deneme şehri üstüne deneme çizimi; karttaki sayılar 15.000 birimlik örnek şehrindir).
+**Durum (2026-12-28): A-F önerildiği gibi onaylandı; 1. ve 2. adım (depolar) yapıldı, sırada 3. adım (kart ve tahmin).** Taslak: `docs/gorsel-su-yonetimi-taslak.png` (kart, deneme şehri üstüne deneme çizimi; karttaki sayılar 15.000 birimlik örnek şehrindir).
 
 ## Kime
 - **🧭 Usta Başkan:** suyun bütün hesabı (aşağıdaki kurallar). Oyunun zor kısmı burada.
@@ -23,7 +23,7 @@ Kaynak: https://www.alomaliye.com/2025/12/09/su-ve-atiksu-istatistikleri-2024/ (
 | 💧 Su kulesi | Yer altı suyu 3 kuleye yeter (3.600 birim); sonrakiler aynı suyu paylaşır | Kuyular birbirinin suyunu çeker |
 | 🚰 Arıtma | 5.000 birim; dere yazın azalır (Haziran %60, Temmuz %50, Ağustos %60), kurakta %30 | Akarsu mevsime bağlıdır |
 | 🏞️ Baraj | Her baraj ayrı depo: 480.000 birim-saat. Şehir yalnızca eksik kalanı çeker, en çok saatte 6.000. Yağmur ve kar doldurur, yazın buharlaşır | Yağmur kışın gelir, su yazın gerekir |
-| 🌧️ Yağmur suyu deposu | Çevresindeki (4 kare) çatılardan toplar; depolar çatıları paylaşır. 30 çatılı depo yılda ortalama saatte yaklaşık 120, en çok 500 birim | Yer seçimi önemli olsun |
+| 🌧️ Yağmur suyu deposu | Çevresindeki (4 kare) çatılardan toplar; depolar çatıları paylaşır. 20 çatılı (dolu) depo yılda ortalama saatte yaklaşık 120, en çok 500 birim | Yer seçimi önemli olsun |
 | 🌲 Orman | Kara %15'ten çok ağaçlıysa barajlara gelen su +%10 | Bugünkü eşik |
 
 Baraj %10'un altına inerse su yetmemeye başlar: bugünkü gibi bir bölüm bina susuz kalır, büyümez. Kimse zarar görmez.
@@ -86,4 +86,12 @@ Oyunun kendi havasıyla 100 tohum × 10 yıl. “Krizli yıl” = yılın bir sa
 - Yanlış yönlendiren yerler düzeltildi: görev, kaynak kartı, susuz binaya dokunma ve boru cümlesi üç kuleden sonra arıtma, baraj ya da depoyu gösterir; dördüncü kule kurulunca nedeni söylenir.
 - Bu adımda depo sabit miktar toplar; çatı hesabı 2. adımda.
 
-Ölçüm betikleri: scratchpad `su/zz-su2.test.ts.txt`, `su/zz-su3.test.ts.txt`; taslak betiği `su/t.cjs`.
+### 2. adım: yapıldı
+- `src/sim/depoCati.ts`, ayar `SU_YONETIM.depo.cati` (`acik: false` her depoyu dolu sayar, 1. adıma döner); `tests/depo-cati.test.ts`, `docs/gorsel-su-depo.png`.
+- Depo, 4 kare yarıçaptaki ev, dükkân ve fabrika çatılarından toplar; hizmet binalarının çatısı sayılmaz. İki depo aynı çatıyı paylaşır.
+- Plandaki “30 çatı = dolu” 20'ye indirildi: yola bitişik boş yerlerde deneme şehrinin en iyi yeri 20 çatı görüyor, 30'a ulaşılamıyordu.
+- Çatısız depo su toplamaz; yalnızca deposunun hacmi kalır.
+- Kurarken (bilgisayarda gezdirince, telefonda parmak basılıyken) su veren çatılar yeşil parlar ve sayısı yazar; seçim kartında da görünür.
+- Oyunun içinde ölçüldü (15.000 birim, 3 kule, 1 arıtma, 2 baraj, 25 tohum × 4 yıl): krizli yıl deposuz %61, 10 iyi yerleştirilmiş depoyla %46, çatısız 10 depoyla %55. En iyi 10 yer birlikte yaklaşık 6 dolu depo kadar toplar, çünkü çatılar paylaşılır. Depo barajın yerini tutmaz, onu destekler.
+
+Ölçüm betikleri: scratchpad `su/zz-olc3.test.ts.txt`, `su/zz-su2.test.ts.txt`, `su/zz-su3.test.ts.txt`; taslak betiği `su/t.cjs`.

@@ -13,8 +13,11 @@ export const SU_YONETIM = {
   dere: [1, 1, 0.9, 0.6, 0.5, 0.6, 0.8, 1, 1, 1, 1, 1], dereKurak: 0.3,
   /** Baraj başına: ne kadar su tutar, yağmurlu ve karlı saatte ne kadar dolar. */
   baraj: { hacim: 480_000, yagmur: 24_000, kar: 9_000 },
-  /** Yağmur suyu deposu başına. */
-  depo: { hacim: 15_000, yagmur: 900 },
+  /**
+   * Yağmur suyu deposu başına; `yagmur` çevresinde `cati.tam` çatı varken toplanan. Depo `cati.yaricap` kare içindeki
+   * ev, dükkân ve fabrika çatılarından toplar, ortak çatılar bölüşülür; verdiği su da topladığıyla orantılıdır. `cati.acik: false`: her depo tam toplar.
+   */
+  depo: { hacim: 15_000, yagmur: 900, cati: { acik: true, yaricap: 4, tam: 20, az: 10 } },
   /** Saatlik buharlaşma: yaz aylarında ve öteki aylarda. */
   buhar: { yaz: 0.0008, oteki: 0.0002, yazAylar: [3, 4, 5] },
   /** Orman eşiği geçilince dolma bu oranla çarpılır (`SU.orman.esik`). */
@@ -41,8 +44,21 @@ export const SU_YONETIM_METIN = {
     sukulesi: 'Bir su kulesi kur',
     aritma: 'Arıtma tesisi kur: suyu dereden alır',
     baraj: 'Baraj kur: kışın dolar, yazın şehre su verir',
-    yagmurdeposu: 'Yağmur suyu deposu kur: yağmuru biriktirir',
+    yagmurdeposu: 'Evlerin arasına yağmur suyu deposu kur: çatılardan su toplar',
   } as Record<SuOneri, string>,
+  /** Depo kurulunca (2. adım). */
+  depo: {
+    yok: '🌧️ Bu deponun yakınında çatı yok, su toplayamaz. Evlerin arasına taşı',
+    az: '🌧️ Bu deponun yakınında az çatı var. Evlerin arasında daha çok su toplar',
+    ortak: '🌧️ Buradaki çatıların suyunu başka bir depoyla paylaşıyor. Biraz uzağa kurarsan daha çok su toplar',
+    iyi: '🌧️ Güzel yer! Bu depo parlayan çatılardan yağmur suyu toplar',
+  },
   /** Yalnızca kartta yazar. */
   gecisKart: (ay: number) => `📅 Yeni su yönetimi ${ay} ay sonra başlıyor: yer altı suyu üç su kulesine yetecek`,
+};
+
+/** Yalnızca ekranda yazar, okunmaz. */
+export const SU_YONETIM_KART = {
+  cati: (n: number, ortak: number) => n ? `🏠 ${n} çatıdan su toplar${ortak ? ` (${ortak} tanesi ortak)` : ''}` : '🏠 Yakında çatı yok, su toplayamaz',
+  oran: (y: number) => ` · verimi %${y}`,
 };

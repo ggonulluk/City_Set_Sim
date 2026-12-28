@@ -592,6 +592,10 @@ html, body {
 .selcard:has(.kgo:not([hidden])) { flex-wrap: wrap; justify-content: center; max-width: min(480px, calc(100vw - 32px)); }
 .selcard .kgo { display: flex; align-items: center; gap: 10px; order: 10; flex-basis: 100%; justify-content: center; border-top: 1px solid #e3ecf1; padding-top: 6px; }
 .selcard .kgo[hidden] { display: none; }
+.selcard:has(.sdepo:not([hidden])) { flex-wrap: wrap; justify-content: center; }
+@media (min-width: 561px) { .selcard:has(.sdepo:not([hidden])) { max-width: min(600px, calc(100vw - 200px)); } }
+.selcard .sdepo { order: 10; flex-basis: 100%; text-align: center; font-size: 14px; font-weight: 700; border-top: 1px solid #e3ecf1; padding-top: 6px; }
+.selcard .sdepo[hidden] { display: none; }
 .selcard .kr { display: flex; align-items: center; gap: 6px; }
 .selcard .kr button { background: #e8874a; padding: 0; }
 .selcard .kr button:disabled { opacity: .35; cursor: default; }

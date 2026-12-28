@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TICKS_PER_HOUR, World, Zone } from '../src/sim/world';
 import { GeriAl } from '../src/sim/undo';
 import { SU } from '../src/data/su';
@@ -25,7 +25,9 @@ function usta(): World { const w = sehir(); w.suGecis = 0; stats(w); return w; }
 /** `ay`ın öğlesine götür (kurak yazı kapatır). */
 const ayGit = (w: World, ay: number) => { w.tick = (ay * 24 + 12 - 7) * TICKS_PER_HOUR; Object.defineProperty(w, 'kurak', { get: () => false, configurable: true }); stats(w); };
 
-afterEach(() => { SU_YONETIM.acik = true; });
+// Çatı payı kendi dosyasında sınanır (depo-cati.test.ts); burada her depo tam çalışır
+beforeEach(() => { SU_YONETIM.depo.cati.acik = false; });
+afterEach(() => { SU_YONETIM.acik = true; SU_YONETIM.depo.cati.acik = true; });
 
 describe('su yönetimi (SORULAR 274): hesap', () => {
   it('üç kuleden sonrası suyu artırmaz; arıtma yazın azalır', () => {
@@ -40,7 +42,7 @@ describe('su yönetimi (SORULAR 274): hesap', () => {
 
   it('şehir barajdan yalnızca eksik kalanı çeker: çok kullanan şehir daha hızlı boşaltır', () => {
     const t = { kule: 3, aritma: 0, baraj: 1, depo: 0 }, kap = suKapasite(t);
-    const d = (tuketim: number) => { const h = suHesap(t, kap, 0.8, tuketim, 0, false); return suDegisim(t, h, 0.8, 'acik', false, 0); };
+    const d = (tuketim: number) => { const h = suHesap(t, kap, 0.8, tuketim, 0, false); return suDegisim({ baraj: 1, toplama: 0 }, h, 0.8, 'acik', false, 0); };
     expect(suHesap(t, kap, 0.8, 3000, 0, false).cekilen).toBe(0);
     expect(suHesap(t, kap, 0.8, 5600, 0, false).cekilen).toBe(2000);
     expect(suHesap(t, kap, 0.8, 99999, 0, false).cekilen).toBe(6000);
@@ -49,7 +51,7 @@ describe('su yönetimi (SORULAR 274): hesap', () => {
   });
 
   it('ikinci baraj aynı kullanımda boşalmayı yavaşlatır; yağmur ve kar doldurur; orman ekler', () => {
-    const h = (baraj: number, hv: 'acik' | 'yagmur' | 'kar', orman = false) => { const t = { kule: 0, aritma: 0, baraj, depo: 0 }; return suDegisim(t, suHesap(t, suKapasite(t), 0.5, 5000, 0, false), 0.5, hv, orman, 0); };
+    const h = (baraj: number, hv: 'acik' | 'yagmur' | 'kar', orman = false) => { const t = { kule: 0, aritma: 0, baraj, depo: 0 }; return suDegisim({ baraj, toplama: 0 }, suHesap(t, suKapasite(t), 0.5, 5000, 0, false), 0.5, hv, orman, 0); };
     expect(h(2, 'acik')).toBeGreaterThan(h(1, 'acik'));
     expect(h(1, 'yagmur')).toBeGreaterThan(h(1, 'kar'));
     expect(h(1, 'kar')).toBeGreaterThan(0);

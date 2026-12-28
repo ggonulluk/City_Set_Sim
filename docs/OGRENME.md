@@ -1103,3 +1103,6 @@ WebGL kapalıysa oyunun kodu daha açılırken duruyor. Uyarıyı da o kodun iç
 
 ## 441. Haberin hep geleceğine güvenme
 Oyun parmakları “dokundu” ve “kalktı” haberleriyle sayıyordu. Bir “kalktı” haberi kaybolunca sayı sonsuza kadar yanlış kaldı. Sağlam program yalnızca haberleri toplamaz, arada bir gerçeğe bakıp kendini düzeltir: her yeni dokunuşta “ekranda başka parmak var mı?” diye sorar. Böylece haberin neden kaybolduğunu bilmesek bile hata bir sonraki dokunuşta kendiliğinden biter.
+
+## 442. Ortalama yer, hiç kimsenin yeri olabilir
+Oylamada kazananın yeri, oy veren evlerin ortası alınarak bulunuyordu. Küçük şehirde bu işe yarar. Büyük haritada ise iki ayrı semt oy verdiyse orta nokta aralarındaki göle düşebilir: iki semtin de istemediği bir yer. Ortalama, veriler bir aradayken iyi bir özettir; veriler iki kümeye ayrılınca önce kümeyi seçmek gerekir. “Hangi mahalle?” sorusu tam olarak bunu düzeltiyor.

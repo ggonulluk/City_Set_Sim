@@ -337,6 +337,7 @@ export class Hud {
       <div class="tkcard" hidden></div><div class="tkisaret" hidden>▼</div><div class="tkcard brcard" hidden></div><div class="damla" hidden>💧</div><div class="yetiket" hidden></div><div class="gsayim" hidden></div><div class="anma" role="img" hidden></div><div class="planetiketler"></div><div class="dcard pcard" hidden></div><div class="dcard bcard" hidden></div><div class="gozisaret" hidden></div><div class="molakart" hidden></div>
       <div class="selcard" hidden><span class="si"></span><b></b><span class="sc" hidden></span>
         <div class="kgo" hidden><div class="kr"><button data-kamyonet="-1" aria-label="${KARGO_METIN.azalt}">➖</button><span class="kn"></span><button data-kamyonet="1" aria-label="${KARGO_METIN.artir}">➕</button></div><small class="kd"></small></div>
+        <small class="sdepo" hidden></small>
         <div class="koyk" hidden></div><div class="koyk takimk" hidden></div><div class="koyk takimk uzayk" hidden></div>
         <button data-a="koyum" class="rot koyum" hidden aria-label="${KOY_KART.koyum}">📍 <small>${KOY_KART.koyum}</small></button>
         <button data-a="rotateSel" class="rot" aria-label="${T.secim.dondur}">↻ <small>${T.secim.dondur}</small></button>
@@ -784,7 +785,7 @@ export class Hud {
     if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
   }
 
-  showSelection(sel: { sabit?: boolean; ikon: string; ad: string; calisan?: number; kargo?: { n: number; durum: string }; tasiyor?: boolean; bul?: { sira: number; adet: number }; koy?: KoyBilgi | null; takim?: TakimBilgi | null; uzay?: UzayBilgi | RampaBilgi | null } | null): void {
+  showSelection(sel: { sabit?: boolean; ikon: string; ad: string; calisan?: number; kargo?: { n: number; durum: string }; depo?: string; tasiyor?: boolean; bul?: { sira: number; adet: number }; koy?: KoyBilgi | null; takim?: TakimBilgi | null; uzay?: UzayBilgi | RampaBilgi | null } | null): void {
     const el = this.root.querySelector<HTMLElement>('.selcard')!;
     el.hidden = !sel;
     if (!sel) return;
@@ -798,6 +799,9 @@ export class Hud {
     const bul = el.querySelector<HTMLElement>('.bul')!;
     bul.hidden = !sel.bul || sel.bul.adet < 2;
     if (sel.bul) bul.querySelector('small')!.textContent = `${sel.bul.sira}/${sel.bul.adet}`;
+    const sd = el.querySelector<HTMLElement>('.sdepo')!;
+    sd.hidden = !sel.depo || !!sel.tasiyor;
+    sd.textContent = sel.depo ?? '';
     this.koyKart(sel.koy ?? null);
     this.takimKart(sel.takim ?? null);
     this.uzayKart(sel.uzay ?? null);
