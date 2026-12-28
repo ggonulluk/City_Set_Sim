@@ -1040,3 +1040,6 @@ Köyün listesine yeni bir madde eklemek kolay, ama dün “tamam” olan köy b
 
 ## 420. Aynı soruyu tek yerde sormak
 “Bu binadan ambulans çıkar mı?” sorusu kodda iki ayrı yerde soruluyordu: olağan olaylarda ve çocuğun ekipleri yönettiği modda. İkisi de “bina hastane mi” diye bakıyordu. Yalnızca birini değiştirseydik ambulans bir modda ocaktan çıkar, ötekinde çıkmazdı. Bunun yerine soruyu tek bir işleve verdik; iki yer de ona soruyor. Kural bir daha değişirse tek satır yeter. Programcılar buna tek doğru kaynak der.
+
+## 421. Varsayımı ölçmeden kural yazma
+Planın başında “su basan yolu kapatırsan trafik rahatlar” diye düşünmüştük. Aynı şehri dört durumda çalıştırıp biten yolculukları saydık: kapatmak trafiği hızlandırmadı, ama suda duran arabayı yarıdan aza indirdi. Kural aynı kaldı, gerekçesi değişti: hız değil güvenlik. Ölçmeseydik oyun çocuğa yanlış bir şey öğretecekti. Aklına yatan bir neden, doğru neden olmayabilir; ucuzsa önce dene.
