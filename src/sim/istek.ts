@@ -9,6 +9,8 @@ import { SU } from '../data/su';
 import { agacliKare, ormanYeri } from './orman';
 import { YAYA_UST } from '../data/yayaUst';
 import { OTOYOL } from '../data/yollar';
+import { KENT_MEYDANI, KENT_MEYDANI_METIN } from '../data/kentMeydani';
+import { kentMeydani, meydanYeri } from './kentMeydani';
 import { karsiYaka, yayaUstBagsiz, yayaUstOnerilir, yayaUstRed } from './yayaUst';
 import { SUSLAR, obekSiniri } from '../data/suslar';
 import { raporOzet, type AyRapor } from './butceRapor';
@@ -236,6 +238,18 @@ const KURAL: Record<IstekId, Kural> = {
       return yer && { yer, taban: agacliKare(w) };
     },
     olc: (w, d) => artis(d, agacliKare(w)), hedef: ISTEK.orman, eylem: () => ({ arac: 'arazi', firca: 'orman' }),
+  },
+  // SORULAR 252: taş alan, simge, yol. Yarım meydan varsa o tamamlanır, yoksa 📍 boş yer önerir; her yerdeki meydan sayılır
+  meydan: {
+    basla(w) {
+      if (!KENT_MEYDANI.acik || w.population < KENT_MEYDANI.nufus || kentMeydani(w)) return null;
+      const yer = meydanYeri(w);
+      return yer && { yer, taban: 0 };
+    },
+    olc: (w) => w.meydanlar[0]?.puan ?? 0, hedef: 3,
+    yer(w, d) { const m = w.meydanlar[0]; return m ? [Math.floor(m.orta[0]), Math.floor(m.orta[1])] : d.yer; },
+    neden(w) { const m = w.meydanlar[0]; return !m?.alan ? ISTEK_METIN.meydan.neden : !m.simge ? KENT_MEYDANI_METIN.simge : KENT_MEYDANI_METIN.yol; },
+    eylem(w) { const m = w.meydanlar[0]; return !m?.alan ? { arac: 'sus', sus: 'meydan' } : !m.simge ? { arac: 'sus', sus: 'cesme' } : { arac: 'patika' }; },
   },
   // Yönetici görevleri: `taban` son sayılan ay / saat, `n` biriken süre
   yonButce: {

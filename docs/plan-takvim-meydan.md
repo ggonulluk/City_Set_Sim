@@ -43,7 +43,7 @@ Bir oyun günü bir ay sürer (6 dakika), yıl 72 dakikadır. Günü gerçek yap
 - F. Bando müziği özgün; İstiklal Marşı ve bilinen marşlar kullanılmaz (İstiklal Marşı’nda herkesin ayakta durması gerekir, oyun içinde fon müziği olması uygun düşmez).
 
 ## Sıra (her biri ayrı commit, ayrı birleştirme, tek satırlık kapatma)
-1. ✅ Önemli günde tarih (`TARIH.acik`). 2. ✅ 10 Kasım (`ANMA.acik`; `docs/gorsel-10-kasim.png`). 3. ✅ Mahya (`MAHYA.acik`; `docs/gorsel-mahya.png`). 4. Kent meydanı ve görevi. 5. Bando, müzik ve iki yeni bayram.
+1. ✅ Önemli günde tarih (`TARIH.acik`). 2. ✅ 10 Kasım (`ANMA.acik`; `docs/gorsel-10-kasim.png`). 3. ✅ Mahya (`MAHYA.acik`; `docs/gorsel-mahya.png`). 4. ✅ Kent meydanı ve görevi, 10 Kasım’da meydanda duranlar (`KENT_MEYDANI.acik`; `docs/gorsel-kent-meydani.png`). 5. Bando, müzik ve iki yeni bayram.
 
 ## Denetlenecek
 Telefonda saat kutusunun genişliği (tarih uzuyor); 1881 – ∞ yazısının sağ şerit ve görev rozetiyle çakışması; 09:05’te açık kart, ders, tur, bisiklet turu, takip ve kendi şehrindeki ekip çağrısı; saat atlayan ⏩; kayıttan 09:05 sonrasında açılış (tören tekrar etmesin); çağ geçişinde yıl; karlı ve kapsam görünümü; üçgen bütçesi (bando ve izleyici tek çizim çağrısı). Tarihler (arandı, 2026-12-27): 19 Mayıs 3466 sayılı kanunla 20 Haziran 1938’de bayram oldu, yani ilk resmî kutlama 1939; 30 Ağustos 1926 tarihli kanunla (ataturkansiklopedisi.gov.tr). 10 Kasım’ın 1939 başlangıcı ilk ölüm yıldönümü olduğu içindir; o yılki sirenin kaynağı bulunamadı.

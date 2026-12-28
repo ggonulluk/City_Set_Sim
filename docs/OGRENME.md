@@ -1022,3 +1022,6 @@ Trafiği dondurmanın iki yolu var: her aracın hızını sıfırlamak ya da oyu
 
 ## 414. Ayın takvimi neden kayar?
 Ramazan, Ay’a göre hesaplanan takvimdedir. Ay’ın bir turu yaklaşık 29,5 gün sürer, on ikisi 354 gün eder; Güneş yılı ise 365 gündür. Aradaki 11 gün yüzünden Ramazan her yıl biraz erken gelir ve yaklaşık 33 yılda bütün mevsimleri dolaşır. Kodda bunun için tablo gerekmedi: bilinen bir başlangıç günü ve 354,367 sayısı yetti. Doğruluğunu, bilgisayarın hazır takvimiyle 150 yılı karşılaştıran bir test denetliyor.
+
+## 415. Tek ana bakan sınama neden yanıltır?
+Kent meydanı için deneme şehrine tek bir patika karesi eklenince siren rotası sınaması kırıldı. Patika trafiği mi bozmuştu? Şehri beşer kez farklı rastgele başlangıçla çalıştırınca görüldü ki biten yolculuk aynı: ortalama 724 ve 717, koşuların kendi oynaması zaten bu kadar. Kırılan şey, kalabalığa yalnızca bir anda bakan sınamaydı. Doğru çözüm eşiği gevşetmek değil, kuralı birkaç anda denetlemekti. Bir sonuç değişince önce sor: bu gerçek bir etki mi, yoksa olağan dalgalanma mı? Bunu ancak ölçümü yineleyerek anlarsın.

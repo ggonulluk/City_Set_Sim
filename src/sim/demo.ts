@@ -172,6 +172,7 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
     const plaza: [number, number][] = [];
     for (let j = by + 1; j <= by + 3; j++) for (let i = bx + 1; i <= bx + 3; i++) plaza.push([i, j]);
     w.placeDecor(plaza, 'meydan');
+    w.placePaths([[bx + 2, by]]); // yola bağlanınca kent meydanı sayılır (SORULAR 252)
     w.placeDecor([[bx + 2, by - 1], [bx + 2, by + 5]], 'gecit');
   }
   // Nehir kıyısı (Not 13): bir yanda plaj ve kafe, öbür yanda taş rıhtım
