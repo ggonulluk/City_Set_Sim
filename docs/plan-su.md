@@ -1,0 +1,81 @@
+# Su yönetimi: tüketim, baraj sayısı, depolar (SORULAR 274)
+
+**Durum (2026-12-28): plan ve taslak hazır, A-F kararları kullanıcıda. Kod yok.** Taslak: `docs/gorsel-su-yonetimi-taslak.png` (kart, deneme şehri üstüne deneme çizimi; karttaki sayılar 15.000 birimlik örnek şehrindir).
+
+## Kime
+- **🧭 Usta Başkan:** suyun bütün hesabı (aşağıdaki kurallar). Oyunun zor kısmı burada.
+- **🎨 Serbest Kur ve 🪙 Şehir Başkanı:** bugünkü kolay su kalır; tek fark, barajın boşalması şehrin su kullanımına bağlanır (4. adım).
+
+## Bugün neden zor değil
+- Su kulesi (🪙500, 1.200 birim) sınırsız kurulabiliyor. Deneme şehrinin bütün suyu (7.450 birim) 7 kuleyle, 🪙3.500'e karşılanır; kurak yaz yalnızca %20 azaltır.
+- Baraj (🪙5.000, 6.000 birim) bu yüzden hiçbir zaman gerekmiyor.
+- Baraj şehrin büyüklüğüne bakmadan aynı hızda boşalıyor; ikinci baraj depolanan suyu artırmıyor.
+- Yağmur suyu deposu bütün şehirde ortak bir hız eki; 6 depodan sonrasının etkisi yok.
+
+## Gerçek rakamlar
+TÜİK 2024: belediyeler kişi başına günde 255 litre su çekiyor (evler, dükkânlar ve kayıplar dahil). Kaynaklar: baraj %39,8, kuyu %29,8, pınar %16,8, akarsu %9,6, göl ve deniz %3,9. Şebeke kaybı yaklaşık üçte bir.
+Oyunda deneme şehrinde bir kişiye düşen kullanım 2,21 birim (ev 1, dükkân ve fabrika çalışanlarıyla birlikte). 1 birim ≈ 115 litre sayılırsa oyun da kişi başına 255 litre verir; kartta litre bu katsayıyla yazılır. Tüketim kuralı değişmez.
+Kaynak: https://www.alomaliye.com/2025/12/09/su-ve-atiksu-istatistikleri-2024/ (arama özetinden okundu; TÜİK bülteninin kendisi açılmadı).
+
+## Usta Başkan'da yeni hesap
+| Kaynak | Kural | Neden |
+|---|---|---|
+| 💧 Su kulesi | Yer altı suyu 3 kuleye yeter (3.600 birim); sonrakiler aynı suyu paylaşır | Kuyular birbirinin suyunu çeker |
+| 🚰 Arıtma | 5.000 birim; dere yazın azalır (Haziran %60, Temmuz %50, Ağustos %60), kurakta %30 | Akarsu mevsime bağlıdır |
+| 🏞️ Baraj | Her baraj ayrı depo: 480.000 birim-saat. Şehir yalnızca eksik kalanı çeker, en çok saatte 6.000. Yağmur ve kar doldurur, yazın buharlaşır | Yağmur kışın gelir, su yazın gerekir |
+| 🌧️ Yağmur suyu deposu | Çevresindeki (4 kare) çatılardan toplar; depolar çatıları paylaşır. 30 çatılı depo yılda ortalama saatte yaklaşık 120, en çok 500 birim | Yer seçimi önemli olsun |
+| 🌲 Orman | Kara %15'ten çok ağaçlıysa barajlara gelen su +%10 | Bugünkü eşik |
+
+Baraj %10'un altına inerse su yetmemeye başlar: bugünkü gibi bir bölüm bina susuz kalır, büyümez. Kimse zarar görmez.
+
+**Oyuncunun kararları:** ne zaman ve nereye baraj, kaç depo ve hangi çatıların yanına, dağ eteğine orman, sızıntı tamiri, tasarruf kampanyası ve **su kısıntısı** (yok; hafif −%10; sıkı −%25, refah düşer).
+
+## Ölçülenler
+Oyunun kendi havasıyla 100 tohum × 10 yıl. “Krizli yıl” = yılın bir saatinde bile suyun %2'den çoğu eksik. 3 kule hep var.
+
+| Su kullanımı | Arıtma | Baraj | Krizli yıl | 20 depo + orman + kampanyayla |
+|---|---|---|---|---|
+| 1.500 (köy, kasaba) | 0 | 0 | %0 | %0 |
+| 3.500 | 0 | 0 | %49 | %0 |
+| 7.500 (deneme şehri kadar) | 1 | 0 | %100 | %0 |
+| 7.500 | 1 | 1 | %0 | %0 |
+| 7.500 | 0 | 1 | %74 | %5 |
+| 15.000 | 1 | 2 | %65 | %12 (kısıntıyla %4) |
+| 15.000 | 1 | 3 | %12 | %1 |
+| 15.000 | 1 | 4 | %1 | %0 |
+| 30.000 | 3 | 5 | %29 | %5 (kısıntıyla %1) |
+
+- Küçük şehir hiç zorlanmaz, orta şehre bir baraj ya da iyi yerleştirilmiş depolar yeter, büyük şehir birkaç baraj ister. **Depolar gerçekten işe yarıyor:** 15.000 birimde iyi yönetim yaklaşık bir baraj kazandırıyor.
+- Hesapta kısıntı kendiliğinden devreye girer (%35 altında hafif, %15 altında sıkı); oyunda kararı oyuncu verir. Tüketim sabit alındı, şehir büyürken denenmedi. Bu bir hesap modeli; oyunun içinde yeniden ölçülecek.
+- **Yer:** boş haritaya 13-22 baraj sığıyor, ama kurulu deneme şehrine yalnızca 1 tane daha. Bu yüzden öneri şehir büyümeden gelmeli; yer kalmadıysa kart arıtma ve depo önermeli.
+- Kolay modlar: boşalma kullanım oranıyla (en az 0,5, en çok 1,25 kat) çarpılırsa barajın %30'un altında kaldığı süre bugünkü %18'den küçük şehirde %3'e iner, en büyük şehirde %26'ya çıkar.
+
+## Yönlendirme
+- 💧 kartı: su nereden geliyor, barajlar kaç ay yeter, gelecek 12 ay (olağan ve kurak yıl), “en az N baraj gerekir”, 📍 uygun yer.
+- N, kurak yılda bile suyu yetiren en küçük sayıdır; nüfus artışı için %20 pay eklenir.
+- Haber en çok yılda bir: “Şehir büyüyor, yeni bir baraj yeri ayır”.
+
+## Çelişkiler (bakılacak)
+- `barajDegisim`deki `kampanya: 0.5` indirimi: kampanya zaten tüketimi azaltıyor, yeni hesapta iki kez sayılmamalı.
+- Bütün barajlar tek doluluk gösterir: göl görüntüsü ve “çekildi / doldu” haberleri aynı kalır.
+- Görev metni “Bir su kulesi daha kur” (`suHerkese`), kaynak kartının “kur” düğmesi ve komşu ricası Usta'da 3 kuleden sonra yanlış yönlendirir: doğru yapıyı göstermeli.
+- 1900'de baraj yok: şehir 3 kuleyle kalamaz; o çağda yer altı suyu sınırı uygulanmaz.
+- Fırtına planında yağmur suyu deposu yolu da korur: iki fayda aynı yapıda, sorun değil.
+- Oyun türü değişirse (Usta ↔ Başkan) hesap da değişir; doluluk yüzdesi korunur. Geri al suyu bozmamalı.
+- Yeni okunan cümleler ses paketi 07'ye girer.
+
+## Kararlar
+- **A. Kime?** Öneri: bütün hesap yalnızca Usta Başkan'da; çocuk modlarında kolay su kalır.
+- **B. Su kulesi sınırı 3 olsun mu?** Öneri: evet. Baraja asıl ihtiyacı bu doğuruyor; sınır kalkarsa zorluk da kalkar.
+- **C. Zorluk?** Öneri: tablodaki gibi (15.000 birimde 3 baraj ve iyi yönetim). Daha zor istenirse yağmurun getirdiği su azaltılır.
+- **D. Su kısıntısı olsun mu?** Öneri: evet, yalnızca Usta'da, refah bedeliyle.
+- **E. Var olan Usta şehirleri?** Öneri: bir oyun yılı eski kural sürer, kart yeni hesabı “gelecek yıl” diye gösterir. Kimsenin şehri bir anda susuz kalmaz.
+- **F. Kapatma anahtarı?** Öneri: `SU_YONETIM.acik: false` her şeyi bugünkü hâline döndürür, test denetler.
+
+## Adımlar (her biri ayrı `main`'e)
+1. Yeni hesap: kule sınırı, mevsimlik arıtma, baraj başına depo, kullanıma bağlı boşalma, geçiş yılı; oyunun içinde yeniden ölçüm.
+2. Depolar: çatı toplama, yer seçerken toplayacağı çatıların parlaması.
+3. Kart: kaynaklar, kaç ay yeter, 12 aylık tahmin, gereken baraj, 📍 yer, kısıntı.
+4. Kolay modlarda boşalmanın kullanıma bağlanması; görev, komşu ve danışman metinlerinin uyumu.
+
+Ölçüm betikleri: scratchpad `su/zz-su2.test.ts.txt`, `su/zz-su3.test.ts.txt`; taslak betiği `su/t.cjs`.
