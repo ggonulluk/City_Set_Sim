@@ -1,6 +1,6 @@
 import { GOREV_ARACI } from '../data/araclar';
 import { HAVA } from '../data/hava';
-import { alcakYol, suYerleri, type FirtinaSonuc, type SuYeri } from './suBasan';
+import { alcakYol, suOnlem, suYerleri, type FirtinaSonuc, type SuOnlem, type SuYeri } from './suBasan';
 import { firtinaBilgi, firtinaGucu, firtinaOlur, ozelGun, simdiki, siradakiFirtina, type Firtina } from './firtina';
 import { FIRTINA, FIRTINA_KART, FIRTINA_METIN } from '../data/firtina';
 import { GAR, GAR_METIN, GAR_TUR } from '../data/gar';
@@ -282,6 +282,8 @@ export class World {
   readonly yayaUst: Uint8Array;
   /** Yol lambası olan yol kareleri (1): kaldırımda durur (Not 24). */
   readonly lamps: Uint8Array;
+  /** Kıyı seti olan kareler (1): su kenarında durur, karedeki yolu, süsü, zemini etkilemez. */
+  readonly setler: Uint8Array;
   /** Ücret gişesi (Not 103): otoyolun düz karesinde 1. */
   readonly gise: Uint8Array;
   /** SORULAR 169: otobüs durağı olan yol kareleri (sim/otobus.ts). */
@@ -387,6 +389,7 @@ export class World {
     this.plan = new PlanKatmani(size);
     this.acilir = new AcilirKopruler(this);
     this.lamps = new Uint8Array(size * size);
+    this.setler = new Uint8Array(size * size);
     this.gise = new Uint8Array(size * size);
     this.otobus = new Uint8Array(size * size);
     this.density = new Uint8Array(size * size);
@@ -753,6 +756,7 @@ export class World {
       ...(this.acilirHaber ? { acilirHaber: 1 as const } : {}),
       ...(this.kopruTur.some((x, k) => x && this.roads[k]) ? { kopru: bytesToB64(this.kopruTur.map((x, k) => (this.roads[k] ? x : 0))) } : {}),
       ...(this.lamps.some((x) => x) ? { lamps: bytesToB64(this.lamps) } : {}),
+      ...(this.setler.some((x) => x) ? { setler: bytesToB64(this.setler) } : {}),
       ...((pk) => (pk ? { plan: pk } : {}))(this.plan.kayit(bytesToB64)),
       ...(this.ambarStok > 0 ? { ambar: Math.round(this.ambarStok) } : {}),
       ...(this.otobus.some((x) => x) ? { otobus: this.otobusDuraklari() } : {}),
@@ -807,6 +811,7 @@ export class World {
     if (d.kopru) w.kopruTur.set(b64ToBytes(d.kopru));
     if (d.acilirHaber) w.acilirHaber = true;
     if (d.lamps) w.lamps.set(b64ToBytes(d.lamps));
+    if (d.setler) w.setler.set(b64ToBytes(d.setler));
     if (d.plan) w.plan.yukle(d.plan, b64ToBytes);
     if (d.ambar) w.ambarStok = d.ambar;
     if (d.yayaUst && YAYA_UST.acik) {
@@ -2780,11 +2785,28 @@ export class World {
   /** Bu fırtınada su basabilecek yerler (SORULAR 262, 3. adım): bir kez seçilir, kayda yazılır; yıkılan yol düşer. */
   get suYerleri(): SuYeri[] {
     const s = `${this.version.roads}.${this.version.terrain}`;
-    if (!this.suSecilen) { if (!this.suFirtina?.basar) return []; this.suSecilen = suYerleri(this); this.suYerBellek = null; }
+    if (!this.suSecilen) { if (!this.suFirtina?.basar) return []; this.suSecilen = this.kiyiYerleri; this.suYerBellek = null; }
     if (this.suYerBellek?.s !== s) this.suYerBellek = { s, l: this.suSecilen.map((y) => ({ no: y.no, kareler: y.kareler.filter((k) => alcakYol(this, k)) })).filter((y) => y.kareler.length) };
     return this.suYerBellek.l;
   }
   private suSecilen: SuYeri[] | null = null;
+  /** Fırtına yokken de su basabilecek yerler (önlem almak için): bilinen fırtınanınki, yoksa bugünkü yollara göre. */
+  get kiyiYerleri(): SuYeri[] {
+    if (this.suSecilen) return this.suYerleri;
+    const s = `${this.version.roads}.${this.version.terrain}`;
+    if (this.kiyiBellek?.s !== s) this.kiyiBellek = { s, l: suYerleri(this) };
+    return this.kiyiBellek.l;
+  }
+  private kiyiBellek: { s: string; l: SuYeri[] } | null = null;
+  private onlemBellek: { s: string; m: Map<string, SuOnlem> } = { s: '', m: new Map() };
+  /** Yerin önlemleri ve riski (ağaç, süs, yapı ya da yol değişince yeniden). */
+  suOnlem(y: SuYeri): SuOnlem {
+    const v = this.version, s = `${v.roads}.${v.paths}.${v.terrain}.${v.trees}.${v.decor}.${v.buildings}`, a = y.kareler.join();
+    if (this.onlemBellek.s !== s) this.onlemBellek = { s, m: new Map() };
+    return this.onlemBellek.m.get(a) ?? this.onlemBellek.m.set(a, suOnlem(this, y)).get(a)!;
+  }
+  /** Önlemi yetmeyen yerler: fırtınada su basar. */
+  private get suRiskli(): SuYeri[] { return this.suYerleri.filter((y) => this.suOnlem(y).risk > 0); }
   private suYerBellek: { s: string; l: SuYeri[] } | null = null;
   /** Şu an su altında kalan ve oyuncunun kapattığı yol kareleri. */
   suda: ReadonlySet<number> | undefined = undefined;
@@ -2819,39 +2841,42 @@ export class World {
     if (this.firtinaSonuc && (this.firtinaSonuc.bitis <= this.tick || this.firtinaSonuc.bitis > this.tick + S.sonucSaat * TICKS_PER_HOUR)) this.firtinaSonuc = null;
     const saat = (this.day - 1) * 24 + this.hour, g = this.suFirtina, basti = !!g?.basar && saat >= g.bas * HAVA.dilim + S.sonra;
     if (basti && this.tick % TICKS_PER_HOUR === 0 && this.firtinaSon?.bas === g!.bas) this.sudaKalan();
-    const iz = basti || this.suKapali.size ? `${+basti}|${this.version.roads}.${this.version.terrain}|${[...this.suKapali]}|${this.suKalan.length}` : '';
+    const riskli = basti || this.suKapali.size ? this.suRiskli : [];
+    const basan = basti ? riskli.filter((y) => this.suOnlem(y).risk > 1 || saat >= g!.bas * HAVA.dilim + S.sonra * FIRTINA.onlem.gec) : [];
+    const iz = basti || this.suKapali.size ? `${basan.map((y) => y.no)}|${riskli.map((y) => y.no)}|${this.version.roads}.${this.version.terrain}|${[...this.suKapali]}|${this.suKalan.length}` : '';
     if (iz === this.suIz) return;
     this.suIz = iz;
     this.suSurum++;
-    const yerler = iz ? this.suYerleri : [], kapali = yerler.filter((y) => this.suKapali.has(y.no)).flatMap((y) => y.kareler), once = [...(this.kapaliYol ?? [])].join();
-    this.suda = basti && yerler.length ? new Set(yerler.flatMap((y) => y.kareler)) : undefined;
+    const kapali = riskli.filter((y) => this.suKapali.has(y.no)).flatMap((y) => y.kareler), once = [...(this.kapaliYol ?? [])].join();
+    this.suda = basan.length ? new Set(basan.flatMap((y) => y.kareler)) : undefined;
     this.kapaliYol = kapali.length ? new Set(kapali) : undefined;
     if (once !== kapali.join()) this.traffic.yolKapandi();
   }
 
   /** Saatte bir: açık bırakılan yerde o an sudan geçen bir araba kalır. */
   private sudaKalan(): void {
-    for (const y of this.suYerleri) {
-      if (this.suKapali.has(y.no) || this.suKalan.filter(([n]) => n === y.no).length >= FIRTINA.su.kalan) continue;
+    for (const y of this.suRiskli) {
+      const cok = this.suOnlem(y).risk > 1 ? FIRTINA.su.kalan : FIRTINA.onlem.ortaKalan;
+      if (this.suKapali.has(y.no) || !this.suda?.has(y.kareler[0]) || this.suKalan.filter(([n]) => n === y.no).length >= cok) continue;
       const c = this.traffic.cars.find((x) => x.durak === undefined && x.dugun === undefined && !GOREV_ARACI(x.kind) && y.kareler.includes(x.path[x.k]));
       if (c) this.suKalan.push([y.no, c.path[c.k]]);
     }
   }
 
   private firtinaBitti(f: Firtina & { basar: boolean }): void {
-    const S = FIRTINA.su, yer = f.basar ? this.suYerleri.length : 0, kalan = this.suKalan.length;
+    const S = FIRTINA.su, riskli = f.basar ? this.suRiskli : [], yer = riskli.length, korunan = f.basar ? this.suYerleri.length - yer : 0, kalan = this.suKalan.length;
     const vapur = !this.firtinaVapur ? undefined : this.vapurDur === f.bas ? 'onceden' as const : this.islakBitis > this.tick ? 'kaptan' as const : undefined;
     let gider = 0;
     if (kalan && yer) {
       gider = Math.max(0, Math.min(this.money, Math.floor(this.budgetPerDay().gelir * S.gider * kalan / (S.kalan * S.yer) / 10) * 10));
       if (!this.pay(gider, 'cekici')) gider = 0;
     }
-    if (yer || vapur) this.firtinaSonuc = { bas: f.bas, kar: f.kar, ...(vapur ? { vapur } : {}), yer, kapatilan: this.suYerleri.filter((y) => this.suKapali.has(y.no)).length, kalan, gider, bitis: this.tick + S.sonucSaat * TICKS_PER_HOUR };
+    if (yer || korunan || vapur) this.firtinaSonuc = { bas: f.bas, kar: f.kar, ...(vapur ? { vapur } : {}), yer, korunan, kapatilan: riskli.filter((y) => this.suKapali.has(y.no)).length, kalan, gider, bitis: this.tick + S.sonucSaat * TICKS_PER_HOUR };
   }
 
   /** Uyarı kartındaki düğme: su basabilecek (ya da basan) yolu kapat, aç. */
   suKapat(no: number, on: boolean): boolean {
-    if (!this.suBilinen.some((y) => y.no === no)) return false;
+    if (!this.suBilinen.some((y) => y.no === no && this.suOnlem(y).risk > 0)) return false;
     if (on) this.suKapali.add(no); else this.suKapali.delete(no);
     this.suBas = firtinaBilgi(this)!.bas;
     this.suHava();
@@ -2892,7 +2917,7 @@ export class World {
     if (!b) { this.firtinaSon = null; return; }
     if (!sus && s?.n === 2 && s.bas === b.bas && this.suda && !this.suBildi) {
       this.suBildi = true;
-      const acik = this.suYerleri.find((y) => !this.suKapali.has(y.no)), k = (acik ?? this.suYerleri[0]).kareler[0];
+      const basan = this.suRiskli.filter((y) => this.suda!.has(y.kareler[0])), acik = basan.find((y) => !this.suKapali.has(y.no)), k = (acik ?? basan[0]).kareler[0];
       this.events.news.push({ text: acik ? FIRTINA_METIN.su.basti : FIRTINA_METIN.su.bastiKapali, i: k % this.size, j: Math.floor(k / this.size) });
       return;
     }
@@ -3046,6 +3071,12 @@ export class World {
     return this.inBounds(i, j) && this.crossings[this.idx(i, j)] !== 0;
   }
 
+  /** Suya ya da dereye bitişik kara karesi: kıyı seti buraya kurulur. */
+  kiyiKaresi(k: number): boolean {
+    const N = this.size, t = this.terrain, i = k % N, j = Math.floor(k / N);
+    return t.tiles[k] !== Tile.Water && !t.streams[k] && DIRS.some(([di, dj]) => this.inBounds(i + di, j + dj) && (t.tiles[k + di + dj * N] === Tile.Water || !!t.streams[k + di + dj * N]));
+  }
+
   /** Suya bitişik mi (kıyı ve plaj için). */
   nearWater(i: number, j: number): boolean {
     return DIRS.some(([di, dj]) => this.inBounds(i + di, j + dj) && tileAt(this.terrain, i + di, j + dj) === Tile.Water);
@@ -3061,6 +3092,7 @@ export class World {
     if (def.harita && !def.harita.includes(this.map)) return false;
     const g = tileAt(this.terrain, i, j);
     if (def.katman === 'kaldirim') return this.surfaceRoad(i, j) && !this.lamps[k] && !this.otobus[k] && !this.yayaUst[k] && this.junctions[k] !== 3;
+    if (def.katman === 'set') return !this.setler[k] && this.kiyiKaresi(k);
     if (def.katman === 'yol') {
       if (!this.roads[k] || this.crossings[k] || this.yayaUst[k] || this.otobus[k] || g === Tile.Water) return false;
       const m = this.roadMask(i, j);
@@ -3115,6 +3147,7 @@ export class World {
       const k = this.idx(i, j);
       if (layer === 'yol') { this.crossings[k] = 1; continue; }
       if (layer === 'kaldirim') { this.lamps[k] = 1; continue; }
+      if (layer === 'set') { this.setler[k] = 1; continue; }
       if (layer !== 'zemin' && SUSLAR[id].obek) this.decorN[k] = Math.min(obekSiniri(SUSLAR[id]), this.clumps(k) + this.clumpAdd(i, j, id, sik));
       (layer === 'zemin' ? this.ground : this.decor)[k] = v;
       if (clearTrees(this.terrain, i, j)) this.version.trees++;
@@ -3279,7 +3312,7 @@ export class World {
   /** Kaç süs var (görev için): süsler, zemin kareleri, yaya geçitleri. */
   get decorCount(): number {
     let n = 0;
-    for (let k = 0; k < this.decor.length; k++) n += (this.decor[k] ? 1 : 0) + (this.ground[k] ? 1 : 0) + this.crossings[k] + this.lamps[k];
+    for (let k = 0; k < this.decor.length; k++) n += (this.decor[k] ? 1 : 0) + (this.ground[k] ? 1 : 0) + this.crossings[k] + this.lamps[k] + this.setler[k];
     return n;
   }
 
@@ -3501,7 +3534,7 @@ export class World {
   canBulldoze(i: number, j: number): boolean {
     if (!this.inBounds(i, j) || this.kalkisKilit(i, j)) return false;
     const k = this.idx(i, j);
-    return this.roads[k] !== 0 || this.zones[k] !== 0 || this.paths[k] !== 0 || this.decor[k] !== 0 || this.ground[k] !== 0 || !!this.buildingAt(i, j) || this.rails[k] !== 0 || this.metro[k] !== 0 || this.ucDurak(k) || this.agacVar(k);
+    return this.roads[k] !== 0 || (this.setler[k] !== 0 && this.kiyiKaresi(k)) || this.zones[k] !== 0 || this.paths[k] !== 0 || this.decor[k] !== 0 || this.ground[k] !== 0 || !!this.buildingAt(i, j) || this.rails[k] !== 0 || this.metro[k] !== 0 || this.ucDurak(k) || this.agacVar(k);
   }
 
   /** Not 79: karede ağaç var mı (kare başına sayım, ağaç listesi değişince yenilenir). */
@@ -3545,6 +3578,7 @@ export class World {
     if (this.roads[k] && this.lamps[k]) return 'lamba';
     if (this.roads[k] && this.crossings[k]) return 'gecit';
     if (this.bikes[k]) return 'bisiklet';
+    if (this.setler[k] && this.kiyiKaresi(k)) return 'set';
     if (this.ground[k]) return 'zemin';
     if (this.zones[k]) return 'bolge';
     if (this.agacVar(k)) return 'agac';
@@ -3619,6 +3653,7 @@ export class World {
       case 'lamba': this.lamps[k] = 0; v.decor++; break;
       case 'gecit': this.crossings[k] = 0; v.decor++; break;
       case 'bisiklet': this.bikes[k] = 0; v.paths++; break;
+      case 'set': this.setler[k] = 0; v.decor++; break;
       case 'zemin': this.ground[k] = 0; v.decor++; break;
       case 'bolge': this.zones[k] = 0; this.zonedDirty = true; v.zones++; break;
       case 'agac': this.agacKes(i, j); break;
@@ -3734,6 +3769,7 @@ export class World {
       if (this.paths[k]) { this.paths[k] = 0; this.version.paths++; }
       if (this.bikes[k]) { this.bikes[k] = 0; this.version.paths++; }
       this.clearDecor(k);
+      if (this.setler[k]) { this.setler[k] = 0; this.version.decor++; }
       this.removeBuildingAt(i, j);
       if (this.agacVar(k)) this.agacKes(i, j); // Not 79: ağaçlar da
       n++;

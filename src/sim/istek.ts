@@ -12,6 +12,9 @@ import { YAYA_UST } from '../data/yayaUst';
 import { OTOYOL } from '../data/yollar';
 import { KENT_MEYDANI, KENT_MEYDANI_METIN } from '../data/kentMeydani';
 import { kentMeydani, meydanYeri } from './kentMeydani';
+import { FIRTINA } from '../data/firtina';
+import { firtinaOlur } from './firtina';
+import { onlemEylem, ortaKare, type SuYeri } from './suBasan';
 import { karsiYaka, yayaUstBagsiz, yayaUstOnerilir, yayaUstRed } from './yayaUst';
 import { SUSLAR, obekSiniri } from '../data/suslar';
 import { raporOzet, type AyRapor } from './butceRapor';
@@ -51,6 +54,12 @@ const artis = (d: IstekDurum, simdi: number): number => {
   return simdi - d.taban;
 };
 
+/** Görevin su basabilecek yeri: yol değişince en yakını. */
+const kiyiYeri = (w: World, d: IstekDurum): SuYeri | undefined => {
+  const uz = (y: SuYeri) => Math.min(...y.kareler.map((k) => Math.hypot(k % w.size - d.yer![0], Math.floor(k / w.size) - d.yer![1])));
+  return [...w.kiyiYerleri].sort((a, b) => uz(a) - uz(b))[0];
+};
+
 const daire = (w: World, [ci, cj]: [number, number], r: number): [number, number][] => {
   const out: [number, number][] = [];
   for (let j = Math.floor(cj - r); j <= cj + r; j++) for (let i = Math.floor(ci - r); i <= ci + r; i++)
@@ -70,7 +79,7 @@ function susSay(w: World, yer: [number, number]): number {
   let n = 0;
   for (const [i, j] of daire(w, yer, ISTEK.parkYaricap)) {
     const k = w.idx(i, j);
-    n += (w.decor[k] ? Math.max(1, w.clumps(k)) : 0) + (w.ground[k] ? 1 : 0) + w.lamps[k];
+    n += (w.decor[k] ? Math.max(1, w.clumps(k)) : 0) + (w.ground[k] ? 1 : 0) + w.lamps[k] + w.setler[k];
   }
   return n;
 }
@@ -274,6 +283,17 @@ const KURAL: Record<IstekId, Kural> = {
       return d.n ?? 0;
     },
     hedef: YON.saat, odul: YON.odul, eylem: () => ({ arac: 'kavsak', kavsak: 1 }),
+  },
+  yonKiyi: {
+    // Fırtınanın su basabileceği, önlemi eksik bir yer varsa; ilerleme o yerin önlem sayısı
+    basla: (w) => {
+      if (!FIRTINA.onlem.acik || !FIRTINA.su.acik || !firtinaOlur(w)) return null;
+      const y = w.kiyiYerleri.find((x) => w.suOnlem(x).risk > 0);
+      return y ? { taban: 0, yer: ortaKare(w, y) } : null;
+    },
+    olc: (w, d) => { const y = kiyiYeri(w, d); return y ? 2 - w.suOnlem(y).risk : 0; },
+    hedef: 2, odul: YON.odul,
+    eylem: (w, d) => { const y = kiyiYeri(w, d); return y ? onlemEylem(w, y) : undefined; },
   },
   yonDurak: {
     basla: (w) => (buyukKasaba(w) && w.traffic.durakAgi.oran * 100 < YON.durak ? { taban: 0 } : null),

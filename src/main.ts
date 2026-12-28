@@ -183,6 +183,7 @@ import { DURAK_TALEP } from './data/durakTalep';
 import { OTOBUSLERIM, OTOBUSLERIM_METIN } from './data/otobuslerim';
 import { otobusBilgi } from './sim/otobuslerim';
 import { OtobusKart } from './ui/otobusKart';
+import { onlemEylem } from './sim/suBasan';
 import { FirtinaKart, firtinaVeri } from './ui/firtinaKart';
 import { FIRTINA_METIN } from './data/firtina';
 import { FOTO, FOTO_METIN } from './data/foto';
@@ -1019,6 +1020,7 @@ function tanitimAt(i: number, j: number): TanitimId | null {
   if (world.rails[k]) return world.rails[k] === 2 ? 'tramvayYolu' : 'trenYolu';
   if (world.crossings[k]) return 'gecit';
   if (world.lamps[k]) return 'yolLambasi';
+  if (world.setler[k] && world.kiyiKaresi(k)) return 'kiyiSeti';
   if (world.bikes[k]) return 'bisiklet';
   if (tools.tool === 'ray' && world.metro[k]) return 'metroYolu';
   return null;
@@ -1453,7 +1455,7 @@ function showWorld(w: World, keepCam = false): void {
   seenNeeds = -1;
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
-  if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } if (!susVar(tools.decor, world.map)) { tools.decor = 'cicek'; hud.setDecor('cicek'); } hud.setEconomy(world.mode === 'simulasyon'); hud.akademiKilit = (id) => !world.akademi.has(id); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
+  if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map, world.events.yas); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } if (!susVar(tools.decor, world.map, world.events.yas)) { tools.decor = 'cicek'; hud.setDecor('cicek'); } hud.setEconomy(world.mode === 'simulasyon'); hud.akademiKilit = (id) => !world.akademi.has(id); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
   stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, gemiView.group, ucakView.group, tarimView.group, acilirView.group, olayView.group, suView.group, sahneView.group, mevsimIzView.group, kediIzView.group, asmaIsikView.group, macIsikView.group, mahyaView.group, meydanView.group, bandoView.group, takvimView.group, gocView.group, firlatmaView.group, uyduView.group, planView.group, boruView.group, surusView.group);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
@@ -2529,6 +2531,13 @@ firtinaKart.onSu = (no, kapat) => {
   speech.say(kapat ? FIRTINA_METIN.su.kapatti : FIRTINA_METIN.su.acti, true);
   firtinaTazele();
 };
+firtinaKart.onOnlem = () => {
+  const y = world.kiyiYerleri.find((x) => world.suOnlem(x).risk > 0);
+  if (!y) return;
+  sound.play('tik');
+  firtinaKart.kapat();
+  hud.goTo(onlemEylem(world, y));
+};
 firtinaKart.onSuGit = (no) => {
   const y = world.suYerleri.find((x) => x.no === no);
   if (!y) return;
@@ -2768,6 +2777,8 @@ function yardimUygula(y: Yardim): void { hud.setYardim(y); world.yardimSec(y); }
 function yasSec(y: Yas): void {
   saveYas(y);
   world.events.yas = y;
+  hud.setCag(world.cag, world.map, y); // kıyı seti düğmesi yalnızca 12+
+  if (!susVar(tools.decor, world.map, y)) { tools.decor = 'cicek'; hud.setDecor('cicek'); }
   const d = world.missions.problem?.durum; // 12+'dan inildi: yönetici görevi de kalkar
   if (d && y !== 'buyuk' && YONETICI.includes(d.id)) world.missions.gec();
   turUygula(yasTuru(y)); // ilk açılıştaki boş şehir yaş sorulmadan kurulmuştu: türü yaşa uysun
@@ -3226,6 +3237,7 @@ function kare(now: number): void {
   acilirView.update();
   olayView.update(time, world.merkez?.cagrilar ?? (world.yonetim?.cagri ? [...world.events.sahne.list, world.yonetim.cagri] : world.events.sahne.list));
   suView.goster = firtinaKart.acik;
+  suView.setGoster = tools.tool === 'sus' && tools.decor === 'kiyiSeti';
   suView.update(time, dt);
   mevsimIzView.update(time, rig.viewH, !buildingView.kapsamAcik);
   kediIzView.update(time, dt * akis);

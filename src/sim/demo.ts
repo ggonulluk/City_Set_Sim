@@ -190,6 +190,7 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   w.afterTerraform(false);
   w.placeDecor(beach.filter(([i, j]) => w.canDecor(i, j, 'plaj')), 'plaj');
   w.placeDecor(quay, 'kiyi');
+  w.placeDecor(quay.slice(0, 5), 'kiyiSeti');
   // Kafe plajın yanındaki boş karaya
   // (yoksa plajın en karadaki karesine: kumun üstünde kafe)
   const cafe = beach.flatMap(([i, j]) => ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).map(([di, dj]) => [i + di, j + dj] as [number, number]))

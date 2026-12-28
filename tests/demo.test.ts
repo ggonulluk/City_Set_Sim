@@ -70,6 +70,7 @@ it('hazır şehirde her süsten var', async () => {
     for (const d of [w.decorAt(i, j), w.groundAt(i, j)]) if (d) have.add(d);
     if (w.hasCrossing(i, j)) have.add('gecit');
     if (w.lamps[w.idx(i, j)]) have.add('yolLambasi');
+    if (w.setler[w.idx(i, j)]) have.add('kiyiSeti');
   }
   expect([...have].sort()).toEqual(SUS_SIRASI.filter((id) => !SUSLAR[id].harita).sort()) /* İstanbul nesneleri kendi haritasında */;
 });

@@ -1,15 +1,17 @@
 import type { MapType } from './haritalar';
 import type { Kapsam } from './hizmetler';
+import type { Yas } from './yas';
+import { FIRTINA } from './firtina';
 
 /**
  * Süs öğeleri (Peyzaj 5b): tek kareye konan küçük güzellikler.
  * Çevresine az ama toplanan bir katkı verir; parkın yerini tutmaz, onu tamamlar (sınır: SUS_SINIR).
  */
-export type SusId = 'lamba' | 'bank' | 'cicek' | 'cali' | 'susAgaci' | 'cesme' | 'oyun' | 'kafe' | 'meydan' | 'kiyi' | 'plaj' | 'gecit' | 'otopark' | 'katliOtopark' | 'yolLambasi' | 'simit' | 'kediEvi';
+export type SusId = 'lamba' | 'bank' | 'cicek' | 'cali' | 'susAgaci' | 'cesme' | 'oyun' | 'kafe' | 'meydan' | 'kiyi' | 'plaj' | 'gecit' | 'otopark' | 'katliOtopark' | 'yolLambasi' | 'simit' | 'kediEvi' | 'kiyiSeti';
 /** Sıra kayıtta saklanır: yeni öğe hep sona eklenir (düğme sırası SUS_DUGME). */
-export const SUS_SIRASI: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'lamba', 'cesme', 'oyun', 'kafe', 'meydan', 'kiyi', 'plaj', 'gecit', 'otopark', 'katliOtopark', 'yolLambasi', 'simit', 'kediEvi'];
+export const SUS_SIRASI: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'lamba', 'cesme', 'oyun', 'kafe', 'meydan', 'kiyi', 'plaj', 'gecit', 'otopark', 'katliOtopark', 'yolLambasi', 'simit', 'kediEvi', 'kiyiSeti'];
 /** Süs çubuğundaki sıra. Yaya geçidi Yol aracında (Not 20). */
-export const SUS_DUGME: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'yolLambasi', 'lamba', 'meydan', 'cesme', 'oyun', 'kiyi', 'plaj', 'kafe', 'otopark', 'katliOtopark'];
+export const SUS_DUGME: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'yolLambasi', 'lamba', 'meydan', 'cesme', 'oyun', 'kiyi', 'plaj', 'kiyiSeti', 'kafe', 'otopark', 'katliOtopark'];
 /** Süs çubuğundaki gruplar: ikincisi yalnızca kendi haritasında görünür (telefonda sekme, bilgisayarda başlık). */
 export const SUS_GRUPLARI: { ad: string; kisa: string; idler: SusId[] }[] = [
   { ad: '🌷 Süsler', kisa: 'Süsler', idler: SUS_DUGME },
@@ -20,7 +22,8 @@ export const ISTANBUL_SUS = { acik: true };
 /** Simitçi ve müşterileri bu saatler arasında tezgâhın başında (yağmurda ve gece yok; yalnızca görüntü). */
 export const SIMIT = { bas: 7, son: 20 };
 /** Bu haritada süs düğmesi görünür mü. */
-export const susVar = (id: SusId, map?: MapType): boolean => !SUSLAR[id].harita || (ISTANBUL_SUS.acik && !!map && SUSLAR[id].harita!.includes(map));
+export const susVar = (id: SusId, map?: MapType, yas?: Yas): boolean => (!SUSLAR[id].yaslar || (FIRTINA.acik && FIRTINA.su.acik && FIRTINA.onlem.acik && !!yas && SUSLAR[id].yaslar!.includes(yas)))
+  && (!SUSLAR[id].harita || (ISTANBUL_SUS.acik && !!map && SUSLAR[id].harita!.includes(map)));
 
 /** Bir karedeki en çok çiçek ya da ağaç öbeği. */
 export const OBEK_EN_COK = 4;
@@ -41,8 +44,8 @@ export interface Sus {
   kapsam: Partial<Record<Kapsam, [number, number]>>;
   /** Patika üstüne de konabilir (kenarına yerleşir). */
   yolda?: boolean;
-  /** 'zemin': karenin yer kaplaması (üstüne süs konabilir); 'yol': yol karesine (yaya geçidi); 'kaldirim': yolun kaldırımına (yol lambası). Yoksa tek karelik süs. */
-  katman?: 'zemin' | 'yol' | 'kaldirim';
+  /** 'zemin': karenin yer kaplaması (üstüne süs konabilir); 'yol': yol karesine (yaya geçidi); 'kaldirim': yolun kaldırımına (yol lambası); 'set': kıyı karesinin su kenarına, karedeki her şeyle bir arada durur. Yoksa tek karelik süs. */
+  katman?: 'zemin' | 'yol' | 'kaldirim' | 'set';
   /** Sürükleyince dikdörtgen alan (yoksa hat). */
   alan?: boolean;
   /** Suya bitişik kareye konur (kıyı, plaj). */
@@ -55,6 +58,8 @@ export interface Sus {
   enCok?: number;
   /** Yalnızca bu haritalarda (yoksa hepsinde). */
   harita?: MapType[];
+  /** Düğmesi yalnızca bu yaşlarda (kuralı o yaşta olan öğe). */
+  yaslar?: Yas[];
   ipucu: string;
 }
 
@@ -68,13 +73,14 @@ export const SUSLAR: Record<SusId, Sus> = {
   cesme: { ad: 'Çeşme', ikon: '⛲', fiyat: 60, kapsam: { mutluluk: [5, 0.12] }, ipucu: 'Süs havuzu: meydanların ve parkların ortasına' },
   kafe: { ad: 'Kafe', ikon: '☕', fiyat: 80, kapsam: { mutluluk: [4, 0.08], ekonomi: [3, 0.05] }, ipucu: 'Kafe: masalar ve şemsiyeler. Plajın, meydanın yanına çok yakışır' },
   meydan: { ad: 'Meydan taşı', ikon: '🟫', fiyat: 4, kapsam: { mutluluk: [2, 0.015] }, katman: 'zemin', alan: true, ipucu: 'Taş döşeme: meydan ve kaldırım yap. Üstüne çeşme, bank, çiçek koyabilirsin' },
-  kiyi: { ad: 'Kıyı taşı', ikon: '🧱', fiyat: 6, kapsam: { mutluluk: [2, 0.03] }, katman: 'zemin', alan: true, kiyida: true, ipucu: 'Kıyı taşı: suyun kenarına taş rıhtım. Yürüyüş yolu olur' },
+  kiyi: { ad: 'Kıyı taşı', ikon: '🪨', fiyat: 6, kapsam: { mutluluk: [2, 0.03] }, katman: 'zemin', alan: true, kiyida: true, ipucu: 'Kıyı taşı: suyun kenarına taş rıhtım. Yürüyüş yolu olur' },
   plaj: { ad: 'Plaj', ikon: '🏖️', fiyat: 10, kapsam: { mutluluk: [5, 0.06] }, katman: 'zemin', alan: true, kiyida: true, ipucu: 'Plaj: suyun kenarına kum ve şemsiye. Yazın insanlar yüzer, güneşlenir' },
   gecit: { ad: 'Yaya geçidi', ikon: '🚸', fiyat: 12, kapsam: {}, katman: 'yol', ipucu: 'Yaya geçidi: düz yolun üstüne. Rampası var: tekerlekli sandalye ve bebek arabası da güvenle geçer. Yakındaki evlerde daha çok kişi yürür' },
   otopark: { ad: 'Açık otopark', ikon: '🅿️', fiyat: 30, kapsam: { ekonomi: [3, 0.04] }, ipucu: 'Açık otopark: çizgili park yeri, arabalar park eder. Dükkânların yanına koy' },
   katliOtopark: { ad: 'Katlı otopark', ikon: '🏢', fiyat: 90, kapsam: { ekonomi: [4, 0.08] }, ipucu: 'Katlı otopark: üst üste park katları, az yerde çok araba' },
   simit: { ad: 'Simit tezgâhı', ikon: '🥯', fiyat: 40, kapsam: { mutluluk: [4, 0.08], ekonomi: [2, 0.03] }, yolda: true, harita: ['istanbul'], ipucu: 'Simit tezgâhı: mis gibi taze simit. Meydana, iskelenin yanına ya da patikanın kenarına koy' },
   kediEvi: { ad: 'Kedi evi', ikon: '🐈', fiyat: 30, kapsam: { mutluluk: [4, 0.07] }, yolda: true, harita: ['istanbul'], ipucu: 'Kedi evi: sokak kedileri burada uyur, mama yer. Parka, meydana ya da patikanın kenarına koy' },
+  kiyiSeti: { ad: 'Kıyı seti', ikon: '🧱', fiyat: 25, kapsam: {}, katman: 'set', alan: true, yaslar: ['buyuk'], ipucu: 'Kıyı seti: suyun kenarına alçak duvar. Fırtınada kıyıdaki yolu sudan korur' },
   oyun: { ad: 'Oyun alanı', ikon: '🛝', fiyat: 50, kapsam: { mutluluk: [4, 0.1] }, ipucu: 'Kaydırak ve salıncak: çocuklar oynar' },
 };
 

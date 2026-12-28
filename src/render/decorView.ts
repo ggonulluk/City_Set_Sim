@@ -20,7 +20,7 @@ import { simitci, simitMusteri, simitTezgahi } from './simit';
 /** Bir süs çeşidinin modeli (kare merkezine göre, +z öne bakar). */
 type Model = 'gise' | 'yayaUst' | 'yayaUstOto' | 'yayaUst2' | 'yayaUstOto2' | 'otobusDurak' | 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
   | 'kafe' | 'kiyiKenar' | 'semsiye0' | 'semsiye1' | 'semsiye2' | 'havlu' | 'yatan' | 'yuzen'
-  | 'simitTezgah' | 'simitci' | 'simitMusteri' | 'kediEvi';
+  | 'simitTezgah' | 'simitci' | 'simitMusteri' | 'kediEvi' | 'kiyiSeti';
 
 const SEMSIYE = ['#ff6b5a', '#3fa9f5', '#ffd23f'];
 
@@ -131,6 +131,11 @@ function model(m: Model, old = false): THREE.BufferGeometry {
         g.box(0.05, 0.07, 0.05, x + 0.1, 0, z, '#a8693a');
       }
       break;
+    case 'kiyiSeti': // alçak duvar: +x boyunca bir kare; taş temel, iki sıra tuğla, açık renk kapak
+      g.box(1, 0.7, 0.1, 0, -0.58, 0, '#9a9488');
+      for (let q = 0; q < 4; q++) g.box(0.24, 0.07, 0.1, -0.375 + q * 0.25, 0.12, 0, q % 2 ? '#b8694a' : '#c67a58').box(0.24, 0.07, 0.1, -0.375 + q * 0.25, 0.195, 0, q % 2 ? '#c67a58' : '#b8694a');
+      g.box(1, 0.035, 0.13, 0, 0.265, 0, '#e4ddcf');
+      break;
     case 'kiyiKenar': // taş rıhtım kenarı: +x boyunca bir kare
       g.box(1, 0.5, 0.1, 0, -0.44, 0, '#a9a397').box(1, 0.02, 0.12, 0, 0.06, 0, '#c9c3b6');
       break;
@@ -216,7 +221,7 @@ function yayaUstModeli(g: GeoBuilder, oto: boolean, asansor: boolean): void {
 
 /** Bank insana göre büyüktü (Not 25): biraz küçültüldü. */
 const BANK_OLCEK = 0.75;
-const MODELS: Model[] = ['gise', 'yayaUst', 'yayaUstOto', 'yayaUst2', 'yayaUstOto2', 'otobusDurak', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen', 'simitTezgah', 'simitci', 'simitMusteri', 'kediEvi'];
+const MODELS: Model[] = ['gise', 'yayaUst', 'yayaUstOto', 'yayaUst2', 'yayaUstOto2', 'otobusDurak', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'kiyiSeti', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen', 'simitTezgah', 'simitci', 'simitMusteri', 'kediEvi'];
 /** Yalnızca sıcak aylarda duran plaj eşyası; insanlar ayrıca saate ve yağmura bakar (`plajSaati`). */
 const PLAJ_ESYA: Model[] = ['semsiye0', 'semsiye1', 'semsiye2', 'havlu'];
 const PLAJ_INSAN: Model[] = ['yatan', 'yuzen'];
@@ -358,6 +363,17 @@ export class DecorView {
           put('yuzen', x, z);
           break;
         }
+      }
+    }
+    // Kıyı seti: karenin suya ya da dereye bakan kenarları; köprü ve iskele ağzı açık kalır
+    for (let k = 0; k < w.setler.length; k++) {
+      if (!w.setler[k] || !w.kiyiKaresi(k) || w.isIskele(k)) continue;
+      const i = k % N, j = (k - i) / N;
+      for (const [di, dj] of DIRS) {
+        const n = k + di + dj * N;
+        if (!w.inBounds(i + di, j + dj) || (t.tiles[n] !== 0 && !t.streams[n]) || w.roads[n] || w.paths[n] || w.rails[n] || w.isIskele(n)) continue;
+        const x = i + 0.5 + di * 0.47, z = j + 0.5 + dj * 0.47;
+        put('kiyiSeti', x, z, di ? Math.PI / 2 : 0, 1, Math.max(w.roads[k] ? deckHeightAt(t, x, z) : 0, heightAt(t, i + 0.5, j + 0.5), t.waterLevel + 0.12));
       }
     }
     // Yaya geçidi: yolun gidişine paralel beyaz çubuklar, yol boyunca dizili

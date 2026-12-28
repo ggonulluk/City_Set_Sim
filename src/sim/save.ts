@@ -120,6 +120,8 @@ export interface SaveData {
   crossings?: string;
   /** Yol lambaları (Not 24). */
   lamps?: string;
+  /** Kıyı seti (SORULAR 262). */
+  setler?: string;
   /** Otobüs durakları (SORULAR 169): yol kareleri. */
   otobus?: number[];
   /** Ücret gişeleri (Not 103): kareler, ücret kademesi, ilk haber. */

@@ -1,6 +1,6 @@
 # 12+ hava olayları: fırtına, tahmin, su basan yollar (SORULAR 262)
 
-**Durum (2026-12-28): 3. adım ✅ (su basan yollar, sırada 4: kıyı seti). A-F önerildiği gibi onaylandı. 1. adım ✅ (tahmin, uyarı kartı, görüntü, ses; kural değişmedi; `docs/gorsel-firtina.png`). 2. adım ✅ (vapur seferini durdurma; `docs/gorsel-vapur-durdur.png`). Sırada 3. adım: su basan yerler ve yolu kapatma.**
+**Durum (2026-12-28): 4. adım ✅, plan bitti (kıyı seti, önlemler, görev; `docs/gorsel-kiyi-seti.png`). 3. adım ✅ (su basan yollar). A-F önerildiği gibi onaylandı. 1. adım ✅ (tahmin, uyarı kartı, görüntü, ses; kural değişmedi; `docs/gorsel-firtina.png`). 2. adım ✅ (vapur seferini durdurma; `docs/gorsel-vapur-durdur.png`). Sırada 3. adım: su basan yerler ve yolu kapatma.**
 
 1. adımda bulunan: bir ay bir oyun günü sürdüğü için fırtınaların yarısına yakını bir bayramın ya da 10 Kasım’ın saatlerine değiyor. Seçimde önce değmeyenler alınıyor (değen pay %55’ten %46’ya indi), değende uyarı plandaki gibi sarı kalıyor. Şimşek çakmıyor: yanıp sönen ışık bazı oyunculara dokunur; yerine uzaktan yumuşak gök gürültüsü var.
  Taslak: `docs/gorsel-hava-taslak.png` (oyunun içinde deneme çizimi; kıyı setinin modeli taslakta kabadır).
@@ -93,7 +93,7 @@ Risk “az” ise o yolu su basmaz. Baraj önlem sayılmaz: depo ve ağaçla ayn
    - Su basmışken yangın, kaza ve deprem yeni başlamaz.
    - **Ölçüm (10 saat, tek deneme):** deneme şehri: suda aynı anda 3,0 → 0,25 araba, biten yolculuk açıkken 562-637, kapalıyken 571-595 (fırtına yokken 567-643). Görev Merkezi şehri: suda 9,2 → 1,1 araba, biten yolculuk açıkken 1071-1096, kapalıyken 996-1015 (yaklaşık −%7). Kapatmak trafiği hızlandırmıyor, arabaları sudan uzak tutuyor. Büyük İstanbul ölçülmedi: dolu bir büyük şehir hazır değil. Tek kıyı yolu olan şehir testte: yer seçilmiyor.
    - Dayanak: AFAD, Sel sayfası ("su ile kaplı yoldan gitmeye çalışmayın"), https://www.afad.gov.tr/afadem/sel
-4. Kıyı seti ve önlemler, sonra bir görev ya da rozet.
+4. ✅ Kıyı seti ve önlemler, 12+ yönetici görevi. Risk orta iken su 1,5 yerine 3 saat sonra gelir ve en çok bir araba kalır; az iken su basmaz.
 
 ## Kaynaklar (2026-12-28)
 - Uyarı renkleri: [MGM, MeteoUyarı](https://www.mgm.gov.tr/Meteouyari/meteouyari-nedir.aspx).

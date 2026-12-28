@@ -1052,3 +1052,6 @@ Vapurların yeri yalnızca saatten hesaplanıyor. Fırtınada onları durdurmak 
 
 ## 424. Çalışan ama işe yaramayan kural
 Su basacak yolu önce "en uzun kıyı yolu" diye seçtik. Kod hatasızdı ama ölçünce o yoldan on saatte yalnızca beş araba geçtiği çıktı: oyuncu yolu kapatsa da kapatmasa da hiçbir şey değişmeyecekti. Aynı şehirde on karelik işlek bir kıyı yolu vardı, onu da "kapanırsa mahalle yalnız kalır" denetimi bütünüyle eliyordu; oysa 3-5 karelik parçaları güvenle kapanabiliyordu. Yeni kural örnek yolculuklar çiziyor ve en çok geçilen parçayı alıyor. Bir özelliğin testi iki soru sormalı: doğru çalışıyor mu, ve oyuncunun kararı sonucu gerçekten değiştiriyor mu? İkincisi ancak ölçerek görülür.
+
+## 425. Saklama, hesapla
+Bir yolun kaç önlemi olduğunu kayda yazabilirdik. O zaman ağaç kesilince, set yıkılınca, geri al'a basılınca ya da eski kayıt açılınca o sayıyı da düzeltmek gerekirdi; biri unutulsa kart yalan söylerdi. Bunun yerine önlemi hiç saklamadık: her sorulduğunda şehirdeki ağaca, sete ve depoya bakılıp hesaplanıyor. Pahalı olmasın diye sonuç, şehir değişene kadar akılda tutuluyor. Kayda giren tek yeni bilgi setin hangi karelerde olduğu. Buzdolabındaki yumurtayı deftere yazmak yerine kapağı açıp saymak gibi: defter eskir, dolap eskimez.

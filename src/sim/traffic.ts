@@ -725,8 +725,8 @@ export class Traffic {
     return Math.min(this.w.kazalar?.has(k) ? ETKI.kazaHiz : 1, this.w.suda?.has(k) ? FIRTINA.su.yavas : 1);
   }
 
-  /** İki kare arasında bugünkü araba yolu (SORULAR 262: hangi yol işlek). */
-  yolBul(a: number, b: number): number[] | null { return this.rotaBul(a, b, this.costOf); }
+  /** İki kare arasında bugünkü araba yolu; `bos`: yollar boşken (SORULAR 262: hangi yol işlek, o anki trafiğe göre değişmesin). */
+  yolBul(a: number, b: number, bos = false): number[] | null { return this.rotaBul(a, b, bos ? this.sirenCost : this.costOf); }
 
   /** Yol kapandı ya da açıldı: duraklar ve otobüs turları yenilenir, yoldaki araçlar rotasına yeniden bakar. */
   yolKapandi(): void {

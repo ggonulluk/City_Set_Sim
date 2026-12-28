@@ -7,16 +7,16 @@ import type { MahalleOlcut } from './mahalle';
  */
 export type IstekId = 'agac' | 'park' | 'otobus' | 'ornek' | 'plan' | 'bisiklet' | 'komsu' | 'kopru' | 'orman' | 'ustGecit' | 'meydan'
   // SORULAR 164, 3. adım: 12+ yönetici görevleri
-  | 'yonButce' | 'yonTrafik' | 'yonDurak';
+  | 'yonButce' | 'yonTrafik' | 'yonDurak' | 'yonKiyi';
 
 /** Geliş sırası: en uzun süredir gelmeyen, şehre uyan ilk istek seçilir. */
-export const ISTEK_SIRASI: readonly IstekId[] = ['yonButce', 'agac', 'otobus', 'yonDurak', 'park', 'orman', 'meydan', 'komsu', 'yonTrafik', 'ustGecit', 'plan', 'bisiklet', 'ornek', 'kopru'];
+export const ISTEK_SIRASI: readonly IstekId[] = ['yonButce', 'agac', 'otobus', 'yonDurak', 'park', 'orman', 'meydan', 'komsu', 'yonTrafik', 'yonKiyi', 'ustGecit', 'plan', 'bisiklet', 'ornek', 'kopru'];
 
 /**
  * Yönetici görevleri (SORULAR 164): yalnızca 12+. Bir şey yapmak değil, bir şeyi bir süre iyi tutmak;
  * sürerken su ya da elektrik biterse o öne geçer, görev sonra kaldığı yerden sürer.
  */
-export const YONETICI: readonly IstekId[] = ['yonButce', 'yonTrafik', 'yonDurak'];
+export const YONETICI: readonly IstekId[] = ['yonButce', 'yonTrafik', 'yonDurak', 'yonKiyi'];
 export const YON = {
   odul: 900,
   /** Bu nüfustan küçük kasabaya gelmez. */
@@ -70,6 +70,7 @@ export const ISTEK_METIN: Record<IstekId, { ikon: string; metin: string; neden: 
   yonButce: { ikon: '📊', metin: 'Bütçen birkaç ay üst üste artıda kapansın', neden: 'Yeni yapılar, kredi ve destek sayılmaz' },
   yonTrafik: { ikon: '🚦', metin: 'Trafik bir gün boyunca akıcı kalsın', neden: 'Herkes işine zamanında varmak istiyor' },
   yonDurak: { ikon: '🚏', metin: 'Evlerin yarısı bir durağa yakın olsun', neden: 'Durağı yakın olan arabasını evde bırakır' },
+  yonKiyi: { ikon: '🧱', metin: 'Kıyıdaki yolu fırtınaya hazırla', neden: 'Biriktirilen yağmur suyu, ağaçlar ve kıyı seti tehlikeyi azaltır. İkisi bir arada yolu su basmasından korur' },
 };
 
 /** Üst geçit kuruldu ama merdivenlerden biri patikaya bağlı değil (kartta neden olarak yazar). */

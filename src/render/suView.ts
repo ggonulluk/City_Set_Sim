@@ -11,9 +11,12 @@ export class SuView {
   readonly group = new THREE.Group();
   /** Uyarı kartı açık: yerler parlar (main yazar). */
   goster = false;
+  /** Kıyı seti aracı seçili: seti eksik kıyı kareleri yeşil parlar (main yazar). */
+  setGoster = false;
   private key = '';
   private su = new THREE.MeshStandardMaterial({ color: '#4f9cc8', roughness: 0.15, transparent: true, opacity: 0, depthWrite: false });
   private uyari = new THREE.MeshBasicMaterial({ color: '#ff8a1f', transparent: true, opacity: 0.5, depthWrite: false });
+  private oneri = new THREE.MeshBasicMaterial({ color: '#2fd07a', transparent: true, opacity: 0.5, depthWrite: false });
   private isik = new THREE.MeshBasicMaterial({ color: '#ffb02e' });
   private kutu = new THREE.BoxGeometry(1, 1, 1);
   private mat = new Map<string, THREE.MeshStandardMaterial>();
@@ -65,7 +68,8 @@ export class SuView {
   private kur(): void {
     this.bosalt();
     const w = this.world, N = w.size, t = w.terrain, suda = w.suda, kapali = w.kapaliYol;
-    if (this.goster && !suda) { const l = w.suBilinen.flatMap((y) => y.kareler); if (l.length) this.group.add(this.ortu(l, 0.07, this.uyari)); }
+    if (this.goster && !suda) { const l = w.suBilinen.filter((y) => w.suOnlem(y).risk > 0).flatMap((y) => y.kareler); if (l.length) this.group.add(this.ortu(l, 0.07, this.uyari)); }
+    if (this.setGoster) { const l = [...new Set(w.kiyiYerleri.flatMap((y) => { const o = w.suOnlem(y); return o.set || !o.risk ? [] : o.eksik; }))]; if (l.length) this.group.add(this.ortu(l, 0.09, this.oneri)); }
     if (suda) this.group.add((this.suMesh = this.ortu([...suda], 0.115, this.su)));
     if (kapali) for (const k of kapali) for (const d of [1, -1, N, -N]) {
       const n = k + d;
@@ -102,10 +106,11 @@ export class SuView {
   }
 
   update(time: number, dt: number): void {
-    const w = this.world, key = `${w.suSurum}|${w.version.terrain}|${w.version.roads}|${this.goster ? w.suBilinen.map((y) => y.no).join() : ''}`;
+    const w = this.world, key = `${w.suSurum}|${w.version.terrain}|${w.version.roads}|${this.goster ? w.suBilinen.map((y) => y.no + '.' + w.suOnlem(y).risk).join() : ''}|${this.setGoster ? `${w.version.decor}.${w.version.trees}.${w.version.buildings}.${w.suBas}` : ''}`;
     if (key !== this.key) { this.key = key; this.kur(); }
     if (!this.group.children.length) return;
     this.isik.color.set(Math.floor(time * 2.4) % 2 ? '#ffb02e' : '#7a5a1e');
+    this.oneri.opacity = 0.42 + 0.14 * Math.sin(time * 3);
     this.uyari.opacity = 0.42 + 0.14 * Math.sin(time * 3);
     if (this.suMesh) {
       this.su.opacity = 0.74 * firtinaGucu(w);
@@ -121,6 +126,6 @@ export class SuView {
   dispose(): void {
     this.bosalt();
     this.kutu.dispose();
-    for (const m of [this.su, this.uyari, this.isik, ...this.mat.values()]) m.dispose();
+    for (const m of [this.su, this.uyari, this.oneri, this.isik, ...this.mat.values()]) m.dispose();
   }
 }

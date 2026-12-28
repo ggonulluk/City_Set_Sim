@@ -26,6 +26,12 @@ export const FIRTINA = {
    * günlük gelirin en çok `gider` kadarı. Kar fırtınasında ve bayram saatlerine değen fırtınada su basmaz. `acik: false` kapatır.
    */
   su: { acik: true, yukseklik: 0.4, uzak: 2, enAz: 3, enCok: 5, yer: 2, ara: 6, ornek: 90, enAzYol: 2, deneme: 16, sonra: 1.5, yavas: 0.4, kapali: 40, yaya: 6, kalan: 3, gider: 0.05, sonucSaat: 12 },
+  /**
+   * Önlemler (4. adım): `depoUzak` kare içinde yağmur suyu deposu, `agacUzak` kare içinde `agac` ağaçlı kare, kıyısının `set` payında kıyı seti.
+   * Her biri riski bir basamak düşürür (çok, orta, az). Orta: su `gec` kat geç gelir, en çok `ortaKalan` araba suda kalır. Az: su basmaz.
+   * `acik: false` kapatır: risk hep çok, kıyı seti düğmesi ve görevi yok; kurulmuş setler şehirde kalır.
+   */
+  onlem: { acik: true, depoUzak: 8, agacUzak: 4, agac: 10, set: 0.8, gec: 2, ortaKalan: 1 },
 };
 
 export type FirtinaKaynak = keyof typeof FIRTINA.onceden;
@@ -68,6 +74,12 @@ export const FIRTINA_METIN = {
     bastiKapali: 'Kıyıdaki yolu su bastı. Yolu kapattığın için arabalar başka yoldan gidiyor.',
     cekici: 'Suda kalan arabaları belediyenin çekicisi aldı.',
   },
+  /** Önlemler. */
+  onlem: {
+    korur: 'Önlemlerin kıyıdaki yolu koruyor. Bu fırtınada yolu su basmaz.',
+    korudu: 'Önlemlerin işe yaradı. Kıyıdaki yolu su basmadı.',
+    kur: 'Parlayan kıyıya set çiz. Ağaçlar da suyu tutar. İkisi bir arada yolu korur.',
+  },
   /** Sonuç kartı. */
   sonuc: {
     iyi: 'Hazırlıkların işe yaradı. Şehir fırtınayı güvenle atlattı.',
@@ -99,9 +111,12 @@ export const FIRTINA_KART = {
   baslat: '⛴️ Seferleri başlat',
   suBaslik: { once: '🌊 Su basabilecek yollar', suda: '🌊 Su basan yollar' },
   suYer: (n: number, kare: number) => `${n}. yol · ${kare} kare`,
+  risk: ['Risk: az', 'Risk: orta', 'Risk: çok'],
+  onlem: { depo: '🌧️', agac: '🌳', set: '🧱' }, onlemAd: { depo: 'Yağmur suyu toplama', agac: 'Ağaçlar', set: 'Kıyı seti' },
+  korunur: 'Korunuyor', kur: '🧱 Önlem al',
   kapat: '🚧 Kapat', ac: 'Yolu aç', git: 'Göster',
   sonuc: { ikon: '📋', baslik: '📋 Fırtına geçti', dugme: 'Fırtınanın sonucu',
     vapur: '⛴️ Vapurlar', onceden: 'Önceden durdu ✅', kaptan: 'Yolcular ıslandı',
-    yol: '🚧 Kapatılan yol', araba: '🚗 Suda kalan araba', yok: 'Yok ✅', gider: '🪙 Çekici gideri' },
+    yol: '🚧 Kapatılan yol', araba: '🚗 Suda kalan araba', yok: 'Yok ✅', korunan: '🧱 Korunan yol', gider: '🪙 Çekici gideri' },
   islakAd: 'Fırtınada ıslananlar', islakIkon: '☔',
 };

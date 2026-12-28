@@ -2,7 +2,7 @@
  * Not 127: seçim kartı olmayan öğelere dokununca kısa tanıtım (istasyonlar, iskele, raylar, lamba, gişe).
  * Cümleler sabit ve sayısız: seslendirme kaydına uygun.
  */
-export type TanitimId = 'trenDurak' | 'tramvayDurak' | 'metroDurak' | 'teleferik' | 'iskele' | 'trenYolu' | 'tramvayYolu' | 'metroYolu' | 'yolLambasi' | 'otobusDurak' | 'gise' | 'yayaUst' | 'yayaUstAsansor' | 'gecit' | 'bisiklet';
+export type TanitimId = 'trenDurak' | 'tramvayDurak' | 'metroDurak' | 'teleferik' | 'iskele' | 'trenYolu' | 'tramvayYolu' | 'metroYolu' | 'yolLambasi' | 'otobusDurak' | 'gise' | 'yayaUst' | 'yayaUstAsansor' | 'gecit' | 'bisiklet' | 'kiyiSeti';
 
 export const TANITIM: Record<TanitimId, { ikon: string; ad: string; metin: string }> = {
   trenDurak: { ikon: '🚉', ad: 'Tren istasyonu', metin: 'Tren burada durur. Yolcular iner, biner ve uzak mahallelere hızlıca gider. Yakındaki evler arabayı daha az kullanır.' },
@@ -19,5 +19,6 @@ export const TANITIM: Record<TanitimId, { ikon: string; ad: string; metin: strin
   yayaUst: { ikon: '🚶', ad: 'Yaya üst geçidi', metin: 'Yayalar merdivenden çıkar, yolun üstünden geçer. Arabalar hiç durmaz.' },
   yayaUstAsansor: { ikon: '♿', ad: 'Asansörlü yaya üst geçidi', metin: 'Asansörü var, herkes karşıya geçebilir. Arabalar hiç durmaz.' },
   gecit: { ikon: '🚸', ad: 'Yaya geçidi', metin: 'Yayalar karşıya buradan güvenle geçer. Arabalar durur, yol verir.' },
+  kiyiSeti: { ikon: '🧱', ad: 'Kıyı seti', metin: 'Fırtınada kabaran suyu tutar. Arkasındaki yolu su basma tehlikesi azalır.' },
   bisiklet: { ikon: '🚲', ad: 'Bisiklet yolu', metin: 'Bisikletliler burada güvenle gider. Bisiklete binen çok olursa yollar rahatlar, hava temiz kalır.' },
 };

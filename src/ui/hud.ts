@@ -34,6 +34,7 @@ import { CAG_BILGI, type Cag } from '../data/binalar';
 import { BRUSHES, type Brush } from '../sim/mapEdit';
 import { EKONOMI, HIZMET_FIYAT } from '../data/ekonomi';
 import { SUSLAR, SUS_GRUPLARI, susVar, type SusId } from '../data/suslar';
+import type { Yas } from '../data/yas';
 import { PIST, RAYLAR, TELEFERIK, VAPUR } from '../data/raylar';
 import { BINA_AD, YIK_MODLARI } from '../data/katmanlar';
 import { CETELE_BOLGE, CETELE_METIN, type CeteleTur } from '../data/cetele';
@@ -928,7 +929,7 @@ export class Hud {
   /** Kilit simgelerini güncelle (nüfus değişince). */
   private cag: Cag = 'gunumuz';
   /** Şehrin çağı: hizmet düğmelerinin adı ve simgesi ona göre; o çağda olmayanlar gizlenir. */
-  setCag(cag: Cag, map?: MapType): void {
+  setCag(cag: Cag, map?: MapType, yas?: Yas): void {
     this.root.querySelectorAll<HTMLButtonElement>('button[data-kopru]').forEach((b) => { b.hidden = !KOPRU_TUR[Number(b.dataset.kopru) as KopruTur].caglar.includes(cag); });
     this.root.querySelectorAll<HTMLButtonElement>('button[data-road="12"]').forEach((b) => { b.hidden = !YAYA_UST.caglar.includes(cag); });
     // Akıllı ışık ve dersi yalnızca günümüzde
@@ -936,8 +937,8 @@ export class Hud {
     this.cag = cag;
     // Süs grupları: İstanbul nesneleri yalnızca İstanbul haritasında; tek grup kalınca sekme de başlık da yok (eski düzen)
     const bar = this.root.querySelector<HTMLElement>('.decorbar')!;
-    bar.querySelectorAll<HTMLButtonElement>('[data-decor]').forEach((b) => { b.hidden = !susVar(b.dataset.decor as SusId, map); });
-    const say = SUS_GRUPLARI.map((x) => x.idler.filter((id) => susVar(id, map)).length), cok = say.filter(Boolean).length > 1;
+    bar.querySelectorAll<HTMLButtonElement>('[data-decor]').forEach((b) => { b.hidden = !susVar(b.dataset.decor as SusId, map, yas); });
+    const say = SUS_GRUPLARI.map((x) => x.idler.filter((id) => susVar(id, map, yas)).length), cok = say.filter(Boolean).length > 1;
     say.forEach((n, k) => {
       const t = bar.querySelector<HTMLElement>(`[data-dgrup="${k}"]`)!;
       t.hidden = !n; t.querySelector('i')!.textContent = String(n);
