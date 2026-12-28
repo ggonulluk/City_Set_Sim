@@ -61,7 +61,10 @@ export class InputController {
     document.addEventListener('gesturestart', (e) => e.preventDefault());
     window.addEventListener('keydown', (e) => this.onKey(e, true));
     window.addEventListener('keyup', (e) => this.onKey(e, false));
-    window.addEventListener('blur', () => this.keys.clear());
+    window.addEventListener('blur', () => { this.keys.clear(); this.birak(() => true); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.birak(() => true); });
+    // Ekranda hiç parmak kalmadıysa listede de kalmaz (kalkış olayı kaybolmuş olabilir)
+    for (const t of ['touchend', 'touchcancel'] as const) window.addEventListener(t, (e) => { if (!e.touches.length) this.birak((q) => q.type === 'touch'); }, { capture: true, passive: true });
   }
 
   private ndc(x: number, y: number): THREE.Vector2 {
@@ -79,7 +82,22 @@ export class InputController {
     return { mid, dist: Math.hypot(b.x - a.x, b.y - a.y), angle: Math.atan2(b.y - a.y, b.x - a.x) };
   }
 
+  /**
+   * Kalkışı duyulmamış (“hayalet”) parmakları bırak (SORULAR 276). Biri listede kalırsa sonraki her tek
+   * parmak ikinci parmak sayılır: araç çizmez, harita döner ve yakınlaşır. Yarım kalan çizim iptal olur.
+   */
+  private birak(hangi: (p: Pt) => boolean): void {
+    const ids = [...this.pts].filter(([, p]) => hangi(p)).map(([id]) => id);
+    if (!ids.length) return;
+    for (const id of ids) this.pts.delete(id);
+    this.down = null; this.twoTap = null; this.twisting = false; this.rotating = false;
+    if (this.ceken !== null && ids.includes(this.ceken)) { this.ceken = null; this.cekme?.bitir(null); }
+    if (this.toolPointer !== null && ids.includes(this.toolPointer)) { this.toolPointer = null; this.tool?.end(false); this.onToolEnd?.(); }
+  }
+
   private onDown = (e: PointerEvent) => {
+    // Birincil parmak: tarayıcıya göre ekranda başka parmak yok, listedeki ötekiler hayalettir
+    if (e.isPrimary && e.pointerType !== 'mouse') this.birak((p) => p.type === e.pointerType);
     try { this.el.setPointerCapture(e.pointerId); } catch { /* parmak çoktan kalkmış: yakalamasız sürer */ }
     this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType, button: e.button });
     if (e.pointerType === 'mouse' && e.button === 2) this.rotating = true;

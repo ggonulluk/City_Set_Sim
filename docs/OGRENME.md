@@ -1100,3 +1100,6 @@ Suyu zorlaştırmak için oyuna hemen yeni kural yazmadık. Önce kuralı küç�
 
 ## 440. Hata mesajı, hatadan sağlam olmalı
 WebGL kapalıysa oyunun kodu daha açılırken duruyor. Uyarıyı da o kodun içine yazsaydık, uyarı da onunla birlikte dururdu. Bu yüzden denetim sayfanın kendisinde, birkaç satırlık eski usul kodla duruyor ve oyundan önce çalışıyor. Bir de doğru nedeni söylemek önemli: eskiden aynı durumda 25 saniye sonra “internet yavaş” deniyordu; kullanıcı boş yere modemini yeniden başlatırdı.
+
+## 441. Haberin hep geleceğine güvenme
+Oyun parmakları “dokundu” ve “kalktı” haberleriyle sayıyordu. Bir “kalktı” haberi kaybolunca sayı sonsuza kadar yanlış kaldı. Sağlam program yalnızca haberleri toplamaz, arada bir gerçeğe bakıp kendini düzeltir: her yeni dokunuşta “ekranda başka parmak var mı?” diye sorar. Böylece haberin neden kaybolduğunu bilmesek bile hata bir sonraki dokunuşta kendiliğinden biter.
