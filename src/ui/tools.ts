@@ -4,7 +4,9 @@ import { Zone, type World } from '../sim/world';
 import { CityView } from '../render/cityView';
 import { PLAN } from '../data/plan';
 import { HIZMET_RED, HIZMET_RED_SOZ, hizmetAd, type HizmetId } from '../data/hizmetler';
-import { SUSLAR, type SusId } from '../data/suslar';
+import { KORDON_SUS, SUSLAR, type SusId } from '../data/suslar';
+import { KORDON_ETIKET } from '../data/kordon';
+import { kordonPlani } from '../sim/kordon';
 import { PIST, TELEFERIK, VAPUR, VAPUR_METIN, type RayTuru } from '../data/raylar';
 import { TASI_ETIKET, YIK_ETIKET } from '../data/metinler';
 import { BOLGE_TAHMIN, bolgeTahmin, type Yogunluk } from '../data/binalar';
@@ -124,10 +126,12 @@ export class ToolController {
 
   end(commit: boolean): void {
     if (commit && this.start && this.current) {
-      const tiles = this.tiles().map((t) => [t.i, t.j] as [number, number]);
+      const kordon = this.tool === 'sus' && KORDON_SUS(this.decor);
+      const tiles = kordon ? [] : this.tiles().map((t) => [t.i, t.j] as [number, number]);
       const w = this.getWorld();
       let n = 0;
-      if (this.tool === 'yol' && this.roadType === 4) n = w.placeDecor(tiles, 'gecit');
+      if (kordon) n = w.placeKordon([this.start.i, this.start.j], [this.current.i, this.current.j], this.decor === 'kordonSade');
+      else if (this.tool === 'yol' && this.roadType === 4) n = w.placeDecor(tiles, 'gecit');
       else if (this.tool === 'yol' && this.roadType === 5) n = w.placeTunnel(tiles);
       else if (this.tool === 'yol' && this.roadType === 6) n = w.placeViaduct(tiles);
       else if (this.tool === 'yol' && this.roadType === 7) n = w.placeBikes(tiles);
@@ -336,6 +340,14 @@ export class ToolController {
       const b = w.plan.bolge(this.planNo);
       const renk = new THREE.Color(this.planSil ? '#e0533d' : PLAN.renkler[b?.renk ?? 0]);
       this.getCity().setPreview(this.tiles().map((t) => ({ ...t, ok: true })), renk);
+      return;
+    }
+    if (this.tool === 'sus' && KORDON_SUS(this.decor)) {
+      // SORULAR 267: hat kıyıyı izler; konamayan kare kırmızı, arka sıradaki süsler de görünür
+      const p = kordonPlani(w, [this.start.i, this.start.j], [this.current.i, this.current.j], this.decor === 'kordonSade'), N = w.size, tas = new Set(p.tas);
+      const kare = (k: number, ok: boolean) => ({ i: k % N, j: Math.floor(k / N), ok });
+      this.getCity().setPreview(p.neden ? [{ ...this.current, ok: false }] : [...p.hat.map((k) => kare(k, tas.has(k))), ...p.sus.filter(([k]) => !tas.has(k)).map(([k]) => kare(k, true))]);
+      this.onLabel(p.neden ? KORDON_ETIKET[p.neden] : KORDON_ETIKET.olcu(p.tas.length, w.mode === 'serbest' ? null : w.kordonFiyat(p)));
       return;
     }
     const zone = ZONE_OF[this.tool];

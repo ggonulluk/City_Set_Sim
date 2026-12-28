@@ -72,7 +72,7 @@ it('hazır şehirde her süsten var', async () => {
     if (w.lamps[w.idx(i, j)]) have.add('yolLambasi');
     if (w.setler[w.idx(i, j)]) have.add('kiyiSeti');
   }
-  expect([...have].sort()).toEqual(SUS_SIRASI.filter((id) => !SUSLAR[id].harita).sort()) /* İstanbul nesneleri kendi haritasında */;
+  expect([...have].sort()).toEqual(SUS_SIRASI.filter((id) => !SUSLAR[id].harita && id !== 'kordonSade').sort()) /* İstanbul nesneleri kendi haritasında */;
 });
 
 import { buildDemoCity as build2 } from '../src/sim/demo';

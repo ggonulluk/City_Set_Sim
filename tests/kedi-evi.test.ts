@@ -22,7 +22,7 @@ describe('kedi evi (SORULAR 245)', () => {
     expect(new World(42, 64, { flat: true }).canDecor(20, 20, 'kediEvi')).toBe(false);
     expect(susVar('kediEvi', 'vadi')).toBe(false);
     expect(SUS_YON).toEqual([[1, 0], [0, 1], [-1, 0], [0, -1]]); // kayıttaki ↻ bu sıraya göre: değişirse bütün süsler döner
-    expect(SUS_SIRASI.slice(-4)).toEqual(['simit', 'kediEvi', 'kiyiSeti', 'kestane']);
+    expect(SUS_SIRASI.slice(-6)).toEqual(['simit', 'kediEvi', 'kiyiSeti', 'kestane', 'kordon', 'kordonSade']);
   });
 
   it('önünde ayrı renkte üç kedi gezer, evin içinden geçmez; ev kalkınca giderler', () => {

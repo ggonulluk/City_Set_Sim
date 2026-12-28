@@ -41,6 +41,10 @@ export class MeydanVeri {
     const bit = meydan ? meydanKenar(w, i, j) : -1, c = (meydan && meydanCesme(w, i, j)) || [-99, -99];
     for (let k = this.tas.length; k < pos.length; k += 3) { this.tas.push(pos[k] - i, pos[k + 2] - j, bit); this.cesme.push(c[0], c[1]); }
   }
+  /** Eklenen köşelere hazır bit yaz (kordon: 0 kesme taş, bordürsüz; −1 düz renk). */
+  ham(i: number, j: number, bit: number, pos: number[]): void {
+    for (let k = this.tas.length; k < pos.length; k += 3) { this.tas.push(pos[k] - i, pos[k + 2] - j, bit); this.cesme.push(-99, -99); }
+  }
   yaz(g: THREE.BufferGeometry): THREE.BufferGeometry {
     g.setAttribute('tas', new THREE.Float32BufferAttribute(this.tas, 3));
     g.setAttribute('cesme', new THREE.Float32BufferAttribute(this.cesme, 2));

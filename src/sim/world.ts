@@ -72,6 +72,7 @@ import { komsuKayit, komsuSaat, komsuYukle, type KomsuDurum } from './komsular';
 import { KOMSULAR, type KomsuId } from '../data/komsular';
 import { AKADEMI, AKADEMI_METIN, type AkademiId } from '../data/akademi';
 import { gocHaberSaati, gocYolu } from './goc';
+import { kordonPlani, KORDON_NO, type KordonPlani } from './kordon';
 import { dugunSaatleri, dugunTuru } from './dugun';
 import { kurakTahmini, rampaOlan, merkezOf, universiteVar, uzayHaberi, uzayKayit, uzaySaat, uzayYukle, yeniUzay } from './uzay';
 import { UZAY_KART, UZAY_METIN } from '../data/uzay';
@@ -1709,7 +1710,7 @@ export class World {
   }
 
   /** Teleferik istasyonu ya da vapur iskelesi: kareyi kaplar (yol, bina, bölge konmaz). */
-  private ucDurak(k: number): boolean {
+  ucDurak(k: number): boolean {
     return this.cableEnds.has(k) || this.iskeleUc.has(k);
   }
 
@@ -3156,6 +3157,23 @@ export class World {
     }
     this.version.decor++;
     return list.length;
+  }
+
+  /** Kordonun parası: yalnızca yeni konacak taşlar ve süsler (SORULAR 267). */
+  kordonFiyat(p: KordonPlani): number {
+    return p.tas.reduce((c, k) => c + (this.ground[k] === KORDON_NO ? 0 : SUSLAR.kordon.fiyat), 0) + p.sus.reduce((c, [, id]) => c + SUSLAR[id].fiyat, 0);
+  }
+  /** Kordonu tek seferde kur. Döner: yeni taş ve süs sayısı (0: para yetmedi ya da yer yok). */
+  placeKordon(bas: [number, number], son: [number, number], sade = false): number {
+    const p = kordonPlani(this, bas, son, sade), yeni = p.tas.filter((k) => this.ground[k] !== KORDON_NO), N = this.size;
+    if (!(yeni.length + p.sus.length) || !this.pay(this.kordonFiyat(p))) return 0;
+    for (const k of yeni) {
+      this.ground[k] = KORDON_NO;
+      if (clearTrees(this.terrain, k % N, Math.floor(k / N))) this.version.trees++;
+    }
+    for (const [k, id] of p.sus) { this.decor[k] = SUS_SIRASI.indexOf(id) + 1; this.decorRot[k] = 0; this.decorN[k] = 1; }
+    this.version.decor++;
+    return yeni.length + p.sus.length;
   }
 
   /** Karedeki süsü ve zemini kaldır (patikada kalabilen süsler kalır). */

@@ -2,16 +2,17 @@ import type { MapType } from './haritalar';
 import type { Kapsam } from './hizmetler';
 import type { Yas } from './yas';
 import { FIRTINA } from './firtina';
+import { KORDON } from './kordon';
 
 /**
  * Süs öğeleri (Peyzaj 5b): tek kareye konan küçük güzellikler.
  * Çevresine az ama toplanan bir katkı verir; parkın yerini tutmaz, onu tamamlar (sınır: SUS_SINIR).
  */
-export type SusId = 'lamba' | 'bank' | 'cicek' | 'cali' | 'susAgaci' | 'cesme' | 'oyun' | 'kafe' | 'meydan' | 'kiyi' | 'plaj' | 'gecit' | 'otopark' | 'katliOtopark' | 'yolLambasi' | 'simit' | 'kediEvi' | 'kiyiSeti' | 'kestane';
+export type SusId = 'lamba' | 'bank' | 'cicek' | 'cali' | 'susAgaci' | 'cesme' | 'oyun' | 'kafe' | 'meydan' | 'kiyi' | 'plaj' | 'gecit' | 'otopark' | 'katliOtopark' | 'yolLambasi' | 'simit' | 'kediEvi' | 'kiyiSeti' | 'kestane' | 'kordon' | 'kordonSade';
 /** Sıra kayıtta saklanır: yeni öğe hep sona eklenir (düğme sırası SUS_DUGME). */
-export const SUS_SIRASI: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'lamba', 'cesme', 'oyun', 'kafe', 'meydan', 'kiyi', 'plaj', 'gecit', 'otopark', 'katliOtopark', 'yolLambasi', 'simit', 'kediEvi', 'kiyiSeti', 'kestane'];
+export const SUS_SIRASI: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'lamba', 'cesme', 'oyun', 'kafe', 'meydan', 'kiyi', 'plaj', 'gecit', 'otopark', 'katliOtopark', 'yolLambasi', 'simit', 'kediEvi', 'kiyiSeti', 'kestane', 'kordon', 'kordonSade'];
 /** Süs çubuğundaki sıra. Yaya geçidi Yol aracında (Not 20). */
-export const SUS_DUGME: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'yolLambasi', 'lamba', 'meydan', 'cesme', 'oyun', 'kiyi', 'plaj', 'kiyiSeti', 'kafe', 'otopark', 'katliOtopark'];
+export const SUS_DUGME: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'yolLambasi', 'lamba', 'meydan', 'cesme', 'oyun', 'kordon', 'kordonSade', 'kiyi', 'plaj', 'kiyiSeti', 'kafe', 'otopark', 'katliOtopark'];
 /** Süs çubuğundaki gruplar: ikincisi yalnızca kendi haritasında görünür (telefonda sekme, bilgisayarda başlık). */
 export const SUS_GRUPLARI: { ad: string; kisa: string; idler: SusId[] }[] = [
   { ad: '🌷 Süsler', kisa: 'Süsler', idler: SUS_DUGME },
@@ -23,8 +24,10 @@ export const ISTANBUL_SUS = { acik: true };
 export const SIMIT = { bas: 7, son: 20 };
 /** Kestaneci bu saatler arasında tezgâhın başında; `kis` aylarında (AYLAR sırası: ekim-mart) kestane, öteki aylarda közde mısır (yalnızca görüntü). */
 export const KESTANE = { bas: 10, son: 22, kis: [7, 8, 9, 10, 11, 0] };
+/** Kordon düğmeleri (SORULAR 267): ikisi de aynı zemini kurar (`kordon`), `kordonSade` yalnızca taş ve fener. */
+export const KORDON_SUS = (id: SusId): boolean => id === 'kordon' || id === 'kordonSade';
 /** Bu haritada süs düğmesi görünür mü. */
-export const susVar = (id: SusId, map?: MapType, yas?: Yas): boolean => (!SUSLAR[id].yaslar || (FIRTINA.acik && FIRTINA.su.acik && FIRTINA.onlem.acik && !!yas && SUSLAR[id].yaslar!.includes(yas)))
+export const susVar = (id: SusId, map?: MapType, yas?: Yas): boolean => (!KORDON_SUS(id) || KORDON.acik) && (!SUSLAR[id].yaslar || (FIRTINA.acik && FIRTINA.su.acik && FIRTINA.onlem.acik && !!yas && SUSLAR[id].yaslar!.includes(yas)))
   && (!SUSLAR[id].harita || (ISTANBUL_SUS.acik && !!map && SUSLAR[id].harita!.includes(map)));
 
 /** Bir karedeki en çok çiçek ya da ağaç öbeği. */
@@ -76,6 +79,8 @@ export const SUSLAR: Record<SusId, Sus> = {
   kafe: { ad: 'Kafe', ikon: '☕', fiyat: 80, kapsam: { mutluluk: [4, 0.08], ekonomi: [3, 0.05] }, ipucu: 'Kafe: masalar ve şemsiyeler. Plajın, meydanın yanına çok yakışır' },
   meydan: { ad: 'Meydan taşı', ikon: '🟫', fiyat: 4, kapsam: { mutluluk: [2, 0.015] }, katman: 'zemin', alan: true, ipucu: 'Taş döşeme: meydan ve kaldırım yap. Üstüne çeşme, bank, çiçek koyabilirsin' },
   kiyi: { ad: 'Kıyı taşı', ikon: '🪨', fiyat: 6, kapsam: { mutluluk: [2, 0.03] }, katman: 'zemin', alan: true, kiyida: true, ipucu: 'Kıyı taşı: suyun kenarına taş rıhtım. Yürüyüş yolu olur' },
+  kordon: { ad: 'Kordon', ikon: '🌊', fiyat: 6, kapsam: { mutluluk: [2, 0.03] }, katman: 'zemin', alan: true, ipucu: 'Kordon: suyun kenarında sürükle, kıyıyı kendisi izler. Fener, bank, ağaç ve çiçek birlikte dizilir' },
+  kordonSade: { ad: 'Sade kordon', ikon: '🏮', fiyat: 6, kapsam: { mutluluk: [2, 0.03] }, katman: 'zemin', alan: true, ipucu: 'Sade kordon: suyun kenarında sürükle, taş yol ve fener dizilir. Süslerini sen seçersin' },
   plaj: { ad: 'Plaj', ikon: '🏖️', fiyat: 10, kapsam: { mutluluk: [5, 0.06] }, katman: 'zemin', alan: true, kiyida: true, ipucu: 'Plaj: suyun kenarına kum ve şemsiye. Yazın insanlar yüzer, güneşlenir' },
   gecit: { ad: 'Yaya geçidi', ikon: '🚸', fiyat: 12, kapsam: {}, katman: 'yol', ipucu: 'Yaya geçidi: düz yolun üstüne. Rampası var: tekerlekli sandalye ve bebek arabası da güvenle geçer. Yakındaki evlerde daha çok kişi yürür' },
   otopark: { ad: 'Açık otopark', ikon: '🅿️', fiyat: 30, kapsam: { ekonomi: [3, 0.04] }, ipucu: 'Açık otopark: çizgili park yeri, arabalar park eder. Dükkânların yanına koy' },

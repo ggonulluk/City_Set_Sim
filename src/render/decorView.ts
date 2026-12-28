@@ -15,6 +15,9 @@ import { asmaKareleri } from './kopru';
 import { MeydanVeri, meydanDoku, meydanUni } from './meydanDoku';
 import { gfx } from './quality';
 import { kediEvi, kediEviYeri, patikaKenari, SUS_YON, yolYonu } from './kediEvi';
+import { KORDON } from '../data/kordon';
+import { KORDON_NO } from '../sim/kordon';
+import { kordonCiz, KordonSerit } from './kordonCizim';
 import { DUMAN, dumanYeri, kestaneci, kestaneler, kestaneMusteri, kestaneTezgahi, koz, kozIsigi, MANGAL, misirlar } from './kestane';
 import { simitci, simitMusteri, simitTezgahi } from './simit';
 
@@ -234,6 +237,7 @@ const BANK_OLCEK = 0.75;
 const MODELS: Model[] = ['kestaneTezgah', 'kestaneler', 'misirlar', 'koz', 'kozIsik', 'kestaneci', 'kestaneMusteri', 'duman', 'gise', 'yayaUst', 'yayaUstOto', 'yayaUst2', 'yayaUstOto2', 'otobusDurak', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'kiyiSeti', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen', 'simitTezgah', 'simitci', 'simitMusteri', 'kediEvi'];
 /** Yalnızca sıcak aylarda duran plaj eşyası; insanlar ayrıca saate ve yağmura bakar (`plajSaati`). */
 const PLAJ_ESYA: Model[] = ['semsiye0', 'semsiye1', 'semsiye2', 'havlu'];
+const KORDON_TAS = new THREE.Color('#d2c2a6'), KORDON_KENAR = new THREE.Color('#e6dfd0'), KORDON_DUVAR = new THREE.Color('#d8cfbd');
 const KOZ_GUNDUZ = new THREE.Color('#8a3a1c'), KOZ_GECE = new THREE.Color('#ff7a2a');
 const PLAJ_INSAN: Model[] = ['yatan', 'yuzen'];
 const PAVE = [new THREE.Color('#d6ccba'), new THREE.Color('#c7bba6')];
@@ -333,10 +337,17 @@ export class DecorView {
     }
   }
 
+  /** SORULAR 267: kordonun şeridi (dokunulan yer hangi kareye ait). */
+  kordon: KordonSerit | null = null;
+
   private rebuild(): void {
     const w = this.world, t = w.terrain, N = w.size;
     const list = new Map<Model, { m: THREE.Matrix4; c?: THREE.Color }[]>();
-    const put = (m: Model, x: number, z: number, rot = 0, s = 1, y = heightAt(t, x, z), c?: THREE.Color) => {
+    // SORULAR 267: kordonun üstündeki her şey şeridin yüksekliğinde durur
+    const kordon = this.kordon = new KordonSerit(w);
+    const yer = (x: number, z: number) => Math.max(heightAt(t, x, z), kordon.ust(x, z));
+    const put = (m: Model, x: number, z: number, rot = 0, s = 1, y0 = heightAt(t, x, z), c?: THREE.Color) => {
+      const y = Math.max(y0, kordon.ust(x, z));
       const mat = new THREE.Matrix4().makeRotationY(rot).scale(new THREE.Vector3(s, s, s)).setPosition(x, y, z);
       (list.get(m) ?? list.set(m, []).get(m)!).push({ m: mat, c });
     };
@@ -363,7 +374,7 @@ export class DecorView {
     this.dumanlar = [];
     const meydan = new MeydanVeri();
     for (let k = 0; k < w.ground.length; k++) {
-      if (!w.ground[k]) continue;
+      if (!w.ground[k] || w.ground[k] === KORDON_NO) continue;
       const i = k % N, j = (k - i) / N;
       const kind = SUS_SIRASI[w.ground[k] - 1];
       const pal = kind === 'plaj' ? SAND : kind === 'kiyi' ? QUAY : PAVE;
@@ -397,10 +408,22 @@ export class DecorView {
         }
       }
     }
+    // Kordon: kıvrılan şerit, kesme taş ve kenar taşı; kıyı seti olan karede suyun yanına alçak duvar
+    kordonCiz(w, kordon, (v, i, j, yuz) => {
+      const c = yuz === 'tas' ? KORDON_TAS : yuz === 'kenar' ? KORDON_KENAR : KORDON_DUVAR;
+      for (const p of v) { gq.pos.push(p[0], p[1], p[2]); gq.col.push(c.r, c.g, c.b); }
+      meydan.ham(i, j, yuz === 'tas' ? 0 : -1, gq.pos);
+    });
     // Kıyı seti: karenin suya ya da dereye bakan kenarları; köprü ve iskele ağzı açık kalır
     for (let k = 0; k < w.setler.length; k++) {
       if (!w.setler[k] || !w.kiyiKaresi(k) || w.isIskele(k)) continue;
       const i = k % N, j = (k - i) / N;
+      const du = kordon.egri.dugum.get(k);
+      if (du) { // kordonda duvar kıvrımı izler: suya bakan kenarda, eğriye paralel
+        const x = du.x + du.nx * (KORDON.yari - 0.06), z = du.z + du.nz * (KORDON.yari - 0.06);
+        put('kiyiSeti', x, z, Math.atan2(du.nx, du.nz), 1);
+        continue;
+      }
       for (const [di, dj] of DIRS) {
         const n = k + di + dj * N;
         if (!w.inBounds(i + di, j + dj) || (t.tiles[n] !== 0 && !t.streams[n]) || w.roads[n] || w.paths[n] || w.rails[n] || w.isIskele(n)) continue;
@@ -481,7 +504,7 @@ export class DecorView {
       if (!w.decor[k]) continue;
       const i = k % N, j = (k - i) / N;
       const kind = SUS_SIRASI[w.decor[k] - 1];
-      const cx = i + 0.5, cz = j + 0.5;
+      const kd = kordon.egri.dugum.get(k), cx = kd?.x ?? i + 0.5, cz = kd?.z ?? j + 0.5;
       const h = hash2(i, j, 77);
       const onPath = w.isPath(i, j);
       // Oyuncunun döndürmesi (↻): kendiliğinden yönün üstüne çeyrek turlar
@@ -537,6 +560,14 @@ export class DecorView {
           break;
         }
         case 'bank': case 'lamba': {
+          if (kd) {
+            // Kordonda: fener su kenarında, bank arkada denize bakar. Döndürünce çeyrek tur döner.
+            const o = kind === 'lamba' ? KORDON.yari - 0.2 : -(KORDON.yari - 0.22), x = cx + kd.nx * o, z = cz + kd.nz * o, f = Math.atan2(kd.nx, kd.nz) + extra;
+            if (kind === 'lamba') { for (const m of ['lambaDirek', 'lambaBas', 'isik'] as const) put(m, x, z, f + Math.PI / 2); break; }
+            const n = Math.min(2, w.clumps(k));
+            for (let c = 0; c < n; c++) put('bank', x - kd.nz * (n > 1 ? c - 0.5 : 0) * 0.5, z + kd.nx * (n > 1 ? c - 0.5 : 0) * 0.5, f, BANK_OLCEK);
+            break;
+          }
           // Patikanın üstündeyse kenara; yanında yol/patika varsa o kenara, ona bakarak
           // Patikada: kenara, patikaya bakarak. Döndürünce başka kenara geçer.
           const d0 = onPath ? 3 : faceTo(i, j);
@@ -568,7 +599,7 @@ export class DecorView {
         case 'simit': {
           // Patikada kenarda durur, patikaya bakar; başka yerde yola, patikaya ya da meydana döner. Döndürünce yön değişir.
           const d = onPath ? patikaKenari(w, i, j) : (Math.max(faceTo(i, j), 0) + rot) % 4, [di, dj] = DIRS[d], off = onPath ? 0.33 : 0.08;
-          const x = cx + di * off, z = cz + dj * off, yon = onPath ? Math.atan2(-di, -dj) : Math.atan2(di, dj), y = heightAt(t, x, z);
+          const x = cx + di * off, z = cz + dj * off, yon = onPath ? Math.atan2(-di, -dj) : Math.atan2(di, dj), y = yer(x, z);
           put('simitTezgah', x, z, yon, 1, y); put('simitci', x, z, yon, 1, y);
           // Bir ya da iki müşteri; patikada yol açık kalsın diye tek ve kenarda
           for (let c = 0; c < (onPath || h < 0.4 ? 1 : 2); c++) {
@@ -580,7 +611,7 @@ export class DecorView {
         case 'kestane': {
           // Simit tezgâhıyla aynı yerleşim; kestaneci solda, müşteri sağda durur
           const d = onPath ? patikaKenari(w, i, j) : (Math.max(faceTo(i, j), 0) + rot) % 4, [di, dj] = DIRS[d], off = onPath ? 0.33 : 0.08;
-          const x = cx + di * off, z = cz + dj * off, yon = onPath ? Math.atan2(-di, -dj) : Math.atan2(di, dj), y = heightAt(t, x, z);
+          const x = cx + di * off, z = cz + dj * off, yon = onPath ? Math.atan2(-di, -dj) : Math.atan2(di, dj), y = yer(x, z);
           for (const m of ['kestaneTezgah', 'kestaneler', 'misirlar', 'koz', 'kozIsik', 'kestaneci'] as const) put(m, x, z, yon, 1, y);
           const [ux, uz] = local(x, z, yon, MANGAL.x, 0);
           for (let c = 0; c < DUMAN.adet; c++) { put('duman', ux, uz); this.dumanlar.push({ x: ux, y: y + MANGAL.y, z: uz, evre: h }); }

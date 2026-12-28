@@ -114,7 +114,7 @@ import { SURUS, SURUS_KART, SURUS_METIN } from './data/surus';
 import { okTusu, Surus, surulur, surusSart, turKur } from './sim/surus';
 import { SurusView } from './render/surusView';
 import { SurusKart, type SurusOk } from './ui/surusKart';
-import { SUSLAR, susVar } from './data/suslar';
+import { KORDON_SUS, SUSLAR, susVar } from './data/suslar';
 import { TANITIM, type TanitimId } from './data/tanitim';
 import { cornerHeight, deckHeightAt } from './sim/terrain';
 import { DUGUN_METIN } from './data/dugun';
@@ -330,6 +330,11 @@ function pickTile(ndc: THREE.Vector2) {
     const zemin = Math.hypot(p.x - o.x, p.z - o.z) / Math.max(1e-6, Math.hypot(d.x, d.z)); // ışın boyunca zemine uzaklık
     const hit = ustGecitIsabet(world, [o.x, o.y, o.z], [d.x, d.y, d.z], zemin);
     if (hit) return { i: hit[0], j: hit[1], x: hit[0] + 0.5, z: hit[1] + 0.5 };
+  }
+  // SORULAR 267: kordon kareden kayık çizilir; fenere ya da banka dokununca onun karesi seçilsin
+  if (p && (tools.tool === 'gez' || tools.tool === 'yik' || tools.tool === 'tasi' || (tools.tool === 'sus' && !KORDON_SUS(tools.decor)))) {
+    const k = decorView.kordon?.kare(p.x, p.z) ?? -1;
+    if (k >= 0) return { ...p, i: k % world.size, j: Math.floor(k / world.size) };
   }
   return p;
 }

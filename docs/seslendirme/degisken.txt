@@ -90,6 +90,7 @@ yatirim.YATIRIM_KART.rozet
 yatirim.YATIRIM_KART.rozetHedef
 yatirim.YATIRIM_KART.enCok
 yatirim.YATIRIM_KART.hepsi
+suslar.KORDON_SUS
 suslar.susVar
 suslar.obekSiniri
 uzay.UZAY_KART.basla

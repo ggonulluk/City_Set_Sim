@@ -1064,3 +1064,6 @@ Kestanecinin mangalı gece yere turuncu ışık vuruyor. İlk denemede bu, düz 
 
 ## 428. Kareyi tut, eğriyi göster
 Şehrimiz karelerden oluşuyor; kaydetmek, silmek ve fiyat hesaplamak kareyle kolay. Ama çapraz bir kıyıya kare dizince testere dişi çıkıyor. Çözüm ikisini ayırmak: oyunun hafızasında yine kareler durur, ekrana çizerken bu karelerin ortasından yumuşak bir eğri geçiririz. Eğriyi bulmak da basit: her nokta, komşularının ortalamasına doğru çekilir, sivri köşeler böylece törpülenir. Veri ile görüntüyü ayırmak programcılıkta çok işe yarar: birini değiştirirken öteki bozulmaz.
+
+## 429. Görünen yer ile seçilen yer
+Kordon ekranda kıvrılarak gidiyor ama oyunun hafızasında hâlâ kareler var. Bu yüzden bir fener, ait olduğu karenin dışında, hatta suyun üstündeki karede görünebiliyor. Eski kural “parmağın altındaki kareyi seç” dediği için fenere dokununca su seçilirdi. Çözüm, dokunulan noktadan eğriye bakıp en yakın kordon karesini bulmak. Kural şu: bir şeyi olduğu yerden farklı çiziyorsan, dokunmayı da aynı farkla geri çevirmelisin.
