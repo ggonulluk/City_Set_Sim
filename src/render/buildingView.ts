@@ -1,4 +1,5 @@
 import { FABRIKA } from './fabrika';
+import { harfH, kalpGeo } from './isaret';
 import { BINA_MEVSIM, mevsimEkle } from './mevsimBoya';
 import * as THREE from 'three';
 import type { Highlight } from './highlight';
@@ -1330,13 +1331,12 @@ Object.assign(MODELS, {
  * Ayırt edici biçimler: çocuk binayı simgesinden önce şeklinden tanısın.
  */
 /** Çağ değil, yapının hâli olan model ekleri (`@kis` gibi): her çağda yüklenir. Yeni hâl buraya yazılmazsa model görünmez. */
+/** Hastanenin H levhası. */
+const HASTANE_MAVI = '#2f6fb8';
+
 /** Sağlık yapılarının işareti: öne bakan kırmızı kalp; (x, y) ortası, b boyu. */
 function kalp(g: GeoBuilder, x: number, y: number, z: number, b: number): GeoBuilder {
-  const s = new THREE.Shape();
-  s.moveTo(0, -b); s.bezierCurveTo(-b * 1.5, 0, -b * 0.9, b * 1.1, 0, b * 0.45); s.bezierCurveTo(b * 0.9, b * 1.1, b * 1.5, 0, 0, -b);
-  const e = new THREE.ExtrudeGeometry(s, { depth: 0.02, bevelEnabled: false, curveSegments: 8 });
-  e.translate(x, y, z);
-  return g.add(e, '#e2574c');
+  return g.add(kalpGeo(b).translate(x, y, z), '#e2574c');
 }
 
 export const HAL_EKI = ['kirsal', 'tamam', 'kis', 'kapali'];
@@ -1428,8 +1428,9 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     floors(g, 1.5, 0.9, 0.15, 0.27, 4, 7, '#7fb3d5', -0.3);
     g.box(0.6, 0.45, 0.4, 0, 0.02, 0.35, '#f7f7f4').box(0.7, 0.04, 0.5, 0, 0.47, 0.35, '#e8412c'); // acil girişi
     g.panel(0.3, 0.25, 0, 0.02, 0.556, '#86b7d6', 1);
-    // Çatıda kırmızı haç
-    g.box(0.4, 0.06, 0.12, 0, 1.36, -0.3, '#e8412c').box(0.12, 0.06, 0.4, 0, 1.36, -0.3, '#e8412c');
+    // Çatının ön kenarında ve üstünde H levhası (kırmızı haç korunan işaret, kullanılmaz)
+    g.box(0.44, 0.44, 0.05, 0, 1.36, 0.1, HASTANE_MAVI).add(harfH(0.32).translate(0, 1.58, 0.127), '#ffffff');
+    g.box(0.5, 0.03, 0.5, 0, 1.36, -0.38, HASTANE_MAVI).add(harfH(0.36).rotateX(-Math.PI / 2).translate(0, 1.393, -0.38), '#ffffff');
     return g.build();
   },
   'hizmet-saglikOcagi': () => {
@@ -2314,14 +2315,14 @@ Object.assign(SERVICE_MODELS, {
     return g.build();
   },
   'hizmet-hastane@1900': () => {
-    // İki katlı taş hastane, ortada alınlık, kırmızı hilal levhası
+    // İki katlı taş hastane, ortada alınlık, H levhası
     const g = base2('#cfe3b4');
     g.box(1.6, 0.78, 0.62, 0, 0.02, -0.4, CREAM).box(1.66, 0.05, 0.68, 0, 0.8, -0.4, STONE_D).roof(1.62, 0.3, 0.64, 0, 0.85, -0.4, ROOF_OLD);
     oldRow(g, 0, 0.14, 1.5, -0.088, 7, 0.08, 0.15);
     oldRow(g, 0, 0.5, 1.5, -0.088, 7, 0.08, 0.15);
     g.box(0.5, 0.86, 0.1, 0, 0.02, -0.06, STONE).roof(0.56, 0.18, 0.12, 0, 0.88, -0.06, ROOF_OLD);
     g.panel(0.18, 0.3, 0, 0.02, -0.008, WOOD);
-    g.panel(0.26, 0.1, 0, 0.7, -0.008, '#ffffff').panel(0.07, 0.07, 0, 0.715, -0.006, '#d0302a');
+    g.panel(0.17, 0.17, 0, 0.69, -0.008, HASTANE_MAVI).add(harfH(0.12).translate(0, 0.775, -0.004), '#ffffff');
     g.box(1.0, 0.012, 0.6, 0, 0.02, 0.45, '#d9c9a3');
     tree(g, -0.7, 0.6); tree(g, 0.7, 0.6); tree(g, -0.75, 0.85, 0.9); tree(g, 0.75, 0.85, 0.9);
     return g.build();

@@ -93,6 +93,7 @@ yatirim.YATIRIM_KART.hepsi
 suslar.susVar
 suslar.obekSiniri
 uzay.UZAY_KART.basla
+hizmetler.ekipCikar
 hizmetler.saglikYapisi
 hizmetler.plajSaati
 hizmetler.HIZMET_RED.tek

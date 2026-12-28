@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { kalpGeo } from './isaret';
 import { deckHeightAt } from '../sim/terrain';
 import type { World } from '../sim/world';
 import { aracOfset, pose, walkerPose, type Car, type Pose } from '../sim/traffic';
@@ -271,10 +272,10 @@ function oldVehicles() {
   const fire = wagon('#c0302a')
     .cylinder(0.04, 0.1, 0, 0.12, -0.1, '#d8b25a', 10)
     .box(0.02, 0.015, 0.26, 0.05, 0.13, -0.04, '#8a6a44').box(0.02, 0.015, 0.26, -0.05, 0.13, -0.04, '#8a6a44').build();
-  // Hasta arabası: beyaz kapalı kasa, kırmızı haç
+  // Hasta arabası: beyaz kapalı kasa, önünde kalp
   const ambulance = wagon('#f2f2ee', -0.06, 0.24)
     .box(0.15, 0.08, 0.2, 0, 0.12, -0.07, '#f2f2ee')
-    .panel(0.05, 0.05, 0, 0.14, 0.031, '#d0302a')
+    .add(kalpGeo(0.026, 0.004).translate(0, 0.165, 0.03), '#e2574c')
     .box(0.16, 0.012, 0.22, 0, 0.2, -0.07, '#9a968d').build();
   // Polis: tek atlı kapalı siyah araba, fener
   const police = spoke(horse(new GeoBuilder(), 0, 0.14)

@@ -2,7 +2,7 @@ import { MEVSIM_IZI } from '../data/mevsim';
 import { izSaglam, kediIzi, type KediIz } from './kediIz';
 import { Rng } from './rng';
 import type { Building, World } from './world';
-import { HIZMETLER } from '../data/hizmetler';
+import { cagaGore, ekipCikar, HIZMETLER } from '../data/hizmetler';
 import { DEPREM, EKIPLER, EKIP_METIN, ETKI, KOMSU, KOMSU_METIN, MAC_HABER, KEDI, KEDI_METIN, OLAY, OLAYLAR, OLAY_TEKRAR, OLAY_TURLERI, olayTanimi, type OlayTuru, OLAY_SAAT, YAS_SEYREK, olaySaati, saatte } from '../data/olaylar';
 import type { HizmetId } from '../data/hizmetler';
 import { GUN } from '../data/zaman';
@@ -252,7 +252,7 @@ export class Events {
     if (h !== def.hizmet) return { text: EKIP_METIN.yanlis(`${def.ikon} ${def.ad}`, ekip(def.hizmet)), ok: false, soz: `${EKIP_METIN.yanlisSoz} ${ad(def.hizmet)}. ${EKIP_METIN.tekrar}` };
     ev.bekle = 0;
     if (!ev.yardim) { ev.yardim = true; ev.kalan *= OLAY.yardimCarpani; }
-    if (!this.send(ev)) return { text: def.yardimYok, ok: false };
+    if (!this.send(ev)) return { text: this.yardimYok(ev), ok: false };
     return { text: EKIP_METIN.dogru(ekip(h)), ok: true, soz: EKIP_METIN.dogruSoz };
   }
 
@@ -273,7 +273,7 @@ export class Events {
       if (!ev.ara) { ev.ara = true; ev.yardim = true; ev.bekle = KEDI.ara; this.version++; }
       return KEDI_METIN.ara;
     }
-    if (ev.durum === 'bekliyor' && ev.istasyon === undefined && !this.station(ev)) return def.yardimYok;
+    if (ev.durum === 'bekliyor' && ev.istasyon === undefined && !this.station(ev)) return this.yardimYok(ev);
     if (!ev.yardim) {
       ev.yardim = true;
       if (ev.durum !== 'yolda') ev.kalan *= OLAY.yardimCarpani;
@@ -388,7 +388,7 @@ export class Events {
     if (ev.iz && (ev.durum === 'bekliyor' || ev.bulan)) return '🐾';
     if (ev.durum !== 'bekliyor' || def.komsu) return def.aracIkon;
     if ((ev.bekle ?? 0) > 0 && this.station(ev)) return '❓'; // ekip seçimi bekliyor (Not 16): cevabı ele verme
-    return this.station(ev) ? def.aracIkon : HIZMETLER[def.hizmet].ikon;
+    return this.station(ev) ? def.aracIkon : HIZMETLER[ekipCikar('saglikOcagi', def.hizmet) ? 'saglikOcagi' : def.hizmet].ikon;
   }
 
   /** Arızalı tesis üretmez. */
@@ -414,19 +414,25 @@ export class Events {
     // Not 82: komşu olayları hep haber verir (çocuk yapabilsin diye), aralık sınırına takılmaz.
     if (tur !== 'hasar' && (OLAYLAR[tur].komsu || !this.haberTur.has(tur) || this.clock - this.haberSon >= OLAY.haberAra)) {
       const def = olayTanimi(ev);
-      this.news.push({ text: `${def.basladi} ${sent ? def.yolda : secilebilir && !ev.iz ? EKIP_METIN.dokun : def.yardimYok}`, i: b.i, j: b.j });
+      this.news.push({ text: `${def.basladi} ${sent ? def.yolda : secilebilir && !ev.iz ? EKIP_METIN.dokun : this.yardimYok(ev)}`, i: b.i, j: b.j });
       this.haberTur.add(tur);
       this.haberSon = this.clock;
     }
     return ev;
   }
 
-  /** Olaya en yakın uygun istasyon. */
+  /** Ekip gelemeyince ne kurulacağı; ambulans için en küçük yeterli yapı, eski çağda dispanser. */
+  private yardimYok(ev: Olay): string {
+    const m = olayTanimi(ev).yardimYok;
+    return ev.tur !== 'hastalik' ? m : ekipCikar('saglikOcagi', 'hastane') ? cagaGore(m, this.w.cag) : EKIP_METIN.hastaneYok;
+  }
+
+  /** Olaya en yakın uygun istasyon (ambulans hastaneden ya da sağlık ocağından). */
   private station(ev: Olay): Building | null {
     const want = OLAYLAR[ev.tur].hizmet;
     let best: Building | null = null, bd = Infinity;
     for (const b of this.w.buildings.values()) {
-      if (b.service !== want || this.w.roadAccess(b) < 0) continue; // yola bağlı olmayan istasyondan araç çıkamaz
+      if (!ekipCikar(b.service, want) || this.w.roadAccess(b) < 0) continue; // yola bağlı olmayan istasyondan araç çıkamaz
       const d = Math.abs(b.i - ev.i) + Math.abs(b.j - ev.j);
       if (d < bd) { bd = d; best = b; }
     }

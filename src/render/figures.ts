@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { GeoBuilder } from './geo';
+import { kalpGeo } from './isaret';
 
 /**
  * Görsel paket 1: yuvarlak hatlı araçlar ve yürüyen figürler.
@@ -119,8 +120,7 @@ export function roundMissionVehicles() {
   rbox(ambulance, 0.15, 0.13, 0.28, 0, 0.03, -0.01, 0.03, '#f7f7f4');
   rbox(ambulance, 0.152, 0.045, 0.06, 0, 0.1, 0.1, 0.014, GL);
   rbox(ambulance, 0.154, 0.024, 0.2, 0, 0.085, -0.04, 0.008, '#e8412c');
-  ambulance.add(new THREE.BoxGeometry(0.005, 0.04, 0.012).translate(0.078, 0.07, -0.06), '#e8412c').add(new THREE.BoxGeometry(0.005, 0.012, 0.04).translate(0.078, 0.07, -0.06), '#e8412c');
-  ambulance.add(new THREE.BoxGeometry(0.005, 0.04, 0.012).translate(-0.078, 0.07, -0.06), '#e8412c').add(new THREE.BoxGeometry(0.005, 0.012, 0.04).translate(-0.078, 0.07, -0.06), '#e8412c');
+  for (const s of [-1, 1]) ambulance.add(kalpGeo(0.022, 0.003).rotateY(s * Math.PI / 2).translate(s * 0.0755, 0.056, 0), '#e2574c'); // yanlarda kalp
   lightbar(ambulance, 0.158, 0.08);
   lamps(wheels(ambulance, [0.085, -0.085], 0.072), 0.05, 0.06, 0.13, -0.15);
 

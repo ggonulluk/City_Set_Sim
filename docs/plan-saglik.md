@@ -1,6 +1,6 @@
 # Sağlık ocağı (SORULAR 253)
 
-**Durum (2026-12-28): A-E onaylandı. 1. adım (`docs/gorsel-saglik-ocagi.png`) ve 2. adım (`docs/gorsel-koy-saglik.png`) yapıldı.** Taslak: `docs/gorsel-saglik-taslak.png`.
+**Durum (2026-12-28): A-E onaylandı ve üç adım da yapıldı: `docs/gorsel-saglik-ocagi.png`, `docs/gorsel-koy-saglik.png`, `docs/gorsel-hastane-ambulans.png`.** Taslak: `docs/gorsel-saglik-taslak.png`.
 
 ## Bugün
 - Evler 2. seviyeye çıkarken sağlık ister. Bunu karşılayan tek yapı hastane: 4 kare, 🪙2.500, bakım 300, 100 nüfusta açılır. Aynı aşamadaki okul 🪙1.000.
@@ -80,4 +80,4 @@ Bu sürede hiçbir şehirde 3. seviye ev çıkmadı; o geçiş yalnızca kural t
 ## Sıra (her biri ayrı commit, ayrı birleştirme)
 1. ✅ Yapı, kural, cümleler, denge testi ve yarıçap ölçümü. Dispanser de buraya alındı, yoksa 1900’de günümüz binası dururdu.
 2. ✅ Köy: liste, köy modeli, kutlanmış köyün korunması. Köyde de adı “Sağlık ocağı” (eski çağlarda Dispanser). Şehirdeki hastane ya da ocak köyün bütün evlerine yetişiyorsa ayrıca istenmez.
-3. Ambulans ve hastane işareti (1900 hastanesinin tabelası da).
+3. ✅ Ambulans ve hastane işareti (1900 hastanesinin tabelası da). Ambulans en yakın sağlık yapısından çıkar: hastane ya da ocak. Ambulansların üstündeki küçük kırmızı haçlar da kalp oldu. Kapatma: `SAGLIK_OCAGI.ambulans: false`.

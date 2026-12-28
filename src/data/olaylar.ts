@@ -74,7 +74,7 @@ export const OLAYLAR: Record<OlayTuru, OlayTanimi> = {
   },
   hastalik: {
     ad: 'Hasta komşu', ikon: '🤒', kapsam: 'saglik', hizmet: 'hastane', arac: AracTuru.Ambulans, sure: 8, kendiliginden: 70, agirlik: 1.2, bolgeler: [1],
-    cozuldu: 'Ambulans geldi, komşumuz iyileşiyor 💚', yardimYok: 'Hastane yok. Hastane kurarsan ambulans gelir 🚑',
+    cozuldu: 'Ambulans geldi, komşumuz iyileşiyor 💚', yardimYok: 'Sağlık ocağı yok. Sağlık ocağı kurarsan ambulans gelir 🚑',
     basladi: 'Bir komşumuz hastalandı 🤒', yolda: 'Ambulans yolda 🚑', aracIkon: '🚑',
   },
   kedi: {
@@ -253,6 +253,8 @@ export const EKIP_METIN = {
   dogruSoz: 'Doğru seçim! Ekip hemen yola çıktı',
   yanlisSoz: 'Hmm, bu iş için başka bir ekip gerekir.',
   tekrar: 'Bir daha dene!',
+  /** Ambulans yalnızca hastaneden çıkarken (`SAGLIK_OCAGI` kapalı). */
+  hastaneYok: 'Hastane yok. Hastane kurarsan ambulans gelir 🚑',
 };
 /** Sonbaharda Gönüllü günü (SORULAR 208): aynı olay, çöp yerine yaprak yığını. */
 export const YAPRAK_OLAY: OlayTanimi = {

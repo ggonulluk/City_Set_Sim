@@ -136,7 +136,10 @@ export interface HizmetTanimi {
  * Sağlık ocağı (SORULAR 253, docs/plan-saglik.md): 2. seviye eve yeter, 3. seviye (apartman) hastane ister.
  * `acik: false` eski kural: sağlık ocağı kurulamaz, bütün evler hastane ister.
  */
-export const SAGLIK_OCAGI = { acik: true };
+export const SAGLIK_OCAGI = { acik: true, /** Ambulans ocaktan da çıkar (en yakın sağlık yapısından); false: yalnızca hastaneden. */ ambulans: true };
+/** Bu yapı istenen ekibi gönderir mi. */
+export const ekipCikar = (yapi: HizmetId | undefined, ekip: HizmetId): boolean =>
+  yapi === ekip || (yapi === 'saglikOcagi' && ekip === 'hastane' && SAGLIK_OCAGI.acik && SAGLIK_OCAGI.ambulans);
 /** Sağlık isteyen eve önerilen en küçük yapı. */
 export const saglikYapisi = (): HizmetId => (SAGLIK_OCAGI.acik ? 'saglikOcagi' : 'hastane');
 

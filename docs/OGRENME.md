@@ -1037,3 +1037,6 @@ Eskiden tek bir ihtiyaç vardı: “sağlık”. Sağlık ocağını ona bağlas
 
 ## 419. Kural değişince eski ödüle ne olur?
 Köyün listesine yeni bir madde eklemek kolay, ama dün “tamam” olan köy bugün “eksik” görünürdü ve çocuk hiçbir şeyi bozmadan ödülünü kaybederdi. Bunu önlemek için kayda küçük bir iz koyduk: 1, köy eski listeyle kutlandı; 2, yeni listeyle. Eski kayıtlarda zaten 1 yazıyordu, bu yüzden dönüştürme gerekmedi. Programcılar buna geriye uyumluluk der. Kuralı değiştirirken hep şu soruyu sor: “Eski kurala göre kazanmış biri şimdi ne görecek?”
+
+## 420. Aynı soruyu tek yerde sormak
+“Bu binadan ambulans çıkar mı?” sorusu kodda iki ayrı yerde soruluyordu: olağan olaylarda ve çocuğun ekipleri yönettiği modda. İkisi de “bina hastane mi” diye bakıyordu. Yalnızca birini değiştirseydik ambulans bir modda ocaktan çıkar, ötekinde çıkmazdı. Bunun yerine soruyu tek bir işleve verdik; iki yer de ona soruyor. Kural bir daha değişirse tek satır yeter. Programcılar buna tek doğru kaynak der.

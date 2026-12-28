@@ -1,5 +1,5 @@
 import { CAGRILAR, MERKEZ, type Siddet } from '../data/merkez';
-import type { HizmetId } from '../data/hizmetler';
+import { ekipCikar, type HizmetId } from '../data/hizmetler';
 import { YATIRIM } from '../data/yatirim';
 import { EKIPLER, OLAYLAR } from '../data/olaylar';
 import { olayUygun, type Olay } from './events';
@@ -307,7 +307,7 @@ export class GorevMerkezi {
   }
 
   protected merkezler(h: HizmetId): number[] {
-    return [...this.w.buildings.values()].filter((b) => b.service === h && this.w.roadAccess(b) >= 0).map((b) => this.w.roadAccess(b));
+    return [...this.w.buildings.values()].filter((b) => ekipCikar(b.service, h) && this.w.roadAccess(b) >= 0).map((b) => this.w.roadAccess(b));
   }
 
   /** Süren çağrıların yerine tek yeni çağrı. */
