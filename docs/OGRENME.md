@@ -1034,3 +1034,6 @@ Sağlık ocağını ölçerken ilk sonuç “sağlık gelse de hiçbir ev büyü
 
 ## 418. Bir ihtiyacı ikiye bölmek
 Eskiden tek bir ihtiyaç vardı: “sağlık”. Sağlık ocağını ona bağlasaydık, ucuz ocak hastanenin yerini tamamen alırdı ve kimse hastane kurmazdı. Bu yüzden ihtiyacı ikiye ayırdık: “sağlık” küçük evlerin, “hastane” apartmanların ihtiyacı. Ocak yalnızca birincisini verir, hastane ikisini de. Böylece eski şehirler bozulmaz, çünkü hastanesi olan zaten ikisine de sahiptir. Yeni bir kural eklerken eskisini silmek yerine, eskiyi yeninin üst kümesi yapmak çoğu zaman en güvenli yoldur.
+
+## 419. Kural değişince eski ödüle ne olur?
+Köyün listesine yeni bir madde eklemek kolay, ama dün “tamam” olan köy bugün “eksik” görünürdü ve çocuk hiçbir şeyi bozmadan ödülünü kaybederdi. Bunu önlemek için kayda küçük bir iz koyduk: 1, köy eski listeyle kutlandı; 2, yeni listeyle. Eski kayıtlarda zaten 1 yazıyordu, bu yüzden dönüştürme gerekmedi. Programcılar buna geriye uyumluluk der. Kuralı değiştirirken hep şu soruyu sor: “Eski kurala göre kazanmış biri şimdi ne görecek?”

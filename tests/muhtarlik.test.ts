@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { SAGLIK_OCAGI, type HizmetId } from '../src/data/hizmetler';
 import { World, Zone, type Building } from '../src/sim/world';
 import { enYakinKare, kasabaSonuc, kasabaYap, koyBilgi, koyler, koyOf, koyYerleri } from '../src/sim/koy';
 import { buildDemoCity } from '../src/sim/demo';
@@ -131,5 +132,63 @@ describe('muhtarlık kartı (SORULAR 167)', () => {
     expect(koyBilgi(w, w.buildingAt(24, 31)!)).toBeNull();
     const d = buildDemoCity(), m = [...d.buildings.values()].find((b) => b.service === 'belediye' && d.koyHizmeti(b))!;
     expect(koyBilgi(d, m)!.kisi).toBeGreaterThan(0);
+  });
+});
+
+describe('köyde sağlık ocağı (SORULAR 253)', () => {
+  afterEach(() => { SAGLIK_OCAGI.acik = true; });
+  const kur = (w: World, m: Building, id: (typeof KOY_IHTIYAC)[number]) => {
+    const [i, j] = enYakinKare(koyYerleri(w, koyBilgi(w, m)!.koy, id), w.size, [m.i, m.j])!, y = w.hizmetYeri(i, j, id);
+    expect(w.placeService(y.i, y.j, id, y.yon)).toBe(true);
+  };
+  const ESKI = KOY_IHTIYAC.filter((id) => id !== 'saglikOcagi');
+  const yukle = (w: World) => World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
+  const ocak = (w: World) => [...w.buildings.values()].find((b) => b.service === ('saglikOcagi' as HizmetId))!;
+
+  it('yeni köy sağlık ocağı olmadan tamamlanmaz; ocak yıkılınca ödül biter', () => {
+    const { w, m } = koylu();
+    ESKI.forEach((id) => kur(w, m, id));
+    const tarla = [...w.buildings.values()].find((b) => b.service === 'tarla')!;
+    expect(koyBilgi(w, m)!.tamam).toBe(false);
+    kur(w, m, 'saglikOcagi');
+    expect(w.koyHizmeti(ocak(w))).toBe(true);
+    expect(w.fieldYield(tarla)).toBe(KOY.tamamVerim);
+    const y = yukle(w), o = ocak(y);
+    y.bulldoze([[o.i, o.j]]);
+    expect(y.koyTamam.muhtar.size).toBe(0);
+  });
+
+  it('listede sağlık ocağı yokken kutlanan köy ödülünü korur, ocak yalnızca öneri; yeniden kutlanmaz', () => {
+    SAGLIK_OCAGI.acik = false;
+    const { w, m } = koylu();
+    ESKI.forEach((id) => kur(w, m, id));
+    expect(koyBilgi(w, m)!.ihtiyac.map((x) => x.id)).toEqual(ESKI);
+    expect(w.koyTamam.muhtar.size).toBe(1);
+    SAGLIK_OCAGI.acik = true;
+    const y = yukle(w), ym = y.buildingAt(m.i, m.j)!;
+    const g = koyBilgi(y, ym)!;
+    expect(g.tamam).toBe(true);
+    expect(g.ihtiyac.find((x) => x.id === 'saglikOcagi')).toMatchObject({ durum: 'yok', oneri: true });
+    kur(y, ym, 'saglikOcagi');
+    expect(koyBilgi(y, ym)!.ihtiyac.some((x) => x.oneri)).toBe(false);
+    for (let t = 0; t < 200; t++) y.step();
+    expect(y.koyKutlama).toBeNull();
+    // Koruma yalnızca sağlık ocağı içindir: okul giderse köy yine eksik
+    const okul = [...y.buildings.values()].find((b) => b.service === 'okul')!;
+    y.bulldoze([[okul.i, okul.j]]);
+    expect(koyBilgi(y, ym)!.tamam).toBe(false);
+  });
+
+  it('köyde patika yeter', () => {
+    const { w } = koylu();
+    w.placePaths(alan(28, 31, 1, 6));
+    w.zoneTiles(alan(20, 36, 10, 3), Zone.Residential, 2);
+    expect(w.placeService(29, 35, 'saglikOcagi')).toBe(true);
+    expect(w.serviceConnected(w.buildingAt(29, 35)!)).toBe(true);
+  });
+
+  it('deneme şehrinin köyünde de var', () => {
+    const d = buildDemoCity();
+    expect([...d.buildings.values()].some((b) => b.service === 'saglikOcagi' && d.koyHizmeti(b) && d.serviceConnected(b))).toBe(true);
   });
 });

@@ -1,5 +1,5 @@
 import { KOY, KOY_IHTIYAC, type KoyIhtiyacId } from '../data/koy';
-import { YETERLI, type HizmetId, type Kapsam } from '../data/hizmetler';
+import { SAGLIK_OCAGI, YETERLI, type HizmetId, type Kapsam } from '../data/hizmetler';
 import { BINALAR } from '../data/binalar';
 import { TICKS_PER_HOUR, type Building, type World } from './world';
 
@@ -17,6 +17,8 @@ export interface KoyIhtiyac {
   durum: KoyDurum;
   /** Köyün kendi binası (yoksa null; şehirdeki bina yetişiyorsa durum yine 'var'). */
   bina: Building | null;
+  /** Yalnızca öneri: köy, bu madde listeye girmeden önce kutlandı; eksikliği köyü eksik yapmaz (SORULAR 253). */
+  oneri?: true;
 }
 export interface KoyBilgi {
   koy: Koy;
@@ -81,7 +83,7 @@ function deger(w: World, m: Uint8Array, i: number, j: number, W: number, D: numb
 }
 
 /** Şehirdeki bina köyün bütün evlerine yetişiyorsa ikincisi istenmez (ev kartıyla çelişmesin). */
-const KAPSAM_OF: Partial<Record<KoyIhtiyacId, Kapsam>> = { okul: 'egitim', itfaiye: 'yangin', polis: 'guvenlik' };
+const KAPSAM_OF: Partial<Record<KoyIhtiyacId, Kapsam>> = { okul: 'egitim', saglikOcagi: 'saglik', itfaiye: 'yangin', polis: 'guvenlik' };
 
 /** Muhtarlığın köyü; köyde değilse null. Saf: yalnızca okur. */
 export function koyBilgi(w: World, muhtar: Building): KoyBilgi | null {
@@ -98,11 +100,12 @@ export function koyBilgi(w: World, muhtar: Building): KoyBilgi | null {
     const l = icinde.get(b.service);
     if (l) l.push(b); else icinde.set(b.service, [b]);
   }
-  const ihtiyac = KOY_IHTIYAC.map((id): KoyIhtiyac => {
+  const ihtiyac = KOY_IHTIYAC.filter((id) => id !== 'saglikOcagi' || SAGLIK_OCAGI.acik).map((id): KoyIhtiyac => {
     const l = icinde.get(id) ?? [], kap = KAPSAM_OF[id], bagli = l.find((b) => w.serviceConnected(b));
     const yetisir = !!kap && evler.length > 0 && evler.every((e) => w.coverageAt(e.i, e.j, kap) >= YETERLI);
     const durum: KoyDurum = bagli || yetisir ? 'var' : l.length ? 'yolsuz' : w.isUnlocked('hizmet', id) ? 'yok' : 'kilitli';
-    return { id, durum, bina: bagli ?? l[0] ?? null };
+    const oneri = id === 'saglikOcagi' && muhtar.kutlandi === 1 && durum !== 'var';
+    return { id, durum, bina: bagli ?? l[0] ?? null, ...(oneri ? { oneri } : {}) };
   });
   return {
     koy,
@@ -110,7 +113,7 @@ export function koyBilgi(w: World, muhtar: Building): KoyBilgi | null {
     tarim: KOY.tarim.flatMap((id) => { const adet = icinde.get(id)?.length ?? 0; return adet ? [{ id, adet }] : []; }),
     ambar: icinde.has('ambar') ? w.ambarDurum() : null,
     ihtiyac,
-    tamam: ihtiyac.every((x) => x.durum === 'var'),
+    tamam: ihtiyac.every((x) => x.durum === 'var' || x.oneri),
   };
 }
 

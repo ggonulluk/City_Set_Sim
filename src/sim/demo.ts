@@ -10,6 +10,7 @@ import { MapEditor } from './mapEdit';
 import { cornerHeight, isBuildable, Tile, tileAt } from './terrain';
 import { RoadType } from '../data/yollar';
 import { KOY } from '../data/koy';
+import { enYakinKare, koyOf, koyYerleri } from './koy';
 import { Ray, VAPUR } from '../data/raylar';
 import { AKTARMA } from '../data/topluTasima';
 import { hash2 } from './rng';
@@ -456,6 +457,12 @@ function farms(w: World): void {
       if (w.serviceConnected(w.buildingAt(i, j)!)) done = true;
       else w.bulldozeTop([[i, j]]);
     }
+  // SORULAR 253: muhtarlığın köyüne sağlık ocağı (köy modeli)
+  const muhtar = [...w.buildings.values()].find((b) => b.service === 'belediye' && w.koyHizmeti(b)), koyu = muhtar && koyOf(w, muhtar);
+  if (muhtar && koyu && hizmetVar('saglikOcagi', w.cag)) {
+    const yer = enYakinKare(koyYerleri(w, koyu, 'saglikOcagi'), N, [muhtar.i, muhtar.j]);
+    if (yer) w.placeService(yer[0], yer[1], 'saglikOcagi');
+  }
 }
 
 function paintPatches(w: World): void {

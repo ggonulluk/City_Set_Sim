@@ -13,7 +13,7 @@ export const KOY = {
   yerBos: 10,
   tarim: ['tarla', 'ciftlik', 'bahce'] as HizmetId[],
   /** Not 116: köyün ortasında köy modelini ve adını alan hizmetler (kural ve kapsam aynı). */
-  kirsalModel: ['itfaiye', 'polis', 'belediye', 'okul'] as HizmetId[],
+  kirsalModel: ['itfaiye', 'polis', 'belediye', 'okul', 'saglikOcagi'] as HizmetId[],
   /**
    * Not 116: köydeki patika araç yolu da sayılır (hizmet binası bağlanır, görev aracı geçer).
    * Araç patikada sokağın bu katı hızla gider.
@@ -95,8 +95,9 @@ export const KOY_METIN = {
 };
 
 /** Muhtarlık kartında sorulan köy ihtiyaçları (şehir ihtiyaçları sorulmaz: köy köy kalır). */
-export type KoyIhtiyacId = 'tarla' | 'ambar' | 'okul' | 'itfaiye' | 'polis';
-export const KOY_IHTIYAC: KoyIhtiyacId[] = ['tarla', 'ambar', 'okul', 'itfaiye', 'polis'];
+export type KoyIhtiyacId = 'tarla' | 'ambar' | 'okul' | 'saglikOcagi' | 'itfaiye' | 'polis';
+/** Sağlık ocağının köy adı yok: köyde de adı aynı (eski çağlarda Dispanser, SORULAR 253). */
+export const KOY_IHTIYAC: KoyIhtiyacId[] = ['tarla', 'ambar', 'okul', 'saglikOcagi', 'itfaiye', 'polis'];
 
 /** Muhtarlık kartının ekran yazıları (okunmaz). */
 export const KOY_KART = {

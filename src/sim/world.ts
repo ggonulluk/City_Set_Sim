@@ -51,7 +51,7 @@ import { HIZMETLER as HZ } from '../data/hizmetler';
 import { DIS, OTOGAR } from '../data/araclar';
 import { findIstek } from './istek';
 import { GOREV_TAMAM, MOLA } from '../data/gorevler';
-import { cagaGore, ADA, YAZ, YAZ_METIN, KIYI_DUZLE, GIDA, HAM, HIZMETLER, TAZE, hizmetAd, hizmetVar, ihtiyaclar, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type HizmetRed, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
+import { cagaGore, SAGLIK_OCAGI, ADA, YAZ, YAZ_METIN, KIYI_DUZLE, GIDA, HAM, HIZMETLER, TAZE, hizmetAd, hizmetVar, ihtiyaclar, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type HizmetRed, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
 import type { Yardim } from '../data/eylem';
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
 import { MapEditor, type EditGuard } from './mapEdit';
@@ -150,8 +150,8 @@ export interface Building {
   facing: number;
   /** Oyuncu döndürdü: yol sonradan gelse de kendiliğinden dönmez. */
   turned?: boolean;
-  /** Muhtarlık: köyünün tamamlanması bir kez kutlandı (SORULAR 167). */
-  kutlandi?: true;
+  /** Muhtarlık: köyünün tamamlanması bir kez kutlandı (SORULAR 167). 1: listede sağlık ocağı yokken (ödülü korunur, 253), 2: varken. */
+  kutlandi?: 1 | 2;
   /** Oyuncunun boyadığı renk (Not 18; BINA_RENK sırası, 1'den). Bina büyüse de kalır. */
   renk?: number;
   /** Görsel çeşitlilik için. */
@@ -762,7 +762,7 @@ export class World {
       ...(this.vapurlar.length ? { vapur: this.vapurlar.map(([a, b]) => [a, b] as [number, number]) } : {}),
       ...(this.pistes.length ? { pistes: this.pistes.map((p) => [...p]) } : {}),
       ...(this.map === 'ozel' || this.treesEdited ? { treeList: t.trees.flatMap((tr) => [Math.round(tr.x * 100), Math.round(tr.z * 100), tr.kind, Math.round(tr.scale * 100), Math.round(tr.rot * 100)]) } : {}),
-      buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick, b.w ?? 1, b.d ?? 1, b.service ?? '', b.turned ? 1 : 0, b.cag ?? '', ...(b.renk ? [b.kutlandi ? 1 : 0, b.renk] : b.kutlandi ? [1] : [])]),
+      buildings: [...this.buildings.values()].map((b) => [b.id, b.i, b.j, b.zone, b.level, b.facing, b.variant, b.bornTick, b.w ?? 1, b.d ?? 1, b.service ?? '', b.turned ? 1 : 0, b.cag ?? '', ...(b.renk ? [b.kutlandi ?? 0, b.renk] : b.kutlandi ? [b.kutlandi] : [])]),
     };
   }
 
@@ -831,7 +831,7 @@ export class World {
       if (row[10]) b.service = row[10] as unknown as HizmetId;
       if (row[11]) b.turned = true;
       if (row[12]) b.cag = row[12] as Cag;
-      if (row[13]) b.kutlandi = true;
+      if (row[13]) b.kutlandi = Number(row[13]) === 2 ? 2 : 1;
       if (row[14] && BINA_RENK[Number(row[14]) - 1]) b.renk = Number(row[14]);
       w.buildings.set(w.idx(i, j), b);
     }
@@ -4076,7 +4076,7 @@ export class World {
     for (const k of this.koyTamam.muhtar) {
       const b = this.buildings.get(k)!;
       if (b.kutlandi) continue;
-      b.kutlandi = true;
+      b.kutlandi = SAGLIK_OCAGI.acik ? 2 : 1;
       this.koyKutlama = [b.i, b.j];
       this.events.news.push({ text: KOY_METIN.tamamlandi, i: b.i, j: b.j });
       this.gunlugeYaz('🎉', GUNLUK_METIN.koyTamam);

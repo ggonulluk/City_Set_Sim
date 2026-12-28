@@ -2738,6 +2738,19 @@ Object.assign(SERVICE_MODELS, {
     citSirasi(g, -0.45, 0.45, 0.45);
     return g.build();
   },
+  'hizmet-saglikOcagi@kirsal': () => {
+    // Köy sağlık ocağı: badanalı tek oda, sundurmalı kapı, bahçede kalpli levha, alçak çit
+    const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, BASE).box(0.95, 0.03, 0.95, 0, 0, 0, KIRSAL_CIM);
+    g.box(0.66, 0.34, 0.46, -0.04, 0.02, -0.16, BADANA).box(0.67, 0.07, 0.47, -0.04, 0.02, -0.16, '#c9a27a');
+    gable(g, 0.76, 0.2, 0.58, -0.04, 0.36, -0.16, '#c0573d');
+    g.panel(0.14, 0.25, -0.2, 0.02, 0.076, WOOD).panel(0.12, 0.14, 0, 0.14, 0.076, GLASS, 1).panel(0.12, 0.14, 0.18, 0.14, 0.076, GLASS, 1);
+    g.box(0.3, 0.02, 0.16, -0.2, 0.3, 0.14, '#a5673f').box(0.02, 0.29, 0.02, -0.33, 0.02, 0.2, WOOD).box(0.02, 0.29, 0.02, -0.07, 0.02, 0.2, WOOD);
+    g.box(0.02, 0.3, 0.02, 0.34, 0.02, 0.22, WOOD).box(0.18, 0.16, 0.02, 0.34, 0.3, 0.22, '#ffffff');
+    kalp(g, 0.34, 0.385, 0.232, 0.05);
+    g.box(0.14, 0.012, 0.4, -0.2, 0.026, 0.27, '#d9c9a3');
+    citSirasi(g, -0.45, -0.3, 0.45, '#fff8ec'); citSirasi(g, -0.1, 0.45, 0.45, '#fff8ec');
+    return g.build();
+  },
   'hizmet-polis@kirsal': () => {
     // Köy karakolu: tek katlı taş yapı, mavi kapı ve pervazlar, bayrak, nöbet kulübesi, çit
     const g = kirsalTaban();

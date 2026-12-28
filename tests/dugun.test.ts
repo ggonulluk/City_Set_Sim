@@ -55,10 +55,10 @@ describe('düğün konvoyu (SORULAR 208, 3. adım)', () => {
 
   it('derste, sakin açılışta ve küçük köyde çıkmaz; kayıttan sonra aynı ay yinelenmez', () => {
     const w = World.fromSave(kayit);
-    // Beş ay, her ayda altı saat: konvoy kaç kez çıkıyor
+    // Sekiz yılın ilkbahar ve yazı, her ayda altı saat: bayram olan ay ve zarı tutmayan ay elenir, tek yıl yetmez
     const dene = (o: () => void) => {
       let n = 0;
-      for (let g = 2; g < 7; g++) {
+      for (const g of Array.from({ length: 40 }, (_, k) => Math.floor(k / 5) * 12 + 2 + (k % 5))) {
         gun(w, g); w.dugunGun = -1;
         for (let h = 0; h < 6; h++) {
           w.events.news.length = 0; w.traffic.cars = []; w.events.sakin = 0; o();

@@ -880,7 +880,7 @@ export class Hud {
       : `<div class="kp">${parca.map((x) => `<span>${x}</span>`).join('')}</div><small>${g.tamam ? `${E.tamam}<br>${E.verim(Math.round((KOY.tamamVerim - 1) * 100))}` : E.ihtiyac}</small>`
       + `<div class="ki">${g.ihtiyac.map((x) => {
         const ad = (x.durum !== 'var' || x.bina) && KOY_HIZMET_AD[x.id] || hizmetAd(x.id, this.cag); // şehirdeki yetişiyorsa şehirdeki adı
-        return `<button data-koy="${x.id}" class="${x.durum}">${hizmetIkon(x.id, this.cag)} <small>${ad}</small><i>${isaret[x.durum]}</i></button>`;
+        return `<button data-koy="${x.id}" class="${x.oneri ? 'oneri' : x.durum}">${hizmetIkon(x.id, this.cag)} <small>${ad}</small><i>${x.oneri ? '+' : isaret[x.durum]}</i></button>`;
       }).join('')}</div><button data-kasaba="sor" class="kasabasec">${E.kasaba}</button>`;
     if (k.dataset.h !== html) { k.dataset.h = html; k.innerHTML = html; }
   }
