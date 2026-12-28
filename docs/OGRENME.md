@@ -1085,3 +1085,6 @@ Meydandaki süslerin hepsi küçüktü, bu yüzden yayalar, bando ve kalabalık 
 
 ## 435. Kare mi, çizgi mi?
 Oyunun kuralları kare kare düşünür: “bu su karesinin yanında kara var mı?” Ama göz kareyi görmez, kıyı çizgisini görür. İlk denemede tekne karenin kenarına paralel duruyordu; kordon eğri olunca müşteriler suyun içinde kaldı. Çözüm: kural kareyle çalışmaya devam ediyor, görüntü ise kıyıyı iki noktadan yoklayıp aradaki eğimi buluyor ve tekneyi ona göre döndürüyor. İki noktadan eğim bulmak, okuldaki doğru denkleminin ta kendisi. Kurallar basit kalsın, görüntü ince ayar yapsın: ikisini ayırmak ikisini de kolaylaştırır.
+
+## 436. Önce ölç, sonra karar ver
+Baraj için ilk akla gelen kural “gerçek bir vadiyi kapatsın” idi: doğru ve güzel. Ama kod yazmadan önce haritalarda sayınca, böyle yerlerin çoğu haritada yalnızca birkaç tane, Geniş ova’da ise neredeyse hiç olmadığı çıktı. O kuralla çocuk barajı kuracak yer bulamazdı. Üç yöntemi aynı haritalarda saydık ve yatağı oyan yöntem kıyıların kabaca yarısında çalıştı. Birkaç dakikalık ölçüm, günler süren yanlış bir geliştirmeyi önler: buna mühendislikte “fizibilite” (yapılabilirlik) denir.

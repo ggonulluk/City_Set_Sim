@@ -1,0 +1,43 @@
+# Baraj gölü: duvar, arkasında gerçek göl (SORULAR 269)
+
+**Durum (2026-12-28): plan ve taslak hazır, onay bekliyor. Kod yok.** Taslak: `docs/gorsel-baraj-taslak.png` (oyunun içinde deneme çizimi; Nehir vadisi, harita 42). Bugünkü hâl: `docs/gorsel-baraj-bugun.png`.
+
+## Sorun
+Barajın suyu modelin içinde küçük bir kutu. Yanındaki nehirden yüksekte, yan duvarlı ve çevresinden kopuk. Doluluk (`world.baraj`) yalnızca kartta görünüyor; şehirde bir şey değişmiyor.
+
+## Öneri
+- Baraj duvarı suya bakar, **arkasındaki araziye göl yatağı açılır** (26 kare).
+- Göl **doluluğu gösterir**: yağmurda kıyıya kadar dolar, kurak yazda çekilir ve kumlu dibi görünür.
+- Savaktan çıkan su küçük bir dereyle nehre ya da göle ulaşır.
+- Kurarken göl yatağı (mavi) ve duvarın yeri (yeşil) önceden görünür.
+
+## Ölçülenler
+Boş haritalarda sayıldı (her tür 3 tohum, İstanbul 1; suya bakan ve üç kareye yer olan kıyılar).
+
+| Yöntem | Sonuç |
+|---|---|
+| Yalnızca doğal vadiyi kapatmak (duvar en çok 7 kare, su 0,6 birim yüksek) | Harita başına çoğu zaman 1-6 ayrı bölge; Geniş ova’da 10 haritanın 3’ünde hiç yok. Su 1 birim yükselince ova’da 10 haritanın 9’unda yok |
+| Alçak yerleri setle çevirmek (en çok 0,6 birim) | Kıyıların %0-7’si; göl set halkasıyla çevrili, doğal durmuyor |
+| **Yatağı oymak + en çok 0,25 birim toprak set** | Vadi %55-73, ova %62-72, dağ %42-68, ada %43-51, İstanbul %38 |
+
+Seçilen üçüncü yöntem. Hazır deneme şehri dolu olduğu için orada 359 kıyı yerinden yalnızca 9’u uyuyor: **kalabalık şehirde baraja yer bulmak zorlaşır.**
+
+## Kararlar
+- **A. Gölü kim çizer?** Oyun, dokunulan yere göre kendisi yerleştirir; çocuk yalnızca yer seçer. (Öneri) Öbür seçenek göl alanını elle çizmek: 5-8 yaş için zor.
+- **B. Eski barajlar** olduğu gibi kalır; yıkıp yeniden kurunca yeni göl gelir. (Öneri) Kendiliğinden çevirmek oyuncunun evini ya da yolunu su altında bırakabilir.
+- **C. Göl alanında ev ya da yol varsa** baraj oraya kurulmaz, nedeni söylenir. (Öneri) Ağaçlar kesilir.
+- **D. Yer yoksa** daha küçük göl denenir (en az 12 kare), o da olmazsa “Burada göle yer yok” denir. (Öneri) Küçük gölün ne kadar yer açtığı henüz ölçülmedi; ilk adımda ölçülecek.
+- **E. Yıkınca** arazi eski hâline döner, kesilen ağaçlar dönmez. (Öneri)
+- **F. Denge değişmez:** fiyat, bakım ve su üretimi aynı; yalnızca görüntü ve yer kuralı değişir. (Öneri)
+
+## Dikkat edilecek çelişkiler
+- Oyunda bütün sular tek yükseklikte. Baraj gölü daha yüksekte olduğu için kendi su yüzeyi olmalı; vapur, gemi, plaj ve balıkçı onu deniz saymaz.
+- Göl karelerine bina, yol, süs konmaz; arazi fırçası gölü bozamaz; metro ve tünel altından geçemez.
+- Göl ve kazılan arazi kayda girer; geri al ikisini birlikte alır.
+- Kıyı yolunu su basması (262) kuralının baraj gölünü sayıp saymayacağına ayrıca bakılır; öneri: saymaz.
+- ✋ Taşı ve ↻ döndür: yön suya göre seçildiği için döndürme kapalı; taşımak yeni göl kazmak demek, ilk sürümde kapalı.
+- Boru görünümündeki damla, su dersi, 🔍 bul ve kar görüntüsü yeni duvarla denenir.
+
+## Adımlar (her biri ayrı main’e, tek satırla kapanır; kapalıyken bugünkü baraj)
+1. **Göl ve duvar:** yer bulma, önizleme, kazı, kayıt, geri al, yıkma; göl sabit dolulukta.
+2. **Canlı su:** doluluğa göre yükselip çekilme, savak ve dere, yağmurda ve kurakta haber metni.
