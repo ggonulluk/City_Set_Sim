@@ -62,6 +62,7 @@ Oyunu telefon ve tablette, Google Play, App Store ve Steam'de yayımlamak için 
 - [ ] Sesler (1. bölüm), Freesound kayıtları (CC0), İstanbul yükseklik verisi atıfları, Twemoji simgeleri (CC BY 4.0), Three.js ve öteki paketlerin lisans listesi. Başlangıç: `public/KAYNAKLAR.md`.
 - [ ] Oyun simgesinin ve mağaza görsellerinin nasıl üretildiği yazılsın.
 - [ ] "Minik Şehir" adı mağazalarda ve marka kaydında kullanılıyor mu.
+- [ ] Hastanenin çatısındaki kırmızı haç kalksın: işaret Cenevre Sözleşmeleri ile korunuyor, izinsiz kullanılmaz (`docs/plan-saglik.md` karar E; hukuki görüş değildir).
 - [ ] Takım adları gerçek kulüplere benzemiyor mu.
 
 **Cihaz denemesi**
@@ -73,7 +74,7 @@ Bugünkü durum: hesap, şifre, sohbet, ödeme ve oyuncu verisi tutan sunucu yok
 
 **Şimdi (kullanıcı yapar)**
 - [ ] GitHub hesabında iki adımlı doğrulama, benzersiz şifre, kurtarma kodlarının güvenli yerde saklanması.
-- [ ] `main` dalına koruma: zorla gönderme ve silme kapalı.
+- [x] `main` dalına koruma: zorla gönderme ve silme kapalı (kullanıcı kurdu, 2026-12-28 denetlendi: kural etkin, istisna yok).
 
 **Her ay ya da kütüphane eklenince (Claude yapar)**
 - [ ] `npm audit`; yeni kütüphane gerçekten gerekli mi; sürümler kilit dosyasında sabit. Son bakış 2026-12-27: yayın bağımlılıklarında 0 açık.

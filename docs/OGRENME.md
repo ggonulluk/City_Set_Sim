@@ -1028,3 +1028,6 @@ Kent meydanı için deneme şehrine tek bir patika karesi eklenince siren rotas�
 
 ## 416. Bilgisayar bir marşı dosyasız nasıl çalar?
 Bandonun marşı bir ses dosyası değil, 64 sayılık bir liste: her sayı bir nota, 0 “önceki nota uzasın”, −1 “sus” demek. Kod her notayı çalınacağı anda üretir: iki testere dişi dalga ve açılıp kapanan bir süzgeç boruya, hızla sönen hışırtı trampete, kalından inen kısa bir ses davula benzer. Zamanlama ekran karesine bırakılmaz, çünkü kareler düzensiz gelir ve ritim aksar. Kod çeyrek saniye ilerisini ses kartının kendi saatine yazar, kart da tam vaktinde çalar. Çalgıcıların kolları da aynı saate bakar; bu yüzden müzikle birlikte hareket ederler.
+
+## 417. Ölçümün kendisi bozuk olabilir mi?
+Sağlık ocağını ölçerken ilk sonuç “sağlık gelse de hiçbir ev büyümüyor” dedi. Hastaneli deneme olmasa buna inanabilirdim. Ama hastanenin işe yaradığını zaten biliyorduk; o da sonuç vermeyince sorun sağlıkta değil, deneme şehrindeydi: su kulesi yolun üstüne denk gelmiş, hiç kurulmamıştı. Sonucunu önceden bildiğin bu denemeye kontrol denir. Yeni bir şeyi ölçerken yanına bir kontrol koy; kontrol yanlış çıkarsa önce ölçümü düzelt.
