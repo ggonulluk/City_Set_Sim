@@ -1,6 +1,6 @@
 # Takvimde gün, 10 Kasım, mahya, kent meydanı ve bando (SORULAR 251 + 252)
 
-**Durum (2026-12-27): A-F önerildiği gibi onaylandı; 1. ve 2. adım bitti.** Taslak: `docs/gorsel-takvim-meydan-taslak.png` (oyunun içinde, gerçek modellerle; bando, direk ve mahya deneme çizimi).
+**Durum (2026-12-27): A-F önerildiği gibi onaylandı; 1-3. adımlar bitti.** Taslak: `docs/gorsel-takvim-meydan-taslak.png` (oyunun içinde, gerçek modellerle; bando, direk ve mahya deneme çizimi).
 
 ## Temel zorluk
 Bir oyun günü bir ay sürer (6 dakika), yıl 72 dakikadır. Günü gerçek yapmak bütçeyi, tarımı, mevsimi ve maçları bozardı. Bu yüzden gün **yalnızca görünen tarihtir**: saatten hesaplanır, kayda yazılmaz, hiçbir kuralı değiştirmez.
@@ -20,8 +20,9 @@ Bir oyun günü bir ay sürer (6 dakika), yıl 72 dakikadır. Günü gerçek yap
 ## Ramazan ve mahya
 - Tarih gerçek takvime uyar: her yıl yaklaşık 11 gün geri kayar, iki aya yayılabilir, bazı yıllarda iki kez başlar. Basit formül 1902-2097 arasında 202 Ramazan için denendi: 138’i tam, ötekiler en çok 1 gün farklı.
 - Mahya yalnızca gece yanar; İstanbul haritasında Sultanahmet, Süleymaniye ve Ayasofya’da, iki minare arasında.
-- Yazılar kısa olmalı ki okunsun: SEVGİ, BARIŞ, PAYLAŞ, son günlerde ELVEDA. Dönüşümlü.
-- Bir Ramazan toplam yaklaşık 6 dakika, mahyanın yandığı gece kısmı yaklaşık 2,5 dakika sürer.
+- Yazılar kısa olmalı ki okunsun: SEVGİ, BARIŞ, PAYLAŞ, son gece ELVEDA. Her oyun saatinde değişir.
+- 1929’dan önce yazı yerine resim (hilal, yelkenli, lale): yeni harfler Kasım 1928’de kabul edildi.
+- Bir Ramazan toplam yaklaşık 6 dakika, mahyanın yandığı gece kısmı yaklaşık 2-2,5 dakika sürer.
 
 ## Kent meydanı
 - Yeni bina yok. Tanım: yan yana en az **9 meydan taşı** (3×3) + bitişiğinde ya da üstünde çeşme, heykel, anıt ya da saat kulesi + yola bağlantı. Önce 12 kare önermiştim; taslakta 10 kişilik bando 3×3’e rahat sığdı ve oyuncuların kurduğu küçük meydanlar da sayılır.
@@ -42,7 +43,7 @@ Bir oyun günü bir ay sürer (6 dakika), yıl 72 dakikadır. Günü gerçek yap
 - F. Bando müziği özgün; İstiklal Marşı ve bilinen marşlar kullanılmaz (İstiklal Marşı’nda herkesin ayakta durması gerekir, oyun içinde fon müziği olması uygun düşmez).
 
 ## Sıra (her biri ayrı commit, ayrı birleştirme, tek satırlık kapatma)
-1. ✅ Önemli günde tarih (`TARIH.acik`). 2. ✅ 10 Kasım (`ANMA.acik`; `docs/gorsel-10-kasim.png`). 3. Mahya. 4. Kent meydanı ve görevi. 5. Bando, müzik ve iki yeni bayram.
+1. ✅ Önemli günde tarih (`TARIH.acik`). 2. ✅ 10 Kasım (`ANMA.acik`; `docs/gorsel-10-kasim.png`). 3. ✅ Mahya (`MAHYA.acik`; `docs/gorsel-mahya.png`). 4. Kent meydanı ve görevi. 5. Bando, müzik ve iki yeni bayram.
 
 ## Denetlenecek
 Telefonda saat kutusunun genişliği (tarih uzuyor); 1881 – ∞ yazısının sağ şerit ve görev rozetiyle çakışması; 09:05’te açık kart, ders, tur, bisiklet turu, takip ve kendi şehrindeki ekip çağrısı; saat atlayan ⏩; kayıttan 09:05 sonrasında açılış (tören tekrar etmesin); çağ geçişinde yıl; karlı ve kapsam görünümü; üçgen bütçesi (bando ve izleyici tek çizim çağrısı). Tarihler (arandı, 2026-12-27): 19 Mayıs 3466 sayılı kanunla 20 Haziran 1938’de bayram oldu, yani ilk resmî kutlama 1939; 30 Ağustos 1926 tarihli kanunla (ataturkansiklopedisi.gov.tr). 10 Kasım’ın 1939 başlangıcı ilk ölüm yıldönümü olduğu içindir; o yılki sirenin kaynağı bulunamadı.

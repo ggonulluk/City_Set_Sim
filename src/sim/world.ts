@@ -72,6 +72,8 @@ import { kurakTahmini, rampaOlan, merkezOf, universiteVar, uzayHaberi, uzayKayit
 import { UZAY_KART, UZAY_METIN } from '../data/uzay';
 import { DUGUN, DUGUN_METIN } from '../data/dugun';
 import { GOC_METIN } from '../data/goc';
+import { MAHYA_METIN } from '../data/mahya';
+import { mahyaAt, mahyaCamileri } from './mahya';
 import { TAKIM_ADLARI, TAKIM_KART, TAKIM_NESE, SPORLAR, SPOR_SIRASI, type SporId } from '../data/takim';
 import { kupaSaat, macHaberi, macSaat, sporOf, takimGelir, takimHaberi, takimKayit, takimSaat, takimYukle, type Takim } from './takim';
 import { gunlugeYaz, gunlukSaat, gunlukYukle, yeniGunluk, type Gunluk, type YilAni } from './gunluk';
@@ -2689,6 +2691,19 @@ export class World {
     this.takvimSon = id;
   }
 
+  /** Son duyurulan Ramazan (kayda yazılmaz; yüklemeden sonraki ilk saat yanan mahyayı bilinir sayar). */
+  private mahyaNo: number | null | undefined = undefined;
+  /** SORULAR 251: Ramazan’da bir kez, mahyalar yanınca haber. İlk adımlarda, sakin açılışta ve başka haber varken bekler. */
+  private mahyaSaat(): void {
+    if (this.map !== 'istanbul') return;
+    const an = mahyaAt(this.ay, this.hour + 1e-6, this.year), cami = an && an.no !== this.mahyaNo ? mahyaCamileri(this)[0] : undefined;
+    if (this.mahyaNo === undefined) { this.mahyaNo = cami ? an!.no : null; return; }
+    if (!cami || this.mesgul || this.merkez || this.events.sakin > 0 || this.events.news.length) return;
+    this.mahyaNo = an!.no;
+    this.events.news.push({ text: MAHYA_METIN.haber, i: cami.i, j: cami.j });
+    this.gunlugeYaz(MAHYA_METIN.ikon, MAHYA_METIN.gunluk);
+  }
+
   private gocHaber: [number, number] | null = null;
   /** Son leylek haberinin gösterdiği kare (kayda yazılmaz). */
   gocYeri(): [number, number] | null { return this.gocHaber; }
@@ -3553,7 +3568,7 @@ export class World {
         if (a) { this.acilirHaber = true; const k = a.orta[0]; this.events.news.push({ text: KOPRU_METIN.acildi, i: k % this.size, j: Math.floor(k / this.size) }); }
       }
     }
-    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); this.ambarSaat(); this.hasatSaat(); oylamaSaat(this); this.rozetSaat(); this.organizeSaat(); this.koyKutla(); this.yazSaat(); this.takvimSaatlik(); this.gocSaat(); this.takimSaatlik(); this.uzaySaatlik(); this.komsuSaatlik(); this.dugunSaat(); this.gunlukSaatlik(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
+    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); this.ambarSaat(); this.hasatSaat(); oylamaSaat(this); this.rozetSaat(); this.organizeSaat(); this.koyKutla(); this.yazSaat(); this.takvimSaatlik(); this.mahyaSaat(); this.gocSaat(); this.takimSaatlik(); this.uzaySaatlik(); this.komsuSaatlik(); this.dugunSaat(); this.gunlukSaatlik(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
     if (this.tick === this.gunBitis) {
       this.yolcuDostu++;
       this.events.news.push({ text: TOPLU_METIN.haberGunBitti, i: -1, j: -1 });

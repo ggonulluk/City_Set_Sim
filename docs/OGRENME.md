@@ -1019,3 +1019,6 @@ Ekranda iki zaman göstergesi varsa (gökyüzü ve tarih), oyuncu ikisinin birli
 
 ## 413. Bir parçayı değil, zamanı durdur
 Trafiği dondurmanın iki yolu var: her aracın hızını sıfırlamak ya da oyunun saatini ilerletmemek. İlkinde yeni araçlar çıkmaya, ışıklar dönmeye, olayların süresi akmaya devam eder ve sistem bozulur. İkincisinde her şey aynı anda durur ve kaldığı yerden sürer. Ortak bir saat kullanan sistemlerde duraklatma tek satırlık, güvenli bir iştir.
+
+## 414. Ayın takvimi neden kayar?
+Ramazan, Ay’a göre hesaplanan takvimdedir. Ay’ın bir turu yaklaşık 29,5 gün sürer, on ikisi 354 gün eder; Güneş yılı ise 365 gündür. Aradaki 11 gün yüzünden Ramazan her yıl biraz erken gelir ve yaklaşık 33 yılda bütün mevsimleri dolaşır. Kodda bunun için tablo gerekmedi: bilinen bir başlangıç günü ve 354,367 sayısı yetti. Doğruluğunu, bilgisayarın hazır takvimiyle 150 yılı karşılaştıran bir test denetliyor.

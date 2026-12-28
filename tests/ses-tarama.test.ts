@@ -11,6 +11,7 @@ import { OTEL_METIN, PAZAR_METIN } from '../src/data/pazarOtel';
 import { YATIRIM_METIN } from '../src/data/yatirim';
 import { CAGRILAR, MERKEZ_METIN, YONET, YONET_METIN } from '../src/data/merkez';
 import { GOC_METIN } from '../src/data/goc';
+import { MAHYA_METIN } from '../src/data/mahya';
 import { REFAH_GURULTU_BUYUK } from '../src/data/refah';
 import { UYDU_RENK, UZAY_METIN } from '../src/data/uzay';
 import { DUGUN_METIN } from '../src/data/dugun';
@@ -92,6 +93,7 @@ it('okunan sabit metinlerin hepsi seslendirme listesinde (bütün çağlar)', ()
   for (const r of Object.values(ROZETLER)) { bak('rozet', `${ROZET_METIN.yeniSoz} ${r.ad}. ${r.neden}`); bak('rozetKat', `${r.ad}. ${ROZET_METIN.katSoz}`); }
   agac('otel', OTEL_METIN); for (const x of [PAZAR_METIN.acik, PAZAR_METIN.kapali]) bak('pazar', `${x} ${PAZAR_METIN.urun}`); bak('pazar', PAZAR_METIN.musteriYok);
   for (const x of [GOC_METIN.haberGit, GOC_METIN.haberDon, GOC_METIN.dokun]) bak('goc', x);
+  bak('mahya', MAHYA_METIN.haber);
   bak('dugun', DUGUN_METIN.haber);
   { const { renkSec: _, ...soz } = UZAY_METIN; agac('uzay', soz); } bak('uzay', REFAH_GURULTU_BUYUK); for (const s of [UZAY_METIN.rampada, UZAY_METIN.gokte]) bak('uzay', `${UZAY_METIN.bitti.deneme} ${s}`); bak('uzay', `${UZAY_METIN.bitti.deneme} ${UZAY_METIN.hazir}`); for (const r of UYDU_RENK) bak('uydu', `${r.ad}.`);
   for (const t of OYUN_TURLERI) bak(`tur ${t}`, turSozu(t));
