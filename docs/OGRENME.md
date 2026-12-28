@@ -1061,3 +1061,6 @@ Düğün 19'dan önce çıkmalıydı ama test 19'da da çıktığını gösterdi
 
 ## 427. Işığın kenarı neden yumuşak olmalı
 Kestanecinin mangalı gece yere turuncu ışık vuruyor. İlk denemede bu, düz renkli bir daireydi ve yere yapıştırılmış kâğıt gibi durdu. Gerçekte ışık kaynaktan uzaklaştıkça azalır, belli bir kenarı yoktur. Çözüm yeni bir lamba eklemek değildi: aynı dairenin ortasına parlak, kenarına siyah renk verdik, aradaki geçişi ekran kartı kendisi doldurdu. Işığı zemine ekleyerek çizdiğimiz için siyah kenar hiçbir şey eklemiyor, yani görünmüyor. Gerçek lamba her karede yeniden hesap ister; bu yöntem neredeyse bedava.
+
+## 428. Kareyi tut, eğriyi göster
+Şehrimiz karelerden oluşuyor; kaydetmek, silmek ve fiyat hesaplamak kareyle kolay. Ama çapraz bir kıyıya kare dizince testere dişi çıkıyor. Çözüm ikisini ayırmak: oyunun hafızasında yine kareler durur, ekrana çizerken bu karelerin ortasından yumuşak bir eğri geçiririz. Eğriyi bulmak da basit: her nokta, komşularının ortalamasına doğru çekilir, sivri köşeler böylece törpülenir. Veri ile görüntüyü ayırmak programcılıkta çok işe yarar: birini değiştirirken öteki bozulmaz.
