@@ -127,9 +127,11 @@ export interface Gemi {
 export interface GemiDunya {
   readonly terrain: Terrain;
   readonly size: number;
-  readonly version: { terrain: number; buildings: number };
+  readonly version: { terrain: number; buildings: number; decor?: number };
   readonly buildings: Map<number, { service?: string; i: number; j: number; w?: number }>;
   buildingAt(i: number, j: number): unknown;
+  /** Kıyıya bağlı tekne (gemi yolu bu kareden geçmez). */
+  tekneVar?(k: number): boolean;
   gemiGelir(para: number, liman: boolean): void;
 }
 
@@ -151,10 +153,10 @@ export class GemiTrafik {
 
   /** Gemi yolu ve liman suyu güncel mi; değilse yeniden bul. */
   guncelle(w: GemiDunya): void {
-    const key = `${w.version.terrain}:${w.version.buildings}:${w.size}`;
+    const key = `${w.version.terrain}:${w.version.buildings}:${w.tekneVar ? w.version.decor : 0}:${w.size}`;
     if (key === this.key) return;
     this.key = key;
-    const N = w.size, dolu = (k: number) => !!w.buildingAt(k % N, Math.floor(k / N));
+    const N = w.size, dolu = (k: number) => !!w.buildingAt(k % N, Math.floor(k / N)) || !!w.tekneVar?.(k);
     // Önce geniş sudan (gemi kıyıya sürtünmesin); bulunmazsa dar sudan (Boğaz bazı yerde dar)
     this.yol = gemiYolu([genisSu(w.terrain, N, dolu), genisSu(w.terrain, N, dolu, 0)], N);
     this.su = this.yol ? yolSuyu(w.terrain, N, this.yol, dolu) : null;

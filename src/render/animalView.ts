@@ -170,7 +170,7 @@ export class AnimalView {
     // Kuşlar: park, süs ağacı ya da orman kenarındaki şehir üstünde küme
     const spots: [number, number, number][] = [];
     for (const b of w.buildings.values()) if (b.service === 'park' || b.service === 'lunapark') spots.push([b.i, b.j, w.idx(b.i, b.j)]);
-    for (let k = 0; k < w.decor.length && spots.length < 12; k += 7) if (w.decor[k]) spots.push([k % N, Math.floor(k / N), k]);
+    for (let k = 0; k < w.decor.length && spots.length < 12; k += 7) if (w.decor[k] && !w.tekneVar(k)) spots.push([k % N, Math.floor(k / N), k]);
     for (const [i, j, k] of spots) if (hash2(i, j, seed + 9) < 0.6) add('kus', k, i + 0.5, j + 0.5, 5, 0, 0, 1.4, 1.4);
 
     // Var olanları koru, yenileri ekle

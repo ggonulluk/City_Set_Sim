@@ -116,7 +116,7 @@ import { SURUS, SURUS_KART, SURUS_METIN } from './data/surus';
 import { okTusu, Surus, surulur, surusSart, turKur } from './sim/surus';
 import { SurusView } from './render/surusView';
 import { SurusKart, type SurusOk } from './ui/surusKart';
-import { KORDON_SUS, SUSLAR, susVar } from './data/suslar';
+import { BALIK_METIN, KORDON_SUS, SUSLAR, susVar } from './data/suslar';
 import { TANITIM, type TanitimId } from './data/tanitim';
 import { cornerHeight, deckHeightAt } from './sim/terrain';
 import { DUGUN_METIN } from './data/dugun';
@@ -394,6 +394,8 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
     }
     else if (!world.refused && tools.ustRed) { hud.say(YAYA_UST_METIN.red[tools.ustRed], -1, -1, 'yapim'); sound.play('olmaz'); }
   }
+  // SORULAR 273: balık ekmek teknesi neden konamadı
+  if (t === 'sus' && !n && !world.refused && tools.decor === 'balikEkmek' && tools.tekneNeden) { hud.say(BALIK_METIN.red[tools.tekneNeden], -1, -1, 'yapim'); sound.play('olmaz'); }
   // SORULAR 267: yeni kordona yürünemiyorsa söyle
   if (t === 'sus' && n && KORDON_SUS(tools.decor) && KORDON.yuru.acik && tools.sonKordon >= 0 && world.population > 0 && kordonHal(world, tools.sonKordon) === 'yolYok') hud.say(KORDON_METIN.yolYok, -1, -1, 'yapim');
   // SORULAR 169: ray durağına yürüyecek yol yoksa söyle

@@ -1,3 +1,4 @@
+import { tekneRed, tekneYeri } from '../sim/tekne';
 import { KOPRU_YOL } from '../data/kopruler';
 import * as THREE from 'three';
 import { Zone, type World } from '../sim/world';
@@ -119,6 +120,9 @@ export class ToolController {
     this.refresh();
   }
 
+  /** Tekne neden konamadı (son denemede). */
+  tekneNeden: ReturnType<typeof tekneRed> = null;
+
   move(ndc: THREE.Vector2): void {
     if (!this.start) return;
     const t = this.pick(ndc);
@@ -163,11 +167,15 @@ export class ToolController {
       }
       else if (this.tool === 'yol') n = w.placeRoads(tiles, this.roadType, KOPRU_YOL.includes(this.roadType) ? this.kopruTur : 0);
       else if (this.tool === 'patika') n = w.placePaths(tiles);
-      else if (this.tool === 'sus') n = w.placeDecor(tiles, this.decor, this.density());
+      else if (this.tool === 'sus') {
+        this.tekneNeden = this.decor === 'balikEkmek' ? tekneRed(w, tiles[0][0], tiles[0][1]) : null;
+        n = w.placeDecor(tiles, this.decor, this.density());
+      }
       else if (this.tool === 'yik') n = this.yikMode === 0 ? w.bulldozeTop(tiles) : w.bulldoze(tiles);
       else if (this.tool === 'tasi') {
-        const ok = w.moveAt(this.start.i, this.start.j, this.current.i, this.current.j);
-        this.lastDrop = w.movable(this.current.i, this.current.j) && ok ? this.current : w.movable(this.start.i, this.start.j) ? this.start : null;
+        const hedef = w.decorAt(this.start.i, this.start.j) === 'balikEkmek' ? this.moveFootprint()[0] : this.current;
+        const ok = w.moveAt(this.start.i, this.start.j, hedef.i, hedef.j);
+        this.lastDrop = w.movable(hedef.i, hedef.j) && ok ? hedef : w.movable(this.start.i, this.start.j) ? this.start : null;
         n = ok ? 1 : 0;
       }
       else if (this.tool === 'plan') {
@@ -313,6 +321,8 @@ export class ToolController {
       for (let k = 0; k <= n; k++) out.push({ i: Math.round(a.i + ((b.i - a.i) * k) / Math.max(1, n)), j: Math.round(a.j + ((b.j - a.j) * k) / Math.max(1, n)) });
       return out;
     }
+    // Balık ekmek teknesi: parmağın bıraktığı yere en yakın kıyı suyu (sürükleyince tek tekne)
+    if (this.tool === 'sus' && this.decor === 'balikEkmek') { const [i, j] = tekneYeri(this.getWorld(), b.i, b.j); return [{ i, j }]; }
     if (this.tool === 'yol' || this.tool === 'patika' || (this.tool === 'ray') || (this.tool === 'sus' && !SUSLAR[this.decor].alan && !this.density())) {
       // Uzun eksende önce ilerle, sonra dön.
       const di = Math.sign(b.i - a.i), dj = Math.sign(b.j - a.j);
@@ -333,6 +343,7 @@ export class ToolController {
     const w = this.getWorld(), a = this.start!, b = this.current!;
     const r = w.rotatable(a.i, a.j);
     if (!r) return [];
+    if (r.kind === 'sus' && r.id === 'balikEkmek') { const [i, j] = tekneYeri(w, b.i, b.j); return [{ i, j }]; }
     if (r.kind === 'sus') return [b];
     const n = r.b.w ?? 1, m = r.b.d ?? n, i0 = r.b.i + b.i - a.i, j0 = r.b.j + b.j - a.j;
     const out: Tile[] = [];

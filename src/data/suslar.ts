@@ -8,15 +8,16 @@ import { KORDON } from './kordon';
  * Süs öğeleri (Peyzaj 5b): tek kareye konan küçük güzellikler.
  * Çevresine az ama toplanan bir katkı verir; parkın yerini tutmaz, onu tamamlar (sınır: SUS_SINIR).
  */
-export type SusId = 'lamba' | 'bank' | 'cicek' | 'cali' | 'susAgaci' | 'cesme' | 'oyun' | 'kafe' | 'meydan' | 'kiyi' | 'plaj' | 'gecit' | 'otopark' | 'katliOtopark' | 'yolLambasi' | 'simit' | 'kediEvi' | 'kiyiSeti' | 'kestane' | 'kordon' | 'kordonSade' | 'cayBahcesi';
+export type SusId = 'lamba' | 'bank' | 'cicek' | 'cali' | 'susAgaci' | 'cesme' | 'oyun' | 'kafe' | 'meydan' | 'kiyi' | 'plaj' | 'gecit' | 'otopark' | 'katliOtopark' | 'yolLambasi' | 'simit' | 'kediEvi' | 'kiyiSeti' | 'kestane' | 'kordon' | 'kordonSade' | 'cayBahcesi' | 'balikEkmek';
 /** Sıra kayıtta saklanır: yeni öğe hep sona eklenir (düğme sırası SUS_DUGME). */
-export const SUS_SIRASI: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'lamba', 'cesme', 'oyun', 'kafe', 'meydan', 'kiyi', 'plaj', 'gecit', 'otopark', 'katliOtopark', 'yolLambasi', 'simit', 'kediEvi', 'kiyiSeti', 'kestane', 'kordon', 'kordonSade', 'cayBahcesi'];
+export const SUS_SIRASI: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'lamba', 'cesme', 'oyun', 'kafe', 'meydan', 'kiyi', 'plaj', 'gecit', 'otopark', 'katliOtopark', 'yolLambasi', 'simit', 'kediEvi', 'kiyiSeti', 'kestane', 'kordon', 'kordonSade', 'cayBahcesi', 'balikEkmek'];
 /** Süs çubuğundaki sıra. Yaya geçidi Yol aracında (Not 20). */
 export const SUS_DUGME: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'yolLambasi', 'lamba', 'meydan', 'cesme', 'oyun', 'kordon', 'kordonSade', 'kiyi', 'plaj', 'kiyiSeti', 'kafe', 'otopark', 'katliOtopark'];
 /** Süs çubuğundaki gruplar (telefonda sekme, bilgisayarda başlık). Haritaya özgü nesneler gelince kendi grubuna yazılır; öğesi görünmeyen grup gizlenir. */
 export const SUS_GRUPLARI: { ad: string; kisa: string; idler: SusId[] }[] = [
   { ad: '🌷 Süsler', kisa: 'Süsler', idler: SUS_DUGME },
   { ad: '🥯 Sokak', kisa: 'Sokak', idler: ['simit', 'kestane', 'cayBahcesi', 'kediEvi'] },
+  { ad: '🌉 İstanbul', kisa: 'İstanbul', idler: ['balikEkmek'] },
 ];
 /** Sokak nesneleri (SORULAR 245, 268). `acik: false` düğmeleri gizler, kurulmuş olanlar şehirde kalır; `hepsi: false` eskisi gibi yalnızca İstanbul haritasında. */
 export const SOKAK_SUS = { acik: true, hepsi: true };
@@ -30,13 +31,19 @@ export const susHaritada = (id: SusId, map?: MapType): boolean => {
 export const SIMIT = { bas: 7, son: 20 };
 /** Kestaneci bu saatler arasında tezgâhın başında; `kis` aylarında (AYLAR sırası: ekim-mart) kestane, öteki aylarda közde mısır (yalnızca görüntü). */
 export const KESTANE = { bas: 10, son: 22, kis: [7, 8, 9, 10, 11, 0] };
+/** İstanbul'a özgü nesneler (SORULAR 273). `acik: false` düğmeyi gizler, kurulmuş tekne şehirde kalır. */
+export const ISTANBUL_SUS = { acik: true };
+/** Balık ekmek teknesi: ustalar ve müşteriler bu saatlerde (yağmurda yok). Dumanı kestaneciyle ortak çizilir, saatleri aynı olmalı. */
+export const BALIK_EKMEK = { bas: 10, son: 22 };
+/** Okunan cümle: tekne neden konamadı. */
+export const BALIK_METIN = { red: { kiyi: 'Tekne suda durur. Suyun kenarına dokun.', dolu: 'Burası dolu. Kıyıda başka bir yer seç.', yol: 'Burası vapurların ve gemilerin yolu. Kıyıda başka bir yer seç.' } };
 /** Çay bahçesinde bu saatler arasında oturulur (yağmurda herkes kalkar; yalnızca görüntü). */
 export const CAY_BAHCESI = { bas: 8, son: 23 };
 /** Kordon düğmeleri (SORULAR 267): ikisi de aynı zemini kurar (`kordon`), `kordonSade` yalnızca taş ve fener. */
 export const KORDON_SUS = (id: SusId): boolean => id === 'kordon' || id === 'kordonSade';
 /** Bu haritada süs düğmesi görünür mü. */
 export const susVar = (id: SusId, map?: MapType, yas?: Yas): boolean => (!KORDON_SUS(id) || KORDON.acik) && (!SUSLAR[id].yaslar || (FIRTINA.acik && FIRTINA.su.acik && FIRTINA.onlem.acik && !!yas && SUSLAR[id].yaslar!.includes(yas)))
-  && susHaritada(id, map) && (SOKAK_SUS.acik || !sokakMi(id));
+  && susHaritada(id, map) && (SOKAK_SUS.acik || !sokakMi(id)) && (ISTANBUL_SUS.acik || id !== 'balikEkmek');
 
 /** Bir karedeki en çok çiçek ya da ağaç öbeği. */
 export const OBEK_EN_COK = 4;
@@ -96,6 +103,7 @@ export const SUSLAR: Record<SusId, Sus> = {
   simit: { ad: 'Simit tezgâhı', ikon: '🥯', fiyat: 40, kapsam: { mutluluk: [4, 0.08], ekonomi: [2, 0.03] }, yolda: true, ipucu: 'Simit tezgâhı: mis gibi taze simit. Meydana, iskelenin yanına ya da patikanın kenarına koy' },
   kestane: { ad: 'Kestaneci', ikon: '🌰', fiyat: 40, kapsam: { mutluluk: [4, 0.08], ekonomi: [2, 0.03] }, yolda: true, ipucu: 'Kestaneci: kışın sıcacık kestane, yazın közde mısır satar. Meydana, iskelenin yanına ya da patikanın kenarına koy' },
   cayBahcesi: { ad: 'Çay bahçesi', ikon: '🫖', fiyat: 70, kapsam: { mutluluk: [4, 0.1], ekonomi: [3, 0.04] }, ipucu: 'Çay bahçesi: çınarın gölgesinde demli çay. Parka, meydana ya da deniz kenarına koy' },
+  balikEkmek: { ad: 'Balık ekmek teknesi', ikon: '🥪', fiyat: 90, kapsam: { mutluluk: [5, 0.1], ekonomi: [3, 0.05] }, harita: ['istanbul'], ipucu: 'Balık ekmek teknesi: ızgarada balık, taze ekmek. Denizin kenarına bağlanır, kordonun yanına çok yakışır' },
   kediEvi: { ad: 'Kedi evi', ikon: '🐈', fiyat: 30, kapsam: { mutluluk: [4, 0.07] }, yolda: true, ipucu: 'Kedi evi: sokak kedileri burada uyur, mama yer. Parka, meydana ya da patikanın kenarına koy' },
   kiyiSeti: { ad: 'Kıyı seti', ikon: '🧱', fiyat: 25, kapsam: {}, katman: 'set', alan: true, yaslar: ['buyuk'], ipucu: 'Kıyı seti: suyun kenarına alçak duvar. Fırtınada kıyıdaki yolu sudan korur' },
   oyun: { ad: 'Oyun alanı', ikon: '🛝', fiyat: 50, kapsam: { mutluluk: [4, 0.1] }, ipucu: 'Kaydırak ve salıncak: çocuklar oynar' },

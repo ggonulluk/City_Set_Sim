@@ -72,6 +72,7 @@ import { komsuKayit, komsuSaat, komsuYukle, type KomsuDurum } from './komsular';
 import { KOMSULAR, type KomsuId } from '../data/komsular';
 import { AKADEMI, AKADEMI_METIN, type AkademiId } from '../data/akademi';
 import { gocHaberSaati, gocYolu } from './goc';
+import { BALIK_NO, tekneRed, tekneYeri } from './tekne';
 import { CAY_NO, kordonEgri, kordonGezi, kordonPlani, KORDON_NO, type KordonDugum, type KordonEgri, type KordonGezi, type KordonPlani } from './kordon';
 import { dugunSaatleri, dugunTuru } from './dugun';
 import { kurakTahmini, rampaOlan, merkezOf, universiteVar, uzayHaberi, uzayKayit, uzaySaat, uzayYukle, yeniUzay } from './uzay';
@@ -1721,6 +1722,9 @@ export class World {
     return this.iskeleUc.has(k);
   }
 
+  /** Su karesinde balık ekmek teknesi var mı (SORULAR 273): vapur ve gemi yolu çevresinden dolaşır. */
+  tekneVar(k: number): boolean { return this.decor[k] === BALIK_NO; }
+
   /** İskele konabilir mi: suya (4 komşudan biri) değen boş kara karesi; kumsal da olur. */
   canIskele(i: number, j: number): boolean {
     if (!this.inBounds(i, j) || tileAt(this.terrain, i, j) === Tile.Water) return false;
@@ -1733,7 +1737,7 @@ export class World {
   private iskeleSulari(i: number, j: number): number[] {
     const out: number[] = [];
     for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]])
-      if (this.inBounds(a, b) && tileAt(this.terrain, a, b) === Tile.Water) out.push(this.idx(a, b));
+      if (this.inBounds(a, b) && tileAt(this.terrain, a, b) === Tile.Water && !this.tekneVar(this.idx(a, b))) out.push(this.idx(a, b));
     return out;
   }
 
@@ -1745,7 +1749,7 @@ export class World {
     const ka = this.idx(a[0], a[1]), kb = this.idx(b[0], b[1]);
     if (ka === kb || !this.inBounds(a[0], a[1]) || !this.inBounds(b[0], b[1])) return null;
     // Önizleme her harekette sorar: son sonucu (arazi değişmediyse) yeniden kullan
-    const anahtar = `${ka},${kb},${this.version.terrain}`;
+    const anahtar = `${ka},${kb},${this.version.terrain},${this.version.decor}`;
     if (this.vapurOnbellek?.k === anahtar) return this.vapurOnbellek.y;
     const y = this.vapurAra(ka, kb, a, b);
     this.vapurOnbellek = { k: anahtar, y };
@@ -1759,7 +1763,7 @@ export class World {
     const bas = this.iskeleSulari(a[0], a[1]);
     if (!bas.length || !hedef.size) return null;
     // Denizdeki yapının (Kız Kulesi) çevresinden dolaşır
-    const su = (x: number, y: number) => this.inBounds(x, y) && tileAt(this.terrain, x, y) === Tile.Water && !this.buildingAt(x, y);
+    const su = (x: number, y: number) => this.inBounds(x, y) && tileAt(this.terrain, x, y) === Tile.Water && !this.buildingAt(x, y) && !this.tekneVar(y * N + x);
     const dist = new Float64Array(N * N).fill(Infinity), from = new Int32Array(N * N).fill(-1); // 64 bit: yığındaki uzaklıkla birebir karşılaştırılır
     // Dijkstra (düz 1, çapraz 1.41), ikili yığın: [uzaklık, kare] çiftleri
     const yigin: [number, number][] = [];
@@ -2375,7 +2379,7 @@ export class World {
   adaOk(i: number, j: number): boolean {
     if (!this.inBounds(i, j) || tileAt(this.terrain, i, j) !== Tile.Water) return false;
     const k = this.idx(i, j);
-    if (this.roads[k] || this.rails[k] || this.vapurYollari.some((y) => y.includes(k))) return false;
+    if (this.roads[k] || this.rails[k] || this.tekneVar(k) || this.vapurYollari.some((y) => y.includes(k))) return false;
     const R = ADA.uzak;
     for (let y = j - R; y <= j + R; y++) for (let x = i - R; x <= i + R; x++)
       if (this.inBounds(x, y) && tileAt(this.terrain, x, y) !== Tile.Water) return true;
@@ -3093,6 +3097,7 @@ export class World {
     if (!this.inBounds(i, j)) return false;
     const k = this.idx(i, j), def = SUSLAR[id];
     if (!susHaritada(id, this.map)) return false;
+    if (id === 'balikEkmek') return !tekneRed(this, i, j);
     const g = tileAt(this.terrain, i, j);
     if (def.katman === 'kaldirim') return this.surfaceRoad(i, j) && !this.lamps[k] && !this.otobus[k] && !this.yayaUst[k] && this.junctions[k] !== 3;
     if (def.katman === 'set') return !this.setler[k] && this.kiyiKaresi(k);
@@ -3705,6 +3710,7 @@ export class World {
     if (!r || (fi === ti && fj === tj) || this.kalkisKilit(fi, fj)) return false;
     if (r.kind === 'sus') {
       const from = this.idx(fi, fj);
+      if (r.id === 'balikEkmek') { [ti, tj] = tekneYeri(this, ti, tj); if (fi === ti && fj === tj) return false; }
       if (!this.inBounds(ti, tj) || this.decor[this.idx(ti, tj)]) return false;
       // Hedefi kendi kurallarıyla dene (öbekli süs dolu kareye eklenmesin)
       const v = this.decor[from], rot = this.decorRot[from], n = this.decorN[from];
@@ -3894,7 +3900,7 @@ export class World {
   readonly editGuard: EditGuard = {
     lockCorner: (x, y) => {
       for (let j = y - 1; j <= y; j++) for (let i = x - 1; i <= x; i++)
-        if (this.inBounds(i, j) && (this.isRoad(i, j) || this.isPath(i, j) || this.buildingAt(i, j) || this.railBlocks(i, j))) return true;
+        if (this.inBounds(i, j) && (this.isRoad(i, j) || this.isPath(i, j) || this.buildingAt(i, j) || this.railBlocks(i, j) || this.tekneVar(this.idx(i, j)))) return true;
       return false;
     },
     treeOk: (i, j) => this.inBounds(i, j) && !this.railBlocks(i, j) && !this.isRoad(i, j) && !this.isPath(i, j) && !this.buildingAt(i, j) && !this.zones[this.idx(i, j)] && !this.decor[this.idx(i, j)] && !this.ground[this.idx(i, j)],
