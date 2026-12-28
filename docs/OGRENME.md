@@ -1070,3 +1070,6 @@ Kordon ekranda kıvrılarak gidiyor ama oyunun hafızasında hâlâ kareler var.
 
 ## 430. Bir ölçüm yetmez
 Kordona yürüyüş eklenince trafik bozuldu mu? Şehri bir kez çalıştırıp bakmak yanıltır: zar her seferinde biraz farklı gelir, biten yolculuk sayısı zaten kendi kendine oynar. Bu yüzden şehri her iki durumda 15'er kez, farklı zarlarla çalıştırıp ortalamalara baktık: 1300 ve 1272. Her ortalamanın yanında bir de oynama payı var, burada yaklaşık 8. Aradaki 28 fark bu paydan birkaç kat büyük olduğu için rastlantı olması zor. Fark 5 çıksaydı “bir şey değişti” diyemezdik.
+
+## 431. Dönüşün de bir bedeli var
+Bilgisayar yol ararken her adıma bir bedel yazar ve toplamı en ucuz olanı seçer. Yalnızca uzunluğa bedel yazarsak sahil yolu kıyının her girintisine uyup iki karede bir döner, çünkü dönmek ona bedavadır. Biz bir dönüşe dört kare yol kadar bedel yazdık. Kural aynı kaldı, “en ucuzu bul”, ama sonuç düz ve sakin bir yola dönüştü. Çoğu zaman yöntemi değiştirmek gerekmez; neyi pahalı saydığını değiştirmek yeter.

@@ -11,7 +11,7 @@ export type Mod = 'serbest' | 'simulasyon';
 export const EKONOMI = {
   baslangic: 10000,
   /** Yol karesi fiyatı (türüne göre); suda köprü katı. */
-  yol: { 1: 10, 2: 25, 3: 50, 5: 60, 6: 45, 7: 6, 8: 70, 9: 150, 11: 100, 12: 150 } as Record<number, number>,
+  yol: { 1: 10, 2: 25, 3: 50, 5: 60, 6: 45, 7: 6, 8: 70, 9: 150, 11: 100, 12: 150, 13: 25 } as Record<number, number>,
   /** Yaya üst geçidine eklenen asansör. */
   asansor: 100,
   kopruCarpani: 3,
@@ -129,7 +129,7 @@ export const TURIZM = { cesitBonus: 0.06, enCokBonus: 0.48, turistBasi: 5, gelir
  * Açılan kapanmaz. Seviye 2 için gerekenler (su, elektrik, okul, sağlık ocağı, karakol, itfaiye) baştan, hastane 100'de açık.
  */
 export const KILITLER: { nufus: number; hizmet?: HizmetId[]; yol?: number[]; kavsak?: number[]; ray?: number[] }[] = [
-  { nufus: 0, hizmet: ['park', 'okul', 'sukulesi', 'ruzgar', 'polis', 'itfaiye', 'cami', 'kilise', 'dondurma', 'heykel', 'basketbol', 'saglikOcagi'], yol: [1, 2], kavsak: [0, 1] },
+  { nufus: 0, hizmet: ['park', 'okul', 'sukulesi', 'ruzgar', 'polis', 'itfaiye', 'cami', 'kilise', 'dondurma', 'heykel', 'basketbol', 'saglikOcagi'], yol: [1, 2, 13], kavsak: [0, 1] },
   { nufus: 100, hizmet: ['hastane', 'belediye', 'banka', 'postane', 'lokanta', 'sinema', 'tarla', 'ambar', 'firin', 'market', 'tasocagi', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'barinak', 'yagmurdeposu', 'kutuphane', 'tenis', 'pazar', 'galata', 'kizkulesi'], ray: [2], yol: [7, 10, 11] },
   { nufus: 150, hizmet: ['liman'] },
   { nufus: 250, hizmet: ['lise', 'gunes', 'restoran', 'anit', 'saat', 'otel', 'kargo', 'maden', 'santral', 'geridonusum', 'havuz', 'ayasofya', 'sultanahmet', 'suleymaniye', 'topkapi', 'beylerbeyi', 'trenGari'], yol: [3, 12], kavsak: [2, 4], ray: [1, 7] },

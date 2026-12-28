@@ -5,7 +5,9 @@ import { CityView } from '../render/cityView';
 import { PLAN } from '../data/plan';
 import { HIZMET_RED, HIZMET_RED_SOZ, hizmetAd, type HizmetId } from '../data/hizmetler';
 import { KORDON_SUS, SUSLAR, type SusId } from '../data/suslar';
-import { KORDON_ETIKET } from '../data/kordon';
+import { KORDON, KORDON_ETIKET } from '../data/kordon';
+import { Tile as Su } from '../sim/terrain';
+import { sahilPlani, type SahilPlani } from '../sim/sahilYolu';
 import { kordonPlani } from '../sim/kordon';
 import { PIST, TELEFERIK, VAPUR, VAPUR_METIN, type RayTuru } from '../data/raylar';
 import { TASI_ETIKET, YIK_ETIKET } from '../data/metinler';
@@ -129,7 +131,7 @@ export class ToolController {
   end(commit: boolean): void {
     if (commit && this.start && this.current) {
       const kordon = this.tool === 'sus' && KORDON_SUS(this.decor);
-      const tiles = kordon ? [] : this.tiles().map((t) => [t.i, t.j] as [number, number]);
+      const tiles = kordon || this.sahilMi() ? [] : this.tiles().map((t) => [t.i, t.j] as [number, number]);
       const w = this.getWorld();
       let n = 0;
       if (kordon) {
@@ -152,6 +154,7 @@ export class ToolController {
         n = w.placeYayaUst(this.current.i, this.current.j);
         this.sonDurak = n ? w.idx(this.current.i, this.current.j) : -1;
       }
+      else if (this.sahilMi()) { const p = this.sahil(); n = p.neden ? 0 : w.placeRoads(this.kareler(p.yeni), KORDON.sahil.yol); }
       else if (this.tool === 'yol' && this.roadType === 10) n = w.placeTekYon(tiles);
       else if (this.tool === 'yol' && this.roadType <= 3 && this.roadPiece >= 3) {
         const b = this.current;
@@ -263,6 +266,18 @@ export class ToolController {
     return { i: y.i, j: y.j, yon: y.yon, w: y.w, d: y.d };
   }
 
+  /** SORULAR 267: sahil yolu seçili mi. */
+  private sahilMi(): boolean {
+    return this.tool === 'yol' && this.roadType === KORDON.sahil.tur;
+  }
+  private sahil(): SahilPlani {
+    return sahilPlani(this.getWorld(), [this.start!.i, this.start!.j], [this.current!.i, this.current!.j]);
+  }
+  private kareler(l: number[]): [number, number][] {
+    const N = this.getWorld().size;
+    return l.map((k) => [k % N, Math.floor(k / N)]);
+  }
+
   /** Seçili kareler. */
   private tiles(): Tile[] {
     const a = this.start!, b = this.current!;
@@ -353,6 +368,13 @@ export class ToolController {
       const kare = (k: number, ok: boolean) => ({ i: k % N, j: Math.floor(k / N), ok });
       this.getCity().setPreview(p.neden ? [{ ...this.current, ok: false }] : [...p.hat.map((k) => kare(k, tas.has(k))), ...p.sus.filter(([k]) => !tas.has(k)).map(([k]) => kare(k, true))]);
       this.onLabel(p.neden ? KORDON_ETIKET[p.neden] : KORDON_ETIKET.olcu(p.tas.length, w.mode === 'serbest' ? null : w.kordonFiyat(p)));
+      return;
+    }
+    if (this.sahilMi()) {
+      // SORULAR 267: yol kıyıyı uzaktan izler; bulunamazsa nedeni etikette
+      const p = this.sahil(), yeni = this.kareler(p.yeni), E = KORDON_ETIKET;
+      this.getCity().setPreview(p.neden ? [{ ...this.current, ok: false }] : this.kareler(p.hat).map(([i, j]) => ({ i, j, ok: true })));
+      this.onLabel(p.neden ? E[p.neden === 'kiyida' ? 'sahilKiyida' : 'sahilYer'] : E.sahil(yeni.length, p.yeni.filter((k) => w.terrain.tiles[k] === Su.Water).length, w.mode === 'serbest' ? null : w.roadCost(yeni, KORDON.sahil.yol)));
       return;
     }
     const zone = ZONE_OF[this.tool];

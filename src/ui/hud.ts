@@ -1,3 +1,4 @@
+import { KORDON } from '../data/kordon';
 import { FIRTINA_KART } from '../data/firtina';
 import { ANMA_EKRAN } from '../data/anma';
 import { KISI_GUN_KART } from '../data/kisiGun';
@@ -344,6 +345,7 @@ export class Hud {
       <div class="selcard bkart" hidden></div>
       <div class="roadbar" hidden>
         ${[1, 2, 3, 8].map((r) => `<button data-road="${r}" class="r${r}"><i></i><small>${T.yolTurleri[r]}</small></button>`).join('')}
+        ${KORDON.sahil.acik ? `<button data-road="13" class="r13"><span>🌊</span><small>${T.yolTurleri[13]}</small></button>` : ''}
         <button data-road="4" class="r4"><span>🚸</span><small>${SUSLAR.gecit.ad}</small></button>
         ${YAYA_UST.acik ? `<button data-road="12" class="r12"><span>🚶</span><small>${T.yolTurleri[12]}</small></button>` : ''}
         <button data-road="11" class="r11"><span>🚏</span><small>${T.yolTurleri[11]}</small></button>

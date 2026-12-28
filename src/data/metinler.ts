@@ -144,7 +144,7 @@ export const T = {
     4: 'Katılım rampası: ana yol hiç durmaz, yan yoldan gelen boşluğu kollayıp akışa karışır',
     5: 'Akıllı ışık: arabaları sayar, bekleyenin olduğu yöne yeşil yakar. Bir yolu kalabalık, öbürü sakin kavşakta en çok işe yarar',
   } as Record<number, string>,
-  yolTurleri: { 1: 'Sokak', 2: 'Cadde', 3: 'Bulvar', 5: 'Tünel', 6: 'Üst geçit', 7: 'Bisiklet yolu', 8: 'Otoyol', 10: 'Tek yön', 11: 'Otobüs durağı', 12: 'Yaya üst geçidi' } as Record<number, string>,
+  yolTurleri: { 1: 'Sokak', 2: 'Cadde', 3: 'Bulvar', 5: 'Tünel', 6: 'Üst geçit', 7: 'Bisiklet yolu', 8: 'Otoyol', 10: 'Tek yön', 11: 'Otobüs durağı', 12: 'Yaya üst geçidi', 13: 'Sahil yolu' } as Record<number, string>,
   /** Hazır yol parçaları (Not 14). */
   parca: {
     baslik: 'Parça',
@@ -180,6 +180,7 @@ export const T = {
     9: 'Gişe: otoyolun düz bir karesine koy. Geçen her araç ücret öder · Ücreti bütçe kartından seç: pahalı gişeden kaçan araçlar bedava yola gider',
     10: 'Tek yön: yolun üstünde gideceği yöne sürükle. Dokununca yönü çevrilir, bir daha dokununca iki yön olur · Yanına ters yönde ikinci bir yol yap: iki şerit de aynı yöne akar, sola dönen kavşağı tıkamaz',
     11: 'Otobüs durağı: düz yola dokun. Biri evlerin, biri iş yerlerinin yanında olsun · Otobüsler duraktan durağa kendiliğinden gider, arabalar azalır',
+    13: 'Sahil yolu: kıyı boyunca sürükle, yol kıyıyı kendisi izler · Araya kordon sığsın diye suyun biraz gerisinden gider',
     12: 'Yaya üst geçidi: bulvarın ya da otoyolun düz yerine dokun. Yayalar merdivenden çıkıp yolun üstünden geçer, arabalar hiç durmaz',
     8: 'Otoyol: en hızlı yol, şehirleri birbirine bağlar · Yanına ev ve dükkân bağlanmaz, yayalar yoldan karşıya geçemez · Şehre bir kavşakla bağla',
   } as Record<number, string>,

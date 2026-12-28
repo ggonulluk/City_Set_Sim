@@ -22,6 +22,12 @@ export const KORDON = {
    * tur: gelen kişi kordon boyunca bu kadar kez daha başka bir yere yürür (kıyı boş görünmesin, yola yeni geçiş eklenmesin).
    */
   yuru: { acik: true, gezi: 0.15, uzak: 16, tur: 5 },
+  /**
+   * 3. adım: sahil yolu (`acik: false`: düğme gizlenir, çizilmiş yol kalır). Çizilen yol sıradan bir caddedir.
+   * agirlik: suya uzaklığa göre bir karenin bedeli (kıyıya yapışmaz, arada kordona yer kalır), uzak: daha içerisi;
+   * donus: bir dönüşün, yan: var olan yolla yan yana gitmenin bedeli (10 = bir kare); kopru: en çok bu kadar su karesi köprüyle geçilir.
+   */
+  sahil: { acik: true, tur: 13, yol: 2, yakala: 5, agirlik: [9, 2.5, 1.2, 1, 1.3, 2.5], uzak: 6, donus: 40, yan: 20, kopru: 4, kopruPay: 30 },
 };
 
 /** Okunan cümleler (sayı yok). */
@@ -36,4 +42,7 @@ export const KORDON_ETIKET = {
   olcu: (kare: number, fiyat: number | null) => `🌊 ${kare} kare${fiyat === null ? '' : ` · 🪙${fiyat.toLocaleString('tr-TR')}`}`,
   kiyida: '🌊 Suyun kenarında sürükle',
   kopuk: '🌊 Kıyı burada kesiliyor, daha kısa çiz',
+  sahil: (kare: number, kopru: number, fiyat: number | null) => `🛣️ ${kare} kare${kopru ? ` · ${kopru} köprü` : ''}${fiyat === null ? '' : ` · 🪙${fiyat.toLocaleString('tr-TR')}`}`,
+  sahilKiyida: '🛣️ Kıyıya yakın sürükle',
+  sahilYer: '🛣️ Burada yola yer yok, daha kısa çiz',
 };

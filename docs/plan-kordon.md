@@ -1,6 +1,6 @@
 # Kordon ve sahil yolu (SORULAR 267)
 
-**Durum (2026-12-28): A-F onaylı, 1. adım (Kordon aracı) yapıldı.** Sırada 2. adım (yayalar). Taslak: `docs/gorsel-kordon-taslak.png` (oyunun içinde deneme çizimi; kaldırım ve duvar modeli kabadır).
+**Durum (2026-12-28): A-F onaylı, üç adım da yapıldı, plan bitti.** Taslak: `docs/gorsel-kordon-taslak.png` (oyunun içinde deneme çizimi; kaldırım ve duvar modeli kabadır).
 
 ## Amaç
 Kıyı varsayılan olarak doğal kalır. Oyuncu isterse parmağını kıyı boyunca sürükler, kordon tek seferde kurulur. İsterse arkasına sahil yolu da gelir.
@@ -51,7 +51,7 @@ Fiyat parçaların kendi fiyatlarının toplamıdır (gizli indirim yok). Taslak
 ## Sıra (her biri ayrı commit ve ayrı birleştirme)
 1. ✅ Kordon aracı: kıyıyı izleme, önizleme, fiyat, kıvrılan görüntü, iki çeşit.
 2. ✅ Yayalar kordonda ve kıyı taşında yürür. Trafik ölçüldü (deneme şehri, 15 koşu): biten yolculuk 1300 → 1272, gecikme 1,64 → 1,67.
-3. Sahil yolu.
+3. ✅ Sahil yolu (`docs/gorsel-sahil-yolu.png`). Planda olmayan ek: en çok 4 karelik suyu köprüyle geçer. Trafik ölçüldü: deneme şehrinde biten yolculuk 1018 → 1159, Görev Modu şehrinde fark yok.
 
 Sonra 267 dışında: çay bahçesi ve balık ekmek teknesi kordona yakışacak biçimde.
 
