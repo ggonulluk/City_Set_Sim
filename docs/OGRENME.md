@@ -1076,3 +1076,6 @@ Bilgisayar yol ararken her adıma bir bedel yazar ve toplamı en ucuz olanı se�
 
 ## 432. Kural bir yerde dursun
 “Simit tezgâhı yalnızca İstanbul'da” kuralı iki yerde soruluyordu: düğmeyi gösterirken ve şehre koyarken. Yalnızca birini değiştirseydik ya düğme görünür ama tezgâh konmazdı ya da konabilen şeyin düğmesi olmazdı. Bu yüzden iki yer de artık aynı küçük soruyu çağırıyor: “bu süs bu haritaya konur mu?” Kural değişince tek satır değişiyor ve iki yer birbiriyle çelişemiyor. Aynı bilgiyi iki yere yazmak, yazılımda en sık hata çıkaran alışkanlıklardan biridir.
+
+## 433. Aynı yeri iki farklı cetvelle ölçmek
+İskelede yolcular havada duruyordu. Yolcu da iskele de “zemin nerede?” diye soruyordu ama farklı yerlere: yolcu gerçek arazi yüksekliğine, iskele ekranda yumuşatılmış yüzeye. Düz yerde iki cevap aynı olduğu için hata gizli kaldı, eğimli kıyıda ortaya çıktı. Çözüm, birine küçük bir düzeltme payı eklemek değil, ikisine aynı cetveli vermekti. Bir hata yalnızca bazı yerlerde görünüyorsa, önce “aynı şeyi iki ayrı yerden mi hesaplıyoruz?” diye bakmak iyi bir alışkanlıktır.

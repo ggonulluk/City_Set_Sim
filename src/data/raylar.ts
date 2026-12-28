@@ -158,6 +158,8 @@ export const VAPUR = {
    * (karşılaşan vapurlar çakışmasın); yalnızca görüntü, tarife değişmez. `acik: false` kapatır: her yerde sade iki başlı vapur.
    */
   klasik: { acik: true, haritalar: ['istanbul'] as string[], geri: 0.3, donus: 2.2, yan: 0.22 },
+  /** İstanbul iskeleleri (SORULAR 271): hattın bir ucu çinili taş, öteki ucu ahşap; bütün çağlarda, yalnızca görüntü. `acik: false` kapatır: her yerde sade iskele. */
+  salon: { acik: true, haritalar: ['istanbul'] as string[] },
 };
 
 /** Vapur aracının önizleme etiketi (Not 75; okunur, sayısız). */

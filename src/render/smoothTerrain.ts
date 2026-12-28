@@ -74,7 +74,7 @@ export function lockMask(w: World): Uint8Array {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const k = j * N + i;
     if (w.roads[k] || w.zones[k] || w.paths[k] || w.rails[k] || w.stops[k] || w.decor[k] || w.ground[k] || w.crossings[k]
-      || w.bikes[k] || w.viaduct[k] || w.pisteAt[k] || w.cableEnd(k) >= 0 || w.buildingAt(i, j)) m[k] = 1;
+      || w.bikes[k] || w.viaduct[k] || w.pisteAt[k] || w.cableEnd(k) >= 0 || w.isIskele(k) || w.buildingAt(i, j)) m[k] = 1;
   }
   return m;
 }

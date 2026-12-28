@@ -73,6 +73,20 @@ export function vapurYan({ h, d }: Pick<VapurYer, 'h' | 'd'>): number {
   return K.yan * f * f * (3 - 2 * f);
 }
 
+/**
+ * İstanbul iskelelerinin biçimi (SORULAR 271): iskele karesi → 0 çinili taş, 1 ahşap. Hattın iki ucu farklıdır; ortak
+ * iskele ilk hattaki biçimini korur (iki ucu da eski iskele olan hatta ikisi aynı olabilir).
+ */
+export function iskeleBicim(hatlar: readonly (readonly [number, number])[]): Map<number, 0 | 1> {
+  const l = new Map<number, 0 | 1>();
+  for (const [a, b] of hatlar) {
+    const x = l.get(a), y = l.get(b);
+    if (x === undefined) l.set(a, y === undefined ? 0 : y ? 0 : 1);
+    if (y === undefined) l.set(b, l.get(a) ? 0 : 1);
+  }
+  return l;
+}
+
 /** Rıhtımdan (0,45) iskele tahtasına inen basamakların boyu: kıyı ne kadar yüksekse o kadar uzun. */
 export const basamakBoy = (fark: number): number => Math.max(0.05, Math.min(0.32, fark * 0.8));
 

@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { basamakBoy, hatNokta, iskeleYonu, vapurDonus, vapurYan } from '../sim/vapur';
-import { surfaceY } from './smoothTerrain';
+import { basamakBoy, hatNokta, iskeleBicim, iskeleYonu, vapurDonus, vapurYan } from '../sim/vapur';
+import { deckHeightAt } from '../sim/terrain';
 import { GeoBuilder } from './geo';
 import { tekneGovde, yuvarlakKutu } from './tekne';
+import { ahsapIskele, ciniliIskele } from './iskeleSalon';
 import { klasikVapur } from './klasikVapur';
 import { VAPUR } from '../data/raylar';
 import { gorunur } from './gorus';
@@ -23,6 +24,8 @@ export class VapurView {
   private time = 0;
   /** Klasik tek başlı vapur: iskeleden çıkınca döner, camları gece yanar. */
   readonly klasik: boolean;
+  /** İstanbul iskele salonları (SORULAR 271). */
+  readonly salon: boolean;
   private gece = { value: 0 };
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
@@ -30,8 +33,10 @@ export class VapurView {
   private s = new THREE.Vector3(1, 1, 1);
   private up = new THREE.Vector3(0, 1, 0);
 
-  constructor(private world: World) {
-    this.statics = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true }));
+  /** yarim: 10 Kasım'da bayrakların yarıya inme payı (buildingView ile ortak). */
+  constructor(private world: World, yarim = { value: 0 }) {
+    this.salon = VAPUR.salon.acik && VAPUR.salon.haritalar.includes(world.map);
+    this.statics = new THREE.Mesh(new THREE.BufferGeometry(), this.salon ? camliMalzeme(this.gece, 0.8, yarim) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true }));
     this.statics.castShadow = this.statics.receiveShadow = true;
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true });
     this.klasik = VAPUR.klasik.acik && VAPUR.klasik.haritalar.includes(world.map);
@@ -77,7 +82,7 @@ export class VapurView {
   private rebuild(): void {
     const w = this.world, t = w.terrain, N = w.size, W = t.waterLevel;
     const parts: THREE.BufferGeometry[] = [];
-    const eski = w.cag === '1900';
+    const eski = w.cag === '1900', bicim = this.salon ? iskeleBicim(w.vapurlar) : null, konan = new Set<number>();
     const buoys = new GeoBuilder();
     let samandira = 0;
     w.vapurlar.forEach(([a, b], n) => {
@@ -85,7 +90,10 @@ export class VapurView {
       for (const [uc, komsu] of [[a, yol[1]], [b, yol[yol.length - 2]]]) {
         const i = uc % N, j = Math.floor(uc / N);
         const [di, dj] = iskeleYonu(w, uc, komsu);
-        parts.push(iskele(i + 0.5, surfaceY(t, i + 0.5, j + 0.5), j + 0.5, Math.atan2(di, dj), W, eski));
+        // Yükseklik yolcularla aynı hesap (`VapurSefer.yukseklik`): görüntü yüzeyi kullanılırsa yolcu havada durur
+        // Ortak iskelede salon bir kez çizilir; ikinci hattın yalnızca tahtası eklenir
+        parts.push(iskele(i + 0.5, deckHeightAt(t, i + 0.5, j + 0.5), j + 0.5, Math.atan2(di, dj), W, eski, bicim ? (konan.has(uc) ? null : bicim.get(uc)!) : undefined));
+        konan.add(uc);
       }
       // Şamandıralar: su karelerinde, aralıklı (iskelelerin hemen önü hariç)
       const bos = this.klasik && !eski ? 5 : 2; // klasik vapurun döndüğü yerde şamandıra yok
@@ -109,12 +117,13 @@ export class VapurView {
   }
 }
 
-/** Vapur malzemesi: `glow` 1 olan camlar gece sıcak ışık verir. */
-function camliMalzeme(gece: { value: number }): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true });
+/** Vapur ve iskele salonu malzemesi: `glow` 1 olan camlar gece sıcak ışık verir; `ISKELE_BAYRAK` bezi `yarim` payı kadar iner. */
+function camliMalzeme(gece: { value: number }, roughness = 0.6, yarim = { value: 0 }): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness, flatShading: true });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uGece = gece;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vCam;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCam = step(0.5, glow);');
+    sh.uniforms.uYarim = yarim;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uYarim;\nattribute float glow;\nvarying float vCam;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCam = step(0.5, glow);\nif (glow > 0.25 && glow < 0.35) transformed.y -= uYarim * 0.085;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uGece;\nvarying float vCam;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.78, 0.42) * vCam * uGece * 0.9;');
   };
@@ -124,17 +133,20 @@ function camliMalzeme(gece: { value: number }): THREE.MeshStandardMaterial {
 
 /**
  * İskele: karada bekleme salonu, suya uzanan ahşap iskele, babalar. Yerel +z suya doğru.
- * Günümüz: krem salon, kırmızı kiremit; 1900: ahşap salon, kurşuni çatı.
+ * Günümüz: krem salon, kırmızı kiremit; 1900: ahşap salon, kurşuni çatı. bicim: İstanbul salonu (0 çinili taş, 1 ahşap;
+ * null: yalnızca rıhtım ve tahta); verilmezse sade iskele.
  */
-export function iskele(x: number, y: number, z: number, yaw: number, W: number, eski: boolean): THREE.BufferGeometry {
+export function iskele(x: number, y: number, z: number, yaw: number, W: number, eski: boolean, bicim?: 0 | 1 | null): THREE.BufferGeometry {
   const g = new GeoBuilder();
   // İskele tahtası hep su seviyesinin hemen üstünde; kara yüksekse salondan basamaklarla inilir
   const deck = W + 0.08 - y, fark = -deck;
   g.box(0.9, 0.4 + Math.max(0, fark), 0.9, 0, -0.38 - Math.max(0, fark), 0, '#9a968d'); // taş rıhtım (suya kadar)
-  g.box(0.66, 0.34, 0.4, 0, 0.02, -0.18, eski ? '#b98d5e' : '#f1e6cf');
-  g.roof(0.74, 0.16, 0.48, 0, 0.36, -0.18, eski ? '#6d767c' : '#b5533c');
-  g.panel(0.14, 0.22, 0, 0.02, 0.021, '#5b4636').panel(0.12, 0.1, -0.2, 0.16, 0.021, '#86b7d6', 1).panel(0.12, 0.1, 0.2, 0.16, 0.021, '#86b7d6', 1);
-  g.box(0.24, 0.07, 0.02, 0, 0.27, 0.025, '#2f6fb0'); // tabela
+  if (bicim === undefined) {
+    g.box(0.66, 0.34, 0.4, 0, 0.02, -0.18, eski ? '#b98d5e' : '#f1e6cf');
+    g.roof(0.74, 0.16, 0.48, 0, 0.36, -0.18, eski ? '#6d767c' : '#b5533c');
+    g.panel(0.14, 0.22, 0, 0.02, 0.021, '#5b4636').panel(0.12, 0.1, -0.2, 0.16, 0.021, '#86b7d6', 1).panel(0.12, 0.1, 0.2, 0.16, 0.021, '#86b7d6', 1);
+    g.box(0.24, 0.07, 0.02, 0, 0.27, 0.025, '#2f6fb0'); // tabela
+  } else if (bicim !== null) (bicim ? ahsapIskele : ciniliIskele)(g);
   if (fark > 0.06) {
     // Basamaklar: rıhtımın kenarından (0.45) iskele tahtasına iner (yolcular bunlardan geçer)
     const L = basamakBoy(fark);
