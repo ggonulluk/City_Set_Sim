@@ -1094,3 +1094,6 @@ Baraj gölünün üstüne ev, yol, süs, ray ve ağaç konmamalıydı. Her araca
 
 ## 438. Sayıyı göstermek yerine sonucunu göster
 Barajın doluluğu oyunda zaten hesaplanıyordu, ama yalnızca su kartında bir yüzde olarak duruyordu. Şimdi aynı sayı gölün yüzünü alçaltıyor, savağı ve dereyi inceltiyor. Kural da denge de değişmedi; yalnızca var olan bilgi görünür oldu. Küçük bir çocuk “%30” yazısını okumaz, ama kuruyan gölü görünce su tasarrufunun ne işe yaradığını anlar.
+
+## 439. Dengeyi önce kâğıtta dene
+Suyu zorlaştırmak için oyuna hemen yeni kural yazmadık. Önce kuralı küçük bir hesapta 100 harita ve 10 yıl boyunca koşturduk: kaç barajla kaç yıl susuz geçiyor? Sayılar uygun çıkınca oyuna yazdık ve oyunun içinde yeniden ölçtük. İki sonuç birbirini tuttu (iki barajla krizli yıl %65 ve %61). Böyle bir ön hesap, ayarı oyunu bozmadan değiştirmeyi sağlar; oyunun içinde ikinci kez ölçmek de hesabın unuttuğu bir şey olup olmadığını gösterir.

@@ -15,6 +15,8 @@ import { KOPRU_METIN, KOPRU_YOL } from './data/kopruler';
 import { KOY, KOY_KART, KOY_METIN, type KoyIhtiyacId } from './data/koy';
 import type { Parca } from './sim/roadPieces';
 import { SU } from './data/su';
+import { SU_YONETIM, SU_YONETIM_METIN } from './data/suYonetim';
+import { dereOrani } from './sim/suYonetim';
 import { KATLI_METIN, KAVSAK_PARCA_METIN, TEK_YON, TEK_YON_METIN } from './data/yollar';
 import { etiketSec, mahalleler, type Mahalle } from './sim/mahalle';
 import { MAHALLE_OLCUT, MAHALLE_SIRASI } from './data/mahalle';
@@ -396,6 +398,8 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
     }
     else if (!world.refused && tools.ustRed) { hud.say(YAYA_UST_METIN.red[tools.ustRed], -1, -1, 'yapim'); sound.play('olmaz'); }
   }
+  // SORULAR 274: yer altı suyu üç kuleye yeter; geçiş yılında da söylenir ki boşuna kurulmasın
+  if (t === 'hizmet' && n && tools.service === 'sukulesi' && world.suUstaMi && world.serviceCount('sukulesi') > SU_YONETIM.kuyu) hud.say(SU_YONETIM_METIN.kuyuDolu, -1, -1, 'yapim');
   // SORULAR 273: balık ekmek teknesi neden konamadı
   if (t === 'sus' && !n && !world.refused && tools.decor === 'balikEkmek' && tools.tekneNeden) { hud.say(BALIK_METIN.red[tools.tekneNeden], -1, -1, 'yapim'); sound.play('olmaz'); }
   // SORULAR 267: yeni kordona yürünemiyorsa söyle
@@ -788,7 +792,7 @@ input.onTap = (ndc) => {
   // Not 71: ihtiyaç simgesine ya da binasına dokununca ne istediği (seçim kartının sesinden sonra söylenir)
   const yer = simge ?? t;
   const ih = yer ? ihtiyacAt(world, yer.i, yer.j) : null;
-  if (ih) hud.say(ih.tur === 'bos' ? BOS_METIN.neden[ih.neden] : ih.ne === 'ekmek' ? `🍞 ${KOY_METIN[world.ekmekSoz()]}` : ih.ne === 'saglik' ? cagaGore(IHTIYAC_ACIKLAMA.saglik, world.cag) : IHTIYAC_ACIKLAMA[ih.ne], -1, -1, null);
+  if (ih) hud.say(ih.tur === 'bos' ? BOS_METIN.neden[ih.neden] : ih.ne === 'ekmek' ? `🍞 ${KOY_METIN[world.ekmekSoz()]}` : ih.ne === 'su' && world.suUsta ? `💧 ${SU_YONETIM_METIN.yetmiyor}. ${SU_YONETIM_METIN.oner[world.suOner()]}` : ih.ne === 'saglik' ? cagaGore(IHTIYAC_ACIKLAMA.saglik, world.cag) : IHTIYAC_ACIKLAMA[ih.ne], -1, -1, null);
   // Not 114: köyün dışında kalmış tarım yapısı (eski kayıt) yarı ürün verir, nedeni söylenir
   const tb = t ? world.buildingAt(t.i, t.j) : undefined;
   if (tb && !world.koyde(tb)) hud.say(KOY_METIN.disarida, -1, -1, null);
@@ -1004,7 +1008,7 @@ function boruDokun(t: { i: number; j: number } | null): void {
   const boy = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
   rig.odakla(x, deckHeightAt(world.terrain, x, z), z, rig.maxViewH);
   rig.viewHTarget = Math.min(rig.maxViewH, Math.max(rig.viewHTarget, (boy + 6) / Math.min(innerHeight < 460 ? 0.65 : 1, innerWidth / innerHeight)));
-  if (!world.hasSupply(b, 'su')) { boruYaz(BORU_KART.baslik, BORU_METIN.yetmiyor); return; }
+  if (!world.hasSupply(b, 'su')) { boruYaz(BORU_KART.baslik, world.suUsta ? SU_YONETIM_METIN.boru : BORU_METIN.yetmiyor); return; }
   boru.damla = { yol: d.yol, bas: performance.now() / 1000, sure: damlaSuresi(d.yol), vardi: false, bina: b };
   boruYaz(BORU_KART.damla, BORU_METIN.cikti[d.kaynak.service as keyof typeof BORU_METIN.cikti]);
 }
@@ -3478,7 +3482,8 @@ function kare(now: number): void {
     });
     hud.kaynakYenile();
     const saatKalan = (t: number) => Math.max(0, Math.ceil((t - world.tick) / TICKS_PER_HOUR));
-    hud.setSu({ ...world.supply.su, kurak: world.kurak, kampanyaSaat: world.kampanya ? saatKalan(world.kampanyaBitis) : 0, bekleSaat: world.kampanya ? 0 : saatKalan(world.kampanyaSonra), ...(world.birikintiVar ? { baraj: Math.round(world.baraj * 100) / 100, depo: world.depoSayisi.depo + world.depoSayisi.baraj, orman: Math.round(world.ormanPayi * 100) / 100, ormanVar: world.ormanPayi >= SU.orman.esik } : {}), sizinti: world.sizintiSayisi, ekip: world.suEkibi });
+    hud.setSu({ ...world.supply.su, kurak: world.kurak, kampanyaSaat: world.kampanya ? saatKalan(world.kampanyaBitis) : 0, bekleSaat: world.kampanya ? 0 : saatKalan(world.kampanyaSonra), ...(world.birikintiVar ? { baraj: Math.round(world.baraj * 100) / 100, depo: world.depoSayisi.depo + world.depoSayisi.baraj, orman: Math.round(world.ormanPayi * 100) / 100, ormanVar: world.ormanPayi >= SU.orman.esik } : {}), sizinti: world.sizintiSayisi, ekip: world.suEkibi,
+      ...(world.suUstaMi && world.suGecis !== null ? { usta: { basladi: world.suUsta, kalanAy: Math.ceil(saatKalan(world.suGecis) / 24), kuyuDolu: world.serviceCount('sukulesi') > SU_YONETIM.kuyu, dereAz: world.serviceCount('aritma') > 0 && dereOrani(world.ay, world.kurak) < 0.7, oner: world.suOner() } } : {}) });
     const rozetToplam = world.rozetToplam;
     if (rozetToplam !== seenRozet) { if (rozetToplam > seenRozet && seenRozet >= 0) sound.play('sevinc'); seenRozet = rozetToplam; }
     hud.setRozetler([...world.rozetler], Object.fromEntries(world.rozetKat));
@@ -3491,6 +3496,8 @@ function kare(now: number): void {
       saat: saatKalan(oy.bit), gun: Math.max(0, Math.ceil(((oy.sonTik ?? 0) - world.tick) / (24 * TICKS_PER_HOUR))),
     } : null);
     const gorevGor = world.missions.view(world);
+    // SORULAR 274: su görevinin 👉 düğmesi, o an işe yarayan yapıya gider
+    if (gorevGor && world.suUsta && (gorevGor.gorev.id === 'suHerkese' || gorevGor.gorev.id === 'sorun-su')) gorevGor.gorev = { ...gorevGor.gorev, eylem: { arac: 'hizmet', hizmet: world.suOner() } };
     sonGorev = gorevGor?.gorev.id ?? '';
     hud.setMission(gorevGor, world.mode === 'simulasyon');
     hud.setOlaylar(world.events.bekleyenler().length);

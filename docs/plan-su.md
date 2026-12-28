@@ -1,6 +1,6 @@
 # Su yönetimi: tüketim, baraj sayısı, depolar (SORULAR 274)
 
-**Durum (2026-12-28): plan ve taslak hazır, A-F kararları kullanıcıda. Kod yok.** Taslak: `docs/gorsel-su-yonetimi-taslak.png` (kart, deneme şehri üstüne deneme çizimi; karttaki sayılar 15.000 birimlik örnek şehrindir).
+**Durum (2026-12-28): A-F önerildiği gibi onaylandı; 1. adım yapıldı, sırada 2. adım (depolar).** Taslak: `docs/gorsel-su-yonetimi-taslak.png` (kart, deneme şehri üstüne deneme çizimi; karttaki sayılar 15.000 birimlik örnek şehrindir).
 
 ## Kime
 - **🧭 Usta Başkan:** suyun bütün hesabı (aşağıdaki kurallar). Oyunun zor kısmı burada.
@@ -77,5 +77,13 @@ Oyunun kendi havasıyla 100 tohum × 10 yıl. “Krizli yıl” = yılın bir sa
 2. Depolar: çatı toplama, yer seçerken toplayacağı çatıların parlaması.
 3. Kart: kaynaklar, kaç ay yeter, 12 aylık tahmin, gereken baraj, 📍 yer, kısıntı.
 4. Kolay modlarda boşalmanın kullanıma bağlanması; görev, komşu ve danışman metinlerinin uyumu.
+
+### 1. adım: yapıldı
+- `src/data/suYonetim.ts` (`SU_YONETIM`, `acik: false` kapatır), saf `src/sim/suYonetim.ts`, `world.suUsta/suGecis/suHesabi/suOner`; `tests/su-yonetim.test.ts`.
+- Oyunun içinde ölçüldü (deneme şehrinin suyu iki katına çıkarılıp 15.000 birim, 3 kule, 1 arıtma, 25 tohum × 6 yıl, deposuz): krizli yıl 2 barajla %61, 3 barajla %5, 4 barajla %0. Modelde %65, %12, %1 çıkmıştı: aynı yön, biraz daha yumuşak.
+- Yeni baraj ve depo yarı dolu katılır (plan söylemiyordu): boş başlasa kurulduğu yıl işe yaramaz, dolu başlasa yıkıp yeniden kurmak su kazandırırdı.
+- 250 kişiden küçük şehirde geçiş yılı yok (o boyda üç kule bol bol yeter). Yılı kayıt da geri al da korur; geri alınca boşalan baraj dolmaz.
+- Yanlış yönlendiren yerler düzeltildi: görev, kaynak kartı, susuz binaya dokunma ve boru cümlesi üç kuleden sonra arıtma, baraj ya da depoyu gösterir; dördüncü kule kurulunca nedeni söylenir.
+- Bu adımda depo sabit miktar toplar; çatı hesabı 2. adımda.
 
 Ölçüm betikleri: scratchpad `su/zz-su2.test.ts.txt`, `su/zz-su3.test.ts.txt`; taslak betiği `su/t.cjs`.

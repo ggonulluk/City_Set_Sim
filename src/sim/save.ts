@@ -109,6 +109,8 @@ export interface SaveData {
   goller?: [number, BarajGol][];
   /** Not 57: baraj doluluğu 0..1. */
   baraj?: number;
+  /** SORULAR 274: su yönetiminin başlayacağı tik. */
+  suGecis?: number;
   sorun?: number;
   /** SORULAR 157: son görevler (hemen tekrar gelmesin). */
   gorevSon?: string[];

@@ -42,6 +42,7 @@ import { CETELE_BOLGE, CETELE_METIN, type CeteleTur } from '../data/cetele';
 import { ERISIM_METIN, REFAH, REFAH_METIN } from '../data/refah';
 import { MOLA_METIN } from '../data/mola';
 import { SU_METIN } from '../data/su';
+import { SU_YONETIM_METIN, type SuOneri } from '../data/suYonetim';
 import { BORU_KART } from '../data/boru';
 import { MAHALLE_METIN, MAHALLE_OLCUT, MAHALLE_SIRASI } from '../data/mahalle';
 import type { Mahalle } from '../sim/mahalle';
@@ -101,6 +102,8 @@ export interface SuDurum {
   depo?: number; orman?: number; ormanVar?: boolean;
   /** Su dersi bitti: su ekibi var (Not 94). */
   ekip?: boolean;
+  /** Su yönetimi (SORULAR 274, yalnızca Usta Başkan): başladı mı, kalan ay, kuyu ve dere durumu, işe yarayan yapı. */
+  usta?: { basladi: boolean; kalanAy: number; kuyuDolu: boolean; dereAz: boolean; oner: SuOneri };
 }
 
 /** Mahalle oylaması kartı (Not 56). saat: bitmesine; gun: kazananı kurmaya kalan. */
@@ -2233,7 +2236,7 @@ export class Hud {
     const prev = this.su;
     this.su = d;
     if (prev?.kurak !== d.kurak) this.root.querySelector('.util[data-k="su"]')!.classList.toggle('kurak', d.kurak);
-    if (!this.scard.hidden && (!prev || prev.kurak !== d.kurak || prev.baraj !== d.baraj || prev.sizinti !== d.sizinti || prev.depo !== d.depo || prev.ormanVar !== d.ormanVar || prev.kampanyaSaat !== d.kampanyaSaat || prev.bekleSaat !== d.bekleSaat || Math.abs(prev.uretim - d.uretim) + Math.abs(prev.tuketim - d.tuketim) > 1)) this.renderSu();
+    if (!this.scard.hidden && (!prev || prev.kurak !== d.kurak || JSON.stringify(prev.usta) !== JSON.stringify(d.usta) || prev.baraj !== d.baraj || prev.sizinti !== d.sizinti || prev.depo !== d.depo || prev.ormanVar !== d.ormanVar || prev.kampanyaSaat !== d.kampanyaSaat || prev.bekleSaat !== d.bekleSaat || Math.abs(prev.uretim - d.uretim) + Math.abs(prev.tuketim - d.tuketim) > 1)) this.renderSu();
   }
 
   /** Kaynak kartı (SORULAR 170): içerik main'den, `sim/kaynak.ts`. */
@@ -2293,7 +2296,8 @@ export class Hud {
       : d.bekleSaat > 0 ? `<p class="wait">${M.kampanyaBekle(d.bekleSaat)}</p>`
         : `<p class="tip">${M.kampanyaAciklama}</p><button class="go kampanya" data-kampanya>${M.kampanyaDugme}</button>`;
     this.scard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.baslik}</h4>`
-      + this.kaynakUst({ ...this.kaynakOku('su'), uretim: d.uretim, istenen: d.tuketim, durum: yeter ? 'yeter' : 'az', soz: yeter ? M.yetiyor : M.yetmiyor })
+      + this.kaynakUst({ ...this.kaynakOku('su'), uretim: d.uretim, istenen: d.tuketim, durum: yeter ? 'yeter' : 'az', soz: yeter ? M.yetiyor : this.suYetmiyor(d) })
+      + this.suUsta(d)
       + `<p class="${d.kurak ? 'wait' : ''}">${d.kurak ? M.kurak : M.kurakYok}</p>`
       + (d.baraj !== undefined ? `<p class="${d.baraj < 0.3 ? 'wait' : ''}">${M.baraj(Math.round(d.baraj * 100))}</p><i class="sbar"><u style="width:${Math.round(d.baraj * 100)}%"></u></i>${d.baraj < 0.3 ? `<p class="wait">${M.barajBos}</p>` : ''}` : '')
       + (d.depo !== undefined ? `<p>${M.depo(d.depo)}</p>` : '')
@@ -2302,6 +2306,19 @@ export class Hud {
       + (d.uretim > 0 ? `<button class="go kampanya boru" data-boru>${d.sizinti ? BORU_KART.kacakDugme : BORU_KART.dugme}</button>` : '')
       + this.suAzaltan(d) + (this.suOneri(d) ? `<p class="tip">${this.suOneri(d)}</p>` : '') + kamp
       + (d.ekip ? `<p>${M.ekip}</p>` : `<button class="go kampanya" data-suders>${AKADEMI_METIN.suDugme}</button>`);
+  }
+
+  private suYetmiyor(d: SuDurum): string {
+    return d.usta?.basladi ? SU_YONETIM_METIN.yetmiyor : SU_METIN.yetmiyor;
+  }
+
+  /** SORULAR 274: geçiş yılı, dolu kuyular ve azalan dere. */
+  private suUsta(d: SuDurum): string {
+    const u = d.usta, M = SU_YONETIM_METIN;
+    if (!u) return '';
+    return (u.basladi ? '' : `<p class="tip">${M.gecisKart(u.kalanAy)}</p>`)
+      + (u.kuyuDolu ? `<p class="wait">${M.kuyuDolu}</p>` : '')
+      + (u.basladi && u.dereAz ? `<p class="wait">${M.dereAz}</p>` : '');
   }
 
   /** Not 110: suyu azaltan nedenler (yalnızca şu an etkili olanlar). */
@@ -2314,7 +2331,7 @@ export class Hud {
   /** Not 110: danışman önerisi, en önemli tek adım. */
   private suOneri(d: SuDurum): string {
     const O = SU_METIN.oneri;
-    if (d.uretim < d.tuketim) return O.kaynak;
+    if (d.uretim < d.tuketim) return d.usta?.basladi ? `💡 ${SU_YONETIM_METIN.oner[d.usta.oner]}` : O.kaynak;
     if (d.sizinti) return O.tamir;
     const azalıyor = d.kurak || (d.baraj !== undefined && d.baraj < 0.5);
     if (!azalıyor) return '';
@@ -2328,7 +2345,7 @@ export class Hud {
     const d = this.su;
     if (!d) return '';
     const M = SU_METIN;
-    return [d.uretim >= d.tuketim ? M.yetiyor : M.yetmiyor, d.kurak ? M.kurak : '', d.kampanyaSaat > 0 ? M.kampanyaSuruyorSoz : '', this.suOneri(d).replace('💡 ', '')].filter(Boolean).join(' ');
+    return [d.uretim >= d.tuketim ? M.yetiyor : `${this.suYetmiyor(d)}.`, d.usta?.basladi && d.usta.dereAz ? SU_YONETIM_METIN.dereAz + '.' : '', d.kurak ? M.kurak : '', d.kampanyaSaat > 0 ? M.kampanyaSuruyorSoz : '', this.suOneri(d).replace('💡 ', '')].filter(Boolean).join(' ');
   }
 
   /** Su ve elektrik göstergesi: dolu = yetiyor, kırmızı = yetmiyor (yeni tesis kur). */

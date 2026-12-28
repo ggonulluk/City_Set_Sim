@@ -6,6 +6,7 @@ import { IHTIYAC_BILGI, type Ihtiyac } from '../data/hizmetler';
 import { kilitNufus } from '../data/ekonomi';
 import { ogutEylem, trafficAdvice } from './advisor';
 import { IHTIYAC_HIZMET, type Eylem } from '../data/eylem';
+import { SU_YONETIM_METIN } from '../data/suYonetim';
 import type { Tanitim } from '../data/gorevler';
 import { Zone, type World } from './world';
 import type { IstekDurum } from './istek';
@@ -44,7 +45,8 @@ function problems(w: World, introsDone: Set<string>): SorunGorev[] {
   for (const [k, s] of [['su', su], ['elektrik', elektrik]] as const) {
     if (w.population < 20 || oran(s) >= SORUN.kaynakEsik) continue;
     out.push({
-      id: `sorun-${k}`, tur: k, ikon: IHTIYAC_BILGI[k].ikon, metin: SORUN.metin[k], eylem: { arac: 'hizmet', hizmet: IHTIYAC_HIZMET[k] },
+      id: `sorun-${k}`, tur: k, ikon: IHTIYAC_BILGI[k].ikon, metin: k === 'su' && w.suUsta ? SU_YONETIM_METIN.yetmiyor : SORUN.metin[k],
+      eylem: { arac: 'hizmet', hizmet: k === 'su' && w.suUsta ? w.suOner() : IHTIYAC_HIZMET[k] },
       olc: () => Math.floor(Math.min(1, oran(w.supply[k])) * 100), hedef: 100, yuzde: true, odul: SORUN.odul,
     });
   }

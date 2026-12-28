@@ -72,7 +72,7 @@ export function kaynakBilgi(w: World, id: KaynakId): KaynakBilgi {
     return {
       id, uretim, istenen: tuketim, durum: az ? 'az' : 'yeter',
       soz: id === 'su' ? '' : az ? M.elektrikAz : uretim >= tuketim * KAYNAK.yedek ? M.elektrikYedek : M.elektrikYeter,
-      ...(az ? { eylem: { arac: 'hizmet', hizmet: id === 'su' ? 'sukulesi' : 'ruzgar' } as Eylem } : {}),
+      ...(az ? { eylem: { arac: 'hizmet', hizmet: id === 'su' ? (w.suUsta ? w.suOner() : 'sukulesi') : 'ruzgar' } as Eylem } : {}),
     };
   }
   if (id === 'ekmek') {
