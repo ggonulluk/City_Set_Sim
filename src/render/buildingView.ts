@@ -1330,6 +1330,15 @@ Object.assign(MODELS, {
  * Ayırt edici biçimler: çocuk binayı simgesinden önce şeklinden tanısın.
  */
 /** Çağ değil, yapının hâli olan model ekleri (`@kis` gibi): her çağda yüklenir. Yeni hâl buraya yazılmazsa model görünmez. */
+/** Sağlık yapılarının işareti: öne bakan kırmızı kalp; (x, y) ortası, b boyu. */
+function kalp(g: GeoBuilder, x: number, y: number, z: number, b: number): GeoBuilder {
+  const s = new THREE.Shape();
+  s.moveTo(0, -b); s.bezierCurveTo(-b * 1.5, 0, -b * 0.9, b * 1.1, 0, b * 0.45); s.bezierCurveTo(b * 0.9, b * 1.1, b * 1.5, 0, 0, -b);
+  const e = new THREE.ExtrudeGeometry(s, { depth: 0.02, bevelEnabled: false, curveSegments: 8 });
+  e.translate(x, y, z);
+  return g.add(e, '#e2574c');
+}
+
 export const HAL_EKI = ['kirsal', 'tamam', 'kis', 'kapali'];
 
 export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
@@ -1421,6 +1430,18 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     g.panel(0.3, 0.25, 0, 0.02, 0.556, '#86b7d6', 1);
     // Çatıda kırmızı haç
     g.box(0.4, 0.06, 0.12, 0, 1.36, -0.3, '#e8412c').box(0.12, 0.06, 0.4, 0, 1.36, -0.3, '#e8412c');
+    return g.build();
+  },
+  'hizmet-saglikOcagi': () => {
+    // Küçük, düz çatılı mahalle sağlık yapısı: çatıda kalpli levha (kırmızı haç korunan işaret, kullanılmaz), önünde bank
+    const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, '#d5dadc');
+    g.box(0.74, 0.38, 0.5, 0, 0.02, -0.16, '#f7f7f4').box(0.78, 0.04, 0.54, 0, 0.4, -0.16, '#4fae9b').box(0.745, 0.06, 0.505, 0, 0.1, -0.16, '#4fae9b');
+    g.box(0.3, 0.3, 0.1, -0.16, 0.02, 0.12, '#eef4f3').box(0.36, 0.03, 0.2, -0.16, 0.3, 0.16, '#4fae9b').panel(0.16, 0.24, -0.16, 0.02, 0.172, '#86b7d6', 1);
+    for (const x of [0.1, 0.26]) g.panel(0.1, 0.14, x, 0.2, 0.092, '#86b7d6', 1);
+    g.box(0.26, 0.24, 0.03, 0.2, 0.44, 0.06, '#ffffff');
+    kalp(g, 0.2, 0.56, 0.076, 0.075);
+    g.box(0.2, 0.02, 0.07, 0.28, 0.09, 0.3, '#b9834f').box(0.02, 0.07, 0.06, 0.2, 0.02, 0.3, '#6b6b6b').box(0.02, 0.07, 0.06, 0.36, 0.02, 0.3, '#6b6b6b');
+    g.box(0.18, 0.1, 0.1, -0.36, 0.02, 0.36, '#5da04a').box(0.18, 0.1, 0.1, 0.38, 0.02, 0.4, '#5da04a');
     return g.build();
   },
   'hizmet-itfaiye': () => {
@@ -2277,6 +2298,21 @@ Object.assign(SERVICE_MODELS, {
     tree(g, 0.7, 0.7); tree(g, 0.35, 0.8, 0.9);
     return g.build();
   },
+  'hizmet-saglikOcagi@1900': () => {
+    // Dispanser: tek katlı, kepenkli taş ev, bahçede kalpli levha ve gaz lambası
+    const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, '#cbbf9f');
+    g.box(0.7, 0.4, 0.5, 0, 0.02, -0.14, '#efe0bf').box(0.71, 0.06, 0.51, 0, 0.02, -0.14, '#b98d62');
+    gable(g, 0.8, 0.24, 0.62, 0, 0.42, -0.14, '#b5563c');
+    g.box(0.05, 0.2, 0.05, 0.22, 0.52, -0.2, '#9a6a4c').panel(0.14, 0.28, 0, 0.02, 0.112, WOOD);
+    for (const x of [-0.22, 0.22]) {
+      g.panel(0.12, 0.18, x, 0.14, 0.112, '#86b7d6', 1);
+      for (const k of [-0.085, 0.085]) g.box(0.04, 0.19, 0.012, x + k, 0.135, 0.112, '#4f7f6a');
+    }
+    g.box(0.02, 0.34, 0.02, -0.38, 0.02, 0.3, '#5b4636').box(0.2, 0.17, 0.02, -0.38, 0.3, 0.3, '#ffffff');
+    kalp(g, -0.38, 0.39, 0.312, 0.055);
+    g.cylinder(0.012, 0.42, 0.38, 0.02, 0.34, DARK, 6).box(0.06, 0.08, 0.06, 0.38, 0.44, 0.34, '#ffe39a');
+    return g.build();
+  },
   'hizmet-hastane@1900': () => {
     // İki katlı taş hastane, ortada alınlık, kırmızı hilal levhası
     const g = base2('#cfe3b4');
@@ -2573,6 +2609,7 @@ Object.assign(SERVICE_MODELS, {
 
 /** 1950'ler hizmetleri: yalnızca dönemine göre belirgin değişenler; ötekiler günümüz modelini kullanır. */
 Object.assign(SERVICE_MODELS, {
+  'hizmet-saglikOcagi@1950': SERVICE_MODELS['hizmet-saglikOcagi@1900'],
   'hizmet-ruzgar@1950': SERVICE_MODELS['hizmet-ruzgar@1900'],
   'hizmet-market@1950': SERVICE_MODELS['hizmet-market@1900'],
   'hizmet-yagmurdeposu@1950': SERVICE_MODELS['hizmet-yagmurdeposu@1900'],

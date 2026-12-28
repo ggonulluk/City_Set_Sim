@@ -50,6 +50,7 @@ export const HIZMET_FIYAT: Record<HizmetId, { fiyat: number; bakim: number; turi
   lise: { fiyat: 1500, bakim: 200 },
   universite: { fiyat: 4000, bakim: 500 },
   hastane: { fiyat: 2500, bakim: 300 },
+  saglikOcagi: { fiyat: 600, bakim: 80 },
   itfaiye: { fiyat: 1200, bakim: 150 },
   polis: { fiyat: 1200, bakim: 150 },
   belediye: { fiyat: 2000, bakim: 200 },
@@ -125,10 +126,10 @@ export const TURIZM = { cesitBonus: 0.06, enCokBonus: 0.48, turistBasi: 5, gelir
 
 /**
  * Kilit açma (yalnızca bütçeli mod): şehrin ulaştığı en yüksek nüfus yeni şeyleri açar.
- * Açılan kapanmaz. Seviye 2 için gerekenler (su, elektrik, okul, karakol, itfaiye) baştan, hastane 100'de açık.
+ * Açılan kapanmaz. Seviye 2 için gerekenler (su, elektrik, okul, sağlık ocağı, karakol, itfaiye) baştan, hastane 100'de açık.
  */
 export const KILITLER: { nufus: number; hizmet?: HizmetId[]; yol?: number[]; kavsak?: number[]; ray?: number[] }[] = [
-  { nufus: 0, hizmet: ['park', 'okul', 'sukulesi', 'ruzgar', 'polis', 'itfaiye', 'cami', 'kilise', 'dondurma', 'heykel', 'basketbol'], yol: [1, 2], kavsak: [0, 1] },
+  { nufus: 0, hizmet: ['park', 'okul', 'sukulesi', 'ruzgar', 'polis', 'itfaiye', 'cami', 'kilise', 'dondurma', 'heykel', 'basketbol', 'saglikOcagi'], yol: [1, 2], kavsak: [0, 1] },
   { nufus: 100, hizmet: ['hastane', 'belediye', 'banka', 'postane', 'lokanta', 'sinema', 'tarla', 'ambar', 'firin', 'market', 'tasocagi', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'barinak', 'yagmurdeposu', 'kutuphane', 'tenis', 'pazar', 'galata', 'kizkulesi'], ray: [2], yol: [7, 10, 11] },
   { nufus: 150, hizmet: ['liman'] },
   { nufus: 250, hizmet: ['lise', 'gunes', 'restoran', 'anit', 'saat', 'otel', 'kargo', 'maden', 'santral', 'geridonusum', 'havuz', 'ayasofya', 'sultanahmet', 'suleymaniye', 'topkapi', 'beylerbeyi', 'trenGari'], yol: [3, 12], kavsak: [2, 4], ray: [1, 7] },

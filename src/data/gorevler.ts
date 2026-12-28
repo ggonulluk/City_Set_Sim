@@ -99,7 +99,7 @@ export type SorunTuru = 'su' | 'elektrik' | 'hizmet' | 'trafik' | 'butce' | 'tan
 
 /** Bina hangi ihtiyaç için ne kursun (sorun görevi metni). */
 const COZUM: Record<string, string> = {
-  egitim: 'yakına okul kur', saglik: 'hastane kur', guvenlik: 'karakol kur', yangin: 'itfaiye kur',
+  egitim: 'yakına okul kur', saglik: 'yakına sağlık ocağı kur', hastane: 'hastane kur', guvenlik: 'karakol kur', yangin: 'itfaiye kur',
   mutluluk: 'park kur ya da süsle', ekonomi: 'yakına banka, postane ya da kargo deposu kur',
   gida: 'tarla, fırın ve market kur (yetmiyorsa bir tane daha)',
   hammadde: 'taş ocağı ya da maden kur',
@@ -107,7 +107,7 @@ const COZUM: Record<string, string> = {
   paket: 'kargo deposuna dokun, kamyonet ekle ya da yakına yeni depo kur',
 };
 const BEKLEYEN_AD: Record<string, string> = {
-  egitim: 'okul', saglik: 'hastane', guvenlik: 'karakol', yangin: 'itfaiye', mutluluk: 'park', ekonomi: 'banka', gida: 'ekmek', hammadde: 'ham madde', mal: 'mal', paket: 'paket',
+  egitim: 'okul', saglik: 'sağlık ocağı', hastane: 'hastane', guvenlik: 'karakol', yangin: 'itfaiye', mutluluk: 'park', ekonomi: 'banka', gida: 'ekmek', hammadde: 'ham madde', mal: 'mal', paket: 'paket',
 };
 
 /** Not 135: görev bitince okunan cümlenin başı (ardından görevin sayısız okunan hâli). */

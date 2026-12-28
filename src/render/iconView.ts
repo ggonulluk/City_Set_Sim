@@ -12,6 +12,9 @@ export interface IconSpot { x: number; y: number; z: number; icon: string; size?
 
 const CELL = 96;
 
+/** Rengi soluk simgeler beyaz balonda kaybolur: balonu renkli (stetoskop, SORULAR 253). */
+const ZEMIN: Record<string, string> = { '🩺': '#f0776b' };
+
 export class IconView {
   readonly group = new THREE.Group();
   private mesh: THREE.InstancedMesh;
@@ -31,7 +34,7 @@ export class IconView {
     const ciz = () => icons.forEach((ic, k) => {
       const x = (k % cols) * CELL + CELL / 2, y = Math.floor(k / cols) * CELL + CELL / 2;
       // Beyaz yuvarlak zemin: simge her renkte zeminde okunsun
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.fillStyle = ZEMIN[ic] ?? 'rgba(255,255,255,0.92)';
       ctx.clearRect(x - CELL / 2, y - CELL / 2, CELL, CELL);
       ctx.beginPath(); ctx.arc(x, y, CELL * 0.46, 0, Math.PI * 2); ctx.fill();
       ctx.font = `${CELL * 0.58}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Simge Yedek",sans-serif`;

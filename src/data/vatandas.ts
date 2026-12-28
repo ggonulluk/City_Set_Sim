@@ -60,7 +60,7 @@ export type VergiKalem = 'egitim' | 'saglik' | 'guvenlik' | 'altyapi' | 'park' |
 
 export const VERGI_KALEM: Record<VergiKalem, { ikon: string; ad: string; renk: string }> = {
   egitim: { ikon: '🏫', ad: 'Okullar ve kütüphane', renk: '#f2b65a' },
-  saglik: { ikon: '🏥', ad: 'Hastane', renk: '#e8645a' },
+  saglik: { ikon: '🏥', ad: 'Hastane ve sağlık ocağı', renk: '#e8645a' },
   guvenlik: { ikon: '🚒', ad: 'İtfaiye ve polis', renk: '#5a8fe8' },
   altyapi: { ikon: '💡', ad: 'Su ve elektrik', renk: '#4fb7c9' },
   park: { ikon: '🎡', ad: 'Park ve eğlence', renk: '#7cc35a' },

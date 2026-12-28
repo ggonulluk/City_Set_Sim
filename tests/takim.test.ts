@@ -106,7 +106,7 @@ describe('şehrin takımları (SORULAR 203)', () => {
   it('yıldızın eksiği söylenir; ikinci saha bir yıldız ekler; yolu kesilen takım maça çıkmaz', () => {
     const { w, b } = kurulu(), g = takimBilgi(w, b)!;
     expect(g.eksik[0]).toBe('saglik');
-    expect(g.ogut).toContain('hastane');
+    expect(g.ogut).toContain('sağlık ocağı');
     expect(w.placeService(28, 21, 'basketbol')).toBe(true);
     expect(takimBilgi(w, b)!.yildiz).toBe(g.yildiz + 1);
     w.bulldoze([[20, 21], [28, 21]]);
@@ -140,7 +140,7 @@ describe('şehrin takımları (SORULAR 203)', () => {
     Object.assign(t, { son: ['k'], kayip: 1 }); expect(macHaberi(w, m)).toBe(true);
     Object.assign(t, { son: ['k', 'k'], kayip: 2 }); expect(macHaberi(w, m)).toBe(false);
     Object.assign(t, { son: ['k', 'k', 'k'], kayip: 3, haber: 2 }); expect(macHaberi(w, m)).toBe(true);
-    expect(takimHaberi(w, 'basketbol')).toContain('hastane');
+    expect(takimHaberi(w, 'basketbol')).toContain('sağlık ocağı');
     expect(World.fromSave(JSON.parse(JSON.stringify(w.toSave()))).takimlar.get('basketbol')).toMatchObject(t);
   });
 

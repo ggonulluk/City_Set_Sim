@@ -1031,3 +1031,6 @@ Bandonun marşı bir ses dosyası değil, 64 sayılık bir liste: her sayı bir 
 
 ## 417. Ölçümün kendisi bozuk olabilir mi?
 Sağlık ocağını ölçerken ilk sonuç “sağlık gelse de hiçbir ev büyümüyor” dedi. Hastaneli deneme olmasa buna inanabilirdim. Ama hastanenin işe yaradığını zaten biliyorduk; o da sonuç vermeyince sorun sağlıkta değil, deneme şehrindeydi: su kulesi yolun üstüne denk gelmiş, hiç kurulmamıştı. Sonucunu önceden bildiğin bu denemeye kontrol denir. Yeni bir şeyi ölçerken yanına bir kontrol koy; kontrol yanlış çıkarsa önce ölçümü düzelt.
+
+## 418. Bir ihtiyacı ikiye bölmek
+Eskiden tek bir ihtiyaç vardı: “sağlık”. Sağlık ocağını ona bağlasaydık, ucuz ocak hastanenin yerini tamamen alırdı ve kimse hastane kurmazdı. Bu yüzden ihtiyacı ikiye ayırdık: “sağlık” küçük evlerin, “hastane” apartmanların ihtiyacı. Ocak yalnızca birincisini verir, hastane ikisini de. Böylece eski şehirler bozulmaz, çünkü hastanesi olan zaten ikisine de sahiptir. Yeni bir kural eklerken eskisini silmek yerine, eskiyi yeninin üst kümesi yapmak çoğu zaman en güvenli yoldur.

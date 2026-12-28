@@ -1,6 +1,6 @@
 # Sağlık ocağı (SORULAR 253)
 
-**Durum (2026-12-28): plan ve taslak hazır, onay bekliyor. Oyun kodu yazılmadı.** Taslak: `docs/gorsel-saglik-taslak.png`.
+**Durum (2026-12-28): A-E onaylandı. 1. adım yapıldı (`docs/gorsel-saglik-ocagi.png`).** Taslak: `docs/gorsel-saglik-taslak.png`.
 
 ## Bugün
 - Evler 2. seviyeye çıkarken sağlık ister. Bunu karşılayan tek yapı hastane: 4 kare, 🪙2.500, bakım 300, 100 nüfusta açılır. Aynı aşamadaki okul 🪙1.000.
@@ -21,6 +21,29 @@ Küçük, dengeli, bütçeli şehir: 39 ev, 8 oyun günü, 2 farklı rastgele ba
 - Yarıçap 5 çok kısa. 7 ile 9 arasında büyümede fark çıkmadı; 9 yalnızca bekleyen ev sayısını azalttı.
 - Hastane yine belirgin güçlü kalıyor, gereksizleşmiyor.
 - Ölçülmeyen: yarıçap 8, büyük şehir ve 3. seviyeye geçiş. 1. adımda ölçülecek.
+
+### 1. adımın ölçümü (oyunun kendi koduyla)
+Küçük şehir, 66-68 ev, 10 oyun günü, 2 farklı başlangıç:
+
+| Sağlık | Sağlık bekleyen ev |
+|---|---|
+| Yok | 50-55 |
+| Ocak, yarıçap 7 | 35-36 |
+| **Ocak, yarıçap 8** | **29** |
+| Ocak, yarıçap 9 | 26 |
+| Hastane | 5 |
+
+Yarıçaplar arasındaki nüfus farkı rastgeleliğin içinde kaldı (264-272), bu yüzden 8 korundu.
+
+Büyük şehir, yaklaşık 185 ev, 16 oyun günü:
+
+| Sağlık | 2. seviye ev | Sağlık bekleyen | Hastane bekleyen | Nüfus |
+|---|---|---|---|---|
+| Yok | 0 | 171 | 0 | 744 |
+| 3 ocak | 12 | 18 | 12 | 836 |
+| 1 hastane | 19 | 62 | 0 | 896 |
+
+Bu sürede hiçbir şehirde 3. seviye ev çıkmadı; o geçiş yalnızca kural testiyle denetlendi.
 
 ## Öneri
 **🩺 Sağlık ocağı:** 1 kare, 🪙600, bakım 80, baştan açık, yarıçap 8 (ölçümle kesinleşir).
@@ -45,9 +68,9 @@ Küçük, dengeli, bütçeli şehir: 39 ev, 8 oyun günü, 2 farklı rastgele ba
 
 ## Yan bulgular
 - **Kırmızı haç:** hastanenin çatısında kırmızı haç var. Bu işaret Cenevre Sözleşmeleri ile korunur; oyunlardan kaldırılmasının istendiği örnekler var. Hukuki görüş değildir. Yeni yapıda kalp kullandım; hastanenin işareti için karar E.
-- **Denge testi:** `tests/butce-denge.test.ts` içindeki ilk şehrin su kulesi yolun üstüne denk geldiği için kurulmuyor, yani test susuz bir şehri ölçüyor. 1. adımda düzeltilir, sınırlar yeniden ölçülür.
+- **Denge testi:** `tests/butce-denge.test.ts` içindeki ilk şehrin su kulesi yolun üstüne denk geldiği için kurulmuyor, yani test susuz bir şehri ölçüyor. 1. adımda düzeltildi; sınırlar değişmeden geçiyor.
 
-## Kararlar (onay bekliyor)
+## Kararlar (2026-12-28 onaylandı)
 - **A.** 2. seviyeye sağlık ocağı yetsin, 3. seviye hastane istesin.
 - **B.** 🪙600, bakım 80, baştan açık, yarıçap 8.
 - **C.** Köy listesine girsin; kutlanmış köyler ödülünü korusun.
@@ -55,6 +78,6 @@ Küçük, dengeli, bütçeli şehir: 39 ev, 8 oyun günü, 2 farklı rastgele ba
 - **E.** Hastanenin kırmızı haçı da kalp ya da “H” harfi olsun. Önerim “H”: uzaktan okunur ve ocaktan ayrılır.
 
 ## Sıra (her biri ayrı commit, ayrı birleştirme)
-1. Yapı, kural, cümleler, denge testi ve yarıçap ölçümü.
+1. ✅ Yapı, kural, cümleler, denge testi ve yarıçap ölçümü. Dispanser de buraya alındı, yoksa 1900’de günümüz binası dururdu.
 2. Köy: liste, köy modeli, kutlanmış köyün korunması.
-3. Ambulans, Dispanser ve hastane işareti.
+3. Ambulans ve hastane işareti (1900 hastanesinin tabelası da).

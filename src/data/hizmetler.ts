@@ -10,12 +10,12 @@ import type { Cag } from './binalar';
  * Evler, dükkânlar ve fabrikalar seviye atlamak için bazı hizmetlere ihtiyaç duyar (IHTIYACLAR).
  * Çalışanlar sayı olarak tutulur ("hesapta herkes, ekranda örnek").
  */
-export type Kapsam = 'egitim' | 'saglik' | 'guvenlik' | 'yangin' | 'mutluluk' | 'ekonomi' | 'gida' | 'yakit' | 'tamir';
-export const KAPSAMLAR: Kapsam[] = ['egitim', 'saglik', 'guvenlik', 'yangin', 'mutluluk', 'ekonomi', 'gida', 'yakit', 'tamir'];
+export type Kapsam = 'egitim' | 'saglik' | 'guvenlik' | 'yangin' | 'mutluluk' | 'ekonomi' | 'gida' | 'yakit' | 'tamir' | 'hastane';
+export const KAPSAMLAR: Kapsam[] = ['egitim', 'saglik', 'guvenlik', 'yangin', 'mutluluk', 'ekonomi', 'gida', 'yakit', 'tamir', 'hastane'];
 
 export const KAPSAM_BILGI: Record<Kapsam, { ad: string; ikon: string; renk: string }> = {
   egitim: { ad: 'Eğitim', ikon: '🏫', renk: '#f2c230' },
-  saglik: { ad: 'Sağlık', ikon: '🏥', renk: '#ef5b5b' },
+  saglik: { ad: 'Sağlık', ikon: '🩺', renk: '#ef5b5b' },
   guvenlik: { ad: 'Güvenlik', ikon: '👮', renk: '#3f7fe0' },
   yangin: { ad: 'İtfaiye', ikon: '🚒', renk: '#ff8a3d' },
   mutluluk: { ad: 'Mutluluk', ikon: '🌳', renk: '#4cc38a' },
@@ -25,6 +25,8 @@ export const KAPSAM_BILGI: Record<Kapsam, { ad: string; ikon: string; renk: stri
   // Not 8 hizmet zinciri: büyük fabrika benzinci, büyük dükkân tamirci ister
   yakit: { ad: 'Yakıt', ikon: '⛽', renk: '#d04a3a' },
   tamir: { ad: 'Tamir', ikon: '🔧', renk: '#7f8c99' },
+  // SORULAR 253: yalnızca hastanenin verdiği kapsam; apartman bunu ister (küçük eve sağlık ocağı yeter)
+  hastane: { ad: 'Hastane', ikon: '🏥', renk: '#ef5b5b' },
 };
 
 /**
@@ -65,7 +67,7 @@ export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: st
 export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum' | 'kayak' | 'restoran'
   | 'postane' | 'kargo' | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat' | 'santral' | 'ciftlik' | 'bahce' | 'balikci' | 'benzinci' | 'tamirci' | 'liman'
   | 'tarla' | 'ambar' | 'firin' | 'market' | 'tasocagi' | 'maden' | 'geridonusum' | 'barinak' | 'baraj' | 'yagmurdeposu' | 'kutuphane' | 'basketbol' | 'tenis' | 'havuz'
-  | 'ayasofya' | 'sultanahmet' | 'suleymaniye' | 'galata' | 'kizkulesi' | 'havalimani' | 'topkapi' | 'dolmabahce' | 'beylerbeyi' | 'pazar' | 'otel' | 'teknoloji' | 'firlatma' | 'haydarpasa' | 'trenGari';
+  | 'ayasofya' | 'sultanahmet' | 'suleymaniye' | 'galata' | 'kizkulesi' | 'havalimani' | 'topkapi' | 'dolmabahce' | 'beylerbeyi' | 'pazar' | 'otel' | 'teknoloji' | 'firlatma' | 'haydarpasa' | 'trenGari' | 'saglikOcagi';
 
 export interface HizmetTanimi {
   ad: string;
@@ -130,12 +132,21 @@ export interface HizmetTanimi {
   gercekYer?: readonly [number, number];
 }
 
+/**
+ * Sağlık ocağı (SORULAR 253, docs/plan-saglik.md): 2. seviye eve yeter, 3. seviye (apartman) hastane ister.
+ * `acik: false` eski kural: sağlık ocağı kurulamaz, bütün evler hastane ister.
+ */
+export const SAGLIK_OCAGI = { acik: true };
+/** Sağlık isteyen eve önerilen en küçük yapı. */
+export const saglikYapisi = (): HizmetId => (SAGLIK_OCAGI.acik ? 'saglikOcagi' : 'hastane');
+
 export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   park: { ad: 'Park', ikon: '🌳', boyut: 1, kapsam: { mutluluk: [5, 0.7] }, ziyaret: 6, calisan: 2, meslek: 'Bahçıvan', ipucu: 'Park: çevresindeki evleri mutlu eder' },
   okul: { ad: 'İlkokul', ikon: '🏫', boyut: 2, kapsam: { egitim: [10, 0.8] }, calisan: 10, meslek: 'Öğretmen', ipucu: 'İlkokul: evlerin büyümesi için eğitim gerekir' },
   lise: { ad: 'Lise', ikon: '🎒', boyut: 2, kapsam: { egitim: [14, 1] }, calisan: 14, meslek: 'Öğretmen', ipucu: 'Lise: daha geniş alana eğitim verir' },
   universite: { ad: 'Üniversite', ikon: '🎓', boyut: 3, kapsam: { egitim: [24, 1], ekonomi: [12, 0.6] }, calisan: 40, meslek: 'Akademisyen', ipucu: 'Üniversite: bütün şehre eğitim, çevresine iş' },
-  hastane: { ad: 'Hastane', ikon: '🏥', boyut: 2, kapsam: { saglik: [14, 1] }, calisan: 30, meslek: 'Sağlıkçı', ipucu: 'Hastane: hastalara bakar, evler büyür' },
+  hastane: { ad: 'Hastane', ikon: '🏥', boyut: 2, kapsam: { saglik: [14, 1], hastane: [14, 1] }, calisan: 30, meslek: 'Sağlıkçı', ipucu: 'Hastane: hastalara bakar, evler büyür' },
+  saglikOcagi: { ad: 'Sağlık ocağı', ikon: '🩺', boyut: 1, kapsam: { saglik: [8, 0.8] }, calisan: 6, meslek: 'Sağlıkçı', ipucu: 'Sağlık ocağı: mahallenin küçük sağlık yapısı. Evler büyür, apartmanlar ise hastane ister' },
   itfaiye: { ad: 'İtfaiye', ikon: '🚒', boyut: 2, kapsam: { yangin: [12, 1] }, calisan: 12, meslek: 'İtfaiyeci', ipucu: 'İtfaiye: yangınları söndürür' },
   polis: { ad: 'Karakol', ikon: '👮', boyut: 2, kapsam: { guvenlik: [12, 1] }, calisan: 12, meslek: 'Polis', ipucu: 'Karakol: mahalleyi güvende tutar' },
   belediye: { ad: 'Belediye', ikon: '🏛️', boyut: 2, kapsam: { mutluluk: [16, 0.5], ekonomi: [10, 0.4] }, calisan: 20, meslek: 'Memur', ipucu: 'Belediye: şehrin yönetimi, çevresini canlandırır' },
@@ -269,7 +280,10 @@ export const HIZMET_RED_SOZ: Partial<Record<HizmetRed, string>> = {
 };
 
 export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'postane', 'kargo', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak',
-  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'ambar', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'liman', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'basketbol', 'tenis', 'havuz', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'havalimani', 'topkapi', 'dolmabahce', 'beylerbeyi', 'pazar', 'otel', 'teknoloji', 'firlatma', 'haydarpasa', 'trenGari'];
+  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'ambar', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'liman', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'basketbol', 'tenis', 'havuz', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'havalimani', 'topkapi', 'dolmabahce', 'beylerbeyi', 'pazar', 'otel', 'teknoloji', 'firlatma', 'haydarpasa', 'trenGari', 'saglikOcagi'];
+
+/** Sağlık ocakları 1961'deki yasayla kuruldu; önceki mahalle sağlık yapısı. */
+const DISPANSER = { ad: 'Dispanser', ipucu: 'Dispanser: mahallenin küçük sağlık yapısı. Evler büyür, apartmanlar ise hastane ister' };
 
 /** Çağa göre ad, simge ve ipucu (Not 2, 40). Yazılmayan alan günümüzdekiyle aynı kalır. */
 export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: string; ikon?: string; ipucu?: string }>>>> = {
@@ -285,9 +299,11 @@ export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: str
     tamirci: { ad: 'Demirci', ikon: '⚒️', ipucu: 'Demirci: at nalı çakar, araba tekerini ve aletleri onarır. Büyük dükkânlar ister' },
     geridonusum: { ad: 'Eskici', ikon: '🛒', ipucu: 'Eskici: eski eşyaları toplar, yeniden kullanılsın diye onarır. Doğa puanını artırır' },
     yagmurdeposu: { ad: 'Sarnıç', ikon: '🏺', ipucu: 'Sarnıç: yağmur suyunu yer altındaki taş havuzda biriktirir' },
+    saglikOcagi: DISPANSER,
     universite: { ad: 'Darülfünun', ipucu: 'Darülfünun: o zamanın üniversitesi. Bütün şehre eğitim verir' },
   },
   '1950': {
+    saglikOcagi: DISPANSER,
     ruzgar: { ad: 'Yel değirmeni', ipucu: 'Yel değirmeni: rüzgârla döner, elektrik üretir' },
     avm: { ad: 'Pasaj', ikon: '🛍️', ipucu: 'Pasaj: camlı çatılı dükkân sokağı. Çok kişi gelir, dükkânları büyütür' },
     market: { ad: 'Bakkal', ikon: '🧺', ipucu: 'Bakkal: çevresindeki evlere ekmek satar. Ekmeği fırından gelir' },
@@ -300,7 +316,7 @@ export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: str
 /** Bu çağda (ve haritada) kurulur mu. Harita verilmezse haritaya özel yapılar yok sayılır. */
 export function hizmetVar(id: HizmetId, cag: Cag, map?: MapType): boolean {
   const d = HIZMETLER[id];
-  if (d.rayYani && !GAR.acik) return false;
+  if ((d.rayYani && !GAR.acik) || (id === 'saglikOcagi' && !SAGLIK_OCAGI.acik)) return false;
   return (!d.caglar || d.caglar.includes(cag)) && (!d.harita || (!!map && d.harita.includes(map)));
 }
 
@@ -363,10 +379,16 @@ export const YETERLI = 0.25;
  * 1. seviye her zaman çıkar (çocuk hemen bir şey görsün); büyümek için hizmet gerekir.
  */
 export const IHTIYACLAR: Record<1 | 2 | 3, Record<2 | 3, Ihtiyac[]>> = {
-  1: { 2: ['su', 'elektrik', 'egitim', 'saglik'], 3: ['su', 'elektrik', 'egitim', 'saglik', 'guvenlik', 'yangin', 'mutluluk', 'gida'] },
+  1: { 2: ['su', 'elektrik', 'egitim', 'saglik'], 3: ['su', 'elektrik', 'egitim', 'hastane', 'guvenlik', 'yangin', 'mutluluk', 'gida'] },
   2: { 2: ['su', 'elektrik', 'guvenlik'], 3: ['su', 'elektrik', 'guvenlik', 'yangin', 'ekonomi', 'tamir', 'mal', 'paket'] },
   3: { 2: ['su', 'elektrik', 'yangin'], 3: ['su', 'elektrik', 'yangin', 'guvenlik', 'yakit', 'hammadde'] },
 };
+
+/** Bölgenin bu seviyeye çıkmak için istedikleri (sağlık ocağı kapalıyken her ev hastane ister). */
+export function ihtiyaclar(zone: 1 | 2 | 3, seviye: 2 | 3): Ihtiyac[] {
+  const l = IHTIYACLAR[zone][seviye];
+  return SAGLIK_OCAGI.acik ? l : l.map((x) => (x === 'saglik' ? 'hastane' : x));
+}
 
 /** Gıda zinciri ayarları (Not 8). */
 export const GIDA = {

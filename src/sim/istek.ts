@@ -1,3 +1,4 @@
+import { saglikYapisi } from '../data/hizmetler';
 import { durakEylem } from './durak';
 import { ISTEK, ISTEK_METIN, ISTEK_ORNEK, ISTEK_SIRASI, ISTEK_UST_PATIKA, OTOBUSLER, YON, YONETICI, type IstekId } from '../data/istekler';
 import { KOPRU_SIRA, KOPRU_YOL, KopruTur, kopruUyar } from '../data/kopruler';
@@ -180,7 +181,7 @@ const KURAL: Record<IstekId, Kural> = {
     eylem(w, d) {
       const m = mahalleOf(w, d.yer!), o = eksikOf(m);
       if (o === 'karisim') return { arac: 'ticaret' };
-      if (o === 'hizmet') return { arac: 'hizmet', hizmet: w.coverageAt(d.yer![0], d.yer![1], 'egitim') < w.coverageAt(d.yer![0], d.yer![1], 'saglik') ? 'okul' : 'hastane' };
+      if (o === 'hizmet') return { arac: 'hizmet', hizmet: w.coverageAt(d.yer![0], d.yer![1], 'egitim') < w.coverageAt(d.yer![0], d.yer![1], 'saglik') ? 'okul' : saglikYapisi() };
       return { arac: 'hizmet', hizmet: 'park' };
     },
   },

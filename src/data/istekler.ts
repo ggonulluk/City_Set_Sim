@@ -78,7 +78,7 @@ export const ISTEK_UST_PATIKA = 'Merdivenlerin indiği yerden evlere ve dükkân
 /** Örnek mahalle isteğinde eksik ölçüt (kartta neden olarak yazar). */
 export const ISTEK_ORNEK: Record<MahalleOlcut, string> = {
   karisim: 'Bu mahallenin evlerine yakın dükkân lazım',
-  hizmet: 'Bu mahalleye okul ve hastane yetişsin',
+  hizmet: 'Bu mahalleye okul ve sağlık hizmeti yetişsin',
   yesil: 'Bu mahallenin parka, ağaca ya da çiçeğe ihtiyacı var',
   sessiz: 'Bu mahallenin fabrikaları evlerden uzaklaşsın',
 };

@@ -93,6 +93,7 @@ yatirim.YATIRIM_KART.hepsi
 suslar.susVar
 suslar.obekSiniri
 uzay.UZAY_KART.basla
+hizmetler.saglikYapisi
 hizmetler.plajSaati
 hizmetler.HIZMET_RED.tek
 hizmetler.HIZMET_RED.kiyi
@@ -110,6 +111,7 @@ hizmetler.hizmetAd
 hizmetler.hizmetIkon
 hizmetler.hizmetIpucu
 hizmetler.cagaGore
+hizmetler.ihtiyaclar
 su.SU_METIN.kampanyaSuruyor
 su.SU_METIN.kampanyaBekle
 su.SU_METIN.baraj

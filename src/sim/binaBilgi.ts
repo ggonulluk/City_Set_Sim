@@ -3,7 +3,7 @@ import { BINA_CALISAN_AZ, BINA_KART, type BinaDurum, type KazancNeden } from '..
 import { CARSI } from '../data/carsi';
 import { EKONOMI } from '../data/ekonomi';
 import { ORGANIZE } from '../data/organize';
-import { IHTIYACLAR, type Ihtiyac } from '../data/hizmetler';
+import { ihtiyaclar, type Ihtiyac } from '../data/hizmetler';
 import type { Building, World } from './world';
 
 /** SORULAR 199: dükkân ya da fabrikanın kasaya bugünkü katkısı (günlük). Bütün binalarınki bütçe kartındaki vergiyle tutar. */
@@ -50,7 +50,7 @@ export function binaBilgi(w: World, b: Building | undefined): BinaBilgi | null {
   if (!b || b.service || !b.zone) return null;
   const k = w.idx(b.i, b.j), z = b.zone as 1 | 2 | 3, koy = w.density[k] === 2, tavan = w.levelCap(k);
   const buyur = b.level < tavan;
-  const gerek = buyur ? IHTIYACLAR[z][(b.level + 1) as 2 | 3].filter((ne) => w.needApplies(ne)).map((ne) => ({ ne, tamam: w.needMet(b, ne) })) : [];
+  const gerek = buyur ? ihtiyaclar(z, (b.level + 1) as 2 | 3).filter((ne) => w.needApplies(ne)).map((ne) => ({ ne, tamam: w.needMet(b, ne) })) : [];
   return {
     ikon: koy ? BINA_KART.koyIsaret : BINA_KART.isaret[z],
     ad: koy ? BINA_KART.koyAd[z] : BINA_KART.ad[z][b.level - 1],

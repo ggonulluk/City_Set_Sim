@@ -84,11 +84,13 @@ export const TAKIM_METIN = {
   kaybetti: 'Takımımız bugün kazanamadı ama güzel oynadı. Bir dahaki sefere hazırlanıyorlar.',
   /** Güçlenmek için ilk eksik (kartta ve üç yenilgiden sonra). */
   guc: {
-    saglik: 'Sağlıklı sporcu daha güçlü olur. Yakına bir hastane kur.',
+    saglik: 'Sağlıklı sporcu daha güçlü olur. Yakına bir sağlık ocağı kur.',
     tesis2: 'Aynı spordan bir tesis daha kurarsan takım güçlenir.',
     refah: 'Mutlu şehrin takımı da güçlü olur. Şehrin refahını artır.',
     emek: 'Takım daha yeni. Çalıştıkça güçlenecek.',
   } as Record<GucId, string>,
+  /** Sağlık ocağı kapalıyken (`SAGLIK_OCAGI.acik`). */
+  gucHastane: 'Sağlıklı sporcu daha güçlü olur. Yakına bir hastane kur.',
   kupa: 'Yılın kupası bizim! Kupayı kazanan takım:',
   kupalar: 'Yılın kupaları bizim! Kupa kazanan takımlar:',
   destek: {
@@ -108,7 +110,7 @@ export const TAKIM_KART = {
   okul: 'Okul',
   lise: 'Lise',
   calisma: (n: number, g: number) => `📅 ${n}/${g} ay çalıştılar`,
-  guc: { saglik: ['🏥', 'Sağlık'], tesis2: ['➕', 'İkinci tesis'], refah: ['😊', 'Refah'], emek: ['📅', 'Emek'] } as Record<GucId, [string, string]>,
+  guc: { saglik: ['🩺', 'Sağlık'], tesis2: ['➕', 'İkinci tesis'], refah: ['😊', 'Refah'], emek: ['📅', 'Emek'] } as Record<GucId, [string, string]>,
   yildiz: (n: number) => `${n}/5 ⭐`,
   sonuc: { g: '✅', b: '🤝', k: '💪' } as Record<MacSonuc, string>,
   son: 'Son maçlar',

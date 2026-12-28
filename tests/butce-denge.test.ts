@@ -22,7 +22,7 @@ function ilkSehir(dengeli: boolean): World {
     for (let j = 25; j <= 27; j++) w.zoneTiles(row(31, j, 8), Zone.Commercial);
     for (let j = 25; j <= 29; j++) w.zoneTiles(row(41, j, 8), Zone.Industrial);
   }
-  for (const [i, j, id] of [[31, 31, 'okul'], [34, 31, 'polis'], [37, 31, 'itfaiye'], [40, 31, 'sukulesi'], [42, 31, 'ruzgar'], [44, 31, 'park']] as const) w.placeService(i, j, id);
+  for (const [i, j, id] of [[31, 31, 'okul'], [34, 31, 'polis'], [37, 31, 'itfaiye'], [41, 31, 'sukulesi'], [42, 31, 'ruzgar'], [44, 31, 'park']] as const) expect(w.placeService(i, j, id)).toBe(true);
   for (let k = 0; k < TICKS_PER_HOUR * 6; k++) w.step();
   return w;
 }

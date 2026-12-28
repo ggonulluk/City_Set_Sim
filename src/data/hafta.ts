@@ -51,7 +51,7 @@ const KONU_HIZMET: Partial<Record<KonuId, HizmetId[]>> = {
   doga: ['park', 'geridonusum', 'barinak'],
   uretim: ['tarla', 'ambar', 'firin', 'market', 'ciftlik', 'bahce', 'balikci', 'tasocagi', 'maden', 'pazar', 'kargo'],
   enerji: ['sukulesi', 'aritma', 'ruzgar', 'gunes', 'santral', 'baraj', 'yagmurdeposu'],
-  hizmet: ['okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'postane', 'cami', 'kilise', 'kutuphane', 'teknoloji', 'firlatma'],
+  hizmet: ['okul', 'lise', 'universite', 'hastane', 'saglikOcagi', 'itfaiye', 'polis', 'belediye', 'banka', 'postane', 'cami', 'kilise', 'kutuphane', 'teknoloji', 'firlatma'],
 };
 const konuOf = new Map(Object.entries(KONU_HIZMET).flatMap(([k, l]) => l!.map((id) => [id, k as KonuId] as const)));
 export const hizmetKonusu = (id: HizmetId): KonuId => konuOf.get(id) ?? 'gezme';

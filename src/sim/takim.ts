@@ -1,5 +1,5 @@
 import { BINALAR } from '../data/binalar';
-import { YETERLI, type HizmetId } from '../data/hizmetler';
+import { cagaGore, SAGLIK_OCAGI, saglikYapisi, YETERLI, type HizmetId } from '../data/hizmetler';
 import { OCAK } from '../data/zaman';
 import { GUC_SIRASI, SPORLAR, SPOR_SIRASI, TAKIM_ADLARI, TAKIM_DESTEK, TAKIM_GUC, TAKIM_KUPA, TAKIM_MAC, TAKIM_METIN, TAKIM_OKUL_PAYI, type GucId, type MacSonuc, type SporId, type TakimEngel } from '../data/takim';
 import { MAC } from '../data/araclar';
@@ -211,7 +211,7 @@ export function takimBilgi(w: World, b: Building | undefined): TakimBilgi | null
   const sart = takimSart(w, b, spor), guc = takimGuc(w, spor, sart), ilk = guc.eksik[0];
   return {
     ...sart, ...guc, taraftar: w.traffic.taraftar.sayi(b), son: t?.son ?? [], yil: t?.yil ?? 0, kupa: t?.kupa ?? 0, destek: !!t?.destek, macBuAy: sart.tesis ? w.day % MAC.gun === S.mac.sira && saatOf(w) < S.mac.saat : null,
-    ogut: !sart.tesis || (ilk === 'emek' && sart.engel) ? TAKIM_METIN.engel[sart.engel ?? 'yol'] : ilk ? TAKIM_METIN.guc[ilk] : TAKIM_METIN.tamGuc,
+    ogut: !sart.tesis || (ilk === 'emek' && sart.engel) ? TAKIM_METIN.engel[sart.engel ?? 'yol'] : ilk === 'saglik' ? (SAGLIK_OCAGI.acik ? cagaGore(TAKIM_METIN.guc.saglik, w.cag) : TAKIM_METIN.gucHastane) : ilk ? TAKIM_METIN.guc[ilk] : TAKIM_METIN.tamGuc,
     spor, adNo: t?.ad ?? 0, ad: t?.ad ? TAKIM_ADLARI[t.ad - 1] : null, gereken: S.kisi,
     ay: Math.min(S.ay, Math.floor(saat / GUN_SAAT)), hedef: S.ay, ilerleme: Math.min(1, saat / (S.ay * GUN_SAAT)),
     dolu: [...w.takimlar].filter(([s, o]) => s !== spor && o.ad).map(([, o]) => o.ad),
@@ -274,7 +274,7 @@ export function takimYukle(v: unknown): Map<SporId, Takim> {
 
 /** Kurulmuş takımın öğüdü bir hizmet kurmaksa o hizmet (kartın 👉 düğmesi). */
 export const gucAraci = (g: TakimBilgi): HizmetId | null =>
-  !g.tesis ? null : g.eksik[0] === 'saglik' ? 'hastane' : g.eksik[0] === 'tesis2' ? SPORLAR[g.spor].tesis : null;
+  !g.tesis ? null : g.eksik[0] === 'saglik' ? saglikYapisi() : g.eksik[0] === 'tesis2' ? SPORLAR[g.spor].tesis : null;
 
 export interface TakimKartBilgi { spor: SporId; ad: string; yildiz: number; kupa: number; yer: [number, number] | null }
 /** Albümdeki Takımlarım: kurulmuş takımlar, en güçlü tesisleriyle. */

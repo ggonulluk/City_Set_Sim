@@ -166,7 +166,7 @@ import type { SaveData } from './sim/save';
 import { Baslangic, type DevamBilgi } from './ui/baslangic';
 import { EkranKaybi } from './ui/ekranKaybi';
 import { dosyaAdi, dosyaIndir, dosyaOku, dosyaSec, dosyaYap, korumaIste } from './ui/dosya';
-import { GIDA, TAZE, HIZMETLER, KAPSAM_BILGI, hizmetAd, hizmetIkon, hizmetVar, gercekYerde, IKONIK_METIN, type HizmetId as HizmetIdT, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
+import { cagaGore, GIDA, TAZE, HIZMETLER, KAPSAM_BILGI, hizmetAd, hizmetIkon, hizmetVar, gercekYerde, IKONIK_METIN, type HizmetId as HizmetIdT, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
 import { RAY, RAYLAR, TELEFERIK, VAPUR, type RayTuru } from './data/raylar';
 import type { Train } from './sim/rail';
 import { durakKare, durakTuru, ISKELE } from './sim/yolcu';
@@ -763,7 +763,7 @@ input.onTap = (ndc) => {
   // Not 71: ihtiyaç simgesine ya da binasına dokununca ne istediği (seçim kartının sesinden sonra söylenir)
   const yer = simge ?? t;
   const ih = yer ? ihtiyacAt(world, yer.i, yer.j) : null;
-  if (ih) hud.say(ih.tur === 'bos' ? BOS_METIN.neden[ih.neden] : ih.ne === 'ekmek' ? `🍞 ${KOY_METIN[world.ekmekSoz()]}` : IHTIYAC_ACIKLAMA[ih.ne], -1, -1, null);
+  if (ih) hud.say(ih.tur === 'bos' ? BOS_METIN.neden[ih.neden] : ih.ne === 'ekmek' ? `🍞 ${KOY_METIN[world.ekmekSoz()]}` : ih.ne === 'saglik' ? cagaGore(IHTIYAC_ACIKLAMA.saglik, world.cag) : IHTIYAC_ACIKLAMA[ih.ne], -1, -1, null);
   // Not 114: köyün dışında kalmış tarım yapısı (eski kayıt) yarı ürün verir, nedeni söylenir
   const tb = t ? world.buildingAt(t.i, t.j) : undefined;
   if (tb && !world.koyde(tb)) hud.say(KOY_METIN.disarida, -1, -1, null);

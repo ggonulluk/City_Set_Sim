@@ -18,7 +18,7 @@ export const ROZETLER: Record<RozetId, { ikon: string; ad: string; neden: string
   trafikKurali: { ikon: '🚦', ad: 'Kurallara Uyan Şehir', neden: 'Yaya geçitleri ve ışıklar sayesinde herkes güvenle yolda', ipucu: '4 yaya geçidi ve 2 ışıklı kavşak yap, trafik akıcı olsun' },
   sporcu: { ikon: '🏅', ad: 'Sporcu Şehir', neden: 'Şehrinde basketbol sahası, tenis kortu ve yüzme havuzu var', ipucu: 'Basketbol sahası, tenis kortu ve açık yüzme havuzu kur' },
   sampiyon: { ikon: '🏆', ad: 'Şampiyon Şehir', neden: 'Şehrinin takımı yılın kupasını kazandı', ipucu: 'Spor tesisi kur, takımını güçlendir: bir yılda yeterince maç kazanan takım kupa alır' },
-  ornekMahalle: { ikon: '🏘️', ad: 'Örnek Mahalle', neden: 'Bir mahallende dükkân, okul, yeşil ve sessizlik bir arada', ipucu: 'Bir mahalleyi üç yıldızlı yap: dükkân yakın, okul ve hastane yetişsin, yeşil olsun, fabrika uzak' },
+  ornekMahalle: { ikon: '🏘️', ad: 'Örnek Mahalle', neden: 'Bir mahallende dükkân, okul, yeşil ve sessizlik bir arada', ipucu: 'Bir mahalleyi üç yıldızlı yap: dükkân yakın, okul ve sağlık yetişsin, yeşil olsun, fabrika uzak' },
   ormanDostu: { ikon: '🌲', ad: 'Orman Dostu', neden: 'Şehrinin çevresi ormanla kaplı: yağmur toprakta kalıyor', ipucu: 'Arazi aracındaki orman fırçasıyla şehrin dışına ağaç dik' },
   yolcuDostu: { ikon: '🚋', ad: 'Yolcu Dostu', neden: 'Arabasız gün yaptın, daha çok kişi toplu taşımaya bindi', ipucu: 'Evlerin yakınına durak kur, 🚗 danışman kartından Arabasız gün başlat' },
   uzay: { ikon: '🛰️', ad: 'Uzay Kaşifi', neden: 'Şehrinin ilk uydusunu uzaya gönderdin', ipucu: 'Teknoloji merkezinde uydu yap, fırlatma rampasından gönder' },

@@ -51,7 +51,7 @@ import { HIZMETLER as HZ } from '../data/hizmetler';
 import { DIS, OTOGAR } from '../data/araclar';
 import { findIstek } from './istek';
 import { GOREV_TAMAM, MOLA } from '../data/gorevler';
-import { cagaGore, ADA, YAZ, YAZ_METIN, KIYI_DUZLE, GIDA, HAM, HIZMETLER, TAZE, hizmetAd, hizmetVar, IHTIYACLAR, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type HizmetRed, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
+import { cagaGore, ADA, YAZ, YAZ_METIN, KIYI_DUZLE, GIDA, HAM, HIZMETLER, TAZE, hizmetAd, hizmetVar, ihtiyaclar, IHTIYAC_LISTESI, KAPSAMLAR, KAYNAKLAR, TUKETIM, YETERLI, type HizmetId, type HizmetRed, type Ihtiyac, type Kapsam, type Kaynak } from '../data/hizmetler';
 import type { Yardim } from '../data/eylem';
 import { b64ToBytes, bit, bytesToB64, packBits, SAVE_VERSION, type SaveData } from './save';
 import { MapEditor, type EditGuard } from './mapEdit';
@@ -127,7 +127,7 @@ const YAYA_YETER = new Set<HizmetId>(['park', 'cami', 'kilise', 'heykel', 'anit'
  * Not 72: araç çıkaran hizmetler (ekip aracı, kamyon, otobüs, otopark). Bunlar yol ister; geri kalanlara
  * ana yola bağlanan patika ağı da yeter (patika binalar arasında dolanıp sonunda ana yola çıkıyorsa).
  */
-export const ARAC_ISTER = new Set<HizmetId>(['ambar', 'hastane', 'itfaiye', 'polis', 'belediye', 'barinak', 'postane', 'kargo', 'otogar', 'stadyum',
+export const ARAC_ISTER = new Set<HizmetId>(['ambar', 'hastane', 'saglikOcagi', 'itfaiye', 'polis', 'belediye', 'barinak', 'postane', 'kargo', 'otogar', 'stadyum',
   'firin', 'market', 'tasocagi', 'maden', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'geridonusum', 'kayak', 'liman']);
 
 /** Yol bu eğimden dik karelere yapılamaz. */
@@ -3201,7 +3201,7 @@ export class World {
   /** Binanın bir üst seviyeye çıkması için eksik olan ilk hizmet; yoksa null. */
   missingNeed(b: Building): Ihtiyac | null {
     if (!b.zone || b.level >= this.levelCap(this.idx(b.i, b.j))) return null; // yoğunluk tavanı (Not 31)
-    for (const kind of IHTIYACLAR[b.zone][(b.level + 1) as 2 | 3]) if (!this.needMet(b, kind)) return kind;
+    for (const kind of ihtiyaclar(b.zone, (b.level + 1) as 2 | 3)) if (!this.needMet(b, kind)) return kind;
     return null;
   }
 

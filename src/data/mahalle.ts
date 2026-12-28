@@ -24,7 +24,7 @@ export const MAHALLE_SIRASI: MahalleOlcut[] = ['karisim', 'hizmet', 'yesil', 'se
 
 export const MAHALLE_OLCUT: Record<MahalleOlcut, { ikon: string; ad: string; eksik: string }> = {
   karisim: { ikon: '🛍️', ad: 'Dükkân yakın', eksik: 'Evlerin yürüme mesafesine dükkân ya da iş yeri koy' },
-  hizmet: { ikon: '🏫', ad: 'Okul ve hastane', eksik: 'Okul ve hastane evlerin çoğuna yetişsin' },
+  hizmet: { ikon: '🏫', ad: 'Okul ve sağlık', eksik: 'Okul ve sağlık hizmeti evlerin çoğuna yetişsin' },
   yesil: { ikon: '🌳', ad: 'Yeşil', eksik: 'Evlerin yanına park, ağaç ya da çiçek koy' },
   sessiz: { ikon: '🤫', ad: 'Sessiz', eksik: 'Fabrikaları evlerden biraz uzağa al' },
 };

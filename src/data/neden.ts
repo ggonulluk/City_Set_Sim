@@ -3,7 +3,7 @@ import type { HizmetId, Kapsam } from './hizmetler';
 
 /** Halka hesabında kullanılan temel hizmet: ihtiyaç açıklamasında önerilen yapı. */
 export const NEDEN_TEMEL: Record<Kapsam, HizmetId> = {
-  egitim: 'okul', saglik: 'hastane', guvenlik: 'polis', yangin: 'itfaiye', mutluluk: 'park',
+  egitim: 'okul', saglik: 'saglikOcagi', hastane: 'hastane', guvenlik: 'polis', yangin: 'itfaiye', mutluluk: 'park',
   // Cümle üç yapı sayar (SORULAR 217); halka en kısa menzilliye göre: içine hangisi kurulsa yetişir
   ekonomi: 'postane', gida: 'market', yakit: 'benzinci', tamir: 'tamirci',
 };

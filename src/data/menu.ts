@@ -31,7 +31,7 @@ export const grupOf = (t: ToolId): GrupId => GRUPLAR.find((g) => g.araclar.inclu
 /** kisa: telefonda grup sekmesinde görünen kısa ad (Not 88). */
 export const HIZMET_GRUPLARI: { ad: string; kisa: string; idler: HizmetId[] }[] = [
   { ad: '💧 Su ve elektrik', kisa: 'Su ve elektrik', idler: ['sukulesi', 'aritma', 'yagmurdeposu', 'baraj', 'ruzgar', 'gunes', 'santral'] },
-  { ad: '🎒 Eğitim ve sağlık', kisa: 'Okul ve sağlık', idler: ['okul', 'lise', 'universite', 'hastane'] },
+  { ad: '🎒 Eğitim ve sağlık', kisa: 'Okul ve sağlık', idler: ['okul', 'lise', 'universite', 'saglikOcagi', 'hastane'] },
   { ad: '🔬 Bilim', kisa: 'Bilim', idler: ['teknoloji', 'firlatma'] },
   { ad: '👮 Güvenlik ve yönetim', kisa: 'Güvenlik', idler: ['polis', 'itfaiye', 'belediye', 'banka', 'postane', 'kargo', 'otogar', 'trenGari', 'liman', 'havalimani'] },
   { ad: '🍞 Gıda', kisa: 'Gıda', idler: ['tarla', 'ambar', 'firin', 'market', 'ciftlik', 'bahce', 'balikci'] },
