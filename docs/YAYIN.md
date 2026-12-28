@@ -62,7 +62,7 @@ Oyunu telefon ve tablette, Google Play, App Store ve Steam'de yayımlamak için 
 - [ ] Sesler (1. bölüm), Freesound kayıtları (CC0), İstanbul yükseklik verisi atıfları, Twemoji simgeleri (CC BY 4.0), Three.js ve öteki paketlerin lisans listesi. Başlangıç: `public/KAYNAKLAR.md`.
 - [ ] Oyun simgesinin ve mağaza görsellerinin nasıl üretildiği yazılsın.
 - [ ] "Minik Şehir" adı mağazalarda ve marka kaydında kullanılıyor mu.
-- [ ] Hastanenin çatısındaki kırmızı haç kalksın: işaret Cenevre Sözleşmeleri ile korunuyor, izinsiz kullanılmaz (`docs/plan-saglik.md` karar E; hukuki görüş değildir).
+- [x] (2026-12-28, hastane H, ambulans kalp) Hastanenin çatısındaki kırmızı haç kalksın: işaret Cenevre Sözleşmeleri ile korunuyor, izinsiz kullanılmaz (`docs/plan-saglik.md` karar E; hukuki görüş değildir).
 - [ ] Takım adları gerçek kulüplere benzemiyor mu.
 
 **Cihaz denemesi**

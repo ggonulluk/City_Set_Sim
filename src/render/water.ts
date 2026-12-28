@@ -23,6 +23,8 @@ export function waterDepthData(t: Terrain, sm: SmoothSurface | null): { data: Ui
 
 export type WaterUniforms = {
   uTime: { value: number };
+  /** Fırtına gücü 0..1 (SORULAR 262). */
+  uFirtina: { value: number };
   uDepth: { value: THREE.Texture };
   uDepthW: { value: number };
   uDepthS: { value: number };
@@ -53,14 +55,14 @@ export function waterMaterial(base: THREE.Color, u: WaterUniforms): THREE.MeshSt
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying vec2 vWXZ;')
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uFirtina;\nvarying vec2 vWXZ;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vec4 wp0 = modelMatrix * vec4(transformed, 1.0);
-        transformed.y += sin(wp0.x * 1.3 + uTime * 1.1) * 0.025 + cos(wp0.z * 1.1 + uTime * 0.8) * 0.025;
+        transformed.y += (sin(wp0.x * 1.3 + uTime * 1.1) + cos(wp0.z * 1.1 + uTime * 0.8)) * 0.025 * (1.0 + uFirtina * 0.6);
         vWXZ = wp0.xz;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform float uTime; uniform sampler2D uDepth; uniform float uDepthW; uniform float uDepthS; uniform float uFx; uniform float uSun;
+        uniform float uTime; uniform sampler2D uDepth; uniform float uDepthW; uniform float uDepthS; uniform float uFx; uniform float uSun; uniform float uFirtina;
         varying vec2 vWXZ;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float wd = texture2D(uDepth, (vWXZ * uDepthS + 0.5) / uDepthW).r * ${MAX_DEPTH.toFixed(1)};
@@ -70,10 +72,15 @@ export function waterMaterial(base: THREE.Color, u: WaterUniforms): THREE.MeshSt
         diffuseColor.rgb = mix(shallowC, deepC, dk);
         diffuseColor.a *= mix(0.7, 1.0, smoothstep(0.0, 0.6, wd));
         // Kıyı köpüğü: kıyıya yakın ince, dalgayla gidip gelen beyaz şerit
-        float fw = 0.09 + 0.05 * sin(uTime * 1.6 + vWXZ.x * 2.7 + vWXZ.y * 2.1);
+        float fw = uFirtina * 0.07 + 0.09 + 0.05 * sin(uTime * 1.6 + vWXZ.x * 2.7 + vWXZ.y * 2.1);
         float foam = (1.0 - smoothstep(fw * 0.5, fw, wd)) * uFx;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.97, 0.99, 1.0), foam * 0.85);
-        diffuseColor.a = max(diffuseColor.a, foam * 0.95);`)
+        diffuseColor.a = max(diffuseColor.a, foam * 0.95);
+        // Fırtına: su koyulaşır, açıkta beyaz dalga tepeleri
+        diffuseColor.rgb *= 1.0 - 0.28 * uFirtina;
+        float faz = dot(vWXZ, vec2(2.6, 1.5)) + 0.9 * sin(vWXZ.y * 1.7 - vWXZ.x * 0.6) + uTime * 1.5;
+        float parca = sin(vWXZ.x * 1.9 - vWXZ.y * 3.1 + 1.4 * sin(vWXZ.x * 0.8 + vWXZ.y * 0.5)) * sin(vWXZ.y * 0.9 + vWXZ.x * 0.7 + uTime * 0.25);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.95, 0.98), smoothstep(0.93, 1.0, sin(faz)) * smoothstep(0.15, 0.5, parca) * 0.75 * uFirtina * uFx * smoothstep(0.1, 0.4, wd));`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         // Güneş parıltısı: kayan dalga deseninin tepeleri, gündüz
         vec2 sq = vWXZ * vec2(3.1, 2.7);
@@ -81,6 +88,6 @@ export function waterMaterial(base: THREE.Color, u: WaterUniforms): THREE.MeshSt
         sp *= 0.5 + 0.5 * sin(dot(vWXZ, vec2(0.37, 0.53)) * 2.0 + uTime * 0.6);
         totalEmissiveRadiance += vec3(1.0, 0.97, 0.88) * smoothstep(0.62, 0.9, sp) * 0.45 * uFx * uSun * smoothstep(0.15, 0.6, wd);`);
   };
-  mat.customProgramCacheKey = () => 'su-v1';
+  mat.customProgramCacheKey = () => 'su-v2';
   return mat;
 }

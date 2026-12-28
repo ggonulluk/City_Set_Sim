@@ -1,3 +1,4 @@
+import { FIRTINA_KART } from '../data/firtina';
 import { ANMA_EKRAN } from '../data/anma';
 import { KISI_GUN_KART } from '../data/kisiGun';
 import { GUC_SIRASI, SPORLAR, TAKIM_ADLARI, TAKIM_DESTEK, TAKIM_KART, TAKIM_METIN } from '../data/takim';
@@ -302,6 +303,7 @@ export class Hud {
         <div class="tface" title="${T.trafik}">🚗 <span>🙂</span></div>
         <button class="olaybtn" hidden aria-label="${KOMSU_METIN.dugme}" title="${KOMSU_METIN.dugme}">📍<b>0</b></button>
         <button class="oybtn" hidden aria-label="${OYLAMA_METIN.baslik}" title="${OYLAMA_METIN.baslik}">🗳️</button>
+        <button class="firbtn" hidden aria-label="${FIRTINA_KART.dugme}" title="${FIRTINA_KART.dugme}">⛈️</button>
         <button class="refah" aria-label="${REFAH_METIN.baslik}" title="${REFAH_METIN.baslik}"><span>😐</span><b>0</b></button>
         <button class="demand" aria-label="${T.talep}" title="${T.talep}">
           ${(['r', 'c', 'i'] as const).map((z, k) => `<span class="dcol"><span class="bar z${k + 1}"><i></i></span><small>${T.talepKart.bolge[z].ikon}</small></span>`).join('')}

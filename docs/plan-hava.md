@@ -1,6 +1,9 @@
 # 12+ hava olayları: fırtına, tahmin, su basan yollar (SORULAR 262)
 
-**Durum (2026-12-28): plan ve taslak hazır, A-F kararları bekleniyor. Kod yok.** Taslak: `docs/gorsel-hava-taslak.png` (oyunun içinde deneme çizimi; kıyı setinin modeli taslakta kabadır).
+**Durum (2026-12-28): A-F önerildiği gibi onaylandı. 1. adım ✅ (tahmin, uyarı kartı, görüntü, ses; kural değişmedi; `docs/gorsel-firtina.png`). Sırada 2. adım: vapur seferini durdurma.**
+
+1. adımda bulunan: bir ay bir oyun günü sürdüğü için fırtınaların yarısına yakını bir bayramın ya da 10 Kasım’ın saatlerine değiyor. Seçimde önce değmeyenler alınıyor (değen pay %55’ten %46’ya indi), değende uyarı plandaki gibi sarı kalıyor. Şimşek çakmıyor: yanıp sönen ışık bazı oyunculara dokunur; yerine uzaktan yumuşak gök gürültüsü var.
+ Taslak: `docs/gorsel-hava-taslak.png` (oyunun içinde deneme çizimi; kıyı setinin modeli taslakta kabadır).
 
 ## Kime
 Yalnızca 12+ ve bütçeli oyun (🪙 Şehir Başkanı ve 🧭 Usta Başkan). Serbest Kur’da, 5-8 ve 9-11 yaşta, Görev Modu’nda ve hava olayları kapalıyken hiç çıkmaz. Kimse yaralanmaz, bina yıkılmaz.

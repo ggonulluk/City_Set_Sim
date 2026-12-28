@@ -1043,3 +1043,6 @@ Köyün listesine yeni bir madde eklemek kolay, ama dün “tamam” olan köy b
 
 ## 421. Varsayımı ölçmeden kural yazma
 Planın başında “su basan yolu kapatırsan trafik rahatlar” diye düşünmüştük. Aynı şehri dört durumda çalıştırıp biten yolculukları saydık: kapatmak trafiği hızlandırmadı, ama suda duran arabayı yarıdan aza indirdi. Kural aynı kaldı, gerekçesi değişti: hız değil güvenlik. Ölçmeseydik oyun çocuğa yanlış bir şey öğretecekti. Aklına yatan bir neden, doğru neden olmayabilir; ucuzsa önce dene.
+
+## 422. Rastgele görünen şey aslında hesap
+Oyunda hava rastgele değişiyor gibi durur, ama her saatin havası şehrin tohum sayısından hesaplanır. Aynı tohum hep aynı havayı verir. Bu yüzden fırtına tahmini için ayrı bir “gelecek” saklamadık: aynı hesabı birkaç saat sonrası için çalıştırdık, tahmin de hep tuttu. Uydu ile teknoloji merkezi arasındaki fark yalnızca hesabın kaç dilim ileriye baktığı. Gerçek meteoroloji de hesap yapar, ama havanın başlangıç hâlini tam ölçemediği için yanılabilir.

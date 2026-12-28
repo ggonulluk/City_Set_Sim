@@ -7,6 +7,8 @@ import type { Hava } from '../sim/hava';
  */
 /** Yağmur damlası oranı (kar tanesine göre seyrek: yağmur çizgisi gözü daha çok yorar). */
 const YAGMUR_ORAN = 0.55;
+/** Fırtınada (SORULAR 262) yağmur sıklaşır ve rüzgârla yatar; kar savrulur. */
+const FIRTINA_YAGMUR = 0.45, FIRTINA_YAT = 0.5, FIRTINA_KAR = 1.1;
 
 const SIS_GECE = new THREE.Color('#6f7f9c');
 
@@ -17,7 +19,7 @@ export class WeatherView {
   private bow: THREE.Mesh;
   private uni = {
     uTime: { value: 0 }, uCenter: { value: new THREE.Vector3() }, uR: { value: 20 }, uAmount: { value: 0 },
-    uSnowAmount: { value: 0 }, uLight: { value: 1 }, uShift: { value: new THREE.Vector2() }, uScale: { value: 1 },
+    uSnowAmount: { value: 0 }, uLight: { value: 1 }, uShift: { value: new THREE.Vector2() }, uScale: { value: 1 }, uFirtina: { value: 0 },
   };
   private bowUni = { uAlpha: { value: 0 } };
   /** Sabah sisi: yerin hemen üstünde tek yatay yüzey; evlerin tepesi sisten çıkar. */
@@ -40,7 +42,7 @@ export class WeatherView {
       Object.assign(sh.uniforms, this.uni);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>
-          uniform float uTime; uniform vec3 uCenter; uniform float uR; uniform float ${amount}; uniform float uLight; uniform vec2 uShift; uniform float uScale;
+          uniform float uTime; uniform vec3 uCenter; uniform float uR; uniform float ${amount}; uniform float uLight; uniform vec2 uShift; uniform float uScale; uniform float uFirtina;
           attribute vec4 aDrop; varying float vLight;`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           // aDrop: x, z (0..1 alan içinde), düşüş fazı, görünme eşiği (yoğunluk bunu geçerse görünür)
@@ -49,7 +51,7 @@ export class WeatherView {
           float fall = fract(aDrop.z + uTime * ${(speed / 9).toFixed(3)}) * H;
           float y = uCenter.y + H - fall;
           vec2 xz = uCenter.xz + (aDrop.xy * 2.0 - 1.0) * uR;
-          ${snow ? 'xz += vec2(sin(uTime * 0.9 + aDrop.w * 40.0), cos(uTime * 0.7 + aDrop.z * 30.0)) * 0.25 * uScale;' : `xz.x += fall * ${slant.toFixed(2)};`}
+          ${snow ? `xz += vec2(sin(uTime * 0.9 + aDrop.w * 40.0), cos(uTime * 0.7 + aDrop.z * 30.0)) * 0.25 * uScale; xz.x += fall * uFirtina * ${FIRTINA_KAR.toFixed(1)};` : `xz.x += fall * (${slant.toFixed(2)} + uFirtina * ${FIRTINA_YAT.toFixed(2)}); transformed.x -= transformed.y * uFirtina * ${FIRTINA_YAT.toFixed(2)};`}
           // Yüksekteki damla eğik bakışta ekranda yukarı kayar: kameraya doğru kaydır, alan ekranı doldursun
           xz += uShift * (H - fall);
           float on = step(aDrop.w, ${amount});
@@ -141,7 +143,8 @@ export class WeatherView {
     const k = 1 / Math.tan(Math.max(0.3, pitch));
     u.uShift.value.set(Math.sin(yaw) * k, Math.cos(yaw) * k);
     // Alan büyüdükçe aynı sayıda damla seyrekleşir: uzaktan bakınca yoğunluk yüzeye göre korunmaz, gözü yormasın
-    u.uAmount.value = h.yagmur * density * YAGMUR_ORAN;
+    u.uFirtina.value = h.firtina ?? 0;
+    u.uAmount.value = h.yagmur * density * (YAGMUR_ORAN + FIRTINA_YAGMUR * u.uFirtina.value);
     u.uSnowAmount.value = h.kar * density;
     this.rain.visible = fx > 0 && h.yagmur > 0.01;
     this.snow.visible = fx > 0 && h.kar > 0.01;

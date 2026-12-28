@@ -130,12 +130,13 @@ export interface Karisim { hum: number; deniz: number; ruzgar: number; yaprak: n
  * Ortamdan sürekli katman düzeyleri. Yalnızca en baskın `ORTAM.enCok` katman tam duyulur,
  * gerisi kısılır: kalabalık olmasın.
  */
-export function ortamKarisim(o: Ortam, s: { cars: number; yakinlik: number; night: boolean; ay?: number; yagmur?: number }): Karisim {
-  const T = ORTAM.tavan, y = s.yakinlik, yag = s.yagmur ?? 0;
+export function ortamKarisim(o: Ortam, s: { cars: number; yakinlik: number; night: boolean; ay?: number; yagmur?: number; firtina?: number }): Karisim {
+  const T = ORTAM.tavan, y = s.yakinlik, yag = s.yagmur ?? 0, fir = s.firtina ?? 0;
   const k: Karisim = {
     hum: Math.min(1, s.cars / 150) * T.hum * (0.35 + 0.65 * y),
-    deniz: Math.pow(o.su, 0.7) * T.deniz * (0.55 + 0.45 * y),
-    ruzgar: o.ruzgar * T.ruzgar,
+    deniz: Math.pow(o.su, 0.7) * T.deniz * (0.55 + 0.45 * y) * (1 + 0.5 * fir),
+    // Fırtınada (SORULAR 262) rüzgâr her yerde uğuldar
+    ruzgar: Math.max(o.ruzgar, 0.9 * fir) * T.ruzgar * (1 + 0.4 * fir),
     yaprak: o.doga * T.yaprak * (0.3 + 0.7 * y) * (s.night ? 0.5 : 1),
     cocuk: Math.pow(o.cocuk, 0.8) * T.cocuk * (s.night ? 0 : 1) * (1 - 0.7 * yag),
     // Yalnızca yaz gecesi; yeşile yaklaşınca artar, açık denizde susar

@@ -1,6 +1,7 @@
 import { ASAMALAR, UYDU_RENK, UZAY_KART, UZAY_METIN } from '../data/uzay';
 import { AYLAR } from '../data/zaman';
-import type { RampaBilgi, UzayBilgi } from '../sim/uzay';
+import { FIRTINA_KART } from '../data/firtina';
+import type { RampaBilgi, TahminDilim, UzayBilgi } from '../sim/uzay';
 
 /** Uydunun resmi: çizimde kesik çizgi, montajda parçalar gelir, denemeden sonra anten ve ışıltı. */
 export function uyduSvg(asama: number, renk: string): string {
@@ -13,10 +14,11 @@ export function uyduSvg(asama: number, renk: string): string {
 }
 
 /** 3. adım: şimdi ve sıradaki dört dilim. */
-function tahminHtml(g: UzayBilgi): string {
-  if (!g.tahmin.length) return '';
-  const K = UZAY_KART;
-  return `<div class="utahmin" role="group" aria-label="${K.tahmin}">${g.tahmin.map((t, k) => `<div class="${k ? '' : 'simdi'}"><small>${k ? K.dilim[t.sira] : K.simdi}</small><b role="img" aria-label="${K.havaAd[t.tur]}">${t.tur === 'acik' && t.sira === 0 ? K.geceIkon : K.havaIkon[t.tur]}</b><small class="uay">${t.yeniAy ? AYLAR[t.ay] : ''}</small></div>`).join('')}</div>`;
+export function tahminHtml(l: TahminDilim[]): string {
+  if (!l.length) return '';
+  const K = UZAY_KART, F = FIRTINA_KART;
+  const ikon = (t: TahminDilim) => t.firtina ? (t.tur === 'kar' ? F.ikonKar : F.ikon) : t.tur === 'acik' && t.sira === 0 ? K.geceIkon : K.havaIkon[t.tur];
+  return `<div class="utahmin" role="group" aria-label="${K.tahmin}">${l.map((t, k) => `<div class="${k ? '' : 'simdi'}${t.firtina ? ' firtina' : ''}"><small>${k ? K.dilim[t.sira] : K.simdi}</small><b role="img" aria-label="${t.firtina ? F.ad : K.havaAd[t.tur]}">${ikon(t)}</b><small class="uay">${t.yeniAy ? AYLAR[t.ay] : ''}</small></div>`).join('')}</div>`;
 }
 
 /** SORULAR 207: teknoloji merkezinin kartı (seçim kartının içinde). */
@@ -28,7 +30,7 @@ export function uzayHtml(g: UzayBilgi, gotur: string | null): string {
   const renk = UYDU_RENK.map((r, k) => `<button data-uzay="renk" data-no="${k}" class="urenk ${k === g.renk ? 'on' : ''}" aria-label="${r.ad}" aria-pressed="${k === g.renk}"><i style="background:${r.renk}"></i></button>`).join('');
   const ust = g.gokte ? '' : `<div class="urenkler" role="group" aria-label="${UZAY_METIN.renkSec}">${renk}</div>`; // giden uydunun rengi değişmez
   return `<div class="uust">${uyduSvg(g.asama, UYDU_RENK[g.renk].renk)}<div><strong>${UZAY_KART.baslik}</strong>${ust}</div></div>`
-    + (g.gokte ? tahminHtml(g) : `<div class="uasama">${cubuk}</div>`) + `<div class="tne">${g.metin}${g.kurak === null ? '' : `<br>${g.kurak ? `☀️ ${UZAY_METIN.kurak}` : `💧 ${UZAY_METIN.kurakYok}`}`}</div>`
+    + (g.gokte ? tahminHtml(g.tahmin) : `<div class="uasama">${cubuk}</div>`) + `<div class="tne">${g.metin}${g.kurak === null ? '' : `<br>${g.kurak ? `☀️ ${UZAY_METIN.kurak}` : `💧 ${UZAY_METIN.kurakYok}`}`}</div>`
     + (g.gokte ? `<button data-uzay="foto" class="ubasla">${UZAY_KART.foto}</button>` : '')
     + (g.engel || g.rampaGerek ? (gotur ? `<button data-uzay="git" class="tgit">${gotur}</button>` : '')
       : g.simdi && g.pay === null ? `<button data-uzay="basla" class="ubasla">${UZAY_KART.basla(g.simdi, g.bedel)}</button>` : '');

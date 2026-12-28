@@ -486,7 +486,7 @@ export class TerrainView {
 
     // Su (Not 50): dalga, derinlik rengi, köpük ve parıltı gölgelendiricide (render/water.ts)
     this.depthTex = depthTexture(t, null, null);
-    this.waterUni = { uTime: { value: 0 }, uDepth: { value: this.depthTex }, uDepthW: { value: this.depthTex.image.width }, uDepthS: { value: 1 }, uFx: { value: 1 }, uSun: { value: 1 } };
+    this.waterUni = { uTime: { value: 0 }, uFirtina: { value: 0 }, uDepth: { value: this.depthTex }, uDepthW: { value: this.depthTex.image.width }, uDepthS: { value: 1 }, uFx: { value: 1 }, uSun: { value: 1 } };
     const waterMat = waterMaterial(C.water, this.waterUni);
     const wg = new THREE.PlaneGeometry(t.size, t.size, t.size, t.size).rotateX(-Math.PI / 2).translate(t.size / 2, t.waterLevel, t.size / 2);
     this.waterSurface = new THREE.Mesh(wg, waterMat);
@@ -615,7 +615,8 @@ export class TerrainView {
   }
 
   /** Su: dalga zamanı, efektler (orta/yüksek) ve güneş (gece parıltı yok). */
-  update(time: number, fx = 1, sun = 1, cloud = 0): void {
+  update(time: number, fx = 1, sun = 1, cloud = 0, firtina = 0): void {
+    this.waterUni.uFirtina.value = firtina;
     this.waterUni.uTime.value = time;
     this.paintUni.uCloud.value = fx ? cloud : 0;
     this.paintUni.uCloudT.value = time;

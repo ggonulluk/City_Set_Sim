@@ -1,3 +1,5 @@
+import { firtinaBilgi, firtinaGucu, firtinaOlur } from './firtina';
+import { FIRTINA_KART, FIRTINA_METIN } from '../data/firtina';
 import { GAR, GAR_METIN, GAR_TUR } from '../data/gar';
 import { SEFER_METIN } from '../data/sefer';
 import { OTOBUSLERIM } from '../data/otobuslerim';
@@ -411,10 +413,12 @@ export class World {
   }
 
   /** Takvim yılı (Not 54): çağın başlangıç yılından, Ocak'ta artar (Not 70); sonraki çağın yılına varmaz. */
-  get year(): number {
+  get year(): number { return this.yilGun(this.day); }
+  /** Verilen günün takvim yılı. */
+  yilGun(gun: number): number {
     const base = YIL.baslangic[this.cag];
     const next = sonrakiCag(this.cag);
-    const y = base + Math.floor((Math.max(0, this.day - this.cagGun) + YIL.gun - OCAK) / YIL.gun);
+    const y = base + Math.floor((Math.max(0, gun - this.cagGun) + YIL.gun - OCAK) / YIL.gun);
     return next ? Math.min(y, YIL.baslangic[next] - 1) : y;
   }
 
@@ -431,6 +435,8 @@ export class World {
   /** Şu anki hava (Not 50): tohum, gün ve saatten; yalnızca görüntü. */
   get hava(): Hava {
     const h = havaAt(this.seed, this.day, this.hour, this.ay, (this.ay + 11) % 12);
+    const firtina = firtinaGucu(this);
+    if (firtina > 0) return { ...h, firtina };
     // Kurak yaz (Not 56): o gün yağmur yağmaz
     if (this.ay === SU.kurak.ay && this.kurakYil && h.tur === 'yagmur') return { tur: 'acik', bulut: 0, yagmur: 0, kar: 0, gokkusagi: 0, sis: h.sis };
     return h;
@@ -2740,6 +2746,29 @@ export class World {
     this.gunlugeYaz(BANDO_METIN.ikon, BANDO_METIN.gunluk);
   }
 
+  /** Hava olayları ayarı kapalı (main yazar): görünmeyen fırtına haber de vermez. */
+  havaKapali = false;
+  /** Son duyurulan fırtına (kayda yazılmaz; n 1 bekleniyor, 2 başladı). Yüklemeden sonraki ilk saat olanı bilinir sayar. */
+  private firtinaSon: { bas: number; n: number } | null | undefined = undefined;
+  /** SORULAR 262: fırtına yaklaşınca, başlayınca ve geçince birer haber; başka haber varken bekler. */
+  private firtinaSaat(): void {
+    const b = firtinaBilgi(this), s = this.firtinaSon, n = b?.hal === 'suruyor' ? 2 : 1;
+    if (s === undefined || !firtinaOlur(this)) { this.firtinaSon = b ? { bas: b.bas, n } : null; return; }
+    const sus = this.mesgul || this.events.sakin > 0 || this.events.news.length > 0;
+    if (s?.n === 2 && b?.bas !== s.bas) {
+      if (sus) return;
+      this.firtinaSon = null;
+      this.events.news.push({ text: FIRTINA_METIN.bitti, i: -1, j: -1 });
+      this.gunlugeYaz(FIRTINA_KART.ikon, FIRTINA_KART.gunluk);
+      return;
+    }
+    if (!b) { this.firtinaSon = null; return; }
+    if (sus || (s && s.bas === b.bas && s.n >= n)) return;
+    this.firtinaSon = { bas: b.bas, n };
+    const M = FIRTINA_METIN;
+    this.events.news.push({ text: n === 2 ? (b.kar ? M.basladiKar : M.basladi) : (b.kar ? M.geliyorKar : M.geliyor)[b.kaynak], i: -1, j: -1 });
+  }
+
   private gocHaber: [number, number] | null = null;
   /** Son leylek haberinin gösterdiği kare (kayda yazılmaz). */
   gocYeri(): [number, number] | null { return this.gocHaber; }
@@ -3604,7 +3633,7 @@ export class World {
         if (a) { this.acilirHaber = true; const k = a.orta[0]; this.events.news.push({ text: KOPRU_METIN.acildi, i: k % this.size, j: Math.floor(k / this.size) }); }
       }
     }
-    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); this.ambarSaat(); this.hasatSaat(); oylamaSaat(this); this.rozetSaat(); this.organizeSaat(); this.koyKutla(); this.yazSaat(); this.takvimSaatlik(); this.mahyaSaat(); this.meydanSaat(); this.gocSaat(); this.bandoSaat(); this.takimSaatlik(); this.uzaySaatlik(); this.komsuSaatlik(); this.dugunSaat(); this.gunlukSaatlik(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
+    if (this.tick % TICKS_PER_HOUR === 0) { this.gemi.saat(this); this.ucusSaat(); this.economyHour(); this.renewEra(); this.suSaat(); this.ambarSaat(); this.hasatSaat(); oylamaSaat(this); this.rozetSaat(); this.organizeSaat(); this.koyKutla(); this.yazSaat(); this.takvimSaatlik(); this.mahyaSaat(); this.meydanSaat(); this.gocSaat(); this.bandoSaat(); this.firtinaSaat(); this.takimSaatlik(); this.uzaySaatlik(); this.komsuSaatlik(); this.dugunSaat(); this.gunlukSaatlik(); this.evTalepEksi = this.demand.r <= 0 ? this.evTalepEksi + 1 : 0; }
     if (this.tick === this.gunBitis) {
       this.yolcuDostu++;
       this.events.news.push({ text: TOPLU_METIN.haberGunBitti, i: -1, j: -1 });

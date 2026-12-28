@@ -1,7 +1,8 @@
+import { dilimHava, firtinaDilimi } from './firtina';
 import { ASAMALAR, FIRLATMA, UYDU_RENK, UZAY, UZAY_METIN, type AsamaId, type RampaEngel, type UzayEngel } from '../data/uzay';
 import { HAVA, type HavaTur } from '../data/hava';
 import { SU } from '../data/su';
-import { dilimTuru, type Hava } from './hava';
+import type { Hava } from './hava';
 import type { Building, World } from './world';
 
 /** Uydu yapımı (SORULAR 207). Merkez yıkılsa da silinmez: yeniden kurulunca kaldığı yerden sürer. */
@@ -21,7 +22,7 @@ export interface Uzay {
 }
 export const yeniUzay = (): Uzay => ({ asama: 0, pay: null, renk: 0, haber: 0, gokte: false, kurakGun: 0 });
 
-export interface TahminDilim { /** 0-3: UZAY_KART.dilim */ sira: number; /** AYLAR sırası */ ay: number; tur: HavaTur; yeniAy: boolean }
+export interface TahminDilim { /** 0-3: UZAY_KART.dilim */ sira: number; /** AYLAR sırası */ ay: number; tur: HavaTur; yeniAy: boolean; /** Bu dilimde fırtına var (SORULAR 262). */ firtina: boolean }
 
 /**
  * Hava tahmini: şimdiki dilim ve sıradaki `n` dilim. Hava tohumdan hesaplandığı için tahmin her zaman tutar;
@@ -30,8 +31,8 @@ export interface TahminDilim { /** 0-3: UZAY_KART.dilim */ sira: number; /** AYL
 export function havaTahmini(w: World, n = 4): TahminDilim[] {
   const D = 24 / HAVA.dilim, ilk = (w.day - 1) * D + Math.floor(w.hour / HAVA.dilim);
   return Array.from({ length: n + 1 }, (_, k) => {
-    const dilim = ilk + k, gun = Math.floor(dilim / D) + 1, ay = (w.ay + gun - w.day) % 12, tur = dilimTuru(w.seed, dilim, ay);
-    return { sira: dilim % D, ay, tur: tur === 'yagmur' && ay === SU.kurak.ay && w.kurakYilGun(gun) ? 'acik' : tur, yeniAy: gun !== w.day };
+    const dilim = ilk + k, gun = Math.floor(dilim / D) + 1;
+    return { sira: dilim % D, ...dilimHava(w, dilim), yeniAy: gun !== w.day, firtina: firtinaDilimi(w, dilim) };
   });
 }
 /** Kurak ay bir sonraki aysa: kurak geçecek mi. Başka ayda null. */

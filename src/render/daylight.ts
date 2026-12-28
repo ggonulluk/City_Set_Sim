@@ -1,3 +1,4 @@
+import { FIRTINA_KART } from '../data/firtina';
 import * as THREE from 'three';
 import type { Hava } from '../sim/hava';
 import { HAVA } from '../data/hava';
@@ -78,12 +79,15 @@ export function withWeather(d: Daylight, h: Hava): Daylight {
   d.skyTop.lerp(tmp, 0.65 * b);
   d.skyBottom.lerp(tmp, 0.55 * b);
   d.sunColor.lerp(tmp.set('#dfe6ee'), 0.5 * b);
+  const f = h.firtina ?? 0; // fırtınada gök koyu kurşuni; şimşek çakmaz (yanıp sönen ışık bazı gözlere dokunur)
+  if (f > 0) { d.sun *= 1 - 0.5 * f; d.hemi *= 1 - 0.16 * f; tmp.set('#4e5b6a').lerp(GRI_GECE, d.night); d.skyTop.lerp(tmp, 0.6 * f); d.skyBottom.lerp(tmp, 0.45 * f); }
   return d;
 }
 
 /** Saat simgesi havaya göre (açıkta güneş/ay). */
 export function weatherIcon(h: Hava, hour: number): string {
   if (h.gokkusagi > 0.3) return HAVA.ikon.gokkusagi;
+  if ((h.firtina ?? 0) > 0.5) return h.kar > 0.5 ? FIRTINA_KART.ikonKar : FIRTINA_KART.ikon;
   if (h.kar > 0.5) return HAVA.ikon.kar;
   if (h.yagmur > 0.5) return HAVA.ikon.yagmur;
   if (h.sis > 0.4) return HAVA.ikon.sis;

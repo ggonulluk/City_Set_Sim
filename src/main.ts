@@ -182,6 +182,7 @@ import { DURAK_TALEP } from './data/durakTalep';
 import { OTOBUSLERIM, OTOBUSLERIM_METIN } from './data/otobuslerim';
 import { otobusBilgi } from './sim/otobuslerim';
 import { OtobusKart } from './ui/otobusKart';
+import { FirtinaKart, firtinaVeri } from './ui/firtinaKart';
 import { FOTO, FOTO_METIN } from './data/foto';
 import { uyduKamera, FotoAlbum, ciftYeri, fotoKesim, type FotoKamera, type YeniFoto } from './ui/foto';
 import { FotoKart } from './ui/fotoKart';
@@ -245,13 +246,14 @@ stage.scene.add(yatirimView.group);
 const havaZorla: Hava | null = (() => {
   const z = params.get('hava');
   if (!z) return null;
+  if (z === 'firtina' || z === 'karfirtina') { const kar = z === 'karfirtina'; return { tur: kar ? 'kar' : 'yagmur', bulut: 1, yagmur: kar ? 0 : 1, kar: kar ? 1 : 0, gokkusagi: 0, sis: 0, firtina: 1 }; }
   return { tur: z === 'gokkusagi' || z === 'sis' ? 'acik' : (z as Hava['tur']), bulut: z === 'yagmur' ? 1 : z === 'kar' ? 0.85 : z === 'bulutlu' ? 0.55 : 0, yagmur: z === 'yagmur' ? 1 : 0, kar: z === 'kar' ? 1 : 0, gokkusagi: z === 'gokkusagi' ? 1 : 0, sis: z === 'sis' ? 1 : 0 };
 })();
 const autoQuality = new AutoQuality(applyQuality, 28, params.get('kalite') === 'yuksek');
 let havaAyar = loadHava();
 const ACIK_HAVA: Hava = { tur: 'acik', bulut: 0, yagmur: 0, kar: 0, gokkusagi: 0, sis: 0 };
 /** Hafif hava: yağış seyrek, kararma az (gökkuşağı aynı). */
-const hafiflet = (h: Hava, on: boolean): Hava => on ? { ...h, bulut: h.bulut * 0.5, yagmur: h.yagmur * 0.35, kar: h.kar * 0.4, sis: h.sis * 0.5 } : h;
+const hafiflet = (h: Hava, on: boolean): Hava => on ? { ...h, bulut: h.bulut * 0.5, yagmur: h.yagmur * 0.35, kar: h.kar * 0.4, sis: h.sis * 0.5, firtina: (h.firtina ?? 0) * 0.4 } : h;
 /** Islak yol (Not 50): yağmur dinince yavaş kurur; hangi saatte kaldığı. Sis: araç seçiliyken çekilir. */
 let islakSaat = -1, sisGuc = 0, sisYol = -1, sisY = 1;
 let golge = params.get('kalite') === 'yuksek' || loadGolge();
@@ -721,6 +723,7 @@ input.onTap = (ndc) => {
   hud.showTeams(null);
   durakKart.kapat();
   otobusKart.kapat();
+  firtinaKart.kapat();
   const msg = t ? world.events.help(t.i, t.j) : null;
   if (msg) {
     // Not 56: komşuya yardım etti
@@ -2501,6 +2504,9 @@ function otobusCiz(oku = false): void {
   if (oku) otobusHal = b.hal;
 }
 durakKart.onOtobus = otobusAc;
+// ⛈️ Fırtına uyarısı (SORULAR 262)
+const firtinaKart = new FirtinaKart(hudRoot, hudRoot.querySelector<HTMLButtonElement>('.firbtn')!);
+firtinaKart.onAc = (c) => { sound.play('tik'); speech.say(c, true); };
 const ogrenKart = new OgrenKart(hudRoot, {
   durum: () => ({ turlar: bitenTurlar(), dersler: world.akademi, akilliVar: world.akilliVar, menuSoz: menuTanit.soz }),
   tur: (id) => { sound.play('tik'); if (ogretici.aktif) ogretici.bitir(); ders.kapat(); menuTanit.kapat(); hud.goGez(); tur.baslat(id); },
@@ -2683,7 +2689,7 @@ function surusKare(dt: number, time: number): void {
   const m = s.bekle ? SURUS_METIN[s.bekle === 'kapi' ? 'bekle' : s.bekle] : surusMetin;
   surusKart.goster({ yerler: s.hedefler.map((h) => ({ ikon: hizmetIkon(h.hizmet, world.cag), ad: hizmetAd(h.hizmet, world.cag), gezildi: h.gezildi })), metin: s.bitti ? SURUS_METIN.bitti : m, bitti: s.bitti, serbest: surusSerbest });
 }
-const tekKart = new TekKart([durakKart.el, otobusKart.el, ogrenKart.el, fotoKart.el, ...hud.bilgiKartlari(), ...hudRoot.querySelectorAll<HTMLElement>('.advisor, .soundpanel')]);
+const tekKart = new TekKart([durakKart.el, otobusKart.el, firtinaKart.el, ogrenKart.el, fotoKart.el, ...hud.bilgiKartlari(), ...hudRoot.querySelectorAll<HTMLElement>('.advisor, .soundpanel')]);
 /** Telefonda kart gösterilen yeri örter: 📍 basılınca kapanır. */
 function danismanCekil(): void {
   if (advisor.isOpen && hudRoot.classList.contains('alt-cubuk')) advisor.toggle();
@@ -3138,7 +3144,7 @@ function kare(now: number): void {
   pencereDurum(gecen); pencereCiz(dt, time);
   gorusAyarla(rig.target.x, rig.target.z, rig.groundRadius());
   hud.setCagHazir(!world.zincirZor && world.cagHazir(false) ? sonrakiCag(world.cag) : null);
-  terrainView.update(time, gfx.level >= 1 ? 1 : 0, (1 - day.night) * (1 - hv.bulut), hv.bulut * (1 - day.night * 0.7));
+  terrainView.update(time, gfx.level >= 1 ? 1 : 0, (1 - day.night) * (1 - hv.bulut), hv.bulut * (1 - day.night * 0.7), hv.firtina ?? 0);
   // Not 54: kar örtüsü ve sonbahar; kapsam görünümünde binanın rengi bilgi taşır, yalnızca çatının karı çekilir
   { const mv = mevsimGorunum(world.ay, world.hour); mevsimUni.uGuz.value = mv.guz; const kapsam = buildingView.kapsamAcik; mevsimUni.uBinaKar.value = kapsam ? 0 : mv.kar; mevsimUni.uKar.value = kapsam && !KAPSAM_KAR.acik ? 0 : mv.kar; }
   {
@@ -3327,7 +3333,7 @@ function kare(now: number): void {
   const bandoM = akis && bandoCalar(world.hour) ? bandoMeydani(world) : null; // SORULAR 252
   const bandoPayi = bandoM ? bandoGucu(Math.hypot(rig.target.x - bandoM.orta[0], rig.target.z - bandoM.orta[1]), yakinlikOf()) : 0;
   { const dur = anmaSurer(); // saygı duruşunda yalnızca tören sireni duyulur
-    sound.update({ bando: bandoPayi, konusma: speech.okuyor, yagmur: hv.yagmur, hour: gorunenSaat(), ay: world.ay, cars: dur ? 0 : world.traffic.cars.length, sirens: dur ? 0 : sirens, sikisiklik: dur ? 0 : jamHere, yakinlik: yakinlikOf(), ortam: dur ? undefined : ortamHere, anma: anmaGunu() }); }
+    sound.update({ bando: bandoPayi, konusma: speech.okuyor, yagmur: hv.yagmur, firtina: hv.firtina, hour: gorunenSaat(), ay: world.ay, cars: dur ? 0 : world.traffic.cars.length, sirens: dur ? 0 : sirens, sikisiklik: dur ? 0 : jamHere, yakinlik: yakinlikOf(), ortam: dur ? undefined : ortamHere, anma: anmaGunu() }); }
   if (world.merkez) world.events.news.length = 0;
   // Konser biterken meydan yakındaysa alkış
   if (bandoOnce > 0.15 && !bandoPayi && akis && bandoMeydani(world)) sound.play('alkis');
@@ -3432,6 +3438,8 @@ function kare(now: number): void {
     if (advisor.isOpen) updateAdvisor();
     if (durakKart.acik) durakCiz();
     if (otobusKart.acik) otobusCiz();
+    world.havaKapali = havaAyar === 'kapali';
+    firtinaKart.guncelle(world.merkez ? null : firtinaVeri(world));
     const t = world.traffic;
     jamTime = t.cars.length >= 20 && t.score < 0.45 ? jamTime + 0.5 : 0;
     if (jamTime > 20 && world.tick - jamWarnTick > TICKS_PER_SECOND * 45 && !advisor.isOpen) { jamWarnTick = world.tick; hud.say(DANISMAN.sikisti); }

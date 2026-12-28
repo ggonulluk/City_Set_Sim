@@ -26,6 +26,8 @@ export interface SesDurumu {
   ay?: number;
   /** Yağmur yoğunluğu 0..1 (Not 50). */
   yagmur?: number;
+  /** Fırtına gücü 0..1 (SORULAR 262): rüzgâr artar, ara ara uzak gök gürültüsü. */
+  firtina?: number;
   cars: number;
   /** Yoldaki görev aracı (itfaiye, ambulans, polis, tamir) sayısı. */
   sirens: number;
@@ -414,6 +416,7 @@ export class SoundEngine {
 
   /** Her karede: sürekli sesler ve zamanlanmış müzik, kuş, böcek. */
   private nextHorn = 0;
+  private nextGok = 0;
 
   update(s: SesDurumu): void {
     const ctx = this.ctx;
@@ -423,7 +426,7 @@ export class SoundEngine {
     const night = s.hour < 6 || s.hour >= 20.5;
     // Sürekli katmanlar: trafik, deniz, rüzgâr, yaprak; en baskın üçü tam duyulur (Not 67)
     const o = s.ortam ?? ORTAM_YOK;
-    const k = ortamKarisim(o, { cars: s.cars, yakinlik: s.yakinlik, night, ay: s.ay, yagmur: s.yagmur });
+    const k = ortamKarisim(o, { cars: s.cars, yakinlik: s.yakinlik, night, ay: s.ay, yagmur: s.yagmur, firtina: s.firtina });
     this.hum.gain.setTargetAtTime(k.hum, now, 0.4);
     // Dalga: yavaş kabarıp çekilir; rüzgâr: perdesi ve gücü dalgalanır. Geçişler birkaç saniyede.
     const dalga = 0.55 + 0.45 * Math.sin(now * 0.55) * Math.sin(now * 0.21 + 1);
@@ -444,7 +447,7 @@ export class SoundEngine {
     // Kuşlar ve martılar (gündüz)
     if (this.heard('sehir') && now >= this.nextAmbient) {
       const out = this.bus.sehir, near = 0.4 + 0.6 * s.yakinlik;
-      if (night || (s.yagmur ?? 0) > 0.5) { // yağmurda kuşlar saklanır
+      if (night || (s.yagmur ?? 0) > 0.5 || (s.firtina ?? 0) > 0.3) { // yağmurda kuşlar saklanır
         this.nextAmbient = now + 1; // gece kuş yok; böcek sürekli katmanda (this.bocek)
       } else if (o.su > 0.35 && this.rand() < o.su * 0.6) {
         // Deniz kıyısında kuş yerine martı
@@ -455,6 +458,11 @@ export class SoundEngine {
         // Yeşil çoksa kuşlar daha sık
         this.nextAmbient = now + (4 + this.rand() * 7) / (0.6 + o.doga);
       }
+    }
+    // Uzaktan, yumuşak gök gürültüsü: birden patlamaz, konuşurken ve kar fırtınasında yok
+    if (this.heard('sehir') && (s.firtina ?? 0) > 0.6 && (s.yagmur ?? 0) > 0.5 && !s.konusma && !this.anma && now >= this.nextGok) {
+      if (this.nextGok > 0) this.burst(this.bus.sehir, now, 4.5, { freq: 95 + this.rand() * 40, type: 'lowpass', gain: 0.22, attack: 0.9 });
+      this.nextGok = now + 14 + this.rand() * 16;
     }
     if (this.heard('sehir')) this.uzakSesler(o, now, s.yakinlik);
 

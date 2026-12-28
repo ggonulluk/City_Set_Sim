@@ -14,6 +14,8 @@ export interface Hava {
   gokkusagi: number;
   /** Sabah sisi (yağışsız sabahlarda). */
   sis: number;
+  /** Fırtına gücü 0..1 (SORULAR 262; yalnızca görüntü ve ses). */
+  firtina?: number;
 }
 
 /** Bir dilimin türü: şehrin tohumu, dilim sırası ve ay (0 Mart .. 11 Şubat) (kayıt gerekmez, hep aynı çıkar). */
