@@ -100,7 +100,7 @@ it('okunan sabit metinlerin hepsi seslendirme listesinde (bütün çağlar)', ()
   bak('mahya', MAHYA_METIN.haber);
   agac('firtina', FIRTINA_METIN);
   for (const x of [FIRTINA_METIN.oldu, FIRTINA_METIN.olduKar]) for (const y of [FIRTINA_METIN.vapur.onceden, FIRTINA_METIN.vapur.kaptan]) bak('firtina vapur', `${x} ${y}`);
-  bak('firtina bitti', `${FIRTINA_METIN.bitti} ${FIRTINA_METIN.vapur.acildi}`);
+  bak('firtina bitti', `${FIRTINA_METIN.bitti} ${FIRTINA_METIN.vapur.acildi} ${FIRTINA_METIN.su.cekici}`);
   bak('bando', BANDO_METIN.haber); bak('bando dokun', BANDO_METIN.tanitim);
   for (const o of TAKVIM) for (const x of [o.haberBas, o.eskiAd?.haberBas, o.haberBit]) if (x) bak(`takvim ${o.id}`, x);
   for (const [k, x] of Object.entries(KENT_MEYDANI_METIN)) bak(`meydan ${k}`, x);

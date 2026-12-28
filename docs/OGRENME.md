@@ -1049,3 +1049,6 @@ Oyunda hava rastgele değişiyor gibi durur, ama her saatin havası şehrin tohu
 
 ## 423. Tarifeyi durdurma, tarifeye yeniden bin
 Vapurların yeri yalnızca saatten hesaplanıyor. Fırtınada onları durdurmak için her vapura bir gecikme saati eklemeyi planlamıştık; o zaman gecikmeyi saklamak, kayda yazmak ve hattaki öbür vapurlarla aralığı korumak gerekirdi. Bunun yerine tarife hiç durmadı: vapur iskelede kaldı, tarifedeki yeri yine o iskeleye gelince ona katıldı. Sonuçta hem sıçrama olmadı hem aralık bozulmadı. Metroyu kaçırınca da saati değiştirmezsin, sıradakini beklersin. Zor görünen bir işte bazen önce sormak gerekir: bunu gerçekten saklamam gerekiyor mu?
+
+## 424. Çalışan ama işe yaramayan kural
+Su basacak yolu önce "en uzun kıyı yolu" diye seçtik. Kod hatasızdı ama ölçünce o yoldan on saatte yalnızca beş araba geçtiği çıktı: oyuncu yolu kapatsa da kapatmasa da hiçbir şey değişmeyecekti. Aynı şehirde on karelik işlek bir kıyı yolu vardı, onu da "kapanırsa mahalle yalnız kalır" denetimi bütünüyle eliyordu; oysa 3-5 karelik parçaları güvenle kapanabiliyordu. Yeni kural örnek yolculuklar çiziyor ve en çok geçilen parçayı alıyor. Bir özelliğin testi iki soru sormalı: doğru çalışıyor mu, ve oyuncunun kararı sonucu gerçekten değiştiriyor mu? İkincisi ancak ölçerek görülür.

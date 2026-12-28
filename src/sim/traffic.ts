@@ -1,3 +1,4 @@
+import { FIRTINA } from '../data/firtina';
 import { GAR } from '../data/gar';
 import type { VapurSefer } from './vapur';
 import type { Bacak } from './aktarma';
@@ -125,6 +126,9 @@ export interface TrafficWorld {
   readonly vapurSefer: VapurSefer;
   /** Fırtına: vapurlar iskelede bekliyor (SORULAR 262). */
   readonly vapurKapali?: boolean;
+  /** Fırtınada su basan ve oyuncunun kapattığı yol kareleri (SORULAR 262). */
+  readonly suda?: ReadonlySet<number>;
+  readonly kapaliYol?: ReadonlySet<number>;
   /** Not 122: zemin kaplaması (meydan taşı yürünür) ve yayaların yürüdüğü duraklar. */
   readonly ground: Uint8Array;
   yayaDuraklari(): number[];
@@ -712,9 +716,47 @@ export class Traffic {
   costOf = (k: number): number => {
     const type = this.w.roads[k];
     if (!type) return this.w.koyPatikasi(k) ? 1 / (KOY_YOL.hiz * speedFactor(this.load[k])) : Infinity;
-    const c = 1 / (YOLLAR[type].hiz * speedFactor(this.load[k]) * (this.w.kazalar?.has(k) ? ETKI.kazaHiz : 1));
+    const c = 1 / (YOLLAR[type].hiz * speedFactor(this.load[k]) * this.engel(k)) + (this.w.kapaliYol?.has(k) ? FIRTINA.su.kapali : 0);
     return this.w.gise[k] && type === OTOYOL.tur ? c + this.w.giseSure() : c;
   };
+
+  /** Kaza ve su basması yavaşlatır; ikisi birden çarpılmaz, ağır olanı geçerli. */
+  private engel(k: number): number {
+    return Math.min(this.w.kazalar?.has(k) ? ETKI.kazaHiz : 1, this.w.suda?.has(k) ? FIRTINA.su.yavas : 1);
+  }
+
+  /** İki kare arasında bugünkü araba yolu (SORULAR 262: hangi yol işlek). */
+  yolBul(a: number, b: number): number[] | null { return this.rotaBul(a, b, this.costOf); }
+
+  /** Yol kapandı ya da açıldı: duraklar ve otobüs turları yenilenir, yoldaki araçlar rotasına yeniden bakar. */
+  yolKapandi(): void {
+    this.bakilan = new WeakMap();
+    if (!this.homes) return;
+    this.otobusTurlari = this.cityHalls.length ? this.w.otobusTurlari() : [];
+    this.railShare = this.computeRailShare();
+  }
+  private bakilan = new WeakMap<Car, number[]>();
+  /** Rotası kapalı yoldan geçen araç sıradaki kareden sonrasını yeniden arar (geri dönmez); tikte en çok dört araç. */
+  private kapalidanSap(): void {
+    const kapali = this.w.kapaliYol;
+    if (!kapali?.size) return;
+    let n = 0;
+    for (const c of this.cars) {
+      if (this.bakilan.get(c) === c.path) continue;
+      this.bakilan.set(c, c.path);
+      const kare = c.path[c.k], son = c.path[c.path.length - 1];
+      if (GOREV_ARACI(c.kind) || c.dugun !== undefined || c.k + 2 >= c.path.length || kapali.has(kare) || kapali.has(c.path[c.k + 1]) || kapali.has(son)) continue;
+      if (!c.path.some((k, x) => x > c.k && kapali.has(k))) continue;
+      const yol = this.rotaBul(c.path[c.k + 1], son, (k) => (k === kare ? Infinity : this.costOf(k)));
+      if (yol && !yol.some((k) => kapali.has(k))) {
+        const eski = this.idealSure(c.path.slice(c.k + 1), c.kind);
+        c.path = [...c.path.slice(0, c.k + 1), ...yol];
+        c.ideal += this.idealSure(yol, c.kind) - eski; // güvenlik için uzayan yol trafik puanını düşürmez
+        this.bakilan.set(c, c.path);
+      }
+      if (++n >= 4) return;
+    }
+  }
 
   /** Üst geçit ya da tek yön varken komşu geçiş kuralı (yoksa hiç sorulmaz: hız). */
   private viaSeen = -1;
@@ -761,7 +803,7 @@ export class Traffic {
   sirenRota(from: number, to: number, haric?: Set<number>, dar?: Set<number>): number[] | null {
     return this.rotaBul(from, to, haric?.size || dar?.size ? (k) => (haric?.has(k) ? Infinity : dar?.has(k) ? 1 / YOLLAR[RoadType.Sokak].hiz : this.sirenCost(k)) : this.sirenCost);
   }
-  private sirenCost = (k: number): number => (this.w.roads[k] || this.w.koyPatikasi(k) ? 1 / this.yolOf(k).hiz : Infinity);
+  private sirenCost = (k: number): number => (this.w.roads[k] || this.w.koyPatikasi(k) ? 1 / (this.yolOf(k).hiz * (this.w.suda?.has(k) ? FIRTINA.su.yavas : 1)) : Infinity);
 
   /** Verilen maliyetle rota: yolun bütün kuralları (tek yön, katlı kavşak, tünel, yokuş) geçerli. */
   rotaBul(from: number, to: number, cost: (k: number) => number): number[] | null {
@@ -784,6 +826,7 @@ export class Traffic {
     this.refreshLinks();
     this.refreshBuildings();
     this.refreshParks();
+    this.kapalidanSap();
     const m = this.matchOn;
     if (m && !this.wasMatch) this.matchStats = { parked: 0, circled: 0 };
     this.wasMatch = m;
@@ -1665,7 +1708,7 @@ export class Traffic {
       const key = this.laneKey(c, c.k + 1);
       this.ayrilan.set(key, (this.ayrilan.get(key) ?? 0) + gap * ARACLAR[c.kind].uzunluk);
     }
-    const kaza = this.w.kazalar?.size ? this.w.kazalar : undefined;
+    const kaza = this.w.kazalar?.size ? this.w.kazalar : undefined, suda = this.w.suda;
     const arrived = new Set<Car>(), vazgecen = new Set<Car>();
     for (const g of groups.values()) {
       let ahead = Infinity, aheadLen = 1;
@@ -1676,7 +1719,7 @@ export class Traffic {
         const gise = this.w.gise[tile] && this.w.roads[tile] === OTOYOL.tur;
         // Not 118: yokuş (geldiği kareden bu kareye; ilk karede bir sonrakine)
         const egim = c.k ? this.egim(c.path[c.k - 1], tile) : c.path.length > 1 ? this.egim(tile, c.path[1]) : 0;
-        const speed = this.yolOf(tile).hiz * (siren ? 1 : speedFactor(this.load[tile]) * this.junctionSpeed(tile) * (gise ? GISE.yavas : 1) * (kaza?.has(tile) ? ETKI.kazaHiz : 1)) * ARACLAR[c.kind].hiz
+        const speed = this.yolOf(tile).hiz * (siren ? 1 : speedFactor(this.load[tile]) * this.junctionSpeed(tile) * (gise ? GISE.yavas : 1) * (kaza || suda ? this.engel(tile) : 1)) * (siren && suda?.has(tile) ? FIRTINA.su.yavas : 1) * ARACLAR[c.kind].hiz
           * yokusCarpani(egim, agirArac(c.kind)) * (c.dugun === undefined ? 1 : this.dugun.hiz(c));
         const t0 = c.t;
         let t = c.t + speed * dt;
@@ -1846,10 +1889,10 @@ export class Traffic {
     const N = this.w.size, r = this.w.roads, pa = this.w.paths, gr = this.w.ground;
     const tx = to % N, tz = Math.floor(to / N);
     // Otoyolda kaldırım yok: yaya hiç girmez. Not 122: meydan taşı patika gibi
-    const us = this.w.yayaUst, oto = (m: number) => r[m] === OTOYOL.tur;
+    const suda = this.w.suda, us = this.w.yayaUst, oto = (m: number) => r[m] === OTOYOL.tur;
     // Otoyol üst geçidine yalnızca yanındaki patikadan girilir (otoyol boyunca yürünmez)
     const karsi = (k: number, m: number) => !r[k] !== !r[m] && Math.abs(k - m) === (yolDogu(this.w, r[k] ? k : m) ? N : 1);
-    const enter = (m: number) => ((pa[m] || gr[m] === MEYDAN) && !r[m] ? 0.8 : r[m] === OTOYOL.tur ? Infinity : r[m] ? 1 : Infinity);
+    const enter = (m: number) => ((pa[m] || gr[m] === MEYDAN) && !r[m] ? 0.8 : r[m] === OTOYOL.tur ? Infinity : r[m] ? (suda?.has(m) ? FIRTINA.su.yaya : 1) : Infinity);
     const adim = (k: number, m: number) => (us[k] && oto(k) ? (karsi(k, m) ? enter(m) : Infinity) : us[m] && oto(m) ? (karsi(k, m) ? 1 : Infinity) : enter(m));
     return findGraphPath(
       starts,

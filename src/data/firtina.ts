@@ -18,6 +18,14 @@ export const FIRTINA = {
    * ıslanır: şehrin refahı `saat` oyun saati boyunca `islak` puan düşer. `acik: false` kapatır: vapurlar fırtınada da işler.
    */
   vapur: { acik: true, islak: 2, saat: 24 },
+  /**
+   * Su basan yollar (3. adım): sudan en çok `yukseklik` yüksek ve `uzak` kare içindeki yolun, `ornek` yolculuktan en az
+   * `enAzYol` tanesinin geçtiği en işlek `yer` düz parçası (`enAz`-`enCok` kare, birbirinden `ara` kare uzak; en çok `deneme` aday denenir).
+   * Fırtınadan `sonra` saat geçince su basar, araçlar `yavas` gider; kapalı yola yalnızca oradaki binalara gidenler girer
+   * (rota maliyeti kare başına `kapali` saniye). Açık bırakılan yerde saatte bir, en çok `kalan` araba suda kalır; toplam gider
+   * günlük gelirin en çok `gider` kadarı. Kar fırtınasında ve bayram saatlerine değen fırtınada su basmaz. `acik: false` kapatır.
+   */
+  su: { acik: true, yukseklik: 0.4, uzak: 2, enAz: 3, enCok: 5, yer: 2, ara: 6, ornek: 90, enAzYol: 2, deneme: 16, sonra: 1.5, yavas: 0.4, kapali: 40, yaya: 6, kalan: 3, gider: 0.05, sonucSaat: 12 },
 };
 
 export type FirtinaKaynak = keyof typeof FIRTINA.onceden;
@@ -51,6 +59,22 @@ export const FIRTINA_METIN = {
     bekliyor: 'Vapurlar iskelede bekliyor. Fırtına geçince seferler başlayacak.',
     islak: 'İskelede bekleyenler fırtınada ıslandı. Bir dahakine vapurları önceden durduralım.',
   },
+  /** Su basan yollar. "Suyla kaplı yola arabayla girilmez": AFAD, Sel sayfası (2026-12-28). */
+  su: {
+    sor: 'Kıyıdaki yolu su basabilir. Yolu kapatırsan arabalar suya girmez, başka yoldan gider.',
+    kapatti: 'Yolu kapattın. Yolculuk biraz uzayabilir ama arabalar suya girmez.',
+    acti: 'Yolu açtın. Su basarsa yolu yeniden kapatabilirsin.',
+    basti: 'Kıyıdaki yolu su bastı. Suyla kaplı yola arabayla girilmez.',
+    bastiKapali: 'Kıyıdaki yolu su bastı. Yolu kapattığın için arabalar başka yoldan gidiyor.',
+    cekici: 'Suda kalan arabaları belediyenin çekicisi aldı.',
+  },
+  /** Sonuç kartı. */
+  sonuc: {
+    iyi: 'Hazırlıkların işe yaradı. Şehir fırtınayı güvenle atlattı.',
+    kalan: 'Birkaç araba suda kaldı, herkes iyi. Bir dahakine yolu önceden kapatalım.',
+    gec: 'Yolu kapattın ama birkaç araba önceden suda kalmıştı. Bir dahakine daha erken kapatalım.',
+    sans: 'Yol açıktı ama bu kez araba suda kalmadı. Yolu kapatmak daha güvenli.',
+  },
   /** Kartta: bir dahakine nasıl daha erken haber alınır. */
   ogut: {
     yok: 'Teknoloji merkezi kurarsan fırtınayı daha erken öğreniriz.',
@@ -73,5 +97,11 @@ export const FIRTINA_KART = {
   gunluk: 'Şehrimizden bir fırtına geçti',
   durdur: '⛴️ Seferleri durdur',
   baslat: '⛴️ Seferleri başlat',
+  suBaslik: { once: '🌊 Su basabilecek yollar', suda: '🌊 Su basan yollar' },
+  suYer: (n: number, kare: number) => `${n}. yol · ${kare} kare`,
+  kapat: '🚧 Kapat', ac: 'Yolu aç', git: 'Göster',
+  sonuc: { ikon: '📋', baslik: '📋 Fırtına geçti', dugme: 'Fırtınanın sonucu',
+    vapur: '⛴️ Vapurlar', onceden: 'Önceden durdu ✅', kaptan: 'Yolcular ıslandı',
+    yol: '🚧 Kapatılan yol', araba: '🚗 Suda kalan araba', yok: 'Yok ✅', gider: '🪙 Çekici gideri' },
   islakAd: 'Fırtınada ıslananlar', islakIkon: '☔',
 };

@@ -118,7 +118,7 @@ export class Events {
   /** Kaza yeri: binanın önündeki, araç geçen düz sokak karesi (kavşak, köprü, tünel, ray, gişe, otoyol olmaz). Yoksa -1. */
   kazaYeri(b: Building): number {
     const k = this.w.roadAccess(b);
-    return k >= 0 && this.w.traffic.load[k] > 0 && this.duzSokak(k) ? k : -1;
+    return k >= 0 && this.w.traffic.load[k] > 0 && this.duzSokak(k) && !this.w.suda?.has(k) ? k : -1;
   }
 
   private duzSokak(k: number): boolean {
@@ -315,7 +315,7 @@ export class Events {
     }
     const hepsi = OLAY_TURLERI.filter((t) => {
       const d = OLAYLAR[t];
-      if (!(d.agirlik > 0) || !olayUygun(t, this.yas) || d.cagYok?.includes(this.w.cag) || !olaySaati(t, this.w.hour)) return false;
+      if (!(d.agirlik > 0) || !olayUygun(t, this.yas) || (this.w.suda && (t === 'yangin' || t === 'kaza')) || d.cagYok?.includes(this.w.cag) || !olaySaati(t, this.w.hour)) return false;
       if (d.gonullu) return d.gonullu.some((h) => hizmet.has(h));
       if (d.hedef === 'altyapi') return uretim;
       return d.bolgeler ? d.bolgeler.some((z) => bolge.has(z)) : bolge.size > 0;
@@ -366,7 +366,7 @@ export class Events {
 
   private maybeQuake(sec: number, n: number): void {
     if (this.shake > 0) this.shake = Math.max(0, this.shake - sec);
-    if (n < DEPREM.enAzBina) return;
+    if (n < DEPREM.enAzBina || this.w.suda) return; // SORULAR 262: su basmışken büyük çağrı üst üste binmesin
     if (this.rng.next() < sec / (DEPREM.gun * GUN.saniye)) this.quake();
   }
 

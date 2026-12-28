@@ -86,6 +86,8 @@ export interface SaveData {
   takimNese?: number;
   /** SORULAR 262: vapuru önceden durdurulan fırtına (dilim) ve ıslananların etkisinin bittiği tik. */
   vapurDur?: number;
+  /** Su basan yollar: fırtınanın dilimi, yerleri (kare listesi), kapatılanlar, suda kalan arabalar [yer, kare]. */
+  suBasan?: { b: number; y: number[][]; k: number[]; n: [number, number][] };
   islak?: number;
   /** Uydu yapımı (SORULAR 207), bkz. `UzayKayit`. */
   uzay?: import('./uzay').UzayKayit;

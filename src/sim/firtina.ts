@@ -21,7 +21,7 @@ export function dilimHava(w: World, dilim: number): { ay: number; tur: HavaTur }
 export interface Firtina { bas: number; son: number; kar: boolean }
 
 /** Fırtına bir bayramın ya da 10 Kasım'ın saatlerine değiyor mu. */
-function ozelGun(w: World, f: Firtina): boolean {
+export function ozelGun(w: World, f: Firtina): boolean {
   for (let x = f.bas; x < f.son; x++) {
     const { ay } = dilimHava(w, x), yil = w.yilGun(gunOf(x));
     for (let s = 0; s < HAVA.dilim; s++) if (takvimAt(ay, (x % D) * HAVA.dilim + s, yil)) return true;

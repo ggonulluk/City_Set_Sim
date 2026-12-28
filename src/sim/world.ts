@@ -1,4 +1,7 @@
-import { firtinaBilgi, firtinaGucu, firtinaOlur, simdiki, siradakiFirtina } from './firtina';
+import { GOREV_ARACI } from '../data/araclar';
+import { HAVA } from '../data/hava';
+import { alcakYol, suYerleri, type FirtinaSonuc, type SuYeri } from './suBasan';
+import { firtinaBilgi, firtinaGucu, firtinaOlur, ozelGun, simdiki, siradakiFirtina, type Firtina } from './firtina';
 import { FIRTINA, FIRTINA_KART, FIRTINA_METIN } from '../data/firtina';
 import { GAR, GAR_METIN, GAR_TUR } from '../data/gar';
 import { SEFER_METIN } from '../data/sefer';
@@ -731,7 +734,7 @@ export class World {
     return {
       v: SAVE_VERSION, seed: this.seed, map: this.map, size: this.size,
       tick: this.tick, nextId: this.nextId, rng: this.rng.state,
-      mode: this.mode, ...(this.duran ? { duran: this.duran } : {}), ...(this.yardim ? { yardim: this.yardim } : {}), ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.koyGorevSonra > this.tick ? { koyGorev: this.koyGorevSonra } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), ...(this.takimlar.size ? { takim: takimKayit(this.takimlar) } : {}), ...(this.takimNese > this.tick ? { takimNese: this.takimNese } : {}), ...(this.vapurDur >= 0 ? { vapurDur: this.vapurDur } : {}), ...(this.islakBitis > this.tick ? { islak: this.islakBitis } : {}), ...(this.destekSayi ? { destek: [this.destekYil, this.destekSayi, this.destekGun] } : {}), ...(this.otobusSayi !== null ? { otobusSayi: this.otobusSayi } : {}), ...(this.kredi ? { kredi: [this.kredi.tur, this.kredi.kalan, this.kredi.saat] as [string, number, number] } : {}), ...(this.gunSonra || this.yolcuDostu ? { toplu: [this.gunBitis, this.gunSonra, this.yolcuDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.akademi.size ? { akademi: [...this.akademi] } : {}), ...([...this.rozetKat.values()].some((k) => k > 1) ? { rozetKat: [...this.rozetKat].filter(([, k]) => k > 1) } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.gemiHaber.ilk || this.gemiHaber.liman ? { gemi: [this.gemiHaber.ilk ? 1 : 0, this.gemiHaber.liman ? 1 : 0] } : {}), ...(this.ucusHaber ? { ucus: 1 as const } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.komsular.size ? { komsular: komsuKayit(this.komsular) } : {}), ...(this.gunluk ? { gunluk: this.gunluk } : {}), ...((this.mode !== 'serbest' || this.duran === 1) && (this.butce.gecmis.length || Object.keys(this.butce.acik.k).length) ? { butce: defterKayit(this.butce) } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(uzayKayit(this.uzay) ? { uzay: uzayKayit(this.uzay)! } : {}), ...(this.dugunGun >= 0 ? { dugun: this.dugunGun } : {}), ...(this.yaprakTemiz.size ? { yaprak: [...this.yaprakTemiz].filter(([, g]) => this.day - g < MEVSIM_IZI.temizGun) } : {}), ...(this.kamyonetKayit().length ? { kamyonet: this.kamyonetKayit() } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}), ...(this.missions.son.length ? { gorevSon: this.missions.son } : {}), ...this.istekKayit(), olay: this.events.kayit(),
+      mode: this.mode, ...(this.duran ? { duran: this.duran } : {}), ...(this.yardim ? { yardim: this.yardim } : {}), ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.koyGorevSonra > this.tick ? { koyGorev: this.koyGorevSonra } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), ...(this.takimlar.size ? { takim: takimKayit(this.takimlar) } : {}), ...(this.takimNese > this.tick ? { takimNese: this.takimNese } : {}), ...(this.vapurDur >= 0 ? { vapurDur: this.vapurDur } : {}), ...(this.suSecilen ? { suBasan: { b: this.suBas, y: this.suSecilen.map((y) => y.kareler), k: [...this.suKapali], n: this.suKalan } } : {}), ...(this.islakBitis > this.tick ? { islak: this.islakBitis } : {}), ...(this.destekSayi ? { destek: [this.destekYil, this.destekSayi, this.destekGun] } : {}), ...(this.otobusSayi !== null ? { otobusSayi: this.otobusSayi } : {}), ...(this.kredi ? { kredi: [this.kredi.tur, this.kredi.kalan, this.kredi.saat] as [string, number, number] } : {}), ...(this.gunSonra || this.yolcuDostu ? { toplu: [this.gunBitis, this.gunSonra, this.yolcuDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.akademi.size ? { akademi: [...this.akademi] } : {}), ...([...this.rozetKat.values()].some((k) => k > 1) ? { rozetKat: [...this.rozetKat].filter(([, k]) => k > 1) } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.gemiHaber.ilk || this.gemiHaber.liman ? { gemi: [this.gemiHaber.ilk ? 1 : 0, this.gemiHaber.liman ? 1 : 0] } : {}), ...(this.ucusHaber ? { ucus: 1 as const } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.komsular.size ? { komsular: komsuKayit(this.komsular) } : {}), ...(this.gunluk ? { gunluk: this.gunluk } : {}), ...((this.mode !== 'serbest' || this.duran === 1) && (this.butce.gecmis.length || Object.keys(this.butce.acik.k).length) ? { butce: defterKayit(this.butce) } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(uzayKayit(this.uzay) ? { uzay: uzayKayit(this.uzay)! } : {}), ...(this.dugunGun >= 0 ? { dugun: this.dugunGun } : {}), ...(this.yaprakTemiz.size ? { yaprak: [...this.yaprakTemiz].filter(([, g]) => this.day - g < MEVSIM_IZI.temizGun) } : {}), ...(this.kamyonetKayit().length ? { kamyonet: this.kamyonetKayit() } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}), ...(this.missions.son.length ? { gorevSon: this.missions.son } : {}), ...this.istekKayit(), olay: this.events.kayit(),
       heights: bytesToB64(new Uint8Array(t.heights.buffer, t.heights.byteOffset, t.heights.byteLength)),
       tiles: bytesToB64(t.tiles),
       trees: bytesToB64(packBits(treeTiles)),
@@ -880,6 +883,7 @@ export class World {
     w.uzay = uzayYukle(d.uzay);
     w.takimlar = takimYukle(d.takim); w.takimNese = Number(d.takimNese) || 0;
     w.vapurDur = Number(d.vapurDur ?? -1); w.islakBitis = Number(d.islak) || 0;
+    if (d.suBasan) { w.suBas = Number(d.suBasan.b); w.suSecilen = d.suBasan.y.map((l) => ({ no: l[0], kareler: [...l] })); w.suKapali = new Set(d.suBasan.k); w.suKalan = d.suBasan.n.map(([a, b]) => [a, b]); }
     w.gonullu = Number(d.gonullu) || 0;
     if (typeof d.dugun === 'number') w.dugunGun = d.dugun;
     if (Array.isArray(d.yaprak)) for (const [k, g] of d.yaprak) w.yaprakTemiz.set(k, g);
@@ -2773,6 +2777,87 @@ export class World {
     this.vapurBilinir = true;
   }
 
+  /** Bu fırtınada su basabilecek yerler (SORULAR 262, 3. adım): bir kez seçilir, kayda yazılır; yıkılan yol düşer. */
+  get suYerleri(): SuYeri[] {
+    const s = `${this.version.roads}.${this.version.terrain}`;
+    if (!this.suSecilen) { if (!this.suFirtina?.basar) return []; this.suSecilen = suYerleri(this); this.suYerBellek = null; }
+    if (this.suYerBellek?.s !== s) this.suYerBellek = { s, l: this.suSecilen.map((y) => ({ no: y.no, kareler: y.kareler.filter((k) => alcakYol(this, k)) })).filter((y) => y.kareler.length) };
+    return this.suYerBellek.l;
+  }
+  private suSecilen: SuYeri[] | null = null;
+  private suYerBellek: { s: string; l: SuYeri[] } | null = null;
+  /** Şu an su altında kalan ve oyuncunun kapattığı yol kareleri. */
+  suda: ReadonlySet<number> | undefined = undefined;
+  kapaliYol: ReadonlySet<number> | undefined = undefined;
+  /** Görüntü bununla yenilenir. */
+  suSurum = 0;
+  /** Kararların ait olduğu fırtına (dilim), kapatılan yerler ve suda kalan arabalar [yer, kare] (kayıtta `suBasan`). */
+  suBas = -1;
+  suKapali = new Set<number>();
+  suKalan: [number, number][] = [];
+  /** Biten fırtınanın özeti; kayda yazılmaz. */
+  firtinaSonuc: FirtinaSonuc | null = null;
+  private suIz = '';
+  private suBildi = false;
+  private suFirtina: (Firtina & { basar: boolean }) | null = null;
+
+  /** Oyuncunun bildiği yerler: uydu ya da teknoloji merkezi önceden gösterir, yoksa fırtına başlayınca görülür. */
+  get suBilinen(): SuYeri[] {
+    const b = FIRTINA.su.acik ? firtinaBilgi(this) : null;
+    return !b || b.kar || b.seviye === 'sari' || (b.hal === 'geliyor' && b.kaynak === 'yok') ? [] : this.suYerleri;
+  }
+
+  private suHava(): void {
+    const f = firtinaOlur(this) ? siradakiFirtina(this) : undefined, S = FIRTINA.su, eski = this.suFirtina;
+    if (eski?.bas !== f?.bas) {
+      // Yalnızca zamanı gelip biten fırtınanın sonucu olur (ayar kapatılınca değil)
+      if (eski && f && eski.son <= simdiki(this)) this.firtinaBitti(eski);
+      this.suFirtina = f ? { ...f, basar: S.acik && !f.kar && !ozelGun(this, f) } : null;
+      if (this.suBas !== f?.bas) { this.suBas = f?.bas ?? -1; this.suSecilen = null; this.suKapali.clear(); this.suKalan = []; }
+      this.suBildi = false;
+    }
+    if (this.firtinaSonuc && (this.firtinaSonuc.bitis <= this.tick || this.firtinaSonuc.bitis > this.tick + S.sonucSaat * TICKS_PER_HOUR)) this.firtinaSonuc = null;
+    const saat = (this.day - 1) * 24 + this.hour, g = this.suFirtina, basti = !!g?.basar && saat >= g.bas * HAVA.dilim + S.sonra;
+    if (basti && this.tick % TICKS_PER_HOUR === 0 && this.firtinaSon?.bas === g!.bas) this.sudaKalan();
+    const iz = basti || this.suKapali.size ? `${+basti}|${this.version.roads}.${this.version.terrain}|${[...this.suKapali]}|${this.suKalan.length}` : '';
+    if (iz === this.suIz) return;
+    this.suIz = iz;
+    this.suSurum++;
+    const yerler = iz ? this.suYerleri : [], kapali = yerler.filter((y) => this.suKapali.has(y.no)).flatMap((y) => y.kareler), once = [...(this.kapaliYol ?? [])].join();
+    this.suda = basti && yerler.length ? new Set(yerler.flatMap((y) => y.kareler)) : undefined;
+    this.kapaliYol = kapali.length ? new Set(kapali) : undefined;
+    if (once !== kapali.join()) this.traffic.yolKapandi();
+  }
+
+  /** Saatte bir: açık bırakılan yerde o an sudan geçen bir araba kalır. */
+  private sudaKalan(): void {
+    for (const y of this.suYerleri) {
+      if (this.suKapali.has(y.no) || this.suKalan.filter(([n]) => n === y.no).length >= FIRTINA.su.kalan) continue;
+      const c = this.traffic.cars.find((x) => x.durak === undefined && x.dugun === undefined && !GOREV_ARACI(x.kind) && y.kareler.includes(x.path[x.k]));
+      if (c) this.suKalan.push([y.no, c.path[c.k]]);
+    }
+  }
+
+  private firtinaBitti(f: Firtina & { basar: boolean }): void {
+    const S = FIRTINA.su, yer = f.basar ? this.suYerleri.length : 0, kalan = this.suKalan.length;
+    const vapur = !this.firtinaVapur ? undefined : this.vapurDur === f.bas ? 'onceden' as const : this.islakBitis > this.tick ? 'kaptan' as const : undefined;
+    let gider = 0;
+    if (kalan && yer) {
+      gider = Math.max(0, Math.min(this.money, Math.floor(this.budgetPerDay().gelir * S.gider * kalan / (S.kalan * S.yer) / 10) * 10));
+      if (!this.pay(gider, 'cekici')) gider = 0;
+    }
+    if (yer || vapur) this.firtinaSonuc = { bas: f.bas, kar: f.kar, ...(vapur ? { vapur } : {}), yer, kapatilan: this.suYerleri.filter((y) => this.suKapali.has(y.no)).length, kalan, gider, bitis: this.tick + S.sonucSaat * TICKS_PER_HOUR };
+  }
+
+  /** Uyarı kartındaki düğme: su basabilecek (ya da basan) yolu kapat, aç. */
+  suKapat(no: number, on: boolean): boolean {
+    if (!this.suBilinen.some((y) => y.no === no)) return false;
+    if (on) this.suKapali.add(no); else this.suKapali.delete(no);
+    this.suBas = firtinaBilgi(this)!.bas;
+    this.suHava();
+    return true;
+  }
+
   /** Uyarı kartındaki düğme: yaklaşan fırtına için seferleri durdur ya da yeniden başlat. */
   vapurDurdur(on: boolean): boolean {
     const b = this.firtinaVapur ? firtinaBilgi(this) : null;
@@ -2787,6 +2872,7 @@ export class World {
     this.vapurKapali = o.vapurKapali; this.vapurDur = o.vapurDur; this.islakBitis = o.islakBitis; this.vapurBilinir = o.vapurBilinir;
     this.firtinaSon = o.firtinaSon; this.havaKapali = o.havaKapali;
     this.vapurSefer.devral(o.vapurSefer);
+    this.suBas = o.suBas; this.suSecilen = o.suSecilen; this.suYerBellek = null; this.suKapali = new Set(o.suKapali); this.suKalan = [...o.suKalan]; this.suFirtina = o.suFirtina; this.suBildi = o.suBildi; this.firtinaSonuc = o.firtinaSonuc;
   }
 
   /** Son duyurulan fırtına (kayda yazılmaz; n 1 bekleniyor, 2 başladı). Yüklemeden sonraki ilk saat olanı bilinir sayar. */
@@ -2799,11 +2885,17 @@ export class World {
     if (s?.n === 2 && b?.bas !== s.bas) {
       if (sus) return;
       this.firtinaSon = null;
-      this.events.news.push({ text: this.firtinaVapur ? `${FIRTINA_METIN.bitti} ${FIRTINA_METIN.vapur.acildi}` : FIRTINA_METIN.bitti, i: -1, j: -1 });
+      this.events.news.push({ text: [FIRTINA_METIN.bitti, ...(this.firtinaVapur ? [FIRTINA_METIN.vapur.acildi] : []), ...(this.firtinaSonuc?.bas === s.bas && this.firtinaSonuc.kalan ? [FIRTINA_METIN.su.cekici] : [])].join(' '), i: -1, j: -1 });
       this.gunlugeYaz(FIRTINA_KART.ikon, FIRTINA_KART.gunluk);
       return;
     }
     if (!b) { this.firtinaSon = null; return; }
+    if (!sus && s?.n === 2 && s.bas === b.bas && this.suda && !this.suBildi) {
+      this.suBildi = true;
+      const acik = this.suYerleri.find((y) => !this.suKapali.has(y.no)), k = (acik ?? this.suYerleri[0]).kareler[0];
+      this.events.news.push({ text: acik ? FIRTINA_METIN.su.basti : FIRTINA_METIN.su.bastiKapali, i: k % this.size, j: Math.floor(k / this.size) });
+      return;
+    }
     if (sus || (s && s.bas === b.bas && s.n >= n)) return;
     this.firtinaSon = { bas: b.bas, n };
     const M = FIRTINA_METIN, V = !this.firtinaVapur ? '' : this.vapurDur === b.bas ? M.vapur.onceden : this.islakBitis > this.tick ? M.vapur.kaptan : '';
@@ -3658,6 +3750,7 @@ export class World {
     if (this.tick % 20 === 0) this.updateBlocked();
     this.otobusTara();
     this.yayaUstTara();
+    this.suHava();
     this.vapurHava();
     this.vapurSefer.adim();
     this.traffic.step(1 / TICKS_PER_SECOND, this.roadCount);
@@ -3970,7 +4063,9 @@ export class World {
   /** Birbirine yolla bağlı durakların turları (sırayla gezilir). */
   otobusTurlari(): number[][] {
     const N = this.size;
-    return durakTurlari(N, this.otobus, this.roads, (a, b) => this.stepOk(a, Math.abs(b - a) === N ? 0 : 1, b));
+    // Kapalı yoldaki durak fırtına boyunca atlanır
+    const kapali = this.kapaliYol, duraklar = kapali ? this.otobus.map((v, k) => (kapali.has(k) ? 0 : v)) : this.otobus;
+    return durakTurlari(N, duraklar, this.roads, (a, b) => this.stepOk(a, Math.abs(b - a) === N ? 0 : 1, b));
   }
 
   /** "Ben yöneteyim" otobüs sayısı (SORULAR 233); null: kendiliğinden. Kayıtta `otobusSayi`. */
