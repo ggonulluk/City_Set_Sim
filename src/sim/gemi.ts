@@ -1,3 +1,4 @@
+import { HARITALAR, type MapType } from '../data/haritalar';
 import { GEMI } from '../data/gemi';
 import { Tile, tileAt, type Terrain } from './terrain';
 
@@ -132,6 +133,7 @@ export interface GemiDunya {
   buildingAt(i: number, j: number): unknown;
   /** Kıyıya bağlı tekne (gemi yolu bu kareden geçmez). */
   tekneVar?(k: number): boolean;
+  readonly map?: MapType;
   gemiGelir(para: number, liman: boolean): void;
 }
 
@@ -158,7 +160,7 @@ export class GemiTrafik {
     this.key = key;
     const N = w.size, dolu = (k: number) => !!w.buildingAt(k % N, Math.floor(k / N)) || !!w.tekneVar?.(k);
     // Önce geniş sudan (gemi kıyıya sürtünmesin); bulunmazsa dar sudan (Boğaz bazı yerde dar)
-    this.yol = gemiYolu([genisSu(w.terrain, N, dolu), genisSu(w.terrain, N, dolu, 0)], N);
+    this.yol = w.map && HARITALAR[w.map].denizsiz ? null : gemiYolu([genisSu(w.terrain, N, dolu), genisSu(w.terrain, N, dolu, 0)], N);
     this.su = this.yol ? yolSuyu(w.terrain, N, this.yol, dolu) : null;
     // Yol değişti: yolu artık olmayan gemiler kaldırılır (yeni gemi az sonra gelir)
     this.gemiler = this.gemiler.filter((g) => g.yol.every((k) => !dolu(k) && tileAt(w.terrain, k % N, Math.floor(k / N)) === Tile.Water));

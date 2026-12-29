@@ -8,7 +8,7 @@ DİKKAT: yayınlanmış şehrin verisi değişirse o haritadaki kayıtlı şehir
 tests/sehirler.test.ts verinin özetini denetler.
 Çalıştır: python3 scripts/sehir-harita.py [önizleme klasörü]   (önbellek: /tmp/sehir-karolar)
 """
-import base64, io, math, os, sys, urllib.request
+import base64, heapq, io, math, os, sys, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
@@ -18,10 +18,14 @@ CACHE = '/tmp/sehir-karolar'
 TABAN, OLCEK = -1, 25    # Uint8: değer = (yükseklik + 1) * 25, en çok 9,2
 
 # batı, doğu boylam, güney enlem (kuzey: alan kare olacak kadar); tavan: `ref` metredeki oyun yüksekliği, us: eğri
+# denizsiz: taban en alçak yerdir; nehir: sırayla geçilen noktalar (arası vadinin en alçak yolu), goller: bir nokta ve göl yüzünün üst sınırı (m)
 # enAzSu / enAzKara: bundan küçük su ve kara parçaları (köşe) çevresine katılır
 SEHIRLER = {
     # Körfez, Konak, Karşıyaka, Bornova; kuzeyde Gediz deltası
     'izmir': dict(alan=(26.80, 27.22, 38.27), tavan=3.6, ref=1000, us=1.1, enAzSu=200, enAzKara=40),
+    # Çubuk Çayı kuzeyden iner, Akköprü'de Ankara Çayı olur ve batıya akar; güneyde Eymir ve Mogan gölleri
+    'ankara': dict(alan=(32.63, 33.03, 39.72), tavan=3.6, ref=900, us=1.0, denizsiz=True,
+                   nehir=[(32.955, 40.03), (32.935, 40.00), (32.835, 39.95), (32.63, 39.965)], goller=[(32.793, 39.775, 974), (32.824, 39.826, 972.5)]),
 }
 
 def tx(lon): return (lon + 180) / 360 * 2 ** Z
@@ -60,6 +64,25 @@ def kucukleri_sil(m, enaz):
             for y, x in q: m[y, x] = False
     return m
 
+def akarsu(e, taban, ref, noktalar):
+    """Noktaları vadinin en alçak yolundan birleştiren köşeler (Dijkstra: yükseklik pahalı)."""
+    yol = []
+    for a, b in zip(noktalar, noktalar[1:]):
+        D, P, Q = {a: 0}, {}, [(0, a)]
+        while Q:
+            d, u = heapq.heappop(Q)
+            if u == b: break
+            if d > D[u]: continue
+            for dj in (-1, 0, 1):
+                for di in (-1, 0, 1):
+                    v = (u[0] + dj, u[1] + di)
+                    if v == u or not (0 <= v[0] < G and 0 <= v[1] < G): continue
+                    n = d + math.hypot(di, dj) * (0.05 + (max(0, e[v] - taban) / ref * 20) ** 2)
+                    if n < D.get(v, 1e18): D[v] = n; P[v] = u; heapq.heappush(Q, (n, v))
+        while b != a: yol.append(b); b = P[b]
+        yol.append(a)
+    return yol
+
 def uret(s):
     lon0, lon1, lat0 = s['alan']
     lat1 = round(lat0 + (lon1 - lon0) * math.cos(math.radians(lat0 + 0.15)), 4)
@@ -79,8 +102,28 @@ def uret(s):
     # Çevresiyle ortalama: delta ve kıyı tek karelik su ve kara parçalarına bölünmesin
     p = np.pad(su, 1, mode='edge')
     su = sum(p[1 + b:G + 1 + b, 1 + a:G + 1 + a] for b in (-1, 0, 1) for a in (-1, 0, 1)) / 9
-    kara = ~kucukleri_sil(su >= 0.5, s['enAzSu'])
-    kara = kucukleri_sil(kara, s['enAzKara'])
+    if s.get('denizsiz'):
+        taban = np.percentile(e, 2)
+        kare = lambda p: (min(G - 1, max(0, round((lat1 - p[1]) / (lat1 - lat0) * (G - 1)))), min(G - 1, max(0, round((p[0] - lon0) / (lon1 - lon0) * (G - 1)))))
+        kara = np.ones((G, G), bool)
+        for j, i in akarsu(e, taban, s['ref'], [kare(p) for p in s['nehir']]): kara[j:j + 2, i:i + 2] = False
+        for *p, ust in s['goller']:  # göl: noktanın çevresinde, bu yüksekliği aşmayan bağlı alan (ham veri)
+            gx, gy = int((tx(p[0]) - xs[0]) * 256), int((ty(p[1]) - ys[0]) * 256)
+            bas = min(((b, a) for b, a in np.argwhere(E <= ust)), key=lambda k: abs(k[0] - gy) + abs(k[1] - gx))
+            q, m = [bas], np.zeros(E.shape, bool); m[bas] = True
+            for y, x in q:
+                for b, a in ((y + dj, x + di) for dj in (-1, 0, 1) for di in (-1, 0, 1)):
+                    if 0 <= b < E.shape[0] and 0 <= a < E.shape[1] and not m[b, a] and E[b, a] <= ust: m[b, a] = True; q.append((b, a))
+            n0 = kara.sum()
+            for j in range(G):
+                for i in range(G):
+                    c = (tx(lon0 + (lon1 - lon0) * i / (G - 1)) - xs[0]) * 256; r = (ty(lat1 - (lat1 - lat0) * j / (G - 1)) - ys[0]) * 256
+                    if m[int(r - yari):int(r + yari) + 1, int(c - yari):int(c + yari) + 1].mean() >= 0.35: kara[j, i] = False
+            print('  göl', p, 'ham', len(q), 'köşe', n0 - kara.sum())
+        e = np.maximum(0, e - taban)
+    else:
+        kara = ~kucukleri_sil(su >= 0.5, s['enAzSu'])
+        kara = kucukleri_sil(kara, s['enAzKara'])
     h = W + 0.2 + s['tavan'] * (e / s['ref']) ** s['us']
     dk, ds = uzaklik(kara), uzaklik(~kara)
     # Deniz kıyıda sığ, açıkta derin; kumsal ilk şerit, yamaç kıyıdan biraz içeride başlar (sahil yolu kurulsun)

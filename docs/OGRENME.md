@@ -1172,3 +1172,6 @@ Su kaynayınca buhar olur ve çok daha fazla yer kaplamak ister. Kapalı bir sil
 
 ## 464. Ses yüksekliği nasıl ölçülür?
 İki kayıt aynı en yüksek noktaya ulaşsa bile biri kulağa daha gür gelebilir. Bu yüzden yayıncılar LUFS denen bir ölçü kullanır: sesin tamamına bakar ve kulağın duyduğu gürlüğü hesaplar. Yeni 368 kayıt da eskiler de -16,4 LUFS çıktı; oyunda sesler birbirine geçerken biri bağırıp öteki fısıldamaz.
+
+## 465. Bilgisayar nehrin yolunu nasıl bulur?
+Su hep en kolay yoldan, alçağa doğru akar. Bilgisayara da aynı kuralı verdik: yüksek yerden geçmek pahalı, alçaktan geçmek ucuz. Sonra "başlangıçtan bitişe en ucuz yolu bul" dedik. Bu yönteme Dijkstra denir; telefondaki yol tarifi de benzer bir yöntem kullanır. Ankara Çayı'nın haritadaki yatağını böyle bulduk.

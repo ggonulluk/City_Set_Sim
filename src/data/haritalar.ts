@@ -3,7 +3,7 @@
  * Sayılar oyun dengesi içindir: değiştirince tests/terrain.test.ts oynanabilirliği denetler.
  */
 /** 'ozel': çocuğun harita atölyesinde çizdiği harita (tohumdan üretilmez, kayıtta tam saklanır). */
-export type MapType = 'vadi' | 'ova' | 'ada' | 'dag' | 'istanbul' | 'izmir' | 'ozel';
+export type MapType = 'vadi' | 'ova' | 'ada' | 'dag' | 'istanbul' | 'izmir' | 'ankara' | 'ozel';
 
 export interface MapSettings {
   ad: string;
@@ -19,6 +19,8 @@ export interface MapSettings {
   ada: boolean;
   /** Orman eşiği: küçüldükçe orman artar. */
   orman: number;
+  /** Dağ eteği ormanının eşiği (yoksa -0,25: sık orman). Bozkırda büyük: seyrek koruluk. */
+  dagOrman?: number;
   /** Gerçek şehir haritası (Not 44): yükseklikler veriden gelir, tohum yalnızca ağaçları değiştirir. */
   gercek?: boolean;
   /** Varsa orman eşiği kuzeyden (bu değer) güneye (`orman`) değişir: İstanbul'da kuzey ormanları. */
@@ -27,6 +29,8 @@ export interface MapSettings {
   turkiye?: boolean;
   /** Normal boyda kurulacak yer dar: yalnızca büyük harita. */
   yalnizBuyuk?: boolean;
+  /** Denizsiz şehir: çaydan yük gemisi geçmez, liman kurulmaz; ince çay normal boyda da kopmadan çizilir. */
+  denizsiz?: boolean;
 }
 
 /** Türkiye şehir haritaları (SORULAR 254). `acik: false`: yeni şehirler listeden çıkar, İstanbul eski yerinde durur (kayıtlı şehirler yine açılır). */
@@ -39,6 +43,7 @@ export const HARITALAR: Record<MapType, MapSettings> = {
   dag: { ad: 'Dağ köyü', ikon: '⛰️', aciklama: 'Yüksek dağlar ve ormanlar. Yollar zorlu.', dagYaricap: 0.6, dagYukseklik: 1.25, gol: 0.8, ada: false, orman: 0.05 },
   istanbul: { ad: 'İstanbul', ikon: '🌉', aciklama: 'Gerçek İstanbul: Boğaz, Haliç, tarihî yarımada, Üsküdar.', dagYaricap: 0, dagYukseklik: 0, gol: 0, ada: false, orman: 0.35, gercek: true, ormanKuzey: -0.3, turkiye: true },
   izmir: { ad: 'İzmir', ikon: '⛵', aciklama: 'Gerçek İzmir: körfez, Konak, Karşıyaka ve çevresindeki dağlar.', dagYaricap: 0, dagYukseklik: 0, gol: 0, ada: false, orman: 0.25, gercek: true, turkiye: true, yalnizBuyuk: true },
+  ankara: { ad: 'Ankara', ikon: '🏛️', aciklama: 'Gerçek Ankara: denizsiz bozkır. Ankara Çayı, Mogan ve Eymir gölleri, Elmadağ.', dagYaricap: 0, dagYukseklik: 0, gol: 0, ada: false, orman: 0.45, dagOrman: 0.22, gercek: true, turkiye: true, denizsiz: true },
   ozel: { ad: 'Kendi haritam', ikon: '✏️', aciklama: 'Dağları, gölleri, ormanları sen çiz!', dagYaricap: 0, dagYukseklik: 0, gol: 0, ada: false, orman: 1 },
 };
 
@@ -54,6 +59,10 @@ export const HARITA_KAYNAK: Partial<Record<MapType, { kisa: string; uzun: string
   izmir: {
     kisa: 'Gerçek veri: NASA, Copernicus, USGS, NOAA',
     uzun: 'İzmir haritasının yükseklikleri de aynı kaynaklardan (AWS Terrain Tiles). Oyun için ölçek küçültüldü, tepeler abartıldı, Gediz deltasındaki küçük su parçaları sadeleştirildi.',
+  },
+  ankara: {
+    kisa: 'Gerçek veri: NASA, Copernicus, USGS, NOAA',
+    uzun: 'Ankara haritasının yükseklikleri de aynı kaynaklardan (AWS Terrain Tiles). Oyun için ölçek küçültüldü, tepeler abartıldı, Ankara Çayı ve göller genişletildi.',
   },
 };
 

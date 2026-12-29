@@ -240,7 +240,7 @@ export function generateTerrain(seed: number, size = 64, type: MapType = 'vadi')
       else if (min < W + 0.15) type = Tile.Sand;
       else if (avg > 6.4) type = Tile.Snow;
       else if (slope > 1.2 || (avg > 4.3 && slope > MAX_BUILD_SLOPE)) type = Tile.Rock; // yayla çayırdır
-      else if (avg > 2.0 && slope < 1.0 && forest > -0.25) type = Tile.Forest; // dağ eteği ormanı
+      else if (avg > 2.0 && slope < 1.0 && forest > (set.dagOrman ?? -0.25)) type = Tile.Forest; // dağ eteği ormanı
       else if (forest > (set.ormanKuzey === undefined ? set.orman : lerp(set.ormanKuzey, set.orman, j / size)) && slope < 0.9) type = Tile.Forest;
       else type = Tile.Grass;
       t.tiles[j * size + i] = type;
@@ -276,7 +276,14 @@ export function realHeights(size: number, type = 'istanbul'): Float32Array {
     for (let k = 0; k < bin.length; k++) q[k] = bin.charCodeAt(k);
   }
   const d = q, s = size + 1, out = new Float32Array(s * s);
-  const at = (i: number, j: number) => V.taban + d[j * G + i] / V.olcek;
+  const ham = (i: number, j: number) => V.taban + d[j * G + i] / V.olcek;
+  // Denizsiz şehrin ince çayı seyrek örneklemede kopmasın: komşusu su olan köşe de su sayılır
+  const ince = HARITALAR[type as MapType]?.denizsiz && size < G - 1;
+  const at = (i: number, j: number) => {
+    let h = ham(i, j);
+    if (ince) for (let b = Math.max(0, j - 1); b <= Math.min(G - 1, j + 1); b++) for (let a = Math.max(0, i - 1); a <= Math.min(G - 1, i + 1); a++) { const s = ham(a, b); if (s < WATER_LEVEL && s < h) h = s; }
+    return h;
+  };
   for (let j = 0; j <= size; j++) for (let i = 0; i <= size; i++) {
     const x = (i / size) * (G - 1), z = (j / size) * (G - 1);
     const i0 = Math.min(G - 2, Math.floor(x)), j0 = Math.min(G - 2, Math.floor(z)), fx = x - i0, fz = z - j0;

@@ -22,6 +22,13 @@ Aynı veri ve kaynaklar (AWS Terrain Tiles). İşleme: `scripts/sehir-harita.py`
 (boylam 26.80-27.22, güney enlem 38.27). Oyun için değişiklikler: yükseklikler abartıldı, Gediz deltasındaki küçük su ve
 kara parçaları çevresine katıldı. Ormanlar gerçek konumlarında değildir. OpenStreetMap verisi kullanılmadı.
 
+## Ankara haritası (SORULAR 254)
+
+Aynı veri ve kaynaklar (AWS Terrain Tiles). İşleme: `scripts/sehir-harita.py`, yaklaşık 34 km × 34 km
+(boylam 32.63-33.03, güney enlem 39.72). Oyun için değişiklikler: yükseklikler abartıldı; Çubuk Çayı ve Ankara Çayı'nın yolu
+vadinin en alçak yerinden hesaplandı ve genişletildi; bütün sular oyunda aynı yükseklikte çizilir. Ormanlar gerçek
+konumlarında değildir. OpenStreetMap verisi kullanılmadı.
+
 ## Sesler
 
 Ayrıntı: `ses/KAYNAKLAR.md`.

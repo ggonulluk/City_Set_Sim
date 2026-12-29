@@ -53,3 +53,13 @@ export const IZMIR_YER = {
   yamanlar: [27.20, 38.535],
   catalkaya: [26.99, 38.34],
 } as const;
+
+/** Ankara'da tanınır yerler (harita testleri): [boylam, enlem]. */
+export const ANKARA_YER = {
+  kizilay: [32.854, 39.921],
+  ulus: [32.854, 39.942],
+  akkopru: [32.835, 39.95],
+  mogan: [32.793, 39.775],
+  eymir: [32.824, 39.826],
+  elmadag: [32.985, 39.80],
+} as const;

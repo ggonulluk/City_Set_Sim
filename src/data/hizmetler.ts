@@ -3,7 +3,7 @@ import { GEMI_METIN } from './gemi';
 import { KOY_METIN } from './koy';
 import { HAVALIMANI } from './havalimani';
 import { ISTANBUL_YER, IZMIR_YER, sehirKare } from './istanbulYer';
-import { SEHIRLER, type MapType } from './haritalar';
+import { HARITALAR, SEHIRLER, type MapType } from './haritalar';
 import type { Cag } from './binalar';
 /**
  * Hizmet binaları. Her biri çevresindeki karelere bir "hizmet" (kapsama) sağlar.
@@ -326,6 +326,7 @@ export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: str
 export function hizmetVar(id: HizmetId, cag: Cag, map?: MapType): boolean {
   const d = HIZMETLER[id];
   if ((d.rayYani && !GAR.acik) || (id === 'saglikOcagi' && !SAGLIK_OCAGI.acik)) return false;
+  if (id === 'liman' && map && HARITALAR[map].denizsiz) return false;
   if (d.harita && !SEHIRLER.yapilar && !d.harita.includes('istanbul')) return false;
   return (!d.caglar || d.caglar.includes(cag)) && (!d.harita || (!!map && d.harita.includes(map)));
 }

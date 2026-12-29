@@ -5,7 +5,7 @@ import { ucgen } from '../src/render/lod';
 import { gercekKareler } from '../src/sim/yerIpucu';
 import { HARITA_BOYU, HARITA_KAYNAK, HARITA_TURLERI, haritaBoyu, HARITALAR, SEHIRLER, type MapType } from '../src/data/haritalar';
 import { gercekKare, gercekYerde, HIZMET_SIRASI, HIZMETLER, hizmetVar } from '../src/data/hizmetler';
-import { istanbulKare, IZMIR_YER, sehirKare } from '../src/data/istanbulYer';
+import { ANKARA_YER, istanbulKare, IZMIR_YER, sehirKare } from '../src/data/istanbulYer';
 import { SEHIR_VERI } from '../src/data/sehirler';
 import { cornerHeight, generateTerrain, isBuildable, Tile, type Terrain } from '../src/sim/terrain';
 import { barajYeri } from '../src/sim/suTahmin';
@@ -44,7 +44,7 @@ describe('Türkiye şehir haritaları (SORULAR 254)', () => {
 
   // Kayıt araziyi veriden yeniden üretir: yayınlanmış veri değişirse kayıtlı şehirler bozulur
   it('yayınlanmış harita verisi değişmedi', () => {
-    expect(Object.fromEntries(Object.entries(SEHIR_VERI).map(([k, v]) => [k, ozet(v.veri)]))).toEqual({ izmir: 2160916005 });
+    expect(Object.fromEntries(Object.entries(SEHIR_VERI).map(([k, v]) => [k, ozet(v.veri)]))).toEqual({ izmir: 2160916005, ankara: 3269900181 });
   });
 
   it('İzmir: körfez denizdir, Konak ve Karşıyaka kıyıda karadadır, dağlar yüksektir', () => {
@@ -58,6 +58,49 @@ describe('Türkiye şehir haritaları (SORULAR 254)', () => {
       expect(en, y).toBeLessThan(5);
     }
     for (const y of ['yamanlar', 'catalkaya'] as const) expect(cornerHeight(t, ...k(y)), y).toBeGreaterThan(cornerHeight(t, ...k('bornova')) + 1);
+  });
+
+  it.each([64, 128])('Ankara (%i): çay batıya kesintisiz akar, göller su, Kızılay ve Ulus kara, Elmadağ yüksek; deniz yok', (n) => {
+    const t = generateTerrain(42, n, 'ankara'), k = (y: keyof typeof ANKARA_YER) => sehirKare('ankara', ANKARA_YER[y][0], ANKARA_YER[y][1], n).map(Math.floor) as [number, number];
+    const su = (i: number, j: number) => i >= 0 && j >= 0 && i < n && j < n && t.tiles[j * n + i] === Tile.Water;
+    const yakinSu = (y: keyof typeof ANKARA_YER, r: number) => { const [i, j] = k(y); for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (su(i + a, j + b)) return true; return false; };
+    expect([yakinSu('mogan', 1), yakinSu('eymir', 1), yakinSu('akkopru', 3)]).toEqual([true, true, true]);
+    for (const y of ['kizilay', 'ulus'] as const) expect(isBuildable(t, ...k(y)), y).toBe(true);
+    expect(cornerHeight(t, ...k('elmadag'))).toBeGreaterThan(cornerHeight(t, ...k('kizilay')) + 1);
+    // Kuzey kenardan batı kenara: su ya da köşe köşeye su
+    const q = Array.from({ length: n }, (_, i) => i).filter((i) => su(i, 0)), gor = new Set(q); let bati = false;
+    for (const m of q) { const i = m % n, j = Math.floor(m / n); if (!i) bati = true; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const s = (j + b) * n + i + a; if (su(i + a, j + b) && !gor.has(s)) { gor.add(s); q.push(s); } } }
+    expect(bati).toBe(true);
+    expect(t.tiles.filter((x) => x === Tile.Water).length / (n * n)).toBeLessThan(0.05);
+    expect(t.tiles.filter((x) => x === Tile.Forest).length / (n * n)).toBeLessThan(0.12); // bozkır
+  });
+
+  it.each([64, 128])('denizsiz Ankara (%i): gemi yolu ve liman yok, liman listede de görünmez; baraja yer var', (n) => {
+    const w = new World(42, n, { map: 'ankara' }); w.mode = 'serbest';
+    w.gemi.guncelle(w); expect(w.gemi.yol).toBeNull();
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (!w.hizmetYeri(i, j, 'liman').why) throw new Error(`liman ${i},${j}`);
+    expect([hizmetVar('liman', 'gunumuz', 'ankara'), hizmetVar('liman', 'gunumuz', 'izmir')]).toEqual([false, true]);
+    expect(barajYeri(w)).not.toBeNull();
+    expect(w.kiyiYerleri).toEqual([]); // yol yokken fırtına görevi çıkmaz
+  });
+
+  it('"Yeni açıldı" haberi yalnızca bu haritada kurulabilenleri sayar', () => {
+    const haber = (map: MapType) => {
+      const w = new World(42, 64, { map, flat: true }); w.mode = 'simulasyon'; w.money = 1e6;
+      const l: string[] = [], yaz = () => { for (const n of w.events.news.splice(0)) l.push(n.text); };
+      w.placeRoads(Array.from({ length: 60 }, (_, k) => [k, 20] as [number, number]));
+      const ev = Array.from({ length: 40 }, (_, k) => [k, 21] as [number, number]);
+      for (const [i, j] of ev) { const k = w.idx(i, j); w.zones[k] = 1; w.buildings.set(k, { id: 100000 + k, i, j, zone: 1, level: 3, facing: 0, variant: 0, bornTick: 0 }); }
+      w.version.buildings++;
+      for (let t = 0; t < 40; t++) w.step();
+      yaz(); expect(w.population, map).toBeGreaterThan(150);
+      return l.filter((x) => x.includes('Yeni:')).join(' ');
+    };
+    const v = haber('vadi'), a = haber('ankara'), z = haber('izmir'), i = haber('istanbul');
+    expect(v).toContain('Hastane'); expect(v).toContain('Liman'); expect(v).not.toMatch(/Galata|İzmir|Asansör/);
+    expect(a).toContain('Hastane'); expect(a).not.toMatch(/Galata|İzmir|Liman/);
+    expect(z).toContain('İzmir Saat Kulesi'); expect(z).not.toContain('Galata');
+    expect(i).toContain('Galata Kulesi'); expect(i).not.toContain('Asansör');
   });
 
   it('kayıttan aynı arazi döner', () => {

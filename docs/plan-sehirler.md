@@ -68,7 +68,11 @@ Liste benim bilgimden. Her yapının adı, yeri ve tanıtım cümlesi yazılmada
 1. Altyapı ve İzmir haritası: genel harita üretici, haritaya göre gerçek yer, menü kartı, ikonik yapı yok. ✅ Görevlerin denizsiz haritada denetimi ilk denizsiz şehirle (Ankara) yapılacak.
 2. ✅ İzmir'in 3 yapısı (`src/render/izmir.ts`, `docs/gorsel-izmir-yapilar.png`; kapatma `SEHIRLER.yapilar`).
    Kaynaklar: Saat Kulesi yeri Wikidata Q3696052, 1901, mimarı Raymond Charles Péré (Wikipedia); Asansör 1907, 1985'e kadar buharla (Atlas Obscura), koordinatı kaynakta bulunamadı, Karataş'ta yaklaşık; Kadifekale yeri Wikipedia, kuleler ve tuğla kemerli sarnıç visitizmir.org.
-3. Ankara haritası ve 3 yapısı.
+3. Ankara haritası ve 3 yapısı. ✅ Harita (alan güneye kaydı: 32.63, 33.03, 39.72; Mogan ve Eymir girsin). Yapılar sırada.
+   - Denizsiz denetimi: `denizsiz` işaretli haritada gemi yolu ve liman yok (dar çay büyük boyda gemi yolu sayılıyordu); fırtına görevi yol yokken çıkmaz; baraja yer var.
+   - Normal boyda çay kopmasın diye komşusu su olan köşe de su sayılır (yalnızca `denizsiz`).
+   - Bozkır: dağ eteği ormanı seyrek (`dagOrman`).
+   - Bulunan eski hata: "Yeni açıldı" haberi o haritada kurulamayan yapıları da sayıyordu; düzeltildi.
 4. Kapadokya haritası ve 3 yapısı.
 5. Antalya haritası ve 3 yapısı.
 6. İkinci grup, yalnızca istersen.

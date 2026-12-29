@@ -5023,7 +5023,8 @@ export class World {
     if (pop > this.rekor) {
       // Yeni açılanları haber ver (bütçeli mod)
       if (this.mode === 'simulasyon') for (const k of KILITLER) if (k.nufus > this.rekor && k.nufus <= pop) {
-        const names = [...(k.hizmet ?? []).map((h) => HZ[h].ad), ...(k.yol ?? []).map(() => 'Bulvar'), ...(k.kavsak ?? []).map(() => 'Göbek')];
+        const names = [...(k.hizmet ?? []).filter((h) => hizmetVar(h, this.cag, this.map)).map((h) => HZ[h].ad), ...(k.yol ?? []).map(() => 'Bulvar'), ...(k.kavsak ?? []).map(() => 'Göbek')];
+        if (!names.length) continue; // hepsi başka haritanın yapısı
         this.events.news.push({ text: `🎉 ${k.nufus} kişi oldunuz! Yeni: ${names.join(', ')}`, soz: `${SEHIR_HABER.acildi} ${names.map((x) => `${x}.`).join(' ')}`, i: -1, j: -1 });
         this.gunlugeYaz('🎉', GUNLUK_METIN.acildi(names.join(', ')));
       }
