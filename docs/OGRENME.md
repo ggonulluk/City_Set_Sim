@@ -1124,3 +1124,6 @@ Baraj boşaldıkça daha az su verir. Boşalma hızını “o an gelen suya gör
 
 ## 448. Yükü artırmadan önce israfı bul
 Çiçekleri ayrıntılı yapmak yükü ne kadar artırır diye ölçünce başka bir şey çıktı: oyun, ekranda görünmeyen çiçekleri de çiziyormuş. Yakından bakarken telefonda haritanın yalnızca %2'si görünür. Önce bu israfı kesersek yeni ayrıntıya yer açılır. Ölçmenin güzel yanı bu: sorduğun sorunun yanında, sormadığın bir sorunun cevabını da verebilir.
+
+## 449. Yenisini yazmadan önce eldekine bak
+Ekran dışını eleme işini yapan parça oyunda zaten vardı: binalar ve ağaçlar kullanıyordu, süsler ona bağlanmamıştı. Yeni bir sistem yazmak yerine süsleri ona bağlamak birkaç satır sürdü ve denenmiş bir parçayı kullandı. Bir işe başlarken “bunu bizde yapan var mı?” diye bakmak hem zamanı hem hatayı azaltır.

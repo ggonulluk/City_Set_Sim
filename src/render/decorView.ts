@@ -14,6 +14,7 @@ import { OTOYOL } from '../data/yollar';
 import { asmaKareleri } from './kopru';
 import { MeydanVeri, meydanDoku, meydanUni } from './meydanDoku';
 import { gfx } from './quality';
+import { Suzgec } from './gorus';
 import { kediEvi, kediEviYeri, patikaKenari, SUS_YON, yolYonu } from './kediEvi';
 import { KORDON } from '../data/kordon';
 import { KORDON_NO } from '../sim/kordon';
@@ -32,6 +33,10 @@ type Model = 'gise' | 'yayaUst' | 'yayaUstOto' | 'yayaUst2' | 'yayaUstOto2' | 'o
   | 'kestaneTezgah' | 'kestaneler' | 'misirlar' | 'koz' | 'kozIsik' | 'kestaneci' | 'kestaneMusteri' | 'duman'
   | 'balikTekne' | 'balikFener' | 'balikUsta' | 'balikMusteri' | 'cayBahcesi' | 'cayYaprak' | 'cayAmpul' | 'cayKisi';
 
+/** SORULAR 266: ekran dışındaki süsler çizilmez. `acik: false`: eskisi gibi hepsi çizilir. */
+export const SUS_ELEME = { acik: true };
+/** Her karede yeri değişenler süzülmez (sırası sabit kalmalı, sayıları az). */
+const OYNAR: ReadonlySet<Model> = new Set<Model>(['duman', 'yuzen', 'balikTekne', 'balikFener', 'balikUsta']);
 const SEMSIYE = ['#ff6b5a', '#3fa9f5', '#ffd23f'];
 
 /** Öbeklerin karedeki yerleri (dört çeyrek); hangisinin önce dolacağı kareye göre karışır. */
@@ -305,13 +310,14 @@ export class DecorView {
     // Zemin uzaktan da görünür (alanı kaplar); küçük süsler gizlenir
     const near = viewH < DecorView.HIDE_VIEW;
     meydanUni.uTas.value = gfx.level >= 1 ? 1 : 0;
-    for (const m of this.meshes.values()) m.visible = near;
     const v = this.world.version;
     const pk = this.world.traffic.parkVersion;
     if (v.decor !== this.seen.d || v.terrain !== this.seen.t || v.roads !== this.seen.r || v.paths !== this.seen.p || pk !== this.seen.k || v.zones !== this.seen.z) {
       this.seen = { d: v.decor, t: v.terrain, r: v.roads, p: v.paths, k: pk, z: v.zones };
       this.rebuild();
     }
+    if (near) this.suz();
+    for (const m of this.meshes.values()) m.visible = near;
     this.headMat.color.copy(DARK).lerp(WARM, night);
     this.glowMat.opacity = night * 0.35;
     const glow = this.meshes.get('isik');
@@ -363,6 +369,12 @@ export class DecorView {
       });
       sw.instanceMatrix.needsUpdate = true;
     }
+  }
+
+  private suzgec = new Map<Model, Suzgec>();
+  /** Görüş alanı değiştiyse ekrandaki süsleri yeniden seçer (Görev Merkezi penceresi de çağırır). */
+  suz(): void {
+    for (const f of this.suzgec.values()) f.uygula();
   }
 
   /** Sallanan tekneler: duruş matrisi (tekne ve ustalar ayrı döner), evre. */
@@ -717,6 +729,10 @@ export class DecorView {
       mesh.count = mats.length;
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      if (!SUS_ELEME.acik || OYNAR.has(m)) { this.suzgec.delete(m); continue; }
+      let f = this.suzgec.get(m);
+      if (f?.mesh !== mesh) this.suzgec.set(m, f = new Suzgec(mesh));
+      f!.yakala(mats.length);
     }
   }
 

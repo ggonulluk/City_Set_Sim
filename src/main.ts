@@ -2306,6 +2306,7 @@ function pencereCiz(dt: number, time: number): void {
   gorusAyarla(pRig.target.x, pRig.target.z, pRig.groundRadius());
   terrainView.setTreeView(false);
   buildingView.update(time);
+  decorView.suz();
   sahneView.update(Math.min(acc, TICK), pRig.viewH);
   carView.update(acc / TICK, TICK, 0, pRig.viewH);
   const gizle = [iconView.group, rotaView.group, yatirimView.group].filter((g) => g.visible), golge = r.shadowMap.needsUpdate;

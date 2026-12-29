@@ -1,6 +1,6 @@
 # Süs ağacı ve çiçek ayrıntısı (SORULAR 266)
 
-**Durum (2026-12-29): taslak hazır, A-D onay bekliyor, oyunda kod yok.** Taslak: `docs/gorsel-bitki-taslak.png` (oyunun kendi çizimiyle, ayrı bir kopyada).
+**Durum (2026-12-29): A-D onaylı, 1. adım yapıldı, sırada 2. adım.** Taslak: `docs/gorsel-bitki-taslak.png` (oyunun kendi çizimiyle, ayrı bir kopyada).
 
 ## Amaç
 Süs ağacı ve çiçek bugün tek kalıp, yalnızca rengi değişiyor. Yakından bakınca türü anlaşılsın: çocuk laleyi papatyadan ayırabilsin.
@@ -38,3 +38,8 @@ Süs ağacı ve çiçek bugün tek kalıp, yalnızca rengi değişiyor. Yakında
 ## Adımlar (her biri ayrı `main`'e)
 1. Ekran dışındaki çiçek ve ağaçlar çizilmez (görünüm aynı kalır, ölçüm yinelenir).
 2. Yeni modeller, uzakta sade model, tek satırla kapatma anahtarı ve “kapalıyken eski görünüm” testi.
+
+### 1. adım: yapıldı
+- Bina ve ağaçların görüş süzgeci (`Suzgec`, gorus.ts) süslere de bağlandı: `SUS_ELEME` (`acik: false` eskisi), `DecorView.suz()`; `tests/sus-eleme.test.ts`. Yalnızca çiçek ve ağaç değil, yerinde duran bütün süsler süzülür; sallanan tekne, duman ve yüzenler eskisi gibi.
+- Ölçüm (telefon boyu, Yüksek; aşırı dolu şehir, üçgen): görüş 8'de 2,95 milyon → 0,68 milyon; 25'te 3,10 → 1,55; 40'ta 3,14 → 2,86. Deneme şehrinde 638 bin → 616 bin.
+- Eski ve yeni görüntü yan yana karşılaştırıldı, kaydırınca kenarda eksik süs görülmedi. Görev Merkezi'nin küçük penceresi kendi yerini ayrıca süzer.
