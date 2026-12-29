@@ -1169,3 +1169,6 @@ Oyun kaydı bütün dağları tek tek yazmaz; "İzmir haritası" der ve üstüne
 
 ## 463. Asansör eskiden nasıl buharla çalışırdı?
 Su kaynayınca buhar olur ve çok daha fazla yer kaplamak ister. Kapalı bir silindirde bu buhar pistonu iter; piston da bir çarkı döndürür. İzmir'deki Tarihî Asansör 1907'de böyle çalışıyordu, 1985'te elektrikli motora geçti. Çaydanlığın kapağını oynatan güçle aynı güçtür. Buharın yanına yaklaşılmaz, çünkü çok sıcaktır.
+
+## 464. Ses yüksekliği nasıl ölçülür?
+İki kayıt aynı en yüksek noktaya ulaşsa bile biri kulağa daha gür gelebilir. Bu yüzden yayıncılar LUFS denen bir ölçü kullanır: sesin tamamına bakar ve kulağın duyduğu gürlüğü hesaplar. Yeni 368 kayıt da eskiler de -16,4 LUFS çıktı; oyunda sesler birbirine geçerken biri bağırıp öteki fısıldamaz.
