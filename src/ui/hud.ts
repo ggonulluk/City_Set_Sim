@@ -103,6 +103,8 @@ export interface SuDurum {
   uretim: number; tuketim: number; kurak: boolean; kampanyaSaat: number; bekleSaat: number; baraj?: number; sizinti: number;
   /** Not 108, 117: yağmuru tutan yapı sayısı, orman payı (0..1) ve eşiği geçiyor mu. */
   depo?: number; orman?: number; ormanVar?: boolean;
+  /** Kolay modlarda: şehir çok su kullanıyor, baraj hızlı boşalıyor (SORULAR 274). */
+  cokKullanim?: boolean;
   /** Su dersi bitti: su ekibi var (Not 94). */
   ekip?: boolean;
   /** Su yönetimi (SORULAR 274, yalnızca Usta Başkan): başladı mı, kalan ay, kuyu ve dere durumu, işe yarayan yapı. */
@@ -2258,7 +2260,7 @@ export class Hud {
     const prev = this.su;
     this.su = d;
     if (prev?.kurak !== d.kurak) this.root.querySelector('.util[data-k="su"]')!.classList.toggle('kurak', d.kurak);
-    if (!this.scard.hidden && (!prev || prev.kurak !== d.kurak || JSON.stringify(prev.usta) !== JSON.stringify(d.usta) || prev.baraj !== d.baraj || prev.sizinti !== d.sizinti || prev.depo !== d.depo || prev.ormanVar !== d.ormanVar || prev.kampanyaSaat !== d.kampanyaSaat || prev.bekleSaat !== d.bekleSaat || Math.abs(prev.uretim - d.uretim) + Math.abs(prev.tuketim - d.tuketim) > 1)) this.renderSu();
+    if (!this.scard.hidden && (!prev || prev.kurak !== d.kurak || JSON.stringify(prev.usta) !== JSON.stringify(d.usta) || prev.baraj !== d.baraj || prev.sizinti !== d.sizinti || prev.cokKullanim !== d.cokKullanim || prev.depo !== d.depo || prev.ormanVar !== d.ormanVar || prev.kampanyaSaat !== d.kampanyaSaat || prev.bekleSaat !== d.bekleSaat || Math.abs(prev.uretim - d.uretim) + Math.abs(prev.tuketim - d.tuketim) > 1)) this.renderSu();
   }
 
   /** Kaynak kartı (SORULAR 170): içerik main'den, `sim/kaynak.ts`. */
@@ -2354,7 +2356,7 @@ export class Hud {
   /** Not 110: suyu azaltan nedenler (yalnızca şu an etkili olanlar). */
   private suAzaltan(d: SuDurum): string {
     const A = SU_METIN.azaltan;
-    const l = [d.kurak ? A.kurak : '', d.baraj !== undefined && d.baraj < 0.5 && !d.kurak ? A.baraj : '', d.sizinti ? A.sizinti : '', d.uretim < d.tuketim ? A.nufus : ''].filter(Boolean);
+    const l = [d.kurak ? A.kurak : '', d.baraj !== undefined && d.baraj < 0.5 && !d.kurak ? (d.cokKullanim ? A.kullanim : A.baraj) : '', d.sizinti ? A.sizinti : '', d.uretim < d.tuketim ? A.nufus : ''].filter(Boolean);
     return l.length ? `<p class="sazb">${SU_METIN.azaltanBaslik}</p><ul class="saz">${l.map((x) => `<li>${x}</li>`).join('')}</ul>` : '';
   }
 
@@ -2365,6 +2367,7 @@ export class Hud {
     if (d.sizinti) return O.tamir;
     const azalıyor = d.kurak || (d.baraj !== undefined && d.baraj < 0.5);
     if (!azalıyor) return '';
+    if (d.baraj !== undefined && d.cokKullanim && !d.kurak) return O.dinlendir;
     if (d.baraj !== undefined && (d.depo ?? 0) < 3) return O.depo;
     if (d.orman !== undefined && !d.ormanVar) return O.orman;
     if (d.kampanyaSaat <= 0 && d.bekleSaat <= 0) return O.kampanya;

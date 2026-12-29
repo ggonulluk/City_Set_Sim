@@ -27,7 +27,7 @@ const ayGit = (w: World, ay: number) => { w.tick = (ay * 24 + 12 - 7) * TICKS_PE
 
 // Çatı payı kendi dosyasında sınanır (depo-cati.test.ts); burada her depo tam çalışır
 beforeEach(() => { SU_YONETIM.depo.cati.acik = false; });
-afterEach(() => { SU_YONETIM.acik = true; SU_YONETIM.depo.cati.acik = true; });
+afterEach(() => { SU.baraj.kullanim.acik = true; SU_YONETIM.acik = true; SU_YONETIM.depo.cati.acik = true; });
 
 describe('su yönetimi (SORULAR 274): hesap', () => {
   it('üç kuleden sonrası suyu artırmaz; arıtma yazın azalır', () => {
@@ -110,7 +110,7 @@ describe('su yönetimi: şehirde', () => {
 
   it('kapatma anahtarı: üretim ve boşalma eski kuralla aynı', () => {
     const kur = () => { const w = usta(); for (let k = 0; k < 5; k++) w.placeService(10 + k, 31, 'sukulesi'); w.placeService(18, 31, 'yagmurdeposu'); hava(w, 'acik'); w.baraj = 0.5; ayGit(w, 0); return w; };
-    SU_YONETIM.acik = false;
+    SU_YONETIM.acik = false; SU.baraj.kullanim.acik = false;
     const w = kur();
     expect(w.supply.su.uretim).toBeCloseTo(6000 + 500 * w.barajCarpan);
     expect(w.barajDegisim()).toBe(SU.baraj.normal);

@@ -1115,3 +1115,6 @@ Oylama artık bir yapıyı seçenek yapmadan önce “bu mahallede bunun kurulac
 
 ## 445. Ortalamaya göre değil, kötü yıla göre plan yap
 Ortalama bir yılda yeten baraj, kurak yılda yetmeyebilir. Bu yüzden su kartı “kaç baraj gerekir” sorusunu ortalama yıla değil kurak yıla sorar, üstüne büyüme payı ekler. Mühendisler buna güvenlik payı der: köprü de her günkü yüke göre değil, en kalabalık güne göre yapılır. Payın bir bedeli vardır (daha çok para), ama yokluğunun bedeli daha büyüktür.
+
+## 446. Kendini besleyen döngüye dikkat
+Baraj boşaldıkça daha az su verir. Boşalma hızını “o an gelen suya göre” hesaplasaydım, azalan su hızı artırır, artan hız suyu daha da azaltırdı: kartopu gibi. Bu yüzden hız, barajın dolu hâline göre bulunuyor. Böyle kendini büyüten döngüler hayatta da var (borcun faizi, trafikte artan kuyruk). Bir şey hızla kötüleşiyorsa önce “sonuç, nedeni besliyor mu?” diye sormak işe yarar.

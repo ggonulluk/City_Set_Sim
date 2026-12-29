@@ -46,6 +46,8 @@ export const SU_YONETIM_METIN = {
   haberBasladi: '💧 Yeni su yönetimi başladı! Barajlar kışın dolar, yazın şehre su verir',
   kuyuDolu: '💧 Yer altı suyu üç su kulesine yeter. Fazlası aynı suyu paylaşır, su artmaz',
   dereAz: '🚰 Yazın dere azaldı: arıtma tesisi daha az su veriyor',
+  /** Refah kartı: dördüncü kule işe yaramadığı için kule önerilmez. */
+  altyapi: 'Su kaynağı ve elektrik santrali ekle. Hangi su kaynağı gerekli, su kartında yazar',
   yetmiyor: 'Su yetmiyor, bazı binalar susuz kaldı',
   boru: 'Boru buraya geliyor ama şehrin suyu yetmiyor. Yeni bir su kaynağı kur.',
   oner: {

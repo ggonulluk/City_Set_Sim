@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TICKS_PER_HOUR, World, Zone } from '../src/sim/world';
 import { SU, SU_METIN } from '../src/data/su';
 import { rozetKati } from '../src/sim/rozetler';
@@ -22,6 +22,10 @@ function orman(w: World, pay: number) {
   for (let k = 0; k < N * N && w.terrain.trees.length < hedef; k++) w.terrain.trees.push({ x: (k % N) + 0.5, z: Math.floor(k / N) + 0.5 } as never);
   w.tick += TICKS_PER_HOUR; // önbellek yenilensin
 }
+
+// Kullanıma göre boşalma kendi dosyasında sınanır (su-kullanim.test.ts)
+beforeEach(() => { SU.baraj.kullanim.acik = false; });
+afterEach(() => { SU.baraj.kullanim.acik = true; });
 
 describe('su paketi: depolar ve orman (Not 108, 117)', () => {
   it('yağmurda depo sayısı arttıkça baraj daha hızlı dolar (sınırlı)', () => {

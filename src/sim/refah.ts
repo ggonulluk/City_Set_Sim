@@ -1,4 +1,4 @@
-import { SU_YONETIM, SU_YONETIM_KART } from '../data/suYonetim';
+import { SU_YONETIM, SU_YONETIM_KART, SU_YONETIM_METIN } from '../data/suYonetim';
 import { SEFER } from '../data/sefer';
 import { FIRTINA, FIRTINA_KART, FIRTINA_METIN } from '../data/firtina';
 import { TAKIM_KART, TAKIM_NESE } from '../data/takim';
@@ -98,6 +98,7 @@ export function hesaplaRefah(w: World): Refah {
     part('mutluluk', mutluluk), part('hizmet', hizmet), part('doga', dogaOrani(w, homes).toplam), part('erisim', ed.kismi), part('eglence', eglence), part('sofra', sofra),
     part('trafik', trafik), part('altyapi', altyapi), part('turizm', turizmOran),
   ];
+  if (w.suUsta && w.serviceCount('sukulesi') >= SU_YONETIM.kuyu) for (const p of parcalar) if (p.id === 'altyapi') p.ogut = SU_YONETIM_METIN.altyapi; // SORULAR 274
   // Gürültü cezası: gürültülü yere yakın ev payı
   if (noisy.length && homes.length) {
     let near = 0;

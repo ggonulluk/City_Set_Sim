@@ -31,6 +31,11 @@ export const SU = {
     baslangic: 0.8,
     /** Saatlik değişim: yağmurda, karda, kuraklıkta, normal havada. */
     yagmur: 0.06, kar: 0.02, kurak: -0.05, normal: -0.008,
+    /**
+     * Kolay modlarda boşalma, şehrin kullandığı suyun kurulu su gücüne oranıyla çarpılır (SORULAR 274, 4. adım):
+     * küçük şehirde en az `en`, çok kullananda en çok `cok` kat. `acik: false`: her şehirde aynı hız.
+     */
+    kullanim: { acik: true, en: 0.5, cok: 1.25 },
     /** Kampanyada boşalma bu oranla çarpılır. */
     kampanya: 0.5,
     /** Üretim çarpanı: taban + (1 - taban) × doluluk. */
@@ -91,11 +96,13 @@ export const SU_METIN = {
   azaltan: {
     kurak: '☀️ Kurak yaz: yağmur yok, su kaynakları az üretiyor',
     baraj: '🏞️ Baraj boşalıyor: her gün kullandıkça azalır',
+    kullanim: '🏙️ Şehir çok su kullanıyor: baraj daha hızlı boşalıyor',
     sizinti: '🔧 Sızdıran borular: su boşa akıyor',
     nufus: '👪 Şehir büyüdü: daha çok kişi su kullanıyor',
   },
   oneri: {
     kaynak: '💡 Su kulesi ya da arıtma tesisi kur',
+    dinlendir: '💡 Bir su kaynağı daha kur: baraj daha yavaş boşalır',
     tamir: '💡 Sızan boruya dokun, tamir ekibi gönder',
     depo: '💡 Yağmur suyu deposu kur: yağmurda barajı hızlı doldurur',
     orman: '💡 Şehrin dışına, dağ eteğine orman dik: yağmuru tutar',

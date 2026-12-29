@@ -589,6 +589,15 @@ export class World {
   /** Baraj ve depoların doluluğu (Not 57), 0..1; kayıtta. */
   baraj = SU.baraj.baslangic;
   get barajCarpan(): number { const B = SU.baraj; return B.taban + (1 - B.taban) * this.baraj; }
+  /** Bütün su yapıları dolu barajla ne kadar verir (kuraklık sayılmaz, arızalı yapı sayılmaz); kullanım oranı bununla bulunur. */
+  private suGuc = 0;
+  /** SORULAR 274, 4. adım: kolay modlarda barajın boşalma hızı, şehrin su kullanımına göre (0,5 .. 1,25). Kampanyanın indirimi burada sayılmaz: o ayrıca yavaşlatır. */
+  get suKullanim(): number {
+    const K = SU.baraj.kullanim;
+    if (!K.acik || this.suUsta) return 1;
+    const istek = this.supply.su.tuketim / (this.kampanya ? 1 - SU.kampanya.tasarruf : 1);
+    return Math.min(K.cok, Math.max(K.en, this.suGuc > 0 ? istek / this.suGuc : K.cok));
+  }
   /** Şehirde baraj ya da yağmur suyu deposu var mı. */
   get birikintiVar(): boolean { for (const b of this.buildings.values()) if (b.service && HIZMETLER[b.service].birikinti) return true; return false; }
   /** Sızdıran boru sayısı (Not 56). */
@@ -689,6 +698,7 @@ export class World {
     }
     if (d < 0 && this.kurak && orman) d *= O.kurakCarpan;
     if (d < 0 && this.kampanya) d *= B.kampanya;
+    if (d < 0) d *= this.suKullanim;
     return d;
   }
   private ormanOgutYil = -1;
@@ -4884,6 +4894,7 @@ export class World {
     let jobsS = 0;
     for (const k of KAYNAKLAR) this.supply[k].uretim = this.supply[k].tuketim = 0;
     let bugday = 0, firin = 0, hammadde = 0;
+    this.suGuc = 0;
     const taze = { sut: 0, meyve: 0, balik: 0 };
     for (const [key, b] of this.buildings) {
       if (b.service) {
@@ -4901,6 +4912,7 @@ export class World {
         meslek[def.meslek] = (meslek[def.meslek] ?? 0) + def.calisan;
         if (def.uretim && !this.events?.broken(key)) {
           // SORULAR 274: su yönetiminde bu dört yapının suyu aşağıda birlikte hesaplanır
+          this.suGuc += def.uretim.su ?? 0;
           const c = def.birikinti ? this.barajCarpan : 1; // Not 57
           for (const k of KAYNAKLAR) this.supply[k].uretim += (def.uretim[k] ?? 0) * c;
         }

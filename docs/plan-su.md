@@ -1,6 +1,6 @@
 # Su yönetimi: tüketim, baraj sayısı, depolar (SORULAR 274)
 
-**Durum (2026-12-28): A-F önerildiği gibi onaylandı; 1., 2. ve 3. adım (kart ve tahmin) yapıldı, sırada 4. adım (kolay modlar).** Taslak: `docs/gorsel-su-yonetimi-taslak.png` (kart, deneme şehri üstüne deneme çizimi; karttaki sayılar 15.000 birimlik örnek şehrindir).
+**Durum (2026-12-28): A-F önerildiği gibi onaylandı; dört adım da yapıldı.** Taslak: `docs/gorsel-su-yonetimi-taslak.png` (kart, deneme şehri üstüne deneme çizimi; karttaki sayılar 15.000 birimlik örnek şehrindir).
 
 ## Kime
 - **🧭 Usta Başkan:** suyun bütün hesabı (aşağıdaki kurallar). Oyunun zor kısmı burada.
@@ -102,5 +102,12 @@ Oyunun kendi havasıyla 100 tohum × 10 yıl. “Krizli yıl” = yılın bir sa
 - Baraj yeri bütün kıyıda aranır, yola bitişik olan öne geçer. Yalnızca yol kenarına bakmak yeni şehirde haksız yere “yer kalmadı” dedirtiyordu. Duvarla birlikte gölün ve küçük derenin yeri de parlar (`barajAlani`), çünkü baraj kendi gölünü açar.
 - Kısıntı bir seçimdir: kayıtta ve geri alda korunur, kolay modlarda işlemez, refah kartında görünür.
 - Haber saat 10'da bakılır, en çok yılda bir verilir; geçiş yılında da çalışır.
+
+### 4. adım: yapıldı
+- `SU.baraj.kullanim` (`acik: false` eski hız), `world.suKullanim`; `tests/su-kullanim.test.ts`, `docs/gorsel-su-kolay.png` (çok kullanan şehir kartta görünsün diye oran elle 1,2 yapıldı).
+- Çarpan = şehrin su kullanımı ÷ su yapılarının dolu barajla verebildiği su, 0,5 ile 1,25 arasında. Barajın o anki doluluğu orana girmez: girseydi boşalan baraj kendini daha da hızlı boşaltırdı.
+- Oyunun havasıyla ölçüldü (25 tohum × 5 yıl, deposuz): barajın %30'un altında kaldığı süre eski kuralda %20; çarpan 0,5'te %3, 0,7'de %10, 0,9'da %16, 1,25'te %28. Deneme şehrinin çarpanı 0,59.
+- Kampanya iki kez sayılmaz: oran kampanyasız kullanımla bulunur, kampanyanın yarıya indirmesi ayrıca sürer.
+- Metinler: çok kullanan şehirde kart “Bir su kaynağı daha kur: baraj daha yavaş boşalır” der. Usta'da üç kuleden sonra refah kartı kule önermez. Komşunun “bir su kulesi daha” ricası 2 kule ister, sınırın içinde: değişmedi.
 
 Ölçüm betikleri: scratchpad `su/zz-olc3.test.ts.txt`, `su/zz-su2.test.ts.txt`, `su/zz-su3.test.ts.txt`; taslak betiği `su/t.cjs`.

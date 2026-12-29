@@ -13,6 +13,7 @@ import { CAGRILAR, MERKEZ_METIN, YONET, YONET_METIN } from '../src/data/merkez';
 import { GOC_METIN } from '../src/data/goc';
 import { MAHYA_METIN } from '../src/data/mahya';
 import { FIRTINA_METIN } from '../src/data/firtina';
+import { SU_METIN } from '../src/data/su';
 import { SU_YONETIM_METIN } from '../src/data/suYonetim';
 import { BANDO_METIN } from '../src/data/bando';
 import { TAKVIM } from '../src/data/takvim';
@@ -102,6 +103,7 @@ it('okunan sabit metinlerin hepsi seslendirme listesinde (bütün çağlar)', ()
   for (const x of [GOC_METIN.haberGit, GOC_METIN.haberDon, GOC_METIN.dokun]) bak('goc', x);
   bak('mahya', MAHYA_METIN.haber);
   agac('firtina', FIRTINA_METIN);
+  for (const x of Object.values(SU_METIN.oneri)) bak('su oneri', `${SU_METIN.yetiyor}. ${x.replace('💡 ', '')}`);
   { const { gecisKart: _, ...okunan } = SU_YONETIM_METIN; agac('suYonetim', okunan); for (const x of Object.values(okunan.depo)) bak('depo', x); for (const x of [okunan.gerekir, okunan.barajYeter, okunan.kaynakYeter, okunan.yerYok, okunan.kilitli]) bak('su gerek', `Su herkese yetiyor 👍. ${okunan.dereAz}. ${x}.`); for (const x of Object.values(okunan.oner)) { bak('su dokun', `💧 ${okunan.yetmiyor}. ${x}`); bak('su kart', `${okunan.yetmiyor}. ${okunan.dereAz}. ${x}`); } }
   for (const x of [FIRTINA_METIN.oldu, FIRTINA_METIN.olduKar]) for (const y of [FIRTINA_METIN.vapur.onceden, FIRTINA_METIN.vapur.kaptan]) bak('firtina vapur', `${x} ${y}`);
   bak('firtina bitti', `${FIRTINA_METIN.bitti} ${FIRTINA_METIN.vapur.acildi} ${FIRTINA_METIN.su.cekici}`);
