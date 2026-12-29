@@ -3,6 +3,7 @@ import { createNoise2D, fbm } from './noise';
 import { clamp, lerp, smoothstep } from './math';
 import { ATOLYE, HARITALAR, type MapType } from '../data/haritalar';
 import { ISTANBUL_VERI } from '../data/istanbul';
+import { gercekVeri } from '../data/istanbulYer';
 
 /** Kare (tile) türleri. Sayı olarak saklanır, böylece büyük haritalar az yer kaplar. */
 export const Tile = {
@@ -182,7 +183,7 @@ export function generateTerrain(seed: number, size = 64, type: MapType = 'vadi')
   const lakeR = size * rng.range(0.08, 0.11) * set.gol;
 
   const s = size + 1;
-  const heights = set.gercek ? realHeights(size) : new Float32Array(s * s);
+  const heights = set.gercek ? realHeights(size, type) : new Float32Array(s * s);
   if (set.gercek) river.length = 0;
   for (let j = 0; j <= size && !set.gercek; j++) {
     for (let i = 0; i <= size; i++) {
@@ -265,16 +266,17 @@ export function generateTerrain(seed: number, size = 64, type: MapType = 'vadi')
 }
 
 /** Gerçek harita (Not 44) köşe yükseklikleri: veri ızgarasından çift doğrusal örnekleme. */
-let realCache: Uint8Array | null = null;
-export function realHeights(size: number): Float32Array {
-  const V = ISTANBUL_VERI, G = V.boyut;
-  if (!realCache) {
+const realCache = new Map<string, Uint8Array>();
+export function realHeights(size: number, type = 'istanbul'): Float32Array {
+  const V = gercekVeri(type) ?? ISTANBUL_VERI, G = V.boyut;
+  let q = realCache.get(type);
+  if (!q) {
     const bin = atob(V.veri);
-    realCache = new Uint8Array(bin.length);
-    for (let k = 0; k < bin.length; k++) realCache[k] = bin.charCodeAt(k);
+    realCache.set(type, q = new Uint8Array(bin.length));
+    for (let k = 0; k < bin.length; k++) q[k] = bin.charCodeAt(k);
   }
-  const q = realCache, s = size + 1, out = new Float32Array(s * s);
-  const at = (i: number, j: number) => V.taban + q[j * G + i] / V.olcek;
+  const d = q, s = size + 1, out = new Float32Array(s * s);
+  const at = (i: number, j: number) => V.taban + d[j * G + i] / V.olcek;
   for (let j = 0; j <= size; j++) for (let i = 0; i <= size; i++) {
     const x = (i / size) * (G - 1), z = (j / size) * (G - 1);
     const i0 = Math.min(G - 2, Math.floor(x)), j0 = Math.min(G - 2, Math.floor(z)), fx = x - i0, fz = z - j0;

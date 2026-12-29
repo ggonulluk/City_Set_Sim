@@ -8,7 +8,7 @@ import { haftaOzeti, type HaftaKayit } from '../sim/hafta';
 import { haftaHtml } from './haftaKart';
 import { T } from '../data/metinler';
 import { OGREN_KART } from '../data/ogren';
-import { HARITA_BOYU, HARITA_KAYNAK, HARITALAR, HARITA_TURLERI, type HaritaBoyu, type MapType } from '../data/haritalar';
+import { HARITA_BOYU, HARITA_KAYNAK, HARITALAR, HARITA_TURLERI, haritaBoyu, SEHIRLER, type HaritaBoyu, type MapType } from '../data/haritalar';
 import { readMeta, SLOTS, type SlotId } from './storage';
 import type { Koruma } from './dosya';
 import { YASLAR, YAS_KAPILI, YAS_METIN, type Yas } from '../data/yas';
@@ -165,6 +165,10 @@ export class Menu {
     if (this.a.dosyaAc(kayit)) this.close(); else { this.render(); this.toast(M.acilamadi); }
   }
 
+  /** Türkiye şehirleri kartı açık mı. */
+  private sehirAcik = false;
+  private boyOf(t: string): number { return t === 'demo' ? HARITA_BOYU[this.boyu] : haritaBoyu(t as MapType, this.boyu); }
+
   private render(confirm: MapType | 'demo' | null = null, askDelete: SlotId | null = null): void {
     if (this.gorunum === 'hafta') { this.body.innerHTML = haftaHtml(haftaOzeti(this.a.hafta(), new Date(), this.haftaGeri), this.haftaGeri, this.haftaSilSor, M.evet, M.vazgec); return; }
     const date = (ms: number) => new Date(ms).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -180,11 +184,15 @@ export class Menu {
            m && id !== 'oto' && id !== 'onceki' ? `<button data-del="${id}" class="icon" aria-label="sil">${M.sil}</button>` : ''].join('');
       return `<div class="slot${m ? '' : ' empty'}">${thumb}<div class="info">${info}${askDelete === id ? `<small>${M.silSor}</small>` : ''}</div><div class="btns">${buttons}</div></div>`;
     }).join('');
-    const maps = HARITA_TURLERI.map((t) => {
+    const TR = M.turkiye, sehirKarti = SEHIRLER.acik;
+    const mapKart = (t: MapType) => {
       const h = HARITALAR[t];
       const k = HARITA_KAYNAK[t];
-      return `<button class="map${k ? ' gercek' : ''}" data-map="${t}"><span>${h.ikon}</span><b>${h.ad}</b><small>${h.aciklama}</small>${k ? `<small class="kaynak">🌍 ${k.kisa}</small>` : ''}</button>`;
-    }).join('') + `<button class="map atolye" data-map="ozel"><span>${HARITALAR.ozel.ikon}</span><b>${HARITALAR.ozel.ad}</b><small>${HARITALAR.ozel.aciklama}</small></button>`
+      return `<button class="map${k ? ' gercek' : ''}" data-map="${t}"><span>${h.ikon}</span><b>${h.ad}</b><small>${h.aciklama}</small>${h.yalnizBuyuk ? `<small>🌍 ${TR.buyuk}</small>` : ''}${k ? `<small class="kaynak">🌍 ${k.kisa}</small>` : ''}</button>`;
+    };
+    // SORULAR 254: gerçek şehirler tek kartın içinde
+    const maps = sehirKarti && this.sehirAcik ? `<button class="map geri" data-turkiye="0"><span>${TR.ikon}</span><b>${TR.geri}</b></button>${HARITA_TURLERI.filter((t) => HARITALAR[t].turkiye).map(mapKart).join('')}`
+      : HARITA_TURLERI.filter((t) => !sehirKarti || !HARITALAR[t].turkiye).map(mapKart).join('') + (sehirKarti ? `<button class="map gercek" data-turkiye="1"><span>${TR.ikon}</span><b>${TR.ad}</b><small>${TR.aciklama}</small></button>` : '') + `<button class="map atolye" data-map="ozel"><span>${HARITALAR.ozel.ikon}</span><b>${HARITALAR.ozel.ad}</b><small>${HARITALAR.ozel.aciklama}</small></button>`
       + (loadGelistirici() ? `<button class="map demo" data-map="demo"><span>🧪</span><b>${M.demo}</b><small>${M.demoAciklama}</small></button>` : '');
     // Gerçek harita verisinin atfı (lisans gereği görünür olmalı)
     const kaynaklar = Object.entries(HARITA_KAYNAK).map(([t, k]) => `<p class="kaynak">🌍 ${HARITALAR[t as MapType].ikon} ${k.uzun}</p>`).join('');
@@ -252,8 +260,9 @@ export class Menu {
     else if (d.delYes) { this.a.remove(d.delYes as SlotId); this.render(); }
     else if (d.map) {
       if (this.a.dirty()) this.render(d.map as MapType | 'demo');
-      else { this.a.newMap(d.map as MapType | 'demo', this.tur, this.cag, HARITA_BOYU[this.boyu]); this.close(); }
-    } else if (d.mapYes) { this.a.newMap(d.mapYes as MapType | 'demo', this.tur, this.cag, HARITA_BOYU[this.boyu]); this.close(); }
+      else { this.a.newMap(d.map as MapType | 'demo', this.tur, this.cag, this.boyOf(d.map)); this.close(); }
+    } else if (d.mapYes) { this.a.newMap(d.mapYes as MapType | 'demo', this.tur, this.cag, this.boyOf(d.mapYes)); this.close(); }
+    else if (d.turkiye) { this.sehirAcik = d.turkiye === '1'; this.render(); this.body.querySelector('.maps')?.scrollIntoView({ block: 'nearest' }); }
     else if (d.tur) { this.tur = d.tur as OyunTuru; this.a.turOku(this.tur); this.render(); }
     else if (d.cag) { this.cag = d.cag as Cag; this.render(); }
     else if (d.boyu) { this.boyu = d.boyu as HaritaBoyu; this.render(); }

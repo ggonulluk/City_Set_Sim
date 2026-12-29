@@ -1,6 +1,5 @@
 import { GOL } from '../data/baraj';
-import { gercekYerde, HIZMETLER, hizmetVar, type HizmetId } from '../data/hizmetler';
-import { istanbulKare } from '../data/istanbulYer';
+import { gercekKare, gercekYerde, HIZMETLER, hizmetVar, type HizmetId } from '../data/hizmetler';
 import { Tile, tileAt } from './terrain';
 import type { World } from './world';
 
@@ -62,7 +61,7 @@ export class YerTarama {
 export function gercekKareler(w: World, id: HizmetId): number[] {
   const g = HIZMETLER[id].gercekYer, n = w.size, out: number[] = [];
   if (!g || !hizmetVar(id, w.cag, w.map) || tekVar(w, id)) return out;
-  const [x, z] = istanbulKare(g[0], g[1], n), r = Math.ceil(n * 0.05) + 9;
+  const [x, z] = gercekKare(id, n)!, r = Math.ceil(n * 0.05) + 9;
   for (let j = Math.max(0, Math.floor(z) - r); j < Math.min(n, z + r); j++) for (let i = Math.max(0, Math.floor(x) - r); i < Math.min(n, x + r); i++) {
     const y = w.hizmetYeri(i, j, id);
     if (!y.why && gercekYerde(id, y.i, y.j, n)) out.push(j * n + i);

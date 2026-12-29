@@ -3,7 +3,7 @@
  * Sayılar oyun dengesi içindir: değiştirince tests/terrain.test.ts oynanabilirliği denetler.
  */
 /** 'ozel': çocuğun harita atölyesinde çizdiği harita (tohumdan üretilmez, kayıtta tam saklanır). */
-export type MapType = 'vadi' | 'ova' | 'ada' | 'dag' | 'istanbul' | 'ozel';
+export type MapType = 'vadi' | 'ova' | 'ada' | 'dag' | 'istanbul' | 'izmir' | 'ozel';
 
 export interface MapSettings {
   ad: string;
@@ -23,14 +23,22 @@ export interface MapSettings {
   gercek?: boolean;
   /** Varsa orman eşiği kuzeyden (bu değer) güneye (`orman`) değişir: İstanbul'da kuzey ormanları. */
   ormanKuzey?: number;
+  /** Türkiye şehirleri kartının içinde gösterilir (SORULAR 254). */
+  turkiye?: boolean;
+  /** Normal boyda kurulacak yer dar: yalnızca büyük harita. */
+  yalnizBuyuk?: boolean;
 }
+
+/** Türkiye şehir haritaları (SORULAR 254). `acik: false`: yeni şehirler listeden çıkar, İstanbul eski yerinde durur (kayıtlı şehirler yine açılır). */
+export const SEHIRLER = { acik: true };
 
 export const HARITALAR: Record<MapType, MapSettings> = {
   vadi: { ad: 'Nehir vadisi', ikon: '🏞️', aciklama: 'Dağ, göl ve nehir. Dengeli bir başlangıç.', dagYaricap: 0.42, dagYukseklik: 1, gol: 1, ada: false, orman: 0.18 },
   ova: { ad: 'Geniş ova', ikon: '🌾', aciklama: 'Düz ve geniş. Kurmaya en çok yer burada.', dagYaricap: 0.3, dagYukseklik: 0.35, gol: 0.7, ada: false, orman: 0.3 },
   ada: { ad: 'Ada', ikon: '🏝️', aciklama: 'Her yer deniz. Yerini iyi kullan!', dagYaricap: 0.3, dagYukseklik: 0.7, gol: 0.4, ada: true, orman: 0.15 },
   dag: { ad: 'Dağ köyü', ikon: '⛰️', aciklama: 'Yüksek dağlar ve ormanlar. Yollar zorlu.', dagYaricap: 0.6, dagYukseklik: 1.25, gol: 0.8, ada: false, orman: 0.05 },
-  istanbul: { ad: 'İstanbul', ikon: '🌉', aciklama: 'Gerçek İstanbul: Boğaz, Haliç, tarihî yarımada, Üsküdar.', dagYaricap: 0, dagYukseklik: 0, gol: 0, ada: false, orman: 0.35, gercek: true, ormanKuzey: -0.3 },
+  istanbul: { ad: 'İstanbul', ikon: '🌉', aciklama: 'Gerçek İstanbul: Boğaz, Haliç, tarihî yarımada, Üsküdar.', dagYaricap: 0, dagYukseklik: 0, gol: 0, ada: false, orman: 0.35, gercek: true, ormanKuzey: -0.3, turkiye: true },
+  izmir: { ad: 'İzmir', ikon: '⛵', aciklama: 'Gerçek İzmir: körfez, Konak, Karşıyaka ve çevresindeki dağlar.', dagYaricap: 0, dagYukseklik: 0, gol: 0, ada: false, orman: 0.25, gercek: true, turkiye: true, yalnizBuyuk: true },
   ozel: { ad: 'Kendi haritam', ikon: '✏️', aciklama: 'Dağları, gölleri, ormanları sen çiz!', dagYaricap: 0, dagYukseklik: 0, gol: 0, ada: false, orman: 1 },
 };
 
@@ -43,10 +51,14 @@ export const HARITA_KAYNAK: Partial<Record<MapType, { kisa: string; uzun: string
     kisa: 'Gerçek veri: NASA, Copernicus, USGS, NOAA',
     uzun: 'İstanbul haritasının yükseklikleri AWS Terrain Tiles (Mapzen) verisinden: SRTM (NASA), EU-DEM (Copernicus, Avrupa Birliği), GMTED2010 (USGS), ETOPO1 (NOAA). Oyun için ölçek küçültüldü; Boğaz, Haliç ve tepeler abartıldı, Terkos Gölü elle eklendi.',
   },
+  izmir: {
+    kisa: 'Gerçek veri: NASA, Copernicus, USGS, NOAA',
+    uzun: 'İzmir haritasının yükseklikleri de aynı kaynaklardan (AWS Terrain Tiles). Oyun için ölçek küçültüldü, tepeler abartıldı, Gediz deltasındaki küçük su parçaları sadeleştirildi.',
+  },
 };
 
 /** Yeni şehir kartlarında gösterilen, tohumdan üretilen harita türleri. */
-export const HARITA_TURLERI: MapType[] = (Object.keys(HARITALAR) as MapType[]).filter((t) => t !== 'ozel');
+export const HARITA_TURLERI: MapType[] = (Object.keys(HARITALAR) as MapType[]).filter((t) => t !== 'ozel' && (SEHIRLER.acik || t === 'istanbul' || !HARITALAR[t].turkiye));
 
 /** Harita büyüklüğü (kare): büyük harita 4 kat alan (performans 2. adımından sonra). */
 export const HARITA_BOYU = { normal: 64, buyuk: 128 } as const;
@@ -67,3 +79,6 @@ export const ATOLYE = {
   /** Geri al için saklanan adım sayısı. */
   geriAl: 20,
 };
+
+/** Yeni şehrin boyu: seçilen boy, dar şehirde hep büyük. */
+export const haritaBoyu = (t: MapType, boy: HaritaBoyu): number => (HARITALAR[t].yalnizBuyuk ? HARITA_BOYU.buyuk : HARITA_BOYU[boy]);

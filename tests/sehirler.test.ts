@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { HARITA_BOYU, HARITA_KAYNAK, HARITA_TURLERI, haritaBoyu, HARITALAR, type MapType } from '../src/data/haritalar';
+import { gercekKare, HIZMET_SIRASI, HIZMETLER } from '../src/data/hizmetler';
+import { istanbulKare, IZMIR_YER, sehirKare } from '../src/data/istanbulYer';
+import { SEHIR_VERI } from '../src/data/sehirler';
+import { cornerHeight, generateTerrain, isBuildable, Tile, type Terrain } from '../src/sim/terrain';
+import { barajYeri } from '../src/sim/suTahmin';
+import { World } from '../src/sim/world';
+
+const N = HARITA_BOYU.buyuk;
+/** Kurulabilen karelerin en büyük bağlı parçası (haritaya oranı): köprüsüz büyüyebilecek şehir. */
+function enBuyukParca(t: Terrain): number {
+  const n = t.size, g = new Uint8Array(n * n); let en = 0;
+  for (let k = 0; k < n * n; k++) if (isBuildable(t, k % n, Math.floor(k / n))) g[k] = 1;
+  for (let k = 0; k < n * n; k++) if (g[k]) {
+    const q = [k]; g[k] = 0;
+    for (const m of q) for (const [i, j] of [[m % n - 1, Math.floor(m / n)], [m % n + 1, Math.floor(m / n)], [m % n, Math.floor(m / n) - 1], [m % n, Math.floor(m / n) + 1]])
+      if (i >= 0 && j >= 0 && i < n && j < n && g[j * n + i]) { g[j * n + i] = 0; q.push(j * n + i); }
+    en = Math.max(en, q.length);
+  }
+  return en / (n * n);
+}
+const ozet = (s: string) => { let h = 5381; for (let k = 0; k < s.length; k++) h = ((h * 33) ^ s.charCodeAt(k)) >>> 0; return h; };
+
+describe('Türkiye şehir haritaları (SORULAR 254)', () => {
+  const sehirler = HARITA_TURLERI.filter((t) => HARITALAR[t].turkiye && t !== 'istanbul');
+
+  it('her şehrin verisi ve atfı var; sunulan en küçük boyda köprüsüz yer geniş', () => {
+    expect(sehirler).toEqual(Object.keys(SEHIR_VERI));
+    for (const s of sehirler) {
+      expect(HARITA_KAYNAK[s]?.uzun).toBeTruthy();
+      expect(enBuyukParca(generateTerrain(42, haritaBoyu(s, 'normal'), s)), s).toBeGreaterThan(0.25);
+    }
+  });
+
+  it('dar şehir yalnızca büyük boyda açılır, ötekiler seçilen boyda', () => {
+    expect(haritaBoyu('izmir', 'normal')).toBe(128);
+    expect(haritaBoyu('istanbul', 'normal')).toBe(64);
+  });
+
+  // Kayıt araziyi veriden yeniden üretir: yayınlanmış veri değişirse kayıtlı şehirler bozulur
+  it('yayınlanmış harita verisi değişmedi', () => {
+    expect(Object.fromEntries(Object.entries(SEHIR_VERI).map(([k, v]) => [k, ozet(v.veri)]))).toEqual({ izmir: 2160916005 });
+  });
+
+  it('İzmir: körfez denizdir, Konak ve Karşıyaka kıyıda karadadır, dağlar yüksektir', () => {
+    const t = generateTerrain(42, N, 'izmir'), k = (y: keyof typeof IZMIR_YER) => sehirKare('izmir', IZMIR_YER[y][0], IZMIR_YER[y][1], N).map(Math.floor) as [number, number];
+    const tur = (y: keyof typeof IZMIR_YER) => { const [i, j] = k(y); return t.tiles[j * N + i]; };
+    for (const y of ['korfez', 'disKorfez'] as const) expect(tur(y), y).toBe(Tile.Water);
+    for (const y of ['konak', 'karsiyaka', 'bornova', 'balcova'] as const) expect(tur(y), y).not.toBe(Tile.Water);
+    for (const y of ['konak', 'karsiyaka'] as const) {
+      const [i, j] = k(y); let en = 99;
+      for (let b = -5; b <= 5; b++) for (let a = -5; a <= 5; a++) if (t.tiles[(j + b) * N + i + a] === Tile.Water) en = Math.min(en, Math.hypot(a, b));
+      expect(en, y).toBeLessThan(5);
+    }
+    for (const y of ['yamanlar', 'catalkaya'] as const) expect(cornerHeight(t, ...k(y)), y).toBeGreaterThan(cornerHeight(t, ...k('bornova')) + 1);
+  });
+
+  it('kayıttan aynı arazi döner', () => {
+    const w = new World(7, N, { map: 'izmir' }), g = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
+    expect(g.map).toBe('izmir');
+    expect(g.terrain.tiles).toEqual(w.terrain.tiles);
+    expect(g.terrain.heights).toEqual(w.terrain.heights);
+  });
+
+  it('İzmir\'de baraja yer vardır (su yönetimi tıkanmaz)', () => {
+    const w = new World(42, N, { map: 'izmir' }); w.mode = 'serbest';
+    expect(barajYeri(w)).not.toBeNull();
+  });
+
+  it('ikonik yapının yeri kendi haritasına göre bulunur; İstanbul aynı kalır', () => {
+    for (const id of HIZMET_SIRASI.filter((x) => HIZMETLER[x].harita?.includes('istanbul' as MapType))) {
+      const g = HIZMETLER[id].gercekYer!;
+      expect(gercekKare(id, 64)).toEqual(istanbulKare(g[0], g[1], 64));
+    }
+  });
+});

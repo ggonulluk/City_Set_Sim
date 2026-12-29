@@ -1,6 +1,6 @@
 # Türkiye şehir haritaları (SORULAR 254)
 
-**Durum (2026-12-29): taslak, onay bekliyor. Oyunda kod yok.** Taslak: `docs/gorsel-sehirler-taslak.png` (ayrı bir kopyada, oyunun kendi çizimiyle ve gerçek yükseklik verisiyle).
+**Durum (2026-12-29): A-F onaylandı. Kullanıcı kuralı: şehirler tek tek; yeni şehre geçmeden önce sorulur. 1. adım (altyapı, İzmir haritası) bitti.** Taslak: `docs/gorsel-sehirler-taslak.png` (ayrı bir kopyada, oyunun kendi çizimiyle ve gerçek yükseklik verisiyle).
 
 ## Amaç
 Çocuk kendi şehrini ya da merak ettiği şehri tanısın: denizi, dağı, nehri nerede, ünlü yapısı hangisi. İstanbul haritasındaki yöntem kullanılır: gerçek yükseklik verisi, birkaç ikonik yapı, "gerçek yerine kursan turistler daha çok gelir" ipucu. Bütün yaşlar için.
@@ -65,7 +65,7 @@ Liste benim bilgimden. Her yapının adı, yeri ve tanıtım cümlesi yazılmada
 - **F. Yapı hakları:** *Öneri: önce eski ve tarihî yapılar; modelleri kendimiz çizeriz. Yakın dönem yapılarını (Anıtkabir, Şehitler Abidesi) ticari bir oyunda göstermenin kuralı yayından önce araştırılır. Bunu henüz araştırmadım.*
 
 ## Adımlar (her biri ayrı commit, ayrı birleştirme, tek satırlık kapatma)
-1. Altyapı ve İzmir haritası: genel harita üretici, haritaya göre gerçek yer, menü kartı, görevlerin denizsiz haritada denetimi. İkonik yapı yok.
+1. Altyapı ve İzmir haritası: genel harita üretici, haritaya göre gerçek yer, menü kartı, ikonik yapı yok. ✅ Görevlerin denizsiz haritada denetimi ilk denizsiz şehirle (Ankara) yapılacak.
 2. İzmir'in 3 yapısı.
 3. Ankara haritası ve 3 yapısı.
 4. Kapadokya haritası ve 3 yapısı.

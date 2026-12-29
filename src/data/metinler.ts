@@ -31,6 +31,7 @@ export const T = {
     cagAciklama: { '1900': 'Ahşap cumbalı evler, taş yollar, at arabaları ve ilk otomobiller', '1950': 'Balkonlu pastel apartmanlar, neon tabelalar, yuvarlak arabalar', gunumuz: 'Apartmanlar, gökdelenler, asfalt yollar', gelecek: '' } as Record<string, string>,
     boyu: { normal: '🗺️ Normal harita', buyuk: '🌍 Büyük harita' } as Record<string, string>,
     boyuAciklama: { normal: '64 × 64 kare: rahat kurulur, her tablette akıcı', buyuk: '128 × 128 kare: 4 kat alan, kocaman bir şehir için (eski tabletlerde yavaşlayabilir)' } as Record<string, string>,
+    turkiye: { ikon: '📍', ad: 'Türkiye şehirleri', aciklama: 'Gerçek dağları, denizleri ve ünlü yerleriyle.', geri: '◀ Bütün haritalar', buyuk: 'Büyük harita' },
     oto: 'Otomatik kayıt',
     onceki: 'Önceki şehir (yedek)',
     yuva: 'Yuva',

@@ -2,7 +2,7 @@ import { GAR } from './gar';
 import { GEMI_METIN } from './gemi';
 import { KOY_METIN } from './koy';
 import { HAVALIMANI } from './havalimani';
-import { ISTANBUL_YER, istanbulKare } from './istanbulYer';
+import { ISTANBUL_YER, sehirKare } from './istanbulYer';
 import type { MapType } from './haritalar';
 import type { Cag } from './binalar';
 /**
@@ -126,7 +126,7 @@ export interface HizmetTanimi {
   /** Şehirde yalnızca bir tane olur. */
   tek?: boolean;
   /**
-   * Gerçek yeri (Not 63): [boylam, enlem]; kareye `istanbulKare` çevirir (harita alanı değişse de doğru kalır).
+   * Gerçek yeri (Not 63): [boylam, enlem]; kareye `gercekKare` çevirir (yapının haritasına göre) (harita alanı değişse de doğru kalır).
    * Oraya yakın kurulursa "doğru yer" haberi ve turizm artışı (`IKONIK`).
    */
   gercekYer?: readonly [number, number];
@@ -339,11 +339,17 @@ export const IKONIK_METIN = {
   ipucuSoz: 'Kuruldu. İpucu: gerçek yerine kursan turistler daha çok gelir',
 };
 
+/** Yapının gerçek yeri, kendi haritasında kare koordinatı (yoksa null). */
+export function gercekKare(id: HizmetId, size: number): [number, number] | null {
+  const d = HIZMETLER[id], g = d.gercekYer;
+  return g ? sehirKare(d.harita?.[0] ?? 'istanbul', g[0], g[1], size) : null;
+}
+
 /** Bina gerçek yerine yakın mı (bina ortası ile gerçek yer arası, harita boyuna göre). */
 export function gercekYerde(id: HizmetId, i: number, j: number, size: number): boolean {
   const g = HIZMETLER[id].gercekYer;
   if (!g) return false;
-  const n = HIZMETLER[id].boyut, [x, z] = istanbulKare(g[0], g[1], size);
+  const n = HIZMETLER[id].boyut, [x, z] = gercekKare(id, size)!;
   return Math.hypot(i + n / 2 - x, j + n / 2 - z) <= Math.max(IKONIK.enAz, IKONIK.yaricap * size);
 }
 

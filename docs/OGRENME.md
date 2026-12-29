@@ -1163,3 +1163,6 @@ Tarayıcı bir siteye bağlanırken "sen gerçekten o musun?" diye sorar. Site k
 
 ## 461. Gerçek dağ oyuna nasıl girer?
 Dünya'nın yüksekliği uydu ve uçaklardan ölçüldü. Bu ölçümler resim gibi saklanır: her noktanın rengi aslında bir yükseklik sayısıdır. Oyun şehrin üstüne 129'a 129 noktalık bir ağ serer ve her noktada bu sayıyı okur. Sonra yükseklik biraz abartılır, çünkü 36 kilometre 128 kareye sığarken dağlar olduğu gibi küçültülse neredeyse düz kalırdı. Kabartma haritalarda da aynı yöntem kullanılır.
+
+## 462. Yayınlanan harita neden değişmez?
+Oyun kaydı bütün dağları tek tek yazmaz; "İzmir haritası" der ve üstüne senin yaptıklarını ekler. Dosya küçük kalır. Ama haritanın verisi sonradan değişirse eski kayıttaki yollar bir gün denizin içinde uyanabilir. Bu yüzden bir test verinin parmak izini saklar: tek bir sayı bile değişse test durur ve bizi uyarır.

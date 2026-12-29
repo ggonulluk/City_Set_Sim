@@ -16,6 +16,12 @@ oyunun ızgarasına küçültür. Oyun için değişiklikler: yükseklikler abar
 genişliğe açıldı. Ormanlar gerçek konumlarında değil,
 kuzeyde daha sık olacak biçimde üretilir. OpenStreetMap verisi kullanılmadı.
 
+## İzmir haritası (SORULAR 254)
+
+Aynı veri ve kaynaklar (AWS Terrain Tiles). İşleme: `scripts/sehir-harita.py`, yaklaşık 37 km × 37 km
+(boylam 26.80-27.22, güney enlem 38.27). Oyun için değişiklikler: yükseklikler abartıldı, Gediz deltasındaki küçük su ve
+kara parçaları çevresine katıldı. Ormanlar gerçek konumlarında değildir. OpenStreetMap verisi kullanılmadı.
+
 ## Sesler
 
 Ayrıntı: `ses/KAYNAKLAR.md`.

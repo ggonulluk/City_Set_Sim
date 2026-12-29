@@ -170,7 +170,7 @@ import { istekYeri, yerOrtasi } from './sim/istekYeri';
 import { barajAlani, barajYeri, suKarti, type SuKarti } from './sim/suTahmin';
 import { OylamaView } from './render/oylamaView';
 import { VERGI_KALEM } from './data/vatandas';
-import { HARITA_BOYU, HARITALAR, HARITA_TURLERI, type MapType } from './data/haritalar';
+import { HARITA_BOYU, haritaBoyu, HARITALAR, HARITA_TURLERI, type MapType } from './data/haritalar';
 import { Menu } from './ui/menu';
 import { buildDemoCity } from './sim/demo';
 import { EKIPLER, EKIP_METIN, KOMSU_METIN, KEDI_METIN, OLAYLAR, YAPRAK_OLAY, olayTanimi } from './data/olaylar';
@@ -3228,7 +3228,7 @@ const urlMap = params.get('tur') as MapType | null;
 const urlCag = CAG_SECIM.find((c) => c === params.get('cag')) ?? 'gunumuz'; // ?cag=1900 (deneme, ekran görüntüsü)
 if (params.has('demo')) newWorld('demo', undefined, undefined, urlCag);
 else if (params.has('atolye')) newWorld('ozel');
-else if (params.has('harita')) newWorld(urlMap && HARITA_TURLERI.includes(urlMap) ? urlMap : 'vadi', Number(params.get('harita')) || randomSeed(), undefined, urlCag, params.get('boyut') === '128' ? HARITA_BOYU.buyuk : HARITA_BOYU.normal);
+else if (params.has('harita')) newWorld(urlMap && HARITA_TURLERI.includes(urlMap) ? urlMap : 'vadi', Number(params.get('harita')) || randomSeed(), undefined, urlCag, haritaBoyu(urlMap && HARITA_TURLERI.includes(urlMap) ? urlMap : 'vadi', params.get('boyut') === '128' ? 'buyuk' : 'normal'));
 else if (!loadFrom('oto')) { const t = OYUN_TURU[yasTuru(loadYas() ?? 'orta')]; newWorld('vadi', randomSeed(), t.mod, undefined, undefined, t.yardim); }
 // Başlangıç ekranı: geliştirme adresleri (?demo, ?harita, ?atolye) doğrudan oyuna girer; ?baslangic zorla gösterir.
 /** Son şehrin bilgisi (boş yeni şehirde null: "Başla"). */
