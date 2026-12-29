@@ -3,10 +3,11 @@ import { TICKS_PER_HOUR, World, Zone } from '../src/sim/world';
 import { GeriAl } from '../src/sim/undo';
 import { buildDemoCity } from '../src/sim/demo';
 import { binaKazanc } from '../src/sim/binaBilgi';
-import { dalga, dalgaDurum, dalgaHaber, dalgaHedef, devletPayi, dunyaFiyat, ekoOgut, ticaretOgut, hibeAy, hibeIyi, hibeTutar, kiralikDukkanlar, krediTeklif, yeniHibe, yenilemePayi } from '../src/sim/ekonomiUsta';
+import { dalga, dalgaDurum, dalgaHaber, dalgaHedef, devletPayi, dunyaFiyat, ekoOgut, ticaretOgut, hibeAy, hibeIyi, hibeTutar, issizCeza, issizSayisi, kiralikDukkanlar, krediTeklif, yeniHibe, yenilemePayi } from '../src/sim/ekonomiUsta';
 import { ekmekUretim, kaynakBilgi } from '../src/sim/kaynak';
 import { kalanAna, krediYukle } from '../src/sim/kredi';
-import { BIRIKIM, EKONOMI_USTA, EKONOMI_USTA_METIN as M, TICARET } from '../src/data/ekonomiUsta';
+import { HIZMET_FIYAT } from '../src/data/ekonomi';
+import { BIRIKIM, DESTEK, EKONOMI_USTA, EKONOMI_USTA_METIN as M, TICARET } from '../src/data/ekonomiUsta';
 
 const AY = 24 * TICKS_PER_HOUR;
 const net = (w: World) => { const b = w.budgetPerDay(); return b.gelir - b.gider; };
@@ -323,5 +324,54 @@ describe('birikim ve kredi (SORULAR 255, 3. adım)', () => {
     expect(w.money).toBe(p + 5000); expect(w.birikim.tutar).toBe(0); expect(w.birikimOyna(1000)).toBe(false); expect(w.ustaKrediAl(0, 0)).toBe(false);
     w.money = 20_000; ay(w); expect(w.kredi!.kalan).toBe(11);
     const z = usta(); z.birikimOyna(5000); BIRIKIM.acik = false; saat(z); expect(z.birikim.tutar).toBe(0); expect(z.birikimVar).toBe(false);
+  }, 60000);
+});
+
+describe('sosyal yardım ve şartlı destek (SORULAR 255, 4. adım)', () => {
+  afterEach(() => { DESTEK.acik = true; });
+  const usta = (h = 0) => { const w = demo(); w.yardimSec('sim'); w.step(); if (h) git(w, h); else { w.tick = AY; w.ekoBas = -1e9; } return w; };
+  const gec = (w: World, n = 1) => { for (let k = 0; k < n; k++) { w.tick += TICKS_PER_HOUR; saat(w); } };
+
+  it('işsiz: durgunlukta artar, iş yeri eksiğinde artar, sınırı var', () => {
+    expect(issizSayisi(1000, 1000, 0)).toBe(20); expect(issizSayisi(1000, 1000, 1)).toBe(20);
+    expect(issizSayisi(1000, 1000, -1)).toBe(100); expect(issizSayisi(1000, 0, 0)).toBeLessThan(230);
+    expect(issizCeza(0.02, 0)).toBe(0); expect(issizCeza(0.1, 0)).toBeGreaterThan(issizCeza(0.1, 1)); expect(issizCeza(0.5, 2)).toBe(0);
+  });
+
+  it('yardım gidere yazılır, bir kısmı alışveriş vergisi olur; refahı toparlar', () => {
+    const w = usta(-1), a = w.budgetPerDay(), r0 = w.refah.deger;
+    expect(w.refah.parcalar.some((p) => p.id === 'issizlik')).toBe(true);
+    expect(w.yardimAyar(2)).toBe(true); expect(w.yardimAyar(2)).toBe(false);
+    const b = w.budgetPerDay();
+    expect(b.yardim).toBeCloseTo(w.issiz * 2.4); expect(b.gider - a.gider).toBeCloseTo(b.yardim);
+    expect(b.alisveris - a.alisveris).toBeCloseTo(b.yardimDonus); expect(b.yardimDonus).toBeLessThan(b.yardim * 0.2);
+    expect(w.refah.deger).toBeGreaterThan(r0);
+    w.ekonomiSec(true); expect(w.issiz).toBe(0); expect(w.budgetPerDay().yardim).toBe(0); expect(w.yardimAyar(0)).toBe(false);
+    expect(w.refah.parcalar.some((p) => p.id === 'issizlik')).toBe(false);
+  }, 60000);
+
+  it('teklif gelir; söz tutulunca fiyatın yarısı geri gelir; geri alınca söz de para da eski hâline döner', () => {
+    const w = usta(); w.money = 30_000;
+    for (let k = 0; k < 24 * 4 && !w.destek.teklif; k++) gec(w);
+    expect(DESTEK.sartli.yapilar).toContain(w.destek.teklif);
+    expect(w.sartliCevap(true)).toBe(true); expect(w.sartliCevap(true)).toBe(false);
+    w.destek.teklif = 'kutuphane'; w.money = 30_000;
+    const y = World.fromSave(JSON.parse(JSON.stringify(w.toSave()))); expect(y.destek).toEqual(w.destek);
+    let yer: [number, number] | null = null;
+    for (let j = 0; j < w.size && !yer; j++) for (let i = 0; i < w.size && !yer; i++) if (w.canService(i, j, 'kutuphane')) yer = [i, j];
+    const g = new GeriAl(); g.before(w);
+    expect(w.placeService(...yer!, 'kutuphane')).toBe(true); g.commit(w);
+    expect(w.money).toBe(30_000 - HIZMET_FIYAT.kutuphane.fiyat / 2); expect(w.destek.teklif).toBeNull();
+    const z = g.undo(w)!; expect(z.money).toBe(30_000); expect(z.destek).toMatchObject({ teklif: 'kutuphane', kabul: true });
+  }, 60000);
+
+  it('söz tutulmazsa ceza yok, sonraki teklif geç gelir; geçilen teklif daha erken', () => {
+    const w = usta(), S = DESTEK.sartli; const para = () => { w.money = 30_000; };
+    const bekle = () => { for (let k = 0; k < 24 * 14 && !w.destek.teklif; k++) { para(); gec(w); } };
+    bekle(); w.sartliCevap(true); const g = w.day; for (let k = 0; k < 24 * 5 && w.destek.teklif; k++) { para(); gec(w); }
+    expect(w.day - g).toBe(S.yapim); expect(w.destek.sonraki - w.day).toBe(S.ara.tutulmadi);
+    expect(w.events.news.some((n) => n.text === M.destek.haberGecti)).toBe(true);
+    bekle(); expect(w.sartliCevap(false)).toBe(true); expect(w.destek.sonraki - w.day).toBe(S.ara.gecti);
+    DESTEK.acik = false; expect(w.destekVar).toBe(false); expect(w.issiz).toBe(0);
   }, 60000);
 });

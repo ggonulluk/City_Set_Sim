@@ -122,6 +122,8 @@ export interface SaveData {
   ticaret?: number[];
   /** Birikim hesabı [tutar, ay içindeki en az]. */
   birikim?: number[];
+  /** Sosyal yardım ve devletin yapı teklifi [düzey, yapı, kabul, bitiş ayı, sonraki teklif ayı]. */
+  destekEko?: (number | string)[];
   /** SORULAR 274, 3. adım: [su kısıntısı basamağı, son baraj haberinin tiki]. */
   suYon?: [number, number];
   sorun?: number;

@@ -1,4 +1,6 @@
 import { SU_YONETIM, SU_YONETIM_KART, SU_YONETIM_METIN } from '../data/suYonetim';
+import { DESTEK, EKONOMI_USTA_KART, EKONOMI_USTA_METIN } from '../data/ekonomiUsta';
+import { issizCeza } from './ekonomiUsta';
 import { SEFER } from '../data/sefer';
 import { FIRTINA, FIRTINA_KART, FIRTINA_METIN } from '../data/firtina';
 import { TAKIM_KART, TAKIM_NESE } from '../data/takim';
@@ -45,7 +47,7 @@ export function turizm(w: World): { gelir: number; turist: number; turler: numbe
   return { gelir: Math.round(gelir * TURIZM.gelirCarpan), turist: Math.round(gelir / TURIZM.turistBasi), turler: sayi.size, bagli, tavan };
 }
 
-export interface RefahParca { id: RefahParcaId | 'gurultu' | 'mac' | 'takim' | 'vergi' | 'firtina' | 'kisinti' | 'hazirlik'; ikon: string; ad: string; puan: number; enCok: number; ogut: string }
+export interface RefahParca { id: RefahParcaId | 'gurultu' | 'mac' | 'takim' | 'vergi' | 'firtina' | 'kisinti' | 'hazirlik' | 'issizlik'; ikon: string; ad: string; puan: number; enCok: number; ogut: string }
 
 export interface Refah {
   /** 0-100 */
@@ -131,6 +133,8 @@ export function hesaplaRefah(w: World): Refah {
   }
   // SORULAR 274: su kısıntısı (yalnızca Usta Başkan)
   if (w.suKisinti) { const p = SU_YONETIM.kisinti[w.suKisinti].refah; parcalar.push({ id: 'kisinti', ikon: '🚱', ad: SU_YONETIM_KART.refahAd, puan: -p, enCok: p, ogut: SU_YONETIM_KART.refahOgut }); }
+  // SORULAR 255: işsizlik (yalnızca gerçek ekonomi); sosyal yardım azaltır
+  if (w.destekVar && w.population > 0) { const p = issizCeza(w.issiz / w.population, w.destek.yardim); if (p) parcalar.push({ id: 'issizlik', ikon: '💼', ad: EKONOMI_USTA_KART.destek.refahAd, puan: -p, enCok: DESTEK.refah.enCok, ogut: EKONOMI_USTA_METIN.destek.refah }); }
   // Not 149: vergi kademesi ailelerin refahını da etkiler (yalnızca bütçeli oyunda)
   const vr = w.mode === 'simulasyon' ? REFAH.vergi[w.tax] ?? 0 : 0;
   if (vr) {

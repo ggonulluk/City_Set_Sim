@@ -1,3 +1,5 @@
+import type { HizmetId } from './hizmetler';
+
 /**
  * Gerçek ekonomi (SORULAR 255, docs/plan-ekonomi.md): yalnızca Usta Başkan'da. 1. adım: dalga, devlet payı, yenileme payı.
  * Oyuncu her an basit ekonomiye dönebilir. `acik: false` yapınca her türde eski ekonomi çalışır.
@@ -62,6 +64,25 @@ export const BIRIKIM = {
     taksitPay: 0.15, sinir: 1,
   },
 };
+/**
+ * Sosyal yardım ve şartlı destek (SORULAR 255, 4. adım). `acik: false`: sekme, işsizlik etkisi ve teklif yok.
+ */
+export const DESTEK = {
+  acik: true,
+  /** İşsiz payı: her zaman iş değiştirenler `olagan`; tam durgun ayda çalışanların `durgun` kadarı; iş yeri eksiği en çok `enCok`. */
+  issiz: { olagan: 0.02, durgun: 0.08, enCok: 0.2 },
+  /** Kişi başına aylık yardım (yok, temel, güçlü); `donus` kadarı dükkânlarda harcanıp vergi olarak döner. */
+  yardim: { kisi: [0, 1.2, 2.4], donus: 0.14, karsilar: [0, 0.6, 1] },
+  /** İşsiz payı `esik`i geçince refah düşer: her puan için `egim`, en çok `enCok`. */
+  refah: { esik: 0.03, egim: 60, enCok: 5 },
+  /** Devlet, listedeki bir yapının `pay`ını öder. Aylar: ilk teklif, kabul süresi, yapım süresi, sonraki teklif (yapınca, geçince, söz tutulmayınca). */
+  sartli: {
+    pay: 0.5, nufus: 150, ilk: 2, kabul: 2, yapim: 3, ara: { oldu: 6, gecti: 4, tutulmadi: 10 },
+    yapilar: ['okul', 'lise', 'saglikOcagi', 'hastane', 'kutuphane', 'itfaiye', 'aritma', 'yagmurdeposu', 'gunes', 'geridonusum'] as HizmetId[],
+  },
+};
+export type YardimDuzey = 0 | 1 | 2;
+export type DestekOgut = 'azIssiz' | 'yardimYok' | 'yardimVar';
 export type BirikimOgut = 'borcVeBirikim' | 'borc' | 'biriktir' | 'buyuyor' | 'yedek';
 export type UstaKrediRed = 'var' | 'belediye' | 'eksi' | 'agir' | 'sinir';
 export type TicaretMal = 'mal' | 'ekmek';
@@ -111,6 +132,21 @@ export const EKONOMI_USTA_METIN = {
     malGeliyor: 'Eksik mal başka şehirlerden geliyor.',
     malBekliyor: 'Artan mal depoda bekliyor. Ekonomi kartından satışa çıkarabilirsin.',
   },
+  destek: {
+    ogut: {
+      azIssiz: 'Çoğu kişinin işi var. Yardıma ihtiyacı olan az.',
+      yardimYok: 'İşini kaybedenler zorlanıyor. Yardım edersen şehir daha mutlu olur.',
+      yardimVar: 'Yardım, işini kaybeden ailelere nefes aldırıyor. Bir kısmı dükkânlara geri dönüyor.',
+    } as Record<DestekOgut, string>,
+    yardim: ['Sosyal yardım durdu.', 'Temel yardım başladı.', 'Güçlü yardım başladı.'],
+    haberTeklif: '🏛️ Devletten destek teklifi geldi! Ekonomi kartındaki Destek bölümüne bak',
+    haberGeldi: '🏛️ Sözünü tuttun! Yapının parasının yarısı devletten geldi',
+    haberGecti: '🏛️ Destek süresi bitti. Söz verdiğin yapı yapılmadı, yeni teklif biraz geç gelecek',
+    kabul: 'Anlaştık! Süre bitmeden yaparsan parasının yarısı geri gelecek.',
+    gec: 'Teklifi geçtin. Sorun değil, sonra yenisi gelir.',
+    plan: 'Bu yapı planına uyuyor mu? Yarısı devletten gelir, ama bakımını her ay sen ödersin.',
+    refah: 'İşini kaybedenler var. Ekonomi kartından sosyal yardım açabilirsin',
+  },
   birikim: {
     ogut: {
       borcVeBirikim: 'Hem borcun hem birikimin var. Borcun faizi daha yüksek. Önce borcu azaltmak işine gelebilir.',
@@ -144,7 +180,13 @@ export const EKONOMI_USTA_METIN = {
 /** Yalnızca ekranda duran etiketler (okunmaz). */
 export const EKONOMI_USTA_KART = {
   dugme: '📈 Ekonomi', baslik: '📈 Ekonomi', geri: '‹ Bütçe',
-  sekme: { durum: 'Durum', ticaret: 'Ticaret', birikim: 'Birikim' },
+  sekme: { durum: 'Durum', ticaret: 'Ticaret', birikim: 'Birikim', destek: 'Destek' },
+  destek: {
+    yardim: '🤝 Sosyal yardım', issiz: 'İşsiz', duzey: ['Yok', 'Temel', 'Güçlü'], gider: 'Aylık yardım', donus: 'Vergi olarak dönen',
+    sartli: '🏛️ Devletten şartlı destek', yok: 'Şimdi teklif yok. Ara sıra yeni bir teklif gelir.',
+    fiyat: 'Fiyatı', pay: 'Devlet öder', bakim: 'Aylık bakımı', sure: 'Kalan süre', ay: (n: number) => (n <= 1 ? 'bu ay' : `${n} ay`),
+    kabul: 'Kabul et', gec: 'Geç', soz: 'Söz verdin. Hizmetler bölümünden kurabilirsin.', refahAd: 'İşsizlik',
+  },
   birikim: {
     hesap: '🐷 Birikim hesabı', hesapta: 'Hesapta', faiz: (y: string) => `Ayda %${y} faiz`,
     ornek: (ay: number, n: string) => `Hiç dokunmazsan ${ay} ay sonra ${n} 🪙 olur.`, kural: 'Faiz ay sonunda, bütün ay duran paraya gelir.',
@@ -186,6 +228,7 @@ export const EKONOMI_USTA_KART = {
     ['📦 Dünya fiyatı', 'Bir malı isteyen çoksa fiyatı yükselir, satan çoksa düşer. Tek şehir bunu değiştiremez.'],
     ['💰 Faiz', 'Parayı kullanmanın bedeli. Borç alırsan ödersin, biriktirirsen kazanırsın.'],
     ['📅 Vade', 'Borcun kaç ayda ödeneceği.'],
+    ['🤝 Sosyal yardım', 'İşini kaybedene verilen destek. Durgun dönemde alışverişin çok azalmasını da önler.'],
     ['🎮 Oyunda ve gerçekte', 'Gerçekte vergilerin çoğunu belediye değil devlet toplar. Oyunda işi kolaylaştırdık.'],
   ] as [string, string][],
   sec: 'Hangi ekonomi?',

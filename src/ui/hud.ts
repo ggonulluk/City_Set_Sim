@@ -1,4 +1,4 @@
-import { EKONOMI_USTA_KART, EKONOMI_USTA_METIN, type TicaretMal } from '../data/ekonomiUsta';
+import { EKONOMI_USTA_KART, EKONOMI_USTA_METIN, type TicaretMal, type YardimDuzey } from '../data/ekonomiUsta';
 import { ekonomiHtml, ekonomiSoz, type EkonomiGorunum, type EkoSekme, type KrediSecim } from './ekonomiKart';
 import { suGerekHtml, suGerekSoz, suUstaKart } from './suKart';
 import type { SuKarti } from '../sim/suTahmin';
@@ -173,6 +173,8 @@ export interface HudActions {
   ticaretBekle(bekle: boolean): void;
   ticaretAl(ne: TicaretMal, al: boolean): void;
   birikimOyna(n: number): void;
+  yardimAyar(d: YardimDuzey): void;
+  sartliCevap(kabul: boolean): void;
   ustaKrediAl(t: number, v: number): void;
   krediKapat(): void;
   /** Çağ atla (Not 2, 40; Arcade düğmesi). */
@@ -749,6 +751,9 @@ export class Hud {
         this.renderBudget(); return;
       }
       if (t.closest('[data-eko-ode]')) { if (a.kredi().aktif?.yeter) a.krediKapat(); else this.onSpeak(KREDI_METIN.yetmez, true); this.renderBudget(); return; }
+      const yd = t.closest<HTMLElement>('[data-eko-yardim]')?.dataset.ekoYardim, tk2 = t.closest<HTMLElement>('[data-eko-teklif]')?.dataset.ekoTeklif;
+      if (yd) { a.yardimAyar(Number(yd) as YardimDuzey); this.renderBudget(); return; }
+      if (tk2) { a.sartliCevap(tk2 === '1'); this.renderBudget(); return; }
       const bk = t.closest<HTMLElement>('[data-eko-bekle]')?.dataset.ekoBekle, al2 = t.closest<HTMLElement>('[data-eko-al]')?.dataset.ekoAl;
       if (bk) { a.ticaretBekle(bk === '1'); this.renderBudget(); return; }
       if (al2) { const [ne, on] = al2.split(':'); a.ticaretAl(ne as TicaretMal, on === '1'); this.renderBudget(); return; }
@@ -1105,6 +1110,7 @@ export class Hud {
       ${b.indirim >= 1 ? `<tr class="indirim"><td>${KALEMLER.indirim.ikon} ${KALEMLER.indirim.ad}</td><td>−${f(b.indirim)}</td></tr>` : ''}
       <tr><td>➖ ${B.yol}</td><td>${f(b.yol)}</td></tr>
       ${b.ithalat >= 1 ? `<tr><td>${KALEMLER.ithalat.ikon} ${KALEMLER.ithalat.ad}</td><td>${f(b.ithalat)}</td></tr>` : ''}
+      ${b.yardim >= 1 ? `<tr><td>${KALEMLER.yardim.ikon} ${KALEMLER.yardim.ad}</td><td>${f(b.yardim)}</td></tr>` : ''}
       ${b.yenileme >= 1 ? `<tr><td>${KALEMLER.yenileme.ikon} ${KALEMLER.yenileme.ad}</td><td>${f(b.yenileme)}</td></tr>` : ''}
       ${b.otobus ? `<tr><td>➖ ${KALEMLER.otobus.ad}</td><td>${f(b.otobus)}</td></tr>` : ''}
       ${taksit ? `<tr><td>🏦 ${KREDI_METIN.taksitSatir}</td><td>${f(taksit)}</td></tr>` : ''}

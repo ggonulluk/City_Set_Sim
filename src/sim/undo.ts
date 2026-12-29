@@ -82,6 +82,7 @@ export class GeriAl {
     // Yardım düzeyi bir kurma adımı değildir: geri alınca değişmez (SORULAR 200)
     if (cur.yardim) w.yardimSec(cur.yardim);
     w.tick = cur.tick;
+    w.destekDevral(cur);
     w.ticaretDevral(cur); // bekleyen mal ve alım kararı da (SORULAR 255)
     w.suDevral(cur); // baraj suyu ve geçiş yılı da saat gibi yerinde kalır (SORULAR 274)
     return w;

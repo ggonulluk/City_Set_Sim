@@ -12,8 +12,8 @@ export const RAPOR = {
 };
 
 export type KalemId =
-  | 'vergi' | 'calisan' | 'isyeri' | 'alisveris' | 'disSatis' | 'indirim' | 'turizm' | 'kargo' | 'gemi' | 'ucus' | 'gise' | 'pazar' | 'takim' | 'bagis' | 'devlet' | 'hibe' | 'faiz' | 'destek' | 'kredi'
-  | 'bSu' | 'bOkul' | 'bGuvenlik' | 'bGida' | 'bMahalle' | 'bEglence' | 'yol' | 'yenileme' | 'ithalat' | 'otobus' | 'yapim' | 'takimDestek' | 'uydu' | 'cekici' | 'taksit';
+  | 'vergi' | 'calisan' | 'isyeri' | 'alisveris' | 'disSatis' | 'indirim' | 'turizm' | 'kargo' | 'gemi' | 'ucus' | 'gise' | 'pazar' | 'takim' | 'bagis' | 'devlet' | 'hibe' | 'faiz' | 'sartli' | 'destek' | 'kredi'
+  | 'bSu' | 'bOkul' | 'bGuvenlik' | 'bGida' | 'bMahalle' | 'bEglence' | 'yol' | 'yenileme' | 'ithalat' | 'yardim' | 'otobus' | 'yapim' | 'takimDestek' | 'uydu' | 'cekici' | 'taksit';
 
 export interface Kalem { ikon: string; ad: string; gider?: true }
 
@@ -35,6 +35,7 @@ export const KALEMLER: Record<KalemId, Kalem> = {
   devlet: { ikon: '🏛️', ad: 'Devlet payı' },
   hibe: { ikon: '🏅', ad: 'Başarı hibesi' },
   faiz: { ikon: '🐷', ad: 'Birikim faizi' },
+  sartli: { ikon: '🏛️', ad: 'Devletin yapı desteği' },
   destek: { ikon: '🤝', ad: 'Belediye desteği' },
   kredi: { ikon: '🏦', ad: 'Alınan kredi' },
   bSu: { ikon: '💧', ad: 'Su ve elektrik', gider: true },
@@ -46,6 +47,7 @@ export const KALEMLER: Record<KalemId, Kalem> = {
   yol: { ikon: '🛣️', ad: 'Yol bakımı', gider: true },
   yenileme: { ikon: '🔧', ad: 'Yenileme payı', gider: true },
   ithalat: { ikon: '🚚', ad: 'Dışarıdan alınan', gider: true },
+  yardim: { ikon: '🤝', ad: 'Sosyal yardım', gider: true },
   otobus: { ikon: '🚌', ad: 'Otobüsler', gider: true },
   yapim: { ikon: '🏗️', ad: 'Yeni yapılar', gider: true },
   takimDestek: { ikon: '📣', ad: 'Takıma destek', gider: true },
@@ -95,6 +97,7 @@ export const RAPOR_METIN = {
     devlet: 'En büyük gelirin devlet payı.',
     hibe: 'Bu ay başarı hibesi geldi.',
     faiz: 'En büyük gelirin birikim faizinden.',
+    sartli: 'Bu ay devlet, yaptığın yapının yarısını ödedi.',
     destek: 'Bu ay belediye destek verdi.',
     kredi: 'Bu ay kredi aldın. Onu taksitlerle geri ödeyeceksin.',
   } as Record<string, string>,
@@ -108,6 +111,7 @@ export const RAPOR_METIN = {
     yol: 'En büyük giderin yol bakımı.',
     yenileme: 'En büyük giderin yenileme payı: eskiyen yollar ve yapılar onarılıyor.',
     ithalat: 'En büyük giderin dışarıdan alınan mallar.',
+    yardim: 'En büyük giderin sosyal yardım.',
     otobus: 'En büyük giderin otobüsler.',
     yapim: 'En büyük giderin yeni yapılar: şehrin büyüyor!',
     takimDestek: 'En büyük giderin takıma verdiğin destek.',
@@ -120,7 +124,7 @@ export const RAPOR_METIN = {
 };
 
 /** Not 144: bütçe eksideyken söylenen en büyük neden. Eşikler ve sabit, sayısız cümleler. */
-export type ButceNedenId = 'isBekliyor' | 'calisanBekliyor' | 'dukkanYok' | 'bakimBuyuk' | 'durgunluk' | 'yenileme';
+export type ButceNedenId = 'isBekliyor' | 'calisanBekliyor' | 'dukkanYok' | 'bakimBuyuk' | 'durgunluk' | 'yenileme' | 'yardim';
 export const BUTCE_NEDEN = {
   /** İş sayısı nüfusun bu payından azsa: evler iş bekliyor. */
   isAz: 0.8,
@@ -138,6 +142,7 @@ export const BUTCE_NEDEN = {
     dukkanYok: 'Alışveriş yapacak dükkân az: dükkân bölgesi boya.',
     bakimBuyuk: 'Hizmet bakımı gelirden büyük: şehir büyüyene kadar yeni hizmet kurmayı bekle.',
     durgunluk: 'Durgun dönemdeyiz, gelir azaldı. Bu geçici: yedek paranı kullan.',
+    yardim: 'Sosyal yardım bütçeyi zorluyor. Daha düşük bir yardım seçebilir ya da gelirini artırabilirsin.',
     yenileme: 'Eskiyen yolları ve yapıları yenilemek pahalı. Az kullanılan bir yapıyı kaldırabilir ya da gelirini artırabilirsin.',
   } as Record<ButceNedenId, string>,
   /** Ekranda bütçe kartında nedenin önündeki etiket (okunmaz). */

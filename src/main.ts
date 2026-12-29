@@ -1,8 +1,8 @@
 import { ekmekUretim, sehirSatis } from './sim/kaynak';
-import type { BirikimGorunum, TicaretGorunum } from './ui/ekonomiKart';
+import type { DestekGorunum, BirikimGorunum, TicaretGorunum } from './ui/ekonomiKart';
 import type { ButceGun } from './sim/vergi';
-import { BIRIKIM, EKONOMI_USTA, EKONOMI_USTA_METIN } from './data/ekonomiUsta';
-import { dalga, dalgaDurum, birikimOgut, dunyaFiyat, ekoOgut, hibeIyi, ticaretOgut } from './sim/ekonomiUsta';
+import { BIRIKIM, DESTEK, EKONOMI_USTA, EKONOMI_USTA_METIN } from './data/ekonomiUsta';
+import { dalga, dalgaDurum, birikimOgut, destekOgut, dunyaFiyat, ekoOgut, hibeIyi, ticaretOgut } from './sim/ekonomiUsta';
 import { ANMA } from './data/anma';
 import { walkPay } from './render/figures';
 import { terasIsabet } from './render/teras';
@@ -158,7 +158,7 @@ import { TAKVIM } from './data/takvim';
 import { GUNLUK, GUNLUK_METIN, gunlukSelam } from './data/gunluk';
 import { ToolController, ZONE_OF, type ToolId } from './ui/tools';
 import { EditTool } from './ui/editTool';
-import { kilitNufus, type Mod } from './data/ekonomi';
+import { HIZMET_FIYAT, kilitNufus, type Mod } from './data/ekonomi';
 import { T, TASI_ETIKET } from './data/metinler';
 import { BOS_BOLGE, BOS_IKON, BOS_METIN } from './data/bosBolge';
 import { bosSimgeler } from './sim/bosBolge';
@@ -1420,6 +1420,13 @@ function krediSonra(oldu: boolean): void {
 }
 /** SORULAR 255, 2. adım: seçim değişince kasa ve söz yenilenir. */
 function ticaretSonra(soz: string): void { dirty = true; sound.play('tik'); hud.setMoney(world.money, world.tax, world.budgetPerDay()); hud.onSpeak(soz, true); }
+function destekGorunum(b: ButceGun): DestekGorunum {
+  const d = world.destek, t = d.teklif, issiz = world.issiz;
+  return {
+    issiz, yardim: d.yardim, tutar: b.yardim, donus: b.yardimDonus, ogut: destekOgut(issiz / Math.max(1, world.population), d.yardim),
+    teklif: t ? { ikon: hizmetIkon(t, world.cag), ad: hizmetAd(t, world.cag), fiyat: HIZMET_FIYAT[t].fiyat, pay: HIZMET_FIYAT[t].fiyat * DESTEK.sartli.pay, bakim: HIZMET_FIYAT[t].bakim, ay: d.son - world.day, kabul: d.kabul } : null,
+  };
+}
 function birikimGorunum(b: ButceGun): BirikimGorunum {
   const k = world.kredi, bilgi = k && krediBilgi(k), ana = k ? kalanAna(k) : 0, { tutar, taban } = world.birikim;
   return {
@@ -1861,12 +1868,14 @@ const hud = new Hud(document.getElementById('hud')!, {
     const b = world.budgetPerDay(), durum = dalgaDurum(world.seed, world.day), taksit = world.kredi ? krediBilgi(world.kredi).taksit : 0;
     const yedekAy = Math.max(0, world.money + world.birikim.tutar) / Math.max(1, b.gider + taksit);
     const seri = Array.from({ length: Math.min(12, world.day) }, (_, k, n = Math.min(12, world.day)) => dalga(world.seed, world.day - n + 1 + k));
-    return { ...(world.ticaretVar ? { ticaret: ticaretGorunum(b) } : {}), ...(world.birikimVar ? { birikim: birikimGorunum(b) } : {}), basit: world.ekoBasit, durum, ogut: ekoOgut(durum, yedekAy, b.gelir - b.gider - taksit), seri, guc: world.ekoGuc, vergi: b.vergi, devlet: b.devlet, oteki: b.gelir - b.vergi - b.devlet, yedekAy, ...(EKONOMI_USTA.hibe.acik ? { hibe: { iyi: hibeIyi(world.hibe), kosul: world.hibeKosul() } } : {}) };
+    return { ...(world.ticaretVar ? { ticaret: ticaretGorunum(b) } : {}), ...(world.birikimVar ? { birikim: birikimGorunum(b) } : {}), ...(world.destekVar ? { destek: destekGorunum(b) } : {}), basit: world.ekoBasit, durum, ogut: ekoOgut(durum, yedekAy, b.gelir - b.gider - taksit), seri, guc: world.ekoGuc, vergi: b.vergi, devlet: b.devlet, oteki: b.gelir - b.vergi - b.devlet, yedekAy, ...(EKONOMI_USTA.hibe.acik ? { hibe: { iyi: hibeIyi(world.hibe), kosul: world.hibeKosul() } } : {}) };
   },
   birikimOyna: (n) => {
     const M = EKONOMI_USTA_METIN.birikim;
     if (world.birikimOyna(n)) ticaretSonra(n > 0 ? M.yatti : M.cekildi); else hud.onSpeak(n > 0 ? M.kasaAz : M.hesapBos, true);
   },
+  yardimAyar: (d) => { if (world.yardimAyar(d)) ticaretSonra(EKONOMI_USTA_METIN.destek.yardim[d]); },
+  sartliCevap: (k) => { if (world.sartliCevap(k)) ticaretSonra(EKONOMI_USTA_METIN.destek[k ? 'kabul' : 'gec']); },
   ustaKrediAl: (t, v) => { const ok = world.ustaKrediAl(t, v); if (ok && !otoYok) hafta.say({ kredi: 1 }); krediSonra(ok); },
   ticaretBekle: (bekle) => { if (world.ticaretBekle(bekle)) ticaretSonra(EKONOMI_USTA_METIN.ticaret[bekle ? 'bekletiliyor' : 'satiliyor']); },
   ticaretAl: (ne, al) => {

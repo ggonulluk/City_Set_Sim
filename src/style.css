@@ -332,7 +332,7 @@ html, body {
 .eko { clear: both; }
 .budget .eko h5 { margin: 12px 0 4px; font-size: 14px; }
 .esekme { display: flex; gap: 6px; padding-top: 6px; }
-.esekme button { flex: 1; min-height: 40px; border: 0; border-radius: 12px; background: #eef4f7; color: #40606f; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.esekme button { flex: 1 1 0; min-width: 0; padding: 0 2px; min-height: 40px; border: 0; border-radius: 12px; background: #eef4f7; color: #40606f; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .esekme button.active { background: #24506a; color: #fff; }
 .eko .taxes button { min-height: 40px; }
 .budget .efiyat { margin-bottom: 6px; }

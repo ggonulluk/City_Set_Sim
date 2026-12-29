@@ -1,5 +1,6 @@
 /** Gerçek ekonominin saf hesapları (SORULAR 255). Dalga tohumdan ve aydan çıkar: kayda yazılmaz, geri alma değiştirmez. */
-import { BIRIKIM, type BirikimOgut, type UstaKrediRed, DURGUN_IZ, EKONOMI_USTA, TICARET, type TicaretMal, type TicaretOgut, type HibeKosul, type EkoDurum, type EkoOgut } from '../data/ekonomiUsta';
+import type { HizmetId } from '../data/hizmetler';
+import { DESTEK, type DestekOgut, type YardimDuzey, BIRIKIM, type BirikimOgut, type UstaKrediRed, DURGUN_IZ, EKONOMI_USTA, TICARET, type TicaretMal, type TicaretOgut, type HibeKosul, type EkoDurum, type EkoOgut } from '../data/ekonomiUsta';
 import type { Building, World } from './world';
 import { hash2, Rng } from './rng';
 
@@ -78,6 +79,25 @@ export function birikimOgut(d: { birikim: number; borc: boolean; para: number; a
   if (d.para > d.ayGider * EKONOMI_USTA.yedekAy + BIRIKIM.adim[0]) return 'biriktir';
   return d.birikim >= 1 ? 'buyuyor' : 'yedek';
 }
+
+/** Destek durumu: yardım düzeyi ve devletin yapı teklifi (`son`: teklifin ya da sözün bittiği ay, `sonraki`: yeni teklif ayı, 0 = belirlenmedi). */
+export interface Destek { yardim: YardimDuzey; teklif: HizmetId | null; kabul: boolean; son: number; sonraki: number }
+export const yeniDestek = (): Destek => ({ yardim: 0, teklif: null, kabul: false, son: 0, sonraki: 0 });
+export const destekKayit = (d: Destek): (number | string)[] => [d.yardim, d.teklif ?? '', d.kabul ? 1 : 0, d.son, d.sonraki];
+export function destekYukle(s: unknown): Destek {
+  if (!Array.isArray(s)) return yeniDestek();
+  const say = (x: unknown) => Math.max(0, Math.floor(Number(x) || 0)), teklif = DESTEK.sartli.yapilar.find((x) => x === s[1]) ?? null;
+  return { yardim: Math.min(2, say(s[0])) as YardimDuzey, teklif, kabul: !!teklif && s[2] === 1, son: say(s[3]), sonraki: say(s[4]) };
+}
+export function issizSayisi(nufus: number, is: number, hava: number): number {
+  const I = DESTEK.issiz, acik = Math.min(nufus * I.enCok, Math.max(0, nufus - is));
+  return Math.round(acik + (nufus - acik) * (I.olagan + I.durgun * Math.max(0, -hava)));
+}
+export function issizCeza(pay: number, yardim: YardimDuzey): number {
+  const R = DESTEK.refah;
+  return Math.round(Math.min(R.enCok, Math.max(0, pay - R.esik) * R.egim) * (1 - DESTEK.yardim.karsilar[yardim]));
+}
+export const destekOgut = (pay: number, yardim: YardimDuzey): DestekOgut => (yardim ? 'yardimVar' : pay > DESTEK.refah.esik ? 'yardimYok' : 'azIssiz');
 
 /** Durgun dönemde (`h` < 0) levha asılan dükkânlar: hep aynıları, dönem ağırlaştıkça artar. */
 export function kiralikDukkanlar(w: World, h: number): Building[] {

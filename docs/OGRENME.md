@@ -1193,3 +1193,6 @@ Bir şeyi seçince vazgeçtiğin en iyi öteki şeye fırsat maliyeti denir. Ken
 
 ## 471. Bileşik faiz nedir?
 10.000 liran ayda %0,3 kazanırsa ilk ay 30 lira gelir. İkinci ay faiz artık 10.030 liraya hesaplanır, yani faiz de faiz kazanır. Buna bileşik faiz denir. Borçta da aynı kural sana karşı çalışır: vade uzadıkça taksit küçülür, ama borç daha uzun süre durduğu için toplam faiz büyür.
+
+## 472. Şartlı destek neden tuzak olabilir?
+“Yarısını biz ödeyelim” denince her şey ucuz görünür. Ama öteki yarısını ve sonraki yıllar boyunca bakımını sen ödersin. Zaten gerekli olan bir yapı için destek büyük fırsattır; gerekmeyen bir yapıyı yalnızca indirimli diye yapmak ise pahalıya gelir. Mağazadaki indirimde de aynı soru geçerlidir: “İndirim olmasa da alır mıydım?”

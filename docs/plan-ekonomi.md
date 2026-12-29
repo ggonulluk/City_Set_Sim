@@ -45,6 +45,13 @@ Küçük kasaba indirimi devlet payına katılmadı, olduğu gibi kaldı (küç�
 - Ölçüm (deneme şehri): 10.000 🪙 için 12 ayda 620, 24 ayda 1.208, 36 ayda 1.808 🪙 faiz.
 - Eski küçük / büyük kredi sürüyorsa eski koşuluyla biter; destek krediye dönerse yine küçük kredi gelir.
 
+## 4. Sosyal yardım ve şartlı destek ✅ (`docs/gorsel-ekonomi-destek.png`)
+- Kod: `DESTEK` (`acik: false` = sekme ve işsizlik etkisi yok), `world.destek`, `world.issiz`, `yardimAyar`, `sartliCevap`, `sartliKur`.
+- **İşsiz:** olağan zamanda %2, tam durgun ayda yaklaşık %10; iş yeri azsa artar (en çok %20 daha). %3'ü geçince refah düşer (en çok 5 puan).
+- **Yardım:** kişi başına ayda 1,2 (temel) ya da 2,4 (güçlü); %14'ü alışveriş vergisi olarak döner.
+- **Şartlı destek:** devlet okul, sağlık ocağı, arıtma gibi on yapıdan birini önerir; kabul edip üç ayda kurarsan fiyatın yarısı geri gelir. Sonraki teklif: yapınca 6, geçince 4, söz tutulmayınca 10 ay sonra. Teklif, yapıya ihtiyaç olup olmadığına bakmaz.
+- Ölçüm (deneme şehri, durgun ay): yardım yok −168 🪙 / refah 64; temel −558 / 66; güçlü −949 / 68. Olağan ayda temel yardım 99 🪙.
+
 ## Kime
 Yalnızca **🧭 Usta Başkan** (12+ için önerilen tür). 🎨 Serbest Kur, 🪙 Şehir Başkanı ve Görev Modu bugünkü gibi kalır. Tek satırlık kapatma: `EKONOMI_USTA.acik`; her adımın kendi anahtarı da olur.
 
@@ -96,7 +103,7 @@ Bütçe kartına tek düğme: **📈 Ekonomi**. Ayrı kart, dört sekme: Durum, 
 1b. ✅ Başarı hibesi.
 2. ✅ Dış ticaret.
 3. ✅ Birikim ve kredi.
-4. Sosyal yardım ve şartlı destek.
+4. ✅ Sosyal yardım ve şartlı destek.
 5. Teşvik ve sonuç kartı.
 
 256 (şehirler arası ticaret) sonra 2. adımın üstüne kurulabilir: “dünya” yerine oyuncunun öteki şehri alıcı olur.

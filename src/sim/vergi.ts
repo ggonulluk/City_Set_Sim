@@ -18,6 +18,8 @@ export interface ButceGun {
   devlet: number; yenileme: number; eko: { calisan: number; isyeri: number; alisveris: number; fabrika: number; bekleyen: number };
   /** Dış ticaret: dışarı satılan malın vergisi (bekletilenin satışı içinde) ve dışarıdan alınanın parası. */
   disSatis: number; stokSatis: number; ithalat: number;
+  /** Sosyal yardım gideri ve alışverişten vergi olarak dönen kısmı (alisveris içinde). */
+  yardim: number; yardimDonus: number;
   /** Net eksiyse en büyük neden. */
   neden: ButceNedenId | null;
 }
