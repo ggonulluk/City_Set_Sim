@@ -117,6 +117,7 @@ hizmetler.HIZMET_RED.gemiYok
 hizmetler.hizmetVar
 hizmetler.IKONIK_METIN.dogru
 hizmetler.IKONIK_METIN.ipucu
+hizmetler.gercekKare
 hizmetler.gercekYerde
 hizmetler.hizmetAd
 hizmetler.hizmetIkon
