@@ -374,6 +374,7 @@ export class Events {
   quake(): void {
     this.shake = DEPREM.sarsinti;
     this.news.push({ text: DEPREM.haber, i: -1, j: -1 });
+    this.w.traffic.toplanma.sarsinti(); // SORULAR 270
     const homes = [...this.w.buildings.values()].filter((b) => b.zone && !this.list.some((e) => e.key === this.w.idx(b.i, b.j)));
     for (let k = 0; k < DEPREM.kontrol && homes.length; k++) {
       const [b] = homes.splice(Math.floor(this.rng.next() * homes.length), 1);

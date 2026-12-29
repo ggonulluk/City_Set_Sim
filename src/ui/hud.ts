@@ -36,7 +36,7 @@ import { cagaGore, hizmetAd, hizmetIkon, hizmetIpucu, hizmetVar, type HizmetId }
 import { CAG_BILGI, type Cag } from '../data/binalar';
 import { BRUSHES, type Brush } from '../sim/mapEdit';
 import { EKONOMI, HIZMET_FIYAT } from '../data/ekonomi';
-import { SUSLAR, SUS_GRUPLARI, susVar, type SusId } from '../data/suslar';
+import { SUSLAR, SUS_GRUPLARI, susVar, TOPLAN_KART, type SusId } from '../data/suslar';
 import type { Yas } from '../data/yas';
 import { PIST, RAYLAR, TELEFERIK, VAPUR } from '../data/raylar';
 import { BINA_AD, YIK_MODLARI } from '../data/katmanlar';
@@ -197,6 +197,7 @@ export interface HudActions {
   deleteSel(): void;
   /** Seçim kartında 🔀 Taşı: sonraki dokunuş öğeyi oraya götürür (sürüklemesiz, erişilebilir). */
   moveSel(): void;
+  tatbikat(): void;
   closeSel(): void;
   /** Not 18: seçili binanın renk sırasını aç/kapat; rengi ver (0: kendi rengi). */
   boyaAc(): void;
@@ -357,6 +358,7 @@ export class Hud {
         <button data-a="rotateSel" class="rot" aria-label="${T.secim.dondur}">↻ <small>${T.secim.dondur}</small></button>
         <button data-a="deleteSel" class="rot del" aria-label="${T.secim.sil}">🗑️ <small>${T.secim.sil}</small></button>
         <button data-a="moveSel" class="rot tas" aria-label="${T.secim.tasi}">🔀 <small>${T.secim.tasi}</small></button>
+        <button data-a="tatbikat" class="rot tatb" hidden aria-label="${TOPLAN_KART.dugme}">${TOPLAN_KART.ikon} <small>${TOPLAN_KART.dugme}</small></button>
         <button data-a="bulSel" class="rot bul" hidden aria-label="${T.bul.sonraki}">🔍 <small></small></button>
         <small class="stas">👆 ${T.secim.tasiyor}</small>
         <button data-a="closeSel" class="x" aria-label="${T.secim.kapat}">✖</button></div>
@@ -804,7 +806,7 @@ export class Hud {
     if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
   }
 
-  showSelection(sel: { sabit?: boolean; ikon: string; ad: string; calisan?: number; kargo?: { n: number; durum: string }; depo?: string; tasiyor?: boolean; bul?: { sira: number; adet: number }; koy?: KoyBilgi | null; takim?: TakimBilgi | null; uzay?: UzayBilgi | RampaBilgi | null } | null): void {
+  showSelection(sel: { sabit?: boolean; tatbikat?: boolean; ikon: string; ad: string; calisan?: number; kargo?: { n: number; durum: string }; depo?: string; tasiyor?: boolean; bul?: { sira: number; adet: number }; koy?: KoyBilgi | null; takim?: TakimBilgi | null; uzay?: UzayBilgi | RampaBilgi | null } | null): void {
     const el = this.root.querySelector<HTMLElement>('.selcard')!;
     el.hidden = !sel;
     if (!sel) return;
@@ -812,6 +814,7 @@ export class Hud {
     el.querySelector('b')!.textContent = sel.ad;
     el.classList.toggle('tasiyor', !!sel.tasiyor);
     el.querySelectorAll<HTMLElement>('[data-a="rotateSel"], [data-a="moveSel"]').forEach((d) => { d.hidden = !!sel.sabit; }); // göllü baraj dönmez, taşınmaz
+    el.querySelector<HTMLElement>('.tatb')!.hidden = !sel.tatbikat || !!sel.tasiyor;
     const sc = el.querySelector<HTMLElement>('.sc')!;
     sc.hidden = !sel.calisan || !!sel.tasiyor;
     sc.textContent = `👷 ${sel.calisan ?? 0}`; // Not 119: kaç kişi çalışıyor

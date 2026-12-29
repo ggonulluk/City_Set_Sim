@@ -42,6 +42,7 @@ import type { GunYer } from '../data/kisiGun';
 import { geziYeri, varisAmaci, type TakipAmac } from '../data/takip';
 import { Dugun } from './dugun';
 import { Taraftarlar } from './taraftar';
+import { Toplanma } from './toplanma';
 import type { KisiGun } from './kisiGun';
 import type { SporId } from '../data/takim';
 import { durakTuru, yolcuPose, Yolcular, durakAnahtar, ISKELE } from './yolcu';
@@ -234,7 +235,14 @@ export interface Walker {
   amac?: TakipAmac;
   /** Otobüs yolcusu (sim/yolcu.ts): gittiği durak, durumu, sabit yeri ve yürüdüğü nokta, sırası, evi. */
   durak?: number;
-  hal?: 'sira' | 'bekle' | 'bin' | 'yuru' | 'seyir';
+  hal?: 'sira' | 'bekle' | 'bin' | 'yuru' | 'seyir' | 'toplan';
+  /** Toplanma (sim/toplanma.ts): tabelanın karesi, dönüyor mu, evden çıkış gecikmesi (sn), alana girdiği nokta, `ara` içindeki adımı, ailesinin ortası. */
+  toplan?: number;
+  doner?: boolean;
+  gecik?: number;
+  kapi?: [number, number];
+  adim?: number;
+  orta?: [number, number];
   /** Taraftar (sim/taraftar.ts): takımının sporu (dönüşte de durur), gittiği tesis, izlemeye başladığı gün. */
   taraftar?: SporId;
   mac?: Building;
@@ -532,6 +540,8 @@ export class Traffic {
   /** Düğün konvoyu (SORULAR 208). */
   readonly dugun: Dugun;
   readonly taraftar: Taraftarlar;
+  /** SORULAR 270: sarsıntıdan sonra toplanma. */
+  readonly toplanma: Toplanma;
   /** Oyuncunun gününü izlediği kişi (SORULAR 231); kayda yazılmaz. */
   kisi: KisiGun | null = null;
   get sonrakiKimlik(): number { return this.nextId; }
@@ -559,6 +569,7 @@ export class Traffic {
     this.durakTalep = new DurakTalep(this, w);
     this.dugun = new Dugun(this);
     this.taraftar = new Taraftarlar(this.w as unknown as World, this);
+    this.toplanma = new Toplanma(this.w as unknown as World, this);
     this.load = new Float32Array(w.size * w.size);
     this.occ = new Uint16Array(w.size * w.size);
     this.links = new Uint8Array(w.size * w.size);
@@ -715,7 +726,7 @@ export class Traffic {
       // Not 111: dönüşsüz katlı karede dönen rota da geçersiz
       && !(q > 0 && q + 1 < p.length && this.w.katliDuzMu(k) && Math.abs(k - p[q - 1]) !== Math.abs(p[q + 1] - k))));
     const pa = this.w.paths;
-    this.walkers = this.walkers.filter((p) => p.nodes.slice(p.k).every((n) => r[n >> 2] || pa[n >> 2]));
+    this.walkers = this.walkers.filter((p) => p.hal === 'toplan' || p.nodes.slice(p.k).every((n) => r[n >> 2] || pa[n >> 2]));
   }
 
   /** Kalkan üst geçitten geçen ya da geçecek yayalar kaybolur (otoyolun ortasında kalmasınlar). */
@@ -2076,15 +2087,16 @@ export class Traffic {
   }
 
   private moveWalkers(dt: number, roadCount: number): void {
-    if (!this.homes.length) { this.walkers.length = 0; this.yolcular.icinde.length = 0; this.taraftar.icerde.length = 0; this.kisi = null; return; }
+    if (!this.homes.length) { this.walkers.length = 0; this.yolcular.icinde.length = 0; this.taraftar.icerde.length = 0; this.toplanma.olay = null; this.kisi = null; return; }
     this.kisi?.adim();
     this.taraftar.cik(dt);
+    this.toplanma.adimla();
     this.yolcular.trenler();
     this.yolcular.vapurlar();
     this.yolcular.iskeleYolcu();
     this.yolcular.temizle();
     this.durakTalep.step(dt);
-    const yolda = this.walkers.length + this.yolcular.icinde.length;
+    const yolda = this.walkers.length - this.toplanma.sayi() + this.yolcular.icinde.length;
     const target = Math.min(this.maxWalkers, Math.floor(this.w.population * (0.05 + this.walkShare * 0.3) * etkinlik(this.w.hour)), roadCount);
     // Yeni yayalar kademeli çıkar: eksik ne kadar çoksa o kadar hızlı
     if (yolda < target) {
@@ -2096,6 +2108,8 @@ export class Traffic {
     this.zebraWait.clear();
     for (const p of this.walkers) {
       if (p.hal === 'seyir') { if (!this.taraftar.adim(p, dt, TRAFIK.yayaHizi)) done.push(p); continue; }
+      if (p.hal === 'toplan') { this.toplanma.adim(p, dt, TRAFIK.yayaHizi); continue; }
+      if (p.gecik) { p.gecik = Math.max(0, p.gecik - dt); p.wait = 0.1; continue; }
       if (p.hal) { if (!this.yolcular.adim(p, dt, TRAFIK.yayaHizi)) done.push(p); continue; }
       let step = TRAFIK.yayaHizi * dt;
       while (step > 0) {
@@ -2116,7 +2130,7 @@ export class Traffic {
         p.t = 0;
         p.k++;
         p.crossing = -1;
-        if (p.k >= p.nodes.length - 1) { if (p.durak !== undefined) this.yolcular.vardi(p); else if (p.mac && this.taraftar.vardi(p)) break; else { this.kisi?.vardi(p); done.push(p); } break; }
+        if (p.k >= p.nodes.length - 1) { if (p.durak !== undefined) this.yolcular.vardi(p); else if ((p.mac && this.taraftar.vardi(p)) || (p.toplan !== undefined && this.toplanma.vardi(p))) break; else { this.kisi?.vardi(p); done.push(p); } break; }
         p.cur = p.nodes[p.k] >> 2;
       }
       if (p.crossing >= 0) this.pedCross.add(p.crossing);

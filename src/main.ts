@@ -122,7 +122,7 @@ import { SURUS, SURUS_KART, SURUS_METIN } from './data/surus';
 import { okTusu, Surus, surulur, surusSart, turKur } from './sim/surus';
 import { SurusView } from './render/surusView';
 import { SurusKart, type SurusOk } from './ui/surusKart';
-import { BALIK_METIN, KORDON_SUS, SUSLAR, susVar, TERAS_METIN, TOPLANMA_METIN, toplanmaKart } from './data/suslar';
+import { BALIK_METIN, KORDON_SUS, SUSLAR, susVar, TERAS_METIN, TOPLAN, TOPLAN_METIN, TOPLANMA, TOPLANMA_METIN, toplanmaKart } from './data/suslar';
 import { TANITIM, type TanitimId } from './data/tanitim';
 import { cornerHeight, deckHeightAt } from './sim/terrain';
 import { DUGUN_METIN } from './data/dugun';
@@ -1133,7 +1133,7 @@ function select(t: { i: number; j: number } | null, sessiz = false): void {
   const ayni = b ? kurulanlar(world, b.service!) : [];
   const cati = depoCati(b);
   const koy = muhtarBilgi(), takim = takimBilgi(world, b ?? undefined), uzay = uzayKartBilgi(b);
-  hud.showSelection({ sabit: !!b?.gol, ikon: info.ikon, ad: info.ad, koy, takim, uzay, kargo, depo: cati ? SU_YONETIM_KART.cati(cati.catilar.length, cati.ortak) + (cati.catilar.length ? SU_YONETIM_KART.oran(Math.round(cati.oran * 100)) : '') : r.kind === 'sus' && r.id === 'toplanma' ? toplanmaSatir(world.idx(t!.i, t!.j)) : undefined, calisan: b ? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
+  hud.showSelection({ sabit: !!b?.gol, tatbikat: r.kind === 'sus' && r.id === 'toplanma' && TOPLAN.acik && !toplanmaAlani(world, world.idx(t!.i, t!.j)).eksik, ikon: info.ikon, ad: info.ad, koy, takim, uzay, kargo, depo: cati ? SU_YONETIM_KART.cati(cati.catilar.length, cati.ortak) + (cati.catilar.length ? SU_YONETIM_KART.oran(Math.round(cati.oran * 100)) : '') : r.kind === 'sus' && r.id === 'toplanma' ? toplanmaSatir(world.idx(t!.i, t!.j)) : undefined, calisan: b ? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
   if (cati && !sessiz) depoParlat(cati);
   if (sessiz) return; // 🔍 ile gezerken aynı ad her adımda yeniden okunmasın
   // Not 83: ad 🏗️ Yapım ile, ipucu 💡 İpuçları ile; ipucu ilk birkaç kez okunur, sonra kendiliğinden susar
@@ -1505,7 +1505,7 @@ function showWorld(w: World, keepCam = false): void {
   cityView = new CityView(world);
   cityView.setTrafficVisible(trafficMode);
   buildingView = new BuildingView(world);
-  carView = new CarView(world, world.traffic.maxCars, world.traffic.maxWalkers);
+  carView = new CarView(world, world.traffic.maxCars, world.traffic.maxWalkers + TOPLANMA.enCok);
   junctionView = new JunctionView(world);
   iconView = new IconView(ICONS);
   iconView.group.userData.noAO = true; // son işlemde simge balonları AO almasın (gri hale)
@@ -1886,6 +1886,13 @@ const hud = new Hud(document.getElementById('hud')!, {
     sound.play('tik');
   },
   bulHizmet: () => { bul(tools.service, bulSon?.id === tools.service ? bulSon : null); bulGuncelle(); },
+  // SORULAR 270: tatbikat
+  tatbikat: () => {
+    if (!selected) return;
+    const s = world.traffic.toplanma.tatbikat(world.idx(selected.i, selected.j));
+    if (s === 'basladi') select(null); // kart alanı örtmesin; haberi oyun söyler
+    else hud.say(TOPLAN_METIN[s], -1, -1, null);
+  },
   moveSel: () => {
     if (!selected) return;
     const r = world.rotatable(selected.i, selected.j);

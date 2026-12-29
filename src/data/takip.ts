@@ -11,6 +11,7 @@ export type TakipAmac =
   | 'dugun' | 'gezi' | 'biryer' | 'yayaGezi' | 'yayaBiryer' | 'yayaOkul' | 'yayaOkulEv'
   | 'yayaIs' | 'yayaEv' | 'yayaDukkan' | 'yayaZiyaret' | 'yayaDurak'
   | 'yayaOtobus' | 'yayaBekler' | 'yayaBindi' | 'yayaIndi'
+  | 'yayaToplan' | 'yayaToplandi' | 'yayaToplanEv'
   | 'yayaMac' | 'yayaSeyir' | 'yayaMacSevinc' | 'yayaMacEv'
   | 'rayYuru' | 'rayBekler' | 'rayBindi' | 'rayIndi' | 'rayDisari' | 'rayKonuk'
   | 'vapurYuru' | 'vapurBekler' | 'vapurBindi' | 'vapurIndi' | 'aktarma';
@@ -40,6 +41,7 @@ const YOLCU_ZINCIR = ['🚶 Yürü', '🚏 Bekle', '🚌 Bin', '👋 İn'];
 const RAY_ZINCIR = ['🚶 Yürü', '🚉 Bekle', '🚆 Bin', '👋 İn'];
 
 const VAPUR_ZINCIR = ['🚶 Yürü', '⚓ Bekle', '⛴️ Bin', '👋 İn'];
+const TOPLAN_ZINCIR = ['🏠 Ev', '🚶 Yürü', '👪 Buluş', '🏠 Ev'];
 const MAC_ZINCIR = ['🏠 Ev', '🚶 Yürü', '📣 Maç', '🏠 Ev'];
 
 export const TAKIP: Record<TakipAmac, TakipAnlatim> = {
@@ -110,6 +112,9 @@ export const TAKIP: Record<TakipAmac, TakipAnlatim> = {
   yayaBiryer: { ikon: '🚶', yolda: 'Şehirde bir yere yürüyor.', vardi: 'Gideceği yere vardı.' },
   yayaOkul: { ikon: '🎒', yolda: 'Çantasını aldı, okula yürüyor.', vardi: 'Okula vardı. Arkadaşları onu bekliyor!' },
   yayaOkulEv: { ikon: '🎒', yolda: 'Okul bitti, evine yürüyor.', vardi: 'Evine vardı. Şimdi oyun zamanı!' },
+  yayaToplan: { ikon: '👪', yolda: 'Ailesiyle toplanma alanına yürüyor.', vardi: 'Evine döndü.', zincir: { adimlar: TOPLAN_ZINCIR, simdi: 1 } },
+  yayaToplandi: { ikon: '👪', yolda: 'Toplanma alanında ailesiyle bekliyor.', vardi: 'Evine döndü.', zincir: { adimlar: TOPLAN_ZINCIR, simdi: 2 } },
+  yayaToplanEv: { ikon: '👪', yolda: 'Toplanma bitti, ailesiyle evine dönüyor.', vardi: 'Evine döndü.', zincir: { adimlar: TOPLAN_ZINCIR, simdi: 3 } },
   yayaMac: { ikon: '📣', yolda: 'Atkısını taktı, takımının maçına yürüyor.', vardi: 'Maç yerine vardı. Haydi takım!', zincir: { adimlar: MAC_ZINCIR, simdi: 1 } },
   yayaSeyir: { ikon: '📣', yolda: 'Maçı izliyor, takımına tezahürat yapıyor.', vardi: 'Maç bitti, evine gitti.', zincir: { adimlar: MAC_ZINCIR, simdi: 2 } },
   yayaMacSevinc: { ikon: '🎉', yolda: 'Takımı kazandı! Sevinçle evine dönüyor.', vardi: 'Evine vardı. Maçı ailesine anlatacak!', zincir: { adimlar: MAC_ZINCIR, simdi: 3 } },

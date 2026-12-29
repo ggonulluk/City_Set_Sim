@@ -1154,3 +1154,6 @@ Dağ haritalarında kıvrılan çizgiler vardır: aynı çizgi üzerindeki her y
 
 ## 458. Dalga dalga arama
 Oyun "hangi evler buraya yürüyebilir?" sorusunu suya atılan taş gibi çözer. Tabelanın yanındaki kaldırımdan başlar, her turda bir kare öteye yayılır, 20. karede durur. Dalganın değdiği evler sayılır. Böylece her ev için ayrı ayrı yol aramak gerekmez. Buna genişlik öncelikli arama denir; harita uygulamaları da benzer yöntemler kullanır.
+
+## 459. Geldiğin yoldan dönmek
+Toplanan aileler eve dönerken oyun yeni bir yol aramaz. Gelirken geçtikleri köşelerin listesini ters çevirir, sondan başa okur. Bu hem işlemciyi yormaz hem de kişi yolun ortasındayken bile çalışır: yalnızca yönü değişir, yeri değişmez. Test bunu şöyle denetler: hiç kimse bir anda bir adımdan uzağa gidemez.

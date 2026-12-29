@@ -1,6 +1,6 @@
 # Afet toplanma alanı (SORULAR 270)
 
-**Durum (2026-12-29): A-F onaylı. 1. adım yapıldı (`docs/gorsel-toplanma.png`), sırada 2. adım.** Taslak: `docs/gorsel-toplanma-taslak.png` (ayrı bir kopyada, oyunun kendi çizimiyle).
+**Durum (2026-12-29): A-F onaylı. 1. adım (`docs/gorsel-toplanma.png`) ve 2. adım (`docs/gorsel-toplanma-tatbikat.png`) yapıldı, sırada 3. adım.** Taslak: `docs/gorsel-toplanma-taslak.png` (ayrı bir kopyada, oyunun kendi çizimiyle).
 
 ## Amaç
 Çocuk şunu öğrensin: sarsıntı bitince binadan çıkılır, açık bir yerde toplanılır; o yer önceden bellidir. Bütün yaşlar için. Dil sakin kalır: kimse yaralanmaz, bina yıkılmaz (bugünkü kural).
@@ -48,7 +48,8 @@ Refah kartında yeni satır: 🟢 **Hazırlık**.
 
 ## Adımlar (her biri ayrı commit, ayrı birleştirme, tek satırlık kapatma)
 1. ✅ Tabela, yer uygunluğu, kart, demo şehir (`TOPLANMA.acik`, src/sim/toplanma.ts, tests/toplanma.test.ts). Kartta kişi sayısı yerine boş kare yazar: "57 kişi, 164 ev" yetmiyormuş gibi okunuyordu. Park ve patika açık yer sayılır; boyalı bölge sayılmaz (yarın bina çıkar).
-2. Sarsıntıda ve tatbikatta toplanma, dağılma, haberler; trafik ölçümü.
+2. ✅ Toplanma ve tatbikat (`TOPLAN.acik`, sınıf `Toplanma` src/sim/toplanma.ts, `traffic.toplanma`). Üç kişilik aileler sırayla çıkar, açık karelerde durur, son aile varınca 14 saniye bekler (en geç 75 saniyede) ve aynı yoldan döner. Birden çok tabela varsa 60 kişi paylaşılır (en çok 5 alan). Günde bir tatbikat sınırı kayda girmez: oyun kapanıp açılırsa aynı gün yeniden yapılabilir.
+   Ölçüm (demo şehir, 54 kişi, 8'er koşu, 120 saniyede biten yolculuk): sabah 462 ± 7 → 456 ± 9, akşam 375 ± 7 → 379 ± 6. Ölçülebilir yavaşlama yok.
 3. Hazırlık satırı, ilk sarsıntı önerisi, görev.
 
 ## Kaynaklar (2026-12-29)

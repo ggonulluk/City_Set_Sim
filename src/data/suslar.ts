@@ -56,6 +56,18 @@ export const TERAS = { acik: true, basamak: 0.42, egim: 0.15 };
 export const TERAS_METIN = { duz: 'Teras yamaca yapılır. Eğimli bir yer seç.' };
 /** Afet toplanma alanı (SORULAR 270). `acik: false` düğmeyi gizler, kurulmuş olan kalır. `yaricap`: tabelanın çevresi (5×5); `kareKisi`: açık kare başına kişi; `yol`: yürüyüş (kare); `caglar`: yeşil tabela bugünün işareti. */
 export const TOPLANMA = { acik: true, yaricap: 2, kareKisi: 3, enCok: 60, enAzKare: 9, yol: 20, caglar: ['gunumuz', 'gelecek'] as Cag[] };
+/** Toplanma ve tatbikat. `acik: false`: tabela durur, kimse yürümez, düğme çıkmaz. Süreler saniye; `aile`: açık kareye bir aile, `enCokAlan`: aynı anda en çok tabela. */
+export const TOPLAN = { acik: true, gecikme: 4, aile: 3, aileAra: 0.3, bekle: 14, enCok: 75, enCokAlan: 5 };
+/** Okunan cümleler: sarsıntı ve tatbikat. */
+export const TOPLAN_METIN = {
+  basladi: 'Aileler toplanma alanına yürüyor.',
+  bitti: 'Her şey yolunda. Herkes evine dönüyor.',
+  tatbikat: 'Tatbikat başladı! Aileler toplanma alanına yürüyor.',
+  tatbikatBitti: 'Tatbikat bitti. Herkes toplanma alanının yolunu öğrendi.',
+  bugun: 'Bugün tatbikat yapıldı. Yarın yine yapabilirsin.',
+  mesgul: 'Şimdi şehirde önemli bir iş var. Tatbikatı biraz sonra yap.',
+};
+export const TOPLAN_KART = { dugme: 'Tatbikat yap', ikon: '🏃' };
 /** Okunan cümleler: tabela kurulunca. */
 export const TOPLANMA_METIN = {
   dar: 'Burası dar. Çevresi daha açık bir yer seç.',
