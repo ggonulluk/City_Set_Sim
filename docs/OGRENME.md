@@ -1148,3 +1148,6 @@ Oyun ağaçları tek tek değil, “bu karede ağaç var” diye kaydeder; dosya
 
 ## 456. Haritadaki çizgiler
 Dağ haritalarında kıvrılan çizgiler vardır: aynı çizgi üzerindeki her yer aynı yüksekliktedir. Bunlara eş yükselti eğrisi denir. Çizgiler sıksa yamaç dik, seyrekse yumuşaktır. Teras duvarları da bu çizgileri izler; o yüzden dik yerde basamaklar daralır, yumuşak yerde genişler. Gerçek çiftçiler de yamaçta toprağı ve suyu tutmak için böyle teras yapar.
+
+## 457. Ölçümdeki oynama payı
+"435 ± 10" şu demek: aynı denemeyi yeniden yaparsan sonuç aşağı yukarı 425 ile 445 arasında çıkar. Trafikte zar olduğu için her koşu biraz farklıdır. İki sonuç birbirine bu pay kadar yakınsa "bu daha iyi" denmez, fark rastlantı olabilir. Bu yüzden bir kez değil birkaç kez ölçülür ve pay da söylenir.
