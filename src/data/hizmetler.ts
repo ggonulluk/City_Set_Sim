@@ -2,8 +2,8 @@ import { GAR } from './gar';
 import { GEMI_METIN } from './gemi';
 import { KOY_METIN } from './koy';
 import { HAVALIMANI } from './havalimani';
-import { ISTANBUL_YER, sehirKare } from './istanbulYer';
-import type { MapType } from './haritalar';
+import { ISTANBUL_YER, IZMIR_YER, sehirKare } from './istanbulYer';
+import { SEHIRLER, type MapType } from './haritalar';
 import type { Cag } from './binalar';
 /**
  * Hizmet binaları. Her biri çevresindeki karelere bir "hizmet" (kapsama) sağlar.
@@ -67,7 +67,7 @@ export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: st
 export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum' | 'kayak' | 'restoran'
   | 'postane' | 'kargo' | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat' | 'santral' | 'ciftlik' | 'bahce' | 'balikci' | 'benzinci' | 'tamirci' | 'liman'
   | 'tarla' | 'ambar' | 'firin' | 'market' | 'tasocagi' | 'maden' | 'geridonusum' | 'barinak' | 'baraj' | 'yagmurdeposu' | 'kutuphane' | 'basketbol' | 'tenis' | 'havuz'
-  | 'ayasofya' | 'sultanahmet' | 'suleymaniye' | 'galata' | 'kizkulesi' | 'havalimani' | 'topkapi' | 'dolmabahce' | 'beylerbeyi' | 'pazar' | 'otel' | 'teknoloji' | 'firlatma' | 'haydarpasa' | 'trenGari' | 'saglikOcagi';
+  | 'ayasofya' | 'sultanahmet' | 'suleymaniye' | 'galata' | 'kizkulesi' | 'havalimani' | 'topkapi' | 'dolmabahce' | 'beylerbeyi' | 'pazar' | 'otel' | 'teknoloji' | 'firlatma' | 'haydarpasa' | 'trenGari' | 'saglikOcagi' | 'izmirSaat' | 'asansor' | 'kadifekale';
 
 export interface HizmetTanimi {
   ad: string;
@@ -221,6 +221,10 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   topkapi: { ad: 'Topkapı Sarayı', ikon: '🏰', boyut: 2, uzun: 3, kapsam: { mutluluk: [14, 1] }, ziyaret: 30, calisan: 12, meslek: 'Rehber', turistik: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.topkapi, ipucu: 'Topkapı Sarayı: padişahlar yüzyıllarca burada yaşadı. Avlular, sivri kuleli kapı, Adalet Kulesi ve mutfak bacaları. Gerçek yeri Sarayburnu, Ayasofya\'nın hemen arkası. Patika da yeter' },
   dolmabahce: { ad: 'Dolmabahçe Sarayı', ikon: '🏛️', boyut: 1, uzun: 3, kapsam: { mutluluk: [12, 1] }, ziyaret: 24, calisan: 10, meslek: 'Rehber', turistik: true, kiyi: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.dolmabahce, ipucu: 'Dolmabahçe Sarayı: deniz kıyısında upuzun beyaz saray, ortasındaki büyük salonda dev bir avize var. Kıyıya kurulur; gerçek yeri Beşiktaş, Boğaz\'ın Avrupa yakası' },
   beylerbeyi: { ad: 'Beylerbeyi Sarayı', ikon: '🏛️', boyut: 1, uzun: 2, kapsam: { mutluluk: [10, 0.8] }, ziyaret: 18, calisan: 8, meslek: 'Rehber', turistik: true, kiyi: true, harita: ['istanbul'], tek: true, gercekYer: ISTANBUL_YER.beylerbeyi, ipucu: 'Beylerbeyi Sarayı: Boğaz kıyısında beyaz yazlık saray, iki küçük deniz köşkü var. Kıyıya kurulur; gerçek yeri Asya yakası, Boğaz Köprüsü\'nün dibi' },
+  // SORULAR 254: İzmir'in ikonik yapıları (model `render/izmir.ts`)
+  izmirSaat: { ad: 'İzmir Saat Kulesi', ikon: '🕰️', boyut: 1, kapsam: { mutluluk: [8, 0.8] }, ziyaret: 16, calisan: 4, meslek: 'Rehber', turistik: true, harita: ['izmir'], tek: true, gercekYer: IZMIR_YER.saatKulesi, ipucu: 'İzmir Saat Kulesi: yüz yıldan eski, incecik taş kule. Dibinde küçük çeşmeler var. Gerçek yeri Konak, körfezin kıyısı. Patika da yeter' },
+  asansor: { ad: 'Tarihî Asansör', ikon: '🔼', boyut: 1, kapsam: { mutluluk: [8, 0.8] }, ziyaret: 16, calisan: 4, meslek: 'Rehber', turistik: true, harita: ['izmir'], tek: true, gercekYer: IZMIR_YER.asansor, ipucu: 'Tarihî Asansör: aşağıdaki sokağı tepedeki sokağa bağlar. Eskiden buharla çalışırdı, şimdi elektrikle çalışır. Gerçek yeri Karataş, Konak\'ın batısı. Patika da yeter' },
+  kadifekale: { ad: 'Kadifekale', ikon: '🏰', boyut: 2, kapsam: { mutluluk: [12, 1] }, ziyaret: 24, calisan: 8, meslek: 'Rehber', turistik: true, harita: ['izmir'], tek: true, gercekYer: IZMIR_YER.kadifekale, ipucu: 'Kadifekale: tepedeki çok eski kale. Surlarından bütün körfez görünür. Gerçek yeri Konak\'ın arkasındaki tepe. Patika da yeter' },
   // SORULAR 236: sırtı raya döner (`data/gar.ts`)
   trenGari: { ad: 'Tren garı', ikon: '🚂', boyut: 1, uzun: 3, kapsam: {}, rayYani: true, calisan: 10, meslek: 'Makinist', ipucu: 'Tren garı: tren rayının yanına kurulur, istasyonu da içindedir. Uzaktaki evlerden bile yolcu gelir' },
   // SORULAR 239: gar. Raysız da kurulur; model `render/gar.ts`
@@ -285,7 +289,7 @@ export const HIZMET_RED_SOZ: Partial<Record<HizmetRed, string>> = {
 };
 
 export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'postane', 'kargo', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak',
-  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'ambar', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'liman', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'basketbol', 'tenis', 'havuz', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'havalimani', 'topkapi', 'dolmabahce', 'beylerbeyi', 'pazar', 'otel', 'teknoloji', 'firlatma', 'haydarpasa', 'trenGari', 'saglikOcagi'];
+  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'ambar', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'liman', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'basketbol', 'tenis', 'havuz', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'havalimani', 'topkapi', 'dolmabahce', 'beylerbeyi', 'pazar', 'otel', 'teknoloji', 'firlatma', 'haydarpasa', 'trenGari', 'saglikOcagi', 'izmirSaat', 'asansor', 'kadifekale'];
 
 /** Sağlık ocakları 1961'deki yasayla kuruldu; önceki mahalle sağlık yapısı. */
 const DISPANSER = { ad: 'Dispanser', ipucu: 'Dispanser: mahallenin küçük sağlık yapısı. Evler büyür, apartmanlar ise hastane ister' };
@@ -322,6 +326,7 @@ export const CAG_HIZMET: Partial<Record<Cag, Partial<Record<HizmetId, { ad?: str
 export function hizmetVar(id: HizmetId, cag: Cag, map?: MapType): boolean {
   const d = HIZMETLER[id];
   if ((d.rayYani && !GAR.acik) || (id === 'saglikOcagi' && !SAGLIK_OCAGI.acik)) return false;
+  if (d.harita && !SEHIRLER.yapilar && !d.harita.includes('istanbul')) return false;
   return (!d.caglar || d.caglar.includes(cag)) && (!d.harita || (!!map && d.harita.includes(map)));
 }
 

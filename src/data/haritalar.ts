@@ -30,7 +30,7 @@ export interface MapSettings {
 }
 
 /** Türkiye şehir haritaları (SORULAR 254). `acik: false`: yeni şehirler listeden çıkar, İstanbul eski yerinde durur (kayıtlı şehirler yine açılır). */
-export const SEHIRLER = { acik: true };
+export const SEHIRLER = { acik: true, /** İstanbul dışındaki şehirlerin ikonik yapıları. */ yapilar: true };
 
 export const HARITALAR: Record<MapType, MapSettings> = {
   vadi: { ad: 'Nehir vadisi', ikon: '🏞️', aciklama: 'Dağ, göl ve nehir. Dengeli bir başlangıç.', dagYaricap: 0.42, dagYukseklik: 1, gol: 1, ada: false, orman: 0.18 },

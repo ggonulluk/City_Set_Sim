@@ -42,4 +42,5 @@ export const HIZMET_GRUPLARI: { ad: string; kisa: string; idler: HizmetId[] }[] 
   { ad: '📷 Turistik yerler', kisa: 'Gezi', idler: ['heykel', 'anit', 'saat', 'muze', 'buyukAnit', 'otel'] },
   { ad: '⛰️ Dağ', kisa: 'Dağ', idler: ['kayak', 'restoran'] },
   { ad: '🌉 İstanbul', kisa: 'İstanbul', idler: ['ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'topkapi', 'dolmabahce', 'beylerbeyi', 'haydarpasa'] },
+  { ad: '⛵ İzmir', kisa: 'İzmir', idler: ['izmirSaat', 'asansor', 'kadifekale'] },
 ];

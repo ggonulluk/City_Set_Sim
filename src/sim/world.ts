@@ -137,7 +137,7 @@ export const ROAD_REACH = 3;
 /** Yalnızca patikayla bağlanması yeten hizmetler (araç gerekmez). */
 // Not 42: anıt ve heykele patika da yeter; Not 8: tarlaya da (traktör yolu sayılır)
 // Yayayla gidilen yapılar: patika da yeter. Tarihî yarımadanın camileri ve Ayasofya da (Not 69: dar sokaklı, yaya bölgesi)
-const YAYA_YETER = new Set<HizmetId>(['park', 'cami', 'kilise', 'heykel', 'anit', 'buyukAnit', 'saat', 'tarla', 'ayasofya', 'sultanahmet', 'suleymaniye', 'topkapi', 'haydarpasa', 'basketbol', 'tenis', 'havuz', 'pazar']);
+const YAYA_YETER = new Set<HizmetId>(['park', 'cami', 'kilise', 'heykel', 'anit', 'buyukAnit', 'saat', 'tarla', 'ayasofya', 'sultanahmet', 'suleymaniye', 'topkapi', 'haydarpasa', 'izmirSaat', 'asansor', 'kadifekale', 'basketbol', 'tenis', 'havuz', 'pazar']);
 /**
  * Not 72: araç çıkaran hizmetler (ekip aracı, kamyon, otobüs, otopark). Bunlar yol ister; geri kalanlara
  * ana yola bağlanan patika ağı da yeter (patika binalar arasında dolanıp sonunda ana yola çıkıyorsa).

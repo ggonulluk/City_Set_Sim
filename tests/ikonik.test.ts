@@ -9,7 +9,7 @@ import { SERVICE_MODELS } from '../src/render/buildingView';
 import { ucgen } from '../src/render/lod';
 
 /** Not 63: İstanbul'un ikonik yapıları. */
-const IKONLAR = HIZMET_SIRASI.filter((id) => HIZMETLER[id].gercekYer);
+const IKONLAR = HIZMET_SIRASI.filter((id) => HIZMETLER[id].gercekYer && HIZMETLER[id].harita?.includes('istanbul'));
 
 function dunya(map: 'istanbul' | 'vadi') {
   const w = new World(5, 64, { flat: true, map });

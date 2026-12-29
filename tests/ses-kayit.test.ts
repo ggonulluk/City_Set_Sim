@@ -70,7 +70,7 @@ describe('okunan cümleler tarayıcı sesine düşmez (Not 135)', () => {
       const r = HIZMET_RED[k];
       expect(okunur(HIZMET_RED_SOZ[k] ?? (typeof r === 'string' ? r : r(HIZMETLER.park.ad))), k).toEqual([]);
     }
-    for (const id of ['ayasofya', 'galata', 'kizkulesi'] as const) {
+    for (const id of ['ayasofya', 'galata', 'kizkulesi', 'izmirSaat', 'asansor', 'kadifekale'] as const) {
       expect(okunur(`${HIZMETLER[id].ad}. ${IKONIK_METIN.dogruSoz}`)).toEqual([]);
       expect(okunur(`${HIZMETLER[id].ad}. ${IKONIK_METIN.ipucuSoz}`)).toEqual([]);
     }

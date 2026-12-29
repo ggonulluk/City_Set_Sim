@@ -11,6 +11,7 @@ import { gfx } from './quality';
 import { CATI_DEGIL, DUKKAN, dukkanYap } from './dukkan';
 import { stadyumModel } from './stadyum';
 import { haydarpasaModel, trenGariModel } from './gar';
+import { asansorModel, izmirSaatModel, kadifekaleModel } from './izmir';
 import { GeoBuilder } from './geo';
 import { kanat } from './tekne';
 import { CEVRE_PENCERE, cevrePencere } from './cevrePencere';
@@ -1780,6 +1781,9 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     tree(g, -0.75, -0.75, 0.8); tree(g, -0.8, -0.35, 0.6);
     return g.build();
   },
+  'hizmet-izmirSaat': izmirSaatModel,
+  'hizmet-asansor': asansorModel,
+  'hizmet-kadifekale': kadifekaleModel,
   'hizmet-galata': () => {
     const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, BASE).box(0.94, 0.02, 0.94, 0, 0, 0, '#cfc6b4');
     const TAS = '#b9a68a', SIRA = '#a8957a', PEN = '#4a3a2c';

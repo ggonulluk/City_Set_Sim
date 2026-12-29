@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { HARITA_BOYU, HARITA_KAYNAK, HARITA_TURLERI, haritaBoyu, HARITALAR, type MapType } from '../src/data/haritalar';
-import { gercekKare, HIZMET_SIRASI, HIZMETLER } from '../src/data/hizmetler';
+import { HIZMET_GRUPLARI } from '../src/data/menu';
+import { SERVICE_MODELS } from '../src/render/buildingView';
+import { ucgen } from '../src/render/lod';
+import { gercekKareler } from '../src/sim/yerIpucu';
+import { HARITA_BOYU, HARITA_KAYNAK, HARITA_TURLERI, haritaBoyu, HARITALAR, SEHIRLER, type MapType } from '../src/data/haritalar';
+import { gercekKare, gercekYerde, HIZMET_SIRASI, HIZMETLER, hizmetVar } from '../src/data/hizmetler';
 import { istanbulKare, IZMIR_YER, sehirKare } from '../src/data/istanbulYer';
 import { SEHIR_VERI } from '../src/data/sehirler';
 import { cornerHeight, generateTerrain, isBuildable, Tile, type Terrain } from '../src/sim/terrain';
@@ -66,6 +70,41 @@ describe('Türkiye şehir haritaları (SORULAR 254)', () => {
   it('İzmir\'de baraja yer vardır (su yönetimi tıkanmaz)', () => {
     const w = new World(42, N, { map: 'izmir' }); w.mode = 'serbest';
     expect(barajYeri(w)).not.toBeNull();
+  });
+
+  const yapilar = HIZMET_SIRASI.filter((x) => HIZMETLER[x].harita && !HIZMETLER[x].harita!.includes('istanbul'));
+
+  it('şehir yapıları yalnızca kendi haritasında, birer tane, kendi sekmesinde; modelleri bütçede', () => {
+    expect(yapilar.filter((x) => HIZMETLER[x].harita!.includes('izmir'))).toEqual(['izmirSaat', 'asansor', 'kadifekale']);
+    for (const id of yapilar) {
+      const h = HIZMETLER[id].harita![0];
+      expect([hizmetVar(id, 'gunumuz', h), hizmetVar(id, 'gunumuz', 'istanbul'), hizmetVar(id, 'gunumuz', 'vadi'), HIZMETLER[id].tek]).toEqual([true, false, false, true]);
+      const g = HIZMET_GRUPLARI.find((x) => x.idler.includes(id))!;
+      expect(g.idler.every((x) => HIZMETLER[x].harita?.[0] === h), id).toBe(true);
+      expect(ucgen(SERVICE_MODELS[`hizmet-${id}`]()), id).toBeLessThanOrEqual(5000);
+    }
+  });
+
+  it('gerçek yerine kurulur, "doğru yer" olur; üçü birlikte sığar, patika yeter, kayıttan döner', () => {
+    const w = new World(42, N, { map: 'izmir' }); w.mode = 'serbest';
+    for (const id of yapilar) {
+      const l = gercekKareler(w, id); expect(l.length, id).toBeGreaterThan(0);
+      const [x, z] = gercekKare(id, N)!, uz = (k: number) => Math.hypot((k % N) + 0.5 - x, Math.floor(k / N) + 0.5 - z), k = l.reduce((a, b) => (uz(b) < uz(a) ? b : a));
+      expect(uz(k), id).toBeLessThan(4);
+      const y = w.hizmetYeri(k % N, Math.floor(k / N), id);
+      expect(w.placeService(y.i, y.j, id, y.yon), id).toBe(true);
+      expect(gercekYerde(id, y.i, y.j, N), id).toBe(true);
+      const b = w.buildingAt(y.i, y.j)!, n = b.w ?? 1;
+      w.placePaths(Array.from({ length: n }, (_, q) => [y.i + q, y.j + n] as [number, number]));
+      expect(w.serviceConnected(b), id).toBe(true);
+    }
+    const g = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
+    for (const id of yapilar) expect(g.serviceCount(id), id).toBe(1);
+  });
+
+  it('kapatınca şehir yapıları kurulamaz, İstanbul etkilenmez', () => {
+    SEHIRLER.yapilar = false;
+    try { expect([hizmetVar('kadifekale', 'gunumuz', 'izmir'), hizmetVar('galata', 'gunumuz', 'istanbul')]).toEqual([false, true]); } finally { SEHIRLER.yapilar = true; }
   });
 
   it('ikonik yapının yeri kendi haritasına göre bulunur; İstanbul aynı kalır', () => {

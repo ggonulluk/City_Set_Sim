@@ -36,7 +36,7 @@ describe('kurulacak yer ipucu (Not 131)', () => {
     expect(b.filter((k) => a.has(k))).toEqual([]);
   });
   it.each([64, 128])('İstanbul (%i): sekiz ikonik yapının gerçek yeri gösterilir ve oraya kurulunca "doğru yer" olur', (N) => {
-    for (const id of HIZMET_SIRASI.filter((x) => HIZMETLER[x].gercekYer)) {
+    for (const id of HIZMET_SIRASI.filter((x) => HIZMETLER[x].gercekYer && HIZMETLER[x].harita!.includes('istanbul'))) {
       const w = new World(42, N, { map: 'istanbul' });
       w.mode = 'serbest';
       const l = gercekKareler(w, id);

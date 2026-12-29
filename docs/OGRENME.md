@@ -1166,3 +1166,6 @@ Dünya'nın yüksekliği uydu ve uçaklardan ölçüldü. Bu ölçümler resim g
 
 ## 462. Yayınlanan harita neden değişmez?
 Oyun kaydı bütün dağları tek tek yazmaz; "İzmir haritası" der ve üstüne senin yaptıklarını ekler. Dosya küçük kalır. Ama haritanın verisi sonradan değişirse eski kayıttaki yollar bir gün denizin içinde uyanabilir. Bu yüzden bir test verinin parmak izini saklar: tek bir sayı bile değişse test durur ve bizi uyarır.
+
+## 463. Asansör eskiden nasıl buharla çalışırdı?
+Su kaynayınca buhar olur ve çok daha fazla yer kaplamak ister. Kapalı bir silindirde bu buhar pistonu iter; piston da bir çarkı döndürür. İzmir'deki Tarihî Asansör 1907'de böyle çalışıyordu, 1985'te elektrikli motora geçti. Çaydanlığın kapağını oynatan güçle aynı güçtür. Buharın yanına yaklaşılmaz, çünkü çok sıcaktır.

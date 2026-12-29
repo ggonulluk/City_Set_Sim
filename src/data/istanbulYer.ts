@@ -40,6 +40,10 @@ export const ISTANBUL_YER = {
 
 /** İzmir'de tanınır yerler (harita testleri): [boylam, enlem]. */
 export const IZMIR_YER = {
+  // İkonik yapıların gerçek yerleri. Saat Kulesi: Wikidata; Kadifekale: Wikipedia; Asansör: Karataş, yaklaşık (kaynakta koordinat yok)
+  saatKulesi: [27.1287, 38.4189],
+  asansor: [27.117, 38.4095],
+  kadifekale: [27.1458, 38.4139],
   konak: [27.1287, 38.4189],
   karsiyaka: [27.115, 38.46],
   bornova: [27.215, 38.462],
