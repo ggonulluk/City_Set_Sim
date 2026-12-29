@@ -1,0 +1,76 @@
+# Gelişmiş ekonomi: dalga, ticaret, birikim, destek (SORULAR 255)
+
+**Durum (2026-12-29): kararlar kullanıcıda, kod yok.** Taslak: `docs/gorsel-ekonomi-taslak.png` (sayılar örnek).
+
+## Kime
+Yalnızca **🧭 Usta Başkan** (12+ için önerilen tür). 🎨 Serbest Kur, 🪙 Şehir Başkanı ve Görev Modu bugünkü gibi kalır. Tek satırlık kapatma: `EKONOMI_USTA.acik`; her adımın kendi anahtarı da olur.
+
+## Bugün neden karar yok
+Deneme şehri (3.406 kişi) ölçüldü: ayda 13.830-14.080 🪙 gelir, 7.223 🪙 gider. Paranın yarısı artıyor, dört ayda kasa 16.800'den 37.300'e çıktı. Kredi, faiz ve tasarrufa gerek kalmıyor.
+Dışarı satılan mal (2.700) sabit; fiyatı yok. Ekmek 1.000 eksik ama dışarıdan alınamıyor.
+
+Dalga eklense ne olur? Kaba hesap (oyun değil, ayrı bir model; gelir payları deneme şehrinden, 3.000 deneme × 10 yıl; durgunlukta kalemler %10-20 düşer, mal fiyatı oynar):
+
+| Fazla (gelirin payı) | Eksi geçen ay | En derin toplam açık (aylık gelirin katı): ortanca / 10'da 9 |
+|---|---|---|
+| %48 (bugün) | %0 | 0 / 0 |
+| %15 | %0 | 0 / 0 |
+| %10 | %10 | 0,11 / 0,19 |
+| %5 | %20 | 0,49 / 0,69 |
+
+Sonuç: dalga tek başına yetmez. Büyük şehirde fazla %10 dolayına inmeli; iki aylık yedek o zaman bütün durgunlukları karşılar.
+
+## Öneri
+| Bölüm | Kural | Oyuncunun kararı | Bilimsel dayanak | Gerçekte kimin işi |
+|---|---|---|---|---|
+| **1. Dalga ve denge** | Ekonomi canlı, olağan, durgun dönemlerden geçer (5-16 ay). İş, alışveriş ve turizm geliri ile talep değişir. Yapılara **yenileme payı** gelir (eskiyen yapı için ayrılan para) | İyi günde harcamak mı, yedek ayırmak mı | Yedek kuralı: en az iki aylık gider (GFOA) | Dalga: kimsenin; yedek: belediye |
+| **2. Dış ticaret** | Mal fiyatı her ay oynar (çoğu zaman 76-125, olağanı 100). Satılan malın vergisi fiyatla değişir. Eksik ekmek ve mal dışarıdan alınabilir; yol pahalı, tren ve gemi ucuz | Sat ya da beklet; al ya da kendin üret | Karşılaştırmalı üstünlük ve fırsat maliyeti (OpenStax); dışarı satan iş, şehirde başka iş de doğurur (Moretti 2010; büyüklüğü tartışmalı) | Satış: şirketler; ucuz ekmek alımı: belediye yapabilir |
+| **3. Birikim ve kredi** | Birikim hesabı ayda %0,3 faiz, faiz de faiz kazanır. Kredide tutar ve vade seçilir; oran %0,8'den başlar, borç gelire göre büyüdükçe artar. Borcun üst sınırı var | Biriktir, borçlan ya da bekle; kısa vade ya da uzun vade | PISA 2022 finansal okuryazarlık çerçevesi (plan yapma, risk ve getiri) | Belediye; borç sınırı 5393 sayılı Kanun md. 68'de |
+| **4. Transfer** | **Devlet payı:** %80 nüfusa, %20 gelişmişliğe göre (az gelişmişe çok). **Sosyal yardım:** işsizlere; bir kısmı alışverişle döner. **Şartlı destek:** okul ya da arıtma yaparsan yarısı devletten | Yardım ne kadar; şartlı destek planıma uyuyor mu | Gelen hibe, aynı gelir artışından çok harcama doğurur (“sinek kâğıdı etkisi”, tartışmalı) | Devlet payı 5779 sayılı Kanun; yardım: ikisi de |
+| **5. Teşvik** | Bir sektöre ya da bir bölgeye 12 ay vergi indirimi. Bitince sonuç kartı: kaç yapı geldi, kaçı teşviksiz de gelirdi | Değer mi, nereye | Slattery ve Zidar 2020: iş gelir, ama geniş büyümeye güçlü kanıt yok | Büyük teşvik: devlet; küçük indirim: belediye |
+
+**Oyunun sadeleştirmeleri (kartta “?” ile yazılır):** Gerçekte belediye iş yerinden ve alışverişten bu kadar vergi almaz, çoğu devlete gider. Devlet payı eklenirken bugünkü vergiler o kadar azaltılır; yani yeni bedava para gelmez.
+**“Teşviksiz de gelirdi” sayısı** tahmindir: aynı ayda, aynı talepte ve indirimsiz büyüme olasılığından hesaplanır.
+
+## Görünüm
+Bütçe kartına tek düğme: **📈 Ekonomi**. Ayrı kart, dört sekme: Durum, Ticaret, Birikim, Destek (transfer ve teşvik). Telefonda kart kayar, sekmeler üstte kalır. Şehirde görünür sonuçlar: durgunlukta dükkânlarda daha az müşteri ve “kiralık” tabelası, ticarette dolu ya da boş giden kamyon, teşvik bölgesinde bayraklı sokak.
+
+## Çelişki denetimi (kod okunarak)
+| Mevcut | Çelişki | Çözüm |
+|---|---|---|
+| Belediye kredisi (150) | İki kredi sistemi olur | Usta'da yenisi eskinin yerine geçer; süren eski kredi eski koşuluyla biter |
+| Destek hediyesi (yılda iki) | Yedek ayırmanın anlamı azalır | Usta'da yılda bir hediye, kalanı kredi; oyun yine bitmez |
+| Küçük kasaba indirimi | Devlet payıyla aynı iş | Usta'da devlet payının içine girer, küçük kasaba bugünkünden kötü olmaz |
+| Depoda bekleyen mal vergiyi düşürüyor | “Depoda beklet” seçeneğini cezalandırır | Bilerek bekletilen mal ceza yemez; depo dolunca satılır |
+| Organize sanayi ve çarşı kazancı | Teşvikle üst üste biner | Kazançları kalır; teşvik toplam vergiyi sıfırın altına indiremez |
+| Bütçe dengesi testi | Eski hedefler (+4.000..+7.000) Usta'da değişir | Test iki tür için ayrı yazılır; Şehir Başkanı'nınki aynı kalır |
+| Süren Usta kayıtları | Gelir birden düşer | Yeni denge 12 ayda yavaş yavaş gelir, başında haberi çıkar |
+| “Neden eksi?” cümlesi ve aylık rapor | Yeni nedenler ve kalemler eksik | Durgunluk, yenileme payı, devlet payı ve faiz eklenir |
+| Ses | Yeni cümleler kayıtsız | Sayısız sabit cümleler paket 09'a |
+
+## Adımlar (her biri ayrı onay ve ayrı birleştirme)
+1. Dalga, yenileme payı, devlet payı ve yeni denge; Durum sekmesi. Önce ölçüm: köy, 1.000 kişilik şehir, deneme şehri 10 yıl; hiçbiri kilitlenmemeli.
+2. Dış ticaret.
+3. Birikim ve kredi.
+4. Sosyal yardım ve şartlı destek.
+5. Teşvik ve sonuç kartı.
+
+256 (şehirler arası ticaret) sonra 2. adımın üstüne kurulabilir: “dünya” yerine oyuncunun öteki şehri alıcı olur.
+
+## Kararlar
+- **A. Kime?** *Öneri: yalnızca Usta Başkan.*
+- **B. Büyük şehirde aylık fazla bugünkü yarıdan %10 dolayına insin mi?** *Öneri: evet, 12 ayda yavaş yavaş. Bu olmazsa öteki bölümler süs kalır. Usta belirgin biçimde zorlaşır.*
+- **C. Durgunluk önceden haber versin mi?** *Öneri: evet, iki ay önce “işler yavaşlıyor” haberi gelir; ne kadar süreceği söylenmez.*
+- **D. Ekonomi terimleri?** *Öneri: “faiz, vade, teşvik, yenileme payı” gerçek adıyla yazılsın, yanında tek cümle açıklama olsun.*
+- **E. Yanlış kararın sonucu?** *Öneri: oyun bitmez, ama bedeli gerçek olur: yılda bir hediye destek, pahalanan kredi, duran büyüme.*
+- **F. Sıra?** *Öneri: yukarıdaki 1-5.*
+
+## Kaynaklar ve güven
+Sayfaların kendisi açılamadı (ağ izni), bilgiler arama özetlerinden okundu. 5393 md. 68'deki borç sınırının oranı ve 5779'un bugünkü metni doğrulanamadı; oyunda oran verilmez, gerekirse önce mevzuattan bakılır.
+- Yedek para: https://www.gfoa.org/risk-analysis , https://civicfed.org/node/4150
+- Karşılaştırmalı üstünlük: https://openstax.org/books/principles-economics-3e/pages/33-1-absolute-and-comparative-advantage
+- Yerel iş çarpanı: https://eml.berkeley.edu/~moretti/multipliers.pdf (yeniden yapılan çalışmalar daha küçük buluyor)
+- Teşvik: https://www.nber.org/papers/w26603
+- Hibe etkisi: https://www.nber.org/system/files/working_papers/w14579/w14579.pdf
+- Devlet payı: https://alomaliye.com/2008/07/15/il-ozel-idarelerine-ve-belediyelere-genel-butce-vergi-gelirlerinden-pay-verilmesi-hakkinda-kanun-5779-sayili-kanun/
+- PISA 2022: https://www.oecd.org/en/publications/pisa-2022-assessment-and-analytical-framework_dfe0bf9c-en/full-report/component-4.html

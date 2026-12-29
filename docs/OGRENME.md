@@ -1178,3 +1178,6 @@ Su hep en kolay yoldan, alçağa doğru akar. Bilgisayara da aynı kuralı verdi
 
 ## 466. Küçük model gerçeğine nasıl benzer?
 Her taşı çizmek gerekmez. Göz önce birkaç ipucuna bakar: genel oran, tekrar eden parçanın sayısı ve renk. Anıtkabir'i tanıtan şey önündeki 8 sütun ve uzun meydanı, Kale'yi tanıtan şey sık dizilmiş burçları, Meclis'i tanıtan şey pembe taşı ve geniş saçağıdır. Biz de üçgenlerimizi bu ipuçlarına harcadık: bir modelin en çok 5000 üçgeni var.
+
+## 467. Fırsat maliyeti nedir?
+Bir şeyi seçince vazgeçtiğin en iyi öteki seçeneğe fırsat maliyeti denir. Boş arsaya tarla kurarsan ekmeğin olur, ama oraya kurabileceğin parktan ya da fabrikadan vazgeçersin. Tarlanın gerçek bedeli yalnızca parası değil, kaçırdığın öteki iştir. Ekonomide iyi karar, “kaç para?” kadar “yerine ne yapabilirdim?” diye de sorar.

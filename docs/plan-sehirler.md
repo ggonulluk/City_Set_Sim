@@ -1,5 +1,7 @@
 # Türkiye şehir haritaları (SORULAR 254)
 
+**Kaldığımız yer (2026-12-29):** İzmir ve Ankara main'de. Kullanıcı ara verdi; sıradaki şehir Kapadokya, kullanıcı açınca başlanır.
+
 **Durum (2026-12-29): A-F onaylandı. Kullanıcı kuralı: şehirler tek tek; yeni şehre geçmeden önce sorulur. 1. adım (altyapı, İzmir haritası) bitti.** Taslak: `docs/gorsel-sehirler-taslak.png` (ayrı bir kopyada, oyunun kendi çizimiyle ve gerçek yükseklik verisiyle).
 
 ## Amaç
