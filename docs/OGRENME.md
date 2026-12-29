@@ -1130,3 +1130,6 @@ Ekran dışını eleme işini yapan parça oyunda zaten vardı: binalar ve ağa�
 
 ## 450. Eşikte titremeyi önlemek
 Kamera 30'un altına inince ayrıntılı, üstüne çıkınca sade çiçek çizilseydi, tam sınırda duran oyuncuda modeller sürekli değişirdi. Bu yüzden iki ayrı eşik var: yaklaşırken 30, uzaklaşırken 32. Evdeki termostat da böyle çalışır: 21'de açılıp 22'de kapanır, yoksa kombi durmadan açılıp kapanırdı. Buna histerezis denir.
+
+## 451. Belirti ile neden ayrı yerdedir
+Görüntüde “denize taşan” bir şey vardı, ama kum denize uzamıyordu: kendi karesinin içinde kalıyor, karenin alçak köşesi suyun altına iniyordu. Belirtiye bakıp plajı küçültseydik kum kıyıya yetişmezdi. Nedeni bulunca çözüm basitleşti: su çizgisinin altını çizme. Önce “bu neden böyle görünüyor?”, sonra “nasıl düzeltirim?” diye sormak bu yüzden işe yarar.
