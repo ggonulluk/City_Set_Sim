@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEPREM } from '../src/data/olaylar';
-import { SUSLAR, susVar, TOPLAN, TOPLAN_METIN, TOPLANMA } from '../src/data/suslar';
+import { findProblem } from '../src/sim/problems';
+import { HAZIRLIK, HAZIRLIK_METIN, SUSLAR, susVar, TOPLAN, TOPLAN_METIN, TOPLANMA } from '../src/data/suslar';
 import { ucgen } from '../src/render/lod';
 import { toplanmaTabelasi } from '../src/render/toplanma';
 import { buildDemoCity } from '../src/sim/demo';
@@ -19,7 +20,7 @@ const sehir = () => {
   return w;
 };
 const kur = (w: World, i: number, j: number) => { expect(w.placeDecor([[i, j]], 'toplanma')).toBe(1); return toplanmaAlani(w, w.idx(i, j)); };
-afterEach(() => { TOPLANMA.acik = TOPLAN.acik = true; });
+afterEach(() => { TOPLANMA.acik = TOPLAN.acik = HAZIRLIK.acik = true; });
 /** n saniye oynat; haberleri topla. */
 const oyna = (w: World, sn: number, her?: () => void) => { const h: string[] = []; for (let k = 0; k < sn * 10; k++) { w.step(); h.push(...w.events.news.splice(0).map((x) => x.text)); her?.(); } return h; };
 const toplu = (w: World) => w.traffic.walkers.filter((p) => p.toplan !== undefined);
@@ -140,5 +141,54 @@ describe('toplanma ve tatbikat (SORULAR 270, 2. adım)', () => {
     d.events.quake(); oyna(d, 100, () => { en = Math.max(en, toplu(d).length); });
     expect(en).toBeGreaterThan(20);
     expect(en).toBeLessThanOrEqual(TOPLANMA.enCok);
+  });
+});
+
+describe('hazırlık (SORULAR 270, 3. adım)', () => {
+  const satir = (w: World) => { w.step(); (w as unknown as { refahCache: null }).refahCache = null; return w.refah.parcalar.find((p) => p.id === 'hazirlik'); };
+  it('alan evlere yetişince artı puan; tabela yoksa satır yok', () => {
+    const w = sehir();
+    expect(satir(w)).toBeUndefined();
+    kur(w, 24, 23);
+    expect(w.hazirlikPayi).toBe(1);
+    expect(satir(w)).toMatchObject({ puan: HAZIRLIK.puan, ogut: HAZIRLIK_METIN.iyi });
+    HAZIRLIK.acik = false;
+    expect(satir(w)).toBeUndefined();
+  });
+
+  it('ilk sarsıntıda yalnızca öneri; sonrakinde bir gün eksi; küçük yaşta hiç eksi yok', () => {
+    const w = sehir(); w.events.yas = 'orta'; w.events.quake();
+    const oneri = (h: string[]) => h.filter((x) => x === HAZIRLIK_METIN.oneri).length;
+    expect(oneri(oyna(w, 15))).toBe(1);
+    expect(satir(w)).toBeUndefined();
+    const y = World.fromSave(JSON.parse(JSON.stringify(w.toSave()))); y.events.yas = 'orta'; // kayıttan sonra da ilk sayılmaz
+    y.events.quake();
+    expect(satir(y)).toMatchObject({ puan: -HAZIRLIK.ceza, ogut: HAZIRLIK_METIN.kotu });
+    expect(oneri(oyna(y, 15))).toBe(0);
+    const z = World.fromSave(JSON.parse(JSON.stringify(y.toSave())));
+    expect(z.hazirlikBitis).toBe(y.hazirlikBitis);
+    z.tick = z.hazirlikBitis;
+    expect(satir(z)).toBeUndefined();
+    w.events.yas = 'kucuk'; w.events.quake();
+    expect(satir(w)).toBeUndefined();
+  });
+
+  it('1900 şehrinde öneri de eksi de yok', () => {
+    const w = sehir(); w.cag = '1900'; w.events.yas = 'buyuk'; w.events.quake(); w.events.quake();
+    expect(w.sarsintiGordu).toBe(false);
+    expect(oyna(w, 15)).not.toContain(HAZIRLIK_METIN.oneri);
+    expect(satir(w)).toBeUndefined();
+  });
+
+  it('görev ilk sarsıntıdan sonra gelir, aracı açar, alan kurulunca biter', () => {
+    const w = sehir(), bul = () => { const atla = new Set(['tanit-tramvay', 'tanit-otobus', 'tanit-tren', 'tanit-metro', 'tanit-katli', 'tanit-teleferik', 'tanit-gida', 'tanit-kayak', 'tanit-teknoloji', 'tanit-firlatma']); return findProblem(w, ['altyapi', 'hizmet', 'trafik', 'buyume', 'bos'] as never, atla); };
+    expect(bul()?.id).not.toBe('tanit-toplanma');
+    w.sarsintiGordu = true;
+    const g = bul()!;
+    expect(g.id).toBe('tanit-toplanma');
+    expect(g.eylem).toEqual({ arac: 'sus', sus: 'toplanma' });
+    expect(g.olc(w)).toBe(0);
+    kur(w, 24, 23);
+    expect(g.olc(w)).toBe(1);
   });
 });

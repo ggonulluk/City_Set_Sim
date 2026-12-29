@@ -3543,7 +3543,7 @@ function kare(now: number): void {
   if (bandoOnce > 0.15 && !bandoPayi && akis && bandoMeydani(world)) sound.play('alkis');
   bandoOnce = bandoPayi;
   if (gm()) merkezKare();
-  if (world.events.news.length && !world.kalkis && !anmaSurer() && !yonetAcik) { const n = world.events.news.splice(0).pop()!; dugunHaber = n.text === DUGUN_METIN.haber ? [n.i, n.j] : null; hud.say(n.text, n.i, n.j, n.kim ? 'komsu' : 'olay', n.kim, n.soz); }
+  if (world.events.news.length && !world.kalkis && !anmaSurer() && !yonetAcik) { const l = world.events.news.splice(0), n = l.find((x) => x.eylem) ?? l.pop()!; /* bir kez gelen öneri başka habere yenilmesin */ dugunHaber = n.text === DUGUN_METIN.haber ? [n.i, n.j] : null; hud.say(n.text, n.i, n.j, n.kim ? 'komsu' : 'olay', n.kim, n.soz, n.eylem); }
 
   // Fare altındaki kare
   let tileInfo = '';

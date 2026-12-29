@@ -1157,3 +1157,6 @@ Oyun "hangi evler buraya yürüyebilir?" sorusunu suya atılan taş gibi çözer
 
 ## 459. Geldiğin yoldan dönmek
 Toplanan aileler eve dönerken oyun yeni bir yol aramaz. Gelirken geçtikleri köşelerin listesini ters çevirir, sondan başa okur. Bu hem işlemciyi yormaz hem de kişi yolun ortasındayken bile çalışır: yalnızca yönü değişir, yeri değişmez. Test bunu şöyle denetler: hiç kimse bir anda bir adımdan uzağa gidemez.
+
+## 460. Sertifika zinciri nedir?
+Tarayıcı bir siteye bağlanırken "sen gerçekten o musun?" diye sorar. Site kimliğini gösterir; o kimliği imzalayan kurumu, onu da imzalayan daha büyük kurumu göstermesi gerekir. Buna sertifika zinciri denir. Aradaki halka eksikse bazı tarayıcılar onu kendileri tamamlar, birçok program ise durur. Denetimi kapatmak bağlantıyı açar ama karşıdakinin gerçek olup olmadığını artık bilemezsin. Bu yüzden kapatmak çözüm değildir.

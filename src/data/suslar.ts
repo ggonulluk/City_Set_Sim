@@ -67,6 +67,15 @@ export const TOPLAN_METIN = {
   bugun: 'Bugün tatbikat yapıldı. Yarın yine yapabilirsin.',
   mesgul: 'Şimdi şehirde önemli bir iş var. Tatbikatı biraz sonra yap.',
 };
+/** Refah kartındaki Hazırlık satırı. `acik: false`: satır, öneri ve görev çıkmaz. `ceza`: ilk sarsıntıdan sonrakilerde, alanı olmayan ev payına göre bir oyun günü; 5-8 yaşta hiç yok. `oneri`: ilk sarsıntıdan kaç saniye sonra. */
+export const HAZIRLIK = { acik: true, puan: 3, ceza: 2, oneri: 7 };
+export const HAZIRLIK_KART = { ad: 'Hazırlık', ikon: '🟢' };
+/** Okunan cümleler: refah öğüdü ve ilk sarsıntıdaki öneri. */
+export const HAZIRLIK_METIN = {
+  iyi: 'Evlerin yakınında toplanma alanı var',
+  kotu: 'Bazı evlerin yakınında toplanma alanı yok. Açık bir yere toplanma tabelası koy',
+  oneri: 'Sarsıntıdan sonra insanlar açık bir yerde buluşmak ister. Bir toplanma alanı kuralım mı?',
+};
 export const TOPLAN_KART = { dugme: 'Tatbikat yap', ikon: '🏃' };
 /** Okunan cümleler: tabela kurulunca. */
 export const TOPLANMA_METIN = {

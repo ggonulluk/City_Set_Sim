@@ -602,6 +602,7 @@ export class Hud {
     root.querySelector('.mission .mdo')!.addEventListener('click', () => { if (this.missionEylem) this.goTo({ ...this.missionEylem, yer: this.missionYer ?? this.missionEylem.yer }); });
     root.querySelector('.hush')!.addEventListener('click', () => this.onHush());
     root.querySelector('.news')!.addEventListener('click', () => {
+      if (this.newsEylem) { const e = this.newsEylem; this.newsEylem = undefined; this.root.querySelector<HTMLElement>('.news')!.hidden = true; this.goTo(e); return; }
       // Not 141: ekrandaki metni değil okunan hâli (soz) ve aynı konuşmacıyı kullan; yoksa kayıt bulunmaz, tarayıcı sesi okur
       this.onSpeak(this.newsSoz, true, this.newsKim);
       // Yeri olan haber (maç, olay): dokununca kamera oraya gider
@@ -2424,18 +2425,21 @@ export class Hud {
   /** Balondaki haberin okunan hâli ve konuşmacısı (dokununca yeniden okunur). */
   private newsSoz = '';
   private newsKim: 'rehber' | 'haber' = 'haber';
+  /** Öneri haberi: Arcade yardımda balona dokununca açılan araç. */
+  private newsEylem: Eylem | undefined;
 
   /** Haber balonu; yeri varsa 📍 ile gösterilir ve dokununca kamera oraya gider. */
   /** tur: hangi ayara bağlı okunur (Not 45); null: oyuncunun dokunuşuna yanıt, hep okunur. */
-  say(text: string, i = -1, j = -1, tur: OkuTur | null = 'haber', kim: 'rehber' | 'haber' = 'haber', soz = text): void {
+  say(text: string, i = -1, j = -1, tur: OkuTur | null = 'haber', kim: 'rehber' | 'haber' = 'haber', soz = text, eylem?: Eylem): void {
     const el = this.root.querySelector<HTMLElement>('.news')!;
+    this.newsEylem = this.yardim === 'arcade' ? eylem : undefined;
     this.newsAt = i >= 0 && j >= 0 ? [i, j] : null;
     this.newsSoz = soz; this.newsKim = kim;
-    el.textContent = this.newsAt ? `${text} 📍` : text;
+    el.textContent = this.newsAt ? `${text} 📍` : this.newsEylem ? `${text} ${YARDIM_METIN.gotur}` : text;
     el.hidden = false;
     el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
     clearTimeout(this.newsTimer);
-    this.newsTimer = window.setTimeout(() => { el.hidden = true; }, this.newsAt ? 5000 : 3200);
+    this.newsTimer = window.setTimeout(() => { el.hidden = true; }, this.newsEylem ? 9000 : this.newsAt ? 5000 : 3200);
     this.onSpeak(soz, false, kim, tur ?? undefined);
   }
 

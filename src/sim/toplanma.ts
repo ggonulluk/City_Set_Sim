@@ -1,9 +1,9 @@
-import { SUS_SIRASI, TOPLAN, TOPLAN_METIN, TOPLANMA } from '../data/suslar';
+import { HAZIRLIK, HAZIRLIK_METIN, SUS_SIRASI, TOPLAN, TOPLAN_METIN, TOPLANMA } from '../data/suslar';
 import { hash2 } from './rng';
 import { MAX_BUILD_SLOPE, Tile, tileSlope } from './terrain';
 import type { Traffic, Walker } from './traffic';
 import type { World } from './world';
-import { TICKS_PER_SECOND, Zone } from './world';
+import { TICKS_PER_HOUR, TICKS_PER_SECOND, Zone } from './world';
 
 /** Afet toplanma alanı (SORULAR 270): tabelanın çevresindeki açık yer ve oraya yürüyebilen evler. */
 const NO = SUS_SIRASI.indexOf('toplanma') + 1;
@@ -67,6 +67,16 @@ export function toplanmaAlani(w: World, k: number): ToplanmaAlani {
   return { kareler, kisi: Math.min(TOPLANMA.enCok, kareler.length * TOPLANMA.kareKisi), evler, kapilar, eksik: kareler.length < TOPLANMA.enAzKare ? 'dar' : evler.length ? null : 'evYok' };
 }
 
+/** Toplanma alanına yürüyebilen evlerin payı (0..1). */
+export function hazirlikPay(w: World): number {
+  const evler = new Set<number>();
+  for (let k = 0; k < w.decor.length; k++) if (toplanmaMi(w, k)) { const a = toplanmaAlani(w, k); if (!a.eksik) for (const e of a.evler) evler.add(e); }
+  if (!evler.size) return 0;
+  let n = 0;
+  for (const b of w.buildings.values()) if (b.zone === Zone.Residential) n++;
+  return evler.size / n;
+}
+
 interface Aile { ev: number; tabela: number; kare: number; alan: ToplanmaAlani }
 
 /** Sarsıntıdan sonra ya da tatbikatta ailelerin toplanıp dağılması. Kayda yazılmaz, dünyanın rastgele dizisi harcanmaz. */
@@ -74,6 +84,8 @@ export class Toplanma {
   /** Süren toplanma (yoksa null). `bit`: dağılma tiki; herkes varınca öne çekilir. */
   olay: { tabelalar: number[]; bas: number; bit: number; tatbikat: boolean; sira: Aile[]; haber: boolean; tamam: boolean } | null = null;
   private tatbikatGun = -1;
+  /** İlk sarsıntıdan sonraki önerinin söyleneceği tik (-1: yok). */
+  private oneri = -1;
   constructor(private w: World, private t: Traffic) {}
 
   /** Ayrı sayılır: günlük yayaların yerini almazlar. */
@@ -92,7 +104,14 @@ export class Toplanma {
   /** Hafif sarsıntı oldu: titreme geçince bütün uygun alanlara yürünür. */
   sarsinti(): boolean {
     const w = this.w;
-    if (this.olay || w.merkez) return false;
+    if (w.merkez) return false;
+    if (HAZIRLIK.acik && TOPLANMA.acik && TOPLANMA.caglar.includes(w.cag as never)) {
+      const pay = hazirlikPay(w);
+      if (!w.sarsintiGordu) { if (!pay) this.oneri = w.tick + HAZIRLIK.oneri * TICKS_PER_SECOND; } // ilk sefer: yalnızca öneri
+      else if (pay < 1 && w.events.yas !== 'kucuk') w.hazirlikBitis = w.tick + 24 * TICKS_PER_HOUR;
+      w.sarsintiGordu = true;
+    }
+    if (this.olay) return false;
     const l: number[] = [];
     for (let k = 0; k < w.decor.length; k++) if (toplanmaMi(w, k)) l.push(k);
     return this.kur(l, false, TOPLAN.gecikme);
@@ -120,6 +139,7 @@ export class Toplanma {
   /** Her tik. */
   adimla(): void {
     const o = this.olay, w = this.w;
+    if (this.oneri >= 0 && w.tick >= this.oneri) { this.oneri = -1; w.events.news.push({ text: HAZIRLIK_METIN.oneri, i: -1, j: -1, eylem: { arac: 'sus', sus: 'toplanma' } }); }
     if (!o || w.tick < o.bas) return;
     if (!o.haber) { o.haber = true; this.haber(o.tatbikat ? TOPLAN_METIN.tatbikat : TOPLAN_METIN.basladi, o.tabelalar[0]); }
     if (o.sira.length) { if ((w.tick - o.bas) % Math.round(TOPLAN.aileAra * TICKS_PER_SECOND) === 0) this.cikar(o.sira.shift()!); }

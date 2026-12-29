@@ -1,3 +1,4 @@
+import type { Eylem } from '../data/eylem';
 import { MEVSIM_IZI } from '../data/mevsim';
 import { izSaglam, kediIzi, type KediIz } from './kediIz';
 import { Rng } from './rng';
@@ -59,6 +60,8 @@ export interface Haber {
   kim?: 'rehber' | 'haber';
   /** Okunan hâl (yoksa text): komşunun adı balonda görünür, okunmaz */
   soz?: string;
+  /** Arcade yardımda balona dokununca açılacak araç. */
+  eylem?: Eylem;
 }
 
 /** Kayıttaki olay hafızası (olayların kendisi yazılmaz). */

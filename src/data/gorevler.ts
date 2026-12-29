@@ -1,5 +1,6 @@
 import type { HizmetId, Kaynak } from './hizmetler';
 import type { Eylem } from './eylem';
+import { HAZIRLIK, TOPLANMA } from './suslar';
 
 /** Görevlerin baktığı şehir bilgisi (World bunu karşılar; veri dosyası World'ü bilmez). */
 export interface GorevDunyasi {
@@ -140,6 +141,9 @@ export const SORUN = {
 /** Yeni özellik tanıtımı: kilidi açılınca (ya da serbest oyunda o nüfusa gelince), kullanılmadıysa bir kez. */
 export interface TanitimDunyasi {
   readonly cag: string;
+  /** SORULAR 270: ilk sarsıntı yaşandı mı, toplanma alanına yürüyebilen ev payı. */
+  readonly sarsintiGordu: boolean;
+  readonly hazirlikPayi: number;
   readonly uzay: { asama: number; pay: number | null; gokte: boolean };
   serviceCount(id: HizmetId): number;
   railNet: { activeLines: { kind: number }[] };
@@ -171,5 +175,6 @@ export const TANITIMLAR: Tanitim[] = [
   { id: 'tanit-gida', kilit: ['hizmet', 'market'], ikon: '🍞', metin: 'Yeni: ekmek! Tarla köyde buğday yetiştirir, fırın ekmek yapar, market evlere satar. Köy için kırsal bölge çiz, sonra üçünü de kur', olc: (w) => (['tarla', 'firin', 'market'] as const).filter((h) => w.serviceCount(h) > 0).length, hedef: 3, odul: 500 },
   { id: 'tanit-kayak', kilit: ['hizmet', 'kayak'], ikon: '⛷️', metin: 'Yeni: kayak merkezi! Karlı dağa kur, teleferikle bağla', uygun: (w) => w.karVar(), olc: (w) => w.serviceCount('kayak'), hedef: 1, odul: 800 },
   { id: 'tanit-teknoloji', kilit: ['hizmet', 'teknoloji'], ikon: '🔬', metin: 'Yeni: teknoloji merkezi! Kur ve şehrin ilk uydusunu yapmaya başla', uygun: (w) => w.cag === 'gunumuz' && w.serviceCount('universite') > 0, olc: (w) => (w.uzay.asama || w.uzay.pay !== null ? 1 : 0), hedef: 1, odul: 1000 },
+  { id: 'tanit-toplanma', kilit: ['yol', 1], ikon: '👪', metin: 'Evlerin yakınında açık bir yere toplanma tabelası koy', neden: 'Sarsıntıdan sonra insanlar nerede buluşacağını bilmek istiyor', uygun: (w) => HAZIRLIK.acik && w.sarsintiGordu && TOPLANMA.acik && TOPLANMA.caglar.includes(w.cag as never), olc: (w) => (w.hazirlikPayi > 0 ? 1 : 0), hedef: 1, odul: 400, eylem: { arac: 'sus', sus: 'toplanma' } },
   { id: 'tanit-firlatma', kilit: ['hizmet', 'firlatma'], ikon: '🚀', metin: 'Uydun hazır! Fırlatma rampası kur ve uyduyu uzaya gönder', uygun: (w) => w.uzay.asama >= 3, olc: (w) => (w.uzay.gokte ? 1 : 0), hedef: 1, odul: 800 },
 ];

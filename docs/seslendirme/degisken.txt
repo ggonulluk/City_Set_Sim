@@ -59,6 +59,8 @@ gorevler.TANITIMLAR.8.uygun
 gorevler.TANITIMLAR.8.olc
 gorevler.TANITIMLAR.9.uygun
 gorevler.TANITIMLAR.9.olc
+gorevler.TANITIMLAR.10.uygun
+gorevler.TANITIMLAR.10.olc
 rozetler.ROZET_METIN.baslik
 rozetler.ROZET_METIN.sayi
 rozetler.ROZET_METIN.haber

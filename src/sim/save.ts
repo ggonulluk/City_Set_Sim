@@ -90,6 +90,9 @@ export interface SaveData {
   /** Su basan yollar: fırtınanın dilimi, yerleri (kare listesi), kapatılanlar, suda kalan arabalar [yer, kare]. */
   suBasan?: { b: number; y: number[][]; k: number[]; n: [number, number][] };
   islak?: number;
+  /** SORULAR 270: ilk sarsıntı yaşandı (1); hazırlık eksiğinin bittiği tik. */
+  sarsinti?: 1;
+  hazirlik?: number;
   /** Uydu yapımı (SORULAR 207), bkz. `UzayKayit`. */
   uzay?: import('./uzay').UzayKayit;
   /** Şehrin takımları (SORULAR 203), bkz. `TakimKayit`. */

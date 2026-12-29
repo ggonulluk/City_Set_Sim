@@ -7,7 +7,8 @@ import { HIZMETLER, gercekYerde, IKONIK, type HizmetId } from '../data/hizmetler
 import { HIZMET_FIYAT, TURIZM } from '../data/ekonomi';
 import { HAVALIMANI } from '../data/havalimani';
 import { REFAH_GURULTU_BUYUK, DOGA, ERISIM, ERISIM_METIN, ERISIM_OGE, REFAH, REFAH_METIN, REFAH_PARCA, REFAH_SIRASI, type ErisimOge, type RefahParcaId } from '../data/refah';
-import { SUS_SIRASI } from '../data/suslar';
+import { HAZIRLIK, HAZIRLIK_KART, HAZIRLIK_METIN, SUS_SIRASI } from '../data/suslar';
+import { hazirlikPay } from './toplanma';
 import { clamp } from './math';
 import { OTEL } from '../data/pazarOtel';
 import { oteller } from './pazarOtel';
@@ -44,7 +45,7 @@ export function turizm(w: World): { gelir: number; turist: number; turler: numbe
   return { gelir: Math.round(gelir * TURIZM.gelirCarpan), turist: Math.round(gelir / TURIZM.turistBasi), turler: sayi.size, bagli, tavan };
 }
 
-export interface RefahParca { id: RefahParcaId | 'gurultu' | 'mac' | 'takim' | 'vergi' | 'firtina' | 'kisinti'; ikon: string; ad: string; puan: number; enCok: number; ogut: string }
+export interface RefahParca { id: RefahParcaId | 'gurultu' | 'mac' | 'takim' | 'vergi' | 'firtina' | 'kisinti' | 'hazirlik'; ikon: string; ad: string; puan: number; enCok: number; ogut: string }
 
 export interface Refah {
   /** 0-100 */
@@ -122,6 +123,12 @@ export function hesaplaRefah(w: World): Refah {
   if (w.takimNese > w.tick) parcalar.push({ id: 'takim', ikon: '🏆', ad: TAKIM_KART.nese.ad, puan: TAKIM_NESE.puan, enCok: TAKIM_NESE.puan, ogut: TAKIM_KART.nese.ogut });
   // SORULAR 262: vapurlar önceden durdurulmadı, iskeledekiler ıslandı
   if (w.islakBitis > w.tick) parcalar.push({ id: 'firtina', ikon: FIRTINA_KART.islakIkon, ad: FIRTINA_KART.islakAd, puan: -FIRTINA.vapur.islak, enCok: FIRTINA.vapur.islak, ogut: FIRTINA_METIN.vapur.islak });
+  // SORULAR 270: toplanma alanına yürüyebilen ev payı; sarsıntıda alan yoksa bir gün eksi
+  if (HAZIRLIK.acik && homes.length) {
+    const pay = hazirlikPay(w), eksik = w.hazirlikBitis > w.tick;
+    const v = Math.round(pay * HAZIRLIK.puan) - (eksik ? Math.round((1 - pay) * HAZIRLIK.ceza) : 0);
+    if (v || eksik) parcalar.push({ id: 'hazirlik', ikon: HAZIRLIK_KART.ikon, ad: HAZIRLIK_KART.ad, puan: v, enCok: v < 0 ? HAZIRLIK.ceza : HAZIRLIK.puan, ogut: pay > 0.99 ? HAZIRLIK_METIN.iyi : HAZIRLIK_METIN.kotu });
+  }
   // SORULAR 274: su kısıntısı (yalnızca Usta Başkan)
   if (w.suKisinti) { const p = SU_YONETIM.kisinti[w.suKisinti].refah; parcalar.push({ id: 'kisinti', ikon: '🚱', ad: SU_YONETIM_KART.refahAd, puan: -p, enCok: p, ogut: SU_YONETIM_KART.refahOgut }); }
   // Not 149: vergi kademesi ailelerin refahını da etkiler (yalnızca bütçeli oyunda)
