@@ -13,12 +13,12 @@ import { yolLambalari } from '../sim/yolIsik';
 import { YAYA_UST } from '../data/yayaUst';
 import { OTOYOL } from '../data/yollar';
 import { asmaKareleri } from './kopru';
-import { MeydanVeri, meydanDoku, meydanUni } from './meydanDoku';
+import { MeydanVeri, meydanDoku, meydanKenar, meydanUni, plajKenar, TAS_KOD } from './meydanDoku';
 import { gfx } from './quality';
 import { Suzgec } from './gorus';
 import { kediEvi, kediEviYeri, patikaKenari, SUS_YON, yolYonu } from './kediEvi';
-import { KORDON } from '../data/kordon';
-import { KORDON_NO } from '../sim/kordon';
+import { KIYI_CIZIM, KORDON } from '../data/kordon';
+import { KIYI_NO, KORDON_NO } from '../sim/kordon';
 import { kordonCiz, KordonSerit } from './kordonCizim';
 import { DUMAN, dumanYeri, kestaneci, kestaneler, kestaneMusteri, kestaneTezgahi, koz, kozIsigi, MANGAL, misirlar } from './kestane';
 import { balikFener, balikMusteri, balikTekne, balikUsta, TEKNE, yanas } from './balikEkmek';
@@ -29,7 +29,7 @@ import { simitci, simitMusteri, simitTezgahi } from './simit';
 
 /** Bir süs çeşidinin modeli (kare merkezine göre, +z öne bakar). */
 type Model = BitkiModel | 'gise' | 'yayaUst' | 'yayaUstOto' | 'yayaUst2' | 'yayaUstOto2' | 'otobusDurak' | 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
-  | 'kafe' | 'kiyiKenar' | 'semsiye0' | 'semsiye1' | 'semsiye2' | 'havlu' | 'yatan' | 'yuzen'
+  | 'kafe' | 'kiyiKenar' | 'rihtim' | 'baba' | 'semsiye0' | 'semsiye1' | 'semsiye2' | 'havlu' | 'yatan' | 'yuzen'
   | 'simitTezgah' | 'simitci' | 'simitMusteri' | 'kediEvi' | 'kiyiSeti'
   | 'kestaneTezgah' | 'kestaneler' | 'misirlar' | 'koz' | 'kozIsik' | 'kestaneci' | 'kestaneMusteri' | 'duman'
   | 'balikTekne' | 'balikFener' | 'balikUsta' | 'balikMusteri' | 'cayBahcesi' | 'cayYaprak' | 'cayAmpul' | 'cayKisi';
@@ -174,6 +174,14 @@ function model(m: Model, old = false): THREE.BufferGeometry {
       for (let q = 0; q < 4; q++) g.box(0.24, 0.07, 0.1, -0.375 + q * 0.25, 0.12, 0, q % 2 ? '#b8694a' : '#c67a58').box(0.24, 0.07, 0.1, -0.375 + q * 0.25, 0.195, 0, q % 2 ? '#c67a58' : '#b8694a');
       g.box(1, 0.035, 0.13, 0, 0.265, 0, '#e4ddcf');
       break;
+    case 'rihtim': // kesme taş duvar ve kapak taşı: +x boyunca bir kare
+      g.box(1, 0.3, 0.08, 0, -0.44, 0, '#8d897f');
+      for (let s = 0; s < 2; s++) for (let q = 0; q < 3; q++) g.box(0.325, 0.088, 0.1, -0.3333 + q * 0.3333, -0.14 + s * 0.095, 0, ['#a8a49a', '#b4afa3', '#9d998f'][(q + s) % 3]);
+      for (const q of [-0.25, 0.25]) g.box(0.488, 0.03, 0.125, q, 0.05, 0, q < 0 ? '#cfc9bb' : '#c8c2b4');
+      break;
+    case 'baba': // halat babası
+      g.cylinder(0.026, 0.07, 0, 0, 0, '#3b4148', 6).cylinder(0.04, 0.022, 0, 0.065, 0, '#4a5159', 6);
+      break;
     case 'kiyiKenar': // taş rıhtım kenarı: +x boyunca bir kare
       g.box(1, 0.5, 0.1, 0, -0.44, 0, '#a9a397').box(1, 0.02, 0.12, 0, 0.06, 0, '#c9c3b6');
       break;
@@ -259,7 +267,7 @@ function yayaUstModeli(g: GeoBuilder, oto: boolean, asansor: boolean): void {
 
 /** Bank insana göre büyüktü (Not 25): biraz küçültüldü. */
 const BANK_OLCEK = 0.75;
-const MODELS: Model[] = ['kestaneTezgah', 'kestaneler', 'misirlar', 'koz', 'kozIsik', 'kestaneci', 'kestaneMusteri', 'duman', 'gise', 'yayaUst', 'yayaUstOto', 'yayaUst2', 'yayaUstOto2', 'otobusDurak', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'kiyiSeti', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen', 'simitTezgah', 'simitci', 'simitMusteri', 'kediEvi', 'cayBahcesi', 'cayYaprak', 'cayAmpul', 'cayKisi', 'balikTekne', 'balikFener', 'balikUsta', 'balikMusteri'];
+const MODELS: Model[] = ['rihtim', 'baba', 'kestaneTezgah', 'kestaneler', 'misirlar', 'koz', 'kozIsik', 'kestaneci', 'kestaneMusteri', 'duman', 'gise', 'yayaUst', 'yayaUstOto', 'yayaUst2', 'yayaUstOto2', 'otobusDurak', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'kiyiSeti', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen', 'simitTezgah', 'simitci', 'simitMusteri', 'kediEvi', 'cayBahcesi', 'cayYaprak', 'cayAmpul', 'cayKisi', 'balikTekne', 'balikFener', 'balikUsta', 'balikMusteri'];
 /** Yalnızca sıcak aylarda duran plaj eşyası; insanlar ayrıca saate ve yağmura bakar (`plajSaati`). */
 const PLAJ_ESYA: Model[] = ['semsiye0', 'semsiye1', 'semsiye2', 'havlu'];
 const KORDON_TAS = new THREE.Color('#d2c2a6'), KORDON_KENAR = new THREE.Color('#e6dfd0'), KORDON_DUVAR = new THREE.Color('#d8cfbd');
@@ -267,6 +275,7 @@ const KOZ_GUNDUZ = new THREE.Color('#8a3a1c'), KOZ_GECE = new THREE.Color('#ff7a
 const PLAJ_INSAN: Model[] = ['yatan', 'yuzen'];
 const PAVE = [new THREE.Color('#d6ccba'), new THREE.Color('#c7bba6')];
 const QUAY = [new THREE.Color('#b7b1a4'), new THREE.Color('#a59f92')];
+const RIHTIM_YAN = new THREE.Color('#aaa699');
 const SAND = [new THREE.Color('#f3e0a8'), new THREE.Color('#efd89a')];
 const ZEBRA = new THREE.Color('#f7f7f2');
 const DIRS = SUS_YON;
@@ -403,9 +412,15 @@ export class DecorView {
     const list = new Map<Model, { m: THREE.Matrix4; c?: THREE.Color }[]>();
     // SORULAR 267: kordonun üstündeki her şey şeridin yüksekliğinde durur
     const kordon = this.kordon = new KordonSerit(w);
-    const yer = (x: number, z: number) => Math.max(heightAt(t, x, z), kordon.ust(x, z));
+    // SORULAR 280: rıhtımın üstü su kenarında kordonla aynı düzlükte
+    const kiyiYeni = KIYI_CIZIM.acik, RIHTIM_Y = t.waterLevel + KORDON.sudan, ZEMIN_PAY = 0.032;
+    const tasUst = (x: number, z: number) => {
+      const i = Math.floor(x), j = Math.floor(z);
+      return Math.max(kordon.ust(x, z), kiyiYeni && w.inBounds(i, j) && w.ground[j * N + i] === KIYI_NO ? Math.max(RIHTIM_Y, heightAt(t, x, z) + ZEMIN_PAY) : -Infinity);
+    };
+    const yer = (x: number, z: number) => Math.max(heightAt(t, x, z), tasUst(x, z));
     const put = (m: Model, x: number, z: number, rot = 0, s = 1, y0 = heightAt(t, x, z), c?: THREE.Color) => {
-      const y = Math.max(y0, kordon.ust(x, z));
+      const y = Math.max(y0, tasUst(x, z));
       const mat = new THREE.Matrix4().makeRotationY(rot).scale(new THREE.Vector3(s, s, s)).setPosition(x, y, z);
       (list.get(m) ?? list.set(m, []).get(m)!).push({ m: mat, c });
     };
@@ -426,26 +441,56 @@ export class DecorView {
     // Bank ve lamba yola, patikaya dönsün: o yöndeki kenara yaslanır
     const faceTo = (i: number, j: number): number => yolYonu(w, i, j);
     // Zemin kaplaması: kareyi 2×2 desenle döşe
-    const gq = new SurfaceQuads((x, z) => heightAt(t, x, z));
+    let taban = -Infinity; // çizilen karenin en alçak yeri
+    const gq = new SurfaceQuads((x, z) => Math.max(heightAt(t, x, z), taban));
+    meydanUni.uSu.value = t.waterLevel;
     const zq = new SurfaceQuads((x, z) => deckHeightAt(t, x, z));
     this.swimmers = [];
     this.dumanlar = [];
     this.tekneler = [];
     const meydan = new MeydanVeri();
+    /** Rıhtımın karaya bakan açık yanları: taşın kenarı yere iner, altı boş görünmez. */
+    const rihtimYani = (i: number, j: number) => {
+      for (const [di, dj] of DIRS) {
+        if (!w.inBounds(i + di, j + dj)) continue;
+        const n = w.idx(i + di, j + dj);
+        if (w.ground[n] === KIYI_NO || t.tiles[n] === 0) continue;
+        const p = (u: number): [number, number, number] => {
+          const x = i + 0.5 + di * 0.5 - dj * (u - 0.5), z = j + 0.5 + dj * 0.5 + di * (u - 0.5);
+          return [x, Math.max(heightAt(t, x, z) + ZEMIN_PAY, RIHTIM_Y), z];
+        };
+        for (let s = 0; s < 4; s++) {
+          const A = p(s / 4), B = p((s + 1) / 4), alt = (q: [number, number, number]): [number, number, number] => [q[0], heightAt(t, q[0], q[2]) - 0.04, q[2]];
+          for (const q of [alt(A), A, B, alt(A), B, alt(B)]) { gq.pos.push(...q); gq.col.push(RIHTIM_YAN.r, RIHTIM_YAN.g, RIHTIM_YAN.b); }
+        }
+      }
+    };
     for (let k = 0; k < w.ground.length; k++) {
       if (!w.ground[k] || w.ground[k] === KORDON_NO) continue;
       const i = k % N, j = (k - i) / N;
       const kind = SUS_SIRASI[w.ground[k] - 1];
       const pal = kind === 'plaj' ? SAND : kind === 'kiyi' ? QUAY : PAVE;
+      const rihtim = kiyiYeni && kind === 'kiyi';
+      taban = rihtim ? RIHTIM_Y - ZEMIN_PAY : -Infinity;
       for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++)
-        gq.quad(i + a / 2, j + b / 2, i + (a + 1) / 2, j + (b + 1) / 2, 0.032, pal[(a + b + (kind === 'plaj' ? 0 : i + j)) % 2], 2);
-      meydan.ekle(w, i, j, kind === 'meydan', gq.pos);
+        gq.quad(i + a / 2, j + b / 2, i + (a + 1) / 2, j + (b + 1) / 2, ZEMIN_PAY, pal[(a + b + (kind === 'plaj' ? 0 : i + j)) % 2], 2);
+      if (rihtim) {
+        meydan.ham(i, j, TAS_KOD.kiyi(meydanKenar(w, i, j, KIYI_NO)), gq.pos);
+        rihtimYani(i, j);
+        meydan.ham(i, j, -1, gq.pos);
+      } else if (kiyiYeni && kind === 'plaj') meydan.ham(i, j, TAS_KOD.plaj(plajKenar(w, i, j)), gq.pos);
+      else meydan.ekle(w, i, j, kind === 'meydan', gq.pos, kiyiYeni);
       const h = hash2(i, j, 91);
       if (kind === 'kiyi') {
         // Suya bakan kenarlara taş rıhtım
         DIRS.forEach(([di, dj]) => {
           if (!w.inBounds(i + di, j + dj) || w.terrain.tiles[w.idx(i + di, j + dj)] !== 0) return;
           const x = i + 0.5 + di * 0.46, z = j + 0.5 + dj * 0.46;
+          if (rihtim) {
+            put('rihtim', x, z, di ? Math.PI / 2 : 0, 1, RIHTIM_Y - 0.07);
+            if (!w.setler[k] && (i * 2 + j * 3) % 5 === 0) put('baba', i + 0.5 + di * 0.4, j + 0.5 + dj * 0.4);
+            return;
+          }
           // Kıyı yamaçtır: kenar suyun içine gömülmesin, rıhtım karenin yüksekliğinde dursun
           put('kiyiKenar', x, z, di ? Math.PI / 2 : 0, 1, Math.max(heightAt(t, i + 0.5, j + 0.5), t.waterLevel + 0.1));
         });
@@ -688,7 +733,7 @@ export class DecorView {
         }
         case 'balikEkmek': {
           const l = tekneKiyilari(w, k), [di, dj] = l.length ? l[rot % l.length] : [0, 1], su = t.waterLevel;
-          const zemin = (x: number, z: number) => { const a = Math.floor(x), b = Math.floor(z); return Math.max(w.inBounds(a, b) && w.roads[w.idx(a, b)] ? deckHeightAt(t, x, z) + 0.06 : surfaceY(t, x, z), kordon.ust(x, z)); };
+          const zemin = (x: number, z: number) => { const a = Math.floor(x), b = Math.floor(z); return Math.max(w.inBounds(a, b) && w.roads[w.idx(a, b)] ? deckHeightAt(t, x, z) + 0.06 : surfaceY(t, x, z), tasUst(x, z)); };
           const acik = !w.inBounds(i - di, j - dj) || tileAt(t, i - di, j - dj) === Tile.Water;
           const mx = i + 0.5, mz = j + 0.5, { c, nx, nz, musteri } = yanas(zemin, su, mx, mz, di, dj, acik), yon = Math.atan2(nx, nz);
           // Tek kıyı varsa ↻ tekneyi ters bağlar

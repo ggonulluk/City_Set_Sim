@@ -877,6 +877,7 @@ Kullanıcı kararı: hepsi yapılacak, performansı bozmadan, planlı ve aşamal
 | 2026-12-29 | Kolay modlarda baraj, şehrin su kullanımının kurulu su gücüne oranıyla boşalır (0,5-1,25 kat) | Küçük şehir rahat etsin, büyüyen şehir yeni kaynak kurunca farkı görsün (SORULAR 274, 4. adım) |
 | 2026-12-29 | Ekran dışındaki süsler çizilmez | Yeni ağaç ve çiçek ayrıntısına yer açılsın; görünüm aynı kalır (SORULAR 266, 1. adım) |
 | 2026-12-29 | Süs ağacı ve çiçeğin türünü rengi belirler: kiraz, erguvan, mimoza, mor salkım; lale, papatya, lavanta, gül | Yakından bakınca tür tanınsın, oyuncuya yeni seçim yükü gelmesin (SORULAR 266) |
+| 2026-12-29 | Kıyı taşı düz, kesme taş bir rıhtım; plajın kumu su çizgisinde ve yumuşak kenarla biter | Köşeli kareler suya taşıyordu, duvar boşta duruyordu (SORULAR 280) |
 | 2026-12-28 | Su kartındaki tahmin ortalama yağışla hesaplanır, oyunun gerçek gelecek havasını göstermez; gereken baraj kurak yıla göre ve %20 payla bulunur | Zar önceden görülseydi kurak yaz sürpriz olmaktan çıkar, yedek plan yapmanın anlamı kalmazdı (SORULAR 274, 3. adım) |
 | 2026-12-28 | İstek bütün şehir için kalır; istek kartındaki “📍 Nereye?” en çok 3 uygun yeri parlatır ve nedenini söyler, kuralları değiştirmez | İnsan şehre taşınır, semte değil; oyuncunun eksiği istek değil yer bilgisiydi (SORULAR 277) |
 | 2026-12-28 | Oylama tek mahallede olur; kazanan o mahallenin içine ya da en çok 3 kare dışına kurulunca sayılır. Mahallede yeri olmayan yapı oylanmaz | Büyük haritada “hangi mahalleye?” belli değildi, 📍 iki semtin arasına düşebiliyordu (SORULAR 277) |

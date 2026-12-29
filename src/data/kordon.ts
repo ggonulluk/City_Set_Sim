@@ -1,4 +1,10 @@
 /**
+ * Kıyı görünümü (SORULAR 280): plajın suya giren kumu çizilmez, kenarı yumuşar; kıyı taşı suyun yanında düz bir rıhtım olur.
+ * `acik: false`: eski görünüm (kareler arazinin eğimini izler). Yükseklik kordonla aynı (KORDON.sudan).
+ */
+export const KIYI_CIZIM = { acik: true };
+
+/**
  * Kordon (SORULAR 267, docs/plan-kordon.md): kıyı boyunca tek sürüklemeyle yürüyüş yolu.
  * `acik: false`: iki düğme de gizlenir; kurulmuş kordon şehirde kalır.
  */

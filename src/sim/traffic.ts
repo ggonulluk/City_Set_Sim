@@ -95,6 +95,7 @@ export interface TrafficWorld {
   /** Kordon ve kıyı taşı yürüyüşü (SORULAR 267). */
   readonly kordonGezi: KordonGezi;
   kordonYer(k: number): KordonDugum | undefined;
+  tasKot(k: number): number | undefined;
   readonly hava: { firtina?: number };
   readonly size: number;
   readonly roads: Uint8Array;
@@ -337,7 +338,7 @@ function gobekPose(cx: number, cz: number, din: number[], dout: number[], a: [nu
 export const CAY_YAYA = 0.45;
 
 /** Yaya konumu için gereken harita katmanları. */
-export interface WalkMap { size: number; paths: Uint8Array; roads: Uint8Array; crossings: Uint8Array; yayaUst: Uint8Array; kordonYer?(k: number): KordonDugum | undefined; decor?: Uint8Array }
+export interface WalkMap { size: number; paths: Uint8Array; roads: Uint8Array; crossings: Uint8Array; yayaUst: Uint8Array; kordonYer?(k: number): KordonDugum | undefined; tasKot?(k: number): number | undefined; decor?: Uint8Array }
 
 /**
  * Köşe düğümünün konumu: kare merkezine göre kaldırım ya da patika ofseti.
@@ -398,8 +399,8 @@ export function walkerPose(m: WalkMap, p: Walker, extra: number, out: Pose): Pos
   const t = p.t === 0 && p.wait > 0 ? 0 : Math.min(1, p.t + extra / len);
   out.x = ax + (bx - ax) * t;
   out.z = az + (bz - az) * t;
-  const ka = m.kordonYer?.(a >> 2), kb = m.kordonYer?.(b >> 2);
-  if (ka || kb) { out.kot = (ka ?? kb!).y + ((kb ?? ka!).y - (ka ?? kb!).y) * t; out.kotPay = ka && kb ? 1 : ka ? 1 - t : t; }
+  const ka = m.tasKot?.(a >> 2), kb = m.tasKot?.(b >> 2), va = ka !== undefined, vb = kb !== undefined;
+  if (va || vb) { const p = ka ?? kb!; out.kot = p + ((kb ?? p) - p) * t; out.kotPay = va && vb ? 1 : va ? 1 - t : t; }
   out.dx = bx - ax || 0.001;
   out.dz = bz - az;
   return out;

@@ -27,7 +27,8 @@ describe('kordonda yürüyüş (SORULAR 267, 2. adım)', () => {
     const s = gun(w, (p) => {
       walkerPose(w, p, 0, P);
       if (P.kotPay !== 1) return;
-      const d = w.kordonYer(p.cur)!;
+      const d = w.kordonYer(p.cur);
+      if (!d) return; // rıhtım: tests/kiyi.test.ts
       expect(Math.hypot(P.x - d.x, P.z - d.z)).toBeLessThan(1.5);
       const y = yayaZemin(w.terrain, P);
       expect(y).toBeGreaterThanOrEqual(deckHeightAt(w.terrain, P.x, P.z));

@@ -1133,3 +1133,6 @@ Kamera 30'un altına inince ayrıntılı, üstüne çıkınca sade çiçek çizi
 
 ## 451. Belirti ile neden ayrı yerdedir
 Görüntüde “denize taşan” bir şey vardı, ama kum denize uzamıyordu: kendi karesinin içinde kalıyor, karenin alçak köşesi suyun altına iniyordu. Belirtiye bakıp plajı küçültseydik kum kıyıya yetişmezdi. Nedeni bulunca çözüm basitleşti: su çizgisinin altını çizme. Önce “bu neden böyle görünüyor?”, sonra “nasıl düzeltirim?” diye sormak bu yüzden işe yarar.
+
+## 452. Zemini kaldırınca üstündekiler ne olur?
+Kıyı taşını düz bir rıhtıma çevirmek yalnızca taşı yükseltmek değildi: üstündeki fener, bank ve yürüyen insanlar eski yükseklikte kalsaydı taşa gömülürdü. Bir şeyi değiştirmeden önce “buna kim yaslanıyor?” diye sormak gerekir. Yazılımda buna bağımlılık denir; hepsi aynı yükseklik bilgisini kullanınca bir daha değiştirmek de kolaylaşır.

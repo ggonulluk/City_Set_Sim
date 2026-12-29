@@ -8,6 +8,7 @@ export const KORDON_NO = SUS_SIRASI.indexOf('kordon') + 1;
 /** Çay bahçesi bütün kareyi kaplar: tek karelik kordonun yürüyüşünü keserdi, ikisi aynı karede olmaz (SORULAR 272). */
 export const CAY_NO = SUS_SIRASI.indexOf('cayBahcesi') + 1;
 const KIYI = SUS_SIRASI.indexOf('kiyi') + 1;
+export const KIYI_NO = KIYI;
 const MEYDAN = SUS_SIRASI.indexOf('meydan') + 1;
 
 /** Zemin taşı yürünür mü: meydan taşı (Not 122), kordon ve kıyı taşı (SORULAR 267). */

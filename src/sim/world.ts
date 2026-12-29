@@ -79,7 +79,8 @@ import { KOMSULAR, type KomsuId } from '../data/komsular';
 import { AKADEMI, AKADEMI_METIN, type AkademiId } from '../data/akademi';
 import { gocHaberSaati, gocYolu } from './goc';
 import { BALIK_NO, tekneRed, tekneYeri } from './tekne';
-import { CAY_NO, kordonEgri, kordonGezi, kordonPlani, KORDON_NO, type KordonDugum, type KordonEgri, type KordonGezi, type KordonPlani } from './kordon';
+import { CAY_NO, kordonEgri, kordonGezi, kordonPlani, KIYI_NO, KORDON_NO, type KordonDugum, type KordonEgri, type KordonGezi, type KordonPlani } from './kordon';
+import { KIYI_CIZIM, KORDON } from '../data/kordon';
 import { dugunSaatleri, dugunTuru } from './dugun';
 import { kurakTahmini, rampaOlan, merkezOf, universiteVar, uzayHaberi, uzayKayit, uzaySaat, uzayYukle, yeniUzay } from './uzay';
 import { UZAY_KART, UZAY_METIN } from '../data/uzay';
@@ -4563,6 +4564,10 @@ export class World {
     const v = this.version;
     if (this.kordonBellek?.d !== v.decor || this.kordonBellek.t !== v.terrain) this.kordonBellek = { d: v.decor, t: v.terrain, v: kordonEgri(this) };
     return this.kordonBellek!.v.dugum.get(k);
+  }
+  /** Yayanın bastığı taşın yüksekliği: kordon ya da rıhtım (SORULAR 280). Taş değilse undefined. */
+  tasKot(k: number): number | undefined {
+    return this.kordonYer(k)?.y ?? (KIYI_CIZIM.acik && this.ground[k] === KIYI_NO && !this.paths[k] && !this.roads[k] ? this.terrain.waterLevel + KORDON.sudan : undefined);
   }
   private geziBellek: { b: number; r: number; y: number; d: number; v: KordonGezi } | null = null;
   /** Kordon ve kıyı taşı yürüyüşü; bina, yol, patika ya da süs değişince yeniden hesaplanır. */
