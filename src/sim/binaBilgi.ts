@@ -20,8 +20,8 @@ export function binaKazanc(w: World, b: Building): BinaKazanc | null {
   const k = w.idx(b.i, b.j), g = w.budgetPerDay(), V = EKONOMI.vergi, carpan = EKONOMI.vergiKademe[w.tax].carpan;
   const kap = BINALAR[b.zone][b.level - 1].kapasite, fabrika = b.zone === 3, kapali = w.events.kapali.has(k);
   const ek = fabrika ? (w.organize.fabrikalar.has(k) ? ORGANIZE.gelir : 0) : w.carsi.dukkanlar.includes(k) ? CARSI.gelir : 0;
-  const isyeri = kapali ? 0 : kap * (1 + ek) * (fabrika ? V.sanayi * (1 - g.kayip) : V.ticaret) * g.doluluk * carpan;
-  const calisan = kap * g.doluluk * V.calisan * carpan, alisveris = fabrika ? 0 : kap * g.isAlisveris;
+  const isyeri = kapali ? 0 : kap * (1 + ek) * (fabrika ? V.sanayi * (1 - g.kayip) : V.ticaret) * g.doluluk * carpan * g.eko.isyeri;
+  const calisan = kap * g.doluluk * V.calisan * carpan * g.eko.calisan, alisveris = fabrika ? 0 : kap * g.isAlisveris;
   return {
     isyeri, calisan, alisveris, toplam: isyeri + calisan + alisveris, dolu: Math.round(kap * g.doluluk),
     neden: kapali ? 'kapali' : g.doluluk < BINA_CALISAN_AZ ? 'calisanAz' : fabrika && g.kayip > 0 ? 'depo' : null,

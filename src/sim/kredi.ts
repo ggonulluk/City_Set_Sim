@@ -42,10 +42,10 @@ export type DestekTur = 'hediye' | 'sonHediye' | 'kredi' | 'kapat';
  * sonrakiler küçük kredi; kredi zaten sürüyorsa yalnızca küçük destek gelir (aynı anda tek kredi, borç büyümez).
  * verilen: bu yıl daha önce verilen hediye sayısı.
  */
-export function destekTuru(sim: boolean, verilen: number, kredi: Kredi | null): DestekTur {
+export function destekTuru(sim: boolean, verilen: number, kredi: Kredi | null, hak = KREDI.hediyeDestek): DestekTur {
   if (!sim) return 'hediye';
   if (kredi) return 'kapat';
-  const kalan = KREDI.hediyeDestek - verilen;
+  const kalan = hak - verilen;
   return kalan > 1 ? 'hediye' : kalan === 1 ? 'sonHediye' : 'kredi';
 }
 

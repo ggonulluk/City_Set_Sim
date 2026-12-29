@@ -14,6 +14,8 @@ export interface ButceGun {
   kargo: number; gemi: number; ucus: number; pazar: number; takim: number; gise: number; giseKademe: number;
   /** SORULAR 199: işlerin dolu oranı, depoda kalan malın payı, bir dükkân işine düşen alışveriş vergisi (bina kartı bunları kullanır). */
   doluluk: number; kayip: number; isAlisveris: number;
+  /** SORULAR 255: devlet payı, yenileme payı ve üç vergi kaleminin çarpanları (basit ekonomide 0, 0, 1). */
+  devlet: number; yenileme: number; eko: { calisan: number; isyeri: number; alisveris: number };
   /** Net eksiyse en büyük neden. */
   neden: ButceNedenId | null;
 }

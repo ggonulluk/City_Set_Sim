@@ -1,3 +1,6 @@
+import { KREDI } from './data/kredi';
+import { EKONOMI_USTA_METIN } from './data/ekonomiUsta';
+import { dalga, dalgaDurum, ekoOgut } from './sim/ekonomiUsta';
 import { ANMA } from './data/anma';
 import { walkPay } from './render/figures';
 import { terasIsabet } from './render/teras';
@@ -1826,6 +1829,19 @@ const hud = new Hud(document.getElementById('hud')!, {
     return { aktif: k ? { tur: k.tur, kalan: k.kalan, ana, yeter: world.money >= ana } : null, red: { kucuk: world.krediNeden('kucuk'), buyuk: world.krediNeden('buyuk') } };
   },
   krediAl: (id) => { const ok = world.krediAl(id); if (ok && !otoYok) hafta.say({ kredi: 1 }); krediSonra(ok); },
+  ekonomi: () => {
+    if (!world.ekoUstaMi) return null;
+    const b = world.budgetPerDay(), durum = dalgaDurum(world.seed, world.day), taksit = world.kredi ? KREDI.tur[world.kredi.tur].taksit : 0;
+    const yedekAy = Math.max(0, world.money) / Math.max(1, b.gider + taksit);
+    const seri = Array.from({ length: Math.min(12, world.day) }, (_, k, n = Math.min(12, world.day)) => dalga(world.seed, world.day - n + 1 + k));
+    return { basit: world.ekoBasit, durum, ogut: ekoOgut(durum, yedekAy, b.gelir - b.gider - taksit), seri, guc: world.ekoGuc, vergi: b.vergi, devlet: b.devlet, oteki: b.gelir - b.vergi - b.devlet, yedekAy };
+  },
+  ekonomiSec: (basit) => {
+    if (!world.ekonomiSec(basit)) return;
+    dirty = true; sound.play('tik');
+    hud.setMoney(world.money, world.tax, world.budgetPerDay());
+    hud.onSpeak(EKONOMI_USTA_METIN.secildi[basit ? 'basit' : 'gercek'], true);
+  },
   krediKapat: () => krediSonra(world.krediKapat()),
   vergiNereye: () => vergiNereye(world).map((v) => ({ ...VERGI_KALEM[v.kalem], pay: v.pay })),
   borular: () => boruAc(),

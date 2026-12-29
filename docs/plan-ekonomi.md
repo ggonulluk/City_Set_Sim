@@ -1,6 +1,28 @@
 # Gelişmiş ekonomi: dalga, ticaret, birikim, destek (SORULAR 255)
 
-**Durum (2026-12-29): kararlar kullanıcıda, kod yok.** Taslak: `docs/gorsel-ekonomi-taslak.png` (sayılar örnek).
+**Durum (2026-12-29): A-F önerildiği gibi onaylandı. 1. adım ✅ (`ses-ogut`).** Taslak: `docs/gorsel-ekonomi-taslak.png` (sayılar örnek); yapılan: `docs/gorsel-ekonomi-dalga.png`.
+
+## Onayla gelen iki istek (2026-12-29)
+- **Gerçek / Basit ekonomi seçimi:** Usta Başkan'da Ekonomi kartından her an değişir. Basit = bugünkü ekonomi; sonraki adımlar da (ticaret, faiz, transfer, teşvik) basitte kapalı olacak. Kod: `world.ekonomiSec`, hepsi `world.ekoUsta` kapısından geçer. ✅ 1. adımda.
+- **Başarı hibesi:** şehir iki yıl boyunca iyi yönetilirse para gelir. Ayrı küçük adım (1b), aşağıda.
+
+## 1. adımda ölçülen (deneme şehri, 3.366 kişi, normal vergi)
+| | Gelir | Gider | Kalan |
+|---|---|---|---|
+| Basit (eski) | 13.475 | 7.223 | +6.252 (%46) |
+| Gerçek, olağan | 13.516 | 12.279 | +1.237 (%9) |
+| Gerçek, canlı | 15.099 | 12.279 | +2.820 (%18) |
+| Gerçek, durgun | 11.933 | 12.279 | −346 (−%2); yüksek vergiyle +1.402 |
+
+1.000 kişilik şehir: +1.417 yerine olağanda +1.214, durgunda +911. 232 kişilik kasaba: +398 yerine +449, durgunda +380. Yani zorluk şehir büyüdükçe gelir.
+Dönemler: olağan 5-9 ay, canlı ve durgun 4-7 ay (plandaki 5-16 ay oyunda çok uzundu: bir ay normal hızda 6 dakika). İlk durgunluk ortalama 15. ayda.
+Küçük kasaba indirimi devlet payına katılmadı, olduğu gibi kaldı (küçük şehir kötüleşmesin). Şehirdeki görünür sonuçlar (“kiralık” tabelası, seyrelen müşteri) daha yapılmadı; 2. adımla birlikte önerilir.
+
+## 1b. Başarı hibesi (öneri, onay bekliyor)
+- Ay sonunda dört koşula bakılır: refah en az 60, su ve elektrik yetiyor, trafik en az orta, kasa eksiye düşmemiş (destek alınmamış).
+- Son 24 ayın en az 22'sinde hepsi tamamsa **bir aylık gelirin yarısı** kadar hibe gelir (en çok 10.000 🪙). Sayaç baştan başlar, yani en erken iki yılda bir.
+- Ekonomi kartında ilerleme: “24 ayın 14'ü tamam” ve o ay eksik olan koşul. Bir kötü ay emeği silmez.
+- Neden az: hibe ödül olmalı, bütçenin yerini tutmamalı. Deneme şehrinde iki yılda yaklaşık 6.700 🪙, yani ayda 280.
 
 ## Kime
 Yalnızca **🧭 Usta Başkan** (12+ için önerilen tür). 🎨 Serbest Kur, 🪙 Şehir Başkanı ve Görev Modu bugünkü gibi kalır. Tek satırlık kapatma: `EKONOMI_USTA.acik`; her adımın kendi anahtarı da olur.
@@ -49,7 +71,8 @@ Bütçe kartına tek düğme: **📈 Ekonomi**. Ayrı kart, dört sekme: Durum, 
 | Ses | Yeni cümleler kayıtsız | Sayısız sabit cümleler paket 09'a |
 
 ## Adımlar (her biri ayrı onay ve ayrı birleştirme)
-1. Dalga, yenileme payı, devlet payı ve yeni denge; Durum sekmesi. Önce ölçüm: köy, 1.000 kişilik şehir, deneme şehri 10 yıl; hiçbiri kilitlenmemeli.
+1. ✅ Dalga, yenileme payı, devlet payı ve yeni denge; Durum bölümü; Gerçek / Basit seçimi.
+1b. Başarı hibesi.
 2. Dış ticaret.
 3. Birikim ve kredi.
 4. Sosyal yardım ve şartlı destek.

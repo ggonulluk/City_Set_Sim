@@ -1,3 +1,5 @@
+import { EKONOMI_USTA_KART } from '../data/ekonomiUsta';
+import { ekonomiHtml, ekonomiSoz, type EkonomiGorunum } from './ekonomiKart';
 import { suGerekHtml, suGerekSoz, suUstaKart } from './suKart';
 import type { SuKarti } from '../sim/suTahmin';
 import { KORDON } from '../data/kordon';
@@ -165,6 +167,9 @@ export interface HudActions {
   /** Belediye kredisi (SORULAR 150): durum, al, kalanı öde. */
   kredi(): KrediGorunum;
   krediAl(id: KrediId): void;
+  /** SORULAR 255: ekonomi kartı; yalnızca Usta Başkan'da dolu. */
+  ekonomi(): EkonomiGorunum | null;
+  ekonomiSec(basit: boolean): void;
   krediKapat(): void;
   /** Çağ atla (Not 2, 40; Arcade düğmesi). */
   cagIlerle(): void;
@@ -716,7 +721,7 @@ export class Hud {
     });
     this.moneyEl.addEventListener('click', () => {
       this.budgetEl.hidden = !this.budgetEl.hidden;
-      this.modOnay = false;
+      this.modOnay = this.ekoAcik = false;
       if (this.economy) { this.renderBudget(); if (!this.budgetEl.hidden && this.budget) { const b = this.budget.b, kr = this.a.kredi().aktif; this.onSpeak(`${KUMBARA_METIN[kumbara(b.gelir, b.gider + (kr ? KREDI.tur[kr.tur].taksit : 0)).durum]}${b.neden ? ` ${BUTCE_NEDEN.soz[b.neden]}` : ''}`, true); } }
       else { this.renderSerbest(); if (!this.budgetEl.hidden) this.onSpeak(MOD_METIN.aciklama, true); }
     });
@@ -727,6 +732,11 @@ export class Hud {
       if (t.closest('[data-mod="sor"]')) { this.modOnay = true; this.renderSerbest(); this.onSpeak(this.economy ? MOD_METIN.serbestOnay : MOD_METIN.onay, true); return; }
       if (t.closest('[data-mod="vazgec"]')) { this.modOnay = false; if (this.economy) this.renderBudget(); else this.renderSerbest(); return; }
       if (t.closest('[data-mod="evet"]')) { this.modOnay = false; this.budgetEl.hidden = true; if (this.economy) a.serbestOyna(); else a.butceliOyna(); return; }
+      if (t.closest('[data-eko]')) { this.ekoAcik = true; this.renderBudget(); this.budgetEl.scrollTop = 0; const e = a.ekonomi(); if (e) this.onSpeak(ekonomiSoz(e), true); return; }
+      if (t.closest('[data-eko-geri]')) { this.ekoAcik = false; this.renderBudget(); this.budgetEl.scrollTop = 0; return; }
+      if (t.closest('[data-eko-terim]')) { this.ekoTerim = !this.ekoTerim; this.renderBudget(); return; }
+      const es = t.closest<HTMLElement>('[data-eko-sec]')?.dataset.ekoSec;
+      if (es) { a.ekonomiSec(es === '1'); this.renderBudget(); return; }
       const b = t.closest<HTMLButtonElement>('button[data-tax]');
       const g = t.closest<HTMLButtonElement>('button[data-gise]');
       if (g) { a.setGise(Number(g.dataset.gise)); this.onSpeak(GISE_METIN.kademeIpucu[Number(g.dataset.gise)], true); return; }
@@ -1050,12 +1060,19 @@ export class Hud {
 
   private renderBudget(): void {
     if (!this.budget || this.modOnay) return; // geçiş onayı açıkken kart yenilenip onayı silmesin
-    const { tax, b } = this.budget, B = T.butce;
+    const { tax, b } = this.budget, B = T.butce, eko = this.a.ekonomi();
+    this.budgetEl.classList.toggle('ekoda', this.ekoAcik && !!eko);
+    if (this.ekoAcik && eko) {
+      const html = `<button class="x" aria-label="${T.secim.kapat}">✖</button>${ekonomiHtml(eko, this.ekoTerim)}`;
+      if (html !== this.budgetHtml) { this.budgetHtml = html; this.budgetEl.innerHTML = html; }
+      return;
+    }
     const f = (n: number) => Math.round(n).toLocaleString('tr-TR');
     const kredi = this.a.kredi(), taksit = kredi.aktif ? KREDI.tur[kredi.aktif.tur].taksit : 0;
     const net = b.gelir - b.gider - taksit;
     const html = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${B.baslik} <small>(${B.gunluk.toLowerCase()})</small></h4>${this.kumbaraHtml(b.gelir, b.gider + taksit)}<table>
       ${(['calisan', 'isyeri', 'alisveris'] as const).map((k) => `<tr><td>${KALEMLER[k].ikon} ${KALEMLER[k].ad}</td><td>${f(b[k] + (k === 'isyeri' && b.depo >= 1 ? b.depo : 0))}</td></tr>${k === 'isyeri' && b.depo >= 1 ? `<tr class="depo"><td>${KAYNAK_KART.butce}</td><td>−${f(b.depo)}</td></tr>` : ''}`).join('')}
+      ${b.devlet >= 1 ? `<tr><td>${KALEMLER.devlet.ikon} ${KALEMLER.devlet.ad}</td><td>${f(b.devlet)}</td></tr>` : ''}
       ${b.turizm ? `<tr><td>➕ ${B.turizm}</td><td>${f(b.turizm)}</td></tr>` : ''}
       ${b.kargo ? `<tr><td>➕ ${B.kargo}</td><td>${f(b.kargo)}</td></tr>` : ''}
       ${b.gemi ? `<tr><td>🚢 ${GEMI_METIN.butce}</td><td>${f(b.gemi)}</td></tr>` : ''}
@@ -1066,10 +1083,12 @@ export class Hud {
       <tr><td>➖ ${B.bakim}</td><td>${f(b.bakim)}</td></tr>
       ${b.indirim >= 1 ? `<tr class="indirim"><td>${KALEMLER.indirim.ikon} ${KALEMLER.indirim.ad}</td><td>−${f(b.indirim)}</td></tr>` : ''}
       <tr><td>➖ ${B.yol}</td><td>${f(b.yol)}</td></tr>
+      ${b.yenileme >= 1 ? `<tr><td>${KALEMLER.yenileme.ikon} ${KALEMLER.yenileme.ad}</td><td>${f(b.yenileme)}</td></tr>` : ''}
       ${b.otobus ? `<tr><td>➖ ${KALEMLER.otobus.ad}</td><td>${f(b.otobus)}</td></tr>` : ''}
       ${taksit ? `<tr><td>🏦 ${KREDI_METIN.taksitSatir}</td><td>${f(taksit)}</td></tr>` : ''}
       <tr class="sum"><td>${B.net}</td><td style="color:${net >= 0 ? '#2f9e5a' : '#d64532'}">${net >= 0 ? '+' : '−'}${f(Math.abs(net))}</td></tr></table>
       ${b.neden ? `<p class="bneden"><b>${BUTCE_NEDEN.baslik}</b> ${BUTCE_NEDEN.soz[b.neden]}</p>` : b.indirim >= 1 ? `<p class="bneden iyi">${KALEMLER.indirim.ikon} ${BUTCE_NEDEN.indirimSoz}</p>` : ''}
+      ${eko ? `<button class="vergi ekodugme" data-eko>${EKONOMI_USTA_KART.dugme}</button>` : ''}
       <div class="taxes">${[0, 1, 2].map((k) => `<button data-tax="${k}" class="${k === tax ? 'active' : ''}">${B.kademe[k]}</button>`).join('')}</div>
       <p>${B.vergiDuzey}: ${B.kademeIpucu[tax]}</p>
       ${(b.giseKademe ?? -1) >= 0 ? `<h5>🎫 ${GISE_METIN.baslik}</h5><div class="taxes">${GISE_METIN.kademe.map((ad, k) => `<button data-gise="${k}" class="${k === b.giseKademe ? 'active' : ''}">${ad}</button>`).join('')}</div><p>${GISE_METIN.kademeIpucu[b.giseKademe!]}</p>` : ''}
@@ -1094,6 +1113,8 @@ export class Hud {
     const LIRA = '<i class="lira" aria-hidden="true">₺</i>'; // SORULAR 209
     return `<div class="kumbara ${k.durum}">${kavanoz(k.gelen, '#4caf50', M.gelen, '➕')}<span class="ok">${k.durum === 'doluyor' ? LIRA + '⬆️' : k.durum === 'bosaliyor' ? LIRA + '⬇️' : LIRA}</span>${kavanoz(k.giden, '#e76f51', M.giden, '➖')}<p>${M[k.durum]}</p></div>`;
   }
+  private ekoAcik = false;
+  private ekoTerim = false;
   private krediAcik = false;
   /** Kredi bölümü: süren kredide taksit noktaları, yoksa iki seçenek ve verilmiyorsa nedeni. */
   private krediHtml(k: KrediGorunum): string {

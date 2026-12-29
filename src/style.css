@@ -327,6 +327,22 @@ html, body {
 .budget h4 { margin: 0 0 6px; font-size: 16px; }
 /* Kapat düğmesi: kart kayınca da üstte kalır */
 .budget .x { position: sticky; top: 0; float: right; z-index: 2; margin: -4px -4px 0 8px; width: 36px; height: 36px; border: 0; border-radius: 12px; background: #eef4f7; color: #24506a; font-size: 16px; cursor: pointer; }
+.budget .egeri { float: left; min-height: 36px; margin: -4px 8px 4px -4px; padding: 0 12px; border: 0; border-radius: 12px; background: #eef4f7; color: #24506a; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.budget.ekoda h4 { line-height: 30px; }
+.eko { clear: both; }
+.budget .eko h5 { margin: 12px 0 4px; font-size: 14px; }
+.eko .ehava { font-size: 16px; }
+.eko svg { display: block; width: 100%; height: auto; margin-top: 4px; }
+.eko svg text { font-size: 12px; font-weight: 700; fill: #24506a; }
+.ebar { display: flex; gap: 2px; height: 14px; }
+.ebar i:first-child { border-radius: 4px 0 0 4px; } .ebar i:last-child { border-radius: 0 4px 4px 0; }
+.e-vergi { background: #2a78d6; } .e-devlet { background: #1baf7a; } .e-oteki { background: #eda100; }
+.budget .elej { display: flex; flex-wrap: wrap; gap: 2px 12px; color: #24506a; }
+.elej i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; }
+.esatir { display: flex; justify-content: space-between; gap: 8px; }
+.budget .eogut { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #fdf1d3; color: #5f4a1c; font-size: 13px; }
+.budget .egecis { color: #24506a; font-weight: 600; }
+.budget .eterim { font-size: 13px; color: #40606f; }
 .budget table { width: 100%; border-collapse: collapse; }
 .budget td { padding: 2px 0; } .budget td:last-child { text-align: right; font-weight: 600; }
 .budget tr.indirim td { color: #2f9e5a; }

@@ -1181,3 +1181,6 @@ Her taşı çizmek gerekmez. Göz önce birkaç ipucuna bakar: genel oran, tekra
 
 ## 467. Fırsat maliyeti nedir?
 Bir şeyi seçince vazgeçtiğin en iyi öteki seçeneğe fırsat maliyeti denir. Boş arsaya tarla kurarsan ekmeğin olur, ama oraya kurabileceğin parktan ya da fabrikadan vazgeçersin. Tarlanın gerçek bedeli yalnızca parası değil, kaçırdığın öteki iştir. Ekonomide iyi karar, “kaç para?” kadar “yerine ne yapabilirdim?” diye de sorar.
+
+## 468. Yenileme payı neden gerekir?
+Bir yol yapıldığı gün yepyenidir, ama her yıl biraz eskir. Yirmi yıl sonra onarım parası bir anda gerekirse belediye zorda kalır. Bunun için her ay küçük bir pay ayrılır; muhasebede buna amortisman denir. Kasada para görünse bile o paranın bir kısmı aslında eskiyen yolların parasıdır.

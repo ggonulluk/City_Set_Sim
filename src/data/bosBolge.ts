@@ -3,7 +3,7 @@
  * Arcade'de boyarken bir cümle söylenir ve ilgili talep çubuğu yanıp söner; Sim'de yalnızca
  * sürüklerken kırmızı kareler ve uzun süre boş kalan karelerin üstünde soluk simge.
  */
-export type BosNeden = 'yolUzak' | 'isYok' | 'trafik' | 'vergiYuksek' | 'dukkanBol' | 'fabrikaBol';
+export type BosNeden = 'yolUzak' | 'isYok' | 'trafik' | 'vergiYuksek' | 'dukkanBol' | 'fabrikaBol' | 'durgun';
 
 export const BOS_BOLGE = {
   /** Aynı neden en erken bu kadar saniyede bir söylenir. */
@@ -22,7 +22,7 @@ export const BOS_BOLGE = {
 };
 
 export const BOS_IKON: Record<BosNeden, string> = {
-  yolUzak: '🛣️', isYok: '💼', trafik: '🚗', vergiYuksek: '🪙', dukkanBol: '🏠', fabrikaBol: '🏠',
+  yolUzak: '🛣️', isYok: '💼', trafik: '🚗', vergiYuksek: '🪙', dukkanBol: '🏠', fabrikaBol: '🏠', durgun: '🌧️',
 };
 
 export const BOS_METIN = {
@@ -34,6 +34,7 @@ export const BOS_METIN = {
     vergiYuksek: '🪙 Vergi yüksek, insanlar taşınmak istemiyor. Vergiyi biraz azalt',
     dukkanBol: '🏠 Dükkân yeterince var. Önce ev boya, alışverişe gelen olsun',
     fabrikaBol: '🏠 Fabrika yeterince var. Önce ev boya, çalışacak kişi gelsin',
+    durgun: '🌧️ Durgun dönemdeyiz, yeni iş yeri açılmıyor. Bu geçici, biraz bekle',
   } as Record<BosNeden, string>,
   /** Sürüklerken. */
   etiketUzak: '🛣️ Kırmızı kareler yola uzak: orada bina çıkmaz',

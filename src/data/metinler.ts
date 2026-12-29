@@ -114,6 +114,8 @@ export const T = {
       isArayan: 'İş arayan çok: fabrikalar iş verir. Evlerden uzağa da kurabilirsin, yola bağlı olsun yeter',
       fabrikaBol: 'Fabrika yeterince var, önce nüfus artmalı',
       disBaglanti: 'Şehir dışına yol var: ticaret artıyor',
+      durgun: 'Durgun dönem: yeni iş yeri açmak isteyen az',
+      canli: 'Canlı dönem: yeni iş yeri açmak isteyen çok',
     } as Record<string, string>,
     bekleyen: (n: number, ikon: string, ad: string) => `${ikon} ${n} bina büyümek için ${ad.toLocaleLowerCase('tr-TR')} bekliyor`,
   },

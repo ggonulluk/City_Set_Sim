@@ -106,7 +106,7 @@ describe('belediye kredisi (SORULAR 150)', () => {
 
   it('dünya, Sim yardımı: üçüncü destek kredi olur, kredi büyümez, yeni yılda hediye geri gelir', () => {
     const w = new World(1, 48, { flat: true });
-    w.mode = 'simulasyon'; w.zincirZor = true; w.tick = 0;
+    w.mode = 'simulasyon'; w.zincirZor = true; w.ekoBasit = true; w.tick = 0;
     const dus = () => { saatler(w, 24); w.money = -200; saatler(w, 1); return w.money; };
     expect([dus(), dus()]).toEqual([1000, 1000]);
     // Kayıttan açınca sayaç sürer (yeniden açarak hediye kazanılmaz)

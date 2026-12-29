@@ -1,0 +1,121 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { TICKS_PER_HOUR, World, Zone } from '../src/sim/world';
+import { GeriAl } from '../src/sim/undo';
+import { buildDemoCity } from '../src/sim/demo';
+import { binaKazanc } from '../src/sim/binaBilgi';
+import { dalga, dalgaDurum, dalgaHaber, dalgaHedef, devletPayi, ekoOgut, yenilemePayi } from '../src/sim/ekonomiUsta';
+import { EKONOMI_USTA, EKONOMI_USTA_METIN as M } from '../src/data/ekonomiUsta';
+
+const AY = 24 * TICKS_PER_HOUR;
+const net = (w: World) => { const b = w.budgetPerDay(); return b.gelir - b.gider; };
+const saat = (w: World) => (w as unknown as { economyHour: () => void }).economyHour();
+const demo = () => { const w = buildDemoCity(); w.mode = 'simulasyon'; w.missions.index = 999; return w; };
+/** Ekonominin havası `h` olan ilk aya götür, geçiş yılı bitmiş. */
+const git = (w: World, h: number) => { let ay = 1; while (Math.abs(dalga(w.seed, ay) - h) > 1e-9) ay++; w.tick = ay * AY; w.ekoBas = -1e9; };
+afterEach(() => { EKONOMI_USTA.acik = true; });
+
+describe('gerçek ekonomi (SORULAR 255): dalga', () => {
+  it('aynı tohum aynı dönemleri verir; ilk aylar olağandır, geçiş yumuşaktır', () => {
+    for (let s = 1; s <= 40; s++) {
+      for (let a = 0; a < 6; a++) expect(dalga(s, a)).toBe(0);
+      let durgun = 0, canli = 0;
+      for (let a = 1; a < 240; a++) {
+        expect(Math.abs(dalga(s, a) - dalga(s, a - 1))).toBeLessThanOrEqual(1 / EKONOMI_USTA.dalga.yumusak + 1e-9);
+        if (dalgaHedef(s, a) < 0) durgun++; else if (dalgaHedef(s, a) > 0) canli++;
+      }
+      expect(durgun).toBeGreaterThan(20); expect(canli).toBeGreaterThan(20);
+    }
+    const a = Array.from({ length: 60 }, (_, k) => dalga(7, k));
+    expect(Array.from({ length: 60 }, (_, k) => dalga(7, k))).toEqual(a);
+  });
+
+  it('durgunluk iki ay önce haber verilir', () => {
+    for (let s = 1; s <= 20; s++) for (let a = 3; a < 200; a++) if (dalgaHedef(s, a) < 0 && dalgaHedef(s, a - 1) >= 0) {
+      expect(dalgaHaber(s, a)).toBe('haberDurgun');
+      expect(dalgaHaber(s, a - 2)).toBe('haberYavas');
+    }
+    expect(dalgaDurum(1, 0)).toBe('olagan');
+  });
+
+  it('devlet payı nüfusla artar, az gelişmişe biraz çok verir; yenileme küçük şehirde yok', () => {
+    expect(devletPayi(2000, 0.5)).toBeCloseTo(2 * devletPayi(1000, 0.5));
+    expect(devletPayi(1000, 0.2)).toBeGreaterThan(devletPayi(1000, 0.8));
+    expect(yenilemePayi(1000, 100, 300)).toBe(0);
+    expect(yenilemePayi(1000, 100, 9000)).toBeCloseTo(1100 * EKONOMI_USTA.yenileme.oran);
+  });
+
+  it('öğüt duruma göre', () => {
+    expect(ekoOgut('durgun', 5, -10)).toBe('gecici');
+    expect(ekoOgut('canli', 1, 10)).toBe('yedekAz');
+    expect(ekoOgut('yavasliyor', 3, 10)).toBe('yavasliyor');
+    expect(ekoOgut('olagan', 3, 10)).toBe('iyi');
+  });
+});
+
+describe('gerçek ekonomi: denge ve seçim', () => {
+  it('büyük şehirde fazla gelirin %5-15 kadarı; durgunlukta hafif eksi, canlıda artı', () => {
+    const w = demo(), eski = w.budgetPerDay();
+    w.yardimSec('sim');
+    git(w, 0);
+    const b = w.budgetPerDay(), pay = 1 - b.gider / b.gelir;
+    expect(pay).toBeGreaterThan(0.05); expect(pay).toBeLessThan(0.15);
+    expect(Math.abs(b.gelir / eski.gelir - 1)).toBeLessThan(0.05); // devlet payı bedava para değil
+    git(w, 1); expect(net(w)).toBeGreaterThan(2000);
+    git(w, -1);
+    expect(net(w)).toBeLessThan(0); expect(net(w)).toBeGreaterThan(-1500);
+    expect(w.budgetPerDay().neden).toBe('durgunluk');
+    w.tax = 2; expect(net(w)).toBeGreaterThan(0); // çıkış yolu var
+  }, 60000);
+
+  it('bina kartının kazancı bütçeyle aynı kalır', () => {
+    const w = demo(); w.yardimSec('sim'); git(w, -1);
+    let t = 0;
+    for (const x of w.buildings.values()) if (x.zone === Zone.Commercial || x.zone === Zone.Industrial) t += binaKazanc(w, x)?.isyeri ?? 0;
+    expect(t / w.budgetPerDay().isyeri).toBeCloseTo(1, 2);
+  }, 60000);
+
+  it('basit ekonomi, Şehir Başkanı ve kapalı anahtar eskisiyle aynı', () => {
+    const w = demo(), eski = w.budgetPerDay();
+    w.yardimSec('sim'); git(w, 0); w.tick = 0;
+    const kayipsiz = () => { const { turizm: _t, ...b } = w.budgetPerDay(); return b; };
+    const { turizm: _e, ...e } = eski;
+    w.ekoBas = -1e9; expect(w.budgetPerDay().yenileme).toBeGreaterThan(0);
+    expect(w.ekonomiSec(true)).toBe(true); expect(kayipsiz()).toEqual(e);
+    expect(w.ekonomiSec(false)).toBe(true); w.ekoBas = -1e9;
+    w.yardimSec('arcade'); expect(kayipsiz()).toEqual(e);
+    expect(w.ekonomiSec(true)).toBe(false);
+    w.yardimSec('sim'); EKONOMI_USTA.acik = false; expect(kayipsiz()).toEqual(e);
+  }, 60000);
+
+  it('var olan şehirde bir yılda yavaş yavaş gelir ve haberi çıkar; küçük şehirde hemen', () => {
+    const w = demo(); w.yardimSec('sim');
+    expect(w.ekoGuc).toBe(0);
+    saat(w);
+    expect(w.events.news.some((n) => n.text === M.haberGecis)).toBe(true);
+    expect(w.ekoGuc).toBe(0);
+    w.tick += 6 * AY; expect(w.ekoGuc).toBeCloseTo(0.5);
+    w.tick += 7 * AY; expect(w.ekoGuc).toBe(1);
+    const k = new World(5, 64, { flat: true }); k.mode = 'simulasyon'; k.yardimSec('sim'); saat(k);
+    expect(k.ekoGuc).toBe(1);
+    expect(k.events.news.some((n) => n.text === M.haberGecis)).toBe(false);
+  }, 60000);
+
+  it('seçim kayda yazılır, geri alma onu değiştirmez', () => {
+    const w = new World(5, 64, { flat: true }); w.mode = 'simulasyon'; w.yardimSec('sim'); saat(w);
+    expect(World.fromSave(JSON.parse(JSON.stringify(w.toSave()))).ekoBas).toBe(w.ekoBas);
+    const g = new GeriAl(); g.before(w); w.placeRoads([[10, 10], [11, 10]], 1); g.commit(w);
+    w.ekonomiSec(true);
+    const d = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
+    expect([d.ekoBasit, d.ekoBas]).toEqual([true, null]);
+    expect(g.undo(w)?.ekoBasit).toBe(true);
+  });
+
+  it('gerçek ekonomide yılda bir hediye destek, sonra kredi; zorlanınca basit ekonomi anlatılır', () => {
+    const w = new World(5, 64, { flat: true }); w.mode = 'simulasyon'; w.yardimSec('sim');
+    w.money = -10; saat(w);
+    expect(w.money).toBeGreaterThan(0); expect(w.kredi).toBeNull();
+    expect(w.events.news.some((n) => n.text === M.haberZor)).toBe(true);
+    w.tick += AY; w.money = -10; saat(w);
+    expect(w.kredi).not.toBeNull();
+  });
+});
