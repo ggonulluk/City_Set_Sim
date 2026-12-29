@@ -12,7 +12,7 @@ export const RAPOR = {
 };
 
 export type KalemId =
-  | 'vergi' | 'calisan' | 'isyeri' | 'alisveris' | 'disSatis' | 'indirim' | 'turizm' | 'kargo' | 'gemi' | 'ucus' | 'gise' | 'pazar' | 'takim' | 'bagis' | 'devlet' | 'hibe' | 'destek' | 'kredi'
+  | 'vergi' | 'calisan' | 'isyeri' | 'alisveris' | 'disSatis' | 'indirim' | 'turizm' | 'kargo' | 'gemi' | 'ucus' | 'gise' | 'pazar' | 'takim' | 'bagis' | 'devlet' | 'hibe' | 'faiz' | 'destek' | 'kredi'
   | 'bSu' | 'bOkul' | 'bGuvenlik' | 'bGida' | 'bMahalle' | 'bEglence' | 'yol' | 'yenileme' | 'ithalat' | 'otobus' | 'yapim' | 'takimDestek' | 'uydu' | 'cekici' | 'taksit';
 
 export interface Kalem { ikon: string; ad: string; gider?: true }
@@ -34,6 +34,7 @@ export const KALEMLER: Record<KalemId, Kalem> = {
   bagis: { ikon: '💝', ad: 'Komşu bağışı' },
   devlet: { ikon: '🏛️', ad: 'Devlet payı' },
   hibe: { ikon: '🏅', ad: 'Başarı hibesi' },
+  faiz: { ikon: '🐷', ad: 'Birikim faizi' },
   destek: { ikon: '🤝', ad: 'Belediye desteği' },
   kredi: { ikon: '🏦', ad: 'Alınan kredi' },
   bSu: { ikon: '💧', ad: 'Su ve elektrik', gider: true },
@@ -93,6 +94,7 @@ export const RAPOR_METIN = {
     bagis: 'En büyük gelirin komşu bağışlarından.',
     devlet: 'En büyük gelirin devlet payı.',
     hibe: 'Bu ay başarı hibesi geldi.',
+    faiz: 'En büyük gelirin birikim faizinden.',
     destek: 'Bu ay belediye destek verdi.',
     kredi: 'Bu ay kredi aldın. Onu taksitlerle geri ödeyeceksin.',
   } as Record<string, string>,

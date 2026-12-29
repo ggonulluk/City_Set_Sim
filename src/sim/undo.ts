@@ -62,7 +62,7 @@ export class GeriAl {
     // Kasa korunduğu için para ile ilgili her şey de korunur: yoksa kredi alıp geri alan, borçsuz para kazanırdı (SORULAR 150)
     w.kredi = cur.kredi ? { ...cur.kredi } : null;
     w.destekGun = cur.destekGun; w.destekYil = cur.destekYil; w.destekSayi = cur.destekSayi;
-    w.ekoBasit = cur.ekoBasit; w.ekoBas = cur.ekoBas; w.hibe = cur.hibe; // ekonomi seçimi bir kurma adımı değildir (SORULAR 255)
+    w.ekoBasit = cur.ekoBasit; w.ekoBas = cur.ekoBas; w.hibe = cur.hibe; w.birikim = cur.birikim; // ekonomi seçimi bir kurma adımı değildir (SORULAR 255)
     w.butce = cur.butce;
     defterYaz(w.butce, 'yapim', fark);
     // Kampanyalar da saat gibi olduğu yerde kalır

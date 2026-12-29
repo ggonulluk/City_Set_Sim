@@ -1,6 +1,13 @@
-import { EKONOMI_USTA, EKONOMI_USTA_KART as K, EKONOMI_USTA_METIN as M, type TicaretMal, type TicaretOgut, type EkoDurum, type EkoOgut, type HibeKosul } from '../data/ekonomiUsta';
+import type { KrediTeklif } from '../sim/ekonomiUsta';
+import { BIRIKIM, type BirikimOgut, EKONOMI_USTA, EKONOMI_USTA_KART as K, EKONOMI_USTA_METIN as M, type TicaretMal, type TicaretOgut, type EkoDurum, type EkoOgut, type HibeKosul } from '../data/ekonomiUsta';
 
-export type EkoSekme = 'durum' | 'ticaret';
+export type EkoSekme = 'durum' | 'ticaret' | 'birikim';
+/** Kredi seçimi: tutarın ve vadenin sırası. */
+export interface KrediSecim { t: number; v: number }
+export interface BirikimGorunum {
+  tutar: number; faiz: number; ogut: BirikimOgut; teklif: KrediTeklif[][];
+  kredi: { ikon: string; ad: string; ay: number; taksit: number; oran?: number; kalan: number; ana: number; yeter: boolean } | null;
+}
 export interface AlimGorunum { eksik: number; al: boolean; tutar: number; uret?: { kur: number; ay: number } }
 export interface TicaretGorunum {
   /** Son 12 ayın dünya fiyatı. */
@@ -11,6 +18,7 @@ export interface TicaretGorunum {
 }
 export interface EkonomiGorunum {
   ticaret?: TicaretGorunum;
+  birikim?: BirikimGorunum;
   basit: boolean;
   durum: EkoDurum; ogut: EkoOgut;
   /** Son aylar (en çok 12), −1..1. */
@@ -62,16 +70,38 @@ function ticaretHtml(t: TicaretGorunum): string {
     + `<p>${t.tasima ? T.tasima[t.tasima] : M.ticaret.yolYok}</p>`;
 }
 
-export function ekonomiSoz(e: EkonomiGorunum, sekme: EkoSekme = 'durum'): string { if (sekme === 'ticaret' && e.ticaret && !e.basit) return M.ticaret.ogut[e.ticaret.ogut]; return e.basit ? M.basitte : `${M.durum[e.durum]} ${M.ogut[e.ogut]}`; }
+const yuzde = (n: number) => (n * 100).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+function birikimHtml(b: BirikimGorunum, s: KrediSecim): string {
+  const B = K.birikim, secenek = (ad: string, l: number[], sec: number, d: string, yaz: (n: number) => string) => `<div class="taxes" aria-label="${ad}">${l.map((n, k) => `<button ${d}="${k}" class="${k === sec ? 'active' : ''}">${yaz(n)}</button>`).join('')}</div>`;
+  const [az, cok] = BIRIKIM.adim, bos = b.tutar < 1 ? 'soluk' : '';
+  const hesap = `<h5>${B.hesap}</h5>${satir(B.hesapta, `${say(b.tutar)} 🪙`)}${satir(B.faiz(yuzde(BIRIKIM.faiz)), `+${say(b.faiz)} 🪙`)}`
+    + `<p>${b.tutar >= 1 ? `${B.ornek(BIRIKIM.ornekAy, say(b.tutar * (1 + BIRIKIM.faiz) ** BIRIKIM.ornekAy))} ` : ''}${B.kural}</p>`
+    + `<div class="taxes"><button data-eko-birikim="${az}">${B.yatir(say(az))}</button><button data-eko-birikim="${cok}">${B.yatir(say(cok))}</button></div>`
+    + `<div class="taxes"><button class="${bos}" data-eko-birikim="${-az}">${B.cek(say(az))}</button><button class="${bos}" data-eko-birikim="-1e12">${B.hepsi}</button></div>`
+    + `<p class="eogut">${M.birikim.ogut[b.ogut]}</p>`;
+  const k = b.kredi;
+  if (k) {
+    const biten = k.ay - k.kalan;
+    return `${hesap}<h5 class="ekredi">${B.kredi}</h5>${k.oran ? satir(B.oran, `%${yuzde(k.oran)}`) : ''}${satir(B.taksit, `${say(k.taksit)} 🪙`)}`
+      + `<div class="ehibe"><i style="width:${Math.round(biten / k.ay * 100)}%"></i></div><p>${B.kaldi(biten, k.kalan)}</p><button class="eana ${k.yeter ? '' : 'kapali'}" data-eko-ode>${B.ode(say(k.ana))}</button>`;
+  }
+  const t = b.teklif[s.t][s.v];
+  return `${hesap}<h5 class="ekredi">${B.kredi}</h5><p>${B.tutar}</p>${secenek(B.tutar, BIRIKIM.kredi.tutar, s.t, 'data-eko-tutar', say)}<p>${B.vade}</p>${secenek(B.vade, BIRIKIM.kredi.vade, s.v, 'data-eko-vade', B.ay)}`
+    + satir(B.oran, `%${yuzde(t.oran)}`) + satir(B.taksit, `${say(t.taksit)} 🪙`) + satir(B.toplam, `${say(t.toplam)} 🪙`) + satir(B.bunun, `${say(t.toplam - t.tutar)} 🪙`)
+    + `<p class="eogut">${t.red ? M.birikim.red[t.red] : M.birikim.vade}</p><button class="eana ${t.red ? 'kapali' : ''}" data-eko-kredi>${t.red ? '🔒 ' : ''}${B.al}</button><p>${B.oranNeden}</p>`;
+}
+
+export function ekonomiSoz(e: EkonomiGorunum, sekme: EkoSekme = 'durum'): string { if (sekme === 'birikim' && e.birikim && !e.basit) return M.birikim.ogut[e.birikim.ogut]; if (sekme === 'ticaret' && e.ticaret && !e.basit) return M.ticaret.ogut[e.ticaret.ogut]; return e.basit ? M.basitte : `${M.durum[e.durum]} ${M.ogut[e.ogut]}`; }
 
 /** Ekonomi kartı bütçe kartının yerine açılır: tek kart, telefonda da aynı yer. */
-export function ekonomiHtml(e: EkonomiGorunum, terim: boolean, sekme: EkoSekme = 'durum'): string {
-  const sekmeli = !e.basit && !!e.ticaret, tic = sekmeli && sekme === 'ticaret';
+export function ekonomiHtml(e: EkonomiGorunum, terim: boolean, sekme: EkoSekme = 'durum', secim: KrediSecim = { t: 0, v: 0 }): string {
+  const sekmeler = e.basit ? [] : (['durum', ...(e.ticaret ? ['ticaret'] : []), ...(e.birikim ? ['birikim'] : [])] as EkoSekme[]), sekmeli = sekmeler.length > 1;
+  const acik = sekmeler.includes(sekme) ? sekme : 'durum', tic = acik !== 'durum';
   const govde = e.basit ? `<p class="eogut">${M.basitte}</p>`
-    : tic ? ticaretHtml(e.ticaret!) : `<h5>${K.hava}</h5><b class="ehava">${K.ikon[e.durum]} ${M.durum[e.durum]}</b>${e.seri.length > 1 ? `${grafik(e.seri)}<p>${K.grafik}</p>` : ''}`
+    : acik === 'ticaret' ? ticaretHtml(e.ticaret!) : acik === 'birikim' ? birikimHtml(e.birikim!, secim) : `<h5>${K.hava}</h5><b class="ehava">${K.ikon[e.durum]} ${M.durum[e.durum]}</b>${e.seri.length > 1 ? `${grafik(e.seri)}<p>${K.grafik}</p>` : ''}`
       + (e.guc < 1 ? `<p class="egecis">${K.gecis(Math.floor(e.guc * 100))}</p>` : '')
       + `<h5>${K.gelir}</h5>${parcalar(e)}<h5>${K.yedek}</h5><div class="esatir"><span>${K.yedekSatir}</span><b>${K.yedekAy(Math.round(e.yedekAy * 10) / 10)}</b></div><p class="eogut">${M.ogut[e.ogut]}</p>${e.hibe ? hibeHtml(e.hibe) : ''}`
       + `<button class="vergi ${terim ? 'active' : ''}" data-eko-terim>${K.nedir}</button>${terim ? K.terim.map(([a, b]) => `<p class="eterim"><b>${a}</b> ${b}</p>`).join('') : ''}`;
-  return `<button class="egeri" data-eko-geri>${K.geri}</button><h4>${K.baslik}</h4><div class="eko">${sekmeli ? `<div class="esekme">${(['durum', 'ticaret'] as const).map((s) => `<button data-eko-sekme="${s}" class="${(s === 'ticaret') === tic ? 'active' : ''}">${K.sekme[s]}</button>`).join('')}</div>` : ''}${govde}${tic ? '</div>' : `<h5>${K.sec}</h5>`
+  return `<button class="egeri" data-eko-geri>${K.geri}</button><h4>${K.baslik}</h4><div class="eko">${sekmeli ? `<div class="esekme">${sekmeler.map((s) => `<button data-eko-sekme="${s}" class="${s === acik ? 'active' : ''}">${K.sekme[s]}</button>`).join('')}</div>` : ''}${govde}${tic ? '</div>' : `<h5>${K.sec}</h5>`
     + `<div class="taxes"><button data-eko-sec="0" class="${e.basit ? '' : 'active'}">${K.gercek}</button><button data-eko-sec="1" class="${e.basit ? 'active' : ''}">${K.basit}</button></div><p>${K.secAlt}</p></div>`}`;
 }

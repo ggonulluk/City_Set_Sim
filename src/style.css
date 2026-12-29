@@ -336,6 +336,11 @@ html, body {
 .esekme button.active { background: #24506a; color: #fff; }
 .eko .taxes button { min-height: 40px; }
 .budget .efiyat { margin-bottom: 6px; }
+.eko .taxes + .taxes { margin-top: 6px; }
+.eko .taxes + .esatir { margin-top: 10px; }
+.eko .taxes .soluk { opacity: .55; }
+.budget .eana { width: 100%; min-height: 44px; margin-top: 8px; border: 0; border-radius: 12px; background: #2f9e5a; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.budget .eana.kapali { background: #dfe6ec; color: #52697a; }
 .esatir + .esatir { margin-top: 3px; }
 .eko .ehava { font-size: 16px; }
 .eko svg { display: block; width: 100%; height: auto; margin-top: 4px; }

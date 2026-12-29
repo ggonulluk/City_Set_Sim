@@ -80,7 +80,7 @@ export interface SaveData {
   gunluk?: unknown;
   /** Not 142: aylık bütçe raporu (açık ay + son 12 ay). */
   /** SORULAR 150: süren belediye kredisi [tür, kalan taksit, sıradaki taksite saat]. */
-  kredi?: [string, number, number];
+  kredi?: [string, ...number[]];
   /** SORULAR 150: Sim yardımında hediye destek [takvim yılı, o yıl verilen, son destek günü]. */
   destek?: number[];
   /** Galibiyet neşesinin bittiği tik. */
@@ -120,6 +120,8 @@ export interface SaveData {
   hibe?: number[];
   /** Dış ticaret [beklet, bekleyen mal, değeri, ekmek al, mal al]. */
   ticaret?: number[];
+  /** Birikim hesabı [tutar, ay içindeki en az]. */
+  birikim?: number[];
   /** SORULAR 274, 3. adım: [su kısıntısı basamağı, son baraj haberinin tiki]. */
   suYon?: [number, number];
   sorun?: number;

@@ -1,5 +1,5 @@
 /** Gerçek ekonominin saf hesapları (SORULAR 255). Dalga tohumdan ve aydan çıkar: kayda yazılmaz, geri alma değiştirmez. */
-import { DURGUN_IZ, EKONOMI_USTA, TICARET, type TicaretMal, type TicaretOgut, type HibeKosul, type EkoDurum, type EkoOgut } from '../data/ekonomiUsta';
+import { BIRIKIM, type BirikimOgut, type UstaKrediRed, DURGUN_IZ, EKONOMI_USTA, TICARET, type TicaretMal, type TicaretOgut, type HibeKosul, type EkoDurum, type EkoOgut } from '../data/ekonomiUsta';
 import type { Building, World } from './world';
 import { hash2, Rng } from './rng';
 
@@ -56,6 +56,29 @@ export function yenilemePayi(bakim: number, yol: number, nufus: number): number 
   const Y = EKONOMI_USTA.yenileme;
   return (bakim + yol) * Y.oran * Math.min(1, Math.max(0, (nufus - Y.bas) / (Y.son - Y.bas)));
 }
+/** Birikim hesabı. `taban`: bu ay hesapta en az ne kadar durdu (faiz buna gelir). */
+export interface Birikim { tutar: number; taban: number }
+export const yeniBirikim = (): Birikim => ({ tutar: 0, taban: 0 });
+export function birikimYukle(s: unknown): Birikim {
+  if (!Array.isArray(s)) return yeniBirikim();
+  const tutar = Math.max(0, Number(s[0]) || 0);
+  return { tutar, taban: Math.min(tutar, Math.max(0, Number(s[1]) || 0)) };
+}
+export interface KrediTeklif { tutar: number; ay: number; oran: number; taksit: number; toplam: number; red: UstaKrediRed | null }
+/** Eşit taksitli kredi: oran borcun yıllık gelire payıyla artar. `net`: aylık kazanç; durgun ayda eksi net kredi engeli değildir. */
+export function krediTeklif(tutar: number, ay: number, d: { gelir: number; net: number; durgun: boolean; belediye: boolean; destek: boolean; var: boolean }): KrediTeklif {
+  const K = BIRIKIM.kredi, yil = Math.max(1, d.gelir * 12);
+  const oran = Math.round(Math.min(K.enCok, K.bas + K.yuk * tutar / yil + (d.destek ? K.destek : 0)) * 10_000) / 10_000;
+  const taksit = Math.ceil(tutar * oran / (1 - (1 + oran) ** -ay)), toplam = taksit * ay;
+  const red = d.var ? 'var' : !d.belediye ? 'belediye' : d.net <= 0 && !d.durgun ? 'eksi' : toplam > yil * K.sinir ? 'sinir' : taksit > d.gelir * K.taksitPay ? 'agir' : null;
+  return { tutar, ay, oran, taksit, toplam, red };
+}
+export function birikimOgut(d: { birikim: number; borc: boolean; para: number; ayGider: number }): BirikimOgut {
+  if (d.borc) return d.birikim >= 1 ? 'borcVeBirikim' : 'borc';
+  if (d.para > d.ayGider * EKONOMI_USTA.yedekAy + BIRIKIM.adim[0]) return 'biriktir';
+  return d.birikim >= 1 ? 'buyuyor' : 'yedek';
+}
+
 /** Durgun dönemde (`h` < 0) levha asılan dükkânlar: hep aynıları, dönem ağırlaştıkça artar. */
 export function kiralikDukkanlar(w: World, h: number): Building[] {
   const l: Building[] = [];

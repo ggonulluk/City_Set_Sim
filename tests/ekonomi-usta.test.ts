@@ -3,9 +3,10 @@ import { TICKS_PER_HOUR, World, Zone } from '../src/sim/world';
 import { GeriAl } from '../src/sim/undo';
 import { buildDemoCity } from '../src/sim/demo';
 import { binaKazanc } from '../src/sim/binaBilgi';
-import { dalga, dalgaDurum, dalgaHaber, dalgaHedef, devletPayi, dunyaFiyat, ekoOgut, ticaretOgut, hibeAy, hibeIyi, hibeTutar, kiralikDukkanlar, yeniHibe, yenilemePayi } from '../src/sim/ekonomiUsta';
+import { dalga, dalgaDurum, dalgaHaber, dalgaHedef, devletPayi, dunyaFiyat, ekoOgut, ticaretOgut, hibeAy, hibeIyi, hibeTutar, kiralikDukkanlar, krediTeklif, yeniHibe, yenilemePayi } from '../src/sim/ekonomiUsta';
 import { ekmekUretim, kaynakBilgi } from '../src/sim/kaynak';
-import { EKONOMI_USTA, EKONOMI_USTA_METIN as M, TICARET } from '../src/data/ekonomiUsta';
+import { kalanAna, krediYukle } from '../src/sim/kredi';
+import { BIRIKIM, EKONOMI_USTA, EKONOMI_USTA_METIN as M, TICARET } from '../src/data/ekonomiUsta';
 
 const AY = 24 * TICKS_PER_HOUR;
 const net = (w: World) => { const b = w.budgetPerDay(); return b.gelir - b.gider; };
@@ -247,5 +248,80 @@ describe('durgunluğun şehirdeki izleri', () => {
     expect(l.length).toBeGreaterThan(0); expect(l.length).toBeLessThan(dukkan * 0.3);
     expect(kiralikDukkanlar(w, -0.2)).toEqual([]); expect(kiralikDukkanlar(w, 1)).toEqual([]);
     w.ekonomiSec(true); expect(kiralikDukkanlar(w, w.ekoHava)).toEqual([]);
+  }, 60000);
+});
+
+describe('birikim ve kredi (SORULAR 255, 3. adım)', () => {
+  afterEach(() => { BIRIKIM.acik = true; });
+  const usta = () => { const w = demo(); w.yardimSec('sim'); w.tick = AY; w.ekoBas = -1e9; w.step(); w.money = 20_000; return w; };
+  const gec = (w: World) => { w.tick += TICKS_PER_HOUR; saat(w); };
+  const ay = (w: World, n = 1) => { for (let k = 0; k < 24 * n; k++) gec(w); };
+  const D = { gelir: 10_000, net: 2000, durgun: false, belediye: true, destek: false, var: false };
+
+  it('teklif: vade uzarsa taksit azalır, toplam artar; büyük borcun ve destek almışın oranı yüksek', () => {
+    const a = krediTeklif(10_000, 12, D), b = krediTeklif(10_000, 36, D), c = krediTeklif(30_000, 36, D);
+    expect(b.taksit).toBeLessThan(a.taksit); expect(b.toplam).toBeGreaterThan(a.toplam);
+    expect(c.oran).toBeGreaterThan(b.oran); expect(krediTeklif(10_000, 12, { ...D, destek: true }).oran).toBeGreaterThan(a.oran);
+    expect(krediTeklif(10_000, 12, { ...D, gelir: 100 }).oran).toBe(BIRIKIM.kredi.enCok);
+    // Faiz gerçekten kalan borca işler: ay ay hesapla aynı
+    let borc = 10_000; for (let k = 0; k < 12; k++) borc = borc * (1 + a.oran) - a.taksit;
+    expect(borc).toBeLessThanOrEqual(0); expect(borc).toBeGreaterThan(-13);
+  });
+
+  it('verilmeme nedenleri; durgun ayda eksi bütçe tek başına engel değil', () => {
+    expect(krediTeklif(3000, 12, D).red).toBeNull();
+    expect(krediTeklif(3000, 12, { ...D, var: true }).red).toBe('var');
+    expect(krediTeklif(3000, 12, { ...D, belediye: false }).red).toBe('belediye');
+    expect(krediTeklif(3000, 12, { ...D, net: -5 }).red).toBe('eksi');
+    expect(krediTeklif(3000, 12, { ...D, net: -5, durgun: true }).red).toBeNull();
+    expect(krediTeklif(30_000, 12, D).red).toBe('agir');
+    expect(krediTeklif(30_000, 36, { ...D, gelir: 2000 }).red).toBe('sinir');
+  });
+
+  it('birikim: faiz yalnız bütün ay duran paraya; faiz de faiz kazanır; yatırıp çekmek para kazandırmaz', () => {
+    const w = usta();
+    expect(w.birikimOyna(50_000)).toBe(false);
+    ay(w); w.money = 20_000;
+    while (Math.round(w.hour) % 24 !== 0) gec(w); // ay başı
+    w.birikimOyna(10_000);
+    ay(w); expect(w.birikim.tutar).toBeCloseTo(10_000, 6); // ilk ay yeni yatan
+    ay(w); expect(w.birikim.tutar).toBeCloseTo(10_030, 6);
+    ay(w); expect(w.birikim.tutar).toBeCloseTo(10_060.09, 6);
+    w.birikimOyna(-10_000); w.money = 20_000; w.birikimOyna(10_000);
+    ay(w); expect(w.birikim.tutar).toBeCloseTo(10_060.09 + 60.09 * 0.003, 6);
+    const p = w.money, b = w.birikim.tutar; expect(w.birikimOyna(-1e12)).toBe(true);
+    expect(w.money).toBeCloseTo(p + b, 6); expect(w.birikim.tutar).toBe(0); expect(w.birikimOyna(-1000)).toBe(false);
+  }, 60000);
+
+  it('kasa boşalınca eksik birikimden gelir, hediye destek harcanmaz; taksit de oradan ödenir', () => {
+    const w = usta(); w.birikimOyna(10_000);
+    w.money = -400; const n = w.destekSayi; saat(w);
+    expect(w.money).toBeGreaterThanOrEqual(0); expect(w.destekSayi).toBe(n); expect(w.birikim.tutar).toBeLessThan(9500);
+    expect(w.events.news.some((x) => x.text === M.birikim.haberEksik)).toBe(true);
+    expect(w.ustaKrediAl(1, 1)).toBe(true); w.kredi!.saat = 1; w.money = 0; saat(w);
+    expect(w.kredi!.kalan).toBe(23);
+  }, 60000);
+
+  it('kredi dünyada: para gelir, tam toplam ödenir, erken ödeme kalan faizi siler; kayıt ve geri al', () => {
+    const w = usta(), p = w.money;
+    expect(w.ustaKrediAl(1, 0)).toBe(true); expect(w.money).toBe(p + 10_000); expect(w.ustaKrediAl(0, 0)).toBe(false);
+    const k = w.kredi!.kosul!; expect(kalanAna(w.kredi!)).toBe(10_000);
+    w.birikimOyna(5000);
+    const y = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
+    expect(y.kredi).toEqual(w.kredi); expect(y.birikim).toEqual(w.birikim);
+    const g = new GeriAl(); g.before(w); w.placeRoads([[1, 1], [2, 1]], 1); g.commit(w);
+    w.birikimOyna(1000); expect(g.undo(w)!.birikim.tutar).toBe(6000);
+    for (let n = 0; n < 6; n++) { w.money = 20_000; ay(w); }
+    expect(w.kredi!.kalan).toBe(6); expect(kalanAna(w.kredi!)).toBeLessThan(k.taksit * 6); expect(kalanAna(w.kredi!)).toBeGreaterThan(5000);
+    w.money = 20_000; expect(w.krediKapat()).toBe(true); expect(w.events.news.some((x) => x.text === M.birikim.haberErken)).toBe(true);
+    for (const s of [['usta'], ['usta', 5, 3, 1000, 4, 0.01, 90], ['usta', 5, 3, 1000, 12, NaN, 90]]) expect(krediYukle(s)).toBeNull();
+  }, 60000);
+
+  it('basit ekonomide hesap kapanır, para kasaya döner, süren kredi biter; kapatma anahtarı', () => {
+    const w = usta(); w.ustaKrediAl(0, 0); w.birikimOyna(5000); const p = w.money;
+    w.ekonomiSec(true);
+    expect(w.money).toBe(p + 5000); expect(w.birikim.tutar).toBe(0); expect(w.birikimOyna(1000)).toBe(false); expect(w.ustaKrediAl(0, 0)).toBe(false);
+    w.money = 20_000; ay(w); expect(w.kredi!.kalan).toBe(11);
+    const z = usta(); z.birikimOyna(5000); BIRIKIM.acik = false; saat(z); expect(z.birikim.tutar).toBe(0); expect(z.birikimVar).toBe(false);
   }, 60000);
 });

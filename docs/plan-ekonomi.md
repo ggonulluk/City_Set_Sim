@@ -38,6 +38,13 @@ Küçük kasaba indirimi devlet payına katılmadı, olduğu gibi kaldı (küç�
 - Durgun dönemde dükkânların yaklaşık yedide birinin önüne “KİRALIK” levhası konur; alışverişe giden azalır. Dükkân kapanmaz, bütçeye ek etkisi yoktur.
 - Ölçüm (üçer deneme, 7 oyun saati): alışveriş yolculuğu ortalama 98'den 55'e indi; trafik puanı 0,60'tan 0,59'a, yani neredeyse aynı.
 
+## 3. Birikim ve kredi ✅ (`docs/gorsel-ekonomi-birikim.png`)
+- Kod: `BIRIKIM` (`acik: false` = sekme yok, eski kredi çalışır), `krediTeklif`, `birikimOgut`, `world.birikim`, `world.ustaKrediAl`, `krediBilgi` (iki kredi türünün ortak bilgisi).
+- **Birikim:** ayda %0,3; ay içinde çekilen para o ayın faizini kazanmaz. Kasa eksiye düşerse ya da taksite yetmezse eksik buradan gelir. Basit ekonomiye dönünce hesap kasaya döner.
+- **Kredi:** 3.000 / 10.000 / 30.000, 12 / 24 / 36 ay, aynı anda tek kredi. Oran %0,8'den başlar, borcun yıllık gelire payıyla en çok %2'ye çıkar; o yıl destek alındıysa %0,2 fazla. Taksit aylık gelirin %15'ini, faiziyle borç yıllık geliri geçemez.
+- Ölçüm (deneme şehri): 10.000 🪙 için 12 ayda 620, 24 ayda 1.208, 36 ayda 1.808 🪙 faiz.
+- Eski küçük / büyük kredi sürüyorsa eski koşuluyla biter; destek krediye dönerse yine küçük kredi gelir.
+
 ## Kime
 Yalnızca **🧭 Usta Başkan** (12+ için önerilen tür). 🎨 Serbest Kur, 🪙 Şehir Başkanı ve Görev Modu bugünkü gibi kalır. Tek satırlık kapatma: `EKONOMI_USTA.acik`; her adımın kendi anahtarı da olur.
 
@@ -88,7 +95,7 @@ Bütçe kartına tek düğme: **📈 Ekonomi**. Ayrı kart, dört sekme: Durum, 
 1. ✅ Dalga, yenileme payı, devlet payı ve yeni denge; Durum bölümü; Gerçek / Basit seçimi.
 1b. ✅ Başarı hibesi.
 2. ✅ Dış ticaret.
-3. Birikim ve kredi.
+3. ✅ Birikim ve kredi.
 4. Sosyal yardım ve şartlı destek.
 5. Teşvik ve sonuç kartı.
 

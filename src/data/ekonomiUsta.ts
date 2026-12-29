@@ -47,6 +47,23 @@ export const TICARET = {
 };
 /** Durgunluğun şehirdeki izleri: dükkânların `pay`ında kiralık levhası, alışverişe gidenlerin `az` kadarı evde kalır. `acik: false` = iz yok. */
 export const DURGUN_IZ = { acik: true, pay: 0.14, az: 0.35, bas: 0.3, enCok: 80, uzak: 34 };
+/**
+ * Birikim ve kredi (SORULAR 255, 3. adım). `acik: false`: sekme yok, bütçe kartındaki eski kredi çalışır, hesaptaki para kasaya döner.
+ * Faiz ay sonunda, hesapta bütün ay duran paraya gelir (vadeli hesap). Kasa boşalırsa eksik önce buradan tamamlanır, `tampon` kadar da kasada kalır.
+ */
+export const BIRIKIM = {
+  acik: true,
+  faiz: 0.003, adim: [1000, 5000], ornekAy: 36, tampon: 500, haberAra: 3,
+  kredi: {
+    tutar: [3000, 10_000, 30_000], vade: [12, 24, 36],
+    /** Aylık oran: `bas` + borcun yıllık gelire payı × `yuk`, bu yıl destek alındıysa + `destek`; en çok `enCok`. */
+    bas: 0.008, yuk: 0.02, destek: 0.002, enCok: 0.02,
+    /** Taksit aylık gelirin bu payını, faiziyle borç yıllık gelirin bu katını geçemez. */
+    taksitPay: 0.15, sinir: 1,
+  },
+};
+export type BirikimOgut = 'borcVeBirikim' | 'borc' | 'biriktir' | 'buyuyor' | 'yedek';
+export type UstaKrediRed = 'var' | 'belediye' | 'eksi' | 'agir' | 'sinir';
 export type TicaretMal = 'mal' | 'ekmek';
 export type TicaretOgut = 'sat' | 'beklet' | 'doldu' | 'bekliyor' | 'olagan' | 'yok';
 export type HibeKosul = 'refah' | 'kaynak' | 'trafik' | 'kasa';
@@ -94,6 +111,29 @@ export const EKONOMI_USTA_METIN = {
     malGeliyor: 'Eksik mal başka şehirlerden geliyor.',
     malBekliyor: 'Artan mal depoda bekliyor. Ekonomi kartından satışa çıkarabilirsin.',
   },
+  birikim: {
+    ogut: {
+      borcVeBirikim: 'Hem borcun hem birikimin var. Borcun faizi daha yüksek. Önce borcu azaltmak işine gelebilir.',
+      borc: 'Kredin sürüyor. Erken bitirirsen kalan faizi ödemezsin.',
+      biriktir: 'Kasanda bol para var. Bir kısmını biriktirirsen her ay faiz kazanırsın.',
+      buyuyor: 'Birikimin büyüyor. Kazandığın faiz de faiz kazanır.',
+      yedek: 'Önce kasanda iki aylık gider kadar para bulunsun. Artanı biriktirebilirsin.',
+    } as Record<BirikimOgut, string>,
+    yatti: 'Para birikim hesabına geçti. Bütün ay durursa faiz kazanır.',
+    cekildi: 'Para kasana döndü.',
+    kasaAz: 'Kasanda bu kadar para yok.',
+    hesapBos: 'Birikim hesabında para yok.',
+    haberEksik: '🐷 Kasan boşaldı. Eksik para birikim hesabından geldi',
+    haberErken: '🏦 Kredini erken bitirdin. Kalan faizi ödemene gerek kalmadı 👏',
+    vade: 'Vade uzarsa taksit azalır, ama toplam faiz artar.',
+    red: {
+      var: 'Önce bu krediyi bitir, sonra yenisini alabilirsin.',
+      belediye: 'Kredi için önce bir belediye binası kur.',
+      eksi: 'Şehir her ay para kaybediyor. Kredi bunu düzeltmez, önce nedenini çözelim.',
+      agir: 'Bu taksit ağır gelir. Daha küçük bir tutar ya da daha uzun bir vade seç.',
+      sinir: 'Borcun bir yıllık gelirini geçemez. Daha küçük bir tutar seç.',
+    } as Record<UstaKrediRed, string>,
+  },
   secildi: {
     gercek: 'Gerçek ekonomi seçildi. İyi aylar da zor aylar da olacak.',
     basit: 'Basit ekonomi seçildi. Durgun dönem ve yenileme payı yok.',
@@ -104,7 +144,16 @@ export const EKONOMI_USTA_METIN = {
 /** Yalnızca ekranda duran etiketler (okunmaz). */
 export const EKONOMI_USTA_KART = {
   dugme: '📈 Ekonomi', baslik: '📈 Ekonomi', geri: '‹ Bütçe',
-  sekme: { durum: 'Durum', ticaret: 'Ticaret' },
+  sekme: { durum: 'Durum', ticaret: 'Ticaret', birikim: 'Birikim' },
+  birikim: {
+    hesap: '🐷 Birikim hesabı', hesapta: 'Hesapta', faiz: (y: string) => `Ayda %${y} faiz`,
+    ornek: (ay: number, n: string) => `Hiç dokunmazsan ${ay} ay sonra ${n} 🪙 olur.`, kural: 'Faiz ay sonunda, bütün ay duran paraya gelir.',
+    yatir: (n: string) => `${n} yatır`, cek: (n: string) => `${n} çek`, hepsi: 'Hepsini çek',
+    kredi: '🏦 Kredi', tutar: 'Ne kadar?', vade: 'Kaç ayda ödersin?', ay: (n: number) => `${n} ay`,
+    oran: 'Aylık faiz', taksit: 'Aylık taksit', toplam: 'Toplam ödeme', bunun: 'Bunun faizi', al: 'Krediyi al',
+    kaldi: (b: number, k: number) => `${b} taksit bitti, ${k} kaldı`, ode: (n: string) => `Kalanı şimdi öde (${n} 🪙)`,
+    oranNeden: 'Borcun gelirine göre büyükse oran yükselir. Bu yıl destek aldıysan da biraz artar.',
+  },
   ticaret: {
     mal: '📦 Fabrika malı', ekmek: '🍞 Ekmek', dukkan: '🏪 Dükkânların malı',
     disari: '🚚 Dışarıya satılan', bekleyen: '🏚️ Bekleyen', vergi: 'Satıştan gelen vergi',
@@ -135,6 +184,8 @@ export const EKONOMI_USTA_KART = {
     ['🏛️ Devlet payı', 'Devletin topladığı vergiden şehre ayrılan para. Çoğu nüfusa göre verilir.'],
     ['🔧 Yenileme payı', 'Eskiyen yolları ve yapıları onarmak için ayrılan para. Şehir büyüdükçe artar.'],
     ['📦 Dünya fiyatı', 'Bir malı isteyen çoksa fiyatı yükselir, satan çoksa düşer. Tek şehir bunu değiştiremez.'],
+    ['💰 Faiz', 'Parayı kullanmanın bedeli. Borç alırsan ödersin, biriktirirsen kazanırsın.'],
+    ['📅 Vade', 'Borcun kaç ayda ödeneceği.'],
     ['🎮 Oyunda ve gerçekte', 'Gerçekte vergilerin çoğunu belediye değil devlet toplar. Oyunda işi kolaylaştırdık.'],
   ] as [string, string][],
   sec: 'Hangi ekonomi?',

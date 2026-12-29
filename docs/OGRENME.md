@@ -1190,3 +1190,6 @@ Bir yol yapıldığı gün yepyenidir, ama her yıl biraz eskir. Yirmi yıl sonr
 
 ## 470. Fırsat maliyeti nedir?
 Bir şeyi seçince vazgeçtiğin en iyi öteki şeye fırsat maliyeti denir. Kendi ekmeğini üretmek para olarak ucuz olabilir, ama tarlanın durduğu yere fabrika ya da ev kurulamaz. Bu yüzden ülkeler her şeyi kendileri üretmez: iyi yaptıklarını satar, ötekini alırlar. “Kaça mal oldu?” sorusunun yanına “yerine ne yapabilirdim?” sorusu da konur.
+
+## 471. Bileşik faiz nedir?
+10.000 liran ayda %0,3 kazanırsa ilk ay 30 lira gelir. İkinci ay faiz artık 10.030 liraya hesaplanır, yani faiz de faiz kazanır. Buna bileşik faiz denir. Borçta da aynı kural sana karşı çalışır: vade uzadıkça taksit küçülür, ama borç daha uzun süre durduğu için toplam faiz büyür.
