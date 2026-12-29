@@ -1118,3 +1118,6 @@ Ortalama bir yılda yeten baraj, kurak yılda yetmeyebilir. Bu yüzden su kartı
 
 ## 446. Kendini besleyen döngüye dikkat
 Baraj boşaldıkça daha az su verir. Boşalma hızını “o an gelen suya göre” hesaplasaydım, azalan su hızı artırır, artan hız suyu daha da azaltırdı: kartopu gibi. Bu yüzden hız, barajın dolu hâline göre bulunuyor. Böyle kendini büyüten döngüler hayatta da var (borcun faizi, trafikte artan kuyruk). Bir şey hızla kötüleşiyorsa önce “sonuç, nedeni besliyor mu?” diye sormak işe yarar.
+
+## 447. Süreyi değil işi ölç
+“200 milisaniyede bitsin” diyen test bende geçti, GitHub'ın yavaş makinesinde kaldı: aynı kod, farklı bilgisayar. Test artık süreyi değil, kaç yere bakıldığını sayıyor; bu sayı her makinede aynı. Ama başarısız test yine de işe yaradı: yavaşlık gerçekti ve sınırı gevşetmek yerine nedeni düzeltildi.

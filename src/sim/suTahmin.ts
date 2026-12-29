@@ -80,9 +80,12 @@ export function barajYeri(w: World): [number, number] | null {
   const yolda = (i: number, j: number) => { for (let k = 0; k < S; k++) for (const [a, b] of [[i + k, j - 1], [i + k, j + S], [i - 1, j + k], [i + S, j + k]]) if (w.inBounds(a, b) && w.isRoad(a, b)) return true; return false; };
   const bolgeli = (i: number, j: number) => { for (let b = 0; b < S; b++) for (let a = 0; a < S; a++) if (w.zones[w.idx(i + a, j + b)]) return true; return false; };
   let en: [number, number] | null = null, puan = Infinity;
-  for (let j = 0; j + S <= N; j++) for (let i = 0; i + S <= N; i++) {
-    const u = Math.hypot(i - cx, j - cy);
-    if (u >= puan || bolgeli(i, j) || !w.canService(i, j, 'baraj')) continue;
+  // Yakından uzağa: göl hesabı pahalı, uygun yer bulununca daha uzağa bakılmaz
+  const aday: [number, number, number][] = [];
+  for (let j = 0; j + S <= N; j++) for (let i = 0; i + S <= N; i++) if (!bolgeli(i, j)) aday.push([Math.hypot(i - cx, j - cy), i, j]);
+  for (const [u, i, j] of aday.sort((a, b) => a[0] - b[0])) {
+    if (u >= puan) break;
+    if (!w.canService(i, j, 'baraj')) continue;
     const p = u + (yolda(i, j) ? 0 : SU_YONETIM.tahmin.yolsuz);
     if (p < puan) { puan = p; en = [i, j]; }
   }
@@ -107,6 +110,6 @@ export function suKarti(w: World): SuKarti {
     tesis: w.suTesis(), kule: h.kule, aritma: h.aritma, cekilen: h.cekilen,
     doluluk: w.baraj, yeter: kuru < 0 ? 12 : kuru === 0 ? -1 : Math.floor(kuru / 24),
     ay: w.ay, olagan: suYurut(a, w.baraj, 288, 'olagan').yol, kurak: suYurut(a, w.baraj, 288, 'kurak').yol,
-    gerek, kuleEksik: gerek <= baraj && sehirBarajGerek(w, true) > baraj, oner: w.suOner(), barajAcik: w.isUnlocked('hizmet', 'baraj'), yer: !!barajYeri(w), kisinti: w.suKisinti,
+    gerek, kuleEksik: gerek <= baraj && sehirBarajGerek(w, true) > baraj, oner: w.suOner(), barajAcik: w.isUnlocked('hizmet', 'baraj'), yer: gerek > baraj && !!barajYeri(w), kisinti: w.suKisinti,
   };
 }

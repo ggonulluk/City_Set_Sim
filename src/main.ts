@@ -1810,6 +1810,7 @@ const hud = new Hud(document.getElementById('hud')!, {
   vergiNereye: () => vergiNereye(world).map((v) => ({ ...VERGI_KALEM[v.kalem], pay: v.pay })),
   borular: () => boruAc(),
   suKisinti: (k) => { if (world.suKisintiSec(k)) { sound.play(k ? 'tik' : 'sevinc'); hud.onSpeak(SU_YONETIM_METIN.kisintiSoz[k], true); dirty = true; } },
+  suKartiAl: () => (SU_YONETIM.tahmin.acik && world.suUstaMi && world.suGecis !== null ? suKartiAl() : undefined),
   suYer: () => {
     const yer = barajYeri(world);
     if (!yer) return;
@@ -3596,7 +3597,7 @@ function kare(now: number): void {
     hud.kaynakYenile();
     const saatKalan = (t: number) => Math.max(0, Math.ceil((t - world.tick) / TICKS_PER_HOUR));
     hud.setSu({ ...world.supply.su, kurak: world.kurak, kampanyaSaat: world.kampanya ? saatKalan(world.kampanyaBitis) : 0, bekleSaat: world.kampanya ? 0 : saatKalan(world.kampanyaSonra), ...(world.birikintiVar ? { baraj: Math.round(world.baraj * 100) / 100, depo: world.depoSayisi.depo + world.depoSayisi.baraj, orman: Math.round(world.ormanPayi * 100) / 100, ormanVar: world.ormanPayi >= SU.orman.esik } : {}), sizinti: world.sizintiSayisi, cokKullanim: !world.suUsta && SU.baraj.kullanim.acik && world.suKullanim > 1, ekip: world.suEkibi,
-      ...(world.suUstaMi && world.suGecis !== null ? { usta: { basladi: world.suUsta, kalanAy: Math.ceil(saatKalan(world.suGecis) / 24), kuyuDolu: world.serviceCount('sukulesi') > SU_YONETIM.kuyu, dereAz: world.serviceCount('aritma') > 0 && dereOrani(world.ay, world.kurak) < 0.7, oner: world.suOner(), ...(SU_YONETIM.tahmin.acik ? { kart: suKartiAl() } : {}) } } : {}) });
+      ...(world.suUstaMi && world.suGecis !== null ? { usta: { basladi: world.suUsta, kalanAy: Math.ceil(saatKalan(world.suGecis) / 24), kuyuDolu: world.serviceCount('sukulesi') > SU_YONETIM.kuyu, dereAz: world.serviceCount('aritma') > 0 && dereOrani(world.ay, world.kurak) < 0.7, oner: world.suOner(), ...(SU_YONETIM.tahmin.acik && hud.suAcik ? { kart: suKartiAl() } : {}) } } : {}) });
     const rozetToplam = world.rozetToplam;
     if (rozetToplam !== seenRozet) { if (rozetToplam > seenRozet && seenRozet >= 0) sound.play('sevinc'); seenRozet = rozetToplam; }
     hud.setRozetler([...world.rozetler], Object.fromEntries(world.rozetKat));

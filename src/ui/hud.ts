@@ -152,6 +152,8 @@ export interface HudActions {
   /** Su kartı (SORULAR 274, 3. adım): kısıntı basamağı ve 📍 baraj yeri. */
   suKisinti: (k: 0 | 1 | 2) => void;
   suYer: () => void;
+  /** Kart açılırken tahmin hesaplanır; kapalıyken hesaplanmaz. */
+  suKartiAl: () => SuKarti | undefined;
   /** İstek kartında 📍 Nereye? */
   nereye: (b: IstekBolge) => void;
   /** Mahalle oylamasında çocuğun oyu (Not 56). */
@@ -670,7 +672,7 @@ export class Hud {
     root.querySelector('.util[data-k="su"]')!.addEventListener('click', () => {
       this.scard.hidden = !this.scard.hidden;
       this.dcard.hidden = this.rcard.hidden = this.ocard.hidden = true;
-      if (!this.scard.hidden) { this.renderSu(); this.onSpeak(this.suSpeech(), true); }
+      if (!this.scard.hidden) { if (this.su?.usta) this.su.usta.kart = this.a.suKartiAl(); this.renderSu(); this.onSpeak(this.suSpeech(), true); }
     });
     this.scard.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
@@ -2256,6 +2258,7 @@ export class Hud {
   private scard!: HTMLElement;
   private su: SuDurum | null = null;
   /** Su kartı (Not 56): üretim, tüketim, kuraklık, kampanya. main her yenilemede verir. */
+  get suAcik(): boolean { return !this.scard.hidden; }
   setSu(d: SuDurum): void {
     const prev = this.su;
     this.su = d;

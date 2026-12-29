@@ -99,8 +99,11 @@ describe('su tahmini (SORULAR 274, 3. adım)', () => {
   });
 
   it('baraj yeri: yolu olmayan kıyı da bulunur, boyanmış yer önerilmez', () => {
-    const w = new World(42, 64), t0 = performance.now(), y = barajYeri(w)!;
-    expect(performance.now() - t0).toBeLessThan(200);
+    const w = new World(42, 64), bak = w.canService.bind(w);
+    let deneme = 0;
+    w.canService = (...a) => { deneme++; return bak(...a); };
+    const y = barajYeri(w)!;
+    expect(deneme).toBeLessThan(1000); // yakından uzağa bakar, bulunca durur (süre yerine sayı: yavaş makinede de aynı)
     for (const [no, tur] of [[42, 'vadi'], [7, 'istanbul'], [3, 'ada']] as const) {
       const v = new World(no, 64, { map: tur }), k = barajYeri(v);
       if (k) expect(v.placeService(k[0], k[1], 'baraj'), tur).toBe(true); // gösterilen yere gerçekten kurulur
