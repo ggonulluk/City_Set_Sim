@@ -1196,3 +1196,6 @@ Bir şeyi seçince vazgeçtiğin en iyi öteki şeye fırsat maliyeti denir. Ken
 
 ## 472. Şartlı destek neden tuzak olabilir?
 “Yarısını biz ödeyelim” denince her şey ucuz görünür. Ama öteki yarısını ve sonraki yıllar boyunca bakımını sen ödersin. Zaten gerekli olan bir yapı için destek büyük fırsattır; gerekmeyen bir yapıyı yalnızca indirimli diye yapmak ise pahalıya gelir. Mağazadaki indirimde de aynı soru geçerlidir: “İndirim olmasa da alır mıydım?”
+
+## 473. “Olmasa da olacak mıydı?” sorusu
+Teşvikten sonra 12 dükkân açıldıysa “12 dükkân kazandık” demek kolaydır. Ama 8'i zaten açılacaktıysa teşvik yalnızca 4 dükkân getirmiştir ve bütün para o 4'ü için harcanmıştır. Bir şeyin işe yarayıp yaramadığını anlamak için olanla değil, o şey yapılmasaydı olacak olanla karşılaştırırız. İlaç denemelerinde bir gruba boş hap verilmesinin nedeni de budur. Oyunda bunu tahmin edebiliyoruz, çünkü aynı şehri bir de teşviksiz oynatıp sayıyı denetledik; gerçek hayatta geri sarma düğmesi yoktur.

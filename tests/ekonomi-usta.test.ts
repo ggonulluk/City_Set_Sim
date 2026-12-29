@@ -3,11 +3,11 @@ import { TICKS_PER_HOUR, World, Zone } from '../src/sim/world';
 import { GeriAl } from '../src/sim/undo';
 import { buildDemoCity } from '../src/sim/demo';
 import { binaKazanc } from '../src/sim/binaBilgi';
-import { dalga, dalgaDurum, dalgaHaber, dalgaHedef, devletPayi, dunyaFiyat, ekoOgut, ticaretOgut, hibeAy, hibeIyi, hibeTutar, issizCeza, issizSayisi, kiralikDukkanlar, krediTeklif, yeniHibe, yenilemePayi } from '../src/sim/ekonomiUsta';
+import { dalga, dalgaDurum, dalgaHaber, dalgaHedef, devletPayi, dunyaFiyat, ekoOgut, ticaretOgut, hibeAy, hibeIyi, hibeTutar, issizCeza, issizSayisi, kiralikDukkanlar, yeniGelenler, tesvikDene, tesvikOgut, krediTeklif, yeniHibe, yenilemePayi } from '../src/sim/ekonomiUsta';
 import { ekmekUretim, kaynakBilgi } from '../src/sim/kaynak';
 import { kalanAna, krediYukle } from '../src/sim/kredi';
 import { HIZMET_FIYAT } from '../src/data/ekonomi';
-import { BIRIKIM, DESTEK, EKONOMI_USTA, EKONOMI_USTA_METIN as M, TICARET } from '../src/data/ekonomiUsta';
+import { TESVIK, BIRIKIM, DESTEK, EKONOMI_USTA, EKONOMI_USTA_METIN as M, TICARET } from '../src/data/ekonomiUsta';
 
 const AY = 24 * TICKS_PER_HOUR;
 const net = (w: World) => { const b = w.budgetPerDay(); return b.gelir - b.gider; };
@@ -373,5 +373,50 @@ describe('sosyal yardım ve şartlı destek (SORULAR 255, 4. adım)', () => {
     expect(w.events.news.some((n) => n.text === M.destek.haberGecti)).toBe(true);
     bekle(); expect(w.sartliCevap(false)).toBe(true); expect(w.destek.sonraki - w.day).toBe(S.ara.gecti);
     DESTEK.acik = false; expect(w.destekVar).toBe(false); expect(w.issiz).toBe(0);
+  }, 60000);
+});
+
+describe('teşvik ve sonuç kartı (SORULAR 255, 5. adım)', () => {
+  afterEach(() => { TESVIK.acik = true; });
+  const usta = () => { const w = demo(); w.yardimSec('sim'); w.step(); w.tick = AY; w.ekoBas = -1e9; return w; };
+
+  it('deneme aynı zarla iki kez okunur; fazladan gelenler tahmini düzeltir', () => {
+    expect(tesvikDene(0.1, -0.1, 0.3, 0)).toEqual({ olur: true, olurdu: false });
+    expect(tesvikDene(0.1, 0.5, 0.3, 0)).toEqual({ olur: true, olurdu: true });
+    expect(tesvikDene(0.1, -0.1, 0.3, 40)).toEqual({ olur: true, olurdu: true });
+    expect(tesvikDene(0.1, -0.5, 0.3, 0).olur).toBe(false);
+    expect([[0, 0], [4, 4], [4, 2], [4, 1]].map(([gelen, olurdu]) => tesvikOgut({ gelen, olurdu }))).toEqual(['yok', 'hic', 'az', 'cok']);
+  });
+
+  it('yalnızca seçilen türün vergisi yarıya iner; bina kartlarının toplamı bütçeyle tutar; aynı anda tek teşvik', () => {
+    const w = usta(), a = w.budgetPerDay();
+    expect(w.tesvikBasla(3, 7)).toBe(false); expect(w.tesvikBasla(2, 0)).toBe(true); expect(w.tesvikBasla(3, 0)).toBe(false);
+    const b = w.budgetPerDay();
+    expect(b.tesvik).toBeCloseTo(a.sektor[2] * TESVIK.indirim); expect(b.gider - a.gider).toBeCloseTo(b.tesvik); expect(b.gelir).toBeCloseTo(a.gelir);
+    let top = 0; for (const x of w.buildings.values()) if (x.zone === 2 && !x.service) top += binaKazanc(w, x)!.isyeri;
+    expect(top).toBeCloseTo(a.sektor[2] - b.tesvik, 0);
+    const y = World.fromSave(JSON.parse(JSON.stringify(w.toSave()))); expect(y.tesvik).toEqual(w.tesvik);
+    expect(yeniGelenler(w)).toEqual([]);
+    const d = [...w.buildings.values()].find((x) => x.zone === 2 && !x.service)!; d.level = 1; d.bornTick = w.tick; expect(yeniGelenler(w)).toEqual([d]);
+    w.ekonomiSec(true); expect(yeniGelenler(w)).toEqual([]); expect(w.tesvik).toBeNull(); expect(w.budgetPerDay().tesvik).toBe(0);
+  }, 60000);
+
+  it('yalnızca seçilen bölgede geçerli; bölge payları bütünü aşmaz', () => {
+    const w = usta(), k = [...w.buildings].filter(([, b]) => b.zone === 2 && !b.service).slice(0, 6).map(([x]) => x);
+    const no = w.plan.yeni('Çarşı', 0); w.plan.boya(k.map((x) => [x % w.size, Math.floor(x / w.size)] as [number, number]), no);
+    const pay = w.tesvikPay(2, no); expect(pay).toBeGreaterThan(0); expect(pay).toBeLessThan(0.5);
+    expect(w.tesvikBasla(2, no)).toBe(true); expect(w.tesvikIndirim(k[0], 2)).toBe(TESVIK.indirim);
+    expect([...w.buildings.keys()].filter((x) => w.tesvikIndirim(x, 2) > 0).length).toBe(k.length);
+  }, 60000);
+
+  it('bir yılda biter, maliyeti birikir, sonuç kalır; geri al teşviki silmez', () => {
+    const w = usta(), g = new GeriAl(); g.before(w); w.money += 1; g.commit(w);
+    w.tesvikBasla(2, 0); const z = g.undo(w)!; expect(z.tesvik).toEqual(w.tesvik);
+    const ay = w.budgetPerDay().tesvik;
+    for (let k = 0; k < 24 * 13 && w.tesvik; k++) { w.money = 30_000; w.tick += TICKS_PER_HOUR; saat(w); }
+    expect(w.tesvik).toBeNull(); expect(w.tesvikSon!.son - w.tesvikSon!.bas).toBe(12);
+    expect(w.tesvikSon!.maliyet).toBeGreaterThan(ay * 6); expect(w.tesvikSon!.maliyet).toBeLessThan(ay * 20);
+    expect(w.events.news.some((n) => n.text === M.tesvik.haberBitti)).toBe(true);
+    TESVIK.acik = false; expect(w.tesvikVar).toBe(false); expect(w.tesvikBasla(2, 0)).toBe(false);
   }, 60000);
 });

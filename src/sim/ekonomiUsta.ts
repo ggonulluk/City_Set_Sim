@@ -1,6 +1,6 @@
 /** Gerçek ekonominin saf hesapları (SORULAR 255). Dalga tohumdan ve aydan çıkar: kayda yazılmaz, geri alma değiştirmez. */
 import type { HizmetId } from '../data/hizmetler';
-import { DESTEK, type DestekOgut, type YardimDuzey, BIRIKIM, type BirikimOgut, type UstaKrediRed, DURGUN_IZ, EKONOMI_USTA, TICARET, type TicaretMal, type TicaretOgut, type HibeKosul, type EkoDurum, type EkoOgut } from '../data/ekonomiUsta';
+import { TESVIK, type TesvikOgut, type TesvikSektor, DESTEK, type DestekOgut, type YardimDuzey, BIRIKIM, type BirikimOgut, type UstaKrediRed, DURGUN_IZ, EKONOMI_USTA, TICARET, type TicaretMal, type TicaretOgut, type HibeKosul, type EkoDurum, type EkoOgut } from '../data/ekonomiUsta';
 import type { Building, World } from './world';
 import { hash2, Rng } from './rng';
 
@@ -99,10 +99,36 @@ export function issizCeza(pay: number, yardim: YardimDuzey): number {
 }
 export const destekOgut = (pay: number, yardim: YardimDuzey): DestekOgut => (yardim ? 'yardimVar' : pay > DESTEK.refah.esik ? 'yardimYok' : 'azIssiz');
 
+/** `alan`: 0 bütün şehir, yoksa bölge planı numarası. `olurdu`: teşvik olmasa da gelecek olanların tahmini; `tik`: başladığı an. */
+export interface Tesvik { sektor: TesvikSektor; alan: number; bas: number; tik: number; son: number; gelen: number; olurdu: number; maliyet: number }
+export const tesvikKayit = (t: Tesvik): number[] => [t.sektor, t.alan, t.bas, t.son, t.gelen, t.olurdu, Math.round(t.maliyet), t.tik];
+export function tesvikYukle(s: unknown): Tesvik | null {
+  if (!Array.isArray(s) || (s[0] !== 2 && s[0] !== 3)) return null;
+  const [alan, bas, son, gelen, olurdu, maliyet, tik] = s.slice(1).map((x) => Math.max(0, Math.floor(Number(x) || 0)));
+  if (!(son > 0) || son - bas > TESVIK.ay) return null;
+  return { sektor: s[0], alan, bas, son, tik: tik ?? 0, gelen: gelen ?? 0, olurdu: Math.min(olurdu ?? 0, gelen ?? 0), maliyet: maliyet ?? 0 };
+}
+/**
+ * Bir yapı denemesi, aynı zarla iki kez okunur: teşvikli ve teşviksiz. Teşvikle fazladan gelen iş yerleri (`fazla` iş)
+ * olmasaydı istek daha yüksek kalırdı; teşviksiz okumaya bu eklenir, yoksa teşvik olduğundan başarılı görünür.
+ */
+export function tesvikDene(zar: number, istek: number, ek: number, fazla: number): { olur: boolean; olurdu: boolean } {
+  const gecer = (d: number) => d > 0 && zar < 0.3 + d * 0.5;
+  return { olur: gecer(istek + ek), olurdu: gecer(Math.min(1.3, istek + fazla / 40)) };
+}
+export const tesvikOgut = (t: { gelen: number; olurdu: number }): TesvikOgut => (!t.gelen ? 'yok' : t.olurdu >= t.gelen ? 'hic' : t.olurdu * 2 >= t.gelen ? 'az' : 'cok');
+/** Teşvik sürerken gelen iş yerleri ("YENİ" levhası). */
+export function yeniGelenler(w: World): Building[] {
+  const t = w.tesvik, l: Building[] = [];
+  if (!w.tesvikVar || !t) return l;
+  for (const b of w.buildings.values()) if (b.zone === t.sektor && !b.service && b.level === 1 && b.bornTick >= t.tik && l.length < TESVIK.levha && w.tesvikIndirim(w.idx(b.i, b.j), b.zone) > 0) l.push(b);
+  return l;
+}
+
 /** Durgun dönemde (`h` < 0) levha asılan dükkânlar: hep aynıları, dönem ağırlaştıkça artar. */
 export function kiralikDukkanlar(w: World, h: number): Building[] {
-  const l: Building[] = [];
-  if (DURGUN_IZ.acik && h < -DURGUN_IZ.bas) for (const b of w.buildings.values()) if (b.zone === 2 && !b.service && l.length < DURGUN_IZ.enCok && hash2(b.i, b.j, 255) < -h * DURGUN_IZ.pay) l.push(b);
+  const l: Building[] = [], yeni = new Set(yeniGelenler(w));
+  if (DURGUN_IZ.acik && h < -DURGUN_IZ.bas) for (const b of w.buildings.values()) if (b.zone === 2 && !b.service && !yeni.has(b) && l.length < DURGUN_IZ.enCok && hash2(b.i, b.j, 255) < -h * DURGUN_IZ.pay) l.push(b);
   return l;
 }
 /** Dünya fiyatı (olağanın katı): eski fiyattan bir pay kalır, her ay yeni haber eklenir; hep olağana döner. Kayda yazılmaz. */

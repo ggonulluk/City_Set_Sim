@@ -113,8 +113,8 @@ import { KORULUK_METIN } from '../data/koruluk';
 import { korulukHesap, type Koruluk } from './koruluk';
 import { butceNedeni, kasabaIndirimi, vergiKalemleri, type ButceGun } from './vergi';
 import { KREDI, KREDI_METIN, type KrediId, type KrediRed } from '../data/kredi';
-import { DESTEK, type YardimDuzey, BIRIKIM, EKONOMI_USTA, EKONOMI_USTA_METIN, TICARET, type TicaretMal } from '../data/ekonomiUsta';
-import { dalga, dalgaHaber, devletPayi, destekKayit, destekYukle, issizSayisi, yeniDestek, type Destek, birikimYukle, krediTeklif, yeniBirikim, type Birikim, type KrediTeklif, dunyaFiyat, ticaretKayit, ticaretYukle, yeniTicaret, type Ticaret, hibeAy, hibeTutar, hibeYukle, yeniHibe, yenilemePayi, type Hibe, type HibeKosullar } from './ekonomiUsta';
+import { TESVIK, type TesvikSektor, DESTEK, type YardimDuzey, BIRIKIM, EKONOMI_USTA, EKONOMI_USTA_METIN, TICARET, type TicaretMal } from '../data/ekonomiUsta';
+import { dalga, dalgaHaber, devletPayi, tesvikDene, tesvikKayit, tesvikYukle, type Tesvik, destekKayit, destekYukle, issizSayisi, yeniDestek, type Destek, birikimYukle, krediTeklif, yeniBirikim, type Birikim, type KrediTeklif, dunyaFiyat, ticaretKayit, ticaretYukle, yeniTicaret, type Ticaret, hibeAy, hibeTutar, hibeYukle, yeniHibe, yenilemePayi, type Hibe, type HibeKosullar } from './ekonomiUsta';
 import { destekTuru, kalanAna, krediAc, krediBilgi, krediRed, krediSaat, krediYukle, type Kredi } from './kredi';
 import { ayKapat, defterKayit, defterYaz, defterYukle, yeniDefter, type ButceDefteri } from './butceRapor';
 
@@ -844,7 +844,7 @@ export class World {
     return {
       v: SAVE_VERSION, seed: this.seed, map: this.map, size: this.size,
       tick: this.tick, nextId: this.nextId, rng: this.rng.state,
-      mode: this.mode, ...(this.duran ? { duran: this.duran } : {}), ...(this.yardim ? { yardim: this.yardim } : {}), ...(this.ticaret.bekle || this.ticaret.stok >= 1 || this.ticaret.al.ekmek || this.ticaret.al.mal ? { ticaret: ticaretKayit(this.ticaret) } : {}), ...(this.destek.yardim || this.destek.sonraki || this.destek.teklif ? { destekEko: destekKayit(this.destek) } : {}), ...(this.birikim.tutar > 0 ? { birikim: [this.birikim.tutar, this.birikim.taban] } : {}), ...(this.hibe.n || this.hibe.destek ? { hibe: [this.hibe.maske, this.hibe.n, this.hibe.destek ? 1 : 0] } : {}), ...(this.ekoBasit || this.ekoBas !== null ? { eko: [this.ekoBasit ? 1 : 0, this.ekoBas] as [number, number | null] } : {}), ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.koyGorevSonra > this.tick ? { koyGorev: this.koyGorevSonra } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), ...(this.takimlar.size ? { takim: takimKayit(this.takimlar) } : {}), ...(this.takimNese > this.tick ? { takimNese: this.takimNese } : {}), ...(this.vapurDur >= 0 ? { vapurDur: this.vapurDur } : {}), ...(this.suSecilen ? { suBasan: { b: this.suBas, y: this.suSecilen.map((y) => y.kareler), k: [...this.suKapali], n: this.suKalan } } : {}), ...(this.islakBitis > this.tick ? { islak: this.islakBitis } : {}), ...(this.sarsintiGordu ? { sarsinti: 1 as const } : {}), ...(this.hazirlikBitis > this.tick ? { hazirlik: this.hazirlikBitis } : {}), ...(this.destekSayi ? { destek: [this.destekYil, this.destekSayi, this.destekGun] } : {}), ...(this.otobusSayi !== null ? { otobusSayi: this.otobusSayi } : {}), ...(this.kredi ? { kredi: [this.kredi.tur, this.kredi.kalan, this.kredi.saat, ...(this.kredi.kosul ? [this.kredi.kosul.tutar, this.kredi.kosul.ay, this.kredi.kosul.oran, this.kredi.kosul.taksit] : [])] as [string, ...number[]] } : {}), ...(this.gunSonra || this.yolcuDostu ? { toplu: [this.gunBitis, this.gunSonra, this.yolcuDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.akademi.size ? { akademi: [...this.akademi] } : {}), ...([...this.rozetKat.values()].some((k) => k > 1) ? { rozetKat: [...this.rozetKat].filter(([, k]) => k > 1) } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.gemiHaber.ilk || this.gemiHaber.liman ? { gemi: [this.gemiHaber.ilk ? 1 : 0, this.gemiHaber.liman ? 1 : 0] } : {}), ...(this.ucusHaber ? { ucus: 1 as const } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.komsular.size ? { komsular: komsuKayit(this.komsular) } : {}), ...(this.gunluk ? { gunluk: this.gunluk } : {}), ...((this.mode !== 'serbest' || this.duran === 1) && (this.butce.gecmis.length || Object.keys(this.butce.acik.k).length) ? { butce: defterKayit(this.butce) } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(uzayKayit(this.uzay) ? { uzay: uzayKayit(this.uzay)! } : {}), ...(this.dugunGun >= 0 ? { dugun: this.dugunGun } : {}), ...(this.yaprakTemiz.size ? { yaprak: [...this.yaprakTemiz].filter(([, g]) => this.day - g < MEVSIM_IZI.temizGun) } : {}), ...(this.kamyonetKayit().length ? { kamyonet: this.kamyonetKayit() } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi, ...(this.sonOyMahalle ? { son: this.sonOyMahalle } : {}) } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.suGecis !== null ? { suGecis: this.suGecis } : {}), ...(this.suKis || this.suHaber >= 0 ? { suYon: [this.suKis, this.suHaber] as [number, number] } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}), ...(this.missions.son.length ? { gorevSon: this.missions.son } : {}), ...this.istekKayit(), olay: this.events.kayit(),
+      mode: this.mode, ...(this.duran ? { duran: this.duran } : {}), ...(this.yardim ? { yardim: this.yardim } : {}), ...(this.ticaret.bekle || this.ticaret.stok >= 1 || this.ticaret.al.ekmek || this.ticaret.al.mal ? { ticaret: ticaretKayit(this.ticaret) } : {}), ...(this.tesvik || this.tesvikSon ? { tesvik: [this.tesvik && tesvikKayit(this.tesvik), this.tesvikSon && tesvikKayit(this.tesvikSon)] } : {}), ...(this.destek.yardim || this.destek.sonraki || this.destek.teklif ? { destekEko: destekKayit(this.destek) } : {}), ...(this.birikim.tutar > 0 ? { birikim: [this.birikim.tutar, this.birikim.taban] } : {}), ...(this.hibe.n || this.hibe.destek ? { hibe: [this.hibe.maske, this.hibe.n, this.hibe.destek ? 1 : 0] } : {}), ...(this.ekoBasit || this.ekoBas !== null ? { eko: [this.ekoBasit ? 1 : 0, this.ekoBas] as [number, number | null] } : {}), ...(this.cag !== 'gunumuz' ? { cag: this.cag } : {}), ...(this.ad ? { ad: this.ad } : {}), ...(this.koyGorevSonra > this.tick ? { koyGorev: this.koyGorevSonra } : {}), ...(this.cagGun !== 1 ? { cagGun: this.cagGun } : {}), ...(this.kampanyaSonra || this.suDostu ? { su: [this.kampanyaBitis, this.kampanyaSonra, this.suDostu] } : {}), ...(this.takimlar.size ? { takim: takimKayit(this.takimlar) } : {}), ...(this.takimNese > this.tick ? { takimNese: this.takimNese } : {}), ...(this.vapurDur >= 0 ? { vapurDur: this.vapurDur } : {}), ...(this.suSecilen ? { suBasan: { b: this.suBas, y: this.suSecilen.map((y) => y.kareler), k: [...this.suKapali], n: this.suKalan } } : {}), ...(this.islakBitis > this.tick ? { islak: this.islakBitis } : {}), ...(this.sarsintiGordu ? { sarsinti: 1 as const } : {}), ...(this.hazirlikBitis > this.tick ? { hazirlik: this.hazirlikBitis } : {}), ...(this.destekSayi ? { destek: [this.destekYil, this.destekSayi, this.destekGun] } : {}), ...(this.otobusSayi !== null ? { otobusSayi: this.otobusSayi } : {}), ...(this.kredi ? { kredi: [this.kredi.tur, this.kredi.kalan, this.kredi.saat, ...(this.kredi.kosul ? [this.kredi.kosul.tutar, this.kredi.kosul.ay, this.kredi.kosul.oran, this.kredi.kosul.taksit] : [])] as [string, ...number[]] } : {}), ...(this.gunSonra || this.yolcuDostu ? { toplu: [this.gunBitis, this.gunSonra, this.yolcuDostu] } : {}), money: Math.round(this.money), tax: this.tax, rekor: this.rekor, gorev: this.missions.index, ...(this.missions.intros.size ? { tanitim: [...this.missions.intros] } : {}), ...(this.rozetler.size ? { rozet: [...this.rozetler] } : {}), ...(this.akademi.size ? { akademi: [...this.akademi] } : {}), ...([...this.rozetKat.values()].some((k) => k > 1) ? { rozetKat: [...this.rozetKat].filter(([, k]) => k > 1) } : {}), ...(this.hayvanDostu ? { hayvan: this.hayvanDostu } : {}), ...(this.gemiHaber.ilk || this.gemiHaber.liman ? { gemi: [this.gemiHaber.ilk ? 1 : 0, this.gemiHaber.liman ? 1 : 0] } : {}), ...(this.ucusHaber ? { ucus: 1 as const } : {}), ...(this.iyiKomsu ? { komsu: this.iyiKomsu } : {}), ...(this.komsular.size ? { komsular: komsuKayit(this.komsular) } : {}), ...(this.gunluk ? { gunluk: this.gunluk } : {}), ...((this.mode !== 'serbest' || this.duran === 1) && (this.butce.gecmis.length || Object.keys(this.butce.acik.k).length) ? { butce: defterKayit(this.butce) } : {}), ...(this.gonullu ? { gonullu: this.gonullu } : {}), ...(uzayKayit(this.uzay) ? { uzay: uzayKayit(this.uzay)! } : {}), ...(this.dugunGun >= 0 ? { dugun: this.dugunGun } : {}), ...(this.yaprakTemiz.size ? { yaprak: [...this.yaprakTemiz].filter(([, g]) => this.day - g < MEVSIM_IZI.temizGun) } : {}), ...(this.kamyonetKayit().length ? { kamyonet: this.kamyonetKayit() } : {}), ...(this.oylama || this.sonrakiOylama || this.oylamaYapildi ? { oylama: { o: this.oylama, sonraki: this.sonrakiOylama, yapildi: this.oylamaYapildi, ...(this.sonOyMahalle ? { son: this.sonOyMahalle } : {}) } } : {}), ...(this.baraj !== SU.baraj.baslangic ? { baraj: Math.round(this.baraj * 1000) / 1000 } : {}), ...(this.suGecis !== null ? { suGecis: this.suGecis } : {}), ...(this.suKis || this.suHaber >= 0 ? { suYon: [this.suKis, this.suHaber] as [number, number] } : {}), ...(this.missions.solved ? { sorun: this.missions.solved } : {}), ...(this.missions.son.length ? { gorevSon: this.missions.son } : {}), ...this.istekKayit(), olay: this.events.kayit(),
       heights: bytesToB64(new Uint8Array(t.heights.buffer, t.heights.byteOffset, t.heights.byteLength)),
       tiles: bytesToB64(t.tiles),
       trees: bytesToB64(packBits(treeTiles)),
@@ -992,6 +992,7 @@ export class World {
     w.ticaret = ticaretYukle(d.ticaret);
     w.birikim = birikimYukle(d.birikim);
     w.destek = destekYukle(d.destekEko);
+    w.tesvik = tesvikYukle(d.tesvik?.[0]); w.tesvikSon = tesvikYukle(d.tesvik?.[1]);
     if (Array.isArray(d.eko)) { w.ekoBasit = d.eko[0] === 1; w.ekoBas = typeof d.eko[1] === 'number' ? d.eko[1] : null; }
     if (Array.isArray(d.suYon)) { w.suKis = d.suYon[0] === 1 || d.suYon[0] === 2 ? d.suYon[0] : 0; w.suHaber = typeof d.suYon[1] === 'number' ? d.suYon[1] : -1; }
     if (typeof d.baraj === 'number') w.baraj = Math.min(1, Math.max(w.suUsta ? 0 : SU.baraj.en, d.baraj));
@@ -4231,7 +4232,7 @@ export class World {
     this.ekoBasit = basit;
     this.ekoBas = null;
     if (!basit) this.ekoBasla();
-    if (basit) { this.birikimBirak(); Object.assign(this.destek, { teklif: null, kabul: false, sonraki: 0 }); }
+    if (basit) { this.birikimBirak(); Object.assign(this.destek, { teklif: null, kabul: false, sonraki: 0 }); this.tesvik = null; }
     this.refahCache = null;
     this.updateStats();
     return true;
@@ -4337,7 +4338,7 @@ export class World {
     defterYaz(D, 'ucus', b.ucus / 24); defterYaz(D, 'pazar', b.pazar / 24); defterYaz(D, 'yol', b.yol / 24); defterYaz(D, 'otobus', b.otobus / 24);
     this.ticaretSaat(b);
     defterYaz(D, 'disSatis', b.disSatis / 24); defterYaz(D, 'ithalat', b.ithalat / 24);
-    defterYaz(D, 'devlet', b.devlet / 24); defterYaz(D, 'yenileme', b.yenileme / 24); defterYaz(D, 'yardim', b.yardim / 24);
+    defterYaz(D, 'devlet', b.devlet / 24); defterYaz(D, 'yenileme', b.yenileme / 24); defterYaz(D, 'yardim', b.yardim / 24); defterYaz(D, 'tesvik', b.tesvik / 24);
     for (const [k, v] of this.bakimKalemleri()) defterYaz(D, k, v / 24);
     // Not 144: net birkaç saat üst üste eksiyse en büyük neden bir kez haber olur (sonra bir süre susar)
     this.eksiSaat = b.neden ? this.eksiSaat + 1 : 0;
@@ -4348,6 +4349,7 @@ export class World {
     }
     this.birikimSaat();
     this.destekSaat();
+    this.tesvikSaat(b);
     this.krediSaatlik();
     if (Math.round(this.hour) % 24 === 0) {
       ayKapat(D, this.ay);
@@ -4360,6 +4362,45 @@ export class World {
     if (this.money < 0 && this.destekGun !== this.day) this.destekVer();
   }
 
+  /** Teşvik (SORULAR 255, 5. adım): süren ve son biten. */
+  tesvik: Tesvik | null = null;
+  tesvikSon: Tesvik | null = null;
+  get tesvikVar(): boolean { return TESVIK.acik && this.ekoUsta; }
+  private tesvikAlani(k: number, alan: number): boolean { return !alan || this.plan.kare[k] === alan; }
+  /** Bu karedeki iş yerinin vergi indirimi (0..1). */
+  tesvikIndirim(k: number, zone: number): number { const t = this.tesvik; return t && this.tesvikVar && zone === t.sektor && this.tesvikAlani(k, t.alan) ? TESVIK.indirim : 0; }
+  /** Seçilen yerdeki açık iş yerlerinin, türünün vergisindeki payı (bütçeyle aynı ağırlıklar). */
+  tesvikPay(s: TesvikSektor, alan: number): number {
+    if (!alan) return 1;
+    const carsi = new Set(this.carsi.dukkanlar), org = this.organize.fabrikalar;
+    let ic = 0, top = 0;
+    for (const [k, b] of this.buildings) {
+      if (b.zone !== s || b.service || this.events.kapali.has(k)) continue;
+      const n = BINALAR[s][b.level - 1].kapasite * (1 + (s === 3 ? (org.has(k) ? ORGANIZE.gelir : 0) : carsi.has(k) ? CARSI.gelir : 0));
+      top += n; if (this.tesvikAlani(k, alan)) ic += n;
+    }
+    return top ? ic / top : 0;
+  }
+  /** Yeni iş yeri gelebilecek boş kare sayısı. */
+  tesvikBos(s: TesvikSektor, alan: number): number {
+    let n = 0;
+    this.zones.forEach((z, k) => { if (z === s && this.tesvikAlani(k, alan)) { const i = k % this.size, j = (k - i) / this.size; if (!this.buildingAt(i, j) && this.roadFacing(i, j) >= 0) n++; } });
+    return n;
+  }
+  tesvikBasla(s: TesvikSektor, alan: number): boolean {
+    if (!this.tesvikVar || this.tesvik || this.population < TESVIK.nufus || (alan && !this.plan.bolge(alan))) return false;
+    this.tesvik = { sektor: s, alan, bas: this.day, tik: this.tick, son: this.day + TESVIK.ay, gelen: 0, olurdu: 0, maliyet: 0 };
+    this.events.news.push({ text: EKONOMI_USTA_METIN.tesvik.haberBasladi, i: -1, j: -1 });
+    return true;
+  }
+  private tesvikSaat(b: ButceGun): void {
+    const t = this.tesvik;
+    if (!t || !this.tesvikVar) return;
+    t.maliyet += b.tesvik / 24;
+    if (this.day < t.son) return;
+    this.tesvikSon = t; this.tesvik = null;
+    this.events.news.push({ text: EKONOMI_USTA_METIN.tesvik.haberBitti, i: -1, j: -1 });
+  }
   /** Sosyal yardım ve şartlı destek (SORULAR 255, 4. adım). */
   destek: Destek = yeniDestek();
   get destekVar(): boolean { return DESTEK.acik && this.ekoUsta; }
@@ -4401,7 +4442,9 @@ export class World {
     this.events.news.push({ text: EKONOMI_USTA_METIN.destek.haberGeldi, i, j });
   }
   /** Geri al: seçimler yerinde kalır; geri alınan adım sözü tutan yapıysa söz de geri gelir. */
-  destekDevral(o: World): void { if (!(this.destek.kabul && this.destek.son > o.day && !o.destek.teklif)) this.destek = o.destek; else this.destek.yardim = o.destek.yardim; }
+  destekDevral(o: World): void {
+    this.tesvik = o.tesvik; this.tesvikSon = o.tesvikSon;
+    if (!(this.destek.kabul && this.destek.son > o.day && !o.destek.teklif)) this.destek = o.destek; else this.destek.yardim = o.destek.yardim; }
   /** Birikim hesabı (SORULAR 255, 3. adım). */
   birikim: Birikim = yeniBirikim();
   get birikimVar(): boolean { return BIRIKIM.acik && this.ekoUsta; }
@@ -4925,6 +4968,7 @@ export class World {
     // 4. adım: sosyal yardımın bir kısmı dükkânlarda harcanır
     const yardim = this.destekVar && this.destek.yardim ? this.issiz * DESTEK.yardim.kisi[this.destek.yardim] : 0, yardimDonus = com > 0 ? yardim * DESTEK.yardim.donus : 0;
     const dalgasiz = vk.toplam * kendi + turizmHam;
+    const sektor = { 2: (vk.isyeri - vk.fabrika) * eko.isyeri, 3: vk.fabrika * eko.isyeri };
     vk.calisan *= eko.calisan; vk.isyeri *= eko.isyeri; vk.depo *= eko.isyeri; vk.alisveris = vk.alisveris * eko.alisveris + yardimDonus;
     // 2. adım: dışarı satılan malın vergisi dünya fiyatıyla değişir; bekletilen malınki satılınca gelir
     let disSatis = 0, stokSatis = 0, ithalat = 0;
@@ -4939,6 +4983,8 @@ export class World {
       disSatis += stokSatis;
     }
     if (this.ticaretVar) ithalat = this.gida.ithal * this.ithalFiyat('ekmek') + this.ham.ithal * this.ithalFiyat('mal');
+    sektor[3] *= eko.fabrika;
+    const tesvik = this.tesvik && this.tesvikVar ? sektor[this.tesvik.sektor] * this.tesvikPay(this.tesvik.sektor, this.tesvik.alan) * TESVIK.indirim : 0;
     vk.toplam = vk.calisan + vk.isyeri + vk.alisveris + disSatis;
     const devletHam = eg ? devletPayi(res, this.refah.deger / 100) * eg : 0, devlet = devletHam * (1 + E.etki.devlet * eh);
     const indirimOran = this.mode === 'serbest' ? 0 : kasabaIndirimi(res);
@@ -4957,13 +5003,13 @@ export class World {
     // SORULAR 203: takımlar (tahmin; para maç bitince gelir)
     const takim = this.mode === 'serbest' ? 0 : takimGelir(this);
     const yenileme = eg ? yenilemePayi(bakimHam, yol, res) * eg : 0;
-    const gelir = vk.toplam + devlet + turizm + kargo + gemi + ucus + gise + pazar + takim, otobus = this.mode === 'serbest' ? 0 : otobusGider(this), gider = bakimHam - indirim + yol + otobus + yenileme + ithalat + yardim;
+    const gelir = vk.toplam + devlet + turizm + kargo + gemi + ucus + gise + pazar + takim, otobus = this.mode === 'serbest' ? 0 : otobusGider(this), gider = bakimHam - indirim + yol + otobus + yenileme + ithalat + yardim + tesvik;
     const net = gelir - gider, kayipDalga = dalgasiz + devletHam - vk.toplam - turizm - devlet;
     return {
       gelir, gider, vergi: vk.toplam, calisan: vk.calisan, isyeri: vk.isyeri, alisveris: vk.alisveris, depo: vk.depo,
       turizm, bakim: bakimHam, indirim, indirimOran, yol, otobus, kargo, gemi, ucus, pazar, takim, gise, giseKademe: giseVar ? this.giseKademe : -1,
-      doluluk: vk.doluluk, kayip, isAlisveris: com > 0 ? vk.alisveris / com : 0, devlet, yenileme, eko, disSatis, stokSatis, ithalat, yardim, yardimDonus,
-      neden: net < 0 && net + kayipDalga >= 0 ? 'durgunluk' : net < 0 && yardim > 0 && net + yardim >= 0 ? 'yardim' : net < 0 && net + yenileme >= 0 ? 'yenileme' : butceNedeni(net, res, com, ind, srv),
+      doluluk: vk.doluluk, kayip, isAlisveris: com > 0 ? vk.alisveris / com : 0, devlet, yenileme, eko, disSatis, stokSatis, ithalat, yardim, yardimDonus, sektor, tesvik,
+      neden: net < 0 && net + kayipDalga >= 0 ? 'durgunluk' : net < 0 && yardim > 0 && net + yardim >= 0 ? 'yardim' : net < 0 && tesvik > 0 && net + tesvik >= 0 ? 'tesvik' : net < 0 && net + yenileme >= 0 ? 'yenileme' : butceNedeni(net, res, com, ind, srv),
     };
   }
 
@@ -5331,6 +5377,7 @@ export class World {
     const z = this.zones[this.idx(i, j)];
     if (!z || this.buildingAt(i, j)) return null;
     if (this.roadFacing(i, j) < 0) return 'yolUzak';
+    if (this.tesvikIndirim(this.idx(i, j), z) && this.demandFor(z) + TESVIK.istek > 0) return null;
     return this.talepEngel(z);
   }
 
@@ -5354,8 +5401,14 @@ export class World {
       if (b && b.zone !== zone) continue; // başka tür (ör. hizmet) bina kaplıyor
       if (!b) {
         const facing = this.roadFacing(i, j);
-        if (facing < 0 || demand <= 0) continue;
-        if (!this.rng.chance(0.3 + demand * 0.5)) continue;
+        const ts = this.tesvikIndirim(k, zone) ? this.tesvik : null;
+        if (facing < 0 || demand + (ts ? TESVIK.istek : 0) <= 0) continue;
+        if (ts) {
+          const d = tesvikDene(this.rng.next(), demand, TESVIK.istek, (ts.gelen - ts.olurdu) * BINALAR[zone][0].kapasite);
+          if (d.olur) ts.gelen++;
+          if (d.olurdu && ts.olurdu < ts.gelen) ts.olurdu++;
+          if (!d.olur) continue;
+        } else if (!this.rng.chance(0.3 + demand * 0.5)) continue;
         if (clearTrees(this.terrain, i, j)) this.version.trees++;
         const nb: Building = { id: this.nextId++, i, j, zone, level: 1, facing, variant: this.rng.int(0, 7), bornTick: this.tick };
         this.buildings.set(k, nb);

@@ -1,8 +1,8 @@
 import { ekmekUretim, sehirSatis } from './sim/kaynak';
-import type { DestekGorunum, BirikimGorunum, TicaretGorunum } from './ui/ekonomiKart';
+import type { TesvikGorunum, DestekGorunum, BirikimGorunum, TicaretGorunum } from './ui/ekonomiKart';
 import type { ButceGun } from './sim/vergi';
-import { BIRIKIM, DESTEK, EKONOMI_USTA, EKONOMI_USTA_METIN } from './data/ekonomiUsta';
-import { dalga, dalgaDurum, birikimOgut, destekOgut, dunyaFiyat, ekoOgut, hibeIyi, ticaretOgut } from './sim/ekonomiUsta';
+import { DURGUN_IZ, BIRIKIM, DESTEK, TESVIK, EKONOMI_USTA_KART, type TesvikSektor, EKONOMI_USTA, EKONOMI_USTA_METIN } from './data/ekonomiUsta';
+import { dalga, dalgaDurum, birikimOgut, kiralikDukkanlar, destekOgut, tesvikOgut, yeniGelenler, dunyaFiyat, ekoOgut, hibeIyi, ticaretOgut } from './sim/ekonomiUsta';
 import { ANMA } from './data/anma';
 import { walkPay } from './render/figures';
 import { terasIsabet } from './render/teras';
@@ -74,7 +74,7 @@ import { MevsimIzView } from './render/mevsimIzView';
 import { AcilirView } from './render/acilirView';
 import { MacIsikView } from './render/macIsikView';
 import { MahyaView } from './render/mahyaView';
-import { KiralikView } from './render/kiralikView';
+import { LevhaView } from './render/kiralikView';
 import { MeydanView } from './render/meydanView';
 import { BandoView } from './render/bandoView';
 import { BANDO_METIN } from './data/bando';
@@ -317,7 +317,8 @@ let kediIzView: KediIzView;
 let asmaIsikView: AsmaIsikView;
 let macIsikView: MacIsikView;
 let mahyaView: MahyaView;
-let kiralikView: KiralikView;
+let kiralikView: LevhaView;
+let yeniView: LevhaView;
 let meydanView: MeydanView;
 let bandoView: BandoView;
 let planView: PlanView;
@@ -1420,10 +1421,23 @@ function krediSonra(oldu: boolean): void {
 }
 /** SORULAR 255, 2. adım: seçim değişince kasa ve söz yenilenir. */
 function ticaretSonra(soz: string): void { dirty = true; sound.play('tik'); hud.setMoney(world.money, world.tax, world.budgetPerDay()); hud.onSpeak(soz, true); }
+function tesvikGorunum(b: ButceGun): TesvikGorunum {
+  const t = world.tesvik, s = world.tesvikSon, P = world.plan, ad = (no: number) => (no ? P.bolge(no)?.ad ?? '—' : EKONOMI_USTA_KART.destek.sehir);
+  const liste = (z: TesvikSektor) => {
+    const say = new Map<number, number>();
+    world.zones.forEach((x, k) => { if (x === z && P.kare[k]) say.set(P.kare[k], (say.get(P.kare[k]) ?? 0) + 1); });
+    const nolar = [...say].filter(([no]) => P.bolge(no)).sort((x, y) => y[1] - x[1]).slice(0, TESVIK.bolge).map(([no]) => no);
+    return [0, ...nolar].map((no) => ({ no, ad: ad(no), aylik: b.sektor[z] * world.tesvikPay(z, no) * TESVIK.indirim, bos: world.tesvikBos(z, no) }));
+  };
+  return {
+    simdi: t && { ...t, kalan: t.son - world.day, yer: ad(t.alan) }, son: s && { ...s, yer: ad(s.alan), ogut: tesvikOgut(s) },
+    secenek: t ? { 2: [], 3: [] } : { 2: liste(2), 3: liste(3) },
+  };
+}
 function destekGorunum(b: ButceGun): DestekGorunum {
   const d = world.destek, t = d.teklif, issiz = world.issiz;
   return {
-    issiz, yardim: d.yardim, tutar: b.yardim, donus: b.yardimDonus, ogut: destekOgut(issiz / Math.max(1, world.population), d.yardim),
+    ...(world.tesvikVar && world.population >= TESVIK.nufus ? { tesvik: tesvikGorunum(b) } : {}), issiz, yardim: d.yardim, tutar: b.yardim, donus: b.yardimDonus, ogut: destekOgut(issiz / Math.max(1, world.population), d.yardim),
     teklif: t ? { ikon: hizmetIkon(t, world.cag), ad: hizmetAd(t, world.cag), fiyat: HIZMET_FIYAT[t].fiyat, pay: HIZMET_FIYAT[t].fiyat * DESTEK.sartli.pay, bakim: HIZMET_FIYAT[t].bakim, ay: d.son - world.day, kabul: d.kabul } : null,
   };
 }
@@ -1516,7 +1530,7 @@ function showWorld(w: World, keepCam = false): void {
   w.kalkis = false; // görünüm yenilenince kalkış da biter (uydu zaten gökte sayılır)
   if (typeof hud !== 'undefined') hud.geriSayim(null);
   if (terrainView) {
-    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, barajView, gemiView, ucakView, tarimView, acilirView, olayView, suView, sahneView, mevsimIzView, kediIzView, asmaIsikView, macIsikView, mahyaView, kiralikView, meydanView, bandoView, takvimView, gocView, firlatmaView, uyduView, planView, oylamaView, boruView, surusView]) { stage.scene.remove(v.group); v.dispose(); }
+    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, barajView, gemiView, ucakView, tarimView, acilirView, olayView, suView, sahneView, mevsimIzView, kediIzView, asmaIsikView, macIsikView, mahyaView, kiralikView, yeniView, meydanView, bandoView, takvimView, gocView, firlatmaView, uyduView, planView, oylamaView, boruView, surusView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
     koyGosterBitir();
@@ -1571,7 +1585,8 @@ function showWorld(w: World, keepCam = false): void {
   asmaIsikView = new AsmaIsikView(world);
   macIsikView = new MacIsikView(world);
   mahyaView = new MahyaView(world);
-  kiralikView = new KiralikView(world);
+  kiralikView = new LevhaView(world, { yazi: 'KİRALIK', renk: '#c8452f', yan: 1, enCok: DURGUN_IZ.enCok, uzak: DURGUN_IZ.uzak, anahtar: (w) => (w.ekoHava < -DURGUN_IZ.bas ? w.ekoHava.toFixed(2) : null), liste: (w) => kiralikDukkanlar(w, w.ekoHava) });
+  yeniView = new LevhaView(world, { yazi: 'YENİ', renk: '#2f8a55', yan: -1, enCok: TESVIK.levha, uzak: TESVIK.uzak, anahtar: (w) => (w.tesvik && w.tesvikVar ? `${w.tesvik.bas}|${w.tesvik.gelen}` : null), liste: yeniGelenler });
   meydanView = new MeydanView(world);
   bandoView = new BandoView(world);
   planView = new PlanView(world);
@@ -1590,7 +1605,7 @@ function showWorld(w: World, keepCam = false): void {
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
   if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map, world.events.yas); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } if (!susVar(tools.decor, world.map, world.events.yas, world.cag)) { tools.decor = 'cicek'; hud.setDecor('cicek'); } hud.setEconomy(world.mode === 'simulasyon'); hud.akademiKilit = (id) => !world.akademi.has(id); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
-  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, barajView.group, gemiView.group, ucakView.group, tarimView.group, acilirView.group, olayView.group, suView.group, sahneView.group, mevsimIzView.group, kediIzView.group, asmaIsikView.group, macIsikView.group, mahyaView.group, kiralikView.group, meydanView.group, bandoView.group, takvimView.group, gocView.group, firlatmaView.group, uyduView.group, planView.group, oylamaView.group, boruView.group, surusView.group);
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, barajView.group, gemiView.group, ucakView.group, tarimView.group, acilirView.group, olayView.group, suView.group, sahneView.group, mevsimIzView.group, kediIzView.group, asmaIsikView.group, macIsikView.group, mahyaView.group, kiralikView.group, yeniView.group, meydanView.group, bandoView.group, takvimView.group, gocView.group, firlatmaView.group, uyduView.group, planView.group, oylamaView.group, boruView.group, surusView.group);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
   hud.setMap(HARITALAR[world.map].ad, world.seed);
@@ -1874,6 +1889,7 @@ const hud = new Hud(document.getElementById('hud')!, {
     const M = EKONOMI_USTA_METIN.birikim;
     if (world.birikimOyna(n)) ticaretSonra(n > 0 ? M.yatti : M.cekildi); else hud.onSpeak(n > 0 ? M.kasaAz : M.hesapBos, true);
   },
+  tesvikBasla: (s, alan) => { const ok = world.tesvikBasla(s, alan); sound.play(ok ? 'sevinc' : 'olmaz'); if (ok) { dirty = true; hud.setMoney(world.money, world.tax, world.budgetPerDay()); } },
   yardimAyar: (d) => { if (world.yardimAyar(d)) ticaretSonra(EKONOMI_USTA_METIN.destek.yardim[d]); },
   sartliCevap: (k) => { if (world.sartliCevap(k)) ticaretSonra(EKONOMI_USTA_METIN.destek[k ? 'kabul' : 'gec']); },
   ustaKrediAl: (t, v) => { const ok = world.ustaKrediAl(t, v); if (ok && !otoYok) hafta.say({ kredi: 1 }); krediSonra(ok); },
@@ -3477,6 +3493,7 @@ function kare(now: number): void {
   meydanView.update(rig.viewH);
   bandoView.update(akis ? dt : 0, rig.viewH, sound.bandoVurus);
   kiralikView.update(rig.viewH, !buildingView.kapsamAcik && !buildingView.cut.on.value);
+  yeniView.update(rig.viewH, !buildingView.kapsamAcik && !buildingView.cut.on.value);
   mahyaView.update(rig.yaw, !buildingView.kapsamAcik && !buildingView.cut.on.value);
   if (world.koyKutlama && world.takvimOlay?.id !== 'anma') { // 10 Kasım'da kutlama ertesi güne kalır
     const [ki, kj] = world.koyKutlama;
@@ -3759,6 +3776,7 @@ stage.renderer.setAnimationLoop(kare);
   get macIsikView() { return macIsikView; },
   get mahyaView() { return mahyaView; },
   get kiralikView() { return kiralikView; },
+  get yeniView() { return yeniView; },
   get meydanView() { return meydanView; },
   get bandoView() { return bandoView; },
   get asmaIsikView() { return asmaIsikView; },

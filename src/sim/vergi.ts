@@ -20,6 +20,8 @@ export interface ButceGun {
   disSatis: number; stokSatis: number; ithalat: number;
   /** Sosyal yardım gideri ve alışverişten vergi olarak dönen kısmı (alisveris içinde). */
   yardim: number; yardimDonus: number;
+  /** Teşvik: dükkânların ve fabrikaların iş yeri vergisi (fabrikada dışarı satış içinde) ve bunlardan vazgeçilen. */
+  sektor: Record<2 | 3, number>; tesvik: number;
   /** Net eksiyse en büyük neden. */
   neden: ButceNedenId | null;
 }

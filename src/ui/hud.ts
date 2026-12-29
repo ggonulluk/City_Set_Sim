@@ -1,5 +1,5 @@
-import { EKONOMI_USTA_KART, EKONOMI_USTA_METIN, type TicaretMal, type YardimDuzey } from '../data/ekonomiUsta';
-import { ekonomiHtml, ekonomiSoz, type EkonomiGorunum, type EkoSekme, type KrediSecim } from './ekonomiKart';
+import { EKONOMI_USTA_KART, EKONOMI_USTA_METIN, type TesvikSektor, type TicaretMal, type YardimDuzey } from '../data/ekonomiUsta';
+import { ekonomiHtml, ekonomiSoz, type EkonomiGorunum, type EkoSekme, type KrediSecim, type TesvikSecim } from './ekonomiKart';
 import { suGerekHtml, suGerekSoz, suUstaKart } from './suKart';
 import type { SuKarti } from '../sim/suTahmin';
 import { KORDON } from '../data/kordon';
@@ -174,6 +174,7 @@ export interface HudActions {
   ticaretAl(ne: TicaretMal, al: boolean): void;
   birikimOyna(n: number): void;
   yardimAyar(d: YardimDuzey): void;
+  tesvikBasla(s: TesvikSektor, alan: number): void;
   sartliCevap(kabul: boolean): void;
   ustaKrediAl(t: number, v: number): void;
   krediKapat(): void;
@@ -752,6 +753,10 @@ export class Hud {
       }
       if (t.closest('[data-eko-ode]')) { if (a.kredi().aktif?.yeter) a.krediKapat(); else this.onSpeak(KREDI_METIN.yetmez, true); this.renderBudget(); return; }
       const yd = t.closest<HTMLElement>('[data-eko-yardim]')?.dataset.ekoYardim, tk2 = t.closest<HTMLElement>('[data-eko-teklif]')?.dataset.ekoTeklif;
+      const ts = t.closest<HTMLElement>('[data-eko-sektor]')?.dataset.ekoSektor, ta = t.closest<HTMLElement>('[data-eko-alan]')?.dataset.ekoAlan, tb = t.closest<HTMLElement>('[data-eko-tesvik]')?.dataset.ekoTesvik;
+      if (ts) { this.tesvikSecim = { s: Number(ts) as TesvikSektor, a: 0 }; this.renderBudget(); return; }
+      if (ta) { this.tesvikSecim.a = Number(ta); this.renderBudget(); return; }
+      if (tb) { a.tesvikBasla(this.tesvikSecim.s, Number(tb)); this.renderBudget(); return; }
       if (yd) { a.yardimAyar(Number(yd) as YardimDuzey); this.renderBudget(); return; }
       if (tk2) { a.sartliCevap(tk2 === '1'); this.renderBudget(); return; }
       const bk = t.closest<HTMLElement>('[data-eko-bekle]')?.dataset.ekoBekle, al2 = t.closest<HTMLElement>('[data-eko-al]')?.dataset.ekoAl;
@@ -1088,7 +1093,7 @@ export class Hud {
     const { tax, b } = this.budget, B = T.butce, eko = this.a.ekonomi();
     this.budgetEl.classList.toggle('ekoda', this.ekoAcik && !!eko);
     if (this.ekoAcik && eko) {
-      const html = `<button class="x" aria-label="${T.secim.kapat}">✖</button>${ekonomiHtml(eko, this.ekoTerim, this.ekoSekme, this.krediSecim)}`;
+      const html = `<button class="x" aria-label="${T.secim.kapat}">✖</button>${ekonomiHtml(eko, this.ekoTerim, this.ekoSekme, this.krediSecim, this.tesvikSecim)}`;
       if (html !== this.budgetHtml) { this.budgetHtml = html; this.budgetEl.innerHTML = html; }
       return;
     }
@@ -1110,6 +1115,7 @@ export class Hud {
       ${b.indirim >= 1 ? `<tr class="indirim"><td>${KALEMLER.indirim.ikon} ${KALEMLER.indirim.ad}</td><td>−${f(b.indirim)}</td></tr>` : ''}
       <tr><td>➖ ${B.yol}</td><td>${f(b.yol)}</td></tr>
       ${b.ithalat >= 1 ? `<tr><td>${KALEMLER.ithalat.ikon} ${KALEMLER.ithalat.ad}</td><td>${f(b.ithalat)}</td></tr>` : ''}
+      ${b.tesvik >= 1 ? `<tr><td>${KALEMLER.tesvik.ikon} ${KALEMLER.tesvik.ad}</td><td>${f(b.tesvik)}</td></tr>` : ''}
       ${b.yardim >= 1 ? `<tr><td>${KALEMLER.yardim.ikon} ${KALEMLER.yardim.ad}</td><td>${f(b.yardim)}</td></tr>` : ''}
       ${b.yenileme >= 1 ? `<tr><td>${KALEMLER.yenileme.ikon} ${KALEMLER.yenileme.ad}</td><td>${f(b.yenileme)}</td></tr>` : ''}
       ${b.otobus ? `<tr><td>➖ ${KALEMLER.otobus.ad}</td><td>${f(b.otobus)}</td></tr>` : ''}
@@ -1144,6 +1150,7 @@ export class Hud {
   private ekoAcik = false;
   private ekoTerim = false;
   private ekoSekme: EkoSekme = 'durum';
+  private tesvikSecim: TesvikSecim = { s: 2, a: 0 };
   private krediSecim: KrediSecim = { t: 0, v: 1 };
   private krediAcik = false;
   /** Kredi bölümü: süren kredide taksit noktaları, yoksa iki seçenek ve verilmiyorsa nedeni. */

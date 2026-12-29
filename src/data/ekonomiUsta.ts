@@ -81,6 +81,13 @@ export const DESTEK = {
     yapilar: ['okul', 'lise', 'saglikOcagi', 'hastane', 'kutuphane', 'itfaiye', 'aritma', 'yagmurdeposu', 'gunes', 'geridonusum'] as HizmetId[],
   },
 };
+/**
+ * Teşvik ve sonuç kartı (SORULAR 255, 5. adım). `acik: false`: bölüm, indirim ve levha yok.
+ * Seçilen türün iş yeri vergisi `ay` ay boyunca `indirim` kadar azalır, o türe istek `istek` kadar artar.
+ */
+export const TESVIK = { acik: true, ay: 12, indirim: 0.5, istek: 0.3, nufus: 150, bolge: 3, levha: 60, uzak: 34 };
+export type TesvikSektor = 2 | 3;
+export type TesvikOgut = 'hic' | 'az' | 'cok' | 'yok';
 export type YardimDuzey = 0 | 1 | 2;
 export type DestekOgut = 'azIssiz' | 'yardimYok' | 'yardimVar';
 export type BirikimOgut = 'borcVeBirikim' | 'borc' | 'biriktir' | 'buyuyor' | 'yedek';
@@ -131,6 +138,19 @@ export const EKONOMI_USTA_METIN = {
     ekmekGeliyor: 'Eksik ekmek başka şehirlerden geliyor.',
     malGeliyor: 'Eksik mal başka şehirlerden geliyor.',
     malBekliyor: 'Artan mal depoda bekliyor. Ekonomi kartından satışa çıkarabilirsin.',
+  },
+  tesvik: {
+    haberBasladi: '🏷️ Teşvik başladı! Bir yıl boyunca daha az vergi alacaksın, yeni iş yerleri gelebilir',
+    haberBitti: '🏷️ Teşvik bitti! Sonucu Ekonomi kartındaki Destek bölümünde',
+    bilgi: 'Vergi indirimi yeni iş yeri çekebilir. Ama gelenlerin bir kısmı indirim olmasa da gelirdi.',
+    yerYok: 'Boş bölge az. Gelecek iş yerleri için önce yeni bölge boya.',
+    suruyor: 'Teşvik sürüyor. Bir yıl dolunca sonucunu göreceksin.',
+    sonuc: {
+      yok: 'Bu teşvikle yeni iş yeri gelmedi. Vergi indirimi eski iş yerlerine gitti.',
+      hic: 'Gelenlerin hepsi teşvik olmasa da gelecekti.',
+      az: 'Gelenlerin çoğu teşvik olmasa da gelecekti. Sence değdi mi?',
+      cok: 'Gelenlerin çoğu teşvik sayesinde geldi. Sence değdi mi?',
+    } as Record<TesvikOgut, string>,
   },
   destek: {
     ogut: {
@@ -185,6 +205,9 @@ export const EKONOMI_USTA_KART = {
     yardim: '🤝 Sosyal yardım', issiz: 'İşsiz', duzey: ['Yok', 'Temel', 'Güçlü'], gider: 'Aylık yardım', donus: 'Vergi olarak dönen',
     sartli: '🏛️ Devletten şartlı destek', yok: 'Şimdi teklif yok. Ara sıra yeni bir teklif gelir.',
     fiyat: 'Fiyatı', pay: 'Devlet öder', bakim: 'Aylık bakımı', sure: 'Kalan süre', ay: (n: number) => (n <= 1 ? 'bu ay' : `${n} ay`),
+    tesvik: '🏷️ Teşvik', kime: 'Kime vergi indirimi?', sektor: { 2: '🏪 Dükkân', 3: '🏭 Fabrika' } as Record<TesvikSektor, string>, nerede: 'Nerede?', sehir: 'Bütün şehir',
+    indirim: (y: number, ay: number) => `İş yeri vergisi %${y} azalır, ${ay} ay sürer, yarıda kesilmez.`, tahmin: 'Vazgeçeceğin vergi', ayda: (n: string) => `ayda −${n} 🪙`, bos: 'Boş bölge karesi', basla: 'Teşviki başlat',
+    kalan: 'Kalan süre', simdiye: 'Vazgeçilen vergi', gelen: 'Gelen iş yeri', bitti: 'Son teşvik', olurdu: 'Teşvik olmasa da gelecekti', basina: 'Teşvikle gelen başına', tahminNot: '“Olmasa da gelecekti” sayısı bir tahmindir.', yeni: 'Yeni teşvik',
     kabul: 'Kabul et', gec: 'Geç', soz: 'Söz verdin. Hizmetler bölümünden kurabilirsin.', refahAd: 'İşsizlik',
   },
   birikim: {
@@ -229,6 +252,7 @@ export const EKONOMI_USTA_KART = {
     ['💰 Faiz', 'Parayı kullanmanın bedeli. Borç alırsan ödersin, biriktirirsen kazanırsın.'],
     ['📅 Vade', 'Borcun kaç ayda ödeneceği.'],
     ['🤝 Sosyal yardım', 'İşini kaybedene verilen destek. Durgun dönemde alışverişin çok azalmasını da önler.'],
+    ['🏷️ Teşvik', 'İş yerleri gelsin diye verginin bir kısmından vazgeçmek. Her zaman işe yaramaz.'],
     ['🎮 Oyunda ve gerçekte', 'Gerçekte vergilerin çoğunu belediye değil devlet toplar. Oyunda işi kolaylaştırdık.'],
   ] as [string, string][],
   sec: 'Hangi ekonomi?',

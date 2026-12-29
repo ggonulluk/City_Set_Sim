@@ -52,6 +52,21 @@ Küçük kasaba indirimi devlet payına katılmadı, olduğu gibi kaldı (küç�
 - **Şartlı destek:** devlet okul, sağlık ocağı, arıtma gibi on yapıdan birini önerir; kabul edip üç ayda kurarsan fiyatın yarısı geri gelir. Sonraki teklif: yapınca 6, geçince 4, söz tutulmayınca 10 ay sonra. Teklif, yapıya ihtiyaç olup olmadığına bakmaz.
 - Ölçüm (deneme şehri, durgun ay): yardım yok −168 🪙 / refah 64; temel −558 / 66; güçlü −949 / 68. Olağan ayda temel yardım 99 🪙.
 
+## 5. Teşvik ve sonuç kartı ✅ (`docs/gorsel-ekonomi-tesvik.png`, levha: `docs/gorsel-ekonomi-yeni.png`)
+- Kod: `TESVIK` (`acik: false` = bölüm, indirim ve levha yok), `world.tesvik`, `world.tesvikSon`, `tesvikBasla`, `tesvikIndirim`, `tesvikDene`, `LevhaView`.
+- Dükkân ya da fabrika; bütün şehir ya da bir bölge planı. 12 ay boyunca iş yeri vergisi yarıya iner, istek 0,3 artar. Aynı anda tek teşvik, yarıda kesilmez.
+- **“Olmasa da gelecekti” tahmini:** her yeni yapı denemesinde aynı zar, teşviksiz istekle de okunur; teşvikle fazladan gelen iş yerleri isteği düşürdüğü için bu etki geri eklenir.
+- Ölçüm (deneme şehrinin değiştirilmiş hâlleri, bir yıl; aynı şehir teşviksiz de oynatıldı):
+
+| Durum | Teşviksiz gelen | Teşvikle gelen | Kartın “gelecekti” tahmini | Vazgeçilen vergi |
+|---|---|---|---|---|
+| Dükkân isteği yüksek | 37 | 37 | 36 | 3.222 |
+| Dükkân isteği düşük | 8 | 12 | 8 | 1.749 |
+| Fabrika isteği düşük | 9 | 12-13 | 9-10 | 6.260 |
+| Fabrika isteği çok düşük | 0 | 0 | 0 | 4.980 |
+
+- Gelen iş yerlerinin önünde, teşvik sürdükçe “YENİ” levhası (bina 2. seviyeye çıkınca kalkar). Durgun dönemdeki “KİRALIK” levhasıyla aynı dükkânda çıkmaz.
+
 ## Kime
 Yalnızca **🧭 Usta Başkan** (12+ için önerilen tür). 🎨 Serbest Kur, 🪙 Şehir Başkanı ve Görev Modu bugünkü gibi kalır. Tek satırlık kapatma: `EKONOMI_USTA.acik`; her adımın kendi anahtarı da olur.
 
@@ -104,7 +119,7 @@ Bütçe kartına tek düğme: **📈 Ekonomi**. Ayrı kart, dört sekme: Durum, 
 2. ✅ Dış ticaret.
 3. ✅ Birikim ve kredi.
 4. ✅ Sosyal yardım ve şartlı destek.
-5. Teşvik ve sonuç kartı.
+5. ✅ Teşvik ve sonuç kartı.
 
 256 (şehirler arası ticaret) sonra 2. adımın üstüne kurulabilir: “dünya” yerine oyuncunun öteki şehri alıcı olur.
 
