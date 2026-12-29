@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "test": "vitest run",
+    "metrikler": "node scripts/metrikler.mjs",
     "konusma": "node scripts/konusma-listesi.mjs",
     "ses-paket": "node scripts/konusma-listesi.mjs && python3 scripts/konusma-excel.py && python3 scripts/konusma-excel.py --paket"
   },
