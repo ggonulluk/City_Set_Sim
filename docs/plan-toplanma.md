@@ -1,6 +1,6 @@
 # Afet toplanma alanı (SORULAR 270)
 
-**Durum (2026-12-29): plan hazır, onay bekliyor. Kod yok.** Taslak: `docs/gorsel-toplanma-taslak.png` (ayrı bir kopyada, oyunun kendi çizimiyle).
+**Durum (2026-12-29): A-F onaylı. 1. adım yapıldı (`docs/gorsel-toplanma.png`), sırada 2. adım.** Taslak: `docs/gorsel-toplanma-taslak.png` (ayrı bir kopyada, oyunun kendi çizimiyle).
 
 ## Amaç
 Çocuk şunu öğrensin: sarsıntı bitince binadan çıkılır, açık bir yerde toplanılır; o yer önceden bellidir. Bütün yaşlar için. Dil sakin kalır: kimse yaralanmaz, bina yıkılmaz (bugünkü kural).
@@ -38,7 +38,7 @@ Refah kartında yeni satır: 🟢 **Hazırlık**.
 | Düşük grafik | Duran insan sayısı azalır, kural aynı |
 | Köy ve 1900 | Tabela her çağda çıkar mı? Karar E |
 
-## Kararlar (onayını bekliyor)
+## Kararlar (hepsi önerildiği gibi onaylandı)
 - **A. Görünüş:** taslaktaki tabela ve aile öbekleri. *Öneri: evet.*
 - **B. Biçim:** hazır bina yerine tabela; alanı oyuncu kendi parkı ya da meydanıyla kurar. *Öneri: evet, güzel şehir tasarımına uyar ve gerçekte de böyle.*
 - **C. Fiyat:** 40 ₺, bakım gideri yok. *Öneri: evet.*
@@ -47,7 +47,7 @@ Refah kartında yeni satır: 🟢 **Hazırlık**.
 - **F. Tatbikat düğmesi:** *Öneri: evet, günde en çok bir kez.*
 
 ## Adımlar (her biri ayrı commit, ayrı birleştirme, tek satırlık kapatma)
-1. Tabela, yer uygunluğu, kart, demo şehir.
+1. ✅ Tabela, yer uygunluğu, kart, demo şehir (`TOPLANMA.acik`, src/sim/toplanma.ts, tests/toplanma.test.ts). Kartta kişi sayısı yerine boş kare yazar: "57 kişi, 164 ev" yetmiyormuş gibi okunuyordu. Park ve patika açık yer sayılır; boyalı bölge sayılmaz (yarın bina çıkar).
 2. Sarsıntıda ve tatbikatta toplanma, dağılma, haberler; trafik ölçümü.
 3. Hazırlık satırı, ilk sarsıntı önerisi, görev.
 

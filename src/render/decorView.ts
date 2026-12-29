@@ -18,6 +18,7 @@ import { gfx } from './quality';
 import { Suzgec } from './gorus';
 import { kediEvi, kediEviYeri, patikaKenari, SUS_YON, yolYonu } from './kediEvi';
 import { KIYI_CIZIM, KORDON } from '../data/kordon';
+import { toplanmaTabelasi } from './toplanma';
 import { terasCiz, TERAS_NO, terasUst, terasYer } from './teras';
 import { KIYI_NO, KORDON_NO } from '../sim/kordon';
 import { kordonCiz, KordonSerit } from './kordonCizim';
@@ -29,7 +30,7 @@ import { CAY_SEKI, cayAmpul, cayBahcesi, cayKisi, cayYaprak } from './cayBahcesi
 import { simitci, simitMusteri, simitTezgahi } from './simit';
 
 /** Bir süs çeşidinin modeli (kare merkezine göre, +z öne bakar). */
-type Model = BitkiModel | 'gise' | 'yayaUst' | 'yayaUstOto' | 'yayaUst2' | 'yayaUstOto2' | 'otobusDurak' | 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
+type Model = BitkiModel | 'toplanma' | 'gise' | 'yayaUst' | 'yayaUstOto' | 'yayaUst2' | 'yayaUstOto2' | 'otobusDurak' | 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
   | 'kafe' | 'citDirek' | 'citKol' | 'duvarOrta' | 'duvarKol' | 'kiyiKenar' | 'rihtim' | 'baba' | 'semsiye0' | 'semsiye1' | 'semsiye2' | 'havlu' | 'yatan' | 'yuzen'
   | 'simitTezgah' | 'simitci' | 'simitMusteri' | 'kediEvi' | 'kiyiSeti'
   | 'kestaneTezgah' | 'kestaneler' | 'misirlar' | 'koz' | 'kozIsik' | 'kestaneci' | 'kestaneMusteri' | 'duman'
@@ -62,6 +63,7 @@ function model(m: Model, old = false): THREE.BufferGeometry {
   if (old && m === 'isik') return new THREE.CircleGeometry(0.34, 16).rotateX(-Math.PI / 2).translate(0, 0.02, 0);
   switch (m) {
     case 'kediEvi': return kediEvi();
+    case 'toplanma': return toplanmaTabelasi();
     case 'kestaneTezgah': return kestaneTezgahi();
     case 'kestaneler': return kestaneler();
     case 'misirlar': return misirlar();
@@ -282,7 +284,7 @@ function yayaUstModeli(g: GeoBuilder, oto: boolean, asansor: boolean): void {
 
 /** Bank insana göre büyüktü (Not 25): biraz küçültüldü. */
 const BANK_OLCEK = 0.75;
-const MODELS: Model[] = ['citDirek', 'citKol', 'duvarOrta', 'duvarKol', 'rihtim', 'baba', 'kestaneTezgah', 'kestaneler', 'misirlar', 'koz', 'kozIsik', 'kestaneci', 'kestaneMusteri', 'duman', 'gise', 'yayaUst', 'yayaUstOto', 'yayaUst2', 'yayaUstOto2', 'otobusDurak', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'kiyiSeti', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen', 'simitTezgah', 'simitci', 'simitMusteri', 'kediEvi', 'cayBahcesi', 'cayYaprak', 'cayAmpul', 'cayKisi', 'balikTekne', 'balikFener', 'balikUsta', 'balikMusteri'];
+const MODELS: Model[] = ['toplanma', 'citDirek', 'citKol', 'duvarOrta', 'duvarKol', 'rihtim', 'baba', 'kestaneTezgah', 'kestaneler', 'misirlar', 'koz', 'kozIsik', 'kestaneci', 'kestaneMusteri', 'duman', 'gise', 'yayaUst', 'yayaUstOto', 'yayaUst2', 'yayaUstOto2', 'otobusDurak', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'kiyiSeti', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen', 'simitTezgah', 'simitci', 'simitMusteri', 'kediEvi', 'cayBahcesi', 'cayYaprak', 'cayAmpul', 'cayKisi', 'balikTekne', 'balikFener', 'balikUsta', 'balikMusteri'];
 /** Yalnızca sıcak aylarda duran plaj eşyası; insanlar ayrıca saate ve yağmura bakar (`plajSaati`). */
 const PLAJ_ESYA: Model[] = ['semsiye0', 'semsiye1', 'semsiye2', 'havlu'];
 const KORDON_TAS = new THREE.Color('#d2c2a6'), KORDON_KENAR = new THREE.Color('#e6dfd0'), KORDON_DUVAR = new THREE.Color('#d8cfbd');
@@ -822,6 +824,11 @@ export class DecorView {
         }
         case 'kediEvi': { const e = kediEviYeri(w, i, j); put('kediEvi', e.x, e.z, e.yon); break; }
         case 'cesme': put('cesme', cx, cz, extra); break;
+        case 'toplanma': { // yola baksın; meydanın ortasındaysa ilk açılıştaki kameraya
+          const d = faceTo(i, j);
+          put('toplanma', cx, cz, (d >= 0 ? Math.atan2(DIRS[d][0], DIRS[d][1]) : Math.PI / 4) + extra);
+          break;
+        }
         case 'oyun': put('oyun', cx, cz, Math.floor(h * 4) * Math.PI / 2 + extra); break;
         case 'kafe': {
           // Kafe yola ya da suya baksın (masalar önde)

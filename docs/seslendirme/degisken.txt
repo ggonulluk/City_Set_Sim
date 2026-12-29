@@ -97,6 +97,7 @@ suslar.citMi
 suslar.kucukSus
 suslar.cizgiSus
 suslar.bitkiSus
+suslar.toplanmaKart
 suslar.susVar
 suslar.obekSiniri
 uzay.UZAY_KART.basla

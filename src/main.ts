@@ -1,6 +1,7 @@
 import { ANMA } from './data/anma';
 import { walkPay } from './render/figures';
 import { terasIsabet } from './render/teras';
+import { toplanmaAlani } from './sim/toplanma';
 import { GAR_METIN } from './data/gar';
 import { TAKIM_ADLARI, TAKIM_METIN, TAKIM_NESE } from './data/takim';
 import { merkezOf, rampaBilgi, rampaOlan, uzayBasla, uzayBilgi, uzayFirlat, uzayRenk, type RampaBilgi, type UzayBilgi } from './sim/uzay';
@@ -121,7 +122,7 @@ import { SURUS, SURUS_KART, SURUS_METIN } from './data/surus';
 import { okTusu, Surus, surulur, surusSart, turKur } from './sim/surus';
 import { SurusView } from './render/surusView';
 import { SurusKart, type SurusOk } from './ui/surusKart';
-import { BALIK_METIN, KORDON_SUS, SUSLAR, susVar, TERAS_METIN } from './data/suslar';
+import { BALIK_METIN, KORDON_SUS, SUSLAR, susVar, TERAS_METIN, TOPLANMA_METIN, toplanmaKart } from './data/suslar';
 import { TANITIM, type TanitimId } from './data/tanitim';
 import { cornerHeight, deckHeightAt } from './sim/terrain';
 import { DUGUN_METIN } from './data/dugun';
@@ -416,6 +417,8 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
   // SORULAR 273: balık ekmek teknesi neden konamadı
   if (t === 'sus' && !n && !world.refused && tools.terasDuz) { hud.say(TERAS_METIN.duz, -1, -1, 'yapim'); sound.play('olmaz'); }
   if (t === 'sus' && !n && !world.refused && tools.decor === 'balikEkmek' && tools.tekneNeden) { hud.say(BALIK_METIN.red[tools.tekneNeden], -1, -1, 'yapim'); sound.play('olmaz'); }
+  // SORULAR 270: tabelanın yeri uygun mu
+  if (t === 'sus' && n && tools.decor === 'toplanma') hud.say(TOPLANMA_METIN[toplanmaAlani(world, tools.sonSus).eksik ?? 'hazir'], -1, -1, 'yapim');
   // SORULAR 267: yeni kordona yürünemiyorsa söyle
   if (t === 'sus' && n && KORDON_SUS(tools.decor) && KORDON.yuru.acik && tools.sonKordon >= 0 && world.population > 0 && kordonHal(world, tools.sonKordon) === 'yolYok') hud.say(KORDON_METIN.yolYok, -1, -1, 'yapim');
   // SORULAR 169: ray durağına yürüyecek yol yoksa söyle
@@ -1107,6 +1110,11 @@ function binaKare(): void {
   const b = world.buildingAt(binaSec.i, binaSec.j), g = b?.id === binaSec.id ? binaBilgi(world, b) : null;
   if (g) hud.showBina(g, binaSec.boya); else { binaSecKapat(); cityView.setPreview([]); }
 }
+/** SORULAR 270: toplanma tabelasının kart satırı. */
+function toplanmaSatir(k: number): string {
+  const a = toplanmaAlani(world, k);
+  return toplanmaKart(a.kareler.length, a.evler.length) + (a.eksik ? ` · ${TOPLANMA_METIN[a.eksik]}` : '');
+}
 function select(t: { i: number; j: number } | null, sessiz = false): void {
   tasiyor = false;
   kasabaOnay = null;
@@ -1125,7 +1133,7 @@ function select(t: { i: number; j: number } | null, sessiz = false): void {
   const ayni = b ? kurulanlar(world, b.service!) : [];
   const cati = depoCati(b);
   const koy = muhtarBilgi(), takim = takimBilgi(world, b ?? undefined), uzay = uzayKartBilgi(b);
-  hud.showSelection({ sabit: !!b?.gol, ikon: info.ikon, ad: info.ad, koy, takim, uzay, kargo, depo: cati ? SU_YONETIM_KART.cati(cati.catilar.length, cati.ortak) + (cati.catilar.length ? SU_YONETIM_KART.oran(Math.round(cati.oran * 100)) : '') : undefined, calisan: b ? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
+  hud.showSelection({ sabit: !!b?.gol, ikon: info.ikon, ad: info.ad, koy, takim, uzay, kargo, depo: cati ? SU_YONETIM_KART.cati(cati.catilar.length, cati.ortak) + (cati.catilar.length ? SU_YONETIM_KART.oran(Math.round(cati.oran * 100)) : '') : r.kind === 'sus' && r.id === 'toplanma' ? toplanmaSatir(world.idx(t!.i, t!.j)) : undefined, calisan: b ? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
   if (cati && !sessiz) depoParlat(cati);
   if (sessiz) return; // 🔍 ile gezerken aynı ad her adımda yeniden okunmasın
   // Not 83: ad 🏗️ Yapım ile, ipucu 💡 İpuçları ile; ipucu ilk birkaç kez okunur, sonra kendiliğinden susar
@@ -1539,7 +1547,7 @@ function showWorld(w: World, keepCam = false): void {
   seenNeeds = -1;
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
-  if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map, world.events.yas); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } if (!susVar(tools.decor, world.map, world.events.yas)) { tools.decor = 'cicek'; hud.setDecor('cicek'); } hud.setEconomy(world.mode === 'simulasyon'); hud.akademiKilit = (id) => !world.akademi.has(id); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
+  if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map, world.events.yas); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } if (!susVar(tools.decor, world.map, world.events.yas, world.cag)) { tools.decor = 'cicek'; hud.setDecor('cicek'); } hud.setEconomy(world.mode === 'simulasyon'); hud.akademiKilit = (id) => !world.akademi.has(id); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
   stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, barajView.group, gemiView.group, ucakView.group, tarimView.group, acilirView.group, olayView.group, suView.group, sahneView.group, mevsimIzView.group, kediIzView.group, asmaIsikView.group, macIsikView.group, mahyaView.group, meydanView.group, bandoView.group, takvimView.group, gocView.group, firlatmaView.group, uyduView.group, planView.group, oylamaView.group, boruView.group, surusView.group);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
@@ -2919,7 +2927,7 @@ function yasSec(y: Yas): void {
   saveYas(y);
   world.events.yas = y;
   hud.setCag(world.cag, world.map, y); // kıyı seti düğmesi yalnızca 12+
-  if (!susVar(tools.decor, world.map, y)) { tools.decor = 'cicek'; hud.setDecor('cicek'); }
+  if (!susVar(tools.decor, world.map, y, world.cag)) { tools.decor = 'cicek'; hud.setDecor('cicek'); }
   const d = world.missions.problem?.durum; // 12+'dan inildi: yönetici görevi de kalkar
   if (d && y !== 'buyuk' && YONETICI.includes(d.id)) world.missions.gec();
   turUygula(yasTuru(y)); // ilk açılıştaki boş şehir yaş sorulmadan kurulmuştu: türü yaşa uysun

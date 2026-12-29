@@ -966,8 +966,8 @@ export class Hud {
     this.cag = cag;
     // Süs grupları: öğesi görünmeyen grup gizlenir; tek grup kalınca sekme de başlık da yok (eski düzen)
     const bar = this.root.querySelector<HTMLElement>('.decorbar')!;
-    bar.querySelectorAll<HTMLButtonElement>('[data-decor]').forEach((b) => { b.hidden = !susVar(b.dataset.decor as SusId, map, yas); });
-    const say = SUS_GRUPLARI.map((x) => x.idler.filter((id) => susVar(id, map, yas)).length), cok = say.filter(Boolean).length > 1;
+    bar.querySelectorAll<HTMLButtonElement>('[data-decor]').forEach((b) => { b.hidden = !susVar(b.dataset.decor as SusId, map, yas, cag); });
+    const say = SUS_GRUPLARI.map((x) => x.idler.filter((id) => susVar(id, map, yas, cag)).length), cok = say.filter(Boolean).length > 1;
     say.forEach((n, k) => {
       const t = bar.querySelector<HTMLElement>(`[data-dgrup="${k}"]`)!;
       t.hidden = !n; t.querySelector('i')!.textContent = String(n);

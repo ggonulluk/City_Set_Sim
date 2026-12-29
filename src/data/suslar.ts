@@ -1,4 +1,5 @@
 import type { MapType } from './haritalar';
+import type { Cag } from './binalar';
 import type { Kapsam } from './hizmetler';
 import type { Yas } from './yas';
 import { FIRTINA } from './firtina';
@@ -8,11 +9,11 @@ import { KORDON } from './kordon';
  * Süs öğeleri (Peyzaj 5b): tek kareye konan küçük güzellikler.
  * Çevresine az ama toplanan bir katkı verir; parkın yerini tutmaz, onu tamamlar (sınır: SUS_SINIR).
  */
-export type SusId = 'lamba' | 'bank' | 'cicek' | 'cali' | 'susAgaci' | 'cesme' | 'oyun' | 'kafe' | 'meydan' | 'kiyi' | 'plaj' | 'gecit' | 'otopark' | 'katliOtopark' | 'yolLambasi' | 'simit' | 'kediEvi' | 'kiyiSeti' | 'kestane' | 'kordon' | 'kordonSade' | 'cayBahcesi' | 'balikEkmek' | 'ahsapCit' | 'tasDuvar' | 'teras';
+export type SusId = 'lamba' | 'bank' | 'cicek' | 'cali' | 'susAgaci' | 'cesme' | 'oyun' | 'kafe' | 'meydan' | 'kiyi' | 'plaj' | 'gecit' | 'otopark' | 'katliOtopark' | 'yolLambasi' | 'simit' | 'kediEvi' | 'kiyiSeti' | 'kestane' | 'kordon' | 'kordonSade' | 'cayBahcesi' | 'balikEkmek' | 'ahsapCit' | 'tasDuvar' | 'teras' | 'toplanma';
 /** Sıra kayıtta saklanır: yeni öğe hep sona eklenir (düğme sırası SUS_DUGME). */
-export const SUS_SIRASI: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'lamba', 'cesme', 'oyun', 'kafe', 'meydan', 'kiyi', 'plaj', 'gecit', 'otopark', 'katliOtopark', 'yolLambasi', 'simit', 'kediEvi', 'kiyiSeti', 'kestane', 'kordon', 'kordonSade', 'cayBahcesi', 'balikEkmek', 'ahsapCit', 'tasDuvar', 'teras'];
+export const SUS_SIRASI: SusId[] = ['cicek', 'susAgaci', 'cali', 'bank', 'lamba', 'cesme', 'oyun', 'kafe', 'meydan', 'kiyi', 'plaj', 'gecit', 'otopark', 'katliOtopark', 'yolLambasi', 'simit', 'kediEvi', 'kiyiSeti', 'kestane', 'kordon', 'kordonSade', 'cayBahcesi', 'balikEkmek', 'ahsapCit', 'tasDuvar', 'teras', 'toplanma'];
 /** Süs çubuğundaki sıra. Yaya geçidi Yol aracında (Not 20). */
-export const SUS_DUGME: SusId[] = ['cicek', 'susAgaci', 'cali', 'ahsapCit', 'tasDuvar', 'teras', 'bank', 'yolLambasi', 'lamba', 'meydan', 'cesme', 'oyun', 'kordon', 'kordonSade', 'kiyi', 'plaj', 'kiyiSeti', 'kafe', 'otopark', 'katliOtopark'];
+export const SUS_DUGME: SusId[] = ['cicek', 'susAgaci', 'cali', 'ahsapCit', 'tasDuvar', 'teras', 'bank', 'yolLambasi', 'lamba', 'meydan', 'cesme', 'oyun', 'toplanma', 'kordon', 'kordonSade', 'kiyi', 'plaj', 'kiyiSeti', 'kafe', 'otopark', 'katliOtopark'];
 /** Süs çubuğundaki gruplar (telefonda sekme, bilgisayarda başlık). Haritaya özgü nesneler gelince kendi grubuna yazılır; öğesi görünmeyen grup gizlenir. */
 export const SUS_GRUPLARI: { ad: string; kisa: string; idler: SusId[] }[] = [
   { ad: '🌷 Süsler', kisa: 'Süsler', idler: SUS_DUGME },
@@ -53,9 +54,19 @@ export const bitkiSus = (id: SusId | null): boolean => id === 'cicek' || id === 
 /** Taş teras (SORULAR 278). `acik: false` düğmeyi gizler, kurulmuş olanlar kalır. `basamak`: basamak boyu, `egim`: karede en az bu kadar yükseklik farkı gerekir (düz yerde basamak olmaz). */
 export const TERAS = { acik: true, basamak: 0.42, egim: 0.15 };
 export const TERAS_METIN = { duz: 'Teras yamaca yapılır. Eğimli bir yer seç.' };
+/** Afet toplanma alanı (SORULAR 270). `acik: false` düğmeyi gizler, kurulmuş olan kalır. `yaricap`: tabelanın çevresi (5×5); `kareKisi`: açık kare başına kişi; `yol`: yürüyüş (kare); `caglar`: yeşil tabela bugünün işareti. */
+export const TOPLANMA = { acik: true, yaricap: 2, kareKisi: 3, enCok: 60, enAzKare: 9, yol: 20, caglar: ['gunumuz', 'gelecek'] as Cag[] };
+/** Okunan cümleler: tabela kurulunca. */
+export const TOPLANMA_METIN = {
+  dar: 'Burası dar. Çevresi daha açık bir yer seç.',
+  evYok: 'Buraya yürüyerek gelebilen ev yok. Evlerin yakınına, yolun kenarına koy.',
+  hazir: 'Toplanma alanı hazır. Yakındaki aileler nerede buluşacağını biliyor.',
+};
+/** Seçim kartındaki satır (yalnızca ekranda). */
+export const toplanmaKart = (kare: number, ev: number): string => `🟩 ${kare} boş kare · 🏠 ${ev} ev yürüyerek gelir`;
 /** Bu haritada süs düğmesi görünür mü. */
-export const susVar = (id: SusId, map?: MapType, yas?: Yas): boolean => (!KORDON_SUS(id) || KORDON.acik) && (!SUSLAR[id].yaslar || (FIRTINA.acik && FIRTINA.su.acik && FIRTINA.onlem.acik && !!yas && SUSLAR[id].yaslar!.includes(yas)))
-  && susHaritada(id, map) && (SOKAK_SUS.acik || !sokakMi(id)) && (ISTANBUL_SUS.acik || id !== 'balikEkmek') && (CIT.acik || !citMi(id)) && (TERAS.acik || id !== 'teras');
+export const susVar = (id: SusId, map?: MapType, yas?: Yas, cag?: Cag): boolean => (!KORDON_SUS(id) || KORDON.acik) && (!SUSLAR[id].yaslar || (FIRTINA.acik && FIRTINA.su.acik && FIRTINA.onlem.acik && !!yas && SUSLAR[id].yaslar!.includes(yas)))
+  && susHaritada(id, map) && (SOKAK_SUS.acik || !sokakMi(id)) && (ISTANBUL_SUS.acik || id !== 'balikEkmek') && (CIT.acik || !citMi(id)) && (TERAS.acik || id !== 'teras') && (id !== 'toplanma' || (TOPLANMA.acik && (!cag || TOPLANMA.caglar.includes(cag))));
 
 /** Bir karedeki en çok çiçek ya da ağaç öbeği. */
 export const OBEK_EN_COK = 4;
@@ -102,6 +113,7 @@ export const SUSLAR: Record<SusId, Sus> = {
   ahsapCit: { ad: 'Ahşap çit', ikon: '🪵', fiyat: 5, kapsam: { mutluluk: [2, 0.03] }, ipucu: 'Ahşap çit: bahçeyi ve çiftliği çevreler. Sürükle, kendiliğinden birleşir. Kapı için bir kare boş bırak' },
   tasDuvar: { ad: 'Taş duvar', ikon: '🧱', fiyat: 8, kapsam: { mutluluk: [2, 0.03] }, ipucu: 'Taş duvar: alçak bahçe duvarı. Sürükle, kendiliğinden birleşir' },
   teras: { ad: 'Taş teras', ikon: '🪜', fiyat: 15, kapsam: { mutluluk: [2, 0.03] }, katman: 'zemin', alan: true, ipucu: 'Taş teras: yamacı çimenli basamaklara çevirir. Eğimli yeri boya, üstünü çiçeklerle süsle' },
+  toplanma: { ad: 'Toplanma alanı', ikon: '👪', fiyat: 40, kapsam: {}, ipucu: 'Toplanma alanı: sarsıntı bitince ailelerin buluştuğu açık yer. Evlerin yakınına, çevresi boş bir yere koy' },
   bank: { ad: 'Bank', ikon: '🪑', fiyat: 10, kapsam: { mutluluk: [2, 0.04] }, yolda: true, obek: true, enCok: 2, ipucu: 'Bank: yürüyenler oturup dinlenir. Patikaya da konur. Aynı yere bir daha dokununca karşısına ikinci bank; büyük fırçayla bank grubu' },
   lamba: { ad: 'Fener', ikon: '🏮', fiyat: 15, kapsam: { guvenlik: [3, 0.05], mutluluk: [2, 0.02] }, yolda: true, aralik: 2, ipucu: 'Bahçe feneri: patikaya, parka, istediğin yere. Patika boyunca sürükle' },
   yolLambasi: { ad: 'Yol lambası', ikon: '💡', fiyat: 15, kapsam: { guvenlik: [3, 0.05], mutluluk: [2, 0.02] }, katman: 'kaldirim', aralik: 2, ipucu: 'Yol lambası: yolun üstünde sürükle, kaldırıma düzenli dizilir. Gece yolu aydınlatır, güven verir' },

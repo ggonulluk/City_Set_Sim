@@ -1151,3 +1151,6 @@ Dağ haritalarında kıvrılan çizgiler vardır: aynı çizgi üzerindeki her y
 
 ## 457. Ölçümdeki oynama payı
 "435 ± 10" şu demek: aynı denemeyi yeniden yaparsan sonuç aşağı yukarı 425 ile 445 arasında çıkar. Trafikte zar olduğu için her koşu biraz farklıdır. İki sonuç birbirine bu pay kadar yakınsa "bu daha iyi" denmez, fark rastlantı olabilir. Bu yüzden bir kez değil birkaç kez ölçülür ve pay da söylenir.
+
+## 458. Dalga dalga arama
+Oyun "hangi evler buraya yürüyebilir?" sorusunu suya atılan taş gibi çözer. Tabelanın yanındaki kaldırımdan başlar, her turda bir kare öteye yayılır, 20. karede durur. Dalganın değdiği evler sayılır. Böylece her ev için ayrı ayrı yol aramak gerekmez. Buna genişlik öncelikli arama denir; harita uygulamaları da benzer yöntemler kullanır.

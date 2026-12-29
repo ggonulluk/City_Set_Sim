@@ -127,6 +127,8 @@ export class ToolController {
   tekneNeden: ReturnType<typeof tekneRed> = null;
   /** Son teras denemesinde seçilen yerin hepsi düzdü (neden konmadığı söylensin). */
   terasDuz = false;
+  /** Son konan süsün karesi. */
+  sonSus = -1;
 
   move(ndc: THREE.Vector2): void {
     if (!this.start) return;
@@ -175,7 +177,9 @@ export class ToolController {
       else if (this.tool === 'sus') {
         this.tekneNeden = this.decor === 'balikEkmek' ? tekneRed(w, tiles[0][0], tiles[0][1]) : null;
         this.terasDuz = this.decor === 'teras' && tiles.every(([i, j]) => tileSlope(w.terrain, i, j) < TERAS.egim);
+        const son = w.decorTiles(tiles, this.decor, this.density()).at(-1);
         n = w.placeDecor(tiles, this.decor, this.density());
+        if (n && son) this.sonSus = w.idx(son[0], son[1]);
       }
       else if (this.tool === 'yik') n = this.yikMode === 0 ? w.bulldozeTop(tiles) : w.bulldoze(tiles);
       else if (this.tool === 'tasi') {

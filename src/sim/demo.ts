@@ -7,6 +7,7 @@ import { yayaUstRed } from './yayaUst';
 import { World, Zone, Junction, DIRS } from './world';
 import { KAVSAK_PARCA, kavsakPlan, type KavsakParca } from './kavsakParca';
 import { MapEditor } from './mapEdit';
+import { acikYer, toplanmaAlani } from './toplanma';
 import { cornerHeight, isBuildable, Tile, tileAt, tileSlope } from './terrain';
 import { RoadType } from '../data/yollar';
 import { KOY } from '../data/koy';
@@ -379,6 +380,14 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   w.placeDecor(yamac.filter((_, n) => n % 3 === 0), 'cicek', 2);
   w.placeDecor(yamac.filter((_, n) => n % 6 === 1), 'susAgaci');
   w.placeDecor(yamac.filter((_, n) => n % 6 === 4), 'bank');
+  // Afet toplanma alanı (SORULAR 270): çevresi açık, en çok evin yürüyebildiği yer
+  let alan = -1, enEv = 0;
+  for (let j = 3; j < w.size - 3; j += 2) for (let i = 3; i < w.size - 3; i += 2) {
+    if (!w.canDecor(i, j, 'toplanma') || w.groundAt(i, j) || !acikYer(w, i, j)) continue;
+    const a = toplanmaAlani(w, w.idx(i, j));
+    if (a.kareler.length >= 18 && a.evler.length > enEv) { enEv = a.evler.length; alan = w.idx(i, j); }
+  }
+  if (alan >= 0) w.placeDecor([[alan % w.size, Math.floor(alan / w.size)]], 'toplanma');
   return w;
 }
 

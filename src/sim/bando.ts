@@ -32,7 +32,7 @@ export interface BandoYeri { x: number; z: number; yon: number; kisi: { x: numbe
 const CESME = SUS_SIRASI.indexOf('cesme') + 1, CAY = SUS_SIRASI.indexOf('cayBahcesi') + 1;
 /** Meydanın ortasından ilk açılıştaki kameraya doğru (çeyrek kare): ortadaki çeşme bandoyu örtmesin. */
 const ON = 3;
-const BOYLU = new Set(SUS_SIRASI.map((s, k) => (s === 'susAgaci' || s === 'cesme' || s === 'cayBahcesi' ? k + 1 : 0)).filter(Boolean));
+const BOYLU = new Set(SUS_SIRASI.map((s, k) => (s === 'susAgaci' || s === 'cesme' || s === 'cayBahcesi' || s === 'toplanma' ? k + 1 : 0)).filter(Boolean));
 
 /**
  * Bandonun yeri: taşların üstünde, süslerden uzak. Önce dizilişin en rahat sığdığı yer ve yön aranır; süslerle dolu
