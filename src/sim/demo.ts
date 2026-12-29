@@ -7,7 +7,7 @@ import { yayaUstRed } from './yayaUst';
 import { World, Zone, Junction, DIRS } from './world';
 import { KAVSAK_PARCA, kavsakPlan, type KavsakParca } from './kavsakParca';
 import { MapEditor } from './mapEdit';
-import { cornerHeight, isBuildable, Tile, tileAt } from './terrain';
+import { cornerHeight, isBuildable, Tile, tileAt, tileSlope } from './terrain';
 import { RoadType } from '../data/yollar';
 import { KOY } from '../data/koy';
 import { enYakinKare, koyOf, koyYerleri } from './koy';
@@ -368,6 +368,17 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   }
   const duvar = bosYer(4, 1);
   if (duvar) w.placeDecor(Array.from({ length: 4 }, (_, a) => [duvar[0] + a, duvar[1]] as [number, number]), 'tasDuvar');
+  // Taş teras (SORULAR 278): ormansız yamaçta en çok eğimli karesi olan 5×5 yer, çiçekleri ve bankıyla
+  let yamac: [number, number][] = [];
+  for (let j = 1; j < w.size - 6; j++) for (let i = 1; i < w.size - 6; i++) {
+    const l: [number, number][] = [];
+    for (let b = 0; b < 5; b++) for (let a = 0; a < 5; a++) if (tileSlope(w.terrain, i + a, j + b) > 0.3 && w.canDecor(i + a, j + b, 'teras') && !w.groundAt(i + a, j + b) && !w.decorAt(i + a, j + b) && !w.agacVar(w.idx(i + a, j + b))) l.push([i + a, j + b]);
+    if (l.length > yamac.length) yamac = l;
+  }
+  w.placeDecor(yamac, 'teras');
+  w.placeDecor(yamac.filter((_, n) => n % 3 === 0), 'cicek', 2);
+  w.placeDecor(yamac.filter((_, n) => n % 6 === 1), 'susAgaci');
+  w.placeDecor(yamac.filter((_, n) => n % 6 === 4), 'bank');
   return w;
 }
 

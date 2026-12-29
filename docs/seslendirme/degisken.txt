@@ -94,6 +94,9 @@ suslar.sokakMi
 suslar.susHaritada
 suslar.KORDON_SUS
 suslar.citMi
+suslar.kucukSus
+suslar.cizgiSus
+suslar.bitkiSus
 suslar.susVar
 suslar.obekSiniri
 uzay.UZAY_KART.basla

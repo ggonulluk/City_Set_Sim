@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { SUS_SIRASI } from '../data/suslar';
 import type { World } from '../sim/world';
-import { mevsimEkle } from './mevsimBoya';
+import { ARAZI_MEVSIM, mevsimEkle } from './mevsimBoya';
 
 /**
  * Meydan taşı (SORULAR 215): kesme taş ve derz, dışta koyu bordür, çeşmenin çevresinde halka döşeme.
@@ -53,6 +53,8 @@ export class MeydanVeri {
   ham(i: number, j: number, bit: number, pos: number[]): void {
     for (let k = this.tas.length; k < pos.length; k += 3) { this.tas.push(pos[k] - i, pos[k + 2] - j, bit); this.cesme.push(-99, -99); }
   }
+  /** Tek köşe (teras kendi kodunu verir). */
+  tek(tas: [number, number, number]): void { this.tas.push(...tas); this.cesme.push(-99, -99); }
   yaz(g: THREE.BufferGeometry): THREE.BufferGeometry {
     g.setAttribute('tas', new THREE.Float32BufferAttribute(this.tas, 3));
     g.setAttribute('cesme', new THREE.Float32BufferAttribute(this.cesme, 2));
@@ -102,7 +104,16 @@ export function meydanDoku(sh: THREE.WebGLProgramParametersWithUniforms): void {
           diffuseColor.rgb = mix(kum * vec3(0.72, 0.68, 0.66), kum, smoothstep(0.03, 0.17, yuk + dalga * 0.05)); // suya yakın yer ıslak
         }
       }
-      if (uTas > 0.5 && vTas.z > -0.5) {
+      if (vTas.z > 1500.0) { // teras çimi: araziyle aynı mevsim${ARAZI_MEVSIM}
+      } else if (vTas.z > 1000.0) { // teras duvarı: sıra sıra taş (vTas.x duvar boyunca, vTas.y yükseklik)
+        if (uTas > 0.5) {
+          float px = max(fwidth(vTas.x), fwidth(vTas.y)), s = floor(vTas.y * ${(1 / 0.105).toFixed(4)});
+          vec2 q = vec2(vTas.x * 4.5 + 0.5 * mod(s, 2.0) + 0.3 * tasZar(vec2(s, 3.0)), vTas.y * ${(1 / 0.105).toFixed(4)});
+          float zar = tasZar(floor(q)), derz = tasDerz(q, vec2(0.222, 0.105), px);
+          vec3 r = diffuseColor.rgb, tasi = r * (0.84 + 0.32 * zar) * mix(vec3(1.0), vec3(1.06, 1.0, 0.92), step(0.7, zar));
+          diffuseColor.rgb = mix(r, mix(tasi, r * 0.55, derz), 1.0 - smoothstep(0.03, 0.075, px));
+        }
+      } else if (uTas > 0.5 && vTas.z > -0.5) {
         float px = max(fwidth(vTasP.x), fwidth(vTasP.y));
         float yakin = 1.0 - smoothstep(0.03, 0.075, px); // taş ekranda birkaç noktaya inince desen söner
         bool kiyi = vTas.z > 511.0;
@@ -139,7 +150,7 @@ export function meydanDoku(sh: THREE.WebGLProgramParametersWithUniforms): void {
         diffuseColor.rgb = mix(renk * 0.96, mix(tasi, renk * 0.58, derz), yakin);
         karDerz = derz * yakin;
       }
-      if (uKar > 0.0 && vTas.z > -0.5) {
+      if (uKar > 0.0 && vTas.z > -0.5 && vTas.z < 1000.0) {
         // Hafif serpinti: öbek öbek ve derzlerde; üstünde yürünen taş görünür kalır
         float obek = 0.65 * tasBenek(vTasP * 2.3) + 0.35 * tasBenek(vTasP * 6.1);
         diffuseColor.rgb = mix(diffuseColor.rgb, mvKar, uKar * min(0.7, 0.55 * smoothstep(0.5, 0.68, obek) + 0.22 * karDerz));

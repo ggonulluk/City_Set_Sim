@@ -1,5 +1,6 @@
 import { ANMA } from './data/anma';
 import { walkPay } from './render/figures';
+import { terasIsabet } from './render/teras';
 import { GAR_METIN } from './data/gar';
 import { TAKIM_ADLARI, TAKIM_METIN, TAKIM_NESE } from './data/takim';
 import { merkezOf, rampaBilgi, rampaOlan, uzayBasla, uzayBilgi, uzayFirlat, uzayRenk, type RampaBilgi, type UzayBilgi } from './sim/uzay';
@@ -120,7 +121,7 @@ import { SURUS, SURUS_KART, SURUS_METIN } from './data/surus';
 import { okTusu, Surus, surulur, surusSart, turKur } from './sim/surus';
 import { SurusView } from './render/surusView';
 import { SurusKart, type SurusOk } from './ui/surusKart';
-import { BALIK_METIN, KORDON_SUS, SUSLAR, susVar } from './data/suslar';
+import { BALIK_METIN, KORDON_SUS, SUSLAR, susVar, TERAS_METIN } from './data/suslar';
 import { TANITIM, type TanitimId } from './data/tanitim';
 import { cornerHeight, deckHeightAt } from './sim/terrain';
 import { DUGUN_METIN } from './data/dugun';
@@ -336,7 +337,12 @@ const ICONS = [...new Set([...IHTIYAC_LISTESI.map((k) => IHTIYAC_BILGI[k].ikon),
 
 function pickTile(ndc: THREE.Vector2) {
   raycaster.setFromCamera(ndc, rig.camera);
-  const p = terrainView.pick(raycaster);
+  let p = terrainView.pick(raycaster);
+  if (p) { // SORULAR 278: teras basamağı araziden yüksek, dokunulan basamağın karesi seçilsin
+    const { origin: o, direction: d } = raycaster.ray, uz = Math.hypot(p.x - o.x, p.z - o.z) / Math.max(1e-6, Math.hypot(d.x, d.z));
+    const h = terasIsabet(world, [o.x, o.y, o.z], [d.x, d.y, d.z], uz);
+    if (h) p = { i: Math.floor(h.x), j: Math.floor(h.z), ...h };
+  }
   // Not 106: Yık'ta havadaki üst geçit (ve rampası) zeminden önce yakalanır
   if (p && tools.tool === 'yik' && world.viaduct.some((v) => v)) {
     const { origin: o, direction: d } = raycaster.ray;
@@ -408,6 +414,7 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
   // SORULAR 274: yer altı suyu üç kuleye yeter; geçiş yılında da söylenir ki boşuna kurulmasın
   if (t === 'hizmet' && n && tools.service === 'sukulesi' && world.suUstaMi && world.serviceCount('sukulesi') > SU_YONETIM.kuyu) hud.say(SU_YONETIM_METIN.kuyuDolu, -1, -1, 'yapim');
   // SORULAR 273: balık ekmek teknesi neden konamadı
+  if (t === 'sus' && !n && !world.refused && tools.terasDuz) { hud.say(TERAS_METIN.duz, -1, -1, 'yapim'); sound.play('olmaz'); }
   if (t === 'sus' && !n && !world.refused && tools.decor === 'balikEkmek' && tools.tekneNeden) { hud.say(BALIK_METIN.red[tools.tekneNeden], -1, -1, 'yapim'); sound.play('olmaz'); }
   // SORULAR 267: yeni kordona yürünemiyorsa söyle
   if (t === 'sus' && n && KORDON_SUS(tools.decor) && KORDON.yuru.acik && tools.sonKordon >= 0 && world.population > 0 && kordonHal(world, tools.sonKordon) === 'yolYok') hud.say(KORDON_METIN.yolYok, -1, -1, 'yapim');

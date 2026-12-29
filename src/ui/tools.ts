@@ -8,9 +8,9 @@ import { PLAN } from '../data/plan';
 import { SU_YONETIM, SU_YONETIM_KART } from '../data/suYonetim';
 import { depoCatilari } from '../sim/depoCati';
 import { HIZMET_RED, HIZMET_RED_SOZ, hizmetAd, type HizmetId } from '../data/hizmetler';
-import { KORDON_SUS, SUSLAR, type SusId } from '../data/suslar';
+import { KORDON_SUS, SUSLAR, TERAS, type SusId } from '../data/suslar';
 import { KORDON, KORDON_ETIKET } from '../data/kordon';
-import { Tile as Su } from '../sim/terrain';
+import { Tile as Su, tileSlope } from '../sim/terrain';
 import { sahilPlani, type SahilPlani } from '../sim/sahilYolu';
 import { kordonPlani } from '../sim/kordon';
 import { PIST, TELEFERIK, VAPUR, VAPUR_METIN, type RayTuru } from '../data/raylar';
@@ -125,6 +125,8 @@ export class ToolController {
 
   /** Tekne neden konamadı (son denemede). */
   tekneNeden: ReturnType<typeof tekneRed> = null;
+  /** Son teras denemesinde seçilen yerin hepsi düzdü (neden konmadığı söylensin). */
+  terasDuz = false;
 
   move(ndc: THREE.Vector2): void {
     if (!this.start) return;
@@ -172,6 +174,7 @@ export class ToolController {
       else if (this.tool === 'patika') n = w.placePaths(tiles);
       else if (this.tool === 'sus') {
         this.tekneNeden = this.decor === 'balikEkmek' ? tekneRed(w, tiles[0][0], tiles[0][1]) : null;
+        this.terasDuz = this.decor === 'teras' && tiles.every(([i, j]) => tileSlope(w.terrain, i, j) < TERAS.egim);
         n = w.placeDecor(tiles, this.decor, this.density());
       }
       else if (this.tool === 'yik') n = this.yikMode === 0 ? w.bulldozeTop(tiles) : w.bulldoze(tiles);

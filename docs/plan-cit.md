@@ -1,6 +1,6 @@
 # Ahşap çit, taş duvar, teras ve araya koyma (SORULAR 278, 279)
 
-**Durum (2026-12-29): A-F onaylı. 1. ve 2. adım yapıldı (`docs/gorsel-cit.png`, `docs/gorsel-araya.png`), sırada 3. adım.** Taslak: `docs/gorsel-cit-taslak.png` (oyunun kendi çizimiyle, ayrı bir kopyada).
+**Durum (2026-12-29): A-F onaylı. Üç adım da yapıldı (`docs/gorsel-cit.png`, `docs/gorsel-araya.png`, `docs/gorsel-teras.png`).** Taslak: `docs/gorsel-cit-taslak.png` (oyunun kendi çizimiyle, ayrı bir kopyada).
 
 ## Amaç
 Oyuncu bahçe, çiftlik ve park düzenleyebilsin; bugün boş kalan dik yamaçlar da güzelleşsin. Hepsi ucuz ve görünüş için.
@@ -20,11 +20,11 @@ Oyuncu bahçe, çiftlik ve park düzenleyebilsin; bugün boş kalan dik yamaçla
 - Bir karede bugün tek süs durur. İkinci yer eklenince kayıt, geri alma, taşıma, yıkım, seçim kartı, döndürme, sayaçlar ve “bank yakın mı” hesapları da onu görmeli. Eski kayıtlar değişmeden açılmalı.
 - Yıkımda önce küçük süs, sonra ağaç kalkar; tek dokunuş ikisini birden silmez.
 - Ağaç ortadaysa küçük süs kenara, ağaç öbür yana kayar; yoksa bank ağaca gömülüyor (taslakta görüldü).
-- Teras arazinin kendisini değiştirmez, üstüne çizilir: yol, su ve baraj hesapları aynı kalır. Üstüne yol, bölge ya da bina yapılınca teras kalkar; dik yamaca bina yine kurulmaz.
+- Teras arazinin kendisini değiştirmez, üstüne çizilir: yol, su ve baraj hesapları aynı kalır. Üstüne yol, patika ya da hizmet binası yapılınca teras kalkar; bölge boyamak terası silmez (öteki süsler gibi), önce yıkılır. Dik yamaca bina yine kurulmaz.
 - Terasın üstündeki süs basamağın yüksekliğinde durmalı (rıhtımdaki yöntem).
 - Patikaya çit: patikayı kapatır gibi görünür, oysa yürüyenler içinden geçer. Bu yüzden önerilmiyor.
 - Süs düğmesi 17'den 20'ye çıkar; telefonda sığması denenecek.
-- Çizim yükü: çit ve duvar küçük. Geniş terasın yükü 3. adımda ölçülecek.
+- Çizim yükü: çit ve duvar küçük. Teras kare başına ortalama 25-37 üçgen, ek çizim çağrısı yok.
 
 ## Kararlar
 - **A. Görünüş:** taslaktaki çit, duvar ve teras. *Öneri: evet.*
@@ -37,4 +37,4 @@ Oyuncu bahçe, çiftlik ve park düzenleyebilsin; bugün boş kalan dik yamaçla
 ## Adımlar (her biri ayrı `main`'e, tek satırla kapanır, kapalıyken eski davranış testli)
 1. ✅ Ahşap çit ve taş duvar (`CIT.acik`, tests/cit.test.ts). Ek kural: meydan taşında ve rıhtımda çit olan kareden yürünmez, etrafından dolaşılır; dar kordona konmaz.
 2. ✅ Araya koyma (`ARAYA.acik`, `world.ek`, tests/araya.test.ts). Sıra önemsiz: çiçekli kareye bank da, banklı kareye çiçek de konur. İki banklı kareye, patikaya ve kordona araya konmaz.
-3. Taş teras.
+3. ✅ Taş teras (`TERAS`, src/render/teras.ts, tests/teras.test.ts). Karede en az 0,15 yükseklik farkı ister; düz yerde neden olmadığı söylenir. Üstüne yalnızca bitki ve küçük süs konur.

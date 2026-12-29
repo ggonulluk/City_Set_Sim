@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Tile, tileAt } from '../sim/terrain';
 import { surfaceY } from './smoothTerrain';
+import { terasUst } from './teras';
 import { DIRS, Zone, type World } from '../sim/world';
 import { hash2, Rng } from '../sim/rng';
 import { ANIMAL_GAIT, addWalkAttr, animalModel, walkMaterial } from './figures';
@@ -233,7 +234,7 @@ export class AnimalView {
           a.yon = Math.atan2(dz, dx);
         }
       }
-      y = surfaceY(t, a.x, a.z) + a.yuk;
+      y = Math.max(surfaceY(t, a.x, a.z), terasUst(this.world, a.x, a.z) ?? -Infinity) + a.yuk;
       // Tavuk yem arar: durunca başını eğer
       if (a.tur === 'tavuk' && a.bekle > 0) tilt = Math.max(0, Math.sin(time * 6 + a.faz)) * 0.5;
       m.compose(a.x, y, a.z, -a.yon, OLCEK[a.tur], 1, tilt);

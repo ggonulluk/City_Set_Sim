@@ -14,7 +14,7 @@ import { SEHIR_HABER } from '../data/sehirHaber';
 import { enSussuz } from './bul';
 import { TOPLU, TOPLU_METIN } from '../data/topluTasima';
 import { OLAY, OLAY_SAAT, saatte } from '../data/olaylar';
-import { ARAYA, bitkiSus, citMi, cizgiSus, kucukSus, obekSiniri, susHaritada, SUSLAR, SUS_FIRCA, SUS_SIRASI, SUS_SINIR, type SusId } from '../data/suslar';
+import { ARAYA, TERAS, bitkiSus, citMi, cizgiSus, kucukSus, obekSiniri, susHaritada, SUSLAR, SUS_FIRCA, SUS_SIRASI, SUS_SINIR, type SusId } from '../data/suslar';
 import { agacAc, classifyTile, MAX_BUILD_SLOPE, clearTrees, cornerHeight, generateFlatTerrain, generateTerrain, heightAt, isBuildable, Tile, tileAt, tileSlope, type Terrain } from './terrain';
 import { hash2, Rng } from './rng';
 import { clamp } from './math';
@@ -146,6 +146,7 @@ export const ARAC_ISTER = new Set<HizmetId>(['ambar', 'hastane', 'saglikOcagi', 
 
 /** Yol bu eğimden dik karelere yapılamaz. */
 export const MAX_ROAD_SLOPE = 0.8;
+const TERAS_NO = SUS_SIRASI.indexOf('teras') + 1;
 
 /** Bağlantı maskesi düz mü (kavşak ya da dönemeç değil). */
 export function straight(m: number): boolean {
@@ -3308,7 +3309,10 @@ export class World {
     }
     if (this.roads[k] || this.zones[k] || this.buildingAt(i, j) || this.terrain.streams[k] || this.railBlocks(i, j)) return false;
     if (g === Tile.Water || g === Tile.Rock || g === Tile.Snow) return false;
-    if (tileSlope(this.terrain, i, j) > MAX_ROAD_SLOPE) return false; // dik yamaca süs ve plaj olmaz
+    const egim = tileSlope(this.terrain, i, j), teras = this.ground[k] === TERAS_NO;
+    // Teras yamaca yapılır; basamağına yalnızca küçük süs ve bitki sığar
+    if (id === 'teras' ? egim < TERAS.egim || (!!this.decor[k] && !this.terasaSigar(SUS_SIRASI[this.decor[k] - 1])) : teras && def.katman !== 'zemin' && !this.terasaSigar(id)) return false;
+    if (egim > MAX_ROAD_SLOPE && id !== 'teras' && !(teras && def.katman !== 'zemin')) return false; // dik yamaca süs ve plaj olmaz
     // Kordon dar bir yürüyüş yoludur: çay bahçesi, çit ve duvar orayı kapatmasın
     if (id === 'cayBahcesi' || citMi(id) ? this.ground[k] === KORDON_NO : (id === 'kordon' || id === 'kordonSade') && (this.decor[k] === CAY_NO || citVar(this, k))) return false;
     if (def.katman === 'zemin') {
@@ -3319,6 +3323,8 @@ export class World {
     if (this.decor[k]) return (!!def.obek && this.decor[k] === SUS_SIRASI.indexOf(id) + 1 && this.clumps(k) < obekSiniri(def)) || !!this.arayaYer(k, id);
     return !this.paths[k] || !!def.yolda;
   }
+
+  private terasaSigar(id: SusId): boolean { return kucukSus(id) || bitkiSus(id); }
 
   /** Karede bu süs var mı (kendi başına ya da bitkinin yanında). */
   susta(k: number, id: SusId): boolean {

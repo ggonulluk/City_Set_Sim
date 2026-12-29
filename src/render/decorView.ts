@@ -18,6 +18,7 @@ import { gfx } from './quality';
 import { Suzgec } from './gorus';
 import { kediEvi, kediEviYeri, patikaKenari, SUS_YON, yolYonu } from './kediEvi';
 import { KIYI_CIZIM, KORDON } from '../data/kordon';
+import { terasCiz, TERAS_NO, terasUst, terasYer } from './teras';
 import { KIYI_NO, KORDON_NO } from '../sim/kordon';
 import { kordonCiz, KordonSerit } from './kordonCizim';
 import { DUMAN, dumanYeri, kestaneci, kestaneler, kestaneMusteri, kestaneTezgahi, koz, kozIsigi, MANGAL, misirlar } from './kestane';
@@ -430,7 +431,7 @@ export class DecorView {
     const kiyiYeni = KIYI_CIZIM.acik, RIHTIM_Y = t.waterLevel + KORDON.sudan, ZEMIN_PAY = 0.032;
     const tasUst = (x: number, z: number) => {
       const i = Math.floor(x), j = Math.floor(z);
-      return Math.max(kordon.ust(x, z), kiyiYeni && w.inBounds(i, j) && w.ground[j * N + i] === KIYI_NO ? Math.max(RIHTIM_Y, heightAt(t, x, z) + ZEMIN_PAY) : -Infinity);
+      return Math.max(kordon.ust(x, z), terasUst(w, x, z) ?? -Infinity, kiyiYeni && w.inBounds(i, j) && w.ground[j * N + i] === KIYI_NO ? Math.max(RIHTIM_Y, heightAt(t, x, z) + ZEMIN_PAY) : -Infinity);
     };
     const yer = (x: number, z: number) => Math.max(heightAt(t, x, z), tasUst(x, z));
     const put = (m: Model, x: number, z: number, rot = 0, s = 1, y0 = heightAt(t, x, z), c?: THREE.Color) => {
@@ -480,6 +481,12 @@ export class DecorView {
     };
     for (let k = 0; k < w.ground.length; k++) {
       if (!w.ground[k] || w.ground[k] === KORDON_NO) continue;
+      if (w.ground[k] === TERAS_NO) {
+        terasCiz(w, k % N, Math.floor(k / N), (l, c, tas) => {
+          for (let n = 1; n < l.length - 1; n++) for (const p of [l[0], l[n], l[n + 1]]) { gq.pos.push(...p); gq.col.push(c.r, c.g, c.b); meydan.tek(tas(p)); }
+        });
+        continue;
+      }
       const i = k % N, j = (k - i) / N;
       const kind = SUS_SIRASI[w.ground[k] - 1];
       const pal = kind === 'plaj' ? SAND : kind === 'kiyi' ? QUAY : PAVE;
@@ -625,9 +632,17 @@ export class DecorView {
     }
     /** Bitkinin yanındaki bank ya da fenerin yönü (yola doğru). */
     const ekYon = (i: number, j: number) => (Math.max(faceTo(i, j), 0) + w.ekRot[w.idx(i, j)]) % 4;
+    /** Terastaki bank ya da fenerin yeri. */
+    const terasSus = (i: number, j: number, d: number): [number, number] => terasYer(w, i + 0.5 + (DIRS[d]?.[0] ?? 0) * 0.25, j + 0.5 + (DIRS[d]?.[1] ?? 0) * 0.25);
     /** Bitki öbekleri; yanında küçük süs varsa ondan uzağa kayar. */
     const bitkiler = (i: number, j: number, n: number): [number, number, number][] => {
       const k = w.idx(i, j);
+      if (w.ground[k] === TERAS_NO) {
+        // Basamağın düz yerine; bank ya da fener varsa onun da yerini boş bırak
+        const dolu: [number, number][] = [];
+        if (w.ek[k] && !cizgiSus(SUS_SIRASI[w.ek[k] - 1])) dolu.push(terasSus(i, j, ekYon(i, j)));
+        return spots(i, j, n).map(([x, z, c]) => { const p = terasYer(w, x, z, dolu, 0.1); dolu.push(p); return [...p, c]; });
+      }
       if (!w.ek[k]) return spots(i, j, n);
       if (cizgiSus(SUS_SIRASI[w.ek[k] - 1])) return n > 1 ? spots(i, j, n) : [[i + 0.73, j + 0.73, 0]];
       const [di, dj] = DIRS[ekYon(i, j)];
@@ -726,13 +741,15 @@ export class DecorView {
           // Ormanda açılan yer karenin ortasıdır
           const off = onPath ? 0.4 : w.agacVar(k) ? 0 : 0.32;
           const [di, dj] = d >= 0 ? DIRS[d] : [0, 0];
-          const x = cx + di * off, z = cz + dj * off;
+          const teras = w.ground[k] === TERAS_NO;
+          const [x, z] = teras ? terasSus(i, j, d) : [cx + di * off, cz + dj * off];
           // Model +z'ye bakar; d yönüne döndür (lambada kol yola uzansın: kol +x'te). Patikada içe baksın.
           const face = d < 0 ? 0 : onPath ? Math.atan2(-di, -dj) : Math.atan2(di, dj);
           if (kind === 'bank') {
             const two = !ekMi && w.clumps(k) > 1;
             const [ux, uz] = d >= 0 ? [di, dj] : [0, 1];
             if (!two) put('bank', x, z, face, BANK_OLCEK);
+            else if (teras) { put('bank', x, z, face, BANK_OLCEK); put('bank', ...terasYer(w, cx - ux * 0.25, cz - uz * 0.25, [[x, z]]), face + Math.PI, BANK_OLCEK); }
             else if (onPath) {
               // Patikanın iki kenarında karşılıklı
               put('bank', x, z, face, BANK_OLCEK);

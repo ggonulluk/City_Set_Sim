@@ -1145,3 +1145,6 @@ Oyuncu çitin her karesini ayrı koyar, ama ekranda tek uzun çit görünür. He
 
 ## 455. Kaydet, aç, aynı mı?
 Oyun ağaçları tek tek değil, “bu karede ağaç var” diye kaydeder; dosya böylece küçük kalır. Ormanda bank için yer açınca bu kısaltma yetmedi: oyun yeniden açılınca kesilen ağaçlar geri gelir, bankın içinden çıkardı. Bu yüzden her yeni özellikte bir deneme yapılır: kaydet, aç, ikisi aynı mı? Buna gidiş dönüş testi denir.
+
+## 456. Haritadaki çizgiler
+Dağ haritalarında kıvrılan çizgiler vardır: aynı çizgi üzerindeki her yer aynı yüksekliktedir. Bunlara eş yükselti eğrisi denir. Çizgiler sıksa yamaç dik, seyrekse yumuşaktır. Teras duvarları da bu çizgileri izler; o yüzden dik yerde basamaklar daralır, yumuşak yerde genişler. Gerçek çiftçiler de yamaçta toprağı ve suyu tutmak için böyle teras yapar.

@@ -5,6 +5,7 @@ import { ERISIM_METIN } from '../data/refah';
 import type { ErisimAlan } from '../sim/refah';
 import * as THREE from 'three';
 import { deckHeightAt, heightAt } from '../sim/terrain';
+import { TERAS } from '../data/suslar';
 import { DIRS, Zone, type World } from '../sim/world';
 import { SurfaceQuads } from './geo';
 import { acilirYapilari, aciklikBicim, aciklikKareleri, ayaksiz, kopruAcikliklari, kopruYapilari } from './kopru';
@@ -462,7 +463,9 @@ export class CityView {
   /** `uzak`: konabilir ama işe yaramaz (Not 59: yola uzak bölge karesi), kırmızımsı ton. */
   setPreview(tiles: { i: number; j: number; ok: boolean; uzak?: boolean; su?: boolean }[], tint?: THREE.Color): void {
     const t = this.world.terrain;
-    const q = new SurfaceQuads((x, z) => deckHeightAt(t, x, z));
+    // Teras basamakları araziden yüksek: önizleme altında kalmasın
+    const teras = (x: number, z: number) => this.world.groundAt(Math.min(t.size - 1, Math.floor(x)), Math.min(t.size - 1, Math.floor(z))) === 'teras';
+    const q = new SurfaceQuads((x, z) => deckHeightAt(t, x, z) + (teras(x, z) ? TERAS.basamak : 0));
     const far = tint ? tint.clone().lerp(COL.bad, 0.85) : COL.bad;
     for (const { i, j, ok, uzak, su } of tiles) q.quad(i + 0.03, j + 0.03, i + 0.97, j + 0.97, 0.09, !ok ? COL.bad : su ? COL.gol : uzak ? far : tint ?? COL.ok, 2);
     this.preview.geometry.dispose();

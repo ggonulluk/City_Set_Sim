@@ -13,6 +13,6 @@ describe('yedek simgeler (SORULAR 165)', () => {
     const eksik = new Set<string>();
     for (const [f, kod] of Object.entries(KOD)) for (const e of kod.match(YENI) ?? []) if (!var_.has(e.codePointAt(0)!)) eksik.add(`${e} ${f}`);
     expect([...eksik]).toEqual([]);
-    expect(var_.size).toBe(8);
+    expect(var_.size).toBe(9);
   });
 });
