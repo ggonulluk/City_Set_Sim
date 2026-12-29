@@ -1160,3 +1160,6 @@ Toplanan aileler eve dönerken oyun yeni bir yol aramaz. Gelirken geçtikleri k�
 
 ## 460. Sertifika zinciri nedir?
 Tarayıcı bir siteye bağlanırken "sen gerçekten o musun?" diye sorar. Site kimliğini gösterir; o kimliği imzalayan kurumu, onu da imzalayan daha büyük kurumu göstermesi gerekir. Buna sertifika zinciri denir. Aradaki halka eksikse bazı tarayıcılar onu kendileri tamamlar, birçok program ise durur. Denetimi kapatmak bağlantıyı açar ama karşıdakinin gerçek olup olmadığını artık bilemezsin. Bu yüzden kapatmak çözüm değildir.
+
+## 461. Gerçek dağ oyuna nasıl girer?
+Dünya'nın yüksekliği uydu ve uçaklardan ölçüldü. Bu ölçümler resim gibi saklanır: her noktanın rengi aslında bir yükseklik sayısıdır. Oyun şehrin üstüne 129'a 129 noktalık bir ağ serer ve her noktada bu sayıyı okur. Sonra yükseklik biraz abartılır, çünkü 36 kilometre 128 kareye sığarken dağlar olduğu gibi küçültülse neredeyse düz kalırdı. Kabartma haritalarda da aynı yöntem kullanılır.
