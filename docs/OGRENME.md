@@ -1121,3 +1121,6 @@ Baraj boşaldıkça daha az su verir. Boşalma hızını “o an gelen suya gör
 
 ## 447. Süreyi değil işi ölç
 “200 milisaniyede bitsin” diyen test bende geçti, GitHub'ın yavaş makinesinde kaldı: aynı kod, farklı bilgisayar. Test artık süreyi değil, kaç yere bakıldığını sayıyor; bu sayı her makinede aynı. Ama başarısız test yine de işe yaradı: yavaşlık gerçekti ve sınırı gevşetmek yerine nedeni düzeltildi.
+
+## 448. Yükü artırmadan önce israfı bul
+Çiçekleri ayrıntılı yapmak yükü ne kadar artırır diye ölçünce başka bir şey çıktı: oyun, ekranda görünmeyen çiçekleri de çiziyormuş. Yakından bakarken telefonda haritanın yalnızca %2'si görünür. Önce bu israfı kesersek yeni ayrıntıya yer açılır. Ölçmenin güzel yanı bu: sorduğun sorunun yanında, sormadığın bir sorunun cevabını da verebilir.
