@@ -35,7 +35,7 @@ import { OKUL_YOLU } from '../data/okulYolu';
 import type { EglenceSemti } from './eglenceSemti';
 import { EGLENCE_SEMTI } from '../data/eglenceSemti';
 import type { Koruluk } from './koruluk';
-import { CAY_NO, yurunurTas, type KordonDugum, type KordonGezi } from './kordon';
+import { CAY_NO, tasYurunur, type KordonDugum, type KordonGezi } from './kordon';
 import { KORDON } from '../data/kordon';
 import { KORULUK } from '../data/koruluk';
 import type { GunYer } from '../data/kisiGun';
@@ -1167,7 +1167,7 @@ export class Traffic {
     this.destSum = prefix(dest);
     // Yaya geçidi de patika gibi sayılır: güvenli geçiş yürümeyi özendirir
     const walkable = new Uint8Array(n * n);
-    for (let k = 0; k < walkable.length; k++) walkable[k] = this.w.paths[k] | this.w.crossings[k] | (this.w.yayaUst[k] ? 1 : 0) | (yurunurTas(this.w.ground[k]) ? 1 : 0);
+    for (let k = 0; k < walkable.length; k++) walkable[k] = this.w.paths[k] | this.w.crossings[k] | (this.w.yayaUst[k] ? 1 : 0) | (tasYurunur(this.w, k) ? 1 : 0);
     this.pathSum = prefix(walkable);
     let total = 0, walk = 0;
     for (const b of this.w.buildings.values()) {
@@ -1896,19 +1896,19 @@ export class Traffic {
   /** Yaya yürüyebilir mi (kaldırımlı yol, patika, meydan taşı). */
   yurunur(m: number): boolean {
     const r = this.w.roads[m];
-    return r ? r !== OTOYOL.tur : !!this.w.paths[m] || yurunurTas(this.w.ground[m]);
+    return r ? r !== OTOYOL.tur : !!this.w.paths[m] || tasYurunur(this.w, m);
   }
 
   /** enCok: aranan en çok köşe (uzun yürüyüşte büyük). */
   walkGraph(starts: number[], goals: Set<number>, to: number, enCok = 3200): number[] | null {
     this.refreshZebra();
-    const N = this.w.size, r = this.w.roads, pa = this.w.paths, gr = this.w.ground;
+    const N = this.w.size, r = this.w.roads, pa = this.w.paths;
     const tx = to % N, tz = Math.floor(to / N);
     // Otoyolda kaldırım yok: yaya hiç girmez. Not 122: meydan taşı patika gibi
     const suda = this.w.suda, us = this.w.yayaUst, oto = (m: number) => r[m] === OTOYOL.tur;
     // Otoyol üst geçidine yalnızca yanındaki patikadan girilir (otoyol boyunca yürünmez)
     const karsi = (k: number, m: number) => !r[k] !== !r[m] && Math.abs(k - m) === (yolDogu(this.w, r[k] ? k : m) ? N : 1);
-    const enter = (m: number) => ((pa[m] || yurunurTas(gr[m])) && !r[m] ? 0.8 : r[m] === OTOYOL.tur ? Infinity : r[m] ? (suda?.has(m) ? FIRTINA.su.yaya : 1) : Infinity);
+    const enter = (m: number) => ((pa[m] || tasYurunur(this.w, m)) && !r[m] ? 0.8 : r[m] === OTOYOL.tur ? Infinity : r[m] ? (suda?.has(m) ? FIRTINA.su.yaya : 1) : Infinity);
     const adim = (k: number, m: number) => (us[k] && oto(k) ? (karsi(k, m) ? enter(m) : Infinity) : us[m] && oto(m) ? (karsi(k, m) ? 1 : Infinity) : enter(m));
     return findGraphPath(
       starts,

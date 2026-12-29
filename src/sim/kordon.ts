@@ -13,6 +13,11 @@ const MEYDAN = SUS_SIRASI.indexOf('meydan') + 1;
 
 /** Zemin taşı yürünür mü: meydan taşı (Not 122), kordon ve kıyı taşı (SORULAR 267). */
 export const yurunurTas = (g: number): boolean => g === MEYDAN || (KORDON.yuru.acik && (g === KORDON_NO || g === KIYI));
+const CITLER = new Set([SUS_SIRASI.indexOf('ahsapCit') + 1, SUS_SIRASI.indexOf('tasDuvar') + 1]);
+/** Karede çit ya da taş duvar var mı (SORULAR 278). */
+export const citVar = (w: { decor: ArrayLike<number> }, k: number): boolean => CITLER.has(w.decor[k]);
+/** Karenin taşında yürünür mü: çitin ve duvarın içinden geçilmez, etrafından dolaşılır. */
+export const tasYurunur = (w: { decor: ArrayLike<number>; ground: ArrayLike<number> }, k: number): boolean => yurunurTas(w.ground[k]) && !citVar(w, k);
 const YON = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 
 const kom = (N: number, k: number, d: readonly [number, number]): number => {
@@ -25,7 +30,7 @@ const kiyi = (w: World, k: number): boolean => !su(w, k) && w.nearWater(k % w.si
 /** Karede kordon taşı olabilir mi (var olan kordon da sayılır). Bina, yol, bölge, plaj, meydan ve patikaya dokunulmaz. */
 export function kordonOlur(w: World, k: number): boolean {
   const g = w.ground[k];
-  if (w.decor[k] === CAY_NO) return false;
+  if (w.decor[k] === CAY_NO || citVar(w, k)) return false;
   return g === KORDON_NO || ((!g || g === KIYI) && !w.ucDurak(k) && w.canDecor(k % w.size, Math.floor(k / w.size), 'meydan'));
 }
 
@@ -162,8 +167,8 @@ export interface KordonGezi { bagli: Uint8Array; yollar: number[] }
 export function kordonGezi(w: World): KordonGezi {
   const N = w.size, bagli = new Uint8Array(N * N), yol: number[] = [], yollar: number[] = [];
   if (!KORDON.yuru.acik) return { bagli, yollar };
-  const tas = (k: number) => (w.ground[k] === KORDON_NO || w.ground[k] === KIYI) && !w.roads[k];
-  for (let k = 0; k < N * N; k++) if (tas(k) && YON.slice(0, 4).some((d) => { const m = kom(N, k, d); return m >= 0 && (w.roads[m] ? w.roads[m] !== OTOYOL.tur : !!w.paths[m] || w.ground[m] === MEYDAN); })) { bagli[k] = 1; yol.push(k); }
+  const tas = (k: number) => (w.ground[k] === KORDON_NO || w.ground[k] === KIYI) && !w.roads[k] && !citVar(w, k);
+  for (let k = 0; k < N * N; k++) if (tas(k) && YON.slice(0, 4).some((d) => { const m = kom(N, k, d); return m >= 0 && (w.roads[m] ? w.roads[m] !== OTOYOL.tur : !!w.paths[m] || (w.ground[m] === MEYDAN && !citVar(w, m))); })) { bagli[k] = 1; yol.push(k); }
   for (let n = 0; n < yol.length; n++) for (let d = 0; d < 4; d++) { const m = kom(N, yol[n], YON[d]); if (m >= 0 && !bagli[m] && tas(m)) { bagli[m] = 1; yol.push(m); } }
   if (yol.length) {
     const evler = [...w.buildings.values()].filter((b) => b.zone === 1 && !b.service);

@@ -29,7 +29,7 @@ import { simitci, simitMusteri, simitTezgahi } from './simit';
 
 /** Bir süs çeşidinin modeli (kare merkezine göre, +z öne bakar). */
 type Model = BitkiModel | 'gise' | 'yayaUst' | 'yayaUstOto' | 'yayaUst2' | 'yayaUstOto2' | 'otobusDurak' | 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
-  | 'kafe' | 'kiyiKenar' | 'rihtim' | 'baba' | 'semsiye0' | 'semsiye1' | 'semsiye2' | 'havlu' | 'yatan' | 'yuzen'
+  | 'kafe' | 'citDirek' | 'citKol' | 'duvarOrta' | 'duvarKol' | 'kiyiKenar' | 'rihtim' | 'baba' | 'semsiye0' | 'semsiye1' | 'semsiye2' | 'havlu' | 'yatan' | 'yuzen'
   | 'simitTezgah' | 'simitci' | 'simitMusteri' | 'kediEvi' | 'kiyiSeti'
   | 'kestaneTezgah' | 'kestaneler' | 'misirlar' | 'koz' | 'kozIsik' | 'kestaneci' | 'kestaneMusteri' | 'duman'
   | 'balikTekne' | 'balikFener' | 'balikUsta' | 'balikMusteri' | 'cayBahcesi' | 'cayYaprak' | 'cayAmpul' | 'cayKisi';
@@ -117,6 +117,20 @@ function model(m: Model, old = false): THREE.BufferGeometry {
       break;
     case 'parkAraba':
       g.box(0.12, 0.05, 0.22, 0, 0.012, 0, '#ffffff').box(0.1, 0.045, 0.11, 0, 0.06, -0.015, '#dfe7ee');
+      break;
+    case 'citDirek':
+      g.box(0.06, 0.3, 0.06, 0, -0.03, 0, '#8a6844').box(0.074, 0.02, 0.074, 0, 0.27, 0, '#a5835a');
+      break;
+    case 'citKol': // merkezden +x yönüne yarım kare: iki tahta, ucunda ara dikmenin yarısı
+      g.box(0.5, 0.042, 0.022, 0.25, 0.075, 0, '#9c784f').box(0.5, 0.042, 0.022, 0.25, 0.175, 0, '#ab875b');
+      g.box(0.02, 0.24, 0.04, 0.49, -0.02, 0, '#8a6844');
+      break;
+    case 'duvarOrta':
+      g.box(0.17, 0.2, 0.17, 0, -0.03, 0, '#a89f8c').box(0.2, 0.03, 0.2, 0, 0.17, 0, '#cfc6b2');
+      break;
+    case 'duvarKol':
+      for (let r = 0; r < 2; r++) for (let q = 0; q < 2; q++) g.box(0.2, 0.075, 0.12, 0.185 + q * 0.21, -0.02 + r * 0.08, 0, ['#a39a87', '#b3aa96', '#968d7b'][(q + r * 2) % 3]);
+      g.box(0.42, 0.028, 0.15, 0.29, 0.135, 0, '#cbc2ae');
       break;
     case 'caliOrta':
       g.box(0.22, 0.2, 0.22, 0, 0, 0, '#3f8a3a');
@@ -267,7 +281,7 @@ function yayaUstModeli(g: GeoBuilder, oto: boolean, asansor: boolean): void {
 
 /** Bank insana göre büyüktü (Not 25): biraz küçültüldü. */
 const BANK_OLCEK = 0.75;
-const MODELS: Model[] = ['rihtim', 'baba', 'kestaneTezgah', 'kestaneler', 'misirlar', 'koz', 'kozIsik', 'kestaneci', 'kestaneMusteri', 'duman', 'gise', 'yayaUst', 'yayaUstOto', 'yayaUst2', 'yayaUstOto2', 'otobusDurak', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'kiyiSeti', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen', 'simitTezgah', 'simitci', 'simitMusteri', 'kediEvi', 'cayBahcesi', 'cayYaprak', 'cayAmpul', 'cayKisi', 'balikTekne', 'balikFener', 'balikUsta', 'balikMusteri'];
+const MODELS: Model[] = ['citDirek', 'citKol', 'duvarOrta', 'duvarKol', 'rihtim', 'baba', 'kestaneTezgah', 'kestaneler', 'misirlar', 'koz', 'kozIsik', 'kestaneci', 'kestaneMusteri', 'duman', 'gise', 'yayaUst', 'yayaUstOto', 'yayaUst2', 'yayaUstOto2', 'otobusDurak', 'cicekSap', 'cicekTac', 'agacGovde', 'agacTac', 'parkZemin', 'parkKat', 'parkAraba', 'caliOrta', 'caliKol', 'bank', 'lambaDirek', 'lambaBas', 'isik', 'cesme', 'oyun', 'kafe', 'kiyiKenar', 'kiyiSeti', 'semsiye0', 'semsiye1', 'semsiye2', 'havlu', 'yatan', 'yuzen', 'simitTezgah', 'simitci', 'simitMusteri', 'kediEvi', 'cayBahcesi', 'cayYaprak', 'cayAmpul', 'cayKisi', 'balikTekne', 'balikFener', 'balikUsta', 'balikMusteri'];
 /** Yalnızca sıcak aylarda duran plaj eşyası; insanlar ayrıca saate ve yağmura bakar (`plajSaati`). */
 const PLAJ_ESYA: Model[] = ['semsiye0', 'semsiye1', 'semsiye2', 'havlu'];
 const KORDON_TAS = new THREE.Color('#d2c2a6'), KORDON_KENAR = new THREE.Color('#e6dfd0'), KORDON_DUVAR = new THREE.Color('#d8cfbd');
@@ -667,6 +681,19 @@ export class DecorView {
         case 'cali': {
           put('caliOrta', cx, cz);
           DIRS.forEach(([di, dj], d) => { if (id(i + di, j + dj) === 'cali') put('caliKol', cx, cz, -d * Math.PI / 2); });
+          break;
+        }
+        case 'ahsapCit': case 'tasDuvar': {
+          // Aynı türden komşuya bağlanır ve eğimi izler; tek başına duran iki yana uzanır (döndürünce öbür yöne)
+          const [orta, kol] = kind === 'ahsapCit' ? ['citDirek', 'citKol'] as const : ['duvarOrta', 'duvarKol'] as const;
+          const bag = DIRS.map(([di, dj]) => id(i + di, j + dj) === kind), tek = !bag.some(Boolean), y = yer(cx, cz);
+          put(orta, cx, cz);
+          DIRS.forEach(([di, dj], d) => {
+            if (!(tek ? (d + rot) % 2 === 0 : bag[d])) return;
+            const uc = yer(cx + di / 2, cz + dj / 2) - y;
+            const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(di, uc * 2, dj), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-dj, 0, di)).setPosition(cx, y, cz);
+            (list.get(kol) ?? list.set(kol, []).get(kol)!).push({ m });
+          });
           break;
         }
         case 'bank': case 'lamba': {

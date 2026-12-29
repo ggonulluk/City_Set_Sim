@@ -93,6 +93,7 @@ yatirim.YATIRIM_KART.hepsi
 suslar.sokakMi
 suslar.susHaritada
 suslar.KORDON_SUS
+suslar.citMi
 suslar.susVar
 suslar.obekSiniri
 uzay.UZAY_KART.basla

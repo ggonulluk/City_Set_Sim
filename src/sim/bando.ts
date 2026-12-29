@@ -1,3 +1,4 @@
+import { citVar } from './kordon';
 import { BANDO, BANDO_DIZI } from '../data/bando';
 import { SUS_SIRASI } from '../data/suslar';
 import { duranlar, kentMeydani, type DuranKisi, type Meydan } from './kentMeydani';
@@ -47,7 +48,7 @@ export function bandoYeri(w: World, m: Meydan): BandoYeri {
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
       if (!w.inBounds(i + a, j + b)) continue;
       const k = w.idx(i + a, j + b);
-      if (w.decor[k]) p = Math.min(p, Math.hypot(x - (i + a + 0.5), z - (j + b + 0.5)) - (w.decor[k] === CAY ? 0.58 : w.decor[k] === CESME ? 0.38 : 0.22));
+      if (w.decor[k]) p = Math.min(p, Math.hypot(x - (i + a + 0.5), z - (j + b + 0.5)) - (w.decor[k] === CAY ? 0.58 : w.decor[k] === CESME ? 0.38 : citVar(w, k) ? 0.6 : 0.22));
     }
     return p;
   };

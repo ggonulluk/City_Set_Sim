@@ -1139,3 +1139,6 @@ Kıyı taşını düz bir rıhtıma çevirmek yalnızca taşı yükseltmek deği
 
 ## 453. Eş yükselti eğrisi
 Dağ haritalarındaki kıvrımlı çizgiler aynı yükseklikteki noktaları birleştirir; çizgiler sıklaştıkça yamaç dikleşir. Teras duvarları da bu eğriler boyunca örülür, çünkü duvarın üstü ancak öyle düz kalır. Taslakta önce kare kare denedik, kutu yığını gibi durdu; yükseklik çizgilerini izleyince gerçek bir yamaç bahçesine benzedi.
+
+## 454. Komşusuna bakan parça
+Oyuncu çitin her karesini ayrı koyar, ama ekranda tek uzun çit görünür. Her kare dört yanına bakar: “Yanımda da çit var mı?” Varsa oraya yarım tahta uzatır, komşusu da öbür yarısını çizer. Büyük bir planı bilen kimse yoktur; basit bir kuralı herkes uygulayınca köşeler ve kapılar kendiliğinden doğru çıkar.

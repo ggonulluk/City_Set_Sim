@@ -1,6 +1,6 @@
 # Ahşap çit, taş duvar, teras ve araya koyma (SORULAR 278, 279)
 
-**Durum (2026-12-29): A-F onay bekliyor, oyunda kod yok.** Taslak: `docs/gorsel-cit-taslak.png` (oyunun kendi çizimiyle, ayrı bir kopyada).
+**Durum (2026-12-29): A-F onaylı. 1. adım yapıldı (`docs/gorsel-cit.png`), sırada 2. adım.** Taslak: `docs/gorsel-cit-taslak.png` (oyunun kendi çizimiyle, ayrı bir kopyada).
 
 ## Amaç
 Oyuncu bahçe, çiftlik ve park düzenleyebilsin; bugün boş kalan dik yamaçlar da güzelleşsin. Hepsi ucuz ve görünüş için.
@@ -35,6 +35,6 @@ Oyuncu bahçe, çiftlik ve park düzenleyebilsin; bugün boş kalan dik yamaçla
 - **F. Patikaya çit:** konmasın, patika kenarındaki kareye konsun. *Öneri: evet, konmasın.*
 
 ## Adımlar (her biri ayrı `main`'e, tek satırla kapanır, kapalıyken eski davranış testli)
-1. Ahşap çit ve taş duvar.
+1. ✅ Ahşap çit ve taş duvar (`CIT.acik`, tests/cit.test.ts). Ek kural: meydan taşında ve rıhtımda çit olan kareden yürünmez, etrafından dolaşılır; dar kordona konmaz.
 2. Araya koyma.
 3. Taş teras.

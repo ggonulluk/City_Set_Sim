@@ -347,6 +347,27 @@ export function buildDemoCity(cag: Cag = 'gunumuz'): World {
   // Çay bahçesi (SORULAR 272): patikaya bakan boş kare
   const cay = patika.flatMap(([i, j]) => ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).map(([a, b]) => [i + a, j + b] as [number, number])).find((c) => w.canDecor(...c, 'cayBahcesi') && !w.isPath(...c) && !w.decorAt(...c) && !w.groundAt(...c) && sokak.every((s) => dist(s, c) > 1.5));
   if (cay) w.placeDecor([cay], 'cayBahcesi');
+  // Ahşap çit ve taş duvar (SORULAR 278): tarlaya yakın çitli çiçek bahçesi (kapısı açık), yanında alçak duvar. Ağaç kesilmez.
+  const tarla = [...w.buildings.values()].find((b) => b.service === 'tarla') ?? { i: mid, j: mid };
+  const bosYer = (gen: number, boy: number): [number, number] | undefined => {
+    let en: [number, number] | undefined;
+    for (let j = 1; j < w.size - boy; j++) for (let i = 1; i < w.size - gen; i++) {
+      if (en && dist([i, j], [tarla.i, tarla.j]) >= dist(en, [tarla.i, tarla.j])) continue;
+      let ok = true;
+      for (let b = 0; b < boy && ok; b++) for (let a = 0; a < gen && ok; a++) ok = w.canDecor(i + a, j + b, 'ahsapCit') && !w.groundAt(i + a, j + b) && !w.agacVar(w.idx(i + a, j + b)) && !w.nearWater(i + a, j + b);
+      if (ok) en = [i, j];
+    }
+    return en;
+  };
+  const bahce = bosYer(4, 4);
+  if (bahce) {
+    const [x, z] = bahce, cit: [number, number][] = [];
+    for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) if ((a % 3 === 0 || b % 3 === 0) && !(a === 3 && b === 2)) cit.push([x + a, z + b]);
+    w.placeDecor(cit, 'ahsapCit');
+    w.placeDecor([[x + 1, z + 1], [x + 2, z + 2]], 'cicek', 2);
+  }
+  const duvar = bosYer(4, 1);
+  if (duvar) w.placeDecor(Array.from({ length: 4 }, (_, a) => [duvar[0] + a, duvar[1]] as [number, number]), 'tasDuvar');
   return w;
 }
 

@@ -14,7 +14,7 @@ import { SEHIR_HABER } from '../data/sehirHaber';
 import { enSussuz } from './bul';
 import { TOPLU, TOPLU_METIN } from '../data/topluTasima';
 import { OLAY, OLAY_SAAT, saatte } from '../data/olaylar';
-import { obekSiniri, susHaritada, SUSLAR, SUS_FIRCA, SUS_SIRASI, SUS_SINIR, type SusId } from '../data/suslar';
+import { citMi, obekSiniri, susHaritada, SUSLAR, SUS_FIRCA, SUS_SIRASI, SUS_SINIR, type SusId } from '../data/suslar';
 import { classifyTile, MAX_BUILD_SLOPE, clearTrees, cornerHeight, generateFlatTerrain, generateTerrain, heightAt, isBuildable, Tile, tileAt, tileSlope, type Terrain } from './terrain';
 import { hash2, Rng } from './rng';
 import { clamp } from './math';
@@ -79,7 +79,7 @@ import { KOMSULAR, type KomsuId } from '../data/komsular';
 import { AKADEMI, AKADEMI_METIN, type AkademiId } from '../data/akademi';
 import { gocHaberSaati, gocYolu } from './goc';
 import { BALIK_NO, tekneRed, tekneYeri } from './tekne';
-import { CAY_NO, kordonEgri, kordonGezi, kordonPlani, KIYI_NO, KORDON_NO, type KordonDugum, type KordonEgri, type KordonGezi, type KordonPlani } from './kordon';
+import { CAY_NO, citVar, kordonEgri, kordonGezi, kordonPlani, KIYI_NO, KORDON_NO, type KordonDugum, type KordonEgri, type KordonGezi, type KordonPlani } from './kordon';
 import { KIYI_CIZIM, KORDON } from '../data/kordon';
 import { dugunSaatleri, dugunTuru } from './dugun';
 import { kurakTahmini, rampaOlan, merkezOf, universiteVar, uzayHaberi, uzayKayit, uzaySaat, uzayYukle, yeniUzay } from './uzay';
@@ -3300,7 +3300,8 @@ export class World {
     if (this.roads[k] || this.zones[k] || this.buildingAt(i, j) || this.terrain.streams[k] || this.railBlocks(i, j)) return false;
     if (g === Tile.Water || g === Tile.Rock || g === Tile.Snow) return false;
     if (tileSlope(this.terrain, i, j) > MAX_ROAD_SLOPE) return false; // dik yamaca süs ve plaj olmaz
-    if (id === 'cayBahcesi' ? this.ground[k] === KORDON_NO : (id === 'kordon' || id === 'kordonSade') && this.decor[k] === CAY_NO) return false;
+    // Kordon dar bir yürüyüş yoludur: çay bahçesi, çit ve duvar orayı kapatmasın
+    if (id === 'cayBahcesi' || citMi(id) ? this.ground[k] === KORDON_NO : (id === 'kordon' || id === 'kordonSade') && (this.decor[k] === CAY_NO || citVar(this, k))) return false;
     if (def.katman === 'zemin') {
       if (this.paths[k] || this.ground[k] === SUS_SIRASI.indexOf(id) + 1) return false;
       return !def.kiyida || this.nearWater(i, j);
