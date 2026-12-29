@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { GeoBuilder } from './geo';
 
+/** Levha önce 0,95 boyundaydı; kullanıcı yarısını istedi (SORULAR 282). */
+const BOY = 0.5;
+
 /** Toplanma tabelası (SORULAR 270): yeşil levha, ortaya bakan dört ok ve üç kişi; iki yüzü de aynı. Ön yüz +z. */
 export function toplanmaTabelasi(): THREE.BufferGeometry {
   // Dik levha yandan ışık alır: renkler parlak ki uzaktan okunsun
@@ -24,5 +27,5 @@ export function toplanmaTabelasi(): THREE.BufferGeometry {
       sekil([[x - 0.036 * b, 0.042 * b], [x + 0.036 * b, 0.042 * b], [x + 0.031 * b, -0.12], [x - 0.031 * b, -0.12]]);
     }
   }
-  return g.build();
+  return g.build().scale(BOY, BOY, BOY);
 }
