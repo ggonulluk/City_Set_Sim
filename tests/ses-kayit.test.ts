@@ -70,10 +70,11 @@ describe('okunan cümleler tarayıcı sesine düşmez (Not 135)', () => {
       const r = HIZMET_RED[k];
       expect(okunur(HIZMET_RED_SOZ[k] ?? (typeof r === 'string' ? r : r(HIZMETLER.park.ad))), k).toEqual([]);
     }
-    for (const id of ['ayasofya', 'galata', 'kizkulesi', 'izmirSaat', 'asansor', 'kadifekale'] as const) {
+    for (const id of ['ayasofya', 'galata', 'kizkulesi', 'izmirSaat', 'asansor', 'kadifekale', 'ankaraKalesi', 'birinciMeclis'] as const) {
       expect(okunur(`${HIZMETLER[id].ad}. ${IKONIK_METIN.dogruSoz}`)).toEqual([]);
       expect(okunur(`${HIZMETLER[id].ad}. ${IKONIK_METIN.ipucuSoz}`)).toEqual([]);
     }
+    for (const s of [IKONIK_METIN.saygiDogru, IKONIK_METIN.saygiIpucu]) expect(okunur(`${HIZMETLER.anitkabir.ad}. ${s}`)).toEqual([]);
     for (const e of EKIPLER) expect(okunur(`${EKIP_METIN.yanlisSoz} ${e.ad}. ${EKIP_METIN.tekrar}`), e.ad).toEqual([]);
     expect(okunur(EKIP_METIN.dogruSoz)).toEqual([]);
     expect(okunur(ipucuSozu(T.butce.kilitli(250)))).toEqual([]);

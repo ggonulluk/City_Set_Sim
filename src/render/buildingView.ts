@@ -11,6 +11,7 @@ import { gfx } from './quality';
 import { CATI_DEGIL, DUKKAN, dukkanYap } from './dukkan';
 import { stadyumModel } from './stadyum';
 import { haydarpasaModel, trenGariModel } from './gar';
+import { anitkabirModel, ankaraKalesiModel, birinciMeclisModel } from './ankara';
 import { asansorModel, izmirSaatModel, kadifekaleModel } from './izmir';
 import { GeoBuilder } from './geo';
 import { kanat } from './tekne';
@@ -1784,6 +1785,9 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
   'hizmet-izmirSaat': izmirSaatModel,
   'hizmet-asansor': asansorModel,
   'hizmet-kadifekale': kadifekaleModel,
+  'hizmet-anitkabir': anitkabirModel,
+  'hizmet-ankaraKalesi': ankaraKalesiModel,
+  'hizmet-birinciMeclis': birinciMeclisModel,
   'hizmet-galata': () => {
     const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, BASE).box(0.94, 0.02, 0.94, 0, 0, 0, '#cfc6b4');
     const TAS = '#b9a68a', SIRA = '#a8957a', PEN = '#4a3a2c';
@@ -2956,7 +2960,7 @@ export class BuildingView {
           float hs = fract(sin(dot(ip, vec2(12.9898, 78.233))) * 43758.5453);
           float row = fract(sin(dot(ip + (position.xy + vec2(position.z, 0.0)) * 7.0, vec2(39.3468, 11.135))) * 24634.6345);
           if (glow > 0.0305 && glow < 0.0345) transformed.y -= (glow - ${BAYRAK.isaret}) * ${(BAYRAK.in / BAYRAK.boy).toFixed(1)} * uYarim; // 10 Kasım: bayrak yarıda
-          vGlow = glow * step(0.05, glow) * step(0.25, hs) * step(0.3, row);
+          vGlow = glow > 1.5 ? 0.35 : glow * step(0.05, glow) * step(0.25, hs) * step(0.3, row); // 1.5 üstü: bütünüyle ışıklandırılan yapı (Anıtkabir)
           for (int kk = 0; kk < ${KARANLIK_EN_COK}; kk++) vGlow *= step(uKaranlik[kk].z, distance(ip, uKaranlik[kk].xy));
           vObjP = position; vObjN = normal; vHs = hs; vRawGlow = glow;
           // Bölgedeki binaları gizle: dairenin içindeki binalar yere yassılaşır, yalnızca taban izi kalır.

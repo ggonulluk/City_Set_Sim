@@ -88,6 +88,9 @@ export const HIZMET_FIYAT: Record<HizmetId, { fiyat: number; bakim: number; turi
   izmirSaat: { fiyat: 800, bakim: 20, turizm: 150 },
   asansor: { fiyat: 800, bakim: 20, turizm: 150 },
   kadifekale: { fiyat: 1200, bakim: 30, turizm: 200 },
+  anitkabir: { fiyat: 2000, bakim: 40 },
+  ankaraKalesi: { fiyat: 1500, bakim: 35, turizm: 230 },
+  birinciMeclis: { fiyat: 900, bakim: 25, turizm: 160 },
   beylerbeyi: { fiyat: 1000, bakim: 25, turizm: 170 },
   buyukAnit: { fiyat: 3000, bakim: 60, turizm: 400 },
   saat: { fiyat: 1200, bakim: 30, turizm: 150 },
@@ -133,9 +136,9 @@ export const TURIZM = { cesitBonus: 0.06, enCokBonus: 0.48, turistBasi: 5, gelir
  */
 export const KILITLER: { nufus: number; hizmet?: HizmetId[]; yol?: number[]; kavsak?: number[]; ray?: number[] }[] = [
   { nufus: 0, hizmet: ['park', 'okul', 'sukulesi', 'ruzgar', 'polis', 'itfaiye', 'cami', 'kilise', 'dondurma', 'heykel', 'basketbol', 'saglikOcagi'], yol: [1, 2, 13], kavsak: [0, 1] },
-  { nufus: 100, hizmet: ['hastane', 'belediye', 'banka', 'postane', 'lokanta', 'sinema', 'tarla', 'ambar', 'firin', 'market', 'tasocagi', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'barinak', 'yagmurdeposu', 'kutuphane', 'tenis', 'pazar', 'galata', 'kizkulesi', 'izmirSaat', 'asansor'], ray: [2], yol: [7, 10, 11] },
+  { nufus: 100, hizmet: ['hastane', 'belediye', 'banka', 'postane', 'lokanta', 'sinema', 'tarla', 'ambar', 'firin', 'market', 'tasocagi', 'ciftlik', 'bahce', 'balikci', 'benzinci', 'tamirci', 'barinak', 'yagmurdeposu', 'kutuphane', 'tenis', 'pazar', 'galata', 'kizkulesi', 'izmirSaat', 'asansor', 'birinciMeclis'], ray: [2], yol: [7, 10, 11] },
   { nufus: 150, hizmet: ['liman'] },
-  { nufus: 250, hizmet: ['lise', 'gunes', 'restoran', 'anit', 'saat', 'otel', 'kargo', 'maden', 'santral', 'geridonusum', 'havuz', 'ayasofya', 'sultanahmet', 'suleymaniye', 'topkapi', 'beylerbeyi', 'trenGari', 'kadifekale'], yol: [3, 12], kavsak: [2, 4], ray: [1, 7] },
+  { nufus: 250, hizmet: ['lise', 'gunes', 'restoran', 'anit', 'saat', 'otel', 'kargo', 'maden', 'santral', 'geridonusum', 'havuz', 'ayasofya', 'sultanahmet', 'suleymaniye', 'topkapi', 'beylerbeyi', 'trenGari', 'kadifekale', 'anitkabir', 'ankaraKalesi'], yol: [3, 12], kavsak: [2, 4], ray: [1, 7] },
   { nufus: 500, hizmet: ['baraj', 'aritma', 'otogar', 'avm', 'konser', 'muze', 'dolmabahce', 'haydarpasa'], ray: [3], kavsak: [3], yol: [5, 6, 8, 9] },
   { nufus: 800, hizmet: ['universite', 'lunapark', 'kayak', 'buyukAnit'], ray: [5] },
   { nufus: 1000, hizmet: ['havalimani', 'teknoloji', 'firlatma'] },

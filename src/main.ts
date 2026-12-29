@@ -459,6 +459,11 @@ function ikonikHaber(id: HizmetIdT): void {
   if (!HIZMETLER[id].gercekYer) return;
   const b = [...world.buildings.values()].find((x) => x.service === id);
   if (!b) return;
+  if (HIZMETLER[id].saygi) { // alkış ve turist cümlesi yok
+    const s = `${HIZMETLER[id].ad}. ${gercekYerde(id, b.i, b.j, world.size) ? IKONIK_METIN.saygiDogru : IKONIK_METIN.saygiIpucu}`;
+    hud.say(s, b.i, b.j, 'yapim', undefined, s);
+    return;
+  }
   if (gercekYerde(id, b.i, b.j, world.size)) {
     hud.say(IKONIK_METIN.dogru(HIZMETLER[id].ad), b.i, b.j, 'yapim', undefined, `${HIZMETLER[id].ad}. ${IKONIK_METIN.dogruSoz}`);
     setTimeout(() => sound.play('alkis'), 600);

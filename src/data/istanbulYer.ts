@@ -56,6 +56,9 @@ export const IZMIR_YER = {
 
 /** Ankara'da tanınır yerler (harita testleri): [boylam, enlem]. */
 export const ANKARA_YER = {
+  anitkabir: [32.8370, 39.9252],
+  kale: [32.8650, 39.9417],
+  meclis: [32.8540, 39.9420],
   kizilay: [32.854, 39.921],
   ulus: [32.854, 39.942],
   akkopru: [32.835, 39.95],

@@ -1,3 +1,5 @@
+import { HIZMET_FIYAT } from '../src/data/ekonomi';
+import { gezilecek } from '../src/sim/pazarOtel';
 import { describe, expect, it } from 'vitest';
 import { HIZMET_GRUPLARI } from '../src/data/menu';
 import { SERVICE_MODELS } from '../src/render/buildingView';
@@ -119,6 +121,7 @@ describe('Türkiye şehir haritaları (SORULAR 254)', () => {
 
   it('şehir yapıları yalnızca kendi haritasında, birer tane, kendi sekmesinde; modelleri bütçede', () => {
     expect(yapilar.filter((x) => HIZMETLER[x].harita!.includes('izmir'))).toEqual(['izmirSaat', 'asansor', 'kadifekale']);
+    expect(yapilar.filter((x) => HIZMETLER[x].harita!.includes('ankara'))).toEqual(['anitkabir', 'ankaraKalesi', 'birinciMeclis']);
     for (const id of yapilar) {
       const h = HIZMETLER[id].harita![0];
       expect([hizmetVar(id, 'gunumuz', h), hizmetVar(id, 'gunumuz', 'istanbul'), hizmetVar(id, 'gunumuz', 'vadi'), HIZMETLER[id].tek]).toEqual([true, false, false, true]);
@@ -128,9 +131,9 @@ describe('Türkiye şehir haritaları (SORULAR 254)', () => {
     }
   });
 
-  it('gerçek yerine kurulur, "doğru yer" olur; üçü birlikte sığar, patika yeter, kayıttan döner', () => {
-    const w = new World(42, N, { map: 'izmir' }); w.mode = 'serbest';
-    for (const id of yapilar) {
+  it.each([['izmir', 128], ['ankara', 128], ['ankara', 64]] as const)('%s %i: gerçek yerine kurulur, "doğru yer" olur; üçü birlikte sığar, patika yeter, kayıttan döner', (map, N) => {
+    const w = new World(42, N, { map }), yapi = yapilar.filter((x) => HIZMETLER[x].harita!.includes(map)); w.mode = 'serbest';
+    for (const id of yapi) {
       const l = gercekKareler(w, id); expect(l.length, id).toBeGreaterThan(0);
       const [x, z] = gercekKare(id, N)!, uz = (k: number) => Math.hypot((k % N) + 0.5 - x, Math.floor(k / N) + 0.5 - z), k = l.reduce((a, b) => (uz(b) < uz(a) ? b : a));
       expect(uz(k), id).toBeLessThan(4);
@@ -142,7 +145,13 @@ describe('Türkiye şehir haritaları (SORULAR 254)', () => {
       expect(w.serviceConnected(b), id).toBe(true);
     }
     const g = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
-    for (const id of yapilar) expect(g.serviceCount(id), id).toBe(1);
+    for (const id of yapi) expect(g.serviceCount(id), id).toBe(1);
+  });
+
+  it('Anıtkabir turist, otel ve para getirmez; 1900\'de kurulmaz', () => {
+    const d = HIZMETLER.anitkabir;
+    expect([d.saygi, d.turistik, d.eglence, HIZMET_FIYAT.anitkabir.turizm, gezilecek('anitkabir')]).toEqual([true, undefined, undefined, undefined, false]);
+    expect([hizmetVar('anitkabir', '1900', 'ankara'), hizmetVar('birinciMeclis', '1900', 'ankara'), hizmetVar('ankaraKalesi', '1900', 'ankara')]).toEqual([false, false, true]);
   });
 
   it('kapatınca şehir yapıları kurulamaz, İstanbul etkilenmez', () => {

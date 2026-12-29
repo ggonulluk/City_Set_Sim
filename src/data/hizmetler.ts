@@ -2,7 +2,7 @@ import { GAR } from './gar';
 import { GEMI_METIN } from './gemi';
 import { KOY_METIN } from './koy';
 import { HAVALIMANI } from './havalimani';
-import { ISTANBUL_YER, IZMIR_YER, sehirKare } from './istanbulYer';
+import { ISTANBUL_YER, ANKARA_YER, IZMIR_YER, sehirKare } from './istanbulYer';
 import { HARITALAR, SEHIRLER, type MapType } from './haritalar';
 import type { Cag } from './binalar';
 /**
@@ -67,7 +67,7 @@ export const IHTIYAC_BILGI: Record<Ihtiyac, { ad: string; ikon: string; renk: st
 export type HizmetId = 'park' | 'okul' | 'lise' | 'universite' | 'hastane' | 'itfaiye' | 'polis' | 'belediye' | 'banka' | 'cami' | 'kilise' | 'sukulesi' | 'aritma' | 'ruzgar' | 'gunes' | 'otogar' | 'lunapark' | 'stadyum' | 'kayak' | 'restoran'
   | 'postane' | 'kargo' | 'dondurma' | 'lokanta' | 'sinema' | 'avm' | 'konser' | 'muze' | 'heykel' | 'anit' | 'buyukAnit' | 'saat' | 'santral' | 'ciftlik' | 'bahce' | 'balikci' | 'benzinci' | 'tamirci' | 'liman'
   | 'tarla' | 'ambar' | 'firin' | 'market' | 'tasocagi' | 'maden' | 'geridonusum' | 'barinak' | 'baraj' | 'yagmurdeposu' | 'kutuphane' | 'basketbol' | 'tenis' | 'havuz'
-  | 'ayasofya' | 'sultanahmet' | 'suleymaniye' | 'galata' | 'kizkulesi' | 'havalimani' | 'topkapi' | 'dolmabahce' | 'beylerbeyi' | 'pazar' | 'otel' | 'teknoloji' | 'firlatma' | 'haydarpasa' | 'trenGari' | 'saglikOcagi' | 'izmirSaat' | 'asansor' | 'kadifekale';
+  | 'ayasofya' | 'sultanahmet' | 'suleymaniye' | 'galata' | 'kizkulesi' | 'havalimani' | 'topkapi' | 'dolmabahce' | 'beylerbeyi' | 'pazar' | 'otel' | 'teknoloji' | 'firlatma' | 'haydarpasa' | 'trenGari' | 'saglikOcagi' | 'izmirSaat' | 'asansor' | 'kadifekale' | 'anitkabir' | 'ankaraKalesi' | 'birinciMeclis';
 
 export interface HizmetTanimi {
   ad: string;
@@ -101,6 +101,8 @@ export interface HizmetTanimi {
   kaya?: boolean;
   /** Eğlence yeri (Not 26): refahın "eğlence çeşitliliği" parçasına sayılır. */
   eglence?: boolean;
+  /** Anma yeri (SORULAR 254): kurulunca alkış yok, turist ve para cümlesi yok. */
+  saygi?: boolean;
   /** Turistik yer (Not 29): şehir dışına yol varsa turist çeker. */
   turistik?: boolean;
   /** Gürültülü: 2 kare yakınındaki evlerin refahını biraz düşürür (konser, stadyum, lunapark). Sayı: yarıçap (havalimanı). */
@@ -225,6 +227,10 @@ export const HIZMETLER: Record<HizmetId, HizmetTanimi> = {
   izmirSaat: { ad: 'İzmir Saat Kulesi', ikon: '🕰️', boyut: 1, kapsam: { mutluluk: [8, 0.8] }, ziyaret: 16, calisan: 4, meslek: 'Rehber', turistik: true, harita: ['izmir'], tek: true, gercekYer: IZMIR_YER.saatKulesi, ipucu: 'İzmir Saat Kulesi: yüz yıldan eski, incecik taş kule. Dibinde küçük çeşmeler var. Gerçek yeri Konak, körfezin kıyısı. Patika da yeter' },
   asansor: { ad: 'Tarihî Asansör', ikon: '🔼', boyut: 1, kapsam: { mutluluk: [8, 0.8] }, ziyaret: 16, calisan: 4, meslek: 'Rehber', turistik: true, harita: ['izmir'], tek: true, gercekYer: IZMIR_YER.asansor, ipucu: 'Tarihî Asansör: aşağıdaki sokağı tepedeki sokağa bağlar. Eskiden buharla çalışırdı, şimdi elektrikle çalışır. Gerçek yeri Karataş, Konak\'ın batısı. Patika da yeter' },
   kadifekale: { ad: 'Kadifekale', ikon: '🏰', boyut: 2, kapsam: { mutluluk: [12, 1] }, ziyaret: 24, calisan: 8, meslek: 'Rehber', turistik: true, harita: ['izmir'], tek: true, gercekYer: IZMIR_YER.kadifekale, ipucu: 'Kadifekale: tepedeki çok eski kale. Surlarından bütün körfez görünür. Gerçek yeri Konak\'ın arkasındaki tepe. Patika da yeter' },
+  // SORULAR 254, karar D: Anıtkabir turistik sayılmaz (para, turist, otel yok), alkış çalmaz
+  anitkabir: { ad: 'Anıtkabir', ikon: '🏛️', boyut: 3, duzle: true, kapsam: { egitim: [14, 0.5] }, ziyaret: 30, calisan: 12, meslek: 'Görevli', saygi: true, harita: ['ankara'], tek: true, gercekYer: ANKARA_YER.anitkabir, caglar: ['1950', 'gunumuz', 'gelecek'], ipucu: 'Anıtkabir: Cumhuriyet\'in kurucusu Atatürk burada yatıyor. İnsanlar onu saygıyla ziyaret eder' },
+  ankaraKalesi: { ad: 'Ankara Kalesi', ikon: '🏰', boyut: 3, kapsam: { mutluluk: [14, 1] }, ziyaret: 26, calisan: 8, meslek: 'Rehber', turistik: true, harita: ['ankara'], tek: true, gercekYer: ANKARA_YER.kale, ipucu: 'Ankara Kalesi: şehrin en eski yeri. Surlarında kırk iki burç var, içinde eski evler durur. Patika da yeter' },
+  birinciMeclis: { ad: 'Birinci Meclis', ikon: '📜', boyut: 2, kapsam: { egitim: [10, 0.5], mutluluk: [10, 0.6] }, ziyaret: 20, calisan: 6, meslek: 'Rehber', turistik: true, harita: ['ankara'], tek: true, gercekYer: ANKARA_YER.meclis, caglar: ['1950', 'gunumuz', 'gelecek'], ipucu: 'Birinci Meclis: ülkenin ilk meclisi 23 Nisan 1920\'de burada açıldı. Şimdi müze. Gerçek yeri Ulus. Patika da yeter' },
   // SORULAR 236: sırtı raya döner (`data/gar.ts`)
   trenGari: { ad: 'Tren garı', ikon: '🚂', boyut: 1, uzun: 3, kapsam: {}, rayYani: true, calisan: 10, meslek: 'Makinist', ipucu: 'Tren garı: tren rayının yanına kurulur, istasyonu da içindedir. Uzaktaki evlerden bile yolcu gelir' },
   // SORULAR 239: gar. Raysız da kurulur; model `render/gar.ts`
@@ -289,7 +295,7 @@ export const HIZMET_RED_SOZ: Partial<Record<HizmetRed, string>> = {
 };
 
 export const HIZMET_SIRASI: HizmetId[] = ['park', 'okul', 'lise', 'universite', 'hastane', 'itfaiye', 'polis', 'belediye', 'banka', 'postane', 'kargo', 'cami', 'kilise', 'sukulesi', 'aritma', 'ruzgar', 'gunes', 'otogar', 'lunapark', 'stadyum', 'restoran', 'kayak',
-  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'ambar', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'liman', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'basketbol', 'tenis', 'havuz', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'havalimani', 'topkapi', 'dolmabahce', 'beylerbeyi', 'pazar', 'otel', 'teknoloji', 'firlatma', 'haydarpasa', 'trenGari', 'saglikOcagi', 'izmirSaat', 'asansor', 'kadifekale'];
+  'dondurma', 'lokanta', 'sinema', 'avm', 'konser', 'muze', 'heykel', 'anit', 'saat', 'buyukAnit', 'tarla', 'ambar', 'firin', 'market', 'tasocagi', 'maden', 'santral', 'ciftlik', 'bahce', 'balikci', 'liman', 'benzinci', 'tamirci', 'geridonusum', 'barinak', 'kutuphane', 'basketbol', 'tenis', 'havuz', 'baraj', 'yagmurdeposu', 'ayasofya', 'sultanahmet', 'suleymaniye', 'galata', 'kizkulesi', 'havalimani', 'topkapi', 'dolmabahce', 'beylerbeyi', 'pazar', 'otel', 'teknoloji', 'firlatma', 'haydarpasa', 'trenGari', 'saglikOcagi', 'izmirSaat', 'asansor', 'kadifekale', 'anitkabir', 'ankaraKalesi', 'birinciMeclis'];
 
 /** Sağlık ocakları 1961'deki yasayla kuruldu; önceki mahalle sağlık yapısı. */
 const DISPANSER = { ad: 'Dispanser', ipucu: 'Dispanser: mahallenin küçük sağlık yapısı. Evler büyür, apartmanlar ise hastane ister' };
@@ -343,6 +349,8 @@ export const IKONIK_METIN = {
   /** Not 135: okunan hâller (ad ayrı cümle olarak önce okunur). */
   dogruSoz: 'Doğru yer! Gerçek yeri tam burası. Turistler daha çok gelecek',
   ipucuSoz: 'Kuruldu. İpucu: gerçek yerine kursan turistler daha çok gelir',
+  saygiDogru: 'Gerçek yeri tam burası, Anıttepe',
+  saygiIpucu: 'Kuruldu. Gerçek yeri Anıttepe',
 };
 
 /** Yapının gerçek yeri, kendi haritasında kare koordinatı (yoksa null). */

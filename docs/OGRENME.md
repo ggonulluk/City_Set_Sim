@@ -1175,3 +1175,6 @@ Su kaynayınca buhar olur ve çok daha fazla yer kaplamak ister. Kapalı bir sil
 
 ## 465. Bilgisayar nehrin yolunu nasıl bulur?
 Su hep en kolay yoldan, alçağa doğru akar. Bilgisayara da aynı kuralı verdik: yüksek yerden geçmek pahalı, alçaktan geçmek ucuz. Sonra "başlangıçtan bitişe en ucuz yolu bul" dedik. Bu yönteme Dijkstra denir; telefondaki yol tarifi de benzer bir yöntem kullanır. Ankara Çayı'nın haritadaki yatağını böyle bulduk.
+
+## 466. Küçük model gerçeğine nasıl benzer?
+Her taşı çizmek gerekmez. Göz önce birkaç ipucuna bakar: genel oran, tekrar eden parçanın sayısı ve renk. Anıtkabir'i tanıtan şey önündeki 8 sütun ve uzun meydanı, Kale'yi tanıtan şey sık dizilmiş burçları, Meclis'i tanıtan şey pembe taşı ve geniş saçağıdır. Biz de üçgenlerimizi bu ipuçlarına harcadık: bir modelin en çok 5000 üçgeni var.
