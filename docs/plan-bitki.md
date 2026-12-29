@@ -1,6 +1,6 @@
 # Süs ağacı ve çiçek ayrıntısı (SORULAR 266)
 
-**Durum (2026-12-29): A-D onaylı, 1. adım yapıldı, sırada 2. adım.** Taslak: `docs/gorsel-bitki-taslak.png` (oyunun kendi çizimiyle, ayrı bir kopyada).
+**Durum (2026-12-29): A-D onaylı, iki adım da yapıldı, plan bitti.** Taslak: `docs/gorsel-bitki-taslak.png` (oyunun kendi çizimiyle, ayrı bir kopyada).
 
 ## Amaç
 Süs ağacı ve çiçek bugün tek kalıp, yalnızca rengi değişiyor. Yakından bakınca türü anlaşılsın: çocuk laleyi papatyadan ayırabilsin.
@@ -43,3 +43,8 @@ Süs ağacı ve çiçek bugün tek kalıp, yalnızca rengi değişiyor. Yakında
 - Bina ve ağaçların görüş süzgeci (`Suzgec`, gorus.ts) süslere de bağlandı: `SUS_ELEME` (`acik: false` eskisi), `DecorView.suz()`; `tests/sus-eleme.test.ts`. Yalnızca çiçek ve ağaç değil, yerinde duran bütün süsler süzülür; sallanan tekne, duman ve yüzenler eskisi gibi.
 - Ölçüm (telefon boyu, Yüksek; aşırı dolu şehir, üçgen): görüş 8'de 2,95 milyon → 0,68 milyon; 25'te 3,10 → 1,55; 40'ta 3,14 → 2,86. Deneme şehrinde 638 bin → 616 bin.
 - Eski ve yeni görüntü yan yana karşılaştırıldı, kaydırınca kenarda eksik süs görülmedi. Görev Merkezi'nin küçük penceresi kendi yerini ayrıca süzer.
+
+### 2. adım: yapıldı
+- `src/render/bitki.ts`: `BITKI` (`acik: false` eski sade modeller), görüş yüksekliği 30'un altında ayrıntılı, uzaklaşırken 32'de sadeye döner; en düşük grafikte hep sade. `tests/bitki.test.ts`, `docs/gorsel-bitki.png`.
+- Ölçüm (telefon boyu, Yüksek; aşırı dolu şehir): görüş 8'de 716 bin üçgen (1. adımdan önce 2,95 milyon), 25'te 1,89 milyon (önce 3,10). Deneme şehrinde fark %1'in altında. Çizim çağrısı en çok 24 artar.
+- Bakılanlar: sonbahar (mimoza ve salkımın yaprağı renk alır), kar, yıkım parlatması, 1900, geçiş anı (29 ve 33'te biçim farkı seçilmiyor). Salkım gövdesindeki çatlak kapandı.

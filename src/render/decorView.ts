@@ -1,3 +1,4 @@
+import { AGAC_ES, AGAC_TUR, bitki, bitkiYakin, CICEK_ES, CICEK_TUR, type BitkiModel } from './bitki';
 import { agacMevsim } from './mevsimBoya';
 import * as THREE from 'three';
 import { plajSaati } from '../data/hizmetler';
@@ -27,12 +28,17 @@ import { CAY_SEKI, cayAmpul, cayBahcesi, cayKisi, cayYaprak } from './cayBahcesi
 import { simitci, simitMusteri, simitTezgahi } from './simit';
 
 /** Bir süs çeşidinin modeli (kare merkezine göre, +z öne bakar). */
-type Model = 'gise' | 'yayaUst' | 'yayaUstOto' | 'yayaUst2' | 'yayaUstOto2' | 'otobusDurak' | 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
+type Model = BitkiModel | 'gise' | 'yayaUst' | 'yayaUstOto' | 'yayaUst2' | 'yayaUstOto2' | 'otobusDurak' | 'cicekSap' | 'cicekTac' | 'agacGovde' | 'agacTac' | 'parkZemin' | 'parkKat' | 'parkAraba' | 'caliOrta' | 'caliKol' | 'bank' | 'lambaDirek' | 'lambaBas' | 'isik' | 'cesme' | 'oyun'
   | 'kafe' | 'kiyiKenar' | 'semsiye0' | 'semsiye1' | 'semsiye2' | 'havlu' | 'yatan' | 'yuzen'
   | 'simitTezgah' | 'simitci' | 'simitMusteri' | 'kediEvi' | 'kiyiSeti'
   | 'kestaneTezgah' | 'kestaneler' | 'misirlar' | 'koz' | 'kozIsik' | 'kestaneci' | 'kestaneMusteri' | 'duman'
   | 'balikTekne' | 'balikFener' | 'balikUsta' | 'balikMusteri' | 'cayBahcesi' | 'cayYaprak' | 'cayAmpul' | 'cayKisi';
 
+/** Çiçek ve süs ağacı: yakında türüne göre ayrıntılı, uzakta sade. */
+const AYRINTI: ReadonlySet<Model> = new Set<Model>([...AGAC_TUR, ...CICEK_TUR].flatMap((x) => [`${x}G`, `${x}T`] as const));
+const SADE: ReadonlySet<Model> = new Set<Model>(['cicekSap', 'cicekTac', 'agacGovde', 'agacTac']);
+/** Mevsimle renk değiştiren modeller. */
+const YAPRAK: ReadonlySet<Model> = new Set<Model>(['agacTac', 'caliOrta', 'caliKol', 'cayYaprak', ...AGAC_TUR.flatMap((x) => [`${x}G`, `${x}T`] as const)]);
 /** SORULAR 266: ekran dışındaki süsler çizilmez. `acik: false`: eskisi gibi hepsi çizilir. */
 export const SUS_ELEME = { acik: true };
 /** Her karede yeri değişenler süzülmez (sırası sabit kalmalı, sayıları az). */
@@ -47,6 +53,7 @@ const CICEK_C = CICEK_RENK.map((c) => new THREE.Color(c));
 const AGAC_C = AGAC_RENK.map((c) => new THREE.Color(c));
 
 function model(m: Model, old = false): THREE.BufferGeometry {
+  if (AYRINTI.has(m)) return bitki(m as BitkiModel);
   const g = new GeoBuilder();
   // 1900 (Not 2, 40): kolsuz gaz lambası, tepede fener
   if (old && m === 'lambaDirek') return g.cylinder(0.03, 0.06, 0, 0, 0, '#2f4a3a', 8).cylinder(0.014, 0.46, 0, 0.06, 0, '#2f4a3a', 6).box(0.1, 0.015, 0.1, 0, 0.6, 0, '#2f4a3a').add(new THREE.ConeGeometry(0.06, 0.06, 4).rotateY(Math.PI / 4).translate(0, 0.64, 0), '#2f4a3a').build();
@@ -316,8 +323,9 @@ export class DecorView {
       this.seen = { d: v.decor, t: v.terrain, r: v.roads, p: v.paths, k: pk, z: v.zones };
       this.rebuild();
     }
+    this.yakin = bitkiYakin(viewH, this.yakin, gfx.level);
     if (near) this.suz();
-    for (const m of this.meshes.values()) m.visible = near;
+    for (const [m, x] of this.meshes) x.visible = near && !this.gizli(m);
     this.headMat.color.copy(DARK).lerp(WARM, night);
     this.glowMat.opacity = night * 0.35;
     const glow = this.meshes.get('isik');
@@ -371,10 +379,14 @@ export class DecorView {
     }
   }
 
+  /** Çiçek ve ağaçlar ayrıntılı mı çiziliyor (gölge de buna göre yenilenir). */
+  yakin = false;
+  /** Çiçek ve ağacın iki modelinden o an çizilmeyeni. */
+  private gizli(m: Model): boolean { return (this.yakin ? SADE : AYRINTI).has(m); }
   private suzgec = new Map<Model, Suzgec>();
   /** Görüş alanı değiştiyse ekrandaki süsleri yeniden seçer (Görev Merkezi penceresi de çağırır). */
   suz(): void {
-    for (const f of this.suzgec.values()) f.uygula();
+    for (const [m, f] of this.suzgec) if (!this.gizli(m)) f.uygula();
   }
 
   /** Sallanan tekneler: duruş matrisi (tekne ve ustalar ayrı döner), evre. */
@@ -561,7 +573,10 @@ export class DecorView {
           for (const [x, z, c] of spots(i, j, w.clumps(k))) {
             const r = hash2(i, j, 60 + c), s = 0.9 + r * 0.5;
             put('cicekSap', x, z, r * 6, s);
-            put('cicekTac', x, z, r * 6, s, undefined, CICEK_C[Math.floor(hash2(i, j, 70 + c) * CICEK_C.length)]);
+            const q = Math.floor(hash2(i, j, 70 + c) * CICEK_C.length), tur = CICEK_TUR[CICEK_ES[q]];
+            put('cicekTac', x, z, r * 6, s, undefined, CICEK_C[q]);
+            put(`${tur}G`, x, z, r * 6, s);
+            put(`${tur}T`, x, z, r * 6, s, undefined, CICEK_C[q]);
           }
           break;
         case 'susAgaci': {
@@ -569,7 +584,10 @@ export class DecorView {
           for (const [x, z, c] of spots(i, j, n)) {
             const r = hash2(i, j, 80 + c), s = (n === 1 ? 0.95 : 0.6) + r * 0.25;
             put('agacGovde', x, z, r * 6, s);
-            put('agacTac', x, z, r * 6 + extra, s, undefined, AGAC_C[Math.floor(hash2(i, j, 90 + c) * AGAC_C.length)]);
+            const q = Math.floor(hash2(i, j, 90 + c) * AGAC_C.length), tur = AGAC_TUR[AGAC_ES[q]];
+            put('agacTac', x, z, r * 6 + extra, s, undefined, AGAC_C[q]);
+            put(`${tur}G`, x, z, r * 6 + extra, s);
+            put(`${tur}T`, x, z, r * 6 + extra, s, undefined, AGAC_C[q]);
           }
           break;
         }
@@ -709,14 +727,14 @@ export class DecorView {
         }
       }
     }
-    for (const m of MODELS) {
+    for (const m of [...MODELS, ...AYRINTI]) {
       const mats = list.get(m) ?? [];
       let mesh = this.meshes.get(m);
       if (mesh && mesh.instanceMatrix.count < mats.length) { this.group.remove(mesh); mesh.dispose(); mesh = undefined; }
       if (!mesh) {
         if (!mats.length) continue;
         const cap = Math.max(32, mats.length * 2);
-        const mat = m === 'lambaBas' || m === 'cayAmpul' || m === 'balikFener' ? this.headMat : m === 'koz' ? this.kozMat : m === 'kozIsik' ? this.kozIsikMat : m === 'duman' ? this.dumanMat : m === 'isik' ? this.glowMat : m === 'agacTac' || m === 'caliOrta' || m === 'caliKol' || m === 'cayYaprak' ? this.yaprakMat : this.mat;
+        const mat = m === 'lambaBas' || m === 'cayAmpul' || m === 'balikFener' ? this.headMat : m === 'koz' ? this.kozMat : m === 'kozIsik' ? this.kozIsikMat : m === 'duman' ? this.dumanMat : m === 'isik' ? this.glowMat : YAPRAK.has(m) ? this.yaprakMat : this.mat;
         mesh = new THREE.InstancedMesh(model(m, this.world.cag === '1900'), mat, cap);
         mesh.castShadow = m !== 'isik' && m !== 'lambaBas' && m !== 'cayAmpul' && m !== 'balikFener' && m !== 'koz' && m !== 'kozIsik' && m !== 'duman';
         mesh.receiveShadow = m !== 'isik';

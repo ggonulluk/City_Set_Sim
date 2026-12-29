@@ -1127,3 +1127,6 @@ Baraj boşaldıkça daha az su verir. Boşalma hızını “o an gelen suya gör
 
 ## 449. Yenisini yazmadan önce eldekine bak
 Ekran dışını eleme işini yapan parça oyunda zaten vardı: binalar ve ağaçlar kullanıyordu, süsler ona bağlanmamıştı. Yeni bir sistem yazmak yerine süsleri ona bağlamak birkaç satır sürdü ve denenmiş bir parçayı kullandı. Bir işe başlarken “bunu bizde yapan var mı?” diye bakmak hem zamanı hem hatayı azaltır.
+
+## 450. Eşikte titremeyi önlemek
+Kamera 30'un altına inince ayrıntılı, üstüne çıkınca sade çiçek çizilseydi, tam sınırda duran oyuncuda modeller sürekli değişirdi. Bu yüzden iki ayrı eşik var: yaklaşırken 30, uzaklaşırken 32. Evdeki termostat da böyle çalışır: 21'de açılıp 22'de kapanır, yoksa kombi durmadan açılıp kapanırdı. Buna histerezis denir.

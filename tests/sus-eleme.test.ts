@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type * as THREE from 'three';
 import { DecorView, SUS_ELEME } from '../src/render/decorView';
 import { gorusAyarla, gorus, SUZGEC_PAY } from '../src/render/gorus';
+import { BITKI } from '../src/render/bitki';
 import { World } from '../src/sim/world';
 
 /** Her iki karede bir çiçek ya da ağaç dikili düz harita. */
@@ -12,10 +13,12 @@ function bahce(): World {
   w.placeDecor(c, 'cicek'); w.placeDecor(a, 'susAgaci');
   return w;
 }
-const kume = (v: DecorView) => v.group.children.filter((x): x is THREE.InstancedMesh => (x as THREE.InstancedMesh).isInstancedMesh);
+const kume = (v: DecorView) => v.group.children.filter((x): x is THREE.InstancedMesh => (x as THREE.InstancedMesh).isInstancedMesh && x.visible);
 const yerler = (m: THREE.InstancedMesh): string[] => Array.from({ length: m.count }, (_, k) => [...m.instanceMatrix.array.slice(k * 16, k * 16 + 16), ...(m.instanceColor?.array.slice(k * 3, k * 3 + 3) ?? [])].join());
 const adet = (v: DecorView) => kume(v).reduce((n, m) => n + m.count, 0);
-afterEach(() => { SUS_ELEME.acik = true; gorusAyarla(0, 0, Infinity); });
+// Burada yalnızca eleme sınanır; ayrıntılı modeller bitki.test.ts'te
+beforeEach(() => { BITKI.acik = false; });
+afterEach(() => { BITKI.acik = true; SUS_ELEME.acik = true; gorusAyarla(0, 0, Infinity); });
 
 describe('ekran dışındaki süsler çizilmez (SORULAR 266, 1. adım)', () => {
   it('görünen her süs, yeri ve rengiyle eski listede olduğu gibi çizilir; hiçbiri eksik kalmaz', () => {

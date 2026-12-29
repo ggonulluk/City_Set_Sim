@@ -54,7 +54,7 @@ export const SUS_FIRCA = { seyrekPay: 0.45, sik: 3 } as const;
 
 /** Gerçekçi renkler (tohumlu rastgele seçilir). */
 export const CICEK_RENK = ['#e0283c', '#ffd21f', '#9b7fd4', '#fbfbf6', '#f58fb0', '#ff8c1a', '#d6336c', '#6a8ee8'];
-export const AGAC_RENK = ['#ffb7c9', '#f6f1ee', '#c45ab3', '#f3d34a', '#d1452b', '#ff9fb8', '#e8e1ff'];
+export const AGAC_RENK = ['#ffb7c9', '#f6f1ee', '#c45ab3', '#f3d34a', '#d1452b', '#ff9fb8', '#b79cf0'];
 
 export interface Sus {
   ad: string;
