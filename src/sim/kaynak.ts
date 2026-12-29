@@ -1,4 +1,5 @@
 import { GEMI } from '../data/gemi';
+import { EKONOMI_USTA_METIN } from '../data/ekonomiUsta';
 import { HIZMET_FIYAT } from '../data/ekonomi';
 import type { Eylem } from '../data/eylem';
 import { HIZMETLER, type HizmetId } from '../data/hizmetler';
@@ -21,7 +22,9 @@ export interface KaynakBilgi {
   /** Boşa çalışan yapılar; `bakim` ayda ödenen (serbest oyunda 0). */
   bosa?: { id: HizmetId; adet: number; bakim: number };
   /** Yalnızca mal: şehir dışına satılan ve depoda bekleyen. */
-  satis?: { dis: number; depo: number };
+  satis?: { dis: number; depo: number; bekle?: number };
+  /** Dışarıdan alınan (SORULAR 255). */
+  ithal?: number;
   /** Depoda bekleyen mal yüzünden ayda eksilen vergi. */
   kayip?: number;
 }
@@ -77,6 +80,7 @@ export function kaynakBilgi(w: World, id: KaynakId): KaynakBilgi {
   }
   if (id === 'ekmek') {
     const g = w.gida, temel = { id, uretim: g.ekmek, istenen: g.ihtiyac };
+    if (g.ithal > 0) return { ...temel, ithal: g.ithal, durum: 'yeter', soz: EKONOMI_USTA_METIN.ticaret.ekmekGeliyor };
     if (g.ekmek < g.ihtiyac) {
       const s = w.ekmekSoz(), yer = w.koyYeri() ?? undefined;
       const eylem: Eylem | undefined = s === 'ekmekKis' ? undefined : s === 'ekmekKoyYok' ? { arac: 'konut', yog: 2 } : s === 'ekmekFirin' ? { arac: 'hizmet', hizmet: 'firin' }
@@ -96,6 +100,7 @@ export function kaynakBilgi(w: World, id: KaynakId): KaynakBilgi {
     return bosa ? { ...temel, durum: 'fazla', soz: bakimli(M.hammaddeFazla, bosa), bosa } : { ...temel, durum: 'yeter', soz: M.hammaddeYeter };
   }
   const temel = { id, uretim: h.mal, istenen: h.dukkan }, satis = sehirSatis(w);
+  if (h.ithal > 0) return { ...temel, uretim: h.mal + h.ithal, ithal: h.ithal, durum: 'yeter', soz: EKONOMI_USTA_METIN.ticaret.malGeliyor };
   if (h.mal < h.dukkan || !h.mal) {
     const s = w.goodsNext();
     return { ...temel, durum: 'az', soz: s === 'sanayi' ? M.malFabrika : M.malOcak, eylem: s === 'sanayi' ? { arac: 'sanayi' } : { arac: 'hizmet', hizmet: s } };
@@ -104,5 +109,17 @@ export function kaynakBilgi(w: World, id: KaynakId): KaynakBilgi {
     const kayip = Math.round(w.budgetPerDay().depo);
     return { ...temel, satis, durum: 'fazla', soz: kayip ? `${M.malDepo} ${M.depoVergi}` : M.malDepo, ...(kayip ? { kayip } : {}) };
   }
+  if (satis.dis > 0 && w.disSevk === 0) return { ...temel, satis: { dis: 0, depo: 0, bekle: satis.dis }, durum: 'yeter', soz: EKONOMI_USTA_METIN.ticaret.malBekliyor };
   return { ...temel, satis, durum: 'yeter', soz: satis.dis > 0 ? M.malDis : M.malYeter };
+}
+
+/** Eksik ekmeği şehirde üretmenin bedeli: kurulacak tarla ve fırınlar, aylık bakımı (yenileme payı içinde). */
+export function ekmekUretim(w: World): { kur: number; ay: number } | undefined {
+  const g = w.gida, eksik = g.ihtiyac - (g.ekmek - g.ithal);
+  if (eksik < 1) return undefined;
+  let firin = 0;
+  for (const x of calisanlar(w, (h) => HIZMETLER[h].zincir?.ekmek ?? 0)) firin += x.uretim;
+  const T = Math.ceil(Math.max(0, g.ihtiyac - g.bugday) / (HIZMETLER.tarla.zincir!.bugday! * w.kisCarpan)), F = Math.ceil(Math.max(0, g.ihtiyac - firin) / HIZMETLER.firin.zincir!.ekmek!);
+  const b = w.budgetPerDay(), oran = b.bakim > 0 ? (b.bakim - b.indirim + b.yenileme) / b.bakim : 1;
+  return { kur: T * HIZMET_FIYAT.tarla.fiyat + F * HIZMET_FIYAT.firin.fiyat, ay: (T * HIZMET_FIYAT.tarla.bakim + F * HIZMET_FIYAT.firin.bakim) * oran };
 }

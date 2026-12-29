@@ -1,6 +1,6 @@
 /** Gerçek ekonominin saf hesapları (SORULAR 255). Dalga tohumdan ve aydan çıkar: kayda yazılmaz, geri alma değiştirmez. */
-import { EKONOMI_USTA, type HibeKosul, type EkoDurum, type EkoOgut } from '../data/ekonomiUsta';
-import { Rng } from './rng';
+import { EKONOMI_USTA, TICARET, type TicaretMal, type TicaretOgut, type HibeKosul, type EkoDurum, type EkoOgut } from '../data/ekonomiUsta';
+import { hash2, Rng } from './rng';
 
 /** Şehrin dönemleri: her ayın hedefi −1 durgun, 0 olağan, 1 canlı. Gerektikçe uzar. */
 class Donemler {
@@ -55,6 +55,31 @@ export function yenilemePayi(bakim: number, yol: number, nufus: number): number 
   const Y = EKONOMI_USTA.yenileme;
   return (bakim + yol) * Y.oran * Math.min(1, Math.max(0, (nufus - Y.bas) / (Y.son - Y.bas)));
 }
+/** Dünya fiyatı (olağanın katı): eski fiyattan bir pay kalır, her ay yeni haber eklenir; hep olağana döner. Kayda yazılmaz. */
+export function dunyaFiyat(seed: number, ne: TicaretMal, ay: number): number {
+  const F = TICARET.fiyat;
+  if (!TICARET.acik) return 1;
+  let t = 0, k = 1;
+  for (let n = 0; n < 14; n++, k *= F.suren) if (ay - n > 0) t += k * (hash2(ay - n, ne === 'mal' ? 71 : 72, seed) * 2 - 1);
+  return Math.min(F.enCok, Math.max(F.enAz, 1 + t * F.oynak));
+}
+/** Oyuncunun ticaret seçimi ve bekleyen mal. `deger`: bekletilen malın olağan fiyatla vergisi. */
+export interface Ticaret { bekle: boolean; stok: number; deger: number; al: Record<TicaretMal, boolean> }
+export const yeniTicaret = (): Ticaret => ({ bekle: false, stok: 0, deger: 0, al: { ekmek: false, mal: false } });
+export const ticaretKayit = (t: Ticaret): number[] => [t.bekle ? 1 : 0, Math.round(t.stok), Math.round(t.deger), t.al.ekmek ? 1 : 0, t.al.mal ? 1 : 0];
+export function ticaretYukle(s: unknown): Ticaret {
+  if (!Array.isArray(s)) return yeniTicaret();
+  const [b, st, d, e, m] = s.map((x) => Math.max(0, Number(x) || 0));
+  return { bekle: b === 1, stok: st ?? 0, deger: d ?? 0, al: { ekmek: e === 1, mal: m === 1 } };
+}
+export function ticaretOgut(fiyat: number, dis: number, t: Ticaret, dolu: boolean): TicaretOgut {
+  if (t.bekle && dolu) return 'doldu';
+  if (t.stok >= 1 && fiyat >= TICARET.yuksek) return 'sat';
+  if (t.bekle) return 'bekliyor';
+  if (dis < 1 && t.stok < 1) return 'yok';
+  return fiyat <= TICARET.dusuk ? 'beklet' : 'olagan';
+}
+
 /** Başarı hibesinin sayacı: `maske` son ayların iyi (1) / kötü (0) dizisi, `n` bakılan ay, `destek` bu ay kasa boşaldı mı. */
 export interface Hibe { maske: number; n: number; destek: boolean }
 export const yeniHibe = (): Hibe => ({ maske: 0, n: 0, destek: false });

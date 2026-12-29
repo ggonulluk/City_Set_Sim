@@ -331,6 +331,12 @@ html, body {
 .budget.ekoda h4 { line-height: 30px; }
 .eko { clear: both; }
 .budget .eko h5 { margin: 12px 0 4px; font-size: 14px; }
+.esekme { display: flex; gap: 6px; padding-top: 6px; }
+.esekme button { flex: 1; min-height: 40px; border: 0; border-radius: 12px; background: #eef4f7; color: #40606f; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.esekme button.active { background: #24506a; color: #fff; }
+.eko .taxes button { min-height: 40px; }
+.budget .efiyat { margin-bottom: 6px; }
+.esatir + .esatir { margin-top: 3px; }
 .eko .ehava { font-size: 16px; }
 .eko svg { display: block; width: 100%; height: auto; margin-top: 4px; }
 .eko svg text { font-size: 12px; font-weight: 700; fill: #24506a; }

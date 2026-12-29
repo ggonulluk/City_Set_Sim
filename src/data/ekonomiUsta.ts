@@ -25,6 +25,28 @@ export const EKONOMI_USTA = {
   hibe: { acik: true, ay: 24, gerek: 22, refah: 60, trafik: 0.45, pay: 0.5, enCok: 10_000, saat: 18 },
 };
 
+/**
+ * Dış ticaret (SORULAR 255, 2. adım). `acik: false`: fiyat hep olağan, seçenek ve sekme yok.
+ * Fiyat olağanın katıdır (`enAz`..`enCok`); her ay eski fiyatın `suren` payı kalır, `oynak` kadar yeni haber eklenir.
+ */
+export const TICARET = {
+  acik: true,
+  fiyat: { suren: 0.8, oynak: 0.135, enAz: 0.7, enCok: 1.3 },
+  /** Fiyat değişince fabrikaların kazancı (ve vergisi) bunun kadar katıyla değişir. */
+  kazanc: 1.5,
+  /** Taşıma masrafı: en ucuz bağlantı geçerli. Satışta kara yolu olağan sayılır, trenle ve gemiyle fark kâr kalır. */
+  tasima: { yol: 0.12, tren: 0.07, gemi: 0.04 },
+  /** Bekletilen mal: kişi başına yer, satışa çıkınca kaç ayda biter, ayda ne kadarı fire olur. */
+  stok: { kisi: 3, satisAy: 2, fire: 0.02 },
+  /** Dışarıdan almanın olağan fiyatı (birim, ay). */
+  alis: { ekmek: 0.26, mal: 0.35 },
+  /** Fiyatın yüksek ve düşük sayıldığı yer. */
+  yuksek: 1.12, dusuk: 0.88,
+  /** Dışarıdan alırken gelen kamyonların payı. */
+  gelenKamyon: 0.2,
+};
+export type TicaretMal = 'mal' | 'ekmek';
+export type TicaretOgut = 'sat' | 'beklet' | 'doldu' | 'bekliyor' | 'olagan' | 'yok';
 export type HibeKosul = 'refah' | 'kaynak' | 'trafik' | 'kasa';
 export type EkoDurum = 'canli' | 'toparlaniyor' | 'olagan' | 'yavasliyor' | 'durgun';
 export type EkoOgut = 'gecici' | 'yedekAz' | 'yavasliyor' | 'canli' | 'iyi';
@@ -48,6 +70,28 @@ export const EKONOMI_USTA_METIN = {
     canli: 'İyi günlerde kenara para koymak, zor ayları kolaylaştırır.',
     iyi: 'Yedek paran zor aylara yeter. Şehrini büyütebilirsin.',
   } as Record<EkoOgut, string>,
+  ticaret: {
+    haberYuksek: '📦 Fabrika malının fiyatı yükseldi! Başka şehirler daha çok para veriyor',
+    haberDusuk: '📦 Fabrika malının fiyatı düştü. Dışarıya satıştan daha az para geliyor',
+    haberDoldu: '🏚️ Depo doldu! Artan mal yine satılıyor',
+    ogut: {
+      sat: 'Fiyat yüksek. Bekleyen malı satmak için iyi bir zaman.',
+      beklet: 'Fiyat düşük. Kasan rahatsa malı bekletebilirsin.',
+      doldu: 'Depo doldu. Yeni gelen mal hemen satılıyor.',
+      bekliyor: 'Mal bekliyor. Fiyat yükselebilir de, düşebilir de.',
+      olagan: 'Fiyat olağan. Satış sürüyor.',
+      yok: 'Dışarıya satacak malın yok. Fabrikalar dükkânların ihtiyacından çok üretirse artanı satılır.',
+    } as Record<TicaretOgut, string>,
+    satiliyor: 'Mal satışa çıktı.',
+    bekletiliyor: 'Mal depoda bekleyecek. Bu arada satıştan vergi gelmez.',
+    aliniyor: { ekmek: 'Eksik ekmek dışarıdan geliyor. Her ay parasını ödeyeceksin.', mal: 'Eksik mal dışarıdan geliyor. Her ay parasını ödeyeceksin.' } as Record<TicaretMal, string>,
+    alinmiyor: 'Artık dışarıdan alınmıyor.',
+    yolYok: 'Önce şehri dışarıya bağlayan bir yol yap.',
+    firsat: 'Kendin üretirsen tarla için yer gerekir. O yere başka ne yapabilirdin?',
+    ekmekGeliyor: 'Eksik ekmek başka şehirlerden geliyor.',
+    malGeliyor: 'Eksik mal başka şehirlerden geliyor.',
+    malBekliyor: 'Artan mal depoda bekliyor. Ekonomi kartından satışa çıkarabilirsin.',
+  },
   secildi: {
     gercek: 'Gerçek ekonomi seçildi. İyi aylar da zor aylar da olacak.',
     basit: 'Basit ekonomi seçildi. Durgun dönem ve yenileme payı yok.',
@@ -58,6 +102,18 @@ export const EKONOMI_USTA_METIN = {
 /** Yalnızca ekranda duran etiketler (okunmaz). */
 export const EKONOMI_USTA_KART = {
   dugme: '📈 Ekonomi', baslik: '📈 Ekonomi', geri: '‹ Bütçe',
+  sekme: { durum: 'Durum', ticaret: 'Ticaret' },
+  ticaret: {
+    mal: '📦 Fabrika malı', ekmek: '🍞 Ekmek', dukkan: '🏪 Dükkânların malı',
+    disari: '🚚 Dışarıya satılan', bekleyen: '🏚️ Bekleyen', vergi: 'Satıştan gelen vergi',
+    fiyat: 'Dünya fiyatı. Olağan fiyat 100.',
+    sat: 'Hemen sat', beklet: 'Depoda beklet',
+    fire: 'Bekleyen maldan her ay azıcık fire olur.',
+    eksik: 'Eksik', yeter: 'Yetiyor, almaya gerek yok.',
+    al: 'Dışarıdan al', alma: 'Alma', alirsan: '🚚 Dışarıdan alırsan', ayda: (n: string) => `ayda −${n} 🪙`,
+    uretirsen: '🌾 Kendin üretirsen', uret: (kur: string, ay: string) => `${kur} 🪙, sonra ayda −${ay}`,
+    tasima: { yok: '', yol: '🚚 Mallar kara yoluyla taşınıyor. Tren ya da gemi daha ucuz.', tren: '🚂 Mallar trenle taşınıyor, masraf az.', gemi: '🚢 Mallar gemiyle taşınıyor, masraf en az.' },
+  },
   hava: 'Ekonominin havası',
   ikon: { canli: '☀️', toparlaniyor: '🌤️', olagan: '⛅', yavasliyor: '🌥️', durgun: '🌧️' } as Record<EkoDurum, string>,
   grafik: 'Çizgi yükselince işler canlı, inince durgundur.',
@@ -76,6 +132,7 @@ export const EKONOMI_USTA_KART = {
   terim: [
     ['🏛️ Devlet payı', 'Devletin topladığı vergiden şehre ayrılan para. Çoğu nüfusa göre verilir.'],
     ['🔧 Yenileme payı', 'Eskiyen yolları ve yapıları onarmak için ayrılan para. Şehir büyüdükçe artar.'],
+    ['📦 Dünya fiyatı', 'Bir malı isteyen çoksa fiyatı yükselir, satan çoksa düşer. Tek şehir bunu değiştiremez.'],
     ['🎮 Oyunda ve gerçekte', 'Gerçekte vergilerin çoğunu belediye değil devlet toplar. Oyunda işi kolaylaştırdık.'],
   ] as [string, string][],
   sec: 'Hangi ekonomi?',

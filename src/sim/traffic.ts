@@ -1,3 +1,4 @@
+import { TICARET } from '../data/ekonomiUsta';
 import { FIRTINA } from '../data/firtina';
 import { GAR } from '../data/gar';
 import type { VapurSefer } from './vapur';
@@ -80,6 +81,9 @@ const KOY_YOL: YolTanimi = { ...YOLLAR[1], ad: 'Köy patikası', hiz: YOLLAR[1].
 const SAAT_SN = 15;
 
 export interface TrafficWorld {
+  /** SORULAR 255: dışarı giden yükün oranı (1 olağan) ve dışarıdan mal geliyor mu. */
+  readonly disSevk?: number;
+  readonly ithalVar?: boolean;
   readonly tick: number;
   /** Oyuncunun seçtiği otobüs sayısı (SORULAR 233); yoksa kendiliğinden. */
   readonly otobusSayi?: number | null;
@@ -1240,7 +1244,7 @@ export class Traffic {
   /** Yük araçlarının payı doldu mu: fabrika seferleri ile öteki yük ayrı sayılır, biri ötekini yoldan silmez. */
   private yukDolu(kind: AracTuru, amac?: TakipAmac): boolean {
     if (!YUK_ARACI(kind)) return false;
-    const fab = (a?: TakipAmac) => a === 'urun' || a === 'ihracat', f = fab(amac);
+    const fab = (a?: TakipAmac) => a === 'urun' || a === 'ihracat' || a === 'ithal', f = fab(amac);
     let n = 0;
     for (const c of this.cars) if (YUK_ARACI(c.kind) && fab(c.amac) === f) n++;
     return n >= Math.max(YUK.enAz, this.aracTavani * YUK.tavanPayi);
@@ -1510,9 +1514,10 @@ export class Traffic {
     while (this.freightAcc >= 1 && guard++ < 5) {
       this.freightAcc -= 1;
       if (this.cars.length >= this.aracTavani) { this.freightAcc = 0; return; }
+      if (this.w.ithalVar && this.edges.length && this.shops.length && this.rng.chance(TICARET.gelenKamyon)) { this.launch(this.randomEdge(), this.w.roadAccess(this.pick(this.shops)), AracTuru.Kamyon, { amac: 'ithal' }); continue; }
       const f = this.pick(this.factories);
       const kind = (f.level === 1 ? AracTuru.Kamyonet : f.level === 2 ? AracTuru.Kamyon : AracTuru.Tir) as AracTuru;
-      const out = this.edges.length && (this.rng.chance(YUK.disariPayi) || !this.shops.length);
+      const out = this.edges.length && (this.rng.chance(YUK.disariPayi * (this.w.disSevk ?? 1)) || !this.shops.length);
       const to = out ? this.randomEdge() : this.shops.length ? this.w.roadAccess(this.pick(this.shops)) : -1;
       this.launch(this.w.roadAccess(f), to, kind, { amac: out ? 'ihracat' : 'urun' });
     }

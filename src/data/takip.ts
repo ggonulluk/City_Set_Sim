@@ -7,7 +7,7 @@ import { HIZMETLER, type HizmetId } from './hizmetler';
 export type TakipAmac =
   | 'ise' | 'eve' | 'alisveris' | 'ziyaret' | 'disaridan' | 'turist' | 'mac'
   | 'isciGelir' | 'isciDoner' | 'servisSabah' | 'servisAksam' | 'belediye' | 'cop' | 'posta' | 'kargo' | 'kargoDepo'
-  | 'bugday' | 'ekmek' | 'tas' | 'urun' | 'ihracat' | 'mikser' | 'sehirlerarasi' | 'gorev'
+  | 'bugday' | 'ekmek' | 'tas' | 'urun' | 'ihracat' | 'ithal' | 'mikser' | 'sehirlerarasi' | 'gorev'
   | 'dugun' | 'gezi' | 'biryer' | 'yayaGezi' | 'yayaBiryer' | 'yayaOkul' | 'yayaOkulEv'
   | 'yayaIs' | 'yayaEv' | 'yayaDukkan' | 'yayaZiyaret' | 'yayaDurak'
   | 'yayaOtobus' | 'yayaBekler' | 'yayaBindi' | 'yayaIndi'
@@ -102,6 +102,7 @@ export const TAKIP: Record<TakipAmac, TakipAnlatim> = {
     ikon: '🏭', yolda: 'Fabrikada yapılan eşyaları dükkâna götürüyor.', vardi: 'Eşyalar dükkâna vardı. Satışa hazır!',
     zincir: { adimlar: ['🪨 Ocak', '🏭 Fabrika', '🏪 Dükkân'], simdi: 1 },
   },
+  ithal: { ikon: '🚚', yolda: 'Başka şehirden mal getiriyor.', vardi: 'Mallar dükkâna indi.' },
   ihracat: { ikon: '🌍', yolda: 'Fabrikanın ürünlerini başka şehirlere götürüyor.', vardi: 'Ürünler yola çıktı. Şehrin para kazandı!' },
   mikser: { ikon: '🏗️', yolda: 'Beton mikseri inşaata beton götürüyor.', vardi: 'Beton geldi. Yeni bina yükseliyor!' },
   sehirlerarasi: { ikon: '🚌', yolda: 'Şehirlerarası otobüs yolcu taşıyor.', vardi: 'Otobüs vardı. Yolcular iniyor.' },

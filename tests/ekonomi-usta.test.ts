@@ -3,8 +3,9 @@ import { TICKS_PER_HOUR, World, Zone } from '../src/sim/world';
 import { GeriAl } from '../src/sim/undo';
 import { buildDemoCity } from '../src/sim/demo';
 import { binaKazanc } from '../src/sim/binaBilgi';
-import { dalga, dalgaDurum, dalgaHaber, dalgaHedef, devletPayi, ekoOgut, hibeAy, hibeIyi, hibeTutar, yeniHibe, yenilemePayi } from '../src/sim/ekonomiUsta';
-import { EKONOMI_USTA, EKONOMI_USTA_METIN as M } from '../src/data/ekonomiUsta';
+import { dalga, dalgaDurum, dalgaHaber, dalgaHedef, devletPayi, dunyaFiyat, ekoOgut, ticaretOgut, hibeAy, hibeIyi, hibeTutar, yeniHibe, yenilemePayi } from '../src/sim/ekonomiUsta';
+import { ekmekUretim, kaynakBilgi } from '../src/sim/kaynak';
+import { EKONOMI_USTA, EKONOMI_USTA_METIN as M, TICARET } from '../src/data/ekonomiUsta';
 
 const AY = 24 * TICKS_PER_HOUR;
 const net = (w: World) => { const b = w.budgetPerDay(); return b.gelir - b.gider; };
@@ -71,7 +72,7 @@ describe('gerçek ekonomi: denge ve seçim', () => {
     const w = demo(); w.yardimSec('sim'); git(w, -1);
     let t = 0;
     for (const x of w.buildings.values()) if (x.zone === Zone.Commercial || x.zone === Zone.Industrial) t += binaKazanc(w, x)?.isyeri ?? 0;
-    expect(t / w.budgetPerDay().isyeri).toBeCloseTo(1, 2);
+    const b = w.budgetPerDay(); expect(t / (b.isyeri + b.disSatis)).toBeCloseTo(1, 2);
   }, 60000);
 
   it('basit ekonomi, Şehir Başkanı ve kapalı anahtar eskisiyle aynı', () => {
@@ -152,5 +153,89 @@ describe('başarı hibesi (SORULAR 255, 1b)', () => {
     expect(w.events.news.some((n) => n.text === M.haberHibe)).toBe(true);
     expect(w.hibe.n).toBe(0);
     w.hibe.destek = true; saat(w); expect([w.hibe.n, hibeIyi(w.hibe), w.hibe.destek]).toEqual([1, 0, false]);
+  });
+});
+
+describe('dış ticaret (SORULAR 255, 2. adım)', () => {
+  afterEach(() => { TICARET.acik = true; });
+  const tam = (w: World, ay: number) => { w.tick = ay * AY; w.ekoBas = -1e9; };
+  /** Gerçek ekonomide deneme şehri. */
+  const usta = () => { const w = demo(); w.yardimSec('sim'); tam(w, 1); return w; };
+
+  it('dünya fiyatı sınırlar içinde oynar ve olağana döner', () => {
+    let t = 0, n = 0, yuksek = 0, dusuk = 0;
+    for (let s = 1; s <= 60; s++) for (let a = 1; a <= 200; a++) {
+      const p = dunyaFiyat(s, 'mal', a); t += p; n++;
+      expect(p).toBeGreaterThanOrEqual(0.7); expect(p).toBeLessThanOrEqual(1.3);
+      if (p >= TICARET.yuksek) yuksek++; if (p <= TICARET.dusuk) dusuk++;
+    }
+    expect(t / n).toBeGreaterThan(0.98); expect(t / n).toBeLessThan(1.02);
+    expect(yuksek / n).toBeGreaterThan(0.1); expect(dusuk / n).toBeGreaterThan(0.1);
+  });
+
+  it('olağan fiyatta toplam vergi değişmez; pahalıda artar, ucuzda azalır', () => {
+    const w = usta(), ay = (f: (p: number) => boolean) => { let a = 1; while (!f(dunyaFiyat(w.seed, 'mal', a))) a++; return a; };
+    Object.defineProperty(w, 'ekoHava', { get: () => 0 });
+    const g = (a: number) => { tam(w, a); const b = w.budgetPerDay(); return { ihr: b.disSatis, top: b.isyeri + b.disSatis }; };
+    const o = g(ay((p) => Math.abs(p - 1) < 0.02)), y = g(ay((p) => p > 1.15)), d = g(ay((p) => p < 0.85));
+    TICARET.acik = false; const eski = w.budgetPerDay(); expect(eski.disSatis).toBe(0);
+    expect(Math.abs(o.top / eski.isyeri - 1)).toBeLessThan(0.08);
+    expect(o.ihr).toBeGreaterThan(300);
+    expect(y.top).toBeGreaterThan(o.top); expect(d.top).toBeLessThan(o.top);
+  }, 60000);
+
+  it('bekletilen mal birikir, satışa çıkınca parası gelir: fiyat aynıysa kazanç yok', () => {
+    const w = usta(); w.step();
+    Object.defineProperty(w, 'population', { get: () => 3366, set: () => {} });
+    let bekleyen = 0;
+    expect(w.ticaretBekle(true)).toBe(true);
+    expect(w.budgetPerDay().disSatis).toBe(0); expect(w.disSevk).toBe(0);
+    for (let k = 0; k < 48; k++) { bekleyen += w.budgetPerDay().eko.bekleyen / 24; saat(w); }
+    expect(w.ticaret.stok).toBeGreaterThan(3000);
+    expect(w.ticaret.deger).toBeLessThan(bekleyen); expect(w.ticaret.deger).toBeGreaterThan(bekleyen * 0.93); // yalnızca fire
+    const y = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
+    expect(y.ticaret.bekle).toBe(true); expect(y.ticaret.stok).toBeCloseTo(w.ticaret.stok, -1);
+    const deger = w.ticaret.deger; let gelen = 0;
+    w.ticaretBekle(false);
+    for (let k = 0; k < 24 * 6 && w.ticaret.stok > 0; k++) { gelen += w.budgetPerDay().stokSatis / 24; saat(w); }
+    expect(w.ticaret.stok).toBe(0);
+    const p = 1 + TICARET.kazanc * (dunyaFiyat(w.seed, 'mal', w.day) - 1) + TICARET.tasima.yol - TICARET.tasima[w.tasima!];
+    expect(gelen / (deger * p)).toBeGreaterThan(0.9); expect(gelen / (deger * p)).toBeLessThan(1.02);
+  }, 60000);
+
+  it('depo dolunca artan mal yine satılır ve haberi çıkar', () => {
+    const w = usta(); w.step(); w.ticaretBekle(true); w.ticaret.stok = w.stokKapasite - 1; saat(w);
+    expect(w.events.news.some((n) => n.text === M.ticaret.haberDoldu)).toBe(true);
+    w.ticaret.stok = w.stokKapasite + 1;
+    expect(w.budgetPerDay().disSatis).toBeGreaterThan(0);
+  }, 60000);
+
+  it('eksik ekmek dışarıdan alınır, parası gider; kart ve göstergeler uyuşur; basitte durur', () => {
+    const w = usta(); w.step();
+    w.gida.ihtiyac = 0; const say = () => (w as unknown as { updateStats: () => void }).updateStats(); say();
+    const eksik = w.gida.ihtiyac - w.gida.ekmek; expect(eksik).toBeGreaterThan(0);
+    expect(ekmekUretim(w)!.kur).toBeGreaterThan(0);
+    const once = w.budgetPerDay().gider;
+    expect(w.ticaretAl('ekmek', true)).toBe(true);
+    expect(w.gida.ekmek).toBe(w.gida.ihtiyac);
+    const b = w.budgetPerDay();
+    expect(b.gider - once).toBeCloseTo(b.ithalat); expect(b.ithalat).toBeGreaterThan(eksik * 0.15);
+    expect(kaynakBilgi(w, 'ekmek')).toMatchObject({ durum: 'yeter', ithal: eksik, soz: M.ticaret.ekmekGeliyor });
+    const g = new GeriAl(); g.before(w); w.placeRoads([[1, 1], [2, 1]], 1); g.commit(w);
+    expect(g.undo(w)?.ticaret.al.ekmek).toBe(true);
+    w.ekonomiSec(true); expect(w.gida.ithal).toBe(0); expect(w.budgetPerDay().ithalat).toBe(0);
+    expect(w.ticaretAl('mal', true)).toBe(false);
+  }, 60000);
+
+  it('şehir dışına bağlantı yoksa alınamaz', () => {
+    const w = new World(5, 64, { flat: true }); w.mode = 'simulasyon'; w.yardimSec('sim'); saat(w);
+    expect(w.tasima).toBeNull(); expect(w.ticaretAl('ekmek', true)).toBe(false);
+  });
+
+  it('öğüt', () => {
+    const t = { bekle: false, stok: 0, deger: 0, al: { ekmek: false, mal: false } };
+    expect(ticaretOgut(0.8, 100, t, false)).toBe('beklet'); expect(ticaretOgut(1, 0, t, false)).toBe('yok');
+    expect(ticaretOgut(1.2, 100, { ...t, bekle: true, stok: 50 }, false)).toBe('sat');
+    expect(ticaretOgut(1, 100, { ...t, bekle: true, stok: 50 }, true)).toBe('doldu');
   });
 });

@@ -12,8 +12,8 @@ export const RAPOR = {
 };
 
 export type KalemId =
-  | 'vergi' | 'calisan' | 'isyeri' | 'alisveris' | 'indirim' | 'turizm' | 'kargo' | 'gemi' | 'ucus' | 'gise' | 'pazar' | 'takim' | 'bagis' | 'devlet' | 'hibe' | 'destek' | 'kredi'
-  | 'bSu' | 'bOkul' | 'bGuvenlik' | 'bGida' | 'bMahalle' | 'bEglence' | 'yol' | 'yenileme' | 'otobus' | 'yapim' | 'takimDestek' | 'uydu' | 'cekici' | 'taksit';
+  | 'vergi' | 'calisan' | 'isyeri' | 'alisveris' | 'disSatis' | 'indirim' | 'turizm' | 'kargo' | 'gemi' | 'ucus' | 'gise' | 'pazar' | 'takim' | 'bagis' | 'devlet' | 'hibe' | 'destek' | 'kredi'
+  | 'bSu' | 'bOkul' | 'bGuvenlik' | 'bGida' | 'bMahalle' | 'bEglence' | 'yol' | 'yenileme' | 'ithalat' | 'otobus' | 'yapim' | 'takimDestek' | 'uydu' | 'cekici' | 'taksit';
 
 export interface Kalem { ikon: string; ad: string; gider?: true }
 
@@ -22,6 +22,7 @@ export const KALEMLER: Record<KalemId, Kalem> = {
   calisan: { ikon: '👷', ad: 'Çalışanların vergisi' },
   isyeri: { ikon: '🏭', ad: 'İş yeri vergisi' },
   alisveris: { ikon: '🛍️', ad: 'Alışveriş vergisi' },
+  disSatis: { ikon: '🚚', ad: 'Dışarıya satış vergisi' },
   indirim: { ikon: '🌱', ad: 'Küçük kasaba indirimi' },
   turizm: { ikon: '📷', ad: 'Turizm' },
   kargo: { ikon: '📦', ad: 'Kargo' },
@@ -43,6 +44,7 @@ export const KALEMLER: Record<KalemId, Kalem> = {
   bEglence: { ikon: '🎡', ad: 'Eğlence ve gezi', gider: true },
   yol: { ikon: '🛣️', ad: 'Yol bakımı', gider: true },
   yenileme: { ikon: '🔧', ad: 'Yenileme payı', gider: true },
+  ithalat: { ikon: '🚚', ad: 'Dışarıdan alınan', gider: true },
   otobus: { ikon: '🚌', ad: 'Otobüsler', gider: true },
   yapim: { ikon: '🏗️', ad: 'Yeni yapılar', gider: true },
   takimDestek: { ikon: '📣', ad: 'Takıma destek', gider: true },
@@ -79,6 +81,7 @@ export const RAPOR_METIN = {
     calisan: 'En büyük gelirin çalışanlardan.',
     isyeri: 'En büyük gelirin fabrika ve dükkânlardan.',
     alisveris: 'En büyük gelirin alışverişten.',
+    disSatis: 'En büyük gelirin başka şehirlere satılan mallardan.',
     indirim: 'En büyük yardımın küçük kasaba indirimi.',
     turizm: 'En büyük gelirin turistlerden.',
     kargo: 'En büyük gelirin kargodan.',
@@ -102,6 +105,7 @@ export const RAPOR_METIN = {
     bEglence: 'En büyük giderin eğlence ve gezi yerleri.',
     yol: 'En büyük giderin yol bakımı.',
     yenileme: 'En büyük giderin yenileme payı: eskiyen yollar ve yapılar onarılıyor.',
+    ithalat: 'En büyük giderin dışarıdan alınan mallar.',
     otobus: 'En büyük giderin otobüsler.',
     yapim: 'En büyük giderin yeni yapılar: şehrin büyüyor!',
     takimDestek: 'En büyük giderin takıma verdiğin destek.',

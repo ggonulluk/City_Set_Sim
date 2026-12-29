@@ -118,6 +118,8 @@ export interface SaveData {
   eko?: [number, number | null];
   /** SORULAR 255: başarı hibesi [iyi ayların maskesi, bakılan ay, bu ay destek alındı]. */
   hibe?: number[];
+  /** Dış ticaret [beklet, bekleyen mal, değeri, ekmek al, mal al]. */
+  ticaret?: number[];
   /** SORULAR 274, 3. adım: [su kısıntısı basamağı, son baraj haberinin tiki]. */
   suYon?: [number, number];
   sorun?: number;

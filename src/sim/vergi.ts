@@ -15,13 +15,15 @@ export interface ButceGun {
   /** SORULAR 199: işlerin dolu oranı, depoda kalan malın payı, bir dükkân işine düşen alışveriş vergisi (bina kartı bunları kullanır). */
   doluluk: number; kayip: number; isAlisveris: number;
   /** SORULAR 255: devlet payı, yenileme payı ve üç vergi kaleminin çarpanları (basit ekonomide 0, 0, 1). */
-  devlet: number; yenileme: number; eko: { calisan: number; isyeri: number; alisveris: number };
+  devlet: number; yenileme: number; eko: { calisan: number; isyeri: number; alisveris: number; fabrika: number; bekleyen: number };
+  /** Dış ticaret: dışarı satılan malın vergisi (bekletilenin satışı içinde) ve dışarıdan alınanın parası. */
+  disSatis: number; stokSatis: number; ithalat: number;
   /** Net eksiyse en büyük neden. */
   neden: ButceNedenId | null;
 }
 
 /** Not 144: vergi üç kalem; hepsi kademe çarpanıyla. */
-export interface VergiKalem { calisan: number; isyeri: number; alisveris: number; toplam: number; calisanSay: number; depo: number; doluluk: number }
+export interface VergiKalem { calisan: number; isyeri: number; alisveris: number; toplam: number; calisanSay: number; depo: number; doluluk: number; fabrika: number }
 
 /**
  * Saf: nüfus, dükkân işi, fabrika işi, hizmet işi → üç kalem (günlük). `kapaliC/I`: olay yüzünden kapalı yerlerin işi
@@ -39,7 +41,7 @@ export function vergiKalemleri(pop: number, jobsC: number, jobsI: number, jobsS:
   const fabrika = (jobsI - kapaliI + ekI) * V.sanayi * doluluk * carpan, depo = fabrika * kayip;
   const isyeri = (jobsC - kapaliC + ekC) * V.ticaret * doluluk * carpan + fabrika - depo;
   const alisveris = Math.min(pop, jobsC * V.musteri) * V.alisveris * carpan;
-  return { calisan, isyeri, alisveris, toplam: calisan + isyeri + alisveris, calisanSay, depo, doluluk };
+  return { calisan, isyeri, alisveris, toplam: calisan + isyeri + alisveris, calisanSay, depo, doluluk, fabrika: fabrika - depo };
 }
 
 /** Saf: küçük kasaba indirimi oranı (0..oran): bakımın bu payını belediye karşılar. */

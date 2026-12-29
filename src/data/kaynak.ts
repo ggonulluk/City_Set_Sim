@@ -44,6 +44,8 @@ export const KAYNAK_KART = {
   istenen: { su: 'İstenen', elektrik: 'İstenen', ekmek: 'İstenen', hammadde: 'Fabrikaların istediği', mal: '🏪 Dükkânların istediği' } as Record<KaynakId, string>,
   dis: '🚚 Şehir dışına satılan',
   depo: '🏚️ Depoda bekleyen',
+  bekle: '🏚️ Satışı bekletilen',
+  ithal: '🚚 Dışarıdan alınan',
   durum: { az: '❗ Üretim ihtiyacı var', yeter: '✅ Yetiyor', fazla: '📈 Fazla üretim' },
   bosa: (ikon: string, adet: number, bakim: number) => `${ikon} ${adet} yapı boşa çalışıyor${bakim ? ` · ayda −${bakim} 🪙` : ''}`,
   kayip: (n: number) => `🏭 Fabrikaların vergisi ayda −${n} 🪙`,

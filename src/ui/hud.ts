@@ -1,5 +1,5 @@
-import { EKONOMI_USTA_KART } from '../data/ekonomiUsta';
-import { ekonomiHtml, ekonomiSoz, type EkonomiGorunum } from './ekonomiKart';
+import { EKONOMI_USTA_KART, type TicaretMal } from '../data/ekonomiUsta';
+import { ekonomiHtml, ekonomiSoz, type EkonomiGorunum, type EkoSekme } from './ekonomiKart';
 import { suGerekHtml, suGerekSoz, suUstaKart } from './suKart';
 import type { SuKarti } from '../sim/suTahmin';
 import { KORDON } from '../data/kordon';
@@ -170,6 +170,8 @@ export interface HudActions {
   /** SORULAR 255: ekonomi kartı; yalnızca Usta Başkan'da dolu. */
   ekonomi(): EkonomiGorunum | null;
   ekonomiSec(basit: boolean): void;
+  ticaretBekle(bekle: boolean): void;
+  ticaretAl(ne: TicaretMal, al: boolean): void;
   krediKapat(): void;
   /** Çağ atla (Not 2, 40; Arcade düğmesi). */
   cagIlerle(): void;
@@ -732,8 +734,13 @@ export class Hud {
       if (t.closest('[data-mod="sor"]')) { this.modOnay = true; this.renderSerbest(); this.onSpeak(this.economy ? MOD_METIN.serbestOnay : MOD_METIN.onay, true); return; }
       if (t.closest('[data-mod="vazgec"]')) { this.modOnay = false; if (this.economy) this.renderBudget(); else this.renderSerbest(); return; }
       if (t.closest('[data-mod="evet"]')) { this.modOnay = false; this.budgetEl.hidden = true; if (this.economy) a.serbestOyna(); else a.butceliOyna(); return; }
-      if (t.closest('[data-eko]')) { this.ekoAcik = true; this.renderBudget(); this.budgetEl.scrollTop = 0; const e = a.ekonomi(); if (e) this.onSpeak(ekonomiSoz(e), true); return; }
+      if (t.closest('[data-eko]')) { this.ekoAcik = true; this.ekoSekme = 'durum'; this.renderBudget(); this.budgetEl.scrollTop = 0; const e = a.ekonomi(); if (e) this.onSpeak(ekonomiSoz(e), true); return; }
       if (t.closest('[data-eko-geri]')) { this.ekoAcik = false; this.renderBudget(); this.budgetEl.scrollTop = 0; return; }
+      const sk = t.closest<HTMLElement>('[data-eko-sekme]')?.dataset.ekoSekme as EkoSekme | undefined;
+      if (sk) { this.ekoSekme = sk; this.renderBudget(); this.budgetEl.scrollTop = 0; const e = a.ekonomi(); if (e) this.onSpeak(ekonomiSoz(e, sk), true); return; }
+      const bk = t.closest<HTMLElement>('[data-eko-bekle]')?.dataset.ekoBekle, al2 = t.closest<HTMLElement>('[data-eko-al]')?.dataset.ekoAl;
+      if (bk) { a.ticaretBekle(bk === '1'); this.renderBudget(); return; }
+      if (al2) { const [ne, on] = al2.split(':'); a.ticaretAl(ne as TicaretMal, on === '1'); this.renderBudget(); return; }
       if (t.closest('[data-eko-terim]')) { this.ekoTerim = !this.ekoTerim; this.renderBudget(); return; }
       const es = t.closest<HTMLElement>('[data-eko-sec]')?.dataset.ekoSec;
       if (es) { a.ekonomiSec(es === '1'); this.renderBudget(); return; }
@@ -1063,7 +1070,7 @@ export class Hud {
     const { tax, b } = this.budget, B = T.butce, eko = this.a.ekonomi();
     this.budgetEl.classList.toggle('ekoda', this.ekoAcik && !!eko);
     if (this.ekoAcik && eko) {
-      const html = `<button class="x" aria-label="${T.secim.kapat}">✖</button>${ekonomiHtml(eko, this.ekoTerim)}`;
+      const html = `<button class="x" aria-label="${T.secim.kapat}">✖</button>${ekonomiHtml(eko, this.ekoTerim, this.ekoSekme)}`;
       if (html !== this.budgetHtml) { this.budgetHtml = html; this.budgetEl.innerHTML = html; }
       return;
     }
@@ -1072,6 +1079,7 @@ export class Hud {
     const net = b.gelir - b.gider - taksit;
     const html = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${B.baslik} <small>(${B.gunluk.toLowerCase()})</small></h4>${this.kumbaraHtml(b.gelir, b.gider + taksit)}<table>
       ${(['calisan', 'isyeri', 'alisveris'] as const).map((k) => `<tr><td>${KALEMLER[k].ikon} ${KALEMLER[k].ad}</td><td>${f(b[k] + (k === 'isyeri' && b.depo >= 1 ? b.depo : 0))}</td></tr>${k === 'isyeri' && b.depo >= 1 ? `<tr class="depo"><td>${KAYNAK_KART.butce}</td><td>−${f(b.depo)}</td></tr>` : ''}`).join('')}
+      ${b.disSatis >= 1 ? `<tr><td>${KALEMLER.disSatis.ikon} ${KALEMLER.disSatis.ad}</td><td>${f(b.disSatis)}</td></tr>` : ''}
       ${b.devlet >= 1 ? `<tr><td>${KALEMLER.devlet.ikon} ${KALEMLER.devlet.ad}</td><td>${f(b.devlet)}</td></tr>` : ''}
       ${b.turizm ? `<tr><td>➕ ${B.turizm}</td><td>${f(b.turizm)}</td></tr>` : ''}
       ${b.kargo ? `<tr><td>➕ ${B.kargo}</td><td>${f(b.kargo)}</td></tr>` : ''}
@@ -1083,6 +1091,7 @@ export class Hud {
       <tr><td>➖ ${B.bakim}</td><td>${f(b.bakim)}</td></tr>
       ${b.indirim >= 1 ? `<tr class="indirim"><td>${KALEMLER.indirim.ikon} ${KALEMLER.indirim.ad}</td><td>−${f(b.indirim)}</td></tr>` : ''}
       <tr><td>➖ ${B.yol}</td><td>${f(b.yol)}</td></tr>
+      ${b.ithalat >= 1 ? `<tr><td>${KALEMLER.ithalat.ikon} ${KALEMLER.ithalat.ad}</td><td>${f(b.ithalat)}</td></tr>` : ''}
       ${b.yenileme >= 1 ? `<tr><td>${KALEMLER.yenileme.ikon} ${KALEMLER.yenileme.ad}</td><td>${f(b.yenileme)}</td></tr>` : ''}
       ${b.otobus ? `<tr><td>➖ ${KALEMLER.otobus.ad}</td><td>${f(b.otobus)}</td></tr>` : ''}
       ${taksit ? `<tr><td>🏦 ${KREDI_METIN.taksitSatir}</td><td>${f(taksit)}</td></tr>` : ''}
@@ -1115,6 +1124,7 @@ export class Hud {
   }
   private ekoAcik = false;
   private ekoTerim = false;
+  private ekoSekme: EkoSekme = 'durum';
   private krediAcik = false;
   /** Kredi bölümü: süren kredide taksit noktaları, yoksa iki seçenek ve verilmiyorsa nedeni. */
   private krediHtml(k: KrediGorunum): string {
@@ -2326,12 +2336,12 @@ export class Hud {
   private kaynakUst(d: KaynakBilgi): string {
     const K = KAYNAK_KART, f = (n: number) => Math.round(n).toLocaleString('tr-TR');
     const satir = (ad: string, n: number) => `<div class="ks"><span>${ad}</span><b>${f(n)}</b></div>`;
-    const alinan = d.istenen + (d.satis && d.durum !== 'az' ? d.satis.dis + d.satis.depo : 0);
+    const alinan = d.istenen + (d.satis && d.durum !== 'az' ? d.satis.dis + d.satis.depo + (d.satis.bekle ?? 0) : 0);
     const oran = d.satis ? (d.satis.depo > 0 ? 1 : d.uretim / Math.max(1, alinan)) : d.istenen > 0 ? d.uretim / d.istenen : 1;
     const e = this.yardim === 'arcade' ? d.eylem : undefined;
     const kur = !e ? '' : e.hizmet ? K.kur(hizmetIkon(e.hizmet, this.cag), hizmetAd(e.hizmet, this.cag)) : e.yog === 2 ? K.koy : YARDIM_METIN.gotur;
-    return `<div class="kic"><div>${satir(K.uretilen, d.uretim)}` + satir(K.istenen[d.id], d.istenen)
-      + (d.satis?.dis ? satir(K.dis, d.satis.dis) : '') + (d.satis?.depo ? satir(K.depo, d.satis.depo) : '')
+    return `<div class="kic"><div>${satir(K.uretilen, d.uretim - (d.ithal ?? 0))}` + satir(K.istenen[d.id], d.istenen)
+      + (d.satis?.dis ? satir(K.dis, d.satis.dis) : '') + (d.satis?.depo ? satir(K.depo, d.satis.depo) : '') + (d.satis?.bekle ? satir(K.bekle, d.satis.bekle) : '') + (d.ithal ? satir(K.ithal, d.ithal) : '')
       + `<i class="kbar ${d.durum}"><u style="width:${Math.round(Math.min(1, oran) * 100)}%"></u></i><p class="kdurum">${K.durum[d.durum]}</p></div><div>`
       + `<p class="knot ${d.durum}">${d.soz}</p>`
       + (d.bosa ? `<p class="kbosa">${K.bosa(hizmetIkon(d.bosa.id, this.cag), d.bosa.adet, d.bosa.bakim)}</p>` : '')

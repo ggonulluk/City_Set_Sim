@@ -26,6 +26,13 @@ Küçük kasaba indirimi devlet payına katılmadı, olduğu gibi kaldı (küç�
 - Ekonomi kartında ilerleme: “İyi geçen ay 13 / 22” ve dört koşulun bugünkü hâli. Bir kötü ay emeği silmez.
 - Neden az: hibe ödül olmalı, bütçenin yerini tutmamalı. Deneme şehrinde iki yılda yaklaşık 6.700 🪙, yani ayda 280.
 
+## 2. Dış ticaret ✅ (`docs/gorsel-ekonomi-ticaret.png`)
+- Kod: `TICARET` (`acik: false` = eski hâl), `dunyaFiyat` (tohum + ay, kayda yazılmaz), `world.ticaret` (seçim ve bekleyen mal kayıtta, geri al dokunmaz), kart sekmesi `ticaretHtml`.
+- Fabrika malının fiyatı 70-130 arasında oynar. Dışarı satılan malın vergisi ayrı kalem oldu; fiyat olağansa toplam değişmez. Taşıma: yol pahalı, tren orta, gemi ucuz.
+- **Hemen sat / Depoda beklet:** bekleyen malın vergisi de bekler, ayda %2 fire olur, depo (kişi başına 3) dolunca artan satılır. Satışa çıkınca iki ayda biter. Beklerken dışarı giden kamyon yoktur.
+- **Dışarıdan al:** eksik ekmek ve mal tamamlanır, parası her ay gider. Kart kendi üretiminin kuruluş ve aylık bedelini yanında gösterir (o ayki verimle: kışın daha çok tarla ister).
+- Ölçüm (deneme şehri, bir oyun, 24 ay): satış vergisi ayda 826-1.656 🪙. Ekmek açığını almak ayda yaklaşık 250, üretmek (yazın) 600 🪙 kuruluş + ayda 52.
+
 ## Kime
 Yalnızca **🧭 Usta Başkan** (12+ için önerilen tür). 🎨 Serbest Kur, 🪙 Şehir Başkanı ve Görev Modu bugünkü gibi kalır. Tek satırlık kapatma: `EKONOMI_USTA.acik`; her adımın kendi anahtarı da olur.
 
@@ -75,7 +82,7 @@ Bütçe kartına tek düğme: **📈 Ekonomi**. Ayrı kart, dört sekme: Durum, 
 ## Adımlar (her biri ayrı onay ve ayrı birleştirme)
 1. ✅ Dalga, yenileme payı, devlet payı ve yeni denge; Durum bölümü; Gerçek / Basit seçimi.
 1b. ✅ Başarı hibesi.
-2. Dış ticaret.
+2. ✅ Dış ticaret.
 3. Birikim ve kredi.
 4. Sosyal yardım ve şartlı destek.
 5. Teşvik ve sonuç kartı.

@@ -1187,3 +1187,6 @@ Bir yol yapıldığı gün yepyenidir, ama her yıl biraz eskir. Yirmi yıl sonr
 
 ## 469. Kayan pencere nedir?
 “Son 24 ay” her ay bir adım ileri kayar: yeni ay girer, en eski ay çıkar. Buna kayan pencere denir. Böylece bir kötü ay bütün emeği silmez, zamanı gelince pencereden çıkar gider. Hava durumundaki “son 30 günün ortalaması” da böyle hesaplanır.
+
+## 470. Fırsat maliyeti nedir?
+Bir şeyi seçince vazgeçtiğin en iyi öteki şeye fırsat maliyeti denir. Kendi ekmeğini üretmek para olarak ucuz olabilir, ama tarlanın durduğu yere fabrika ya da ev kurulamaz. Bu yüzden ülkeler her şeyi kendileri üretmez: iyi yaptıklarını satar, ötekini alırlar. “Kaça mal oldu?” sorusunun yanına “yerine ne yapabilirdim?” sorusu da konur.
