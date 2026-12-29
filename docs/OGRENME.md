@@ -1136,3 +1136,6 @@ Görüntüde “denize taşan” bir şey vardı, ama kum denize uzamıyordu: ke
 
 ## 452. Zemini kaldırınca üstündekiler ne olur?
 Kıyı taşını düz bir rıhtıma çevirmek yalnızca taşı yükseltmek değildi: üstündeki fener, bank ve yürüyen insanlar eski yükseklikte kalsaydı taşa gömülürdü. Bir şeyi değiştirmeden önce “buna kim yaslanıyor?” diye sormak gerekir. Yazılımda buna bağımlılık denir; hepsi aynı yükseklik bilgisini kullanınca bir daha değiştirmek de kolaylaşır.
+
+## 453. Eş yükselti eğrisi
+Dağ haritalarındaki kıvrımlı çizgiler aynı yükseklikteki noktaları birleştirir; çizgiler sıklaştıkça yamaç dikleşir. Teras duvarları da bu eğriler boyunca örülür, çünkü duvarın üstü ancak öyle düz kalır. Taslakta önce kare kare denedik, kutu yığını gibi durdu; yükseklik çizgilerini izleyince gerçek bir yamaç bahçesine benzedi.
