@@ -1,6 +1,6 @@
 import { KREDI } from './data/kredi';
-import { EKONOMI_USTA_METIN } from './data/ekonomiUsta';
-import { dalga, dalgaDurum, ekoOgut } from './sim/ekonomiUsta';
+import { EKONOMI_USTA, EKONOMI_USTA_METIN } from './data/ekonomiUsta';
+import { dalga, dalgaDurum, ekoOgut, hibeIyi } from './sim/ekonomiUsta';
 import { ANMA } from './data/anma';
 import { walkPay } from './render/figures';
 import { terasIsabet } from './render/teras';
@@ -1834,7 +1834,7 @@ const hud = new Hud(document.getElementById('hud')!, {
     const b = world.budgetPerDay(), durum = dalgaDurum(world.seed, world.day), taksit = world.kredi ? KREDI.tur[world.kredi.tur].taksit : 0;
     const yedekAy = Math.max(0, world.money) / Math.max(1, b.gider + taksit);
     const seri = Array.from({ length: Math.min(12, world.day) }, (_, k, n = Math.min(12, world.day)) => dalga(world.seed, world.day - n + 1 + k));
-    return { basit: world.ekoBasit, durum, ogut: ekoOgut(durum, yedekAy, b.gelir - b.gider - taksit), seri, guc: world.ekoGuc, vergi: b.vergi, devlet: b.devlet, oteki: b.gelir - b.vergi - b.devlet, yedekAy };
+    return { basit: world.ekoBasit, durum, ogut: ekoOgut(durum, yedekAy, b.gelir - b.gider - taksit), seri, guc: world.ekoGuc, vergi: b.vergi, devlet: b.devlet, oteki: b.gelir - b.vergi - b.devlet, yedekAy, ...(EKONOMI_USTA.hibe.acik ? { hibe: { iyi: hibeIyi(world.hibe), kosul: world.hibeKosul() } } : {}) };
   },
   ekonomiSec: (basit) => {
     if (!world.ekonomiSec(basit)) return;

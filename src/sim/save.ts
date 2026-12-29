@@ -116,6 +116,8 @@ export interface SaveData {
   suGecis?: number;
   /** SORULAR 255: [basit ekonomi seçili (1/0), gerçek ekonominin başladığı tik]. */
   eko?: [number, number | null];
+  /** SORULAR 255: başarı hibesi [iyi ayların maskesi, bakılan ay, bu ay destek alındı]. */
+  hibe?: number[];
   /** SORULAR 274, 3. adım: [su kısıntısı basamağı, son baraj haberinin tiki]. */
   suYon?: [number, number];
   sorun?: number;

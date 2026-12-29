@@ -341,6 +341,10 @@ html, body {
 .elej i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; }
 .esatir { display: flex; justify-content: space-between; gap: 8px; }
 .budget .eogut { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #fdf1d3; color: #5f4a1c; font-size: 13px; }
+.ehibe { height: 9px; margin: 4px 0 6px; border-radius: 5px; background: #e6ecf1; overflow: hidden; }
+.ehibe i { display: block; height: 100%; background: #2a78d6; }
+.ekosul { margin: 0; padding: 0; list-style: none; font-size: 13px; color: #5a7482; }
+.ekosul .on { color: #24506a; }
 .budget .egecis { color: #24506a; font-weight: 600; }
 .budget .eterim { font-size: 13px; color: #40606f; }
 .budget table { width: 100%; border-collapse: collapse; }

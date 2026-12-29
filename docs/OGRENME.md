@@ -1184,3 +1184,6 @@ Bir şeyi seçince vazgeçtiğin en iyi öteki seçeneğe fırsat maliyeti denir
 
 ## 468. Yenileme payı neden gerekir?
 Bir yol yapıldığı gün yepyenidir, ama her yıl biraz eskir. Yirmi yıl sonra onarım parası bir anda gerekirse belediye zorda kalır. Bunun için her ay küçük bir pay ayrılır; muhasebede buna amortisman denir. Kasada para görünse bile o paranın bir kısmı aslında eskiyen yolların parasıdır.
+
+## 469. Kayan pencere nedir?
+“Son 24 ay” her ay bir adım ileri kayar: yeni ay girer, en eski ay çıkar. Buna kayan pencere denir. Böylece bir kötü ay bütün emeği silmez, zamanı gelince pencereden çıkar gider. Hava durumundaki “son 30 günün ortalaması” da böyle hesaplanır.

@@ -1,5 +1,5 @@
 /** Gerçek ekonominin saf hesapları (SORULAR 255). Dalga tohumdan ve aydan çıkar: kayda yazılmaz, geri alma değiştirmez. */
-import { EKONOMI_USTA, type EkoDurum, type EkoOgut } from '../data/ekonomiUsta';
+import { EKONOMI_USTA, type HibeKosul, type EkoDurum, type EkoOgut } from '../data/ekonomiUsta';
 import { Rng } from './rng';
 
 /** Şehrin dönemleri: her ayın hedefi −1 durgun, 0 olağan, 1 canlı. Gerektikçe uzar. */
@@ -55,6 +55,28 @@ export function yenilemePayi(bakim: number, yol: number, nufus: number): number 
   const Y = EKONOMI_USTA.yenileme;
   return (bakim + yol) * Y.oran * Math.min(1, Math.max(0, (nufus - Y.bas) / (Y.son - Y.bas)));
 }
+/** Başarı hibesinin sayacı: `maske` son ayların iyi (1) / kötü (0) dizisi, `n` bakılan ay, `destek` bu ay kasa boşaldı mı. */
+export interface Hibe { maske: number; n: number; destek: boolean }
+export const yeniHibe = (): Hibe => ({ maske: 0, n: 0, destek: false });
+export function hibeIyi(h: Hibe): number { let s = 0; for (let m = h.maske; m; m >>>= 1) s += m & 1; return s; }
+/** Bir ayı yaz; hibe hak edildiyse sayaç sıfırlanır ve true döner. */
+export function hibeAy(h: Hibe, iyi: boolean): boolean {
+  const H = EKONOMI_USTA.hibe;
+  h.maske = ((h.maske << 1) | (iyi ? 1 : 0)) & ((1 << H.ay) - 1);
+  h.n = Math.min(H.ay, h.n + 1);
+  h.destek = false;
+  if (h.n < H.ay || hibeIyi(h) < H.gerek) return false;
+  h.maske = h.n = 0;
+  return true;
+}
+export function hibeTutar(gelir: number): number { const H = EKONOMI_USTA.hibe; return Math.min(H.enCok, Math.round(gelir * H.pay / 100) * 100); }
+export type HibeKosullar = Record<HibeKosul, boolean>;
+export function hibeYukle(s: unknown): Hibe {
+  if (!Array.isArray(s)) return yeniHibe();
+  const [m, n, d] = s.map((x) => Math.floor(Number(x)) || 0), ay = EKONOMI_USTA.hibe.ay;
+  return { maske: m & ((1 << ay) - 1), n: Math.min(ay, Math.max(0, n)), destek: d === 1 };
+}
+
 export function ekoOgut(durum: EkoDurum, yedekAy: number, net: number): EkoOgut {
   if (durum === 'durgun' && net < 0) return 'gecici';
   if (yedekAy < EKONOMI_USTA.yedekAy) return 'yedekAz';

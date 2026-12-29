@@ -3,7 +3,7 @@ import { TICKS_PER_HOUR, World, Zone } from '../src/sim/world';
 import { GeriAl } from '../src/sim/undo';
 import { buildDemoCity } from '../src/sim/demo';
 import { binaKazanc } from '../src/sim/binaBilgi';
-import { dalga, dalgaDurum, dalgaHaber, dalgaHedef, devletPayi, ekoOgut, yenilemePayi } from '../src/sim/ekonomiUsta';
+import { dalga, dalgaDurum, dalgaHaber, dalgaHedef, devletPayi, ekoOgut, hibeAy, hibeIyi, hibeTutar, yeniHibe, yenilemePayi } from '../src/sim/ekonomiUsta';
 import { EKONOMI_USTA, EKONOMI_USTA_METIN as M } from '../src/data/ekonomiUsta';
 
 const AY = 24 * TICKS_PER_HOUR;
@@ -117,5 +117,40 @@ describe('gerçek ekonomi: denge ve seçim', () => {
     expect(w.events.news.some((n) => n.text === M.haberZor)).toBe(true);
     w.tick += AY; w.money = -10; saat(w);
     expect(w.kredi).not.toBeNull();
+  });
+});
+
+describe('başarı hibesi (SORULAR 255, 1b)', () => {
+  it('24 ayın 22 si iyiyse gelir, iki kötü ay emeği silmez, üç kötü ay geciktirir', () => {
+    const say = (kotu: number[]) => { const h = yeniHibe(); for (let a = 1; a <= 60; a++) if (hibeAy(h, !kotu.includes(a))) return a; return -1; };
+    expect(say([])).toBe(24);
+    expect(say([3, 10])).toBe(24);
+    expect(say([3, 10, 20])).toBe(27); // 3. ay pencereden çıkınca
+    const h = yeniHibe(); for (let a = 0; a < 24; a++) hibeAy(h, true);
+    expect([h.n, hibeIyi(h)]).toEqual([0, 0]); // sayaç baştan
+    expect(hibeTutar(1000)).toBe(500);
+    expect(hibeTutar(1e6)).toBe(EKONOMI_USTA.hibe.enCok);
+  });
+
+  /** Koşulları tutan küçük Usta şehri. */
+  const iyiSehir = () => {
+    const w = new World(5, 64, { flat: true }); w.mode = 'simulasyon'; w.yardimSec('sim'); w.money = 5000; saat(w);
+    Object.defineProperty(w, 'refah', { get: () => ({ deger: 70, parcalar: [] }), configurable: true });
+    w.tick = 11 * TICKS_PER_HOUR; return w; // 18:00
+  };
+  it('dünyada: iki yıl sonunda para, defter ve haber; basitte sayaç durur; destek alınan ay sayılmaz', () => {
+    const w = iyiSehir(); w.budgetPerDay = () => ({ ...World.prototype.budgetPerDay.call(w), gelir: 4000, gider: 4000 });
+    expect(Object.values(w.hibeKosul())).toEqual([true, true, true, true]);
+    for (let a = 0; a < 23; a++) { saat(w); w.tick += AY; }
+    expect(hibeIyi(w.hibe)).toBe(23);
+    const y = World.fromSave(JSON.parse(JSON.stringify(w.toSave()))); expect(y.hibe).toEqual(w.hibe);
+    w.ekonomiSec(true); saat(w); expect(w.hibe.n).toBe(23);
+    w.ekonomiSec(false);
+    const once = w.money; saat(w);
+    expect(w.money - once).toBeGreaterThan(1500);
+    expect(w.butce.acik.k.hibe).toBe(2000);
+    expect(w.events.news.some((n) => n.text === M.haberHibe)).toBe(true);
+    expect(w.hibe.n).toBe(0);
+    w.hibe.destek = true; saat(w); expect([w.hibe.n, hibeIyi(w.hibe), w.hibe.destek]).toEqual([1, 0, false]);
   });
 });

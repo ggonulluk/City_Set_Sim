@@ -18,10 +18,12 @@
 Dönemler: olağan 5-9 ay, canlı ve durgun 4-7 ay (plandaki 5-16 ay oyunda çok uzundu: bir ay normal hızda 6 dakika). İlk durgunluk ortalama 15. ayda.
 Küçük kasaba indirimi devlet payına katılmadı, olduğu gibi kaldı (küçük şehir kötüleşmesin). Şehirdeki görünür sonuçlar (“kiralık” tabelası, seyrelen müşteri) daha yapılmadı; 2. adımla birlikte önerilir.
 
-## 1b. Başarı hibesi (öneri, onay bekliyor)
-- Ay sonunda dört koşula bakılır: refah en az 60, su ve elektrik yetiyor, trafik en az orta, kasa eksiye düşmemiş (destek alınmamış).
+## 1b. Başarı hibesi ✅ (onaylandı 2026-12-29, `docs/gorsel-ekonomi-hibe.png`)
+- Kod: `EKONOMI_USTA.hibe` (tek satırla kapanır), `hibeAy`, `world.hibe`. Koşullara her ay saat 18.00'de bakılır (trafiğin yoğun olduğu saat). Basit ekonomide sayaç durur, silinmez.
+- Deneme şehri bugün üç koşulu tutuyor, elektriği yetmiyor.
+- Ayda bir dört koşula bakılır: refah en az 60, su ve elektrik yetiyor, trafik en az orta, kasa eksiye düşmemiş (destek alınmamış).
 - Son 24 ayın en az 22'sinde hepsi tamamsa **bir aylık gelirin yarısı** kadar hibe gelir (en çok 10.000 🪙). Sayaç baştan başlar, yani en erken iki yılda bir.
-- Ekonomi kartında ilerleme: “24 ayın 14'ü tamam” ve o ay eksik olan koşul. Bir kötü ay emeği silmez.
+- Ekonomi kartında ilerleme: “İyi geçen ay 13 / 22” ve dört koşulun bugünkü hâli. Bir kötü ay emeği silmez.
 - Neden az: hibe ödül olmalı, bütçenin yerini tutmamalı. Deneme şehrinde iki yılda yaklaşık 6.700 🪙, yani ayda 280.
 
 ## Kime
@@ -72,7 +74,7 @@ Bütçe kartına tek düğme: **📈 Ekonomi**. Ayrı kart, dört sekme: Durum, 
 
 ## Adımlar (her biri ayrı onay ve ayrı birleştirme)
 1. ✅ Dalga, yenileme payı, devlet payı ve yeni denge; Durum bölümü; Gerçek / Basit seçimi.
-1b. Başarı hibesi.
+1b. ✅ Başarı hibesi.
 2. Dış ticaret.
 3. Birikim ve kredi.
 4. Sosyal yardım ve şartlı destek.

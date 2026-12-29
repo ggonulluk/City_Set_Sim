@@ -18,8 +18,14 @@ export const EKONOMI_USTA = {
   yedekAy: 2,
   /** Bir takvim yılında hediye gelen destek; sonrası küçük kredi. */
   hediyeDestek: 1,
+  /**
+   * Başarı hibesi: her ay `saat`te dört koşula bakılır; son `ay` ayın `gerek`i iyiyse aylık gelirin `pay`ı kadar (en çok `enCok`) gelir, sayaç baştan başlar.
+   * `acik: false`: hibe ve kart bölümü yok.
+   */
+  hibe: { acik: true, ay: 24, gerek: 22, refah: 60, trafik: 0.45, pay: 0.5, enCok: 10_000, saat: 18 },
 };
 
+export type HibeKosul = 'refah' | 'kaynak' | 'trafik' | 'kasa';
 export type EkoDurum = 'canli' | 'toparlaniyor' | 'olagan' | 'yavasliyor' | 'durgun';
 export type EkoOgut = 'gecici' | 'yedekAz' | 'yavasliyor' | 'canli' | 'iyi';
 
@@ -30,6 +36,7 @@ export const EKONOMI_USTA_METIN = {
   haberDurgun: '🌧️ Durgun dönem başladı: insanlar daha az alışveriş yapıyor, vergiler azalıyor. Bu geçici',
   haberCanli: '☀️ Canlı dönem başladı: işler artıyor, vergiler çoğalıyor',
   haberBitti: '🌤️ Durgun dönem bitti, işler toparlanıyor',
+  haberHibe: '🏅 Şehrin iki yıldır çok iyi yönetiliyor! Devletten başarı hibesi geldi',
   haberZor: '🌱 İşler karıştıysa sorun değil. Bütçe kartından basit ekonomiye dönebilirsin',
   durum: {
     canli: 'İşler canlı.', toparlaniyor: 'İşler toparlanıyor.', olagan: 'İşler olağan.', yavasliyor: 'İşler yavaşlıyor.', durgun: 'İşler durgun.',
@@ -61,6 +68,10 @@ export const EKONOMI_USTA_KART = {
   yedekSatir: '🪙 Yedek para',
   yedekAy: (n: number) => (n >= 24 ? '24 aydan çok' : `${n.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} aylık gider`),
   gecis: (yuzde: number) => `Gerçek ekonomi yavaş yavaş geliyor: %${yuzde}`,
+  hibe: '🏅 Başarı hibesi',
+  hibeAlt: (gerek: number, ay: number) => `${ay} ayın en az ${gerek} ayı iyi geçerse devletten ödül gelir.`,
+  hibeSay: 'İyi geçen ay',
+  hibeKosul: { refah: 'Refah en az 60', kaynak: 'Su ve elektrik yetiyor', trafik: 'Trafik çok sıkışık değil', kasa: 'Kasa boşalmadı' } as Record<HibeKosul, string>,
   nedir: 'Bunlar nedir?',
   terim: [
     ['🏛️ Devlet payı', 'Devletin topladığı vergiden şehre ayrılan para. Çoğu nüfusa göre verilir.'],
