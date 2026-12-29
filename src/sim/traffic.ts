@@ -1,4 +1,4 @@
-import { TICARET } from '../data/ekonomiUsta';
+import { DURGUN_IZ, TICARET } from '../data/ekonomiUsta';
 import { FIRTINA } from '../data/firtina';
 import { GAR } from '../data/gar';
 import type { VapurSefer } from './vapur';
@@ -84,6 +84,8 @@ export interface TrafficWorld {
   /** SORULAR 255: dışarı giden yükün oranı (1 olağan) ve dışarıdan mal geliyor mu. */
   readonly disSevk?: number;
   readonly ithalVar?: boolean;
+  /** Ekonominin havası: −1 durgun .. 1 canlı. */
+  readonly ekoHava?: number;
   readonly tick: number;
   /** Oyuncunun seçtiği otobüs sayısı (SORULAR 233); yoksa kendiliğinden. */
   readonly otobusSayi?: number | null;
@@ -1637,6 +1639,8 @@ export class Traffic {
 
   /** Alışveriş yeri; toplanmış semt pazarına gidilmez (SORULAR 193). */
   private dukkan(): Building | null {
+    const h = this.w.ekoHava ?? 0;
+    if (h < 0 && DURGUN_IZ.acik && this.rng.chance(-h * DURGUN_IZ.az)) return null; // SORULAR 255: durgun dönemde alışverişe çıkan az
     const s = this.shops.length ? this.pick(this.shops) : null;
     return s?.service === 'pazar' && !this.w.pazarAcik ? null : s;
   }

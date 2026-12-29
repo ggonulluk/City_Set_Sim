@@ -1,5 +1,6 @@
 /** Gerçek ekonominin saf hesapları (SORULAR 255). Dalga tohumdan ve aydan çıkar: kayda yazılmaz, geri alma değiştirmez. */
-import { EKONOMI_USTA, TICARET, type TicaretMal, type TicaretOgut, type HibeKosul, type EkoDurum, type EkoOgut } from '../data/ekonomiUsta';
+import { DURGUN_IZ, EKONOMI_USTA, TICARET, type TicaretMal, type TicaretOgut, type HibeKosul, type EkoDurum, type EkoOgut } from '../data/ekonomiUsta';
+import type { Building, World } from './world';
 import { hash2, Rng } from './rng';
 
 /** Şehrin dönemleri: her ayın hedefi −1 durgun, 0 olağan, 1 canlı. Gerektikçe uzar. */
@@ -54,6 +55,12 @@ export function devletPayi(nufus: number, gelismis: number): number {
 export function yenilemePayi(bakim: number, yol: number, nufus: number): number {
   const Y = EKONOMI_USTA.yenileme;
   return (bakim + yol) * Y.oran * Math.min(1, Math.max(0, (nufus - Y.bas) / (Y.son - Y.bas)));
+}
+/** Durgun dönemde (`h` < 0) levha asılan dükkânlar: hep aynıları, dönem ağırlaştıkça artar. */
+export function kiralikDukkanlar(w: World, h: number): Building[] {
+  const l: Building[] = [];
+  if (DURGUN_IZ.acik && h < -DURGUN_IZ.bas) for (const b of w.buildings.values()) if (b.zone === 2 && !b.service && l.length < DURGUN_IZ.enCok && hash2(b.i, b.j, 255) < -h * DURGUN_IZ.pay) l.push(b);
+  return l;
 }
 /** Dünya fiyatı (olağanın katı): eski fiyattan bir pay kalır, her ay yeni haber eklenir; hep olağana döner. Kayda yazılmaz. */
 export function dunyaFiyat(seed: number, ne: TicaretMal, ay: number): number {

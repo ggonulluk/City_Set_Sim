@@ -45,6 +45,8 @@ export const TICARET = {
   /** Dışarıdan alırken gelen kamyonların payı. */
   gelenKamyon: 0.2,
 };
+/** Durgunluğun şehirdeki izleri: dükkânların `pay`ında kiralık levhası, alışverişe gidenlerin `az` kadarı evde kalır. `acik: false` = iz yok. */
+export const DURGUN_IZ = { acik: true, pay: 0.14, az: 0.35, bas: 0.3, enCok: 80, uzak: 34 };
 export type TicaretMal = 'mal' | 'ekmek';
 export type TicaretOgut = 'sat' | 'beklet' | 'doldu' | 'bekliyor' | 'olagan' | 'yok';
 export type HibeKosul = 'refah' | 'kaynak' | 'trafik' | 'kasa';

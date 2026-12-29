@@ -3,7 +3,7 @@ import { TICKS_PER_HOUR, World, Zone } from '../src/sim/world';
 import { GeriAl } from '../src/sim/undo';
 import { buildDemoCity } from '../src/sim/demo';
 import { binaKazanc } from '../src/sim/binaBilgi';
-import { dalga, dalgaDurum, dalgaHaber, dalgaHedef, devletPayi, dunyaFiyat, ekoOgut, ticaretOgut, hibeAy, hibeIyi, hibeTutar, yeniHibe, yenilemePayi } from '../src/sim/ekonomiUsta';
+import { dalga, dalgaDurum, dalgaHaber, dalgaHedef, devletPayi, dunyaFiyat, ekoOgut, ticaretOgut, hibeAy, hibeIyi, hibeTutar, kiralikDukkanlar, yeniHibe, yenilemePayi } from '../src/sim/ekonomiUsta';
 import { ekmekUretim, kaynakBilgi } from '../src/sim/kaynak';
 import { EKONOMI_USTA, EKONOMI_USTA_METIN as M, TICARET } from '../src/data/ekonomiUsta';
 
@@ -238,4 +238,14 @@ describe('dış ticaret (SORULAR 255, 2. adım)', () => {
     expect(ticaretOgut(1.2, 100, { ...t, bekle: true, stok: 50 }, false)).toBe('sat');
     expect(ticaretOgut(1, 100, { ...t, bekle: true, stok: 50 }, true)).toBe('doldu');
   });
+});
+
+describe('durgunluğun şehirdeki izleri', () => {
+  it('kiralık levhası yalnızca durgun dönemde, az sayıda dükkânda; basitte yok', () => {
+    const w = demo(); w.yardimSec('sim'); git(w, -1);
+    const dukkan = [...w.buildings.values()].filter((b) => b.zone === Zone.Commercial && !b.service).length, l = kiralikDukkanlar(w, w.ekoHava);
+    expect(l.length).toBeGreaterThan(0); expect(l.length).toBeLessThan(dukkan * 0.3);
+    expect(kiralikDukkanlar(w, -0.2)).toEqual([]); expect(kiralikDukkanlar(w, 1)).toEqual([]);
+    w.ekonomiSec(true); expect(kiralikDukkanlar(w, w.ekoHava)).toEqual([]);
+  }, 60000);
 });

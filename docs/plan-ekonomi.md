@@ -16,7 +16,7 @@
 
 1.000 kişilik şehir: +1.417 yerine olağanda +1.214, durgunda +911. 232 kişilik kasaba: +398 yerine +449, durgunda +380. Yani zorluk şehir büyüdükçe gelir.
 Dönemler: olağan 5-9 ay, canlı ve durgun 4-7 ay (plandaki 5-16 ay oyunda çok uzundu: bir ay normal hızda 6 dakika). İlk durgunluk ortalama 15. ayda.
-Küçük kasaba indirimi devlet payına katılmadı, olduğu gibi kaldı (küçük şehir kötüleşmesin). Şehirdeki görünür sonuçlar (“kiralık” tabelası, seyrelen müşteri) daha yapılmadı; 2. adımla birlikte önerilir.
+Küçük kasaba indirimi devlet payına katılmadı, olduğu gibi kaldı (küçük şehir kötüleşmesin). Şehirdeki görünür sonuçlar 2b'de yapıldı.
 
 ## 1b. Başarı hibesi ✅ (onaylandı 2026-12-29, `docs/gorsel-ekonomi-hibe.png`)
 - Kod: `EKONOMI_USTA.hibe` (tek satırla kapanır), `hibeAy`, `world.hibe`. Koşullara her ay saat 18.00'de bakılır (trafiğin yoğun olduğu saat). Basit ekonomide sayaç durur, silinmez.
@@ -32,6 +32,11 @@ Küçük kasaba indirimi devlet payına katılmadı, olduğu gibi kaldı (küç�
 - **Hemen sat / Depoda beklet:** bekleyen malın vergisi de bekler, ayda %2 fire olur, depo (kişi başına 3) dolunca artan satılır. Satışa çıkınca iki ayda biter. Beklerken dışarı giden kamyon yoktur.
 - **Dışarıdan al:** eksik ekmek ve mal tamamlanır, parası her ay gider. Kart kendi üretiminin kuruluş ve aylık bedelini yanında gösterir (o ayki verimle: kışın daha çok tarla ister).
 - Ölçüm (deneme şehri, bir oyun, 24 ay): satış vergisi ayda 826-1.656 🪙. Ekmek açığını almak ayda yaklaşık 250, üretmek (yazın) 600 🪙 kuruluş + ayda 52.
+
+## 2b. Durgunluğun izleri ✅ (`docs/gorsel-ekonomi-durgun-iz.png`)
+- Kod: `DURGUN_IZ` (`acik: false` = iz yok), `kiralikDukkanlar`, `render/kiralikView.ts` (iki çizim çağrısı).
+- Durgun dönemde dükkânların yaklaşık yedide birinin önüne “KİRALIK” levhası konur; alışverişe giden azalır. Dükkân kapanmaz, bütçeye ek etkisi yoktur.
+- Ölçüm (üçer deneme, 7 oyun saati): alışveriş yolculuğu ortalama 98'den 55'e indi; trafik puanı 0,60'tan 0,59'a, yani neredeyse aynı.
 
 ## Kime
 Yalnızca **🧭 Usta Başkan** (12+ için önerilen tür). 🎨 Serbest Kur, 🪙 Şehir Başkanı ve Görev Modu bugünkü gibi kalır. Tek satırlık kapatma: `EKONOMI_USTA.acik`; her adımın kendi anahtarı da olur.
