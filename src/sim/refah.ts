@@ -235,7 +235,7 @@ export function erisimDetay(w: World, homes?: Building[]): ErisimDetay {
   if (!evler.length) return { tam: 0, kismi: 0, hedef: null };
   const N = w.size, bankK = SUS_SIRASI.indexOf('bank') + 1;
   const bank = new Uint8Array(N * N);
-  for (let k = 0; k < N * N; k++) if (w.decor[k] === bankK) bank[k] = 1;
+  for (let k = 0; k < N * N; k++) if (w.decor[k] === bankK || w.ek[k] === bankK) bank[k] = 1;
   const yak: Record<ErisimOge, (i: number, j: number) => boolean> = {
     bank: ((f) => (i: number, j: number) => f(i, j, ERISIM.bank))(yakinlik(N, bank)),
     golge: ((f) => (i: number, j: number) => f(i, j, ERISIM.golge))(yakinlik(N, yesilIzgara(w))),
@@ -273,7 +273,7 @@ export const ERISIM_SUS = { bank: 'bank', golge: 'susAgaci', gecit: 'gecit' } as
 /** Bir evin eksikleri (yalnızca o ev için; alan boyaması sürerken her değişiklikte sorulur). */
 export function evEksik(w: World, i: number, j: number): ErisimOge[] {
   const N = w.size, bankK = SUS_SIRASI.indexOf('bank') + 1, yesil = yesilIzgara(w);
-  const var_: Record<ErisimOge, (k: number) => boolean> = { bank: (k) => w.decor[k] === bankK, golge: (k) => !!yesil[k], gecit: (k) => !!w.crossings[k] || w.yayaUst[k] === 2 };
+  const var_: Record<ErisimOge, (k: number) => boolean> = { bank: (k) => w.decor[k] === bankK || w.ek[k] === bankK, golge: (k) => !!yesil[k], gecit: (k) => !!w.crossings[k] || w.yayaUst[k] === 2 };
   return ERISIM_OGE.filter((o) => !cevre(N, i, j, ERISIM[o]).some(var_[o]));
 }
 

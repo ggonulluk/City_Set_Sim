@@ -161,6 +161,9 @@ export interface SaveData {
   decorRot?: string;
   /** Çiçek ve süs ağacı öbek sayısı. */
   decorN?: string;
+  /** Bitkinin yanındaki küçük süs (sırası SUS_SIRASI) ve dönüşü. */
+  ek?: string;
+  ekRot?: string;
   /** İnce dere kareleri (arazinin parçası). */
   streams?: string;
   /** Coğrafi boya (Not 39): kare başına BOYA_TUR sırası + 1. */

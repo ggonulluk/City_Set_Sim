@@ -44,6 +44,12 @@ export const KORDON_SUS = (id: SusId): boolean => id === 'kordon' || id === 'kor
 /** Ahşap çit ve taş duvar (SORULAR 278). `acik: false` düğmeleri gizler, kurulmuş olanlar şehirde kalır. */
 export const CIT = { acik: true };
 export const citMi = (id: SusId | null): boolean => id === 'ahsapCit' || id === 'tasDuvar';
+/** Araya koyma (SORULAR 279): çiçek ya da süs ağacının yanına bir küçük süs; ormanda yalnızca yer açacak kadar ağaç kalkar. `acik: false` eski kural (karede tek süs, ağaçların hepsi kesilir); kurulmuş olanlar kalır. */
+export const ARAYA = { acik: true };
+/** Bitkinin yanına sığan küçük süsler; `cizgi` olanlar karenin ortasından geçer. */
+export const kucukSus = (id: SusId | null): boolean => id === 'lamba' || id === 'bank' || cizgiSus(id);
+export const cizgiSus = (id: SusId | null): boolean => id === 'cali' || citMi(id);
+export const bitkiSus = (id: SusId | null): boolean => id === 'cicek' || id === 'susAgaci';
 /** Bu haritada süs düğmesi görünür mü. */
 export const susVar = (id: SusId, map?: MapType, yas?: Yas): boolean => (!KORDON_SUS(id) || KORDON.acik) && (!SUSLAR[id].yaslar || (FIRTINA.acik && FIRTINA.su.acik && FIRTINA.onlem.acik && !!yas && SUSLAR[id].yaslar!.includes(yas)))
   && susHaritada(id, map) && (SOKAK_SUS.acik || !sokakMi(id)) && (ISTANBUL_SUS.acik || id !== 'balikEkmek') && (CIT.acik || !citMi(id));

@@ -79,7 +79,7 @@ function susSay(w: World, yer: [number, number]): number {
   let n = 0;
   for (const [i, j] of daire(w, yer, ISTEK.parkYaricap)) {
     const k = w.idx(i, j);
-    n += (w.decor[k] ? Math.max(1, w.clumps(k)) : 0) + (w.ground[k] ? 1 : 0) + w.lamps[k] + w.setler[k];
+    n += (w.decor[k] ? Math.max(1, w.clumps(k)) : 0) + (w.ek[k] ? 1 : 0) + (w.ground[k] ? 1 : 0) + w.lamps[k] + w.setler[k];
   }
   return n;
 }

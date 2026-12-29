@@ -14,8 +14,8 @@ import { SEHIR_HABER } from '../data/sehirHaber';
 import { enSussuz } from './bul';
 import { TOPLU, TOPLU_METIN } from '../data/topluTasima';
 import { OLAY, OLAY_SAAT, saatte } from '../data/olaylar';
-import { citMi, obekSiniri, susHaritada, SUSLAR, SUS_FIRCA, SUS_SIRASI, SUS_SINIR, type SusId } from '../data/suslar';
-import { classifyTile, MAX_BUILD_SLOPE, clearTrees, cornerHeight, generateFlatTerrain, generateTerrain, heightAt, isBuildable, Tile, tileAt, tileSlope, type Terrain } from './terrain';
+import { ARAYA, bitkiSus, citMi, cizgiSus, kucukSus, obekSiniri, susHaritada, SUSLAR, SUS_FIRCA, SUS_SIRASI, SUS_SINIR, type SusId } from '../data/suslar';
+import { agacAc, classifyTile, MAX_BUILD_SLOPE, clearTrees, cornerHeight, generateFlatTerrain, generateTerrain, heightAt, isBuildable, Tile, tileAt, tileSlope, type Terrain } from './terrain';
 import { hash2, Rng } from './rng';
 import { clamp } from './math';
 import { YOGUNLUK, type Yogunluk, type Cag, BINALAR, BUYUME, CAG_BILGI, CAG_GECIS, sonrakiCag } from '../data/binalar';
@@ -340,6 +340,9 @@ export class World {
   readonly decorRot: Uint8Array;
   /** Çiçek ve süs ağacı öbek sayısı (0 ya da 1: tek öbek, en çok OBEK_EN_COK). */
   readonly decorN: Uint8Array;
+  /** Çiçek ya da süs ağacının yanındaki küçük süs (SORULAR 279). Yalnızca `decor` bitkiyken dolu; tek başına duran küçük süs `decor`dadır. */
+  readonly ek: Uint8Array;
+  readonly ekRot: Uint8Array;
   /** Yer üstü raylar: 0 yok, 1 tren (yolla kesişince hemzemin geçit), 2 tramvay (yol üstünde). */
   readonly rails: Uint8Array;
   /** Yer üstü istasyon ve duraklar (ray karesinde 1). */
@@ -407,6 +410,8 @@ export class World {
     this.zoneTick = new Int32Array(size * size);
     this.decorRot = new Uint8Array(size * size);
     this.decorN = new Uint8Array(size * size);
+    this.ek = new Uint8Array(size * size);
+    this.ekRot = new Uint8Array(size * size);
     this.rails = new Uint8Array(size * size);
     this.stops = new Uint8Array(size * size);
     this.metro = new Uint8Array(size * size);
@@ -864,6 +869,7 @@ export class World {
       ...(this.density.some((x) => x) ? { density: bytesToB64(this.density) } : {}),
       ...(this.decorRot.some((x) => x) ? { decorRot: bytesToB64(this.decorRot) } : {}),
       ...(this.decorN.some((x) => x > 1) ? { decorN: bytesToB64(this.decorN) } : {}),
+      ...(this.ek.some((x) => x) ? { ek: bytesToB64(this.ek), ekRot: bytesToB64(this.ekRot) } : {}),
       ...(t.streams.some((x) => x) ? { streams: bytesToB64(t.streams) } : {}),
       ...(t.paint?.some((x) => x) ? { paint: bytesToB64(t.paint) } : {}),
       ...(t.paintFine?.some((x) => x) ? { paintFine: bytesToB64(t.paintFine) } : {}),
@@ -922,6 +928,9 @@ export class World {
     if (d.density) w.density.set(b64ToBytes(d.density));
     if (d.decorRot) w.decorRot.set(b64ToBytes(d.decorRot));
     if (d.decorN) w.decorN.set(b64ToBytes(d.decorN));
+    if (d.ek) w.ek.set(b64ToBytes(d.ek));
+    if (d.ekRot) w.ekRot.set(b64ToBytes(d.ekRot));
+    w.yerleriAc();
     if (d.streams) t.streams.set(b64ToBytes(d.streams));
     if (d.paint) t.paint = b64ToBytes(d.paint);
     if (d.paintFine) t.paintFine = b64ToBytes(d.paintFine); // yoksa kare boyasından genişletilir (fineView)
@@ -3230,8 +3239,8 @@ export class World {
     const N = this.size;
     const extra = {} as Record<Kapsam, Float32Array>;
     const lampV = SUS_SIRASI.indexOf('yolLambasi') + 1;
-    for (let k = 0; k < this.decor.length * 3; k++) {
-      const v = k < N * N ? this.decor[k] : k < 2 * N * N ? this.ground[k - N * N] : this.lamps[k - 2 * N * N] && this.roads[k - 2 * N * N] ? lampV : 0;
+    for (let k = 0; k < this.decor.length * 4; k++) {
+      const v = k < N * N ? this.decor[k] : k < 2 * N * N ? this.ground[k - N * N] : k >= 3 * N * N ? this.ek[k - 3 * N * N] : this.lamps[k - 2 * N * N] && this.roads[k - 2 * N * N] ? lampV : 0;
       if (!v) continue;
       const def = SUSLAR[SUS_SIRASI[v - 1]];
       const kk = k % (N * N), ci = kk % N, cj = (kk - ci) / N;
@@ -3307,8 +3316,42 @@ export class World {
       return !def.kiyida || this.nearWater(i, j);
     }
     // Çiçek ve süs ağacı: aynı kareye dokundukça öbek eklenir
-    if (this.decor[k]) return !!def.obek && this.decor[k] === SUS_SIRASI.indexOf(id) + 1 && this.clumps(k) < obekSiniri(def);
+    if (this.decor[k]) return (!!def.obek && this.decor[k] === SUS_SIRASI.indexOf(id) + 1 && this.clumps(k) < obekSiniri(def)) || !!this.arayaYer(k, id);
     return !this.paths[k] || !!def.yolda;
+  }
+
+  /** Karede bu süs var mı (kendi başına ya da bitkinin yanında). */
+  susta(k: number, id: SusId): boolean {
+    const no = SUS_SIRASI.indexOf(id) + 1;
+    return this.decor[k] === no || this.ek[k] === no;
+  }
+
+  /** Dolu kareye araya konur mu (SORULAR 279): 'yan' bitkinin yanına küçük süs, 'alt' küçük süsün yanına bitki. Patikada ve kordonda yer dar. */
+  private arayaYer(k: number, id: SusId): 'yan' | 'alt' | null {
+    const v = this.decor[k];
+    if (!ARAYA.acik || !v || this.ek[k] || this.paths[k] || this.ground[k] === KORDON_NO) return null;
+    const var_ = SUS_SIRASI[v - 1];
+    if (kucukSus(id) && bitkiSus(var_)) return 'yan';
+    return bitkiSus(id) && kucukSus(var_) && this.clumps(k) === 1 ? 'alt' : null;
+  }
+
+  /** Süsü kareye yerleştir (kural ve para önceden bakıldı): boş kareye, bitkinin yanına ya da küçük süsün yanına. */
+  private susKoy(i: number, j: number, id: SusId, n: number, rot = 0): void {
+    const k = this.idx(i, j), no = SUS_SIRASI.indexOf(id) + 1, yer = this.arayaYer(k, id);
+    if (yer === 'yan') { this.ek[k] = no; this.ekRot[k] = rot; return; }
+    if (yer === 'alt') { this.ek[k] = this.decor[k]; this.ekRot[k] = this.decorRot[k]; }
+    if (this.decor[k] !== no) this.decorRot[k] = rot;
+    this.decor[k] = no; this.decorN[k] = n;
+    if (ARAYA.acik && kucukSus(id) ? agacAc(this.terrain, i, j, cizgiSus(id)) : clearTrees(this.terrain, i, j)) this.version.trees++;
+  }
+
+  /** Küçük süsü kaldır; bitki kalır. */
+  private ekSil(k: number): void { this.ek[k] = 0; this.ekRot[k] = 0; this.version.decor++; }
+
+  /** Kayıt karede ağaç olup olmadığını tutar, hangilerinin kaldığını tutmaz: yükleyince küçük süslerin yeri yeniden açılır. */
+  private yerleriAc(): void {
+    const dolu = new Set(this.terrain.trees.map((a) => Math.floor(a.z) * this.size + Math.floor(a.x)));
+    for (const k of dolu) { const id = this.decor[k] ? SUS_SIRASI[this.decor[k] - 1] : null; if (kucukSus(id) && !this.paths[k]) agacAc(this.terrain, k % this.size, Math.floor(k / this.size), cizgiSus(id)); }
   }
 
   /** Karedeki öbek sayısı (süs varsa en az 1). */
@@ -3321,8 +3364,10 @@ export class World {
    * Öbek olmayan süslerde 1.
    */
   private clumpAdd(i: number, j: number, id: SusId, sik: number): number {
+    const k = this.idx(i, j), ayni = this.decor[k] === SUS_SIRASI.indexOf(id) + 1;
     if (!SUSLAR[id].obek || sik === 0) return 1;
-    const have = this.clumps(this.idx(i, j));
+    if (kucukSus(id) && this.decor[k] && !ayni) return sik === 1 && hash2(i, j, this.seed + 401) >= SUS_FIRCA.seyrekPay ? 0 : 1; // bitkinin yanına tek bank
+    const have = ayni ? this.clumps(k) : 0;
     if (sik === 1) {
       const h = hash2(i, j, this.seed + 401);
       return h < SUS_FIRCA.seyrekPay && have === 0 ? (h < SUS_FIRCA.seyrekPay / 2 ? 2 : 1) : 0;
@@ -3349,8 +3394,11 @@ export class World {
       if (layer === 'yol') { this.crossings[k] = 1; continue; }
       if (layer === 'kaldirim') { this.lamps[k] = 1; continue; }
       if (layer === 'set') { this.setler[k] = 1; continue; }
-      if (layer !== 'zemin' && SUSLAR[id].obek) this.decorN[k] = Math.min(obekSiniri(SUSLAR[id]), this.clumps(k) + this.clumpAdd(i, j, id, sik));
-      (layer === 'zemin' ? this.ground : this.decor)[k] = v;
+      if (layer !== 'zemin') {
+        this.susKoy(i, j, id, SUSLAR[id].obek ? Math.min(obekSiniri(SUSLAR[id]), (this.decor[k] === v ? this.clumps(k) : 0) + this.clumpAdd(i, j, id, sik)) : this.decorN[k]);
+        continue;
+      }
+      this.ground[k] = v;
       if (clearTrees(this.terrain, i, j)) this.version.trees++;
     }
     this.version.decor++;
@@ -3379,6 +3427,12 @@ export class World {
     const v = this.decor[k];
     if (this.ground[k]) { this.ground[k] = 0; this.version.decor++; }
     if (!v || (onPath && SUSLAR[SUS_SIRASI[v - 1]].yolda)) return;
+    // Patika çizilince bitki kalkar, yanındaki bank ya da fener patikada kalır
+    if (this.ek[k]) {
+      const e = this.ek[k], rot = this.ekRot[k];
+      this.ekSil(k);
+      if (onPath && SUSLAR[SUS_SIRASI[e - 1]].yolda) { this.decor[k] = e; this.decorRot[k] = rot; this.decorN[k] = 1; return; }
+    }
     this.decor[k] = 0;
     this.decorRot[k] = 0;
     this.decorN[k] = 0;
@@ -3387,8 +3441,8 @@ export class World {
 
   /** Bu karede döndürülebilir bir şey var mı: süs ya da hizmet binası (seçim kartı için). */
   rotatable(i: number, j: number): { kind: 'sus'; id: SusId } | { kind: 'hizmet'; b: Building } | null {
-    const d = this.decorAt(i, j);
-    if (d) return { kind: 'sus', id: d };
+    const d = this.decorAt(i, j), e = d && this.ek[this.idx(i, j)];
+    if (d) return { kind: 'sus', id: e ? SUS_SIRASI[e - 1] : d }; // önce yanındaki küçük süs
     const b = this.buildingAt(i, j);
     return b?.service ? { kind: 'hizmet', b } : null;
   }
@@ -3399,7 +3453,8 @@ export class World {
     if (!r || this.kalkisKilit(i, j) || this.golluMu(r)) return false;
     if (r.kind === 'sus') {
       const k = this.idx(i, j);
-      this.decorRot[k] = (this.decorRot[k] + 1) % 4;
+      const rot = this.ek[k] ? this.ekRot : this.decorRot;
+      rot[k] = (rot[k] + 1) % 4;
       this.version.decor++;
     } else {
       // Tren garının sırtı rayda kalır: öbür yanda da uygun ray yoksa dönmez
@@ -3415,7 +3470,7 @@ export class World {
   susSay(id: SusId): number {
     const v = SUS_SIRASI.indexOf(id) + 1;
     let n = 0;
-    for (let k = 0; k < this.decor.length; k++) if (this.decor[k] === v) n++;
+    for (let k = 0; k < this.decor.length; k++) if (this.decor[k] === v || this.ek[k] === v) n++;
     return n;
   }
 
@@ -3530,7 +3585,7 @@ export class World {
   /** Kaç süs var (görev için): süsler, zemin kareleri, yaya geçitleri. */
   get decorCount(): number {
     let n = 0;
-    for (let k = 0; k < this.decor.length; k++) n += (this.decor[k] ? 1 : 0) + (this.ground[k] ? 1 : 0) + this.crossings[k] + this.lamps[k] + this.setler[k];
+    for (let k = 0; k < this.decor.length; k++) n += (this.decor[k] ? 1 : 0) + (this.ek[k] ? 1 : 0) + (this.ground[k] ? 1 : 0) + this.crossings[k] + this.lamps[k] + this.setler[k];
     return n;
   }
 
@@ -3812,7 +3867,7 @@ export class World {
     const kat = this.topLayer(i, j);
     if (!kat) return null;
     const k = this.idx(i, j);
-    if (kat === 'sus') return SUSLAR[SUS_SIRASI[this.decor[k] - 1]];
+    if (kat === 'sus') return SUSLAR[SUS_SIRASI[(this.ek[k] || this.decor[k]) - 1]];
     if (kat === 'zemin') return SUSLAR[SUS_SIRASI[this.ground[k] - 1]];
     if (kat === 'hizmet') return HIZMETLER[this.buildingAt(i, j)!.service!];
     if (kat === 'bina') return BINA_AD[this.buildingAt(i, j)!.zone as 1 | 2 | 3] ?? KATMAN_AD.bina;
@@ -3840,7 +3895,7 @@ export class World {
     const info = names.size === 1 ? this.layerInfo(list[0][0], list[0][1])! : KATMAN_AD[kat];
     const things = new Set(list.map(([i, j]) => { const b = this.buildingAt(i, j); return b && (kat === 'hizmet' || kat === 'bina') ? -1 - b.id : kat === 'ustgecit' ? Math.min(...this.ustGecitKareleri(this.idx(i, j))) : this.idx(i, j); }));
     // Süste karedeki öbekler de sayılır (iki bank ×2)
-    const adet = kat === 'sus' ? list.reduce((n, [i, j]) => n + this.clumps(this.idx(i, j)), 0) : things.size;
+    const adet = kat === 'sus' ? list.reduce((n, [i, j]) => n + (this.ek[this.idx(i, j)] ? 1 : this.clumps(this.idx(i, j))), 0) : things.size;
     return { kat, tiles: list, ikon: info.ikon, ad: info.ad, adet };
   }
 
@@ -3862,7 +3917,7 @@ export class World {
       case 'pist': if (this.pisteAt[k]) { this.pistes.splice(this.pisteAt[k] - 1, 1); this.rebuildPisteAt(); v.rails++; } break;
       case 'tunel': if (this.tunnels[k]) this.removeTunnelAt(k); break;
       case 'ustgecit': { const v = this.viaduct[k] ? k : this.rampaOf(k); if (v >= 0) this.removeViaductAt(v); break; }
-      case 'sus': this.decor[k] = 0; this.decorRot[k] = 0; this.decorN[k] = 0; v.decor++; break;
+      case 'sus': if (this.ek[k]) { this.ekSil(k); break; } this.decor[k] = 0; this.decorRot[k] = 0; this.decorN[k] = 0; v.decor++; break;
       case 'hizmet': this.removeBuildingAt(i, j); this.updateStats(); break;
       case 'bina': this.removeBuildingAt(i, j); this.zones[k] = 0; this.zonedDirty = true; v.zones++; this.updateStats(); break;
       case 'gise': this.gise[k] = 0; v.decor++; break;
@@ -3906,17 +3961,11 @@ export class World {
     if (r.kind === 'sus') {
       const from = this.idx(fi, fj);
       if (r.id === 'balikEkmek') { [ti, tj] = tekneYeri(this, ti, tj); if (fi === ti && fj === tj) return false; }
-      if (!this.inBounds(ti, tj) || this.decor[this.idx(ti, tj)]) return false;
-      // Hedefi kendi kurallarıyla dene (öbekli süs dolu kareye eklenmesin)
-      const v = this.decor[from], rot = this.decorRot[from], n = this.decorN[from];
-      this.decor[from] = 0;
-      const ok = this.canDecor(ti, tj, r.id);
-      this.decor[from] = v;
-      if (!ok) return false;
-      const to = this.idx(ti, tj);
-      this.decor[to] = v; this.decorRot[to] = rot; this.decorN[to] = n;
-      this.decor[from] = 0; this.decorRot[from] = 0; this.decorN[from] = 0;
-      if (clearTrees(this.terrain, ti, tj)) this.version.trees++;
+      const n = this.susTasinir(from, ti, tj, r.id);
+      if (!n) return false;
+      const rot = this.ek[from] ? this.ekRot[from] : this.decorRot[from];
+      if (this.ek[from]) this.ekSil(from); else { this.decor[from] = 0; this.decorRot[from] = 0; this.decorN[from] = 0; }
+      this.susKoy(ti, tj, r.id, n, rot);
       this.version.decor++;
       return true;
     }
@@ -3944,18 +3993,26 @@ export class World {
     return true;
   }
 
+  /** Süs bu kareye taşınabilir mi: taşınacak öbek sayısı, olmazsa 0. Aynı türden öbeğe eklenmez; bitkinin yanına iki bank sığmaz. */
+  private susTasinir(from: number, ti: number, tj: number, id: SusId): number {
+    if (!this.inBounds(ti, tj)) return 0;
+    const n = this.ek[from] ? 1 : this.clumps(from), to = this.idx(ti, tj);
+    if (this.decor[to] && (!this.arayaYer(to, id) || (n > 1 && kucukSus(id)))) return 0;
+    // Hedefi kendi kurallarıyla dene (tekne kendi yerini dolu saymasın)
+    const l = this.ek[from] ? this.ek : this.decor, v = l[from];
+    l[from] = 0;
+    const ok = this.canDecor(ti, tj, id);
+    l[from] = v;
+    return ok ? n : 0;
+  }
+
   /** Taşıma önizlemesi: bırakılırsa uygun mu (görüntü değişmez). */
   canMove(fi: number, fj: number, ti: number, tj: number): boolean {
     const r = this.rotatable(fi, fj);
     if (!r || !this.inBounds(ti, tj) || this.golluMu(r)) return false;
     if (fi === ti && fj === tj) return true;
     if (r.kind === 'sus') {
-      const from = this.idx(fi, fj), v = this.decor[from];
-      if (this.decor[this.idx(ti, tj)]) return false;
-      this.decor[from] = 0;
-      const ok = this.canDecor(ti, tj, r.id);
-      this.decor[from] = v;
-      return ok;
+      return this.susTasinir(this.idx(fi, fj), ti, tj, r.id) > 0;
     }
     const b = r.b, key = this.idx(b.i, b.j), ni = b.i + (ti - fi), nj = b.j + (tj - fj);
     // Geçici olarak kaldırıp dene; sürüm sayacı geri alınır (görüntü her sürüklemede yeniden çizilmesin)

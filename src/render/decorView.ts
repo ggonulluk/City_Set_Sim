@@ -6,7 +6,7 @@ import type { Highlight } from './highlight';
 import { deckHeightAt, heightAt, Tile, tileAt } from '../sim/terrain';
 import type { World } from '../sim/world';
 import { hash2 } from '../sim/rng';
-import { AGAC_RENK, CICEK_RENK, BALIK_EKMEK, CAY_BAHCESI, KESTANE, SIMIT, SUS_SIRASI, type SusId } from '../data/suslar';
+import { AGAC_RENK, CICEK_RENK, BALIK_EKMEK, CAY_BAHCESI, KESTANE, SIMIT, SUS_SIRASI, cizgiSus, type SusId } from '../data/suslar';
 import { GeoBuilder, SurfaceQuads } from './geo';
 import { MAC } from '../data/araclar';
 import { yolLambalari } from '../sim/yolIsik';
@@ -451,7 +451,6 @@ export class DecorView {
         return [i + 0.5 + sx + jx, j + 0.5 + sz + jz, c];
       });
     };
-    const id = (i: number, j: number): SusId | null => w.decorAt(i, j);
     // Bank ve lamba yola, patikaya dönsün: o yöndeki kenara yaslanır
     const faceTo = (i: number, j: number): number => yolYonu(w, i, j);
     // Zemin kaplaması: kareyi 2×2 desenle döşe
@@ -618,18 +617,33 @@ export class DecorView {
     this.zebraMesh.geometry.dispose();
     this.zebraMesh.geometry = zq.toGeometry();
 
+    // Bitkinin yanındaki küçük süs ayrı bir öğe gibi çizilir (SORULAR 279)
+    const susler: [number, SusId, boolean][] = [];
     for (let k = 0; k < w.decor.length; k++) {
-      if (!w.decor[k]) continue;
+      if (w.decor[k]) susler.push([k, SUS_SIRASI[w.decor[k] - 1], false]);
+      if (w.ek[k]) susler.push([k, SUS_SIRASI[w.ek[k] - 1], true]);
+    }
+    /** Bitkinin yanındaki bank ya da fenerin yönü (yola doğru). */
+    const ekYon = (i: number, j: number) => (Math.max(faceTo(i, j), 0) + w.ekRot[w.idx(i, j)]) % 4;
+    /** Bitki öbekleri; yanında küçük süs varsa ondan uzağa kayar. */
+    const bitkiler = (i: number, j: number, n: number): [number, number, number][] => {
+      const k = w.idx(i, j);
+      if (!w.ek[k]) return spots(i, j, n);
+      if (cizgiSus(SUS_SIRASI[w.ek[k] - 1])) return n > 1 ? spots(i, j, n) : [[i + 0.73, j + 0.73, 0]];
+      const [di, dj] = DIRS[ekYon(i, j)];
+      // Dört köşe yerine süsten uzak yana toplanır
+      return spots(i, j, n).map(([x, z, c]) => { const s = (n === 1 ? 0.2 : 0.14); return [x - di * s, z - dj * s, c]; });
+    };
+    for (const [k, kind, ekMi] of susler) {
       const i = k % N, j = (k - i) / N;
-      const kind = SUS_SIRASI[w.decor[k] - 1];
       const kd = kordon.egri.dugum.get(k), cx = kd?.x ?? i + 0.5, cz = kd?.z ?? j + 0.5;
       const h = hash2(i, j, 77);
       const onPath = w.isPath(i, j);
       // Oyuncunun döndürmesi (↻): kendiliğinden yönün üstüne çeyrek turlar
-      const rot = w.decorRot[k], extra = rot * Math.PI / 2;
+      const rot = (ekMi ? w.ekRot : w.decorRot)[k], extra = rot * Math.PI / 2;
       switch (kind) {
         case 'cicek':
-          for (const [x, z, c] of spots(i, j, w.clumps(k))) {
+          for (const [x, z, c] of bitkiler(i, j, w.clumps(k))) {
             const r = hash2(i, j, 60 + c), s = 0.9 + r * 0.5;
             put('cicekSap', x, z, r * 6, s);
             const q = Math.floor(hash2(i, j, 70 + c) * CICEK_C.length), tur = CICEK_TUR[CICEK_ES[q]];
@@ -640,7 +654,7 @@ export class DecorView {
           break;
         case 'susAgaci': {
           const n = w.clumps(k);
-          for (const [x, z, c] of spots(i, j, n)) {
+          for (const [x, z, c] of bitkiler(i, j, n)) {
             const r = hash2(i, j, 80 + c), s = (n === 1 ? 0.95 : 0.6) + r * 0.25;
             put('agacGovde', x, z, r * 6, s);
             const q = Math.floor(hash2(i, j, 90 + c) * AGAC_C.length), tur = AGAC_TUR[AGAC_ES[q]];
@@ -680,13 +694,13 @@ export class DecorView {
         }
         case 'cali': {
           put('caliOrta', cx, cz);
-          DIRS.forEach(([di, dj], d) => { if (id(i + di, j + dj) === 'cali') put('caliKol', cx, cz, -d * Math.PI / 2); });
+          DIRS.forEach(([di, dj], d) => { if (w.inBounds(i + di, j + dj) && w.susta(k + di + dj * N, 'cali')) put('caliKol', cx, cz, -d * Math.PI / 2); });
           break;
         }
         case 'ahsapCit': case 'tasDuvar': {
           // Aynı türden komşuya bağlanır ve eğimi izler; tek başına duran iki yana uzanır (döndürünce öbür yöne)
           const [orta, kol] = kind === 'ahsapCit' ? ['citDirek', 'citKol'] as const : ['duvarOrta', 'duvarKol'] as const;
-          const bag = DIRS.map(([di, dj]) => id(i + di, j + dj) === kind), tek = !bag.some(Boolean), y = yer(cx, cz);
+          const bag = DIRS.map(([di, dj]) => w.inBounds(i + di, j + dj) && w.susta(k + di + dj * N, kind)), tek = !bag.some(Boolean), y = yer(cx, cz);
           put(orta, cx, cz);
           DIRS.forEach(([di, dj], d) => {
             if (!(tek ? (d + rot) % 2 === 0 : bag[d])) return;
@@ -701,21 +715,22 @@ export class DecorView {
             // Kordonda: fener su kenarında, bank arkada denize bakar. Döndürünce çeyrek tur döner.
             const o = kind === 'lamba' ? KORDON.yari - 0.2 : -(KORDON.yari - 0.22), x = cx + kd.nx * o, z = cz + kd.nz * o, f = Math.atan2(kd.nx, kd.nz) + extra;
             if (kind === 'lamba') { for (const m of ['lambaDirek', 'lambaBas', 'isik'] as const) put(m, x, z, f + Math.PI / 2); break; }
-            const n = Math.min(2, w.clumps(k));
+            const n = ekMi ? 1 : Math.min(2, w.clumps(k));
             for (let c = 0; c < n; c++) put('bank', x - kd.nz * (n > 1 ? c - 0.5 : 0) * 0.5, z + kd.nx * (n > 1 ? c - 0.5 : 0) * 0.5, f, BANK_OLCEK);
             break;
           }
           // Patikanın üstündeyse kenara; yanında yol/patika varsa o kenara, ona bakarak
           // Patikada: kenara, patikaya bakarak. Döndürünce başka kenara geçer.
           const d0 = onPath ? 3 : faceTo(i, j);
-          const d = d0 < 0 && !rot ? -1 : (Math.max(d0, 0) + rot) % 4;
-          const off = onPath ? 0.4 : 0.32;
+          const d = ekMi ? ekYon(i, j) : d0 < 0 && !rot ? -1 : (Math.max(d0, 0) + rot) % 4;
+          // Ormanda açılan yer karenin ortasıdır
+          const off = onPath ? 0.4 : w.agacVar(k) ? 0 : 0.32;
           const [di, dj] = d >= 0 ? DIRS[d] : [0, 0];
           const x = cx + di * off, z = cz + dj * off;
           // Model +z'ye bakar; d yönüne döndür (lambada kol yola uzansın: kol +x'te). Patikada içe baksın.
           const face = d < 0 ? 0 : onPath ? Math.atan2(-di, -dj) : Math.atan2(di, dj);
           if (kind === 'bank') {
-            const two = w.clumps(k) > 1;
+            const two = !ekMi && w.clumps(k) > 1;
             const [ux, uz] = d >= 0 ? [di, dj] : [0, 1];
             if (!two) put('bank', x, z, face, BANK_OLCEK);
             else if (onPath) {

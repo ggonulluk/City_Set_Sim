@@ -98,6 +98,21 @@ export function clearTrees(t: Terrain, i: number, j: number): boolean {
   return t.trees.length !== before;
 }
 
+/** Karede küçük bir süse yer aç (SORULAR 279): ortadaki ağaçlar, çitte iki eksene yakın olanlar da kalkar; ötekiler durur. Aynı kare için sonuç hep aynıdır. */
+export function agacAc(t: Terrain, i: number, j: number, cizgi: boolean): boolean {
+  const once = t.trees.length;
+  let kalan = 0;
+  t.trees = t.trees.filter((tr) => {
+    if (Math.floor(tr.x) !== i || Math.floor(tr.z) !== j) return true;
+    const a = Math.abs(tr.x - i - 0.5), b = Math.abs(tr.z - j - 0.5);
+    if (cizgi ? Math.min(a, b) < 0.16 : Math.hypot(a, b) < 0.34) return false;
+    kalan++;
+    return true;
+  });
+  if (!kalan && t.tiles[j * t.size + i] === Tile.Forest) t.tiles[j * t.size + i] = Tile.Grass;
+  return t.trees.length !== once;
+}
+
 export function tileAt(t: Terrain, i: number, j: number): TileType {
   return t.tiles[j * t.size + i] as TileType;
 }

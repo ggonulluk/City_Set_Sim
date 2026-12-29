@@ -1142,3 +1142,6 @@ Dağ haritalarındaki kıvrımlı çizgiler aynı yükseklikteki noktaları birl
 
 ## 454. Komşusuna bakan parça
 Oyuncu çitin her karesini ayrı koyar, ama ekranda tek uzun çit görünür. Her kare dört yanına bakar: “Yanımda da çit var mı?” Varsa oraya yarım tahta uzatır, komşusu da öbür yarısını çizer. Büyük bir planı bilen kimse yoktur; basit bir kuralı herkes uygulayınca köşeler ve kapılar kendiliğinden doğru çıkar.
+
+## 455. Kaydet, aç, aynı mı?
+Oyun ağaçları tek tek değil, “bu karede ağaç var” diye kaydeder; dosya böylece küçük kalır. Ormanda bank için yer açınca bu kısaltma yetmedi: oyun yeniden açılınca kesilen ağaçlar geri gelir, bankın içinden çıkardı. Bu yüzden her yeni özellikte bir deneme yapılır: kaydet, aç, ikisi aynı mı? Buna gidiş dönüş testi denir.

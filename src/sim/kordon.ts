@@ -15,9 +15,9 @@ const MEYDAN = SUS_SIRASI.indexOf('meydan') + 1;
 export const yurunurTas = (g: number): boolean => g === MEYDAN || (KORDON.yuru.acik && (g === KORDON_NO || g === KIYI));
 const CITLER = new Set([SUS_SIRASI.indexOf('ahsapCit') + 1, SUS_SIRASI.indexOf('tasDuvar') + 1]);
 /** Karede çit ya da taş duvar var mı (SORULAR 278). */
-export const citVar = (w: { decor: ArrayLike<number> }, k: number): boolean => CITLER.has(w.decor[k]);
+export const citVar = (w: { decor: ArrayLike<number>; ek: ArrayLike<number> }, k: number): boolean => CITLER.has(w.decor[k]) || CITLER.has(w.ek[k]);
 /** Karenin taşında yürünür mü: çitin ve duvarın içinden geçilmez, etrafından dolaşılır. */
-export const tasYurunur = (w: { decor: ArrayLike<number>; ground: ArrayLike<number> }, k: number): boolean => yurunurTas(w.ground[k]) && !citVar(w, k);
+export const tasYurunur = (w: { decor: ArrayLike<number>; ek: ArrayLike<number>; ground: ArrayLike<number> }, k: number): boolean => yurunurTas(w.ground[k]) && !citVar(w, k);
 const YON = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 
 const kom = (N: number, k: number, d: readonly [number, number]): number => {

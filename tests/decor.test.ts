@@ -17,7 +17,7 @@ describe('süsler (Peyzaj 5b)', () => {
     expect(w.canDecor(12, 29, 'cicek')).toBe(false); // bölge
     expect(w.placeDecor([[20, 20]], 'cicek')).toBe(1);
     expect(w.decorAt(20, 20)).toBe('cicek');
-    expect(w.canDecor(20, 20, 'bank')).toBe(false); // dolu
+    expect(w.canDecor(20, 20, 'cesme')).toBe(false); // dolu (küçük süs araya konur: tests/araya.test.ts)
     expect(w.canZone(20, 20, Zone.Residential)).toBe(false); // bölge boyama süsü silmez
   });
 

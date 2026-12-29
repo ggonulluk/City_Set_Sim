@@ -110,6 +110,7 @@ export interface TrafficWorld {
   readonly yayaUst: Uint8Array;
   /** Süsler (otoparklar için) ve tüneller (otopark girişi yüzeydeki yoldan). */
   readonly decor: Uint8Array;
+  readonly ek: Uint8Array;
   readonly tunnels: Uint8Array;
   /** Üst geçit (Not 38): havadaki kareye yalnızca kendi ekseninde girilir. */
   readonly viaduct: Uint8Array;
