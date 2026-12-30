@@ -6,7 +6,7 @@ import { GeoBuilder } from './geo';
  * çizilir (`LOD.bina`). Biri false olursa o parça eski hâline döner. su: yaylar akar, kışın durur; false ise modelde donuk durur.
  * cocuk: salıncak sallanır, çocuklar oynar (render/parkView.ts).
  */
-export const PARK_MODEL = { park: true, oyun: true, cesme: true, su: true, cocuk: false };
+export const PARK_MODEL = { park: true, oyun: true, cesme: true, su: true, cocuk: true };
 /** Salıncağın iki oturağı (oyun alanının yerel ekseni): askı yüksekliği ve ip boyu. */
 export const SALINCAK = { x: [0.13, 0.27], y: 0.34, z: 0.16, ip: 0.225 };
 /** Kaydırak kulesi: yeri, platform yüksekliği ve yarı eni, merdivenin dibi, geri dönüş yolu. */
