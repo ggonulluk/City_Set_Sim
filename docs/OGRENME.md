@@ -1230,3 +1230,7 @@ Fırtınayı bir gün önceden bilmek, tek dokunuşluk bir önlem için bir işe
 ## 483. Menzil nereden ölçülür?
 
 Bir çember çizdiğinde iki soru vardır: çemberin merkezi kim, uzaklık nereye kadar ölçülüyor? Oyun halkayı evin çevresine çiziyordu ama deponun ortasına kadar ölçüyordu; kenarı halkanın içinde duran depo bu yüzden "uzak" sayılıyordu. Ayrıca oyuncu halkayı deponun menzili sanıyordu. Ders: ekranda gösterilen sınır ile hesapta kullanılan sınır aynı olmalı ve ne olduğu yazmalı.
+
+## 484. Kesintisiz dönen ses nasıl yapılır?
+
+Tren takırtısı 8 saniyelik bir kayıt ama tren geçtikçe hiç bitmiyor gibi duyulmalı. Kaydın sonu başına bağlanırsa eklemede "tık" duyulur. Çözüm: devamındaki 1,5 saniye kısılırken baştaki 1,5 saniye açılır ve üst üste biner; ekleme yeri kaybolur. Bir tuzak daha var: mp3 dosyasının başında görünmeyen kısa bir boşluk bulunur. Bu yüzden dosyanın iki ucuna pay bırakıldı ve oyun ortadaki bölümü döndürüyor.

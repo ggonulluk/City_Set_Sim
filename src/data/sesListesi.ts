@@ -13,7 +13,7 @@ export const SUREKLI: Record<SurekliSes, Bilgi & { sn: number }> = {
   yagmur: { grup: 'sehir', ikon: '🌧️', ad: 'Yağmur', ne: 'Yağmur yağarken', sn: 7 },
   bocek: { grup: 'sehir', ikon: '🦗', ad: 'Ağustos böceği', ne: 'Yaz geceleri', sn: 10 },
   cocuk: { grup: 'sehir', ikon: '🧒', ad: 'Çocuk cıvıltısı', ne: 'Okul bahçesi ve parka yaklaşınca', sn: 32 },
-  siren: { grup: 'gorev', ikon: '🚨', ad: 'Siren', ne: 'İtfaiye, ambulans ve poliste aynı ses', sn: 8 },
+  takirti: { grup: 'sehir', ikon: '🚃', ad: 'Tren takırtısı', ne: 'Giden trene ve tramvaya yakınken', sn: 9 },
   muzik: { grup: 'muzik', ikon: '🎵', ad: 'Arka plan müziği', ne: 'Hep; gece daha yavaş', sn: 20 },
   bando: { grup: 'muzik', ikon: '🎺', ad: 'Bando marşı', ne: 'Bayramlarda kent meydanında', sn: 20 },
 };
@@ -23,11 +23,13 @@ export const ANLIK: Record<AnlikSes, Bilgi & { kez: number; ara: number }> = {
   marti: { grup: 'sehir', ikon: '🕊️', ad: 'Martı', ne: 'Deniz kıyısında, 3-9 saniyede bir', kez: 3, ara: 2 },
   korna: { grup: 'sehir', ikon: '📯', ad: 'Korna (tek)', ne: 'Sıkışık trafiğe yaklaşınca', kez: 3, ara: 1.5 },
   cifteKorna: { grup: 'sehir', ikon: '📯', ad: 'Korna (çift)', ne: 'Sıkışık trafiğe yaklaşınca, üçte bir', kez: 3, ara: 1.5 },
-  gok: { grup: 'sehir', ikon: '⛈️', ad: 'Gök gürültüsü', ne: 'Fırtınada', kez: 1, ara: 0 },
-  okulZili: { grup: 'sehir', ikon: '🏫', ad: 'Okul zili', ne: 'Okula yakınken günde altı kez', kez: 1, ara: 0 },
-  vapur: { grup: 'sehir', ikon: '⛴️', ad: 'Vapur düdüğü', ne: 'İskeleye yakınken 25-60 saniyede bir', kez: 2, ara: 2.5 },
-  takirti: { grup: 'sehir', ikon: '🚃', ad: 'Tren takırtısı', ne: 'Trene ve tramvaya yakınken', kez: 8, ara: 0.6 },
-  trenDuduk: { grup: 'sehir', ikon: '🚆', ad: 'Tren düdüğü', ne: 'Trene ve tramvaya yakınken 18-38 saniyede bir', kez: 3, ara: 2 },
+  gok: { grup: 'sehir', ikon: '⛈️', ad: 'Gök gürültüsü', ne: 'Fırtınada', kez: 1, ara: 10.5 },
+  okulZili: { grup: 'sehir', ikon: '🏫', ad: 'Okul zili', ne: 'Okula yakınken günde altı kez', kez: 1, ara: 6.5 },
+  vapur: { grup: 'sehir', ikon: '⛴️', ad: 'Vapur düdüğü', ne: 'İskeleye yakınken 25-60 saniyede bir', kez: 2, ara: 4.5 },
+  trenDuduk: { grup: 'sehir', ikon: '🚆', ad: 'Tren düdüğü', ne: 'Trene ve tramvaya yakınken 18-38 saniyede bir', kez: 2, ara: 3.5 },
+  ambulans: { grup: 'gorev', ikon: '🚑', ad: 'Ambulans sireni', ne: 'Ambulans göreve giderken ara ara', kez: 1, ara: 7 },
+  polis: { grup: 'gorev', ikon: '🚓', ad: 'Polis sireni', ne: 'Polis göreve giderken ara ara', kez: 1, ara: 6 },
+  itfaiye: { grup: 'gorev', ikon: '🚒', ad: 'İtfaiye sireni', ne: 'İtfaiye göreve giderken ara ara', kez: 1, ara: 7 },
 };
 export const EFEKT: Record<Efekt, Bilgi> = {
   olay: { grup: 'olay', ikon: '🔔', ad: 'Olay başladı', ne: 'Yangın, arıza gibi bir olay çıkınca' },

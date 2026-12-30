@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { World } from '../src/sim/world';
 import { MapEditor } from '../src/sim/mapEdit';
 import { Tile } from '../src/sim/terrain';
-import { kornaAyar, kusOtus, ORTAM, ORTAM_YOK, ortamKarisim, ortamOlc } from '../src/audio/ortam';
+import { AracTuru } from '../src/data/araclar';
+import { Ray } from '../src/data/raylar';
+import motor from '../src/audio/sound.ts?raw';
+import { kornaAyar, kusOtus, ORTAM, ORTAM_YOK, ortamKarisim, ortamOlc, sirenleri } from '../src/audio/ortam';
 
 /** Not 67: ortam sesi baktığın yere göre. Batı yarısı deniz, doğuda bir orman parçası. */
 function dunya() {
@@ -40,7 +43,7 @@ describe('ortam sesi', () => {
   });
 
   it('en çok üç sürekli katman tam duyulur', () => {
-    const k = ortamKarisim({ su: 1, doga: 1, ray: 0, vapur: 0, ruzgar: 1, cocuk: 0, okul: 0 }, { cars: 150, yakinlik: 1, night: false });
+    const k = ortamKarisim({ su: 1, doga: 1, ray: 0, takirti: 0, vapur: 0, ruzgar: 1, cocuk: 0, okul: 0 }, { cars: 150, yakinlik: 1, night: false });
     const tam = Object.entries(k).filter(([id, v]) => v >= ORTAM.tavan[id as keyof typeof ORTAM.tavan] * 0.9);
     expect(tam.length).toBe(ORTAM.enCok);
     // Sessiz yerde yalnızca trafik
@@ -134,5 +137,32 @@ describe('kuş ve korna (SORULAR 182, 183)', () => {
     expect(cok.guc).toBeGreaterThan(az.guc);
     expect(cok.ara).toBeLessThan(az.ara);
     expect(kornaAyar(1, 1, true)!.ara).toBeGreaterThan(cok.ara);
+  });
+});
+
+describe('gerçek kayıtlar (SORULAR 299)', () => {
+  it('siren: her tür bir kez; görevsiz araç ve tamir ekibi çalmaz; 1900de çan', () => {
+    const w = dunya(), ekle = (kind: number, task?: number) => w.traffic.cars.push({ kind, task } as never);
+    ekle(AracTuru.Polis); ekle(AracTuru.Tamir, 1);
+    expect(sirenleri(w)).toEqual([]);
+    ekle(AracTuru.Polis, 2); ekle(AracTuru.Itfaiye, 3); ekle(AracTuru.Itfaiye, 4);
+    expect(sirenleri(w)).toEqual(['itfaiye', 'polis']);
+    w.cag = '1900';
+    expect(sirenleri(w)).toEqual(['zil']);
+  });
+  it('takırtı: giden trende tam, tramvayda hafif, duranda yok', () => {
+    const w = dunya(), tak = (kind: number, wait: number) => {
+      w.railNet.trains.length = 0; w.railNet.trains.push({ kind, wait } as never);
+      w.railNet.pose = (() => [40, 20, 0]) as never;
+      return ortamOlc(w, 40, 20, 8, 0).takirti;
+    };
+    expect(tak(Ray.Tren, 0)).toBeCloseTo(1); expect(tak(Ray.Tramvay, 0)).toBeCloseTo(ORTAM.tramvayPay); expect(tak(Ray.Tren, 2)).toBe(0);
+  });
+  it('koddaki her kayıt dosyası depoda var, fazlası yok, kaynağı yazılı', () => {
+    const dosya = Object.keys(import.meta.glob('../public/ses/*.mp3', { query: '?url' })).map((f) => f.split('/').pop()!.replace('.mp3', '')).sort();
+    const kod = [...motor.split('const KAYIT = {')[1].split('} as const')[0].matchAll(/: '([\w-]+)'/g)].map((m) => m[1]);
+    expect([...kod, 'cocuk-bahce'].sort()).toEqual(dosya);
+    const kaynak = Object.values(import.meta.glob('../public/ses/KAYNAKLAR.md', { query: '?raw', import: 'default', eager: true }))[0] as string;
+    for (const f of dosya) expect(kaynak).toContain(f);
   });
 });

@@ -196,7 +196,7 @@ import { durakKare, durakTuru, ISKELE } from './sim/yolcu';
 import { hatNokta, vapurMu } from './sim/vapur';
 import { deleteSave, readMeta, readSave, writeSave, type SlotId } from './ui/storage';
 import { SoundEngine, type Efekt } from './audio/sound';
-import { ortamOlc, ORTAM_YOK, type Ortam } from './audio/ortam';
+import { ortamOlc, ORTAM_YOK, sirenleri, type Ortam } from './audio/ortam';
 import { MenuTanit } from './ui/menuTanit';
 import { Tur, bitenTurlar } from './ui/tur';
 import { OgrenKart } from './ui/ogrenKart';
@@ -230,7 +230,6 @@ import { ipucuSaydi, loadSoundSettings, secimOkunacak, SoundPanel } from './ui/s
 import { AdvisorPanel } from './ui/advisorPanel';
 import { ogutEylem, trafficAdvice, type Ogut } from './sim/advisor';
 import { DANISMAN, DAR_YOL } from './data/ogutler';
-import { GOREV_ARACI } from './data/araclar';
 import { KILITLER } from './data/ekonomi';
 
 const params = new URLSearchParams(location.search);
@@ -3643,8 +3642,7 @@ function kare(now: number): void {
   menuTanit.update(hud.acikMenu);
   tur.update(dt);
   ders.update(dt, dersDurum());
-  let sirens = 0;
-  for (const c of world.traffic.cars) if (c.task !== undefined && GOREV_ARACI(c.kind)) sirens++;
+  const sirenler = akis ? sirenleri(world) : [];
   // Ekrandaki yolların tıkalı payı (yarım saniyede bir; korna sesi için)
   jamClock += dt;
   if (jamClock > 0.5) {
@@ -3665,7 +3663,7 @@ function kare(now: number): void {
   const bandoM = akis && bandoCalar(world.hour) ? bandoMeydani(world) : null; // SORULAR 252
   const bandoPayi = bandoM ? bandoGucu(Math.hypot(rig.target.x - bandoM.orta[0], rig.target.z - bandoM.orta[1]), yakinlikOf()) : 0;
   { const dur = anmaSurer(); // saygı duruşunda yalnızca tören sireni duyulur
-    sound.update({ bando: bandoPayi, konusma: speech.okuyor, yagmur: hv.yagmur, firtina: hv.firtina, hour: gorunenSaat(), ay: world.ay, cars: dur ? 0 : world.traffic.cars.length, sirens: dur ? 0 : sirens, sikisiklik: dur ? 0 : jamHere, yakinlik: yakinlikOf(), ortam: dur ? undefined : ortamHere, anma: anmaGunu() }); }
+    sound.update({ bando: bandoPayi, konusma: speech.okuyor, yagmur: hv.yagmur, firtina: hv.firtina, hour: gorunenSaat(), ay: world.ay, cars: dur ? 0 : world.traffic.cars.length, sirenler: dur ? [] : sirenler, sikisiklik: dur ? 0 : jamHere, yakinlik: yakinlikOf(), ortam: dur ? undefined : akis ? ortamHere : { ...ortamHere, takirti: 0 }, anma: anmaGunu() }); }
   if (world.merkez) world.events.news.length = 0;
   // Konser biterken meydan yakındaysa alkış
   if (bandoOnce > 0.15 && !bandoPayi && akis && bandoMeydani(world)) sound.play('alkis');

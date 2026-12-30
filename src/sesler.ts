@@ -3,7 +3,7 @@ import { SoundEngine, type AnlikSes, type Efekt, type SurekliSes } from './audio
 import { VARSAYILAN_SES } from './data/ses';
 import { SES_GRUP, SES_SATIRLARI, sesOzet, type SesGrup, type SesOy, type SesSatir } from './data/sesListesi';
 
-const YER = 'minik-sehir:ses-oy';
+const YER = 'minik-sehir:ses-oy-2';
 const oku = (): { oy: Record<string, SesOy>; not: string } => { try { const v = JSON.parse(localStorage.getItem(YER) ?? ''); return { oy: v.oy ?? {}, not: String(v.not ?? '') }; } catch { return { oy: {}, not: '' }; } };
 const durum = oku();
 const yaz = () => { try { localStorage.setItem(YER, JSON.stringify(durum)); } catch { /* gizli sekme */ } };
@@ -21,7 +21,7 @@ function cal(s: SesSatir): void {
   calan = s;
   const basla = () => {
     if (calan !== s) return;
-    if (!motor.ready) { zamanlar.push(window.setTimeout(basla, 60)); return; }
+    if (!motor.ready || !motor.kayitlarIndi) { zamanlar.push(window.setTimeout(basla, 60)); return; }
     const ad = s.id.replace(/^[ae]-/, '');
     if (s.tur === 'surekli') bitis = performance.now() + s.sn! * 1000;
     else if (s.tur === 'anlik') { for (let k = 0; k < s.kez!; k++) zamanlar.push(window.setTimeout(() => motor.anlik(ad as AnlikSes), k * s.ara! * 1000)); bitis = performance.now() + Math.max(4.5, s.kez! * s.ara!) * 1000; }

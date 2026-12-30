@@ -3,6 +3,8 @@ import { Ray } from '../data/raylar';
 import type { World } from '../sim/world';
 import { OKUL_TATIL } from '../data/zaman';
 import { SUS_SIRASI } from '../data/suslar';
+import { AracTuru } from '../data/araclar';
+import type { SirenTuru } from './sound';
 
 /**
  * Ortam sesi (Not 67): kameranın baktığı yerde ne var? Her şey 0..1.
@@ -15,6 +17,8 @@ export interface Ortam {
   doga: number;
   /** Yer üstü tren ya da tramvay ne kadar yakın (1 tam ortada). */
   ray: number;
+  /** SORULAR 299: giden tren ne kadar yakın (takırtı); duran tren takırdamaz, tramvay daha hafif. */
+  takirti: number;
   /** Görülen alanda vapur iskelesi var mı, ne kadar yakın. */
   vapur: number;
   /** Yükseklik ve uzaklıktan rüzgâr. */
@@ -25,7 +29,7 @@ export interface Ortam {
   okul: number;
 }
 
-export const ORTAM_YOK: Ortam = { su: 0, doga: 0, ray: 0, vapur: 0, ruzgar: 0, cocuk: 0, okul: 0 };
+export const ORTAM_YOK: Ortam = { su: 0, doga: 0, ray: 0, takirti: 0, vapur: 0, ruzgar: 0, cocuk: 0, okul: 0 };
 
 /** Ayarlar: katman tavanları ve aynı anda duyulan sürekli katman sayısı. */
 export const ORTAM = {
@@ -33,7 +37,9 @@ export const ORTAM = {
   enCok: 3,
   /** Baskın olmayan katmanın kalan payı. */
   kisik: 0.25,
-  tavan: { hum: 0.5, deniz: 0.32, ruzgar: 0.22, yaprak: 0.16, cocuk: 0.3, bocek: 0.5, yagmur: 0.34 },
+  tavan: { hum: 0.5, deniz: 0.32, ruzgar: 0.22, yaprak: 0.16, cocuk: 0.3, bocek: 0.5, yagmur: 0.34, takirti: 0.32 },
+  /** Tramvay takırtısının trene oranı. */
+  tramvayPay: 0.4,
   /** SORULAR 184: ağustos böceği, aylara göre pay (Mart = 0): yazın tam, ilkbahar ve sonbaharda az, kışın yok. */
   bocekAy: [0, 0.2, 0.5, 1, 1, 1, 0.6, 0.2, 0, 0, 0, 0],
   /** Not 98: çocuk sesleri. Saatler oyun saati; aylar AYLAR sırası (Mart = 0). */
@@ -52,7 +58,7 @@ export const ORTAM = {
     yakin: 0.55,
     /** Teneffüs zili saatleri. */
     zil: [8.5, 10, 11.5, 13, 14.5, 16],
-    zilTavan: 0.35,
+    zilTavan: 0.6,
   },
   /** Ölçüm her kaç karede bir örnek alır (büyük haritada hızlı kalsın). */
   adimBol: 24,
@@ -81,11 +87,13 @@ export function ortamOlc(w: World, cx: number, cz: number, r: number, uzak: numb
       else if (w.buildingAt(i, j)?.service === 'park') yesil++;
     }
   // Tren ve tramvay (metro yer altında, duyulmaz): en yakın baş
-  let ray = 0;
+  let ray = 0, takirti = 0;
   for (const tr of w.railNet.trains) {
     if (tr.kind === Ray.Metro || tr.gizli) continue;
     const [x, z] = w.railNet.pose(tr, 0, 1);
-    ray = Math.max(ray, 1 - Math.hypot(x - cx, z - cz) / r);
+    const y = 1 - Math.hypot(x - cx, z - cz) / r;
+    ray = Math.max(ray, y);
+    if (tr.wait <= 0) takirti = Math.max(takirti, y * (tr.kind === Ray.Tramvay ? ORTAM.tramvayPay : 1));
   }
   let vapur = 0;
   for (const [a, b] of w.vapurlar)
@@ -118,13 +126,14 @@ export function ortamOlc(w: World, cx: number, cz: number, r: number, uzak: numb
     doga: kara ? yesil / kara : 0,
     // Uzaktan bakınca tren takırtısı duyulmaz, vapur düdüğü kısık duyulur
     ray: clamp01(ray) * (1 - uzak),
+    takirti: clamp01(takirti) * (1 - uzak),
     vapur: clamp01(vapur) * (1 - 0.6 * uzak),
     ruzgar: clamp01(Math.pow(uzak, 1.5) + (kara ? (yuksek / kara) * 0.6 : 0)),
   };
 }
 
 /** Sürekli katmanların düzeyleri. */
-export interface Karisim { hum: number; deniz: number; ruzgar: number; yaprak: number; cocuk: number; bocek: number; yagmur: number }
+export interface Karisim { hum: number; deniz: number; ruzgar: number; yaprak: number; cocuk: number; bocek: number; yagmur: number; takirti: number }
 
 /**
  * Ortamdan sürekli katman düzeyleri. Yalnızca en baskın `ORTAM.enCok` katman tam duyulur,
@@ -141,6 +150,7 @@ export function ortamKarisim(o: Ortam, s: { cars: number; yakinlik: number; nigh
     cocuk: Math.pow(o.cocuk, 0.8) * T.cocuk * (s.night ? 0 : 1) * (1 - 0.7 * yag),
     // Yalnızca yaz gecesi; yeşile yaklaşınca artar, açık denizde susar
     bocek: s.night ? (ORTAM.bocekAy[s.ay ?? 0] ?? 0) * T.bocek * (0.35 + 0.65 * o.doga) * (1 - o.su) * (0.3 + 0.7 * y) * (1 - yag) : 0,
+    takirti: o.takirti * T.takirti * (0.4 + 0.6 * y),
     yagmur: Math.pow(yag, 0.8) * T.yagmur * (0.55 + 0.45 * y),
   };
   const sira = (Object.keys(k) as (keyof Karisim)[]).sort((a, b) => k[b] - k[a]);
@@ -174,4 +184,13 @@ export function kornaAyar(sikisiklik: number, yakinlik: number, night: boolean):
   const jam = sikisiklik * yakinlik;
   if (jam <= KORNA.esik) return null;
   return { guc: KORNA.enAz + KORNA.ek * jam, ara: (night ? KORNA.geceAra : 1) / Math.min(1, jam * 1.5) };
+}
+
+const SIRENLI: [AracTuru, SirenTuru][] = [[AracTuru.Itfaiye, 'itfaiye'], [AracTuru.Ambulans, 'ambulans'], [AracTuru.Polis, 'polis']];
+/** SORULAR 299: göreve giden araçların sirenleri, her tür bir kez. 1900'de elektrikli siren yok: çan çalar. Tamir ekibinin sireni yok. */
+export function sirenleri(w: World): SirenTuru[] {
+  const yolda = new Set<AracTuru>();
+  for (const c of w.traffic.cars) if (c.task !== undefined) yolda.add(c.kind);
+  const l = SIRENLI.filter(([k]) => yolda.has(k)).map(([, s]) => s);
+  return l.length && w.cag === '1900' ? ['zil'] : l;
 }

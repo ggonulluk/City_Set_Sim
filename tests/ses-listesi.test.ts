@@ -12,8 +12,8 @@ describe('ses dinleme sayfası (SORULAR 291)', () => {
     for (const s of SES_SATIRLARI) expect(SES_GRUP[s.grup]).toBeTruthy();
   });
   it('özet oyları ayırır, işaretlenmeyeni söyler', () => {
-    const o = sesOzet({ siren: { oy: 'kotu' }, 'a-kus': { oy: 'iyi', telefon: true }, hum: {} }, ' deneme ');
-    expect(o).toContain('👎 Değişsin: Siren\n'); expect(o).toContain('👍 Kalsın: Kuş ötüşü\n'); expect(o).toContain('📱 Telefona benziyor: Kuş ötüşü\n');
+    const o = sesOzet({ takirti: { oy: 'kotu' }, 'a-kus': { oy: 'iyi', telefon: true }, hum: {} }, ' deneme ');
+    expect(o).toContain('👎 Değişsin: Tren takırtısı\n'); expect(o).toContain('👍 Kalsın: Kuş ötüşü\n'); expect(o).toContain('📱 Telefona benziyor: Kuş ötüşü\n');
     expect(o.split('İşaretlenmedi:')[1]).toContain('Trafik uğultusu'); expect(o.endsWith('Not: deneme')).toBe(true);
   });
 });
