@@ -5,7 +5,7 @@ import { GeoBuilder } from './geo';
  * Cami, çiftlik, tarla ve traktörün ayrıntılı modelleri (SORULAR 308, docs/plan-koy-model.md). Yakında bunlar, uzakta
  * eski sade modeller çizilir (`LOD.bina`). Biri false olursa o yapı her yerde eski hâliyle çizilir.
  */
-export const KOY_MODEL = { cami: true, ciftlik: true, tarla: false, traktor: false };
+export const KOY_MODEL = { cami: true, ciftlik: true, tarla: true, traktor: true };
 /** Üçgen bütçesi (test bekçisi): ayrıntılı model, sade karşılığı. */
 export const KOY_BUTCE = { yakin: 4500, uzak: 700 };
 
