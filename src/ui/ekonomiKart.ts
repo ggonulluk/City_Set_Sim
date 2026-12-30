@@ -1,3 +1,4 @@
+import { CEKIM, CEKIM_KART, type CekimNeden } from '../data/cekim';
 import type { KrediTeklif } from '../sim/ekonomiUsta';
 import type { Tesvik } from '../sim/ekonomiUsta';
 import { TESVIK, type TesvikOgut, type TesvikSektor, type DestekOgut, type YardimDuzey, BIRIKIM, type BirikimOgut, EKONOMI_USTA, EKONOMI_USTA_KART as K, EKONOMI_USTA_METIN as M, type TicaretMal, type TicaretOgut, type EkoDurum, type EkoOgut, type HibeKosul } from '../data/ekonomiUsta';
@@ -43,6 +44,8 @@ export interface EkonomiGorunum {
   vergi: number; devlet: number; oteki: number;
   yedekAy: number;
   /** Başarı hibesi: iyi geçen ay sayısı ve bugünkü koşullar. */
+  /** SORULAR 289: insanların taşınma isteği ve nedenleri. */
+  cekim?: Record<CekimNeden | 'toplam', number>;
   hibe?: { iyi: number; kosul: Record<HibeKosul, boolean> };
 }
 
@@ -58,6 +61,12 @@ function parcalar(e: EkonomiGorunum): string {
   const l = (['vergi', 'devlet', 'oteki'] as const).map((id) => ({ id, y: Math.round(e[id] / top * 100) })).filter((p) => p.y > 0);
   return `<div class="ebar">${l.map((p) => `<i class="e-${p.id}" style="flex:${p.y}"></i>`).join('')}</div>`
     + `<p class="elej">${l.map((p) => `<span><i class="e-${p.id}"></i>${K.parca[p.id]} %${p.y}</span>`).join('')}</p>`;
+}
+
+function cekimHtml(c: NonNullable<EkonomiGorunum['cekim']>): string {
+  const C = CEKIM_KART, etki = (v: number) => (v >= 0.01 ? `<b>▲ ${C.arti}</b>` : v <= -0.01 ? `<b>▼ ${C.eksi}</b>` : `<b>${C.esit}</b>`);
+  return `<h5>${C.baslik}</h5><b class="ehava">${C.durum[c.toplam >= CEKIM.belli ? 'cok' : c.toplam <= -CEKIM.belli ? 'az' : 'olagan']}</b>`
+    + (Object.keys(C.neden) as CekimNeden[]).map((k) => `<div class="esatir"><span>${C.neden[k]}</span>${etki(c[k])}</div>`).join('');
 }
 
 function hibeHtml(h: NonNullable<EkonomiGorunum['hibe']>): string {
@@ -133,7 +142,7 @@ export function ekonomiHtml(e: EkonomiGorunum, terim: boolean, sekme: EkoSekme =
   const govde = e.basit ? `<p class="eogut">${M.basitte}</p>`
     : acik === 'ticaret' ? ticaretHtml(e.ticaret!) : acik === 'birikim' ? birikimHtml(e.birikim!, secim) : acik === 'destek' ? destekHtml(e.destek!, tesvik) : `<h5>${K.hava}</h5><b class="ehava">${K.ikon[e.durum]} ${M.durum[e.durum]}</b>${e.seri.length > 1 ? `${grafik(e.seri)}<p>${K.grafik}</p>` : ''}`
       + (e.guc < 1 ? `<p class="egecis">${K.gecis(Math.floor(e.guc * 100))}</p>` : '')
-      + `<h5>${K.gelir}</h5>${parcalar(e)}<h5>${K.yedek}</h5><div class="esatir"><span>${K.yedekSatir}</span><b>${K.yedekAy(Math.round(e.yedekAy * 10) / 10)}</b></div><p class="eogut">${M.ogut[e.ogut]}</p>${e.hibe ? hibeHtml(e.hibe) : ''}`
+      + (e.cekim ? cekimHtml(e.cekim) : '') + `<h5>${K.gelir}</h5>${parcalar(e)}<h5>${K.yedek}</h5><div class="esatir"><span>${K.yedekSatir}</span><b>${K.yedekAy(Math.round(e.yedekAy * 10) / 10)}</b></div><p class="eogut">${M.ogut[e.ogut]}</p>${e.hibe ? hibeHtml(e.hibe) : ''}`
       + `<button class="vergi ${terim ? 'active' : ''}" data-eko-terim>${K.nedir}</button>${terim ? K.terim.map(([a, b]) => `<p class="eterim"><b>${a}</b> ${b}</p>`).join('') : ''}`;
   return `<button class="egeri" data-eko-geri>${K.geri}</button><h4>${K.baslik}</h4><div class="eko">${sekmeli ? `<div class="esekme">${sekmeler.map((s) => `<button data-eko-sekme="${s}" class="${s === acik ? 'active' : ''}">${K.sekme[s]}</button>`).join('')}</div>` : ''}${govde}${tic ? '</div>' : `<h5>${K.sec}</h5>`
     + `<div class="taxes"><button data-eko-sec="0" class="${e.basit ? '' : 'active'}">${K.gercek}</button><button data-eko-sec="1" class="${e.basit ? 'active' : ''}">${K.basit}</button></div><p>${K.secAlt}</p></div>`}`;

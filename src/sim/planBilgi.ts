@@ -32,7 +32,7 @@ export function bolgeBilgi(w: World, no: number): BolgeBilgi {
   const evler: [number, number][] = [];
   for (const b of w.buildings.values()) {
     if (kare[b.j * N + b.i] !== no) continue; // binanın köşe karesi bölgedeyse
-    if (b.service) { is += HIZMETLER[b.service].calisan; continue; }
+    if (b.service) { is += w.hizmetIsi.get(b) ?? HIZMETLER[b.service].calisan; continue; }
     if (!b.zone) continue;
     const cap = BINALAR[b.zone as 1 | 2 | 3][b.level - 1].kapasite;
     if (b.zone === Zone.Residential) { nufus += cap; evler.push([b.i, b.j]); } else is += cap;

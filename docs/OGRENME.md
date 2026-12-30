@@ -1205,3 +1205,6 @@ Hediye gelen parayla alınan şeyin bakımı da varsa, hediye biter ama bakım k
 
 ## 475. Kurala uyan ama oyunu bozan yol
 Bir oyunu sınamanın iyi yolu, onu “doğru” oynamak değil, kuralların izin verdiği en tuhaf yolu denemektir. Deneme oyuncumuz okulsuz, susuz bir şehirle en zengin belediye oldu; çünkü kurallar bunu cezalandırmıyordu. Tasarımcılar buna baskın strateji der: bir yol ötekilerin hepsinden iyiyse seçim yapmanın anlamı kalmaz. Aynı bakış sınav, yarışma ya da ev kuralları için de işe yarar: “Biri bunu yalnızca kazanmak için oynasa ne yapardı?”
+
+## 476. Sabit ek mi, yüzde mi?
+Yüksek vergi eskiden her şehirden 12 kişi eksiltiyordu: 100 kişilik kasabada büyük, 3.000 kişilik şehirde hiç. Aynı kuralı yüzdeye çevirince etki şehirle birlikte büyüdü. Günlük hayatta da böyledir: 10 liralık indirim simitte çok, buzdolabında hiçtir. Bir kural yazarken önce şunu sor: “Büyüdüğünde de aynı etkiyi yapsın mı, yoksa onunla birlikte büyüsün mü?” Bir de döngüye dikkat: insan azalınca dükkân, dükkân azalınca insan azalır; %5'lik bir fark sonunda %25'e çıkabilir. Bu yüzden döngülü sistemlerde yüzdeler küçük tutulur ve denenerek ayarlanır.

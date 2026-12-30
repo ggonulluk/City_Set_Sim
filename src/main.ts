@@ -167,6 +167,7 @@ import { BINA_AD } from './data/katmanlar';
 import { cetele, ceteleKare } from './sim/cetele';
 import { CETELE_BOLGE, CETELE_METIN, type CeteleTur } from './data/cetele';
 import { OTEL_METIN, PAZAR_METIN } from './data/pazarOtel';
+import { CEKIM } from './data/cekim';
 import { oteller, pazarMusteri, pazarUrun } from './sim/pazarOtel';
 import { IHTIYAC_ACIKLAMA } from './data/ihtiyac';
 import { gorunenOy, oylamaAlani, oylamaYeri, oyVer, vergiNereye } from './sim/vatandas';
@@ -1146,7 +1147,7 @@ function select(t: { i: number; j: number } | null, sessiz = false): void {
   const ayni = b ? kurulanlar(world, b.service!) : [];
   const cati = depoCati(b);
   const koy = muhtarBilgi(), takim = takimBilgi(world, b ?? undefined), uzay = uzayKartBilgi(b);
-  hud.showSelection({ sabit: !!b?.gol, tatbikat: r.kind === 'sus' && r.id === 'toplanma' && TOPLAN.acik && !toplanmaAlani(world, world.idx(t!.i, t!.j)).eksik, ikon: info.ikon, ad: info.ad, koy, takim, uzay, kargo, depo: cati ? SU_YONETIM_KART.cati(cati.catilar.length, cati.ortak) + (cati.catilar.length ? SU_YONETIM_KART.oran(Math.round(cati.oran * 100)) : '') : r.kind === 'sus' && r.id === 'toplanma' ? toplanmaSatir(world.idx(t!.i, t!.j)) : undefined, calisan: b ? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
+  hud.showSelection({ sabit: !!b?.gol, tatbikat: r.kind === 'sus' && r.id === 'toplanma' && TOPLAN.acik && !toplanmaAlani(world, world.idx(t!.i, t!.j)).eksik, ikon: info.ikon, ad: info.ad, koy, takim, uzay, kargo, depo: cati ? SU_YONETIM_KART.cati(cati.catilar.length, cati.ortak) + (cati.catilar.length ? SU_YONETIM_KART.oran(Math.round(cati.oran * 100)) : '') : r.kind === 'sus' && r.id === 'toplanma' ? toplanmaSatir(world.idx(t!.i, t!.j)) : undefined, calisan: b ? world.hizmetIsi.get(b) ?? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
   if (cati && !sessiz) depoParlat(cati);
   if (sessiz) return; // 🔍 ile gezerken aynı ad her adımda yeniden okunmasın
   // Not 83: ad 🏗️ Yapım ile, ipucu 💡 İpuçları ile; ipucu ilk birkaç kez okunur, sonra kendiliğinden susar
@@ -1883,7 +1884,7 @@ const hud = new Hud(document.getElementById('hud')!, {
     const b = world.budgetPerDay(), durum = dalgaDurum(world.seed, world.day), taksit = world.kredi ? krediBilgi(world.kredi).taksit : 0;
     const yedekAy = Math.max(0, world.money + world.birikim.tutar) / Math.max(1, b.gider + taksit);
     const seri = Array.from({ length: Math.min(12, world.day) }, (_, k, n = Math.min(12, world.day)) => dalga(world.seed, world.day - n + 1 + k));
-    return { ...(world.ticaretVar ? { ticaret: ticaretGorunum(b) } : {}), ...(world.birikimVar ? { birikim: birikimGorunum(b) } : {}), ...(world.destekVar ? { destek: destekGorunum(b) } : {}), basit: world.ekoBasit, durum, ogut: ekoOgut(durum, yedekAy, b.gelir - b.gider - taksit), seri, guc: world.ekoGuc, vergi: b.vergi, devlet: b.devlet, oteki: b.gelir - b.vergi - b.devlet, yedekAy, ...(EKONOMI_USTA.hibe.acik ? { hibe: { iyi: hibeIyi(world.hibe), kosul: world.hibeKosul() } } : {}) };
+    return { ...(world.ticaretVar ? { ticaret: ticaretGorunum(b) } : {}), ...(world.birikimVar ? { birikim: birikimGorunum(b) } : {}), ...(world.destekVar ? { destek: destekGorunum(b) } : {}), basit: world.ekoBasit, durum, ogut: ekoOgut(durum, yedekAy, b.gelir - b.gider - taksit), seri, guc: world.ekoGuc, ...(CEKIM.acik && world.population > CEKIM.bas ? { cekim: world.cekim } : {}), vergi: b.vergi, devlet: b.devlet, oteki: b.gelir - b.vergi - b.devlet, yedekAy, ...(EKONOMI_USTA.hibe.acik ? { hibe: { iyi: hibeIyi(world.hibe), kosul: world.hibeKosul() } } : {}) };
   },
   birikimOyna: (n) => {
     const M = EKONOMI_USTA_METIN.birikim;

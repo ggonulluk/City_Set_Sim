@@ -31,6 +31,16 @@ Ceza ve seçim kaybetme yok. Ödül para değil, kalıcı iz: dönem plaketi, ke
 | 🧾 Hafif vergi | Bir yıl düşük vergi | Ayda yaklaşık 2.000 🪙 eksik |
 | 🏘️ Geride mahalle kalmasın | En düşük mahallenin puanı | Parayı merkeze değil kenara |
 
+### Karne yarışı (SORULAR 290)
+İki oyuncu aynı süreyi oynar (ör. 10 oyun yılı), karnelerini yan yana koyar.
+- **Zaman çizgisi:** her yılın sonunda refah, mutluluk, trafik, nüfus, kasa ve geride kalan mahalle yazılır. İki çizgi üst üste gösterilir: kim nerede öne geçti, neden?
+- **Dip toplam yılların ortalamasıdır**, son günün değil. Son yıl park yığmak ya da dokuz yıl ihmal edip toparlamak kazandırmaz.
+- **Para tek başına puan değildir.** Boşta duran büyük kasa puan vermez; kasanın eksiye düşmemesi verir. Yoksa hizmetsiz şehir yine kazanır.
+- **Adil başlangıç:** aynı harita, aynı tohum (durgunluklar aynı aya gelir), aynı oyun türü ve ekonomi. Ayrı ise karne bunu yazar.
+- **Süre:** 10 oyun yılı normal hızda 12 saat, ⏩ ile 4 saat. 2 ve 4 yıllık kısa yarış da olmalı.
+- **Çevrimiçi olmadan:** karne küçük bir dosya ya da kodla paylaşılır; hesap, sunucu ve kişisel bilgi gerekmez. Dosya elle değiştirilebilir, bu yüzden arkadaş arası yarış içindir.
+- **Karar H:** puanın ağırlıkları. *Öneri: refah 40, geride kalan mahalle 20, trafik 15, nüfus 15, sağlam kasa 10. Deneme oyuncusunun şehirleriyle sınanır: hizmetsiz şehir en altta çıkmıyorsa ağırlıklar yanlıştır.*
+
 ## Omurgaya takılan bölümler
 | Bölüm | Ne olur | Karar |
 |---|---|---|

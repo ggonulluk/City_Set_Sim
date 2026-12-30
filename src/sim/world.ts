@@ -71,6 +71,8 @@ import { BINA_AD, KATMAN_AD, KATMAN_SIRA, type Katman } from '../data/katmanlar'
 import { PAZAR } from '../data/pazarOtel';
 import { oteller, pazarGelir } from './pazarOtel';
 import { hesaplaRefah, turizm as turizmHesap, type Refah } from './refah';
+import { cekim, cekimNeden, hizmetOrani, hizmetIsleri, kaynakOrani } from './cekim';
+import { CEKIM } from '../data/cekim';
 import { hazirlikPay } from './toplanma';
 import { PIST, RAYLAR, Ray, TELEFERIK, VAPUR, type RayTuru } from '../data/raylar';
 import type { BosNeden } from '../data/bosBolge';
@@ -192,7 +194,7 @@ export interface Demand {
   why?: { r: TalepNeden[]; c: TalepNeden[]; i: TalepNeden[] };
 }
 
-export type TalepNeden = 'isVar' | 'isYok' | 'trafik' | 'vergiYuksek' | 'vergiDusuk' | 'otogar' | 'alisveris' | 'dukkanBol' | 'isArayan' | 'fabrikaBol' | 'disBaglanti' | 'durgun' | 'canli';
+export type TalepNeden = 'isVar' | 'isYok' | 'trafik' | 'vergiYuksek' | 'vergiDusuk' | 'otogar' | 'alisveris' | 'dukkanBol' | 'isArayan' | 'fabrikaBol' | 'disBaglanti' | 'durgun' | 'canli' | 'refahDusuk' | 'refahYuksek' | 'kaynakAz' | 'hizmetUzak';
 
 /**
  * Şehrin tüm durumu. Grafik bilmez; görüntü katmanı yalnızca okur.
@@ -4793,6 +4795,31 @@ export class World {
   private refahCache: { tick: number; tax: number; v: Refah } | null = null;
 
   /** Şehrin refahı (Not 26), iki saniyede bir yeniden hesaplanır. */
+  /** SORULAR 289: nüfus hedefini değiştiren paylar (gerçek ekonomide). */
+  get cekim(): ReturnType<typeof cekim> {
+    const g = this.ekoGuc;
+    if (!g || this.population <= CEKIM.bas) return { refah: 0, kaynak: 0, hizmet: 0, vergi: 0, toplam: 0 };
+    const c = this.hizmetCache;
+    if (!c || this.tick < c.tick || this.tick - c.tick >= 50) this.hizmetCache = { tick: this.tick, v: hizmetOrani(this) };
+    return cekim(this.refah.deger, kaynakOrani(this), this.hizmetCache!.v, this.tax, this.population, g);
+  }
+  private hizmetCache: { tick: number; v: number } | null = null;
+  /** SORULAR 289: iş yeri hedefine eklenen pay; küçük şehirde ve gerçek ekonomi dışında 0. */
+  private isEki(pay: number): number {
+    return CEKIM.acik ? pay * this.ekoGuc * Math.max(0, Math.min(1, (this.population - CEKIM.bas) / (CEKIM.son - CEKIM.bas))) : 0;
+  }
+  /** Teşvikin istek payı: sabit ek ve şehrin büyüklüğüyle orantılı pay. */
+  private tesvikIstek(zone: number): number {
+    return TESVIK.istek + this.isEki(CEKIM.is.tesvik) * this.population * (zone === Zone.Commercial ? 0.35 : 0.45) / 40;
+  }
+  private isCache: { tick: number; guc: number; v: Map<Building, number> } | null = null;
+  /** Hizmet yapılarının çalıştırdığı kişi (SORULAR 289); kısa süre saklanır. */
+  get hizmetIsi(): Map<Building, number> {
+    const c = this.isCache, g = this.ekoGuc;
+    if (!c || (c.guc === 0) !== (g === 0) || this.tick < c.tick || (g && this.tick - c.tick >= 50)) this.isCache = { tick: this.tick, guc: g, v: g ? hizmetIsleri(this, this.population, g) : new Map() };
+    return this.isCache!.v;
+  }
+
   get refah(): Refah {
     if (!this.refahCache || this.tick - this.refahCache.tick >= 20 || this.tick < this.refahCache.tick || this.refahCache.tax !== this.tax) this.refahCache = { tick: this.tick, tax: this.tax, v: hesaplaRefah(this) };
     return this.refahCache.v;
@@ -4944,7 +4971,7 @@ export class World {
     for (const [k, b] of this.buildings) {
       if (b.service) {
         bakimHam += HIZMET_FIYAT[b.service].bakim + (b.service === 'kargo' ? this.kamyonetOf(k) * KARGO.kamyonetBakim : 0);
-        srv += HIZMETLER[b.service].calisan;
+        srv += this.hizmetIsi.get(b) ?? HIZMETLER[b.service].calisan;
         continue;
       }
       if (!b.zone) continue;
@@ -5009,7 +5036,7 @@ export class World {
       gelir, gider, vergi: vk.toplam, calisan: vk.calisan, isyeri: vk.isyeri, alisveris: vk.alisveris, depo: vk.depo,
       turizm, bakim: bakimHam, indirim, indirimOran, yol, otobus, kargo, gemi, ucus, pazar, takim, gise, giseKademe: giseVar ? this.giseKademe : -1,
       doluluk: vk.doluluk, kayip, isAlisveris: com > 0 ? vk.alisveris / com : 0, devlet, yenileme, eko, disSatis, stokSatis, ithalat, yardim, yardimDonus, sektor, tesvik,
-      neden: net < 0 && net + kayipDalga >= 0 ? 'durgunluk' : net < 0 && yardim > 0 && net + yardim >= 0 ? 'yardim' : net < 0 && tesvik > 0 && net + tesvik >= 0 ? 'tesvik' : net < 0 && net + yenileme >= 0 ? 'yenileme' : butceNedeni(net, res, com, ind, srv),
+      neden: net < 0 && net + kayipDalga >= 0 ? 'durgunluk' : net < 0 && yardim > 0 && net + yardim >= 0 ? 'yardim' : net < 0 && tesvik > 0 && net + tesvik >= 0 ? 'tesvik' : net < 0 && net + yenileme >= 0 ? 'yenileme' : cekimNeden(butceNedeni(net, res, com, ind, srv), this.cekim.toplam),
     };
   }
 
@@ -5250,6 +5277,7 @@ export class World {
     let pop = 0, jobsC = 0, jobsI = 0;
     const meslek: Record<string, number> = {};
     let jobsS = 0;
+    const isler = this.hizmetIsi;
     for (const k of KAYNAKLAR) this.supply[k].uretim = this.supply[k].tuketim = 0;
     let bugday = 0, firin = 0, hammadde = 0;
     this.suGuc = 0;
@@ -5266,8 +5294,9 @@ export class World {
           taze.meyve += (def.zincir.meyve ?? 0) * (def.zincir.meyve ? this.fieldYield(b) : 0) * this.kisCarpan;
           taze.balik += def.zincir.balik ?? 0;
         }
-        jobsS += def.calisan;
-        meslek[def.meslek] = (meslek[def.meslek] ?? 0) + def.calisan;
+        const n = isler.get(b) ?? def.calisan; // SORULAR 289: çok benzer yapı işi paylaşır
+        jobsS += n;
+        meslek[def.meslek] = (meslek[def.meslek] ?? 0) + n;
         if (def.uretim && !this.events?.broken(key)) {
           // SORULAR 274: su yönetiminde bu dört yapının suyu aşağıda birlikte hesaplanır
           this.suGuc += def.uretim.su ?? 0;
@@ -5327,15 +5356,21 @@ export class World {
     let otogar = 0;
     if (link) for (const b of this.buildings.values()) if (b.service === 'otogar') { otogar = 1; break; }
     const vt = this.mode === 'simulasyon' ? EKONOMI.vergiKademe[this.tax].talep : 0;
-    const jr = (this.jobs + 40 - pop) / 80, jc = (pop * 0.35 - jobsC + 8) / 40, ji = (pop * 0.45 - jobsI + 12) / 40;
+    // SORULAR 289: gerçek ekonomide refah, su-elektrik ve vergi ev isteğini şehrin büyüklüğüyle orantılı değiştirir
+    const ck = this.cekim, hamR = (this.jobs + 40 - pop) / 80, jr = (this.jobs * (1 + ck.toplam) + 40 - pop) / 80, isEk = this.isEki(CEKIM.is.dalga * this.ekoHava + CEKIM.is.vergi[this.tax]), hamC = (pop * 0.35 - jobsC + 8) / 40, hamI = (pop * 0.45 - jobsI + 12) / 40, jc = hamC + isEk * pop * 0.35 / 40, ji = hamI + isEk * pop * 0.45 / 40;
     // Nedenler: talebi en çok etkileyen önce. Görüntü bunları çocuğa anlatır (Not 23).
     const why = { r: [] as TalepNeden[], c: [] as TalepNeden[], i: [] as TalepNeden[] };
-    why.r.push(jr >= 0 ? 'isVar' : 'isYok');
-    if (trafficPenalty > 0.15) why.r.splice(jr >= 0 ? 1 : 0, 0, 'trafik');
+    why.r.push(hamR >= 0 ? 'isVar' : 'isYok');
+    if (trafficPenalty > 0.15) why.r.splice(hamR >= 0 ? 1 : 0, 0, 'trafik');
+    if (ck.kaynak < -CEKIM.belli) why.r.push('kaynakAz');
+    if (ck.hizmet < -CEKIM.belli) why.r.push('hizmetUzak');
+    if (Math.abs(ck.refah) >= CEKIM.belli) why.r.push(ck.refah < 0 ? 'refahDusuk' : 'refahYuksek');
+    // İş var ama çekicilik isteği eksiye düşürdüyse "iş var, geliyorlar" denmez; asıl neden görünür
+    if (hamR >= 0 && jr < 0) why.r.splice(why.r.indexOf('isVar'), 1);
     if (otogar) why.r.push('otogar');
-    why.c.push(jc >= 0 ? 'alisveris' : 'dukkanBol');
+    why.c.push(hamC >= 0 ? 'alisveris' : 'dukkanBol');
     if (link) why.c.push('disBaglanti');
-    why.i.push(ji >= 0 ? 'isArayan' : 'fabrikaBol');
+    why.i.push(hamI >= 0 ? 'isArayan' : 'fabrikaBol');
     if (link) why.i.push('disBaglanti');
     if (vt < 0) for (const z of [why.r, why.c, why.i]) z.push('vergiYuksek');
     else if (vt > 0) for (const z of [why.r, why.c, why.i]) z.push('vergiDusuk');
@@ -5364,7 +5399,7 @@ export class World {
     if (zone === Zone.Residential) {
       const r = why?.r ?? [];
       return r.includes('trafik') && (r[0] === 'trafik' || !r.includes('isYok')) ? 'trafik'
-        : r.includes('isYok') ? 'isYok' : r.includes('vergiYuksek') ? 'vergiYuksek' : 'isYok';
+        : r.includes('isYok') ? 'isYok' : r.includes('kaynakAz') ? 'kaynakAz' : r.includes('hizmetUzak') ? 'hizmetUzak' : r.includes('refahDusuk') ? 'refahDusuk' : r.includes('vergiYuksek') ? 'vergiYuksek' : 'isYok';
     }
     const z = zone === Zone.Commercial ? why?.c : why?.i;
     if (z?.includes('vergiYuksek') && !z.includes(zone === Zone.Commercial ? 'dukkanBol' : 'fabrikaBol')) return 'vergiYuksek';
@@ -5377,7 +5412,7 @@ export class World {
     const z = this.zones[this.idx(i, j)];
     if (!z || this.buildingAt(i, j)) return null;
     if (this.roadFacing(i, j) < 0) return 'yolUzak';
-    if (this.tesvikIndirim(this.idx(i, j), z) && this.demandFor(z) + TESVIK.istek > 0) return null;
+    if (this.tesvikIndirim(this.idx(i, j), z) && this.demandFor(z) + this.tesvikIstek(z) > 0) return null;
     return this.talepEngel(z);
   }
 
@@ -5402,9 +5437,9 @@ export class World {
       if (!b) {
         const facing = this.roadFacing(i, j);
         const ts = this.tesvikIndirim(k, zone) ? this.tesvik : null;
-        if (facing < 0 || demand + (ts ? TESVIK.istek : 0) <= 0) continue;
+        if (facing < 0 || demand + (ts ? this.tesvikIstek(zone) : 0) <= 0) continue;
         if (ts) {
-          const d = tesvikDene(this.rng.next(), demand, TESVIK.istek, (ts.gelen - ts.olurdu) * BINALAR[zone][0].kapasite);
+          const d = tesvikDene(this.rng.next(), demand, this.tesvikIstek(zone), (ts.gelen - ts.olurdu) * BINALAR[zone][0].kapasite);
           if (d.olur) ts.gelen++;
           if (d.olurdu && ts.olurdu < ts.gelen) ts.olurdu++;
           if (!d.olur) continue;

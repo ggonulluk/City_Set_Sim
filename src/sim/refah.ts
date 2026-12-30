@@ -13,6 +13,8 @@ import { HAZIRLIK, HAZIRLIK_KART, HAZIRLIK_METIN, SUS_SIRASI } from '../data/sus
 import { hazirlikPay } from './toplanma';
 import { clamp } from './math';
 import { OTEL } from '../data/pazarOtel';
+import { AGIRLAMA, AGIRLAMA_OGUT } from '../data/cekim';
+import { kaynakOrani, turistYeri } from './cekim';
 import { oteller } from './pazarOtel';
 import { EGLENCE_SEMTI } from '../data/eglenceSemti';
 
@@ -20,7 +22,7 @@ import { EGLENCE_SEMTI } from '../data/eglenceSemti';
  * Turizm (Not 29): şehir dışına yol varsa turizm geliri ve turist sayısı.
  * Aynı türün k. yapısı 1/k getirir; farklı türler geliri artırır (çeşit bonusu).
  */
-export function turizm(w: World): { gelir: number; turist: number; turler: number; bagli: boolean; tavan: boolean } {
+export function turizm(w: World): { gelir: number; turist: number; turler: number; bagli: boolean; tavan: boolean; sinir: boolean } {
   // Not 77: havalimanı da dış bağlantıdır (turist uçakla gelir) ve turizmi artırır
   const ucak = w.havalimanlari().length > 0;
   const bagli = w.traffic.connected || ucak || w.railNet.disBagli; // SORULAR 241: tren de turist getirir
@@ -38,13 +40,16 @@ export function turizm(w: World): { gelir: number; turist: number; turler: numbe
   }
   // Eğlence semti (bölge planı) fazladan çeşit sayılır; tavan aynı
   const cesit = TURIZM.cesitBonus * Math.max(0, sayi.size - 1), tavan = cesit >= TURIZM.enCokBonus - 1e-9;
-  if (!bagli) return { gelir: 0, turist: 0, turler: sayi.size, bagli, tavan };
+  if (!bagli) return { gelir: 0, turist: 0, turler: sayi.size, bagli, tavan, sinir: false };
   gelir *= 1 + Math.min(TURIZM.enCokBonus, cesit + (w.eglenceSemti.yerler.length ? EGLENCE_SEMTI.cesit * TURIZM.cesitBonus : 0));
   if (ucak) gelir *= HAVALIMANI.turizm;
   if (w.railNet.disBagli) gelir *= SEFER.turizm;
   // SORULAR 193: dolu oteller gezilecek yerlerin etkisini büyütür, tek başına turist getirmez
   if (gelir) gelir += Math.min(gelir * OTEL.artis, OTEL.oda * TURIZM.turistBasi) * [...oteller(w).values()].filter((d) => d === 'dolu').length;
-  return { gelir: Math.round(gelir * TURIZM.gelirCarpan), turist: Math.round(gelir / TURIZM.turistBasi), turler: sayi.size, bagli, tavan };
+  // SORULAR 289: gerçek ekonomide şehir ancak ağırlayabildiği kadar turist çeker
+  const g = AGIRLAMA.acik ? w.ekoGuc : 0, yer = turistYeri(w.population, kaynakOrani(w)) * TURIZM.turistBasi, sinir = g > 0 && gelir > yer;
+  if (sinir) gelir -= g * (gelir - yer);
+  return { gelir: Math.round(gelir * TURIZM.gelirCarpan), turist: Math.round(gelir / TURIZM.turistBasi), turler: sayi.size, bagli, tavan, sinir };
 }
 
 export interface RefahParca { id: RefahParcaId | 'gurultu' | 'mac' | 'takim' | 'vergi' | 'firtina' | 'kisinti' | 'hazirlik' | 'issizlik'; ikon: string; ad: string; puan: number; enCok: number; ogut: string }
@@ -101,6 +106,7 @@ export function hesaplaRefah(w: World): Refah {
     part('mutluluk', mutluluk), part('hizmet', hizmet), part('doga', dogaOrani(w, homes).toplam), part('erisim', ed.kismi), part('eglence', eglence), part('sofra', sofra),
     part('trafik', trafik), part('altyapi', altyapi), part('turizm', turizmOran),
   ];
+  if (tz.sinir) for (const p of parcalar) if (p.id === 'turizm') p.ogut = AGIRLAMA_OGUT;
   if (w.suUsta && w.serviceCount('sukulesi') >= SU_YONETIM.kuyu) for (const p of parcalar) if (p.id === 'altyapi') p.ogut = SU_YONETIM_METIN.altyapi; // SORULAR 274
   // Gürültü cezası: gürültülü yere yakın ev payı
   if (noisy.length && homes.length) {

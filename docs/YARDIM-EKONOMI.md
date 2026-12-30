@@ -115,7 +115,12 @@ Bir yıl boyunca dükkânlardan ya da fabrikalardan yarım vergi alırsın. Yıl
 | Normal | 0 | 0 | |
 | Yüksek | +2.000 🪙 | −6 | azalır |
 
+Etki şehrin büyüklüğüyle orantılıdır: denemede hep yüksek vergi alan şehir 4 yılda 17.000 🪙 biriktirdi ama 1.460 kişide kaldı; normal vergili şehir 4.000 🪙 ile 2.000 kişiye çıktı.
+
 Yüksek vergi zor bir dönemi geçirmek için hızlı bir araçtır. Sürekli açık kalırsa şehir daha yavaş büyür ve hibe için gereken refahı tutturmak zorlaşır.
+
+## İnsanlar taşınmak istiyor mu?
+Ekonomi kartında bu soru dört nedenle yanıtlanır: refah, su ve elektrik, okul ve sağlık, vergi. Biri eksikse şehir küçülmez ama yeni aile az gelir. Aynı yapıdan çok kurmak da çözüm değildir: onuncu pazar neredeyse kimseyi çalıştırmaz, küçük bir şehir de sınırsız turist ağırlayamaz.
 
 ## Nereden başlamalı?
 1. Haritanın kenarına çıkan bir cadde çiz. Turistler de o yoldan gelir.

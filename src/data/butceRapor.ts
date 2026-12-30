@@ -126,7 +126,7 @@ export const RAPOR_METIN = {
 };
 
 /** Not 144: bütçe eksideyken söylenen en büyük neden. Eşikler ve sabit, sayısız cümleler. */
-export type ButceNedenId = 'isBekliyor' | 'calisanBekliyor' | 'dukkanYok' | 'bakimBuyuk' | 'durgunluk' | 'yenileme' | 'yardim' | 'tesvik';
+export type ButceNedenId = 'isBekliyor' | 'calisanBekliyor' | 'dukkanYok' | 'bakimBuyuk' | 'durgunluk' | 'yenileme' | 'yardim' | 'tesvik' | 'cekim';
 export const BUTCE_NEDEN = {
   /** İş sayısı nüfusun bu payından azsa: evler iş bekliyor. */
   isAz: 0.8,
@@ -141,6 +141,7 @@ export const BUTCE_NEDEN = {
   soz: {
     isBekliyor: 'Evler iş bekliyor: işi olmayan vergi veremez. Dükkân ya da fabrika bölgesi boya.',
     calisanBekliyor: 'Fabrikalar ve dükkânlar çalışan bekliyor: ev bölgesi boya.',
+    cekim: 'İş yerleri çalışan bekliyor ama insanlar gelmek istemiyor. Ekonomi kartında nedenine bak.',
     dukkanYok: 'Alışveriş yapacak dükkân az: dükkân bölgesi boya.',
     bakimBuyuk: 'Hizmet bakımı gelirden büyük: şehir büyüyene kadar yeni hizmet kurmayı bekle.',
     durgunluk: 'Durgun dönemdeyiz, gelir azaldı. Bu geçici: yedek paranı kullan.',

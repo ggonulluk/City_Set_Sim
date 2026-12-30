@@ -60,6 +60,21 @@ Kod: `world.ts` `updateStats`, `grow`. İstek −1 ile 1 arasındadır, üstüne
 | 480 | 3.320 |
 | 1.000 | 5.740 |
 
+**Gerçek ekonomide yüzdeli etkiler** (SORULAR 289, `src/data/cekim.ts`). Yukarıdaki sabit eklerin yanında, 200 kişide başlar, 800 kişide tam olur:
+
+| Ne | Etkisi |
+|---|---|
+| Refah (50 nötr) | hedef nüfus puan başına %0,4; en az −%10, en çok +%6 |
+| Su ya da elektrik hiç yoksa | −%25 (eksik kaldığı kadar) |
+| Evler okula ve sağlığa uzaksa | −%18 (uzak evlerin payı kadar) |
+| Vergi | düşük +%2, yüksek −%5; iş yerlerinde +%1 / −%2 |
+| Dönem | canlı +%2, durgun −%2 iş yeri |
+| Teşvik | seçilen türde +%4 iş yeri |
+| Turist sınırı | geliri nüfusun 0,8 katı kadar turistle sınırlı; su ve elektrik eksikse daha az |
+| Aynı yapıdan çok kurmak | 1 + nüfus/600 tanesi tam iş verir, sonrakiler 1/2, 1/3…; pazar k. yapıda 1/k; boş otel beşte bir |
+
+Döngü yüzdeyi büyütür: insan azalınca dükkân da azalır, o da işi azaltır. Şehir küçülmez, yalnızca yeni gelen azalır. Basit ekonomide ve öteki oyun türlerinde hiçbiri yoktur.
+
 Yani şehir yer bitmeden de doyar. Tavanı yükselten: çok çalışanlı yapılar (havalimanı 60, üniversite, AVM ve teknoloji merkezi 40). Bedeli bakımdır.
 
 ## 3. Gelir
@@ -141,7 +156,9 @@ Bir seferde **tek sayı** değiştir, sonra `npx vitest run tests/ekonomi-usta.t
 
 `ekonomi.ts`'deki sayılar **Şehir Başkanı**'nı ve basit ekonomiyi de değiştirir. `ekonomiUsta.ts`'dekiler yalnızca gerçek ekonomiyi değiştirir; önce orayı dene.
 
-## 8. Ölçerken görülen zayıf noktalar (henüz değiştirilmedi)
+## 8. Ölçerken görülen zayıf noktalar
+**Durum (2026-12-30): 1, 2, 7, 8 ve 9 düzeltildi**, ölçüsü bölüm 9'da. 3'ün etkisi büyüdü ama parası oynanarak ölçülmedi. 4, 5, 6 ve 10 duruyor. Aşağıdaki sayılar düzeltmeden öncesidir.
+
 1. **Refahın nüfusa etkisi yok.** Mutsuz şehir de aynı hızla büyür. Refahı yükseltmenin para karşılığı yalnızca hibedir: iki yılda 6.700, yani ayda yaklaşık 280.
 2. **Yüksek vergi çok kârlı.** Ayda +2.042 getirir; bedeli 6 refah ve biraz istek. Doymuş şehirde istek zaten bittiği için bedel neredeyse yoktur. Birinci maddeyle birlikte düzelir.
 3. **Teşvik parayla kendini zor öder.** Yeni dükkân 437'ye gelir, ayda 6 getirir; ancak en büyük boya çıkarsa 11 ayda öder. Ders olarak doğru, seçenek olarak zayıf kalabilir.
@@ -153,9 +170,7 @@ Bir seferde **tek sayı** değiştir, sonra `npx vitest run tests/ekonomi-usta.t
 9. **İstek ekleri büyük şehirde neredeyse etkisiz.** Ev isteği farkı 80'e bölündüğü için −0,15'lik yüksek vergi cezası, şehrin büyüklüğü ne olursa olsun yaklaşık 12 kişi eder (0,15 × 80). Teşvikin +0,3'ü ve durgunluğun −0,15'i dükkânda 12 ve 6 iş eder. Yüksek vergili deneme şehri normalden **hızlı** büyüdü (48. ayda 1.516'ya karşı 1.320; aynı tohum, ilk robot sürümü). Çözüm: ekler oranla çalışmalı (hedef nüfusun yüzdesi gibi).
 10. **İlk ay çok hızlı, sonraki yıl çok yavaş.** Deneme şehri ilk ayda (6 dakika) 500 kişiye çıkıyor, 12. ayda 690'da. Yayılan şehirde binalar 2. seviyeye neredeyse hiç geçmiyor: her boş kare isteği tüketiyor, seviye atlamak ise istek 0,3'ün üstünde olsun istiyor.
 
-**Öneri (kod yok, karar bekliyor):** önce 9 (ekler oranlı), sonra 1 ve 7 birlikte (refah ve eksik hizmet nüfus hedefini yüzdeyle değiştirsin), sonra 8 (k. pazar ve boş otel daha az kişi çalıştırsın). 2 ve 3 bunlardan sonra yeniden ölçülür; büyük olasılıkla kendiliğinden düzelirler.
-
-Bunlara oyuncunun denemesinden sonra birlikte karar verilir.
+**Kalan bir pürüz:** okulsuz şehir küçük kalıyor ama parası hâlâ birikiyor (4 yılda yaklaşık 40.000), çünkü harcayacağı bakım yok. Bunu para cezasıyla değil karneyle göstermek daha doğru (SORULAR 290).
 
 ## 9. Başvuru kurulumu: denge neye göre ölçülür?
 Bu bölüm “en iyi oyun” değil, **karşılaştırma çizgisidir**: şehrin buna göre çok iyi ya da çok kötüyse dengede bir şey var demektir. `node scripts/deneme-oyuncusu.mjs <plan> <tohum> <ay>` şehri kendi kendine kurar. Kredi, teşvik, toplu taşıma ve bölge planı kullanmaz; insan daha iyisini yapabilir. Düz harita, Usta Başkan, gerçek ekonomi.
@@ -174,24 +189,26 @@ Bu bölüm “en iyi oyun” değil, **karşılaştırma çizgisidir**: şehrin 
 | 700-1.000 | Üç otel (üç ayrı turistik yapı olunca) | Her biri 15 iş ve turizmi artırır |
 | 1.000+ | Belediye, arıtma, güneş paneli; sonra büyük anıt, müze, otogar | Bakımı bu nüfus taşır |
 
-**Beklenen gidiş** (iki tohum, `tam` planı)
+**Beklenen gidiş** (`tam` planı, tohum 5, düzeltmeden sonra)
 | Ay | Nüfus | Ayda kalan 🪙 | Refah |
 |---|---|---|---|
-| 1 | 480-540 | 850-950 | 56-58 |
-| 6 | 620-650 | 730-930 | 52 |
-| 12 | 690-700 | 490-550 | 49-53 |
-| 24 | 1.020-1.230 | 1.000-1.340 | 48-50 |
-| 36 | 1.260-1.550 | 680-900 | 47-55 |
-| 48 | 1.670-1.830 | 450-570 | 53-56 |
+| 1 | 508 | 872 | 57 |
+| 6 | 544 | 578 | 53 |
+| 12 | 608 | 637 | 55 |
+| 24 | 956 | 569 | 56 |
+| 36 | 1.160 | 662 | 58 |
+| 48 | 2.004 | 1.268 | 57 |
 
-**Başka sıralar** (tohum 5)
-| Plan | Ay | Nüfus | Kasa | Ne gösteriyor |
-|---|---|---|---|---|
-| `tam` | 48 | 1.668 | 2.479 | Başvuru |
-| `evler` (işi geciktirir) | 48 | 388 | 9.961 | İş yoksa ev isteği yok, şehir durur |
-| `hizmetOnce` (hizmetler peşin) | 36 | 672 | 725 | Bakım erken başlar, büyümeye para kalmaz |
-| `hizmetsiz` | 48 | 1.208 | 127.464 | **Absürt** (bölüm 8, madde 7) |
-| `pazarYigan` | 48 | 4.720 | 81.074 | **Absürt** (madde 8) |
+**Planlar, düzeltmeden önce ve sonra** (tohum 5, 48 ay)
+| Plan | Önce: nüfus / kasa | Sonra: nüfus / kasa | Ne gösteriyor |
+|---|---|---|---|
+| `tam` | 1.668 / 2.479 | 2.004 / 3.713 | Başvuru |
+| `tamYuksek` (hep yüksek vergi) | ölçülmedi | 1.460 / 16.923 | Daha zengin ama dörtte bir küçük: gerçek bir seçim |
+| `yalnizSu` (okul, sağlık yok) | ölçülmedi | 452 / 42.675 | Küçük kalır, parası birikir |
+| `hizmetsiz` | 1.208 / 127.464 | 384 / 33.306 | Artık en büyük değil |
+| `pazarYigan` | 4.720 / 81.074 | 592 / 1.083 | Pazar yığmak işe yaramaz |
+
+Tek tohumluk sayılar kabadır: aynı plan başka tohumda %20 kadar oynar.
 
 **Absürtlük eşikleri.** Şunlardan biri olursa not et: hizmetleri eksik şehir rahatça para biriktiriyor; kasa 24. ayda 15.000'i geçti ve yapacak bir şey yok; aynı yapıdan beşinci kez kurmak hâlâ işe yarıyor; bir yıl boyunca doğru şeyleri yapıp hiç büyüyemiyorsun.
 

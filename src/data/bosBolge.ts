@@ -3,7 +3,7 @@
  * Arcade'de boyarken bir cümle söylenir ve ilgili talep çubuğu yanıp söner; Sim'de yalnızca
  * sürüklerken kırmızı kareler ve uzun süre boş kalan karelerin üstünde soluk simge.
  */
-export type BosNeden = 'yolUzak' | 'isYok' | 'trafik' | 'vergiYuksek' | 'dukkanBol' | 'fabrikaBol' | 'durgun';
+export type BosNeden = 'yolUzak' | 'isYok' | 'trafik' | 'vergiYuksek' | 'dukkanBol' | 'fabrikaBol' | 'durgun' | 'refahDusuk' | 'kaynakAz' | 'hizmetUzak';
 
 export const BOS_BOLGE = {
   /** Aynı neden en erken bu kadar saniyede bir söylenir. */
@@ -22,7 +22,7 @@ export const BOS_BOLGE = {
 };
 
 export const BOS_IKON: Record<BosNeden, string> = {
-  yolUzak: '🛣️', isYok: '💼', trafik: '🚗', vergiYuksek: '🪙', dukkanBol: '🏠', fabrikaBol: '🏠', durgun: '🌧️',
+  yolUzak: '🛣️', isYok: '💼', trafik: '🚗', vergiYuksek: '🪙', dukkanBol: '🏠', fabrikaBol: '🏠', durgun: '🌧️', refahDusuk: '😕', kaynakAz: '💧', hizmetUzak: '🏫',
 };
 
 export const BOS_METIN = {
@@ -35,6 +35,9 @@ export const BOS_METIN = {
     dukkanBol: '🏠 Dükkân yeterince var. Önce ev boya, alışverişe gelen olsun',
     fabrikaBol: '🏠 Fabrika yeterince var. Önce ev boya, çalışacak kişi gelsin',
     durgun: '🌧️ Durgun dönemdeyiz, yeni iş yeri açılmıyor. Bu geçici, biraz bekle',
+    refahDusuk: '😕 Refah düşük, insanlar taşınmak istemiyor. Refah kartına bak, en düşük parçayı düzelt',
+    hizmetUzak: '🏫 Okul ya da sağlık yapısı birçok eve uzak, aileler taşınmak istemiyor. Evlerin yakınına kur',
+    kaynakAz: '💧 Su ya da elektrik yetmiyor, insanlar taşınmak istemiyor. Yeni bir kaynak kur',
   } as Record<BosNeden, string>,
   /** Sürüklerken. */
   etiketUzak: '🛣️ Kırmızı kareler yola uzak: orada bina çıkmaz',
