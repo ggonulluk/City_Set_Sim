@@ -850,6 +850,13 @@ export class Hud {
     if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
   }
 
+  /** Açık seçim kartının bilgi satırını yerinde tazeler. */
+  secimSatir(yazi?: string): void {
+    const s = this.root.querySelector<HTMLElement>('.selcard .sdepo')!;
+    if (s.hidden === !yazi && s.textContent === (yazi ?? '')) return;
+    s.hidden = !yazi; s.textContent = yazi ?? '';
+  }
+
   showSelection(sel: { sabit?: boolean; tatbikat?: boolean; ikon: string; ad: string; calisan?: number; kargo?: { n: number; durum: string }; depo?: string; tasiyor?: boolean; bul?: { sira: number; adet: number }; koy?: KoyBilgi | null; takim?: TakimBilgi | null; uzay?: UzayBilgi | RampaBilgi | null } | null): void {
     const el = this.root.querySelector<HTMLElement>('.selcard')!;
     el.hidden = !sel;

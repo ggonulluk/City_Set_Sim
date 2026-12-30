@@ -3094,6 +3094,11 @@ export class World {
     this.updateStats();
     return true;
   }
+  /** Arızalı gülün onarımı 0..1 (SORULAR 300): fırtına sürerken 0, geçince ilerler. Arızalı değilse null. Ekip kendiliğinden onarır, tamirci binası gerekmez. */
+  gulOnarim(key: number): number | null {
+    const t = this.gulAriza.get(key);
+    return t === undefined ? null : Math.max(0, Math.min(1, 1 - (t - this.tick) / (FIRTINA.gul.tamir * TICKS_PER_HOUR)));
+  }
   private gulSaat(): void {
     const A = FIRTINA.gul;
     for (const [k, t] of this.gulAriza) if (t <= this.tick || this.buildings.get(k)?.service !== 'ruzgar') { this.gulAriza.delete(k); this.version.needs++; }

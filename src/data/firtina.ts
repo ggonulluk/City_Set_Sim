@@ -142,7 +142,7 @@ export const FIRTINA_KART = {
   risk: ['Risk: az', 'Risk: orta', 'Risk: çok'],
   onlem: { depo: '🌧️', agac: '🌳', set: '🧱' }, onlemAd: { depo: 'Yağmur suyu toplama', agac: 'Ağaçlar', set: 'Kıyı seti' },
   gul: { baslik: (ad: string) => `🌬️ ${ad}`, durdur: (n: number, hepsi: number) => (n < hepsi ? `✋ Durdur (${n} / ${hepsi} yetişir)` : '✋ Durdur'), vazgec: 'Vazgeç', hal: (n: number, hepsi: number) => `${n} / ${hepsi} durdu`,
-    yetmez: '⚡ Dururlarsa elektrik yetmeyebilir', secimDurdu: '✋ Fırtına için durduruldu', secimAriza: '🔧 Onarılıyor', ikon: '🔧' },
+    yetmez: '⚡ Dururlarsa elektrik yetmeyebilir', secimDurdu: '✋ Fırtına için durduruldu', secimAriza: (y: number) => (y > 0 ? `👷 Ekip onarıyor · %${y}` : '👷 Ekip fırtınanın geçmesini bekliyor'), ikon: '🔧' },
   korunur: 'Korunuyor', kum: (f: number) => `👷 Kum torbası · ${f} 🪙`, kumHal: (saat: number) => (saat > 0 ? `👷 ${saat} saat sonra hazır` : '👷 Hazır'), kumGec: '👷 Kum torbasına vakit yetmez', kur: '🧱 Önlem al',
   kapat: '🚧 Kapat', ac: 'Yolu aç', git: 'Göster',
   sonuc: { ikon: '📋', baslik: '📋 Fırtına geçti', dugme: 'Fırtınanın sonucu',

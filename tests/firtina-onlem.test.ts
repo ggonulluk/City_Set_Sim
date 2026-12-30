@@ -81,10 +81,12 @@ describe('rüzgâr güllerini durdurmak (SORULAR 295)', () => {
     const { w, f } = guller(3, 6), bas = f.bas * HAVA.dilim; w.gulBilgi();
     kostur(w, bas - 1); (w as unknown as { firtinaSon: object }).firtinaSon = { bas: f.bas, n: 1 };
     kostur(w, bas + 2); expect(w.gulAriza.size).toBe(2);
+    const bozuk = [...w.gulAriza.keys()][0]; expect(w.gulOnarim(bozuk)).toBe(0); // fırtına sürerken onarım başlamaz (SORULAR 300)
     kostur(w, f.son * HAVA.dilim + 1.5); const s = w.firtinaSonuc!;
     expect(s.gul!.ariza).toBe(2); expect(s.gul!.onarim).toBeGreaterThan(0); expect(s.gul!.onarim).toBeLessThanOrEqual(300);
     expect(sonucCumle({ ...s, kalan: 0 })).toBe(FIRTINA_METIN.gul.kirildi); expect(sonucHtml(s)).toContain(FIRTINA_KART.sonuc.ariza);
-    kostur(w, f.son * HAVA.dilim + FIRTINA.gul.tamir + 2); expect(w.gulAriza.size).toBe(0);
+    kostur(w, f.son * HAVA.dilim + FIRTINA.gul.tamir / 2); expect(w.gulOnarim(bozuk)).toBeCloseTo(0.5, 1);
+    kostur(w, f.son * HAVA.dilim + FIRTINA.gul.tamir + 2); expect(w.gulAriza.size).toBe(0); expect(w.gulOnarim(bozuk)).toBeNull();
   }, 20000);
 
   it('az vakitte yalnızca bir kısmı yetişir; merkez ve uydu daha çok gül kazandırır', () => {

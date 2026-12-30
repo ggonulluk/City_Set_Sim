@@ -1234,3 +1234,7 @@ Bir çember çizdiğinde iki soru vardır: çemberin merkezi kim, uzaklık nerey
 ## 484. Kesintisiz dönen ses nasıl yapılır?
 
 Tren takırtısı 8 saniyelik bir kayıt ama tren geçtikçe hiç bitmiyor gibi duyulmalı. Kaydın sonu başına bağlanırsa eklemede "tık" duyulur. Çözüm: devamındaki 1,5 saniye kısılırken baştaki 1,5 saniye açılır ve üst üste biner; ekleme yeri kaybolur. Bir tuzak daha var: mp3 dosyasının başında görünmeyen kısa bir boşluk bulunur. Bu yüzden dosyanın iki ucuna pay bırakıldı ve oyun ortadaki bölümü döndürüyor.
+
+## 485. Dolan halka neden bedava?
+
+Ekrandaki bütün simgeler tek seferde çizilir. Halka için yeni nesne eklemek yerine her simgeye bir sayı verildi: onarımın yüzde kaçı bitti. Ekran kartı simgenin her noktasında "bu nokta kenarda mı, dolan bölümde mi?" diye bakıp rengini seçiyor. Pahalı olan çok sayıda ayrı çizim yaptırmaktır; zaten çizilen bir şeyin rengini değiştirmek neredeyse bedavadır.

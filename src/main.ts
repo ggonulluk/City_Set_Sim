@@ -1137,6 +1137,10 @@ function toplanmaSatir(k: number): string {
   const a = toplanmaAlani(world, k);
   return toplanmaKart(a.kareler.length, a.evler.length) + (a.eksik ? ` · ${TOPLANMA_METIN[a.eksik]}` : '');
 }
+/** Seçim kartında rüzgâr gülü ve güneş panelinin hâli; onarım yüzdesi kart açıkken ilerler (SORULAR 300). */
+function elektrikSatir(b: Building | null): string | undefined {
+  return b && world.gulAriza.has(world.idx(b.i, b.j)) ? FIRTINA_KART.gul.secimAriza(Math.floor(world.gulOnarim(world.idx(b.i, b.j))! * 100)) : b && world.gulBagli.has(world.idx(b.i, b.j)) ? FIRTINA_KART.gul.secimDurdu : world.elektrikUsta && (b?.service === 'gunes' || b?.service === 'ruzgar') ? ELEKTRIK_KART.secim(Math.round(elektrikPayi(b.service, world.ay) * 100)) : undefined;
+}
 function select(t: { i: number; j: number } | null, sessiz = false): void {
   tasiyor = false;
   kasabaOnay = null;
@@ -1155,7 +1159,7 @@ function select(t: { i: number; j: number } | null, sessiz = false): void {
   const ayni = b ? kurulanlar(world, b.service!) : [];
   const cati = depoCati(b);
   const koy = muhtarBilgi(), takim = takimBilgi(world, b ?? undefined), uzay = uzayKartBilgi(b);
-  hud.showSelection({ sabit: !!b?.gol, tatbikat: r.kind === 'sus' && r.id === 'toplanma' && TOPLAN.acik && !toplanmaAlani(world, world.idx(t!.i, t!.j)).eksik, ikon: info.ikon, ad: info.ad, koy, takim, uzay, kargo, depo: cati ? SU_YONETIM_KART.cati(cati.catilar.length, cati.ortak) + (cati.catilar.length ? SU_YONETIM_KART.oran(Math.round(cati.oran * 100)) : '') : r.kind === 'sus' && r.id === 'toplanma' ? toplanmaSatir(world.idx(t!.i, t!.j)) : b && world.gulAriza.has(world.idx(b.i, b.j)) ? FIRTINA_KART.gul.secimAriza : b && world.gulBagli.has(world.idx(b.i, b.j)) ? FIRTINA_KART.gul.secimDurdu : world.elektrikUsta && (b?.service === 'gunes' || b?.service === 'ruzgar') ? ELEKTRIK_KART.secim(Math.round(elektrikPayi(b.service, world.ay) * 100)) : undefined, calisan: b ? world.hizmetIsi.get(b) ?? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
+  hud.showSelection({ sabit: !!b?.gol, tatbikat: r.kind === 'sus' && r.id === 'toplanma' && TOPLAN.acik && !toplanmaAlani(world, world.idx(t!.i, t!.j)).eksik, ikon: info.ikon, ad: info.ad, koy, takim, uzay, kargo, depo: cati ? SU_YONETIM_KART.cati(cati.catilar.length, cati.ortak) + (cati.catilar.length ? SU_YONETIM_KART.oran(Math.round(cati.oran * 100)) : '') : r.kind === 'sus' && r.id === 'toplanma' ? toplanmaSatir(world.idx(t!.i, t!.j)) : elektrikSatir(b), calisan: b ? world.hizmetIsi.get(b) ?? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
   if (cati && !sessiz) depoParlat(cati);
   if (sessiz) return; // 🔍 ile gezerken aynı ad her adımda yeniden okunmasın
   // Not 83: ad 🏗️ Yapım ile, ipucu 💡 İpuçları ile; ipucu ilk birkaç kez okunur, sonra kendiliğinden susar
@@ -1310,6 +1314,7 @@ function muhtarKare(): void {
   hud.koyKart(g, kasabaOnay);
   hud.takimKart(takimBilgi(world, b), takimAdSec);
   hud.uzayKart(uzayKartBilgi(b));
+  if (b?.service === 'ruzgar') hud.secimSatir(elektrikSatir(b));
 }
 let kasabaSurum = '';
 function kasabaSor(b: Building): KasabaSonuc | null {
@@ -3621,7 +3626,7 @@ function kare(now: number): void {
       spots.push({ ...sp, icon: '🛣️', size: 1.3 });
       ihtiyacSpots.push({ ...sp, i: b.i, j: b.j });
     }
-    for (const k of world.gulAriza.keys()) { const b = world.buildings.get(k); if (b) spots.push({ x: b.i + 0.5, y: ustu(b, 0.6), z: b.j + 0.5, icon: FIRTINA_KART.gul.ikon, size: 1.3 }); } // SORULAR 295
+    for (const k of world.gulAriza.keys()) { const b = world.buildings.get(k); if (b) spots.push({ x: b.i + 0.5, y: ustu(b, 0.6), z: b.j + 0.5, icon: FIRTINA_KART.gul.ikon, size: 1.3, ilerle: () => world.gulOnarim(k) ?? 1 }); } // SORULAR 295
     // Not 59: uzun süredir boş kalan bölge karesinde soluk (küçük) neden simgesi; hücrede başka simge yoksa
     const dolu = new Set([...cells.keys(), ...evKeys]);
     for (const b of bosSimgeler(world)) {
