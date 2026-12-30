@@ -464,6 +464,7 @@ html, body {
   box-shadow: 0 6px 18px rgba(30,60,80,.2); color: #24506a; font-size: 14px;
 }
 .dcard h4 { margin: 0 0 8px; font-size: 16px; }
+.kcard h4 { display: flex; align-items: center; min-height: 34px; }
 .dcard .x { position: absolute; top: 8px; right: 10px; border: 0; background: none; font-size: 16px; cursor: pointer; color: #6a8494; }
 .dcard .drow { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid #eef3f6; }
 .dcard .drow .di { font-size: 24px; }
@@ -648,6 +649,9 @@ html, body {
 .dcard .kdurum { margin: 6px 0; font-size: 15px; font-weight: 800; }
 .dcard .knot { margin: 0; padding: 9px 11px; border-radius: 12px; background: #eef7f1; font-size: 14px; }
 .dcard .knot.az, .dcard .knot.fazla { background: #fff3e6; }
+/* SORULAR 293: on iki ayın elektriği */
+.kyil h5 { margin: 10px 0 0; font-size: 14px; } .kyil svg { display: block; width: 100%; max-width: 320px; } .kyil text { font-size: 10px; fill: #55707f; }
+.kyil p { margin: 4px 0 0; font-size: 13px; } .kyil .kver { display: flex; flex-wrap: wrap; gap: 2px 12px; }
 .dcard .kbosa { margin: 8px 0 0; font-size: 13px; font-weight: 700; color: #7a5410; }
 .dcard .kkur { width: 100%; min-height: 46px; margin-top: 10px; border: 0; border-radius: 12px; background: #2f8f4e; color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
 .scard .sbar u { display: block; height: 100%; background: #3fa9e8; }

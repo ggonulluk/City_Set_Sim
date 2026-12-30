@@ -1,3 +1,4 @@
+import { elektrikOner } from './elektrik';
 import { rayGorevEylem } from './durak';
 import { KOY_METIN } from '../data/koy';
 import type { Gorev } from '../data/gorevler';
@@ -46,7 +47,7 @@ function problems(w: World, introsDone: Set<string>): SorunGorev[] {
     if (w.population < 20 || oran(s) >= SORUN.kaynakEsik) continue;
     out.push({
       id: `sorun-${k}`, tur: k, ikon: IHTIYAC_BILGI[k].ikon, metin: k === 'su' && w.suUsta ? SU_YONETIM_METIN.yetmiyor : SORUN.metin[k],
-      eylem: { arac: 'hizmet', hizmet: k === 'su' && w.suUsta ? w.suOner() : IHTIYAC_HIZMET[k] },
+      eylem: { arac: 'hizmet', hizmet: k === 'su' && w.suUsta ? w.suOner() : k === 'elektrik' ? elektrikOner(w) : IHTIYAC_HIZMET[k] },
       olc: () => Math.floor(Math.min(1, oran(w.supply[k])) * 100), hedef: 100, yuzde: true, odul: SORUN.odul,
     });
   }

@@ -5,7 +5,9 @@ import type { Eylem } from '../data/eylem';
 import { HIZMETLER, type HizmetId } from '../data/hizmetler';
 import { KAYNAK, KAYNAK_METIN } from '../data/kaynak';
 import { KOY_METIN } from '../data/koy';
-import type { World } from './world';
+import { ELEKTRIK_METIN, ELEKTRIK_MEVSIM } from '../data/elektrik';
+import { elektrikOner, elektrikYil } from './elektrik';
+import { TICKS_PER_HOUR, type World } from './world';
 
 export type KaynakId = 'su' | 'elektrik' | 'ekmek' | 'hammadde' | 'mal';
 
@@ -23,6 +25,8 @@ export interface KaynakBilgi {
   bosa?: { id: HizmetId; adet: number; bakim: number };
   /** Yalnızca mal: şehir dışına satılan ve depoda bekleyen. */
   satis?: { dis: number; depo: number; bekle?: number };
+  /** Yalnızca elektrik, gerçek ekonomide (SORULAR 293): on iki ayın üretimi; `kalanAy` doluysa daha başlamadı. */
+  yil?: { aylar: number[]; enAzAy: number; ay: number; kalanAy?: number };
   /** Dışarıdan alınan (SORULAR 255). */
   ithal?: number;
   /** Depoda bekleyen mal yüzünden ayda eksilen vergi. */
@@ -72,6 +76,14 @@ export function kaynakBilgi(w: World, id: KaynakId): KaynakBilgi {
   const M = KAYNAK_METIN, bakimli = (soz: string, b: KaynakBilgi['bosa']) => (b?.bakim ? `${soz} ${M.bakim}` : soz);
   if (id === 'su' || id === 'elektrik') {
     const { uretim, tuketim } = w.supply[id], az = uretim < tuketim;
+    if (id === 'elektrik' && ELEKTRIK_MEVSIM.acik && w.ekoUsta && w.elkGecis !== null) {
+      const y = elektrikYil(w), oner = elektrikOner(w), sonra = !az && w.elektrikUsta && y.enAz < tuketim, E = ELEKTRIK_METIN;
+      return {
+        id, uretim, istenen: tuketim, durum: az ? 'az' : 'yeter', yil: { aylar: y.aylar, enAzAy: y.enAzAy, ay: w.ay, ...(w.elektrikUsta ? {} : { kalanAy: Math.ceil((w.elkGecis - w.tick) / (24 * TICKS_PER_HOUR)) }) },
+        soz: sonra ? (ELEKTRIK_MEVSIM.gunes[y.enAzAy] > 1 ? (oner === 'gunes' ? E.yazAz : E.yedekAz) : oner === 'ruzgar' ? E.kisAz : E.yedekAz) : az ? M.elektrikAz : (w.elektrikUsta ? y.enAz : uretim) >= tuketim * KAYNAK.yedek ? M.elektrikYedek : M.elektrikYeter,
+        ...(az || sonra ? { eylem: { arac: 'hizmet', hizmet: oner } as Eylem } : {}),
+      };
+    }
     return {
       id, uretim, istenen: tuketim, durum: az ? 'az' : 'yeter',
       soz: id === 'su' ? '' : az ? M.elektrikAz : uretim >= tuketim * KAYNAK.yedek ? M.elektrikYedek : M.elektrikYeter,

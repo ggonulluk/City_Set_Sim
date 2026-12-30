@@ -168,6 +168,8 @@ import { cetele, ceteleKare } from './sim/cetele';
 import { CETELE_BOLGE, CETELE_METIN, type CeteleTur } from './data/cetele';
 import { OTEL_METIN, PAZAR_METIN } from './data/pazarOtel';
 import { CEKIM } from './data/cekim';
+import { ELEKTRIK_KART } from './data/elektrik';
+import { elektrikPayi } from './sim/elektrik';
 import { oteller, pazarMusteri, pazarUrun } from './sim/pazarOtel';
 import { IHTIYAC_ACIKLAMA } from './data/ihtiyac';
 import { gorunenOy, oylamaAlani, oylamaYeri, oyVer, vergiNereye } from './sim/vatandas';
@@ -1147,7 +1149,7 @@ function select(t: { i: number; j: number } | null, sessiz = false): void {
   const ayni = b ? kurulanlar(world, b.service!) : [];
   const cati = depoCati(b);
   const koy = muhtarBilgi(), takim = takimBilgi(world, b ?? undefined), uzay = uzayKartBilgi(b);
-  hud.showSelection({ sabit: !!b?.gol, tatbikat: r.kind === 'sus' && r.id === 'toplanma' && TOPLAN.acik && !toplanmaAlani(world, world.idx(t!.i, t!.j)).eksik, ikon: info.ikon, ad: info.ad, koy, takim, uzay, kargo, depo: cati ? SU_YONETIM_KART.cati(cati.catilar.length, cati.ortak) + (cati.catilar.length ? SU_YONETIM_KART.oran(Math.round(cati.oran * 100)) : '') : r.kind === 'sus' && r.id === 'toplanma' ? toplanmaSatir(world.idx(t!.i, t!.j)) : undefined, calisan: b ? world.hizmetIsi.get(b) ?? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
+  hud.showSelection({ sabit: !!b?.gol, tatbikat: r.kind === 'sus' && r.id === 'toplanma' && TOPLAN.acik && !toplanmaAlani(world, world.idx(t!.i, t!.j)).eksik, ikon: info.ikon, ad: info.ad, koy, takim, uzay, kargo, depo: cati ? SU_YONETIM_KART.cati(cati.catilar.length, cati.ortak) + (cati.catilar.length ? SU_YONETIM_KART.oran(Math.round(cati.oran * 100)) : '') : r.kind === 'sus' && r.id === 'toplanma' ? toplanmaSatir(world.idx(t!.i, t!.j)) : world.elektrikUsta && (b?.service === 'gunes' || b?.service === 'ruzgar') ? ELEKTRIK_KART.secim(Math.round(elektrikPayi(b.service, world.ay) * 100)) : undefined, calisan: b ? world.hizmetIsi.get(b) ?? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
   if (cati && !sessiz) depoParlat(cati);
   if (sessiz) return; // 🔍 ile gezerken aynı ad her adımda yeniden okunmasın
   // Not 83: ad 🏗️ Yapım ile, ipucu 💡 İpuçları ile; ipucu ilk birkaç kez okunur, sonra kendiliğinden susar

@@ -1211,3 +1211,6 @@ Yüksek vergi eskiden her şehirden 12 kişi eksiltiyordu: 100 kişilik kasabada
 
 ## 477. Beğenmediğini bulmak için önce ayır
 “Sesler güzel ama bir şey rahatsız ediyor” cümlesiyle düzeltme yapılamaz, çünkü kulak hepsini aynı anda duyar. Sesleri tek tek dinleyince suçlu ortaya çıkar. Aşçı da tuhaf bir tadı ararken malzemeleri ayrı ayrı tadar. Telefon sesini ilk kez tahminle düzeltmiştik ve yanıldık; bu kez önce ayırıp sonra değiştireceğiz. Karışık bir sorunda en hızlı yol çoğu zaman tahmin etmek değil, parçaları ayırıp tek tek denemektir.
+
+## 478. Yumurtaları iki sepete koymak
+Güneş paneli kışın, rüzgâr gülü yazın zayıf. Tek başına ikisi de yılın bir bölümünde yetmez; birlikte neredeyse hiç dalgalanmazlar. Çünkü zayıf zamanları aynı ana denk gelmiyor. Buna çeşitlendirme denir. Dondurmacının kışın salep satması da, birikimi tek yere koymamak da aynı fikirdir. İşe yaraması için önemli olan sayının çokluğu değil, parçaların farklı zamanlarda zorlanmasıdır: iki ayrı güneş paneli çeşit sayılmaz.

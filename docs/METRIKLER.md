@@ -73,6 +73,16 @@ Kod: `world.ts` `updateStats`, `grow`. İstek −1 ile 1 arasındadır, üstüne
 | Turist sınırı | geliri nüfusun 0,8 katı kadar turistle sınırlı; su ve elektrik eksikse daha az |
 | Aynı yapıdan çok kurmak | 1 + nüfus/600 tanesi tam iş verir, sonrakiler 1/2, 1/3…; pazar k. yapıda 1/k; boş otel beşte bir |
 
+**Elektrik mevsimi** (SORULAR 293, `src/data/elektrik.ts`; gerçek ekonomide):
+
+| Kurulum | En zor ay | O ay üretilen pay | En zor ayda 1.000 elektriğin kuruluş / bakım bedeli |
+|---|---|---|---|
+| Yalnızca güneş | Aralık | %60 | 833 / 63 |
+| Yalnızca rüzgâr | Temmuz | %75 | 800 / 67 |
+| 1 güneş paneli + 6 rüzgâr gülü (%40 / %60) | Aralık, Temmuz | %99 | 566 / 46 |
+
+Karışık kurmak yaklaşık %30 ucuzdur. `tam` planı 48 ayda 1.892 ve 1.900 kişiye çıktı (tohum 5 ve 7): büyüme bozulmadı.
+
 Döngü yüzdeyi büyütür: insan azalınca dükkân da azalır, o da işi azaltır. Şehir küçülmez, yalnızca yeni gelen azalır. Basit ekonomide ve öteki oyun türlerinde hiçbiri yoktur.
 
 Yani şehir yer bitmeden de doyar. Tavanı yükselten: çok çalışanlı yapılar (havalimanı 60, üniversite, AVM ve teknoloji merkezi 40). Bedeli bakımdır.

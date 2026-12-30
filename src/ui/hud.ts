@@ -1,3 +1,5 @@
+import { ELEKTRIK_KART } from '../data/elektrik';
+import { elektrikPayi } from '../sim/elektrik';
 import { EKONOMI_USTA_KART, EKONOMI_USTA_METIN, type TesvikSektor, type TicaretMal, type YardimDuzey } from '../data/ekonomiUsta';
 import { ekonomiHtml, ekonomiSoz, type EkonomiGorunum, type EkoSekme, type KrediSecim, type TesvikSecim } from './ekonomiKart';
 import { suGerekHtml, suGerekSoz, suUstaKart } from './suKart';
@@ -2370,10 +2372,21 @@ export class Hud {
     return `<div class="kic"><div>${satir(K.uretilen, d.uretim - (d.ithal ?? 0))}` + satir(K.istenen[d.id], d.istenen)
       + (d.satis?.dis ? satir(K.dis, d.satis.dis) : '') + (d.satis?.depo ? satir(K.depo, d.satis.depo) : '') + (d.satis?.bekle ? satir(K.bekle, d.satis.bekle) : '') + (d.ithal ? satir(K.ithal, d.ithal) : '')
       + `<i class="kbar ${d.durum}"><u style="width:${Math.round(Math.min(1, oran) * 100)}%"></u></i><p class="kdurum">${K.durum[d.durum]}</p></div><div>`
-      + `<p class="knot ${d.durum}">${d.soz}</p>`
+      + `<p class="knot ${d.durum}">${d.soz}</p>` + (d.yil ? this.elektrikYil(d.yil, d.istenen) : '')
       + (d.bosa ? `<p class="kbosa">${K.bosa(hizmetIkon(d.bosa.id, this.cag), d.bosa.adet, d.bosa.bakim)}</p>` : '')
       + (d.kayip ? `<p class="kbosa">${K.kayip(d.kayip)}</p>` : '')
       + (kur ? `<button class="kkur" data-kur>${kur}</button>` : '') + '</div></div>';
+  }
+
+  /** SORULAR 293: on iki ayın üretimi ve şehrin istediği çizgi. */
+  private elektrikYil(y: NonNullable<KaynakBilgi['yil']>, istenen: number): string {
+    const E = ELEKTRIK_KART, f = (n: number) => Math.round(n).toLocaleString('tr-TR'), W = 252, H = 74, en = Math.max(1, istenen, ...y.aylar) * 1.08, b = W / 12, yy = (v: number) => H - v / en * H;
+    if (y.kalanAy !== undefined) return `<p class="kbosa">${E.gecis(y.kalanAy)}</p>`;
+    const p = (id: 'gunes' | 'ruzgar') => `<span>${E.verim[id]} <b>%${Math.round(elektrikPayi(id, y.ay) * 100)}</b></span>`;
+    return `<div class="kyil"><h5>${E.baslik}</h5><svg viewBox="0 -14 ${W} ${H + 32}" role="img" aria-label="${E.oku(AYLAR[y.enAzAy], f(y.aylar[y.enAzAy]), f(istenen))}">`
+      + y.aylar.map((v, a) => `<rect x="${(a * b + 1).toFixed(1)}" y="${yy(v).toFixed(1)}" width="${(b - 2).toFixed(1)}" height="${(H - yy(v)).toFixed(1)}" rx="3" fill="#2a78d6" opacity="${a === y.ay ? 1 : 0.45}"><title>${AYLAR[a]}: ${f(v)}</title></rect><text x="${(a * b + b / 2).toFixed(1)}" y="${H + 14}" text-anchor="middle"${a === y.ay ? ' font-weight="800"' : ''}>${AYLAR[a][0]}</text>`).join('')
+      + `<line x1="0" x2="${W}" y1="${yy(istenen).toFixed(1)}" y2="${yy(istenen).toFixed(1)}" stroke="#24506a" stroke-width="2"/><text x="0" y="-4">— ${E.istenen}: ${f(istenen)}</text></svg>`
+      + `<p>${E.enAz(AYLAR[y.enAzAy], f(y.aylar[y.enAzAy]))}</p><p class="kver">${p('gunes')}${p('ruzgar')}</p></div>`;
   }
 
   private renderSu(): void {

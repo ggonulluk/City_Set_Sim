@@ -114,6 +114,8 @@ export interface SaveData {
   baraj?: number;
   /** SORULAR 274: su yönetiminin başlayacağı tik. */
   suGecis?: number;
+  /** SORULAR 293: elektrik mevsiminin başlayacağı tik. */
+  elkGecis?: number;
   /** SORULAR 255: [basit ekonomi seçili (1/0), gerçek ekonominin başladığı tik]. */
   eko?: [number, number | null];
   /** SORULAR 255: başarı hibesi [iyi ayların maskesi, bakılan ay, bu ay destek alındı]. */
