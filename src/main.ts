@@ -3756,6 +3756,7 @@ function kare(now: number): void {
   if (fotoIste || cekim) iconView.group.visible = false;
   const ortuler = cekim ? [oylamaView.group, planView.group, nedenView.group, boruView.group, kediIzView.group].filter((g) => g.visible) : [];
   for (const g of ortuler) g.visible = false;
+  autoQuality.frame(dt); // çizimden önce: düzey değişince tuval silinir, sonra değişse ekran bir kare boş kalır
   if (gfx.level >= 2) post.render(!buildingView.cut.on.value, day.night); else stage.renderer.render(stage.scene, rig.camera);
   cizimMs += (performance.now() - t0 - cizimMs) * 0.1;
 
@@ -3836,7 +3837,6 @@ function kare(now: number): void {
     if (jamTime > 20 && world.tick - jamWarnTick > TICKS_PER_SECOND * 45 && !advisor.isOpen) { jamWarnTick = world.tick; hud.say(DANISMAN.sikisti); }
   }
 
-  autoQuality.frame(dt);
   fpsFrames++; fpsTime += dt;
   if (fpsTime >= 0.5) { fps = fpsFrames / fpsTime; fpsFrames = 0; fpsTime = 0; }
   if (debug) {
