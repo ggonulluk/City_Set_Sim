@@ -392,7 +392,7 @@ export class Events {
     if (ev.iz && (ev.durum === 'bekliyor' || ev.bulan)) return '🐾';
     if (ev.durum !== 'bekliyor' || def.komsu) return def.aracIkon;
     if ((ev.bekle ?? 0) > 0 && this.station(ev)) return '❓'; // ekip seçimi bekliyor (Not 16): cevabı ele verme
-    return this.station(ev) ? def.aracIkon : HIZMETLER[ekipCikar('saglikOcagi', def.hizmet) ? 'saglikOcagi' : def.hizmet].ikon;
+    return this.station(ev) ? def.aracIkon : this.gelemez(ev) ? '🛣️' : HIZMETLER[ekipCikar('saglikOcagi', def.hizmet) ? 'saglikOcagi' : def.hizmet].ikon;
   }
 
   /** Arızalı tesis üretmez. */
@@ -427,6 +427,8 @@ export class Events {
 
   /** Ekip gelemeyince ne kurulacağı; ambulans için en küçük yeterli yapı, eski çağda dispanser. */
   private yardimYok(ev: Olay): string {
+    const n = ev.iz ? null : this.gelemez(ev);
+    if (n) return EKIP_METIN.gelemez[n];
     const m = olayTanimi(ev).yardimYok;
     return ev.tur !== 'hastalik' ? m : ekipCikar('saglikOcagi', 'hastane') ? cagaGore(m, this.w.cag) : EKIP_METIN.hastaneYok;
   }
@@ -434,13 +436,34 @@ export class Events {
   /** Olaya en yakın uygun istasyon (ambulans hastaneden ya da sağlık ocağından). */
   private station(ev: Olay): Building | null {
     const want = OLAYLAR[ev.tur].hizmet;
-    let best: Building | null = null, bd = Infinity;
+    const aday: { b: Building; d: number }[] = [];
     for (const b of this.w.buildings.values()) {
       if (!ekipCikar(b.service, want) || this.w.roadAccess(b) < 0) continue; // yola bağlı olmayan istasyondan araç çıkamaz
-      const d = Math.abs(b.i - ev.i) + Math.abs(b.j - ev.j);
-      if (d < bd) { bd = d; best = b; }
+      aday.push({ b, d: Math.abs(b.i - ev.i) + Math.abs(b.j - ev.j) });
     }
-    return best;
+    aday.sort((a, b) => a.d - b.d);
+    return aday.find((a) => this.ulasir(a.b, ev))?.b ?? null; // en yakını gelemiyorsa sıradaki (SORULAR 296)
+  }
+
+  /** İstasyondan olay yerine yol var mı (yol değişince yeniden bakılır). */
+  private ulasBellek = { iz: '', m: new Map<string, boolean>() };
+  private ulasir(st: Building, ev: Olay): boolean {
+    const v = this.w.version, iz = `${v.roads}|${v.paths}|${v.terrain}|${v.buildings}`, hedef = this.w.buildings.get(ev.key);
+    if (iz !== this.ulasBellek.iz) this.ulasBellek = { iz, m: new Map() };
+    const from = this.w.roadAccess(st), to = hedef ? this.w.roadAccess(hedef) : -1, ad = `${from}>${to}>${ev.boru ?? ''}`;
+    let ok = this.ulasBellek.m.get(ad);
+    if (ok === undefined) {
+      const git = (k: number) => k >= 0 && (k === from || !!this.w.traffic.sirenRota(from, k));
+      this.ulasBellek.m.set(ad, ok = to >= 0 && (git(to) || (ev.boru !== undefined && git(ev.boru))));
+    }
+    return ok;
+  }
+
+  /** Doğru ekibin binası var ama gelemiyor: nedeni. Bina hiç yoksa ya da ekip gelebiliyorsa null (SORULAR 296). */
+  private gelemez(ev: Olay): keyof typeof EKIP_METIN.gelemez | null {
+    const want = OLAYLAR[ev.tur].hizmet, var_ = [...this.w.buildings.values()].filter((b) => ekipCikar(b.service, want)), hedef = this.w.buildings.get(ev.key);
+    if (OLAYLAR[ev.tur].komsu || !var_.length || !hedef || this.station(ev)) return null;
+    return this.w.roadAccess(hedef) < 0 ? 'binaYolu' : var_.some((b) => this.w.roadAccess(b) >= 0) ? 'rota' : 'bagla';
   }
 
   /** Bekleyen olayın sahnesi: ekip hangi yönden gelecekse ona göre (gelince yer değiştirmesin). */

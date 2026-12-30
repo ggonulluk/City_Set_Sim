@@ -69,7 +69,7 @@ const ONIKI: readonly Yas[] = ['buyuk'];
 export const OLAYLAR: Record<OlayTuru, OlayTanimi> = {
   yangin: {
     ad: 'Yangın', ikon: '🔥', kapsam: 'yangin', hizmet: 'itfaiye', arac: AracTuru.Itfaiye, sure: 12, kendiliginden: 90, agirlik: 1,
-    cozuldu: 'İtfaiye yangını söndürdü! Herkes güvende 👏', yardimYok: 'Yakında itfaiye yok. Bir itfaiye kurarsan hemen gelirler 🚒',
+    cozuldu: 'İtfaiye yangını söndürdü! Herkes güvende 👏', yardimYok: 'İtfaiye yok. Bir itfaiye kurarsan hemen gelirler 🚒',
     basladi: 'Bir evde yangın çıktı! 🔥', yolda: 'İtfaiye yolda 🚒', aracIkon: '🚒',
   },
   hastalik: {
@@ -253,6 +253,12 @@ export const EKIP_METIN = {
   dogruSoz: 'Doğru seçim! Ekip hemen yola çıktı',
   yanlisSoz: 'Hmm, bu iş için başka bir ekip gerekir.',
   tekrar: 'Bir daha dene!',
+  /** Ekip var ama gelemiyor (SORULAR 296): nedeni. */
+  gelemez: {
+    bagla: 'Ekibin binası var ama ana yola bağlı değil. Yolunu bağlarsan hemen gelirler.',
+    binaYolu: 'Ekip hazır ama bu binaya araba yolu yok. Önüne yol yaparsan gelirler.',
+    rota: 'Ekip hazır ama buraya gelecek yol bulamadı. Kopuk yol ya da ters tek yön var mı, bir bak.',
+  },
   /** Ambulans yalnızca hastaneden çıkarken (`SAGLIK_OCAGI` kapalı). */
   hastaneYok: 'Hastane yok. Hastane kurarsan ambulans gelir 🚑',
 };

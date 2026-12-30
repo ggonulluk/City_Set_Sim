@@ -5241,7 +5241,8 @@ export class World {
           const nk = nj * N + ni, ax = di !== 0 ? 1 : 0;
           if (!this.roads[nk] || (duz[k] && ax !== (dugum >= S ? 1 : 0))) continue;
           const m = duz[nk] && ax === 1 ? nk + S : nk;
-          if (kat[m] === -1 && this.stepOk(k, ax, nk)) { kat[m] = c; stack.push(m); }
+          // SORULAR 296: tek yönlü sokak ağı bölmez (hangi yönden tarandığına göre itfaiye "bağlı değil" sayılıyordu)
+          if (kat[m] === -1 && (this.stepOk(k, ax, nk) || this.stepOk(nk, ax, k))) { kat[m] = c; stack.push(m); }
         }
       }
     }

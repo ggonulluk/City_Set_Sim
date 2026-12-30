@@ -91,7 +91,7 @@ it('okunan sabit metinlerin hepsi seslendirme listesinde (bütün çağlar)', ()
   agac('sefer', SEFER_METIN);
   for (const [k, t] of Object.entries(TANITIM)) bak(`tanitim ${k}`, `${t.ikon} ${t.ad}: ${t.metin}`);
   for (const [k, o] of Object.entries({ ...OLAYLAR, yaprak: YAPRAK_OLAY, kediIz: KEDI_OLAY, kediBulan: KEDI_BULAN })) {
-    for (const x of [o.yolda, EKIP_METIN.dokun, o.yardimYok, EKIP_METIN.soru]) bak(`olay ${k}`, `${o.basladi} ${x}`);
+    for (const x of [...Object.values(EKIP_METIN.gelemez), o.yolda, EKIP_METIN.dokun, o.yardimYok, EKIP_METIN.soru]) bak(`olay ${k}`, `${o.basladi} ${x}`);
     bak(`olayC ${k}`, o.cozuldu); if (o.komsu) for (const x of [KOMSU_METIN.bagis, KOMSU_METIN.sevinc]) bak(`olayK ${k}`, `${o.cozuldu} ${x}`);
     bak(`olayY ${k}`, o.yolda);
   }
