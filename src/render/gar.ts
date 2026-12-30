@@ -27,7 +27,7 @@ const pencere = (g: GeoBuilder, x: number, y: number, z: number, rot: number, w:
  * önüne gelen oyun rayıyla aynı hizada) ve iki peron.
  */
 export const haydarpasaModel = () => {
-  const g = new GeoBuilder().box(2.94, 0.6, 1.94, 0, -0.58, 0, BASE).box(2.92, 0.02, 1.92, 0, 0, 0, '#cfc8b8');
+  const g = new GeoBuilder().box(2.94, 0.59, 1.94, 0, -0.58, 0, BASE).box(2.92, 0.02, 1.92, 0, 0, 0, '#cfc8b8');
   const TAS = '#d9c99a', ALT = '#c3b382', SILME = '#efe4c4', CATI = '#59626c', KOYU = '#454d56', CAM = '#4f6478', BAKIR = '#6fa08c', ALTIN = '#d8b04a', BEYAZ = '#f4eedd';
   // Rıhtım, korkuluk, babalar ve denize inen basamaklar (deniz −z)
   g.box(2.92, 0.02, 0.14, 0, 0.02, -0.89, '#e6e0d2');
@@ -135,7 +135,7 @@ export const haydarpasaModel = () => {
 
 /** Tren garı (3 × 1), her haritada: ön yüz +z, peron −z tarafında (ray oradan geçer). */
 export const trenGariModel = () => {
-  const g = new GeoBuilder().box(2.94, 0.6, 0.94, 0, -0.58, 0, BASE).box(2.92, 0.02, 0.92, 0, 0, 0, '#cdc7ba');
+  const g = new GeoBuilder().box(2.94, 0.59, 0.94, 0, -0.58, 0, BASE).box(2.92, 0.02, 0.92, 0, 0, 0, '#cdc7ba');
   const DUVAR = '#f0dfc0', KUSAK = '#b8573f', CATI = '#a8483a', SOVE = '#fff8ea', CAM = '#5a7a96', KOYU = '#454d56';
   for (const s of [-1, 1]) {
     const x = s * 0.72;

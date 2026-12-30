@@ -39,7 +39,7 @@ export function kusak(d0: number, y0: number, d1: number, y1: number, k0 = 0, k1
 }
 
 export function stadyumModel(taban: string): THREE.BufferGeometry {
-  const g = new GeoBuilder().box(2.9, 0.6, 2.9, 0, -0.58, 0, taban).box(2.88, 0.02, 2.88, 0, 0, 0, '#c4c0b6');
+  const g = new GeoBuilder().box(2.9, 0.59, 2.9, 0, -0.58, 0, taban).box(2.88, 0.02, 2.88, 0, 0, 0, '#c4c0b6');
   // Koşu yolu ve biçilmiş çim
   g.add(kusak(-0.56, 0.026, 0.02, 0.026), '#b9654a');
   for (let k = 0; k < 8; k++) g.box(0.155, 0.015, 0.8, (k - 3.5) * 0.155, 0.02, 0, k % 2 ? '#3f9e5f' : '#4bb06c');

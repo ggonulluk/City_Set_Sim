@@ -17,7 +17,7 @@ const agac = (g: GeoBuilder, x: number, z: number, s: number, y = 0) => { g.cyli
 
 /** İzmir Saat Kulesi: sekizgen basamaklar, dört köşede sütunlu çeşme, ince kule, dört yüzde saat, küçük kubbe. */
 export const izmirSaatModel = () => {
-  const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, BASE).box(0.94, 0.02, 0.94, 0, 0, 0, '#e3dccb');
+  const g = new GeoBuilder().box(0.96, 0.59, 0.96, 0, -0.58, 0, BASE).box(0.94, 0.02, 0.94, 0, 0, 0, '#e3dccb');
   const AK = '#f3ecdd', KOYU = '#dccfb4', PEN = '#5a4a3a', KUR = '#8aa39a', SUTUN = '#b5452f', ALTIN = '#c9b26a';
   for (let k = 0; k < 4; k++) g.cylinder(0.44 - k * 0.035, 0.03, 0, 0.02 + k * 0.03, 0, k % 2 ? KOYU : AK, 8);
   g.cylinder(0.2, 0.34, 0, 0.14, 0, AK, 8);
@@ -44,7 +44,7 @@ export const izmirSaatModel = () => {
 
 /** Tarihî Asansör: önde aşağı sokak ve tuğla kule, arkada kayalık yamaç; tepede yamaca köprüyle bağlanan seyir terası. */
 export const asansorModel = () => {
-  const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, BASE).box(0.94, 0.02, 0.94, 0, 0, 0, '#cfc6b4');
+  const g = new GeoBuilder().box(0.96, 0.59, 0.96, 0, -0.58, 0, BASE).box(0.94, 0.02, 0.94, 0, 0, 0, '#cfc6b4');
   const TUGLA = '#b8664a', KOYU = '#96503a', TAS = '#e6d9c0', KAYA = '#a89a84', CAM = '#86b7d6';
   // Yamaç: kat kat daralan kaya, üstünde yukarı sokak ve küçük ev
   g.box(0.94, 0.42, 0.42, 0, 0.02, -0.26, KAYA).box(0.92, 0.36, 0.36, 0, 0.44, -0.285, '#b5a78f').box(0.9, 0.26, 0.31, 0, 0.8, -0.31, KAYA);

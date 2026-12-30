@@ -164,7 +164,7 @@ export const ankaraKalesiModel = () => {
 
 /** Birinci Meclis (22 × 43 m): bodrum üstünde tek kat, Ankara taşı, ikili üçlü sivri kemerler, iki balkon, ahşap konsollu geniş saçak. */
 export const birinciMeclisModel = () => {
-  const g = new GeoBuilder().box(1.96, 0.6, 1.96, 0, -0.58, 0, BASE).box(1.94, 0.02, 1.94, 0, 0, 0, '#86ad5c');
+  const g = new GeoBuilder().box(1.96, 0.59, 1.96, 0, -0.58, 0, BASE).box(1.94, 0.02, 1.94, 0, 0, 0, '#86ad5c');
   const PEM = '#b08d8a', KOYU = '#937271', ACIK = '#d9c6ba', AH = '#6d4a33', CAM = '#86b7d6', KIR = '#b5523c', TAS = '#d2c9b8';
   const W = 1.62, D = 0.83, Z = -0.3, B = 0.13, H = 0.38, ON = Z + D / 2;
   g.box(W + 0.04, B, D + 0.04, 0, 0.02, Z, KOYU).box(W, H, D, 0, 0.02 + B, Z, PEM).box(W + 0.03, 0.02, D + 0.03, 0, 0.02 + B, Z, ACIK);
