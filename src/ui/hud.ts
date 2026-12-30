@@ -46,6 +46,8 @@ import type { Yas } from '../data/yas';
 import { PIST, RAYLAR, TELEFERIK, VAPUR } from '../data/raylar';
 import { BINA_AD, YIK_MODLARI } from '../data/katmanlar';
 import { CETELE_BOLGE, CETELE_METIN, type CeteleTur } from '../data/cetele';
+import { karneHtml, karneSoz, type KarneGorunum } from './karneKart';
+import { KARNE_KART } from '../data/karne';
 import { ERISIM_METIN, REFAH, REFAH_METIN } from '../data/refah';
 import { MOLA_METIN } from '../data/mola';
 import { SU_METIN } from '../data/su';
@@ -167,6 +169,9 @@ export interface HudActions {
   vergiNereye(): VergiSatir[];
   /** Not 142: aylık bütçe raporu (kart açılınca; null = bütçeli değil). Açılınca rapor görüldü sayılır. */
   butceRapor(): RaporGorunum | null;
+  /** Şehir karnesi (SORULAR 302); null = bu oyun türünde yok. */
+  karne(): KarneGorunum | null;
+  karneGit(): void;
   /** Belediye kredisi (SORULAR 150): durum, al, kalanı öde. */
   kredi(): KrediGorunum;
   krediAl(id: KrediId): void;
@@ -340,6 +345,7 @@ export class Hud {
         <button class="oybtn" hidden aria-label="${OYLAMA_METIN.baslik}" title="${OYLAMA_METIN.baslik}">🗳️</button>
         <button class="firbtn" hidden aria-label="${FIRTINA_KART.dugme}" title="${FIRTINA_KART.dugme}">⛈️</button>
         <button class="refah" aria-label="${REFAH_METIN.baslik}" title="${REFAH_METIN.baslik}"><span>😐</span><b>0</b></button>
+        <button class="karnebtn" hidden aria-label="${KARNE_KART.baslik}" title="${KARNE_KART.baslik}">🎓</button>
         <button class="demand" aria-label="${T.talep}" title="${T.talep}">
           ${(['r', 'c', 'i'] as const).map((z, k) => `<span class="dcol"><span class="bar z${k + 1}"><i></i></span><small>${T.talepKart.bolge[z].ikon}</small></span>`).join('')}
         </button>
@@ -360,6 +366,7 @@ export class Hud {
       <div class="dcard acard" hidden></div>
       <div class="dcard gcard" hidden></div>
       <div class="dcard ccard" hidden></div>
+      <div class="dcard krcard" hidden></div>
       <button class="parlak" hidden aria-label="${CETELE_METIN.sondur}" title="${CETELE_METIN.sondur}"></button>
       <div class="evcard" hidden><span class="ei"></span><b>${EKIP_METIN.soru}</b>
         <div class="ek">${EKIPLER.map((e) => `<button data-ekip="${e.hizmet}"><span>${e.ikon}</span><small>${e.ad}</small></button>`).join('')}</div>
@@ -544,6 +551,13 @@ export class Hud {
       else if (d.bad) this.bolgeAdYaz(Number(d.bad));
       else if (d.bsatir) a.bolgeAc(Number(d.bsatir));
     });
+    this.krcard = root.querySelector('.krcard')!;
+    this.krcard.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (t.closest('.x')) this.krcard.hidden = true;
+      else if (t.closest('[data-krgit]')) { this.krcard.hidden = true; a.karneGit(); }
+    });
+    root.querySelector('.stats .karnebtn')!.addEventListener('click', () => this.karneAc());
     this.ccard = root.querySelector('.ccard')!;
     this.ccard.addEventListener('click', (e) => {
       const t = e.target as HTMLElement, b = t.closest<HTMLElement>('[data-ct]');
@@ -712,6 +726,7 @@ export class Hud {
     this.rcard.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       if (t.closest('.x')) this.rcard.hidden = true;
+      else if (t.closest('[data-karne]')) { this.rcard.hidden = true; this.karneAc(); }
       else if (t.closest('[data-album]')) { this.rcard.hidden = true; this.openAlbum(); }
       else if (t.closest('[data-komsular]')) { this.rcard.hidden = true; this.openAlbum(true); }
       else if (t.closest('[data-go]') && this.refahEylem) { this.rcard.hidden = true; this.goTo(this.refahEylem); if (this.refahEylem.yer && this.lastRefah?.erisimHedef) this.onErisim(this.lastRefah.erisimHedef, true); }
@@ -1372,7 +1387,7 @@ export class Hud {
   /** Üst bilgi kartları (Not 119): aynı anda biri açık olur, Esc kapatır. */
   /** Bütçe kartını aç (açıksa dokunma). */
   butceAc(): void { if (this.budgetEl.hidden) this.moneyEl.click(); }
-  bilgiKartlari(): HTMLElement[] { return [this.budgetEl, this.dcard, this.rcard, this.scard, this.kcard, this.acard, this.gcard, this.ocard, this.ccard]; }
+  bilgiKartlari(): HTMLElement[] { return [this.budgetEl, this.dcard, this.rcard, this.scard, this.kcard, this.acard, this.gcard, this.ocard, this.ccard, this.krcard]; }
 
   openDrawer(on: boolean): void {
     this.drawerOpen = on;
@@ -1509,6 +1524,23 @@ export class Hud {
     if (P.kendi) this.pcard.querySelector<HTMLInputElement>('input')!.focus();
   }
 
+  private krcard!: HTMLElement;
+  /** Şehir karnesi kartı: açıksa kapatır; açılınca en çok puan bekleyen yeri söyler. */
+  private karneAc(): void {
+    const g = this.krcard.hidden ? this.a.karne() : null;
+    this.krcard.hidden = !g;
+    if (!g) return;
+    this.krcard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button>${karneHtml(g)}`;
+    this.krcard.scrollTop = 0;
+    this.onSpeak(karneSoz(g), true);
+  }
+  /** Oyun türü ya da şehir değişince düğme ve kart. */
+  setKarne(on: boolean): void {
+    const b = this.root.querySelector<HTMLElement>('.stats .karnebtn')!;
+    if (b.hidden !== on) return;
+    b.hidden = !on;
+    if (!on) this.krcard.hidden = true;
+  }
   private ccard!: HTMLElement;
   private readonly ceteleAd = (t: CeteleTur): { ikon: string; ad: string } => {
     const z = CETELE_BOLGE.indexOf(t as 'z1') + 1;
@@ -1867,7 +1899,8 @@ export class Hud {
     const tur = `<p class="wait">📷 ${r.turist ? M.turist(r.turist) : r.disBagli ? M.turistYok : M.disYok}</p>`
       + `<p class="wait">♿ ${M.erisim(Math.round(r.erisim * 100))}${r.erisimHedef ? ` <button class="go" data-erisim>${ERISIM_METIN.goster}</button>` : ''}</p>`
       + `<div class="abtns"><button class="albumbtn" data-komsular>${KOMSULAR_METIN.dugme} · ${this.komsular.length}/${KOMSULAR.length}</button>`
-      + `<button class="albumbtn" data-album>${ROZET_METIN.dugme} · ${ROZET_METIN.sayi(this.rozetler.length, ROZET_SIRASI.length)}</button></div>`;
+      + `<button class="albumbtn" data-album>${ROZET_METIN.dugme} · ${ROZET_METIN.sayi(this.rozetler.length, ROZET_SIRASI.length)}</button></div>`
+      + (this.root.querySelector<HTMLElement>('.stats .karnebtn')!.hidden ? '' : `<button class="albumbtn" data-karne>${KARNE_KART.dugme}</button>`);
     this.rcard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${refahYuz(r.deger)} ${M.baslik}: ${r.deger}</h4>${rows}${tur}`
       + (low ? `<p class="tip">${M.enDusuk} ${low.ikon} ${low.ogut}${this.refahEylem && this.yardim === 'arcade' ? ` <button class="go" data-go>${YARDIM_METIN.gotur}</button>` : ''}</p>` : '');
   }
@@ -1989,7 +2022,7 @@ export class Hud {
     const stats = root.querySelector<HTMLElement>('.stats')!, m = root.querySelector<HTMLElement>('.mission')!;
     root.querySelector('.statsmore')!.addEventListener('click', (e) => { e.stopPropagation(); stats.classList.toggle('acik'); this.fitRail(); });
     // Kart açıkken bir göstergeye dokunulunca kart kendi kartını açar; şerit kapanır
-    stats.addEventListener('click', (e) => { if (stats.classList.contains('acik') && (e.target as HTMLElement).closest('.util, .tface, .refah, .demand')) stats.classList.remove('acik'); });
+    stats.addEventListener('click', (e) => { if (stats.classList.contains('acik') && (e.target as HTMLElement).closest('.util, .tface, .refah, .demand, .karnebtn')) stats.classList.remove('acik'); });
     m.addEventListener('click', (e) => {
       if (!matchMedia(Hud.TELEFON).matches || (e.target as HTMLElement).closest('button')) return;
       m.classList.toggle('acik');

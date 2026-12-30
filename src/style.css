@@ -1723,3 +1723,22 @@ html, body {
 /* Kasaba durak kartı (SORULAR 294) */
 .kaskart .kkonu { margin: 0 0 4px; font-size: 15px; } .kaskart .kkonu small { color: #6a8494; }
 .kaskart .dsat { border-bottom: 1px solid #e3edf2; }
+
+/* SORULAR 302: şehir karnesi. Telefonda 📊 içindeki 🎓, her yerde refah kartındaki düğme açar */
+.stats .karnebtn { display: none; min-width: 44px; min-height: 40px; border: 0; border-radius: 12px; background: #eef4f7; font-size: 20px; cursor: pointer; }
+.stats.acik .karnebtn:not([hidden]) { display: block; }
+.krcard { left: auto; right: 72px; width: 340px; box-sizing: border-box; }
+.krcard .krbuyuk { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.krcard .krbuyuk b { font-size: 40px; line-height: 1.1; } .krcard .krbuyuk small { font-size: 13px; color: #5b7486; }
+.krcizgi line { stroke: #e3eaf0; } .krcizgi text { font-size: 10px; fill: #5b7486; } .krcizgi .uc { font-size: 13px; font-weight: 800; fill: #24506a; }
+.krcizgi polyline { fill: none; stroke: #2a78d6; stroke-width: 2; } .krcizgi circle { fill: #2a78d6; stroke: #fffdf8; stroke-width: 2; }
+.krcard .krolcu { display: grid; grid-template-columns: 1fr auto; margin-top: 7px; }
+.krcard .krolcu i { grid-column: 1 / -1; height: 7px; margin-top: 3px; border-radius: 4px; background: #e6eef3; overflow: hidden; }
+.krcard .krolcu u { display: block; height: 100%; border-radius: 4px; background: #2a78d6; }
+.krcard .tip { margin: 12px 0 0; padding: 9px 11px; border-radius: 10px; background: #fff8e1; font-size: 14px; line-height: 1.35; }
+.krcard .tip small { display: block; margin-top: 5px; font-size: 13px; }
+.krcard .tip .go { width: 100%; min-height: 44px; margin-top: 8px; border: 0; border-radius: 12px; background: #24506a; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.krcard h5 { margin: 14px 0 2px; font-size: 14px; } .krcard .kralt { margin: 6px 0 0; font-size: 12px; color: #5b7486; }
+.krcard table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.krcard th, .krcard td { padding: 6px 2px; text-align: right; border-bottom: 1px solid #e6eef3; } .krcard td:first-child { text-align: left; white-space: nowrap; }
+.krcard .suren { color: #5b7486; }

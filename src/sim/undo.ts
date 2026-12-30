@@ -63,7 +63,7 @@ export class GeriAl {
     w.kredi = cur.kredi ? { ...cur.kredi } : null;
     w.destekGun = cur.destekGun; w.destekYil = cur.destekYil; w.destekSayi = cur.destekSayi;
     w.ekoBasit = cur.ekoBasit; w.ekoBas = cur.ekoBas; w.hibe = cur.hibe; w.birikim = cur.birikim; // ekonomi seçimi bir kurma adımı değildir (SORULAR 255)
-    w.butce = cur.butce;
+    w.butce = cur.butce; w.karne = cur.karne; // geçen yıllar geri alınmaz (SORULAR 302)
     defterYaz(w.butce, 'yapim', fark);
     // Kampanyalar da saat gibi olduğu yerde kalır
     w.kampanyaBitis = cur.kampanyaBitis; w.kampanyaSonra = cur.kampanyaSonra; w.suDostu = cur.suDostu;

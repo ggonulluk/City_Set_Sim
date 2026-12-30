@@ -701,6 +701,7 @@ Kullanıcı kararı: hepsi yapılacak, performansı bozmadan, planlı ve aşamal
 ## 12. Karar günlüğü
 | Tarih | Karar | Gerekçe |
 |---|---|---|
+| 2026-12-30 | Şehir karnesi (SORULAR 303): refah 40, geride kalan mahalle 20, trafik 15, nüfus 15, kasa 10; yılların ortalaması | Son günü parlatmak ya da para biriktirmek kazandırmasın |
 | 2026-12-30 | Fırtınadan önce kum torbası ve rüzgâr güllerini durdurma (295) | Hazırlık zaman isteyince teknoloji merkezi ve uydunun erken haberi somut kazanç getirir; ikisi de tek satırla kapanır |
 | 2026-12-30 | Bütçeli yeni şehre aileler sırayla taşınır (294) | İlk ayda 480 kişi olunca kasaba dönemi ve bütçe öğrenimi yaşanmıyordu; 3. yılda şehirler yine aynı büyüklükte |
 | 2026-12-30 | Gerçek ekonomide güneş yazın, rüzgâr kışın çok üretir; yıl ortalaması aynı (293) | Panel açılınca rüzgâr gülünün anlamı kalmıyordu; ikisini karıştırmak gerçek bir seçim oldu |

@@ -1238,3 +1238,7 @@ Tren takırtısı 8 saniyelik bir kayıt ama tren geçtikçe hiç bitmiyor gibi 
 ## 485. Dolan halka neden bedava?
 
 Ekrandaki bütün simgeler tek seferde çizilir. Halka için yeni nesne eklemek yerine her simgeye bir sayı verildi: onarımın yüzde kaçı bitti. Ekran kartı simgenin her noktasında "bu nokta kenarda mı, dolan bölümde mi?" diye bakıp rengini seçiyor. Pahalı olan çok sayıda ayrı çizim yaptırmaktır; zaten çizilen bir şeyin rengini değiştirmek neredeyse bedavadır.
+
+## 486. Ortalama neden son günden adil?
+
+Yalnızca son güne bakan karne, dokuz yıl ihmal edip son ay park yığanı ödüllendirir. Yılların ortalamasında her yıl eşit sayılır, geç gelen çaba eskiyi silmez. Okul notu da böyledir: tek sınav değil, dönem boyunca yapılanlar sayılır. Neyi ölçtüğün, insanların nasıl oynayacağını belirler.

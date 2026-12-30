@@ -26,7 +26,7 @@ import { SU_YONETIM, SU_YONETIM_KART, SU_YONETIM_METIN } from './data/suYonetim'
 import { depoCatilari, depoYeri, type DepoCati } from './sim/depoCati';
 import { dereOrani } from './sim/suYonetim';
 import { KATLI_METIN, KAVSAK_PARCA_METIN, TEK_YON, TEK_YON_METIN } from './data/yollar';
-import { etiketSec, mahalleler, type Mahalle } from './sim/mahalle';
+import { etiketSec, mahalleAdi, mahalleler, type Mahalle } from './sim/mahalle';
 import { MAHALLE_OLCUT, MAHALLE_SIRASI } from './data/mahalle';
 import { ISTEK, YONETICI, OTOBUSLER } from './data/istekler';
 import { GOREV_GEC } from './data/gorevler';
@@ -154,6 +154,8 @@ import { kalanAna, krediBilgi } from './sim/kredi';
 import { Hud, toolCursor, type GunlukGorunum, type RaporGorunum } from './ui/hud';
 import { KALEMLER, RAPOR, RAPOR_METIN } from './data/butceRapor';
 import { gosterilecek, raporOzet } from './sim/butceRapor';
+import { gerideKalan, surenYil } from './sim/karne';
+import type { KarneGorunum } from './ui/karneKart';
 import { TAKVIM } from './data/takvim';
 import { GUNLUK, GUNLUK_METIN, gunlukSelam } from './data/gunluk';
 import { ToolController, ZONE_OF, type ToolId } from './ui/tools';
@@ -1475,6 +1477,13 @@ function ticaretGorunum(b: ButceGun): TicaretGorunum {
     },
   };
 }
+function karneGorunum(): KarneGorunum | null {
+  if (!world.karneVar) return null;
+  const k = world.karne, hepsi = mahalleler(world), g = gerideKalan(hepsi);
+  // Tutan ölçüt de tam olmayabilir: önce tutmayanlar, hepsi tutuyorsa en düşüğü
+  const tut = g && MAHALLE_SIRASI.filter((o) => !g.m.gecen.includes(o)), eksik = g && (tut!.length ? tut! : [[...MAHALLE_SIRASI].sort((a, b) => g.m.pay[a] - g.m.pay[b])[0]]);
+  return { yillar: k.yillar, suren: surenYil(k, world.population), ay: k.ay + 1, geride: g && { ad: mahalleAdi(world, g.m, hepsi), eksik: eksik!.map((o) => `${MAHALLE_OLCUT[o].ikon} ${MAHALLE_OLCUT[o].ad}`) } };
+}
 function raporGorunum(): RaporGorunum | null {
   if (world.mode !== 'simulasyon') return null;
   const D = world.butce;
@@ -1887,6 +1896,8 @@ const hud = new Hud(document.getElementById('hud')!, {
   },
   oyVer: (k) => { if (oyVer(world, k)) { sound.play('sevinc'); dirty = true; } },
   butceRapor: () => raporGorunum(),
+  karne: () => karneGorunum(),
+  karneGit: () => { const g = gerideKalan(mahalleler(world)); if (g) { hud.goGez(); rig.odakla(g.m.i + 0.5, cornerHeight(world.terrain, g.m.i, g.m.j), g.m.j + 0.5, 20); } },
   kredi: () => {
     const k = world.kredi, ana = k ? kalanAna(k) : 0;
     return { aktif: k ? { ...krediBilgi(k), oran: k.kosul?.oran, kalan: k.kalan, ana, yeter: world.money >= ana } : null, red: { kucuk: world.krediNeden('kucuk'), buyuk: world.krediNeden('buyuk') } };
@@ -3739,6 +3750,7 @@ function kare(now: number): void {
     kasabaDurakBak(now / 1000);
     hud.setStats(world.population, world.demand, world.traffic.score, world.traffic.cars.length, waitingNeeds());
     hud.setRefah(world.refah);
+    hud.setKarne(world.karneVar);
     bulGuncelle();
     yerGuncelle();
     // 🍞 göstergesi (Not 8): nüfus GIDA.gosterNufus'a ulaşınca ya da zincirden bir bina kurulunca

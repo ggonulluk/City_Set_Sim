@@ -126,6 +126,8 @@ export interface SaveData {
   eko?: [number, number | null];
   /** SORULAR 255: başarı hibesi [iyi ayların maskesi, bakılan ay, bu ay destek alındı]. */
   hibe?: number[];
+  /** SORULAR 302: şehir karnesi (süren yıl ve biten yıllar). */
+  karne?: import('./karne').KarneKayit;
   /** Dış ticaret [beklet, bekleyen mal, değeri, ekmek al, mal al]. */
   ticaret?: number[];
   /** Birikim hesabı [tutar, ay içindeki en az]. */
