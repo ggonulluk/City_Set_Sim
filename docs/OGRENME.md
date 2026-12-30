@@ -1254,3 +1254,7 @@ Arkadaşının yolladığı dosya bozulmuş ya da kurcalanmış olabilir. Oyun o
 ## 489. Aynı yükseklikteki iki yüzey neden titrer?
 
 Ekran kartı her noktada kameraya en yakın yüzeyi çizer. İki yüzey tam aynı yükseklikteyse hangisinin yakın olduğu küçücük yuvarlama farklarına kalır: bir çizgide biri, ötekinde diğeri görünür. Çözüm birini kıl payı alçaltmaktır. Aynı hata onlarca binada olduğu için gözle aramak yerine hepsini tarayan bir test yazıldı; o test bundan sonra eklenenleri de denetler.
+
+## 490. Işıklandırılmayan renk gece neden parlar?
+
+Oyundaki çoğu yüzey güneşin rengine göre boyanır: gece hepsi birlikte kararır. Bölge boyası gibi işaretler ise her zaman okunsun diye ışıktan etkilenmeyen bir malzemeyle çizilir. Rengi hiç değişmez, ama çevresi karardığı için lamba gibi görünür. Parlaklık tek başına değil, yanındakiyle karşılaştırılınca algılanır.

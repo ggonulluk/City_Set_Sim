@@ -63,6 +63,10 @@ const ERA_COL: Record<string, Partial<Record<'asphalt' | 'stripe' | 'yellow' | '
 const SIDE = 0.12;
 
 /** Yollar ve bölge zeminleri. Dünya değiştikçe (version) yeniden kurulur. */
+/** SORULAR 309: serit true, gece 1 olursa eski görünüm döner. gece: gece yarısı boyanın kalan parlaklığı. */
+export const BOLGE_BOYA = { serit: false, gece: 0.3 };
+export const bolgeParlaklik = (gece: number, net: boolean): number => (net ? 1 : 1 - (1 - BOLGE_BOYA.gece) * Math.min(1, Math.max(0, gece)));
+
 export class CityView {
   readonly group = new THREE.Group();
   private roads: THREE.Mesh;
@@ -418,6 +422,11 @@ export class CityView {
     this.roads.geometry = q.toGeometry();
   }
 
+  /** Bölge boyası ışık almaz; gece yer kararınca boya da kararır. `net`: kurma aracı açık, plan gece de okunsun. */
+  geceBoya(gece: number, net: boolean): void {
+    (this.zones.material as THREE.MeshBasicMaterial).color.setScalar(bolgeParlaklik(gece, net));
+  }
+
   private buildZones(): void {
     const w = this.world, t = w.terrain;
     const q = new SurfaceQuads((x, z) => heightAt(t, x, z));
@@ -427,8 +436,8 @@ export class CityView {
         if (!z) continue;
         const c = COL.zone[z];
         if (w.buildingAt(i, j)) {
-          // Binalı karelerde yalnızca ince bir kenar şeridi
-          q.quad(i + 0.04, j + 0.04, i + 0.96, j + 0.12, 0.03, c);
+          // Eskiden binalı karede ince bir kenar şeridi vardı: tabanın altından taşıp gece parlıyordu (SORULAR 309)
+          if (BOLGE_BOYA.serit) q.quad(i + 0.04, j + 0.04, i + 0.96, j + 0.12, 0.03, c);
         } else {
           q.quad(i + 0.06, j + 0.06, i + 0.94, j + 0.94, 0.03, c, 2);
         }

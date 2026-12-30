@@ -3556,6 +3556,7 @@ function kare(now: number): void {
   if (!cekim) kalkisKare(anmaSurer() ? 0 : dt);
   bikeView.update(dt * (akis ? 1 : 0), rig.viewH);
   cityView.update();
+  cityView.geceBoya(day.night, tools.tool !== 'gez');
   // Bina gizleme dairesi ekranın ortasını izler; yakınlaştıkça küçülür.
   const gizle = xray || (!!surus && !surusSerbest);
   buildingView.cut.on.value = gizle && !cekim ? 1 : 0;
