@@ -1258,3 +1258,7 @@ Ekran kartı her noktada kameraya en yakın yüzeyi çizer. İki yüzey tam ayn�
 ## 490. Işıklandırılmayan renk gece neden parlar?
 
 Oyundaki çoğu yüzey güneşin rengine göre boyanır: gece hepsi birlikte kararır. Bölge boyası gibi işaretler ise her zaman okunsun diye ışıktan etkilenmeyen bir malzemeyle çizilir. Rengi hiç değişmez, ama çevresi karardığı için lamba gibi görünür. Parlaklık tek başına değil, yanındakiyle karşılaştırılınca algılanır.
+
+## 491. Akan su nasıl çizilir?
+
+Çeşmedeki su aslında hiç yer değiştirmez; yaylar sabit çubuklardır. Ekran kartı onların üstüne açık ve koyu şeritler boyar ve şeritleri her karede biraz aşağı kaydırır. Göz hareketli deseni görünce suyun aktığını sanır. Berber dükkânının dönen direği de aynı yanılsamayla yukarı çıkıyor gibi görünür. Binlerce damlayı tek tek hareket ettirmekten çok daha ucuzdur.
