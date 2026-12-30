@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HAL_EKI, MODELS, SADE_MODELS, SERVICE_MODELS, TIPLER } from '../src/render/buildingView';
-import { KOY_BUTCE, KOY_MODEL, traktor } from '../src/render/koyModel';
+import { KOY_BUTCE, KOY_MODEL, inek, traktor } from '../src/render/koyModel';
 import { CarView } from '../src/render/carView';
 import { LOD, lodUzak, ucgen } from '../src/render/lod';
 import type * as THREE from 'three';
@@ -39,7 +39,7 @@ describe('üçgen bütçesi', () => {
     for (const [k, f] of Object.entries(SADE_MODELS)) {
       const uzak = f(), yakin = SERVICE_MODELS[k]();
       expect(ucgen(uzak), k).toBeLessThanOrEqual(KOY_BUTCE.uzak);
-      expect(ucgen(yakin), k).toBeGreaterThan(ucgen(uzak));
+      expect(ucgen(yakin) + (k.includes('ciftlik') ? 4 * ucgen(inek(0, 0, 0)) : 0), k).toBeGreaterThan(ucgen(uzak)); // gezen inekler ayrı çizilir
       // Geçişte boy ve taban çok oynamasın, ayrıntılı model kendi karelerinden taşmasın
       uzak.computeBoundingBox(); yakin.computeBoundingBox();
       expect(Math.abs(uzak.boundingBox!.max.y - yakin.boundingBox!.max.y), k).toBeLessThan(0.2);

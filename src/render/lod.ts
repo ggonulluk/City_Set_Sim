@@ -10,8 +10,8 @@ export const LOD = {
   uzak: 18,
   uzakDusuk: 12,
   /** Ayrıntılı bina modelleri (render/koyModel.ts): bunun üstünde sade karşılığı. */
-  bina: 14,
-  binaDusuk: 9,
+  bina: 18,
+  binaDusuk: 12,
   /** Titremesin diye geri dönüşte pay (yakınlaşırken uzak − pay altına inince ayrıntılı). */
   pay: 2,
   /** Bu görüş yüksekliğinin altında tam ayrıntı; arada orta ayrıntı (performans 2. adım). */

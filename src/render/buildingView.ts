@@ -2527,9 +2527,9 @@ function ciftlik1900(yeniInek = false): THREE.BufferGeometry {
   g.panel(0.26, 0.3, -0.45, 0.02, -0.198, '#4a3222');
   g.add(new THREE.ConeGeometry(0.22, 0.4, 10).translate(0.3, 0.22, -0.6), '#e0c060');
   const f = new GeoBuilder(); fence(f, 1.6, 0.8, '#a8a39a', 0.07); g.add(f.build().translate(0, 0, 0.45), '#ffffff');
-  if (yeniInek) for (const x of suru()) g.addBuilt(x);
+  if (yeniInek) { if (!KOY_MODEL.gezen) for (const x of suru()) g.addBuilt(x); }
   else { cow(g, -0.4, 0.4, 0.6); cow(g, 0.1, 0.55, -0.4); cow(g, 0.45, 0.3, 1.2); }
-  g.cylinder(0.05, 0.07, 0.72, 0.02, 0.72, '#7a4f2e', 8); // su kovası
+  g.cylinder(0.05, 0.07, 0.06, 0.02, 0.78, '#7a4f2e', 8); // su kovası
   return g.build();
 }
 

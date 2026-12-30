@@ -4,8 +4,9 @@ import { GeoBuilder } from './geo';
 /**
  * Cami, çiftlik, tarla ve traktörün ayrıntılı modelleri (SORULAR 308, docs/plan-koy-model.md). Yakında bunlar, uzakta
  * eski sade modeller çizilir (`LOD.bina`). Biri false olursa o yapı her yerde eski hâliyle çizilir.
+ * gezen: inekler merada gezinip otlar (render/inekView.ts); false ise çiftlik modelinin içinde durur.
  */
-export const KOY_MODEL = { cami: true, ciftlik: true, tarla: true, traktor: true };
+export const KOY_MODEL = { cami: true, ciftlik: true, tarla: true, traktor: true, gezen: true };
 /** Üçgen bütçesi (test bekçisi): ayrıntılı model, sade karşılığı. */
 export const KOY_BUTCE = { yakin: 4500, uzak: 700 };
 
@@ -162,7 +163,7 @@ export function ciftlik(): THREE.BufferGeometry {
   // Küçük sebze bahçesi ve ağaç
   for (let k = 0; k < 3; k++) { g.box(0.36, 0.02, 0.06, 0.68, 0.02, -0.32 + k * 0.11, '#7a5636'); for (let m = 0; m < 5; m++) g.add(new THREE.IcosahedronGeometry(0.022, 0).translate(0.54 + m * 0.07, 0.05, -0.32 + k * 0.11), k % 2 ? '#d9553f' : '#5aa84a'); }
   yaprak(g, 0.78, -0.72, 1.15);
-  for (const x of suru()) g.addBuilt(x);
+  if (!KOY_MODEL.gezen) for (const x of suru()) g.addBuilt(x);
   return g.build();
 }
 
