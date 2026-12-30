@@ -1250,3 +1250,7 @@ Arkadaşının yolladığı dosya bozulmuş ya da kurcalanmış olabilir. Oyun o
 ## 488. Ölçümün gerçekten ölçtüğünü nasıl anlarsın?
 
 İç içe şehir denemesi ilk seferde düzenli şehirle rakamı rakamına aynı çıktı. Bu iyi haber gibi durur ama kuşkuludur: farklı iki şehir aynı sonucu vermez. Değiştirdiğimiz ayarın hiç çalışmadığı ortaya çıktı. Beklediğin farkı göremiyorsan önce ölçü aletini denetle, sonra sonuca inan.
+
+## 489. Aynı yükseklikteki iki yüzey neden titrer?
+
+Ekran kartı her noktada kameraya en yakın yüzeyi çizer. İki yüzey tam aynı yükseklikteyse hangisinin yakın olduğu küçücük yuvarlama farklarına kalır: bir çizgide biri, ötekinde diğeri görünür. Çözüm birini kıl payı alçaltmaktır. Aynı hata onlarca binada olduğu için gözle aramak yerine hepsini tarayan bir test yazıldı; o test bundan sonra eklenenleri de denetler.

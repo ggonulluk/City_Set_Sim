@@ -701,6 +701,7 @@ Kullanıcı kararı: hepsi yapılacak, performansı bozmadan, planlı ve aşamal
 ## 12. Karar günlüğü
 | Tarih | Karar | Gerekçe |
 |---|---|---|
+| 2026-12-30 | Cami, çiftlik, tarla ve traktör ayrıntılı; uzaktan sade model (SORULAR 308) | Kullanıcı kararı: güzel görünsün ama telefonu yormasın. Ayrıntı yalnızca yaklaşınca çizilir |
 | 2026-12-30 | Fabrika evlere yakınsa gürültü ve kirli hava, en çok −3 ve −3 refah (SORULAR 307) | Kullanıcı kararı: yumuşak ayar. Mahalle "Sessiz" ölçütü aynı hatayı zaten saydığı için sert ceza seçilmedi |
 | 2026-12-30 | Karne yarışı dosyayla, çevrimdışı (SORULAR 305) | Hesap, sunucu ve kişisel bilgi gerekmesin; arkadaş arası olduğu için hile koruması yok |
 | 2026-12-30 | Şehir karnesi (SORULAR 303): refah 40, geride kalan mahalle 20, trafik 15, nüfus 15, kasa 10; yılların ortalaması | Son günü parlatmak ya da para biriktirmek kazandırmasın |

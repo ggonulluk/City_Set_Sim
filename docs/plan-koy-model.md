@@ -1,6 +1,6 @@
 # Cami, çiftlik, tarla ve traktör: daha güzel modeller (SORULAR 308)
 
-Durum: taslak, onay bekliyor. Görsel: `docs/gorsel-koy-taslak.png`. Taslak kodu: `docs/taslak-koyModel.ts.txt` (oyuna bağlı değil).
+Durum: ✅ A-F onaylandı ve yapıldı (2026-12-30). Taslak: `docs/gorsel-koy-taslak.png`, oyundaki hâli: `docs/gorsel-koy-model.png`.
 
 | Model | Bugün | Taslak (üçgen) | Yenilik |
 |---|---|---|---|
@@ -19,3 +19,11 @@ Durum: taslak, onay bekliyor. Görsel: `docs/gorsel-koy-taslak.png`. Taslak kodu
 - **D.** 1900 çiftliği kendi ahırını korur, yalnızca inekleri yenilenir.
 - **E.** Zemin hatası da düzeltilir: hizmet yapılarının tabanı ile renkli zemini aynı yükseklikte, bu yüzden zemin uzaktan gri ve çizgili görünüyor (`BASE` kutusu 0,6 → 0,59; en az 34 satır). Ayrı kayıt.
 - **F.** Sıra: zemin hatası, cami, çiftlik ve inekler, tarla ve traktör. Her biri ayrı kayıt, tek satırla kapanır.
+
+## Yapılanlar
+- Kapatma: `src/render/koyModel.ts` `KOY_MODEL` (cami, ciftlik, tarla, traktor, gezen); false olunca o parça eski hâline döner.
+- Uzaklık: `LOD.bina` 18, düşük grafikte `LOD.binaDusuk` 12. Aynı örnek kümesi yalnızca biçim değiştirir, çizim çağrısı artmaz.
+- Gezen inekler: `src/render/inekView.ts`; her hayvanın kendi otlağı var, gece dururlar. Bacakları oynamaz.
+- Zemin çizgilenmesi: hizmet yapılarının neredeyse hepsinde vardı (yaklaşık 85 model); `tests/zemin-cakisma.test.ts` yenisini yakalar.
+- Bulunan eski hatalar: çalışan traktörün gölgesi eski yerinde kalıyordu; otomatik kalite düzeyi değişince ekran bir kare boş kalıyordu.
+- Ölçüm (örnek şehir, yüksek grafik, çiftliğin üstünde): yakında 731.200 → 764.900 üçgen (%4,6), çizim 327 → 331; uzakta fark yok. Telefonda ölçülmedi.
