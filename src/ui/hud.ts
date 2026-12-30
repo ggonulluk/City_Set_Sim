@@ -1928,7 +1928,7 @@ export class Hud {
     const M = REFAH_METIN;
     const rows = r.parcalar.map((p) => {
       const neg = p.puan < 0, w = Math.round((Math.abs(p.puan) / Math.max(1, p.enCok)) * 100);
-      return `<div class="rrow ${neg ? 'neg' : ''}"><span class="di">${p.ikon}</span><div><b>${p.ad}</b><i><u style="width:${w}%"></u></i></div><em>${p.puan}${p.enCok && !neg ? ` / ${p.enCok}` : ''}</em></div>`;
+      return `<div class="rrow ${neg ? 'neg' : ''}"><span class="di">${p.ikon}</span><div><b>${p.ad}</b><i><u style="width:${w}%"></u></i>${p.altYazi ? `<small>${p.ogut}</small>` : ''}</div><em>${p.puan}${p.enCok && !neg ? ` / ${p.enCok}` : ''}</em></div>`;
     }).join('');
     const low = this.weakest(r);
     this.refahEylem = this.refahEylemOf(r, low);

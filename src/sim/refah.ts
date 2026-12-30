@@ -8,6 +8,8 @@ import type { Building, World } from './world';
 import { HIZMETLER, gercekYerde, IKONIK, type HizmetId } from '../data/hizmetler';
 import { HIZMET_FIYAT, TURIZM } from '../data/ekonomi';
 import { HAVALIMANI } from '../data/havalimani';
+import { FABRIKA_ETKI, FABRIKA_ETKI_METIN } from '../data/fabrikaEtki';
+import { etkiPuan, fabrikaEtki } from './fabrikaEtki';
 import { REFAH_GURULTU_BUYUK, DOGA, ERISIM, ERISIM_METIN, ERISIM_OGE, REFAH, REFAH_METIN, REFAH_PARCA, REFAH_SIRASI, type ErisimOge, type RefahParcaId } from '../data/refah';
 import { HAZIRLIK, HAZIRLIK_KART, HAZIRLIK_METIN, SUS_SIRASI } from '../data/suslar';
 import { hazirlikPay } from './toplanma';
@@ -52,7 +54,7 @@ export function turizm(w: World): { gelir: number; turist: number; turler: numbe
   return { gelir: Math.round(gelir * TURIZM.gelirCarpan), turist: Math.round(gelir / TURIZM.turistBasi), turler: sayi.size, bagli, tavan, sinir };
 }
 
-export interface RefahParca { id: RefahParcaId | 'gurultu' | 'mac' | 'takim' | 'vergi' | 'firtina' | 'kisinti' | 'hazirlik' | 'issizlik'; ikon: string; ad: string; puan: number; enCok: number; ogut: string }
+export interface RefahParca { id: RefahParcaId | 'gurultu' | 'mac' | 'takim' | 'vergi' | 'firtina' | 'kisinti' | 'hazirlik' | 'issizlik' | 'fabGurultu' | 'fabHava'; ikon: string; ad: string; puan: number; enCok: number; ogut: string; /** Öğüdü satırın altında da yazılır. */ altYazi?: boolean }
 
 export interface Refah {
   /** 0-100 */
@@ -120,6 +122,14 @@ export function hesaplaRefah(w: World): Refah {
     const buyuk = !noisy.some((n) => typeof HIZMETLER[n.service!].gurultu !== 'number' && homes.some((h) => { const R = REFAH.gurultuYaricap, s = n.w ?? 1; return h.i >= n.i - R && h.i < n.i + s + R && h.j >= n.j - R && h.j < n.j + (n.d ?? s) + R; }));
     const ceza = Math.round((near / homes.length) * REFAH.gurultuCeza * 3);
     if (ceza > 0) parcalar.push({ id: 'gurultu', ikon: '🔊', ad: 'Gürültü', puan: -Math.min(REFAH.gurultuCeza, ceza), enCok: REFAH.gurultuCeza, ogut: buyuk ? REFAH_GURULTU_BUYUK : 'Konser salonu, stadyum, lunapark evlere çok yakın' });
+  }
+  // SORULAR 307: evlere yakın fabrikanın gürültüsü ve dumanı
+  if (FABRIKA_ETKI.acik) {
+    const e = fabrikaEtki(w, homes), M = FABRIKA_ETKI_METIN;
+    for (const [id, k] of [['fabGurultu', 'gurultu'], ['fabHava', 'hava']] as const) {
+      const p = etkiPuan(e[k], FABRIKA_ETKI[k]);
+      if (p) parcalar.push({ id, ...M[k], puan: -p, enCok: FABRIKA_ETKI[k].enCok, altYazi: true });
+    }
   }
   // Maç günü: son maçta otoparka rahat park edildi mi
   const m = w.traffic.matchStats, tot = m.parked + m.circled;

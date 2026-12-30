@@ -261,6 +261,8 @@
 "kayitli","elektrik.ELEKTRIK-METIN.kisAz_3wjxrk.mp3","Elektrik şimdi yetiyor ama kışın güneş azalınca yetmeyecek. Rüzgâr gülü ekle.","rehber","elektrik.ELEKTRIK_METIN.kisAz"
 "kayitli","elektrik.ELEKTRIK-METIN.yazAz_w3cv0j.mp3","Elektrik şimdi yetiyor ama yazın rüzgâr azalınca yetmeyecek. Güneş paneli ekle.","rehber","elektrik.ELEKTRIK_METIN.yazAz"
 "kayitli","elektrik.ELEKTRIK-METIN.yedekAz_ji3phk.mp3","Elektrik şimdi yetiyor ama başka bir mevsimde yetmeyecek. Biraz yedek kur.","rehber","elektrik.ELEKTRIK_METIN.yedekAz"
+"eksik","fabrikaEtki.FABRIKA-ETKI-METIN.gurultu.ogut_fvui61.mp3","Fabrikalar evlere çok yakın, gürültüsü duyuluyor. Aralarını aç","rehber","fabrikaEtki.FABRIKA_ETKI_METIN.gurultu.ogut"
+"eksik","fabrikaEtki.FABRIKA-ETKI-METIN.hava.ogut_u3ldhq.mp3","Fabrikaların dumanı evlere geliyor. Araya ağaç dik ya da fabrikaları uzaklaştır","rehber","fabrikaEtki.FABRIKA_ETKI_METIN.hava.ogut"
 "kayitli","firtina.FIRTINA-METIN.basladi_vou1hd.mp3","Fırtına başladı. En güvenlisi fırtına geçene kadar içeride kalmak.","rehber","firtina.FIRTINA_METIN.basladi"
 "kayitli","firtina.FIRTINA-METIN.basladiKar_31bjjv.mp3","Kar fırtınası başladı. En güvenlisi fırtına geçene kadar içeride kalmak.","rehber","firtina.FIRTINA_METIN.basladiKar"
 "kayitli","firtina.FIRTINA-METIN.bitti_ri8zah.mp3","Fırtına geçti. Herkes iyi.","rehber","firtina.FIRTINA_METIN.bitti"

@@ -1,3 +1,4 @@
+import { FABRIKA_ETKI } from '../data/fabrikaEtki';
 import { YETERLI } from '../data/hizmetler';
 import { ISTEK_YERI as A, type IstekBolge, type IstekDurumu } from '../data/istekYeri';
 import { PLAN_UYUM } from '../data/plan';
@@ -62,6 +63,7 @@ export function istekYeri(w: World, bolge: IstekBolge): IstekYeri {
   }
   const dolacak = new Map<number, number>(), iyi = new Map<number, number>(), olur = new Map<number, number>();
   const evYakin = yakinlik(N, ev), isYakin = yakinlik(N, is), fabYakin = yakinlik(N, fab), yesil = yakinlik(N, yesilIzgara(w));
+  const duman = FABRIKA_ETKI.acik ? FABRIKA_ETKI.hava.yaricap : 0; // SORULAR 307
   const agac = new Uint8Array(N * N);
   for (const t of w.terrain.trees) agac[Math.floor(t.z) * N + Math.floor(t.x)] = 1;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -75,13 +77,13 @@ export function istekYeri(w: World, bolge: IstekBolge): IstekYeri {
     if (bolge === 'r') {
       const hizmet = ['egitim', 'saglik'].filter((h) => w.coverageAt(i, j, h as 'egitim' | 'saglik') >= YETERLI).length;
       uygun = isYakin(i, j, A.is) && hizmet > 0 && !fabYakin(i, j, A.gurultu);
-      p += hizmet + (evYakin(i, j, 2) ? 1 : 0) + (yesil(i, j, 2) ? 0.5 : 0) + (isYakin(i, j, A.is) ? 1 : 0) - (fabYakin(i, j, A.gurultu) ? 1 : 0);
+      p += hizmet + (evYakin(i, j, 2) ? 1 : 0) + (yesil(i, j, 2) ? 0.5 : 0) + (isYakin(i, j, A.is) ? 1 : 0) - (fabYakin(i, j, A.gurultu) ? 1 : 0) - (duman && fabYakin(i, j, duman) ? 0.5 : 0);
     } else if (bolge === 'c') {
       uygun = evYakin(i, j, A.musteri);
       p += (evYakin(i, j, 2) ? 1 : 0) + (isYakin(i, j, 2) ? 0.5 : 0) + (plan === 'merkez' ? 2 : 0);
     } else {
       uygun = !evYakin(i, j, A.gurultu);
-      p += (fabYakin(i, j, 3) ? 1 : 0) + (plan === 'sanayi' ? 2 : 0);
+      p += (fabYakin(i, j, 3) ? 1 : 0) + (duman && !evYakin(i, j, duman) ? 1 : 0) + (plan === 'sanayi' ? 2 : 0);
     }
     if (agac[k]) p *= A.agac; // boyanınca ağaç kesilir: ağaçsız yer önce
     (uygun ? iyi : olur).set(k, Math.max(0.1, p));

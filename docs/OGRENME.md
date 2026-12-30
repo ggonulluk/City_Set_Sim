@@ -1246,3 +1246,7 @@ Yalnızca son güne bakan karne, dokuz yıl ihmal edip son ay park yığanı öd
 ## 487. Dışarıdan gelen dosyaya neden güvenilmez?
 
 Arkadaşının yolladığı dosya bozulmuş ya da kurcalanmış olabilir. Oyun onu açmadan önce her alanı denetler: harita gerçekten var mı, süre 2, 4 ya da 10 mu, sayılar sayı mı? Şehir adı ekrana kod olarak değil düz yazı olarak basılır. Kural şudur: başkasından gelen her bilgi, denetlenene kadar yalnızca bir iddiadır.
+
+## 488. Ölçümün gerçekten ölçtüğünü nasıl anlarsın?
+
+İç içe şehir denemesi ilk seferde düzenli şehirle rakamı rakamına aynı çıktı. Bu iyi haber gibi durur ama kuşkuludur: farklı iki şehir aynı sonucu vermez. Değiştirdiğimiz ayarın hiç çalışmadığı ortaya çıktı. Beklediğin farkı göremiyorsan önce ölçü aletini denetle, sonra sonuca inan.

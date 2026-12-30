@@ -147,8 +147,15 @@ Oyuncunun kendi düğmeleri: düşük vergi −1.998, yüksek vergi +2.042; teme
 | Fiyat oynaklığı | `TICARET.fiyat` | 70-130 | Beklemenin kazancı ve riski |
 
 ## 6. Refah
-Dokuz parçanın toplamı 100 (tablo: METRIKLER-BINALAR.md). Üstüne eklenenler ve düşenler: gürültü −10'a, işsizlik −5'e, vergi +3 / −6, su kısıntısı −2 / −6, maç günü ±5, takım kazanınca +2, toplanma alanı hazırlığı.
+Dokuz parçanın toplamı 100 (tablo: METRIKLER-BINALAR.md). Üstüne eklenenler ve düşenler: gürültü −10'a, fabrika gürültüsü −3'e, kirli hava −3'e, işsizlik −5'e, vergi +3 / −6, su kısıntısı −2 / −6, maç günü ±5, takım kazanınca +2, toplanma alanı hazırlığı.
 Örnek şehir, durgun ayda 58: Mutluluk 14/14, Hizmetler 6/16, Doğa 6/10, Herkes için 1/8, Eğlence 10/10, Sofra 3/9, Trafik 7/12, Su ve elektrik 8/12, Turizm 9/9, Gürültü −3, Hazırlık 1, İşsizlik −4.
+
+**Fabrika ve ev (SORULAR 307, `FABRIKA_ETKI`).** Fabrikaya 2 kare yakın ev payı × 6 = gürültü; 4 kare yakın ve arada ağacı olmayan ev payı × 4 = kirli hava; ikisi de en çok 3. `tam` planı, üç tohumun 36. ay ortalaması:
+| Şehir | Refah (son yıl) | Nüfus | Kasa |
+|---|---|---|---|
+| Düzenli, etki açık ya da kapalı | 51,9 | 1.181 | 2.825 |
+| İç içe, etki kapalı | 42,1 | 720 | 11.346 |
+| İç içe, etki açık | 35,8 | 709 | 7.811 |
 
 ## 7. Zor ya da kolay gelirse
 Bir seferde **tek sayı** değiştir, sonra `npx vitest run tests/ekonomi-usta.test.ts tests/butce-denge.test.ts`.

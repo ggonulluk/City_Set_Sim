@@ -102,6 +102,8 @@ export const REFAH_EYLEM: Record<string, Eylem | undefined> = {
   turizm: { arac: 'hizmet', hizmet: 'heykel' },
   erisim: { arac: 'sus', sus: 'bank' },
   gurultu: { arac: 'tasi' },
+  fabGurultu: { arac: 'tasi' },
+  fabHava: { arac: 'arazi', firca: 'orman' },
   mac: { arac: 'sus', sus: 'katliOtopark' },
   hazirlik: { arac: 'sus', sus: 'toplanma' },
 };
