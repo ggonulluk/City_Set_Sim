@@ -117,6 +117,16 @@ Bir yıl boyunca dükkânlardan ya da fabrikalardan yarım vergi alırsın. Yıl
 
 Yüksek vergi zor bir dönemi geçirmek için hızlı bir araçtır. Sürekli açık kalırsa şehir daha yavaş büyür ve hibe için gereken refahı tutturmak zorlaşır.
 
+## Nereden başlamalı?
+1. Haritanın kenarına çıkan bir cadde çiz. Turistler de o yoldan gelir.
+2. Her 10 ev karesine 5 dükkân, 4 fabrika karesi boya. İş yoksa ev de dolmaz.
+3. Hizmetleri ortaya, evleri çevresine kur. Bir itfaiye 12 kareye yetişir; dağınık şehir aynı iş için dört itfaiye ister.
+4. Bakımı düşük şeylerle başla: semt pazarı, heykel, anıt. Büyük yapıları nüfus bakımını taşıyınca kur.
+5. Oteli sona bırak: gezilecek yer yoksa otel boş kalır.
+
+> **⚖️ Zor karar: sahile plaj mı, otel mi?**
+> Plaj para getirmez ama bakımı da yoktur: altı karesi 60 🪙 ve yakındaki evler mutlu olur. Otel 1.500 🪙 ve ayda 40 bakım ister; ancak şehrin turizmden ayda 160 🪙'den çok kazanıyorsa bakımını çıkarır. Önce turisti getiren yeri kur, sonra kalacağı oteli.
+
 ## Kasan eksiye mi gidiyor? Sırayla bak
 1. **Durgunluk mu?** Geçicidir. Yedeğin varsa bekle, yapı yıkma.
 2. **Teşvik ya da yardım mı?** Teşvik süresi dolunca biter; yardımı bir düzey azaltabilirsin.

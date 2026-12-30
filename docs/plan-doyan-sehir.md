@@ -74,11 +74,11 @@ Nüfus 1.500'ü geçmiş ve son 12 ayda %3'ten az büyümüşse bir kez sorulur:
 - **B. Dönem iki yıl mı?** *Öneri: evet, 24 ay. Dört yıl çok uzun, bir yıl sözlerin tutulmasına yetmiyor.*
 - **C. Kaç söz?** *Öneri: altıdan üç. Hepsini seçememek kararın kendisi.*
 - **D. Tutulmayan sözün sonucu?** *Öneri: ceza yok, karnede açıkça yazar ve sonraki dönem öne gelir. Seçim kaybetme yok.*
-- **E. Refah ev isteğini etkilesin mi?** *Öneri: evet, küçük (en çok ±0,15, yani yüksek verginin etkisi kadar). Önce ölçülür. Bu olmazsa sözlerin çoğu şehirde bir şey değiştirmez.*
+- **E. Refah ev isteğini etkilesin mi?** *Öneri: evet. **Düzeltme (2026-12-30):** ilk önerim olan ±0,15 ölçülünce yalnızca 12 kişi etti, işe yaramaz. Etki nüfus hedefinin yüzdesi olmalı (docs/METRIKLER.md bölüm 8, madde 9). Bu olmazsa sözlerin çoğu şehirde bir şey değiştirmez.*
 - **F. Kendiliğinden mi sorulsun?** *Öneri: evet, bir kez; ayrıca menüden başlatılabilir.*
 - **G. Sıra?** *Öneri: 1 ve 2, sonra dur ve dene.*
 
 ## Bilinmeyenler
 - Süreler hesapla bulundu, gerçek oyuncuyla denenmedi.
-- “En çok ±0,15” başlangıç önerisidir; doyum nüfusunu ne kadar oynatacağı 1. adımda ölçülecek.
+- Refahın nüfus hedefini yüzde kaç oynatacağı 1. adımda ölçülecek.
 - Ekonomi denemen bittikten sonra bu plandaki para sayıları değişebilir.

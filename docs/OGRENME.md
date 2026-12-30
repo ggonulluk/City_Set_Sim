@@ -1202,3 +1202,6 @@ Teşvikten sonra 12 dükkân açıldıysa “12 dükkân kazandık” demek kola
 
 ## 474. Bir kerelik para, her aylık gider
 Hediye gelen parayla alınan şeyin bakımı da varsa, hediye biter ama bakım kalır. Oyunda 6.700'lük hibe bir kez gelir, büyük şehirdeki bir lunapark ise her ay yaklaşık 440 götürür: on beş ayda hibe kadar para gider. Bu yüzden bir şeyin fiyatına bakarken iki sayı sorulur: “Kaça alıyorum?” ve “Her ay bana kaça mal olacak?” Evcil hayvan, araba ya da telefon hattı alırken de aynı iki soru geçerlidir.
+
+## 475. Kurala uyan ama oyunu bozan yol
+Bir oyunu sınamanın iyi yolu, onu “doğru” oynamak değil, kuralların izin verdiği en tuhaf yolu denemektir. Deneme oyuncumuz okulsuz, susuz bir şehirle en zengin belediye oldu; çünkü kurallar bunu cezalandırmıyordu. Tasarımcılar buna baskın strateji der: bir yol ötekilerin hepsinden iyiyse seçim yapmanın anlamı kalmaz. Aynı bakış sınav, yarışma ya da ev kuralları için de işe yarar: “Biri bunu yalnızca kazanmak için oynasa ne yapardı?”

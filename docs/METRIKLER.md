@@ -148,8 +148,56 @@ Bir seferde **tek sayı** değiştir, sonra `npx vitest run tests/ekonomi-usta.t
 4. **Durgunluk bütçeyi az sarsar.** Tam durgun ayda örnek şehir yaklaşık sıfırda kalıyor. Kartın önerdiği iki aylık yedek (24.600) buna göre fazla temkinli; yedek asıl kredi taksiti ve yardım varken işe yarar.
 5. **Refahı düşük şehir biraz fazla devlet payı alır.** Bilerek öyle (az gelişmişe destek), ama ilk maddeyle birleşince refaha önem vermemek az da olsa kazandırıyor.
 6. **Gelirin dörtte biri turizmden.** Turistik yapıların çoğu ayda artıda; hizmetlerin hiçbiri değil.
+7. **🔴 Hizmetsiz şehir en zengin şehir.** 1. seviye yapılar su, elektrik, okul istemiyor. Yalnızca yayılıp turistik yapı kuran deneme şehri 4 yılda 127.000-133.000 🪙 biriktirdi; hizmetlerini kuran şehir 2.500-3.300. Refahı 35-39, ama refah parayı etkilemiyor (madde 1).
+8. **🔴 Pazar yığmak nüfus tavanını kaldırıyor.** Pazarın geliri k. yapıda 1/k'ya düşüyor ama 8 çalışanı düşmüyor. 350 🪙'ye 8 iş, yaklaşık 40 kişi. 101 pazarlı deneme şehri 4.720 kişiye çıktı. Boş otelin 15 işi de aynı şekilde sayılıyor.
+9. **İstek ekleri büyük şehirde neredeyse etkisiz.** Ev isteği farkı 80'e bölündüğü için −0,15'lik yüksek vergi cezası, şehrin büyüklüğü ne olursa olsun yaklaşık 12 kişi eder (0,15 × 80). Teşvikin +0,3'ü ve durgunluğun −0,15'i dükkânda 12 ve 6 iş eder. Yüksek vergili deneme şehri normalden **hızlı** büyüdü (48. ayda 1.516'ya karşı 1.320; aynı tohum, ilk robot sürümü). Çözüm: ekler oranla çalışmalı (hedef nüfusun yüzdesi gibi).
+10. **İlk ay çok hızlı, sonraki yıl çok yavaş.** Deneme şehri ilk ayda (6 dakika) 500 kişiye çıkıyor, 12. ayda 690'da. Yayılan şehirde binalar 2. seviyeye neredeyse hiç geçmiyor: her boş kare isteği tüketiyor, seviye atlamak ise istek 0,3'ün üstünde olsun istiyor.
+
+**Öneri (kod yok, karar bekliyor):** önce 9 (ekler oranlı), sonra 1 ve 7 birlikte (refah ve eksik hizmet nüfus hedefini yüzdeyle değiştirsin), sonra 8 (k. pazar ve boş otel daha az kişi çalıştırsın). 2 ve 3 bunlardan sonra yeniden ölçülür; büyük olasılıkla kendiliğinden düzelirler.
 
 Bunlara oyuncunun denemesinden sonra birlikte karar verilir.
 
-## 9. Bunu genişletmek
+## 9. Başvuru kurulumu: denge neye göre ölçülür?
+Bu bölüm “en iyi oyun” değil, **karşılaştırma çizgisidir**: şehrin buna göre çok iyi ya da çok kötüyse dengede bir şey var demektir. `node scripts/deneme-oyuncusu.mjs <plan> <tohum> <ay>` şehri kendi kendine kurar. Kredi, teşvik, toplu taşıma ve bölge planı kullanmaz; insan daha iyisini yapabilir. Düz harita, Usta Başkan, gerçek ekonomi.
+
+**Oran.** 10 ev karesi : 5 dükkân : 4 fabrika. Formülden de deneme şehrinden de (411 : 200 : 155) aynı çıkar.
+
+**Yerleşim.** Ortada hizmet yapıları, çevresinde 12-14 kare içinde ev, dükkân, fabrika. İtfaiye ve karakol 12, hastane 14, okul 10 kareye yetişir: aynı çemberde toplanan şehir bir takım hizmetle büyür, dağılan şehir aynı iş için 4 itfaiye kurdu. Ana yol cadde olsun ve haritanın kenarına çıksın.
+
+**Sıra**
+| Nüfus | Kurulan | Neden |
+|---|---|---|
+| 0 | Kenara çıkan cadde, ilk bölgeler, su kulesi, rüzgâr gülü, ilkokul | Şehir dışı bağlantısı turizmin de şartı |
+| 200 | Sağlık ocağı, karakol, park, semt pazarı | Ev 2 için gerekenler; pazar açılır açılmaz kâra geçer |
+| 350 | Heykel, anıt, ikinci pazar | Bakımı az, turisti var |
+| 550-700 | Banka, saat kulesi, ikinci okul, daha çok su | Turizm çeşidi |
+| 700-1.000 | Üç otel (üç ayrı turistik yapı olunca) | Her biri 15 iş ve turizmi artırır |
+| 1.000+ | Belediye, arıtma, güneş paneli; sonra büyük anıt, müze, otogar | Bakımı bu nüfus taşır |
+
+**Beklenen gidiş** (iki tohum, `tam` planı)
+| Ay | Nüfus | Ayda kalan 🪙 | Refah |
+|---|---|---|---|
+| 1 | 480-540 | 850-950 | 56-58 |
+| 6 | 620-650 | 730-930 | 52 |
+| 12 | 690-700 | 490-550 | 49-53 |
+| 24 | 1.020-1.230 | 1.000-1.340 | 48-50 |
+| 36 | 1.260-1.550 | 680-900 | 47-55 |
+| 48 | 1.670-1.830 | 450-570 | 53-56 |
+
+**Başka sıralar** (tohum 5)
+| Plan | Ay | Nüfus | Kasa | Ne gösteriyor |
+|---|---|---|---|---|
+| `tam` | 48 | 1.668 | 2.479 | Başvuru |
+| `evler` (işi geciktirir) | 48 | 388 | 9.961 | İş yoksa ev isteği yok, şehir durur |
+| `hizmetOnce` (hizmetler peşin) | 36 | 672 | 725 | Bakım erken başlar, büyümeye para kalmaz |
+| `hizmetsiz` | 48 | 1.208 | 127.464 | **Absürt** (bölüm 8, madde 7) |
+| `pazarYigan` | 48 | 4.720 | 81.074 | **Absürt** (madde 8) |
+
+**Absürtlük eşikleri.** Şunlardan biri olursa not et: hizmetleri eksik şehir rahatça para biriktiriyor; kasa 24. ayda 15.000'i geçti ve yapacak bir şey yok; aynı yapıdan beşinci kez kurmak hâlâ işe yarıyor; bir yıl boyunca doğru şeyleri yapıp hiç büyüyemiyorsun.
+
+### Plaj ve otel
+- **Plaj:** para getirmez, turist çekmez. Kare başı 10 🪙, bakımı yok. 5 kare çevreye mutluluk verir; yan yana 6 kare, Ev 3'ün mutluluk şartını tek başına karşılar (0,27; şart 0,25). Bütün süslerin toplam katkısı 0,30'da durur, yani refahın mutluluk parçasının yarısı.
+- **Otel:** kendi başına gelir yazmaz, **turizmi %25 artırır** (otel başına ayda en çok 150 🪙). Bakımı 40, büyük şehirde 68. Turizm gelirin ayda 160'ı (büyük şehirde 270'i) geçmeden bakımını çıkarmaz. En kazançlı hâlinde 1.500 🪙'yi 14-18 ayda öder. En çok 3 otel dolar ve her biri ayrı türde bir gezilecek yer ister. Ayrıca 15 iş verir, bu da yaklaşık 75 kişilik yer açar.
+
+## 10. Bunu genişletmek
 Sıradaki adaylar: trafik ağırlıkları (yol hızı, kavşak, toplu taşıma payı), su yönetimi, takım gücü, üretim zinciri. Bina tablosu yeni yapı eklenince kendiliğinden genişler; yeni yapı bir gruba yazılmazsa betik hata verir.
