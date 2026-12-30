@@ -15,6 +15,7 @@ import { anitkabirModel, ankaraKalesiModel, birinciMeclisModel } from './ankara'
 import { asansorModel, izmirSaatModel, kadifekaleModel } from './izmir';
 import { GeoBuilder } from './geo';
 import { kanat } from './tekne';
+import { PARK_MODEL, park as parkYakin } from './parkModel';
 import { KOY_MODEL, cami as camiYakin, ciftlik as ciftlikYakin, suru, tarla as tarlaYakin } from './koyModel';
 import { CEVRE_PENCERE, cevrePencere } from './cevrePencere';
 import { Suzgec } from './gorus';
@@ -2873,6 +2874,7 @@ const ayrintili = (k: string, yap: () => THREE.BufferGeometry) => { SADE_MODELS[
 if (KOY_MODEL.cami) ayrintili('hizmet-cami', camiYakin);
 if (KOY_MODEL.ciftlik) { ayrintili('hizmet-ciftlik', ciftlikYakin); ayrintili('hizmet-ciftlik@1900', () => ciftlik1900(true)); }
 if (KOY_MODEL.tarla) ayrintili('hizmet-tarla', tarlaYakin);
+if (PARK_MODEL.park) ayrintili('hizmet-park', parkYakin);
 
 /** Her model için bir InstancedMesh: binlerce bina birkaç çizim çağrısında. */
 /** Aynı anda en çok bu kadar karanlık yer (olay tavanıyla aynı). */

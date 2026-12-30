@@ -1,3 +1,4 @@
+import { PARK_MODEL, cesme as cesmeYakin, oyun as oyunYakin } from './parkModel';
 import { AGAC_ES, AGAC_TUR, bitki, bitkiYakin, CICEK_ES, CICEK_TUR, type BitkiModel } from './bitki';
 import { agacMevsim } from './mevsimBoya';
 import * as THREE from 'three';
@@ -337,6 +338,16 @@ export class DecorView {
     this.groundMesh.material.customProgramCacheKey = () => 'meydan-tasi';
     this.groundMesh.receiveShadow = this.zebraMesh.receiveShadow = true;
     this.group.add(this.groundMesh, this.zebraMesh);
+  }
+
+  /** Çeşme ve oyun alanlarının yeri (render/parkView.ts suyu ve çocukları buraya koyar). */
+  readonly yerler: { cesme: THREE.Matrix4[]; oyun: THREE.Matrix4[] } = { cesme: [], oyun: [] };
+  /** Çeşme ve oyun alanı (SORULAR 310): yakında ayrıntılı, uzakta sade biçim; aynı örnek kümesi. */
+  private bicim = new Map<Model, { yakin: THREE.BufferGeometry; uzak: THREE.BufferGeometry }>();
+  private binaUzak = false;
+  setUzak(uzak: boolean): void {
+    this.binaUzak = uzak;
+    for (const [m, b] of this.bicim) { const x = this.meshes.get(m); if (x) x.geometry = uzak ? b.uzak : b.yakin; }
   }
 
   update(night: number, viewH: number, hour = 12, time = 0, yagmur = 0): void {
@@ -838,6 +849,8 @@ export class DecorView {
         }
       }
     }
+    this.yerler.cesme = (list.get('cesme') ?? []).map((x) => x.m);
+    this.yerler.oyun = (list.get('oyun') ?? []).map((x) => x.m);
     for (const m of [...MODELS, ...AYRINTI]) {
       const mats = list.get(m) ?? [];
       let mesh = this.meshes.get(m);
@@ -846,7 +859,10 @@ export class DecorView {
         if (!mats.length) continue;
         const cap = Math.max(32, mats.length * 2);
         const mat = m === 'lambaBas' || m === 'cayAmpul' || m === 'balikFener' ? this.headMat : m === 'koz' ? this.kozMat : m === 'kozIsik' ? this.kozIsikMat : m === 'duman' ? this.dumanMat : m === 'isik' ? this.glowMat : YAPRAK.has(m) ? this.yaprakMat : this.mat;
-        mesh = new THREE.InstancedMesh(model(m, this.world.cag === '1900'), mat, cap);
+        const yakin = m === 'cesme' && PARK_MODEL.cesme ? cesmeYakin : m === 'oyun' && PARK_MODEL.oyun ? oyunYakin : null;
+        if (yakin && !this.bicim.has(m)) this.bicim.set(m, { yakin: yakin(), uzak: model(m) });
+        const b = this.bicim.get(m);
+        mesh = new THREE.InstancedMesh(b ? (this.binaUzak ? b.uzak : b.yakin) : model(m, this.world.cag === '1900'), mat, cap);
         mesh.castShadow = m !== 'isik' && m !== 'lambaBas' && m !== 'cayAmpul' && m !== 'balikFener' && m !== 'koz' && m !== 'kozIsik' && m !== 'duman';
         mesh.receiveShadow = m !== 'isik';
         mesh.frustumCulled = false;
@@ -867,6 +883,7 @@ export class DecorView {
 
   dispose(): void {
     for (const m of this.meshes.values()) { m.geometry.dispose(); m.dispose(); }
+    for (const b of this.bicim.values()) { b.yakin.dispose(); b.uzak.dispose(); }
     this.groundMesh.geometry.dispose(); this.zebraMesh.geometry.dispose();
     this.mat.dispose(); this.yaprakMat.dispose(); this.headMat.dispose(); this.glowMat.dispose();
   }
