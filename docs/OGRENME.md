@@ -1217,3 +1217,6 @@ Güneş paneli kışın, rüzgâr gülü yazın zayıf. Tek başına ikisi de y�
 
 ## 479. Bilgi, ancak bir kararı değiştiriyorsa değerlidir
 Fırtınayı üç dakika önce bilmek güzel; ama o sürede yapabileceğin farklı bir şey yoksa bilginin parası da yoktur. Uzmanlar buna bilginin değeri der: bilerek verdiğin kararın sonucu ile bilmeden verdiğinin sonucu arasındaki fark. Bir uyarıyı değerli yapmak için onu daha erken vermek yetmez, erken davranana yapacak bir iş de vermek gerekir.
+
+## 480. Hızı sınırlamak, sonucu sınırlamak değildir
+Aileler sırayla taşınınca ilk ay dörtte bir kalabalık oluyor, ama üçüncü yılda şehir aynı büyüklüğe geliyor. Çünkü sınır musluğun genişliğini değiştiriyor, kovanın boyunu değil. Şehrin son büyüklüğünü iş, su ve hizmet belirler. Bir sistemde "ne kadar hızlı" ile "en çok ne kadar" ayrı sorulardır; birini değiştirirken ötekini bozup bozmadığını ölçmek gerekir.

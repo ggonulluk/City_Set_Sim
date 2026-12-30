@@ -122,6 +122,9 @@ Yüksek vergi zor bir dönemi geçirmek için hızlı bir araçtır. Sürekli a�
 ## İnsanlar taşınmak istiyor mu?
 Ekonomi kartında bu soru dört nedenle yanıtlanır: refah, su ve elektrik, okul ve sağlık, vergi. Biri eksikse şehir küçülmez ama yeni aile az gelir. Aynı yapıdan çok kurmak da çözüm değildir: onuncu pazar neredeyse kimseyi çalıştırmaz, küçük bir şehir de sınırsız turist ağırlayamaz.
 
+## İlk aylar neden yavaş?
+Yeni şehirde aileler sırayla taşınır: ilk 40 kişi hemen, sonra ayda en çok 60 kişi artı nüfusun dörtte biri. 600 kişide sınır kalkar. "Ne istiyorlar?" kartında bu ay kaç kişinin geldiği ve yolda olduğu yazar. Arsan yetiyorsa daha çok boyamak işe yaramaz; paranı su, elektrik ve okula ayır. Yeni şehir kurarken "Hızlı başlangıç" seçersen sınır olmaz.
+
 ## Güneş mi, rüzgâr mı?
 Güneş paneli yazın, rüzgâr gülü kışın çok üretir. Yalnız birini kurarsan zayıf ayına göre fazladan kurman gerekir. İkisini birlikte kurmak yaklaşık %30 ucuza gelir: 1 güneş paneline 6 rüzgâr gülü yılı dengeler. Elektrik simgesine dokununca on iki ayın grafiği çıkar; çizginin altında kalan ay sorunlu aydır.
 

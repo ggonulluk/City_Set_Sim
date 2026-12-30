@@ -116,6 +116,8 @@ export interface SaveData {
   suGecis?: number;
   /** SORULAR 293: elektrik mevsiminin başlayacağı tik. */
   elkGecis?: number;
+  /** SORULAR 294: kasaba dönemi [gelebilecek kişi, ay, bu ay gelen]; yoksa sınır yok. */
+  gelis?: [number, number, number];
   /** SORULAR 255: [basit ekonomi seçili (1/0), gerçek ekonominin başladığı tik]. */
   eko?: [number, number | null];
   /** SORULAR 255: başarı hibesi [iyi ayların maskesi, bakılan ay, bu ay destek alındı]. */

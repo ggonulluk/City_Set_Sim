@@ -1,3 +1,4 @@
+import { KASABA_KART } from '../data/kasaba';
 import { ELEKTRIK_KART } from '../data/elektrik';
 import { elektrikPayi } from '../sim/elektrik';
 import { EKONOMI_USTA_KART, EKONOMI_USTA_METIN, type TesvikSektor, type TicaretMal, type YardimDuzey } from '../data/ekonomiUsta';
@@ -1944,14 +1945,19 @@ export class Hud {
     return `${REFAH_METIN.duzey[refahDuzey(r.deger)]}. ${low ? `${REFAH_METIN.enDusuk} ${low.ogut}` : ''}`;
   }
 
+  /** Kasaba dönemi (SORULAR 294): bu ay taşınanlar; yoksa null. */
+  gelis: { geldi: number; kalan: number; yer: boolean } | null = null;
+
   private renderDemand(): void {
     const d = this.lastDemand;
     if (!d) return;
     const K = T.talepKart, tool = { r: 'konut', c: 'ticaret', i: 'sanayi' } as const;
     const rows = (['r', 'c', 'i'] as const).map((z) => {
       const v = d[z], b = K.bolge[z], why = (d.why?.[z] ?? []).slice(0, 2).map((n) => `<p>${K.neden[n]}</p>`).join('');
-      return `<div class="drow ${v > 0.15 ? 'want' : ''}"><span class="di">${b.ikon}</span><div><b>${b.ad}: ${K.duzey(v)}</b>${why}</div>`
-        + (v > 0.15 ? `<div class="dbtn">${ISTEK_YERI.acik ? `<button data-nereye="${z}">${ISTEK_YERI_KART.dugme}</button>` : ''}<button data-paint="${tool[z]}">${b.boya}</button></div>` : '') + '</div>';
+      const g = z === 'r' ? this.gelis : null, bekle = !!g?.yer && v > 0;
+      const gs = g ? `<p class="dgelis">${KASABA_KART.baslik}<i><u style="width:${Math.round((g.geldi / Math.max(1, g.geldi + g.kalan)) * 100)}%"></u></i>${(g.yer ? KASABA_KART.satir : KASABA_KART.arsaYok)(g.geldi, g.kalan)}</p>` : '';
+      return `<div class="drow ${v > 0.15 ? 'want' : ''}"><span class="di">${b.ikon}</span><div><b>${b.ad}: ${K.duzey(v)}</b>${why}${gs}</div>`
+        + (v > 0.15 && !bekle ? `<div class="dbtn">${ISTEK_YERI.acik ? `<button data-nereye="${z}">${ISTEK_YERI_KART.dugme}</button>` : ''}<button data-paint="${tool[z]}">${b.boya}</button></div>` : '') + '</div>';
     }).join('');
     const wait = this.waiting.map((x) => `<p class="wait">${K.bekleyen(x.n, x.ikon, x.ad)}</p>`).join('');
     this.dcard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${T.talep}</h4>${rows}${wait}`;

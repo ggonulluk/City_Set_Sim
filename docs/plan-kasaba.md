@@ -1,6 +1,6 @@
 # Kasaba dönemi: ilk ayları yavaşlatmak (SORULAR 294)
 
-**Durum (2026-12-30): yalnızca plan, ölçüm ve taslak. Kod yok, onay bekliyor.** Taslak: `docs/gorsel-kasaba-taslak.png` (karttaki sayılar örnek).
+**Durum (2026-12-30): A-F önerildiği gibi onaylandı. 1. adım ✅ (geliş sınırı, "aileler yolda", hızlı başlangıç; `docs/gorsel-kasaba.png`). Sırada 2. adım: durak kartları.** Taslak: `docs/gorsel-kasaba-taslak.png`.
 
 ## Sorun
 Yeni ev çıkmasını yalnızca "istek" sınırlıyor, boş şehirde istek en yüksekte. Çok arsa boyayan oyuncu ilk ayda (6 dakika) 480 kişiye çıkıyor, sonraki 11 ayda yalnızca 130 kişi ekleniyor. Bakım indirimi, sırayla açılan yapılar ve görevler kasaba için kurulu, ama o dönem birkaç dakika sürüyor.
@@ -21,6 +21,15 @@ Oyunun ayrı bir kopyasında, `tam` planı, tohum 5 / 7, 12 ay. Deneme oyuncusu 
 - Hiçbirinde kasa eksiye düşmedi, belediye desteği gerekmedi. Kasa en az 422 / 404 (bugün 160 / 237).
 - Bir yıl sonraki şehir yaklaşık %7 küçük. Bir yıldan sonrası ölçülmedi.
 - Şehir Başkanı türünde ve gerçek oyuncuyla ölçülmedi.
+
+**Dört yıllık ölçü (1. adım bitince):**
+
+| | 12. ay | 24. ay | 36. ay | 48. ay |
+|---|---|---|---|---|
+| Hızlı başlangıç, tohum 5 / 7 | 588 / 628 | 1.000 / 1.088 | 1.144 / 1.428 | 1.892 / 1.900 |
+| Kasabadan başla, tohum 5 / 7 | 544 / 576 | 928 / 968 | 1.188 / 1.376 | 1.540 / 1.560 |
+
+3. yılda iki şehir aynı yerde; 4. yıldaki fark, son sıçramanın gecikmesi. Kasa hiç eksiye düşmedi, destek gerekmedi.
 
 ## Kararlar
 - **A. Kime?** Öneri: Usta Başkan ve Şehir Başkanı'nda, 9 yaş ve üstüne. Serbest Kur ve 5-8 yaş aynı kalır.

@@ -701,6 +701,7 @@ Kullanıcı kararı: hepsi yapılacak, performansı bozmadan, planlı ve aşamal
 ## 12. Karar günlüğü
 | Tarih | Karar | Gerekçe |
 |---|---|---|
+| 2026-12-30 | Bütçeli yeni şehre aileler sırayla taşınır (294) | İlk ayda 480 kişi olunca kasaba dönemi ve bütçe öğrenimi yaşanmıyordu; 3. yılda şehirler yine aynı büyüklükte |
 | 2026-12-30 | Gerçek ekonomide güneş yazın, rüzgâr kışın çok üretir; yıl ortalaması aynı (293) | Panel açılınca rüzgâr gülünün anlamı kalmıyordu; ikisini karıştırmak gerçek bir seçim oldu |
 | 2026-12-30 | Gerçek ekonomide refah, su-elektrik, okul-sağlık ve vergi nüfus hedefini yüzdeyle değiştirir; turist ve hizmet işi şehrin büyüklüğüyle sınırlı (289) | Hizmetsiz şehir en zengini oluyordu, pazar yığmak nüfus tavanını kaldırıyordu; şehir küçülmez, basit ekonomi ve öteki türler değişmez |
 | 2026-12-08 | Düşük poligonlu ama özenli görsel stil | Performans ve çocuklar için okunaklılık |

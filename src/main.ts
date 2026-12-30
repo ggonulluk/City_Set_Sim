@@ -486,13 +486,14 @@ function ikonikHaber(id: HizmetIdT): void {
  */
 const bosSoylendi = new Map<string, number>();
 function bosBolgeUyar(zone: number): void {
-  const neden = tools.lastFar ? 'yolUzak' : world.talepEngel(zone);
-  if (!neden || (neden !== 'yolUzak' && hud.yardim === 'sim')) return;
+  const neden = tools.lastFar ? 'yolUzak' : world.talepEngel(zone) ?? (zone === 1 && world.ailelerYolda ? 'yolda' : null);
+  // SORULAR 294: ailelerin sırayla geldiğini Usta Başkan da bir kez duyar
+  if (!neden || (neden !== 'yolUzak' && hud.yardim === 'sim' && (neden !== 'yolda' || bosSoylendi.has(neden)))) return;
   const now = performance.now();
   if (now - (bosSoylendi.get(neden) ?? -1e9) < BOS_BOLGE.susSn * 1000) return;
   bosSoylendi.set(neden, now);
   hud.say(BOS_METIN.neden[neden], -1, -1, 'yapim');
-  if (neden !== 'yolUzak') hud.flashDemand((zone - 1) as 0 | 1 | 2);
+  if (neden !== 'yolUzak' && neden !== 'yolda') hud.flashDemand((zone - 1) as 0 | 1 | 2);
 }
 tools.onLabel = (text) => hud.setHint(text);
 tools.onPlanYeni = () => planYeniKart();
@@ -1619,9 +1620,9 @@ function showWorld(w: World, keepCam = false): void {
   yonetKur();
 }
 
-function newWorld(map: MapType | 'demo', seed = randomSeed(), mode: Mod = 'serbest', cag: Cag = 'gunumuz', size: number = HARITA_BOYU.normal, yardim: Yardim = eskiYardim()): void {
+function newWorld(map: MapType | 'demo', seed = randomSeed(), mode: Mod = 'serbest', cag: Cag = 'gunumuz', size: number = HARITA_BOYU.normal, yardim: Yardim = eskiYardim(), hizli = false): void {
   const w = map === 'demo' ? buildDemoCity(cag) : new World(seed, size, { map });
-  if (map !== 'demo') w.mode = mode;
+  if (map !== 'demo') { w.mode = mode; if (!hizli) w.gelis = { hak: 0, ay: 0, geldi: 0 }; }
   w.yardimSec(yardim);
   w.cag = cag;
   geriAl.clear(); hud.setCityUndo(false);
@@ -3041,7 +3042,7 @@ const menu = new Menu(document.getElementById('hud')!, {
   save: (slot) => { pendingSave = slot; },
   load: (slot) => { const ok = loadFrom(slot); if (ok) baslangicKapat(); return ok; },
   remove: (slot) => deleteSave(slot),
-  newMap: (map, tur, cag, size) => { const t = OYUN_TURU[tur]; newWorld(map, randomSeed(), t.mod, cag, size, t.yardim); baslangicKapat(); if (map !== 'demo') ogreticiDene(); },
+  newMap: (map, tur, cag, size, hizli) => { const t = OYUN_TURU[tur]; newWorld(map, randomSeed(), t.mod, cag, size, t.yardim, hizli); baslangicKapat(); if (map !== 'demo') ogreticiDene(); },
   dirty: () => dirty,
   yardim: () => hud.yardim,
   grafik: () => grafik,
@@ -3693,6 +3694,7 @@ function kare(now: number): void {
     hud.setClock(world.hour, world.day, weatherIcon(hv, world.hour), world.year, world.ay, onemliGun(world.ay, world.year));
     if (anmaSurer()) hud.anmaSaat();
     document.body.style.background = `radial-gradient(ellipse at 50% 35%, #${day.skyTop.getHexString()} 0%, #${day.skyBottom.getHexString()} 100%)`;
+    hud.gelis = world.gelisBilgi();
     hud.setStats(world.population, world.demand, world.traffic.score, world.traffic.cars.length, waitingNeeds());
     hud.setRefah(world.refah);
     bulGuncelle();

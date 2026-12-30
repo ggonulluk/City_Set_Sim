@@ -103,6 +103,7 @@ export const T = {
       i: { cok: 'İnsanlar çok fabrika istiyor', biraz: 'İnsanlar biraz fabrika istiyor', yeter: 'Şimdilik fabrika yeter', fazla: 'Fabrika fazla' },
     },
     neden: {
+      yolda: 'Aileler sırayla taşınıyor: boyadığın arsalar onlara yetiyor',
       isVar: 'İş var: yeni aileler gelip burada çalışmak istiyor',
       isYok: 'İş yeri az: gelenler çalışacak yer bulamaz. Dükkân ya da fabrika boya',
       trafik: 'Trafik sıkışık: insanlar taşınmak istemiyor',

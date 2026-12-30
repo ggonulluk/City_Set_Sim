@@ -3,7 +3,7 @@
  * Arcade'de boyarken bir cümle söylenir ve ilgili talep çubuğu yanıp söner; Sim'de yalnızca
  * sürüklerken kırmızı kareler ve uzun süre boş kalan karelerin üstünde soluk simge.
  */
-export type BosNeden = 'yolUzak' | 'isYok' | 'trafik' | 'vergiYuksek' | 'dukkanBol' | 'fabrikaBol' | 'durgun' | 'refahDusuk' | 'kaynakAz' | 'hizmetUzak';
+export type BosNeden = 'yolda' | 'yolUzak' | 'isYok' | 'trafik' | 'vergiYuksek' | 'dukkanBol' | 'fabrikaBol' | 'durgun' | 'refahDusuk' | 'kaynakAz' | 'hizmetUzak';
 
 export const BOS_BOLGE = {
   /** Aynı neden en erken bu kadar saniyede bir söylenir. */
@@ -22,12 +22,13 @@ export const BOS_BOLGE = {
 };
 
 export const BOS_IKON: Record<BosNeden, string> = {
-  yolUzak: '🛣️', isYok: '💼', trafik: '🚗', vergiYuksek: '🪙', dukkanBol: '🏠', fabrikaBol: '🏠', durgun: '🌧️', refahDusuk: '😕', kaynakAz: '💧', hizmetUzak: '🏫',
+  yolda: '🚚', yolUzak: '🛣️', isYok: '💼', trafik: '🚗', vergiYuksek: '🪙', dukkanBol: '🏠', fabrikaBol: '🏠', durgun: '🌧️', refahDusuk: '😕', kaynakAz: '💧', hizmetUzak: '🏫',
 };
 
 export const BOS_METIN = {
   /** Boyarken söylenen cümle. */
   neden: {
+    yolda: '🚚 Aileler sırayla taşınıyor. Bu arsalar onlara yetiyor, biraz bekle',
     yolUzak: '🛣️ Bazı kareler yola uzak. Yol en fazla 3 kare ötede olmalı, yoksa bina çıkmaz',
     isYok: '💼 Yeni evler için iş yok. Biraz dükkân ya da fabrika boya, iş olsun',
     trafik: '🚗 Trafik çok sıkışık, kimse taşınmak istemiyor. Yolları genişlet',

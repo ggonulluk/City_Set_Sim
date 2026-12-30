@@ -10,6 +10,8 @@ const PLANLAR = { dengeli: {}, hizmetOnce: { pesin: 1 }, turizm: { turErken: 1 }
 if (!K) { console.log('Planlar: ' + Object.keys(PLANLAR).join(', ')); await server.close(); process.exit(1); }
 {
   const w = new World(SEED, 96, { flat: true }); w.mode = 'simulasyon'; w.yardimSec('sim'); w.terrain.trees = [];
+  if (!process.env.HIZLI) w.gelis = { hak: 0, ay: 0, geldi: 0 }; // SORULAR 294: yeni şehir kasabadan başlar; HIZLI=1 hızlı başlangıç
+  w.events.yas = 'orta';
   if (K.vergi) w.tax = K.vergi;
   const Y0 = 42, X0 = 12, log = (s) => console.log(s);
   const row = (i, j, n) => Array.from({ length: n }, (_, k) => [i + k, j]), col = (i, j, n) => Array.from({ length: n }, (_, k) => [i, j + k]);
