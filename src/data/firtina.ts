@@ -36,6 +36,12 @@ export const FIRTINA = {
    * Fırtına başlamadan yetişmeyecekse çağrılamaz; dizilen yolu o fırtınada su basmaz ve yol açık kalır, fırtına geçince kalkar.
    */
   kum: { acik: true, saat: 4, fiyat: 15 },
+  /**
+   * Rüzgâr gülü (SORULAR 295): önceden durdurulmayan her `pay` gülden biri fırtınada arızalanır, fırtınadan sonra `tamir` saat daha üretmez,
+   * onarımı `onarim` tutar (toplam en çok günlük gelirin `gider` kadarı). Ekip bir gülü `saat` saatte durdurur ve işi fırtınaya en yakın
+   * ana bırakır; durdurulan gül fırtına geçene kadar üretmez. Bayrama değen (sarı) fırtınada yoktur. `acik: false` kapatır.
+   */
+  gul: { acik: true, saat: 2, pay: 3, tamir: 24, onarim: 150, gider: 0.05 },
   onlem: { acik: true, depoUzak: 8, agacUzak: 4, agac: 10, set: 0.8, gec: 2, ortaKalan: 1 },
 };
 
@@ -78,6 +84,16 @@ export const FIRTINA_METIN = {
     basti: 'Kıyıdaki yolu su bastı. Suyla kaplı yola arabayla girilmez.',
     bastiKapali: 'Kıyıdaki yolu su bastı. Yolu kapattığın için arabalar başka yoldan gidiyor.',
     cekici: 'Suda kalan arabaları belediyenin çekicisi aldı.',
+  },
+  /** Rüzgâr gülü ya da yel değirmeni: ikisine de uyan söz "kanatlar". */
+  gul: {
+    sor: 'Sert rüzgâr kanatları zorlar. Önceden durdurursan arızalanmazlar ama o sırada elektrik üretmezler.',
+    durdu: 'Ekip, fırtına gelmeden kanatları sırayla durduracak.',
+    vazgecti: 'Kanatlar dönmeye devam ediyor. Fırtınada bazıları arızalanabilir.',
+    korudu: 'Kanatları önceden durdurdun, hiçbiri arızalanmadı.',
+    kirildi: 'Bazı kanatlar fırtınada arızalandı, ekip onarıyor. Bir dahakine önceden durduralım.',
+    gec: 'Ekip hepsine yetişemedi, bazı kanatlar arızalandı. Daha erken başlarsak hepsi yetişir.',
+    elektrik: 'Elektrik şimdi az, çünkü fırtına yüzünden bazı kanatlar duruyor. Yeniden dönünce elektrik geri gelecek.',
   },
   /** Kum torbası. */
   kum: {
@@ -125,10 +141,12 @@ export const FIRTINA_KART = {
   suYer: (n: number, kare: number) => `${n}. yol · ${kare} kare`,
   risk: ['Risk: az', 'Risk: orta', 'Risk: çok'],
   onlem: { depo: '🌧️', agac: '🌳', set: '🧱' }, onlemAd: { depo: 'Yağmur suyu toplama', agac: 'Ağaçlar', set: 'Kıyı seti' },
+  gul: { baslik: (ad: string) => `🌬️ ${ad}`, durdur: (n: number, hepsi: number) => (n < hepsi ? `✋ Durdur (${n} / ${hepsi} yetişir)` : '✋ Durdur'), vazgec: 'Vazgeç', hal: (n: number, hepsi: number) => `${n} / ${hepsi} durdu`,
+    yetmez: '⚡ Dururlarsa elektrik yetmeyebilir', secimDurdu: '✋ Fırtına için durduruldu', secimAriza: '🔧 Onarılıyor', ikon: '🔧' },
   korunur: 'Korunuyor', kum: (f: number) => `👷 Kum torbası · ${f} 🪙`, kumHal: (saat: number) => (saat > 0 ? `👷 ${saat} saat sonra hazır` : '👷 Hazır'), kumGec: '👷 Kum torbasına vakit yetmez', kur: '🧱 Önlem al',
   kapat: '🚧 Kapat', ac: 'Yolu aç', git: 'Göster',
   sonuc: { ikon: '📋', baslik: '📋 Fırtına geçti', dugme: 'Fırtınanın sonucu',
     vapur: '⛴️ Vapurlar', onceden: 'Önceden durdu ✅', kaptan: 'Yolcular ıslandı',
-    yol: '🚧 Kapatılan yol', araba: '🚗 Suda kalan araba', yok: 'Yok ✅', korunan: '🧱 Korunan yol', kum: '👷 Kum torbalı yol', gider: '🪙 Çekici gideri' },
+    yol: '🚧 Kapatılan yol', araba: '🚗 Suda kalan araba', yok: 'Yok ✅', korunan: '🧱 Korunan yol', kum: '👷 Kum torbalı yol', gul: '✋ Durdurulan kanat', ariza: '🔧 Arızalanan kanat', onarim: '🪙 Onarım gideri', gider: '🪙 Çekici gideri' },
   islakAd: 'Fırtınada ıslananlar', islakIkon: '☔',
 };

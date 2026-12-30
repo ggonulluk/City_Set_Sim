@@ -1220,3 +1220,6 @@ Fırtınayı üç dakika önce bilmek güzel; ama o sürede yapabileceğin farkl
 
 ## 480. Hızı sınırlamak, sonucu sınırlamak değildir
 Aileler sırayla taşınınca ilk ay dörtte bir kalabalık oluyor, ama üçüncü yılda şehir aynı büyüklüğe geliyor. Çünkü sınır musluğun genişliğini değiştiriyor, kovanın boyunu değil. Şehrin son büyüklüğünü iş, su ve hizmet belirler. Bir sistemde "ne kadar hızlı" ile "en çok ne kadar" ayrı sorulardır; birini değiştirirken ötekini bozup bozmadığını ölçmek gerekir.
+
+## 481. Bilginin değeri, onunla yapabildiğin iş kadardır
+Fırtınayı bir gün önceden bilmek, tek dokunuşluk bir önlem için bir işe yaramıyordu: son dakikada da basılabiliyordu. Önlem zaman isteyince aynı bilgi değer kazandı. Bir oyunda "erken uyarı" satmak istiyorsan önce hazırlığı uzun süren bir iş koymalısın.

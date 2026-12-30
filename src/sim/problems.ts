@@ -44,6 +44,7 @@ function problems(w: World, introsDone: Set<string>): SorunGorev[] {
   const { su, elektrik } = w.supply;
   // 1) Su ve elektrik yetmiyor
   for (const [k, s] of [['su', su], ['elektrik', elektrik]] as const) {
+    if (k === 'elektrik' && w.elektrikFirtina) continue; // güller fırtına yüzünden duruyor: yeni kaynak gerekmez
     if (w.population < 20 || oran(s) >= SORUN.kaynakEsik) continue;
     out.push({
       id: `sorun-${k}`, tur: k, ikon: IHTIYAC_BILGI[k].ikon, metin: k === 'su' && w.suUsta ? SU_YONETIM_METIN.yetmiyor : SORUN.metin[k],

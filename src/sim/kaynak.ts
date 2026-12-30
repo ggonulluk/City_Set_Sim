@@ -5,6 +5,7 @@ import type { Eylem } from '../data/eylem';
 import { HIZMETLER, type HizmetId } from '../data/hizmetler';
 import { KAYNAK, KAYNAK_METIN } from '../data/kaynak';
 import { KOY_METIN } from '../data/koy';
+import { FIRTINA_METIN } from '../data/firtina';
 import { ELEKTRIK_METIN, ELEKTRIK_MEVSIM } from '../data/elektrik';
 import { elektrikOner, elektrikYil } from './elektrik';
 import { TICKS_PER_HOUR, type World } from './world';
@@ -76,6 +77,7 @@ export function kaynakBilgi(w: World, id: KaynakId): KaynakBilgi {
   const M = KAYNAK_METIN, bakimli = (soz: string, b: KaynakBilgi['bosa']) => (b?.bakim ? `${soz} ${M.bakim}` : soz);
   if (id === 'su' || id === 'elektrik') {
     const { uretim, tuketim } = w.supply[id], az = uretim < tuketim;
+    if (id === 'elektrik' && w.elektrikFirtina) return { id, uretim, istenen: tuketim, durum: 'az', soz: FIRTINA_METIN.gul.elektrik };
     if (id === 'elektrik' && ELEKTRIK_MEVSIM.acik && w.ekoUsta && w.elkGecis !== null) {
       const y = elektrikYil(w), oner = elektrikOner(w), sonra = !az && w.elektrikUsta && y.enAz < tuketim, E = ELEKTRIK_METIN;
       return {

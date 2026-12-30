@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FIRTINA, FIRTINA_METIN } from '../src/data/firtina';
 import { HAVA } from '../src/data/hava';
 import { susVar } from '../src/data/suslar';
@@ -47,7 +47,9 @@ const agacla = (w: World, y: SuYeri) => {
   for (let j = b - 4; j <= b + 4; j++) for (let i = a - 4; i <= a + 4; i++) if (n < FIRTINA.onlem.agac && w.inBounds(i, j)) { w.terrain.trees.push({ ...w.terrain.trees[0], x: i + 0.5, z: j + 0.5 }); n++; }
   w.version.trees++;
 };
-afterEach(() => { FIRTINA.onlem.acik = true; });
+// Rüzgâr gülü arızası (295) ayrı sınanır: tests/firtina-onlem.test.ts
+beforeEach(() => { FIRTINA.gul.acik = false; });
+afterEach(() => { FIRTINA.onlem.acik = FIRTINA.gul.acik = true; });
 
 describe('kıyı seti ve önlemler (SORULAR 262, 4. adım)', () => {
   it('kıyı seti yalnızca su kenarına kurulur, yolla bir arada durur; Yık yalnızca onu kaldırır', () => {

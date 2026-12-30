@@ -110,7 +110,7 @@ it('okunan sabit metinlerin hepsi seslendirme listesinde (bütün çağlar)', ()
   { const { gecisKart: _, ...okunan } = SU_YONETIM_METIN; agac('suYonetim', okunan); for (const x of Object.values(okunan.depo)) bak('depo', x); for (const x of [okunan.gerekir, okunan.barajYeter, okunan.kaynakYeter, okunan.yerYok, okunan.kilitli]) bak('su gerek', `Su herkese yetiyor 👍. ${okunan.dereAz}. ${x}.`); for (const x of Object.values(okunan.oner)) { bak('su dokun', `💧 ${okunan.yetmiyor}. ${x}`); bak('su kart', `${okunan.yetmiyor}. ${okunan.dereAz}. ${x}`); } }
   for (const x of [FIRTINA_METIN.oldu, FIRTINA_METIN.olduKar]) for (const y of [FIRTINA_METIN.vapur.onceden, FIRTINA_METIN.vapur.kaptan]) bak('firtina vapur', `${x} ${y}`);
   bak('firtina bitti', `${FIRTINA_METIN.bitti} ${FIRTINA_METIN.vapur.acildi} ${FIRTINA_METIN.su.cekici}`);
-  for (const x of Object.values(FIRTINA_METIN.kum)) bak('kum', x);
+  for (const x of [...Object.values(FIRTINA_METIN.kum), ...Object.values(FIRTINA_METIN.gul)]) bak('firtina onlem', x);
   bak('bando', BANDO_METIN.haber); bak('bando dokun', BANDO_METIN.tanitim);
   for (const o of TAKVIM) for (const x of [o.haberBas, o.eskiAd?.haberBas, o.haberBit]) if (x) bak(`takvim ${o.id}`, x);
   for (const [k, x] of Object.entries(KENT_MEYDANI_METIN)) bak(`meydan ${k}`, x);

@@ -12,11 +12,13 @@ Eskiden 1,5 dakika önce haber almak da yetiyordu; teknoloji merkezinin fırtın
 
 - **👷 Kum torbası** (`FIRTINA.kum`): bir yol 4 oyun saati (1 dakika), kare başına 15 🪙. Yol açık kalır, su basmaz, fırtına geçince kalkar.
 
-| Haber | Kaç saat önce | Yetişen yol |
-|---|---|---|
-| Hiçbir şey yok | en çok 6 | 0 (su basacak yer önceden bilinmiyor) |
-| Teknoloji merkezi | en çok 12 | 2, ilk dakikada karar verilirse |
-| Uydu | en çok 24 | 2, rahat |
+- **✋ Rüzgâr gülü** (`FIRTINA.gul`): durdurulmayan her 3 gülden biri arızalanır, fırtınadan sonra 24 saat (bir ay) daha üretmez, onarımı 150 🪙. Bir gül 2 saatte durur; durunca fırtına bitene kadar elektrik üretmez. Elektrik yalnızca bu yüzden azsa oyun yeni santral önermez.
+
+| Haber | Kaç saat önce | Yetişen yol | Yetişen gül |
+|---|---|---|---|
+| Hiçbir şey yok | en çok 6 | 0 (su basacak yer önceden bilinmiyor) | 2-3 |
+| Teknoloji merkezi | en çok 12 | 2, ilk dakikada karar verilirse | 5-6 |
+| Uydu | en çok 24 | 2, rahat | 11-12 |
 
 ## Kime
 Yalnızca 12+ ve bütçeli oyun (🪙 Şehir Başkanı ve 🧭 Usta Başkan). Serbest Kur’da, 5-8 ve 9-11 yaşta, Görev Modu’nda ve hava olayları kapalıyken hiç çıkmaz. Kimse yaralanmaz, bina yıkılmaz.

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FIRTINA, FIRTINA_METIN } from '../src/data/firtina';
 import { HAVA } from '../src/data/hava';
 import { AracTuru, GOREV_ARACI } from '../src/data/araclar';
@@ -31,7 +31,9 @@ const kostur = (w: World, son: number, her: () => void = () => {}, haber: string
   return haber;
 };
 const hazir = (w: World, once = 3): Firtina => { const f = bul(w, yagmurlu(w)); git(w, f.bas * HAVA.dilim - once); w.step(); w.events.news.length = 0; return f; };
-afterEach(() => { FIRTINA.su.acik = true; });
+// Rüzgâr gülü arızası (295) ayrı sınanır: tests/firtina-onlem.test.ts
+beforeEach(() => { FIRTINA.gul.acik = false; });
+afterEach(() => { FIRTINA.su.acik = FIRTINA.gul.acik = true; });
 
 describe('fırtınada su basan yollar (SORULAR 262, 3. adım)', () => {
   it('yerler: suya yakın, alçak, işlek, birbirinden uzak; en çok iki tane', () => {

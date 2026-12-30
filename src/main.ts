@@ -207,7 +207,7 @@ import { otobusBilgi } from './sim/otobuslerim';
 import { OtobusKart } from './ui/otobusKart';
 import { onlemEylem } from './sim/suBasan';
 import { FirtinaKart, firtinaVeri } from './ui/firtinaKart';
-import { FIRTINA_METIN } from './data/firtina';
+import { FIRTINA_KART, FIRTINA_METIN } from './data/firtina';
 import { FOTO, FOTO_METIN } from './data/foto';
 import { uyduKamera, FotoAlbum, ciftYeri, fotoKesim, type FotoKamera, type YeniFoto } from './ui/foto';
 import { FotoKart } from './ui/fotoKart';
@@ -345,7 +345,7 @@ let seenNeeds = -1;
 /** Simge atlası: eksik hizmetler + ileride altyapı ve olaylar. */
 // Olay simgeleri ve altındaki işaretler tanımlardan: yeni olay eklenince atlasa kendiliğinden girer
 const ICONS = [...new Set([...IHTIYAC_LISTESI.map((k) => IHTIYAC_BILGI[k].ikon), '🐾', '⚠️', '📍', '🛣️', '❓', '🚨',
-  ...[...Object.values(OLAYLAR), YAPRAK_OLAY].flatMap((d) => [d.ikon, d.aracIkon, HIZMETLER[d.hizmet].ikon]), ...Object.values(BOS_IKON)])];
+  ...[...Object.values(OLAYLAR), YAPRAK_OLAY].flatMap((d) => [d.ikon, d.aracIkon, HIZMETLER[d.hizmet].ikon]), ...Object.values(BOS_IKON), FIRTINA_KART.gul.ikon])];
 
 function pickTile(ndc: THREE.Vector2) {
   raycaster.setFromCamera(ndc, rig.camera);
@@ -1150,7 +1150,7 @@ function select(t: { i: number; j: number } | null, sessiz = false): void {
   const ayni = b ? kurulanlar(world, b.service!) : [];
   const cati = depoCati(b);
   const koy = muhtarBilgi(), takim = takimBilgi(world, b ?? undefined), uzay = uzayKartBilgi(b);
-  hud.showSelection({ sabit: !!b?.gol, tatbikat: r.kind === 'sus' && r.id === 'toplanma' && TOPLAN.acik && !toplanmaAlani(world, world.idx(t!.i, t!.j)).eksik, ikon: info.ikon, ad: info.ad, koy, takim, uzay, kargo, depo: cati ? SU_YONETIM_KART.cati(cati.catilar.length, cati.ortak) + (cati.catilar.length ? SU_YONETIM_KART.oran(Math.round(cati.oran * 100)) : '') : r.kind === 'sus' && r.id === 'toplanma' ? toplanmaSatir(world.idx(t!.i, t!.j)) : world.elektrikUsta && (b?.service === 'gunes' || b?.service === 'ruzgar') ? ELEKTRIK_KART.secim(Math.round(elektrikPayi(b.service, world.ay) * 100)) : undefined, calisan: b ? world.hizmetIsi.get(b) ?? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
+  hud.showSelection({ sabit: !!b?.gol, tatbikat: r.kind === 'sus' && r.id === 'toplanma' && TOPLAN.acik && !toplanmaAlani(world, world.idx(t!.i, t!.j)).eksik, ikon: info.ikon, ad: info.ad, koy, takim, uzay, kargo, depo: cati ? SU_YONETIM_KART.cati(cati.catilar.length, cati.ortak) + (cati.catilar.length ? SU_YONETIM_KART.oran(Math.round(cati.oran * 100)) : '') : r.kind === 'sus' && r.id === 'toplanma' ? toplanmaSatir(world.idx(t!.i, t!.j)) : b && world.gulAriza.has(world.idx(b.i, b.j)) ? FIRTINA_KART.gul.secimAriza : b && world.gulBagli.has(world.idx(b.i, b.j)) ? FIRTINA_KART.gul.secimDurdu : world.elektrikUsta && (b?.service === 'gunes' || b?.service === 'ruzgar') ? ELEKTRIK_KART.secim(Math.round(elektrikPayi(b.service, world.ay) * 100)) : undefined, calisan: b ? world.hizmetIsi.get(b) ?? HIZMETLER[b.service!].calisan : 0, bul: b ? { sira: ayni.indexOf(b) + 1, adet: ayni.length } : undefined });
   if (cati && !sessiz) depoParlat(cati);
   if (sessiz) return; // 🔍 ile gezerken aynı ad her adımda yeniden okunmasın
   // Not 83: ad 🏗️ Yapım ile, ipucu 💡 İpuçları ile; ipucu ilk birkaç kez okunur, sonra kendiliğinden susar
@@ -2775,6 +2775,13 @@ firtinaKart.onSu = (no, kapat) => {
   speech.say(kapat ? FIRTINA_METIN.su.kapatti : FIRTINA_METIN.su.acti, true);
   firtinaTazele();
 };
+firtinaKart.onGul = (dur) => {
+  if (!world.gulDurdur(dur)) return;
+  dirty = true;
+  sound.play('tik');
+  speech.say(dur ? FIRTINA_METIN.gul.durdu : FIRTINA_METIN.gul.vazgecti, true);
+  firtinaTazele();
+};
 firtinaKart.onKum = (no) => {
   const s = world.kumDiz(no), M = FIRTINA_METIN.kum;
   if (!s) return;
@@ -3593,6 +3600,7 @@ function kare(now: number): void {
       spots.push({ ...sp, icon: '🛣️', size: 1.3 });
       ihtiyacSpots.push({ ...sp, i: b.i, j: b.j });
     }
+    for (const k of world.gulAriza.keys()) { const b = world.buildings.get(k); if (b) spots.push({ x: b.i + 0.5, y: ustu(b, 0.6), z: b.j + 0.5, icon: FIRTINA_KART.gul.ikon, size: 1.3 }); } // SORULAR 295
     // Not 59: uzun süredir boş kalan bölge karesinde soluk (küçük) neden simgesi; hücrede başka simge yoksa
     const dolu = new Set([...cells.keys(), ...evKeys]);
     for (const b of bosSimgeler(world)) {
