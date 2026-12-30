@@ -1214,3 +1214,6 @@ Yüksek vergi eskiden her şehirden 12 kişi eksiltiyordu: 100 kişilik kasabada
 
 ## 478. Yumurtaları iki sepete koymak
 Güneş paneli kışın, rüzgâr gülü yazın zayıf. Tek başına ikisi de yılın bir bölümünde yetmez; birlikte neredeyse hiç dalgalanmazlar. Çünkü zayıf zamanları aynı ana denk gelmiyor. Buna çeşitlendirme denir. Dondurmacının kışın salep satması da, birikimi tek yere koymamak da aynı fikirdir. İşe yaraması için önemli olan sayının çokluğu değil, parçaların farklı zamanlarda zorlanmasıdır: iki ayrı güneş paneli çeşit sayılmaz.
+
+## 479. Bilgi, ancak bir kararı değiştiriyorsa değerlidir
+Fırtınayı üç dakika önce bilmek güzel; ama o sürede yapabileceğin farklı bir şey yoksa bilginin parası da yoktur. Uzmanlar buna bilginin değeri der: bilerek verdiğin kararın sonucu ile bilmeden verdiğinin sonucu arasındaki fark. Bir uyarıyı değerli yapmak için onu daha erken vermek yetmez, erken davranana yapacak bir iş de vermek gerekir.
