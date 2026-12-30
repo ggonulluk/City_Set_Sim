@@ -55,7 +55,8 @@ export function nedenAt(w: World, i: number, j: number): NedenGorunum | null {
     return kaynak ? { bina, kaynak, halka: null, tur: 'ucak' } : null;
   }
   if (ne === 'paketUzak' || ne === 'paketAz' || ne === 'paketDolu') {
-    const kaynak = enYakin(w, bina, (x) => x.service === 'kargo' && w.serviceConnected(x));
+    const depo = w.paketDepoOf(w.idx(b.i, b.j));
+    const kaynak = depo ? merkez(depo) : enYakin(w, bina, (x) => x.service === 'kargo' && w.serviceConnected(x));
     // Kamyonet eklemek yetiyorsa iş depoda: yalnızca ok. Uzaksa ya da depo doluysa yeni deponun yeri: halka
     if (ne === 'paketAz') return kaynak ? { bina, kaynak, halka: null, tur: 'paket' } : null;
     return { bina, kaynak, halka: { ...bina, r: KARGO.yaricap }, tur: 'paket' };

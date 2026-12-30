@@ -21,8 +21,11 @@ export const NEDEN_METIN = {
   uzak: 'Turuncu ok en yakın yapıyı gösteriyor. Oradan buraya yetişemiyor.',
   halka: 'Yeşil halkanın içine kurarsan yetişir.',
   ucak: 'Turuncu ok sesin geldiği havalimanını gösteriyor.',
-  paket: 'Turuncu ok en yakın kargo deposunu gösteriyor.',
+  paket: 'Turuncu ok kargo deposunu gösteriyor.',
 };
+
+/** Yalnızca ekranda (okunmaz): halka deponun menzili sanılıyordu (SORULAR 298). */
+export const NEDEN_KART = { halka: '🟢 Halka bu binanın çevresi: yapıyı içine kur.' };
 
 export const KUMBARA_METIN = {
   gelen: 'Gelen',

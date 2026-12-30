@@ -112,7 +112,7 @@ import { rozetOku, rozetYaz, yatirimOku, yatirimYaz } from './ui/yatirimDepo';
 import { CAGRILAR, MERKEZ_KART, MERKEZ_METIN, MERKEZ_ODA, SEHIR_SAHNE, YONET, YONET_METIN } from './data/merkez';
 import { SehirYonetim } from './sim/yonetim';
 import { nedenAt } from './sim/neden';
-import { NEDEN_AYAR, NEDEN_METIN } from './data/neden';
+import { NEDEN_AYAR, NEDEN_KART, NEDEN_METIN } from './data/neden';
 import { ERISIM_METIN, type ErisimOge } from './data/refah';
 import { erisimAlani, evEksik } from './sim/refah';
 import { EKRAN_MOLA, MOLA_METIN } from './data/mola';
@@ -846,7 +846,12 @@ input.onTap = (ndc) => {
   // Not 71: ihtiyaç simgesine ya da binasına dokununca ne istediği (seçim kartının sesinden sonra söylenir)
   const yer = simge ?? t;
   const ih = yer ? ihtiyacAt(world, yer.i, yer.j) : null;
-  if (ih) hud.say(ih.tur === 'bos' ? BOS_METIN.neden[ih.neden] : ih.ne === 'ekmek' ? `🍞 ${KOY_METIN[world.ekmekSoz()]}` : ih.ne === 'su' && world.suUsta ? `💧 ${SU_YONETIM_METIN.yetmiyor}. ${SU_YONETIM_METIN.oner[world.suOner()]}` : ih.ne === 'saglik' ? cagaGore(IHTIYAC_ACIKLAMA.saglik, world.cag) : IHTIYAC_ACIKLAMA[ih.ne], -1, -1, null);
+  const ng = yer && ih?.tur === 'ihtiyac' ? nedenAt(world, yer.i, yer.j) : null;
+  if (ih) {
+    const s = ih.tur === 'bos' ? BOS_METIN.neden[ih.neden] : ih.ne === 'ekmek' ? `🍞 ${KOY_METIN[world.ekmekSoz()]}` : ih.ne === 'su' && world.suUsta ? `💧 ${SU_YONETIM_METIN.yetmiyor}. ${SU_YONETIM_METIN.oner[world.suOner()]}` : ih.ne === 'saglik' ? cagaGore(IHTIYAC_ACIKLAMA.saglik, world.cag) : IHTIYAC_ACIKLAMA[ih.ne];
+    // SORULAR 298: halka deponun menzili sanılıyordu; ne olduğu balonda da yazar (sesi aşağıda ayrıca okunur)
+    hud.say(ng?.halka ? `${s}. ${NEDEN_KART.halka}` : s, -1, -1, null, undefined, s);
+  }
   // Not 114: köyün dışında kalmış tarım yapısı (eski kayıt) yarı ürün verir, nedeni söylenir
   const tb = t ? world.buildingAt(t.i, t.j) : undefined;
   if (tb && !world.koyde(tb)) hud.say(KOY_METIN.disarida, -1, -1, null);
@@ -857,7 +862,6 @@ input.onTap = (ndc) => {
   // Not 114, 3. aşama: ambara dokununca doluluğu söylenir
   if (tb?.service === 'ambar') hud.say([KOY_METIN.ambarBos, KOY_METIN.ambarYarim, KOY_METIN.ambarDolu][world.ambarDurum()], -1, -1, null);
   // Yaşayan şehir E: derdin nedeni okla (en yakın yapı) ve halkayla (buraya kurarsan yetişir) gösterilir
-  const ng = yer && ih?.tur === 'ihtiyac' ? nedenAt(world, yer.i, yer.j) : null;
   nedenView.show(ng, world.terrain, performance.now() / 1000, NEDEN_AYAR.sure, Math.max(1, rig.viewH / 16)); // uzakta kalın çiz, seçilsin
   if (ng) {
     const ek = ng.tur === 'uzak' ? [ng.kaynak ? NEDEN_METIN.uzak : '', ng.halka ? NEDEN_METIN.halka : ''] : [ng.kaynak || ng.tur !== 'paket' ? NEDEN_METIN[ng.tur] : '', ng.halka ? NEDEN_METIN.halka : ''];

@@ -1226,3 +1226,7 @@ Fırtınayı bir gün önceden bilmek, tek dokunuşluk bir önlem için bir işe
 
 ## 482. Hata mesajı tahmin değil, neden söylemeli
 "İtfaiye yok" cümlesi, araç yola çıkamayınca da söyleniyordu; oyuncu da çözümü yanlış yerde, yeni itfaiye kurmakta arardı. Bir işlem birkaç ayrı nedenle başarısız olabiliyorsa her nedenin kendi mesajı olmalı.
+
+## 483. Menzil nereden ölçülür?
+
+Bir çember çizdiğinde iki soru vardır: çemberin merkezi kim, uzaklık nereye kadar ölçülüyor? Oyun halkayı evin çevresine çiziyordu ama deponun ortasına kadar ölçüyordu; kenarı halkanın içinde duran depo bu yüzden "uzak" sayılıyordu. Ayrıca oyuncu halkayı deponun menzili sanıyordu. Ders: ekranda gösterilen sınır ile hesapta kullanılan sınır aynı olmalı ve ne olduğu yazmalı.

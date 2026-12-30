@@ -2516,9 +2516,10 @@ export class Hud {
     this.newsSoz = soz; this.newsKim = kim;
     el.textContent = this.newsAt ? `${text} 📍` : this.newsEylem ? `${text} ${YARDIM_METIN.gotur}` : text;
     el.hidden = false;
+    el.classList.toggle('uzun', text.length > 110);
     el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
     clearTimeout(this.newsTimer);
-    this.newsTimer = window.setTimeout(() => { el.hidden = true; }, this.newsEylem ? 9000 : this.newsAt ? 5000 : 3200);
+    this.newsTimer = window.setTimeout(() => { el.hidden = true; }, this.newsEylem ? 9000 : text.length > 110 ? 8000 : this.newsAt ? 5000 : 3200);
     this.onSpeak(soz, false, kim, tur ?? undefined);
   }
 

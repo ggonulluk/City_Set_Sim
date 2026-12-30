@@ -550,6 +550,8 @@ export class World {
   paketBekleyen = new Set<number>();
   /** Bekleyen binanın deposu (kare anahtarı); yoksa hiçbir depo oraya yetişmiyor. */
   private paketDepo = new Map<number, number>();
+  /** Bekleyen binanın işine bakan depo; hiçbiri yetişmiyorsa undefined. */
+  paketDepoOf(key: number): Building | undefined { const d = this.paketDepo.get(key); return d === undefined ? undefined : this.buildings.get(d); }
   /** Paket neden gelmiyor (SORULAR 189): depo uzak, kamyonet az ya da depo en çok kamyonetle bile dolu. Çözümleri farklı. */
   paketNeden(key: number): 'paketUzak' | 'paketAz' | 'paketDolu' {
     const d = this.paketDepo.get(key);
@@ -3763,7 +3765,7 @@ export class World {
   kargoHesap(): void {
     const depolar = [...this.buildings.entries()].filter(([, b]) => b.service === 'kargo' && this.serviceConnected(b));
     const durum = new Map<number, { istek: number; kapasite: number; bekleyen: number }>();
-    const liste = new Map<number, { k: number; d: number; n: number }[]>();
+    const liste = new Map<number, { k: number; d: number; n: number; sira: number[] }[]>(), kalanlar = new Map<number, number>();
     for (const [k] of depolar) { durum.set(k, { istek: 0, kapasite: this.kamyonetOf(k) * KARGO.kamyonetBasi, bekleyen: 0 }); liste.set(k, []); }
     const bekleyen = new Set<number>();
     this.paketDepo.clear();
@@ -3773,22 +3775,39 @@ export class World {
       const n = (b.zone === Zone.Commercial ? KARGO.istek.ticaret : KARGO.istek.konut)[b.level - 1];
       if (!n) continue;
       istek += n;
-      let best = -1, bd = Infinity;
+      // SORULAR 298: menzil deponun kenarına ölçülür (ortasına değil); yeşil halkaya değen depo yetişir
+      const yakin: { dk: number; d: number; orta: number }[] = [];
       for (const [dk, d] of depolar) {
-        const s = (d.w ?? 1) / 2, dist = Math.hypot(b.i + 0.5 - d.i - s, b.j + 0.5 - d.j - s);
-        if (dist <= KARGO.yaricap && dist < bd) { bd = dist; best = dk; }
+        const w = d.w ?? 1, h = d.d ?? w, x = b.i + 0.5, z = b.j + 0.5;
+        const dist = Math.hypot(Math.max(d.i - x, 0, x - d.i - w), Math.max(d.j - z, 0, z - d.j - h));
+        if (dist <= KARGO.yaricap) yakin.push({ dk, d: dist, orta: Math.hypot(x - d.i - w / 2, z - d.j - h / 2) });
       }
-      if (best < 0) { bekleyen.add(k); uzak++; continue; }
-      liste.get(best)!.push({ k, d: bd, n });
+      if (!yakin.length) { bekleyen.add(k); uzak++; continue; }
+      yakin.sort((a, c) => a.orta - c.orta);
+      const best = yakin[0].dk;
+      liste.get(best)!.push({ k, d: yakin[0].orta, n, sira: yakin.map((x) => x.dk) });
       durum.get(best)!.istek += n;
     }
+    const tasan: { k: number; n: number; sira: number[] }[] = [];
     for (const [dk, l] of liste) {
-      const s = durum.get(dk)!;
-      let kalan = s.kapasite;
+      let kalan = durum.get(dk)!.kapasite;
       l.sort((a, b) => a.d - b.d || a.k - b.k);
       for (const x of l) {
-        if (kalan >= x.n) { kalan -= x.n; teslim += x.n; } else { bekleyen.add(x.k); this.paketDepo.set(x.k, dk); s.bekleyen++; }
+        if (kalan >= x.n) { kalan -= x.n; teslim += x.n; } else tasan.push(x);
       }
+      kalanlar.set(dk, kalan);
+    }
+    // SORULAR 298: en yakın depo doluysa menzildeki boş depo getirir; o da yoksa kamyonet eklenebilecek depo gösterilir
+    for (const x of tasan) {
+      const ilk = x.sira[0], bos = x.sira.find((dk) => kalanlar.get(dk)! >= x.n);
+      if (bos !== undefined) {
+        kalanlar.set(bos, kalanlar.get(bos)! - x.n); teslim += x.n;
+        durum.get(ilk)!.istek -= x.n; durum.get(bos)!.istek += x.n;
+        continue;
+      }
+      const dk = x.sira.find((q) => this.kamyonetOf(q) < KARGO.enCok) ?? ilk;
+      if (dk !== ilk) { durum.get(ilk)!.istek -= x.n; durum.get(dk)!.istek += x.n; }
+      bekleyen.add(x.k); this.paketDepo.set(x.k, dk); durum.get(dk)!.bekleyen++;
     }
     this.kargo = { istek, teslim, uzak, depolar: durum };
     if (bekleyen.size !== this.paketBekleyen.size || [...bekleyen].some((k) => !this.paketBekleyen.has(k))) this.version.needs++;

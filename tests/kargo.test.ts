@@ -130,4 +130,28 @@ describe('kargo yönetimi (Not 37)', () => {
     const y = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
     expect(y.kamyonetOf(d)).toBe(KARGO.baslangic + 2);
   });
+
+  it('halkaya kenarı değen depo yetişir, bir kare ötesi yetişmez (SORULAR 298)', () => {
+    const w = town(), d = depo(w, 10); // 10-11. sütun
+    const sinir = dukkan(w, 25, 31), oteki = dukkan(w, 26, 31); // kenara 13,5 ve 14,5
+    w.kargoHesap();
+    expect(w.paketBekleyen.has(sinir)).toBe(false); expect(w.paketBekleyen.has(oteki)).toBe(true);
+    expect(w.kargo.depolar.get(d)!.istek).toBe(KARGO.istek.ticaret[2]);
+    expect(ihtiyacAt(w, 26, 31)).toMatchObject({ ne: 'paketUzak' });
+  });
+
+  it('en yakın depo doluysa menzildeki boş depo getirir; ikisi de doluysa kamyonet eklenebilecek depo gösterilir', () => {
+    const w = town(), d1 = depo(w, 20), d2 = depo(w, 30);
+    w.kamyonetAyarla(d1, -1);
+    const n = Math.floor(KARGO.kamyonetBasi / KARGO.istek.ticaret[2]) + 3, keys = Array.from({ length: n }, (_, k) => dukkan(w, 16 + k, 29));
+    w.kargoHesap();
+    expect(w.paketBekleyen.size).toBe(0); expect(w.kargo.teslim).toBe(w.kargo.istek);
+    expect([d1, d2].reduce((s, k) => s + w.kargo.depolar.get(k)!.istek, 0)).toBe(w.kargo.istek);
+    w.kamyonetAyarla(d2, -1);
+    for (let q = 0; q < 6; q++) w.kamyonetAyarla(d1, 1); // yakın olan en çokta, öbürü bire düşük
+    for (let j = 24; j < 29; j++) for (let k = 0; k < 12; k++) keys.push(dukkan(w, 14 + k, j));
+    w.kargoHesap();
+    const b = keys.find((k) => w.paketBekleyen.has(k) && w.paketNeden(k) === 'paketAz')!;
+    expect(b).toBeDefined(); expect(w.idx(w.paketDepoOf(b)!.i, w.paketDepoOf(b)!.j)).toBe(d2);
+  });
 });
