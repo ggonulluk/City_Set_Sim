@@ -207,6 +207,8 @@ import { otobusBilgi } from './sim/otobuslerim';
 import { OtobusKart } from './ui/otobusKart';
 import { onlemEylem } from './sim/suBasan';
 import { FirtinaKart, firtinaVeri } from './ui/firtinaKart';
+import { KasabaKart, durakSoz } from './ui/kasabaKart';
+import { KASABA } from './data/kasaba';
 import { FIRTINA_KART, FIRTINA_METIN } from './data/firtina';
 import { FOTO, FOTO_METIN } from './data/foto';
 import { uyduKamera, FotoAlbum, ciftYeri, fotoKesim, type FotoKamera, type YeniFoto } from './ui/foto';
@@ -2986,7 +2988,23 @@ function surusKare(dt: number, time: number): void {
   const m = s.bekle ? SURUS_METIN[s.bekle === 'kapi' ? 'bekle' : s.bekle] : surusMetin;
   surusKart.goster({ yerler: s.hedefler.map((h) => ({ ikon: hizmetIkon(h.hizmet, world.cag), ad: hizmetAd(h.hizmet, world.cag), gezildi: h.gezildi })), metin: s.bitti ? SURUS_METIN.bitti : m, bitti: s.bitti, serbest: surusSerbest });
 }
-const tekKart = new TekKart([durakKart.el, otobusKart.el, firtinaKart.el, ogrenKart.el, fotoKart.el, ...hud.bilgiKartlari(), ...hudRoot.querySelectorAll<HTMLElement>('.advisor, .soundpanel')]);
+const kasabaKart = new KasabaKart(hudRoot);
+kasabaKart.onButce = () => { sound.play('tik'); hud.butceAc(); };
+const tekKart = new TekKart([kasabaKart.el, durakKart.el, otobusKart.el, firtinaKart.el, ogrenKart.el, fotoKart.el, ...hud.bilgiKartlari(), ...hudRoot.querySelectorAll<HTMLElement>('.advisor, .soundpanel')]);
+/** Durak kartı (SORULAR 294): oyuncu bir şeyle uğraşmıyorken, başka kart ve ders yokken açılır. */
+let sonDokunus = 0, durakSon = -Infinity;
+for (const ad of ['pointerdown', 'wheel', 'keydown'] as const) window.addEventListener(ad, () => { sonDokunus = performance.now() / 1000; }, { capture: true, passive: true });
+function kasabaDurakBak(t: number): void {
+  const n = world.kasabaDurak, D = KASABA.durak;
+  if (n < 0 || t - sonDokunus < D.sessiz || t - durakSon < D.ara || !tekKart.bos || speech.okuyor) return;
+  if (menu.isOpen || baslangic.isOpen || editTool !== null || surus || takip || gm() || world.mesgul || world.kalkis || anmaSurer() || ogretici.aktif || ders.aktif || tur.aktif) return;
+  if (world.events.bekleyenler().length) return; // önce yardım bekleyen olay
+  const b = world.budgetPerDay();
+  durakSon = t; world.durakGoren = n + 1; dirty = true;
+  kasabaKart.ac(n, D.nufus[n], b);
+  sound.play('sevinc');
+  oku('yapim', durakSoz(n, b));
+}
 /** Telefonda kart gösterilen yeri örter: 📍 basılınca kapanır. */
 function danismanCekil(): void {
   if (advisor.isOpen && hudRoot.classList.contains('alt-cubuk')) advisor.toggle();
@@ -3711,6 +3729,7 @@ function kare(now: number): void {
     if (anmaSurer()) hud.anmaSaat();
     document.body.style.background = `radial-gradient(ellipse at 50% 35%, #${day.skyTop.getHexString()} 0%, #${day.skyBottom.getHexString()} 100%)`;
     hud.gelis = world.gelisBilgi();
+    kasabaDurakBak(now / 1000);
     hud.setStats(world.population, world.demand, world.traffic.score, world.traffic.cars.length, waitingNeeds());
     hud.setRefah(world.refah);
     bulGuncelle();

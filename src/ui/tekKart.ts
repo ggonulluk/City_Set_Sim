@@ -24,5 +24,7 @@ export class TekKart {
   constructor(private kartlar: HTMLElement[]) {
     for (const k of kartlar) this.izleyici.observe(k, { attributes: true, attributeFilter: ['hidden'] });
   }
+  /** Hiçbir bilgi kartı açık değil. */
+  get bos(): boolean { return this.kartlar.every((k) => k.hidden); }
   kapat(): boolean { return acikKartiKapat(this.kartlar); }
 }

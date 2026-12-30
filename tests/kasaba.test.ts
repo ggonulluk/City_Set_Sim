@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { TICKS_PER_HOUR, World, Zone } from '../src/sim/world';
 import { GeriAl } from '../src/sim/undo';
-import { KASABA } from '../src/data/kasaba';
+import { KASABA, KASABA_METIN } from '../src/data/kasaba';
+import { durakHtml, durakSoz } from '../src/ui/kasabaKart';
 
 const AY = 24 * TICKS_PER_HOUR;
 const kare = (i: number, j: number, n: number, m: number): [number, number][] => Array.from({ length: n * m }, (_, k) => [i + (k % n), j + Math.floor(k / n)]);
@@ -15,7 +16,7 @@ function kur(sinir = true) {
   return w;
 }
 const yuru = (w: World, tik: number) => { for (let t = 0; t < tik; t++) w.step(); return w; };
-afterEach(() => { KASABA.acik = true; });
+afterEach(() => { KASABA.acik = KASABA.durak.acik = true; });
 
 describe('kasaba dönemi (SORULAR 294)', () => {
   it('ilk kişiler hemen, sonrakiler sırayla gelir; sınırsız şehir çok daha hızlıdır', () => {
@@ -53,5 +54,28 @@ describe('kasaba dönemi (SORULAR 294)', () => {
   it('kurulu serbest şehir bütçeli oyuna geçerken yavaşlamaz', () => {
     const w = kur(); w.mode = 'serbest'; yuru(w, 900); w.butceliyeGec(); expect(w.gelis).toBeNull();
     const b = kur(); b.mode = 'serbest'; b.butceliyeGec(); expect(b.gelis).not.toBeNull();
+  });
+
+  it('durak kartı 100, 250 ve 500 kişide birer kez sırası gelir; kayıt ve geri al yeniden çıkarmaz', () => {
+    const w = kur(); w.rekor = 99; expect(w.kasabaDurak).toBe(-1);
+    w.rekor = 100; expect(w.kasabaDurak).toBe(0);
+    const g = new GeriAl(); g.before(w); w.money -= 1; g.commit(w);
+    w.durakGoren = 1; expect(w.kasabaDurak).toBe(-1); expect(g.undo(w)!.durakGoren).toBe(1);
+    w.rekor = 700; expect(w.kasabaDurak).toBe(1); // hızlı büyüyen sırayla görür
+    expect(World.fromSave(JSON.parse(JSON.stringify(w.toSave()))).durakGoren).toBe(1);
+    w.durakGoren = 3; expect(w.kasabaDurak).toBe(-1);
+  });
+
+  it('durak kartı kapalıyken, hızlı başlangıçta, Serbest Kur’da ve 5-8 yaşta yoktur', () => {
+    const w = kur(); w.rekor = 300; KASABA.durak.acik = false; expect(w.kasabaDurak).toBe(-1); KASABA.durak.acik = true;
+    w.events.yas = 'kucuk'; expect(w.kasabaDurak).toBe(-1); w.events.yas = 'orta'; w.mode = 'serbest'; expect(w.kasabaDurak).toBe(-1);
+    const h = kur(false); h.rekor = 300; expect(h.kasabaDurak).toBe(-1);
+  });
+
+  it('kart bütçedeki sayıları gösterir; indirim bittiyse söz değişir', () => {
+    const w = yuru(kur(), 1200), b = w.budgetPerDay(), h = durakHtml(0, 100, b);
+    expect(h).toContain(`+${Math.round(b.calisan).toLocaleString('tr-TR')}`); expect(h).toContain('100 kişi');
+    expect(durakSoz(2, { ...b, indirim: 0, indirimOran: 0.17 })).toBe(KASABA_METIN.durak.denge); expect(durakSoz(2, { ...b, indirimOran: 0 })).toBe(KASABA_METIN.durak.dengeBitti);
+    expect(durakHtml(2, 500, { ...b, gelir: 10, gider: 30 })).toContain('−20');
   });
 });

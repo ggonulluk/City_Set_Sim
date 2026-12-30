@@ -1223,3 +1223,6 @@ Aileler sırayla taşınınca ilk ay dörtte bir kalabalık oluyor, ama üçünc
 
 ## 481. Bilginin değeri, onunla yapabildiğin iş kadardır
 Fırtınayı bir gün önceden bilmek, tek dokunuşluk bir önlem için bir işe yaramıyordu: son dakikada da basılabiliyordu. Önlem zaman isteyince aynı bilgi değer kazandı. Bir oyunda "erken uyarı" satmak istiyorsan önce hazırlığı uzun süren bir iş koymalısın.
+
+## 482. Hata mesajı tahmin değil, neden söylemeli
+"İtfaiye yok" cümlesi, araç yola çıkamayınca da söyleniyordu; oyuncu da çözümü yanlış yerde, yeni itfaiye kurmakta arardı. Bir işlem birkaç ayrı nedenle başarısız olabiliyorsa her nedenin kendi mesajı olmalı.

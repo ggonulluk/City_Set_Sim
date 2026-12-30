@@ -1,6 +1,6 @@
 # Kasaba dönemi: ilk ayları yavaşlatmak (SORULAR 294)
 
-**Durum (2026-12-30): A-F önerildiği gibi onaylandı. 1. adım ✅ (geliş sınırı, "aileler yolda", hızlı başlangıç; `docs/gorsel-kasaba.png`). Sırada 2. adım: durak kartları.** Taslak: `docs/gorsel-kasaba-taslak.png`.
+**Durum (2026-12-30): A-F önerildiği gibi onaylandı. 1. adım ✅ (geliş sınırı, "aileler yolda", hızlı başlangıç; `docs/gorsel-kasaba.png`). 2. adım ✅ (durak kartları; `docs/gorsel-kasaba-durak.png`).** Taslak: `docs/gorsel-kasaba-taslak.png`.
 
 ## Sorun
 Yeni ev çıkmasını yalnızca "istek" sınırlıyor, boş şehirde istek en yüksekte. Çok arsa boyayan oyuncu ilk ayda (6 dakika) 480 kişiye çıkıyor, sonraki 11 ayda yalnızca 130 kişi ekleniyor. Bakım indirimi, sırayla açılan yapılar ve görevler kasaba için kurulu, ama o dönem birkaç dakika sürüyor.
@@ -46,3 +46,14 @@ Oyunun ayrı bir kopyasında, `tam` planı, tohum 5 / 7, 12 ay. Deneme oyuncusu 
 - İlk ayda iş, kişiden çok (161 iş, 120 kişi): "işçi yok" uyarısı fazla çıkmamalı.
 - Fırtına, güneş paneli ve turizm nüfusa bağlı: hepsi yaklaşık yarım saat geç gelir.
 - Kapalıyken eski davranış birebir dönmeli (tek anahtar ve testi).
+
+## Durak kartları (2. adım)
+| Nüfus | Konu | Gösterdiği |
+|---|---|---|
+| 100 | Para nereden geliyor? | çalışan, iş yeri ve alışveriş vergisi |
+| 250 | Para nereye gidiyor? | bina bakımı, küçük kasaba indirimi, yol bakımı |
+| 500 | İndirim bitiyor, dengeyi kur | gelir, gider, kalan, indirim |
+
+- Sayılar o anki bütçeden gelir. Her kart şehir başına bir kez çıkar; geri al ve kayıt yeniden çıkarmaz.
+- Oyuncu 4 saniyedir dokunmuyorsa ve başka kart, ders, tur, menü, takip ya da yardım bekleyen olay yoksa açılır. İki kart arasında en az 1 dakika var.
+- Yalnızca kasabadan başlayan şehirde; hızlı başlangıçta ve eski şehirde yok. Kapatma: `KASABA.durak.acik`.

@@ -85,6 +85,7 @@ export class GeriAl {
     w.destekDevral(cur);
     w.ticaretDevral(cur); // bekleyen mal ve alım kararı da (SORULAR 255)
     w.gelisDevral(cur); // SORULAR 294
+    w.durakGoren = cur.durakGoren; // görülen durak kartı yeniden çıkmaz
     w.suDevral(cur); // baraj suyu ve geçiş yılı da saat gibi yerinde kalır (SORULAR 274)
     return w;
   }

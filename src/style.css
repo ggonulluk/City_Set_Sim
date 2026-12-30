@@ -1717,3 +1717,7 @@ html, body {
 .firkart .fsu > div small i.var { opacity: 1; filter: none; }
 .firkart .fsu > div em { font-style: normal; font-weight: 700; color: #23784a; }
 .firkart [data-onlem] { display: block; margin-top: 8px; }
+
+/* Kasaba durak kartı (SORULAR 294) */
+.kaskart .kkonu { margin: 0 0 4px; font-size: 15px; } .kaskart .kkonu small { color: #6a8494; }
+.kaskart .dsat { border-bottom: 1px solid #e3edf2; }

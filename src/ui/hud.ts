@@ -1363,6 +1363,8 @@ export class Hud {
 
   /** Çekmeceyi açık mı kapalı mı tutar (dışarıdan: Götür, atölye). */
   /** Üst bilgi kartları (Not 119): aynı anda biri açık olur, Esc kapatır. */
+  /** Bütçe kartını aç (açıksa dokunma). */
+  butceAc(): void { if (this.budgetEl.hidden) this.moneyEl.click(); }
   bilgiKartlari(): HTMLElement[] { return [this.budgetEl, this.dcard, this.rcard, this.scard, this.kcard, this.acard, this.gcard, this.ocard, this.ccard]; }
 
   openDrawer(on: boolean): void {

@@ -13,6 +13,7 @@ import { CAGRILAR, MERKEZ_METIN, YONET, YONET_METIN } from '../src/data/merkez';
 import { GOC_METIN } from '../src/data/goc';
 import { MAHYA_METIN } from '../src/data/mahya';
 import { FIRTINA_METIN } from '../src/data/firtina';
+import { KASABA_METIN } from '../src/data/kasaba';
 import { ELEKTRIK_METIN } from '../src/data/elektrik';
 import { SU_METIN } from '../src/data/su';
 import { EKONOMI_USTA_METIN } from '../src/data/ekonomiUsta';
@@ -104,7 +105,7 @@ it('okunan sabit metinlerin hepsi seslendirme listesinde (bütün çağlar)', ()
   agac('otel', OTEL_METIN); for (const x of [PAZAR_METIN.acik, PAZAR_METIN.kapali]) bak('pazar', `${x} ${PAZAR_METIN.urun}`); bak('pazar', PAZAR_METIN.musteriYok);
   for (const x of [GOC_METIN.haberGit, GOC_METIN.haberDon, GOC_METIN.dokun]) bak('goc', x);
   bak('mahya', MAHYA_METIN.haber);
-  agac('firtina', FIRTINA_METIN); agac('elektrik', ELEKTRIK_METIN);
+  agac('firtina', FIRTINA_METIN); agac('elektrik', ELEKTRIK_METIN); agac('kasaba', KASABA_METIN);
   for (const x of Object.values(SU_METIN.oneri)) bak('su oneri', `${SU_METIN.yetiyor}. ${x.replace('💡 ', '')}`);
   { const E = EKONOMI_USTA_METIN; agac('ekonomiUsta', E); for (const d of Object.values(E.durum)) for (const o of Object.values(E.ogut)) bak('ekonomi', `${d} ${o}`); }
   { const { gecisKart: _, ...okunan } = SU_YONETIM_METIN; agac('suYonetim', okunan); for (const x of Object.values(okunan.depo)) bak('depo', x); for (const x of [okunan.gerekir, okunan.barajYeter, okunan.kaynakYeter, okunan.yerYok, okunan.kilitli]) bak('su gerek', `Su herkese yetiyor 👍. ${okunan.dereAz}. ${x}.`); for (const x of Object.values(okunan.oner)) { bak('su dokun', `💧 ${okunan.yetmiyor}. ${x}`); bak('su kart', `${okunan.yetmiyor}. ${okunan.dereAz}. ${x}`); } }
