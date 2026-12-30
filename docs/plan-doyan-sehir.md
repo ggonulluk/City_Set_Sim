@@ -41,6 +41,17 @@ Ceza ve seçim kaybetme yok. Ödül para değil, kalıcı iz: dönem plaketi, ke
 - **Çevrimiçi olmadan:** karne küçük bir dosya ya da kodla paylaşılır; hesap, sunucu ve kişisel bilgi gerekmez. Dosya elle değiştirilebilir, bu yüzden arkadaş arası yarış içindir.
 - **Karar H:** puanın ağırlıkları. *Öneri: refah 40, geride kalan mahalle 20, trafik 15, nüfus 15, sağlam kasa 10. Deneme oyuncusunun şehirleriyle sınanır: hizmetsiz şehir en altta çıkmıyorsa ağırlıklar yanlıştır.*
 
+#### Genel karne taslağı (2026-12-30, docs/gorsel-karne-taslak.png)
+Tek başına yapılabilir, dönem sözlerini beklemez. Kod yok, onay bekliyor.
+- **Dört ekran:** Şehir karnem (ortalama, çizgi, beş ölçü, en çok puan bekleyen yer), Yıl yıl, Karne yarışı, Yarış kur.
+- **Ölçüm** (deneme oyuncusu, tohum 5, 48 ay, önerilen ağırlıklar): hizmetli şehir 48, pazar yığan 43, su ve elektrikten başka hizmeti olmayan 38. Hizmetsiz şehir 41.081 🪙 biriktirdiği hâlde sonuncu. Tek tohum.
+- **Görülen zayıflıklar:** sağlam kasa üçünde de 10/10, bu ölçümde ayırt etmedi. Geride kalan mahalle fabrikadan uzaksa hiçbir şey yapılmadan 5 puan alıyor. Trafik refahın içinde de sayılıyor, etkisi iki kez.
+- **Karar I. Yer?** *Öneri: 📊 göstergeler panelinde "🎓 Karnem" düğmesi; ekrana yeni sabit düğme eklenmez.*
+- **Karar J. Kime?** *Öneri: yalnızca Usta Başkan.*
+- **Karar K. Nüfusta tam puan kaç kişide?** *Öneri: 3.000 (taslaktaki varsayım); büyük haritada yeniden ölçülür.*
+- **Karar L. Var olan şehir?** *Öneri: karne bugünden başlar, geçmiş yıllar uydurulmaz. Yarış yalnızca yeni şehirde.*
+- **Adımlar:** 1. Karnem ve yıl yıl. 2. Yarış kurma, dosya, karşılaştırma.
+
 ## Omurgaya takılan bölümler
 | Bölüm | Ne olur | Karar |
 |---|---|---|
