@@ -50,7 +50,7 @@ Tek başına yapılabilir, dönem sözlerini beklemez. H-L önerildiği gibi ona
 - **Karar J. Kime?** *Öneri: yalnızca Usta Başkan.*
 - **Karar K. Nüfusta tam puan kaç kişide?** *Öneri: 3.000 (taslaktaki varsayım); büyük haritada yeniden ölçülür.*
 - **Karar L. Var olan şehir?** *Öneri: karne bugünden başlar, geçmiş yıllar uydurulmaz. Yarış yalnızca yeni şehirde.*
-- **Adımlar:** 1. Karnem ve yıl yıl ✅ (SORULAR 303). 2. Yarış kurma, dosya, karşılaştırma.
+- **Adımlar:** 1. Karnem ve yıl yıl ✅ (SORULAR 303). 2. Yarış kurma, dosya, karşılaştırma ✅ (SORULAR 305).
 - **İkinci ölçüm** (oyunun gerçek karnesi, 36 ay): hizmetli şehir tohum 7'de 44,1, tohum 11'de 44,5; hizmetsiz 37,9 ve 38,3. Sıralama üç tohumda da aynı.
 - **Trafik:** hizmetli şehir büyüdükçe trafikten hizmetsizden az puan alıyor (3,7'ye karşı 5).
 

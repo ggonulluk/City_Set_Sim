@@ -47,7 +47,9 @@ import { PIST, RAYLAR, TELEFERIK, VAPUR } from '../data/raylar';
 import { BINA_AD, YIK_MODLARI } from '../data/katmanlar';
 import { CETELE_BOLGE, CETELE_METIN, type CeteleTur } from '../data/cetele';
 import { karneHtml, karneSoz, type KarneGorunum } from './karneKart';
-import { KARNE_KART } from '../data/karne';
+import { KARNE_KART, YARIS, YARIS_KART, YARIS_METIN } from '../data/karne';
+import { yarisDavetHtml, yarisGirisHtml, yarisHtml, yarisKurHtml, yarisSoz } from './yarisKart';
+import type { YarisDosyasi } from '../sim/yaris';
 import { ERISIM_METIN, REFAH, REFAH_METIN } from '../data/refah';
 import { MOLA_METIN } from '../data/mola';
 import { SU_METIN } from '../data/su';
@@ -172,6 +174,12 @@ export interface HudActions {
   /** Şehir karnesi (SORULAR 302); null = bu oyun türünde yok. */
   karne(): KarneGorunum | null;
   karneGit(): void;
+  /** Karne yarışı (SORULAR 305). */
+  yarisBasla(sure: number, harita: MapType): void;
+  yarisKatil(d: YarisDosyasi): void;
+  yarisGonder(): void;
+  yarisDosya(): void;
+  yarisSakla(): void;
   /** Belediye kredisi (SORULAR 150): durum, al, kalanı öde. */
   kredi(): KrediGorunum;
   krediAl(id: KrediId): void;
@@ -556,7 +564,16 @@ export class Hud {
       const t = e.target as HTMLElement;
       if (t.closest('.x')) this.krcard.hidden = true;
       else if (t.closest('[data-krgit]')) { this.krcard.hidden = true; a.karneGit(); }
+      else if (t.closest('[data-krkur]')) { this.krYer = 'kur'; this.krCiz(true); }
+      else if (t.closest('[data-krgeri]')) { this.krYer = null; if (this.a.karne()) this.krCiz(true); else this.krcard.hidden = true; }
+      else if (t.closest('[data-krsure]')) { this.krSure = Number(t.closest<HTMLElement>('[data-krsure]')!.dataset.krsure); this.krCiz(); }
+      else if (t.closest('[data-krac]')) a.yarisDosya();
+      else if (t.closest('[data-krgonder]')) a.yarisGonder();
+      else if (t.closest('[data-krsakla]')) a.yarisSakla();
+      else if (t.closest('[data-krbasla]')) { this.krcard.hidden = true; a.yarisBasla(this.krSure, this.krHarita); }
+      else if (t.closest('[data-krkatil]') && typeof this.krYer === 'object' && this.krYer) { this.krcard.hidden = true; a.yarisKatil(this.krYer); }
     });
+    this.krcard.addEventListener('change', (e) => { const s = (e.target as HTMLElement).closest<HTMLSelectElement>('[data-krharita]'); if (s) this.krHarita = s.value as MapType; });
     root.querySelector('.stats .karnebtn')!.addEventListener('click', () => this.karneAc());
     this.ccard = root.querySelector('.ccard')!;
     this.ccard.addEventListener('click', (e) => {
@@ -1529,10 +1546,29 @@ export class Hud {
   private karneAc(): void {
     const g = this.krcard.hidden ? this.a.karne() : null;
     this.krcard.hidden = !g;
-    if (!g) return;
-    this.krcard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button>${karneHtml(g)}`;
+    this.krYer = null;
+    if (g) this.krCiz(true);
+  }
+  /** Kartın yüzü: karne (null), yarış kurma ya da arkadaşın daveti. */
+  private krYer: 'kur' | YarisDosyasi | null = null;
+  private krSure = YARIS.sure;
+  private krHarita: MapType = 'vadi';
+  /** Kartı çiz; `soyle`: baştan göster ve cümlesini söyle. */
+  private krCiz(soyle = false, not = ''): void {
+    const y = this.krYer, g = y ? null : this.a.karne(), yaris = YARIS.acik ? g?.yaris : null;
+    const ic = y === 'kur' ? yarisKurHtml(this.krSure, this.krHarita) : y ? yarisDavetHtml(y)
+      : g ? karneHtml(g, yaris ? yarisHtml(yaris, g.yillar) : '', YARIS.acik && !yaris ? yarisGirisHtml() : '') : '';
+    this.krcard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button>${not ? `<p class="tip krnot">${not}</p>` : ''}${ic}`;
+    if (!soyle) return;
     this.krcard.scrollTop = 0;
-    this.onSpeak(karneSoz(g), true);
+    this.onSpeak(y === 'kur' ? YARIS_METIN.kur : y ? YARIS_METIN.davet : (yaris && g && yarisSoz(yaris, g.yillar)) || (g ? karneSoz(g) : ''), true);
+  }
+  /** Seçilen yarış dosyası: davet, bu yarışa ait karne (null) ya da neden açılamadığı. */
+  yarisGeldi(d: YarisDosyasi | null, hata?: 'bozuk' | 'yeni'): void {
+    this.krYer = d;
+    this.krcard.hidden = false;
+    this.krCiz(!hata, hata ? YARIS_KART.hata[hata] : '');
+    this.krcard.scrollTop = 0;
   }
   /** Oyun türü ya da şehir değişince düğme ve kart. */
   setKarne(on: boolean): void {

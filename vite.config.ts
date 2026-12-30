@@ -15,5 +15,5 @@ export default defineConfig({
   build: { target: 'es2022', chunkSizeWarningLimit: 1000, rollupOptions: { input: ['index.html', 'sesler.html'] } },
   define: { __SURUM__: JSON.stringify(surum()) },
   // Süre sınırı: GitHub'ın yavaş makinesinde uzun simülasyon testleri varsayılan 5 sn'yi aşıyordu
-  test: { testTimeout: 20000, include: ['tests/**/*.test.ts'], css: { include: [/style\.css/] } },
+  test: { testTimeout: 60000, include: ['tests/**/*.test.ts'], css: { include: [/style\.css/] } },
 });

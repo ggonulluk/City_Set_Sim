@@ -1742,3 +1742,14 @@ html, body {
 .krcard table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 .krcard th, .krcard td { padding: 6px 2px; text-align: right; border-bottom: 1px solid #e6eef3; } .krcard td:first-child { text-align: left; white-space: nowrap; }
 .krcard .suren { color: #5b7486; }
+/* SORULAR 305: karne yarışı bölümü */
+.krcard .kryaris { margin: 10px 0 4px; } .krcard .kryaris p { margin: 6px 0; } .krcard .krnot { margin: 6px 40px 8px 0; }
+.krcard .go, .krcard .ikinci { display: block; width: 100%; min-height: 44px; margin-top: 8px; border-radius: 12px; font: inherit; font-weight: 800; cursor: pointer; }
+.krcard .go { border: 0; background: #24506a; color: #fff; } .krcard .ikinci { border: 2px solid #cfe0ea; background: #fff; color: #24506a; }
+.krcard .krkim { display: flex; gap: 14px; margin: 4px 0; font-weight: 700; } .krcard .krkim i { display: inline-block; width: 11px; height: 11px; margin-right: 5px; border-radius: 50%; }
+.krcard .krkim span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.krcard th:first-child { text-align: left; font-weight: 600; color: #5b7486; }
+.krcard .krson { padding: 9px 11px; border-radius: 10px; background: #fff8e1; font-weight: 700; } .krcard .krson small { display: block; font-weight: 500; }
+.krcard .krsure { display: block; width: 100%; margin-top: 8px; padding: 9px 12px; border: 2px solid #cfe0ea; border-radius: 12px; background: #fff; color: #24506a; font: inherit; text-align: left; cursor: pointer; }
+.krcard .krsure small { display: block; color: #5b7486; } .krcard .krsure.active { border-color: #24506a; background: #e9f1f8; }
+.krcard .krharita { display: block; margin-top: 10px; font-weight: 700; } .krcard .krharita select { width: 100%; min-height: 44px; margin-top: 4px; border: 2px solid #cfe0ea; border-radius: 12px; background: #fff; color: #24506a; font: inherit; font-size: 16px; }

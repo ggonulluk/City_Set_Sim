@@ -128,6 +128,8 @@ export interface SaveData {
   hibe?: number[];
   /** SORULAR 302: şehir karnesi (süren yıl ve biten yıllar). */
   karne?: import('./karne').KarneKayit;
+  /** SORULAR 305: karne yarışı [süre, başka türde oynandı mı, arkadaşın karnesi]. */
+  yaris?: import('./yaris').YarisKayit;
   /** Dış ticaret [beklet, bekleyen mal, değeri, ekmek al, mal al]. */
   ticaret?: number[];
   /** Birikim hesabı [tutar, ay içindeki en az]. */

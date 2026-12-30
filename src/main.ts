@@ -155,6 +155,8 @@ import { Hud, toolCursor, type GunlukGorunum, type RaporGorunum } from './ui/hud
 import { KALEMLER, RAPOR, RAPOR_METIN } from './data/butceRapor';
 import { gosterilecek, raporOzet } from './sim/butceRapor';
 import { gerideKalan, surenYil } from './sim/karne';
+import { ayniYaris, yarisOku, yarisYaz, type Rakip } from './sim/yaris';
+import { KARNE, YARIS, YARIS_METIN } from './data/karne';
 import type { KarneGorunum } from './ui/karneKart';
 import { TAKVIM } from './data/takvim';
 import { GUNLUK, GUNLUK_METIN, gunlukSelam } from './data/gunluk';
@@ -1477,12 +1479,29 @@ function ticaretGorunum(b: ButceGun): TicaretGorunum {
     },
   };
 }
+/** Karne yarışı (SORULAR 305): iki oyuncu da aynı tohumla, sıfırdan, Usta Başkan'da başlar. */
+function yarisKur(seed: number, harita: MapType, boyut: number, sure: number, rakip: Rakip | null, haber: string): void {
+  const t = OYUN_TURU.usta;
+  newWorld(harita, seed, t.mod, 'gunumuz', boyut, t.yardim);
+  world.yaris = { sure, farkli: false, rakip };
+  dirty = true;
+  hud.say(haber, -1, -1, null); sound.play('sevinc');
+}
+/** Okunan yarış dosyası: bu yarışınsa karne eklenir, değilse davet gösterilir. */
+function yarisDosyasi(metin: string): void {
+  const d = yarisOku(metin);
+  if (typeof d === 'string') { hud.yarisGeldi(null, d); return; }
+  if (!ayniYaris(world, d)) { hud.yarisGeldi(d); return; }
+  world.yaris!.rakip = { ad: d.ad, farkli: d.farkli, yillar: d.yillar };
+  dirty = true;
+  hud.yarisGeldi(null);
+}
 function karneGorunum(): KarneGorunum | null {
   if (!world.karneVar) return null;
   const k = world.karne, hepsi = mahalleler(world), g = gerideKalan(hepsi);
   // Tutan ölçüt de tam olmayabilir: önce tutmayanlar, hepsi tutuyorsa en düşüğü
   const tut = g && MAHALLE_SIRASI.filter((o) => !g.m.gecen.includes(o)), eksik = g && (tut!.length ? tut! : [[...MAHALLE_SIRASI].sort((a, b) => g.m.pay[a] - g.m.pay[b])[0]]);
-  return { yillar: k.yillar, suren: surenYil(k, world.population), ay: k.ay + 1, geride: g && { ad: mahalleAdi(world, g.m, hepsi), eksik: eksik!.map((o) => `${MAHALLE_OLCUT[o].ikon} ${MAHALLE_OLCUT[o].ad}`) } };
+  return { yaris: world.yaris, yillar: k.yillar, suren: surenYil(k, world.population), ay: k.ay + 1, geride: g && { ad: mahalleAdi(world, g.m, hepsi), eksik: eksik!.map((o) => `${MAHALLE_OLCUT[o].ikon} ${MAHALLE_OLCUT[o].ad}`) } };
 }
 function raporGorunum(): RaporGorunum | null {
   if (world.mode !== 'simulasyon') return null;
@@ -1897,6 +1916,14 @@ const hud = new Hud(document.getElementById('hud')!, {
   oyVer: (k) => { if (oyVer(world, k)) { sound.play('sevinc'); dirty = true; } },
   butceRapor: () => raporGorunum(),
   karne: () => karneGorunum(),
+  yarisBasla: (sure, harita) => yarisKur(randomSeed(), harita, haritaBoyu(harita, 'normal'), sure, null, YARIS_METIN.basladi),
+  yarisKatil: (d) => yarisKur(d.seed, d.harita, d.size, d.sure, d.yillar.length || d.ad ? { ad: d.ad, farkli: d.farkli, yillar: d.yillar } : null, YARIS_METIN.katildin),
+  yarisGonder: () => {
+    const y = world.yaris; if (!y) return;
+    dosyaIndir(yarisYaz({ harita: world.map, seed: world.seed, size: world.size, sure: y.sure, ad: world.ad ?? '', farkli: y.farkli, yillar: world.karne.yillar }), dosyaAdi(world.ad, world.day).replace(/^minik-sehir-/, 'minik-sehir-yaris-'));
+  },
+  yarisDosya: () => dosyaSec((metin) => yarisDosyasi(metin)),
+  yarisSakla: () => dosyaIndir(dosyaYap(world.toSave(), world.ad), dosyaAdi(world.ad, world.day)),
   karneGit: () => { const g = gerideKalan(mahalleler(world)); if (g) { hud.goGez(); rig.odakla(g.m.i + 0.5, cornerHeight(world.terrain, g.m.i, g.m.j), g.m.j + 0.5, 20); } },
   kredi: () => {
     const k = world.kredi, ana = k ? kalanAna(k) : 0;
@@ -3112,6 +3139,8 @@ const menu = new Menu(document.getElementById('hud')!, {
   // Not 49: şehir dosyası
   dosyaKaydet: () => { dosyaIndir(dosyaYap(world.toSave(), world.ad), dosyaAdi(world.ad, world.day)); menu.toast(T.menu.dosyaKaydedildi); },
   dosyaSec: () => dosyaSec((metin) => {
+    // Yarış dosyası da buradan açılabilir (karne düğmesi yalnızca Usta Başkan'da var)
+    if (YARIS.acik && KARNE.acik && typeof yarisOku(metin) !== 'string') { menu.close(); baslangicKapat(); yarisDosyasi(metin); return; }
     const r = dosyaOku(metin);
     if ('hata' in r) { menu.toast(T.menu.dosyaHata[r.hata]); return; }
     menu.dosyaGeldi(r.kayit);

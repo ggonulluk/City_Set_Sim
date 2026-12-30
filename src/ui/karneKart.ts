@@ -1,8 +1,9 @@
 import { KARNE, KARNE_KART, KARNE_METIN, KARNE_SIRASI, type KarneOlcu } from '../data/karne';
+import type { Yaris } from '../sim/yaris';
 import { karneOzet, olcuOran, yilPuan, type KarneYil } from '../sim/karne';
 
 /** Karne kartının görünümü (main hazırlar). */
-export interface KarneGorunum { yillar: KarneYil[]; suren: KarneYil | null; ay: number; geride: { ad: string; eksik: string[] } | null }
+export interface KarneGorunum { yillar: KarneYil[]; suren: KarneYil | null; ay: number; geride: { ad: string; eksik: string[] } | null; yaris?: Yaris | null }
 
 const f = (n: number) => Math.round(n).toLocaleString('tr-TR');
 
@@ -39,12 +40,13 @@ export function karneSoz(g: KarneGorunum): string {
   return z ? KARNE_METIN.ogut[z.zayif] : KARNE_METIN.bos;
 }
 
-export function karneHtml(g: KarneGorunum): string {
+/** `ust` ve `alt`: yarış bölümü. Arkadaşın karnesi varken çizgi orada durur. */
+export function karneHtml(g: KarneGorunum, ust = '', altYazi = ''): string {
   const biten = g.yillar.length > 0, z = karneOzet(biten ? g.yillar : g.suren ? [g.suren] : []);
   const bas = `<h4>${KARNE_KART.baslik}</h4>`;
-  if (!z) return `${bas}<p class="kralt">${KARNE_METIN.bos}</p>`;
+  if (!z) return `${bas}<p class="kralt">${KARNE_METIN.bos}</p>${ust}${altYazi}`;
   const p = puanBol(z.puan);
   const bar = KARNE_SIRASI.map((o) => `<div class="krolcu"><span>${KARNE_KART.olcu[o].ikon} ${KARNE_KART.olcu[o].ad}</span><b>${p[o]} / ${KARNE.pay[o]}</b><i><u style="width:${Math.round((z.puan[o] / KARNE.pay[o]) * 100)}%"></u></i></div>`).join('');
   const m = z.zayif === 'mahalle' && g.geride ? `<small>${KARNE_KART.eksik(g.geride.ad, g.geride.eksik)}</small><button class="go" data-krgit>${KARNE_KART.goster}</button>` : '';
-  return `${bas}<div class="krbuyuk"><b>${Math.round(z.toplam)}</b><span>/ 100</span><small>${biten ? KARNE_KART.ortalama(g.yillar.length) : KARNE_KART.suruyor(g.ay)}</small></div>${cizgi(g.yillar)}${bar}<div class="tip">${KARNE_METIN.ogut[z.zayif]}${m}</div>${tablo(g)}`;
+  return `${bas}<div class="krbuyuk"><b>${Math.round(z.toplam)}</b><span>/ 100</span><small>${biten ? KARNE_KART.ortalama(g.yillar.length) : KARNE_KART.suruyor(g.ay)}</small></div>${ust}${g.yaris?.rakip ? '' : cizgi(g.yillar)}${bar}<div class="tip">${KARNE_METIN.ogut[z.zayif]}${m}</div>${tablo(g)}${altYazi}`;
 }

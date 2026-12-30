@@ -56,3 +56,53 @@ export const KARNE_METIN = {
     kasa: 'En çok puanı kasa bekliyor. Yeni bir şey kurmadan önce kenara yedek para ayır.',
   } as Record<KarneOlcu, string>,
 };
+
+/**
+ * Karne yarışı (SORULAR 305): aynı haritada, aynı sürede iki şehir; karneler dosyayla paylaşılır (hesap ve sunucu yok).
+ * `acik: false`: düğmeler, dosya ve bölüm yok; karne tek başına çalışır.
+ */
+export const YARIS = { acik: true, sureler: [2, 4, 10] as readonly number[], sure: 4 };
+
+/** Yalnızca ekranda duran yazılar. */
+export const YARIS_KART = {
+  baslik: '🏁 Karne yarışı',
+  kur: '🤝 Yarış kur',
+  ac: '📂 Arkadaşının dosyasını aç',
+  gonder: '📤 Karnemi arkadaşıma gönder',
+  gonderBas: '📤 Yarışı arkadaşıma gönder',
+  gonderAlt: 'Dosya iner. Mesajla gönder; arkadaşın oyunda açınca aynı haritada başlar. İçinde yalnızca şehir adın ve puanların var.',
+  sure: (n: number) => `${n} yıl`,
+  sureAlt: { 2: 'Yaklaşık 2,5 saat · ⏩ ile 50 dakika', 4: 'Yaklaşık 5 saat · ⏩ ile 1 saat 40 dakika', 10: 'Yaklaşık 12 saat · ⏩ ile 4 saat' } as Record<number, string>,
+  harita: '🗺️ Harita',
+  basla: '🏁 Yeni şehirle başla',
+  katil: '🏁 Bu yarışa katıl',
+  sakla: '💾 Önce şehrimi dosyaya kaydet',
+  uyari: 'Şimdiki şehrin kapanır ve yerine yarış şehri açılır.',
+  geri: '‹ Karneye dön',
+  durum: (yil: number, sure: number) => (yil >= sure ? `${sure} yıl tamamlandı` : `${yil + 1}. yıl / ${sure}`),
+  sen: 'Sen',
+  arkadas: 'Arkadaşın',
+  kisa: 'Ark.',
+  ilk: (n: number, sure: number) => (n < sure ? `İkinizin de bitirdiği ilk ${n} yıl` : `${sure} yılın tamamı`),
+  bekle: 'Karşılaştırma, ikinizin de ilk yılı bitince başlar.',
+  neden: (ad: string) => `Farkın en büyük parçası: ${ad}`,
+  toplam: 'Toplam',
+  farkli: (kim: string) => `⚠️ ${kim}: bir süre başka oyun türünde ya da basit ekonomiyle oynandı.`,
+  yarisAd: (ad: string, sure: number) => `${ad} · ${sure} yıl`,
+  hata: { bozuk: 'Bu dosya bir yarış dosyası değil ya da bozulmuş.', yeni: 'Bu dosya oyunun daha yeni bir sürümünden. Sayfayı yenileyip yeniden dene.' } as Record<string, string>,
+};
+
+/** Okunan cümleler. */
+export const YARIS_METIN = {
+  kur: 'Süreyi ve haritayı seç. Arkadaşın da aynı haritada oynar.',
+  davet: 'Arkadaşın seni yarışa çağırıyor. Katılırsan aynı haritada yeni bir şehir kurarsın.',
+  basladi: 'Yarış başladı! Karnedeki düğmeyle yarışı arkadaşına gönder.',
+  katildin: 'Yarışa katıldın! Arkadaşınla aynı haritadasın.',
+  bitti: 'Yarış bitti! Karneni arkadaşına gönder.',
+  onde: 'Karnen şimdilik önde.',
+  geride: 'Arkadaşının karnesi şimdilik önde.',
+  berabere: 'İki karne başa baş.',
+  kazandi: 'Yarışı senin şehrin kazandı!',
+  kaybetti: 'Yarışı arkadaşının şehri kazandı. Hangi ölçüde öne geçtiğine bak.',
+  esit: 'Yarış berabere bitti!',
+};

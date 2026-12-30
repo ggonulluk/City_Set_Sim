@@ -1242,3 +1242,7 @@ Ekrandaki bütün simgeler tek seferde çizilir. Halka için yeni nesne eklemek 
 ## 486. Ortalama neden son günden adil?
 
 Yalnızca son güne bakan karne, dokuz yıl ihmal edip son ay park yığanı ödüllendirir. Yılların ortalamasında her yıl eşit sayılır, geç gelen çaba eskiyi silmez. Okul notu da böyledir: tek sınav değil, dönem boyunca yapılanlar sayılır. Neyi ölçtüğün, insanların nasıl oynayacağını belirler.
+
+## 487. Dışarıdan gelen dosyaya neden güvenilmez?
+
+Arkadaşının yolladığı dosya bozulmuş ya da kurcalanmış olabilir. Oyun onu açmadan önce her alanı denetler: harita gerçekten var mı, süre 2, 4 ya da 10 mu, sayılar sayı mı? Şehir adı ekrana kod olarak değil düz yazı olarak basılır. Kural şudur: başkasından gelen her bilgi, denetlenene kadar yalnızca bir iddiadır.
