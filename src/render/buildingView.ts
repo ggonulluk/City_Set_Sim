@@ -15,6 +15,7 @@ import { anitkabirModel, ankaraKalesiModel, birinciMeclisModel } from './ankara'
 import { asansorModel, izmirSaatModel, kadifekaleModel } from './izmir';
 import { GeoBuilder } from './geo';
 import { kanat } from './tekne';
+import { KOY_MODEL, cami as camiYakin, ciftlik as ciftlikYakin, suru, tarla as tarlaYakin } from './koyModel';
 import { CEVRE_PENCERE, cevrePencere } from './cevrePencere';
 import { Suzgec } from './gorus';
 import { duvarRengi, PALET_1900, PALET_1950, PALET_GUNUMUZ } from './duvarRenk';
@@ -2519,6 +2520,19 @@ function boat(g: GeoBuilder, x: number, z: number, sail: boolean) {
   } else g.box(0.08, 0.08, 0.08, x, 0.09, z - 0.06, '#e3e7ea').panel(0.06, 0.03, x, 0.13, z - 0.019, GLASS);
 }
 
+function ciftlik1900(yeniInek = false): THREE.BufferGeometry {
+  // Ahşap ahır, saman yığını, taş çitli ağıl
+  const g = base2('#b9cf8a');
+  g.box(0.8, 0.42, 0.6, -0.45, 0.02, -0.5, WOOD).roof(0.92, 0.34, 0.72, -0.45, 0.44, -0.5, '#b89a5a');
+  g.panel(0.26, 0.3, -0.45, 0.02, -0.198, '#4a3222');
+  g.add(new THREE.ConeGeometry(0.22, 0.4, 10).translate(0.3, 0.22, -0.6), '#e0c060');
+  const f = new GeoBuilder(); fence(f, 1.6, 0.8, '#a8a39a', 0.07); g.add(f.build().translate(0, 0, 0.45), '#ffffff');
+  if (yeniInek) for (const x of suru()) g.addBuilt(x);
+  else { cow(g, -0.4, 0.4, 0.6); cow(g, 0.1, 0.55, -0.4); cow(g, 0.45, 0.3, 1.2); }
+  g.cylinder(0.05, 0.07, 0.72, 0.02, 0.72, '#7a4f2e', 8); // su kovası
+  return g.build();
+}
+
 Object.assign(SERVICE_MODELS, {
   'hizmet-ciftlik': () => {
     // Kırmızı ahır, silo, çitli mera, inekler
@@ -2531,17 +2545,7 @@ Object.assign(SERVICE_MODELS, {
     g.box(0.25, 0.06, 0.08, 0.55, 0.02, 0.65, '#8a6a44'); // yemlik
     return g.build();
   },
-  'hizmet-ciftlik@1900': () => {
-    // Ahşap ahır, saman yığını, taş çitli ağıl
-    const g = base2('#b9cf8a');
-    g.box(0.8, 0.42, 0.6, -0.45, 0.02, -0.5, WOOD).roof(0.92, 0.34, 0.72, -0.45, 0.44, -0.5, '#b89a5a');
-    g.panel(0.26, 0.3, -0.45, 0.02, -0.198, '#4a3222');
-    g.add(new THREE.ConeGeometry(0.22, 0.4, 10).translate(0.3, 0.22, -0.6), '#e0c060');
-    const f = new GeoBuilder(); fence(f, 1.6, 0.8, '#a8a39a', 0.07); g.add(f.build().translate(0, 0, 0.45), '#ffffff');
-    cow(g, -0.4, 0.4, 0.6); cow(g, 0.1, 0.55, -0.4); cow(g, 0.45, 0.3, 1.2);
-    g.cylinder(0.05, 0.07, 0.6, 0.02, 0.65, '#7a4f2e', 8); // su kovası
-    return g.build();
-  },
+  'hizmet-ciftlik@1900': () => ciftlik1900(),
   'hizmet-bahce': () => {
     // Sıra sıra meyve ağaçları, kasalar, küçük depo
     const g = base2('#9fcf7a');
@@ -2863,6 +2867,13 @@ const DRESS_FRAG = `#include <color_fragment>
     diffuseColor.rgb *= k;
   }`;
 
+/** Uzaktan çizilen sade karşılıklar (SORULAR 308): anahtar ayrıntılı modelle aynı. Ayrıntılısı `SERVICE_MODELS`te. */
+export const SADE_MODELS: Record<string, () => THREE.BufferGeometry> = {};
+const ayrintili = (k: string, yap: () => THREE.BufferGeometry) => { SADE_MODELS[k] = SERVICE_MODELS[k]; SERVICE_MODELS[k] = yap; };
+if (KOY_MODEL.cami) ayrintili('hizmet-cami', camiYakin);
+if (KOY_MODEL.ciftlik) { ayrintili('hizmet-ciftlik', ciftlikYakin); ayrintili('hizmet-ciftlik@1900', () => ciftlik1900(true)); }
+if (KOY_MODEL.tarla) ayrintili('hizmet-tarla', tarlaYakin);
+
 /** Her model için bir InstancedMesh: binlerce bina birkaç çizim çağrısında. */
 /** Aynı anda en çok bu kadar karanlık yer (olay tavanıyla aynı). */
 const KARANLIK_EN_COK = 8;
@@ -2901,6 +2912,11 @@ export class BuildingView {
   private seenTerrain = 0;
   /** Binanın görünmeye başladığı an (yeni ya da seviye atlamış). */
   private born = new Map<string, number>();
+  /** Yakın ve uzak hâli olan modeller; aynı örnek kümesi yalnızca biçimini değiştirir (çizim çağrısı artmaz). */
+  private ayrinti = new Map<string, { yakin: THREE.BufferGeometry; uzak: THREE.BufferGeometry }>();
+  setUzak(uzak: boolean): void {
+    for (const [key, a] of this.ayrinti) this.meshes.get(key)!.geometry = uzak ? a.uzak : a.yakin;
+  }
   private lists = new Map<string, Building[]>();
   /** Büyüme animasyonu sürüyor mu (gölgeler her karede yenilenmeli). */
   animating = false;
@@ -2935,6 +2951,7 @@ export class BuildingView {
       mesh.count = 0;
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.frustumCulled = false;
+      if (SADE_MODELS[key]) this.ayrinti.set(key, { yakin: mesh.geometry, uzak: SADE_MODELS[key]() });
       this.meshes.set(key, mesh);
       this.group.add(mesh);
     }
@@ -3069,8 +3086,9 @@ export class BuildingView {
     this.tepeler.clear();
     for (const [key, mesh] of this.meshes) {
       const list = this.lists.get(key) ?? [];
-      if (list.length && !mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
-      const boy = mesh.geometry.boundingBox?.max.y ?? 0;
+      const bicim = this.ayrinti.get(key)?.yakin ?? mesh.geometry; // simge yüksekliği uzaklaşınca oynamasın
+      if (list.length && !bicim.boundingBox) bicim.computeBoundingBox();
+      const boy = bicim.boundingBox?.max.y ?? 0;
       mesh.count = list.length;
       list.forEach((b, k) => {
         const n = b.w ?? 1, m = b.d ?? n;
@@ -3104,6 +3122,7 @@ export class BuildingView {
 
   dispose(): void {
     for (const mesh of this.meshes.values()) { mesh.geometry.dispose(); mesh.dispose(); }
+    for (const a of this.ayrinti.values()) { a.yakin.dispose(); a.uzak.dispose(); }
     this.material.dispose();
     this.serviceMaterial.dispose();
     this.depthMaterial.dispose();

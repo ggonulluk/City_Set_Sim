@@ -1,6 +1,14 @@
 import * as THREE from 'three';
 import { GeoBuilder } from './geo';
 
+/**
+ * Cami, çiftlik, tarla ve traktörün ayrıntılı modelleri (SORULAR 308, docs/plan-koy-model.md). Yakında bunlar, uzakta
+ * eski sade modeller çizilir (`LOD.bina`). Biri false olursa o yapı her yerde eski hâliyle çizilir.
+ */
+export const KOY_MODEL = { cami: true, ciftlik: false, tarla: false, traktor: false };
+/** Üçgen bütçesi (test bekçisi): ayrıntılı model, sade karşılığı. */
+export const KOY_BUTCE = { yakin: 4500, uzak: 700 };
+
 const BASE = '#9a968d';
 const taban = (c: string) => new GeoBuilder().box(1.92, 0.59, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, c);
 const r01 = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -129,7 +137,9 @@ export function inek(x: number, z: number, a: number, s = 0.8, ot = false): THRE
   g.add(new THREE.CylinderGeometry(0.004, 0.004, 0.08, 4, 1, true).rotateZ(-0.2).translate(-0.116, L + 0.015, 0), B); k(0.009, 0.8, 1.5, 0.8, -0.124, L - 0.03, 0, '#3a3230', 5, 3);
   return g.build().scale(s, s, s).rotateY(a).translate(x, 0.02, z);
 }
-export function ciftlik(inekli = true): THREE.BufferGeometry {
+/** Meradaki üç inek ve buzağı. */
+export const suru = () => [inek(-0.45, 0.5, -0.25), inek(0.05, 0.66, -0.1, 0.8, true), inek(0.5, 0.52, -1.35), inek(-0.2, 0.38, -0.9, 0.5)];
+export function ciftlik(): THREE.BufferGeometry {
   const g = taban('#9cc87c');
   g.box(0.5, 0.008, 0.42, -0.42, 0.02, 0.0, '#c9ab7c').box(0.22, 0.008, 0.78, -0.02, 0.019, 0.52, '#c9ab7c'); // toprak yol
   ahir(g, 0.78, 0.36, 0.72, -0.45, -0.5, 0.3, '#c0392b', '#5f5a56');
@@ -152,7 +162,7 @@ export function ciftlik(inekli = true): THREE.BufferGeometry {
   // Küçük sebze bahçesi ve ağaç
   for (let k = 0; k < 3; k++) { g.box(0.36, 0.02, 0.06, 0.68, 0.02, -0.32 + k * 0.11, '#7a5636'); for (let m = 0; m < 5; m++) g.add(new THREE.IcosahedronGeometry(0.022, 0).translate(0.54 + m * 0.07, 0.05, -0.32 + k * 0.11), k % 2 ? '#d9553f' : '#5aa84a'); }
   yaprak(g, 0.78, -0.72, 1.15);
-  if (inekli) { g.addBuilt(inek(-0.45, 0.5, -0.25)); g.addBuilt(inek(0.05, 0.66, -0.1, 0.8, true)); g.addBuilt(inek(0.5, 0.52, -1.35)); g.addBuilt(inek(-0.2, 0.38, -0.9, 0.5)); }
+  for (const x of suru()) g.addBuilt(x);
   return g.build();
 }
 
@@ -174,7 +184,7 @@ function bugdaySirasi(g: GeoBuilder, x0: number, x1: number, z: number, no: numb
   }
   for (let k = 0; k < 26; k++) {
     const x = x0 + 0.02 + ((x1 - x0 - 0.04) * k) / 25, e = r01(no * 17 + k) - 0.5, y = r01(no * 7 + k * 3) * 0.02;
-    g.add(new THREE.OctahedronGeometry(0.017, 0).scale(0.8, 1.6, 0.8).rotateZ(e * 0.7).rotateX(e * 0.9).translate(x, 0.122 + y, z + e * 0.075), k % 3 ? '#f7d777' : '#e6bb4c');
+    g.add(new THREE.OctahedronGeometry(0.017, 0).scale(0.95, 1.35, 0.95).rotateZ(e * 0.7).rotateX(e * 0.9).translate(x, 0.116 + y, z + e * 0.075), k % 3 ? '#f7d777' : '#e6bb4c');
   }
 }
 export function tarla(): THREE.BufferGeometry {
@@ -195,13 +205,11 @@ export function tarla(): THREE.BufferGeometry {
 /** Traktör (+z ileri): jantlı tekerlekler, çamurluk, ızgaralı kaput, direkli kabin, far, egzoz. */
 export function traktor(): THREE.BufferGeometry {
   const g = new GeoBuilder(), K = '#d2402e', KO = '#a82f22', J = '#f2c230', S = '#2b2b2b';
-  const teker = (r: number, en: number, x: number, z: number, dis: number) => {
+  const teker = (r: number, en: number, x: number, z: number, dis: number) => { // dis: lastik dişi sayısı
     g.add(new THREE.CylinderGeometry(r, r, en, 16).rotateZ(Math.PI / 2).translate(x, r, z), S);
-    const s = Math.sign(x);
     g.add(new THREE.CylinderGeometry(r * 0.6, r * 0.6, en + 0.008, 12).rotateZ(Math.PI / 2).translate(x, r, z), J);
     g.add(new THREE.CylinderGeometry(r * 0.2, r * 0.2, en + 0.02, 6).rotateZ(Math.PI / 2).translate(x, r, z), '#8a8f92');
     for (let k = 0; k < dis; k++) { const a = (k / dis) * Math.PI * 2; g.add(new THREE.BoxGeometry(en * 0.95, 0.008, 0.012).translate(0, r + 0.002, 0).rotateX(a).translate(x, r, z), '#3a3a3a'); }
-    void s;
   };
   teker(0.068, 0.045, 0.085, -0.06, 14); teker(0.068, 0.045, -0.085, -0.06, 14); teker(0.038, 0.028, 0.062, 0.105, 0); teker(0.038, 0.028, -0.062, 0.105, 0);
   g.box(0.07, 0.035, 0.22, 0, 0.045, 0.02, '#4a4f52'); // şasi

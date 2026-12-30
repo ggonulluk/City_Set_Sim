@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GeoBuilder } from './geo';
+import { KOY_MODEL, traktor as traktorYakin } from './koyModel';
 import { gorunur } from './gorus';
 import { cornerHeight } from '../sim/terrain';
 import { KOY } from '../data/koy';
@@ -27,6 +28,8 @@ const KARIK = SIRA_ARA / 2;
  */
 export class TarimView {
   readonly group = new THREE.Group();
+  private yakin: THREE.BufferGeometry;
+  private sade: THREE.BufferGeometry;
   private traktor: THREE.InstancedMesh;
   private bicer: THREE.InstancedMesh;
   private saat = 0;
@@ -40,14 +43,17 @@ export class TarimView {
 
   constructor(private world: World) {
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, flatShading: true });
-    const yap = (g: THREE.BufferGeometry) => { const x = new THREE.InstancedMesh(g, mat, AZAMI); x.count = 0; x.castShadow = true; x.frustumCulled = false; return x; };
-    this.traktor = yap(traktorModel());
+    const yap = (g: THREE.BufferGeometry) => { const x = new THREE.InstancedMesh(g, mat, AZAMI); x.count = 0; x.castShadow = false; x.frustumCulled = false; return x; };
+    this.sade = traktorModel();
+    this.yakin = KOY_MODEL.traktor ? traktorYakin() : this.sade;
+    this.traktor = yap(this.yakin);
     this.bicer = yap(bicerdoverModel());
     this.group.add(this.traktor, this.bicer);
   }
 
   /** dt: oyun hızıyla çarpılmış gerçek saniye. */
-  update(dt = 0): void {
+  update(dt = 0, uzak = false): void {
+    this.traktor.geometry = uzak ? this.sade : this.yakin;
     this.saat += dt / (GUN.saniye / 24);
     const w = this.world, saat = w.hour;
     const gunduz = saat >= KOY.calismaSaat[0] && saat < KOY.calismaSaat[1];
@@ -80,6 +86,7 @@ export class TarimView {
 
   dispose(): void {
     for (const x of [this.traktor, this.bicer]) { x.geometry.dispose(); x.dispose(); }
+    this.yakin.dispose(); this.sade.dispose();
     (this.traktor.material as THREE.Material).dispose();
   }
 }

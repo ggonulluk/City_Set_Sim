@@ -9,6 +9,9 @@ export const LOD = {
   /** Bu görüş yüksekliğinin (rig.viewH) üstünde sade model; düşük grafikte daha erken. */
   uzak: 18,
   uzakDusuk: 12,
+  /** Ayrıntılı bina modelleri (render/koyModel.ts): bunun üstünde sade karşılığı. */
+  bina: 14,
+  binaDusuk: 9,
   /** Titremesin diye geri dönüşte pay (yakınlaşırken uzak − pay altına inince ayrıntılı). */
   pay: 2,
   /** Bu görüş yüksekliğinin altında tam ayrıntı; arada orta ayrıntı (performans 2. adım). */
@@ -18,8 +21,7 @@ export const LOD = {
 };
 
 /** Sade modele geçilsin mi: önceki duruma göre payla (histerezis). */
-export function lodUzak(viewH: number, onceki: boolean, dusuk: boolean): boolean {
-  const esik = dusuk ? LOD.uzakDusuk : LOD.uzak;
+export function lodUzak(viewH: number, onceki: boolean, dusuk: boolean, esik = dusuk ? LOD.uzakDusuk : LOD.uzak): boolean {
   return onceki ? viewH > esik - LOD.pay : viewH > esik;
 }
 

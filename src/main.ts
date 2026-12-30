@@ -44,7 +44,7 @@ import { eskiYardim, loadGolge, loadGrafik, loadHava, loadMola, loadYas, loadYon
 import { type Yardim } from './data/eylem';
 import * as THREE from 'three';
 import { gorunur, gorusAyarla } from './render/gorus';
-import { lodUzak } from './render/lod';
+import { LOD, lodUzak } from './render/lod';
 import { World, Zone, Junction, isikli, TICKS_PER_SECOND, TICKS_PER_HOUR, type Building } from './sim/world';
 import { tileAt, tileSlope, isBuildable } from './sim/terrain';
 import { Stage } from './render/stage';
@@ -739,6 +739,8 @@ function undoStep(): void {
 let shaking = false;
 /** Uzak görünümde sade ağaçlar (performans 2. adım). */
 let agacUzak = false;
+/** Ayrıntılı bina modellerinin yerine sadesi mi çiziliyor (SORULAR 308). */
+let binaUzak = false;
 let seenRekor = -1;
 let seenRozet = -1;
 let eventSpots: { x: number; y: number; z: number; i: number; j: number }[] = [];
@@ -2463,6 +2465,7 @@ function pencereCiz(dt: number, time: number): void {
   // Yakın görünümün ayrıntısı; ana görüntü bu karenin devamında kendi ayrıntısını yeniden kurar
   gorusAyarla(pRig.target.x, pRig.target.z, pRig.groundRadius());
   terrainView.setTreeView(false);
+  buildingView.setUzak(false);
   buildingView.update(time);
   decorView.suz();
   sahneView.update(Math.min(acc, TICK), pRig.viewH);
@@ -3555,6 +3558,8 @@ function kare(now: number): void {
   buildingView.cut.on.value = gizle && !cekim ? 1 : 0;
   buildingView.cut.center.value.set(rig.target.x, rig.target.z);
   buildingView.cut.radius.value = Math.min(80, Math.max(4, rig.viewH * 0.3));
+  binaUzak = lodUzak(rig.viewH, binaUzak, false, gfx.level === 0 ? LOD.binaDusuk : LOD.bina);
+  buildingView.setUzak(binaUzak);
   buildingView.update(time);
   sahneView.update(Math.min(acc, TICK), rig.viewH);
   carView.update(acc / TICK, TICK, dt * akis, rig.viewH);
@@ -3563,7 +3568,7 @@ function kare(now: number): void {
   vapurView.update((world.tick + acc / TICK) * TICK, day.night);
   gemiView.update(dt * akis);
   ucakView.update(dt * akis);
-  tarimView.update(dt * akis);
+  tarimView.update(dt * akis, binaUzak);
   acilirView.update();
   olayView.update(time, world.merkez?.cagrilar ?? (world.yonetim?.cagri ? [...world.events.sahne.list, world.yonetim.cagri] : world.events.sahne.list));
   suView.goster = firtinaKart.acik;
@@ -3735,7 +3740,7 @@ function kare(now: number): void {
   const v = world.version;
   // Gölge kamerası görülen bölgeye odaklanır (uzaktaki yüksek binaların gölgesi için pay bırakılır)
   const focusKey = stage.sun.castShadow ? stage.focusShadow(rig.target.x, rig.target.z, rig.groundRadius() * 1.3 + 4) : '';
-  const shadowKey = `${focusKey}|${v.rails}.${v.roads}.${v.buildings}.${v.trees}.${v.terrain}.${v.junctions}.${v.decor}.${decorView.group.visible ? 1 : 0}${decorView.yakin ? 'y' : ''}.${autoQuality.level}` +
+  const shadowKey = `${focusKey}|${v.rails}.${v.roads}.${v.buildings}.${v.trees}.${v.terrain}.${v.junctions}.${v.decor}.${binaUzak ? 1 : 0}.${decorView.group.visible ? 1 : 0}${decorView.yakin ? 'y' : ''}.${autoQuality.level}` +
     (gizle ? `.x${Math.round(rig.target.x * 2)}.${Math.round(rig.target.z * 2)}.${Math.round(rig.viewH)}` : '');
   if (shadowKey !== lastShadowKey || buildingView.animating) { stage.renderer.shadowMap.needsUpdate = true; lastShadowKey = shadowKey; }
   // Yüksek grafikte son işlem (AO, parıltı, renk tonu); binalar gizlenirken AO kapalı

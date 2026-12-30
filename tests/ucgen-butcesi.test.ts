@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { HAL_EKI, MODELS, SERVICE_MODELS, TIPLER } from '../src/render/buildingView';
+import { HAL_EKI, MODELS, SADE_MODELS, SERVICE_MODELS, TIPLER } from '../src/render/buildingView';
+import { KOY_BUTCE, KOY_MODEL, traktor } from '../src/render/koyModel';
 import { CarView } from '../src/render/carView';
 import { LOD, lodUzak, ucgen } from '../src/render/lod';
 import type * as THREE from 'three';
@@ -29,8 +30,24 @@ describe('üçgen bütçesi', () => {
     for (const M of [MODELS, SERVICE_MODELS, TIPLER]) for (const [k, f] of Object.entries(M)) {
       const id = k.replace(/^hizmet-/, '').split('@')[0] as HizmetId;
       const ikonik = M === SERVICE_MODELS && !!HIZMETLER[id]?.tek;
-      expect(ucgen(f()), k).toBeLessThanOrEqual(ikonik ? BUTCE.ikonik : id === 'stadyum' ? BUTCE.stadyum : BUTCE.bina);
+      expect(ucgen(f()), k).toBeLessThanOrEqual(ikonik ? BUTCE.ikonik : SADE_MODELS[k] && M === SERVICE_MODELS ? KOY_BUTCE.yakin : id === 'stadyum' ? BUTCE.stadyum : BUTCE.bina);
     }
+  });
+
+  it('ayrıntılı köy modellerinin uzaktan çizilen sadesi var ve hafif (SORULAR 308)', () => {
+    expect(Object.keys(SADE_MODELS).sort()).toEqual([...(KOY_MODEL.cami ? ['hizmet-cami'] : []), ...(KOY_MODEL.ciftlik ? ['hizmet-ciftlik', 'hizmet-ciftlik@1900'] : []), ...(KOY_MODEL.tarla ? ['hizmet-tarla'] : [])]);
+    for (const [k, f] of Object.entries(SADE_MODELS)) {
+      const uzak = f(), yakin = SERVICE_MODELS[k]();
+      expect(ucgen(uzak), k).toBeLessThanOrEqual(KOY_BUTCE.uzak);
+      expect(ucgen(yakin), k).toBeGreaterThan(ucgen(uzak));
+      // Geçişte boy ve taban çok oynamasın, ayrıntılı model kendi karelerinden taşmasın
+      uzak.computeBoundingBox(); yakin.computeBoundingBox();
+      expect(Math.abs(uzak.boundingBox!.max.y - yakin.boundingBox!.max.y), k).toBeLessThan(0.2);
+      for (const q of ['x', 'z'] as const) { expect(yakin.boundingBox!.max[q], k).toBeLessThanOrEqual(1); expect(yakin.boundingBox!.min[q], k).toBeGreaterThanOrEqual(-1); }
+    }
+    expect(ucgen(traktor())).toBeLessThanOrEqual(1500);
+    expect(lodUzak(LOD.bina + 0.5, false, false, LOD.bina)).toBe(true);
+    expect(LOD.binaDusuk).toBeLessThan(LOD.bina);
   });
 
   it('model eki ya çağ ya da bilinen hâl (yoksa model yüklenmez, SORULAR 193)', () => {
