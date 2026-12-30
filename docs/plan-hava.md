@@ -7,6 +7,17 @@
 
 2. adımda bulunan: her vapurun bekleme süresini ayrıca saklamak gerekmedi. Vapur iskelede kalıyor, tarifedeki yeri yine o iskeleye gelince sefere katılıyor; bu yüzden sıçrama olmuyor, kayda da yalnızca oyuncunun kararı giriyor. Kayıt fırtına sürerken açılırsa vapurlar yerini tarifeden alır. Durdurulmazsa refah 24 oyun saati boyunca 2 puan düşer, para gitmez. Demo şehirde ölçüm (tek deneme): araç +%2, duran araç payı %34 → %37.
 
+## Erken haberin karşılığı (SORULAR 295)
+Eskiden 1,5 dakika önce haber almak da yetiyordu; teknoloji merkezinin fırtınada bir kazancı yoktu. Hazırlığı zaman isteyen önlemler eklendi:
+
+- **👷 Kum torbası** (`FIRTINA.kum`): bir yol 4 oyun saati (1 dakika), kare başına 15 🪙. Yol açık kalır, su basmaz, fırtına geçince kalkar.
+
+| Haber | Kaç saat önce | Yetişen yol |
+|---|---|---|
+| Hiçbir şey yok | en çok 6 | 0 (su basacak yer önceden bilinmiyor) |
+| Teknoloji merkezi | en çok 12 | 2, ilk dakikada karar verilirse |
+| Uydu | en çok 24 | 2, rahat |
+
 ## Kime
 Yalnızca 12+ ve bütçeli oyun (🪙 Şehir Başkanı ve 🧭 Usta Başkan). Serbest Kur’da, 5-8 ve 9-11 yaşta, Görev Modu’nda ve hava olayları kapalıyken hiç çıkmaz. Kimse yaralanmaz, bina yıkılmaz.
 

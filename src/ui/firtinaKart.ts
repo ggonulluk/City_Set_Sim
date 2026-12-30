@@ -10,13 +10,13 @@ export interface FirtinaKartVeri extends FirtinaBilgi { tahmin: TahminDilim[]; /
   /** Vapuru olan şehirde seferler: işliyor, oyuncu durdurdu ya da fırtınada bekliyor. */
   vapur?: 'acik' | 'durdu' | 'bekliyor';
   /** Bilinen su basan yollar; `suda`: su geldi. */
-  su?: { no: number; kare: number; kapali: boolean; onlem: SuOnlem }[]; suda?: boolean }
+  su?: { no: number; kare: number; kapali: boolean; onlem: SuOnlem; kum?: { hal: 'yok' | 'gec' | 'dizili'; saat: number; fiyat: number } }[]; suda?: boolean }
 
 /** Kartın verisi; bilinen fırtına yoksa null. Tahmin yalnızca şehrin görebildiği kadar ileri gider. */
 export function firtinaVeri(w: World): FirtinaKartVeri | null {
   const b = firtinaBilgi(w), su = b ? w.suBilinen : [];
   return b && { ...b, tahmin: havaTahmini(w, FIRTINA.onceden[b.kaynak]), eski: w.cag !== 'gunumuz', ...(w.firtinaVapur ? { vapur: b.hal === 'suruyor' ? 'bekliyor' as const : w.vapurDur === b.bas ? 'durdu' as const : 'acik' as const } : {}),
-    ...(su.length ? { su: su.map((y) => ({ no: y.no, kare: y.kareler.length, kapali: w.suKapali.has(y.no), onlem: w.suOnlem(y) })), suda: !!w.suda } : {}) };
+    ...(su.length ? { su: su.map((y) => ({ no: y.no, kare: y.kareler.length, kapali: w.suKapali.has(y.no), onlem: w.suOnlem(y), ...(w.kumBilgi(y) ? { kum: w.kumBilgi(y)! } : {}) })), suda: !!w.suda } : {}) };
 }
 
 /** Kartın cümlesi (okunan da budur). */
@@ -31,9 +31,10 @@ const vapurHtml = (v: FirtinaKartVeri): string => !v.vapur ? '' : `<div class="f
 const onlemHtml = (o: SuOnlem): string => !FIRTINA.onlem.acik ? '' : `<small class="r${o.risk}">${K.risk[o.risk]} ${ONLEMLER.map((x) => `<i class="${o[x] ? 'var' : ''}" title="${K.onlemAd[x]}">${K.onlem[x]}${o[x] ? '✅' : ''}</i>`).join('')}</small>`;
 const onlemDugme = `<button class="ogit" data-onlem="1">${K.kur}</button>`;
 /** Kapatılmamış, önlemi de yetmeyen yer var mı. */
-const suAcik = (v: Pick<FirtinaKartVeri, 'su'>): boolean => !!v.su?.some((y) => !y.kapali && y.onlem.risk > 0);
+const suAcik = (v: Pick<FirtinaKartVeri, 'su'>): boolean => !!v.su?.some((y) => !y.kapali && y.onlem.risk > 0 && y.kum?.hal !== 'dizili');
+const kumHtml = (y: NonNullable<FirtinaKartVeri['su']>[number]): string => !y.kum || y.kum.hal === 'dizili' ? '' : y.kum.hal === 'yok' ? `<button class="ogit fkum" data-kum="${y.no}">${K.kum(y.kum.fiyat)}</button>` : `<small class="fkumgec">${K.kumGec}</small>`;
 const suHtml = (v: FirtinaKartVeri): string => !v.su ? '' : `<div class="fvapur fsu"><b>${K.suBaslik[v.suda ? 'suda' : 'once']}</b>`
-  + v.su.map((y, n) => `<div><button class="fgit" data-sugit="${y.no}" aria-label="${K.git}">📍</button><span>${K.suYer(n + 1, y.kare)}${onlemHtml(y.onlem)}</span>${y.onlem.risk ? `<button class="ogit" data-su="${y.no}" data-on="${y.kapali ? 0 : 1}">${y.kapali ? K.ac : K.kapat}</button>` : `<em>${K.korunur}</em>`}</div>`).join('')
+  + v.su.map((y, n) => `<div><button class="fgit" data-sugit="${y.no}" aria-label="${K.git}">📍</button><span>${K.suYer(n + 1, y.kare)}${onlemHtml(y.onlem)}</span>${y.kum?.hal === 'dizili' ? `<em>${K.kumHal(y.kum.saat)}</em>` : y.onlem.risk ? `<button class="ogit" data-su="${y.no}" data-on="${y.kapali ? 0 : 1}">${y.kapali ? K.ac : K.kapat}</button>` : `<em>${K.korunur}</em>`}</div>${kumHtml(y)}`).join('')
   + (suAcik(v) ? `<span>${M.su.sor}</span>` : v.su.every((y) => !y.onlem.risk) ? `<span>${M.onlem.korur}</span>` : '')
   + (FIRTINA.onlem.acik && v.su.some((y) => y.onlem.risk) ? onlemDugme : '') + '</div>';
 
@@ -41,13 +42,13 @@ const suHtml = (v: FirtinaKartVeri): string => !v.su ? '' : `<div class="fvapur 
 export function sonucCumle(s: FirtinaSonuc): string {
   if (s.kalan) return s.kapatilan === s.yer ? M.sonuc.gec : M.sonuc.kalan;
   if (s.yer > s.kapatilan) return M.sonuc.sans;
-  return s.vapur === 'kaptan' ? M.vapur.islak : s.korunan ? M.onlem.korudu : M.sonuc.iyi;
+  return s.vapur === 'kaptan' ? M.vapur.islak : s.kum ? M.kum.korudu : s.korunan ? M.onlem.korudu : M.sonuc.iyi;
 }
 /** Saf: biten fırtınanın özeti. */
 export function sonucHtml(s: FirtinaSonuc): string {
   const R = K.sonuc, satir = (a: string, b: string) => `<div class="fsatir"><span>${a}</span><b>${b}</b></div>`;
   return `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${R.baslik}</h4>${s.vapur ? satir(R.vapur, R[s.vapur]) : ''}`
-    + (s.korunan ? satir(R.korunan, `${s.korunan} / ${s.korunan + s.yer}`) : '')
+    + (s.korunan > (s.kum ?? 0) ? satir(R.korunan, `${s.korunan - (s.kum ?? 0)} / ${s.korunan + s.yer}`) : '') + (s.kum ? satir(R.kum, `${s.kum} / ${s.korunan + s.yer}`) : '')
     + (s.yer ? satir(R.yol, `${s.kapatilan} / ${s.yer}`) + satir(R.araba, s.kalan ? String(s.kalan) : R.yok) + (s.gider ? satir(R.gider, `−${s.gider.toLocaleString('tr-TR')}`) : '') : '')
     + `<p class="knot">${sonucCumle(s)}</p>${s.yer && FIRTINA.onlem.acik ? onlemDugme : ''}`;
 }
@@ -66,6 +67,8 @@ export class FirtinaKart {
   onVapur: (durdur: boolean) => void = () => {};
   /** Yolu kapat (true) ya da aç; yola git (main bağlar). */
   onSu: (no: number, kapat: boolean) => void = () => {};
+  /** Kum torbası ekibini çağır. */
+  onKum: (no: number) => void = () => {};
   onSuGit: (no: number) => void = () => {};
   /** Önlem al: eksik önlemin aracına götür. */
   onOnlem: () => void = () => {};
@@ -78,7 +81,7 @@ export class FirtinaKart {
     this.el.className = 'dcard dkart firkart';
     this.el.hidden = true;
     root.append(this.el);
-    this.el.addEventListener('click', (e) => { const b = e.target as HTMLElement, v = b.closest<HTMLElement>('[data-vapur]'), s = b.closest<HTMLElement>('[data-su]'), g = b.closest<HTMLElement>('[data-sugit]'); if (b.closest('.x')) this.kapat(); else if (b.closest('[data-onlem]')) this.onOnlem(); else if (s) this.onSu(+s.dataset.su!, s.dataset.on === '1'); else if (g) this.onSuGit(+g.dataset.sugit!); else if (v) this.onVapur(v.dataset.vapur === '1'); });
+    this.el.addEventListener('click', (e) => { const b = e.target as HTMLElement, v = b.closest<HTMLElement>('[data-vapur]'), s = b.closest<HTMLElement>('[data-su]'), g = b.closest<HTMLElement>('[data-sugit]'); const q = b.closest<HTMLElement>('[data-kum]'); if (b.closest('.x')) this.kapat(); else if (q) this.onKum(+q.dataset.kum!); else if (b.closest('[data-onlem]')) this.onOnlem(); else if (s) this.onSu(+s.dataset.su!, s.dataset.on === '1'); else if (g) this.onSuGit(+g.dataset.sugit!); else if (v) this.onVapur(v.dataset.vapur === '1'); });
     dugme.addEventListener('click', () => {
       if (this.acik) { this.kapat(); return; }
       this.ac();

@@ -2775,6 +2775,14 @@ firtinaKart.onSu = (no, kapat) => {
   speech.say(kapat ? FIRTINA_METIN.su.kapatti : FIRTINA_METIN.su.acti, true);
   firtinaTazele();
 };
+firtinaKart.onKum = (no) => {
+  const s = world.kumDiz(no), M = FIRTINA_METIN.kum;
+  if (!s) return;
+  if (s !== 'para') dirty = true;
+  sound.play(s === 'para' ? 'kilit' : 'tik');
+  speech.say(s === 'para' ? M.para : s === 'sirada' ? M.sirada : M.basladi, true);
+  firtinaTazele();
+};
 firtinaKart.onOnlem = () => {
   const y = world.kiyiYerleri.find((x) => world.suOnlem(x).risk > 0);
   if (!y) return;

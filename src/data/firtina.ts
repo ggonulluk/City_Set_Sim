@@ -31,6 +31,11 @@ export const FIRTINA = {
    * Her biri riski bir basamak düşürür (çok, orta, az). Orta: su `gec` kat geç gelir, en çok `ortaKalan` araba suda kalır. Az: su basmaz.
    * `acik: false` kapatır: risk hep çok, kıyı seti düğmesi ve görevi yok; kurulmuş setler şehirde kalır.
    */
+  /**
+   * Kum torbası (SORULAR 295): fırtınadan önce çağrılan tek ekip bir yolu `saat` oyun saatinde çevirir, yolları sırayla yapar.
+   * Fırtına başlamadan yetişmeyecekse çağrılamaz; dizilen yolu o fırtınada su basmaz ve yol açık kalır, fırtına geçince kalkar.
+   */
+  kum: { acik: true, saat: 4, fiyat: 15 },
   onlem: { acik: true, depoUzak: 8, agacUzak: 4, agac: 10, set: 0.8, gec: 2, ortaKalan: 1 },
 };
 
@@ -74,6 +79,13 @@ export const FIRTINA_METIN = {
     bastiKapali: 'Kıyıdaki yolu su bastı. Yolu kapattığın için arabalar başka yoldan gidiyor.',
     cekici: 'Suda kalan arabaları belediyenin çekicisi aldı.',
   },
+  /** Kum torbası. */
+  kum: {
+    basladi: 'Ekip kum torbalarını diziyor. Yol açık kalacak, su yola giremeyecek.',
+    sirada: 'Ekip önce öteki yolu bitirecek, sonra buraya gelecek.',
+    korudu: 'Kum torbaları işe yaradı. Yol açık kaldı, su yola giremedi.',
+    para: 'Kum torbası için paran yetmiyor. Yolu kapatmak bedava.',
+  },
   /** Önlemler. */
   onlem: {
     korur: 'Önlemlerin kıyıdaki yolu koruyor. Bu fırtınada yolu su basmaz.',
@@ -113,10 +125,10 @@ export const FIRTINA_KART = {
   suYer: (n: number, kare: number) => `${n}. yol · ${kare} kare`,
   risk: ['Risk: az', 'Risk: orta', 'Risk: çok'],
   onlem: { depo: '🌧️', agac: '🌳', set: '🧱' }, onlemAd: { depo: 'Yağmur suyu toplama', agac: 'Ağaçlar', set: 'Kıyı seti' },
-  korunur: 'Korunuyor', kur: '🧱 Önlem al',
+  korunur: 'Korunuyor', kum: (f: number) => `👷 Kum torbası · ${f} 🪙`, kumHal: (saat: number) => (saat > 0 ? `👷 ${saat} saat sonra hazır` : '👷 Hazır'), kumGec: '👷 Kum torbasına vakit yetmez', kur: '🧱 Önlem al',
   kapat: '🚧 Kapat', ac: 'Yolu aç', git: 'Göster',
   sonuc: { ikon: '📋', baslik: '📋 Fırtına geçti', dugme: 'Fırtınanın sonucu',
     vapur: '⛴️ Vapurlar', onceden: 'Önceden durdu ✅', kaptan: 'Yolcular ıslandı',
-    yol: '🚧 Kapatılan yol', araba: '🚗 Suda kalan araba', yok: 'Yok ✅', korunan: '🧱 Korunan yol', gider: '🪙 Çekici gideri' },
+    yol: '🚧 Kapatılan yol', araba: '🚗 Suda kalan araba', yok: 'Yok ✅', korunan: '🧱 Korunan yol', kum: '👷 Kum torbalı yol', gider: '🪙 Çekici gideri' },
   islakAd: 'Fırtınada ıslananlar', islakIkon: '☔',
 };

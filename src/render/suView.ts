@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { firtinaGucu } from '../sim/firtina';
 import { deckHeightAt } from '../sim/terrain';
-import type { World } from '../sim/world';
+import { FIRTINA } from '../data/firtina';
+import { TICKS_PER_HOUR, type World } from '../sim/world';
 
 /**
  * Su basan yollar (SORULAR 262, 3. adım): yolun üstünde sığ su, kapalı yolun ağızlarında bariyer, suda kalan arabalar.
@@ -21,6 +22,7 @@ export class SuView {
   private kutu = new THREE.BoxGeometry(1, 1, 1);
   private mat = new Map<string, THREE.MeshStandardMaterial>();
   private suMesh: THREE.Mesh | null = null;
+  private kumMesh: THREE.InstancedMesh | null = null;
   private kollar: { g: THREE.Group; ic: number; dis: number; a: number }[] = [];
   private arabalar: THREE.Group[] = [];
 
@@ -59,10 +61,20 @@ export class SuView {
     return o;
   }
 
+  /** Test ve deneme için: çizilen kum torbası. */
+  get torba(): number { return this.kumMesh?.count ?? 0; }
+
   private bosalt(): void {
     for (const o of this.group.children) if (o instanceof THREE.Mesh) o.geometry.dispose();
+    this.kumMesh?.dispose(); this.kumMesh = null;
     this.group.clear();
     this.kollar = []; this.arabalar = []; this.suMesh = null;
+  }
+
+  /** Dizilen kum torbalarının payı: 0, 0,25 … 1. */
+  private kumPay(no: number): number {
+    const b = this.world.suKum.get(no);
+    return b === undefined ? 0 : Math.max(0, Math.min(1, Math.floor(4 * (1 - (b - this.world.tick) / (FIRTINA.kum.saat * TICKS_PER_HOUR))) / 4));
   }
 
   private kur(): void {
@@ -90,6 +102,25 @@ export class SuView {
       this.group.add(g);
       this.kollar.push({ g: kol, ic: k, dis: n, a: 0 });
     }
+    // Kum torbası (SORULAR 295): yolun iki yanına ve ağızlarının köşelerine dizilir; iş ilerledikçe çoğalır
+    const kum: [number, number, boolean][] = [];
+    for (const y of w.suKum.size ? w.suYerleri : []) {
+      const pay = this.kumPay(y.no);
+      if (!pay) continue;
+      for (const k of y.kareler) {
+        const i = k % N, j = Math.floor(k / N), yatay = y.kareler.length < 2 || y.kareler.some((q) => Math.abs(q - k) === 1);
+        for (let q = 0; q < 6 * pay; q++) for (const s of [0.05, 0.95]) if (!w.roads[k + (s > 0.5 ? 1 : -1) * (yatay ? N : 1)]) kum.push(yatay ? [i + (q + 0.5) / 6, j + s, true] : [i + s, j + (q + 0.5) / 6, false]);
+      }
+    }
+    if (kum.length) {
+      const m = new THREE.InstancedMesh(this.kutu, this.renk('#cdb58a'), kum.length * 2), M = new THREE.Matrix4(), g = new THREE.Group();
+      kum.forEach(([x, z, yatay], n) => [0, 1].forEach((ust) => {
+        const a = ust ? 0.13 : 0.155, b = ust ? 0.06 : 0.075;
+        M.makeScale(yatay ? a : b, 0.05, yatay ? b : a).setPosition(x + (yatay ? ust * 0.04 : 0), deckHeightAt(t, x, z) + 0.055 + ust * 0.045, z + (yatay ? 0 : ust * 0.04));
+        m.setMatrixAt(n * 2 + ust, M); m.setColorAt(n * 2 + ust, new THREE.Color(['#ffffff', '#efe6d6', '#f7f1e6'][(n + ust) % 3]));
+      }));
+      m.castShadow = true; this.kumMesh = m; this.group.add(g.add(m));
+    }
     w.suKalan.forEach(([, k], n) => {
       const x = k % N, z = Math.floor(k / N), yatay = !!(w.roads[k + 1] || w.roads[k - 1]), g = new THREE.Group(), r = this.renk(['#3f86d6', '#f0c93a', '#d8584a', '#6bb37a', '#eef1f4', '#8d74c9'][k % 6]);
       this.parca(g, r, 0.3, 0.065, 0.145, 0, 0.065, 0);
@@ -106,7 +137,7 @@ export class SuView {
   }
 
   update(time: number, dt: number): void {
-    const w = this.world, key = `${w.suSurum}|${w.version.terrain}|${w.version.roads}|${this.goster ? w.suBilinen.map((y) => y.no + '.' + w.suOnlem(y).risk).join() : ''}|${this.setGoster ? `${w.version.decor}.${w.version.trees}.${w.version.buildings}.${w.suBas}` : ''}`;
+    const w = this.world, key = `${w.suSurum}|${[...w.suKum.keys()].map((n) => this.kumPay(n))}|${w.version.terrain}|${w.version.roads}|${this.goster ? w.suBilinen.map((y) => y.no + '.' + w.suOnlem(y).risk).join() : ''}|${this.setGoster ? `${w.version.decor}.${w.version.trees}.${w.version.buildings}.${w.suBas}` : ''}`;
     if (key !== this.key) { this.key = key; this.kur(); }
     if (!this.group.children.length) return;
     this.isik.color.set(Math.floor(time * 2.4) % 2 ? '#ffb02e' : '#7a5a1e');

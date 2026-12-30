@@ -53,7 +53,7 @@ export const KALEMLER: Record<KalemId, Kalem> = {
   yapim: { ikon: '🏗️', ad: 'Yeni yapılar', gider: true },
   takimDestek: { ikon: '📣', ad: 'Takıma destek', gider: true },
   uydu: { ikon: '🛰️', ad: 'Uydu yapımı', gider: true },
-  cekici: { ikon: '🌊', ad: 'Su basan yollar', gider: true },
+  cekici: { ikon: '⛈️', ad: 'Fırtına giderleri', gider: true },
   taksit: { ikon: '🏦', ad: 'Kredi taksiti', gider: true },
 };
 
@@ -118,7 +118,7 @@ export const RAPOR_METIN = {
     yapim: 'En büyük giderin yeni yapılar: şehrin büyüyor!',
     takimDestek: 'En büyük giderin takıma verdiğin destek.',
     uydu: 'En büyük giderin uydu yapımı.',
-    cekici: 'En büyük giderin su basan yollar.',
+    cekici: 'En büyük giderin fırtına giderleri.',
     taksit: 'En büyük giderin kredi taksiti.',
   } as Record<string, string>,
   arttiSoz: 'Bu ay kumbaran doldu.',

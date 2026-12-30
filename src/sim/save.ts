@@ -88,7 +88,7 @@ export interface SaveData {
   /** SORULAR 262: vapuru önceden durdurulan fırtına (dilim) ve ıslananların etkisinin bittiği tik. */
   vapurDur?: number;
   /** Su basan yollar: fırtınanın dilimi, yerleri (kare listesi), kapatılanlar, suda kalan arabalar [yer, kare]. */
-  suBasan?: { b: number; y: number[][]; k: number[]; n: [number, number][] };
+  suBasan?: { b: number; y: number[][]; /** Kum torbası [yer, bittiği tik]. */ q?: [number, number][]; k: number[]; n: [number, number][] };
   islak?: number;
   /** SORULAR 270: ilk sarsıntı yaşandı (1); hazırlık eksiğinin bittiği tik. */
   sarsinti?: 1;

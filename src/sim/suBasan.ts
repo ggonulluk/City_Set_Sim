@@ -96,4 +96,4 @@ export function suYerleri(w: World): SuYeri[] {
 }
 
 /** Biten fırtınanın özeti (sonuç kartı). */
-export interface FirtinaSonuc { bas: number; kar: boolean; vapur?: 'onceden' | 'kaptan'; yer: number; /** Önlemlerin koruduğu yer. */ korunan: number; kapatilan: number; kalan: number; gider: number; bitis: number }
+export interface FirtinaSonuc { bas: number; kar: boolean; /** Kum torbasının koruduğu yer. */ kum?: number; vapur?: 'onceden' | 'kaptan'; yer: number; /** Önlemlerin koruduğu yer. */ korunan: number; kapatilan: number; kalan: number; gider: number; bitis: number }

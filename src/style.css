@@ -1708,6 +1708,7 @@ html, body {
 .firkart .fsu > div { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
 .firkart .fsu > div span { flex: 1; }
 .firkart .fsu .ogit { width: auto; margin: 0; padding: 0 14px; }
+.firkart .fsu .fkum { width: 100%; min-height: 40px; margin: 0 0 8px; } .firkart .fkumgec { display: block; margin: 0 0 8px; color: #6a8494; font-weight: 700; }
 .firkart .fsu .fgit { width: 44px; height: 44px; flex: none; border: 0; border-radius: 12px; background: #fff; font-size: 18px; cursor: pointer; }
 .firkart .fsatir { display: flex; justify-content: space-between; gap: 10px; padding: 9px 2px; border-bottom: 1px solid #e3edf2; }
 .firkart .fsu > div small { display: block; margin-top: 2px; font-weight: 700; color: #a35200; }
