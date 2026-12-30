@@ -2,7 +2,7 @@ import { ANMA } from '../data/anma';
 import { BANDO, MARS } from '../data/bando';
 import { marsAdimi } from './bando';
 import { KANALLAR, type Kanal, type SesAyar } from '../data/ses';
-import { ORTAM, ORTAM_YOK, kornaAyar, kusOtus, ortamKarisim, type Ortam } from './ortam';
+import { KORNA, ORTAM, ORTAM_YOK, kornaAyar, kusOtus, ortamKarisim, type Karisim, type Ortam } from './ortam';
 
 /** Kısa ses efektleri. */
 /** Çocuk sevinci kayıtları (Freesound 675108, CC0). Göreli yol: GitHub Pages alt klasöründe de çalışır. */
@@ -12,6 +12,11 @@ const BAHCE_DOSYA = 'ses/cocuk-bahce.mp3';
 const ZIL_DOSYA = 'ses/okul-zili.mp3';
 
 export type Efekt = 'tik' | 'yol' | 'bolge' | 'hizmet' | 'yik' | 'olmaz' | 'olay' | 'cozuldu' | 'gorev' | 'kilit' | 'deprem' | 'alkis' | 'sevinc' | 'sayim' | 'roket' | 'anma';
+
+/** Sürekli çalan katmanlar ve ara ara duyulanlar: dinleme sayfası (SORULAR 291) bunları tek tek çalar. */
+export type SurekliSes = keyof Karisim | 'siren' | 'muzik' | 'bando';
+export type AnlikSes = 'kus' | 'marti' | 'korna' | 'cifteKorna' | 'gok' | 'okulZili' | 'vapur' | 'takirti' | 'trenDuduk';
+const SIREN_GUC = 0.045;
 
 /** Her karede verilen şehir durumu. */
 export interface SesDurumu {
@@ -211,6 +216,7 @@ export class SoundEngine {
     osc.connect(g).connect(out);
     osc.start(at);
     osc.stop(at + dur + 0.05);
+    this.kaydet(osc);
   }
 
   /** Süzgeçten geçmiş gürültü patlaması (fırça, yıkım, gümbürtü). */
@@ -230,6 +236,7 @@ export class SoundEngine {
     src.connect(f).connect(g).connect(out);
     src.start(at, this.rand() * 1.5);
     src.stop(at + dur + 0.05);
+    this.kaydet(src);
   }
 
   /** Kayıtlı sesler (CC0, public/ses/KAYNAKLAR.md). Yüklenemezse kodla üretilen ses çalar. */
@@ -283,6 +290,7 @@ export class SoundEngine {
     g.gain.value = 0.55;
     src.connect(g).connect(out);
     src.start(t);
+    this.kaydet(src);
     return true;
   }
 
@@ -356,6 +364,7 @@ export class SoundEngine {
       o.frequency.linearRampToValueAtTime(210 * kat, t + sure);
       o.connect(lp);
       o.start(t); o.stop(t + sure + 0.05);
+      this.kaydet(o);
     }
   }
 
@@ -427,22 +436,10 @@ export class SoundEngine {
     // Sürekli katmanlar: trafik, deniz, rüzgâr, yaprak; en baskın üçü tam duyulur (Not 67)
     const o = s.ortam ?? ORTAM_YOK;
     const k = ortamKarisim(o, { cars: s.cars, yakinlik: s.yakinlik, night, ay: s.ay, yagmur: s.yagmur, firtina: s.firtina });
-    this.hum.gain.setTargetAtTime(k.hum, now, 0.4);
-    // Dalga: yavaş kabarıp çekilir; rüzgâr: perdesi ve gücü dalgalanır. Geçişler birkaç saniyede.
-    const dalga = 0.55 + 0.45 * Math.sin(now * 0.55) * Math.sin(now * 0.21 + 1);
-    this.deniz.gain.setTargetAtTime(k.deniz * dalga, now, 0.8);
-    const esinti = 0.6 + 0.4 * Math.sin(now * 0.31) * Math.sin(now * 0.13 + 2);
-    this.ruzgar.gain.setTargetAtTime(k.ruzgar * esinti, now, 1.2);
-    this.ruzgarSuz.frequency.setTargetAtTime(320 + 260 * esinti, now, 1.5);
-    this.yaprak.gain.setTargetAtTime(k.yaprak * (0.5 + 0.5 * esinti), now, 1);
-    this.yagmur.gain.setTargetAtTime(k.yagmur * (0.88 + 0.12 * esinti), now, 1.2);
-    this.cocuk?.gain.setTargetAtTime(k.cocuk, now, 1.2);
-    // Cırlama kabarır, durulur; düzenli aralık yok
-    const cirla = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(now * 0.9 + 2 * Math.sin(now * 0.23)), 1.5);
-    this.bocek.gain.setTargetAtTime(k.bocek * cirla, now, 0.5);
+    this.katmanlar(k, now);
     this.okulZili(o, s.hour, now);
     // Siren: görev aracı yoldayken yumuşak iki tonlu
-    this.siren.gain.setTargetAtTime(s.sirens > 0 ? 0.045 : 0, now, 0.3);
+    this.siren.gain.setTargetAtTime(s.sirens > 0 ? SIREN_GUC : 0, now, 0.3);
 
     // Kuşlar ve martılar (gündüz)
     if (this.heard('sehir') && now >= this.nextAmbient) {
@@ -454,14 +451,14 @@ export class SoundEngine {
         this.gull(out, now, near);
         this.nextAmbient = now + 3 + this.rand() * 6;
       } else {
-        for (const n of kusOtus(() => this.rand())) this.tone(out, n.f, now + n.t, n.sure, { to: n.son, gain: 0.03 * near * n.guc, attack: n.sure * 0.35 });
+        this.kus(out, now, near);
         // Yeşil çoksa kuşlar daha sık
         this.nextAmbient = now + (4 + this.rand() * 7) / (0.6 + o.doga);
       }
     }
     // Uzaktan, yumuşak gök gürültüsü: birden patlamaz, konuşurken ve kar fırtınasında yok
     if (this.heard('sehir') && (s.firtina ?? 0) > 0.6 && (s.yagmur ?? 0) > 0.5 && !s.konusma && !this.anma && now >= this.nextGok) {
-      if (this.nextGok > 0) this.burst(this.bus.sehir, now, 4.5, { freq: 95 + this.rand() * 40, type: 'lowpass', gain: 0.22, attack: 0.9 });
+      if (this.nextGok > 0) this.gok(now);
       this.nextGok = now + 14 + this.rand() * 16;
     }
     if (this.heard('sehir')) this.uzakSesler(o, now, s.yakinlik);
@@ -469,17 +466,16 @@ export class SoundEngine {
     // Korna: sıkışık yere yakından bakınca ara ara (bazen iki kez üst üste)
     const korna = kornaAyar(s.sikisiklik ?? 0, s.yakinlik, night);
     if (this.heard('sehir') && korna && now >= this.nextHorn) {
-      const out = this.bus.sehir, f = 330 + this.rand() * 160, gain = korna.guc;
-      const beeps = this.rand() < 0.35 ? 2 : 1;
-      for (let k = 0; k < beeps; k++) {
-        this.tone(out, f, now + k * 0.22, 0.16 + this.rand() * 0.12, { type: 'square', gain: gain * 0.5 });
-        this.tone(out, f * 1.26, now + k * 0.22, 0.16, { type: 'square', gain: gain * 0.35 });
-      }
+      this.korna(now, korna.guc, this.rand() < 0.35 ? 2 : 1);
       this.nextHorn = now + (1.2 + this.rand() * 4) * korna.ara;
     }
 
     // Müzik: akor dizisi C-Am-F-G, her akor 8 vuruş; gece yavaş, seyrek ve pes
     if (this.bandoCal(s, now) || !this.heard('muzik') || this.anma) { this.nextBeat = now + 0.2; return; }
+    this.muzik(now, night);
+  }
+
+  private muzik(now: number, night: boolean): void {
     const step = night ? 0.62 : 0.42;
     while (this.nextBeat < now + 0.25) {
       const at = Math.max(this.nextBeat, now + 0.01);
@@ -503,11 +499,106 @@ export class SoundEngine {
     this.sonSaat = saat;
     if (!this.zil || !this.heard('sehir') || o.okul < 0.15 || once < 0 || saat < once || saat - once > 0.5) return;
     if (!ORTAM.cocuk.zil.some((z) => once < z && saat >= z)) return;
+    this.zilCal(now, o.okul);
+  }
+
+  private zilCal(now: number, pay: number): void {
     const ctx = this.ctx!, src = ctx.createBufferSource(), g = ctx.createGain();
     src.buffer = this.zil;
-    g.gain.value = ORTAM.cocuk.zilTavan * o.okul;
+    g.gain.value = ORTAM.cocuk.zilTavan * pay;
     src.connect(g).connect(this.bus.sehir);
     src.start(now);
+    this.kaydet(src);
+  }
+
+  private kus(out: AudioNode, t: number, near: number): void {
+    for (const n of kusOtus(() => this.rand())) this.tone(out, n.f, t + n.t, n.sure, { to: n.son, gain: 0.03 * near * n.guc, attack: n.sure * 0.35 });
+  }
+
+  private gok(t: number): void { this.burst(this.bus.sehir, t, 4.5, { freq: 95 + this.rand() * 40, type: 'lowpass', gain: 0.22, attack: 0.9 }); }
+
+  private korna(t: number, gain: number, kez: number): void {
+    const out = this.bus.sehir, f = 330 + this.rand() * 160;
+    for (let k = 0; k < kez; k++) {
+      this.tone(out, f, t + k * 0.22, 0.16 + this.rand() * 0.12, { type: 'square', gain: gain * 0.5 });
+      this.tone(out, f * 1.26, t + k * 0.22, 0.16, { type: 'square', gain: gain * 0.35 });
+    }
+  }
+
+  /** Kalın, uzun iki ses. */
+  private vapurDuduk(t: number, pay: number): void {
+    for (const f of [123, 185]) this.tone(this.bus.sehir, f, t, 1.6, { type: 'sawtooth', gain: 0.06 * pay * 0.45, attack: 0.15 });
+  }
+
+  private takirti(t: number, pay: number): void {
+    const g = 0.05 * pay;
+    this.burst(this.bus.sehir, t, 0.05, { freq: 900, type: 'bandpass', q: 3, gain: g });
+    this.burst(this.bus.sehir, t + 0.11, 0.05, { freq: 760, type: 'bandpass', q: 3, gain: g * 0.8 });
+  }
+
+  private trenDuduk(t: number, pay: number): void { this.tone(this.bus.sehir, 660, t, 0.9, { type: 'square', gain: 0.02 * pay, attack: 0.05, to: 640 }); }
+
+  // --- Dinleme sayfası (SORULAR 291): oyundaki sesler tek tek, yakından duyulduğu düzeyde. Oyun bunları çağırmaz. ---
+  private calanlar: Set<AudioScheduledSourceNode> | null = null;
+  private olcer: AnalyserNode | null = null;
+  private kaydet(n: AudioScheduledSourceNode): void {
+    const c = this.calanlar;
+    if (c) { c.add(n); n.addEventListener('ended', () => c.delete(n)); }
+  }
+  /** Çalan her şeyi keser ve sonraki çalınanları izlemeye başlar. */
+  kes(): void {
+    for (const n of this.calanlar ?? []) try { n.stop(); } catch { /* bitmişti */ }
+    this.calanlar = new Set();
+    this.surekli(null);
+  }
+  /** Ara ara duyulan bir sesi bir kez çalar. */
+  anlik(id: AnlikSes): void {
+    if (!this.ready) return;
+    const t = this.ctx!.currentTime + 0.01, sehir = this.bus.sehir;
+    if (id === 'kus') this.kus(sehir, t, 1);
+    else if (id === 'marti') this.gull(sehir, t, 1);
+    else if (id === 'korna' || id === 'cifteKorna') this.korna(t, KORNA.enAz + KORNA.ek, id === 'korna' ? 1 : 2);
+    else if (id === 'gok') this.gok(t);
+    else if (id === 'okulZili') { if (this.zil) this.zilCal(t, 1); }
+    else if (id === 'vapur') this.vapurDuduk(t, 1);
+    else if (id === 'takirti') this.takirti(t, 1);
+    else this.trenDuduk(t, 1);
+  }
+  /** Sürekli bir sesi tek başına duyurur; her karede çağrılır. null: hepsi susar. */
+  surekli(id: SurekliSes | null): void {
+    if (!this.ready) return;
+    const now = this.ctx!.currentTime, k: Karisim = { hum: 0, deniz: 0, ruzgar: 0, yaprak: 0, cocuk: 0, bocek: 0, yagmur: 0 };
+    if (id && id in k) k[id as keyof Karisim] = ORTAM.tavan[id as keyof Karisim];
+    this.katmanlar(k, now);
+    this.siren.gain.setTargetAtTime(id === 'siren' ? SIREN_GUC : 0, now, 0.3);
+    this.bandoCal({ bando: id === 'bando' ? 1 : 0 } as SesDurumu, now);
+    if (id === 'muzik') this.muzik(now, false); else this.nextBeat = now + 0.1;
+  }
+  /** Çıkan sesin o anki tepe düzeyi 0..1 (gösterge çubuğu). */
+  duzey(): number {
+    if (!this.ready) return 0;
+    if (!this.olcer) { this.olcer = this.ctx!.createAnalyser(); this.olcer.fftSize = 2048; this.master.connect(this.olcer); }
+    const d = new Uint8Array(this.olcer.fftSize);
+    this.olcer.getByteTimeDomainData(d);
+    let m = 0;
+    for (const v of d) m = Math.max(m, Math.abs(v - 128) / 128);
+    return m;
+  }
+
+  private katmanlar(k: Karisim, now: number): void {
+    this.hum.gain.setTargetAtTime(k.hum, now, 0.4);
+    // Dalga: yavaş kabarıp çekilir; rüzgâr: perdesi ve gücü dalgalanır. Geçişler birkaç saniyede.
+    const dalga = 0.55 + 0.45 * Math.sin(now * 0.55) * Math.sin(now * 0.21 + 1);
+    this.deniz.gain.setTargetAtTime(k.deniz * dalga, now, 0.8);
+    const esinti = 0.6 + 0.4 * Math.sin(now * 0.31) * Math.sin(now * 0.13 + 2);
+    this.ruzgar.gain.setTargetAtTime(k.ruzgar * esinti, now, 1.2);
+    this.ruzgarSuz.frequency.setTargetAtTime(320 + 260 * esinti, now, 1.5);
+    this.yaprak.gain.setTargetAtTime(k.yaprak * (0.5 + 0.5 * esinti), now, 1);
+    this.yagmur.gain.setTargetAtTime(k.yagmur * (0.88 + 0.12 * esinti), now, 1.2);
+    this.cocuk?.gain.setTargetAtTime(k.cocuk, now, 1.2);
+    // Cırlama kabarır, durulur; düzenli aralık yok
+    const cirla = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(now * 0.9 + 2 * Math.sin(now * 0.23)), 1.5);
+    this.bocek.gain.setTargetAtTime(k.bocek * cirla, now, 0.5);
   }
 
   /** Martı: iki üç kez inen tiz çığlık. */
@@ -518,25 +609,20 @@ export class SoundEngine {
 
   /** Ara sıra duyulanlar (Not 67): vapur düdüğü, tren takırtısı ve düdüğü. */
   private uzakSesler(o: Ortam, now: number, yak: number): void {
-    const out = this.bus.sehir;
     if (o.vapur > 0.05 && now >= this.nextVapur) {
       if (this.nextVapur > 0) {
-        // Kalın, uzun iki ses: vapur düdüğü
-        const g = 0.06 * o.vapur * (0.5 + 0.5 * yak);
-        for (const f of [123, 185]) this.tone(out, f, now, 1.6, { type: 'sawtooth', gain: g * 0.45, attack: 0.15 });
+        this.vapurDuduk(now, o.vapur * (0.5 + 0.5 * yak));
       }
       this.nextVapur = now + 25 + this.rand() * 35;
     }
     if (o.ray > 0.05) {
       // Takırtı: ray eklerinden çift tık
       if (now >= this.nextClack) {
-        const g = 0.05 * o.ray * (0.4 + 0.6 * yak);
-        this.burst(out, now, 0.05, { freq: 900, type: 'bandpass', q: 3, gain: g });
-        this.burst(out, now + 0.11, 0.05, { freq: 760, type: 'bandpass', q: 3, gain: g * 0.8 });
+        this.takirti(now, o.ray * (0.4 + 0.6 * yak));
         this.nextClack = now + 0.55 + this.rand() * 0.1;
       }
       if (now >= this.nextTren) {
-        if (this.nextTren > 0 && o.ray > 0.3) this.tone(out, 660, now, 0.9, { type: 'square', gain: 0.02 * o.ray, attack: 0.05, to: 640 });
+        if (this.nextTren > 0 && o.ray > 0.3) this.trenDuduk(now, o.ray);
         this.nextTren = now + 18 + this.rand() * 20;
       }
     }

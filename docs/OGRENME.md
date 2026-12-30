@@ -1208,3 +1208,6 @@ Bir oyunu sınamanın iyi yolu, onu “doğru” oynamak değil, kuralların izi
 
 ## 476. Sabit ek mi, yüzde mi?
 Yüksek vergi eskiden her şehirden 12 kişi eksiltiyordu: 100 kişilik kasabada büyük, 3.000 kişilik şehirde hiç. Aynı kuralı yüzdeye çevirince etki şehirle birlikte büyüdü. Günlük hayatta da böyledir: 10 liralık indirim simitte çok, buzdolabında hiçtir. Bir kural yazarken önce şunu sor: “Büyüdüğünde de aynı etkiyi yapsın mı, yoksa onunla birlikte büyüsün mü?” Bir de döngüye dikkat: insan azalınca dükkân, dükkân azalınca insan azalır; %5'lik bir fark sonunda %25'e çıkabilir. Bu yüzden döngülü sistemlerde yüzdeler küçük tutulur ve denenerek ayarlanır.
+
+## 477. Beğenmediğini bulmak için önce ayır
+“Sesler güzel ama bir şey rahatsız ediyor” cümlesiyle düzeltme yapılamaz, çünkü kulak hepsini aynı anda duyar. Sesleri tek tek dinleyince suçlu ortaya çıkar. Aşçı da tuhaf bir tadı ararken malzemeleri ayrı ayrı tadar. Telefon sesini ilk kez tahminle düzeltmiştik ve yanıldık; bu kez önce ayırıp sonra değiştireceğiz. Karışık bir sorunda en hızlı yol çoğu zaman tahmin etmek değil, parçaları ayırıp tek tek denemektir.

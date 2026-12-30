@@ -11,7 +11,8 @@ function surum(): string {
 export default defineConfig({
   // Göreli yol: GitHub Pages alt klasöründe de çalışır.
   base: './',
-  build: { target: 'es2022', chunkSizeWarningLimit: 1000 },
+  // sesler.html: ses dinleme sayfası (SORULAR 291), oyundan bağlantı yok; yayın öncesi buradan çıkarılır
+  build: { target: 'es2022', chunkSizeWarningLimit: 1000, rollupOptions: { input: ['index.html', 'sesler.html'] } },
   define: { __SURUM__: JSON.stringify(surum()) },
   // Süre sınırı: GitHub'ın yavaş makinesinde uzun simülasyon testleri varsayılan 5 sn'yi aşıyordu
   test: { testTimeout: 20000, include: ['tests/**/*.test.ts'], css: { include: [/style\.css/] } },

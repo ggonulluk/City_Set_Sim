@@ -54,6 +54,7 @@ Oyunu telefon ve tablette, Google Play, App Store ve Steam'de yayımlamak için 
 
 **Yayın temizliği**
 - [ ] 🧪 Deneme şehri menüden kalkar; `?demo`, `?debug`, K tuşu ve `oyun` konsol nesnesi yayın paketinde kapanır.
+- [ ] 🔊 Ses dinleme sayfası (`sesler.html`) `vite.config.ts` girişlerinden çıkarılır.
 - [ ] Sürüm numarası düzeni (şimdi 0.1.0) ve değişiklik listesi.
 - [ ] Eski kayıtlar yeni sürümde açılıyor mu, her sürümde denenir.
 - [ ] Hakkında'daki "Tarayıcıda çalışır" gibi cümleler mağaza sürümüne göre düzeltilir.
