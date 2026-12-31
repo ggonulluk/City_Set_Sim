@@ -1338,3 +1338,7 @@ Bir yapının ne olduğunu üçgen sayısı değil, tanıdık birkaç işaret an
 ## 510. Aynı işi yapan ikinci şey için yeni kod yazma
 
 Hastanenin ambulansı, itfaiye ve polis araçları için yazılan garaj koduna tek satırlık yeni bir kayıtla eklendi: hangi bina, hangi araç, nerede durur. Kod işi, liste ise neye uygulanacağını bilir. Buna veriyle yönetilen tasarım denir; yeni bir araç eklemek kolaylaşır ve bir hata düzeltilince hepsinde düzelir.
+
+## 511. Ortalama başka, bir tane daha başka
+
+Örnek şehirdeki ilk müze ayda 120 kazandırıyor, ikincisi 14 kaybettiriyor. Çünkü turist sayısı iki katına çıkmıyor ama bakım iki katına çıkıyor. Ekonomide bir tane daha eklemenin etkisine marjinal getiri denir. Yeni bir şey kurarken sorulacak soru "bunlar ortalama ne kazandırıyor" değil, "bir tane daha kurarsam ne değişir" olmalı.
