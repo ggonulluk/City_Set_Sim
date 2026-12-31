@@ -1350,3 +1350,7 @@ Kart, "bir müze daha olsaydı bütçe ne olurdu" sorusunu gerçek şehre müze 
 ## 513. Aynı adı iki yerde kullanmak
 
 Kartın satırlarına verdiğim `bsatir` adı, Bölgelerim kartında zaten kullanılıyormuş. Stil dosyasında adlar bütün oyunda geçerlidir: birine yazdığın kural ötekini de boyar. Testler bunu görmez, çünkü hesap doğru, yalnızca görüntü etkilenir. Çözüm, kuralın başına kartın adını yazmak: "yalnızca bu kartın içindeki satırlar". Yeni bir ad koymadan önce aramak daha da iyisi.
+
+## 514. Üçgenin hangi yüzü görünür?
+
+Taslakta teknenin yan yüzü kaybolmuş, içi görünüyordu. Üç boyutlu çizimde her üçgenin bir ön yüzü vardır; hangisi olduğunu köşelerin sırası belirler. Bilgisayar arka yüzleri çizmez, çünkü kapalı bir cisimde onları kimse görmez ve böylece işin yaklaşık yarısından kurtulur. Köşeleri ters sırayla yazınca dış yüz arka sayıldı ve çizilmedi. Sırayı çevirmek yetti.
