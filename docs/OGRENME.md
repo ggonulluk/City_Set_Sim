@@ -1278,3 +1278,7 @@ Aynı sürümü iki kez ölçünce bile farklı sayı çıkar; buna ölçüm oyn
 ## 495. Harfler de küçük karelerden yapılır
 
 Tabeladaki İTFAİYE yazısı resim değil, model parçasıdır. Her harf 3'e 5 kareden oluşur; yan yana kareler tek şerit olarak birleştirilir. Böylece harf başına yalnızca birkaç levha gerekir ve ayrı bir resim yüklenmez. Eski bilgisayar oyunlarındaki yazılar da böyle çizilirdi.
+
+## 496. Garajdaki araç nereye gittiğini nereden biliyor
+
+Garaj ayrı bir sayaç tutmaz. Her karede şehre bakıp "bu istasyondan kaç araç dışarıda?" diye sayar: yolda olanlar, olay yerinde çalışanlar, dönenler. Ayrı sayaç tutulsaydı bir yerde eksik ya da fazla sayılınca hata sonsuza dek kalırdı. Zaten bilinen bir şeyi ikinci kez saklamak yerine hesaplamak, yazılımda çok hatayı baştan önler.

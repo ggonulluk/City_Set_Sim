@@ -3,9 +3,10 @@ import { GeoBuilder } from './geo';
 
 /**
  * İtfaiye, polis ve belediyenin ayrıntılı modelleri (SORULAR 313, docs/plan-kamu-model.md). Uzakta eski sade modeller çizilir
- * (`LOD.bina`). Biri false olursa o parça eski hâline döner.
+ * (`LOD.bina`). Biri false olursa o parça eski hâline döner. garaj: araçlar göreve çıkınca yerleri boşalır (garajView);
+ * false ise araçlar modelde sabit durur.
  */
-export const KAMU_MODEL = { itfaiye: true };
+export const KAMU_MODEL = { itfaiye: true, garaj: true };
 /** Garajdaki iki aracın yeri (binanın yerel ekseni, burun +z). */
 export const ITFAIYE_ARAC: readonly (readonly [number, number])[] = [[-0.62, 0.02], [-0.2, -0.2]];
 
@@ -34,6 +35,9 @@ const arac = (g: GeoBuilder, x: number, z: number, merdiven: boolean) => {
   if (merdiven) { for (const s of [-1, 1]) g.box(0.01, 0.012, 0.36, x + s * 0.032, 0.232, z - 0.06, '#dfe3e6'); for (let k = 0; k < 8; k++) g.box(0.06, 0.007, 0.008, x, 0.236, z - 0.22 + k * 0.044, '#dfe3e6'); }
 };
 
+/** Garajda duran araç (kökü yerde, burun +z). */
+export function itfaiyeAraci(): THREE.BufferGeometry { const g = new GeoBuilder(); arac(g, 0, 0, true); return g.build(); }
+
 /** İtfaiye: üç garaj (ikisi açık, içinde araç), üst kat, hortum kurutma kulesi, eğitim merdiveni, ön alan. */
 export function itfaiye(): THREE.BufferGeometry {
   const g = new GeoBuilder().box(1.92, 0.59, 1.92, 0, -0.58, 0, '#a7a296').box(1.9, 0.02, 1.9, 0, 0, 0, '#b8b4ab');
@@ -46,7 +50,7 @@ export function itfaiye(): THREE.BufferGeometry {
   for (const x of [-0.831, -0.41, 0.01, 0.431]) g.box(0.05, H, 0.06, x, 0.02, Z1 - 0.03, KREM);
   g.box(EN, 0.12, 0.08, OX, 0.42, Z1 - 0.03, KIR);
   ORTA.forEach((x, k) => {
-    if (k < 2) { g.box(KAPI, 0.045, 0.03, x, 0.375, Z1 - 0.045, '#dfe3e6'); arac(g, x, ITFAIYE_ARAC[k][1], true); g.box(0.2, 0.012, 0.05, x, 0.47, -0.3, '#fff3c8'); }
+    if (k < 2) { g.box(KAPI, 0.045, 0.03, x, 0.375, Z1 - 0.045, '#dfe3e6'); if (!KAMU_MODEL.garaj) arac(g, x, ITFAIYE_ARAC[k][1], true); g.box(0.2, 0.012, 0.05, x, 0.47, -0.3, '#fff3c8'); }
     else { g.box(KAPI, 0.4, 0.02, x, 0.02, Z1 - 0.04, '#e9ecee'); for (let r = 1; r < 5; r++) g.panel(KAPI, 0.006, x, 0.02 + r * 0.08, Z1 - 0.0292, '#b4babf'); for (let c = 0; c < 4; c++) g.panel(0.07, 0.05, x - 0.126 + c * 0.084, 0.275, Z1 - 0.029, CAM, 2); }
     yer(g, 0.016, 0.62, x - 0.19, 0.0232, 0.5, SARI); yer(g, 0.016, 0.62, x + 0.19, 0.0232, 0.5, SARI);
   });
@@ -56,6 +60,10 @@ export function itfaiye(): THREE.BufferGeometry {
   const FZ = Z1 - 0.1988;
   for (let k = 0; k < 6; k++) { const x = X0 + 0.13 + k * 0.212; g.panel(0.15, 0.17, x, 0.635, FZ - 0.0002, '#ffffff').panel(0.13, 0.15, x, 0.645, FZ + 0.0008, CAM, 2).panel(0.008, 0.15, x, 0.645, FZ + 0.0018, '#ffffff'); }
   for (let k = 0; k < 3; k++) yanPanel(g, 0.13, 0.15, X1 + 0.0012, 0.645, -0.66 + k * 0.24, CAM, 2);
+  const arka = (w: number, h: number, x: number, y: number, z: number, yon: number) => g.add(new THREE.PlaneGeometry(w, h).rotateY(yon).translate(x, y + h / 2, z), CAM, 2);
+  for (let k = 0; k < 5; k++) arka(0.14, 0.15, X0 + 0.18 + k * 0.24, 0.645, Z0 - 0.0012, Math.PI);
+  for (let k = 0; k < 4; k++) arka(0.2, 0.09, X0 + 0.2 + k * 0.31, 0.32, Z0 - 0.0012, Math.PI);
+  for (let k = 0; k < 3; k++) arka(0.13, 0.15, X0 - 0.0012, 0.645, -0.66 + k * 0.24, -Math.PI / 2);
   g.box(EN, 0.008, 0.008, OX, 0.655, Z1 - 0.002, METAL); for (let k = 0; k < 12; k++) g.box(0.007, 0.1, 0.007, X0 + 0.01 + k * (EN - 0.02) / 11, 0.555, Z1 - 0.002, METAL);
   g.box(0.74, 0.15, 0.02, OX, 0.557, Z1 + 0.025, KIR); yazi(g, 'ITFAIYE', OX, 0.572, Z1 + 0.0362, 0.0195, '#ffffff');
   // Çatı: havalandırma, siren

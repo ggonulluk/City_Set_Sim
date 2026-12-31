@@ -67,6 +67,7 @@ import { GemiView } from './render/gemiView';
 import { UcakView } from './render/ucakView';
 import { TarimView } from './render/tarimView';
 import { InekView } from './render/inekView';
+import { GarajView } from './render/garajView';
 import { ParkView } from './render/parkView';
 import { lambaSar } from './render/lambaIsik';
 import { OlayView } from './render/olayView';
@@ -320,6 +321,7 @@ let gemiView: GemiView;
 let ucakView: UcakView;
 let tarimView: TarimView;
 let inekView: InekView;
+let garajView: GarajView;
 let parkView: ParkView;
 let acilirView: AcilirView;
 let olayView: OlayView;
@@ -1579,7 +1581,7 @@ function showWorld(w: World, keepCam = false): void {
   w.kalkis = false; // görünüm yenilenince kalkış da biter (uydu zaten gökte sayılır)
   if (typeof hud !== 'undefined') hud.geriSayim(null);
   if (terrainView) {
-    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, barajView, gemiView, ucakView, tarimView, inekView, parkView, acilirView, olayView, suView, sahneView, mevsimIzView, kediIzView, asmaIsikView, macIsikView, mahyaView, kiralikView, yeniView, meydanView, bandoView, takvimView, gocView, firlatmaView, uyduView, planView, oylamaView, boruView, surusView]) { stage.scene.remove(v.group); v.dispose(); }
+    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, barajView, gemiView, ucakView, tarimView, inekView, garajView, parkView, acilirView, olayView, suView, sahneView, mevsimIzView, kediIzView, asmaIsikView, macIsikView, mahyaView, kiralikView, yeniView, meydanView, bandoView, takvimView, gocView, firlatmaView, uyduView, planView, oylamaView, boruView, surusView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
     koyGosterBitir();
@@ -1625,6 +1627,7 @@ function showWorld(w: World, keepCam = false): void {
   ucakView = new UcakView(world);
   tarimView = new TarimView(world);
   inekView = new InekView(world);
+  garajView = new GarajView(world);
   parkView = new ParkView(world, decorView);
   acilirView = new AcilirView(world);
   olayView = new OlayView(world, (b) => buildingView.tepe(b));
@@ -1656,7 +1659,7 @@ function showWorld(w: World, keepCam = false): void {
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
   if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map, world.events.yas); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } if (!susVar(tools.decor, world.map, world.events.yas, world.cag)) { tools.decor = 'cicek'; hud.setDecor('cicek'); } hud.setEconomy(world.mode === 'simulasyon'); hud.akademiKilit = (id) => !world.akademi.has(id); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
-  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, barajView.group, gemiView.group, ucakView.group, tarimView.group, inekView.group, parkView.group, acilirView.group, olayView.group, suView.group, sahneView.group, mevsimIzView.group, kediIzView.group, asmaIsikView.group, macIsikView.group, mahyaView.group, kiralikView.group, yeniView.group, meydanView.group, bandoView.group, takvimView.group, gocView.group, firlatmaView.group, uyduView.group, planView.group, oylamaView.group, boruView.group, surusView.group);
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, barajView.group, gemiView.group, ucakView.group, tarimView.group, inekView.group, garajView.group, parkView.group, acilirView.group, olayView.group, suView.group, sahneView.group, mevsimIzView.group, kediIzView.group, asmaIsikView.group, macIsikView.group, mahyaView.group, kiralikView.group, yeniView.group, meydanView.group, bandoView.group, takvimView.group, gocView.group, firlatmaView.group, uyduView.group, planView.group, oylamaView.group, boruView.group, surusView.group);
   lambaSar(stage.scene);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
@@ -3581,6 +3584,7 @@ function kare(now: number): void {
   ucakView.update(dt * akis);
   tarimView.update(dt * akis, binaUzak);
   inekView.update(dt * akis, binaUzak);
+  garajView.update(binaUzak);
   parkView.update(dt * akis, binaUzak, hv.yagmur < 0.05 && hv.kar < 0.05);
   acilirView.update();
   olayView.update(time, world.merkez?.cagrilar ?? (world.yonetim?.cagri ? [...world.events.sahne.list, world.yonetim.cagri] : world.events.sahne.list));
@@ -3873,6 +3877,7 @@ stage.renderer.setAnimationLoop(kare);
   get ucakView() { return ucakView; },
   get tarimView() { return tarimView; },
   get inekView() { return inekView; },
+  get garajView() { return garajView; },
   get parkView() { return parkView; },
   get olayView() { return olayView; },
   get suView() { return suView; },

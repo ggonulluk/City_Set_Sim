@@ -1,6 +1,6 @@
 # İtfaiye, polis ve belediye: daha güzel modeller (SORULAR 313)
 
-Durum: ⏳ itfaiye taslağı hazır, A-E onay bekliyor (2026-12-31). Taslak: `docs/gorsel-itfaiye-taslak.png`, kodu `docs/taslak-kamuModel.ts.txt` (oyuna bağlı değil).
+Durum: ✅ A-E onaylandı; itfaiye ve araç çıkışı yapıldı (2026-12-31). Sırada polis taslağı. Taslak: `docs/gorsel-itfaiye-taslak.png`, oyundaki hâli: `docs/gorsel-itfaiye.png`.
 
 | Model | Bugün (üçgen) | Taslak (üçgen) | Yenilik |
 |---|---|---|---|
@@ -14,3 +14,9 @@ Durum: ⏳ itfaiye taslağı hazır, A-E onay bekliyor (2026-12-31). Taslak: `do
 - **E.** Sıra: itfaiye, araçların çıkışı, sonra polis taslağı, sonra belediye taslağı. Her biri ayrı kayıt, tek satırla kapanır. 1900 ve kırsal sürümler sonraya.
 
 Korunacaklar: 2 x 2 kare taban, giriş yönü, Yık vurgusu, kapsam renkleri, eski `hizmet-itfaiye@1900` ve `@kirsal` modelleri.
+
+## Yapılanlar
+- Model: `src/render/kamuModel.ts` (`KAMU_MODEL.itfaiye`), uzakta `SADE_MODELS`. Taslaktan farkı: kule biraz kısaldı (uzak modele geçerken boy zıplamasın), arkaya ve yana pencere eklendi.
+- Araçlar: `src/sim/garaj.ts` (`disaridaki`), `src/render/garajView.ts`, kapatma `KAMU_MODEL.garaj`. Giden, çalışan ve dönen araç dışarıda sayılır; Görev Merkezi de dahil. Garajda en çok iki araç görünür.
+- Ölçüm (örnek şehir, yüksek grafik, itfaiyenin üstünde): 438.500 → 445.400 üçgen (%1,6), çizim 171 → 173; uzakta aynı. Telefonda ölçülmedi.
+- Bilinen: araç garajdan yola kayarak çıkmaz, garajdan kaybolup yolda belirir. Üçüncü kapı hep kapalı. Bayrak 10 Kasım'da yarıya inmez.
