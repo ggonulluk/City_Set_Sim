@@ -1274,3 +1274,7 @@ Işık, yüzeyin kendi rengiyle çarpılır. Doygun yeşil güçlü ışıkla ç
 ## 494. İki sürümün hızı nasıl adil karşılaştırılır
 
 Aynı sürümü iki kez ölçünce bile farklı sayı çıkar; buna ölçüm oynaması denir. Bu yüzden sıra eski, yeni, yeni, eski olur: bilgisayar zamanla yavaşlasa bile iki taraf da eşit etkilenir. İki sürümün farkı, aynı sürümün kendi oynamasından küçükse "fark ölçemedim" denir, "hızlandı" ya da "yavaşladı" denmez.
+
+## 495. Harfler de küçük karelerden yapılır
+
+Tabeladaki İTFAİYE yazısı resim değil, model parçasıdır. Her harf 3'e 5 kareden oluşur; yan yana kareler tek şerit olarak birleştirilir. Böylece harf başına yalnızca birkaç levha gerekir ve ayrı bir resim yüklenmez. Eski bilgisayar oyunlarındaki yazılar da böyle çizilirdi.
