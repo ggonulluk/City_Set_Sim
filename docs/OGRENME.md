@@ -1286,3 +1286,7 @@ Garaj ayrı bir sayaç tutmaz. Her karede şehre bakıp "bu istasyondan kaç ara
 ## 497. Kafes anten neden üçgenlerle örülür
 
 Çatıdaki anten kulesinin ayakları arasında çapraz çubuklar vardır. Dört çubuktan yapılan kare itilince yamulur, üç çubuktan yapılan üçgen ise yamulmaz. Köprüler, vinçler ve elektrik direkleri de bu yüzden üçgenlerle örülür: az demirle sağlam dururlar.
+
+## 498. Bir kez yaz, listeye bir satır ekle
+
+İtfaiyenin araç sistemi polise de lazım oldu. Kodu kopyalamak yerine "hangi bina, hangi araç, nerede durur" bilgisi bir listeye taşındı. Yeni bir bina için artık listeye bir satır eklemek yetiyor. Kopyalansaydı bir hatayı iki yerde birden düzeltmek gerekirdi ve biri mutlaka unutulurdu.

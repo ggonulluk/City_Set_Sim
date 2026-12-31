@@ -16,7 +16,7 @@ const sehir = () => {
 
 describe('itfaiye garajı (SORULAR 313)', () => {
   it('araç yangına gidince yeri boşalır, iş bitip dönünce dolar', () => {
-    const { w, ist, evler } = sehir(), v = new GarajView(w), dur = () => { v.update(false); return v.sayi; };
+    const { w, ist, evler } = sehir(), v = new GarajView(w), dur = () => { v.update(false); return v.duran('itfaiye'); };
     expect(dur()).toBe(2);
     const ev = w.events.start(evler[0], 'yangin');
     expect(ev.durum).toBe('yolda'); expect(dur()).toBe(1);
@@ -34,11 +34,21 @@ describe('itfaiye garajı (SORULAR 313)', () => {
   it('üç yangında garaj eksiye düşmez; uzakta ve 1900de çizilmez; kapatınca araçlar modelde durur', () => {
     const { w, evler } = sehir(), v = new GarajView(w);
     for (const b of evler.slice(0, 3)) w.events.start(b, 'yangin');
-    v.update(false); expect(v.sayi).toBe(0);
+    v.update(false); expect(v.duran('itfaiye')).toBe(0);
     w.events.list.length = 0; w.traffic.cars.length = 0;
-    v.update(false); expect(v.sayi).toBe(2);
-    v.update(true); expect(v.sayi).toBe(0);
+    v.update(false); expect(v.duran('itfaiye')).toBe(2);
+    v.update(true); expect(v.duran('itfaiye')).toBe(0);
     const bos = itfaiye().getAttribute('position').count;
-    KAMU_MODEL.garaj = false; expect(itfaiye().getAttribute('position').count).toBeGreaterThan(bos); v.update(false); expect(v.sayi).toBe(0); KAMU_MODEL.garaj = true;
+    KAMU_MODEL.garaj = false; expect(itfaiye().getAttribute('position').count).toBeGreaterThan(bos); v.update(false); expect(v.duran('itfaiye')).toBe(0); KAMU_MODEL.garaj = true;
+  });
+
+  it('ekip aracı da polis merkezinden çıkar; itfaiye araçları yerinde kalır; polis kapatılınca yalnızca o kalkar', () => {
+    const { w, evler } = sehir(), v = new GarajView(w);
+    expect(w.placeService(10, 18, 'polis')).toBeTruthy();
+    v.update(false); expect([v.duran('itfaiye'), v.duran('polis')]).toEqual([2, 2]);
+    expect(w.events.start(evler[0], 'kedi').durum).toBe('yolda');
+    v.update(false); expect([v.duran('itfaiye'), v.duran('polis')]).toEqual([2, 1]);
+    KAMU_MODEL.polis = false; v.update(false); KAMU_MODEL.polis = true;
+    expect([v.duran('itfaiye'), v.duran('polis')]).toEqual([2, 0]);
   });
 });

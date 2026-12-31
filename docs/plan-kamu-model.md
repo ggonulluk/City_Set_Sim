@@ -1,6 +1,6 @@
 # İtfaiye, polis ve belediye: daha güzel modeller (SORULAR 313)
 
-Durum: ✅ A-E onaylandı; itfaiye ve araç çıkışı yapıldı (2026-12-31). Sırada polis taslağı. Taslak: `docs/gorsel-itfaiye-taslak.png`, oyundaki hâli: `docs/gorsel-itfaiye.png`.
+Durum: ✅ A-E onaylandı; itfaiye ve araç çıkışı yapıldı (2026-12-31). Polis de yapıldı. Sırada belediye taslağı. Taslak: `docs/gorsel-itfaiye-taslak.png`, oyundaki hâli: `docs/gorsel-itfaiye.png`.
 
 | Model | Bugün (üçgen) | Taslak (üçgen) | Yenilik |
 |---|---|---|---|
@@ -22,8 +22,9 @@ Korunacaklar: 2 x 2 kare taban, giriş yönü, Yık vurgusu, kapsam renkleri, es
 - Ölçüm (örnek şehir, yüksek grafik, itfaiyenin üstünde): 438.500 → 445.400 üçgen (%1,6), çizim 171 → 173; uzakta aynı. Telefonda ölçülmedi.
 - Bilinen: araç garajdan yola kayarak çıkmaz, garajdan kaybolup yolda belirir. Üçüncü kapı hep kapalı. Bayrak 10 Kasım'da yarıya inmez.
 
-## Polis (P-S onay bekliyor)
-Taslak: `docs/gorsel-polis-taslak.png`, kodu `docs/taslak-kamuModel.ts.txt` (oyuna bağlı değil).
+## Polis (✅ P, R, S onaylandı ve yapıldı, 2026-12-31)
+Taslak: `docs/gorsel-polis-taslak.png`, oyundaki hâli: `docs/gorsel-polis.png`. Kapatma: `KAMU_MODEL.polis`; araçlar `garajView` (`KAMU_MODEL.garaj`).
+Ölçüm (örnek şehir, yüksek grafik, polisin üstünde): 450.400 → 452.400 üçgen (%0,4), çizim 167 → 169; uzakta aynı. Telefonda ölçülmedi.
 - **P.** Model taslaktaki gibi; uzakta bugünkü sade model.
 - **R.** Ekip aracı göreve çıkınca otoparktaki yeri boşalsın (itfaiyedeki `garajView`).
 - **S.** Gerçek emniyet amblemi ve yazı biçimi kullanılmaz; yalnızca düz POLİS yazısı ve mavi beyaz renk.

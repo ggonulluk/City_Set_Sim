@@ -6,7 +6,7 @@ import { GeoBuilder } from './geo';
  * (`LOD.bina`). Biri false olursa o parça eski hâline döner. garaj: araçlar göreve çıkınca yerleri boşalır (garajView);
  * false ise araçlar modelde sabit durur.
  */
-export const KAMU_MODEL = { itfaiye: true, garaj: true };
+export const KAMU_MODEL = { itfaiye: true, polis: true, garaj: true };
 /** Garajdaki iki aracın yeri (binanın yerel ekseni, burun +z). */
 export const ITFAIYE_ARAC: readonly (readonly [number, number])[] = [[-0.62, 0.02], [-0.2, -0.2]];
 
@@ -20,10 +20,18 @@ const cubuk = (g: GeoBuilder, a: V, b: V, r: number, c: string, n = 5) => {
 const yanPanel = (g: GeoBuilder, w: number, h: number, x: number, y: number, z: number, c: string, glow = 0) => g.add(new THREE.PlaneGeometry(w, h).rotateY(Math.PI / 2).translate(x, y + h / 2, z), c, glow);
 const yer = (g: GeoBuilder, w: number, d: number, x: number, y: number, z: number, c: string, a = 0) => g.add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).rotateY(a).translate(x, y, z), c);
 /** 3 x 5 noktalı harfler; yan yana noktalar tek şerit olur. */
-const HARF: Record<string, string[]> = { I: ['010', '000', '010', '010', '010', '010'], T: ['000', '111', '010', '010', '010', '010'], F: ['000', '111', '100', '110', '100', '100'], A: ['000', '010', '101', '111', '101', '101'], Y: ['000', '101', '101', '010', '010', '010'], E: ['000', '111', '100', '110', '100', '111'] };
+const HARF: Record<string, string[]> = { I: ['010', '000', '010', '010', '010', '010'], T: ['000', '111', '010', '010', '010', '010'], F: ['000', '111', '100', '110', '100', '100'], A: ['000', '010', '101', '111', '101', '101'], Y: ['000', '101', '101', '010', '010', '010'], E: ['000', '111', '100', '110', '100', '111'], P: ['000', '111', '101', '111', '100', '100'], O: ['000', '111', '101', '101', '101', '111'], L: ['000', '100', '100', '100', '100', '111'], S: ['000', '111', '100', '111', '001', '111'] };
 const yazi = (g: GeoBuilder, s: string, x: number, y: number, z: number, p: number, c: string) => {
   const w = s.length * 4 - 1;
   [...s].forEach((h, n) => HARF[h].forEach((sat, r) => { for (let k = 0; k < 3; k++) { if (sat[k] !== '1') continue; let e = k; while (sat[e + 1] === '1') e++; g.panel((e - k + 1) * p, p, x + (n * 4 + (k + e + 1) / 2 - w / 2) * p, y + (5 - r) * p, z, c); k = e; } }));
+};
+/** Türk bayrağı (iki yüz); x, z direğin yeri, y bayrağın ortası. */
+const bayrak = (g: GeoBuilder, x: number, y: number, z: number) => {
+  for (const s of [1, -1]) { // Türk bayrağı, iki yüz
+    const lev = (geo: THREE.BufferGeometry, dx: number, k: number, c: string) => g.add((s < 0 ? geo.rotateY(Math.PI) : geo).translate(x + dx, y, z + s * k), c);
+    lev(new THREE.PlaneGeometry(0.24, 0.16), 0.125, 0.0005, '#e30a17'); lev(new THREE.CircleGeometry(0.04, 16), 0.085, 0.001, '#ffffff'); lev(new THREE.CircleGeometry(0.032, 16), 0.095, 0.0015, '#e30a17');
+    lev(new THREE.ShapeGeometry(new THREE.Shape(Array.from({ length: 10 }, (_, k) => { const a = Math.PI + k * Math.PI / 5, q = k % 2 ? 0.0085 : 0.022; return new THREE.Vector2(Math.cos(a) * q, Math.sin(a) * q); }))), 0.142, 0.001, '#ffffff');
+  }
 };
 /** Garajdaki araç: kabin +z'ye bakar. */
 const arac = (g: GeoBuilder, x: number, z: number, merdiven: boolean) => {
@@ -94,11 +102,67 @@ export function itfaiye(): THREE.BufferGeometry {
   yer(g, 0.4, 0.42, 0.72, 0.0222, 0.5, '#79b35a'); g.box(0.34, 0.07, 0.05, 0.72, 0.02, 0.33, '#3f8a3a');
   g.cylinder(0.018, 0.12, 0.8, 0.02, 0.52, '#7a5534', 6).add(new THREE.IcosahedronGeometry(0.1, 1).translate(0.8, 0.2, 0.52), '#4f9a3c').add(new THREE.IcosahedronGeometry(0.065, 1).translate(0.74, 0.17, 0.56), '#62b04a');
   g.cylinder(0.008, 0.46, -0.8, 0.955, -0.14, '#e4e6e8', 6);
-  for (const s of [1, -1]) { // Türk bayrağı, iki yüz
-    const lev = (geo: THREE.BufferGeometry, dx: number, k: number, c: string) => g.add((s < 0 ? geo.rotateY(Math.PI) : geo).translate(-0.8 + dx, 1.325, -0.14 + s * k), c);
-    lev(new THREE.PlaneGeometry(0.24, 0.16), 0.125, 0.0005, '#e30a17'); lev(new THREE.CircleGeometry(0.04, 16), 0.085, 0.001, '#ffffff'); lev(new THREE.CircleGeometry(0.032, 16), 0.095, 0.0015, '#e30a17');
-    lev(new THREE.ShapeGeometry(new THREE.Shape(Array.from({ length: 10 }, (_, k) => { const a = Math.PI + k * Math.PI / 5, q = k % 2 ? 0.0085 : 0.022; return new THREE.Vector2(Math.cos(a) * q, Math.sin(a) * q); }))), 0.142, 0.001, '#ffffff');
-  }
+  bayrak(g, -0.8, 1.325, -0.14);
   g.box(0.02, 0.16, 0.22, -0.9, 0.02, 0.36, '#a8693a'); for (let k = 0; k < 3; k++) g.cylinder(0.022, 0.035, -0.873, 0.1, 0.29 + k * 0.07, KIR, 7);
+  return g.build();
+}
+
+const BEYAZ = '#eef1f4', MAVI = '#2458b8', LACI = '#1c3a72', GRI = '#c9cfd6';
+/** Önde duran iki ekip aracının yeri (burun +z). */
+export const POLIS_ARAC: readonly (readonly [number, number])[] = [[-0.62, 0.47], [-0.3, 0.47]];
+/** Ekip aracı: beyaz gövde, mavi şerit, tepe lambası (kökü yerde, burun +z). */
+const ekipAraci = (g: GeoBuilder, x: number, z: number) => {
+  g.box(0.16, 0.055, 0.35, x, 0.04, z, '#f6f8fa').box(0.162, 0.02, 0.352, x, 0.055, z, MAVI);
+  g.add(new THREE.CylinderGeometry(0.088, 0.118, 0.055, 4).rotateY(Math.PI / 4).scale(0.9, 1, 1.3).translate(x, 0.122, z - 0.02), '#2f4a5e').box(0.108, 0.008, 0.15, x, 0.148, z - 0.02, '#f6f8fa');
+  g.box(0.045, 0.02, 0.028, x - 0.026, 0.156, z - 0.02, '#e8332c').box(0.045, 0.02, 0.028, x + 0.026, 0.156, z - 0.02, '#2f6fff');
+  g.panel(0.075, 0.022, x, 0.052, z + 0.1768, '#3a3f45');
+  for (const s of [-1, 1]) { g.panel(0.032, 0.02, x + s * 0.058, 0.066, z + 0.1766, '#fff3c0', 1); for (const q of [0.11, -0.11]) g.add(new THREE.CylinderGeometry(0.034, 0.034, 0.026, 10).rotateZ(Math.PI / 2).translate(x + s * 0.072, 0.054, z + q), '#26292d').add(new THREE.CylinderGeometry(0.016, 0.016, 0.028, 7).rotateZ(Math.PI / 2).translate(x + s * 0.072, 0.054, z + q), '#b9bfc5'); }
+};
+
+/** Otoparkta duran ekip aracı (kökü yerde, burun +z). */
+export function polisAraci(): THREE.BufferGeometry { const g = new GeoBuilder(); ekipAraci(g, 0, 0); return g.build(); }
+
+/** Polis merkezi: mavi kuşaklı iki kat, camlı giriş, POLİS tabelası, çatıda anten, önde ekip araçları, nöbetçi kulübesi ve bariyer. */
+export function polis(): THREE.BufferGeometry {
+  const g = new GeoBuilder().box(1.92, 0.59, 1.92, 0, -0.58, 0, '#a7a296').box(1.9, 0.02, 1.9, 0, 0, 0, '#c2beb5');
+  const pen = (w: number, h: number, x: number, y: number, z: number, yon: number) => g.add(new THREE.PlaneGeometry(w, h).rotateY(yon).translate(x, y + h / 2, z), CAM, 2);
+  // Ana gövde: x -0.88..0.3, z -0.86..0.02, iki kat
+  const X0 = -0.88, X1 = 0.3, Z0 = -0.86, Z1 = 0.02, EN = X1 - X0, OX = (X0 + X1) / 2, DZ = Z1 - Z0, OZ = (Z0 + Z1) / 2, H = 0.7;
+  g.box(EN, H, DZ, OX, 0.02, OZ, BEYAZ).box(EN + 0.014, 0.07, DZ + 0.014, OX, 0.02, OZ, GRI);
+  g.box(EN + 0.012, 0.075, DZ + 0.012, OX, 0.33, OZ, MAVI).box(EN + 0.014, 0.012, DZ + 0.014, OX, 0.414, OZ, MAVI);
+  g.box(EN + 0.06, 0.04, DZ + 0.06, OX, 0.72, OZ, LACI).box(EN - 0.04, 0.012, DZ - 0.04, OX, 0.76, OZ, '#a9adb2');
+  for (let k = 0; k < 6; k++) { const x = X0 + 0.11 + k * 0.176; for (const y of [0.13, 0.47]) { g.panel(0.132, 0.172, x, y - 0.006, Z1 + 0.0008, '#ffffff').panel(0.114, 0.154, x, y + 0.003, Z1 + 0.0018, CAM, 2).panel(0.007, 0.154, x, y + 0.003, Z1 + 0.0028, '#ffffff'); pen(0.114, 0.154, x, y, Z0 - 0.0012, Math.PI); } }
+  for (let k = 0; k < 4; k++) for (const y of [0.13, 0.47]) { pen(0.114, 0.154, X0 - 0.0012, y, Z0 + 0.13 + k * 0.205, -Math.PI / 2); if (y > 0.4) pen(0.114, 0.154, X1 + 0.0012, y, Z0 + 0.13 + k * 0.205, Math.PI / 2); }
+  // Giriş: öne çıkan camlı kule
+  const GX = 0.5, GW = 0.46, G1 = 0.16;
+  g.box(GW, 0.8, G1 - Z0 - 0.14, GX, 0.02, (G1 + Z0 + 0.14) / 2, '#3a62ad').box(GW + 0.05, 0.035, G1 - Z0 - 0.09, GX, 0.82, (G1 + Z0 + 0.14) / 2, BEYAZ);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 2; r++) g.panel(0.088, 0.15, GX - 0.15 + c * 0.1, 0.37 + r * 0.165, G1 + 0.0012, CAM, 2);
+  g.panel(0.2, 0.27, GX, 0.02, G1 + 0.0008, '#ffffff').panel(0.085, 0.25, GX - 0.046, 0.024, G1 + 0.0018, CAM, 2).panel(0.085, 0.25, GX + 0.046, 0.024, G1 + 0.0018, CAM, 2);
+  for (const s of [-1, 1]) g.panel(0.07, 0.25, GX + s * 0.155, 0.024, G1 + 0.0018, CAM, 2);
+  for (let k = 0; k < 3; k++) for (const y of [0.13, 0.47]) pen(0.12, 0.17, GX + GW / 2 + 0.0012, y, -0.6 + k * 0.25, Math.PI / 2);
+  g.box(0.42, 0.022, 0.2, GX, 0.315, G1 + 0.09, MAVI); for (const s of [-1, 1]) g.cylinder(0.011, 0.295, GX + s * 0.18, 0.02, G1 + 0.17, '#e4e6e8', 7);
+  g.box(0.44, 0.014, 0.24, GX, 0.02, G1 + 0.11, '#dcd8ce').box(0.36, 0.01, 0.06, GX, 0.02, G1 + 0.255, '#dcd8ce');
+  // Tabela
+  g.box(0.5, 0.15, 0.025, -0.5, 0.735, Z1 + 0.012, MAVI); yazi(g, 'POLIS', -0.5, 0.75, Z1 + 0.0256, 0.0195, '#ffffff');
+  // Çatı: kafes anten, çanak, havalandırma
+  const AX = -0.62, AZ = -0.62;
+  for (let k = 0; k < 3; k++) { const a = k * 2.094, b = a + 2.094, p = (q: number, r: number, y: number): V => [AX + Math.cos(q) * r, y, AZ + Math.sin(q) * r]; cubuk(g, p(a, 0.05, 0.77), p(a, 0.014, 1.02), 0.005, '#d84a3a', 4); for (let n = 0; n < 3; n++) { const y = 0.79 + n * 0.075, r = 0.047 - n * 0.011; cubuk(g, p(a, r, y), p(b, r - 0.008, y + 0.06), 0.0032, '#e8eaec', 3); } }
+  g.cylinder(0.004, 0.07, AX, 1.02, AZ, METAL, 4).box(0.022, 0.018, 0.022, AX, 1.07, AZ, '#ff5a4a');
+  g.add(new THREE.SphereGeometry(0.075, 12, 5, 0, Math.PI * 2, 0, 0.95).rotateX(2.2).translate(-0.3, 0.9, -0.62), '#f1f3f5').cylinder(0.008, 0.09, -0.3, 0.77, -0.6, METAL, 5);
+  g.box(0.18, 0.07, 0.14, 0.05, 0.772, -0.6, '#c9ccce').box(0.13, 0.055, 0.12, -0.05, 0.772, -0.3, '#c9ccce');
+  // Ön alan: otopark, çizgiler, bariyer, nöbetçi kulübesi
+  yer(g, 1.0, 0.78, -0.42, 0.0222, 0.55, ASFALT);
+  for (let k = 0; k < 4; k++) yer(g, 0.012, 0.42, -0.78 + k * 0.32, 0.0234, 0.47, '#f4f4f0');
+  yer(g, 0.972, 0.012, -0.41, 0.0236, 0.26, '#f4f4f0');
+  if (!KAMU_MODEL.garaj) POLIS_ARAC.forEach(([x, z]) => ekipAraci(g, x, z));
+  const KX = 0.2, KZ = 0.76;
+  g.box(0.15, 0.24, 0.15, KX, 0.02, KZ, BEYAZ).box(0.153, 0.035, 0.153, KX, 0.07, KZ, MAVI).box(0.19, 0.022, 0.19, KX, 0.26, KZ, LACI);
+  for (const y of [0, Math.PI]) pen(0.11, 0.09, KX, 0.145, KZ + (y ? -0.0762 : 0.0762), y); for (const s of [-1, 1]) pen(0.11, 0.09, KX + s * 0.0762, 0.145, KZ, s * Math.PI / 2);
+  g.box(0.028, 0.1, 0.028, 0.09, 0.02, 0.86, '#f2c230'); for (let k = 0; k < 9; k++) g.box(0.1, 0.018, 0.014, 0.05 - k * 0.1, 0.1, 0.86, k % 2 ? '#ffffff' : '#e8332c'); g.box(0.02, 0.09, 0.02, -0.86, 0.02, 0.86, '#e4e6e8');
+  // Bahçe, bayrak, saksılar
+  yer(g, 0.52, 0.42, 0.65, 0.0222, 0.7, '#79b35a'); for (const [w, d, x, z] of [[0.52, 0.03, 0.65, 0.9], [0.03, 0.39, 0.895, 0.7]]) g.box(w, 0.06, d, x, 0.02, z, '#3f8a3a');
+  g.cylinder(0.009, 1.0, 0.48, 0.02, 0.62, '#e4e6e8', 6); bayrak(g, 0.48, 0.93, 0.62);
+  g.cylinder(0.016, 0.1, 0.78, 0.02, 0.72, '#7a5534', 6).add(new THREE.IcosahedronGeometry(0.09, 1).translate(0.78, 0.18, 0.72), '#4f9a3c').add(new THREE.IcosahedronGeometry(0.06, 1).translate(0.72, 0.15, 0.76), '#62b04a');
+  for (const s of [-1, 1]) g.cylinder(0.034, 0.05, GX + s * 0.17, 0.034, G1 + 0.09, '#b5653a', 8).add(new THREE.IcosahedronGeometry(0.042, 1).translate(GX + s * 0.17, 0.115, G1 + 0.09), '#3f8a3a');
   return g.build();
 }
