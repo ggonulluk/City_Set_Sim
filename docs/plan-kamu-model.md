@@ -1,6 +1,6 @@
 # İtfaiye, polis ve belediye: daha güzel modeller (SORULAR 313)
 
-Durum: ✅ A-E onaylandı; itfaiye ve araç çıkışı yapıldı (2026-12-31). Polis de yapıldı. Sırada belediye taslağı. Taslak: `docs/gorsel-itfaiye-taslak.png`, oyundaki hâli: `docs/gorsel-itfaiye.png`.
+Durum: ✅ A-E onaylandı; itfaiye ve araç çıkışı yapıldı (2026-12-31). Polis ve belediye de yapıldı. Kalan: 1900 ve kırsal. Taslak: `docs/gorsel-itfaiye-taslak.png`, oyundaki hâli: `docs/gorsel-itfaiye.png`.
 
 | Model | Bugün (üçgen) | Taslak (üçgen) | Yenilik |
 |---|---|---|---|
@@ -30,8 +30,10 @@ Taslak: `docs/gorsel-polis-taslak.png`, oyundaki hâli: `docs/gorsel-polis.png`.
 - **R.** Ekip aracı göreve çıkınca otoparktaki yeri boşalsın (itfaiyedeki `garajView`).
 - **S.** Gerçek emniyet amblemi ve yazı biçimi kullanılmaz; yalnızca düz POLİS yazısı ve mavi beyaz renk.
 
-## Belediye (T-V onay bekliyor)
-Taslak: `docs/gorsel-belediye-taslak.png`, kodu `docs/taslak-kamuModel.ts.txt` (oyuna bağlı değil).
+## Belediye (✅ T, U, V onaylandı ve yapıldı, 2026-12-31)
+Taslak: `docs/gorsel-belediye-taslak.png`, oyundaki hâli: `docs/gorsel-belediye.png`. Kapatma: `KAMU_MODEL.belediye`; saat `kuleSaatiView` (`KAMU_MODEL.saat`, kapanınca kollar modelde sabit durur).
+Ölçüm (örnek şehir, yüksek grafik, belediyenin üstünde): 440.400 → 447.300 üçgen (%1,6), çizim 159 → 161; uzakta aynı. Telefonda ölçülmedi.
+Bu adımda bulunan iki kusur: üç binanın bayrağı 10 Kasım'da yarıya inmiyordu; garaj araçları 1900'den kalma binanın önüne de konuyordu. İkisi de düzeltildi.
 - **T.** Model taslaktaki gibi.
 - **U.** Uzaktaki sade modelin çatısı da kiremit rengi olsun: bugünkü bej çatı, yakınlaşınca birden renk değiştirirdi. Üçgen aynı kalır.
 - **V.** Kuledeki saat oyunun saatini göstersin (akrep ve yelkovan döner). Ayrı adım, yakın görünümde bir çizim işi.

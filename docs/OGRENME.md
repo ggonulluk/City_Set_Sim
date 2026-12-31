@@ -1294,3 +1294,7 @@ Garaj ayrı bir sayaç tutmaz. Her karede şehre bakıp "bu istasyondan kaç ara
 ## 499. Üçgen alınlık nereden geliyor
 
 Belediyenin girişindeki sütunların üstünde duran üçgene alınlık denir. Yaklaşık 2.500 yıl önce Ege kıyılarındaki tapınaklarda kullanılıyordu; Bergama, Efes ve Priene'de kalıntıları var. Sonradan mahkeme, müze ve belediye gibi yapılar da aynı biçimi aldı, çünkü insanlar onu görünce "burası önemli bir yer" diye düşünür.
+
+## 500. Akrep neden rakamın tam üstünde durmaz
+
+Saat buçukta akrep iki rakamın ortasındadır, çünkü o da hiç durmadan yürür. Yelkovan bir turu bir saatte, akrep on iki saatte atar; yelkovan akrepten on iki kat hızlıdır. Belediyenin kulesinde bu, bir oyun saati 15 saniye sürdüğü için gözle görülür: yelkovan 15 saniyede bir tur atar, akrep bir rakam ilerler.

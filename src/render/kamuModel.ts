@@ -6,7 +6,7 @@ import { BAYRAK, GeoBuilder } from './geo';
  * (`LOD.bina`). Biri false olursa o parça eski hâline döner. garaj: araçlar göreve çıkınca yerleri boşalır (garajView);
  * false ise araçlar modelde sabit durur.
  */
-export const KAMU_MODEL = { itfaiye: true, polis: true, belediye: true, garaj: true };
+export const KAMU_MODEL = { itfaiye: true, polis: true, belediye: true, garaj: true, saat: true };
 /** Garajdaki iki aracın yeri (binanın yerel ekseni, burun +z). */
 export const ITFAIYE_ARAC: readonly (readonly [number, number])[] = [[-0.62, 0.02], [-0.2, -0.2]];
 
@@ -174,6 +174,9 @@ const sutun = (g: GeoBuilder, x: number, z: number, y: number, h: number, r = 0.
   g.add(new THREE.CylinderGeometry(r * 1.25, r * 0.86, 0.018, 10).translate(x, y + h - 0.029, z), TAS_A).box(r * 2.8, 0.02, r * 2.8, x, y + h - 0.02, z, TAS_A);
 };
 
+/** Kuledeki saatin ortası: y yükseklik, z kulenin ekseni, on eksenden yüze uzaklık. */
+export const KULE_SAATI = { y: 1.2, z: -0.36, on: 0.145 };
+
 /** Belediye: iki katlı taş bina, sütunlu ve üçgen alınlıklı giriş, geniş merdiven, dört yüzü saatli kule, ön meydan. */
 export function belediye(): THREE.BufferGeometry {
   const g = new GeoBuilder().box(1.92, 0.59, 1.92, 0, -0.58, 0, '#b3a88e').box(1.9, 0.02, 1.9, 0, 0, 0, '#dccfae');
@@ -216,13 +219,13 @@ export function belediye(): THREE.BufferGeometry {
   for (let k = 0; k < 5; k++) g.box(0.66, 0.018, 0.2 - k * 0.04, 0, 0.02 + k * 0.018, PZ + 0.045 + (0.2 - k * 0.04) / 2, k % 2 ? '#e9e0c8' : TAS_A);
   for (const s of [-1, 1]) { g.box(0.06, 0.075, 0.23, s * 0.365, 0.02, PZ + 0.155, TAS_K).box(0.075, 0.014, 0.245, s * 0.365, 0.095, PZ + 0.155, TAS_A); g.cylinder(0.022, 0.034, s * 0.365, 0.109, PZ + 0.23, TAS_K, 8).add(new THREE.IcosahedronGeometry(0.034, 1).translate(s * 0.365, 0.165, PZ + 0.23), '#4f9a3c'); }
   // Saat kulesi: dört yüzde saat, küçük kubbe
-  const KZ = -0.36, W = 0.29;
+  const KZ = KULE_SAATI.z, W = KULE_SAATI.on * 2;
   g.box(W, 0.42, W, 0, 0.9, KZ, TAS).box(W + 0.04, 0.02, W + 0.04, 0, 1.06, KZ, TAS_A).box(W + 0.05, 0.03, W + 0.05, 0, 1.32, KZ, TAS_A);
   for (let q = 0; q < 4; q++) {
-    const yon = q * Math.PI / 2, P = (geo: THREE.BufferGeometry, d: number, c: string, glow = 0) => g.add(geo.translate(0, 1.2, W / 2 + d).rotateY(yon).translate(0, 0, KZ), c, glow);
+    const yon = q * Math.PI / 2, P = (geo: THREE.BufferGeometry, d: number, c: string, glow = 0) => g.add(geo.translate(0, KULE_SAATI.y, W / 2 + d).rotateY(yon).translate(0, 0, KZ), c, glow);
     P(new THREE.CircleGeometry(0.098, 20), 0.0012, '#6e5a34'); P(new THREE.CircleGeometry(0.086, 20), 0.0022, '#fffdf4', 2);
     for (let k = 0; k < 12; k++) P(new THREE.PlaneGeometry(0.006, k % 3 ? 0.01 : 0.018).translate(0, 0.072, 0).rotateZ(k * Math.PI / 6), 0.003, '#3a3226');
-    P(new THREE.PlaneGeometry(0.01, 0.048).translate(0, 0.02, 0).rotateZ(1.05), 0.0036, '#2a241a'); P(new THREE.PlaneGeometry(0.007, 0.07).translate(0, 0.031, 0).rotateZ(-1.05), 0.0042, '#2a241a');
+    if (!KAMU_MODEL.saat) { P(new THREE.PlaneGeometry(0.01, 0.048).translate(0, 0.02, 0).rotateZ(1.05), 0.0036, '#2a241a'); P(new THREE.PlaneGeometry(0.007, 0.07).translate(0, 0.031, 0).rotateZ(-1.05), 0.0042, '#2a241a'); }
   }
   for (const a of [-1, 1]) for (const b of [-1, 1]) g.box(0.03, 0.26, 0.03, a * (W / 2 - 0.004), 1.07, KZ + b * (W / 2 - 0.004), TAS_A);
   g.cylinder(0.125, 0.05, 0, 1.35, KZ, TAS_A, 12).add(new THREE.SphereGeometry(0.13, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 1.4, KZ), KURSUN).cylinder(0.006, 0.13, 0, 1.52, KZ, '#c9a33a', 5).add(new THREE.SphereGeometry(0.014, 7, 5).translate(0, 1.65, KZ), '#e8c14a');
