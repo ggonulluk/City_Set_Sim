@@ -1,9 +1,10 @@
 import * as THREE from 'three';
+import { FENER } from './lambaIsik';
 import { GeoBuilder } from './geo';
 import { gorunur } from './gorus';
 import { gfx } from './quality';
 import { HUMAN_GAIT, addWalkAttr, keepColorMaterial, ortaAyrinti, walkMaterial, walkPay, walkerModel } from './figures';
-import { KAYDIRAK, PARK_MODEL, SALINCAK, fiskiye, kaydirakYolu, salincakModel } from './parkModel';
+import { KAYDIRAK, PARK_FENER, PARK_MODEL, SALINCAK, fiskiye, kaydirakYolu, salincakModel } from './parkModel';
 import { cornerHeight } from '../sim/terrain';
 import type { DecorView } from './decorView';
 import type { World } from '../sim/world';
@@ -118,6 +119,8 @@ export class ParkView {
       const y = Math.max(...[[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, c]) => cornerHeight(w.terrain, b.i + a, b.j + c)));
       this.parklar.push(new THREE.Matrix4().makeRotationY(Math.atan2(DIR_X[b.facing], DIR_Z[b.facing])).setPosition(b.i + 0.5, y, b.j + 0.5));
     }
+    const v = new THREE.Vector3();
+    this.decor.fenerler(FENER.acik && PARK_MODEL.park ? this.parklar.flatMap((m) => PARK_FENER.flatMap(([x, z]) => v.set(x, 0.02, z).applyMatrix4(m).toArray())) : []);
   }
 
   /** dt: oyun hızıyla çarpılmış saniye; uzak: sade modeller çiziliyor; kuru: yağmur ve kar yok. */
@@ -125,9 +128,9 @@ export class ParkView {
     const w = this.world, S = this.sayi, t = (this.saat.value += dt * walkPay.value); // 10 Kasım saygı duruşunda hepsi durur
     S.su = S.salincak = S.cocuk = 0;
     let ns = 0, np = 0, nk = 0, no = 0, ny = 0;
+    const key = `${w.version.buildings}|${w.version.terrain}`;
+    if (key !== this.surum) { this.surum = key; this.topla(); }
     if (!uzak && this.decor.group.visible) {
-      const key = `${w.version.buildings}|${w.version.terrain}`;
-      if (key !== this.surum) { this.surum = key; this.topla(); }
       const gor = (a: THREE.Matrix4) => gorunur(a.elements[12], a.elements[14], 1);
       if (PARK_MODEL.su && !w.kis) {
         if (PARK_MODEL.cesme) for (const a of this.decor.yerler.cesme) if (ns < AZAMI && gor(a)) this.su.setMatrixAt(ns++, a);

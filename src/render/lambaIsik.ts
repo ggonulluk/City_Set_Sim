@@ -7,6 +7,8 @@ import * as THREE from 'three';
  * İkisi de false olursa eski keskin kenarlı daire döner.
  */
 export const LAMBA = { harita: true, yumusak: true, yaricap: 1.15, guc: 1.55, izGuc: 0.5, eskiGuc: 0.35 };
+/** Park feneri: sokak lambasından küçük ve loş (SORULAR 312). acik: false = yalnızca başı yanar. */
+export const FENER = { acik: true, yaricap: 0.5, guc: 0.6 };
 /** Karede kaç doku noktası (büyük haritada bellek için daha az). */
 const NOKTA = (N: number) => (N > 64 ? 6 : 8);
 
@@ -20,28 +22,33 @@ export function lambaGece(gece: number, duzey: number): void { uni.uLmbG.value =
 export const lambaGuc = (): number => uni.uLmbG.value;
 
 /** Lekeler (saf): R parlaklık, G lambanın yer yüksekliği. `yer`: x, y, z, x, y, z... Dönen dizi W × W × 2. */
-export function lambaLeke(N: number, yer: ArrayLike<number>): { W: number; veri: Float32Array } {
-  const q = NOKTA(N), W = N * q, a = new Float32Array(W * W * 2), R = LAMBA.yaricap, D = R + 1.5 / q; // yükseklik biraz daha geniş yazılır: kenarda süzme sıfırla karışmasın
-  for (let n = 0; n < yer.length; n += 3) {
-    const x = yer[n], y = yer[n + 1], z = yer[n + 2];
-    for (let j = Math.max(0, Math.floor((z - D) * q)); j <= Math.min(W - 1, (z + D) * q); j++) for (let i = Math.max(0, Math.floor((x - D) * q)); i <= Math.min(W - 1, (x + D) * q); i++) {
-      const d = Math.hypot((i + 0.5) / q - x, (j + 0.5) / q - z), k = (j * W + i) * 2;
-      if (d > D) continue;
-      const v = d < R ? (1 - (d / R) ** 2) ** 2 : 0;
-      a[k + 1] = a[k + 1] ? Math.max(a[k + 1], y) : y;
-      a[k] = Math.min(1.25, a[k] + v);
+export function lambaLeke(N: number, yer: ArrayLike<number>, fener: ArrayLike<number> = []): { W: number; veri: Float32Array } {
+  const q = NOKTA(N), W = N * q, a = new Float32Array(W * W * 2);
+  const yaz = (yer: ArrayLike<number>, R: number, guc: number): void => {
+    const D = R + 1.5 / q; // yükseklik biraz daha geniş yazılır: kenarda süzme sıfırla karışmasın
+    for (let n = 0; n < yer.length; n += 3) {
+      const x = yer[n], y = yer[n + 1], z = yer[n + 2];
+      for (let j = Math.max(0, Math.floor((z - D) * q)); j <= Math.min(W - 1, (z + D) * q); j++) for (let i = Math.max(0, Math.floor((x - D) * q)); i <= Math.min(W - 1, (x + D) * q); i++) {
+        const d = Math.hypot((i + 0.5) / q - x, (j + 0.5) / q - z), k = (j * W + i) * 2;
+        if (d > D) continue;
+        const v = d < R ? guc * (1 - (d / R) ** 2) ** 2 : 0;
+        a[k + 1] = a[k + 1] ? Math.max(a[k + 1], y) : y;
+        a[k] = Math.min(1.25, a[k] + v);
+      }
     }
-  }
+  };
+  yaz(yer, LAMBA.yaricap, 1);
+  yaz(fener, FENER.yaricap, FENER.guc);
   return { W, veri: a };
 }
 
 /** Lambalar değişince dokuyu yenile. */
-export function lambaYaz(N: number, yer: ArrayLike<number>): void {
-  bos = !yer.length;
+export function lambaYaz(N: number, yer: ArrayLike<number>, fener: ArrayLike<number> = []): void {
+  bos = !yer.length && !fener.length;
   uni.uLmb.value?.dispose();
   uni.uLmb.value = null;
   if (bos) return;
-  const { W, veri } = lambaLeke(N, yer), h = new Uint16Array(veri.length);
+  const { W, veri } = lambaLeke(N, yer, fener), h = new Uint16Array(veri.length);
   for (let k = 0; k < veri.length; k++) if (veri[k]) h[k] = THREE.DataUtils.toHalfFloat(veri[k]);
   const t = new THREE.DataTexture(h, W, W, THREE.RGFormat, THREE.HalfFloatType);
   t.minFilter = t.magFilter = THREE.LinearFilter;

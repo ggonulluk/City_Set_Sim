@@ -1266,3 +1266,11 @@ Oyundaki çoğu yüzey güneşin rengine göre boyanır: gece hepsi birlikte kar
 ## 492. Yüz lambayı gerçek ışık yapmadan yakmak
 
 Gerçek bir ışık kaynağı eklenince ekran kartı her noktada o lambayı ayrıca hesaplar; yüz lamba yüz hesap demektir. Işık haritası bunu tersine çevirir: lambaların yeri bir kez küçük bir resme parlak lekeler olarak çizilir. Sonra her nokta yalnızca kendi yerine karşılık gelen lekeye bakar. Bir lamba da olsa bin lamba da olsa bakış tektir. Resim yalnızca lamba eklenince ya da silinince yenilenir.
+
+## 493. Çimen lambanın altında neden neon oldu
+
+Işık, yüzeyin kendi rengiyle çarpılır. Doygun yeşil güçlü ışıkla çarpılınca çiğ görünür. Rengi yarı yarıya griye yaklaştırınca ışık doğal durur; gözümüz de loş ışıkta renkleri daha soluk görür.
+
+## 494. İki sürümün hızı nasıl adil karşılaştırılır
+
+Aynı sürümü iki kez ölçünce bile farklı sayı çıkar; buna ölçüm oynaması denir. Bu yüzden sıra eski, yeni, yeni, eski olur: bilgisayar zamanla yavaşlasa bile iki taraf da eşit etkilenir. İki sürümün farkı, aynı sürümün kendi oynamasından küçükse "fark ölçemedim" denir, "hızlandı" ya da "yavaşladı" denmez.

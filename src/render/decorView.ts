@@ -351,6 +351,12 @@ export class DecorView {
   /** Işık veren yerler (x, y, z sırayla) ve dokunun yenilenmesi gerekiyor mu (SORULAR 311). */
   private lambaYer: number[] = [];
   private lambaDegisti = true;
+  private fenerYer: number[] = [];
+  /** Park fenerleri (parkView yazar, SORULAR 312); aynı ışık haritasına küçük leke olarak girer. */
+  fenerler(yer: number[]): void {
+    if (yer.length === this.fenerYer.length && yer.every((q, n) => q === this.fenerYer[n])) return;
+    this.fenerYer = yer; this.lambaDegisti = true;
+  }
   private binaUzak = false;
   setUzak(uzak: boolean): void {
     this.binaUzak = uzak;
@@ -373,7 +379,7 @@ export class DecorView {
     this.headMat.color.copy(DARK).lerp(WARM, night);
     this.glowMat.opacity = night * (LAMBA.yumusak ? LAMBA.izGuc : LAMBA.eskiGuc);
     const harita = haritaAcik(gfx.level);
-    if (harita && night > 0.01 && this.lambaDegisti) { this.lambaDegisti = false; lambaYaz(this.world.size, this.lambaYer); }
+    if (harita && night > 0.01 && this.lambaDegisti) { this.lambaDegisti = false; lambaYaz(this.world.size, this.lambaYer, this.fenerYer); }
     lambaGece(this.lambaDegisti ? 0 : night, gfx.level);
     const glow = this.meshes.get('isik');
     if (glow) glow.visible = near && night > 0.05 && !harita;

@@ -79,6 +79,9 @@ export function cesme(): THREE.BufferGeometry {
   return g.build();
 }
 
+/** Park fenerlerinin yerleri (kare ortasından); ışık haritası da buradan okur (SORULAR 312). */
+export const PARK_FENER: readonly (readonly [number, number])[] = [[-0.17, 0.2], [0.17, -0.19]];
+
 /** Mahalle parkı: kavisli havuz meydanı, bordürlü yollar, çeşitli ağaç, bank, çiçek, fener. Ön yol (z 0,29) boş kalır: kardan adam ve yaprak yığını oraya gelir. */
 export function park(): THREE.BufferGeometry {
   const g = new GeoBuilder().box(0.96, 0.6, 0.96, 0, -0.58, 0, '#8fbf6a'), YOL = '#e6d9b8';
@@ -97,7 +100,7 @@ export function park(): THREE.BufferGeometry {
   cicekler(g, 0.2, 0.33, 0.055, ['#f2c230', '#e8524a', '#ffffff']); cicekler(g, -0.33, 0.16, 0.05, ['#b06ad0', '#ffffff', '#f08ab0'], 6); cicekler(g, 0.18, -0.3, 0.05, ['#e8524a', '#f2c230'], 6);
   bank(g, 0.29, 0.125, Math.PI); bank(g, -0.24, -0.125, 0);
   // Fener (gece yanar)
-  for (const [x, z] of [[-0.17, 0.2], [0.17, -0.19]]) { g.cylinder(0.014, 0.02, x, 0.02, z, METAL, 6).cylinder(0.006, 0.17, x, 0.03, z, METAL, 5); g.add(new THREE.BoxGeometry(0.03, 0.036, 0.03).translate(x, 0.218, z), '#ffe9b0', 1); g.add(new THREE.ConeGeometry(0.03, 0.02, 4).rotateY(Math.PI / 4).translate(x, 0.246, z), METAL); }
+  for (const [x, z] of PARK_FENER) { g.cylinder(0.014, 0.02, x, 0.02, z, METAL, 6).cylinder(0.006, 0.17, x, 0.03, z, METAL, 5); g.add(new THREE.BoxGeometry(0.03, 0.036, 0.03).translate(x, 0.218, z), '#ffe9b0', 1); g.add(new THREE.ConeGeometry(0.03, 0.02, 4).rotateY(Math.PI / 4).translate(x, 0.246, z), METAL); }
   return g.build();
 }
 

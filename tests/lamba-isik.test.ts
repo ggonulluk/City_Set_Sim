@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { LAMBA, haritaAcik, lambaEkle, lambaGece, lambaGuc, lambaLeke, lambaMalzeme, lambaYaz, yumusakIz } from '../src/render/lambaIsik';
+import { FENER, LAMBA, haritaAcik, lambaEkle, lambaGece, lambaGuc, lambaLeke, lambaMalzeme, lambaYaz, yumusakIz } from '../src/render/lambaIsik';
 import { DecorView } from '../src/render/decorView';
+import { ParkView } from '../src/render/parkView';
 import { gfx } from '../src/render/quality';
 import { World } from '../src/sim/world';
 
@@ -50,5 +51,18 @@ describe('lamba ışığı (SORULAR 311)', () => {
   it('yumuşak izin kenarı siyah, ortası parlak', () => {
     const g = yumusakIz(0.6, 0), p = g.getAttribute('position'), c = g.getAttribute('color');
     for (let k = 0; k < p.count; k++) { const r = Math.hypot(p.getX(k), p.getZ(k)); if (r > 0.59) expect(c.getX(k)).toBeLessThan(0.01); if (r < 0.01) expect(c.getX(k)).toBeGreaterThan(0.99); }
+  });
+
+  it('park feneri küçük ve loş leke bırakır; park yapılınca eklenir, yıkılınca gider, kapatılınca eski hâl (SORULAR 312)', () => {
+    const { W, veri } = lambaLeke(64, [], [10, 2, 10]), q = W / 64, oku = (x: number) => veri[(Math.floor(10 * q) * W + Math.floor(x * q)) * 2];
+    expect(oku(10)).toBeGreaterThan(0.4); expect(oku(10)).toBeLessThanOrEqual(FENER.guc); expect(oku(10.8)).toBe(0);
+    const duzey = gfx.level; gfx.level = 1;
+    const w = new World(42, 32, { flat: true }); w.rekor = 5000; w.placeRoads([[9, 11], [10, 11], [11, 11]], 1);
+    const d = new DecorView(w), p = new ParkView(w, d), guc = () => { p.update(0.1, true, true); d.update(1, 10); return lambaGuc(); };
+    expect(guc()).toBe(0);
+    expect(w.placeService(10, 10, 'park')).toBeTruthy(); expect(guc()).toBeGreaterThan(1);
+    w.bulldoze([[10, 10]]); expect(guc()).toBe(0);
+    FENER.acik = false; w.placeService(10, 10, 'park'); expect(guc()).toBe(0); FENER.acik = true;
+    gfx.level = duzey;
   });
 });
