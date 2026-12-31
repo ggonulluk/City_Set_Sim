@@ -1358,3 +1358,7 @@ Taslakta teknenin yan yüzü kaybolmuş, içi görünüyordu. Üç boyutlu çizi
 ## 515. Tek ölçüm neden yetmez?
 
 Yeni modellerin oyunu yavaşlatıp yavaşlatmadığına bakarken eski ve yeni sürümü ikişer kez ölçtük: eski 221 ve 200, yeni 212 ve 201 milisaniye. Yalnız ilk ölçümlere baksaydık yeni sürüm daha hızlı derdik, oysa daha çok üçgen çiziyor. Aynı sürümün iki ölçümü arasındaki fark (21) sürümler arasındaki farktan büyükse sonuç "ayırt edilemiyor"dur, "hızlandı" değil.
+
+## 516. Rafların içi neden boş?
+
+Marketin camında dolu raflar görünüyor ama arkasında oda yok: ürünler camın yarım milimetre önüne dizilmiş renkli kâğıtlar gibi. Oyunlarda buna "görünen kadarını yap" denir. Kamera içeri girmediği için gerçek bir iç mekân çizmek yalnızca bilgisayarı yorar. Aynı hile film setlerinde de var: sokaktaki dükkânların çoğu yalnızca ön cepheden ibarettir.
