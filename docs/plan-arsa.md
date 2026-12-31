@@ -1,0 +1,85 @@
+# Arsa satışı: bugün para, yarın yük (SORULAR 315)
+
+**Durum (2026-12-31): plan, ölçüm ve taslak. Kod yok, A-J onay bekliyor.** Taslak: `docs/gorsel-arsa-taslak.png`.
+
+## Fikir
+Oyuncu boş bir yeri parselleyip satar, parasını hemen alır. O arsada söz hakkını yitirir: alıcı istediğini kurar, şehir yükünü taşır. İsterse sonra bugünkü bedeliyle geri alır (kamulaştırma). Yalnızca simülasyon, 12+ ve gerçek ekonomi.
+
+**Boyalı bölgeden farkı:** bölgeyi de özel kişiler doldurur, ama oyuncu yıkıp değiştirebilir ve peşin para almaz.
+
+## Ölçümler
+Deneme oyuncusu, `tam` planı, düz harita, tohum 5, 7 ve 11. 24. ayda (yaklaşık 940 kişi) şehir dallandırıldı, 48. aya kadar oynatıldı. Üç tohumun ortalaması:
+
+| 24. ayda ne oldu | Nüfus (48. ay) | Kasa (48. ay) | Refah (son yıl ortalaması) |
+|---|---|---|---|
+| Hiçbir şey | 1.379 | 1.016 | 52 |
+| Yalnızca 3.000 🪙 | 1.980 | 3.797 | 56 |
+| Yalnızca site (9 ev, 270 kişi) | 1.777 | 3.062 | 56 |
+| Yalnızca 6 büyük dükkân | 1.892 | 2.218 | 56 |
+| Satış: 3.000 🪙 ve site | 2.131 | 7.596 | 59 |
+| Satış, ayda 300 🪙 ek yük | 2.091 | 4.962 | 59 |
+| Satış, ayda 600 🪙 ek yük | 1.762 | 3.401 | 57 |
+
+Sitenin kurulduğu anda: gelir +407 ile +522, gider +142 ile +167, su +285 ile +321, elektrik +285 ile +332, refah −5 ile −6.
+
+**Çıkan sonuçlar**
+1. **Doğal yük yetmez.** Su, elektrik ve hizmet ihtiyacına karşın satış her tohumda kazandırıyor. Ayrı ve görünür bir aylık yük gerekir.
+2. **Erken para çok güçlü.** Büyüyen şehir parayı hemen yatırıma çevirdiği için 3.000 🪙 iki yılda nüfusu %36-49 artırıyor. Ayda 600 yük bile (bedelin %20'si) iki yılda bunu silmiyor. Yani yük tek başına dengelemez; **ne zaman ve kaç kez** satılabildiği de sınırlanmalı.
+3. **Al-sat açığı.** Canlı dönemde satıp durgunlukta geri alan oyuncunun 10 yıllık kârı (200 tohum, arsa bedelinin yüzdesi):
+
+| Dönem etkisi | Geri alma payı %0 | %20 | %30 | %50 |
+|---|---|---|---|---|
+| ±%10 | +65 | +1 | **−32, hiçbir tohumda kâr yok** | −97 |
+| ±%20 | +131 | +72 | +43 | −16 |
+| ±%30 | +196 | +143 | +117 | +64 |
+
+**Bilinmeyenler:** deneme oyuncusu kredi kullanmaz ve parasını hep yatırır; insan böyle oynamayabilir. İki yıldan sonrası ve 1.500 kişinin üstünde satış ölçülmedi. Tohum sayısı az.
+
+## Fiyat
+`kare × 120 × konum × bölge × şehir × dönem`
+- **Konum:** merkezde 1,8, şehrin kenarında 0,6. Merkez belediyedir; yoksa binaların ortası.
+- **Bölge:** plana ya da boyaya göre dükkân 1,3; konut 1,0; plansız 0,8; sanayi 0,8.
+- **Şehir:** 0,7 + nüfus / 3.000, en az 0,8, en çok 2.
+- **Dönem:** canlı +%10, durgun −%10.
+
+| 3×3 arsa | 1.500 kişi | 2.000 kişi | 3.000 kişi |
+|---|---|---|---|
+| Kenar, konut | 780 | 890 | 1.100 |
+| Orta, konut | 1.560 | 1.770 | 2.200 |
+| Merkez, dükkân | 3.030 | 3.450 | 4.300 |
+
+Örnek şehirde (3.366 kişi) yola yakın 270 boş 3×3 yer var; konut bedeli 1.180 ile 3.260 arasında, ortancası 2.550.
+
+## Kararlar
+- **A. Kimde?** *Öneri: Usta Başkan, gerçek ekonomi ve 12+ birlikte. Biri eksikse düğme hiç görünmez.*
+- **B. Ne zaman açılır?** *Öneri: 1.500 kişi ve belediye binası. Ölçümde erken para dengeyi en çok bozan şeydi.*
+- **C. Kaç arsa?** *Öneri: yılda en çok 2; aynı anda satılmış en çok 6 arsa.*
+- **D. Büyüklük ve yer?** *Öneri: 2×2, 3×3, 4×4; boş, düz ve yola yakın. Köy, kıyı, park, koruluk ve toplanma alanı satılamaz (kıyı herkesindir).*
+- **E. Alıcı?** *Öneri: iki teklif. Yapı kuran (bölgeye göre site, çarşı ya da atölye) ve bekleten: %10 çok verir, aylık yükü yok, ama arsa 6-18 ay boş durur, çevrenin mutluluğu düşer, sonra kendisi kurar.*
+- **F. Aylık yük?** *Öneri: vergisi düşüldükten sonra bedelin %10'u. Satmadan önce kartta yazar. Ayrıca su, elektrik, okul ve trafik ihtiyacı gerçekten artar.*
+- **G. Geri alma?** *Öneri: bugünkü arsa bedeli + %30 + üstündeki yapı (kare başına 250). Satıştan sonra 12 ay geçmeli. Yapı kalkar, arsa boşalır.*
+- **H. Dönemin fiyata etkisi?** *Öneri: ±%10. Daha fazlası, %30 payla bile al-satı kârlı yapıyor.*
+- **I. Karne ve hibe?** *Öneri: satış geliri başarı hibesinin gelir hesabına girmez. Karnede puan vermez, yıl satırında "satılan arsa" diye yazar.*
+- **J. Denge ölçütü?** *Öneri: satan şehir 24. ayda önde, 60. ayda satmayandan geride ya da başa baş olmalı. Tutmazsa F ve C değişir; ölçülmeden oyuna açılmaz.*
+
+## Çelişki denetimi (kod okunarak)
+| Mevcut | Çelişki | Çözüm |
+|---|---|---|
+| Yık, Taşı, boyama, yol, süs, arazi | Satılmış arsayı bozar | Araç orada çalışmaz, nedenini söyler |
+| Geri Al | Eski kayda dönünce arsa boşalır, para kasada kalabilir | Satış ve geri alma Geri Al adımı olmaz; eski bir adım geri alınınca satışlar kredi gibi korunur |
+| Belediye kredisi | İkisi de peşin para | Kredi biter, arsanın yükü bitmez; kart ikisini karşılaştırır |
+| Basit ekonomiye geçiş | Yük durur, satıp geçen kazanır | Basitte yeni satış yok, satılmış arsa kilitli ve yükü sürer |
+| Yaş değişince | Kart kaybolur, arsa kilitli kalır | Yük durur, arsa kilitli kalır; geri dönünce sürer |
+| Büyük şehirde gelir fazlası (yaklaşık %10, 255) | Peşin para bozabilir | J ölçütüyle birlikte ölçülür |
+| Karne yarışı | Biri satar, öteki satmaz | İkisinde de açık; karnede satılan arsa sayısı görünür |
+| Olaylar | Özel yapıda yangın | Ekipler her yapıya gider, değişmez |
+| Nüfus tavanı | Site işten çok kişi getirir | Ev isteği düşer, işsizlik artabilir; bu da yükün parçası |
+| Eski kayıtlar | Alan yok | Boş sayılır |
+
+## Adımlar (her biri ayrı kayıt, tek satırla kapanır: `ARSA.acik`)
+1. Kurallar ve ölçüm: fiyat, yük, satış, geri alma (görüntüsüz). 60 aylık ölçümle F ve C kesinleşir.
+2. Arsa kartı, haritada parsel çizgisi, kilit ve uyarılar.
+3. Alıcının yapıları (önce site) ve bekleyen arsa görünümü.
+4. Kamulaştırma kartı, bütçe raporu satırı, karne satırı.
+
+1. adımdan sonra ölçüm sonucu kullanıcıya gösterilir; ölçüt tutmazsa 2. adıma geçilmez.

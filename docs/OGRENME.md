@@ -1302,3 +1302,7 @@ Saat buçukta akrep iki rakamın ortasındadır, çünkü o da hiç durmadan yü
 ## 501. Bilgi tek yerde dursun, herkes oradan okusun
 
 Kesintinin nerede olduğu oyunda tek bir listede yazar. Evler, stadyum ışıkları ve mahya o listeye bakıyordu; lambalar bakmıyordu, bu yüzden yanık kalıyorlardı. Lambalara ayrı bir liste yapmak yerine aynı listeyi okutmak yetti. İki ayrı liste olsaydı biri güncellenir, öteki unutulurdu.
+
+## 502. Aynı para, erken gelirse daha değerlidir
+
+Deneme şehrine 24. ayda verilen 3.000 altın, iki yıl sonra nüfusu üçte birden fazla artırdı. Para tek başına çoğalmadı: okula ve su kulesine dönüştü, onlar yeni aileler getirdi, aileler vergi verdi. Ekonomide buna paranın zaman değeri denir. Kredi faizinin nedeni de budur: bugünkü para, yarınki aynı paradan daha çok iş görür.
