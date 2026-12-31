@@ -1262,3 +1262,7 @@ Oyundaki çoğu yüzey güneşin rengine göre boyanır: gece hepsi birlikte kar
 ## 491. Akan su nasıl çizilir?
 
 Çeşmedeki su aslında hiç yer değiştirmez; yaylar sabit çubuklardır. Ekran kartı onların üstüne açık ve koyu şeritler boyar ve şeritleri her karede biraz aşağı kaydırır. Göz hareketli deseni görünce suyun aktığını sanır. Berber dükkânının dönen direği de aynı yanılsamayla yukarı çıkıyor gibi görünür. Binlerce damlayı tek tek hareket ettirmekten çok daha ucuzdur.
+
+## 492. Yüz lambayı gerçek ışık yapmadan yakmak
+
+Gerçek bir ışık kaynağı eklenince ekran kartı her noktada o lambayı ayrıca hesaplar; yüz lamba yüz hesap demektir. Işık haritası bunu tersine çevirir: lambaların yeri bir kez küçük bir resme parlak lekeler olarak çizilir. Sonra her nokta yalnızca kendi yerine karşılık gelen lekeye bakar. Bir lamba da olsa bin lamba da olsa bakış tektir. Resim yalnızca lamba eklenince ya da silinince yenilenir.
