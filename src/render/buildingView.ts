@@ -2,6 +2,7 @@ import { FABRIKA } from './fabrika';
 import { harfH, kalpGeo } from './isaret';
 import { BINA_MEVSIM, mevsimEkle } from './mevsimBoya';
 import * as THREE from 'three';
+import { KAMU_MODEL, itfaiye as itfaiyeYakin } from './kamuModel';
 import type { Highlight } from './highlight';
 import { cornerHeight, Tile, tileAt } from '../sim/terrain';
 import type { Building, World } from '../sim/world';
@@ -2875,6 +2876,7 @@ if (KOY_MODEL.cami) ayrintili('hizmet-cami', camiYakin);
 if (KOY_MODEL.ciftlik) { ayrintili('hizmet-ciftlik', ciftlikYakin); ayrintili('hizmet-ciftlik@1900', () => ciftlik1900(true)); }
 if (KOY_MODEL.tarla) ayrintili('hizmet-tarla', tarlaYakin);
 if (PARK_MODEL.park) ayrintili('hizmet-park', parkYakin);
+if (KAMU_MODEL.itfaiye) ayrintili('hizmet-itfaiye', itfaiyeYakin);
 
 /** Her model için bir InstancedMesh: binlerce bina birkaç çizim çağrısında. */
 /** Aynı anda en çok bu kadar karanlık yer (olay tavanıyla aynı). */
