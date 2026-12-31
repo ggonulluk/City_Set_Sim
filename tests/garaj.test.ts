@@ -51,4 +51,11 @@ describe('itfaiye garajı (SORULAR 313)', () => {
     KAMU_MODEL.polis = false; v.update(false); KAMU_MODEL.polis = true;
     expect([v.duran('itfaiye'), v.duran('polis')]).toEqual([2, 0]);
   });
+
+  it('kendi çağında kalan 1900 binasının önüne bugünün aracı konmaz; 1900 şehrinde yenilenen binaya konur', () => {
+    const { w, ist } = sehir(), v = new GarajView(w), dur = () => { v.update(false); return v.duran('itfaiye'); };
+    ist.cag = '1900'; expect(dur()).toBe(0);
+    w.cag = '1900'; ist.cag = undefined; expect(dur()).toBe(0);
+    ist.cag = 'gunumuz'; expect(dur()).toBe(2);
+  });
 });

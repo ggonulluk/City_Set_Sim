@@ -36,9 +36,9 @@ export class GarajView {
 
   update(uzak: boolean): void {
     const w = this.world, n = TURLER.map(() => 0);
-    if (!uzak && KAMU_MODEL.garaj && w.cag !== '1900') for (const b of w.buildings.values()) {
+    if (!uzak && KAMU_MODEL.garaj) for (const b of w.buildings.values()) {
       const t = TURLER.findIndex((x) => x.hizmet === b.service);
-      if (t < 0 || !KAMU_MODEL[TURLER[t].hizmet] || w.koyHizmeti(b) || !gorunur(b.i + 1, b.j + 1, 2)) continue;
+      if (t < 0 || !KAMU_MODEL[TURLER[t].hizmet] || (b.cag ?? w.cag) === '1900' || w.koyHizmeti(b) || !gorunur(b.i + 1, b.j + 1, 2)) continue;
       const { yer, arac } = TURLER[t];
       let y = -Infinity;
       for (let j = 0; j <= 2; j++) for (let i = 0; i <= 2; i++) y = Math.max(y, cornerHeight(w.terrain, b.i + i, b.j + j));
