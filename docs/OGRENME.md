@@ -1354,3 +1354,7 @@ Kartın satırlarına verdiğim `bsatir` adı, Bölgelerim kartında zaten kulla
 ## 514. Üçgenin hangi yüzü görünür?
 
 Taslakta teknenin yan yüzü kaybolmuş, içi görünüyordu. Üç boyutlu çizimde her üçgenin bir ön yüzü vardır; hangisi olduğunu köşelerin sırası belirler. Bilgisayar arka yüzleri çizmez, çünkü kapalı bir cisimde onları kimse görmez ve böylece işin yaklaşık yarısından kurtulur. Köşeleri ters sırayla yazınca dış yüz arka sayıldı ve çizilmedi. Sırayı çevirmek yetti.
+
+## 515. Tek ölçüm neden yetmez?
+
+Yeni modellerin oyunu yavaşlatıp yavaşlatmadığına bakarken eski ve yeni sürümü ikişer kez ölçtük: eski 221 ve 200, yeni 212 ve 201 milisaniye. Yalnız ilk ölçümlere baksaydık yeni sürüm daha hızlı derdik, oysa daha çok üçgen çiziyor. Aynı sürümün iki ölçümü arasındaki fark (21) sürümler arasındaki farktan büyükse sonuç "ayırt edilemiyor"dur, "hızlandı" değil.
