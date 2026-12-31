@@ -19,6 +19,7 @@ import { kanat } from './tekne';
 import { BAHCE_MEVSIM, bahceHali } from '../data/mevsim';
 import { PAZAR_MODEL, bahce as bahceYakin, bahceUzak, pazar as pazarYakin, pazarKapali, pazarUzak } from './pazarModel';
 import { ESNAF_MODEL, balikci as balikciYakin, balikciUzak, benzinci as benzinciYakin, benzinciUzak, firin as firinYakin, firinUzak } from './esnafModel';
+import { LISE_MODEL, market as marketYakin, marketUzak } from './liseModel';
 import { OKUL_MODEL, hastane as hastaneYakin, hastaneUzak, okul as okulYakin, okulUzak } from './okulModel';
 import { PARK_MODEL, park as parkYakin } from './parkModel';
 import { KOY_MODEL, cami as camiYakin, ciftlik as ciftlikYakin, suru, tarla as tarlaYakin } from './koyModel';
@@ -2892,6 +2893,7 @@ if (OKUL_MODEL.hastane) ayrintili('hizmet-hastane', hastaneYakin, hastaneUzak);
 if (ESNAF_MODEL.firin) ayrintili('hizmet-firin', firinYakin, firinUzak);
 if (ESNAF_MODEL.balikci) ayrintili('hizmet-balikci', balikciYakin, balikciUzak);
 if (ESNAF_MODEL.benzinci) ayrintili('hizmet-benzinci', benzinciYakin, benzinciUzak);
+if (LISE_MODEL.market) ayrintili('hizmet-market', marketYakin, marketUzak);
 if (PAZAR_MODEL.bahce) {
   ayrintili('hizmet-bahce', () => bahceYakin(), () => bahceUzak());
   if (BAHCE_MEVSIM.acik) for (const h of ['cicek', 'kis'] as const) ayrintili(`hizmet-bahce@${h}`, () => bahceYakin(h), () => bahceUzak(h));

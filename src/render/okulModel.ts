@@ -22,10 +22,10 @@ export const kirma = (g: GeoBuilder, w: number, d: number, h: number, x: number,
   const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(yz.flatMap((t) => t.flatMap((k) => p[k])), 3)); b.computeVertexNormals();
   g.add(b.translate(x, y, z), c);
 };
-const agac = (g: GeoBuilder, x: number, z: number, s: number, c = '#4f9a3c', c2 = '#62b04a') => {
+export const agac = (g: GeoBuilder, x: number, z: number, s: number, c = '#4f9a3c', c2 = '#62b04a') => {
   g.cylinder(0.02 * s, 0.17 * s, x, 0.02, z, '#7a5534', 6).add(new THREE.IcosahedronGeometry(0.13 * s, 1).translate(x, 0.02 + 0.27 * s, z), c).add(new THREE.IcosahedronGeometry(0.085 * s, 1).translate(x + 0.08 * s, 0.02 + 0.21 * s, z + 0.05 * s), c2);
 };
-const bank = (g: GeoBuilder, x: number, z: number, don = 0) => {
+export const bank = (g: GeoBuilder, x: number, z: number, don = 0) => {
   const p = new GeoBuilder().box(0.2, 0.012, 0.028, 0, 0.055, 0.018, '#b9834f').box(0.2, 0.012, 0.028, 0, 0.055, -0.018, '#b9834f').box(0.2, 0.04, 0.01, 0, 0.085, -0.04, '#b9834f');
   for (const s of [-0.075, 0.075]) p.box(0.014, 0.055, 0.07, s, 0, -0.004, '#4a5056');
   g.addBuilt(p.build().rotateY(don).translate(x, 0.02, z));
@@ -146,7 +146,7 @@ export function hastane(): THREE.BufferGeometry {
   return g.build();
 }
 
-const sadeAgac = (g: GeoBuilder, x: number, z: number, s: number, c = '#4f9a3c') => { g.cylinder(0.02 * s, 0.17 * s, x, 0.02, z, '#7a5534', 4).add(new THREE.IcosahedronGeometry(0.14 * s, 0).translate(x, 0.02 + 0.26 * s, z), c); };
+export const sadeAgac = (g: GeoBuilder, x: number, z: number, s: number, c = '#4f9a3c') => { g.cylinder(0.02 * s, 0.17 * s, x, 0.02, z, '#7a5534', 4).add(new THREE.IcosahedronGeometry(0.14 * s, 0).translate(x, 0.02 + 0.26 * s, z), c); };
 
 /** İlkokulun uzak hâli: aynı duvar, çatı, pencere ve saha; çerçeve, oyuncak ve bitki ayrıntısı yok. */
 export function okulUzak(): THREE.BufferGeometry {
