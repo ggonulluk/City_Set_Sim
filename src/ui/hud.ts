@@ -415,7 +415,7 @@ export class Hud {
         <button data-akademi="sinyal"><span>🎓</span><small>${AKADEMI_METIN.dugme}</small></button>
       </div>
       <div class="roadbar railbar" hidden>
-        ${[1, 2, 3, 5, 6, 7, 4].map((r) => `<button data-rail="${r}"><span>${T.rayIkon[r]}</span><small>${T.rayModlari[r]}</small>${r < 4 ? `<small class="price" hidden>🪙${RAYLAR[r as 1].fiyat} / kare</small>` : r === TELEFERIK.mod ? `<small class="price" hidden>🪙${TELEFERIK.istasyon * 2}+</small>` : r === PIST.mod ? `<small class="price" hidden>🪙${PIST.fiyat} / kare</small>` : r === VAPUR.mod ? `<small class="price" hidden>🪙${VAPUR.iskele * 2}+</small>` : ''}</button>`).join('')}
+        ${[1, 2, 3, 5, 6, 7, 4].map((r) => `<button data-rail="${r}"><span>${T.rayIkon[r]}</span><small>${T.rayModlari[r]}</small>${r < 4 ? `<small class="price" hidden>🪙${RAYLAR[r as 1].fiyat} / kare</small>` : r === 4 ? `<small class="price" hidden>🪙${Math.min(...[1, 2, 3].map((x) => RAYLAR[x as 1].istasyon))}+</small>` : r === TELEFERIK.mod ? `<small class="price" hidden>🪙${TELEFERIK.istasyon * 2}+</small>` : r === PIST.mod ? `<small class="price" hidden>🪙${PIST.fiyat} / kare</small>` : r === VAPUR.mod ? `<small class="price" hidden>🪙${VAPUR.iskele * 2}+</small>` : ''}</button>`).join('')}
       </div>
       <div class="roadbar servicebar" hidden>
         <div class="gsekme">${HIZMET_GRUPLARI.map((g, k) => `<button data-hgrup="${k}"><span>${g.ad.split(' ')[0]}</span><small>${g.kisa}</small><i></i></button>`).join('')}</div>
@@ -1484,7 +1484,7 @@ export class Hud {
     }
     if (tool === 'ray') {
       const lk = this.rail !== 4 ? this.lockOf('ray', this.rail) : 0;
-      const pr = !this.economy ? '' : this.rail < 4 ? ` · 🪙${RAYLAR[this.rail as 1].fiyat} / kare, durak 🪙${RAYLAR[this.rail as 1].istasyon}` : this.rail === TELEFERIK.mod ? ` · istasyon 🪙${TELEFERIK.istasyon}, halat 🪙${TELEFERIK.fiyat} / kare` : this.rail === PIST.mod ? ` · 🪙${PIST.fiyat} / kare` : this.rail === VAPUR.mod ? ` · iskele 🪙${VAPUR.iskele}, hat 🪙${VAPUR.fiyat} / kare` : '';
+      const pr = !this.economy ? '' : this.rail < 4 ? ` · 🪙${RAYLAR[this.rail as 1].fiyat} / kare, durak 🪙${RAYLAR[this.rail as 1].istasyon}` : this.rail === 4 ? ` · ${[2, 1, 3].map((r) => `${RAYLAR[r as 1].ad} 🪙${RAYLAR[r as 1].istasyon}`).join(', ')}` : this.rail === TELEFERIK.mod ? ` · istasyon 🪙${TELEFERIK.istasyon}, halat 🪙${TELEFERIK.fiyat} / kare` : this.rail === PIST.mod ? ` · 🪙${PIST.fiyat} / kare` : this.rail === VAPUR.mod ? ` · iskele 🪙${VAPUR.iskele}, hat 🪙${VAPUR.fiyat} / kare` : '';
       this.hintEl.textContent = lk ? T.butce.kilitli(lk) : T.rayIpucu[this.rail] + pr;
       return;
     }
