@@ -46,7 +46,7 @@ export const OTOBUSLERIM_KART = {
   sinir: (belediye: number, enCok: number, oneri: number) => `${belediye} belediye en çok ${enCok} otobüs çalıştırır · Önerilen ${oneri}`,
   karsilanan: 'Yolcu isteği karşılandı',
   araba: 'Günde yola çıkmayan araba',
-  gider: 'Günlük gider',
+  gider: 'Aylık gider',
   enKalabalik: 'En kalabalık durak',
   goster: '📍 Göster',
   yuz: { yok: '🚏', kendi: '✨', az: '😣', sinir: '😣', kalabalik: '😐', yeter: '🙂', fazla: '🚌' } as Record<OtobusHal, string>,

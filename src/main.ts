@@ -178,6 +178,7 @@ import { bosSimgeler } from './sim/bosBolge';
 import { ihtiyacAt } from './sim/ihtiyac';
 import { BINA_AD } from './data/katmanlar';
 import { cetele, ceteleKare } from './sim/cetele';
+import { bakimIndirimi, bolgeIster, ogeBilgileri } from './sim/bilgi';
 import { CETELE_BOLGE, CETELE_METIN, type CeteleTur } from './data/cetele';
 import { OTEL_METIN, PAZAR_METIN } from './data/pazarOtel';
 import { CEKIM } from './data/cekim';
@@ -660,6 +661,9 @@ function depoHaber(): void {
 }
 function bulKare(time: number): void {
   if (bulBitis && time > bulBitis) { bulBitis = 0; ceteleYak(); }
+  // Açık "Ne kazandırır?" kartı oyun saatinde bir tazelenir (SORULAR 319)
+  const saat = Math.floor(world.tick / 150);
+  if (saat !== bilgiSaat) { bilgiSaat = saat; if (hud.bilgiAcik) hud.bilgiCiz(); }
   const v = world.version, durak = tools.tool === 'yol' && tools.roadType === OTOBUS.tur && sonGorev === 'tanit-otobus';
   // Durak görevi "biri dükkânların yanında" der: durak aracı seçiliyken dükkânlar kendiliğinden parlar
   const tur = ceteleTur ?? (durak ? 'z2' : null), surum = `${tur}.${v.buildings}`;
@@ -671,6 +675,7 @@ function bulKare(time: number): void {
 let ceteleTur: CeteleTur | null = null;
 let ceteleGoster: CeteleTur | null = null;
 let ceteleSurum = '';
+let bilgiSaat = -1;
 let yikVurgu = false;
 let sonGorev = '';
 function ceteleYak(): void {
@@ -1859,6 +1864,8 @@ const hud = new Hud(document.getElementById('hud')!, {
   planVazgec: () => { tools.planBekleyen = null; },
   cetele: () => { hud.bolgeKart(null); hud.ceteleKart(cetele(world), ceteleTur); },
   ceteleSec,
+  bilgi: (t) => ({ ogeler: ogeBilgileri(world, t ? [t] : undefined), sozlu: world.events.yas === 'kucuk', indirim: bakimIndirimi(world), ister: { 1: bolgeIster(world, 1), 2: bolgeIster(world, 2), 3: bolgeIster(world, 3) } }),
+  bilgiAd: (t) => { const z = (CETELE_BOLGE as readonly string[]).indexOf(t) + 1; sound.play('tik'); speech.say(`${z ? BINA_AD[z as 1 | 2 | 3].ad : hizmetAd(t as HizmetIdT, world.cag)}.`, true); },
   bolgelerim: () => { if (hud.bolgeKartAcik) hud.bolgeKart(null); else { hud.ceteleKapat(); hud.bolgeKart({ satirlar: [], goster: planGoster }); bolgeKartCiz(); } },
   bolgeKapat: () => hud.bolgeKart(null),
   bolgeAc: (no) => {

@@ -266,7 +266,7 @@ export const T = {
   },
   butce: {
     baslik: 'Bütçe',
-    gunluk: 'Günlük',
+    gunluk: 'Aylık', // oyunda bir gün bir aydır (SORULAR 319)
     gelir: 'Gelir',
     gider: 'Gider',
     vergi: 'Vergiler',

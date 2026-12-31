@@ -45,6 +45,8 @@ import { SUSLAR, SUS_GRUPLARI, susVar, TOPLAN_KART, type SusId } from '../data/s
 import type { Yas } from '../data/yas';
 import { PIST, RAYLAR, TELEFERIK, VAPUR } from '../data/raylar';
 import { BINA_AD, YIK_MODLARI } from '../data/katmanlar';
+import { BILGI, type BilgiSira } from '../data/bilgi';
+import { bilgiAyrinti, bilgiListe, bilgiSekme, kapatDugme, type BilgiVeri } from './bilgiKart';
 import { CETELE_BOLGE, CETELE_METIN, type CeteleTur } from '../data/cetele';
 import { karneHtml, karneSoz, type KarneGorunum } from './karneKart';
 import { KARNE_KART, YARIS, YARIS_KART, YARIS_METIN } from '../data/karne';
@@ -147,6 +149,9 @@ export interface HudActions {
   /** SORULAR 195: Binalarım çetelesi; seçilen tür şehirde parlar, aynı tür ya da null söndürür. */
   cetele(): void;
   ceteleSec(t: CeteleTur | null): void;
+  /** "Ne kazandırır?" sekmesinin verisi (SORULAR 319). */
+  bilgi(t?: CeteleTur | null): BilgiVeri;
+  bilgiAd(t: CeteleTur): void;
   /** Not 112, 2. adım: Bölgelerim kartı. */
   bolgelerim(): void;
   bolgeKapat(): void;
@@ -582,7 +587,13 @@ export class Hud {
     this.ccard = root.querySelector('.ccard')!;
     this.ccard.addEventListener('click', (e) => {
       const t = e.target as HTMLElement, b = t.closest<HTMLElement>('[data-ct]');
+      const bv = (ad: string) => t.closest<HTMLElement>(`[data-${ad}]`)?.dataset[ad];
       if (t.closest('.x')) this.ccard.hidden = true;
+      else if (bv('bsekme')) { if (bv('bsekme') === '1') this.bilgiAc(null); else { this.ccard.hidden = true; a.cetele(); } }
+      else if (bv('bsira')) { this.bilgiSira = bv('bsira') as BilgiSira; this.bilgiAc(null); }
+      else if (bv('bt')) { this.bilgiKaydir = this.ccard.scrollTop; a.bilgiAd(bv('bt') as CeteleTur); this.bilgiAc(bv('bt') as CeteleTur); }
+      else if (t.closest('[data-bgeri]')) { this.bilgiAc(null); this.ccard.scrollTop = this.bilgiKaydir; }
+      else if (bv('bkur')) { const k = bv('bkur') as CeteleTur, z = CETELE_BOLGE.indexOf(k as 'z1'); this.ccard.hidden = true; this.goTo(z < 0 ? { arac: 'hizmet', hizmet: k as HizmetId } : { arac: (['konut', 'ticaret', 'sanayi'] as const)[z] }); }
       else if (b) { this.ccard.hidden = true; a.ceteleSec(b.dataset.ct as CeteleTur); }
     });
     root.querySelector('.parlak')!.addEventListener('click', () => a.ceteleSec(null));
@@ -1596,9 +1607,32 @@ export class Hud {
     const M = CETELE_METIN;
     const dugme = (t: CeteleTur) => { const n = this.ceteleAd(t); return `<button data-ct="${t}" class="${t === secili ? 'active' : ''}"><span>${n.ikon}</span><small>${n.ad}</small><b>${say.get(t)}</b></button>`; };
     const grup = (ad: string, l: CeteleTur[]) => { const v = l.filter((t) => say.get(t)); return v.length ? `${ad ? `<h5>${ad}</h5>` : ''}<div class="cizgi">${v.map(dugme).join('')}</div>` : ''; };
-    this.ccard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.baslik}</h4><p>${say.size ? M.ipucu : M.bos}</p>${grup('', [...CETELE_BOLGE])}${HIZMET_GRUPLARI.map((g) => grup(g.ad, g.idler)).join('')}`;
+    this.ccard.innerHTML = `<button class="x" aria-label="${T.secim.kapat}">✖</button><h4>${M.baslik}</h4>${bilgiSekme(0)}<p>${say.size ? M.ipucu : M.bos}</p>${grup('', [...CETELE_BOLGE])}${HIZMET_GRUPLARI.map((g) => grup(g.ad, g.idler)).join('')}`;
+    this.ccard.classList.remove('bilgi'); delete this.ccard.dataset.h;
     this.ccard.scrollTop = 0;
     this.ccard.hidden = false;
+  }
+
+  private bilgiSira: BilgiSira = 'tur';
+  private bilgiTur: CeteleTur | null = null;
+  private bilgiKaydir = 0;
+  /** SORULAR 319: "Ne kazandırır?" sekmesi; `t` verilirse o ögenin ayrıntısı. */
+  bilgiAc(t: CeteleTur | null): void {
+    if (!BILGI.acik) return;
+    this.bilgiTur = t;
+    this.ccard.classList.add('bilgi');
+    this.bilgiCiz();
+    this.ccard.scrollTop = 0;
+    this.ccard.hidden = false;
+  }
+  get bilgiAcik(): boolean { return !this.ccard.hidden && this.ccard.classList.contains('bilgi'); }
+  /** Açık sekmeyi yerinde tazeler; aynı içerik yeniden çizilmez, kaydırma yeri kalır. */
+  bilgiCiz(): void {
+    const v = this.a.bilgi(this.bilgiTur), html = kapatDugme + (this.bilgiTur ? bilgiAyrinti(v, this.ceteleAd, this.bilgiTur) : bilgiListe(v, this.ceteleAd, this.bilgiSira));
+    if (this.ccard.dataset.h === html) return;
+    this.ccard.dataset.h = html;
+    const y = this.ccard.scrollTop;
+    this.ccard.innerHTML = html; this.ccard.scrollTop = y;
   }
 
   ceteleKapat(): void { this.ccard.hidden = true; }

@@ -1,6 +1,6 @@
 # "Ne kazandırır?" kartı (SORULAR 319)
 
-Durum: 📝 plan ve taslak, karar bekliyor (2026-12-31). Görsel: `docs/gorsel-bilgi-taslak.png`. Kodda henüz değişen bir şey yok.
+Durum: ✅ A-H onaylandı; 1. ve 2. adım bitti (2026-12-31), 3. adım (yollar, raylar, peyzaj) sırada. Taslak: `docs/gorsel-bilgi-taslak.png`, oyundaki hâli: `docs/gorsel-bilgi-kart.png`.
 
 İstek: her ögenin fiyatı, ortalama ne kadar gelir getirdiği ve neleri etkilediği; büyüteç menüsü gibi, Age of Empires'taki bilgi ekranı gibi.
 
@@ -39,3 +39,12 @@ Durum: 📝 plan ve taslak, karar bekliyor (2026-12-31). Görsel: `docs/gorsel-b
 - Kart açıkken en çok saatte bir yenilenir; bir bütçe hesabı test ortamında yaklaşık 0,25 ms.
 - Yere bağlı olanlar (semt pazarı, liman, havalimanı, otogar) için "yerine göre değişir" yazılır; sahte kesinlik verilmez.
 - Binalarım'ın parlatma işi aynen kalır.
+
+## Yapılanlar (1. ve 2. adım)
+- Hesap `src/sim/bilgi.ts` (`ogeBilgileri`): şehrin yalnızca bina listesi değişik bir görünümü üzerinden `budgetPerDay` sorulur, şehir değişmez. Test: söylenen fark, yapı gerçekten kurulunca bütçede çıkan farkla aynı.
+- Kart `src/ui/bilgiKart.ts`, metin `src/data/bilgi.ts` (yalnızca ekranda; okunan tek şey yapının adı). Kapatma `BILGI.acik`.
+- Yere bağlı sayılanlar (`BILGI.yereBagli`): semt pazarı, liman, kargo deposu, kayak merkezi, tren garı. Şehirdekinin toplamı yine gösterilir.
+- Gerçek ekonomide bakımın üstüne binen yenileme payı ayrı satırda yazar (ör. su arıtma: bakım 200, yenileme payı yaklaşık 140).
+- "Günde/günlük" para yazıları "ayda/aylık" oldu: bütçe düğmesi ve kartı, bina kartı, otobüs gideri. Sayılar değişmedi.
+- Liste hesabı test ortamında örnek şehirde yaklaşık 45 ms; açılışta ve oyun saatinde bir yapılır. Ayrıntı açıkken yalnızca o öge hesaplanır.
+- Bilinen: liste sayıları şehir dışına bağlı ve yola bağlı kurulduğunu varsayar; takım gelirleri (stadyum, saha) "bir tane daha"ya girmez, çünkü önce takım kurulur.

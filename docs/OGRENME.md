@@ -1342,3 +1342,7 @@ Hastanenin ambulansı, itfaiye ve polis araçları için yazılan garaj koduna t
 ## 511. Ortalama başka, bir tane daha başka
 
 Örnek şehirdeki ilk müze ayda 120 kazandırıyor, ikincisi 14 kaybettiriyor. Çünkü turist sayısı iki katına çıkmıyor ama bakım iki katına çıkıyor. Ekonomide bir tane daha eklemenin etkisine marjinal getiri denir. Yeni bir şey kurarken sorulacak soru "bunlar ortalama ne kazandırıyor" değil, "bir tane daha kurarsam ne değişir" olmalı.
+
+## 512. "Olsaydı" sorusunu şehri bozmadan sormak
+
+Kart, "bir müze daha olsaydı bütçe ne olurdu" sorusunu gerçek şehre müze koymadan soruyor: şehrin üstüne yalnızca bina listesi değişik ince bir kopya seriliyor, bütçe ona bakıp hesaplıyor, sonra kopya atılıyor. Böylece kart ile bütçe aynı formülü kullanır ve birbirini yalanlayamaz. Aynı hesabı iki yere ayrı ayrı yazmak, zamanla birinin eskimesi demektir.
