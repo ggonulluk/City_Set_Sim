@@ -16,6 +16,7 @@ import { anitkabirModel, ankaraKalesiModel, birinciMeclisModel } from './ankara'
 import { asansorModel, izmirSaatModel, kadifekaleModel } from './izmir';
 import { BAYRAK, GeoBuilder } from './geo';
 import { kanat } from './tekne';
+import { PAZAR_MODEL, bahce as bahceYakin, bahceUzak, pazar as pazarYakin, pazarKapali, pazarUzak } from './pazarModel';
 import { PARK_MODEL, park as parkYakin } from './parkModel';
 import { KOY_MODEL, cami as camiYakin, ciftlik as ciftlikYakin, suru, tarla as tarlaYakin } from './koyModel';
 import { CEVRE_PENCERE, cevrePencere } from './cevrePencere';
@@ -2873,7 +2874,7 @@ const DRESS_FRAG = `#include <color_fragment>
 
 /** Uzaktan çizilen sade karşılıklar (SORULAR 308): anahtar ayrıntılı modelle aynı. Ayrıntılısı `SERVICE_MODELS`te. */
 export const SADE_MODELS: Record<string, () => THREE.BufferGeometry> = {};
-const ayrintili = (k: string, yap: () => THREE.BufferGeometry) => { SADE_MODELS[k] = SERVICE_MODELS[k]; SERVICE_MODELS[k] = yap; };
+const ayrintili = (k: string, yap: () => THREE.BufferGeometry, sade = SERVICE_MODELS[k]) => { SADE_MODELS[k] = sade; SERVICE_MODELS[k] = yap; };
 if (KOY_MODEL.cami) ayrintili('hizmet-cami', camiYakin);
 if (KOY_MODEL.ciftlik) { ayrintili('hizmet-ciftlik', ciftlikYakin); ayrintili('hizmet-ciftlik@1900', () => ciftlik1900(true)); }
 if (KOY_MODEL.tarla) ayrintili('hizmet-tarla', tarlaYakin);
@@ -2881,6 +2882,7 @@ if (PARK_MODEL.park) ayrintili('hizmet-park', parkYakin);
 if (KAMU_MODEL.itfaiye) ayrintili('hizmet-itfaiye', itfaiyeYakin);
 if (KAMU_MODEL.polis) ayrintili('hizmet-polis', polisYakin);
 if (KAMU_MODEL.belediye) ayrintili('hizmet-belediye', belediyeYakin);
+if (PAZAR_MODEL.bahce) ayrintili('hizmet-bahce', bahceYakin, bahceUzak);
 
 /** Her model için bir InstancedMesh: binlerce bina birkaç çizim çağrısında. */
 /** Aynı anda en çok bu kadar karanlık yer (olay tavanıyla aynı). */
@@ -3373,3 +3375,5 @@ Object.assign(SERVICE_MODELS, {
   'hizmet-otel@1900': () => otelModeli(true),
   'hizmet-otel@1950': () => otelModeli(true),
 } satisfies Record<string, () => THREE.BufferGeometry>);
+// Pazar yukarıda tanımlı: SORULAR 316
+if (PAZAR_MODEL.pazar) { ayrintili('hizmet-pazar', pazarYakin, pazarUzak); SERVICE_MODELS['hizmet-pazar@kapali'] = pazarKapali; }

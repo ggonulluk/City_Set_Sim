@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HAL_EKI, MODELS, SADE_MODELS, SERVICE_MODELS, TIPLER } from '../src/render/buildingView';
 import { KAMU_MODEL } from '../src/render/kamuModel';
 import { KOY_BUTCE, KOY_MODEL, inek, traktor } from '../src/render/koyModel';
+import { PAZAR_MODEL } from '../src/render/pazarModel';
 import { PARK_MODEL } from '../src/render/parkModel';
 import { CarView } from '../src/render/carView';
 import { LOD, lodUzak, ucgen } from '../src/render/lod';
@@ -37,7 +38,7 @@ describe('üçgen bütçesi', () => {
   });
 
   it('ayrıntılı köy modellerinin uzaktan çizilen sadesi var ve hafif (SORULAR 308)', () => {
-    expect(Object.keys(SADE_MODELS).sort()).toEqual([...(KAMU_MODEL.belediye ? ['hizmet-belediye'] : []), ...(KOY_MODEL.cami ? ['hizmet-cami'] : []), ...(KOY_MODEL.ciftlik ? ['hizmet-ciftlik', 'hizmet-ciftlik@1900'] : []), ...(KAMU_MODEL.itfaiye ? ['hizmet-itfaiye'] : []), ...(PARK_MODEL.park ? ['hizmet-park'] : []), ...(KAMU_MODEL.polis ? ['hizmet-polis'] : []), ...(KOY_MODEL.tarla ? ['hizmet-tarla'] : [])]);
+    expect(Object.keys(SADE_MODELS).sort()).toEqual([...(PAZAR_MODEL.bahce ? ['hizmet-bahce'] : []), ...(PAZAR_MODEL.pazar ? ['hizmet-pazar'] : []), ...(KAMU_MODEL.belediye ? ['hizmet-belediye'] : []), ...(KOY_MODEL.cami ? ['hizmet-cami'] : []), ...(KOY_MODEL.ciftlik ? ['hizmet-ciftlik', 'hizmet-ciftlik@1900'] : []), ...(KAMU_MODEL.itfaiye ? ['hizmet-itfaiye'] : []), ...(PARK_MODEL.park ? ['hizmet-park'] : []), ...(KAMU_MODEL.polis ? ['hizmet-polis'] : []), ...(KOY_MODEL.tarla ? ['hizmet-tarla'] : [])].sort());
     for (const [k, f] of Object.entries(SADE_MODELS)) {
       const uzak = f(), yakin = SERVICE_MODELS[k]();
       expect(ucgen(uzak), k).toBeLessThanOrEqual(KOY_BUTCE.uzak);
