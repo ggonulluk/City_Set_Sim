@@ -1282,3 +1282,7 @@ Tabeladaki İTFAİYE yazısı resim değil, model parçasıdır. Her harf 3'e 5 
 ## 496. Garajdaki araç nereye gittiğini nereden biliyor
 
 Garaj ayrı bir sayaç tutmaz. Her karede şehre bakıp "bu istasyondan kaç araç dışarıda?" diye sayar: yolda olanlar, olay yerinde çalışanlar, dönenler. Ayrı sayaç tutulsaydı bir yerde eksik ya da fazla sayılınca hata sonsuza dek kalırdı. Zaten bilinen bir şeyi ikinci kez saklamak yerine hesaplamak, yazılımda çok hatayı baştan önler.
+
+## 497. Kafes anten neden üçgenlerle örülür
+
+Çatıdaki anten kulesinin ayakları arasında çapraz çubuklar vardır. Dört çubuktan yapılan kare itilince yamulur, üç çubuktan yapılan üçgen ise yamulmaz. Köprüler, vinçler ve elektrik direkleri de bu yüzden üçgenlerle örülür: az demirle sağlam dururlar.

@@ -5,6 +5,7 @@ Durum: ✅ A-E onaylandı; itfaiye ve araç çıkışı yapıldı (2026-12-31). 
 | Model | Bugün (üçgen) | Taslak (üçgen) | Yenilik |
 |---|---|---|---|
 | İtfaiye | 80 | 2.330 | Üç garaj (ikisi açık, içinde araç), camlı üst kat ve balkon, İTFAİYE tabelası, hortum kurutma kulesi, eğitim merdiveni, sarı çizgili çıkış alanı, yangın musluğu, bayrak |
+| Polis | 122 | 2.214 | İki kat pencereli gövde, camlı mavi giriş ve saçak, POLİS tabelası, iki ekip aracı, bariyer ve nöbetçi kulübesi, çatıda anten, bahçe, bayrak |
 
 ## Kararlar (öneri)
 - **A.** Model taslaktaki gibi.
@@ -20,3 +21,9 @@ Korunacaklar: 2 x 2 kare taban, giriş yönü, Yık vurgusu, kapsam renkleri, es
 - Araçlar: `src/sim/garaj.ts` (`disaridaki`), `src/render/garajView.ts`, kapatma `KAMU_MODEL.garaj`. Giden, çalışan ve dönen araç dışarıda sayılır; Görev Merkezi de dahil. Garajda en çok iki araç görünür.
 - Ölçüm (örnek şehir, yüksek grafik, itfaiyenin üstünde): 438.500 → 445.400 üçgen (%1,6), çizim 171 → 173; uzakta aynı. Telefonda ölçülmedi.
 - Bilinen: araç garajdan yola kayarak çıkmaz, garajdan kaybolup yolda belirir. Üçüncü kapı hep kapalı. Bayrak 10 Kasım'da yarıya inmez.
+
+## Polis (P-S onay bekliyor)
+Taslak: `docs/gorsel-polis-taslak.png`, kodu `docs/taslak-kamuModel.ts.txt` (oyuna bağlı değil).
+- **P.** Model taslaktaki gibi; uzakta bugünkü sade model.
+- **R.** Ekip aracı göreve çıkınca otoparktaki yeri boşalsın (itfaiyedeki `garajView`).
+- **S.** Gerçek emniyet amblemi ve yazı biçimi kullanılmaz; yalnızca düz POLİS yazısı ve mavi beyaz renk.
