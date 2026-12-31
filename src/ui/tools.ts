@@ -18,6 +18,8 @@ import { TASI_ETIKET, YIK_ETIKET } from '../data/metinler';
 import { BOLGE_TAHMIN, bolgeTahmin, type Yogunluk } from '../data/binalar';
 import { type Parca, pieceTiles } from '../sim/roadPieces';
 import type { GiseRed } from '../data/gise';
+import { ARSA_SOZ } from '../data/arsa';
+import { arsaKareleri } from '../sim/arsa';
 import { YAYA_UST, type YayaUstRed } from '../data/yayaUst';
 import { yayaUstRed } from '../sim/yayaUst';
 import { OTOBUS, type DurakRed } from '../data/otobus';
@@ -26,7 +28,7 @@ import { parcaYonu, type KavsakParca } from '../sim/kavsakParca';
 import { yolaUzak } from '../sim/bosBolge';
 import { BOS_METIN } from '../data/bosBolge';
 
-export type ToolId = 'gez' | 'yol' | 'patika' | 'kavsak' | 'ray' | 'hizmet' | 'konut' | 'ticaret' | 'sanayi' | 'arazi' | 'sus' | 'tasi' | 'yik' | 'plan';
+export type ToolId = 'gez' | 'yol' | 'patika' | 'kavsak' | 'ray' | 'hizmet' | 'konut' | 'ticaret' | 'sanayi' | 'arazi' | 'sus' | 'tasi' | 'yik' | 'plan' | 'arsa';
 
 export const ZONE_OF: Partial<Record<ToolId, 1 | 2 | 3>> = { konut: Zone.Residential, ticaret: Zone.Commercial, sanayi: Zone.Industrial };
 
@@ -101,6 +103,11 @@ export class ToolController {
   ustYerine = false;
   /** Not 112: son boyanan bölge kareleri (uyum ipucu). */
   lastZoneTiles: [number, number][] = [];
+  /** SORULAR 315: arsanın kenarı (kare) ve son dokunulan yer. */
+  arsaBoy = 3;
+  sonArsa: { i: number; j: number; n: number } | null = null;
+  /** Son denemede satılmış arsaya denk gelindi. */
+  satilmista = false;
   /** Parlayacak nesnelerin kareleri (Yık: silinecek bina ya da süs kırmızı yanıp söner). */
   onHighlight: (tiles: [number, number][], renk?: 'yik' | 'bul') => void = () => {};
   private hoverKey = '';
@@ -145,6 +152,7 @@ export class ToolController {
       const tiles = kordon || this.sahilMi() ? [] : this.tiles().map((t) => [t.i, t.j] as [number, number]);
       const w = this.getWorld();
       let n = 0;
+      this.satilmista = w.arsalar.length > 0 && tiles.some(([i, j]) => w.satildi(i, j));
       if (kordon) {
         this.sonKordon = kordonPlani(w, [this.start.i, this.start.j], [this.current.i, this.current.j], true).tas[0] ?? -1;
         n = w.placeKordon([this.start.i, this.start.j], [this.current.i, this.current.j], this.decor === 'kordonSade');
@@ -188,6 +196,7 @@ export class ToolController {
         this.lastDrop = w.movable(hedef.i, hedef.j) && ok ? hedef : w.movable(this.start.i, this.start.j) ? this.start : null;
         n = ok ? 1 : 0;
       }
+      else if (this.tool === 'arsa') this.sonArsa = this.arsaYeri();
       else if (this.tool === 'plan') {
         if (this.planSil) n = w.plan.sil(tiles);
         else if (w.plan.bolge(this.planNo)) n = w.plan.boya(tiles, this.planNo);
@@ -312,6 +321,12 @@ export class ToolController {
     return l.map((k) => [k % N, Math.floor(k / N)]);
   }
 
+  /** Arsanın yeri: parmak ortada, harita dışına taşmaz. */
+  private arsaYeri(): { i: number; j: number; n: number } {
+    const n = this.arsaBoy, N = this.getWorld().size, y = (v: number) => Math.min(N - n, Math.max(0, v - Math.floor((n - 1) / 2)));
+    return { i: y(this.current!.i), j: y(this.current!.j), n };
+  }
+
   /** Seçili kareler. */
   private tiles(): Tile[] {
     const a = this.start!, b = this.current!;
@@ -321,6 +336,7 @@ export class ToolController {
       for (let dj = 0; dj < o.d; dj++) for (let di = 0; di < o.w; di++) out.push({ i: o.i + di, j: o.j + dj });
       return out;
     }
+    if (this.tool === 'arsa') return arsaKareleri(this.arsaYeri()).map(([i, j]) => ({ i, j }));
     if (this.tool === 'ray' && this.railMode === 4) return [b];
     if (this.tool === 'yol' && (this.roadType === OTOBUS.tur || this.roadType === YAYA_UST.tur)) return [b];
     // Yık: bir karelik kayma dokunma sayılır (parmak kaydı yanındakini silmesin). Alan silmek için en az 2 kare sürükle.
@@ -390,6 +406,12 @@ export class ToolController {
     }
     if (this.tool === 'yik') {
       this.showYik(w, this.tiles().map((t) => [t.i, t.j]));
+      return;
+    }
+    if (this.tool === 'arsa') {
+      const y = this.arsaYeri(), red = w.arsaNeden(y.i, y.j, y.n);
+      this.getCity().setPreview(this.tiles().map((t) => ({ ...t, ok: !red })), new THREE.Color('#2a78d6'));
+      this.onLabel(w.satildi(this.current.i, this.current.j) ? ARSA_SOZ.kilitli : red ? ARSA_SOZ.red[red] : `🏷️ ${w.arsaTeklif(y.i, y.j, y.n, false).toLocaleString('tr-TR')} 🪙`);
       return;
     }
     if (this.tool === 'plan') {

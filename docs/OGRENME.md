@@ -1310,3 +1310,7 @@ Deneme şehrine 24. ayda verilen 3.000 altın, iki yıl sonra nüfusu üçte bir
 ## 503. İyi bir seçimin tek bir doğru cevabı olmaz
 
 Oyuna iki seçenek koymak yetmez. Biri her durumda daha iyiyse ortada karar yoktur, yalnızca bulunacak bir cevap vardır; tasarımcılar buna baskın strateji der. Bunu anlamanın yolu denemek değil saymaktır: yüzlerce yerde iki seçeneği yan yana hesaplayıp hangisinin kaç kez kazandığına bakarız. İlk kuralda sayı sıfırdı. Bedeli yere, döneme ve şehrin doluluğuna bağlayınca cevap da değişmeye başladı.
+
+## 504. Geri dönüşü olmayan düğme iki adım ister
+
+Yol yapmak tek dokunuştur, çünkü yanlışsa Geri Al vardır. Arsa satışının geri alması yok. Böyle işlerde arayüz bilerek bir adım ekler: önce İncele, sonra Sat. Her düğmeye “emin misin?” sormak işe yaramaz; insan bir süre sonra okumadan onaylar. Ek adım yalnızca geri dönülemeyen işte durursa dikkat çeker.

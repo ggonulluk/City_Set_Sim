@@ -701,6 +701,7 @@ Kullanıcı kararı: hepsi yapılacak, performansı bozmadan, planlı ve aşamal
 ## 12. Karar günlüğü
 | Tarih | Karar | Gerekçe |
 |---|---|---|
+| 2026-12-31 | Arsa kartı hangi alıcının daha iyi olduğunu söylemez; bugünkü ve aylık tutarı yan yana gösterir | 24 aylık hesaba göre seçen şehir uzun vadede öne geçmedi; oyun tutmayacak bir söz vermesin, kararı oyuncu versin |
 | 2026-12-31 | Sokak lambası ışığı: orta ve yüksek grafikte ışık haritası, düşük grafikte yumuşak kenarlı iz | Keskin kenarlı daire çıkartma gibi duruyordu; iz tamamen kalkınca sokak yavan kaldı. Harita lamba sayısından bağımsız yük getirir |
 | 2026-12-30 | Park, oyun alanı ve çeşme ayrıntılı; su akar, çocuklar oynar (SORULAR 310) | Kullanıcı kararı: köy modelleriyle aynı yöntem, uzaktan sade model |
 | 2026-12-30 | Cami, çiftlik, tarla ve traktör ayrıntılı; uzaktan sade model (SORULAR 308) | Kullanıcı kararı: güzel görünsün ama telefonu yormasın. Ayrıntı yalnızca yaklaşınca çizilir |

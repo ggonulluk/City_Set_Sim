@@ -7,7 +7,7 @@ export type GrupId = 'gez' | 'ulasim' | 'bolge' | 'hizmet' | 'peyzaj' | 'duzen';
 export const GRUPLAR: { id: GrupId; ikon: string; ad: string; araclar: ToolId[] }[] = [
   { id: 'gez', ikon: '✋', ad: 'Gez', araclar: ['gez'] },
   { id: 'ulasim', ikon: '🛣️', ad: 'Ulaşım', araclar: ['yol', 'patika', 'kavsak', 'ray'] },
-  { id: 'bolge', ikon: '🏘️', ad: 'Bölgeler', araclar: ['konut', 'ticaret', 'sanayi'] },
+  { id: 'bolge', ikon: '🏘️', ad: 'Bölgeler', araclar: ['konut', 'ticaret', 'sanayi', 'arsa'] },
   { id: 'hizmet', ikon: '🏛️', ad: 'Hizmetler', araclar: ['hizmet'] },
   { id: 'peyzaj', ikon: '🌷', ad: 'Peyzaj', araclar: ['sus', 'arazi'] },
   { id: 'duzen', ikon: '🛠️', ad: 'Düzenle', araclar: ['tasi', 'yik', 'plan'] },

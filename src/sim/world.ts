@@ -4540,13 +4540,14 @@ export class World {
     for (const a of d.l) for (const [i, j] of arsaKareleri(a)) this.arsaKare![this.idx(i, j)] = a.no;
   }
   /** Buradaki arsa neden satılamaz; satılabiliyorsa null. */
-  arsaNeden(i: number, j: number, n: number): ArsaRed | null {
+  arsaNeden(i: number, j: number, n: number): ArsaRed | null { return this.arsaSehirNeden() ?? arsaYerRed(this, i, j, n); }
+  /** Şehrin koşulu (yer seçilmeden belli olan). */
+  arsaSehirNeden(): ArsaRed | null {
     if (!this.arsaVar) return 'kapali';
     if (this.population < ARSA.nufus) return 'nufus';
     if (!this.belediyeVar) return 'belediye';
     if (this.arsaYil === this.year && this.arsaSay >= ARSA.yilda) return 'yil';
-    if (this.arsalar.length >= ARSA.enCok) return 'cok';
-    return arsaYerRed(this, i, j, n);
+    return this.arsalar.length >= ARSA.enCok ? 'cok' : null;
   }
   arsaTeklif(i: number, j: number, n: number, bekleten: boolean): number {
     return Math.round(arsaFiyat(this, i, j, n).bedel * (bekleten ? ARSA.bekleten.kat + ARSA.bekleten.donem * this.ekoHava : 1));

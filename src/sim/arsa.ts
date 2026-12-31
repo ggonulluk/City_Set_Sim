@@ -90,17 +90,17 @@ export function bosKaybi(w: World, a: { i: number; j: number; n: number }, birim
   return t * ARSA.bos.vergi + a.n * a.n * ARSA.bos.kare;
 }
 
-export interface ArsaSecenek { bekleten: boolean; bedel: number; /** Kasaya aylık etkisi (eksi = gider); bekletende boş durduğu sürece. */ aylik: number; /** `ARSA.ufuk` ay sonunda kalan. */ kalan: number }
+export interface ArsaSecenek { bekleten: boolean; bedel: number; /** Kasaya aylık etkisi (eksi = gider); bekletende boş durduğu sürece. */ aylik: number; /** Bunun altyapı payı (artı sayı; bekletende 0). */ yuk: number; /** `ARSA.ufuk` ay sonunda kalan. */ kalan: number }
 /** İki alıcının bugünkü duruma göre karşılaştırması: kart ve ölçüm bunu kullanır. Bekletenin ne zaman kuracağı bilinmez, ortalaması alınır. */
 export function arsaSecenekler(w: World, i: number, j: number, n: number): [ArsaSecenek, ArsaSecenek] {
   const once = w.budgetPerDay(), { bolge } = arsaFiyat(w, i, j, n), cap = n * n * BINALAR[bolge][2].kapasite, ek = [0, 0, 0], U = ARSA.ufuk;
   ek[bolge - 1] = cap;
   // Yapı gelince bütçe ne kadar değişir (boş iş varsa çok, yoksa az) eksi altyapı payı
-  const sonra = w.budgetPerDay(ek), kurulu = sonra.gelir - sonra.gider - once.gelir + once.gider - arsaYuku(w, { i, j, n });
+  const sonra = w.budgetPerDay(ek), yuk = arsaYuku(w, { i, j, n }), kurulu = sonra.gelir - sonra.gider - once.gelir + once.gider - yuk;
   const bos = -bosKaybi(w, { i, j, n }, once.birim), orta = (ARSA.bekle[0] + ARSA.bekle[1]) / 2, kur = w.arsaTeklif(i, j, n, false), bek = w.arsaTeklif(i, j, n, true);
   return [
-    { bekleten: false, bedel: kur, aylik: kurulu, kalan: kur + kurulu * (U - ARSA.insaat) },
-    { bekleten: true, bedel: bek, aylik: bos, kalan: bek + bos * orta + kurulu * (U - orta) },
+    { bekleten: false, bedel: kur, aylik: kurulu, yuk, kalan: kur + kurulu * (U - ARSA.insaat) },
+    { bekleten: true, bedel: bek, aylik: bos, yuk: 0, kalan: bek + bos * orta + kurulu * (U - orta) },
   ];
 }
 

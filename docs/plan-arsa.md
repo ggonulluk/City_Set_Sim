@@ -78,7 +78,7 @@ Sitenin kurulduğu anda: gelir +407 ile +522, gider +142 ile +167, su +285 ile +
 
 ## Adımlar (her biri ayrı kayıt, tek satırla kapanır: `ARSA.acik`)
 1. Kurallar ve ölçüm: fiyat, yük, satış, geri alma (görüntüsüz). 60 aylık ölçümle F ve C kesinleşir.
-2. Arsa kartı, haritada parsel çizgisi, kilit ve uyarılar.
+2. ✅ Arsa kartı (Bölgeler > Arsa sat), haritada parsel çizgisi, satılmış arsanın kartı, kilit ve uyarı cümleleri. Görsel: `docs/gorsel-arsa-kart.png`.
 3. Alıcının yapıları (önce site) ve bekleyen arsa görünümü.
 4. Kamulaştırma kartı, bütçe raporu satırı, karne satırı.
 
@@ -115,4 +115,4 @@ Ortalama 2. yılda önde, 5. yılda başa başa yakın. **Kesin değil:** iki to
 
 **Plandan sapma:** Geri Al satıştan önceki adımlara dönmez (satış listeyi kapatır). Dönseydi kendi arsanın üstünde kalkmış yapılar geri gelirdi. Satıştan sonraki adımlar geri alınır, arsa ve ödenen para korunur.
 
-**Kart taslağı eskidi:** taslaktaki tutarlar eski kurala göre; 2. adımda yeni kuralla yeniden çizilir.
+**Kart (2. adım):** taslaktan farkı: önce iki alıcı yan yana, bedelin hesabı kapalı bölümde; satış iki dokunuş (İncele, Sat), çünkü geri alınmıyor. Taslaktaki tutarlar eski kurala göredir.

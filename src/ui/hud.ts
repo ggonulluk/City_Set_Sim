@@ -68,6 +68,7 @@ import { KAYNAK_KART } from '../data/kaynak';
 import type { ErisimHedef, Refah } from '../sim/refah';
 import { ERISIM_SUS } from '../sim/refah';
 import { YOGUNLUK } from '../data/binalar';
+import { ARSA, ARSA_KART } from '../data/arsa';
 import { ALT_CUBUK, ETIKET_METIN, ETIKET_IPUCU_SURE, GOREV_KAPAN, GRUPLAR, HIZMET_GRUPLARI, grupOf, type GrupId } from '../data/menu';
 import { EKIPLER, EKIP_METIN, KOMSU_METIN } from '../data/olaylar';
 import { ISTEK_YERI, ISTEK_YERI_KART, type IstekBolge } from '../data/istekYeri';
@@ -247,6 +248,7 @@ export interface HudActions {
   gercekYer(): void;
   selectYik(mode: number): void;
   selectYogunluk(k: number): void;
+  selectArsaBoy(n: number): void;
   selectParca(k: number): void;
   /** Not 125: köprü türü (data/kopruler.ts). */
   selectKopru(k: number): void;
@@ -285,6 +287,7 @@ const TOOLS: { id: ToolId; icon: string; cls?: string }[] = [
   { id: 'tasi', icon: '🔀' },
   { id: 'yik', icon: '🚜' },
   { id: 'plan', icon: '✏️' },
+  { id: 'arsa', icon: '🏷️' },
 ];
 
 /**
@@ -433,6 +436,7 @@ export class Hud {
         ${YIK_MODLARI.map((m, k) => `<button data-yik="${k}"><span>${m.ikon}</span><small>${m.ad}</small></button>`).join('')}
       </div>
       <div class="roadbar planbar" hidden></div>
+      <div class="roadbar zonebar arsabar" hidden>${ARSA.boy.map((n) => `<button data-arsaboy="${n}" class="${n === 3 ? 'active' : ''}"><span>🏷️</span><small>${ARSA_KART.boy(n)} arsa</small></button>`).join('')}</div>
       <div class="roadbar terrabar" hidden>
         <div class="sizes">${[0, 1, 2].map((k) => `<button data-tsize="${k}" aria-label="${T.atolye.boyut[k]}" title="${T.atolye.boyut[k]}"><i style="width:${8 + k * 7}px;height:${8 + k * 7}px"></i></button>`).join('')}</div>
         ${BRUSHES.map((b) => `<button data-tbrush="${b}" aria-label="${T.atolye.firca[b]}"><span>${T.atolye.ikon[b]}</span><small>${T.atolye.firca[b]}</small></button>`).join('')}
@@ -512,7 +516,7 @@ export class Hud {
     this.toolBtns.forEach((b) => b.addEventListener('click', () => a.selectTool(b.dataset.tool as ToolId)));
     this.roadBtns = [...root.querySelectorAll<HTMLButtonElement>('button[data-road]')];
     this.roadBtns.forEach((b) => b.addEventListener('click', () => a.selectRoad(Number(b.dataset.road))));
-    this.roadBar = root.querySelector('.roadbar:not(.junctionbar):not(.servicebar):not(.decorbar):not(.terrabar):not(.railbar):not(.yikbar):not(.zonebar):not(.planbar)')!;
+    this.roadBar = root.querySelector('.roadbar:not(.junctionbar):not(.servicebar):not(.decorbar):not(.terrabar):not(.railbar):not(.yikbar):not(.zonebar):not(.planbar):not(.arsabar)')!;
     this.yikBar = root.querySelector('.yikbar')!;
     this.planBar = root.querySelector('.planbar')!;
     this.planBar.addEventListener('click', (e) => {
@@ -582,11 +586,13 @@ export class Hud {
       else if (b) { this.ccard.hidden = true; a.ceteleSec(b.dataset.ct as CeteleTur); }
     });
     root.querySelector('.parlak')!.addEventListener('click', () => a.ceteleSec(null));
-    this.zoneBar = root.querySelector('.zonebar')!;
+    this.zoneBar = root.querySelector('.zonebar:not(.arsabar)')!;
     root.querySelectorAll<HTMLButtonElement>('button[data-yog]').forEach((b) => b.addEventListener('click', () => a.selectYogunluk(Number(b.dataset.yog))));
     root.querySelectorAll<HTMLButtonElement>('button[data-parca]').forEach((b) => b.addEventListener('click', () => a.selectParca(Number(b.dataset.parca))));
     root.querySelectorAll<HTMLButtonElement>('button[data-kopru]').forEach((b) => b.addEventListener('click', () => a.selectKopru(Number(b.dataset.kopru))));
     root.querySelectorAll<HTMLButtonElement>('button[data-akademi]').forEach((b) => b.addEventListener('click', () => a.akademi(b.dataset.akademi as AkademiId)));
+    this.arsaBar = root.querySelector('.arsabar')!;
+    root.querySelectorAll<HTMLButtonElement>('button[data-arsaboy]').forEach((b) => b.addEventListener('click', () => a.selectArsaBoy(Number(b.dataset.arsaboy))));
     this.kcard = root.querySelector('.kcard')!;
     for (const el of root.querySelectorAll<HTMLElement>('.util:not([data-k="su"])')) el.addEventListener('click', () => this.kaynakAc(el.dataset.k as KaynakId));
     this.kcard.addEventListener('click', (e) => {
@@ -1346,7 +1352,7 @@ export class Hud {
 
     this.root.classList.toggle('editing', on);
     this.editBar.hidden = !on;
-    if (on) { this.roadBar.hidden = this.railBar.hidden = this.junctionBar.hidden = this.serviceBar.hidden = this.terraBar.hidden = this.decorBar.hidden = this.yikBar.hidden = this.zoneBar.hidden = true; }
+    if (on) { this.roadBar.hidden = this.railBar.hidden = this.junctionBar.hidden = this.serviceBar.hidden = this.terraBar.hidden = this.decorBar.hidden = this.yikBar.hidden = this.zoneBar.hidden = this.arsaBar.hidden = true; }
     else this.setTool(this.tool);
   }
 
@@ -1459,7 +1465,7 @@ export class Hud {
     this.drawer.hidden = !this.drawerOpen || this.root.classList.contains('editing');
     this.drawer.dataset.g = g;
     this.root.classList.toggle('drawer-on', !this.drawer.hidden);
-    this.toolBtns.forEach((b) => { b.hidden = b.dataset.g !== g; });
+    this.toolBtns.forEach((b) => { b.hidden = b.dataset.g !== g || (b.dataset.tool === 'arsa' && !this.arsaVar); });
     const grup = GRUPLAR.find((x) => x.id === g)!, tek = grup.araclar.length < 2;
     this.drawer.querySelector<HTMLElement>('.dtools')!.hidden = tek;
     const dad = this.drawer.querySelector<HTMLElement>('.dad')!;
@@ -1473,10 +1479,11 @@ export class Hud {
     this.terraBar.hidden = tool !== 'arazi';
     this.decorBar.hidden = tool !== 'sus';
     this.yikBar.hidden = tool !== 'yik';
-    this.planBar.hidden = tool !== 'plan';
+    this.planBar.hidden = tool !== 'plan'; this.arsaBar.hidden = tool !== 'arsa';
     if (tool !== 'plan') this.pcard.hidden = true;
     if (tool === 'plan') { this.hintEl.textContent = this.planSilgi ? PLAN_METIN.silgiIpucu : T.ipucu.plan; return; }
-    this.zoneBar.hidden = grupOf(tool) !== 'bolge';
+    this.zoneBar.hidden = grupOf(tool) !== 'bolge' || tool === 'arsa';
+    if (tool === 'arsa') { this.hintEl.textContent = this.arsaRed || T.ipucu.arsa; return; }
     if (grupOf(tool) === 'bolge') { this.hintEl.textContent = `${T.ipucu[tool]} · ${YOGUNLUK[this.yog].ipucu}`; return; }
     if (tool === 'yik') {
       this.hintEl.textContent = YIK_MODLARI[this.yik].ipucu + (this.economy ? ` · 🪙${EKONOMI.yikim} / kare` : '');
@@ -1686,6 +1693,20 @@ export class Hud {
     });
   }
   private zoneBar!: HTMLElement;
+  private arsaBar!: HTMLElement;
+  private arsaVar = false;
+  private arsaRed = '';
+  /** SORULAR 315: arsa aracı görünür mü; `red`: şehir henüz satamıyorsa nedeni. */
+  setArsa(on: boolean, red: string): void {
+    if (on === this.arsaVar && red === this.arsaRed) return;
+    this.arsaVar = on; this.arsaRed = red;
+    if (!on) { if (this.lastOf.bolge === 'arsa') delete this.lastOf.bolge; if (this.tool === 'arsa') { this.goGez(); return; } }
+    this.setTool(this.tool);
+  }
+  setArsaBoy(n: number): void {
+    this.arsaBar.querySelectorAll<HTMLElement>('button').forEach((b) => b.classList.toggle('active', Number(b.dataset.arsaboy) === n));
+    this.kurmaEtiketi(true);
+  }
   private yog = 0;
   /** Bölge yoğunluğu seçici (Not 31). */
   /** Hazır yol parçası (Not 14): 0 serbest çizim. */

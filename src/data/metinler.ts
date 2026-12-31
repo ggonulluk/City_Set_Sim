@@ -207,6 +207,7 @@ export const T = {
     tasi: 'Taşı',
     yik: 'Yık',
     plan: 'Planla',
+    arsa: 'Arsa sat',
   },
   ipucu: {
     gez: 'Haritayı sürükleyerek gez',
@@ -222,6 +223,7 @@ export const T = {
     sus: 'Çiçek, bank, lamba koy: çevreyi güzelleştir',
     tasi: 'Süsü ya da hizmet binasını tut, sürükle ve yeni yerine bırak. Para ödemezsin',
     yik: 'Kaldırmak istediğin yeri seç (süsler de)',
+    arsa: 'Yola yakın boş bir yere dokun. Alıcıların teklifi hemen çıkar',
     plan: 'Kendi planını çiz: alanı sürükleyerek boya, adını ve rengini seç. Oyunun kuralını değiştirmez',
   },
   kare: {

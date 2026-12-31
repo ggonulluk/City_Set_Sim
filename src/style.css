@@ -1755,3 +1755,17 @@ html, body {
 .krcard .krharita { display: block; margin-top: 10px; font-weight: 700; } .krcard .krharita select { width: 100%; min-height: 44px; margin-top: 4px; border: 2px solid #cfe0ea; border-radius: 12px; background: #fff; color: #24506a; font: inherit; font-size: 16px; }
 /* SORULAR 307: refah satırının altındaki kısa öğüt */
 .rrow small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.3; color: #5b7486; }
+
+/* SORULAR 315: arsa satışı kartı */
+.arsakart { max-height: min(76vh, 640px); overflow-y: auto; }
+.arsakart .alici { margin-top: 10px; padding: 10px; border-radius: 14px; background: #f2f7fa; }
+.arsakart .alici .ogit { width: 100%; min-height: 44px; margin-top: 8px; }
+.arsakart .akutu { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; clear: both; }
+.arsakart .akutu > div { padding: 6px 4px; border-radius: 12px; text-align: center; background: #e1f3e9; color: #1d5a3c; }
+.arsakart .akutu > .ve { background: #fde5df; color: #8a2f1c; }
+.arsakart .akutu small { display: block; font-size: 12px; font-weight: 700; }
+.arsakart .akutu b { display: block; margin: 0; font-size: 21px; line-height: 1.25; }
+.arsakart details { margin-top: 10px; } .arsakart summary { min-height: 32px; font-weight: 800; cursor: pointer; }
+.arsakart .fsatir b { text-align: right; }
+.arsakart .anot { margin: 10px 0 0; font-size: 13px; color: #4a6473; }
+.arsakart > .ogit { min-height: 44px; } .arsakart > .asat { background: #24506a; border-color: #24506a; color: #fff; }

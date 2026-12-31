@@ -44,3 +44,51 @@ export const ARSA = {
 export const ARSA_METIN = {
   bos: { ad: 'Boş bekleyen arsa', ikon: '🚧', ogut: 'Satılan bir arsa boş duruyor, çevresindeki evler bundan hoşlanmıyor' },
 };
+
+/** Okunan cümleler (sayısız). */
+export const ARSA_SOZ = {
+  red: {
+    kapali: 'Arsa satışı yalnızca gerçek ekonomide açılır',
+    nufus: 'Arsa satışı şehrin bin beş yüz kişi olunca açılır',
+    belediye: 'Arsa satmak için önce belediye binası kur',
+    yil: 'Bu yıl satabileceğin arsaları sattın. Gelecek yıl yeniden satabilirsin',
+    cok: 'Şehirde en çok dört satılmış arsa olur',
+    yer: 'Burası dolu ya da yapıya uygun değil. Boş ve düz bir yer seç',
+    yol: 'Arsanın her köşesi yola yakın olmalı',
+    kiyi: 'Kıyı herkesindir, satılmaz',
+    plan: 'Köy, doğa ve kırsal alanlar satılmaz',
+  },
+  sor: 'İki alıcı var. Biri hemen yapı kuracak, öteki arsayı boş bekletecek',
+  kuran: 'Bu alıcı hemen kurar. Arsanın yolunu, suyunu ve hizmetini her ay sen karşılarsın',
+  bekleten: 'Bu alıcı ne zaman kuracağını söylemez. Boş arsa çevresini mutsuz eder, sonra yapının gideri başlar',
+  zor: ['Şehrin altyapısı rahat, bu yüzden pay düşük', 'Şehrin altyapısı doluyor, bu yüzden pay yükseliyor', 'Şehrin altyapısı dolu, bu yüzden pay çok yüksek'],
+  satildi: 'Arsa satıldı. Artık orada değişiklik yapamazsın',
+  kilitli: 'Bu arsa satıldı. Üstünde bir şey kuramaz ve yıkamazsın',
+};
+
+/** Yalnızca ekranda duran yazılar ve sayılar. */
+export const ARSA_KART = {
+  boy: (n: number) => `${n}×${n}`,
+  baslik: '🏷️ Arsa sat',
+  bolge: ['', 'konut', 'dükkân', 'atölye'],
+  plansiz: 'plansız',
+  yapi: ['', 'Site', 'Çarşı', 'Atölye'],
+  alici: { kuran: ['', '🏢 Site yapmak isteyen', '🏬 Çarşı yapmak isteyen', '🏭 Atölye yapmak isteyen'], bekleten: '⏳ Bekletmek isteyen' },
+  bugun: 'Bugün alırsın', ay: 'Her ay', bosken: 'Boşken her ay',
+  incele: 'İncele',
+  nasil: 'Bedel nasıl çıktı?',
+  buyukluk: '📐 Büyüklük', kare: (k: number, b: number) => `${k} kare × ${b}`,
+  konum: '📍 Merkeze uzaklık', konumAd: ['yakın', 'orta', 'uzak'],
+  tur: '🗺️ Bölge', sehir: '👥 Şehrin büyüklüğü', donem: '📈 Dönem', donemAd: ['durgun', 'olağan', 'canlı'],
+  bedel: 'Bugünkü bedel',
+  hak: (kalan: number, yil: number, bos: number) => `Bu yıl ${yil} arsadan ${kalan} tanesini daha satabilirsin. Şehirde ${bos} satılmış arsa yeri kaldı.`,
+  gelen: ['', '👥 Taşınacak kişi', '🛍️ Açılacak iş', '👷 Açılacak iş'],
+  vergi: '🪙 Vergi ve bütçe etkisi', yuk: '🛠️ Yol, su ve hizmet payı', ayda: 'Kasaya aylık etkisi',
+  cevre: '🏚️ Boşken gider', kurunca: '🏢 Yapı kurulunca', sure: (a: number, b: number) => `${a}-${b} ay sonra`,
+  biter: (n: number) => `Aldığın para yaklaşık ${n} ayda gider olarak geri çıkar.`, bitmez: 'Bugünkü duruma göre bu arsa kasaya yük olmuyor.',
+  uyari: '🔒 Satış geri alınmaz. Sayılar bugünün durumudur; şehir değiştikçe değişir.',
+  sat: (b: string) => `Sat · ${b} 🪙`, geri: 'Öteki alıcıya bak',
+  satilmis: '🔒 Satılmış arsa',
+  hal: (yapi: string, ay: number, kuruldu: boolean, bekleten: boolean) => `${kuruldu ? yapi : bekleten ? 'Boş bekliyor' : `${yapi} kuruluyor`} · ${ay ? `${ay} ay önce satıldı` : 'bu ay satıldı'}`,
+  aldigin: 'Aldığın para', odedigin: 'Bugüne kadar ödediğin', buAy: 'Şimdiki aylık gider', hic: 'henüz yok',
+};

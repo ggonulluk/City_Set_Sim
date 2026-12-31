@@ -90,6 +90,9 @@ import { KENT_MEYDANI_METIN } from './data/kentMeydani';
 import { kentMeydani } from './sim/kentMeydani';
 import { AsmaIsikView } from './render/asmaIsikView';
 import { PlanView } from './render/planView';
+import { ArsaView } from './render/arsaView';
+import { ArsaKart, arsaRedSoz } from './ui/arsaKart';
+import { ARSA_SOZ } from './data/arsa';
 import { BoruView } from './render/boruView';
 import { BORU, BORU_KART, BORU_METIN, suYapisiMi } from './data/boru';
 import { damlaSuresi, damlaYolu, yolNokta } from './sim/boru';
@@ -339,6 +342,7 @@ let yeniView: LevhaView;
 let meydanView: MeydanView;
 let bandoView: BandoView;
 let planView: PlanView;
+let arsaView: ArsaView;
 let oylamaView: OylamaView;
 let boruView: BoruView;
 const planV = new THREE.Vector3();
@@ -387,7 +391,7 @@ function pickTile(ndc: THREE.Vector2) {
 /** Bir yuvaya kaydedilmemiş değişiklik var mı (yeni harita uyarısı için). */
 let dirty = false;
 /** Kurma aracına göre ses. */
-const TOOL_SOUND: Record<ToolId, Efekt | null> = { gez: null, yol: 'yol', patika: 'bolge', kavsak: 'hizmet', ray: 'yol', hizmet: 'hizmet', konut: 'bolge', ticaret: 'bolge', sanayi: 'bolge', arazi: null, sus: 'bolge', tasi: 'bolge', yik: 'yik', plan: 'bolge' };
+const TOOL_SOUND: Record<ToolId, Efekt | null> = { gez: null, yol: 'yol', patika: 'bolge', kavsak: 'hizmet', ray: 'yol', hizmet: 'hizmet', konut: 'bolge', ticaret: 'bolge', sanayi: 'bolge', arazi: null, sus: 'bolge', tasi: 'bolge', yik: 'yik', plan: 'bolge', arsa: null };
 const SEVINC = new Set<string>(['park', 'okul', 'lise', 'universite', 'lunapark', 'oyun', 'plaj']);
 const ALKIS = new Set<string>(['hastane', 'itfaiye', 'polis', 'belediye', 'stadyum', 'otogar', 'aritma']);
 /** Geri al (Not 38): kurma, silme, arazi, döndürme adımlarından önceki şehir. */
@@ -413,6 +417,9 @@ const tools = new ToolController(() => world, () => cityView, pickTile, (t, n) =
   else if (t === 'yol' && tools.parcaSigmadi) { hud.say(KAVSAK_PARCA_METIN.yer, -1, -1, 'yapim'); sound.play('olmaz'); tools.parcaSigmadi = false; }
   else if (t === 'yol' && world.kopruRed) { hud.say(KOPRU_METIN[world.kopruRed], -1, -1, 'yapim'); sound.play('olmaz'); }
   else if (t === 'hizmet' && !n && tools.lastRed) { hud.say(tools.lastRed, -1, -1, 'yapim', undefined, tools.lastRedSoz ?? tools.lastRed); sound.play('olmaz'); }
+  // SORULAR 315: arsa seçildi ya da satılmış yere kurulmak istendi
+  if (t === 'arsa' && tools.sonArsa) arsaSec(tools.sonArsa);
+  else if (tools.satilmista && (!n || t === 'yol')) { hud.say(ARSA_SOZ.kilitli, -1, -1, 'yapim'); sound.play('olmaz'); }
   // Not 90: tek yön kimseyi yolsuz bıraktıysa söyle (📍 o bina); düz yol değilse neden olmadığını söyle
   if (t === 'yol' && tools.roadType === TEK_YON.tur) {
     if (n && world.tekYonUyari) { hud.say(TEK_YON_METIN.uyari, world.tekYonUyari.i, world.tekYonUyari.j, null); sound.play('olmaz'); }
@@ -580,6 +587,7 @@ function planKare(): void {
   const acik = tools.tool === 'plan' || planGoster || hud.bolgeKartAcik;
   const simdi = performance.now() / 1000;
   planView.update(acik, simdi);
+  arsaView.update(tools.tool !== 'gez', arsaKart.secili);
   if (hud.bolgeKartAcik && simdi > bolgeYenile) { bolgeYenile = simdi + 2; bolgeKartCiz(); } // nüfus ve hizmetler zamanla değişir
   if (!acik) { if (planMerkez.length) { planMerkez = []; hud.planEtiketleri([]); } planSeen = ''; return; }
   const key = `${world.plan.surum}`;
@@ -813,6 +821,7 @@ input.onTap = (ndc) => {
   durakKart.kapat();
   otobusKart.kapat();
   firtinaKart.kapat();
+  arsaKart.kapat();
   const msg = t ? world.events.help(t.i, t.j) : null;
   if (msg) {
     // Not 56: komşuya yardım etti
@@ -836,6 +845,8 @@ input.onTap = (ndc) => {
   if (izle) { takipBasla(izle); select(null); return; }
   takipBitir();
   if (sudaki && !dertli) { select(null); firtinaKart.ac(); return; }
+  const satilan = t && !dertli ? world.arsaAt(t.i, t.j) : null; // SORULAR 315
+  if (satilan) { select(null); arsaKart.satilmis(satilan); return; }
   // Olay yoksa: süs ya da hizmet binası seçilir (↻ döndürmek için)
   select(t && world.rotatable(t.i, t.j) ? t : null);
   if (t) binaAc(t.i, t.j, true); // Not 119: ev, dükkân, fabrika kartı
@@ -1583,7 +1594,7 @@ function showWorld(w: World, keepCam = false): void {
   w.kalkis = false; // görünüm yenilenince kalkış da biter (uydu zaten gökte sayılır)
   if (typeof hud !== 'undefined') hud.geriSayim(null);
   if (terrainView) {
-    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, barajView, gemiView, ucakView, tarimView, inekView, garajView, kuleSaatiView, parkView, acilirView, olayView, suView, sahneView, mevsimIzView, kediIzView, asmaIsikView, macIsikView, mahyaView, kiralikView, yeniView, meydanView, bandoView, takvimView, gocView, firlatmaView, uyduView, planView, oylamaView, boruView, surusView]) { stage.scene.remove(v.group); v.dispose(); }
+    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, barajView, gemiView, ucakView, tarimView, inekView, garajView, kuleSaatiView, parkView, acilirView, olayView, suView, sahneView, mevsimIzView, kediIzView, asmaIsikView, macIsikView, mahyaView, kiralikView, yeniView, meydanView, bandoView, takvimView, gocView, firlatmaView, uyduView, planView, arsaView, oylamaView, boruView, surusView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
     koyGosterBitir();
@@ -1647,6 +1658,7 @@ function showWorld(w: World, keepCam = false): void {
   meydanView = new MeydanView(world);
   bandoView = new BandoView(world);
   planView = new PlanView(world);
+  arsaView = new ArsaView(world);
   oylamaView = new OylamaView(world);
   boruView = new BoruView(world);
   planSeen = '';
@@ -1662,7 +1674,7 @@ function showWorld(w: World, keepCam = false): void {
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
   if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map, world.events.yas); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } if (!susVar(tools.decor, world.map, world.events.yas, world.cag)) { tools.decor = 'cicek'; hud.setDecor('cicek'); } hud.setEconomy(world.mode === 'simulasyon'); hud.akademiKilit = (id) => !world.akademi.has(id); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
-  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, barajView.group, gemiView.group, ucakView.group, tarimView.group, inekView.group, garajView.group, kuleSaatiView.group, parkView.group, acilirView.group, olayView.group, suView.group, sahneView.group, mevsimIzView.group, kediIzView.group, asmaIsikView.group, macIsikView.group, mahyaView.group, kiralikView.group, yeniView.group, meydanView.group, bandoView.group, takvimView.group, gocView.group, firlatmaView.group, uyduView.group, planView.group, oylamaView.group, boruView.group, surusView.group);
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, barajView.group, gemiView.group, ucakView.group, tarimView.group, inekView.group, garajView.group, kuleSaatiView.group, parkView.group, acilirView.group, olayView.group, suView.group, sahneView.group, mevsimIzView.group, kediIzView.group, asmaIsikView.group, macIsikView.group, mahyaView.group, kiralikView.group, yeniView.group, meydanView.group, bandoView.group, takvimView.group, gocView.group, firlatmaView.group, uyduView.group, planView.group, arsaView.group, oylamaView.group, boruView.group, surusView.group);
   lambaSar(stage.scene);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
@@ -2068,6 +2080,7 @@ const hud = new Hud(document.getElementById('hud')!, {
     select(null);
   },
   selectYik: (m: number) => { tools.yikMode = m; hud.setYik(m); speakHint(); },
+  selectArsaBoy: (n: number) => { tools.arsaBoy = n; hud.setArsaBoy(n); arsaKart.kapat(); },
   selectYogunluk: (k: number) => { tools.zoneDensity = k as 0 | 1 | 2; hud.setYogunluk(k); speakHint(); },
   selectDecor: (id) => { tools.decor = id; hud.setDecor(id); syncCoverage(); speakHint(); },
   selectDecorSize: (k) => { tools.decorSize = k; hud.setDecorSize(k); speakHint(); },
@@ -2833,6 +2846,26 @@ firtinaKart.onVapur = (dur) => {
   speech.say(dur ? FIRTINA_METIN.vapur.durdu : FIRTINA_METIN.vapur.vazgecti, true);
   firtinaTazele();
 };
+const arsaKart = new ArsaKart(hudRoot, () => world);
+arsaKart.onSoz = (s) => { sound.play('tik'); speech.say(s, true); };
+arsaKart.onSat = (y, bekleten) => {
+  if (!world.arsaSat(y.i, y.j, y.n, bekleten)) { sound.play('olmaz'); arsaKart.guncelle(); return; }
+  geriAl.clear(); hud.setCityUndo(false); // satıştan önceki adımlara dönülmez
+  dirty = true; arsaKart.kapat(); sound.play('sevinc'); hud.say(ARSA_SOZ.satildi, -1, -1, null); arsaTazele();
+};
+/** Dokunulan yer: satılmışsa durumu, satılabiliyorsa iki alıcı, değilse nedeni. */
+function arsaSec(y: { i: number; j: number; n: number }): void {
+  const o = Math.floor((y.n - 1) / 2), a = world.arsaAt(y.i + o, y.j + o), red = a ? null : world.arsaNeden(y.i, y.j, y.n);
+  if (a) arsaKart.satilmis(a);
+  else if (red) { arsaKart.kapat(); hud.say(arsaRedSoz(red), -1, -1, 'yapim'); sound.play('olmaz'); }
+  else arsaKart.ac(y);
+}
+/** Araç düğmesi, neden kapalı olduğu ve açık kart (saniyede birkaç kez). */
+function arsaTazele(): void {
+  const red = world.arsaVar ? world.arsaSehirNeden() : null;
+  hud.setArsa(world.arsaVar && !world.merkez, red ? arsaRedSoz(red) : '');
+  arsaKart.guncelle();
+}
 function firtinaTazele(): void { firtinaKart.guncelle(world.merkez ? null : firtinaVeri(world), world.merkez ? null : world.firtinaSonuc); }
 firtinaKart.onSu = (no, kapat) => {
   if (!world.suKapat(no, kapat)) return;
@@ -3054,7 +3087,7 @@ function surusKare(dt: number, time: number): void {
 }
 const kasabaKart = new KasabaKart(hudRoot);
 kasabaKart.onButce = () => { sound.play('tik'); hud.butceAc(); };
-const tekKart = new TekKart([kasabaKart.el, durakKart.el, otobusKart.el, firtinaKart.el, ogrenKart.el, fotoKart.el, ...hud.bilgiKartlari(), ...hudRoot.querySelectorAll<HTMLElement>('.advisor, .soundpanel')]);
+const tekKart = new TekKart([arsaKart.el, kasabaKart.el, durakKart.el, otobusKart.el, firtinaKart.el, ogrenKart.el, fotoKart.el, ...hud.bilgiKartlari(), ...hudRoot.querySelectorAll<HTMLElement>('.advisor, .soundpanel')]);
 /** Durak kartı (SORULAR 294): oyuncu bir şeyle uğraşmıyorken, başka kart ve ders yokken açılır. */
 let sonDokunus = 0, durakSon = -Infinity;
 for (const ad of ['pointerdown', 'wheel', 'keydown'] as const) window.addEventListener(ad, () => { sonDokunus = performance.now() / 1000; }, { capture: true, passive: true });
@@ -3771,7 +3804,7 @@ function kare(now: number): void {
   const t0 = performance.now();
   const simgeler = iconView.group.visible;
   if (fotoIste || cekim) iconView.group.visible = false;
-  const ortuler = cekim ? [oylamaView.group, planView.group, nedenView.group, boruView.group, kediIzView.group].filter((g) => g.visible) : [];
+  const ortuler = cekim ? [oylamaView.group, planView.group, arsaView.group, nedenView.group, boruView.group, kediIzView.group].filter((g) => g.visible) : [];
   for (const g of ortuler) g.visible = false;
   autoQuality.frame(dt); // çizimden önce: düzey değişince tuval silinir, sonra değişse ekran bir kare boş kalır
   if (gfx.level >= 2) post.render(!buildingView.cut.on.value, day.night); else stage.renderer.render(stage.scene, rig.camera);
@@ -3848,7 +3881,7 @@ function kare(now: number): void {
     if (durakKart.acik) durakCiz();
     if (otobusKart.acik) otobusCiz();
     world.havaKapali = havaAyar === 'kapali';
-    firtinaTazele();
+    firtinaTazele(); arsaTazele();
     const t = world.traffic;
     jamTime = t.cars.length >= 20 && t.score < 0.45 ? jamTime + 0.5 : 0;
     if (jamTime > 20 && world.tick - jamWarnTick > TICKS_PER_SECOND * 45 && !advisor.isOpen) { jamWarnTick = world.tick; hud.say(DANISMAN.sikisti); }
@@ -3899,6 +3932,7 @@ stage.renderer.setAnimationLoop(kare);
   get bandoView() { return bandoView; },
   get asmaIsikView() { return asmaIsikView; },
   get planView() { return planView; },
+  get arsaView() { return arsaView; },
   get boruView() { return boruView; },
   get takvimView() { return takvimView; },
   /** Ortam sesi ölçümü (Not 67): kameranın baktığı yerde su, doğa, ray, vapur, rüzgâr. */
