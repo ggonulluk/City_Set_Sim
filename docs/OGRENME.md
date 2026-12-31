@@ -1362,3 +1362,7 @@ Yeni modellerin oyunu yavaşlatıp yavaşlatmadığına bakarken eski ve yeni s�
 ## 516. Rafların içi neden boş?
 
 Marketin camında dolu raflar görünüyor ama arkasında oda yok: ürünler camın yarım milimetre önüne dizilmiş renkli kâğıtlar gibi. Oyunlarda buna "görünen kadarını yap" denir. Kamera içeri girmediği için gerçek bir iç mekân çizmek yalnızca bilgisayarı yorar. Aynı hile film setlerinde de var: sokaktaki dükkânların çoğu yalnızca ön cepheden ibarettir.
+
+## 517. Dönüşümlü ölçmek
+
+Liseden sonra ilk ölçüm yeni sürümü yaklaşık 14 milisaniye yavaş gösterdi. Bilgisayarın hızı dakikadan dakikaya değiştiği için iki sürümü yan yana açık tutup sırayla (eski, yeni, yeni, eski...) yedişer kez ölçtük ve ortancalarını, yani sıraladığımızda ortada kalan değerleri karşılaştırdık: 149 ve 152. Ortanca, tek bir kötü ölçümden etkilenmez. Hoşumuza gitmeyen sonucu görmezden gelmek de, tek ölçümle paniklemek de yanlış; doğrusu daha iyi ölçmek.

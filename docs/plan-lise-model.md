@@ -1,11 +1,11 @@
 # Market ve lise: daha gerçekçi modeller (SORULAR 316)
 
-Durum: 📝 taslak, karar bekliyor (2026-12-31). Görsel: `docs/gorsel-lise-taslak.png` (solda bugünkü, sağda taslak). Oyunun kodu değişmedi.
+Durum: ✅ A-F onaylandı, ikisi de kodlandı (2026-12-31). Oyundaki hâli: `docs/gorsel-lise.png`. Görsel: `docs/gorsel-lise-taslak.png` (solda bugünkü, sağda taslak).
 
-| Model | Bugün (her uzaklıkta) | Taslak yakın | Uzak (hedef) | Yenilik |
+| Model | Bugün (her uzaklıkta) | Taslak yakın | Uzak | Yenilik |
 |---|---|---|---|---|
-| Market (1×1) | 98 üçgen | 2.214 | en çok 500 | Camın ardında dolu raflar, manav tezgâhı, alışveriş arabaları, MARKET tabelası, kasa yığını, çatıda klimalar, müşteri ve çalışan |
-| Lise (2×2) | 182 üçgen | 4.224 | en çok 700 | Tuğla bina, saatli giriş kulesi, LİSE tabelası, kemer çatılı spor salonu, koşu yolu ve futbol sahası, tribün, bayrak, bisikletler, öğrenciler |
+| Market (1×1) | 98 üçgen | 2.214 | 332 | Camın ardında dolu raflar, manav tezgâhı, alışveriş arabaları, MARKET tabelası, kasa yığını, çatıda klimalar, müşteri ve çalışan |
+| Lise (2×2) | 182 üçgen | 4.040 | 694 | Tuğla bina, saatli giriş kulesi, LİSE tabelası, kemer çatılı spor salonu, koşu yolu ve futbol sahası, tribün, bayrak, bisikletler, öğrenciler |
 
 Yakın model sınırı 4.500 (`KOY_BUTCE.yakin`); lise sınıra en yakın modellerden.
 
@@ -19,4 +19,6 @@ Yakın model sınırı 4.500 (`KOY_BUTCE.yakin`); lise sınıra en yakın modell
 
 Korunacaklar: kapsama alanı, ekmek zinciri ve marketin müşterisi, Yık vurgusu, döndürme, kar örtüsü, bayrağın 10 Kasım'da yarıya inmesi.
 
-Bilinen: gece görünüşüne ve telefona henüz bakılmadı. Lise ilkokuldan bilerek ayrı tutuldu: ilkokul sarı, iki katlı ve basket sahalı; lise tuğla, üç katlı ve futbol sahalı.
+Ölçüm (yazılımla çizen deneme tarayıcısı, örnek şehir, kare süresi ms, dönüşümlü 7'şer kez): eski ortanca 149 (143-160), yeni 152 (143-159). İlk ikişer ölçüm eski 138 / 148, yeni 158 / 157 demişti; tekrar edince fark küçüldü. Gerçek telefonda denenmedi.
+
+Bilinen: lisenin uzak modelinde bahçedeki öğrenciler çizilmez. Gece vitrindeki ürünler koyu gölge gibi görünür. Lise ilkokuldan bilerek ayrı tutuldu: ilkokul sarı, iki katlı ve basket sahalı; lise tuğla, üç katlı ve futbol sahalı.
