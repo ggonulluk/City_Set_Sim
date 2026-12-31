@@ -1334,3 +1334,7 @@ Bahçenin iki modeli var: yakında 4.044, uzakta 616 üçgen. Uzaktan bakınca b
 ## 509. Tanıdık ayrıntı, çok ayrıntıdan iyidir
 
 Bir yapının ne olduğunu üçgen sayısı değil, tanıdık birkaç işaret anlatır: okulda saat, bayrak ve basket potası; hastanede H levhası, acil kapısı ve ambulans. Tasarımda buna siluet ve ipucu denir. Önce "bunu görmeden de okul derdim" dedirten üç dört parçayı seçmek, sonra kalan bütçeyi pencereye ve bahçeye harcamak iyi bir sıradır.
+
+## 510. Aynı işi yapan ikinci şey için yeni kod yazma
+
+Hastanenin ambulansı, itfaiye ve polis araçları için yazılan garaj koduna tek satırlık yeni bir kayıtla eklendi: hangi bina, hangi araç, nerede durur. Kod işi, liste ise neye uygulanacağını bilir. Buna veriyle yönetilen tasarım denir; yeni bir araç eklemek kolaylaşır ve bir hata düzeltilince hepsinde düzelir.

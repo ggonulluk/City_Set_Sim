@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AracTuru } from '../src/data/araclar';
 import { GarajView } from '../src/render/garajView';
 import { KAMU_MODEL, itfaiye } from '../src/render/kamuModel';
+import { OKUL_MODEL, hastane } from '../src/render/okulModel';
 import { disaridaki } from '../src/sim/garaj';
 import { World } from '../src/sim/world';
 
@@ -50,6 +51,17 @@ describe('itfaiye garajı (SORULAR 313)', () => {
     v.update(false); expect([v.duran('itfaiye'), v.duran('polis')]).toEqual([2, 1]);
     KAMU_MODEL.polis = false; v.update(false); KAMU_MODEL.polis = true;
     expect([v.duran('itfaiye'), v.duran('polis')]).toEqual([2, 0]);
+  });
+
+  it('hastane kapısındaki ambulans göreve çıkınca kalkar, dönünce gelir; kapatınca modelde durur (SORULAR 316)', () => {
+    const { w, evler } = sehir(), v = new GarajView(w), dur = () => { v.update(false); return [v.duran('hastane'), v.duran('itfaiye')]; };
+    expect(w.placeService(10, 18, 'hastane')).toBeTruthy(); expect(dur()).toEqual([1, 2]);
+    const ev = w.events.start(evler[0], 'hastalik'); expect(ev.durum).toBe('yolda'); expect(dur()).toEqual([0, 2]);
+    let son = -1;
+    for (let k = 0; k < 6000 && son < 0; k++) { w.step(); if (!w.events.list.some((e) => e.id === ev.id) && !w.traffic.cars.some((c) => c.kind === AracTuru.Ambulans) && !w.events.sahne.list.length) son = k; }
+    expect(son).toBeGreaterThan(0); w.events.list.length = 0; expect(dur()).toEqual([1, 2]);
+    const bos = hastane().getAttribute('position').count;
+    OKUL_MODEL.ambulans = false; try { expect(dur()).toEqual([0, 2]); expect(hastane().getAttribute('position').count).toBeGreaterThan(bos); } finally { OKUL_MODEL.ambulans = true; }
   });
 
   it('kendi çağında kalan 1900 binasının önüne bugünün aracı konmaz; 1900 şehrinde yenilenen binaya konur', () => {

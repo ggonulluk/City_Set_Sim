@@ -4,7 +4,7 @@ import { harfH } from './isaret';
 import { bayrak, cubuk, yazi, yer } from './kamuModel';
 
 /** İlkokul ve hastanenin ayrıntılı modelleri (SORULAR 316). Uzakta aynı biçimin sadesi çizilir (`LOD.bina`). Biri false olursa o yapı her uzaklıkta eski hâline döner. ambulans: göreve çıkınca kapıdaki yeri boşalır (garajView); false ise araç modelde sabit durur. */
-export const OKUL_MODEL = { okul: true, hastane: true, ambulans: false };
+export const OKUL_MODEL = { okul: true, hastane: true, ambulans: true };
 
 const CAM = '#8fc1de', METAL = '#9aa3aa', BEYAZ = '#f7f8f8';
 /** Çerçeveli pencere; `yon` 0 ön, 1 sağ, 2 arka, 3 sol. (x, z) camın ortası, y altı. */
