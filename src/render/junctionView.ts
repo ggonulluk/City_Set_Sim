@@ -1,3 +1,4 @@
+import { disTabelalar, disYon } from '../sim/disTabela';
 import * as THREE from 'three';
 import { deckHeightAt } from '../sim/terrain';
 import { Junction, isikli, type World } from '../sim/world';
@@ -120,9 +121,9 @@ export class JunctionView {
       }
     }
     // Şehir dışı bağlantısı: harita kenarındaki yolda yeşil yön tabelası
-    if (w.traffic.connected) for (const k of w.traffic.edges) {
+    if (w.traffic.connected) for (const k of disTabelalar(w.traffic.edges, N)) {
       const i = k % N, j = Math.floor(k / N);
-      const out = i === 0 ? [-1, 0] : i === N - 1 ? [1, 0] : j === 0 ? [0, -1] : [0, 1];
+      const out = disYon(k, N);
       // Tabela yolun sağında, şehre girene dönük
       const sx = i + 0.5 - out[1] * 0.45, sz = j + 0.5 + out[0] * 0.45;
       const py = deckHeightAt(t, sx, sz);
