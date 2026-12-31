@@ -1,4 +1,4 @@
-import { BILGI, BILGI_KART as K, BILGI_SIRALAR, type BilgiSira } from '../data/bilgi';
+import { BILGI, BILGI_BOLUM, BILGI_BOLUMLER, BILGI_DIGER as D, BILGI_KART as K, BILGI_SIRALAR, type BilgiBolum, type BilgiSira } from '../data/bilgi';
 import { BINALAR } from '../data/binalar';
 import { HIZMET_FIYAT } from '../data/ekonomi';
 import { BINA_KART } from '../data/binaKart';
@@ -6,7 +6,9 @@ import type { CeteleTur } from '../data/cetele';
 import { HIZMETLER, IHTIYAC_BILGI, KAPSAMLAR, KAPSAM_BILGI, KAYNAKLAR, KAYNAK_BILGI, type HizmetId, type Ihtiyac } from '../data/hizmetler';
 import { HIZMET_GRUPLARI } from '../data/menu';
 import { T } from '../data/metinler';
+import { SUSLAR } from '../data/suslar';
 import type { OgeBilgi } from '../sim/bilgi';
+import type { DigerBilgi } from '../sim/bilgiDiger';
 
 /** Kartın verisi (main hazırlar). `sozlu`: 5-8 yaş, sayı yerine söz. */
 export interface BilgiVeri { ogeler: OgeBilgi[]; sozlu: boolean; indirim: number; ister: Record<1 | 2 | 3, Ihtiyac[][]> }
@@ -33,6 +35,9 @@ function simgeler(t: CeteleTur): string {
 /** 🔎 ve 📖 sekmeleri; kart kapalı ayardaysa boş. */
 export const bilgiSekme = (acik: 0 | 1): string => (BILGI.acik ? `<div class="esekme bsekme">${K.sekme.map((s, k) => `<button data-bsekme="${k}" class="${k === acik ? 'active' : ''}" aria-pressed="${k === acik}">${s}</button>`).join('')}</div>` : '');
 
+/** Yapılar, yollar, raylar, peyzaj. */
+const bolumler = (acik: BilgiBolum): string => (BILGI_BOLUM.diger ? `<div class="bsira bbolum">${BILGI_BOLUMLER.map((b) => `<button data-bbolum="${b}" class="${b === acik ? 'active' : ''}" aria-pressed="${b === acik}">${D.bolum[b]}</button>`).join('')}</div>` : '');
+
 export function bilgiListe(v: BilgiVeri, ad: Ad, sira: BilgiSira): string {
   const parali = v.ogeler.some((o) => o.fiyat !== null);
   const satir = (o: OgeBilgi) => {
@@ -49,7 +54,7 @@ export function bilgiListe(v: BilgiVeri, ad: Ad, sira: BilgiSira): string {
     const s = [...v.ogeler].sort((a, b) => (sira === 'ucuz' ? a.fiyat! - b.fiyat! : (b.birDaha ?? -1e9) - (a.birDaha ?? -1e9)));
     govde = s.map(satir).join('');
   }
-  return `<h4>${parali ? K.baslik : K.baslikParasiz}</h4>${bilgiSekme(1)}`
+  return `<h4>${parali ? K.baslik : K.baslikParasiz}</h4>${bilgiSekme(1)}${bolumler('yapi')}`
     + (parali ? `<div class="bsira">${BILGI_SIRALAR.map((s) => `<button data-bsira="${s}" class="${s === sira ? 'active' : ''}" aria-pressed="${s === sira}">${K.sira[s]}</button>`).join('')}</div><p class="bnot">💡 ${K.ipucu}</p><div class="bkol"><span>${K.kolon.ad}</span><span>${K.kolon.fiyat}</span><span>${K.kolon.ay}</span></div>` : '')
     + `<div class="bliste">${govde}</div>`;
 }
@@ -84,6 +89,35 @@ export function bilgiAyrinti(v: BilgiVeri, ad: Ad, t: CeteleTur): string {
     ]) + `<p class="bipucu">${h.ipucu}</p>`;
   }
   return s + (o.not === 'tek' ? '' : o.kilit ? `<div class="bkilit">${K.kilit(o.kilit)}</div>` : `<button class="bkur" data-bkur="${t}">${K.kur}</button>`);
+}
+
+const satir2 = (x: string, y: string) => `<div class="fsatir"><span>${x}</span>${y}</div>`;
+/** Kare başına bakım küçük sayıdır: iki basamağa kadar küsurat. */
+const kus = (n: number) => n.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+const digerFiyat = (o: DigerBilgi) => (!o.fiyat && !o.taban ? K.bedava : o.taban ? `${f(o.taban)}+ 🪙` : `${f(o.fiyat!)} 🪙`);
+const susEtki = (o: DigerBilgi): string[] => (o.sus ? KAPSAMLAR.filter((k) => SUSLAR[o.sus!].kapsam[k]).map((k) => `${KAPSAM_BILGI[k].ikon} ${K.kapsam[k]}${K.kare(SUSLAR[o.sus!].kapsam[k]![0])}`) : []);
+
+/** SORULAR 319, 3. adım: yolların, rayların ya da peyzajın listesi. */
+export function digerListe(l: DigerBilgi[], bolum: Exclude<BilgiBolum, 'yapi'>, sozlu: boolean): string {
+  const parali = l.some((o) => o.fiyat !== null), gruplar = [...new Set(l.map((o) => o.grup))];
+  const satir = (o: DigerBilgi) => `<button class="bsatir" data-bd="${o.id}"><span class="bi">${o.kilit ? '🔒' : o.ikon}</span><span class="ba">${o.ad}${o.fiyat || o.taban ? `<small class="bb">${D.basina[o.taban ? 'hat' : o.birim]}</small>` : ''}</span>`
+    + (parali ? `<span class="bf">${digerFiyat(o)}</span><span class="bd">${o.bakim ? `<b class="ek">${sozlu ? K.bakimli : `−${kus(o.bakim)}`}</b>` : K.yok}</span>` : '') + '</button>';
+  return `<h4>${parali ? K.baslik : K.baslikParasiz}</h4>${bilgiSekme(1)}${bolumler(bolum)}`
+    + (parali ? `<p class="bnot">💡 ${D.ipucu[bolum]}</p><div class="bkol"><span>${D.kolon.ad}</span><span>${D.kolon.fiyat}</span><span>${D.kolon.bakim}</span></div>` : '')
+    + `<div class="bliste">${gruplar.map((g) => `<h5>${g}</h5>${l.filter((o) => o.grup === g).map(satir).join('')}`).join('')}</div>`;
+}
+
+export function digerAyrinti(o: DigerBilgi, sozlu: boolean, yol: { toplam: number; adet: number }): string {
+  let s = `<button class="bgeri" data-bgeri>${K.geri}</button><h4>${o.ikon} ${o.ad} <small>${o.adet === null ? '' : D.sende(o.adet, o.adetBirim)}</small></h4>`;
+  if (o.fiyat !== null) {
+    const b = o.fiyat || o.bakim ? ` (${D.basina[o.birim]})` : '';
+    s += `<div class="bkutu"><div><small>${K.fiyat}${b}</small><b>${o.fiyat ? `${f(o.fiyat)} 🪙` : K.bedava}</b></div><div><small>${K.bakim}${o.bakim ? b : ''}</small><b>${!o.bakim ? K.yok : sozlu ? K.bakimli : `${kus(o.bakim)} 🪙`}</b></div></div>`;
+    s += o.ek.map(([a, b]) => satir2(a, `<b>${b}</b>`)).join('');
+    if (o.bakim && yol.adet && !sozlu) s += `<h5>${K.simdi}</h5>${satir2(`${D.butunYollar} (${f(yol.adet)} ${D.birim.kare})`, `<b class="ek">${K.ayda(isaret(-yol.toplam))}</b>`)}`;
+  }
+  const etki = [...susEtki(o), ...o.etki];
+  if (etki.length) s += `<h5>${K.etki}</h5><ul>${etki.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+  return s + `<p class="bipucu">${o.ipucu}</p>` + (o.kilit ? `<div class="bkilit">${K.kilit(o.kilit)}</div>` : `<button class="bkur" data-bkurd="${o.id}">${K.kur}</button>`);
 }
 
 export const kapatDugme = `<button class="x" aria-label="${T.secim.kapat}">✖</button>`;

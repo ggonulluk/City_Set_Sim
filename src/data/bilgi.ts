@@ -57,3 +57,35 @@ export const BILGI_KART = {
   bolgeEtki: { 1: ['🏪 Dükkânlara müşteri olur', '🚗 İşe gidenler trafik yapar'], 2: ['🛍️ Halk alışveriş eder', '🚗 Müşteri ve mal kamyonu gelir'], 3: ['📦 Dükkânlara mal üretir', '🔊 Evlerin dibinde rahatsız eder'] } as Record<1 | 2 | 3, string[]>,
   seviye: (n: number) => `${n}. boy: `,
 };
+
+/** 3. adım: yapıların yanında yollar, raylar ve peyzaj. `diger: false`: kartta yalnızca yapılar kalır. */
+export const BILGI_BOLUM = { diger: true };
+export type BilgiBolum = 'yapi' | 'yol' | 'ray' | 'peyzaj';
+export const BILGI_BOLUMLER: BilgiBolum[] = ['yapi', 'yol', 'ray', 'peyzaj'];
+export type BilgiBirim = 'kare' | 'tane' | 'hat' | 'kose';
+
+const kat = (n: number) => n.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+/** Yalnızca ekranda. */
+export const BILGI_DIGER = {
+  bolum: { yapi: '🏠 Yapılar', yol: '🛣️ Yollar', ray: '🚆 Raylar', peyzaj: '🌷 Peyzaj' } as Record<BilgiBolum, string>,
+  grup: { yol: '🛣️ Yollar', ek: '🚏 Yola eklenenler', kavsak: '🚦 Kavşaklar', ray: '🚆 Raylar, teleferik, vapur', arazi: '⛰️ Arazi' },
+  kolon: { ad: 'Ne', fiyat: 'Fiyat', bakim: 'Bakım, ayda' },
+  ipucu: {
+    yol: 'Yolun kendisi para getirmez. Ama yolsuz bina kurulmaz, sıkışan yol da mutluluğu düşürür.',
+    ray: 'Raylar para getirmez, bakımı da yoktur. Arabaları azaltır, yollar rahatlar.',
+    peyzaj: 'Süslerin bakımı yoktur. Her biri az mutluluk verir, yan yana gelince toplanır.',
+  } as Record<Exclude<BilgiBolum, 'yapi'>, string>,
+  birim: { kare: 'kare', tane: 'tane', hat: 'hat', kose: 'köşe' } as Record<BilgiBirim, string>,
+  basina: { kare: 'kare başına', tane: 'tanesi', hat: 'hat başına', kose: 'köşe başına' } as Record<BilgiBirim, string>,
+  sende: (n: number, b: BilgiBirim) => (n ? `şehrinde ${n.toLocaleString('tr-TR')} ${b === 'kose' ? 'köşe' : b}` : 'şehrinde yok'),
+  butunYollar: 'Bütün yolların bakımı',
+  su: 'Suyun üstünde (köprü)', suDeger: (n: number) => `${n} 🪙 ve üstü`, suSade: (n: number) => `${n} 🪙`,
+  genislet: 'Sokağı buna çevirmek', durak: 'Her durağı', istasyon: 'İki istasyonu', iskele: 'İki iskelesi', asansor: 'Asansör eklemek',
+  durakAra: 'Tramvay, tren, metro durağı', kordon: 'Üstüne dizilen fener, bank, ağaç', kendi: 'kendi fiyatıyla',
+  hiz: (n: number) => `🏎️ Sokaktan ${kat(n)} kat hızlı`, kap: (n: number) => `🚗 Sokağın ${kat(n)} katı araç taşır`,
+  binen: (kare: number, pay: number) => `🚗 Durağa ${kare} kare yakın evlerden buna binen olur (en çok yaklaşık %${Math.round(pay * 100)}), araba azalır`,
+  bisiklet: (kare: number, pay: number) => `🚲 ${kare} kare yakınındaki evlerin yaklaşık %${Math.round(pay * 100)} kadarı bisiklete biner, araba azalır`,
+  patika: (kare: number, pay: number) => `🚶 ${kare} kare yakınındaki evlerden yakına yürüyen artar (yaklaşık %${Math.round(pay * 100)}), araba azalır`,
+  gise: (n: number) => `🪙 Geçen her araç ${n} öder. Ücreti bütçe kartından seçersin`, giseSoz: '🪙 Geçen her araç para öder',
+  pist: '📷 Kayak merkezine daha çok turist getirir', hazirlik: '🟢 Hazırlık: refah artar',
+};

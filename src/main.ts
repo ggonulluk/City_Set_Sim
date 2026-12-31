@@ -179,6 +179,7 @@ import { ihtiyacAt } from './sim/ihtiyac';
 import { BINA_AD } from './data/katmanlar';
 import { cetele, ceteleKare } from './sim/cetele';
 import { bakimIndirimi, bolgeIster, ogeBilgileri } from './sim/bilgi';
+import { digerBilgileri, yolGideri } from './sim/bilgiDiger';
 import { CETELE_BOLGE, CETELE_METIN, type CeteleTur } from './data/cetele';
 import { OTEL_METIN, PAZAR_METIN } from './data/pazarOtel';
 import { CEKIM } from './data/cekim';
@@ -1865,6 +1866,8 @@ const hud = new Hud(document.getElementById('hud')!, {
   cetele: () => { hud.bolgeKart(null); hud.ceteleKart(cetele(world), ceteleTur); },
   ceteleSec,
   bilgi: (t) => ({ ogeler: ogeBilgileri(world, t ? [t] : undefined), sozlu: world.events.yas === 'kucuk', indirim: bakimIndirimi(world), ister: { 1: bolgeIster(world, 1), 2: bolgeIster(world, 2), 3: bolgeIster(world, 3) } }),
+  bilgiDiger: (b) => ({ ogeler: digerBilgileri(world, b), sozlu: world.events.yas === 'kucuk', yol: yolGideri(world) }),
+  bilgiDigerAd: (ad) => { sound.play('tik'); speech.say(ad, true); },
   bilgiAd: (t) => { const z = (CETELE_BOLGE as readonly string[]).indexOf(t) + 1; sound.play('tik'); speech.say(`${z ? BINA_AD[z as 1 | 2 | 3].ad : hizmetAd(t as HizmetIdT, world.cag)}.`, true); },
   bolgelerim: () => { if (hud.bolgeKartAcik) hud.bolgeKart(null); else { hud.ceteleKapat(); hud.bolgeKart({ satirlar: [], goster: planGoster }); bolgeKartCiz(); } },
   bolgeKapat: () => hud.bolgeKart(null),

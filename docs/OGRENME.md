@@ -1346,3 +1346,7 @@ Hastanenin ambulansı, itfaiye ve polis araçları için yazılan garaj koduna t
 ## 512. "Olsaydı" sorusunu şehri bozmadan sormak
 
 Kart, "bir müze daha olsaydı bütçe ne olurdu" sorusunu gerçek şehre müze koymadan soruyor: şehrin üstüne yalnızca bina listesi değişik ince bir kopya seriliyor, bütçe ona bakıp hesaplıyor, sonra kopya atılıyor. Böylece kart ile bütçe aynı formülü kullanır ve birbirini yalanlayamaz. Aynı hesabı iki yere ayrı ayrı yazmak, zamanla birinin eskimesi demektir.
+
+## 513. Aynı adı iki yerde kullanmak
+
+Kartın satırlarına verdiğim `bsatir` adı, Bölgelerim kartında zaten kullanılıyormuş. Stil dosyasında adlar bütün oyunda geçerlidir: birine yazdığın kural ötekini de boyar. Testler bunu görmez, çünkü hesap doğru, yalnızca görüntü etkilenir. Çözüm, kuralın başına kartın adını yazmak: "yalnızca bu kartın içindeki satırlar". Yeni bir ad koymadan önce aramak daha da iyisi.

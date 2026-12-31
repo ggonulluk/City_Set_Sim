@@ -33,7 +33,7 @@ export interface OgeBilgi {
  * "Şehir böyle olsaydı": aynı dünyanın yalnızca bina listesi değişik görünümü. Önbellekler görünüme yazılır, şehir değişmez.
  * Gemi yolu kendi içinde önbellek tuttuğu için bugünkü hâliyle okunur (liman zaten yere bağlı sayılır).
  */
-function gorunum(w: World, binalar: Map<number, Building>, yeni?: Building): World {
+export function gorunum(w: World, binalar: Map<number, Building>, yeni?: Building): World {
   const g = Object.create(w) as World & { gemi: unknown };
   const koy = (ad: string, value: unknown) => Object.defineProperty(g, ad, { value, writable: true, configurable: true });
   const gemi = w.mode === 'serbest' ? 0 : w.gemi.gunluk(w);
@@ -41,7 +41,7 @@ function gorunum(w: World, binalar: Map<number, Building>, yeni?: Building): Wor
   if (yeni) koy('serviceConnected', (b: Building) => b === yeni || w.serviceConnected(b));
   return g;
 }
-const net = (w: World, ek?: number[]) => { const b = w.budgetPerDay(ek); return b.gelir - b.gider; };
+export const net = (w: World, ek?: number[]) => { const b = w.budgetPerDay(ek); return b.gelir - b.gider; };
 
 /** Kartta gösterilecek türler (bu çağda ve haritada kurulabilenler, şehirde zaten olanlar). */
 export function bilgiTurleri(w: World): CeteleTur[] {

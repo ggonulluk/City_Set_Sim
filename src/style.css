@@ -1803,3 +1803,6 @@ html, body {
 .ccard .bipucu { margin: 8px 0 0; }
 .ccard .bkur, .ccard .bkilit { display: block; box-sizing: border-box; width: 100%; min-height: 46px; margin-top: 10px; border: 0; border-radius: 14px; background: #1f6f43; color: #fff; font: inherit; font-weight: 700; line-height: 46px; padding: 0; text-align: center; cursor: pointer; }
 .ccard .bkilit { background: #e6ecef; color: #40606f; cursor: default; }
+.ccard .bsatir .ba .bb { letter-spacing: 0; color: #56707f; }
+.ccard .bbolum button.active { background: #24506a; }
+@media (max-width: 420px) { .ccard .bbolum { gap: 4px; } .ccard .bbolum button { padding: 0 7px; } }

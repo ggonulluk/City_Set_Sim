@@ -1,6 +1,6 @@
 # "Ne kazandırır?" kartı (SORULAR 319)
 
-Durum: ✅ A-H onaylandı; 1. ve 2. adım bitti (2026-12-31), 3. adım (yollar, raylar, peyzaj) sırada. Taslak: `docs/gorsel-bilgi-taslak.png`, oyundaki hâli: `docs/gorsel-bilgi-kart.png`.
+Durum: ✅ A-H onaylandı; üç adım da bitti (2026-12-31). Taslak: `docs/gorsel-bilgi-taslak.png`, oyundaki hâli: `docs/gorsel-bilgi-kart.png`.
 
 İstek: her ögenin fiyatı, ortalama ne kadar gelir getirdiği ve neleri etkilediği; büyüteç menüsü gibi, Age of Empires'taki bilgi ekranı gibi.
 
@@ -48,3 +48,11 @@ Durum: ✅ A-H onaylandı; 1. ve 2. adım bitti (2026-12-31), 3. adım (yollar, 
 - "Günde/günlük" para yazıları "ayda/aylık" oldu: bütçe düğmesi ve kartı, bina kartı, otobüs gideri. Sayılar değişmedi.
 - Liste hesabı test ortamında örnek şehirde yaklaşık 45 ms; açılışta ve oyun saatinde bir yapılır. Ayrıntı açıkken yalnızca o öge hesaplanır.
 - Bilinen: liste sayıları şehir dışına bağlı ve yola bağlı kurulduğunu varsayar; takım gelirleri (stadyum, saha) "bir tane daha"ya girmez, çünkü önce takım kurulur.
+
+## Yapılanlar (3. adım: yollar, raylar, peyzaj)
+- Kartta dört bölüm: 🏠 Yapılar, 🛣️ Yollar (yola eklenenler ve kavşaklar dahil), 🚆 Raylar (teleferik, vapur, pist dahil), 🌷 Peyzaj (ve arazi). Hesap `src/sim/bilgiDiger.ts`, metin `BILGI_DIGER`; kapatma `BILGI_BOLUM.diger`.
+- Bunlar doğrudan para getirmez (gişe dışında), bakımı olan yalnızca yoldur: kare başına 0,5; gerçek ekonomide yenileme payıyla daha çok (örnek şehirde 0,85).
+- Fiyatlar ve etkiler oyunun kendi tablolarından okunur; test, kurunca ödenen parayla karşılaştırır.
+- Hazır kavşak parçaları (yonca, elmas) ve yıkım ücreti listede yok. "En çok kazandıran / En ucuz" sıralaması yalnızca Yapılar'da.
+- Görsel: `docs/gorsel-bilgi-yol.png`.
+- Düzeltme: 2. adımın stil adları (`bsatir`, `bsira`, `bgeri`) Bölgelerim kartı ve başlangıç ekranında da vardı; kurallar artık yalnızca `.ccard` içinde.
