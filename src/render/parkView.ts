@@ -120,7 +120,7 @@ export class ParkView {
       this.parklar.push(new THREE.Matrix4().makeRotationY(Math.atan2(DIR_X[b.facing], DIR_Z[b.facing])).setPosition(b.i + 0.5, y, b.j + 0.5));
     }
     const v = new THREE.Vector3();
-    this.decor.fenerler(FENER.acik && PARK_MODEL.park ? this.parklar.flatMap((m) => PARK_FENER.flatMap(([x, z]) => v.set(x, 0.02, z).applyMatrix4(m).toArray())) : []);
+    this.decor.fenerler(FENER.acik && PARK_MODEL.park ? this.parklar.flatMap((m) => PARK_FENER.flatMap(([x, z]) => v.set(x, 0.02, z).applyMatrix4(m).toArray())) : [], this.parklar.flatMap((m) => PARK_FENER.flatMap(() => [m.elements[12], m.elements[14]])));
   }
 
   /** dt: oyun hızıyla çarpılmış saniye; uzak: sade modeller çiziliyor; kuru: yağmur ve kar yok. */

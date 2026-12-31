@@ -1298,3 +1298,7 @@ Belediyenin girişindeki sütunların üstünde duran üçgene alınlık denir. 
 ## 500. Akrep neden rakamın tam üstünde durmaz
 
 Saat buçukta akrep iki rakamın ortasındadır, çünkü o da hiç durmadan yürür. Yelkovan bir turu bir saatte, akrep on iki saatte atar; yelkovan akrepten on iki kat hızlıdır. Belediyenin kulesinde bu, bir oyun saati 15 saniye sürdüğü için gözle görülür: yelkovan 15 saniyede bir tur atar, akrep bir rakam ilerler.
+
+## 501. Bilgi tek yerde dursun, herkes oradan okusun
+
+Kesintinin nerede olduğu oyunda tek bir listede yazar. Evler, stadyum ışıkları ve mahya o listeye bakıyordu; lambalar bakmıyordu, bu yüzden yanık kalıyorlardı. Lambalara ayrı bir liste yapmak yerine aynı listeyi okutmak yetti. İki ayrı liste olsaydı biri güncellenir, öteki unutulurdu.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { FENER, LAMBA, haritaAcik, lambaEkle, lambaGece, lambaGuc, lambaLeke, lambaMalzeme, lambaYaz, yumusakIz } from '../src/render/lambaIsik';
+import { FENER, LAMBA, haritaAcik, kesintiler, lambaEkle, lambaGece, lambaGuc, lambaLeke, lambaMalzeme, lambaYaz, yananlar, yumusakIz } from '../src/render/lambaIsik';
 import { DecorView } from '../src/render/decorView';
 import { ParkView } from '../src/render/parkView';
 import { gfx } from '../src/render/quality';
@@ -64,5 +64,26 @@ describe('lamba ışığı (SORULAR 311)', () => {
     w.bulldoze([[10, 10]]); expect(guc()).toBe(0);
     FENER.acik = false; w.placeService(10, 10, 'park'); expect(guc()).toBe(0); FENER.acik = true;
     gfx.level = duzey;
+  });
+
+  it('elektrik kesintisinde o çevrenin lambaları söner, bitince yanar; kapalı dükkân lambayı söndürmez (SORULAR 314)', () => {
+    expect(kesintiler([[5, 5, 0.3], [9, 9, 3]])).toEqual([[9, 9, 3]]);
+    expect(yananlar([1, 0, 1, 9, 0, 9], [1, 1, 9, 9], [[9, 9, 3]])).toEqual([1, 0, 1]);
+    const duzey = gfx.level; gfx.level = 1;
+    const w = new World(42, 32, { flat: true }); w.rekor = 5000; w.placeRoads([[9, 11], [10, 11], [11, 11]], 1);
+    w.placeDecor([[8, 10]], 'lamba'); expect(w.placeService(10, 10, 'park')).toBeTruthy();
+    const d = new DecorView(w), p = new ParkView(w, d), guc = () => { p.update(0.1, true, true); d.update(1, 10); return lambaGuc(); };
+    expect(guc()).toBeGreaterThan(1);
+    w.events.karanlik = [[8.5, 10.5, 0.3]]; expect(guc()).toBeGreaterThan(1);
+    w.events.karanlik = [[9.5, 10.5, 3]]; expect(guc()).toBe(0); // lamba da park feneri de sönük
+    LAMBA.kesinti = false; expect(guc()).toBeGreaterThan(1); LAMBA.kesinti = true;
+    expect(guc()).toBe(0); w.events.karanlik = []; expect(guc()).toBeGreaterThan(1);
+    gfx.level = duzey;
+  });
+
+  it('three.js temel malzemesinde kesinti eki yerine oturur', () => {
+    const v = THREE.ShaderLib.basic.vertexShader, f = THREE.ShaderLib.basic.fragmentShader;
+    for (const s of ['#include <common>', '#include <begin_vertex>']) expect(v).toContain(s);
+    for (const s of ['#include <common>', '#include <opaque_fragment>']) expect(f).toContain(s);
   });
 });

@@ -1,5 +1,5 @@
 import { PARK_MODEL, cesme as cesmeYakin, oyun as oyunYakin } from './parkModel';
-import { LAMBA, haritaAcik, lambaGece, lambaMalzeme, lambaYaz, yumusakIz } from './lambaIsik';
+import { LAMBA, haritaAcik, lambaGece, kesintiMalzeme, kesintiYaz, kesintiler, lambaMalzeme, lambaYaz, yananlar, yumusakIz } from './lambaIsik';
 import { AGAC_ES, AGAC_TUR, bitki, bitkiYakin, CICEK_ES, CICEK_TUR, type BitkiModel } from './bitki';
 import { agacMevsim } from './mevsimBoya';
 import * as THREE from 'three';
@@ -301,6 +301,8 @@ const ZEBRA = new THREE.Color('#f7f7f2');
 const DIRS = SUS_YON;
 const DARK = new THREE.Color('#d8d4c8');
 const WHITE = new THREE.Color('#ffffff');
+/** Elektriği kesik lambanın gece rengi. */
+const SONUK = new THREE.Color('#3b4152');
 const WARM = new THREE.Color('#ffd58a');
 
 /**
@@ -339,6 +341,7 @@ export class DecorView {
     this.groundMesh.material.onBeforeCompile = meydanDoku;
     this.groundMesh.material.customProgramCacheKey = () => 'meydan-tasi';
     if (LAMBA.yumusak) this.glowMat.vertexColors = true;
+    kesintiMalzeme(this.headMat, this.sonuk); kesintiMalzeme(this.glowMat, new THREE.Color(0, 0, 0));
     for (const m of [this.mat, this.yaprakMat]) lambaMalzeme(m); // ağları sonradan kurulur
     this.groundMesh.receiveShadow = this.zebraMesh.receiveShadow = true;
     this.group.add(this.groundMesh, this.zebraMesh);
@@ -351,11 +354,15 @@ export class DecorView {
   /** Işık veren yerler (x, y, z sırayla) ve dokunun yenilenmesi gerekiyor mu (SORULAR 311). */
   private lambaYer: number[] = [];
   private lambaDegisti = true;
+  private lambaKok: number[] = [];
   private fenerYer: number[] = [];
+  private fenerKok: number[] = [];
+  private kesinti = '';
+  private sonuk = DARK.clone();
   /** Park fenerleri (parkView yazar, SORULAR 312); aynı ışık haritasına küçük leke olarak girer. */
-  fenerler(yer: number[]): void {
+  fenerler(yer: number[], kok: number[]): void {
     if (yer.length === this.fenerYer.length && yer.every((q, n) => q === this.fenerYer[n])) return;
-    this.fenerYer = yer; this.lambaDegisti = true;
+    this.fenerYer = yer; this.fenerKok = kok; this.lambaDegisti = true;
   }
   private binaUzak = false;
   setUzak(uzak: boolean): void {
@@ -377,9 +384,14 @@ export class DecorView {
     if (near) this.suz();
     for (const [m, x] of this.meshes) x.visible = near && !this.gizli(m);
     this.headMat.color.copy(DARK).lerp(WARM, night);
+    this.sonuk.copy(DARK).lerp(SONUK, night);
     this.glowMat.opacity = night * (LAMBA.yumusak ? LAMBA.izGuc : LAMBA.eskiGuc);
+    // Elektrik kesintisi başlayınca ya da bitince (SORULAR 314): başlar ve izler gölgelendiricide, ışık haritası yeniden yazılarak söner
+    const kes = kesintiler(this.world.events.karanlik), ka = kes.join(';');
+    if (ka !== this.kesinti) { this.kesinti = ka; this.lambaDegisti = true; }
+    kesintiYaz(kes);
     const harita = haritaAcik(gfx.level);
-    if (harita && night > 0.01 && this.lambaDegisti) { this.lambaDegisti = false; lambaYaz(this.world.size, this.lambaYer, this.fenerYer); }
+    if (harita && night > 0.01 && this.lambaDegisti) { this.lambaDegisti = false; lambaYaz(this.world.size, yananlar(this.lambaYer, this.lambaKok, kes), yananlar(this.fenerYer, this.fenerKok, kes)); }
     lambaGece(this.lambaDegisti ? 0 : night, gfx.level);
     const glow = this.meshes.get('isik');
     if (glow) glow.visible = near && night > 0.05 && !harita;
@@ -868,7 +880,7 @@ export class DecorView {
     {
       const kay = this.world.cag === '1900' ? 0 : 0.1, v = new THREE.Vector3();
       const yer = (list.get('isik') ?? []).flatMap((x) => v.set(kay, 0, 0).applyMatrix4(x.m).toArray());
-      if (yer.length !== this.lambaYer.length || yer.some((q, n) => q !== this.lambaYer[n])) { this.lambaYer = yer; this.lambaDegisti = true; }
+      if (yer.length !== this.lambaYer.length || yer.some((q, n) => q !== this.lambaYer[n])) { this.lambaYer = yer; this.lambaKok = (list.get('isik') ?? []).flatMap((x) => [x.m.elements[12], x.m.elements[14]]); this.lambaDegisti = true; }
     }
     this.yerler.cesme = (list.get('cesme') ?? []).map((x) => x.m);
     this.yerler.oyun = (list.get('oyun') ?? []).map((x) => x.m);
