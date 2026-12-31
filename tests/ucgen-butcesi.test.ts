@@ -37,7 +37,7 @@ describe('üçgen bütçesi', () => {
   });
 
   it('ayrıntılı köy modellerinin uzaktan çizilen sadesi var ve hafif (SORULAR 308)', () => {
-    expect(Object.keys(SADE_MODELS).sort()).toEqual([...(KOY_MODEL.cami ? ['hizmet-cami'] : []), ...(KOY_MODEL.ciftlik ? ['hizmet-ciftlik', 'hizmet-ciftlik@1900'] : []), ...(KAMU_MODEL.itfaiye ? ['hizmet-itfaiye'] : []), ...(PARK_MODEL.park ? ['hizmet-park'] : []), ...(KAMU_MODEL.polis ? ['hizmet-polis'] : []), ...(KOY_MODEL.tarla ? ['hizmet-tarla'] : [])]);
+    expect(Object.keys(SADE_MODELS).sort()).toEqual([...(KAMU_MODEL.belediye ? ['hizmet-belediye'] : []), ...(KOY_MODEL.cami ? ['hizmet-cami'] : []), ...(KOY_MODEL.ciftlik ? ['hizmet-ciftlik', 'hizmet-ciftlik@1900'] : []), ...(KAMU_MODEL.itfaiye ? ['hizmet-itfaiye'] : []), ...(PARK_MODEL.park ? ['hizmet-park'] : []), ...(KAMU_MODEL.polis ? ['hizmet-polis'] : []), ...(KOY_MODEL.tarla ? ['hizmet-tarla'] : [])]);
     for (const [k, f] of Object.entries(SADE_MODELS)) {
       const uzak = f(), yakin = SERVICE_MODELS[k]();
       expect(ucgen(uzak), k).toBeLessThanOrEqual(KOY_BUTCE.uzak);

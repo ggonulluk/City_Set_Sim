@@ -2,7 +2,7 @@ import { FABRIKA } from './fabrika';
 import { harfH, kalpGeo } from './isaret';
 import { BINA_MEVSIM, mevsimEkle } from './mevsimBoya';
 import * as THREE from 'three';
-import { KAMU_MODEL, itfaiye as itfaiyeYakin, polis as polisYakin } from './kamuModel';
+import { KAMU_MODEL, itfaiye as itfaiyeYakin, polis as polisYakin, belediye as belediyeYakin } from './kamuModel';
 import type { Highlight } from './highlight';
 import { cornerHeight, Tile, tileAt } from '../sim/terrain';
 import type { Building, World } from '../sim/world';
@@ -1469,11 +1469,13 @@ export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
     return g.build();
   },
   'hizmet-belediye': () => {
+    const yeni = KAMU_MODEL.belediye, cati = yeni ? '#a4523a' : '#b9ad94'; // yakın modelin kiremidiyle aynı: yaklaşınca renk atlamasın
     const g = new GeoBuilder().box(1.92, 0.59, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#e3d6b4');
-    g.box(1.5, 0.85, 1.0, 0, 0.02, -0.3, '#efe6d2').box(1.56, 0.06, 1.06, 0, 0.87, -0.3, '#b9ad94');
+    g.box(1.5, 0.85, 1.0, 0, 0.02, -0.3, '#efe6d2').box(1.56, 0.06, 1.06, 0, 0.87, -0.3, cati);
     for (let k = 0; k < 5; k++) g.cylinder(0.05, 0.7, -0.5 + k * 0.25, 0.02, 0.25, '#faf6ec', 8);
-    g.box(1.3, 0.1, 0.2, 0, 0.72, 0.25, '#faf6ec').roof(1.3, 0.2, 0.25, 0, 0.82, 0.25, '#b9ad94');
-    g.box(0.36, 0.5, 0.36, 0, 0.93, -0.35, '#efe6d2').cylinder(0.1, 0.02, 0, 1.15, -0.165, '#ffffff', 12); // saat kulesi
+    g.box(1.3, 0.1, 0.2, 0, 0.72, 0.25, '#faf6ec').roof(1.3, 0.2, 0.25, 0, 0.82, 0.25, cati);
+    g.box(0.36, 0.5, 0.36, 0, 0.93, -0.35, '#efe6d2'); // saat kulesi
+    if (yeni) g.add(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 12).rotateX(Math.PI / 2).translate(0, 1.2, -0.165), '#ffffff'); else g.cylinder(0.1, 0.02, 0, 1.15, -0.165, '#ffffff', 12);
     dome(g, 0.2, 0, 1.43, -0.35, '#7d9a8a');
     g.cylinder(0.012, 0.7, 0.8, 0.02, 0.75, '#dcdcdc', 5); bez(g, 0.2, 0.12, 0.9, 0.58, 0.75, 0.7, '#e8412c');
     return g.build();
@@ -2878,6 +2880,7 @@ if (KOY_MODEL.tarla) ayrintili('hizmet-tarla', tarlaYakin);
 if (PARK_MODEL.park) ayrintili('hizmet-park', parkYakin);
 if (KAMU_MODEL.itfaiye) ayrintili('hizmet-itfaiye', itfaiyeYakin);
 if (KAMU_MODEL.polis) ayrintili('hizmet-polis', polisYakin);
+if (KAMU_MODEL.belediye) ayrintili('hizmet-belediye', belediyeYakin);
 
 /** Her model için bir InstancedMesh: binlerce bina birkaç çizim çağrısında. */
 /** Aynı anda en çok bu kadar karanlık yer (olay tavanıyla aynı). */
