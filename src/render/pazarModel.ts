@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GeoBuilder } from './geo';
 
 /** Meyve bahçesi ve semt pazarının ayrıntılı modelleri (SORULAR 316). Yakında bunlar, uzakta sade karşılıkları çizilir (`LOD.bina`). Biri false olursa o yapı eski hâline döner. */
-export const PAZAR_MODEL = { bahce: true, pazar: false };
+export const PAZAR_MODEL = { bahce: true, pazar: true };
 
 const BASE = '#9a968d';
 const r01 = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
