@@ -8,7 +8,7 @@ export const OKUL_MODEL = { okul: true, hastane: true, ambulans: true };
 
 const CAM = '#8fc1de', METAL = '#9aa3aa', BEYAZ = '#f7f8f8';
 /** Çerçeveli pencere; `yon` 0 ön, 1 sağ, 2 arka, 3 sol. (x, z) camın ortası, y altı. */
-const cam = (g: GeoBuilder, w: number, h: number, x: number, y: number, z: number, yon = 0, cer: string | null = '#ffffff', c = CAM, bol = 1) => {
+export const cam = (g: GeoBuilder, w: number, h: number, x: number, y: number, z: number, yon = 0, cer: string | null = '#ffffff', c = CAM, bol = 1) => {
   const a = (yon * Math.PI) / 2, nx = Math.sin(a), nz = Math.cos(a);
   const lev = (ww: number, hh: number, dx: number, yy: number, o: number, cc: string, glow = 0) => g.add(new THREE.PlaneGeometry(ww, hh).rotateY(a).translate(x + nx * o + nz * dx, yy + hh / 2, z + nz * o - nx * dx), cc, glow);
   if (cer) lev(w + 0.022, h + 0.022, 0, y - 0.011, 0.001, cer);
@@ -16,7 +16,7 @@ const cam = (g: GeoBuilder, w: number, h: number, x: number, y: number, z: numbe
   if (cer) for (let k = 1; k <= bol; k++) lev(0.008, h, -w / 2 + (k * w) / (bol + 1), y, 0.003, cer);
 };
 /** Kırma çatı: mahya uzun kenar boyunca, saçaklı. */
-const kirma = (g: GeoBuilder, w: number, d: number, h: number, x: number, y: number, z: number, c: string) => {
+export const kirma = (g: GeoBuilder, w: number, d: number, h: number, x: number, y: number, z: number, c: string) => {
   const X = w / 2, Z = d / 2, m = Math.max(0, Math.abs(w - d) / 2), A = w >= d ? [-m, 0] : [0, -m], B = [-A[0], -A[1]];
   const p = [[-X, 0, Z], [X, 0, Z], [X, 0, -Z], [-X, 0, -Z], [A[0], h, A[1]], [B[0], h, B[1]]], yz = w >= d ? [[0, 1, 5], [0, 5, 4], [1, 2, 5], [2, 3, 4], [2, 4, 5], [3, 0, 4]] : [[1, 2, 4], [1, 4, 5], [0, 1, 5], [3, 0, 5], [3, 5, 4], [2, 3, 4]];
   const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(yz.flatMap((t) => t.flatMap((k) => p[k])), 3)); b.computeVertexNormals();

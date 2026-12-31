@@ -42,7 +42,7 @@ function agac(g: GeoBuilder, x: number, z: number, s: number, yesil: string, aci
   for (let k = 0; k < 3; k++) { const a = r01(no * 5 + k) * 6.28; top(g, 0.017, x + Math.cos(a) * 0.12, 0.034, z + Math.sin(a) * 0.12, cicek ? C[0] : meyve); } // yere düşenler (çiçekte taç yaprakları)
 }
 /** Bahçıvan ya da pazarcı: gövde, kollar, baş, şapka. */
-function kisi(g: GeoBuilder, x: number, z: number, renk: string, sapka: string | null, don = 0, onluk = false): void {
+export function kisi(g: GeoBuilder, x: number, z: number, renk: string, sapka: string | null, don = 0, onluk = false): void {
   const p = new GeoBuilder();
   p.box(0.018, 0.07, 0.022, -0.012, 0, 0, '#3b4a6b').box(0.018, 0.07, 0.022, 0.012, 0, 0, '#3b4a6b').box(0.05, 0.065, 0.032, 0, 0.07, 0, renk);
   for (const s of [-1, 1]) p.add(new THREE.BoxGeometry(0.014, 0.06, 0.016).rotateX(-0.6).translate(s * 0.032, 0.105, 0.014), renk);
