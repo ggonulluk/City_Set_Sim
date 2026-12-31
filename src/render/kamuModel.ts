@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GeoBuilder } from './geo';
+import { BAYRAK, GeoBuilder } from './geo';
 
 /**
  * İtfaiye, polis ve belediyenin ayrıntılı modelleri (SORULAR 313, docs/plan-kamu-model.md). Uzakta eski sade modeller çizilir
@@ -25,10 +25,10 @@ const yazi = (g: GeoBuilder, s: string, x: number, y: number, z: number, p: numb
   const w = s.length * 4 - 1;
   [...s].forEach((h, n) => HARF[h].forEach((sat, r) => { for (let k = 0; k < 3; k++) { if (sat[k] !== '1') continue; let e = k; while (sat[e + 1] === '1') e++; g.panel((e - k + 1) * p, p, x + (n * 4 + (k + e + 1) / 2 - w / 2) * p, y + (5 - r) * p, z, c); k = e; } }));
 };
-/** Türk bayrağı (iki yüz); x, z direğin yeri, y bayrağın ortası. */
-const bayrak = (g: GeoBuilder, x: number, y: number, z: number) => {
+/** Türk bayrağı (iki yüz); x, z direğin yeri, y bayrağın ortası, direk boyu: 10 Kasım'da bez öteki bayraklarla birlikte yarıya iner. */
+const bayrak = (g: GeoBuilder, x: number, y: number, z: number, direk: number) => {
   for (const s of [1, -1]) { // Türk bayrağı, iki yüz
-    const lev = (geo: THREE.BufferGeometry, dx: number, k: number, c: string) => g.add((s < 0 ? geo.rotateY(Math.PI) : geo).translate(x + dx, y, z + s * k), c);
+    const lev = (geo: THREE.BufferGeometry, dx: number, k: number, c: string) => g.add((s < 0 ? geo.rotateY(Math.PI) : geo).translate(x + dx, y, z + s * k), c, BAYRAK.isaret + direk * BAYRAK.boy);
     lev(new THREE.PlaneGeometry(0.24, 0.16), 0.125, 0.0005, '#e30a17'); lev(new THREE.CircleGeometry(0.04, 16), 0.085, 0.001, '#ffffff'); lev(new THREE.CircleGeometry(0.032, 16), 0.095, 0.0015, '#e30a17');
     lev(new THREE.ShapeGeometry(new THREE.Shape(Array.from({ length: 10 }, (_, k) => { const a = Math.PI + k * Math.PI / 5, q = k % 2 ? 0.0085 : 0.022; return new THREE.Vector2(Math.cos(a) * q, Math.sin(a) * q); }))), 0.142, 0.001, '#ffffff');
   }
@@ -102,7 +102,7 @@ export function itfaiye(): THREE.BufferGeometry {
   yer(g, 0.4, 0.42, 0.72, 0.0222, 0.5, '#79b35a'); g.box(0.34, 0.07, 0.05, 0.72, 0.02, 0.33, '#3f8a3a');
   g.cylinder(0.018, 0.12, 0.8, 0.02, 0.52, '#7a5534', 6).add(new THREE.IcosahedronGeometry(0.1, 1).translate(0.8, 0.2, 0.52), '#4f9a3c').add(new THREE.IcosahedronGeometry(0.065, 1).translate(0.74, 0.17, 0.56), '#62b04a');
   g.cylinder(0.008, 0.46, -0.8, 0.955, -0.14, '#e4e6e8', 6);
-  bayrak(g, -0.8, 1.325, -0.14);
+  bayrak(g, -0.8, 1.325, -0.14, 0.5);
   g.box(0.02, 0.16, 0.22, -0.9, 0.02, 0.36, '#a8693a'); for (let k = 0; k < 3; k++) g.cylinder(0.022, 0.035, -0.873, 0.1, 0.29 + k * 0.07, KIR, 7);
   return g.build();
 }
@@ -161,7 +161,7 @@ export function polis(): THREE.BufferGeometry {
   g.box(0.028, 0.1, 0.028, 0.09, 0.02, 0.86, '#f2c230'); for (let k = 0; k < 9; k++) g.box(0.1, 0.018, 0.014, 0.05 - k * 0.1, 0.1, 0.86, k % 2 ? '#ffffff' : '#e8332c'); g.box(0.02, 0.09, 0.02, -0.86, 0.02, 0.86, '#e4e6e8');
   // Bahçe, bayrak, saksılar
   yer(g, 0.52, 0.42, 0.65, 0.0222, 0.7, '#79b35a'); for (const [w, d, x, z] of [[0.52, 0.03, 0.65, 0.9], [0.03, 0.39, 0.895, 0.7]]) g.box(w, 0.06, d, x, 0.02, z, '#3f8a3a');
-  g.cylinder(0.009, 1.0, 0.48, 0.02, 0.62, '#e4e6e8', 6); bayrak(g, 0.48, 0.93, 0.62);
+  g.cylinder(0.009, 1.0, 0.48, 0.02, 0.62, '#e4e6e8', 6); bayrak(g, 0.48, 0.93, 0.62, 1);
   g.cylinder(0.016, 0.1, 0.78, 0.02, 0.72, '#7a5534', 6).add(new THREE.IcosahedronGeometry(0.09, 1).translate(0.78, 0.18, 0.72), '#4f9a3c').add(new THREE.IcosahedronGeometry(0.06, 1).translate(0.72, 0.15, 0.76), '#62b04a');
   for (const s of [-1, 1]) g.cylinder(0.034, 0.05, GX + s * 0.17, 0.034, G1 + 0.09, '#b5653a', 8).add(new THREE.IcosahedronGeometry(0.042, 1).translate(GX + s * 0.17, 0.115, G1 + 0.09), '#3f8a3a');
   return g.build();
@@ -237,6 +237,6 @@ export function belediye(): THREE.BufferGeometry {
     g.box(0.05, 0.012, 0.17, s * 0.49, 0.06, 0.6, '#a8693a').box(0.012, 0.05, 0.17, s * 0.516, 0.072, 0.6, '#a8693a'); for (const q of [-0.06, 0.06]) g.box(0.045, 0.04, 0.012, s * 0.49, 0.02, 0.6 + q, '#3a4a46');
     g.cylinder(0.016, 0.02, s * 0.49, 0.02, 0.84, '#3a4a46', 7).cylinder(0.006, 0.19, s * 0.49, 0.03, 0.84, '#3a4a46', 5).add(new THREE.SphereGeometry(0.024, 8, 6).translate(s * 0.49, 0.235, 0.84), '#fff3cf', 2);
   }
-  g.cylinder(0.009, 0.98, 0.7, 0.02, 0.86, '#e4e6e8', 6); bayrak(g, 0.7, 0.9, 0.86);
+  g.cylinder(0.009, 0.98, 0.7, 0.02, 0.86, '#e4e6e8', 6); bayrak(g, 0.7, 0.9, 0.86, 0.98);
   return g.build();
 }

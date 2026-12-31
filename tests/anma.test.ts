@@ -53,7 +53,7 @@ describe('10 Kasım (SORULAR 251, 2. adım)', () => {
       const g = yap(), w = g.getAttribute('glow'), p = g.getAttribute('position');
       let alt = Infinity, direk = 0;
       for (let k = 0; k < w.count; k++) if (w.getX(k) > 0.0305 && w.getX(k) < 0.0345) { alt = Math.min(alt, p.getY(k)); direk = (w.getX(k) - BAYRAK.isaret) / BAYRAK.boy; }
-      if (!direk) { expect(/hizmet-(okul|belediye)/.test(ad), ad).toBe(false); continue; }
+      if (!direk) { expect(/hizmet-(okul|belediye)|hizmet-(itfaiye|polis)$/.test(ad), ad).toBe(false); continue; }
       n++;
       expect(alt - direk * BAYRAK.in, ad).toBeGreaterThan(0.1);
     }

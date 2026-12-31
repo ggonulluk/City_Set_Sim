@@ -14,7 +14,7 @@ import { stadyumModel } from './stadyum';
 import { haydarpasaModel, trenGariModel } from './gar';
 import { anitkabirModel, ankaraKalesiModel, birinciMeclisModel } from './ankara';
 import { asansorModel, izmirSaatModel, kadifekaleModel } from './izmir';
-import { GeoBuilder } from './geo';
+import { BAYRAK, GeoBuilder } from './geo';
 import { kanat } from './tekne';
 import { PARK_MODEL, park as parkYakin } from './parkModel';
 import { KOY_MODEL, cami as camiYakin, ciftlik as ciftlikYakin, suru, tarla as tarlaYakin } from './koyModel';
@@ -1201,12 +1201,11 @@ const tree = (g: GeoBuilder, x: number, z: number, s = 1) => {
   g.cylinder(0.025 * s, 0.12 * s, x, 0, z, '#7a5534', 5);
   g.add(new THREE.IcosahedronGeometry(0.11 * s, 0).translate(x, 0.2 * s, z), '#4f9a3c');
 };
-/** Duvara yapışık pencere levhası; rotY: yüzün baktığı yön (0 = +z). */
-/** Bayrak bezi (SORULAR 251): `glow` ara değeri direğin boyunu taşır, 10 Kasım'da gölgelendirici bezi yarıya indirir. */
-export const BAYRAK = { isaret: 0.03, boy: 0.004, in: 0.4 };
+export { BAYRAK };
 function bez(g: GeoBuilder, w: number, h: number, x: number, y: number, z: number, direk: number, renk: string): GeoBuilder {
   return g.add(new THREE.BoxGeometry(w, h, 0.01).translate(x, y + h / 2, z), renk, BAYRAK.isaret + direk * BAYRAK.boy);
 }
+/** Duvara yapışık pencere levhası; rotY: yüzün baktığı yön (0 = +z). */
 const yuzPencere = (g: GeoBuilder, x: number, y: number, z: number, rotY: number, w: number, h: number, color: string, glow = 0) =>
   g.add(new THREE.PlaneGeometry(w, h).rotateY(rotY).translate(x, y + h / 2, z), color, glow);
 /** Yarım kubbe (çeyrek küre); rotY: açık değil, dışa bakan yüzün yönü (0 = +z). */

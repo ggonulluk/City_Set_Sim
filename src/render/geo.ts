@@ -5,6 +5,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 export interface Kutu { x: number; y: number; z: number; w: number; h: number; d: number; engel?: boolean }
 export interface Cam { x: number; y: number; z: number; w: number; h: number; renk: THREE.ColorRepresentation }
 
+/** Bayrak bezi (SORULAR 251): `glow` ara değeri direğin boyunu taşır, 10 Kasım'da gölgelendirici bezi yarıya indirir. */
+export const BAYRAK = { isaret: 0.03, boy: 0.004, in: 0.4 };
+
 /** Renkli (vertex color) parçaları birleştirip tek geometri yapan küçük yardımcı. */
 export class GeoBuilder {
   private parts: THREE.BufferGeometry[] = [];
