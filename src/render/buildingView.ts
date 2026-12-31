@@ -20,6 +20,7 @@ import { PARK_MODEL, park as parkYakin } from './parkModel';
 import { KOY_MODEL, cami as camiYakin, ciftlik as ciftlikYakin, suru, tarla as tarlaYakin } from './koyModel';
 import { CEVRE_PENCERE, cevrePencere } from './cevrePencere';
 import { Suzgec } from './gorus';
+import { ARSA_YAPI } from '../data/arsa';
 import { duvarRengi, PALET_1900, PALET_1950, PALET_GUNUMUZ } from './duvarRenk';
 import { BINA_RENK } from '../data/binaKart';
 import { HIZMETLER, KAPSAM_BILGI, type Kapsam } from '../data/hizmetler';
@@ -3060,7 +3061,8 @@ export class BuildingView {
       if (b.service === 'pazar') this.pazarVar = true;
       const kisK = b.service && HIZMETLER[b.service].yaz && !this.world.yazAcik ? `hizmet-${b.service}@kis` : b.service === 'pazar' && !this.world.pazarAcik ? 'hizmet-pazar@kapali' : '';
       const base = b.gol ? 'hizmet-baraj@gol' : kisK && this.meshes.has(kisK) ? kisK : koyK && this.meshes.has(koyK) ? koyK : b.service ? this.eraKey(`hizmet-${b.service}`, cag) : this.world.density[this.world.idx(b.i, b.j)] === 2 ? `kirsal-${b.zone}` : this.eraKey(BINALAR[b.zone as 1 | 2 | 3][b.level - 1].model, cag);
-      const key = b.service ? base : this.tipKey(base, b.i, b.j);
+      const ars = b.service || !ARSA_YAPI.acik ? null : this.world.arsaAt(b.i, b.j); // SORULAR 315: arsadaki binalar tek elden, aynı biçim ve renkte
+      const key = b.service ? base : ars ? this.tipKey(base, ars.i, ars.j) : this.tipKey(base, b.i, b.j);
       if (!this.lists.has(key)) this.lists.set(key, []);
       this.lists.get(key)!.push(b);
       const bk = `${b.id}:${b.level}:${b.cag ?? ''}`; // yenilenen bina yeniden büyür
@@ -3089,6 +3091,7 @@ export class BuildingView {
   private writeMatrices(time: number): void {
     const t = this.world.terrain;
     const tint = new THREE.Color();
+    const arsaRenk = (b: Building): [number, number, number] => { const a = ARSA_YAPI.acik ? this.world.arsaAt(b.i, b.j) : null; return a ? [a.no, a.i, a.j] : [b.id, b.i, b.j]; };
     this.animating = false;
     this.tepeler.clear();
     for (const [key, mesh] of this.meshes) {
@@ -3118,7 +3121,7 @@ export class BuildingView {
         if (this.coverKind && !b.service) {
           const v = Math.min(1, this.world.coverageAt(b.i, b.j, this.coverKind) * 1.4);
           tint.set('#8d949b').lerp(coverColor.set(KAPSAM_BILGI[this.coverKind].renk), v);
-        } else tint.set(b.service ? '#ffffff' : b.renk ? BINA_RENK[b.renk - 1].renk : duvarRengi(key.includes('@1900') ? PALET_1900 : key.includes('@1950') ? PALET_1950 : PALET_GUNUMUZ, b.zone as 1 | 2 | 3, b.id, b.i, b.j));
+        } else tint.set(b.service ? '#ffffff' : b.renk ? BINA_RENK[b.renk - 1].renk : duvarRengi(key.includes('@1900') ? PALET_1900 : key.includes('@1950') ? PALET_1950 : PALET_GUNUMUZ, b.zone as 1 | 2 | 3, ...arsaRenk(b)));
         mesh.setColorAt(k, tint);
       });
       let f = this.suzgec.get(key);

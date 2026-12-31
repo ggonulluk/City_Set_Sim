@@ -62,6 +62,7 @@ export const ARSA_SOZ = {
   kuran: 'Bu alıcı hemen kurar. Arsanın yolunu, suyunu ve hizmetini her ay sen karşılarsın',
   bekleten: 'Bu alıcı ne zaman kuracağını söylemez. Boş arsa çevresini mutsuz eder, sonra yapının gideri başlar',
   zor: ['Şehrin altyapısı rahat, bu yüzden pay düşük', 'Şehrin altyapısı doluyor, bu yüzden pay yükseliyor', 'Şehrin altyapısı dolu, bu yüzden pay çok yüksek'],
+  kuruldu: ['', 'Sattığın arsaya site kuruldu, yeni komşular taşınıyor', 'Sattığın arsaya çarşı kuruldu', 'Sattığın arsaya atölyeler kuruldu'],
   satildi: 'Arsa satıldı. Artık orada değişiklik yapamazsın',
   kilitli: 'Bu arsa satıldı. Üstünde bir şey kuramaz ve yıkamazsın',
 };
@@ -92,3 +93,6 @@ export const ARSA_KART = {
   hal: (yapi: string, ay: number, kuruldu: boolean, bekleten: boolean) => `${kuruldu ? yapi : bekleten ? 'Boş bekliyor' : `${yapi} kuruluyor`} · ${ay ? `${ay} ay önce satıldı` : 'bu ay satıldı'}`,
   aldigin: 'Aldığın para', odedigin: 'Bugüne kadar ödediğin', buAy: 'Şimdiki aylık gider', hic: 'henüz yok',
 };
+
+/** Satılan arsanın görünümü (3. adım). `acik: false`: çevre düzeni, levha ve ortak bina biçimi yok, yalnızca binalar. Zemin sırası: boş, site, çarşı, atölye, şantiye. */
+export const ARSA_YAPI = { acik: true, zemin: ['#9c9460', '#b9b39d', '#cfc3ad', '#a7a8a5', '#a88560'], levha: { yazi: 'SATILDI', renk: '#24506a', uzak: 34 } };

@@ -13,7 +13,7 @@ export interface LevhaAyar {
   enCok: number; uzak: number;
   /** Değişince yerler yeniden hesaplanır; null = levha yok. */
   anahtar(w: World): string | null;
-  liste(w: World): Building[];
+  liste(w: World): Pick<Building, 'i' | 'j' | 'facing'>[];
 }
 
 /** SORULAR 255: iş yerlerinin önünde levha (durgun dönemde "KİRALIK", teşvikte "YENİ"). İki çizim çağrısı; başka zaman sıfır. */

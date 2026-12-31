@@ -4525,6 +4525,8 @@ export class World {
   arsalar: Arsa[] = [];
   private arsaKare: Uint16Array | null = null;
   arsaYil = 0; arsaSay = 0; arsaSon = 0;
+  /** Yapısı yeni biten arsa: haber verilince silinir (kayda girmez). */
+  arsaKuruldu: Arsa | null = null;
   satildi(i: number, j: number): boolean { return this.arsaKare !== null && this.inBounds(i, j) && this.arsaKare[this.idx(i, j)] !== 0; }
   arsaAt(i: number, j: number): Arsa | null { return this.satildi(i, j) ? this.arsalar.find((a) => a.no === this.arsaKare![this.idx(i, j)]) ?? null : null; }
   /** Üstünde hiçbir şey olmayan, kurulabilir kare (boyalı olabilir). */
@@ -4559,6 +4561,7 @@ export class World {
     for (const [x, y] of arsaKareleri(a)) this.zones[this.idx(x, y)] = 0; // alıcı kurana kadar kendiliğinden bina çıkmaz
     this.zonedDirty = true; this.version.zones++;
     this.arsaDoldur({ yil: this.year, say: this.arsaYil === this.year ? this.arsaSay + 1 : 1, son: no, l: [...this.arsalar, a] });
+    if (!bekleten) for (const [x, y] of arsaKareleri(a)) this.agacKes(x, y); // şantiye
     this.money += bedel;
     this.ledger.gelir += bedel;
     defterYaz(this.butce, 'arsaSatis', bedel);
@@ -4592,7 +4595,7 @@ export class World {
     for (const a of this.arsalar) if (yukte(a)) a.odenen += (pay / 24) * a.bedel / top;
     for (const a of this.arsalar) if (!a.kuruldu && this.day >= a.bitis) {
       for (const [i, j] of arsaKareleri(a)) { const k = this.idx(i, j); this.zones[k] = a.bolge; this.density[k] = 0; this.zoneTick[k] = this.tick; this.placeBuilding(i, j, 3); }
-      a.kuruldu = true;
+      a.kuruldu = true; this.arsaKuruldu = a;
       this.zonedDirty = true; this.version.zones++;
       this.updateStats();
     }

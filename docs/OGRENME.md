@@ -1314,3 +1314,7 @@ Oyuna iki seçenek koymak yetmez. Biri her durumda daha iyiyse ortada karar yokt
 ## 504. Geri dönüşü olmayan düğme iki adım ister
 
 Yol yapmak tek dokunuştur, çünkü yanlışsa Geri Al vardır. Arsa satışının geri alması yok. Böyle işlerde arayüz bilerek bir adım ekler: önce İncele, sonra Sat. Her düğmeye “emin misin?” sormak işe yaramaz; insan bir süre sonra okumadan onaylar. Ek adım yalnızca geri dönülemeyen işte durursa dikkat çeker.
+
+## 505. Bir çit, dokuz binayı tek yapıya çevirir
+
+Arsadaki site aslında oyunda zaten bulunan dokuz ayrı apartman. Aynı biçimi ve rengi alıp ortak bir duvar ve kapıyla çevrilince göz onları tek site olarak görür; psikolojide buna ortak bölge ve benzerlik ilkesi denir. Yeni bina modeli çizmek yerine bu ilkeyi kullanmak, bir arsayı en çok 2.000 üçgenle çözdü.

@@ -91,8 +91,9 @@ import { kentMeydani } from './sim/kentMeydani';
 import { AsmaIsikView } from './render/asmaIsikView';
 import { PlanView } from './render/planView';
 import { ArsaView } from './render/arsaView';
+import { ArsaYapiView, arsaKapi } from './render/arsaYapi';
 import { ArsaKart, arsaRedSoz } from './ui/arsaKart';
-import { ARSA_SOZ } from './data/arsa';
+import { ARSA, ARSA_SOZ, ARSA_YAPI } from './data/arsa';
 import { BoruView } from './render/boruView';
 import { BORU, BORU_KART, BORU_METIN, suYapisiMi } from './data/boru';
 import { damlaSuresi, damlaYolu, yolNokta } from './sim/boru';
@@ -343,6 +344,8 @@ let meydanView: MeydanView;
 let bandoView: BandoView;
 let planView: PlanView;
 let arsaView: ArsaView;
+let arsaYapiView: ArsaYapiView;
+let satildiView: LevhaView;
 let oylamaView: OylamaView;
 let boruView: BoruView;
 const planV = new THREE.Vector3();
@@ -1594,7 +1597,7 @@ function showWorld(w: World, keepCam = false): void {
   w.kalkis = false; // görünüm yenilenince kalkış da biter (uydu zaten gökte sayılır)
   if (typeof hud !== 'undefined') hud.geriSayim(null);
   if (terrainView) {
-    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, barajView, gemiView, ucakView, tarimView, inekView, garajView, kuleSaatiView, parkView, acilirView, olayView, suView, sahneView, mevsimIzView, kediIzView, asmaIsikView, macIsikView, mahyaView, kiralikView, yeniView, meydanView, bandoView, takvimView, gocView, firlatmaView, uyduView, planView, arsaView, oylamaView, boruView, surusView]) { stage.scene.remove(v.group); v.dispose(); }
+    for (const v of [terrainView, cityView, buildingView, junctionView, iconView, decorView, animalView, bikeView, railView, cableView, vapurView, barajView, gemiView, ucakView, tarimView, inekView, garajView, kuleSaatiView, parkView, acilirView, olayView, suView, sahneView, mevsimIzView, kediIzView, asmaIsikView, macIsikView, mahyaView, kiralikView, yeniView, meydanView, bandoView, takvimView, gocView, firlatmaView, uyduView, planView, arsaView, arsaYapiView, satildiView, oylamaView, boruView, surusView]) { stage.scene.remove(v.group); v.dispose(); }
     stage.scene.remove(carView.group);
     carView.dispose();
     koyGosterBitir();
@@ -1659,6 +1662,8 @@ function showWorld(w: World, keepCam = false): void {
   bandoView = new BandoView(world);
   planView = new PlanView(world);
   arsaView = new ArsaView(world);
+  arsaYapiView = new ArsaYapiView(world);
+  satildiView = new LevhaView(world, { ...ARSA_YAPI.levha, yan: 1, enCok: ARSA.enCok * 2, anahtar: (w) => (ARSA_YAPI.acik && w.arsalar.some((a) => !a.kuruldu) ? `${w.arsalar.map((a) => `${a.no}${a.kuruldu ? 'k' : ''}`)}|${w.version.roads}` : null), liste: (w) => w.arsalar.filter((a) => !a.kuruldu).map((a) => arsaKapi(w, a)) });
   oylamaView = new OylamaView(world);
   boruView = new BoruView(world);
   planSeen = '';
@@ -1674,7 +1679,7 @@ function showWorld(w: World, keepCam = false): void {
   resetSoundWatch();
   if (typeof tools !== 'undefined') syncCoverage();
   if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map, world.events.yas); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } if (!susVar(tools.decor, world.map, world.events.yas, world.cag)) { tools.decor = 'cicek'; hud.setDecor('cicek'); } hud.setEconomy(world.mode === 'simulasyon'); hud.akademiKilit = (id) => !world.akademi.has(id); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
-  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, barajView.group, gemiView.group, ucakView.group, tarimView.group, inekView.group, garajView.group, kuleSaatiView.group, parkView.group, acilirView.group, olayView.group, suView.group, sahneView.group, mevsimIzView.group, kediIzView.group, asmaIsikView.group, macIsikView.group, mahyaView.group, kiralikView.group, yeniView.group, meydanView.group, bandoView.group, takvimView.group, gocView.group, firlatmaView.group, uyduView.group, planView.group, arsaView.group, oylamaView.group, boruView.group, surusView.group);
+  stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, barajView.group, gemiView.group, ucakView.group, tarimView.group, inekView.group, garajView.group, kuleSaatiView.group, parkView.group, acilirView.group, olayView.group, suView.group, sahneView.group, mevsimIzView.group, kediIzView.group, asmaIsikView.group, macIsikView.group, mahyaView.group, kiralikView.group, yeniView.group, meydanView.group, bandoView.group, takvimView.group, gocView.group, firlatmaView.group, uyduView.group, planView.group, arsaView.group, arsaYapiView.group, satildiView.group, oylamaView.group, boruView.group, surusView.group);
   lambaSar(stage.scene);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
@@ -2865,6 +2870,8 @@ function arsaTazele(): void {
   const red = world.arsaVar ? world.arsaSehirNeden() : null;
   hud.setArsa(world.arsaVar && !world.merkez, red ? arsaRedSoz(red) : '');
   arsaKart.guncelle();
+  const k = world.arsaKuruldu;
+  if (k && !world.merkez) { world.arsaKuruldu = null; hud.say(ARSA_SOZ.kuruldu[k.bolge], k.i + Math.floor(k.n / 2), k.j + Math.floor(k.n / 2), null); }
 }
 function firtinaTazele(): void { firtinaKart.guncelle(world.merkez ? null : firtinaVeri(world), world.merkez ? null : world.firtinaSonuc); }
 firtinaKart.onSu = (no, kapat) => {
@@ -3637,6 +3644,8 @@ function kare(now: number): void {
   meydanView.update(rig.viewH);
   bandoView.update(akis ? dt : 0, rig.viewH, sound.bandoVurus);
   kiralikView.update(rig.viewH, !buildingView.kapsamAcik && !buildingView.cut.on.value);
+  satildiView.update(rig.viewH, !buildingView.kapsamAcik);
+  arsaYapiView.update();
   yeniView.update(rig.viewH, !buildingView.kapsamAcik && !buildingView.cut.on.value);
   mahyaView.update(rig.yaw, !buildingView.kapsamAcik && !buildingView.cut.on.value);
   if (world.koyKutlama && world.takvimOlay?.id !== 'anma') { // 10 Kasım'da kutlama ertesi güne kalır
@@ -3794,7 +3803,7 @@ function kare(now: number): void {
   const v = world.version;
   // Gölge kamerası görülen bölgeye odaklanır (uzaktaki yüksek binaların gölgesi için pay bırakılır)
   const focusKey = stage.sun.castShadow ? stage.focusShadow(rig.target.x, rig.target.z, rig.groundRadius() * 1.3 + 4) : '';
-  const shadowKey = `${focusKey}|${v.rails}.${v.roads}.${v.buildings}.${v.trees}.${v.terrain}.${v.junctions}.${v.decor}.${binaUzak ? 1 : 0}.${decorView.group.visible ? 1 : 0}${decorView.yakin ? 'y' : ''}.${autoQuality.level}` +
+  const shadowKey = `${focusKey}|${arsaYapiView.surum}|${v.rails}.${v.roads}.${v.buildings}.${v.trees}.${v.terrain}.${v.junctions}.${v.decor}.${binaUzak ? 1 : 0}.${decorView.group.visible ? 1 : 0}${decorView.yakin ? 'y' : ''}.${autoQuality.level}` +
     (gizle ? `.x${Math.round(rig.target.x * 2)}.${Math.round(rig.target.z * 2)}.${Math.round(rig.viewH)}` : '');
   if (shadowKey !== lastShadowKey || buildingView.animating) { stage.renderer.shadowMap.needsUpdate = true; lastShadowKey = shadowKey; }
   // Yüksek grafikte son işlem (AO, parıltı, renk tonu); binalar gizlenirken AO kapalı
@@ -3933,6 +3942,7 @@ stage.renderer.setAnimationLoop(kare);
   get asmaIsikView() { return asmaIsikView; },
   get planView() { return planView; },
   get arsaView() { return arsaView; },
+  get arsaYapiView() { return arsaYapiView; },
   get boruView() { return boruView; },
   get takvimView() { return takvimView; },
   /** Ortam sesi ölçümü (Not 67): kameranın baktığı yerde su, doğa, ray, vapur, rüzgâr. */

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { deckHeightAt } from '../sim/terrain';
+import { ARSA_YAPI } from '../data/arsa';
 import type { World } from '../sim/world';
 import { SurfaceQuads } from './geo';
 
@@ -18,9 +19,9 @@ export class ArsaView {
     this.group.add(this.dolgu, this.cizgi);
     this.group.visible = false;
   }
-  /** `hepsi`: kurulmuş arsaların sınırı da görünür (kurma aracı elde). */
+  /** `hepsi`: kurma aracı elde, satılmış arsaların sınırı görünür. */
   update(hepsi: boolean, secili: { i: number; j: number; n: number } | null): void {
-    const w = this.world, L = w.arsalar.filter((a) => hepsi || !a.kuruldu);
+    const w = this.world, L = hepsi || !ARSA_YAPI.acik ? w.arsalar : [];
     this.group.visible = L.length > 0 || !!secili;
     if (!this.group.visible) return;
     const key = `${L.map((a) => `${a.no}${a.kuruldu ? 'k' : ''}`)}|${secili ? `${secili.i},${secili.j},${secili.n}` : ''}|${w.version.terrain}`;
