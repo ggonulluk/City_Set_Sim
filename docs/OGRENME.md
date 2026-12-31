@@ -1322,3 +1322,7 @@ Arsadaki site aslında oyunda zaten bulunan dokuz ayrı apartman. Aynı biçimi 
 ## 506. Gider ile net etki aynı şey değildir
 
 Satılan sitenin aylık altyapı gideri 554, ama geri alınca kasa ayda yalnızca 232 kazanıyor: giden 270 kişinin 321 vergisi de kayboluyor. Bir şeyi kapatmanın kazancını hesaplarken yalnızca giderine değil, onunla birlikte giden gelire de bakılır. Muhasebede buna artımlı (farksal) analiz denir.
+
+## 507. Üçgen sayısı artınca kare süresi neden artmadı?
+
+Taslakta pazar 1.272 üçgenden 4.412'ye çıktı ama kare süresi ölçülebilir biçimde değişmedi. Çünkü ekranda o anda yaklaşık 500 bin üçgen var; 3 bin eklemek binde altı demek. Kare süresini tek bir modelin ağırlığı değil, o modelden ekranda kaç tane olduğu belirler. Bu yüzden şehirde bir iki tane bulunan yapıya ayrıntı eklemek ucuz, her sokakta duran ağaca eklemek pahalıdır.
