@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { BINALAR } from '../src/data/binalar';
+import { karneKayit, yilDizi, yilPuan } from '../src/sim/karne';
 import { ARSA } from '../src/data/arsa';
-import { arsaFiyat, arsaSecenekler, arsaYukle } from '../src/sim/arsa';
+import { arsaFiyat, arsaSecenekler, geriBilgi, arsaYukle } from '../src/sim/arsa';
 import { hibeTutar } from '../src/sim/ekonomiUsta';
 import { GeriAl } from '../src/sim/undo';
 import { World } from '../src/sim/world';
@@ -132,6 +134,31 @@ describe('Arsa satışı (SORULAR 315)', () => {
     w = g.undo(w)!;
     expect(w.isRoad(5, 22)).toBe(false);
     expect([w.arsalar[0].kuruldu, w.arsalar[0].odenen, w.buildingAt(21, 32)?.level, w.canBulldoze(21, 32)]).toEqual([true, odenen, 3, false]);
+  });
+
+  it('geri alma kartının sayıları gerçek değişimle aynı yönde; kapatılınca ya da basit ekonomide kart yok', () => {
+    const w = sehir(), a = w.arsaSat(20, 31, 3)!; ay(w, 3);
+    expect(geriBilgi(w, a)).toMatchObject({ neden: 'erken', kalan: ARSA.geri.ay - (w.day - a.gun) });
+    ay(w, 12); w.money = 50000;
+    const g = geriBilgi(w, a)!, once = w.budgetPerDay();
+    expect([g.neden, g.kalan, g.kisi]).toEqual([null, 0, 9 * BINALAR[a.bolge][2].kapasite]);
+    ARSA.geri.acik = false;
+    try { expect(geriBilgi(w, a)).toBeNull(); expect(w.arsaGeriAl(a)).toBe(false); } finally { ARSA.geri.acik = true; }
+    w.arsaGeriAl(a);
+    const sonra = w.budgetPerDay();
+    expect(Math.abs(sonra.gelir - sonra.gider - once.gelir + once.gider - g.aylik)).toBeLessThan(Math.max(40, Math.abs(g.aylik) * 0.25));
+  });
+
+  it('karne: satılan arsa yılına yazılır, puanı ve satışsız kaydı değiştirmez', () => {
+    const w = sehir(); expect(w.karneVar).toBe(true);
+    ay(w, 1); expect(karneKayit(w.karne)).not.toHaveProperty('s');
+    w.arsaSat(20, 31, 3); expect(w.karne.satis).toBe(1);
+    expect(kayitla(w).karne.satis).toBe(1);
+    ay(w, 12);
+    const y = w.karne.yillar[0], { satis, ...oteki } = y;
+    expect(satis).toBe(1); expect(yilPuan(y)).toBe(yilPuan(oteki)); expect(w.karne.satis).toBe(0);
+    expect(kayitla(w).karne.yillar).toEqual(w.karne.yillar);
+    expect(yilDizi(oteki)).toHaveLength(6);
   });
 
   it('basit ekonomide yeni satış yok ama arsa kilitli ve yükü sürer', () => {

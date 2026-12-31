@@ -1,6 +1,6 @@
 import { KARNE_SIRASI, YARIS, type KarneOlcu } from '../data/karne';
 import { HARITA_BOYU, HARITALAR, type MapType } from '../data/haritalar';
-import { karneOzet, karneYukle, type KarneYil } from './karne';
+import { karneOzet, karneYukle, yilDizi, type KarneYil } from './karne';
 
 export interface Rakip { ad: string; farkli: boolean; yillar: KarneYil[] }
 /** Şehrin yarışı. `farkli`: bir süre başka oyun türü ya da basit ekonomi kullanıldı. */
@@ -10,7 +10,7 @@ export interface Yaris { sure: number; farkli: boolean; rakip: Rakip | null }
 export interface YarisDosyasi { harita: MapType; seed: number; size: number; sure: number; ad: string; farkli: boolean; yillar: KarneYil[] }
 
 const SURUM = 1, OYUN = 'minik-sehir', AD_UZUN = 24, EN_COK_METIN = 100_000;
-const dizi = (l: KarneYil[]) => l.map((y) => [y.refah, y.mahalle, y.trafik, y.nufus, y.kasa, y.son]);
+const dizi = (l: KarneYil[]) => l.map(yilDizi);
 const yillarOku = (y: unknown): KarneYil[] => karneYukle({ a: [], y }).yillar;
 const adOku = (a: unknown): string => (typeof a === 'string' ? a.replace(/\s+/g, ' ').trim().slice(0, AD_UZUN) : '');
 

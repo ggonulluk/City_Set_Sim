@@ -59,6 +59,8 @@
 "kayitli","akademi.AKADEMI.trafik.gunluk_k8bf4x.mp3","Ulaşım Akademisi dersini bitirdin","rehber","akademi.AKADEMI.trafik.gunluk"
 "eksik","arsa.ARSA-METIN.bos.ogut_wr2k9o.mp3","Satılan bir arsa boş duruyor, çevresindeki evler bundan hoşlanmıyor","rehber","arsa.ARSA_METIN.bos.ogut"
 "eksik","arsa.ARSA-SOZ.bekleten_3yz6ou.mp3","Bu alıcı ne zaman kuracağını söylemez. Boş arsa çevresini mutsuz eder, sonra yapının gideri başlar","rehber","arsa.ARSA_SOZ.bekleten"
+"eksik","arsa.ARSA-SOZ.geri_tkwko1.mp3","Arsayı bugünkü bedelinden fazlasına geri alırsın. Üstündeki yapı kalkar, yer yeniden şehrin olur","rehber","arsa.ARSA_SOZ.geri"
+"eksik","arsa.ARSA-SOZ.geriAlindi_f1mf50.mp3","Arsa yeniden şehrin. Artık üstüne istediğini kurabilirsin","rehber","arsa.ARSA_SOZ.geriAlindi"
 "eksik","arsa.ARSA-SOZ.kilitli_yl3z8d.mp3","Bu arsa satıldı. Üstünde bir şey kuramaz ve yıkamazsın","rehber","arsa.ARSA_SOZ.kilitli"
 "eksik","arsa.ARSA-SOZ.kuran_uy47xx.mp3","Bu alıcı hemen kurar. Arsanın yolunu, suyunu ve hizmetini her ay sen karşılarsın","rehber","arsa.ARSA_SOZ.kuran"
 "eksik","arsa.ARSA-SOZ.kuruldu.1_wcznzj.mp3","Sattığın arsaya site kuruldu, yeni komşular taşınıyor","rehber","arsa.ARSA_SOZ.kuruldu.1"

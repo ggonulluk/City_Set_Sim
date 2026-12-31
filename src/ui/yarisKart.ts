@@ -27,9 +27,10 @@ export function yarisHtml(y: Yaris, yillar: KarneYil[]): string {
   let h = `<div class="kryaris"><h5>${K.baslik} · ${K.durum(n, y.sure)}</h5>`;
   if (r && k) {
     const a = puanBol(k.ben), b = puanBol(k.o), kalin = (x: number, z: number) => (x > z ? `<b>${x}</b>` : `${x}`);
+    const satis = (l: KarneYil[]) => l.slice(0, k.n).reduce((t, x) => t + (x.satis ?? 0), 0), sa = satis(yillar), sb = satis(r.yillar);
     h += `<div class="krkim"><span><i style="background:${RENK[0]}"></i>${K.sen}</span><span><i style="background:${RENK[1]}"></i>${esc(r.ad || K.arkadas)}</span></div>${ikiCizgi(yillar, r.yillar, y.sure)}`
       + `<table><thead><tr><th>${K.ilk(k.n, y.sure)}</th><th>${K.sen}</th><th>${K.kisa}</th></tr></thead><tbody>${KARNE_SIRASI.map((o) => `<tr><td>${KARNE_KART.olcu[o].ikon} ${KARNE_KART.olcu[o].ad}</td><td>${kalin(a[o], b[o])}</td><td>${kalin(b[o], a[o])}</td></tr>`).join('')}`
-      + `<tr><td><b>${K.toplam}</b></td><td><b>${k.benTop}</b></td><td><b>${k.oTop}</b></td></tr></tbody></table>`
+      + `<tr><td><b>${K.toplam}</b></td><td><b>${k.benTop}</b></td><td><b>${k.oTop}</b></td></tr>${sa || sb ? `<tr><td>${KARNE_KART.satis.ikon} ${KARNE_KART.satis.ad}</td><td>${sa}</td><td>${sb}</td></tr>` : ''}</tbody></table>`
       + `<p class="krson">${yarisSoz(y, yillar)}${k.neden ? `<small>${K.neden(KARNE_KART.olcu[k.neden].ad)}</small>` : ''}</p>`;
   } else h += `<p class="kralt">${K.bekle}</p>`;
   if (y.farkli) h += `<p class="kralt">${K.farkli(K.sen)}</p>`;

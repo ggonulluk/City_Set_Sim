@@ -31,8 +31,8 @@ export const ARSA = {
    * Canlıda satıp durgunda geri almak kârlı olmasın: en yüksek satış katı < (1 − fiyat.donem) × (1 + geri.pay).
    */
   bekleten: { kat: 0.8, donem: 0.15 },
-  /** Geri alma: bugünkü bedel + `pay` + yapının kare başına bedeli; satıştan `ay` ay sonra. */
-  geri: { pay: 0.3, kare: 250, ay: 12 },
+  /** Geri alma: bugünkü bedel + `pay` + yapının kare başına bedeli; satıştan `ay` ay sonra. `acik: false`: geri alma yok. */
+  geri: { acik: true, pay: 0.3, kare: 250, ay: 12 },
   /** İki alıcı karşılaştırılırken bakılan süre (ay). */
   ufuk: 24,
   /** Kıyıya bu kadar yakın yer satılmaz (kıyı herkesindir). */
@@ -64,6 +64,8 @@ export const ARSA_SOZ = {
   zor: ['Şehrin altyapısı rahat, bu yüzden pay düşük', 'Şehrin altyapısı doluyor, bu yüzden pay yükseliyor', 'Şehrin altyapısı dolu, bu yüzden pay çok yüksek'],
   kuruldu: ['', 'Sattığın arsaya site kuruldu, yeni komşular taşınıyor', 'Sattığın arsaya çarşı kuruldu', 'Sattığın arsaya atölyeler kuruldu'],
   satildi: 'Arsa satıldı. Artık orada değişiklik yapamazsın',
+  geri: 'Arsayı bugünkü bedelinden fazlasına geri alırsın. Üstündeki yapı kalkar, yer yeniden şehrin olur',
+  geriAlindi: 'Arsa yeniden şehrin. Artık üstüne istediğini kurabilirsin',
   kilitli: 'Bu arsa satıldı. Üstünde bir şey kuramaz ve yıkamazsın',
 };
 
@@ -87,11 +89,18 @@ export const ARSA_KART = {
   vergi: '🪙 Vergi ve bütçe etkisi', yuk: '🛠️ Yol, su ve hizmet payı', ayda: 'Kasaya aylık etkisi',
   cevre: '🏚️ Boşken gider', kurunca: '🏢 Yapı kurulunca', sure: (a: number, b: number) => `${a}-${b} ay sonra`,
   biter: (n: number) => `Aldığın para yaklaşık ${n} ayda gider olarak geri çıkar.`, bitmez: 'Bugünkü duruma göre bu arsa kasaya yük olmuyor.',
-  uyari: '🔒 Satış geri alınmaz. Sayılar bugünün durumudur; şehir değiştikçe değişir.',
+  uyari: '🔒 “Geri al” düğmesi satışı bozmaz; arsayı bir yıl sonra daha pahalıya geri alabilirsin. Sayılar bugünün durumudur; şehir değiştikçe değişir.',
   sat: (b: string) => `Sat · ${b} 🪙`, geri: 'Öteki alıcıya bak',
   satilmis: '🔒 Satılmış arsa',
   hal: (yapi: string, ay: number, kuruldu: boolean, bekleten: boolean) => `${kuruldu ? yapi : bekleten ? 'Boş bekliyor' : `${yapi} kuruluyor`} · ${ay ? `${ay} ay önce satıldı` : 'bu ay satıldı'}`,
   aldigin: 'Aldığın para', odedigin: 'Bugüne kadar ödediğin', buAy: 'Şimdiki aylık gider', hic: 'henüz yok',
+  // Geri alma (4. adım)
+  geriBas: '↩️ Arsayı geri al', geriIncele: '↩️ Geri almayı incele', geriErken: (n: number) => `↩️ ${n} ay sonra geri alabilirsin.`,
+  geriArsa: '🏷️ Bugünkü arsa bedeli', geriPay: '➕ Geri alma payı', geriYapi: '🏗️ Üstündeki yapının bedeli', geriToplam: 'Ödeyeceğin',
+  giden: ['', '👥 Taşınacak kişi', '🛍️ Kapanacak iş', '👷 Kapanacak iş'], geriAy: 'Kasaya aylık etkisi',
+  geriDoner: (n: number) => `Ödediğin para yaklaşık ${n} ayda gider azalmasıyla geri döner.`, geriDonmez: 'Bugünkü duruma göre geri almak kasaya her ay para kazandırmıyor.',
+  geriNot: 'Sayılar bugünün durumudur. Boşalan yere ne kuracağın da hesabı değiştirir.',
+  geriAl: (b: string) => `Geri al · ${b} 🪙`, geriEksik: (b: string) => `Kasada ${b} 🪙 eksik`, geriVazgec: 'Vazgeç',
 };
 
 /** Satılan arsanın görünümü (3. adım). `acik: false`: çevre düzeni, levha ve ortak bina biçimi yok, yalnızca binalar. Zemin sırası: boş, site, çarşı, atölye, şantiye. */

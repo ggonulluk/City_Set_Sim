@@ -1,12 +1,12 @@
 import { ARSA, ARSA_KART as K, ARSA_SOZ as M } from '../data/arsa';
 import { T } from '../data/metinler';
 import { BINALAR } from '../data/binalar';
-import { arsaFiyat, arsaSecenekler, arsaYuku, bosKaybi, zorlanma, type Arsa, type ArsaFiyat, type ArsaRed, type ArsaSecenek } from '../sim/arsa';
+import { arsaFiyat, arsaSecenekler, arsaYuku, bosKaybi, geriBilgi, zorlanma, type Arsa, type ArsaFiyat, type ArsaRed, type ArsaSecenek, type GeriBilgi } from '../sim/arsa';
 import type { World } from '../sim/world';
 
 export interface ArsaYer { i: number; j: number; n: number }
 export interface ArsaKartVeri extends ArsaYer { fiyat: ArsaFiyat; kisi: number; alici: [ArsaSecenek, ArsaSecenek]; /** 0 rahat, 1 doluyor, 2 dolu. */ zor: 0 | 1 | 2; kisiKat: number; hak: number; bosYer: number }
-export interface SatilmisVeri { arsa: Arsa; ay: number; gider: number }
+export interface SatilmisVeri { arsa: Arsa; ay: number; gider: number; /** null: geri alma kapalı (basit ekonomi, başka oyun türü). */ geri: GeriBilgi | null }
 
 const f = (x: number) => Math.round(x).toLocaleString('tr-TR');
 const isaret = (x: number) => (Math.round(x) > 0 ? '+' : Math.round(x) < 0 ? '−' : '') + f(Math.abs(x));
@@ -20,7 +20,7 @@ export function arsaVeri(w: World, y: ArsaYer): ArsaKartVeri {
     hak: ARSA.yilda - (w.arsaYil === w.year ? w.arsaSay : 0), bosYer: ARSA.enCok - w.arsalar.length };
 }
 export const satilmisVeri = (w: World, a: Arsa): SatilmisVeri =>
-  ({ arsa: a, ay: w.day - a.gun, gider: a.kuruldu ? arsaYuku(w, a) : a.bekleten ? bosKaybi(w, a, w.budgetPerDay().birim) : 0 });
+  ({ arsa: a, ay: w.day - a.gun, gider: a.kuruldu ? arsaYuku(w, a) : a.bekleten ? bosKaybi(w, a, w.budgetPerDay().birim) : 0, geri: geriBilgi(w, a) });
 
 /** Arsa neden satılamaz (okunan cümle). */
 export const arsaRedSoz = (r: ArsaRed): string => M.red[r];
@@ -52,7 +52,16 @@ export function aliciHtml(v: ArsaKartVeri, bekleten: boolean): string {
 export function satilmisHtml(v: SatilmisVeri): string {
   const a = v.arsa;
   return `${x}<h4>${K.satilmis}</h4><p class="anot">${K.hal(K.yapi[a.bolge], v.ay, a.kuruldu, a.bekleten)}</p>${satir(K.aldigin, `${f(a.bedel)} 🪙`)}${satir(K.odedigin, `${f(a.odenen)} 🪙`)}`
-    + satir(K.buAy, v.gider ? `${isaret(-v.gider)} 🪙` : K.hic) + `<p class="knot fazla">${M.kilitli}.</p>`;
+    + satir(K.buAy, v.gider ? `${isaret(-v.gider)} 🪙` : K.hic) + `<p class="knot fazla">${M.kilitli}.</p>`
+    + (!v.geri ? '' : v.geri.neden === 'erken' ? `<p class="anot">${K.geriErken(v.geri.kalan)}</p>` : `<button class="ogit" data-gincele="1">${K.geriIncele}</button>`);
+}
+/** Saf: geri almanın bedeli, gidenler ve aylık etkisi. Kârlı olup olmadığı söylenmez, kaç ayda döneceği yazılır. */
+export function geriHtml(a: Arsa, g: GeriBilgi, para: number): string {
+  const ay = Math.round(g.aylik) > 0 ? Math.ceil(g.toplam / g.aylik) : 0;
+  return `${x}<h4>${K.geriBas}</h4>${satir(K.geriArsa, `${f(g.arsa)} 🪙`)}${satir(K.geriPay, `${f(g.pay)} 🪙`)}${g.yapi ? satir(K.geriYapi, `${f(g.yapi)} 🪙`) : ''}${satir(K.geriToplam, `${f(g.toplam)} 🪙`)}`
+    + (g.kisi ? satir(K.giden[a.bolge], `−${f(g.kisi)}`) + satir(K.vergi, isaret(Math.round(g.aylik) - Math.round(g.yuk))) + satir(K.yuk, isaret(g.yuk)) : '') + satir(K.geriAy, `${isaret(g.aylik)} 🪙`)
+    + `<p class="knot fazla">${M.geri}.</p><p class="anot">${ay ? K.geriDoner(ay) : K.geriDonmez} ${K.geriNot}</p>`
+    + `<button class="ogit asat" data-gal="1" ${g.neden ? 'disabled' : ''}>${g.neden === 'para' ? K.geriEksik(f(Math.ceil(g.toplam - para))) : K.geriAl(f(g.toplam))}</button><button class="ogit" data-geri="1">${K.geriVazgec}</button>`;
 }
 
 /** Arsa satışı kartı (SORULAR 315, 2. adım): yer seçilince iki alıcı, satılmış arsaya dokununca durumu. */
@@ -60,7 +69,9 @@ export class ArsaKart {
   readonly el = document.createElement('div');
   onSoz: (s: string) => void = () => {};
   onSat: (y: ArsaYer, bekleten: boolean) => void = () => {};
+  onGeriAl: (a: Arsa) => void = () => {};
   private yer: ArsaYer | null = null;
+  private geriSayfa = false;
   private no = 0;
   private alici: 0 | 1 | null = null;
   private html = '';
@@ -73,26 +84,28 @@ export class ArsaKart {
       if (!b) return;
       if (b.classList.contains('x')) this.kapat();
       else if (b.dataset.alici) { this.alici = Number(b.dataset.alici) as 0 | 1; this.guncelle(); this.el.scrollTop = 0; this.onSoz(this.alici ? M.bekleten : M.kuran); }
-      else if (b.dataset.geri) { this.alici = null; this.guncelle(); this.el.scrollTop = 0; }
+      else if (b.dataset.geri) { this.alici = null; this.geriSayfa = false; this.guncelle(); this.el.scrollTop = 0; }
+      else if (b.dataset.gincele) { this.geriSayfa = true; this.guncelle(); this.el.scrollTop = 0; this.onSoz(M.geri); }
+      else if (b.dataset.gal) { const a = this.dunya().arsalar.find((q) => q.no === this.no); if (a) this.onGeriAl(a); }
       else if (b.dataset.sat && this.yer) this.onSat(this.yer, b.dataset.sat === '1');
     });
   }
   get acik(): boolean { return !this.el.hidden; }
   /** Kart açıkken haritada parlayacak yer. */
   get secili(): ArsaYer | null { return this.acik ? this.yer ?? this.dunya().arsalar.find((a) => a.no === this.no) ?? null : null; }
-  ac(y: ArsaYer): void { this.yer = y; this.no = 0; this.alici = null; this.goster(); this.onSoz(M.sor); }
-  satilmis(a: Arsa): void { this.yer = null; this.no = a.no; this.goster(); this.onSoz(M.kilitli); }
+  ac(y: ArsaYer): void { this.yer = y; this.no = 0; this.alici = null; this.geriSayfa = false; this.goster(); this.onSoz(M.sor); }
+  satilmis(a: Arsa): void { this.yer = null; this.no = a.no; this.geriSayfa = false; this.goster(); this.onSoz(M.kilitli); }
   private goster(): void { this.html = ''; this.el.hidden = false; this.el.scrollTop = 0; this.guncelle(); }
   /** Sayılar şehirle değişir; yer artık satılamıyorsa kart kapanır. */
   guncelle(): void {
     if (!this.acik) return;
     const w = this.dunya(), a = this.no ? w.arsalar.find((q) => q.no === this.no) : undefined;
     if (this.yer ? w.arsaNeden(this.yer.i, this.yer.j, this.yer.n) : !a) { this.kapat(); return; }
-    const v = this.yer ? arsaVeri(w, this.yer) : null, h = v ? (this.alici === null ? arsaHtml(v) : aliciHtml(v, this.alici === 1)) : satilmisHtml(satilmisVeri(w, a!));
+    const v = this.yer ? arsaVeri(w, this.yer) : null, g = this.geriSayfa && a ? geriBilgi(w, a) : null, h = g ? geriHtml(a!, g, w.money) : v ? (this.alici === null ? arsaHtml(v) : aliciHtml(v, this.alici === 1)) : satilmisHtml(satilmisVeri(w, a!));
     if (h === this.html) return;
     const acik = this.el.querySelector('details')?.open ?? false;
     this.el.innerHTML = this.html = h;
     const d = this.el.querySelector('details'); if (d) d.open = acik;
   }
-  kapat(): void { this.el.hidden = true; this.yer = null; this.no = 0; this.alici = null; }
+  kapat(): void { this.el.hidden = true; this.yer = null; this.no = 0; this.alici = null; this.geriSayfa = false; }
 }

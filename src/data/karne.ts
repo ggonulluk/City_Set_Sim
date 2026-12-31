@@ -39,6 +39,8 @@ export const KARNE_KART = {
   tablo: 'Yıl yıl',
   tabloAlt: 'Biten yılın puanı değişmez. Sütunlar 100 üzerinden, 👥 yıl sonu nüfusu.',
   puan: 'Puan',
+  /** Arsa satışı (SORULAR 315): yalnızca satış olan şehirde görünür, puana katılmaz. */
+  satis: { ikon: '🏷️', ad: 'Satılan arsa' }, satisAlt: '🏷️ o yıl satılan arsa; puanı etkilemez.',
   goster: '📍 Mahalleyi göster',
   eksik: (ad: string, l: string[]) => `${ad}: ${l.join(', ')}`,
 };

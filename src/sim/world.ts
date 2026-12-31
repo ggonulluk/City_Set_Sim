@@ -4565,6 +4565,7 @@ export class World {
     this.money += bedel;
     this.ledger.gelir += bedel;
     defterYaz(this.butce, 'arsaSatis', bedel);
+    if (this.karneVar) this.karne.satis++;
     return a;
   }
   /** Kamulaştırma bedeli: bugünkü arsa + geri alma payı + üstündeki yapı. */
@@ -4573,7 +4574,7 @@ export class World {
     return { arsa, pay, yapi, toplam: arsa + pay + yapi };
   }
   arsaGeriNeden(a: Arsa): 'kapali' | 'erken' | 'para' | null {
-    return !this.arsaVar || !this.arsalar.includes(a) ? 'kapali' : this.day < a.gun + ARSA.geri.ay ? 'erken' : this.money < this.arsaGeriBedel(a).toplam ? 'para' : null;
+    return !ARSA.geri.acik || !this.arsaVar || !this.arsalar.includes(a) ? 'kapali' : this.day < a.gun + ARSA.geri.ay ? 'erken' : this.money < this.arsaGeriBedel(a).toplam ? 'para' : null;
   }
   arsaGeriAl(a: Arsa): boolean {
     if (this.arsaGeriNeden(a)) return false;

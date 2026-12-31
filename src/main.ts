@@ -2858,6 +2858,11 @@ arsaKart.onSat = (y, bekleten) => {
   geriAl.clear(); hud.setCityUndo(false); // satıştan önceki adımlara dönülmez
   dirty = true; arsaKart.kapat(); sound.play('sevinc'); hud.say(ARSA_SOZ.satildi, -1, -1, null); arsaTazele();
 };
+arsaKart.onGeriAl = (a) => {
+  if (!world.arsaGeriAl(a)) { sound.play('olmaz'); arsaKart.guncelle(); return; }
+  geriAl.clear(); hud.setCityUndo(false); // yıkılan yapı ve ödenen para geri dönmez
+  dirty = true; arsaKart.kapat(); sound.play('yik'); hud.say(ARSA_SOZ.geriAlindi, -1, -1, null); arsaTazele();
+};
 /** Dokunulan yer: satılmışsa durumu, satılabiliyorsa iki alıcı, değilse nedeni. */
 function arsaSec(y: { i: number; j: number; n: number }): void {
   const o = Math.floor((y.n - 1) / 2), a = world.arsaAt(y.i + o, y.j + o), red = a ? null : world.arsaNeden(y.i, y.j, y.n);

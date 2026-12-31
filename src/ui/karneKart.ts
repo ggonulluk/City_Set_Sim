@@ -28,10 +28,10 @@ function cizgi(yillar: KarneYil[]): string {
 }
 
 function tablo(g: KarneGorunum): string {
-  const o = KARNE_KART.olcu, satir = (ad: string, y: KarneYil, cls = '') => `<tr${cls}><td>${ad}</td>${(['refah', 'mahalle', 'trafik'] as const).map((k) => `<td>${Math.round(olcuOran(y, k) * 100)}</td>`).join('')}<td>${f(y.son)}</td><td>${Math.round(y.kasa)}</td><td><b>${Math.round(yilPuan(y))}</b></td></tr>`;
+  const o = KARNE_KART.olcu, sat = g.yillar.some((y) => y.satis) || !!g.suren?.satis, satir = (ad: string, y: KarneYil, cls = '') => `<tr${cls}><td>${ad}</td>${(['refah', 'mahalle', 'trafik'] as const).map((k) => `<td>${Math.round(olcuOran(y, k) * 100)}</td>`).join('')}<td>${f(y.son)}</td><td>${Math.round(y.kasa)}</td>${sat ? `<td>${y.satis ?? 0}</td>` : ''}<td><b>${Math.round(yilPuan(y))}</b></td></tr>`;
   const l = g.yillar.map((y, i) => satir(KARNE_KART.yil(i + 1), y));
   if (g.suren) l.push(satir(KARNE_KART.buYil, g.suren, ' class="suren"'));
-  return `<h5>${KARNE_KART.tablo}</h5><table><thead><tr><th></th>${KARNE_SIRASI.map((k) => `<th title="${o[k].ad}">${o[k].ikon}</th>`).join('')}<th>${KARNE_KART.puan}</th></tr></thead><tbody>${l.reverse().join('')}</tbody></table><p class="kralt">${KARNE_KART.tabloAlt}</p>`;
+  return `<h5>${KARNE_KART.tablo}</h5><table><thead><tr><th></th>${KARNE_SIRASI.map((k) => `<th title="${o[k].ad}">${o[k].ikon}</th>`).join('')}${sat ? `<th title="${KARNE_KART.satis.ad}">${KARNE_KART.satis.ikon}</th>` : ''}<th>${KARNE_KART.puan}</th></tr></thead><tbody>${l.reverse().join('')}</tbody></table><p class="kralt">${KARNE_KART.tabloAlt}${sat ? ` ${KARNE_KART.satisAlt}` : ''}</p>`;
 }
 
 /** Kartta söylenecek cümle. */

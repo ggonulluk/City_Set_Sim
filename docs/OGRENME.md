@@ -1318,3 +1318,7 @@ Yol yapmak tek dokunuştur, çünkü yanlışsa Geri Al vardır. Arsa satışın
 ## 505. Bir çit, dokuz binayı tek yapıya çevirir
 
 Arsadaki site aslında oyunda zaten bulunan dokuz ayrı apartman. Aynı biçimi ve rengi alıp ortak bir duvar ve kapıyla çevrilince göz onları tek site olarak görür; psikolojide buna ortak bölge ve benzerlik ilkesi denir. Yeni bina modeli çizmek yerine bu ilkeyi kullanmak, bir arsayı en çok 2.000 üçgenle çözdü.
+
+## 506. Gider ile net etki aynı şey değildir
+
+Satılan sitenin aylık altyapı gideri 554, ama geri alınca kasa ayda yalnızca 232 kazanıyor: giden 270 kişinin 321 vergisi de kayboluyor. Bir şeyi kapatmanın kazancını hesaplarken yalnızca giderine değil, onunla birlikte giden gelire de bakılır. Muhasebede buna artımlı (farksal) analiz denir.

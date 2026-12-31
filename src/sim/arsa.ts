@@ -104,6 +104,18 @@ export function arsaSecenekler(w: World, i: number, j: number, n: number): [Arsa
   ];
 }
 
+export interface GeriBilgi { arsa: number; pay: number; yapi: number; toplam: number; /** Taşınacak kişi ya da kapanacak iş. */ kisi: number; /** Geri alınca kasanın aylık değişimi (artı = gider azalır). */ aylik: number; /** Bunun biten altyapı payı (yapı yoksa 0). */ yuk: number; neden: 'erken' | 'para' | null; /** Geri alınabilmesine kalan ay. */ kalan: number }
+/** Geri alma kartının sayıları; geri alma kapalıysa null. */
+export function geriBilgi(w: World, a: Arsa): GeriBilgi | null {
+  const neden = w.arsaGeriNeden(a);
+  if (neden === 'kapali') return null;
+  const once = w.budgetPerDay(), kisi = a.kuruldu ? arsaKareleri(a).reduce((t, [i, j]) => { const b = w.buildingAt(i, j); return t + (b?.zone ? BINALAR[b.zone][b.level - 1].kapasite : 0); }, 0) : 0;
+  const yuk = kisi ? arsaYuku(w, a) : 0;
+  let aylik = a.bekleten && !a.kuruldu ? bosKaybi(w, a, once.birim) : 0;
+  if (kisi) { const ek = [0, 0, 0]; ek[a.bolge - 1] = -kisi; const s = w.budgetPerDay(ek); aylik = s.gelir - s.gider - once.gelir + once.gider + yuk; }
+  return { ...w.arsaGeriBedel(a), kisi, aylik, yuk, neden, kalan: Math.max(0, a.gun + ARSA.geri.ay - w.day) };
+}
+
 /** Evlerin ne kadarı boş bekleyen arsaya yakın (0..1). */
 export function bosArsaPayi(w: World, homes: { i: number; j: number }[]): number {
   const L = w.arsalar.filter((a) => a.bekleten && !a.kuruldu), R = ARSA.bos.yaricap;
