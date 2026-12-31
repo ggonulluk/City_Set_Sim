@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { BahceHal } from '../data/mevsim';
 import { GeoBuilder } from './geo';
 
 /** Meyve bahçesi ve semt pazarının ayrıntılı modelleri (SORULAR 316). Yakında bunlar, uzakta sade karşılıkları çizilir (`LOD.bina`). Biri false olursa o yapı eski hâline döner. */
@@ -17,17 +18,28 @@ const kasa = (g: GeoBuilder, x: number, y: number, z: number, c: string, n = 1) 
   g.box(0.13, 0.055, 0.1, x, y, z, '#b98a56');
   for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) top(g, 0.021, x - 0.04 + a * 0.04, y + 0.06, z - 0.022 + b * 0.044, (a + b + n) % 4 ? c : '#f0c04a');
 };
+const CICEK = [['#f6c9d6', '#fbe3ea'], ['#fbeef0', '#ffffff'], ['#f3b3c8', '#f9d5e0']];
 /** Tahta gövdeli, geniş taçlı meyve ağacı; meyveler tacın yüzeyinde. */
-function agac(g: GeoBuilder, x: number, z: number, s: number, yesil: string, acik: string, meyve: string, no: number): void {
+function agac(g: GeoBuilder, x: number, z: number, s: number, yesil: string, acik: string, meyve: string, no: number, hal: BahceHal): void {
   g.add(new THREE.CylinderGeometry(0.018 * s, 0.03 * s, 0.17 * s, 5).translate(x, 0.02 + 0.085 * s, z), '#7a5534');
   for (const k of [-1, 1]) g.add(new THREE.CylinderGeometry(0.009 * s, 0.014 * s, 0.13 * s, 4).rotateZ(k * 0.75).translate(x - k * 0.04 * s, 0.02 + 0.19 * s, z), '#7a5534');
+  if (hal === 'kis') {
+    // Çıplak dallar: gövdeden dışa açılan yedi dal, uçlarında ince sürgünler
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 7) * Math.PI * 2 + no, e = 0.55 + r01(no * 3 + k) * 0.5, L = (0.17 + r01(no + k * 5) * 0.05) * s, y0 = (0.17 + (k % 3) * 0.02) * s;
+      g.add(new THREE.CylinderGeometry(0.004 * s, 0.011 * s, L, 4, 1, true).translate(0, L / 2, 0).rotateZ(-e).rotateY(-a).translate(x, 0.02 + y0, z), '#7a5534');
+      for (const q of [-0.5, 0.5]) g.add(new THREE.CylinderGeometry(0.002 * s, 0.006 * s, L * 0.55, 3, 1, true).translate(0, L * 0.275, 0).rotateZ(-e + 0.35).rotateY(-a + q).translate(x + Math.cos(a) * Math.sin(e) * L * 0.6, 0.02 + y0 + Math.cos(e) * L * 0.6, z + Math.sin(a) * Math.sin(e) * L * 0.6), '#8a6a4a');
+    }
+    return;
+  }
+  const cicek = hal === 'cicek', C = CICEK[no % 3];
   const tac: [number, number, number, number, string][] = [[0, 0.33, 0, 0.145, yesil], [0.085, 0.27, 0.055, 0.1, acik], [-0.09, 0.28, 0.02, 0.095, acik]];
-  for (const [dx, dy, dz, r, c] of tac) g.add(new THREE.IcosahedronGeometry(r * s, r > 0.12 ? 1 : 0).scale(1, 0.86, 1).rotateY(no + dx * 9).translate(x + dx * s, 0.02 + dy * s, z + dz * s), c);
+  for (const [dx, dy, dz, r, c] of tac) g.add(new THREE.IcosahedronGeometry(r * s, r > 0.12 ? 1 : 0).scale(1, 0.86, 1).rotateY(no + dx * 9).translate(x + dx * s, 0.02 + dy * s, z + dz * s), cicek ? (c === yesil ? C[0] : C[1]) : c);
   for (let k = 0; k < 9; k++) {
     const t = tac[k % 3], a = r01(no * 13 + k) * Math.PI * 2, e = 0.1 + r01(no * 7 + k * 3) * 0.75, R = t[3] * s * 0.97;
-    top(g, 0.024 * s, x + t[0] * s + Math.cos(a) * Math.cos(e) * R, 0.02 + t[1] * s + Math.sin(e) * R * 0.86, z + t[2] * s + Math.sin(a) * Math.cos(e) * R, meyve);
+    top(g, 0.024 * s, x + t[0] * s + Math.cos(a) * Math.cos(e) * R, 0.02 + t[1] * s + Math.sin(e) * R * 0.86, z + t[2] * s + Math.sin(a) * Math.cos(e) * R, cicek ? (k % 3 ? '#fff6f8' : '#8fc46a') : meyve);
   }
-  for (let k = 0; k < 3; k++) { const a = r01(no * 5 + k) * 6.28; top(g, 0.017, x + Math.cos(a) * 0.12, 0.034, z + Math.sin(a) * 0.12, meyve); } // yere düşenler
+  for (let k = 0; k < 3; k++) { const a = r01(no * 5 + k) * 6.28; top(g, 0.017, x + Math.cos(a) * 0.12, 0.034, z + Math.sin(a) * 0.12, cicek ? C[0] : meyve); } // yere düşenler (çiçekte taç yaprakları)
 }
 /** Bahçıvan ya da pazarcı: gövde, kollar, baş, şapka. */
 function kisi(g: GeoBuilder, x: number, z: number, renk: string, sapka: string | null, don = 0, onluk = false): void {
@@ -40,7 +52,8 @@ function kisi(g: GeoBuilder, x: number, z: number, renk: string, sapka: string |
   g.addBuilt(p.build().rotateY(don).translate(x, 0.02, z));
 }
 
-export function bahce(): THREE.BufferGeometry {
+/** `hal`: ilkbaharda çiçekli, yaz ve sonbaharda meyveli ve hasatta, kışın çıplak dallı (tezgâh ve kasalar boş, çalışan yok). */
+export function bahce(hal: BahceHal = 'meyve'): THREE.BufferGeometry {
   const g = new GeoBuilder().box(1.92, 0.59, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#93c56c');
   // Ağaç sıralarının altı çapalı toprak, aralar biçilmiş çim
   const X = [-0.68, -0.24, 0.2], Z = [-0.68, -0.23, 0.22];
@@ -48,7 +61,7 @@ export function bahce(): THREE.BufferGeometry {
   for (const z of [-0.455, -0.005]) g.box(1.4, 0.004, 0.09, -0.23, 0.02, z, '#a9d680');
   g.box(0.2, 0.005, 1.86, 0.62, 0.02, 0, '#d8c49a').box(1.3, 0.005, 0.14, -0.13, 0.02, 0.55, '#d8c49a'); // toprak yol
   const tur = [['#4f9a3c', '#62ad49', '#e0392b'], ['#6aa544', '#7fb955', '#e6c62e'], ['#3f8a3a', '#529c45', '#b3202f']]; // elma, armut, kiraz
-  Z.forEach((z, q) => X.forEach((x, k) => agac(g, x, z, 0.92 + r01(q * 3 + k) * 0.18, tur[q][0], tur[q][1], tur[q][2], q * 3 + k + 1)));
+  Z.forEach((z, q) => X.forEach((x, k) => agac(g, x, z, 0.92 + r01(q * 3 + k) * 0.18, tur[q][0], tur[q][1], tur[q][2], q * 3 + k + 1, hal)));
   // Ahşap çit: iki sıra tahta, yola bakan yüzde kapı boşluğu
   const D = 0.92, T = '#c9a878';
   for (const s of [-1, 1]) for (let k = 0; k < 6; k++) { const u = -D + (k * 2 * D) / 5; g.box(0.028, 0.15, 0.028, s * D, 0.02, u, T); if (s < 0 || (k !== 4)) g.box(0.028, 0.15, 0.028, u, 0.02, s * D, T); }
@@ -63,23 +76,27 @@ export function bahce(): THREE.BufferGeometry {
   for (const s of [-1, 1]) g.add(new THREE.BoxGeometry(0.46, 0.018, 0.23).rotateX(s * 0.6).translate(hx + 0.1, 0.325, hz + s * 0.095), '#b9503f');
   g.add(new THREE.CylinderGeometry(0.185, 0.185, 0.39, 3, 1).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2).scale(1, 0.42, 1).translate(hx + 0.1, 0.3, hz), '#d9b98a');
   g.panel(0.13, 0.19, hx + 0.05, 0.02, hz + 0.164, '#7a4f30').panel(0.07, 0.07, hx + 0.22, 0.12, hz + 0.164, '#ffd98a', 1);
-  kasa(g, 0.8, 0.02, -0.36, '#e0392b'); kasa(g, 0.8, 0.02, -0.24, '#e6c62e', 2); kasa(g, 0.8, 0.09, -0.3, '#e0392b', 3);
+  const dolu = hal === 'meyve';
+  if (dolu) { kasa(g, 0.8, 0.02, -0.36, '#e0392b'); kasa(g, 0.8, 0.02, -0.24, '#e6c62e', 2); kasa(g, 0.8, 0.09, -0.3, '#e0392b', 3); }
+  else for (let k = 0; k < 4; k++) g.box(0.13, 0.055, 0.1, 0.8, 0.02 + (k % 3) * 0.06, k > 2 ? -0.22 : -0.34, k % 2 ? '#a3743f' : '#b98a56'); // boş kasalar
   // Arı kovanları: çiçekleri arılar döller
   ([['#f2c230', 0.76, 0.06], ['#5f9fc4', 0.76, 0.22], ['#f7f3e8', 0.76, 0.38]] as const).forEach(([c, x, z]) => g.box(0.1, 0.03, 0.1, x, 0.02, z, '#8a6a44').box(0.095, 0.075, 0.095, x, 0.05, z, c).box(0.115, 0.014, 0.115, x, 0.125, z, '#e9e4d6').box(0.05, 0.01, 0.006, x, 0.06, z + 0.05, '#3a3028'));
   // Ağaca dayalı merdiven, toplayan bahçıvan, el arabası
-  for (const s of [-1, 1]) egik(g, 0.012, 0.36, 0.012, -0.24 + s * 0.045, 0.19, 0.4, -0.38, 0, '#d2a86a');
-  for (let k = 0; k < 5; k++) g.box(0.09, 0.01, 0.012, -0.24, 0.07 + k * 0.058, 0.445 - k * 0.0235, '#d2a86a');
-  kisi(g, -0.02, 0.5, '#d9643a', '#ecd9a0', 2.6); kisi(g, 0.58, -0.3, '#3f7fb8', '#ecd9a0', 0.8);
-  g.box(0.16, 0.05, 0.11, 0.24, 0.06, 0.58, '#3f8a5a'); for (let k = 0; k < 6; k++) top(g, 0.024, 0.19 + (k % 3) * 0.05, 0.118, 0.56 + (k > 2 ? 0.045 : 0), k % 2 ? '#e0392b' : '#e6c62e');
+  if (dolu) for (const s of [-1, 1]) egik(g, 0.012, 0.36, 0.012, -0.24 + s * 0.045, 0.19, 0.4, -0.38, 0, '#d2a86a');
+  if (dolu) for (let k = 0; k < 5; k++) g.box(0.09, 0.01, 0.012, -0.24, 0.07 + k * 0.058, 0.445 - k * 0.0235, '#d2a86a');
+  if (dolu) kisi(g, -0.02, 0.5, '#d9643a', '#ecd9a0', 2.6);
+  if (hal !== 'kis') kisi(g, 0.58, -0.3, '#3f7fb8', '#ecd9a0', 0.8);
+  g.box(0.16, 0.05, 0.11, 0.24, 0.06, 0.58, '#3f8a5a'); if (dolu) for (let k = 0; k < 6; k++) top(g, 0.024, 0.19 + (k % 3) * 0.05, 0.118, 0.56 + (k > 2 ? 0.045 : 0), k % 2 ? '#e0392b' : '#e6c62e');
   g.add(new THREE.CylinderGeometry(0.035, 0.035, 0.018, 8).rotateX(Math.PI / 2).translate(0.35, 0.055, 0.58), '#3a3d40');
   for (const s of [-1, 1]) egik(g, 0.17, 0.01, 0.01, 0.09, 0.095, 0.58 + s * 0.045, 0, -0.12, '#8a5a3a').box(0.01, 0.05, 0.01, 0.18, 0.02, 0.58 + s * 0.04, '#5a5f63');
   // Yol kenarında satış tezgâhı
-  g.box(0.42, 0.09, 0.13, -0.52, 0.02, 0.72, '#a97c4a'); kasa(g, -0.65, 0.11, 0.72, '#e0392b'); kasa(g, -0.52, 0.11, 0.72, '#e6c62e', 1); kasa(g, -0.39, 0.11, 0.72, '#b3202f', 2);
+  g.box(0.42, 0.09, 0.13, -0.52, 0.02, 0.72, '#a97c4a');
+  if (dolu) { kasa(g, -0.65, 0.11, 0.72, '#e0392b'); kasa(g, -0.52, 0.11, 0.72, '#e6c62e', 1); kasa(g, -0.39, 0.11, 0.72, '#b3202f', 2); }
   return g.build();
 }
 
 /** Uzaktan: aynı ağaç sıraları, çit ve depo; meyveler ağaç başına üç. */
-export function bahceUzak(): THREE.BufferGeometry {
+export function bahceUzak(hal: BahceHal = 'meyve'): THREE.BufferGeometry {
   const g = new GeoBuilder().box(1.92, 0.59, 1.92, 0, -0.58, 0, BASE).box(1.9, 0.02, 1.9, 0, 0, 0, '#93c56c');
   const tur = [['#4f9a3c', '#e0392b'], ['#6aa544', '#e6c62e'], ['#3f8a3a', '#b3202f']];
   [-0.68, -0.23, 0.22].forEach((z, q) => {
@@ -87,8 +104,13 @@ export function bahceUzak(): THREE.BufferGeometry {
     [-0.68, -0.24, 0.2].forEach((x, k) => {
       const s = 0.92 + r01(q * 3 + k) * 0.18;
       g.add(new THREE.CylinderGeometry(0.018, 0.03, 0.2, 3, 1, true).translate(x, 0.12, z), '#7a5534');
-      g.add(new THREE.IcosahedronGeometry(0.17 * s, 0).scale(1, 0.86, 1).rotateY(k + q).translate(x, 0.02 + 0.32 * s, z), tur[q][0]);
-      for (const [dx, dy, dz] of [[0.11, 0.33, 0.1], [-0.08, 0.36, 0.13], [0.14, 0.27, -0.04]]) top(g, 0.03, x + dx * s, 0.02 + dy * s, z + dz * s, tur[q][1]);
+      if (hal === 'kis') {
+        for (let d = 0; d < 5; d++) { const a = (d / 5) * Math.PI * 2 + q + k; g.add(new THREE.CylinderGeometry(0.003, 0.012, 0.24 * s, 3, 1, true).translate(0, 0.12 * s, 0).rotateZ(-0.75).rotateY(-a).translate(x, 0.02 + 0.17 * s, z), '#7a5534'); }
+        return;
+      }
+      const cicek = hal === 'cicek', C = CICEK[(q * 3 + k + 1) % 3];
+      g.add(new THREE.IcosahedronGeometry(0.17 * s, 0).scale(1, 0.86, 1).rotateY(k + q).translate(x, 0.02 + 0.32 * s, z), cicek ? C[0] : tur[q][0]);
+      for (const [dx, dy, dz] of [[0.11, 0.33, 0.1], [-0.08, 0.36, 0.13], [0.14, 0.27, -0.04]]) top(g, 0.03, x + dx * s, 0.02 + dy * s, z + dz * s, cicek ? '#ffffff' : tur[q][1]);
     });
   });
   duz(g, 0.2, 1.86, 0.62, 0.025, 0, '#d8c49a'); duz(g, 1.3, 0.14, -0.13, 0.025, 0.55, '#d8c49a');
@@ -97,7 +119,7 @@ export function bahceUzak(): THREE.BufferGeometry {
   g.box(0.4, 0.25, 0.32, 0.65, 0.02, -0.62, '#d9b98a');
   for (const s of [-1, 1]) g.add(new THREE.BoxGeometry(0.46, 0.018, 0.23).rotateX(s * 0.6).translate(0.65, 0.325, -0.62 + s * 0.095), '#b9503f');
   (['#f2c230', '#5f9fc4', '#f7f3e8'] as const).forEach((c, k) => g.box(0.1, 0.11, 0.1, 0.76, 0.02, 0.06 + k * 0.16, c));
-  return g.box(0.42, 0.11, 0.13, -0.52, 0.02, 0.72, '#c0533a').build();
+  return g.box(0.42, 0.11, 0.13, -0.52, 0.02, 0.72, hal === 'meyve' ? '#c0533a' : '#a97c4a').build();
 }
 
 const URUN = ['#e23b2e', '#f2902c', '#5fae3a', '#7d3f98', '#f2d23c', '#9cc654', '#c9372c', '#e9dcc0'];

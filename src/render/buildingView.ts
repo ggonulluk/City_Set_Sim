@@ -16,6 +16,7 @@ import { anitkabirModel, ankaraKalesiModel, birinciMeclisModel } from './ankara'
 import { asansorModel, izmirSaatModel, kadifekaleModel } from './izmir';
 import { BAYRAK, GeoBuilder } from './geo';
 import { kanat } from './tekne';
+import { BAHCE_MEVSIM, bahceHali } from '../data/mevsim';
 import { PAZAR_MODEL, bahce as bahceYakin, bahceUzak, pazar as pazarYakin, pazarKapali, pazarUzak } from './pazarModel';
 import { PARK_MODEL, park as parkYakin } from './parkModel';
 import { KOY_MODEL, cami as camiYakin, ciftlik as ciftlikYakin, suru, tarla as tarlaYakin } from './koyModel';
@@ -1345,7 +1346,7 @@ function kalp(g: GeoBuilder, x: number, y: number, z: number, b: number): GeoBui
   return g.add(kalpGeo(b).translate(x, y, z), '#e2574c');
 }
 
-export const HAL_EKI = ['gol', 'kirsal', 'tamam', 'kis', 'kapali'];
+export const HAL_EKI = ['gol', 'kirsal', 'tamam', 'kis', 'kapali', 'cicek'];
 
 export const SERVICE_MODELS: Record<string, () => THREE.BufferGeometry> = {
   'hizmet-park': () => {
@@ -2872,6 +2873,8 @@ const DRESS_FRAG = `#include <color_fragment>
     diffuseColor.rgb *= k;
   }`;
 
+const BAHCE_SIRA = { meyve: 0, cicek: 0.0625, kis: 0.125 };
+
 /** Uzaktan çizilen sade karşılıklar (SORULAR 308): anahtar ayrıntılı modelle aynı. Ayrıntılısı `SERVICE_MODELS`te. */
 export const SADE_MODELS: Record<string, () => THREE.BufferGeometry> = {};
 const ayrintili = (k: string, yap: () => THREE.BufferGeometry, sade = SERVICE_MODELS[k]) => { SADE_MODELS[k] = sade; SERVICE_MODELS[k] = yap; };
@@ -2882,7 +2885,10 @@ if (PARK_MODEL.park) ayrintili('hizmet-park', parkYakin);
 if (KAMU_MODEL.itfaiye) ayrintili('hizmet-itfaiye', itfaiyeYakin);
 if (KAMU_MODEL.polis) ayrintili('hizmet-polis', polisYakin);
 if (KAMU_MODEL.belediye) ayrintili('hizmet-belediye', belediyeYakin);
-if (PAZAR_MODEL.bahce) ayrintili('hizmet-bahce', bahceYakin, bahceUzak);
+if (PAZAR_MODEL.bahce) {
+  ayrintili('hizmet-bahce', () => bahceYakin(), () => bahceUzak());
+  if (BAHCE_MEVSIM.acik) for (const h of ['cicek', 'kis'] as const) ayrintili(`hizmet-bahce@${h}`, () => bahceYakin(h), () => bahceUzak(h));
+}
 
 /** Her model için bir InstancedMesh: binlerce bina birkaç çizim çağrısında. */
 /** Aynı anda en çok bu kadar karanlık yer (olay tavanıyla aynı). */
@@ -3013,7 +3019,7 @@ export class BuildingView {
     this.dress.value = gfx.level >= 1 ? 1 : 0;
     this.karanlik.value.forEach((v, k) => { const d = this.world.events.karanlik[k]; if (d) v.set(d[0], d[1], d[2]); else v.set(0, 0, 0); });
     // Not 116: bölge değişince köy modeli de değişebilir
-    const gor = this.world.version.buildings * 100003 + this.world.version.zones + (this.world.yazAcik ? 0.5 : 0) + (this.pazarVar && this.world.pazarAcik ? 0.25 : 0); // havuzun kış hâli mevsimle değişir
+    const gor = this.world.version.buildings * 100003 + this.world.version.zones + (this.world.yazAcik ? 0.5 : 0) + (this.pazarVar && this.world.pazarAcik ? 0.25 : 0) + (this.bahceVar ? BAHCE_SIRA[bahceHali(this.world.ay)] : 0); // havuzun kış hâli mevsimle değişir
     const koyTamam = [...this.world.koyTamam.muhtar].join(); // köy tamamlanınca muhtarlık süslenir
     if (gor !== this.seen || koyTamam !== this.seenKoy) {
       this.seenKoy = koyTamam;
@@ -3051,17 +3057,21 @@ export class BuildingView {
 
   /** Şehirde semt pazarı var mı: yoksa sabah akşam yeniden kurulum yapılmaz (SORULAR 193). */
   private pazarVar = false;
+  /** Meyve bahçesi var mı: yoksa mevsim dönünce yeniden kurulum yapılmaz (SORULAR 316). */
+  private bahceVar = false;
 
   private rebuild(time: number): void {
     this.lists.clear();
-    this.pazarVar = false;
+    this.pazarVar = this.bahceVar = false;
     const tamam = this.world.koyTamam.muhtar;
     const alive = new Set<string>();
     for (const b of this.world.buildings.values()) {
       const cag = b.cag ?? this.world.cag;
       const koyK = b.service && this.world.koyHizmeti(b) ? `hizmet-${b.service}@${b.service === 'belediye' && tamam.has(this.world.idx(b.i, b.j)) ? 'tamam' : 'kirsal'}` : '';
       if (b.service === 'pazar') this.pazarVar = true;
-      const kisK = b.service && HIZMETLER[b.service].yaz && !this.world.yazAcik ? `hizmet-${b.service}@kis` : b.service === 'pazar' && !this.world.pazarAcik ? 'hizmet-pazar@kapali' : '';
+      const bahceH = b.service === 'bahce' && this.eraKey('hizmet-bahce', cag) === 'hizmet-bahce' ? bahceHali(this.world.ay) : 'meyve';
+      if (b.service === 'bahce') this.bahceVar = true;
+      const kisK = b.service && HIZMETLER[b.service].yaz && !this.world.yazAcik ? `hizmet-${b.service}@kis` : b.service === 'pazar' && !this.world.pazarAcik ? 'hizmet-pazar@kapali' : bahceH !== 'meyve' ? `hizmet-bahce@${bahceH}` : '';
       const base = b.gol ? 'hizmet-baraj@gol' : kisK && this.meshes.has(kisK) ? kisK : koyK && this.meshes.has(koyK) ? koyK : b.service ? this.eraKey(`hizmet-${b.service}`, cag) : this.world.density[this.world.idx(b.i, b.j)] === 2 ? `kirsal-${b.zone}` : this.eraKey(BINALAR[b.zone as 1 | 2 | 3][b.level - 1].model, cag);
       const ars = b.service || !ARSA_YAPI.acik ? null : this.world.arsaAt(b.i, b.j); // SORULAR 315: arsadaki binalar tek elden, aynı biçim ve renkte
       const key = b.service ? base : ars ? this.tipKey(base, ars.i, ars.j) : this.tipKey(base, b.i, b.j);

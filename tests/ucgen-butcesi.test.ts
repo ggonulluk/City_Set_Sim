@@ -3,6 +3,7 @@ import { HAL_EKI, MODELS, SADE_MODELS, SERVICE_MODELS, TIPLER } from '../src/ren
 import { KAMU_MODEL } from '../src/render/kamuModel';
 import { KOY_BUTCE, KOY_MODEL, inek, traktor } from '../src/render/koyModel';
 import { PAZAR_MODEL } from '../src/render/pazarModel';
+import { BAHCE_MEVSIM, bahceHali } from '../src/data/mevsim';
 import { PARK_MODEL } from '../src/render/parkModel';
 import { CarView } from '../src/render/carView';
 import { LOD, lodUzak, ucgen } from '../src/render/lod';
@@ -38,7 +39,7 @@ describe('üçgen bütçesi', () => {
   });
 
   it('ayrıntılı köy modellerinin uzaktan çizilen sadesi var ve hafif (SORULAR 308)', () => {
-    expect(Object.keys(SADE_MODELS).sort()).toEqual([...(PAZAR_MODEL.bahce ? ['hizmet-bahce'] : []), ...(PAZAR_MODEL.pazar ? ['hizmet-pazar'] : []), ...(KAMU_MODEL.belediye ? ['hizmet-belediye'] : []), ...(KOY_MODEL.cami ? ['hizmet-cami'] : []), ...(KOY_MODEL.ciftlik ? ['hizmet-ciftlik', 'hizmet-ciftlik@1900'] : []), ...(KAMU_MODEL.itfaiye ? ['hizmet-itfaiye'] : []), ...(PARK_MODEL.park ? ['hizmet-park'] : []), ...(KAMU_MODEL.polis ? ['hizmet-polis'] : []), ...(KOY_MODEL.tarla ? ['hizmet-tarla'] : [])].sort());
+    expect(Object.keys(SADE_MODELS).sort()).toEqual([...(PAZAR_MODEL.bahce ? ['hizmet-bahce', ...(BAHCE_MEVSIM.acik ? ['hizmet-bahce@cicek', 'hizmet-bahce@kis'] : [])] : []), ...(PAZAR_MODEL.pazar ? ['hizmet-pazar'] : []), ...(KAMU_MODEL.belediye ? ['hizmet-belediye'] : []), ...(KOY_MODEL.cami ? ['hizmet-cami'] : []), ...(KOY_MODEL.ciftlik ? ['hizmet-ciftlik', 'hizmet-ciftlik@1900'] : []), ...(KAMU_MODEL.itfaiye ? ['hizmet-itfaiye'] : []), ...(PARK_MODEL.park ? ['hizmet-park'] : []), ...(KAMU_MODEL.polis ? ['hizmet-polis'] : []), ...(KOY_MODEL.tarla ? ['hizmet-tarla'] : [])].sort());
     for (const [k, f] of Object.entries(SADE_MODELS)) {
       const uzak = f(), yakin = SERVICE_MODELS[k]();
       expect(ucgen(uzak), k).toBeLessThanOrEqual(KOY_BUTCE.uzak);
@@ -51,6 +52,12 @@ describe('üçgen bütçesi', () => {
     expect(ucgen(traktor())).toBeLessThanOrEqual(1500);
     expect(lodUzak(LOD.bina + 0.5, false, false, LOD.bina)).toBe(true);
     expect(LOD.binaDusuk).toBeLessThan(LOD.bina);
+  });
+
+  it('meyve bahçesi ilkbaharda çiçekli, kışın çıplak; kapatılınca hep meyveli (SORULAR 316)', () => {
+    expect(Array.from({ length: 12 }, (_, a) => bahceHali(a)[0]).join('')).toBe('cccmmmmmmkkk');
+    BAHCE_MEVSIM.acik = false;
+    try { expect(bahceHali(0) + bahceHali(10)).toBe('meyvemeyve'); } finally { BAHCE_MEVSIM.acik = true; }
   });
 
   it('model eki ya çağ ya da bilinen hâl (yoksa model yüklenmez, SORULAR 193)', () => {

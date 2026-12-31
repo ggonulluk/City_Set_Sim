@@ -1326,3 +1326,7 @@ Satılan sitenin aylık altyapı gideri 554, ama geri alınca kasa ayda yalnızc
 ## 507. Üçgen sayısı artınca kare süresi neden artmadı?
 
 Taslakta pazar 1.272 üçgenden 4.412'ye çıktı ama kare süresi ölçülebilir biçimde değişmedi. Çünkü ekranda o anda yaklaşık 500 bin üçgen var; 3 bin eklemek binde altı demek. Kare süresini tek bir modelin ağırlığı değil, o modelden ekranda kaç tane olduğu belirler. Bu yüzden şehirde bir iki tane bulunan yapıya ayrıntı eklemek ucuz, her sokakta duran ağaca eklemek pahalıdır.
+
+## 508. Uzaktaki şey neden daha sade çizilir?
+
+Bahçenin iki modeli var: yakında 4.044, uzakta 616 üçgen. Uzaktan bakınca bir elma ekranda bir noktadan küçük kalır; onu ayrıntılı çizmek hem boşa emektir hem de titremeye yol açar. Oyunlar bu yüzden aynı nesnenin birkaç ayrıntı düzeyini saklar (LOD, ayrıntı düzeyi). İşin püf noktası iki modelin boyunun, renginin ve yerinin aynı olmasıdır; o zaman geçiş göze batmaz.

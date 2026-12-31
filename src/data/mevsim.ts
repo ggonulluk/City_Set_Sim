@@ -49,3 +49,8 @@ export const MEVSIM_IZI = {
   /** Çocuklar kardan adamın yanında bu saatler arasında oynar. */
   oyunSaat: [9, 18],
 } as const;
+
+/** Meyve bahçesinin görünümü (SORULAR 316): ayların sırası Mart = 0. Yalnızca görüntü, üretim değişmez. `acik: false`: her mevsim meyveli. */
+export const BAHCE_MEVSIM = { acik: true, cicek: [0, 1, 2], kis: [9, 10, 11] };
+export type BahceHal = 'meyve' | 'cicek' | 'kis';
+export const bahceHali = (ay: number): BahceHal => (!BAHCE_MEVSIM.acik ? 'meyve' : BAHCE_MEVSIM.cicek.includes(ay) ? 'cicek' : BAHCE_MEVSIM.kis.includes(ay) ? 'kis' : 'meyve');
