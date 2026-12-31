@@ -6,6 +6,7 @@ Durum: ✅ A-E onaylandı; itfaiye ve araç çıkışı yapıldı (2026-12-31). 
 |---|---|---|---|
 | İtfaiye | 80 | 2.330 | Üç garaj (ikisi açık, içinde araç), camlı üst kat ve balkon, İTFAİYE tabelası, hortum kurutma kulesi, eğitim merdiveni, sarı çizgili çıkış alanı, yangın musluğu, bayrak |
 | Polis | 122 | 2.214 | İki kat pencereli gövde, camlı mavi giriş ve saçak, POLİS tabelası, iki ekip aracı, bariyer ve nöbetçi kulübesi, çatıda anten, bahçe, bayrak |
+| Belediye | 452 | 3.877 | İki katlı taş bina, altı sütunlu giriş ve BELEDİYE yazısı, geniş merdiven, kiremit çatı, dört yüzü saatli kule, ön meydan (tarh, bank, fener), bayrak |
 
 ## Kararlar (öneri)
 - **A.** Model taslaktaki gibi.
@@ -28,3 +29,9 @@ Taslak: `docs/gorsel-polis-taslak.png`, oyundaki hâli: `docs/gorsel-polis.png`.
 - **P.** Model taslaktaki gibi; uzakta bugünkü sade model.
 - **R.** Ekip aracı göreve çıkınca otoparktaki yeri boşalsın (itfaiyedeki `garajView`).
 - **S.** Gerçek emniyet amblemi ve yazı biçimi kullanılmaz; yalnızca düz POLİS yazısı ve mavi beyaz renk.
+
+## Belediye (T-V onay bekliyor)
+Taslak: `docs/gorsel-belediye-taslak.png`, kodu `docs/taslak-kamuModel.ts.txt` (oyuna bağlı değil).
+- **T.** Model taslaktaki gibi.
+- **U.** Uzaktaki sade modelin çatısı da kiremit rengi olsun: bugünkü bej çatı, yakınlaşınca birden renk değiştirirdi. Üçgen aynı kalır.
+- **V.** Kuledeki saat oyunun saatini göstersin (akrep ve yelkovan döner). Ayrı adım, yakın görünümde bir çizim işi.

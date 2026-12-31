@@ -1290,3 +1290,7 @@ Garaj ayrı bir sayaç tutmaz. Her karede şehre bakıp "bu istasyondan kaç ara
 ## 498. Bir kez yaz, listeye bir satır ekle
 
 İtfaiyenin araç sistemi polise de lazım oldu. Kodu kopyalamak yerine "hangi bina, hangi araç, nerede durur" bilgisi bir listeye taşındı. Yeni bir bina için artık listeye bir satır eklemek yetiyor. Kopyalansaydı bir hatayı iki yerde birden düzeltmek gerekirdi ve biri mutlaka unutulurdu.
+
+## 499. Üçgen alınlık nereden geliyor
+
+Belediyenin girişindeki sütunların üstünde duran üçgene alınlık denir. Yaklaşık 2.500 yıl önce Ege kıyılarındaki tapınaklarda kullanılıyordu; Bergama, Efes ve Priene'de kalıntıları var. Sonradan mahkeme, müze ve belediye gibi yapılar da aynı biçimi aldı, çünkü insanlar onu görünce "burası önemli bir yer" diye düşünür.
