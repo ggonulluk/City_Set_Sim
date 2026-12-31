@@ -68,6 +68,7 @@ import { UcakView } from './render/ucakView';
 import { TarimView } from './render/tarimView';
 import { InekView } from './render/inekView';
 import { ParkView } from './render/parkView';
+import { lambaSar } from './render/lambaIsik';
 import { OlayView } from './render/olayView';
 import { SuView } from './render/suView';
 import { SahneView } from './render/sahneView';
@@ -1656,6 +1657,7 @@ function showWorld(w: World, keepCam = false): void {
   if (typeof tools !== 'undefined') syncCoverage();
   if (typeof hud !== 'undefined') { hud.setCag(world.cag, world.map, world.events.yas); if (!hizmetVar(tools.service, world.cag, world.map)) { tools.service = 'park'; hud.setService('park'); } if (!susVar(tools.decor, world.map, world.events.yas, world.cag)) { tools.decor = 'cicek'; hud.setDecor('cicek'); } hud.setEconomy(world.mode === 'simulasyon'); hud.akademiKilit = (id) => !world.akademi.has(id); hud.refreshLocks(); seenRekor = world.rekor; seenRozet = world.rozetToplam; }
   stage.scene.add(terrainView.group, cityView.group, buildingView.group, carView.group, junctionView.group, iconView.group, decorView.group, animalView.group, bikeView.group, railView.group, cableView.group, vapurView.group, barajView.group, gemiView.group, ucakView.group, tarimView.group, inekView.group, parkView.group, acilirView.group, olayView.group, suView.group, sahneView.group, mevsimIzView.group, kediIzView.group, asmaIsikView.group, macIsikView.group, mahyaView.group, kiralikView.group, yeniView.group, meydanView.group, bandoView.group, takvimView.group, gocView.group, firlatmaView.group, uyduView.group, planView.group, oylamaView.group, boruView.group, surusView.group);
+  lambaSar(stage.scene);
   stage.fitSunToMap(world.terrain.size);
   if (!keepCam) rig.setMapSize(world.terrain.size);
   hud.setMap(HARITALAR[world.map].ad, world.seed);

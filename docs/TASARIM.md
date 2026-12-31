@@ -701,6 +701,7 @@ Kullanıcı kararı: hepsi yapılacak, performansı bozmadan, planlı ve aşamal
 ## 12. Karar günlüğü
 | Tarih | Karar | Gerekçe |
 |---|---|---|
+| 2026-12-31 | Sokak lambası ışığı: orta ve yüksek grafikte ışık haritası, düşük grafikte yumuşak kenarlı iz | Keskin kenarlı daire çıkartma gibi duruyordu; iz tamamen kalkınca sokak yavan kaldı. Harita lamba sayısından bağımsız yük getirir |
 | 2026-12-30 | Park, oyun alanı ve çeşme ayrıntılı; su akar, çocuklar oynar (SORULAR 310) | Kullanıcı kararı: köy modelleriyle aynı yöntem, uzaktan sade model |
 | 2026-12-30 | Cami, çiftlik, tarla ve traktör ayrıntılı; uzaktan sade model (SORULAR 308) | Kullanıcı kararı: güzel görünsün ama telefonu yormasın. Ayrıntı yalnızca yaklaşınca çizilir |
 | 2026-12-30 | Fabrika evlere yakınsa gürültü ve kirli hava, en çok −3 ve −3 refah (SORULAR 307) | Kullanıcı kararı: yumuşak ayar. Mahalle "Sessiz" ölçütü aynı hatayı zaten saydığı için sert ceza seçilmedi |

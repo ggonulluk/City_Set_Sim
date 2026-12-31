@@ -1,4 +1,5 @@
 import { PARK_MODEL, cesme as cesmeYakin, oyun as oyunYakin } from './parkModel';
+import { LAMBA, haritaAcik, lambaGece, lambaMalzeme, lambaYaz, yumusakIz } from './lambaIsik';
 import { AGAC_ES, AGAC_TUR, bitki, bitkiYakin, CICEK_ES, CICEK_TUR, type BitkiModel } from './bitki';
 import { agacMevsim } from './mevsimBoya';
 import * as THREE from 'three';
@@ -61,6 +62,7 @@ function model(m: Model, old = false): THREE.BufferGeometry {
   // 1900 (Not 2, 40): kolsuz gaz lambası, tepede fener
   if (old && m === 'lambaDirek') return g.cylinder(0.03, 0.06, 0, 0, 0, '#2f4a3a', 8).cylinder(0.014, 0.46, 0, 0.06, 0, '#2f4a3a', 6).box(0.1, 0.015, 0.1, 0, 0.6, 0, '#2f4a3a').add(new THREE.ConeGeometry(0.06, 0.06, 4).rotateY(Math.PI / 4).translate(0, 0.64, 0), '#2f4a3a').build();
   if (old && m === 'lambaBas') return g.box(0.07, 0.09, 0.07, 0, 0.51, 0, '#ffffff').build();
+  if (m === 'isik' && LAMBA.yumusak) return yumusakIz(old ? 0.55 : 0.62, old ? 0 : 0.1);
   if (old && m === 'isik') return new THREE.CircleGeometry(0.34, 16).rotateX(-Math.PI / 2).translate(0, 0.02, 0);
   switch (m) {
     case 'kediEvi': return kediEvi();
@@ -336,6 +338,8 @@ export class DecorView {
     this.yaprakMat.customProgramCacheKey = () => 'agac-mevsim';
     this.groundMesh.material.onBeforeCompile = meydanDoku;
     this.groundMesh.material.customProgramCacheKey = () => 'meydan-tasi';
+    if (LAMBA.yumusak) this.glowMat.vertexColors = true;
+    for (const m of [this.mat, this.yaprakMat]) lambaMalzeme(m); // ağları sonradan kurulur
     this.groundMesh.receiveShadow = this.zebraMesh.receiveShadow = true;
     this.group.add(this.groundMesh, this.zebraMesh);
   }
@@ -344,6 +348,9 @@ export class DecorView {
   readonly yerler: { cesme: THREE.Matrix4[]; oyun: THREE.Matrix4[] } = { cesme: [], oyun: [] };
   /** Çeşme ve oyun alanı (SORULAR 310): yakında ayrıntılı, uzakta sade biçim; aynı örnek kümesi. */
   private bicim = new Map<Model, { yakin: THREE.BufferGeometry; uzak: THREE.BufferGeometry }>();
+  /** Işık veren yerler (x, y, z sırayla) ve dokunun yenilenmesi gerekiyor mu (SORULAR 311). */
+  private lambaYer: number[] = [];
+  private lambaDegisti = true;
   private binaUzak = false;
   setUzak(uzak: boolean): void {
     this.binaUzak = uzak;
@@ -364,9 +371,12 @@ export class DecorView {
     if (near) this.suz();
     for (const [m, x] of this.meshes) x.visible = near && !this.gizli(m);
     this.headMat.color.copy(DARK).lerp(WARM, night);
-    this.glowMat.opacity = night * 0.35;
+    this.glowMat.opacity = night * (LAMBA.yumusak ? LAMBA.izGuc : LAMBA.eskiGuc);
+    const harita = haritaAcik(gfx.level);
+    if (harita && night > 0.01 && this.lambaDegisti) { this.lambaDegisti = false; lambaYaz(this.world.size, this.lambaYer); }
+    lambaGece(this.lambaDegisti ? 0 : night, gfx.level);
     const glow = this.meshes.get('isik');
-    if (glow) glow.visible = near && night > 0.05;
+    if (glow) glow.visible = near && night > 0.05 && !harita;
     // Plaj saati: sıcak aylarda gündüz insanlar yüzer ve güneşlenir (SORULAR 162)
     const beach = near && night < 0.3 && plajSaati(this.world.ay, hour, yagmur);
     for (const m of PLAJ_ESYA) { const x = this.meshes.get(m); if (x) x.visible = near && this.world.yazAcik; }
@@ -848,6 +858,11 @@ export class DecorView {
           break;
         }
       }
+    }
+    {
+      const kay = this.world.cag === '1900' ? 0 : 0.1, v = new THREE.Vector3();
+      const yer = (list.get('isik') ?? []).flatMap((x) => v.set(kay, 0, 0).applyMatrix4(x.m).toArray());
+      if (yer.length !== this.lambaYer.length || yer.some((q, n) => q !== this.lambaYer[n])) { this.lambaYer = yer; this.lambaDegisti = true; }
     }
     this.yerler.cesme = (list.get('cesme') ?? []).map((x) => x.m);
     this.yerler.oyun = (list.get('oyun') ?? []).map((x) => x.m);

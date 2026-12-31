@@ -1,6 +1,7 @@
 import { ARAZI_MEVSIM, agacMevsim, mevsimEkle } from './mevsimBoya';
 import type { Highlight } from './highlight';
 import * as THREE from 'three';
+import { lambaMalzeme } from './lambaIsik';
 import { smoothstep } from '../sim/math';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BOYA_INCE, BOYA_TUR, classifyTile, cornerHeight, DAG_ORMANI, fineView, heightAt, karBoyali, Tile, TreeKind, type Terrain } from '../sim/terrain';
@@ -490,6 +491,7 @@ export class TerrainView {
     for (const m of [this.treeMat, this.farTreeMat]) {
       m.onBeforeCompile = (sh) => { this.highlight?.inject(sh); agacMevsim(sh); };
       m.customProgramCacheKey = () => 'agac-mevsim';
+      lambaMalzeme(m); // uzak ağaçlar sahneye sonra girer
     }
     const landMat = this.landMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
     this.paintTex = paintTexture(t, null);
