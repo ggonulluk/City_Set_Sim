@@ -1,6 +1,6 @@
 # İtfaiye, polis ve belediye: daha güzel modeller (SORULAR 313)
 
-Durum: ✅ A-E onaylandı; itfaiye ve araç çıkışı yapıldı (2026-12-31). Polis ve belediye de yapıldı. Kalan: 1900 ve kırsal. Taslak: `docs/gorsel-itfaiye-taslak.png`, oyundaki hâli: `docs/gorsel-itfaiye.png`.
+Durum: ✅ A-E onaylandı; itfaiye ve araç çıkışı yapıldı (2026-12-31). Polis ve belediye de yapıldı. Kalan: 1900 ve kırsal (kullanıcı 2026-12-31: "1900 beklesin"; o açmadan başlanmaz). Taslak: `docs/gorsel-itfaiye-taslak.png`, oyundaki hâli: `docs/gorsel-itfaiye.png`.
 
 | Model | Bugün (üçgen) | Taslak (üçgen) | Yenilik |
 |---|---|---|---|
