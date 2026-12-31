@@ -5,7 +5,7 @@ import { cam, kirma } from './okulModel';
 import { kisi } from './pazarModel';
 
 /** Fırın, balıkçı ve benzincinin ayrıntılı modelleri (SORULAR 316). Uzakta aynı biçimin sadesi çizilir (`LOD.bina`). Biri false olursa o yapı eski hâline döner. */
-export const ESNAF_MODEL = { firin: true, balikci: true };
+export const ESNAF_MODEL = { firin: true, balikci: true, benzinci: true };
 
 const METAL = '#9aa3aa', KREM = '#f7efdf', TAHTA = '#b9834f';
 /** Çizgili eğik tente: arka kenarı y'de, öne doğru alçalır; ucunda etek. */
@@ -152,5 +152,80 @@ export function balikciUzak(): THREE.BufferGeometry {
   kayik(g, 0.66, 0.25, 0.13, tx, 0.05, -0.08, B, '#d8412f'); g.box(0.12, 0.1, 0.13, tx, 0.15, -0.16, B).box(0.15, 0.012, 0.17, tx, 0.25, -0.155, '#2f7fb8').panel(0.095, 0.045, tx, 0.19, -0.0925, '#2f4a5e').box(0.01, 0.25, 0.01, tx, 0.26, -0.2, '#8a5a3a');
   for (const x of [-0.42, 0.02]) g.box(0.016, 0.3, 0.016, x, 0.02, -0.4, '#7a5534'); g.box(0.44, 0.012, 0.01, -0.2, 0.305, -0.4, '#3f8a72').box(0.44, 0.012, 0.01, -0.2, 0.1, -0.375, '#3f8a72');
   g.box(0.11, 0.095, 0.08, 0.135, 0.02, 0.36, '#3f9fd0').box(0.045, 0.17, 0.03, -0.13, 0.02, 0.37, '#f2c230');
+  return g.build();
+}
+
+/** Duran otomobil: burnu +z. */
+const oto = (g: GeoBuilder, x: number, z: number, c: string) => {
+  g.box(0.155, 0.052, 0.34, x, 0.045, z, c).box(0.135, 0.052, 0.17, x, 0.097, z - 0.02, '#2f4a5e').box(0.125, 0.007, 0.15, x, 0.149, z - 0.02, c);
+  for (const s of [-1, 1]) { g.panel(0.03, 0.017, x + s * 0.055, 0.066, z + 0.1705, '#fff3c0', 1); g.box(0.028, 0.017, 0.004, x + s * 0.055, 0.066, z - 0.171, '#c0281c'); for (const q of [0.1, -0.1]) g.add(new THREE.CylinderGeometry(0.03, 0.03, 0.024, 9).rotateZ(Math.PI / 2).translate(x + s * 0.07, 0.05, z + q), '#26292d').add(new THREE.CircleGeometry(0.015, 7).rotateY((s * Math.PI) / 2).translate(x + s * 0.0825, 0.05, z + q), '#c4c8cc'); }
+};
+
+/** Benzinci: ışıklı saçak altında iki ada ve dört pompa, camlı market, oto yıkama, fiyat levhası. */
+export function benzinci(): THREE.BufferGeometry {
+  const g = new GeoBuilder().box(1.92, 0.59, 1.92, 0, -0.58, 0, '#a7a296').box(1.9, 0.02, 1.9, 0, 0, 0, '#7b8087'), K = '#d8402e', B = '#f7f8f8', BET = '#c9c5bb';
+  yer(g, 1.5, 0.92, -0.02, 0.0208, 0.36, '#c3bfb5'); for (const z of [0.05, 0.36, 0.67]) yer(g, 1.5, 0.005, -0.02, 0.0212, z, '#aba79d'); for (const x of [-0.4, 0.36]) yer(g, 0.005, 0.92, x, 0.0212, 0.36, '#aba79d');
+  // Saçak: dört direk, kırmızı kuşak, altında ışık bandı, üstünde kenar
+  const cz = 0.34, H = 0.6;
+  for (const x of [-0.36, 0.36]) for (const z of [0.12, 0.56]) g.box(0.045, H - 0.02, 0.045, x, 0.02, z, B).box(0.055, 0.1, 0.055, x, 0.055, z, K);
+  g.box(1.4, 0.03, 0.84, 0, H, cz, B).box(1.42, 0.095, 0.86, 0, H + 0.03, cz, K).box(1.36, 0.012, 0.8, 0, H + 0.125, cz, '#e6e8e8').box(1.426, 0.014, 0.866, 0, H + 0.03, cz, '#ffffff');
+  g.panel(1.4, 0.018, 0, H + 0.006, cz + 0.4205, '#fff1c4', 1); for (const s of [-1, 1]) g.add(new THREE.PlaneGeometry(0.84, 0.018).rotateY((s * Math.PI) / 2).translate(s * 0.7005, H + 0.015, cz), '#fff1c4', 1);
+  yazi(g, 'BENZİN', -0.06, H + 0.049, cz + 0.4335, 0.0125, '#ffffff'); for (const x of [-0.45, 0.4]) g.panel(0.24, 0.01, x, H + 0.075, cz + 0.4335, '#f2c230');
+  for (const x of [-0.4, 0, 0.4]) g.box(0.2, 0.03, 0.14, x, H + 0.137, cz - 0.12, '#c4c8cc');
+  // Adalar ve pompalar: ekran, tabanca, hortum
+  for (const x of [-0.36, 0.36]) {
+    g.box(0.15, 0.035, 0.66, x, 0.02, cz, BET).box(0.154, 0.012, 0.664, x, 0.045, cz, '#f2c230');
+    for (const z of [cz - 0.12, cz + 0.12]) {
+      g.box(0.085, 0.2, 0.07, x, 0.057, z, B).box(0.09, 0.05, 0.075, x, 0.257, z, K).box(0.088, 0.03, 0.073, x, 0.057, z, '#4a5056');
+      for (const s of [-1, 1]) {
+        const yan = (w: number, h: number, y: number, dz: number, c: string, gl = 0) => g.add(new THREE.PlaneGeometry(w, h).rotateY((s * Math.PI) / 2).translate(x + s * 0.0432, y, z + dz), c, gl);
+        yan(0.05, 0.036, 0.215, 0, '#26323a'); yan(0.036, 0.012, 0.22, 0, '#9df0b0', 1);
+        ['#3f9a4a', '#f2c230', '#2f6fe0'].forEach((c, k) => { yan(0.014, 0.03, 0.155, -0.02 + k * 0.02, '#26292d'); yan(0.012, 0.008, 0.18, -0.02 + k * 0.02, c); });
+        g.add(new THREE.TorusGeometry(0.034, 0.005, 4, 8, Math.PI).rotateZ(Math.PI).rotateY(Math.PI / 2).translate(x + s * 0.052, 0.135, z), '#26292d');
+      }
+    }
+  }
+  oto(g, 0.02, 0.36, '#2f7fc4'); oto(g, 0.6, 0.2, '#f2c230');
+  // Market: camlı ön, otomatik kapı, tabela, çatıda klima
+  const mx = -0.36, mz = -0.68, MZ = -0.45;
+  g.box(1.08, 0.38, 0.46, mx, 0.02, mz, B).box(1.1, 0.05, 0.48, mx, 0.02, mz, '#8d949a').box(1.12, 0.1, 0.5, mx, 0.36, mz, K).box(1.04, 0.012, 0.42, mx, 0.46, mz, '#dfe2e3');
+  cam(g, 0.4, 0.22, -0.62, 0.09, MZ, 0, '#6b7278', '#bfe0ee', 3); cam(g, 0.28, 0.22, 0.0, 0.09, MZ, 0, '#6b7278', '#bfe0ee', 2); cam(g, 0.2, 0.27, -0.28, 0.03, MZ, 0, '#6b7278', '#d9eef7', 1);
+  for (const x of [-0.76, -0.66, -0.56, -0.46, -0.06, 0.05]) g.panel(0.07, 0.05, x, 0.1, MZ + 0.0045, ['#e8823a', '#6fae4f', '#f2c230', '#4f9fc4'][Math.abs(Math.round(x * 50)) % 4]);
+  yazi(g, 'MARKET', mx, 0.375, mz + 0.2515, 0.0145, '#ffffff');
+  cam(g, 0.2, 0.14, -0.901, 0.18, -0.68, 3); g.box(0.16, 0.08, 0.14, -0.6, 0.47, -0.72, '#b9c0c4').box(0.12, 0.06, 0.12, -0.2, 0.47, -0.74, '#b9c0c4').add(new THREE.CircleGeometry(0.045, 10).rotateX(-Math.PI / 2).translate(-0.6, 0.551, -0.72), '#6b7278');
+  g.box(0.13, 0.13, 0.08, 0.02, 0.02, -0.39, '#4f9fc4').panel(0.1, 0.05, 0.02, 0.08, -0.3495, '#ffffff'); for (let k = 0; k < 3; k++) g.cylinder(0.02, 0.055, -0.72 + k * 0.045, 0.02, -0.4, ['#e8823a', '#3f7fbf', '#e8823a'][k], 7); // buz dolabı, tüpler
+  // Oto yıkama: iki ucu açık tünel, dönen fırçalar, ıslak zemin
+  const yx = 0.62;
+  yer(g, 0.36, 0.95, yx, 0.0214, -0.42, '#6b8494');
+  for (const s of [-1, 1]) g.box(0.045, 0.4, 0.5, yx + s * 0.225, 0.02, -0.66, '#4fb0d4').box(0.049, 0.05, 0.504, yx + s * 0.225, 0.02, -0.66, '#2f7fa8');
+  g.box(0.54, 0.08, 0.54, yx, 0.4, -0.66, B).box(0.545, 0.03, 0.545, yx, 0.425, -0.66, '#2f7fc4');
+  for (const s of [-1, 1]) for (let q = 0; q < 2; q++) { g.cylinder(0.05, 0.3, yx + s * 0.135, 0.05, -0.5 - q * 0.22, q ? '#f2c230' : '#e8412c', 9); for (let k = 0; k < 3; k++) g.cylinder(0.056, 0.02, yx + s * 0.135, 0.09 + k * 0.09, -0.5 - q * 0.22, q ? '#e0a818' : '#c0301f', 9); }
+  for (const [x, y, r] of [[-0.12, 0.455, 0.022], [-0.06, 0.448, 0.015], [0.1, 0.452, 0.019], [0.02, 0.458, 0.012]]) g.add(new THREE.CircleGeometry(r, 10).translate(yx + x, y - 0.012, -0.3865), '#bfe6f5');
+  // Fiyat levhası, hava ve su, depo kapakları, ok, çalılar
+  const tx = 0.84, tz = 0.82;
+  g.box(0.03, 0.4, 0.03, tx - 0.07, 0.02, tz, METAL).box(0.03, 0.4, 0.03, tx + 0.03, 0.02, tz, METAL).box(0.19, 0.56, 0.05, tx - 0.02, 0.42, tz, B).box(0.194, 0.13, 0.054, tx - 0.02, 0.86, tz, K);
+  g.box(0.045, 0.06, 0.004, tx - 0.03, 0.892, tz + 0.028, '#ffffff').box(0.03, 0.02, 0.005, tx - 0.03, 0.925, tz + 0.029, K).box(0.01, 0.045, 0.004, tx + 0.008, 0.9, tz + 0.028, '#ffffff');
+  for (let k = 0; k < 4; k++) { g.panel(0.16, 0.075, tx - 0.02, 0.45 + k * 0.1, tz + 0.0255, '#26323a').panel(0.035, 0.05, tx - 0.07, 0.4625 + k * 0.1, tz + 0.026, ['#3f9a4a', '#f2c230', '#2f6fe0', '#e8823a'][k]); for (let q = 0; q < 3; q++) g.panel(0.018, 0.035, tx - 0.028 + q * 0.028, 0.47 + k * 0.1, tz + 0.026, '#ffd76a', 1); }
+  g.box(0.07, 0.17, 0.06, -0.86, 0.02, 0.0, '#2f7fc4').panel(0.045, 0.045, -0.86, 0.12, 0.0305, '#ffffff').add(new THREE.TorusGeometry(0.028, 0.006, 4, 9).translate(-0.86, 0.08, 0.034), '#26292d');
+  for (const z of [0.3, 0.42, 0.54]) g.add(new THREE.CircleGeometry(0.035, 10).rotateX(-Math.PI / 2).translate(-0.86, 0.0215, z), '#8d949a');
+  for (const x of [-0.6, 0.0]) { yer(g, 0.022, 0.09, x, 0.0218, 0.84, '#f4f4f0'); g.add(new THREE.CircleGeometry(0.04, 3).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2).translate(x, 0.0219, 0.785), '#f4f4f0'); }
+  g.box(0.3, 0.035, 0.1, 0.72, 0.02, tz, BET).box(0.1, 0.035, 0.5, -0.88, 0.02, 0.68, BET); for (let k = 0; k < 4; k++) g.add(new THREE.IcosahedronGeometry(0.055, 0).translate(-0.88, 0.085, 0.5 + k * 0.12), k % 2 ? '#4f9a3c' : '#62b04a'); g.add(new THREE.IcosahedronGeometry(0.05, 0).translate(0.63, 0.08, tz), '#4f9a3c');
+  kisi(g, -0.19, 0.5, '#d8402e', '#d8402e', 1.2, false);
+  return g.build();
+}
+
+/** Benzincinin uzak hâli: aynı saçak, pompalar, market, oto yıkama, levha ve arabalar. */
+export function benzinciUzak(): THREE.BufferGeometry {
+  const g = new GeoBuilder().box(1.92, 0.59, 1.92, 0, -0.58, 0, '#a7a296').box(1.9, 0.02, 1.9, 0, 0, 0, '#7b8087'), K = '#d8402e', B = '#f7f8f8', cz = 0.34, H = 0.6, yx = 0.62, tx = 0.82, tz = 0.82;
+  yer(g, 1.5, 0.92, -0.02, 0.0225, 0.36, '#c3bfb5'); yer(g, 0.36, 0.95, yx, 0.025, -0.42, '#6b8494');
+  for (const x of [-0.36, 0.36]) { g.box(0.15, 0.035, 0.66, x, 0.02, cz, '#f2c230'); for (const z of [0.12, 0.56]) g.box(0.045, H - 0.02, 0.045, x, 0.02, z, B); for (const z of [cz - 0.12, cz + 0.12]) g.box(0.085, 0.2, 0.07, x, 0.057, z, B).box(0.09, 0.05, 0.075, x, 0.257, z, K); }
+  g.box(1.4, 0.03, 0.84, 0, H, cz, B).box(1.42, 0.095, 0.86, 0, H + 0.03, cz, K).box(1.36, 0.012, 0.8, 0, H + 0.125, cz, '#e6e8e8').panel(1.4, 0.018, 0, H + 0.006, cz + 0.4215, '#fff1c4', 1).panel(0.28, 0.055, -0.06, H + 0.05, cz + 0.4325, '#ffffff');
+  for (const s of [-1, 1]) g.add(new THREE.PlaneGeometry(0.84, 0.018).rotateY((s * Math.PI) / 2).translate(s * 0.7015, H + 0.015, cz), '#fff1c4', 1);
+  for (const [x, z, c] of [[0.02, 0.36, '#2f7fc4'], [0.6, 0.2, '#f2c230']] as const) g.box(0.155, 0.07, 0.34, x, 0.027, z, c).box(0.135, 0.052, 0.17, x, 0.097, z - 0.02, '#2f4a5e').box(0.125, 0.007, 0.15, x, 0.149, z - 0.02, c);
+  g.box(1.08, 0.38, 0.46, -0.36, 0.02, -0.68, B).box(1.12, 0.1, 0.5, -0.36, 0.36, -0.68, K).box(1.04, 0.012, 0.42, -0.36, 0.46, -0.68, '#dfe2e3').box(0.16, 0.08, 0.14, -0.6, 0.47, -0.72, '#b9c0c4').box(0.12, 0.06, 0.12, -0.2, 0.47, -0.74, '#b9c0c4');
+  cam(g, 0.96, 0.24, -0.36, 0.06, -0.449, 0, null, '#bfe0ee'); cam(g, 0.2, 0.14, -0.901, 0.18, -0.68, 3, null);
+  for (const s of [-1, 1]) g.box(0.045, 0.4, 0.5, yx + s * 0.225, 0.02, -0.66, '#4fb0d4').box(0.09, 0.3, 0.09, yx + s * 0.135, 0.05, -0.5, '#e8412c'); g.box(0.54, 0.08, 0.54, yx, 0.4, -0.66, B).box(0.545, 0.03, 0.545, yx, 0.425, -0.66, '#2f7fc4');
+  g.box(0.1, 0.4, 0.03, tx, 0.02, tz, METAL).box(0.19, 0.56, 0.05, tx, 0.42, tz, B).box(0.194, 0.13, 0.054, tx, 0.86, tz, K).panel(0.16, 0.37, tx, 0.45, tz + 0.0265, '#26323a').panel(0.07, 0.32, tx + 0.025, 0.475, tz + 0.028, '#ffd76a', 1);
+  g.box(0.1, 0.035, 0.5, -0.88, 0.02, 0.68, '#c9c5bb').box(0.09, 0.09, 0.44, -0.88, 0.05, 0.68, '#4f9a3c').box(0.07, 0.17, 0.06, -0.86, 0.02, 0.0, '#2f7fc4').box(0.05, 0.18, 0.035, -0.19, 0.02, 0.5, K);
   return g.build();
 }
