@@ -1330,3 +1330,7 @@ Taslakta pazar 1.272 üçgenden 4.412'ye çıktı ama kare süresi ölçülebili
 ## 508. Uzaktaki şey neden daha sade çizilir?
 
 Bahçenin iki modeli var: yakında 4.044, uzakta 616 üçgen. Uzaktan bakınca bir elma ekranda bir noktadan küçük kalır; onu ayrıntılı çizmek hem boşa emektir hem de titremeye yol açar. Oyunlar bu yüzden aynı nesnenin birkaç ayrıntı düzeyini saklar (LOD, ayrıntı düzeyi). İşin püf noktası iki modelin boyunun, renginin ve yerinin aynı olmasıdır; o zaman geçiş göze batmaz.
+
+## 509. Tanıdık ayrıntı, çok ayrıntıdan iyidir
+
+Bir yapının ne olduğunu üçgen sayısı değil, tanıdık birkaç işaret anlatır: okulda saat, bayrak ve basket potası; hastanede H levhası, acil kapısı ve ambulans. Tasarımda buna siluet ve ipucu denir. Önce "bunu görmeden de okul derdim" dedirten üç dört parçayı seçmek, sonra kalan bütçeyi pencereye ve bahçeye harcamak iyi bir sıradır.
