@@ -31,6 +31,8 @@ export interface MapSettings {
   yalnizBuyuk?: boolean;
   /** Denizsiz şehir: çaydan yük gemisi geçmez, liman kurulmaz; ince çay normal boyda da kopmadan çizilir. */
   denizsiz?: boolean;
+  /** Deniz tek kenara açılıyor (SORULAR 317): gemi körfeze girer, içeride döner, aynı kenardan çıkar. */
+  korfez?: boolean;
 }
 
 /** Türkiye şehir haritaları (SORULAR 254). `acik: false`: yeni şehirler listeden çıkar, İstanbul eski yerinde durur (kayıtlı şehirler yine açılır). */
@@ -42,7 +44,7 @@ export const HARITALAR: Record<MapType, MapSettings> = {
   ada: { ad: 'Ada', ikon: '🏝️', aciklama: 'Her yer deniz. Yerini iyi kullan!', dagYaricap: 0.3, dagYukseklik: 0.7, gol: 0.4, ada: true, orman: 0.15 },
   dag: { ad: 'Dağ köyü', ikon: '⛰️', aciklama: 'Yüksek dağlar ve ormanlar. Yollar zorlu.', dagYaricap: 0.6, dagYukseklik: 1.25, gol: 0.8, ada: false, orman: 0.05 },
   istanbul: { ad: 'İstanbul', ikon: '🌉', aciklama: 'Gerçek İstanbul: Boğaz, Haliç, tarihî yarımada, Üsküdar.', dagYaricap: 0, dagYukseklik: 0, gol: 0, ada: false, orman: 0.35, gercek: true, ormanKuzey: -0.3, turkiye: true },
-  izmir: { ad: 'İzmir', ikon: '⛵', aciklama: 'Gerçek İzmir: körfez, Konak, Karşıyaka ve çevresindeki dağlar.', dagYaricap: 0, dagYukseklik: 0, gol: 0, ada: false, orman: 0.25, gercek: true, turkiye: true, yalnizBuyuk: true },
+  izmir: { korfez: true, ad: 'İzmir', ikon: '⛵', aciklama: 'Gerçek İzmir: körfez, Konak, Karşıyaka ve çevresindeki dağlar.', dagYaricap: 0, dagYukseklik: 0, gol: 0, ada: false, orman: 0.25, gercek: true, turkiye: true, yalnizBuyuk: true },
   ankara: { ad: 'Ankara', ikon: '🏛️', aciklama: 'Gerçek Ankara: denizsiz bozkır. Ankara Çayı, Mogan ve Eymir gölleri, Elmadağ.', dagYaricap: 0, dagYukseklik: 0, gol: 0, ada: false, orman: 0.45, dagOrman: 0.22, gercek: true, turkiye: true, denizsiz: true },
   ozel: { ad: 'Kendi haritam', ikon: '✏️', aciklama: 'Dağları, gölleri, ormanları sen çiz!', dagYaricap: 0, dagYukseklik: 0, gol: 0, ada: false, orman: 1 },
 };

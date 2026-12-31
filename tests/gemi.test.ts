@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { HARITALAR } from '../src/data/haritalar';
 import { World } from '../src/sim/world';
 import { GEMI, GEMI_METIN } from '../src/data/gemi';
 
@@ -60,5 +61,28 @@ describe('ticaret gemileri (Not 74)', () => {
     saatler(w, GEMI.aralikSaat + 40);
     const y = World.fromSave(JSON.parse(JSON.stringify(w.toSave())));
     expect(y.gemiHaber.ilk).toBe(true);
+  });
+});
+
+describe('Körfezde gemi (SORULAR 317)', () => {
+  it.each([96, 128])('İzmir (%i): gemi batıdan girer, içeride döner, batıdan çıkar; liman kurulur', (N) => {
+    const w = new World(1, N, { map: 'izmir' });
+    w.gemi.guncelle(w);
+    const yol = w.gemi.yol!;
+    expect(yol).not.toBeNull();
+    expect([yol[0] % N, yol[yol.length - 1] % N]).toEqual([0, 0]);
+    expect(Math.max(...yol.map((k) => k % N))).toBeGreaterThan(N * 0.45); // körfezin içine kadar
+    expect(yol.length - new Set(yol).size).toBeLessThan(yol.length * 0.1); // dönüş gelişin üstünden değil
+    expect(yol.every((k, x) => !x || Math.abs((k % N) - (yol[x - 1] % N)) + Math.abs(Math.floor(k / N) - Math.floor(yol[x - 1] / N)) === 1)).toBe(true);
+    const yer: [number, number][] = [];
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (!w.serviceWhy(i, j, 'liman')) yer.push([i, j]);
+    expect(yer.length).toBeGreaterThan(10);
+    w.rekor = 5000; w.money = 1e6;
+    const [i, j] = yer.reduce((a, b) => (b[0] > a[0] ? b : a));
+    expect(w.placeService(i, j, 'liman')).toBe(true);
+    expect(w.gemi.limanlar(w).length).toBe(1);
+  });
+  it('körfez bayrağı olmayan haritalarda gemi yolu değişmez', () => {
+    expect(Object.entries(HARITALAR).filter(([, h]) => h.korfez).map(([id]) => id)).toEqual(['izmir']);
   });
 });

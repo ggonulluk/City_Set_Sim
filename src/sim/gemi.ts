@@ -96,6 +96,32 @@ export function gemiYolu(genisler: Uint8Array | Uint8Array[], N: number): number
   return null;
 }
 
+/**
+ * Körfez yolu (SORULAR 317): deniz yalnızca bir kenara açılıyorsa gemi oradan girer, geniş suyun en iç noktasında döner,
+ * gelişinin yanından geçerek aynı kenardan çıkar. Kenarlar arası yol varsa kullanılmaz. Yoksa null.
+ */
+export function korfezYolu(genis: Uint8Array, N: number): number[] | null {
+  const parca = parcalar(genis, N), kiyi = new Map<number, number[]>();
+  for (let k = 0; k < N * N; k++) { const e = kenar(k % N, Math.floor(k / N), N); if (genis[k] && e >= 0) { const id = parca[k] * 4 + e; kiyi.set(id, [...(kiyi.get(id) ?? []), k]); } }
+  const L = [...kiyi.values()].sort((a, b) => b.length - a.length)[0];
+  if (!L) return null;
+  const gec = (k: number) => genis[k] === 1, u = new Int32Array(N * N).fill(-1), q = [...L];
+  for (const k of L) u[k] = 0;
+  for (let h = 0; h < q.length; h++) { const k = q[h], i = k % N; for (const n of [i ? k - 1 : -1, i < N - 1 ? k + 1 : -1, k - N, k + N]) if (n >= 0 && n < N * N && gec(n) && u[n] < 0) { u[n] = u[k] + 1; q.push(n); } }
+  const ic = q[q.length - 1], giris = L[Math.floor(L.length / 3)], cikis = L[Math.floor((L.length * 2) / 3)];
+  const git = suYolu(N, gec, [giris], (k) => k === ic);
+  if (!git || git.length < GEMI.enKisa) return null;
+  // Dönüş gelişin üstünden geçmesin; dar yerde mecbursa geçer
+  const uzak = (a: number, b: number) => Math.max(Math.abs((a % N) - (b % N)), Math.abs(Math.floor(a / N) - Math.floor(b / N)));
+  for (const ara of [2, 1, 0]) {
+    const yakin = new Uint8Array(N * N);
+    if (ara) for (const k of git) if (uzak(k, ic) > ara) for (let y = 1 - ara; y < ara; y++) for (let x = 1 - ara; x < ara; x++) { const i = (k % N) + x, j = Math.floor(k / N) + y; if (i >= 0 && j >= 0 && i < N && j < N) yakin[j * N + i] = 1; }
+    const don = suYolu(N, (k) => gec(k) && !yakin[k], [ic], (k) => k === cikis);
+    if (don) return [...git, ...don.slice(1)];
+  }
+  return null;
+}
+
 /** Gemi yolunun bağlı olduğu su (gemi yolundan bütün su karelerine yayılır; limanın yanında bu su olmalı). */
 export function yolSuyu(t: Terrain, N: number, yol: number[], dolu: (k: number) => boolean): Uint8Array {
   const s = new Uint8Array(N * N), q = [...yol];
@@ -161,6 +187,7 @@ export class GemiTrafik {
     const N = w.size, dolu = (k: number) => !!w.buildingAt(k % N, Math.floor(k / N)) || !!w.tekneVar?.(k);
     // Önce geniş sudan (gemi kıyıya sürtünmesin); bulunmazsa dar sudan (Boğaz bazı yerde dar)
     this.yol = w.map && HARITALAR[w.map].denizsiz ? null : gemiYolu([genisSu(w.terrain, N, dolu), genisSu(w.terrain, N, dolu, 0)], N);
+    if (!this.yol && w.map && HARITALAR[w.map].korfez) this.yol = korfezYolu(genisSu(w.terrain, N, dolu), N);
     this.su = this.yol ? yolSuyu(w.terrain, N, this.yol, dolu) : null;
     // Yol değişti: yolu artık olmayan gemiler kaldırılır (yeni gemi az sonra gelir)
     this.gemiler = this.gemiler.filter((g) => g.yol.every((k) => !dolu(k) && tileAt(w.terrain, k % N, Math.floor(k / N)) === Tile.Water));
