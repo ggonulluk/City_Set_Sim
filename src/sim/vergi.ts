@@ -22,6 +22,10 @@ export interface ButceGun {
   yardim: number; yardimDonus: number;
   /** Teşvik: dükkânların ve fabrikaların iş yeri vergisi (fabrikada dışarı satış içinde) ve bunlardan vazgeçilen. */
   sektor: Record<2 | 3, number>; tesvik: number;
+  /** Satılan arsaların altyapı payı (SORULAR 315). */
+  arsa: number;
+  /** Kişi ya da iş başına aylık vergi: ev, dükkân, fabrika. */
+  birim: number[];
   /** Net eksiyse en büyük neden. */
   neden: ButceNedenId | null;
 }

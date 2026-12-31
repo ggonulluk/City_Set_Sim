@@ -12,8 +12,8 @@ export const RAPOR = {
 };
 
 export type KalemId =
-  | 'vergi' | 'calisan' | 'isyeri' | 'alisveris' | 'disSatis' | 'indirim' | 'turizm' | 'kargo' | 'gemi' | 'ucus' | 'gise' | 'pazar' | 'takim' | 'bagis' | 'devlet' | 'hibe' | 'faiz' | 'sartli' | 'destek' | 'kredi'
-  | 'bSu' | 'bOkul' | 'bGuvenlik' | 'bGida' | 'bMahalle' | 'bEglence' | 'yol' | 'yenileme' | 'ithalat' | 'yardim' | 'tesvik' | 'otobus' | 'yapim' | 'takimDestek' | 'uydu' | 'cekici' | 'taksit';
+  | 'vergi' | 'calisan' | 'isyeri' | 'alisveris' | 'disSatis' | 'indirim' | 'turizm' | 'kargo' | 'gemi' | 'ucus' | 'gise' | 'pazar' | 'takim' | 'bagis' | 'devlet' | 'hibe' | 'faiz' | 'sartli' | 'arsaSatis' | 'destek' | 'kredi'
+  | 'bSu' | 'bOkul' | 'bGuvenlik' | 'bGida' | 'bMahalle' | 'bEglence' | 'yol' | 'yenileme' | 'ithalat' | 'yardim' | 'tesvik' | 'arsa' | 'arsaAlis' | 'otobus' | 'yapim' | 'takimDestek' | 'uydu' | 'cekici' | 'taksit';
 
 export interface Kalem { ikon: string; ad: string; gider?: true }
 
@@ -36,6 +36,7 @@ export const KALEMLER: Record<KalemId, Kalem> = {
   hibe: { ikon: '🏅', ad: 'Başarı hibesi' },
   faiz: { ikon: '🐷', ad: 'Birikim faizi' },
   sartli: { ikon: '🏛️', ad: 'Devletin yapı desteği' },
+  arsaSatis: { ikon: '🏷️', ad: 'Arsa satışı' },
   destek: { ikon: '🤝', ad: 'Belediye desteği' },
   kredi: { ikon: '🏦', ad: 'Alınan kredi' },
   bSu: { ikon: '💧', ad: 'Su ve elektrik', gider: true },
@@ -47,6 +48,8 @@ export const KALEMLER: Record<KalemId, Kalem> = {
   yol: { ikon: '🛣️', ad: 'Yol bakımı', gider: true },
   yenileme: { ikon: '🔧', ad: 'Yenileme payı', gider: true },
   ithalat: { ikon: '🚚', ad: 'Dışarıdan alınan', gider: true },
+  arsa: { ikon: '🏗️', ad: 'Satılan arsaların altyapısı', gider: true },
+  arsaAlis: { ikon: '🏛️', ad: 'Geri alınan arsa', gider: true },
   tesvik: { ikon: '🏷️', ad: 'Teşvik indirimi', gider: true },
   yardim: { ikon: '🤝', ad: 'Sosyal yardım', gider: true },
   otobus: { ikon: '🚌', ad: 'Otobüsler', gider: true },
@@ -99,6 +102,7 @@ export const RAPOR_METIN = {
     hibe: 'Bu ay başarı hibesi geldi.',
     faiz: 'En büyük gelirin birikim faizinden.',
     sartli: 'Bu ay devlet, yaptığın yapının yarısını ödedi.',
+    arsaSatis: 'Bu ay arsa sattın. Üstüne kurulan yapının altyapısını her ay ödeyeceksin.',
     destek: 'Bu ay belediye destek verdi.',
     kredi: 'Bu ay kredi aldın. Onu taksitlerle geri ödeyeceksin.',
   } as Record<string, string>,
@@ -113,6 +117,8 @@ export const RAPOR_METIN = {
     yenileme: 'En büyük giderin yenileme payı: eskiyen yollar ve yapılar onarılıyor.',
     ithalat: 'En büyük giderin dışarıdan alınan mallar.',
     tesvik: 'En büyük giderin teşvik için vazgeçtiğin vergi.',
+    arsa: 'En büyük giderin sattığın arsaların yolu ve altyapısı.',
+    arsaAlis: 'Bu ay sattığın bir arsayı geri aldın.',
     yardim: 'En büyük giderin sosyal yardım.',
     otobus: 'En büyük giderin otobüsler.',
     yapim: 'En büyük giderin yeni yapılar: şehrin büyüyor!',

@@ -50,8 +50,11 @@ export class GeriAl {
   undo(cur: World): World | null {
     const top = this.stack.pop();
     if (!top) return null;
-    if (top.kurulan) this.say?.(top.kurulan, -1, top.gun);
     const d = JSON.parse(top.snap) as SaveData;
+    // SORULAR 315: satış ya da geri almadan önceki adımlara dönülmez: arsa boşalır, parası kasada kalırdı
+    const nolar = (d.arsa?.slice(3) as number[][] | undefined ?? []).map((a) => a[0]).join(), simdi = cur.arsalar.map((a) => a.no).join();
+    if (nolar !== simdi || (d.arsa?.[2] ?? 0) !== cur.arsaSon) { this.clear(); return null; }
+    if (top.kurulan) this.say?.(top.kurulan, -1, top.gun);
     const w = World.fromSave(d);
     // Oyun türü bir kurma adımı değildir: geri alınca değişmez (SORULAR 211)
     w.mode = cur.mode; w.duran = cur.duran; w.rekor = Math.max(w.rekor, cur.rekor);
@@ -83,6 +86,7 @@ export class GeriAl {
     if (cur.yardim) w.yardimSec(cur.yardim);
     w.tick = cur.tick;
     w.destekDevral(cur);
+    w.arsaDevral(cur);
     w.ticaretDevral(cur); // bekleyen mal ve alım kararı da (SORULAR 255)
     w.gelisDevral(cur); // SORULAR 294
     w.durakGoren = cur.durakGoren; // görülen durak kartı yeniden çıkmaz

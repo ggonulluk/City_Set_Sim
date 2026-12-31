@@ -1306,3 +1306,7 @@ Kesintinin nerede olduğu oyunda tek bir listede yazar. Evler, stadyum ışıkla
 ## 502. Aynı para, erken gelirse daha değerlidir
 
 Deneme şehrine 24. ayda verilen 3.000 altın, iki yıl sonra nüfusu üçte birden fazla artırdı. Para tek başına çoğalmadı: okula ve su kulesine dönüştü, onlar yeni aileler getirdi, aileler vergi verdi. Ekonomide buna paranın zaman değeri denir. Kredi faizinin nedeni de budur: bugünkü para, yarınki aynı paradan daha çok iş görür.
+
+## 503. İyi bir seçimin tek bir doğru cevabı olmaz
+
+Oyuna iki seçenek koymak yetmez. Biri her durumda daha iyiyse ortada karar yoktur, yalnızca bulunacak bir cevap vardır; tasarımcılar buna baskın strateji der. Bunu anlamanın yolu denemek değil saymaktır: yüzlerce yerde iki seçeneği yan yana hesaplayıp hangisinin kaç kez kazandığına bakarız. İlk kuralda sayı sıfırdı. Bedeli yere, döneme ve şehrin doluluğuna bağlayınca cevap da değişmeye başladı.

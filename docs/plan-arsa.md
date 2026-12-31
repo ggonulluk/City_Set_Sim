@@ -1,6 +1,6 @@
 # Arsa satışı: bugün para, yarın yük (SORULAR 315)
 
-**Durum (2026-12-31): plan, ölçüm ve taslak. Kod yok, A-J onay bekliyor.** Taslak: `docs/gorsel-arsa-taslak.png`.
+**Durum (2026-12-31): A-J onaylandı. 1. adım (kurallar, kilitler, kayıt, ölçüm) kodda; ekranda henüz görünmez. Ölçümle değişen kurallar en alttaki "1. adımın sonucu" bölümünde: çelişirse orası geçerlidir.** Taslak: `docs/gorsel-arsa-taslak.png`.
 
 ## Fikir
 Oyuncu boş bir yeri parselleyip satar, parasını hemen alır. O arsada söz hakkını yitirir: alıcı istediğini kurar, şehir yükünü taşır. İsterse sonra bugünkü bedeliyle geri alır (kamulaştırma). Yalnızca simülasyon, 12+ ve gerçek ekonomi.
@@ -83,3 +83,36 @@ Sitenin kurulduğu anda: gelir +407 ile +522, gider +142 ile +167, su +285 ile +
 4. Kamulaştırma kartı, bütçe raporu satırı, karne satırı.
 
 1. adımdan sonra ölçüm sonucu kullanıcıya gösterilir; ölçüt tutmazsa 2. adıma geçilmez.
+
+## 1. adımın sonucu (2026-12-31)
+
+Kullanıcının sorusu: "Bekletecek alıcıya satmak, her ay gider ödemekten daha mı avantajlı? Fırsat maliyeti ve o anki kent durumuna göre değişen bir tercih olmalı." Haklıydı: ilk kuralda satılabilir yerlerin %0'ında kuran alıcı daha iyiydi, seçim yoktu.
+
+**Değişen kurallar**
+
+| Karar | Önce | Şimdi | Neden (ölçüm) |
+|---|---|---|---|
+| C | Aynı anda 6 arsa | **4** | 6 arsa satan şehir her tohumda battı (60. ayda ayda 2.000-3.000 🪙 açık) |
+| E, fiyat | Bekleten %10 çok verir | **Bekleten az verir:** kuranın %80'i; canlı dönemde %95'i, durgunda %65'i | Parasını bağlayan alıcı pazarlık eder. Eski kuralda canlıda satıp durgunda geri almak da kârlıydı |
+| E, bedel | Yalnızca mutluluk | **Çevredeki yapıların (6 kare) vergisi %30 azalır + kare başına 5 🪙 çit ve temizlik + refah en çok −3** | Kalabalık yerde pahalı, kenarda ucuz |
+| F | Bedelin %10'u, vergi geri alınır | **Kare başına 22-60 🪙 altyapı payı; vergisi gerçekten gelir** | Bedele bağlı yük, ucuz kenar arsasını bedava kazanç yapıyordu |
+
+Altyapı payı şehrin durumuna bağlıdır: su ve elektrik doldukça, hizmet bekleyen bina çoğaldıkça 22'den 60'a çıkar; şehrin kenarında %25 fazladır. Yapının vergisi de duruma bağlıdır: şehirde boş iş varsa gelenler çok, yoksa az vergi getirir. Oyuncu su kulesi ya da okul kurunca satılmış arsanın yükü de hafifler.
+
+**Hangi alıcı ne zaman?** (24 ay sonunda kasada kalan; tohum 7 ve 11, 56-88. aylar, her seferinde 173-237 yer)
+- Kuran, yerlerin %2 ile %28'inde daha iyi. Payı canlı dönemde ve merkeze yakın, çevresi dolu yerlerde artıyor.
+- Kenarda, durgunda ya da altyapı dolduğunda bekleten daha az zarar ettiriyor.
+- 24 ay sonunda çoğu yerde ikisi de eksi: satış, bugün acil paraya ihtiyaç varsa ya da o parayla hemen gelir getiren bir şey kurulacaksa anlamlı. Fırsat maliyeti dersi budur.
+
+**Ölçüt J (60 ay, hep kuran alıcıya 4 arsa, satmayana göre fark)**
+
+| | 24. ay kasa | 60. ay kasa |
+|---|---|---|
+| Tohum 7 | −1.316 | −3.678 |
+| Tohum 11 | +12.061 | +5.357 |
+
+Ortalama 2. yılda önde, 5. yılda başa başa yakın. **Kesin değil:** iki tohum ve tek şehirler; yolu değişen şehrin kasası kendiliğinden ±10.000 oynuyor. Hep bekletene satan şehir (tohum 11) 60. ayda 22.600, duruma göre seçen 23.900 geride kaldı: **24 aylık hesaba göre seçmek uzun vadede kazandırmadı.** Bu yüzden kart "en iyisi bu" demeyecek; iki seçeneğin bugün ve her ay tutarını yan yana gösterecek.
+
+**Plandan sapma:** Geri Al satıştan önceki adımlara dönmez (satış listeyi kapatır). Dönseydi kendi arsanın üstünde kalkmış yapılar geri gelirdi. Satıştan sonraki adımlar geri alınır, arsa ve ödenen para korunur.
+
+**Kart taslağı eskidi:** taslaktaki tutarlar eski kurala göre; 2. adımda yeni kuralla yeniden çizilir.
