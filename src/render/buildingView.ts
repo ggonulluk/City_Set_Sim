@@ -18,6 +18,7 @@ import { BAYRAK, GeoBuilder } from './geo';
 import { kanat } from './tekne';
 import { BAHCE_MEVSIM, bahceHali } from '../data/mevsim';
 import { PAZAR_MODEL, bahce as bahceYakin, bahceUzak, pazar as pazarYakin, pazarKapali, pazarUzak } from './pazarModel';
+import { OKUL_MODEL, hastane as hastaneYakin, hastaneUzak, okul as okulYakin, okulUzak } from './okulModel';
 import { PARK_MODEL, park as parkYakin } from './parkModel';
 import { KOY_MODEL, cami as camiYakin, ciftlik as ciftlikYakin, suru, tarla as tarlaYakin } from './koyModel';
 import { CEVRE_PENCERE, cevrePencere } from './cevrePencere';
@@ -2885,6 +2886,8 @@ if (PARK_MODEL.park) ayrintili('hizmet-park', parkYakin);
 if (KAMU_MODEL.itfaiye) ayrintili('hizmet-itfaiye', itfaiyeYakin);
 if (KAMU_MODEL.polis) ayrintili('hizmet-polis', polisYakin);
 if (KAMU_MODEL.belediye) ayrintili('hizmet-belediye', belediyeYakin);
+if (OKUL_MODEL.okul) ayrintili('hizmet-okul', okulYakin, okulUzak);
+if (OKUL_MODEL.hastane) ayrintili('hizmet-hastane', hastaneYakin, hastaneUzak);
 if (PAZAR_MODEL.bahce) {
   ayrintili('hizmet-bahce', () => bahceYakin(), () => bahceUzak());
   if (BAHCE_MEVSIM.acik) for (const h of ['cicek', 'kis'] as const) ayrintili(`hizmet-bahce@${h}`, () => bahceYakin(h), () => bahceUzak(h));

@@ -12,21 +12,21 @@ export const ITFAIYE_ARAC: readonly (readonly [number, number])[] = [[-0.62, 0.0
 
 const KIR = '#d2402e', KOYU = '#8e2a1f', KREM = '#efe9dc', BETON = '#c3beb3', ASFALT = '#6a6f76', SARI = '#f2c230', CAM = '#8fc1de', METAL = '#9aa3aa', IC = '#d9d3c4';
 type V = [number, number, number];
-const cubuk = (g: GeoBuilder, a: V, b: V, r: number, c: string, n = 5) => {
+export const cubuk = (g: GeoBuilder, a: V, b: V, r: number, c: string, n = 5) => {
   const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
   g.add(new THREE.CylinderGeometry(r, r, d.length(), n, 1).applyQuaternion(q).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), c);
 };
 /** Yandan bakan pencere: +x yüzü. */
 const yanPanel = (g: GeoBuilder, w: number, h: number, x: number, y: number, z: number, c: string, glow = 0) => g.add(new THREE.PlaneGeometry(w, h).rotateY(Math.PI / 2).translate(x, y + h / 2, z), c, glow);
-const yer = (g: GeoBuilder, w: number, d: number, x: number, y: number, z: number, c: string, a = 0) => g.add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).rotateY(a).translate(x, y, z), c);
+export const yer = (g: GeoBuilder, w: number, d: number, x: number, y: number, z: number, c: string, a = 0) => g.add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).rotateY(a).translate(x, y, z), c);
 /** 3 x 5 noktalı harfler; yan yana noktalar tek şerit olur. */
-const HARF: Record<string, string[]> = { I: ['010', '000', '010', '010', '010', '010'], T: ['000', '111', '010', '010', '010', '010'], F: ['000', '111', '100', '110', '100', '100'], A: ['000', '010', '101', '111', '101', '101'], Y: ['000', '101', '101', '010', '010', '010'], E: ['000', '111', '100', '110', '100', '111'], P: ['000', '111', '101', '111', '100', '100'], O: ['000', '111', '101', '101', '101', '111'], L: ['000', '100', '100', '100', '100', '111'], S: ['000', '111', '100', '111', '001', '111'], B: ['000', '110', '101', '110', '101', '110'], D: ['000', '110', '101', '101', '101', '110'] };
-const yazi = (g: GeoBuilder, s: string, x: number, y: number, z: number, p: number, c: string) => {
+const HARF: Record<string, string[]> = { K: ['000', '101', '101', '110', '101', '101'], U: ['000', '101', '101', '101', '101', '111'], H: ['000', '101', '101', '111', '101', '101'], N: ['000', '111', '101', '101', '101', '101'], C: ['000', '111', '100', '100', '100', '111'], I: ['010', '000', '010', '010', '010', '010'], T: ['000', '111', '010', '010', '010', '010'], F: ['000', '111', '100', '110', '100', '100'], A: ['000', '010', '101', '111', '101', '101'], Y: ['000', '101', '101', '010', '010', '010'], E: ['000', '111', '100', '110', '100', '111'], P: ['000', '111', '101', '111', '100', '100'], O: ['000', '111', '101', '101', '101', '111'], L: ['000', '100', '100', '100', '100', '111'], S: ['000', '111', '100', '111', '001', '111'], B: ['000', '110', '101', '110', '101', '110'], D: ['000', '110', '101', '101', '101', '110'] };
+export const yazi = (g: GeoBuilder, s: string, x: number, y: number, z: number, p: number, c: string) => {
   const w = s.length * 4 - 1;
   [...s].forEach((h, n) => HARF[h].forEach((sat, r) => { for (let k = 0; k < 3; k++) { if (sat[k] !== '1') continue; let e = k; while (sat[e + 1] === '1') e++; g.panel((e - k + 1) * p, p, x + (n * 4 + (k + e + 1) / 2 - w / 2) * p, y + (5 - r) * p, z, c); k = e; } }));
 };
 /** Türk bayrağı (iki yüz); x, z direğin yeri, y bayrağın ortası, direk boyu: 10 Kasım'da bez öteki bayraklarla birlikte yarıya iner. */
-const bayrak = (g: GeoBuilder, x: number, y: number, z: number, direk: number) => {
+export const bayrak = (g: GeoBuilder, x: number, y: number, z: number, direk: number) => {
   for (const s of [1, -1]) { // Türk bayrağı, iki yüz
     const lev = (geo: THREE.BufferGeometry, dx: number, k: number, c: string) => g.add((s < 0 ? geo.rotateY(Math.PI) : geo).translate(x + dx, y, z + s * k), c, BAYRAK.isaret + direk * BAYRAK.boy);
     lev(new THREE.PlaneGeometry(0.24, 0.16), 0.125, 0.0005, '#e30a17'); lev(new THREE.CircleGeometry(0.04, 16), 0.085, 0.001, '#ffffff'); lev(new THREE.CircleGeometry(0.032, 16), 0.095, 0.0015, '#e30a17');
