@@ -92,6 +92,8 @@ Bugünkü durum: hesap, şifre, sohbet, ödeme ve oyuncu verisi tutan sunucu yok
 
 **Hesap, çevrimiçi oyun, reklam, ölçüm ya da ödeme düşünülürse (önce konuş)**
 - [ ] Risk belirgin artar; oyuncular çocuk olduğu için KVKK, GDPR ve COPPA incelenmeden başlanmaz. Tercih: hiç veri toplamamak.
+- [ ] Kayıtlar başka cihazda da istenirse (SORULAR 328) önce **isimsiz şehir kodu**: ad, e-posta, şifre yok; kodu bilen şehri açar. Yine sunucu, süre sınırı, boyut sınırı, kötüye kullanım koruması ve gizlilik metni ister; kod kaybolursa şehir geri gelmez. Şehir adı gibi serbest yazılar kişisel bilgi taşıyabilir.
+- [ ] **Alan adına geçiş:** tarayıcı kayıtları adrese bağlıdır, eski adresteki şehirler yeni adreste görünmez. Geçmeden önce oyunculara "Dosyaya kaydet" duyurulur. Alan adı ne kadar erken alınırsa o kadar az oyuncu etkilenir.
 
 ## 4. Hangi teknoloji
 
@@ -171,6 +173,7 @@ Android'in önce gelmesi önerilir: ücreti düşük, Mac gerekmez ve gerçek te
 | 2026-12-25 | Mobilde çevrimdışı, tam ekran, titreşim, ses, dokunma ve `dispose()` sağlanabilir mi? | Büyük kısmı evet; bir doku sızıntısı bulundu, düzeltme onay bekliyor | 2, 3 |
 | 2026-12-25 | Steam, Android ve iOS için nasıl derlenir, hangi teknoloji? | Mobilde Capacitor, masaüstünde Electron | 4-7 |
 | 2026-12-25 | Sesler AI Studio ücretli katmanda üretildi, yeterli mi? | Sahiplik ve gizlilik için iyi; yaş maddesi açık kaldı, Google'a yazılı sorulmalı | 1, 11 |
+- **Alan adı ve giriş (2027-01-01, SORULAR 328):** Alan adı mantıklı; girişli kayıt şimdilik değil. Çocuk verisi, şifre sıfırlama, yedek ve sızıntı sorumluluğu getirir; sorunu dosya zaten çözüyor.
 
 ## 10. Kaynaklar (2026-12-25)
 
