@@ -52,6 +52,13 @@ Kod değişmedi. Aşağıdakiler ya denendi ya da kodda okundu; hangisi olduğu 
 - Ölçümün kusuru: ilk sahnede uzun geçiş ölçülen süreden yiyor (5 sn yerine yaklaşık 2 sn ölçüldü), o yüzden 53 olduğundan düşük. Düzeltildi.
 - Ölçülmedi: ikinci ölçüm (ısınma), eski ya da ucuz telefon, tablet, 128 harita, bellek.
 
+### Düzeltmeden sonra (aynı iPhone, sürüm d12863c, art arda 4 ölçüm)
+- 40 sahnenin hepsinde 60 kare/sn, en uzun kare 19 ms, takılma 0. Ağır sahne: Yüksek · Uzak, yaklaşık 670 çizim çağrısı ve 1,1 milyon üçgen.
+- İlk geçişte en uzun kare 4.522 → 226 ms; sonraki geçişlerde en çok 27 ms.
+- Dördüncü ölçümde yavaşlama yok: yaklaşık 4,5 dakikada ısınma etkisi görülmedi.
+- Önceki üç kısa takılma yinelenmedi; nedenleri kanıtlanmadı (geç derlenen programlar olabilir).
+- 60 ekranın sınırı: ne kadar pay kaldığı bu ölçümden çıkmaz. Ölçülmedi: eski ya da ucuz telefon, tablet, 128 harita, bellek, uzun oturum.
+
 ## Belgelerdeki çelişkiler
 - README, CLAUDE.md ve TASARIM bölüm 1 "6-10 yaş" diyor; karar 5-8, 9-11 ve 12+.
 - TASARIM ilkesi "Zaman baskısı yok" diyor; Görev Modu'nda hafif zaman baskısı var.

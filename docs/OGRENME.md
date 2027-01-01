@@ -1390,3 +1390,7 @@ Telefonda 52 kare/sn çıkan sahnede karelerin %95'i 17 ms'ydi, yani oyun aslın
 ## 523. Kendi ölçüm aletinden de şüphelen
 
 Telefondaki 4,5 saniyelik donmayı önce "grafik ayarı Yüksek'ten Orta'ya indi" diye açıkladık. Düzeltmeyi yazıp aynı ölçümü yineleyince donma yerinde duruyordu: asıl neden, ölçüm ekranının kendisinin gölgeyi açmasıydı. Üstelik alet, düzey değişiminin olduğu kareyi saymıyordu; "19 ms" iyi bir sonuç değil, kör noktaydı. Bir düzeltmeyi, sorunu ilk gösteren ölçümle yeniden sınamadan bitti sayma.
+
+## 524. 60'a dayanan ölçüm payı göstermez
+
+Dört ölçümde de her sahne 60 kare/sn çıktı, çünkü ekran bu ölçümde saniyede 60 kez yenilendi. Oyun kareyi 5 ms'de de bitirse 15 ms'de de, sonuç aynı görünür. Yani "akıcı" diyebiliriz, "daha iki katını kaldırır" diyemeyiz. Payı görmenin yolu daha zayıf bir cihazda ölçmek ya da yükü bilerek artırmaktır.
