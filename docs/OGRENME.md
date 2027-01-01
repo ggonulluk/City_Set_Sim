@@ -1366,3 +1366,7 @@ Marketin camında dolu raflar görünüyor ama arkasında oda yok: ürünler cam
 ## 517. Dönüşümlü ölçmek
 
 Liseden sonra ilk ölçüm yeni sürümü yaklaşık 14 milisaniye yavaş gösterdi. Bilgisayarın hızı dakikadan dakikaya değiştiği için iki sürümü yan yana açık tutup sırayla (eski, yeni, yeni, eski...) yedişer kez ölçtük ve ortancalarını, yani sıraladığımızda ortada kalan değerleri karşılaştırdık: 149 ve 152. Ortanca, tek bir kötü ölçümden etkilenmez. Hoşumuza gitmeyen sonucu görmezden gelmek de, tek ölçümle paniklemek de yanlış; doğrusu daha iyi ölçmek.
+
+## 518. Hata yutmak ne zaman doğru?
+
+Kodda 61 yerde hata yakalanıyor ve çoğu bilerek susuyor: ses çalmazsa oyun sürsün. Bu doğru, çünkü kayıp küçük. Ama kayıt yapılamadığında susmak yanlış: çocuk şehrini kaybeder ve nedenini bilmez. Ölçü şu: hata yüzünden oyuncu bir şey kaybediyorsa söyle, kaybetmiyorsa sessizce sürdür.

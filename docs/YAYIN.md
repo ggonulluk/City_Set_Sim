@@ -78,7 +78,7 @@ Bugünkü durum: hesap, şifre, sohbet, ödeme ve oyuncu verisi tutan sunucu yok
 - [x] `main` dalına koruma: zorla gönderme ve silme kapalı (kullanıcı kurdu, 2026-12-28 denetlendi: kural etkin, istisna yok).
 
 **Her ay ya da kütüphane eklenince (Claude yapar)**
-- [ ] `npm audit`; yeni kütüphane gerçekten gerekli mi; sürümler kilit dosyasında sabit. Son bakış 2026-12-27: yayın bağımlılıklarında 0 açık.
+- [ ] `npm audit`; yeni kütüphane gerçekten gerekli mi; sürümler kilit dosyasında sabit. Son bakış 2027-01-01: 0 açık.
 
 **Mağaza ya da herkese açık duyurudan önce (hatırlat)**
 - [ ] Sayfaya içerik güvenliği kuralı (CSP): yalnızca kendi dosyalarımız çalışsın.
