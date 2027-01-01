@@ -1374,3 +1374,7 @@ Kodda 61 yerde hata yakalanıyor ve çoğu bilerek susuyor: ses çalmazsa oyun s
 ## 519. Onar, atla ya da reddet
 
 Bozuk kayda tek bir tepki vermek yanlış. Para alanı bozuksa başlangıç değeriyle onarılır; tek bina okunamıyorsa atlanır; yollar hiç okunamıyorsa kayıt reddedilir. Ölçü, kaybın boyu: küçük bir bozukluk yüzünden bütün şehri kaybettirmemek, ama yarım bir şehri de sağlammış gibi açmamak. Reddedilen kayıt bile silinmez, kenara konur: bugün açılamayan dosya yarınki düzeltmeyle açılabilir.
+
+## 520. Ekran kartının belleğini elle boşaltmak
+
+JavaScript kullanılmayan nesneleri kendisi siler, ama ekran kartına yüklenen dokuyu silmez; onu bırakmak için `dispose()` demek gerekir. Three.js'te malzemeyi bırakmak da içindeki dokuyu bırakmaz. Bizdeki sızıntı buydu: boya dokusu her şehir yüklemesinde kartta kalıyordu. Bulmanın sağlam yolu tahmin değil, oluşturulan ve silinen dokuları saymak: artan sayının boyu (256×256) suçluyu doğrudan gösterdi.

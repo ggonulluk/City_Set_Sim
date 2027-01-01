@@ -219,7 +219,9 @@ export class Menu {
     const weather = `<h3>${H.baslik}</h3><div class="modes">${HAVA_SECIM.map((k) => `<button data-hava="${k}" class="${hv === k ? 'active' : ''}">${H.ad[k]}</button>`).join('')}<small>${H.aciklama[hv]}</small></div>`;
     const shadow = `<h3>${S.baslik}</h3><div class="modes">${(['acik', 'kapali'] as const).map((k) => `<button data-golge="${k}" class="${sg === k ? 'active' : ''}">${S.ad[k]}</button>`).join('')}<small>${S.aciklama[sg]}</small></div>`;
     const dosyaOnay = this.bekleyenDosya ? `<div class="confirm"><p>⚠️ ${M.dosyaUyari}</p><button data-dosya-yes class="warn">${M.dosyaYineDe}</button><button data-dosya-no>${M.vazgec}</button></div>` : '';
-    const dosya = `<div class="dosya"><div class="modes"><button data-dosya-kaydet>${M.dosyaKaydet}</button><button data-dosya-ac>${M.dosyaAc}</button><small>${M.dosyaAciklama}</small></div>${dosyaOnay}<p class="koruma ${this.koruma}">${M.koruma[this.koruma]}</p></div>`;
+    // Simge büyük dursun diye metnin başından ayrılır ("💾 Dosyaya kaydet")
+    const dosyaDug = (ne: string, ad: string, alt: string) => { const k = ad.indexOf(' '); return `<button ${ne}><span>${ad.slice(0, k)}</span><div><b>${ad.slice(k + 1)}</b><small>${alt}</small></div></button>`; };
+    const dosya = `<div class="dosya"><div class="dosyadug">${dosyaDug('data-dosya-kaydet', M.dosyaKaydet, M.dosyaAlt.kaydet)}${dosyaDug('data-dosya-ac', M.dosyaAc, M.dosyaAlt.ac)}</div><small>${M.dosyaAciklama}</small>${dosyaOnay}<p class="koruma ${this.koruma}">${M.koruma[this.koruma]}</p></div>`;
     const ses = `<h3>${M.sesBaslik}</h3><div class="modes"><button data-ses-ac>${M.sesler}</button><small>${M.seslerAciklama}</small></div>`;
     const kapi = this.kapi
       ? `<div class="confirm kapi"><p>${M.kapiSoru(this.kapi.a, this.kapi.b)}</p><input type="text" inputmode="numeric" maxlength="4" data-kapi-giris aria-label="cevap"><button data-kapi-tamam class="go">${M.kapiTamam}</button><button data-cancel>${M.vazgec}</button></div>` : '';
@@ -239,7 +241,7 @@ export class Menu {
       giris?.focus();
       return;
     }
-    this.body.innerHTML = `<h3 data-bolum="kayit">${M.kayitlar}</h3><div class="slots">${slots}</div><h3>${M.dosya}</h3>${dosya}<h3 data-bolum="yeni">${M.yeni}</h3>${turler}${hiz}${eras}${sizes}${warn}<div class="maps">${maps}</div>${kaynaklar}`;
+    this.body.innerHTML = `<h3 data-bolum="kayit">${M.dosya}</h3>${dosya}<h3>${M.kayitlar}</h3><div class="slots">${slots}</div><h3 data-bolum="yeni">${M.yeni}</h3>${turler}${hiz}${eras}${sizes}${warn}<div class="maps">${maps}</div>${kaynaklar}`;
   }
 
   /** Ebeveyn sorusunun cevabı: doğruysa deneme şehri açılır. */

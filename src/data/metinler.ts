@@ -63,6 +63,7 @@ export const T = {
     dosya: 'Şehrini dosya olarak sakla',
     dosyaKaydet: '💾 Dosyaya kaydet',
     dosyaAc: '📂 Dosyadan aç',
+    dosyaAlt: { kaydet: 'Şehrini cihazına indir', ac: 'Sakladığın şehri geri getir' },
     dosyaAciklama: 'Dosya cihazında kalır: tarayıcı silse de şehrin kaybolmaz, başka cihaza da taşıyabilirsin.',
     dosyaKaydedildi: 'Şehir dosyası hazır!',
     dosyaHata: { bozuk: 'Bu dosya bir Minik Şehir dosyası değil ya da bozulmuş.', yabanci: 'Bu dosya başka bir oyunun.', yeni: 'Bu dosya oyunun daha yeni bir sürümünden. Sayfayı yenileyip yeniden dene.' } as Record<string, string>,

@@ -672,7 +672,15 @@ html, body {
 .selcard .kn { font-size: 20px; font-weight: 800; min-width: 52px; text-align: center; }
 .selcard .kd { font-size: 12px; font-weight: 700; max-width: 280px; }
 /* Not 49: şehir dosyası ve kayıt koruması */
-.menu .dosya .modes button { font-size: 15px; }
+.menu .dosyadug { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+.menu .dosyadug button { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 14px; border: 0; border-radius: 18px; background: #2f8a4f; color: #fff; text-align: left; cursor: pointer; box-shadow: 0 4px 0 #1f6338; }
+.menu .dosyadug [data-dosya-ac] { background: #2f73a8; box-shadow: 0 4px 0 #205379; }
+.menu .dosyadug button:active { transform: translateY(2px); box-shadow: none; }
+.menu .dosyadug span { font-size: 30px; line-height: 1; }
+.menu .dosyadug b { display: block; font-size: 17px; }
+.menu .dosyadug small { display: block; font-size: 13px; color: #fff; }
+.menu .dosya > small { display: block; margin: 0 2px; font-size: 13px; color: #3f6378; }
+@media (max-width: 430px) { .menu .dosyadug { grid-template-columns: 1fr; } }
 .menu .koruma { margin: 6px 2px 0; font-size: 13px; font-weight: 600; color: #3f6378; }
 .menu .koruma.anaEkran { background: #fff4e6; border-radius: 12px; padding: 8px 10px; color: #7a4b12; }
 /* Başlangıç ekranı (Not 60, taslak A): şehir arkada, ortada kart */
