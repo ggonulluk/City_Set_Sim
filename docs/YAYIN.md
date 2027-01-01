@@ -115,6 +115,15 @@ Karar değil, hazırlık notu. Alan adı henüz alınmadı.
 - [ ] Eski adres hemen yönlendirilmez: yönlendirilirse oyuncu oradaki şehrini alamaz. GitHub Pages'e özel alan adı bağlanınca eski adres kendiliğinden yönlenir **(kontrol)**, o yüzden duyuru önce yapılır.
 - [ ] Yeni adreste açılış, ses ve dosyadan açma iPhone'da ve bilgisayarda denenir; ilk oturumda inen veri ölçülür.
 
+**Önerilen tarayıcılar (SORULAR 330).** Gerçek cihazda ölçülen tek şey iPhone'da Chrome (SORULAR 324: 60 kare/sn); gerisi genel bilgi **(kontrol)**.
+- Bilgisayar: Chrome ya da Edge (aynı motor). Kayıt deposu Chromium'da yaklaşık 5,2 milyon karakter ölçüldü.
+- iPhone ve iPad: Safari, ana ekrana ekleyerek. Oradaki Chrome da Safari'nin motoruyla çalışır.
+- Android: Chrome. Firefox'un çalışması beklenir; ikisi de denenmedi.
+- Önerilmez: Instagram, WhatsApp gibi uygulamaların içindeki pencere. Dosya indirme çalışmayabilir, kayıt asıl tarayıcıdan ayrı durur.
+- "Takılıyor" diyene sorulacaklar: donanım hızlandırma açık mı, düşük güç modu kapalı mı, cihaz ne kadar eski.
+- [ ] Yayından önce farklı cihaz ve tarayıcılardan 4-5 `?olcum` sonucu toplanır: Windows Chrome/Edge, Mac Safari, Android Chrome, Firefox, iPad.
+- [ ] Oyunun sayfasına kısa bir "Chrome, Edge ya da Safari ile aç" notu konur.
+
 ## 4. Hangi teknoloji
 
 | Hedef | Öneri | Neden | Ötekiler |
@@ -195,6 +204,7 @@ Android'in önce gelmesi önerilir: ücreti düşük, Mac gerekmez ve gerçek te
 | 2026-12-25 | Sesler AI Studio ücretli katmanda üretildi, yeterli mi? | Sahiplik ve gizlilik için iyi; yaş maddesi açık kaldı, Google'a yazılı sorulmalı | 1, 11 |
 | 2027-01-01 | Alan adı alıp girişle kayıtları sitede tutmak (SORULAR 328) | Alan adı mantıklı; girişli kayıt şimdilik değil. Çocuk verisi, şifre sıfırlama, yedek ve sızıntı sorumluluğu getirir; sorunu dosya zaten çözüyor. | 3b |
 | 2027-01-01 | Girişsiz oynanır ve kayıt dosyası indirilir mi; binlerce kişi oynarsa site kaldırır mı? (SORULAR 329) | Evet, ikisi de. Sınır aylık indirme; çok büyürse ya da satılırsa GitHub Pages yerine Cloudflare Pages benzeri | 3c |
+| 2027-01-01 | En iyi hangi tarayıcıda çalışır? (SORULAR 330) | Bilgisayarda Chrome/Edge, iPhone'da Safari, Android'de Chrome; çoğu henüz ölçülmedi | 3c |
 
 ## 10. Kaynaklar (2026-12-25)
 
