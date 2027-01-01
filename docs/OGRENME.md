@@ -1394,3 +1394,7 @@ Telefondaki 4,5 saniyelik donmayı önce "grafik ayarı Yüksek'ten Orta'ya indi
 ## 524. 60'a dayanan ölçüm payı göstermez
 
 Dört ölçümde de her sahne 60 kare/sn çıktı, çünkü ekran bu ölçümde saniyede 60 kez yenilendi. Oyun kareyi 5 ms'de de bitirse 15 ms'de de, sonuç aynı görünür. Yani "akıcı" diyebiliriz, "daha iki katını kaldırır" diyemeyiz. Payı görmenin yolu daha zayıf bir cihazda ölçmek ya da yükü bilerek artırmaktır.
+
+## 525. Hedef sayının yanına neden konduğunu yaz
+
+"300 çizim çağrısından az" hedefi oyun küçükken konmuştu. Oyun büyüdü, sayı aşıldı, oyun yine akıcıydı. Asıl istenen akıcılıktı; çağrı sayısı yalnızca onun tahminiydi. Nedeni yazılmayan hedef ya boşuna sıkar ya da sessizce unutulur.

@@ -60,6 +60,7 @@ Kod değişmedi. Aşağıdakiler ya denendi ya da kodda okundu; hangisi olduğu 
 - 60 ekranın sınırı: ne kadar pay kaldığı bu ölçümden çıkmaz. Ölçülmedi: eski ya da ucuz telefon, tablet, 128 harita, bellek, uzun oturum.
 
 ## Belgelerdeki çelişkiler
+**Düzeltildi (2027-01-01).** Aşağıdaki liste bulunduğu hâliyle durur.
 - README, CLAUDE.md ve TASARIM bölüm 1 "6-10 yaş" diyor; karar 5-8, 9-11 ve 12+.
 - TASARIM ilkesi "Zaman baskısı yok" diyor; Görev Modu'nda hafif zaman baskısı var.
 - TASARIM 6.5 bina modeli için en çok 1.500 üçgen diyor; ayrıntılı yakın modellerin sınırı 4.500.

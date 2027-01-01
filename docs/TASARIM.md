@@ -8,17 +8,17 @@
 
 ## 1. Vizyon
 
-6-10 yaş çocukların tarayıcıda oynayabileceği, **sakin ama bağlayıcı** bir şehir kurma simülasyonu.
+5-8, 9-11 ve 12+ yaş için tarayıcıda oynanan, **sakin ama bağlayıcı** bir şehir kurma simülasyonu.
 Çocuk yol, ev, okul, park ve itfaiye kurar. Şehir canlanır: insanlar yürür, araçlar gezer, olaylar çıkar.
 Çocuk bu olaylara **çözüm üretmeyi** öğrenir: yangına itfaiye, sıkışan trafiğe yeni yol, hastaya hastane.
 
 **Tek cümlelik hedef:** "Şehrim yaşıyor ve sorunlarını ben çözüyorum" hissi.
 
 ### Temel ilkeler
-1. **Sakin:** Zaman baskısı yok, ani korkutucu ses ve görüntü yok. Oyun istenince durdurulabilir.
+1. **Sakin:** Şehir kurarken zaman baskısı yok, ani korkutucu ses ve görüntü yok. Oyun istenince durdurulabilir. Tek istisna Görev Modu (🎧): hedef süre yıldızı ve karneyi etkiler, ama geç kalmak görevi bozmaz (SORULAR 160).
 2. **Bağlayıcı:** Küçük hedefler, görünür ilerleme ve şehrin kendiliğinden büyümesi.
 3. **Öğretici:** Her sorunun anlaşılır bir nedeni ve bir çözümü var. Neden-sonuç ilişkisi görünür.
-4. **Cezalandırmayan:** Kaybetme yok. Kötü gidişat yumuşak uyarı ve ipuçlarıyla geri çevrilir.
+4. **Cezalandırmayan:** Kaybetme yok. Kötü gidişat yumuşak uyarı ve ipuçlarıyla geri çevrilir. Usta Başkan'da gerçek ekonomiyle yanlış karar pahalıya gelir, yine de oyun bitmez (SORULAR 255).
 
 ---
 
@@ -28,7 +28,7 @@
 |---|---|
 | Yaş | 5-8, 9-11 ve 12+ (Ayarlar’dan seçilir; 2026-12-23’e kadar 6-10). Okuma becerisi değişken, bu yüzden **ikon öncelikli, az yazılı** arayüz |
 | Dil | Türkçe (çeviri altyapısı baştan kurulacak, metinler tek dosyada tutulacak) |
-| Cihaz | **Bilgisayar ve tablet** (iPad, Android tablet) |
+| Cihaz | **Bilgisayar, tablet ve telefon** (telefonda oynanır; iPhone'da ölçüldü, SORULAR 324) |
 | Tarayıcı | Güncel Chrome, Safari (iPadOS dahil), Edge, Firefox. WebGL2 zorunlu |
 | Girdi | Fare, klavye ve **dokunmatik** (tek parmakla seçme/kurma, iki parmakla kaydırma/yakınlaştırma/döndürme) |
 | Oturum süresi | 10-30 dakika. Otomatik kayıt ile kalınan yerden devam |
@@ -174,10 +174,12 @@ minik-sehir/
 | Ölçüt | Bilgisayar | Orta seviye tablet |
 |---|---|---|
 | Kare hızı | 60 FPS | en az 30 FPS |
-| Çizim çağrısı (draw call) | < 300 | < 150 |
+| Çizim çağrısı (draw call) | yol gösterici: ~700 | bilinmiyor, eski cihazda ölçülecek |
 | Ekranda araç | ≤ 400 | ≤ 150 |
 | Ekranda yaya | ≤ 300 | ≤ 100 |
 | İlk yükleme | < 5 sn | < 8 sn |
+
+Asıl ölçüt kare hızıdır. Çizim çağrısında ilk hedef bilgisayarda 300, tablette 150'ydi; deneme şehri bunu aştı (yüksek ayarda 270-670). 2027-01-01'de güncel bir iPhone yaklaşık 670 çağrı ve 1,1 milyon üçgende 60 kare/sn verdi (SORULAR 324). Zayıf cihaz ölçülene kadar çağrıyı gereksiz artırma.
 
 **Ölçülen (2026-12-08, tamamen dolu 64×64 şehir, ~2100 bina, 300 araç, 200 yaya):** simülasyon adımı ~0.25 ms (bilgisayar); kayıt ~100 KB, kaydetme 3 ms, yükleme 45 ms; ekranda 21 çizim çağrısı, ~274 bin üçgen.
 
@@ -191,7 +193,7 @@ Uygulananlar:
 - **Performans 2. adım (2026-12-14): görüş alanı eleme ve orta ayrıntı.** `render/gorus.ts`: ekrandaki yer bölgesi bir daire (`rig.groundRadius()` + 2.5 kare pay); dışındaki araç ve yayalar yazılmaz, ağaç ve binalar için `Suzgec` tam listeyi saklar, görünenleri başa toplar (kamera 1 kareden ya da yarıçap %8'den çok değişince; +3 kare ek pay). Üç ayrıntı: görüş yüksekliği 6'nın altında tam, 6-18 arası orta (`figures.ortaAyrinti`: aynı biçim, az dilim; araç 1540 → 484, yaya 1092 → 352 üçgen), üstünde sade kutu. Uzakta ağaçlar köşeli sade model (`TerrainView.setTreeView`). Sonuç, deneme şehri yüksek ayar: yakın (h 9) 1.21 milyon → ~340 bin, uzak (h 30) 554 bin → ~300 bin üçgen. Bekçi: `tests/gorus.test.ts`.
 - **Son işlem ölçümü (Not 65, 2026-12-15):** yazılımla çizimde (demo, gece yağmur, 1000×640) yüksek ayar ortadan ~3 kat yavaştı. Geçiş geçiş kapatınca: AO (GTAO) son işlemin ~%90'ı, parıltı (bloom) bedava denecek kadar ucuz, gölge ~%15. AO artık yarım çözünürlükte, 8 örnek + 8 süzgeç örneği (`AO_AYAR`, `CityAO.olcek`): AO maliyeti ~%65 düştü (kare 507 → 299 ms; AO'suz 190), görüntü farkı gözle seçilmiyor. Kalan AO maliyeti sahnenin normal/derinlik için ikinci kez çizilmesi; ana çizimin derinliğini kullanmak sonraki adım (balon ve su derinlik yazıyorsa hale riski). Gerçek GPU'da kazanç kullanıcının ölçümüyle doğrulanacak. Ölçüm kancaları: `oyun.post.deneme.ao/bloom`, `oyun.post.aoAyarla(olcek, ornek, suzgec)`, `oyun.renderer`.
 - **AO 2. deneme (2026-12-15):** kullanıcı bilgisayarında yarım çözünürlük sonrası 17 → 30 FPS (gönderim 6.4 ms: sınır ekran kartında). AO'nun ikinci sahne çizimini kaldırmak için ana çizimin derinliği (`AO_AYAR.anaDerinlik`, `CityAO.render` okunan tamponun derinliğini kullanır, normaller derinlikten): yazılımla çizimde kazanç yok (253-273 ms her iki yolla), görüntü aynı. Varsayılan kapalı; gerçek GPU'da `?ao=ana` ile ölçülecek (satırda `AO x0.5 ana`).
-- **Üçgen bütçesi bekçisi (`tests/ucgen-butcesi.test.ts`):** bina modeli ≤ 1500, ayrıntılı araç ≤ 4000, yaya ≤ 1200, sade model ≤ 40, uzak sahnede 600 araç + 400 yaya ≤ 30 bin üçgen; geçiş eşiğinin histerezisi.
+- **Üçgen bütçesi bekçisi (`tests/ucgen-butcesi.test.ts`):** bina modeli ≤ 1500 (ayrıntılı hizmet modeli yakında ≤ 4500, uzakta ≤ 700: `KOY_BUTCE`; şehirde tek olan ikonik yapı ≤ 5000, stadyum ≤ 2200), ayrıntılı araç ≤ 4000, yaya ≤ 1200, sade model ≤ 40, uzak sahnede 600 araç + 400 yaya ≤ 30 bin üçgen; geçiş eşiğinin histerezisi.
 
 Teknikler: **instancing** (aynı modelin binlerce kopyası tek çizimde), tablette düşük gölge çözünürlüğü, uzak nesnelerde basitleştirilmiş modeller (LOD), harita parçalarının gerektiğinde güncellenmesi, otomatik kalite ayarı.
 
@@ -701,6 +703,7 @@ Kullanıcı kararı: hepsi yapılacak, performansı bozmadan, planlı ve aşamal
 ## 12. Karar günlüğü
 | Tarih | Karar | Gerekçe |
 |---|---|---|
+| 2027-01-01 | Performansta asıl ölçüt kare hızı; 300/150 çizim çağrısı hedefi yol göstericiye döndü (SORULAR 325) | Hedef oyun küçükken konmuştu. iPhone ~670 çağrıda 60 kare/sn veriyor; zayıf cihaz ölçülünce sayı yeniden konur |
 | 2026-12-31 | Arsa kartı hangi alıcının daha iyi olduğunu söylemez; bugünkü ve aylık tutarı yan yana gösterir | 24 aylık hesaba göre seçen şehir uzun vadede öne geçmedi; oyun tutmayacak bir söz vermesin, kararı oyuncu versin |
 | 2026-12-31 | Sokak lambası ışığı: orta ve yüksek grafikte ışık haritası, düşük grafikte yumuşak kenarlı iz | Keskin kenarlı daire çıkartma gibi duruyordu; iz tamamen kalkınca sokak yavan kaldı. Harita lamba sayısından bağımsız yük getirir |
 | 2026-12-30 | Park, oyun alanı ve çeşme ayrıntılı; su akar, çocuklar oynar (SORULAR 310) | Kullanıcı kararı: köy modelleriyle aynı yöntem, uzaktan sade model |
