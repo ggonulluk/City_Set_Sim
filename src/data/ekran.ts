@@ -17,7 +17,9 @@ export const HATA_KORUMA = { acik: true, sinir: 30, yine: 180 };
 /** Okunan cümleler. */
 export const HATA_METIN = {
   durdu: '🧩 Oyun takıldı. Düğmeye bas, şehrin son kaydedildiği yerden açılsın',
+  acilmadi: '🧩 Son şehrin açılamadı. Silinmedi, Şehirlerim bölümünde saklı duruyor',
+  kaydedilmiyor: '💾 Şehrin kaydedilemiyor, cihazda yer kalmamış olabilir. Şehrini dosya olarak sakla',
   yine: '🧩 Oyun yine takıldı. İstersen bu şehri saklayıp yeni bir şehirle açabilirsin',
 };
 /** Yalnızca ekranda. */
-export const HATA_KART = { yenile: '🔄 Yeniden aç', yeni: '🏙️ Yeni şehirle aç', ayrinti: 'Büyükler için:' };
+export const HATA_KART = { yenile: '🔄 Yeniden aç', yeni: '🏙️ Yeni şehirle aç', ayrinti: 'Büyükler için:', onceki: '↩️ Önceki şehri aç', tamam: 'Tamam', dosya: '💾 Dosyaya kaydet' };

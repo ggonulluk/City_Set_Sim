@@ -677,7 +677,7 @@ html, body {
 .menu .koruma.anaEkran { background: #fff4e6; border-radius: 12px; padding: 8px 10px; color: #7a4b12; }
 /* Başlangıç ekranı (Not 60, taslak A): şehir arkada, ortada kart */
 #hud.bas-acik > .soundpanel { z-index: 30; }
-#hud.bas-acik > *:not(.baslangic):not(.menu):not(.soundpanel) { visibility: hidden; }
+#hud.bas-acik > *:not(.baslangic):not(.menu):not(.soundpanel):not(.ekrankaybi) { visibility: hidden; }
 .baslangic { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, rgba(191,227,242,.12), rgba(20,45,60,.38)); }
 .baslangic[hidden] { display: none; }
 .baslangic .bkart { width: min(440px, 92vw); max-height: 92vh; overflow-y: auto; box-sizing: border-box; background: rgba(251,253,254,.95); border-radius: 28px; padding: 24px 26px 22px; box-shadow: 0 18px 44px rgba(20,45,60,.35); text-align: center; color: #24506a; animation: newsIn .3s ease-out; }

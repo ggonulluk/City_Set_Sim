@@ -203,14 +203,15 @@ import { KARGO, KARGO_METIN } from './data/kargo';
 import type { SaveData } from './sim/save';
 import { Baslangic, type DevamBilgi } from './ui/baslangic';
 import { EkranKaybi } from './ui/ekranKaybi';
-import { dosyaAdi, dosyaIndir, dosyaOku, dosyaSec, dosyaYap, korumaIste } from './ui/dosya';
+import { dosyaAdi, dosyaIndir, dosyaOku, dosyaProva, dosyaSec, dosyaYap, korumaIste } from './ui/dosya';
 import { cagaGore, GIDA, TAZE, HIZMETLER, KAPSAM_BILGI, hizmetAd, hizmetIkon, hizmetVar, gercekYerde, IKONIK_METIN, type HizmetId as HizmetIdT, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
 import { RAY, RAYLAR, TELEFERIK, VAPUR, type RayTuru } from './data/raylar';
 import type { Train } from './sim/rail';
 import { durakKare, durakTuru, ISKELE } from './sim/yolcu';
 import { hatNokta, vapurMu } from './sim/vapur';
-import { deleteSave, otoAyir, readMeta, readSave, writeSave, type SlotId } from './ui/storage';
-import { HataKoruma } from './ui/hataKoruma';
+import { deleteSave, kayitVar, otoAyir, readMeta, readSave, writeSave, type SlotId } from './ui/storage';
+import { HataKoruma, uyariKarti } from './ui/hataKoruma';
+import { HATA_KART, HATA_KORUMA, HATA_METIN } from './data/ekran';
 import { SoundEngine, type Efekt } from './audio/sound';
 import { ortamOlc, ORTAM_YOK, sirenleri, type Ortam } from './audio/ortam';
 import { MenuTanit } from './ui/menuTanit';
@@ -1840,8 +1841,18 @@ function saveTo(slot: SlotId, withThumb: boolean): boolean {
     thumb: withThumb ? thumbnail() : undefined,
   });
   if (slot !== 'oto' && ok) dirty = false;
+  if (slot === 'oto' && !ok) kayitUyarisi();
   return ok;
 }
+/** Otomatik kayıt yapılamıyor (depo dolu ya da kapalı): açılışta bir kez, kaybedilecek bir şehir varken söyle. */
+let kayitUyarildi = false;
+function kayitUyarisi(): void {
+  if (!HATA_KORUMA.acik || kayitUyarildi || document.hidden || baslangic.isOpen || world.mesgul || !(world.buildings.size || world.traffic.roadCount)) return;
+  kayitUyarildi = true;
+  uyariKarti(hudRoot, HATA_METIN.kaydedilmiyor, [[HATA_KART.dosya, () => menuDosya()], [HATA_KART.tamam, () => undefined]]);
+  oku('yapim', HATA_METIN.kaydedilmiyor, true);
+}
+const menuDosya = () => dosyaIndir(dosyaYap(world.toSave(), world.ad), dosyaAdi(world.ad, world.day));
 
 function loadFrom(slot: SlotId): boolean {
   const d = readSave(slot);
@@ -3219,7 +3230,7 @@ const menu = new Menu(document.getElementById('hud')!, {
   setYas: (y) => { yasSec(y); baslangic.tazele(); },
   turOku: (t) => oku('yapim', turSozu(t), true),
   // Not 49: şehir dosyası
-  dosyaKaydet: () => { dosyaIndir(dosyaYap(world.toSave(), world.ad), dosyaAdi(world.ad, world.day)); menu.toast(T.menu.dosyaKaydedildi); },
+  dosyaKaydet: () => { menuDosya(); menu.toast(T.menu.dosyaKaydedildi); },
   dosyaSec: () => dosyaSec((metin) => {
     // Yarış dosyası da buradan açılabilir (karne düğmesi yalnızca Usta Başkan'da var)
     if (YARIS.acik && KARNE.acik && typeof yarisOku(metin) !== 'string') { menu.close(); baslangicKapat(); yarisDosyasi(metin); return; }
@@ -3235,7 +3246,7 @@ const menu = new Menu(document.getElementById('hud')!, {
   anaVar: () => !baslangic.isOpen && !gm() && editTool === null,
   anaEkran: () => anaEkran(),
   dosyaAc: (kayit) => {
-    try { showWorld(World.fromSave(kayit as SaveData)); world.sakinAcilis(); } catch { return false; }
+    try { if (HATA_KORUMA.acik) dosyaProva(kayit as SaveData); showWorld(World.fromSave(kayit as SaveData)); world.sakinAcilis(); } catch { return false; }
     otoYok = false;
     geriAl.clear(); hud.setCityUndo(false);
     dirty = true; // dosyadan açılan şehir henüz bir yuvada değil
@@ -3476,11 +3487,16 @@ window.addEventListener('keydown', (e) => {
 
 // Açılış: adreste ?harita=tohum (&tur=ada) varsa o harita; yoksa son şehir; o da yoksa yeni vadi.
 const urlMap = params.get('tur') as MapType | null;
+let acilmadi = false;
 const urlCag = CAG_SECIM.find((c) => c === params.get('cag')) ?? 'gunumuz'; // ?cag=1900 (deneme, ekran görüntüsü)
 if (params.has('demo')) newWorld('demo', undefined, undefined, urlCag);
 else if (params.has('atolye')) newWorld('ozel');
 else if (params.has('harita')) newWorld(urlMap && HARITA_TURLERI.includes(urlMap) ? urlMap : 'vadi', Number(params.get('harita')) || randomSeed(), undefined, urlCag, haritaBoyu(urlMap && HARITA_TURLERI.includes(urlMap) ? urlMap : 'vadi', params.get('boyut') === '128' ? 'buyuk' : 'normal'));
-else if ((params.has('guvenli') && otoAyir()) || !loadFrom('oto')) { const t = OYUN_TURU[yasTuru(loadYas() ?? 'orta')]; newWorld('vadi', randomSeed(), t.mod, undefined, undefined, t.yardim); }
+else if ((params.has('guvenli') && otoAyir()) || !loadFrom('oto')) {
+  // Kayıt var ama açılamadı: kenara konur (silinmez) ve söylenir
+  acilmadi = HATA_KORUMA.acik && kayitVar('oto');
+  if (acilmadi) otoAyir();
+  const t = OYUN_TURU[yasTuru(loadYas() ?? 'orta')]; newWorld('vadi', randomSeed(), t.mod, undefined, undefined, t.yardim); }
 // Başlangıç ekranı: geliştirme adresleri (?demo, ?harita, ?atolye) doğrudan oyuna girer; ?baslangic zorla gösterir.
 /** Son şehrin bilgisi (boş yeni şehirde null: "Başla"). */
 function devamBilgi(): DevamBilgi | null {
@@ -3490,6 +3506,11 @@ function devamBilgi(): DevamBilgi | null {
 }
 if (params.has('baslangic') || !(params.has('demo') || params.has('atolye') || params.has('harita') || params.has('devam') || params.has('merkez'))) baslangicAc(devamBilgi());
 if (params.has('merkez')) merkezBasla();
+if (acilmadi) {
+  const dug: [string, () => void][] = [[HATA_KART.tamam, () => undefined]];
+  if (readMeta('onceki')) dug.unshift([HATA_KART.onceki, () => { if (loadFrom('onceki')) { saveTo('oto', false); if (baslangic.isOpen) baslangicAc(devamBilgi()); } else menu.open(); }]);
+  uyariKarti(hudRoot, HATA_METIN.acilmadi, dug);
+}
 // Sekme kapanırken ya da arka plana geçerken kaydet (tablette uygulama değiştirmek gibi).
 if (params.has('harita') || params.has('demo') || params.has('atolye') || params.has('devam') || params.has('merkez') || params.has('guvenli')) { const u = new URL(location.href); for (const p of ['guvenli', 'harita', 'tur', 'demo', 'atolye', 'devam', 'merkez']) u.searchParams.delete(p); u.searchParams.delete('cag'); history.replaceState(null, '', u); }
 const saveNow = () => { saveTo('oto', false); };

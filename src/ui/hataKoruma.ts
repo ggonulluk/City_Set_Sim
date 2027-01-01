@@ -28,6 +28,18 @@ export function yineMi(simdi: number, depo?: Pick<Storage, 'getItem' | 'setItem'
   } catch { return false; }
 }
 
+/** Ekranın ortasında tek cümle ve bir iki büyük düğme; düğmeye basınca kapanır. */
+export function uyariKarti(root: HTMLElement, soz: string, dugmeler: [string, () => void][], alt = ''): void {
+  const el = document.createElement('div');
+  el.className = 'ekrankaybi hatakart';
+  el.innerHTML = `<div class="ekart" role="alertdialog"><p>${esc(soz)}</p>${dugmeler.map(([ad], k) => `<button type="button" data-hata="${k}"${k ? ' class="ikinci"' : ''}>${ad}</button>`).join('')}${alt ? `<small>${esc(alt)}</small>` : ''}</div>`;
+  el.addEventListener('click', (o) => {
+    const k = (o.target as HTMLElement).closest<HTMLElement>('[data-hata]')?.dataset.hata;
+    if (k !== undefined) { el.remove(); dugmeler[Number(k)][1](); }
+  });
+  root.appendChild(el);
+}
+
 export interface HataKorumaActions {
   durdu(soz: string): void;
   /** Son kayıttan yeniden aç. */
@@ -55,15 +67,9 @@ export class HataKoruma {
 
   private goster(e: unknown): void {
     const yine = yineMi(Date.now()) && this.a.kendiSehri(), soz = yine ? HATA_METIN.yine : HATA_METIN.durdu;
-    const el = document.createElement('div');
-    el.className = 'ekrankaybi hatakart';
-    el.innerHTML = `<div class="ekart" role="alertdialog"><p>${soz}</p><button type="button" data-hata="yenile">${HATA_KART.yenile}</button>`
-      + `${yine ? `<button type="button" data-hata="yeni" class="ikinci">${HATA_KART.yeni}</button>` : ''}<small>${HATA_KART.ayrinti} ${esc(String((e as Error)?.message ?? e).slice(0, 120))}</small></div>`;
-    el.addEventListener('click', (o) => {
-      const d = (o.target as HTMLElement).closest<HTMLElement>('[data-hata]')?.dataset.hata;
-      if (d === 'yenile') this.a.yenile(); else if (d === 'yeni') this.a.yeni();
-    });
-    this.root.appendChild(el);
+    const dug: [string, () => void][] = [[HATA_KART.yenile, () => this.a.yenile()]];
+    if (yine) dug.push([HATA_KART.yeni, () => this.a.yeni()]);
+    uyariKarti(this.root, soz, dug, `${HATA_KART.ayrinti} ${String((e as Error)?.message ?? e).slice(0, 120)}`);
     try { this.a.durdu(soz); } catch { /* ses de bozulmuş olabilir: kart yeter */ }
   }
 }

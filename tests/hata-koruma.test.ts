@@ -42,7 +42,8 @@ describe('hata koruması (SORULAR 322)', () => {
     writeSave('oto', { tick: 3 } as never, meta(3, 5));
     expect(otoAyir()).toBe(true);
     expect(readMeta('ayrilan')?.seed).toBe(2);
-    expect(readMeta('oto')?.seed).toBe(3);
+    expect(readMeta('1')?.seed).toBe(3); // boş yuvaya geçti
+    expect(readMeta('oto')).toBeNull();
   });
   it('kayıt yoksa ayıracak bir şey yok', () => expect(otoAyir()).toBe(false));
 });

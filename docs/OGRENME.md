@@ -1370,3 +1370,7 @@ Liseden sonra ilk ölçüm yeni sürümü yaklaşık 14 milisaniye yavaş göste
 ## 518. Hata yutmak ne zaman doğru?
 
 Kodda 61 yerde hata yakalanıyor ve çoğu bilerek susuyor: ses çalmazsa oyun sürsün. Bu doğru, çünkü kayıp küçük. Ama kayıt yapılamadığında susmak yanlış: çocuk şehrini kaybeder ve nedenini bilmez. Ölçü şu: hata yüzünden oyuncu bir şey kaybediyorsa söyle, kaybetmiyorsa sessizce sürdür.
+
+## 519. Onar, atla ya da reddet
+
+Bozuk kayda tek bir tepki vermek yanlış. Para alanı bozuksa başlangıç değeriyle onarılır; tek bina okunamıyorsa atlanır; yollar hiç okunamıyorsa kayıt reddedilir. Ölçü, kaybın boyu: küçük bir bozukluk yüzünden bütün şehri kaybettirmemek, ama yarım bir şehri de sağlammış gibi açmamak. Reddedilen kayıt bile silinmez, kenara konur: bugün açılamayan dosya yarınki düzeltmeyle açılabilir.

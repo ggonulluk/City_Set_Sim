@@ -55,6 +55,7 @@ import { GemiTrafik } from './gemi';
 import { depoKaybi, sehirSatis } from './kaynak';
 import { ROZETLER, ROZET_KADEME, ROZET_METIN, type RozetId } from '../data/rozetler';
 import { katArtanlar, rozetKati, yeniRozetler } from './rozetler';
+import { kayitOnar } from './kayitDenetim';
 import { EKONOMI, HIZMET_FIYAT, KILITLER, kilitNufus, type Mod } from '../data/ekonomi';
 import { HIZMETLER as HZ } from '../data/hizmetler';
 import { DIS, OTOGAR } from '../data/araclar';
@@ -917,8 +918,9 @@ export class World {
   }
 
   /** Kayıttan şehri kur. Arazi tohumdan üretilir, sonra oyuncunun değişiklikleri uygulanır. */
-  static fromSave(d: SaveData): World {
-    if (d.v < 1 || d.v > SAVE_VERSION) throw new Error(`Kayıt sürümü desteklenmiyor: ${d.v}`);
+  static fromSave(ham: SaveData): World {
+    if (!(ham.v >= 1 && ham.v <= SAVE_VERSION)) throw new Error(`Kayıt sürümü desteklenmiyor: ${ham.v}`);
+    const d = kayitOnar(ham);
     const w = new World(d.seed, d.size, { map: d.map });
     const t = w.terrain;
     t.heights.set(new Float32Array(b64ToBytes(d.heights).buffer));

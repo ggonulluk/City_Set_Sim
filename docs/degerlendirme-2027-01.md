@@ -26,6 +26,14 @@ Kod değişmedi. Aşağıdakiler ya denendi ya da kodda okundu; hangisi olduğu 
 | 9 | Düşük | İki sekmede aynı oyun açılırsa son kaydeden ötekini ezer | kodda okundu |
 | 10 | Düşük | `main.ts` 4.009, `world.ts` 5.788 satır; `main.ts` doğrudan test edilmiyor, yalnızca ekran denemeleriyle görülüyor | kodda okundu |
 
+## Yapılanlar (1, 2, 3, 4 ve 5. bulgu)
+- **Hata koruması** (`ui/hataKoruma.ts`, `HATA_KORUMA.acik`): tek hatada oyun sürer; 30 kare üst üste hata gelirse durur, "Yeniden aç" kartı çıkar. Hatalı durumda kayıt yapılmaz. Üç dakika içinde yine durursa şehri kenara koyup yeni şehirle açma da sunulur.
+- **Kayıt yapılamıyorsa** oturumda bir kez söylenir, şehri dosyaya saklama düğmesiyle.
+- **Açılamayan şehir** silinmez, "Açılamayan şehir" olarak Şehirlerim'de kalır; varsa önceki şehir tek düğmeyle açılır.
+- **Kayıt denetimi** (`sim/kayitDenetim.ts`): tek bozuk sayı onarılır, okunamayan bina atlanır, temel katman ya da harita boyu (8-128) bozuksa reddedilir. Dosya en çok 20 MB; dosyadaki şehir önce ayrı bir kopyada bir oyun saati çalıştırılır.
+- Yeniden deneme: 420 bozuk kayıtta sonradan çöken ya da sayısı bozulan yok (önce 448'de 18).
+- Yapılmadı: 9 (iki sekme). Düğme ve menü hataları karta düşmez, yalnızca oyun döngüsü korunur.
+
 ## Belgelerdeki çelişkiler
 - README, CLAUDE.md ve TASARIM bölüm 1 "6-10 yaş" diyor; karar 5-8, 9-11 ve 12+.
 - TASARIM ilkesi "Zaman baskısı yok" diyor; Görev Modu'nda hafif zaman baskısı var.

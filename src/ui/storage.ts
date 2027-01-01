@@ -49,6 +49,11 @@ export function writeSave(slot: SlotId, data: SaveData, meta: SaveMeta): boolean
   } catch { return false; }
 }
 
+/** Yuvada okunamasa da bir kayıt var mı. */
+export function kayitVar(slot: SlotId): boolean {
+  try { return !!localStorage.getItem(`${KEY}:data:${slot}`); } catch { return false; }
+}
+
 export function deleteSave(slot: SlotId): void {
   try {
     localStorage.removeItem(`${KEY}:data:${slot}`);
@@ -58,17 +63,19 @@ export function deleteSave(slot: SlotId): void {
 
 /**
  * Otomatik kaydı kenara koy: veri silinmez, oyun onsuz açılır. Sağlam 'onceki' yedeğine dokunmaz.
- * Kenarda daha büyük bir şehir zaten duruyorsa o kalır (şimdiki, yeni şehir yazılınca 'onceki' olur).
+ * Kenarda daha büyük bir şehir zaten duruyorsa o kalır, bu boş bir yuvaya geçer (boş yuva yoksa yerinde kalır).
  */
 export function otoAyir(): boolean {
   let veri: string | null = null, ozet: string | null = null;
   try {
     veri = localStorage.getItem(`${KEY}:data:oto`); ozet = localStorage.getItem(`${KEY}:meta:oto`);
     if (!veri) return false;
-    if ((readMeta('ayrilan')?.population ?? -1) > (readMeta('oto')?.population ?? 0)) return true;
+    let yer: SlotId | undefined = 'ayrilan';
+    if ((readMeta('ayrilan')?.population ?? -1) > (readMeta('oto')?.population ?? 0)) yer = (['1', '2', '3'] as const).find((s) => !kayitVar(s));
+    if (!yer) return true;
     deleteSave('oto'); // önce yer aç: depo doluyken iki kopya sığmaz
-    localStorage.setItem(`${KEY}:data:ayrilan`, veri);
-    if (ozet) localStorage.setItem(`${KEY}:meta:ayrilan`, ozet);
+    localStorage.setItem(`${KEY}:data:${yer}`, veri);
+    if (ozet) localStorage.setItem(`${KEY}:meta:${yer}`, ozet);
     return true;
   } catch {
     try { if (veri) localStorage.setItem(`${KEY}:data:oto`, veri); if (ozet) localStorage.setItem(`${KEY}:meta:oto`, ozet); } catch { /* depo kapalı */ }

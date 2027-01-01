@@ -1,3 +1,4 @@
+import { World } from '../sim/world';
 import { SAVE_VERSION, type SaveData } from '../sim/save';
 import { HARITALAR } from '../data/haritalar';
 
@@ -45,8 +46,23 @@ export function veriBlob(veri: string): Blob {
   return new Blob([d], { type: 'image/jpeg' });
 }
 
+/** En büyük şehir dosyası (bayt). En kalabalık şehir 1 MB'yi geçmiyor. */
+export const DOSYA_SINIR = 20_000_000;
+
+/**
+ * Dosyadaki şehri oyuna vermeden önce ayrı bir kopyada kısa süre çalıştır: açılıp hemen sonra
+ * hata veren dosya, oyuncunun şehrinin yerine geçmeden reddedilir. Bozuksa hata atar.
+ */
+export function dosyaProva(k: SaveData): void {
+  const w = World.fromSave(JSON.parse(JSON.stringify(k)) as SaveData);
+  for (let i = 0; i < 160; i++) w.step(); // bir oyun saati: para hesabı da geçsin
+  const s = w.toSave();
+  if (!Number.isFinite(s.tick) || !Number.isFinite(s.money ?? 0)) throw new Error('Şehir çalışmadı');
+}
+
 /** Dosyayı oku ve denetle. Bozuk, başka oyunun ya da yeni sürümün dosyasıysa nedenini döndürür. */
 export function dosyaOku(metin: string): { kayit: SaveData } | { hata: 'bozuk' | 'yabanci' | 'yeni' } {
+  if (metin.length > DOSYA_SINIR) return { hata: 'bozuk' };
   let d: unknown;
   try { d = JSON.parse(metin); } catch { return { hata: 'bozuk' }; }
   if (!d || typeof d !== 'object') return { hata: 'bozuk' };
@@ -85,6 +101,7 @@ export function dosyaSec(cb: (metin: string) => void): void {
     const f = input.files?.[0];
     input.remove();
     if (!f) return;
+    if (f.size > DOSYA_SINIR) { cb(''); return; } // okumadan reddet (telefonun belleği)
     // Eski Safari'de File.text() yok: FileReader ile oku
     const r = new FileReader();
     r.onload = () => cb(typeof r.result === 'string' ? r.result : '');
