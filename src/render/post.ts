@@ -119,6 +119,24 @@ export class PostFX {
     c.render();
   }
 
+  /**
+   * Yükseğe geçiş hazırlığı (SORULAR 324): geçişler ilk kez birer birer çalışır, hepsi aynı kareye binmez.
+   * Son geçiş ekrana çizer; aynı karede ardından gelen asıl çizim üstünü örter.
+   */
+  *isinma(): Generator<void, void> {
+    if (this.composer) return;
+    const gecis = this.build().passes, son = gecis[gecis.length - 1];
+    yield;
+    for (const g of gecis) {
+      const eski = gecis.map((x) => x.enabled);
+      for (const x of gecis) x.enabled = x === g || x === son;
+      this.composer!.render();
+      gecis.forEach((x, k) => { x.enabled = eski[k]; });
+      yield;
+      if (!this.composer) return;
+    }
+  }
+
   /** Ölçüm ve karşılaştırma (Not 65): AO çözünürlüğü ve örnek sayıları. */
   aoAyarla(olcek: number, ornek: number, suzgec: number, anaDerinlik = AO_AYAR.anaDerinlik): void {
     if (!this.ao) return;

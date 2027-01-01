@@ -1386,3 +1386,7 @@ Ekran kartı bir görünümü ilk kez çizerken önce gerekli küçük programla
 ## 522. Ortalama neden düşmüş?
 
 Telefonda 52 kare/sn çıkan sahnede karelerin %95'i 17 ms'ydi, yani oyun aslında 60'ta akıyordu; ortalamayı bir iki uzun kare düşürmüştü. Sürekli yavaşlık sahneyi sadeleştirerek, tek takılma ise o anda ne olduğunu bularak çözülür. Yalnızca ortalamaya baksaydık yanlış işe, modelleri sadeleştirmeye girişirdik.
+
+## 523. Kendi ölçüm aletinden de şüphelen
+
+Telefondaki 4,5 saniyelik donmayı önce "grafik ayarı Yüksek'ten Orta'ya indi" diye açıkladık. Düzeltmeyi yazıp aynı ölçümü yineleyince donma yerinde duruyordu: asıl neden, ölçüm ekranının kendisinin gölgeyi açmasıydı. Üstelik alet, düzey değişiminin olduğu kareyi saymıyordu; "19 ms" iyi bir sonuç değil, kör noktaydı. Bir düzeltmeyi, sorunu ilk gösteren ölçümle yeniden sınamadan bitti sayma.

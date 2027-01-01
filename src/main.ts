@@ -212,6 +212,7 @@ import { hatNokta, vapurMu } from './sim/vapur';
 import { deleteSave, kayitVar, otoAyir, readMeta, readSave, writeSave, type SlotId } from './ui/storage';
 import { HataKoruma, uyariKarti } from './ui/hataKoruma';
 import { OLCUM } from './data/olcum';
+import { DUZEY_GECIS, DuzeyGecis } from './render/duzeyGecis';
 import { HATA_KART, HATA_KORUMA, HATA_METIN } from './data/ekran';
 import { SoundEngine, type Efekt } from './audio/sound';
 import { ortamOlc, ORTAM_YOK, sirenleri, type Ortam } from './audio/ortam';
@@ -264,6 +265,18 @@ const raycaster = new THREE.Raycaster();
 // ?kalite=yuksek otomatik düşürmeyi kapatır (ekran görüntüsü testleri için).
 // Grafik ayarı (ayarlar menüsü): düzey 0 düşük, 1 orta, 2 yüksek; yalnızca görüntüyü değiştirir.
 function applyQuality(level: number): void {
+  // Orta ↔ Yüksek ve gölge aç/kapat: programlar eski düzey çizilirken hazırlanır, sonra geçilir (SORULAR 324: telefonda 4,5 sn donma)
+  const yeniGolge = gfxFor(level, quality).shadows && golge;
+  if (DUZEY_GECIS.acik && duzeyGecis && ((level >= 2) !== (gfx.level >= 2) || yeniGolge !== stage.sun.castShadow)) {
+    duzeyGecis.basla(level >= 2, yeniGolge, performance.now(), () => { duzeyUygula(level); autoQuality.reset(); });
+    return;
+  }
+  duzeyGecis?.birak();
+  duzeyUygula(level);
+}
+/** İlk kare çizilince kurulur: açılışta beklenecek eski görüntü yok. */
+let duzeyGecis: DuzeyGecis | null = null;
+function duzeyUygula(level: number): void {
   const g = gfxFor(level, quality);
   stage.renderer.setPixelRatio(g.pixelRatio);
   stage.sun.castShadow = g.shadows && golge;
@@ -326,7 +339,7 @@ let decorView: DecorView;
 let railView: RailView;
 let cableView: CableView;
 /** Çizim komutlarını göndermenin süresi (ms, yumuşatılmış; hata ayıklama satırı). GPU süresi değil. */
-let cizimMs = 0;
+let cizimMs = 0, sonCizim = 0;
 let vapurView: VapurView;
 let barajView: BarajView;
 let gemiView: GemiView;
@@ -3864,9 +3877,12 @@ function kare(now: number): void {
   if (fotoIste || cekim) iconView.group.visible = false;
   const ortuler = cekim ? [oylamaView.group, planView.group, arsaView.group, nedenView.group, boruView.group, kediIzView.group].filter((g) => g.visible) : [];
   for (const g of ortuler) g.visible = false;
-  autoQuality.frame(dt); // çizimden önce: düzey değişince tuval silinir, sonra değişse ekran bir kare boş kalır
+  if (!cekim) duzeyGecis?.adim(performance.now());
+  if (!duzeyGecis?.surer) autoQuality.frame(dt); // çizimden önce: düzey değişince tuval silinir, sonra değişse ekran bir kare boş kalır
   if (gfx.level >= 2) post.render(!buildingView.cut.on.value, day.night); else stage.renderer.render(stage.scene, rig.camera);
-  cizimMs += (performance.now() - t0 - cizimMs) * 0.1;
+  duzeyGecis ??= new DuzeyGecis(stage.renderer, stage.scene, rig.camera, stage.sun, () => post.isinma());
+  sonCizim = performance.now() - t0;
+  cizimMs += (sonCizim - cizimMs) * 0.1;
 
   for (const g of ortuler) g.visible = true;
   if (cekim) { iconView.group.visible = simgeler; cekim.f = fotoAl(day); return; }
@@ -3973,6 +3989,8 @@ if (params.has('olcum')) void import('./ui/olcum').then(({ Olcum }) => {
       rig.target.set(mx + Math.cos(aci) * OLCUM.daire, cornerHeight(world.terrain, Math.round(mx), Math.round(mz)), mz + Math.sin(aci) * OLCUM.daire);
       rig.viewH = rig.viewHTarget = s.h; rig.apply();
     },
+    hazir: () => !duzeyGecis?.surer,
+    iz: () => ({ cizim: sonCizim, program: stage.renderer.info.programs?.length ?? 0, model: stage.renderer.info.memory.geometries, doku: stage.renderer.info.memory.textures, ...world.version }),
     cizim: () => ({ calls: stage.renderer.info.render.calls, triangles: stage.renderer.info.render.triangles }),
     cihaz: () => {
       const gl = stage.renderer.getContext(), ek = gl.getExtension('WEBGL_debug_renderer_info');

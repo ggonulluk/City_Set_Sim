@@ -45,9 +45,11 @@ Kod değişmedi. Aşağıdakiler ya denendi ya da kodda okundu; hangisi olduğu 
 | Yağmur | 59 (70 ms) | 55 (34 ms) |
 
 - Karelerin %95'i 17 ms (Yüksek yağmurda 22 ms); kare başına JavaScript 2-4 ms. Düşen ortalamalar birkaç tek takılmadan geliyor, sürekli yavaşlıktan değil.
-- **4,5 sn donma** ölçümün ilk geçişinde. Tarayıcıda aynısı üretildi: Orta ile Yüksek arasında ilk geçişte 58 gölgelendirici programı yeniden derleniyor (burada 2,4 sn). Yakınlaşmak (2 program) ve Orta → Düşük (1 program) bunu yapmıyor. Telefonda açılışın Yüksek ayarda olduğu buradan çıkarıldı, doğrulanmadı.
-- Tek takılmaların (282-389 ms) nedeni bilinmiyor; ölçüm en uzun karenin hesap süresini yazmıyor.
-- Ölçümün kusuru: ilk sahnede uzun geçiş ölçülen süreden yiyor (5 sn yerine yaklaşık 2 sn ölçüldü), o yüzden 53 olduğundan düşük.
+- **4,5 sn donma** ölçümün ilk geçişinde. Nedeni ölçüm ekranının gölgeyi açması (oyunda varsayılan kapalı): gölge açılınca ve Orta ↔ Yüksek arasında ilk geçişte gölgelendirici programlarının hemen hepsi yeniden derleniyor. İlk yorumdaki "telefon Yüksek ayardaydı" çıkarımı yanlıştı; ölçüm Yüksek'e geçişin kendi karesini saymıyordu, "geçişte 19 ms" bu yüzden küçük.
+- **Düzeltildi** (`src/render/duzeyGecis.ts`, `DUZEY_GECIS.acik`): eski görüntü sürerken programlar parça parça hazırlanır, sonra geçilir. Ekran kartsız tarayıcıda en uzun kare: gölge açma 2.759 → 521 ms, Orta → Yüksek 2.181 → 472 ms (orada sıradan kare zaten 150 ms). Telefonda henüz denenmedi.
+- Ölçüm gölge açıkken yapıldı; gölgesi kapalı oyun bundan ağır değildir.
+- Tek takılmaların (282-389 ms) nedeni bilinmiyor. Ölçüm artık takılan karenin hesap ve çizim süresini ve o anda değişenleri yazıyor.
+- Ölçümün kusuru: ilk sahnede uzun geçiş ölçülen süreden yiyor (5 sn yerine yaklaşık 2 sn ölçüldü), o yüzden 53 olduğundan düşük. Düzeltildi.
 - Ölçülmedi: ikinci ölçüm (ısınma), eski ya da ucuz telefon, tablet, 128 harita, bellek.
 
 ## Belgelerdeki çelişkiler
