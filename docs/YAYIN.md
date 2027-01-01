@@ -33,14 +33,14 @@ Oyunu telefon ve tablette, Google Play, App Store ve Steam'de yayımlamak için 
 | Ses | İlk dokunuştan sonra çalışıyor | Arka plana geçiş ve sessiz mod gerçek cihazda denenecek |
 | Titreşim | Yok | Android web'de olabilir; iPhone tarayıcısında yok **(resmî, W3C raporu)**, mağaza sürümünde yerel eklentiyle |
 | Dokunma | Tek ve iki parmak, telefon düzeni var | Akıcılık gerçek cihazlarda ölçülecek |
-| Bellek | Şehir değişince görünümler temizleniyor | 3. bölümdeki doku sızıntısı ve telefonda ölçüm |
+| Bellek | Şehir değişince görünümler temizleniyor | Telefonda ölçüm |
 | Gizlilik | Oyun hiçbir bilgi göndermez, reklam ve satın alma yok | Yazılı gizlilik politikası sayfası |
 | Boyut | Yaklaşık 88 MB, 84'ü konuşma sesi | Ses dosyalarını küçültme denenebilir, kalite dinlenerek |
 
 ## 3. Teknik iş listesi (bütün platformlar)
 
 **Bellek**
-- [ ] Doku sızıntısı: her şehir yüklemesinde bir doku temizlenmiyor (8 yüklemede 27 → 34; geometri 253'te, oyun belleği 50 MB'ta sabit). Hangi doku olduğu aranacak, düzeltilince sayımı denetleyen bir ölçüm kalacak. Ölçüm: `renderer.info.memory`, `oyun.reloadWorld()`.
+- [x] Doku sızıntısı (2027-01-01 düzeltildi: arazinin boya dokusu, `tests/doku-sizinti.test.ts`). Eski ölçüm: her şehir yüklemesinde bir doku temizlenmiyor (8 yüklemede 27 → 34; geometri 253'te, oyun belleği 50 MB'ta sabit). Hangi doku olduğu aranacak, düzeltilince sayımı denetleyen bir ölçüm kalacak. Ölçüm: `renderer.info.memory`, `oyun.reloadWorld()`.
 - [ ] Büyük şehirde (128 harita) telefonda bellek ve kare hızı ölçümü. Asıl risk geçişler değil, tek büyük şehir olabilir.
 - [ ] Kural: yeni görünüm eklenince `dispose()` yazılır ve `showWorld` listesine girer.
 - Not: "Hiç kapanmaz" sözü verilemez, sınırı işletim sistemi koyar. Ekran kaybında oyun kaydetmeyi dener ve yeniden açma düğmesi gösterir (var).
