@@ -173,7 +173,7 @@ Android'in önce gelmesi önerilir: ücreti düşük, Mac gerekmez ve gerçek te
 | 2026-12-25 | Mobilde çevrimdışı, tam ekran, titreşim, ses, dokunma ve `dispose()` sağlanabilir mi? | Büyük kısmı evet; bir doku sızıntısı bulundu, düzeltme onay bekliyor | 2, 3 |
 | 2026-12-25 | Steam, Android ve iOS için nasıl derlenir, hangi teknoloji? | Mobilde Capacitor, masaüstünde Electron | 4-7 |
 | 2026-12-25 | Sesler AI Studio ücretli katmanda üretildi, yeterli mi? | Sahiplik ve gizlilik için iyi; yaş maddesi açık kaldı, Google'a yazılı sorulmalı | 1, 11 |
-- **Alan adı ve giriş (2027-01-01, SORULAR 328):** Alan adı mantıklı; girişli kayıt şimdilik değil. Çocuk verisi, şifre sıfırlama, yedek ve sızıntı sorumluluğu getirir; sorunu dosya zaten çözüyor.
+| 2027-01-01 | Alan adı alıp girişle kayıtları sitede tutmak (SORULAR 328) | Alan adı mantıklı; girişli kayıt şimdilik değil. Çocuk verisi, şifre sıfırlama, yedek ve sızıntı sorumluluğu getirir; sorunu dosya zaten çözüyor. | 3b |
 
 ## 10. Kaynaklar (2026-12-25)
 
