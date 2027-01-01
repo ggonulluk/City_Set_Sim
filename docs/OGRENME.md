@@ -1382,3 +1382,7 @@ JavaScript kullanılmayan nesneleri kendisi siler, ama ekran kartına yüklenen 
 ## 521. Isınma karesi ölçüme karışmasın
 
 Ekran kartı bir görünümü ilk kez çizerken önce gerekli küçük programları (gölgelendirici) hazırlar; o kare saniyelerce sürebilir. Cihaz ölçümünün ilk denemesinde bu 2,7 saniyelik kare "Yakın" sahnesinin sonucuna karıştı ve sahne olduğundan yavaş göründü. Çözüm, her sahnede ilk 1,5 saniyeyi ayrı yazmak. Ölçüm yaparken önce neyin ölçüldüğünden emin olmak gerekir; yanlış sayı, hiç sayı olmamasından kötüdür.
+
+## 522. Ortalama neden düşmüş?
+
+Telefonda 52 kare/sn çıkan sahnede karelerin %95'i 17 ms'ydi, yani oyun aslında 60'ta akıyordu; ortalamayı bir iki uzun kare düşürmüştü. Sürekli yavaşlık sahneyi sadeleştirerek, tek takılma ise o anda ne olduğunu bularak çözülür. Yalnızca ortalamaya baksaydık yanlış işe, modelleri sadeleştirmeye girişirdik.

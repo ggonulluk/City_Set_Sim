@@ -35,6 +35,21 @@ Kod değişmedi. Aşağıdakiler ya denendi ya da kodda okundu; hangisi olduğu 
 - **Doku sızıntısı** (6. bulgu): arazinin boya dokusu kapanışta bırakılmıyordu (normal haritada 0,25 MB, büyükte 1 MB). Düzeltildi; 5 yüklemede doku sayısı sabit.
 - Yapılmadı: 9 (iki sekme). Düğme ve menü hataları karta düşmez, yalnızca oyun döngüsü korunur.
 
+## Telefon ölçümü (7. bulgu; iPhone, iOS 27, Chrome, 402×690, deneme şehri 3.394 nüfus)
+| Görünüm | Orta: kare/sn (en uzun kare) | Yüksek: kare/sn (en uzun kare) |
+|---|---|---|
+| Yakın | 53 (282 ms) | 60 (25 ms) |
+| Mahalle | 52 (389 ms) | 54 (285 ms) |
+| Uzak | 60 (23 ms) | 60 (19 ms) |
+| Gece | 59 (133 ms) | 60 (29 ms) |
+| Yağmur | 59 (70 ms) | 55 (34 ms) |
+
+- Karelerin %95'i 17 ms (Yüksek yağmurda 22 ms); kare başına JavaScript 2-4 ms. Düşen ortalamalar birkaç tek takılmadan geliyor, sürekli yavaşlıktan değil.
+- **4,5 sn donma** ölçümün ilk geçişinde. Tarayıcıda aynısı üretildi: Orta ile Yüksek arasında ilk geçişte 58 gölgelendirici programı yeniden derleniyor (burada 2,4 sn). Yakınlaşmak (2 program) ve Orta → Düşük (1 program) bunu yapmıyor. Telefonda açılışın Yüksek ayarda olduğu buradan çıkarıldı, doğrulanmadı.
+- Tek takılmaların (282-389 ms) nedeni bilinmiyor; ölçüm en uzun karenin hesap süresini yazmıyor.
+- Ölçümün kusuru: ilk sahnede uzun geçiş ölçülen süreden yiyor (5 sn yerine yaklaşık 2 sn ölçüldü), o yüzden 53 olduğundan düşük.
+- Ölçülmedi: ikinci ölçüm (ısınma), eski ya da ucuz telefon, tablet, 128 harita, bellek.
+
 ## Belgelerdeki çelişkiler
 - README, CLAUDE.md ve TASARIM bölüm 1 "6-10 yaş" diyor; karar 5-8, 9-11 ve 12+.
 - TASARIM ilkesi "Zaman baskısı yok" diyor; Görev Modu'nda hafif zaman baskısı var.
