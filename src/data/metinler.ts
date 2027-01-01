@@ -34,6 +34,7 @@ export const T = {
     turkiye: { ikon: '📍', ad: 'Türkiye şehirleri', aciklama: 'Gerçek dağları, denizleri ve ünlü yerleriyle.', geri: '◀ Bütün haritalar', buyuk: 'Büyük harita' },
     oto: 'Otomatik kayıt',
     onceki: 'Önceki şehir (yedek)',
+    ayrilan: 'Açılamayan şehir',
     yuva: 'Yuva',
     bos: 'Boş',
     kaydet: '💾 Kaydet',

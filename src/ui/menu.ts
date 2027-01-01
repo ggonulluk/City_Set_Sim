@@ -10,7 +10,7 @@ import { haftaHtml } from './haftaKart';
 import { T } from '../data/metinler';
 import { OGREN_KART } from '../data/ogren';
 import { HARITA_BOYU, HARITA_KAYNAK, HARITALAR, HARITA_TURLERI, haritaBoyu, SEHIRLER, type HaritaBoyu, type MapType } from '../data/haritalar';
-import { readMeta, SLOTS, type SlotId } from './storage';
+import { readMeta, SLOTS, yedekMi, type SlotId } from './storage';
 import type { Koruma } from './dosya';
 import { YASLAR, YAS_KAPILI, YAS_METIN, type Yas } from '../data/yas';
 import { YONET, YONET_KART } from '../data/merkez';
@@ -175,14 +175,14 @@ export class Menu {
   private render(confirm: MapType | 'demo' | null = null, askDelete: SlotId | null = null): void {
     if (this.gorunum === 'hafta') { this.body.innerHTML = haftaHtml(haftaOzeti(this.a.hafta(), new Date(), this.haftaGeri), this.haftaGeri, this.haftaSilSor, M.evet, M.vazgec); return; }
     const date = (ms: number) => new Date(ms).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    const slots = SLOTS.filter((id) => id !== 'onceki' || readMeta(id)).map((id) => {
+    const slots = SLOTS.filter((id) => !yedekMi(id) || readMeta(id)).map((id) => {
       const m = readMeta(id);
-      const name = id === 'oto' ? M.oto : id === 'onceki' ? M.onceki : `${M.yuva} ${id}`;
+      const name = id === 'oto' ? M.oto : id === 'onceki' ? M.onceki : id === 'ayrilan' ? M.ayrilan : `${M.yuva} ${id}`;
       const thumb = m?.thumb ? `<img src="${m.thumb}" alt="">` : `<div class="noimg">${m ? HARITALAR[m.map].ikon : '＋'}</div>`;
       const info = m ? `<b>${name}${m.ad ? ` · ${esc(m.ad)}` : ''}</b><small>${HARITALAR[m.map].ikon} 👥 ${m.population.toLocaleString('tr-TR')}</small><small>${date(m.savedAt)}</small>` : `<b>${name}</b><small>${M.bos}</small>`;
       const buttons = askDelete === id
         ? `<button data-del-yes="${id}" class="warn">${M.evet}</button><button data-cancel>${M.vazgec}</button>`
-        : [id !== 'oto' && id !== 'onceki' ? `<button data-save="${id}">${M.kaydet}</button>` : '',
+        : [id !== 'oto' && !yedekMi(id) ? `<button data-save="${id}">${M.kaydet}</button>` : '',
            m ? `<button data-load="${id}" class="go">${M.ac}</button>` : '',
            m && id !== 'oto' && id !== 'onceki' ? `<button data-del="${id}" class="icon" aria-label="sil">${M.sil}</button>` : ''].join('');
       return `<div class="slot${m ? '' : ' empty'}">${thumb}<div class="info">${info}${askDelete === id ? `<small>${M.silSor}</small>` : ''}</div><div class="btns">${buttons}</div></div>`;

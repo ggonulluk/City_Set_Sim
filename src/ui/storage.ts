@@ -4,9 +4,11 @@ import type { SaveData, SaveMeta } from '../sim/save';
  * Kayıtlar tarayıcının kendi deposunda (localStorage) tutulur: hesap ve sunucu yok, çocuğun verisi cihazda kalır.
  * Özet ve veri ayrı anahtarlarda: liste açılırken büyük veriler okunmaz.
  */
-export type SlotId = 'oto' | 'onceki' | '1' | '2' | '3';
+export type SlotId = 'oto' | 'onceki' | 'ayrilan' | '1' | '2' | '3';
 /** 'onceki': otomatik kaydın üstüne başka bir şehir yazılmadan önce eskisinin yedeği (yalnızca açılır). */
-export const SLOTS: SlotId[] = ['oto', 'onceki', '1', '2', '3'];
+export const SLOTS: SlotId[] = ['oto', 'onceki', 'ayrilan', '1', '2', '3'];
+/** 'ayrilan': açılamayan ya da oyunu durduran otomatik kayıt (SORULAR 322); üstüne elle kaydedilmez, açılır ya da silinir. */
+export const yedekMi = (s: SlotId): boolean => s === 'onceki' || s === 'ayrilan';
 
 const KEY = 'minik-sehir';
 
@@ -52,4 +54,24 @@ export function deleteSave(slot: SlotId): void {
     localStorage.removeItem(`${KEY}:data:${slot}`);
     localStorage.removeItem(`${KEY}:meta:${slot}`);
   } catch { /* yok say */ }
+}
+
+/**
+ * Otomatik kaydı kenara koy: veri silinmez, oyun onsuz açılır. Sağlam 'onceki' yedeğine dokunmaz.
+ * Kenarda daha büyük bir şehir zaten duruyorsa o kalır (şimdiki, yeni şehir yazılınca 'onceki' olur).
+ */
+export function otoAyir(): boolean {
+  let veri: string | null = null, ozet: string | null = null;
+  try {
+    veri = localStorage.getItem(`${KEY}:data:oto`); ozet = localStorage.getItem(`${KEY}:meta:oto`);
+    if (!veri) return false;
+    if ((readMeta('ayrilan')?.population ?? -1) > (readMeta('oto')?.population ?? 0)) return true;
+    deleteSave('oto'); // önce yer aç: depo doluyken iki kopya sığmaz
+    localStorage.setItem(`${KEY}:data:ayrilan`, veri);
+    if (ozet) localStorage.setItem(`${KEY}:meta:ayrilan`, ozet);
+    return true;
+  } catch {
+    try { if (veri) localStorage.setItem(`${KEY}:data:oto`, veri); if (ozet) localStorage.setItem(`${KEY}:meta:oto`, ozet); } catch { /* depo kapalı */ }
+    return false;
+  }
 }

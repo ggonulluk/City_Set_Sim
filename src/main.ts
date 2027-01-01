@@ -209,7 +209,8 @@ import { RAY, RAYLAR, TELEFERIK, VAPUR, type RayTuru } from './data/raylar';
 import type { Train } from './sim/rail';
 import { durakKare, durakTuru, ISKELE } from './sim/yolcu';
 import { hatNokta, vapurMu } from './sim/vapur';
-import { deleteSave, readMeta, readSave, writeSave, type SlotId } from './ui/storage';
+import { deleteSave, otoAyir, readMeta, readSave, writeSave, type SlotId } from './ui/storage';
+import { HataKoruma } from './ui/hataKoruma';
 import { SoundEngine, type Efekt } from './audio/sound';
 import { ortamOlc, ORTAM_YOK, sirenleri, type Ortam } from './audio/ortam';
 import { MenuTanit } from './ui/menuTanit';
@@ -1739,6 +1740,13 @@ let pendingSave: SlotId | null = null;
 let autosaveTime = 0;
 /** Deneme şehri otomatik kayda yazılmaz (çocuğun şehrinin üstüne geçmesin). */
 let otoYok = false;
+/** SORULAR 322: oyun döngüsünde üst üste hata olursa durdurur ve "Yeniden aç" kartını gösterir. */
+const koruma = new HataKoruma(document.getElementById('hud')!, {
+  durdu: (soz) => { sound.pause(true); oku('yapim', soz, true); },
+  yenile: () => adresle('?devam'),
+  yeni: () => adresle('?guvenli'),
+  kendiSehri: () => !otoYok && !gm(),
+});
 const AUTOSAVE_SECONDS = 30;
 const thumbCanvas = document.createElement('canvas');
 thumbCanvas.width = 192; thumbCanvas.height = 120;
@@ -1826,6 +1834,7 @@ function ciftSonra(): void {
 
 function saveTo(slot: SlotId, withThumb: boolean): boolean {
   if (slot === 'oto' && otoYok) return false;
+  if (!koruma.sayac.saglam) return false; // hatalı durum son sağlam kaydın üstüne yazılmasın
   const ok = writeSave(slot, world.toSave(), {
     map: world.map, seed: world.seed, population: world.population, savedAt: Date.now(), ...(world.ad ? { ad: world.ad } : {}),
     thumb: withThumb ? thumbnail() : undefined,
@@ -3471,7 +3480,7 @@ const urlCag = CAG_SECIM.find((c) => c === params.get('cag')) ?? 'gunumuz'; // ?
 if (params.has('demo')) newWorld('demo', undefined, undefined, urlCag);
 else if (params.has('atolye')) newWorld('ozel');
 else if (params.has('harita')) newWorld(urlMap && HARITA_TURLERI.includes(urlMap) ? urlMap : 'vadi', Number(params.get('harita')) || randomSeed(), undefined, urlCag, haritaBoyu(urlMap && HARITA_TURLERI.includes(urlMap) ? urlMap : 'vadi', params.get('boyut') === '128' ? 'buyuk' : 'normal'));
-else if (!loadFrom('oto')) { const t = OYUN_TURU[yasTuru(loadYas() ?? 'orta')]; newWorld('vadi', randomSeed(), t.mod, undefined, undefined, t.yardim); }
+else if ((params.has('guvenli') && otoAyir()) || !loadFrom('oto')) { const t = OYUN_TURU[yasTuru(loadYas() ?? 'orta')]; newWorld('vadi', randomSeed(), t.mod, undefined, undefined, t.yardim); }
 // Başlangıç ekranı: geliştirme adresleri (?demo, ?harita, ?atolye) doğrudan oyuna girer; ?baslangic zorla gösterir.
 /** Son şehrin bilgisi (boş yeni şehirde null: "Başla"). */
 function devamBilgi(): DevamBilgi | null {
@@ -3482,13 +3491,14 @@ function devamBilgi(): DevamBilgi | null {
 if (params.has('baslangic') || !(params.has('demo') || params.has('atolye') || params.has('harita') || params.has('devam') || params.has('merkez'))) baslangicAc(devamBilgi());
 if (params.has('merkez')) merkezBasla();
 // Sekme kapanırken ya da arka plana geçerken kaydet (tablette uygulama değiştirmek gibi).
-if (params.has('harita') || params.has('demo') || params.has('atolye') || params.has('devam') || params.has('merkez')) { const u = new URL(location.href); for (const p of ['harita', 'tur', 'demo', 'atolye', 'devam', 'merkez']) u.searchParams.delete(p); u.searchParams.delete('cag'); history.replaceState(null, '', u); }
+if (params.has('harita') || params.has('demo') || params.has('atolye') || params.has('devam') || params.has('merkez') || params.has('guvenli')) { const u = new URL(location.href); for (const p of ['guvenli', 'harita', 'tur', 'demo', 'atolye', 'devam', 'merkez']) u.searchParams.delete(p); u.searchParams.delete('cag'); history.replaceState(null, '', u); }
 const saveNow = () => { saveTo('oto', false); };
+const adresle = (arama: string) => { const u = new URL(location.href); u.search = arama; location.replace(u.href); };
 // Ekran kaybı (webglcontextlost): bağlam geri gelirse Three.js yeniden yükler; gelmezse düğmeyle kayıttan yeniden aç.
 new EkranKaybi(hudRoot, stage.renderer.domElement, {
   kaydet: saveNow,
   geldi: () => autoQuality.reset(),
-  yenile: () => { saveNow(); const u = new URL(location.href); u.search = '?devam'; location.replace(u.href); },
+  yenile: () => { saveNow(); adresle('?devam'); },
   oku: (t) => oku('yapim', t, true),
 });
 window.addEventListener('pagehide', () => { saveNow(); hafta.yaz(); });
@@ -3920,7 +3930,7 @@ function kare(now: number): void {
   } else hud.setDebug(null);
   if (ciftBak) { ciftBak = false; ciftSonra(); }
 }
-stage.renderer.setAnimationLoop(kare);
+stage.renderer.setAnimationLoop(koruma.sar(kare));
 
 // Geliştirme ve otomatik test için: konsoldan erişim.
 (window as unknown as Record<string, unknown>).oyun = {
