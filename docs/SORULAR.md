@@ -408,3 +408,4 @@ Evet, bu tür oyunlarda iki teknik kullanılır: **görüş dışını atlamak**
 | 328 | 2027-01-01 | Alan adı alıp sitede yayınlamak ve basit girişle kayıtları sitede tutmak mantıklı mı? | Yanıtlandı: alan adı evet, giriş şimdi hayır (docs/YAYIN.md 3b ve 9). İhtiyaç kanıtlanırsa önce isimsiz şehir kodu |
 | 329 | 2027-01-01 | Kendi sitemde girişsiz oynanıp dosya indirilebilir mi, binlerce kişi aynı anda oynarsa kaldırır mı? | Yanıtlandı ve kullanıcı isteğiyle yayın planına yazıldı: docs/YAYIN.md 3c |
 | 330 | 2027-01-01 | En iyi hangi tarayıcıda çalışır? | Yanıtlandı ve kullanıcı isteğiyle yayın planına yazıldı: docs/YAYIN.md 3c |
+| 331 | 2027-01-01 | Oyunu ücretsiz yayınlayacağım, barındırmaya para ödemeyeyim; Cloudflare iyi mi? | Yanıtlandı: evet (docs/YAYIN.md 3c). Karar: oyun ücretsiz olacak |

@@ -105,9 +105,10 @@ Karar değil, hazırlık notu. Alan adı henüz alınmadı.
 - Açılıştaki ana dosyalar sıkıştırılmış yaklaşık 0,9 MB (derlemeden ölçüldü). Konuşmaların tamamı 116 MB, cümle başına ortalama 53 KB ve gerektikçe iner.
 - Yeni oyuncu başına ilk oturum 3-5 MB **(tahmin, ölçülmedi)**: 1.000 oyuncu 3-5 GB, 5.000 oyuncu 15-25 GB, 20.000 oyuncu 60-100 GB.
 
-**Barındırma (kontrol: kurallar yayından önce resmî sayfalarından doğrulanacak):**
-- GitHub Pages: ayda yaklaşık 100 GB esnek sınır; ticari site için uygun değil.
-- Cloudflare Pages ve benzeri: hazır dosyalarda ücretsiz katmanda indirme sınırı yok. Satış ya da çok oyuncu olursa tercih; oyunun kodu değişmez.
+**Barındırma (2027-01-01'de resmî sayfalara bakıldı; SORULAR 331). Kullanıcı: oyun ücretsiz, barındırma da cepten para istememeli.**
+- **Cloudflare Pages, ücretsiz katman (tercih):** hazır dosya istekleri ücretsiz ve sınırsız **(resmî)**; site başına 20.000 dosya, dosya başına 25 MiB **(resmî)**. Oyun 2.215 dosya, en büyüğü 2,6 MB: sığıyor. "Functions" eklenirse günlük 100.000 istek sınırı başlar; oyunun buna ihtiyacı yok. https://developers.cloudflare.com/pages/platform/limits/ · https://developers.cloudflare.com/pages/functions/pricing/
+- **GitHub Pages (bugünkü yer):** ayda 100 GB esnek sınır, site en çok 1 GB **(resmî)**. Ücretsiz oyun için uygun; ticari iş için değil. https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits
+- Tek zorunlu olmayan gider alan adının yıllık ücreti. İstenmezse Cloudflare'in verdiği `….pages.dev` adresi ücretsiz. Ücretli plana geçilmez, kart eklenmez.
 
 **Geçiş sırası:**
 - [ ] Alan adı oyuncular çoğalmadan alınır; site `https` ile açılır.
@@ -205,6 +206,7 @@ Android'in önce gelmesi önerilir: ücreti düşük, Mac gerekmez ve gerçek te
 | 2027-01-01 | Alan adı alıp girişle kayıtları sitede tutmak (SORULAR 328) | Alan adı mantıklı; girişli kayıt şimdilik değil. Çocuk verisi, şifre sıfırlama, yedek ve sızıntı sorumluluğu getirir; sorunu dosya zaten çözüyor. | 3b |
 | 2027-01-01 | Girişsiz oynanır ve kayıt dosyası indirilir mi; binlerce kişi oynarsa site kaldırır mı? (SORULAR 329) | Evet, ikisi de. Sınır aylık indirme; çok büyürse ya da satılırsa GitHub Pages yerine Cloudflare Pages benzeri | 3c |
 | 2027-01-01 | En iyi hangi tarayıcıda çalışır? (SORULAR 330) | Bilgisayarda Chrome/Edge, iPhone'da Safari, Android'de Chrome; çoğu henüz ölçülmedi | 3c |
+| 2027-01-01 | Ücretsiz oyun için Cloudflare iyi mi? (SORULAR 331) | Evet, ücretsiz katman yeter; tek gider istenirse alan adı | 3c |
 
 ## 10. Kaynaklar (2026-12-25)
 
