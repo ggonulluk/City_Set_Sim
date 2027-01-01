@@ -703,6 +703,7 @@ Kullanıcı kararı: hepsi yapılacak, performansı bozmadan, planlı ve aşamal
 ## 12. Karar günlüğü
 | Tarih | Karar | Gerekçe |
 |---|---|---|
+| 2027-01-01 | Şehri saklamanın asıl yolu dosya: oyun bunu öğretir, kayıt biçimi sıkıştırılmaz (SORULAR 326) | Kullanıcı kararı. Tarayıcı deposu sınırlı ve silinebilir; dosya sayısı sınırsız ve başka cihazda açılır. Bedeli: küçük çocuk dosyayı bulurken büyüğüne ihtiyaç duyar |
 | 2027-01-01 | Performansta asıl ölçüt kare hızı; 300/150 çizim çağrısı hedefi yol göstericiye döndü (SORULAR 325) | Hedef oyun küçükken konmuştu. iPhone ~670 çağrıda 60 kare/sn veriyor; zayıf cihaz ölçülünce sayı yeniden konur |
 | 2026-12-31 | Arsa kartı hangi alıcının daha iyi olduğunu söylemez; bugünkü ve aylık tutarı yan yana gösterir | 24 aylık hesaba göre seçen şehir uzun vadede öne geçmedi; oyun tutmayacak bir söz vermesin, kararı oyuncu versin |
 | 2026-12-31 | Sokak lambası ışığı: orta ve yüksek grafikte ışık haritası, düşük grafikte yumuşak kenarlı iz | Keskin kenarlı daire çıkartma gibi duruyordu; iz tamamen kalkınca sokak yavan kaldı. Harita lamba sayısından bağımsız yük getirir |

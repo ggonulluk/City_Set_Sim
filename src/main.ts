@@ -203,17 +203,17 @@ import { KARGO, KARGO_METIN } from './data/kargo';
 import type { SaveData } from './sim/save';
 import { Baslangic, type DevamBilgi } from './ui/baslangic';
 import { EkranKaybi } from './ui/ekranKaybi';
-import { dosyaAdi, dosyaIndir, dosyaOku, dosyaProva, dosyaSec, dosyaYap, korumaIste } from './ui/dosya';
+import { dosyaAdimlari, dosyaHatirlandi, dosyaHatirlat, dosyaAdi, dosyaIndir, dosyaOku, dosyaProva, dosyaSec, dosyaYap, korumaIste } from './ui/dosya';
 import { cagaGore, GIDA, TAZE, HIZMETLER, KAPSAM_BILGI, hizmetAd, hizmetIkon, hizmetVar, gercekYerde, IKONIK_METIN, type HizmetId as HizmetIdT, IHTIYAC_BILGI, IHTIYAC_LISTESI, type Ihtiyac, type Kapsam } from './data/hizmetler';
 import { RAY, RAYLAR, TELEFERIK, VAPUR, type RayTuru } from './data/raylar';
 import type { Train } from './sim/rail';
 import { durakKare, durakTuru, ISKELE } from './sim/yolcu';
 import { hatNokta, vapurMu } from './sim/vapur';
-import { deleteSave, kayitVar, otoAyir, readMeta, readSave, writeSave, type SlotId } from './ui/storage';
+import { deleteSave, kayitNedeni, kayitVar, otoAyir, readMeta, readSave, writeSave, type KayitNeden, type SlotId } from './ui/storage';
 import { HataKoruma, uyariKarti } from './ui/hataKoruma';
 import { OLCUM } from './data/olcum';
 import { DUZEY_GECIS, DuzeyGecis } from './render/duzeyGecis';
-import { HATA_KART, HATA_KORUMA, HATA_METIN } from './data/ekran';
+import { DOSYA_KART, DOSYA_METIN, DOSYA_OGRET, HATA_KART, HATA_KORUMA, HATA_METIN } from './data/ekran';
 import { SoundEngine, type Efekt } from './audio/sound';
 import { ortamOlc, ORTAM_YOK, sirenleri, type Ortam } from './audio/ortam';
 import { MenuTanit } from './ui/menuTanit';
@@ -1849,13 +1849,17 @@ function ciftSonra(): void {
   fotoKart.ciftGeldi(f); hud.say(FOTO_METIN.yenilendi, -1, -1, 'olay');
 }
 
+/** Son kaydın yapılamama nedeni. */
+let kayitSorun: 'hata' | KayitNeden | null = null;
 function saveTo(slot: SlotId, withThumb: boolean): boolean {
   if (slot === 'oto' && otoYok) return false;
-  if (!koruma.sayac.saglam) return false; // hatalı durum son sağlam kaydın üstüne yazılmasın
+  kayitSorun = koruma.sayac.saglam ? null : 'hata';
+  if (kayitSorun) return false; // hatalı durum son sağlam kaydın üstüne yazılmasın
   const ok = writeSave(slot, world.toSave(), {
     map: world.map, seed: world.seed, population: world.population, savedAt: Date.now(), ...(world.ad ? { ad: world.ad } : {}),
     thumb: withThumb ? thumbnail() : undefined,
   });
+  if (!ok) kayitSorun = kayitNedeni();
   if (slot !== 'oto' && ok) dirty = false;
   if (slot === 'oto' && !ok) kayitUyarisi();
   return ok;
@@ -1865,10 +1869,34 @@ let kayitUyarildi = false;
 function kayitUyarisi(): void {
   if (!HATA_KORUMA.acik || kayitUyarildi || document.hidden || baslangic.isOpen || world.mesgul || !(world.buildings.size || world.traffic.roadCount)) return;
   kayitUyarildi = true;
-  uyariKarti(hudRoot, HATA_METIN.kaydedilmiyor, [[HATA_KART.dosya, () => menuDosya()], [HATA_KART.tamam, () => undefined]]);
-  oku('yapim', HATA_METIN.kaydedilmiyor, true);
+  nedenKarti();
 }
-const menuDosya = () => dosyaIndir(dosyaYap(world.toSave(), world.ad), dosyaAdi(world.ad, world.day));
+/** Kaydın neden yapılamadığını söyleyen kart (SORULAR 326). Oyundaki hata geçicidir: dosya önerilmez, beklenir. */
+function nedenKarti(): void {
+  const n = kayitSorun ?? 'dolu', tamam: [string, () => void] = [HATA_KART.tamam, () => undefined];
+  uyariKarti(hudRoot, HATA_METIN[n], n === 'hata' ? [tamam] : [[HATA_KART.dosya, dosyaKartta], tamam], n === 'hata' ? '' : HATA_KART[`${n}Alt`]);
+  oku('yapim', HATA_METIN[n], true);
+}
+/** Şehri dosya olarak indir. Dosyadaki şehir saklanmış sayılır: "kaydetmedin" uyarısı çıkmaz. */
+function menuDosya(): void {
+  dosyaIndir(dosyaYap(world.toSave(), world.ad), dosyaAdi(world.ad, world.day));
+  dosyaHatirlandi(Date.now());
+  dirty = false;
+}
+function dosyaKartta(): void {
+  menuDosya();
+  if (menu.isOpen) menu.toast(dosyaHazir(), 6000); else hud.say(T.menu.dosyaKaydedildi, -1, -1, 'yapim');
+}
+const dosyaHazir = () => `${T.menu.dosyaKaydedildi} ${DOSYA_KART.nerede}`;
+/** SORULAR 326: şehir büyüyünce ve sonra arada bir, sakin bir anda şehri dosyada saklamayı öğret. */
+function dosyaOgret(t: number): void {
+  if (otoYok || t - sonDokunus < DOSYA_OGRET.sessiz || !tekKart.bos || speech.okuyor || document.hidden || hudRoot.querySelector('.hatakart, .news:not([hidden])')) return; // haber balonuyla üst üste binmesin
+  if (tools.tool !== 'gez' || menu.isOpen || baslangic.isOpen || editTool !== null || surus || takip || gm() || world.mesgul || world.kalkis || anmaSurer() || ogretici.aktif || ders.aktif || tur.aktif) return;
+  if (world.events.bekleyenler().length || !dosyaHatirlat(world.population, Date.now())) return;
+  dosyaHatirlandi(Date.now());
+  uyariKarti(hudRoot, DOSYA_METIN.hatirla, [[HATA_KART.dosya, dosyaKartta], [HATA_KART.sonra, () => undefined]], loadYas() === 'buyuk' ? '' : DOSYA_KART.buyuk, dosyaAdimlari());
+  oku('yapim', DOSYA_METIN.hatirla, true);
+}
 
 function loadFrom(slot: SlotId): boolean {
   const d = readSave(slot);
@@ -3246,7 +3274,7 @@ const menu = new Menu(document.getElementById('hud')!, {
   setYas: (y) => { yasSec(y); baslangic.tazele(); },
   turOku: (t) => oku('yapim', turSozu(t), true),
   // Not 49: şehir dosyası
-  dosyaKaydet: () => { menuDosya(); menu.toast(T.menu.dosyaKaydedildi); },
+  dosyaKaydet: () => { menuDosya(); menu.toast(dosyaHazir(), 6000); },
   dosyaSec: () => dosyaSec((metin) => {
     // Yarış dosyası da buradan açılabilir (karne düğmesi yalnızca Usta Başkan'da var)
     if (YARIS.acik && KARNE.acik && typeof yarisOku(metin) !== 'string') { menu.close(); baslangicKapat(); yarisDosyasi(metin); return; }
@@ -3899,7 +3927,7 @@ function kare(now: number): void {
     const slot = pendingSave;
     pendingSave = null;
     const ok = saveTo(slot, true);
-    if (slot !== 'oto') { menu.toast(ok ? T.menu.kaydedildi : T.menu.kaydedilemedi); menu.refresh(); }
+    if (slot !== 'oto') { if (ok) menu.toast(T.menu.kaydedildi); else nedenKarti(); menu.refresh(); }
   }
 
   statsTime += dt;
@@ -3911,6 +3939,7 @@ function kare(now: number): void {
     document.body.style.background = `radial-gradient(ellipse at 50% 35%, #${day.skyTop.getHexString()} 0%, #${day.skyBottom.getHexString()} 100%)`;
     hud.gelis = world.gelisBilgi();
     kasabaDurakBak(now / 1000);
+    dosyaOgret(now / 1000);
     hud.setStats(world.population, world.demand, world.traffic.score, world.traffic.cars.length, waitingNeeds());
     hud.setRefah(world.refah);
     hud.setKarne(world.karneVar);

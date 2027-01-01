@@ -28,11 +28,11 @@ export function yineMi(simdi: number, depo?: Pick<Storage, 'getItem' | 'setItem'
   } catch { return false; }
 }
 
-/** Ekranın ortasında tek cümle ve bir iki büyük düğme; düğmeye basınca kapanır. */
-export function uyariKarti(root: HTMLElement, soz: string, dugmeler: [string, () => void][], alt = ''): void {
+/** `orta`: cümlenin altına hazır HTML. Ekranın ortasında tek cümle ve bir iki büyük düğme; düğmeye basınca kapanır. */
+export function uyariKarti(root: HTMLElement, soz: string, dugmeler: [string, () => void][], alt = '', orta = ''): void {
   const el = document.createElement('div');
   el.className = 'ekrankaybi hatakart';
-  el.innerHTML = `<div class="ekart" role="alertdialog"><p>${esc(soz)}</p>${dugmeler.map(([ad], k) => `<button type="button" data-hata="${k}"${k ? ' class="ikinci"' : ''}>${ad}</button>`).join('')}${alt ? `<small>${esc(alt)}</small>` : ''}</div>`;
+  el.innerHTML = `<div class="ekart" role="alertdialog"><p>${esc(soz)}</p>${orta}${dugmeler.map(([ad], k) => `<button type="button" data-hata="${k}"${k ? ' class="ikinci"' : ''}>${ad}</button>`).join('')}${alt ? `<small>${esc(alt)}</small>` : ''}</div>`;
   el.addEventListener('click', (o) => {
     const k = (o.target as HTMLElement).closest<HTMLElement>('[data-hata]')?.dataset.hata;
     if (k !== undefined) { el.remove(); dugmeler[Number(k)][1](); }

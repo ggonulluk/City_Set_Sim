@@ -1,6 +1,7 @@
 import { World } from '../sim/world';
 import { SAVE_VERSION, type SaveData } from '../sim/save';
 import { HARITALAR } from '../data/haritalar';
+import { DOSYA_KART, DOSYA_OGRET } from '../data/ekran';
 
 /**
  * Şehir dosyası (Not 49): kayıt tarayıcı deposundan ayrı, cihazda dosya olarak saklanabilsin
@@ -59,6 +60,24 @@ export function dosyaProva(k: SaveData): void {
   const s = w.toSave();
   if (!Number.isFinite(s.tick) || !Number.isFinite(s.money ?? 0)) throw new Error('Şehir çalışmadı');
 }
+
+const HATIRLA = 'minik-sehir:dosya-hatirla';
+let sonAn = 0; // depo kapalıysa bu oturum için
+/** Dosyaya kaydedildi ya da hatırlatma gösterildi: sayaç baştan. */
+export function dosyaHatirlandi(simdi: number): void {
+  sonAn = simdi;
+  try { localStorage.setItem(HATIRLA, String(simdi)); } catch { /* depo kapalı ya da dolu */ }
+}
+/** Şehri dosyada saklamayı hatırlatma zamanı mı (SORULAR 326). */
+export function dosyaHatirlat(nufus: number, simdi: number): boolean {
+  if (!DOSYA_OGRET.acik || nufus < DOSYA_OGRET.nufus) return false;
+  let son = sonAn;
+  try { son = Math.max(son, Number(localStorage.getItem(HATIRLA)) || 0); } catch { /* depo kapalı */ }
+  if (son > simdi) son = 0; // cihazın saati geri alınmış
+  return simdi - son >= DOSYA_OGRET.gun * 86_400_000;
+}
+/** Kaydet → dosya → aç: üç adım (menüde ve hatırlatma kartında aynı çizim). */
+export const dosyaAdimlari = (): string => `<ol class="dosyaadim">${DOSYA_KART.adimlar.map(([ikon, ad]) => `<li><span>${ikon}</span><b>${ad}</b></li>`).join('')}</ol>`;
 
 /** Dosyayı oku ve denetle. Bozuk, başka oyunun ya da yeni sürümün dosyasıysa nedenini döndürür. */
 export function dosyaOku(metin: string): { kayit: SaveData } | { hata: 'bozuk' | 'yabanci' | 'yeni' } {

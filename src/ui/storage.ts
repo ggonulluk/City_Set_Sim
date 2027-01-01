@@ -31,6 +31,17 @@ export function ayniSehir(a: Pick<SaveMeta, 'map' | 'seed'>, b: Pick<SaveMeta, '
   return a.map === b.map && a.seed === b.seed;
 }
 
+/** Kayıt neden yapılamadı (SORULAR 326): depo dolu ya da kapalı (gizli sekme, çerez engeli). */
+export type KayitNeden = 'dolu' | 'kapali';
+let neden: KayitNeden = 'dolu';
+/** Son başarısız `writeSave`in nedeni. */
+export const kayitNedeni = (): KayitNeden => neden;
+/** Kota hatası da olsa içi bomboş depo dolmuş değildir: eski Safari gizli sekmede kotayı sıfır yapar. */
+function nedenBul(e: unknown): KayitNeden {
+  const ad = (e as { name?: string } | null)?.name ?? '';
+  try { return /quota/i.test(ad) && localStorage.length > 0 ? 'dolu' : 'kapali'; } catch { return 'kapali'; }
+}
+
 /** Yazar; depo doluysa ya da kapalıysa (gizli sekme) false döner.
  *  Otomatik kayda başka bir şehir yazılacaksa, eski şehir önce 'onceki' yuvasına taşınır (kaybolmasın). */
 export function writeSave(slot: SlotId, data: SaveData, meta: SaveMeta): boolean {
@@ -46,7 +57,7 @@ export function writeSave(slot: SlotId, data: SaveData, meta: SaveMeta): boolean
     localStorage.setItem(`${KEY}:data:${slot}`, JSON.stringify(data));
     localStorage.setItem(`${KEY}:meta:${slot}`, JSON.stringify(meta));
     return true;
-  } catch { return false; }
+  } catch (e) { neden = nedenBul(e); return false; }
 }
 
 /** Yuvada okunamasa da bir kayıt var mı. */

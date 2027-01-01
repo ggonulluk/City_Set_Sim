@@ -681,6 +681,10 @@ html, body {
 .menu .dosyadug small { display: block; font-size: 13px; color: #fff; }
 .menu .dosya > small { display: block; margin: 0 2px; font-size: 13px; color: #3f6378; }
 @media (max-width: 430px) { .menu .dosyadug { grid-template-columns: 1fr; } }
+.dosyaadim { list-style: none; display: flex; justify-content: center; gap: 22px; margin: 12px 0 8px; padding: 0; }
+.dosyaadim li { position: relative; flex: 1 1 0; max-width: 120px; text-align: center; font-size: 14px; line-height: 1.25; color: #24506a; }
+.dosyaadim li + li::before { content: "→"; position: absolute; left: -19px; top: 4px; font-size: 20px; color: #2f8a4f; }
+.dosyaadim span { display: block; font-size: 28px; line-height: 1.2; }
 .menu .koruma { margin: 6px 2px 0; font-size: 13px; font-weight: 600; color: #3f6378; }
 .menu .koruma.anaEkran { background: #fff4e6; border-radius: 12px; padding: 8px 10px; color: #7a4b12; }
 /* Başlangıç ekranı (Not 60, taslak A): şehir arkada, ortada kart */

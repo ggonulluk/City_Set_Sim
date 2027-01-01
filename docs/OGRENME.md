@@ -1398,3 +1398,7 @@ Dört ölçümde de her sahne 60 kare/sn çıktı, çünkü ekran bu ölçümde 
 ## 525. Hedef sayının yanına neden konduğunu yaz
 
 "300 çizim çağrısından az" hedefi oyun küçükken konmuştu. Oyun büyüdü, sayı aşıldı, oyun yine akıcıydı. Asıl istenen akıcılıktı; çağrı sayısı yalnızca onun tahminiydi. Nedeni yazılmayan hedef ya boşuna sıkar ya da sessizce unutulur.
+
+## 526. Doğru yolu hata anında değil, önceden öğret
+
+"Dosyaya kaydet" düğmesi vardı ama çoğu kişi onu ancak kayıt bozulunca arar. Öğretmenin iyi zamanı, oyuncunun kaybedecek bir şeyi olduğu ve sakin olduğu andır: şehir büyümüş, araç seçili değil, acil olay yok. Sık çıkan hatırlatma okunmadan kapatılır, o yüzden araya gün konur.

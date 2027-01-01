@@ -11,7 +11,8 @@ import { T } from '../data/metinler';
 import { OGREN_KART } from '../data/ogren';
 import { HARITA_BOYU, HARITA_KAYNAK, HARITALAR, HARITA_TURLERI, haritaBoyu, SEHIRLER, type HaritaBoyu, type MapType } from '../data/haritalar';
 import { readMeta, SLOTS, yedekMi, type SlotId } from './storage';
-import type { Koruma } from './dosya';
+import { dosyaAdimlari, type Koruma } from './dosya';
+import { DOSYA_KART } from '../data/ekran';
 import { YASLAR, YAS_KAPILI, YAS_METIN, type Yas } from '../data/yas';
 import { YONET, YONET_KART } from '../data/merkez';
 import { GOLGE_METIN, GRAFIK_METIN, HAVA_METIN, YARDIM_METIN, type Yardim } from '../data/eylem';
@@ -141,12 +142,12 @@ export class Menu {
 
   close(): void { this.el.hidden = true; this.molaAcik = false; this.kapi = null; }
 
-  toast(text: string): void {
+  toast(text: string, ms = 1800): void {
     const t = this.el.querySelector<HTMLElement>('.toast')!;
     t.textContent = text;
     t.hidden = false;
     clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => { t.hidden = true; }, 1800);
+    this.toastTimer = window.setTimeout(() => { t.hidden = true; }, ms);
   }
 
   /** Kayıt bittikten sonra kartları tazele (görüntü yeni). */
@@ -199,7 +200,8 @@ export class Menu {
       + (loadGelistirici() ? `<button class="map demo" data-map="demo"><span>🧪</span><b>${M.demo}</b><small>${M.demoAciklama}</small></button>` : '');
     // Gerçek harita verisinin atfı (lisans gereği görünür olmalı)
     const kaynaklar = Object.entries(HARITA_KAYNAK).map(([t, k]) => `<p class="kaynak">🌍 ${HARITALAR[t as MapType].ikon} ${k.uzun}</p>`).join('');
-    const warn = confirm ? `<div class="confirm"><p>⚠️ ${M.uyari}</p><button data-map-yes="${confirm}" class="warn">${confirm === 'demo' ? '🧪' : HARITALAR[confirm].ikon} ${M.yineDe}</button><button data-cancel>${M.vazgec}</button></div>` : '';
+    const onceDosya = `<button data-dosya-kaydet class="go">${M.dosyaKaydet}</button>`;
+    const warn = confirm ? `<div class="confirm"><p>⚠️ ${M.uyari}</p>${onceDosya}<button data-map-yes="${confirm}" class="warn">${confirm === 'demo' ? '🧪' : HARITALAR[confirm].ikon} ${M.yineDe}</button><button data-cancel>${M.vazgec}</button></div>` : '';
     const yasi = this.a.yas(), turler = `<h4 class="tsoru">${TUR_METIN.soru}</h4>${turKartlari(this.tur, yasi && yasTuru(yasi))}`;
     const sizes = `<div class="modes">${(Object.keys(HARITA_BOYU) as HaritaBoyu[]).map((b) => `<button data-boyu="${b}" class="${this.boyu === b ? 'active' : ''}">${M.boyu[b]}</button>`).join('')}<small>${M.boyuAciklama[this.boyu]}</small></div>`;
     const KK = KASABA_KART, bs = this.hizli ? 'hizli' : 'yavas';
@@ -218,10 +220,10 @@ export class Menu {
     const H = HAVA_METIN, hv = this.a.hava();
     const weather = `<h3>${H.baslik}</h3><div class="modes">${HAVA_SECIM.map((k) => `<button data-hava="${k}" class="${hv === k ? 'active' : ''}">${H.ad[k]}</button>`).join('')}<small>${H.aciklama[hv]}</small></div>`;
     const shadow = `<h3>${S.baslik}</h3><div class="modes">${(['acik', 'kapali'] as const).map((k) => `<button data-golge="${k}" class="${sg === k ? 'active' : ''}">${S.ad[k]}</button>`).join('')}<small>${S.aciklama[sg]}</small></div>`;
-    const dosyaOnay = this.bekleyenDosya ? `<div class="confirm"><p>⚠️ ${M.dosyaUyari}</p><button data-dosya-yes class="warn">${M.dosyaYineDe}</button><button data-dosya-no>${M.vazgec}</button></div>` : '';
+    const dosyaOnay = this.bekleyenDosya ? `<div class="confirm"><p>⚠️ ${M.dosyaUyari}</p>${onceDosya}<button data-dosya-yes class="warn">${M.dosyaYineDe}</button><button data-dosya-no>${M.vazgec}</button></div>` : '';
     // Simge büyük dursun diye metnin başından ayrılır ("💾 Dosyaya kaydet")
     const dosyaDug = (ne: string, ad: string, alt: string) => { const k = ad.indexOf(' '); return `<button ${ne}><span>${ad.slice(0, k)}</span><div><b>${ad.slice(k + 1)}</b><small>${alt}</small></div></button>`; };
-    const dosya = `<div class="dosya"><div class="dosyadug">${dosyaDug('data-dosya-kaydet', M.dosyaKaydet, M.dosyaAlt.kaydet)}${dosyaDug('data-dosya-ac', M.dosyaAc, M.dosyaAlt.ac)}</div><small>${M.dosyaAciklama}</small>${dosyaOnay}<p class="koruma ${this.koruma}">${M.koruma[this.koruma]}</p></div>`;
+    const dosya = `<div class="dosya"><div class="dosyadug">${dosyaDug('data-dosya-kaydet', M.dosyaKaydet, M.dosyaAlt.kaydet)}${dosyaDug('data-dosya-ac', M.dosyaAc, M.dosyaAlt.ac)}</div>${dosyaAdimlari()}<small>${DOSYA_KART.aciklama}</small>${dosyaOnay}<p class="koruma ${this.koruma}">${M.koruma[this.koruma]}</p></div>`;
     const ses = `<h3>${M.sesBaslik}</h3><div class="modes"><button data-ses-ac>${M.sesler}</button><small>${M.seslerAciklama}</small></div>`;
     const kapi = this.kapi
       ? `<div class="confirm kapi"><p>${M.kapiSoru(this.kapi.a, this.kapi.b)}</p><input type="text" inputmode="numeric" maxlength="4" data-kapi-giris aria-label="cevap"><button data-kapi-tamam class="go">${M.kapiTamam}</button><button data-cancel>${M.vazgec}</button></div>` : '';
