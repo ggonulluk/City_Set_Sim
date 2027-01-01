@@ -95,6 +95,26 @@ Bugünkü durum: hesap, şifre, sohbet, ödeme ve oyuncu verisi tutan sunucu yok
 - [ ] Kayıtlar başka cihazda da istenirse (SORULAR 328) önce **isimsiz şehir kodu**: ad, e-posta, şifre yok; kodu bilen şehri açar. Yine sunucu, süre sınırı, boyut sınırı, kötüye kullanım koruması ve gizlilik metni ister; kod kaybolursa şehir geri gelmez. Şehir adı gibi serbest yazılar kişisel bilgi taşıyabilir.
 - [ ] **Alan adına geçiş:** tarayıcı kayıtları adrese bağlıdır, eski adresteki şehirler yeni adreste görünmez. Geçmeden önce oyunculara "Dosyaya kaydet" duyurulur. Alan adı ne kadar erken alınırsa o kadar az oyuncu etkilenir.
 
+## 3c. Kendi sitende yayın (2027-01-01; SORULAR 328, 329)
+
+Karar değil, hazırlık notu. Alan adı henüz alınmadı.
+
+**Nasıl çalışır:** Oyuncu giriş yapmadan tarayıcısında oynar. Şehri kendi tarayıcısında otomatik kaydedilir, isterse dosya olarak indirir ve başka cihazda açar. Site yalnızca oyunun dosyalarını gönderir; oyuncunun şehri siteye gelmez.
+
+**Yük:** Hesap oyuncunun cihazında yapılır, aynı anda oynayan sayısı siteyi pek etkilemez. Belirleyici olan aylık indirme:
+- Açılıştaki ana dosyalar sıkıştırılmış yaklaşık 0,9 MB (derlemeden ölçüldü). Konuşmaların tamamı 116 MB, cümle başına ortalama 53 KB ve gerektikçe iner.
+- Yeni oyuncu başına ilk oturum 3-5 MB **(tahmin, ölçülmedi)**: 1.000 oyuncu 3-5 GB, 5.000 oyuncu 15-25 GB, 20.000 oyuncu 60-100 GB.
+
+**Barındırma (kontrol: kurallar yayından önce resmî sayfalarından doğrulanacak):**
+- GitHub Pages: ayda yaklaşık 100 GB esnek sınır; ticari site için uygun değil.
+- Cloudflare Pages ve benzeri: hazır dosyalarda ücretsiz katmanda indirme sınırı yok. Satış ya da çok oyuncu olursa tercih; oyunun kodu değişmez.
+
+**Geçiş sırası:**
+- [ ] Alan adı oyuncular çoğalmadan alınır; site `https` ile açılır.
+- [ ] Geçmeden önce oyunculara "Şehrini dosyaya kaydet" denir (istenirse oyuna geçici uyarı konur). Şehirler, fotoğraflar ve ayarlar eski adreste kalır; şehir dosyayla taşınır, fotoğraflar ve ayarlar taşınmaz. Hazır haritalar (İstanbul, İzmir) oyunla gelir.
+- [ ] Eski adres hemen yönlendirilmez: yönlendirilirse oyuncu oradaki şehrini alamaz. GitHub Pages'e özel alan adı bağlanınca eski adres kendiliğinden yönlenir **(kontrol)**, o yüzden duyuru önce yapılır.
+- [ ] Yeni adreste açılış, ses ve dosyadan açma iPhone'da ve bilgisayarda denenir; ilk oturumda inen veri ölçülür.
+
 ## 4. Hangi teknoloji
 
 | Hedef | Öneri | Neden | Ötekiler |
@@ -174,6 +194,7 @@ Android'in önce gelmesi önerilir: ücreti düşük, Mac gerekmez ve gerçek te
 | 2026-12-25 | Steam, Android ve iOS için nasıl derlenir, hangi teknoloji? | Mobilde Capacitor, masaüstünde Electron | 4-7 |
 | 2026-12-25 | Sesler AI Studio ücretli katmanda üretildi, yeterli mi? | Sahiplik ve gizlilik için iyi; yaş maddesi açık kaldı, Google'a yazılı sorulmalı | 1, 11 |
 | 2027-01-01 | Alan adı alıp girişle kayıtları sitede tutmak (SORULAR 328) | Alan adı mantıklı; girişli kayıt şimdilik değil. Çocuk verisi, şifre sıfırlama, yedek ve sızıntı sorumluluğu getirir; sorunu dosya zaten çözüyor. | 3b |
+| 2027-01-01 | Girişsiz oynanır ve kayıt dosyası indirilir mi; binlerce kişi oynarsa site kaldırır mı? (SORULAR 329) | Evet, ikisi de. Sınır aylık indirme; çok büyürse ya da satılırsa GitHub Pages yerine Cloudflare Pages benzeri | 3c |
 
 ## 10. Kaynaklar (2026-12-25)
 
