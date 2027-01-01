@@ -661,6 +661,7 @@ export class TerrainView {
     this.treeMat.dispose();
     this.farTreeMat.dispose();
     this.depthTex.dispose();
+    this.paintUni.uPaint.value.dispose();
     this.group.traverse((o) => {
       if (o instanceof THREE.Mesh) {
         o.geometry.dispose();
