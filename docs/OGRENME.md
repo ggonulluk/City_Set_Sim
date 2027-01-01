@@ -1378,3 +1378,7 @@ Bozuk kayda tek bir tepki vermek yanlış. Para alanı bozuksa başlangıç değ
 ## 520. Ekran kartının belleğini elle boşaltmak
 
 JavaScript kullanılmayan nesneleri kendisi siler, ama ekran kartına yüklenen dokuyu silmez; onu bırakmak için `dispose()` demek gerekir. Three.js'te malzemeyi bırakmak da içindeki dokuyu bırakmaz. Bizdeki sızıntı buydu: boya dokusu her şehir yüklemesinde kartta kalıyordu. Bulmanın sağlam yolu tahmin değil, oluşturulan ve silinen dokuları saymak: artan sayının boyu (256×256) suçluyu doğrudan gösterdi.
+
+## 521. Isınma karesi ölçüme karışmasın
+
+Ekran kartı bir görünümü ilk kez çizerken önce gerekli küçük programları (gölgelendirici) hazırlar; o kare saniyelerce sürebilir. Cihaz ölçümünün ilk denemesinde bu 2,7 saniyelik kare "Yakın" sahnesinin sonucuna karıştı ve sahne olduğundan yavaş göründü. Çözüm, her sahnede ilk 1,5 saniyeyi ayrı yazmak. Ölçüm yaparken önce neyin ölçüldüğünden emin olmak gerekir; yanlış sayı, hiç sayı olmamasından kötüdür.

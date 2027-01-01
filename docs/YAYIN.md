@@ -41,7 +41,7 @@ Oyunu telefon ve tablette, Google Play, App Store ve Steam'de yayımlamak için 
 
 **Bellek**
 - [x] Doku sızıntısı (2027-01-01 düzeltildi: arazinin boya dokusu, `tests/doku-sizinti.test.ts`). Eski ölçüm: her şehir yüklemesinde bir doku temizlenmiyor (8 yüklemede 27 → 34; geometri 253'te, oyun belleği 50 MB'ta sabit). Hangi doku olduğu aranacak, düzeltilince sayımı denetleyen bir ölçüm kalacak. Ölçüm: `renderer.info.memory`, `oyun.reloadWorld()`.
-- [ ] Büyük şehirde (128 harita) telefonda bellek ve kare hızı ölçümü. Asıl risk geçişler değil, tek büyük şehir olabilir.
+- [ ] Büyük şehirde (128 harita) telefonda bellek ve kare hızı ölçümü. Araç hazır: `?olcum` (64 deneme şehri; 128 harita ve bellek ayrıca bakılacak). Asıl risk geçişler değil, tek büyük şehir olabilir.
 - [ ] Kural: yeni görünüm eklenince `dispose()` yazılır ve `showWorld` listesine girer.
 - Not: "Hiç kapanmaz" sözü verilemez, sınırı işletim sistemi koyar. Ekran kaybında oyun kaydetmeyi dener ve yeniden açma düğmesi gösterir (var).
 

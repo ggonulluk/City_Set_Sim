@@ -211,6 +211,7 @@ import { durakKare, durakTuru, ISKELE } from './sim/yolcu';
 import { hatNokta, vapurMu } from './sim/vapur';
 import { deleteSave, kayitVar, otoAyir, readMeta, readSave, writeSave, type SlotId } from './ui/storage';
 import { HataKoruma, uyariKarti } from './ui/hataKoruma';
+import { OLCUM } from './data/olcum';
 import { HATA_KART, HATA_KORUMA, HATA_METIN } from './data/ekran';
 import { SoundEngine, type Efekt } from './audio/sound';
 import { ortamOlc, ORTAM_YOK, sirenleri, type Ortam } from './audio/ortam';
@@ -286,12 +287,14 @@ const rotaView = new RotaView();
 stage.scene.add(rotaView.group);
 const yatirimView = new YatirimView((b) => buildingView.tepe(b));
 stage.scene.add(yatirimView.group);
-const havaZorla: Hava | null = (() => {
-  const z = params.get('hava');
+const havaYap = (z: string | null): Hava | null => {
   if (!z) return null;
   if (z === 'firtina' || z === 'karfirtina') { const kar = z === 'karfirtina'; return { tur: kar ? 'kar' : 'yagmur', bulut: 1, yagmur: kar ? 0 : 1, kar: kar ? 1 : 0, gokkusagi: 0, sis: 0, firtina: 1 }; }
   return { tur: z === 'gokkusagi' || z === 'sis' ? 'acik' : (z as Hava['tur']), bulut: z === 'yagmur' ? 1 : z === 'kar' ? 0.85 : z === 'bulutlu' ? 0.55 : 0, yagmur: z === 'yagmur' ? 1 : 0, kar: z === 'kar' ? 1 : 0, gokkusagi: z === 'gokkusagi' ? 1 : 0, sis: z === 'sis' ? 1 : 0 };
-})();
+};
+const havaZorla = havaYap(params.get('hava'));
+/** Cihaz ölçümünün sahnesi (?olcum): oyuncunun hava ayarından önce gelir. */
+let olcumHava: Hava | null = null;
 const autoQuality = new AutoQuality(applyQuality, 28, params.get('kalite') === 'yuksek');
 let havaAyar = loadHava();
 const ACIK_HAVA: Hava = { tur: 'acik', bulut: 0, yagmur: 0, kar: 0, gokkusagi: 0, sis: 0 };
@@ -1252,7 +1255,7 @@ function takimDugme(ne: 'git' | 'ad' | 'destek', no?: number): void {
   hud.say(TAKIM_METIN.engel[engel], -1, -1, null);
 }
 /** Ekranda görünen hava: oyuncu havayı kapattıysa açık. */
-const gokHava = (): Hava => (havaAyar === 'kapali' ? ACIK_HAVA : hafiflet(havaZorla ?? world.hava, havaAyar === 'hafif'));
+const gokHava = (): Hava => olcumHava ?? (havaAyar === 'kapali' ? ACIK_HAVA : hafiflet(havaZorla ?? world.hava, havaAyar === 'hafif'));
 /** Teknoloji merkezi ya da fırlatma rampası seçiliyse kartı. */
 const uzayKartBilgi = (b?: Building | null): UzayBilgi | RampaBilgi | null => uzayBilgi(world, b ?? undefined, havaAyar === 'kapali') ?? rampaBilgi(world, b ?? undefined, gokHava());
 /** Rampa kartı: eksik şarta götür ya da geri sayımı başlat. */
@@ -3489,7 +3492,7 @@ window.addEventListener('keydown', (e) => {
 const urlMap = params.get('tur') as MapType | null;
 let acilmadi = false;
 const urlCag = CAG_SECIM.find((c) => c === params.get('cag')) ?? 'gunumuz'; // ?cag=1900 (deneme, ekran görüntüsü)
-if (params.has('demo')) newWorld('demo', undefined, undefined, urlCag);
+if (params.has('demo') || params.has('olcum')) newWorld('demo', undefined, undefined, urlCag);
 else if (params.has('atolye')) newWorld('ozel');
 else if (params.has('harita')) newWorld(urlMap && HARITA_TURLERI.includes(urlMap) ? urlMap : 'vadi', Number(params.get('harita')) || randomSeed(), undefined, urlCag, haritaBoyu(urlMap && HARITA_TURLERI.includes(urlMap) ? urlMap : 'vadi', params.get('boyut') === '128' ? 'buyuk' : 'normal'));
 else if ((params.has('guvenli') && otoAyir()) || !loadFrom('oto')) {
@@ -3504,7 +3507,7 @@ function devamBilgi(): DevamBilgi | null {
   // Boş şehir kaydı da "Başla"dır: telefon oyunu arka plana atınca daha başlanmamış şehir kaydediliyor
   return world.buildings.size > 0 || world.traffic.roadCount > 0 ? { ad: world.ad || undefined, nufus: world.population, gun: world.day, thumb: otoYok ? undefined : m?.thumb } : null;
 }
-if (params.has('baslangic') || !(params.has('demo') || params.has('atolye') || params.has('harita') || params.has('devam') || params.has('merkez'))) baslangicAc(devamBilgi());
+if (params.has('baslangic') || !(params.has('demo') || params.has('olcum') || params.has('atolye') || params.has('harita') || params.has('devam') || params.has('merkez'))) baslangicAc(devamBilgi());
 if (params.has('merkez')) merkezBasla();
 if (acilmadi) {
   const dug: [string, () => void][] = [[HATA_KART.tamam, () => undefined]];
@@ -3556,7 +3559,7 @@ function ekranMola(gercekDt: number): void {
 function kare(now: number): void {
   // Karenin damgası yükleme bitmeden atılmış olabilir (now < last): eksi süre kamerayı milyonlarca birim uzağa fırlatır
   const gecen = Math.max(0, now - last) / 1000;
-  ekranMola(gecen);
+  if (!olcum) ekranMola(gecen);
   if (gecen <= EKRAN_MOLA.bosluk && (!otoYok || world.merkez) && !menu.isOpen && !baslangic.isOpen) hafta.sure(gecen, now / 1000);
   const dt = Math.min(0.1, gecen);
   last = now;
@@ -3951,7 +3954,39 @@ function kare(now: number): void {
   } else hud.setDebug(null);
   if (ciftBak) { ciftBak = false; ciftSonra(); }
 }
-stage.renderer.setAnimationLoop(koruma.sar(kare));
+/** Cihaz ölçümü (?olcum, SORULAR 324): deneme şehrinde; kayda ve ayarlara yazmaz. Oyuna yük olmasın diye ayrı dosyadan gelir. */
+let olcum: import('./ui/olcum').Olcum | null = null;
+if (params.has('olcum')) void import('./ui/olcum').then(({ Olcum }) => {
+  let n = 0, mx = 0, mz = 0;
+  for (const b of world.buildings.values()) { n++; mx += b.i; mz += b.j; }
+  mx /= n || 1; mz /= n || 1;
+  golge = true;
+  olcum = new Olcum(hudRoot, {
+    duzey: (l) => setGrafik(l === 2 ? 'yuksek' : l === 1 ? 'orta' : 'dusuk'),
+    sahne: (s) => {
+      const tik = (GUN.saniye / 24) * TICKS_PER_SECOND, gun = Math.floor(world.tick / (tik * 24)) * tik * 24;
+      world.tick = Math.round(gun + ((s.saat - GUN.baslangicSaat + 24) % 24) * tik);
+      olcumHava = havaYap(s.hava); setSpeed(1); hud.goGez();
+    },
+    kamera: (s, aci) => {
+      if (s.h === 'tum') { rig.setMapSize(world.size); return; }
+      rig.target.set(mx + Math.cos(aci) * OLCUM.daire, cornerHeight(world.terrain, Math.round(mx), Math.round(mz)), mz + Math.sin(aci) * OLCUM.daire);
+      rig.viewH = rig.viewHTarget = s.h; rig.apply();
+    },
+    cizim: () => ({ calls: stage.renderer.info.render.calls, triangles: stage.renderer.info.render.triangles }),
+    cihaz: () => {
+      const gl = stage.renderer.getContext(), ek = gl.getExtension('WEBGL_debug_renderer_info');
+      return `${navigator.userAgent}\n${ek ? gl.getParameter(ek.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)} · ekran ${innerWidth}×${innerHeight} ×${devicePixelRatio} · çizilen ${stage.renderer.domElement.width}×${stage.renderer.domElement.height} · nüfus ${world.population}`;
+    },
+    don: () => adresle(''),
+  });
+});
+stage.renderer.setAnimationLoop(koruma.sar((now) => {
+  olcum?.once(now);
+  const t = performance.now();
+  kare(now);
+  olcum?.sonra(performance.now() - t);
+}));
 
 // Geliştirme ve otomatik test için: konsoldan erişim.
 (window as unknown as Record<string, unknown>).oyun = {
