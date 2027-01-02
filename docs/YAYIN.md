@@ -232,6 +232,7 @@ Web yayını sürer, mağazalar ona eklenir. Tek oyun, tek `dist/`, üç ayrı p
 | 2027-01-01 | En iyi hangi tarayıcıda çalışır? (SORULAR 330) | Bilgisayarda Chrome/Edge, iPhone'da Safari, Android'de Chrome; çoğu henüz ölçülmedi | 3c |
 | 2027-01-01 | Ücretsiz oyun için Cloudflare iyi mi? (SORULAR 331) | Evet, ücretsiz katman yeter; tek gider istenirse alan adı | 3c |
 | 2027-01-02 | Web yayını dursun, ek olarak mobil mağazalar ya da Steam için ne yapmalı? | Aynı `dist/` üç yere gider: site, Capacitor (Android, iOS), Electron (Steam). Oyun yeniden yazılmaz. Sıra: Android, sonra karar. Oyun ücretsiz olacağı için giderler geri dönmez: Google bir kez 25 $, Steam bir kez 100 $, Apple her yıl 99 $ ve Mac. Kayıtlar platformlar arasında kendiliğinden geçmez; dosyaya kaydet/dosyadan aç ile taşınır | Öneri; kod yok, kullanıcı kararı bekliyor (SORULAR 334) |
+| 2027-01-02 | Electron ile paketlersek cihazda performans artar mı? (SORULAR 335) | Kare hızı Chrome'dakiyle hemen hemen aynı kalır: Electron'un içi de Chromium. Kazanç dolaylı: dosyalar yerelden açılır, sekme ve eklenti yükü yok, herkeste aynı motor, iki ekran kartlı dizüstünde güçlü kart istenebilir. Bedeli: daha büyük paket ve kendi Chromium'unun belleği. Yalnızca bilgisayar içindir, telefona etkisi yok. Ölçülmedi | 4, 7 |
 
 ## 10. Kaynaklar (2026-12-25)
 
