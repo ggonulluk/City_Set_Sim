@@ -179,7 +179,7 @@ minik-sehir/
 | Ekranda yaya | ≤ 300 | ≤ 100 |
 | İlk yükleme | < 5 sn | < 8 sn |
 
-Asıl ölçüt kare hızıdır. Çizim çağrısında ilk hedef bilgisayarda 300, tablette 150'ydi; deneme şehri bunu aştı (yüksek ayarda 270-470, yer yer 670). 2027-01-01'de güncel bir iPhone yaklaşık 470 çağrı ve 0,8 milyon üçgende 60 kare/sn verdi (SORULAR 324). Zayıf cihaz ölçülene kadar çağrıyı gereksiz artırma.
+Asıl ölçüt kare hızıdır. Çizim çağrısında ilk hedef bilgisayarda 300, tablette 150'ydi; deneme şehri bunu aştı (yüksek ayarda 270-470, yer yer 670). 2027-01-01'de güncel bir iPhone yaklaşık 470 çağrı ve 0,8 milyon üçgende iki ölçümde 60 ve 43 kare/sn verdi (SORULAR 324). Zayıf cihaz ölçülene kadar çağrıyı gereksiz artırma.
 
 **Ölçülen (2026-12-08, tamamen dolu 64×64 şehir, ~2100 bina, 300 araç, 200 yaya):** simülasyon adımı ~0.25 ms (bilgisayar); kayıt ~100 KB, kaydetme 3 ms, yükleme 45 ms; ekranda 21 çizim çağrısı, ~274 bin üçgen.
 
@@ -704,7 +704,7 @@ Kullanıcı kararı: hepsi yapılacak, performansı bozmadan, planlı ve aşamal
 | Tarih | Karar | Gerekçe |
 |---|---|---|
 | 2027-01-01 | Şehri saklamanın asıl yolu dosya: oyun bunu öğretir, kayıt biçimi sıkıştırılmaz (SORULAR 326) | Kullanıcı kararı. Tarayıcı deposu sınırlı ve silinebilir; dosya sayısı sınırsız ve başka cihazda açılır. Bedeli: küçük çocuk dosyayı bulurken büyüğüne ihtiyaç duyar |
-| 2027-01-01 | Performansta asıl ölçüt kare hızı; 300/150 çizim çağrısı hedefi yol göstericiye döndü (SORULAR 325) | Hedef oyun küçükken konmuştu. iPhone ~470 çağrıda 60 kare/sn veriyor; zayıf cihaz ölçülünce sayı yeniden konur |
+| 2027-01-01 | Performansta asıl ölçüt kare hızı; 300/150 çizim çağrısı hedefi yol göstericiye döndü (SORULAR 325) | Hedef oyun küçükken konmuştu. iPhone ~470 çağrıda 43-60 kare/sn veriyor; zayıf cihaz ölçülünce sayı yeniden konur |
 | 2026-12-31 | Arsa kartı hangi alıcının daha iyi olduğunu söylemez; bugünkü ve aylık tutarı yan yana gösterir | 24 aylık hesaba göre seçen şehir uzun vadede öne geçmedi; oyun tutmayacak bir söz vermesin, kararı oyuncu versin |
 | 2026-12-31 | Sokak lambası ışığı: orta ve yüksek grafikte ışık haritası, düşük grafikte yumuşak kenarlı iz | Keskin kenarlı daire çıkartma gibi duruyordu; iz tamamen kalkınca sokak yavan kaldı. Harita lamba sayısından bağımsız yük getirir |
 | 2026-12-30 | Park, oyun alanı ve çeşme ayrıntılı; su akar, çocuklar oynar (SORULAR 310) | Kullanıcı kararı: köy modelleriyle aynı yöntem, uzaktan sade model |

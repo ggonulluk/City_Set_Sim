@@ -56,7 +56,19 @@ Kod değişmedi. Aşağıdakiler ya denendi ya da kodda okundu; hangisi olduğu 
 - Ölçüm ekranında sayaçları sıfırlayan satır açıklama işaretinin arkasında kalmıştı. Yalnızca ilk ölçümün ilk sahnesi (Orta · Yakın) gerçekten ölçüldü; öteki 39 sonuç onun kopyasıydı.
 - Geçerli: Orta · Yakın 60 kare/sn, takılma 0. Geçişte en uzun kare 4.522 → 226 ms (bu sayaç ayrı sıfırlanıyordu).
 - Geri alınan sonuçlar: "40 sahnede 60 kare/sn", "ısınma yok", "kısa takılmalar yinelenmedi". Bunlar ölçülmedi.
-- Bütün sahneler için geçerli tek iPhone ölçümü yukarıdaki ilk tablodur (52-60 kare/sn).
+
+### Düzeltilmiş ölçüm ekranıyla iPhone (sürüm 962f9fc, 1 ölçüm, gölge açık)
+| Görünüm | Orta: kare/sn (en uzun kare) | Yüksek: kare/sn (en uzun kare) |
+|---|---|---|
+| Yakın | 60 (27 ms) | 60 (31 ms) |
+| Mahalle | 60 (22 ms) | 50 (111 ms) |
+| Uzak | 60 (20 ms) | 43 (54 ms) |
+| Gece | 60 (33 ms) | 59 (35 ms) |
+| Yağmur | 59 (27 ms) | 56 (33 ms) |
+
+- Orta'da takılma yok. Geçişlerde en uzun kare 59 ms (ilk ölçümde 4.522 ms).
+- Yüksek'te dört takılma (52-111 ms): hesap 0-2 ms, çizim komutları 2-9 ms, şehirde değişiklik yok. Süre bizim hesapta değil; ekran kartı ya da telefonun kendisi olabilir, kanıtlanmadı.
+- Yüksek · Uzak ilk ölçümde 60'tı, şimdi 43. Tek ölçümle neden söylenemez (ısınma, arka plan, ekran kartı sınırı).
 
 ### Redmi Note 8 Pro (2019, Mali-G76, Android Chrome; sürüm 7eaab3d, aynı hata)
 - Geçerli olan yalnızca Orta · Yakın (gölge açık): 38 kare/sn, 5 saniyede 7 takılma, en uzun 83 ms, kare başına hesap 14 ms (iPhone'da 2-3).
