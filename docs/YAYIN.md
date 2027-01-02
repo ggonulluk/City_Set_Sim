@@ -110,6 +110,13 @@ Karar değil, hazırlık notu. Alan adı henüz alınmadı.
 - **GitHub Pages (bugünkü yer):** ayda 100 GB esnek sınır, site en çok 1 GB **(resmî)**. Ücretsiz oyun için uygun; ticari iş için değil. https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits
 - Tek zorunlu olmayan gider alan adının yıllık ücreti. İstenmezse Cloudflare'in verdiği `….pages.dev` adresi ücretsiz. Ücretli plana geçilmez, kart eklenmez.
 
+**Depo gizli (private) olacaksa (2027-01-02'de resmî sayfalara bakıldı; SORULAR 332). Karar verilmedi.**
+- GitHub Free'de Pages yalnızca herkese açık depoda çalışır **(resmî)**: depo gizlenirse bugünkü site kapanır. Gizli depoda Pages için GitHub Pro gerekir (fiyat: https://github.com/pricing). Site her iki durumda da herkese açıktır.
+- Ücretsiz yol: depo gizli + Cloudflare Pages. Gizli depo destekleniyor **(resmî)**; ayda 500 derleme, derleme başına 20 dakika. Cloudflare'e yalnızca bu depo için izin verilir.
+- [ ] Sıra: Cloudflare kurulur ve denenir → oyunculara yeni adres ve "Şehrini dosyaya kaydet" denir → süre verilir → depo en son gizlenir.
+- Gizlenince kaybedilen: ücretsiz planda `main` koruması çalışmaz. Testlerin GitHub'da koşması aylık kotadan yer (Free: 12 dolarlık kullanım, yaklaşık 2.000 dakika); bir yayın 8-9 dakika, Aralık'ta en az 194 yayın oldu, yani sınıra yakın. Notlar toplu gönderilir ya da yalnızca belge değişince yayın çalışmaz.
+- Gizlemek oyunun tarayıcıya inen kodunu gizlemez; yalnızca kaynak kodu, geçmişi ve notları gizler. Daha önce kopyalanmış olan geri alınamaz.
+
 **Geçiş sırası:**
 - [ ] Alan adı oyuncular çoğalmadan alınır; site `https` ile açılır.
 - [ ] Geçmeden önce oyunculara "Şehrini dosyaya kaydet" denir (istenirse oyuna geçici uyarı konur). Şehirler, fotoğraflar ve ayarlar eski adreste kalır; şehir dosyayla taşınır, fotoğraflar ve ayarlar taşınmaz. Hazır haritalar (İstanbul, İzmir) oyunla gelir.

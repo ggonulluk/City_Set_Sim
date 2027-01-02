@@ -409,3 +409,4 @@ Evet, bu tür oyunlarda iki teknik kullanılır: **görüş dışını atlamak**
 | 329 | 2027-01-01 | Kendi sitemde girişsiz oynanıp dosya indirilebilir mi, binlerce kişi aynı anda oynarsa kaldırır mı? | Yanıtlandı ve kullanıcı isteğiyle yayın planına yazıldı: docs/YAYIN.md 3c |
 | 330 | 2027-01-01 | En iyi hangi tarayıcıda çalışır? | Yanıtlandı ve kullanıcı isteğiyle yayın planına yazıldı: docs/YAYIN.md 3c |
 | 331 | 2027-01-01 | Oyunu ücretsiz yayınlayacağım, barındırmaya para ödemeyeyim; Cloudflare iyi mi? | Yanıtlandı: evet (docs/YAYIN.md 3c). Karar: oyun ücretsiz olacak |
+| 332 | 2027-01-02 | GitHub Pages'te yayın ve depoyu private yapmak için ne gerekir? | Yanıtlandı: GitHub Pro ya da (ücretsiz) gizli depo + Cloudflare Pages; docs/YAYIN.md 3c. Karar bekliyor |
