@@ -70,6 +70,19 @@ Kod değişmedi. Aşağıdakiler ya denendi ya da kodda okundu; hangisi olduğu 
 - Yüksek'te dört takılma (52-111 ms): hesap 0-2 ms, çizim komutları 2-9 ms, şehirde değişiklik yok. Süre bizim hesapta değil; ekran kartı ya da telefonun kendisi olabilir, kanıtlanmadı.
 - Yüksek · Uzak ilk ölçümde 60'tı, şimdi 43. Tek ölçümle neden söylenemez (ısınma, arka plan, ekran kartı sınırı).
 
+### Redmi Note 13 Pro (Adreno 710, Android Chrome; sürüm 704e5ce, 1 ölçüm, gölge açık)
+| Görünüm | Orta: kare/sn (en uzun kare) | Yüksek: kare/sn (en uzun kare) |
+|---|---|---|
+| Yakın | 55 (67 ms) | 42 (50 ms) |
+| Mahalle | 59 (42 ms) | 41 (75 ms) |
+| Uzak | 60 (25 ms) | 33 (67 ms) |
+| Gece | 57 (50 ms) | 33 (75 ms) |
+| Yağmur | 58 (33 ms) | 36 (58 ms) |
+
+- Orta'da bir takılma: yeni bina çıktı, hesap 50 ms. Yüksek'te 18 takılma; 13'ünün dökümü var, biri yeni bina (hesap 58 ms), çoğunda şehirde değişiklik yok.
+- Geçişte en uzun kare: gölge açılırken 616 ms, Orta → Yüksek 599 ms.
+- **Yeni bina karesi, kod dökümü (745 binalı deneme şehri, bu ortamda, yapay tetikle):** ek hesap yaklaşık 13 ms. Bina görünümü 6,7 (yarısı köy bilgisi için hizmet kapsamının yeniden hesabı, 2,3'ü bütün binaların yerleştirilmesi), bölge çizimi 2, ekran kartına yollama 2, kalanı dağınık. Tek bina için bütün şehrin görünümü aynı karede yenileniyor.
+
 ### Redmi Note 8 Pro (2019, Mali-G76, Android Chrome; sürüm 7eaab3d, aynı hata)
 - Geçerli olan yalnızca Orta · Yakın (gölge açık): 38 kare/sn, 5 saniyede 7 takılma, en uzun 83 ms, kare başına hesap 14 ms (iPhone'da 2-3).
 - Takılan dört karenin ikisinde şehirde yeni bina çıkmıştı ve süre hesapta geçti (56 ve 74 ms).
