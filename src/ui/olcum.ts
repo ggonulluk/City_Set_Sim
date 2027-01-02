@@ -81,7 +81,9 @@ export class Olcum {
     const p = this.plan[k];
     if (!k || this.plan[k - 1].duzey !== p.duzey) this.a.duzey(p.duzey);
     this.a.sahne(p.sahne);
-    this.bas = 0; this.gecis = 0; // `son` kalır: düzey değişiminin kendi karesi de geçişe sayılsın this.kareler = []; this.js = []; this.toplam = 0; this.nedenler = []; this.bozuldu = false;
+    // `son` kalır: düzey değişiminin kendi karesi de geçişe sayılsın
+    this.bas = 0; this.gecis = 0;
+    this.kareler = []; this.js = []; this.toplam = 0; this.nedenler = []; this.bozuldu = false;
     this.el.innerHTML = `<div class="olcumsira">📏 ${k + 1}/${this.plan.length} · ${M.duzey[p.duzey]} · ${p.sahne.ad}</div>`;
   }
 

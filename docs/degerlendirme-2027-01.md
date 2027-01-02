@@ -52,12 +52,17 @@ Kod değişmedi. Aşağıdakiler ya denendi ya da kodda okundu; hangisi olduğu 
 - Ölçümün kusuru: ilk sahnede uzun geçiş ölçülen süreden yiyor (5 sn yerine yaklaşık 2 sn ölçüldü), o yüzden 53 olduğundan düşük. Düzeltildi.
 - Ölçülmedi: ikinci ölçüm (ısınma), eski ya da ucuz telefon, tablet, 128 harita, bellek.
 
-### Düzeltmeden sonra (aynı iPhone, sürüm d12863c, art arda 4 ölçüm)
-- 40 sahnenin hepsinde 60 kare/sn, en uzun kare 19 ms, takılma 0. Ağır sahne: Yüksek · Uzak, yaklaşık 670 çizim çağrısı ve 1,1 milyon üçgen.
-- İlk geçişte en uzun kare 4.522 → 226 ms; sonraki geçişlerde en çok 27 ms.
-- Dördüncü ölçümde yavaşlama yok: yaklaşık 4,5 dakikada ısınma etkisi görülmedi.
-- Önceki üç kısa takılma yinelenmedi; nedenleri kanıtlanmadı (geç derlenen programlar olabilir).
-- 60 ekranın sınırı: ne kadar pay kaldığı bu ölçümden çıkmaz. Ölçülmedi: eski ya da ucuz telefon, tablet, 128 harita, bellek, uzun oturum.
+### Düzeltmeden sonra (aynı iPhone, sürüm d12863c): büyük ölçüde GEÇERSİZ (SORULAR 333)
+- Ölçüm ekranında sayaçları sıfırlayan satır açıklama işaretinin arkasında kalmıştı. Yalnızca ilk ölçümün ilk sahnesi (Orta · Yakın) gerçekten ölçüldü; öteki 39 sonuç onun kopyasıydı.
+- Geçerli: Orta · Yakın 60 kare/sn, takılma 0. Geçişte en uzun kare 4.522 → 226 ms (bu sayaç ayrı sıfırlanıyordu).
+- Geri alınan sonuçlar: "40 sahnede 60 kare/sn", "ısınma yok", "kısa takılmalar yinelenmedi". Bunlar ölçülmedi.
+- Bütün sahneler için geçerli tek iPhone ölçümü yukarıdaki ilk tablodur (52-60 kare/sn).
+
+### Redmi Note 8 Pro (2019, Mali-G76, Android Chrome; sürüm 7eaab3d, aynı hata)
+- Geçerli olan yalnızca Orta · Yakın (gölge açık): 38 kare/sn, 5 saniyede 7 takılma, en uzun 83 ms, kare başına hesap 14 ms (iPhone'da 2-3).
+- Takılan dört karenin ikisinde şehirde yeni bina çıkmıştı ve süre hesapta geçti (56 ve 74 ms).
+- Geçişte en uzun kare: gölge açılırken 984 ms, Orta → Yüksek 1.165 ms.
+- Öteki görünümler ve Yüksek yeniden ölçülecek.
 
 ## Belgelerdeki çelişkiler
 **Düzeltildi (2027-01-01).** Aşağıdaki liste bulunduğu hâliyle durur.

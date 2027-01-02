@@ -1402,3 +1402,7 @@ Dört ölçümde de her sahne 60 kare/sn çıktı, çünkü ekran bu ölçümde 
 ## 526. Doğru yolu hata anında değil, önceden öğret
 
 "Dosyaya kaydet" düğmesi vardı ama çoğu kişi onu ancak kayıt bozulunca arar. Öğretmenin iyi zamanı, oyuncunun kaybedecek bir şeyi olduğu ve sakin olduğu andır: şehir büyümüş, araç seçili değil, acil olay yok. Sık çıkan hatırlatma okunmadan kapatılır, o yüzden araya gün konur.
+
+## 527. Fazla güzel sonuç da bir uyarıdır
+
+iPhone'da dört ölçümün hepsi kuruşu kuruşuna aynı çıkınca "harika" deyip geçtik. Oysa gerçek ölçümler her seferinde biraz oynar; tıpatıp aynı sayılar aletin bozuk olduğunu gösteriyordu. Eski telefonda da aynı tekrar görülünce hata ortaya çıktı. Kötü sonuca baktığın kadar kusursuz sonuca da şüpheyle bak.

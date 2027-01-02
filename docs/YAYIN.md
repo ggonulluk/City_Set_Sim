@@ -123,10 +123,10 @@ Karar değil, hazırlık notu. Alan adı henüz alınmadı.
 - [ ] Eski adres hemen yönlendirilmez: yönlendirilirse oyuncu oradaki şehrini alamaz. GitHub Pages'e özel alan adı bağlanınca eski adres kendiliğinden yönlenir **(kontrol)**, o yüzden duyuru önce yapılır.
 - [ ] Yeni adreste açılış, ses ve dosyadan açma iPhone'da ve bilgisayarda denenir; ilk oturumda inen veri ölçülür.
 
-**Önerilen tarayıcılar (SORULAR 330).** Gerçek cihazda ölçülen tek şey iPhone'da Chrome (SORULAR 324: 60 kare/sn); gerisi genel bilgi **(kontrol)**.
+**Önerilen tarayıcılar (SORULAR 330).** Gerçek cihazda ölçülen tek şey iPhone'da Chrome (52-60 kare/sn) ve kısmen Redmi Note 8 Pro'da Chrome (yakın görünümde 38; SORULAR 333); gerisi genel bilgi **(kontrol)**.
 - Bilgisayar: Chrome ya da Edge (aynı motor). Kayıt deposu Chromium'da yaklaşık 5,2 milyon karakter ölçüldü.
 - iPhone ve iPad: Safari, ana ekrana ekleyerek. Oradaki Chrome da Safari'nin motoruyla çalışır.
-- Android: Chrome. Firefox'un çalışması beklenir; ikisi de denenmedi.
+- Android: Chrome. Firefox'un çalışması beklenir, denenmedi.
 - Önerilmez: Instagram, WhatsApp gibi uygulamaların içindeki pencere. Dosya indirme çalışmayabilir, kayıt asıl tarayıcıdan ayrı durur.
 - "Takılıyor" diyene sorulacaklar: donanım hızlandırma açık mı, düşük güç modu kapalı mı, cihaz ne kadar eski.
 - [ ] Yayından önce farklı cihaz ve tarayıcılardan 4-5 `?olcum` sonucu toplanır: Windows Chrome/Edge, Mac Safari, Android Chrome, Firefox, iPad.
