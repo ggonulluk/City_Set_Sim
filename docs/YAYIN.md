@@ -196,7 +196,24 @@ Sürüm bilgisi: Capacitor belgeleri 9'u güncel sürüm sayıyor; iOS 16 ve üs
 
 Android'in önce gelmesi önerilir: ücreti düşük, Mac gerekmez ve gerçek telefonlarda erken geri bildirim verir.
 
-**Kullanıcının vereceği kararlar:** ücretli mi ücretsiz mi · yalnızca Türkçe mi, İngilizce de mi · kişi mi şirket mi · hedef yaş grubu · ses yolu · Mac nasıl sağlanacak.
+### Web kalırken mağazalar (kullanıcı notu, 2027-01-02; SORULAR 334)
+
+Web yayını sürer, mağazalar ona eklenir. Tek oyun, tek `dist/`, üç ayrı paket; oyun yeniden yazılmaz.
+
+| | Android | iPhone / iPad | Steam |
+|---|---|---|---|
+| Paketleme | Capacitor | Capacitor | Electron |
+| Gider | Bir kez 25 $ | Her yıl 99 $ | Bir kez 100 $ |
+| Ek şart | Yeni kişisel hesapta 12 kişi, 14 gün | Mac | Ücretten sonra en az 30 gün |
+| Asıl zorluk | Çocuk uygulaması kuralları | 4.2 "web sitesinin kopyası" reddi | Yalnızca Türkçe olursa dar kitle |
+
+- Oyun ücretsiz olacağı için bu giderler geri dönmez (Steam'in iadesi 1.000 $ gelir ister). Bedava tek yol web; en ucuz ek adım Android.
+- Sıra: ses izni → kullanıcı kararları → yayın temizliği ve gizlilik politikası → internetsiz çalışma, uygulama kaydı, titreşim → Android paketi ve kapalı test (takvimde 3-4 hafta) → ilgi olursa iPhone ya da Steam.
+- Ses izni sorusu herkese duyurulacak web yayını için de geçerlidir, yalnızca mağazalar için değil.
+- Web'deki şehirler uygulamaya kendiliğinden geçmez; oyuncu "Dosyaya kaydet" ve "Dosyadan aç" ile taşır. Mağaza sürümünde bu iki düğme çalışır kalmalı.
+- Ücretler ve kurallar başlarken yeniden doğrulanır. Başlama kararı kullanıcıda; kod yok.
+
+**Kullanıcının vereceği kararlar:** ~~ücretli mi ücretsiz mi~~ (ücretsiz, 2027-01-01) · yalnızca Türkçe mi, İngilizce de mi · kişi mi şirket mi · hedef yaş grubu · ses yolu · Mac nasıl sağlanacak.
 
 Ücretli olursa vergi, banka ve satış sözleşmeleri ayrıca araştırılacak **(kontrol)**. Türkiye'de KVKK ve satılan ülkelerin çocuk verisi kuralları (COPPA, GDPR) için hukukçuya danışılması önerilir; veri toplamamak işi çok kolaylaştırır ama formları kaldırmaz.
 
