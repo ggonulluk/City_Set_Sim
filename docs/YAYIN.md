@@ -214,6 +214,7 @@ Android'in önce gelmesi önerilir: ücreti düşük, Mac gerekmez ve gerçek te
 | 2027-01-01 | Girişsiz oynanır ve kayıt dosyası indirilir mi; binlerce kişi oynarsa site kaldırır mı? (SORULAR 329) | Evet, ikisi de. Sınır aylık indirme; çok büyürse ya da satılırsa GitHub Pages yerine Cloudflare Pages benzeri | 3c |
 | 2027-01-01 | En iyi hangi tarayıcıda çalışır? (SORULAR 330) | Bilgisayarda Chrome/Edge, iPhone'da Safari, Android'de Chrome; çoğu henüz ölçülmedi | 3c |
 | 2027-01-01 | Ücretsiz oyun için Cloudflare iyi mi? (SORULAR 331) | Evet, ücretsiz katman yeter; tek gider istenirse alan adı | 3c |
+| 2027-01-02 | Web yayını dursun, ek olarak mobil mağazalar ya da Steam için ne yapmalı? | Aynı `dist/` üç yere gider: site, Capacitor (Android, iOS), Electron (Steam). Oyun yeniden yazılmaz. Sıra: Android, sonra karar. Oyun ücretsiz olacağı için giderler geri dönmez: Google bir kez 25 $, Steam bir kez 100 $, Apple her yıl 99 $ ve Mac. Kayıtlar platformlar arasında kendiliğinden geçmez; dosyaya kaydet/dosyadan aç ile taşınır | Öneri; kod yok, kullanıcı kararı bekliyor (SORULAR 334) |
 
 ## 10. Kaynaklar (2026-12-25)
 
